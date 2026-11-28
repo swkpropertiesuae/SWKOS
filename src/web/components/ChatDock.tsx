@@ -5,6 +5,7 @@ import { ArrowLeft,Maximize2,MessageCircleMore,Minus,PenSquare,Search,Send,X } f
 import { get,post } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { chatState,previewOf,subscribeChat,type ChatMessage } from '../lib/chatLive'
+import { useToast } from '../lib/toast'
 import { StaffPhoto } from './ui/staff-photo'
 
 type Thread = { id: number; kind: string; title: string; peer: { id: number; email: string; online: boolean } | null; unread: number; last: ChatMessage | null }
@@ -33,18 +34,19 @@ function Avatar({ name, email, online, size = 32 }: { name: string; email?: stri
  * as the full messenger at /chat.
  */
 export function ChatDock({ docked = false }: { docked?: boolean } = {}) {
-  const { me } = useMeta(), qc = useQueryClient(), nav = useNavigate(), { pathname } = useLocation()
+  const { me } = useMeta(), qc = useQueryClient(), nav = useNavigate(), { pathname } = useLocation(), toast = useToast()
   const [state, setState] = useState(load)
   const [view, setView] = useState<View>({ kind: 'list' })
   const [to, setTo] = useState(''), [text, setText] = useState(''), [sending, setSending] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
+  const canUseChat = Boolean(me && !me.party_id && !pathname.startsWith('/chat'))
   const save = (s: { open: boolean; min: boolean }) => { setState(s); try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* private mode */ } }
-  const active = state.open && !state.min && view.kind === 'chat' ? view.id : null
+  const active = canUseChat && state.open && !state.min && view.kind === 'chat' ? view.id : null
 
-  const threads = useQuery({ queryKey: ['chat-threads'], queryFn: () => get<Thread[]>('/api/chat/threads'), enabled: state.open, staleTime: 15000 })
-  const people = useQuery({ queryKey: ['chat-people'], queryFn: () => get<Person[]>('/api/chat/people'), enabled: state.open && view.kind === 'new', staleTime: 300000 })
-  const msgs = useQuery({ queryKey: ['chat-msgs', active], queryFn: () => get<{ messages: ChatMessage[] }>(`/api/chat/threads/${active}/messages`), enabled: !!active })
-  const unread = useQuery({ queryKey: ['chat-unread'], queryFn: () => get<{ unread: number }>('/api/chat/unread'), refetchInterval: 60000 }).data?.unread ?? 0
+  const threads = useQuery({ queryKey: ['chat-threads'], queryFn: () => get<Thread[]>('/api/chat/threads'), enabled: canUseChat && state.open, staleTime: 15000 })
+  const people = useQuery({ queryKey: ['chat-people'], queryFn: () => get<Person[]>('/api/chat/people'), enabled: canUseChat && state.open && view.kind === 'new', staleTime: 300000 })
+  const msgs = useQuery({ queryKey: ['chat-msgs', active], queryFn: () => get<{ messages: ChatMessage[] }>(`/api/chat/threads/${active}/messages`), enabled: canUseChat && !!active })
+  const unread = useQuery({ queryKey: ['chat-unread'], queryFn: () => get<{ unread: number }>('/api/chat/unread'), enabled: canUseChat, refetchInterval: 60000 }).data?.unread ?? 0
 
   // While a conversation is on screen here, the notifier stays quiet for it and new messages are marked read.
   useEffect(() => {
@@ -53,43 +55,58 @@ export function ChatDock({ docked = false }: { docked?: boolean } = {}) {
     void post(`/api/chat/threads/${active}/read`).then(() => qc.invalidateQueries({ queryKey: ['chat-unread'] })).catch(() => {})
     return () => { if (chatState.activeChat === active) chatState.activeChat = null }
   }, [active, msgs.data?.messages.length, qc])
-  useEffect(() => subscribeChat(e => {
-    if (e.type === 'typing' || e.type === 'presence') return
-    void qc.invalidateQueries({ queryKey: ['chat-threads'] })
-    if (e.thread_id === active) void qc.invalidateQueries({ queryKey: ['chat-msgs', active] })
-  }), [qc, active])
+  useEffect(() => {
+    if (!canUseChat) return
+    return subscribeChat(e => {
+      if (e.type === 'typing' || e.type === 'presence') return
+      void qc.invalidateQueries({ queryKey: ['chat-threads'] })
+      if (e.thread_id === active) void qc.invalidateQueries({ queryKey: ['chat-msgs', active] })
+    })
+  }, [canUseChat, qc, active])
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [msgs.data?.messages.length, active])
 
   const matches = useMemo(() => { const n = to.trim().toLowerCase(); return (people.data ?? []).filter(p => !n || p.name.toLowerCase().includes(n) || p.email.toLowerCase().includes(n)).slice(0, 8) }, [people.data, to])
 
-  if (!me || pathname.startsWith('/chat')) return null
+  if (!canUseChat) return null
 
   const openWith = async (p: Person) => {
-    const { id } = await post<{ id: number }>('/api/chat/threads', { user_ids: [p.id] })
-    setTo(''); setView({ kind: 'chat', id, title: p.name, email: p.email }); void qc.invalidateQueries({ queryKey: ['chat-threads'] })
+    try {
+      const { id } = await post<{ id: number }>('/api/chat/threads', { user_ids: [p.id] })
+      setTo(''); setView({ kind: 'chat', id, title: p.name, email: p.email }); void qc.invalidateQueries({ queryKey: ['chat-threads'] })
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not start conversation')
+    }
   }
   const send = async () => {
     if (!active || !text.trim() || sending) return
     setSending(true)
-    try { await post(`/api/chat/threads/${active}/messages`, { body: text.trim() }); setText(''); await qc.invalidateQueries({ queryKey: ['chat-msgs', active] }) } finally { setSending(false) }
+    try {
+      await post(`/api/chat/threads/${active}/messages`, { body: text.trim() })
+      setText('')
+      await qc.invalidateQueries({ queryKey: ['chat-msgs', active] })
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not send message')
+    } finally {
+      setSending(false)
+    }
   }
   const title = view.kind === 'chat' ? view.title : view.kind === 'new' ? 'New message' : 'Messages'
 
   if (!state.open) return (
     <button type="button" onClick={() => save({ open: true, min: false })} aria-label={`Open messages, ${unread} unread`}
       className={docked
-        ? 'no-print flex h-11 items-center gap-2 rounded-full border border-white/15 bg-[#0b1f2a] pl-4 pr-5 text-[13px] font-semibold text-white shadow-[0_12px_30px_rgba(11,31,42,0.28)] transition-all hover:-translate-y-0.5 hover:bg-[#143344] cursor-pointer'
-        : 'no-print fixed bottom-5 right-5 z-[65] hidden items-center gap-2 rounded-full border border-white/15 bg-[#0b1f2a] py-2.5 pl-4 pr-5 text-[13px] font-semibold text-white shadow-[0_14px_34px_rgba(11,31,42,0.28)] hover:bg-[#143344] md:flex cursor-pointer'}>
-      <MessageCircleMore size={17} className="text-[#51fec0]" /> Inside
-      {unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#dc2626] px-1.5 text-[10.5px] font-bold">{unread > 99 ? '99+' : unread}</span>}
+        ? 'no-print flex h-11 items-center gap-2 rounded-full border border-white/15 bg-[#0f2a33] pl-4 pr-5 text-[13px] font-semibold text-white shadow-[0_12px_30px_rgba(15,42,51,0.28)] transition-all hover:-translate-y-0.5 hover:bg-[#163a45] cursor-pointer'
+        : 'no-print fixed bottom-5 right-5 z-[65] hidden items-center gap-2 rounded-full border border-white/15 bg-[#0f2a33] py-2.5 pl-4 pr-5 text-[13px] font-semibold text-white shadow-[0_14px_34px_rgba(15,42,51,0.28)] hover:bg-[#163a45] md:flex cursor-pointer'}>
+      <MessageCircleMore size={17} className="text-[#d4a752]" /> Inside
+      {unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#9f1239] px-1.5 text-[10.5px] font-bold">{unread > 99 ? '99+' : unread}</span>}
     </button>
   )
 
   return (
     <section aria-label="Messages" className={docked
-      ? 'no-print flex w-[360px] flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_22px_54px_rgba(11,31,42,0.24)]'
-      : 'no-print fixed bottom-4 right-5 z-[65] hidden w-[360px] flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_22px_54px_rgba(11,31,42,0.24)] md:flex'} style={{ height: state.min ? 46 : 492 }}>
-      <header className="flex h-[46px] shrink-0 cursor-pointer items-center gap-1 bg-[#0b1f2a] pl-3.5 pr-1.5 text-white" onClick={() => save({ ...state, min: !state.min })}>
+      ? 'no-print flex w-[360px] flex-col overflow-hidden rounded-xl border border-line bg-white shadow-[0_22px_54px_rgba(15,42,51,0.2)]'
+      : 'no-print fixed bottom-4 right-5 z-[65] hidden w-[360px] flex-col overflow-hidden rounded-xl border border-line bg-white shadow-[0_22px_54px_rgba(15,42,51,0.2)] md:flex'} style={{ height: state.min ? 46 : 492 }}>
+      <header className="flex h-[46px] shrink-0 cursor-pointer items-center gap-1 bg-[#0f2a33] pl-3.5 pr-1.5 text-white" onClick={() => save({ ...state, min: !state.min })}>
         {view.kind !== 'list' && !state.min && <button type="button" aria-label="Back" className="dock-btn" onClick={e => { e.stopPropagation(); setView({ kind: 'list' }) }}><ArrowLeft size={15} /></button>}
         <b className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{title}</b>
         {unread > 0 && state.min && <span className="mr-1 rounded-full bg-[#a3263a] px-1.5 text-[10.5px] font-semibold">{unread}</span>}
@@ -140,11 +157,11 @@ export function ChatDock({ docked = false }: { docked?: boolean } = {}) {
             {(msgs.data?.messages ?? []).map(m => m.kind === 'system'
               ? <div key={m.id} className="my-2 text-center text-[11px] text-[#5b676e]">{m.body}</div>
               : (
-                <div key={m.id} className={`mb-1.5 flex ${m.user_id === me.id ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-[13px] leading-snug ${m.user_id === me.id ? 'rounded-br-md bg-[#0f2a33] text-white' : 'rounded-bl-md border border-[#e6e0d4] bg-white text-[#0f2a33]'}`}>
-                    {m.user_id !== me.id && view.email === undefined && <b className="block text-[11px] font-semibold text-[#8a621c]">{m.name}</b>}
+                <div key={m.id} className={`mb-1.5 flex ${m.user_id === me?.id ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-[13px] leading-snug ${m.user_id === me?.id ? 'rounded-br-md bg-[#0f2a33] text-white' : 'rounded-bl-md border border-[#e6e0d4] bg-white text-[#0f2a33]'}`}>
+                    {m.user_id !== me?.id && view.email === undefined && <b className="block text-[11px] font-semibold text-[#8a621c]">{m.name}</b>}
                     <span className="whitespace-pre-wrap break-words">{m.kind === 'text' ? m.body : previewOf(m)}</span>
-                    <span className={`ml-2 align-bottom text-[10px] ${m.user_id === me.id ? 'text-white/60' : 'text-[#5b676e]'}`}>{time(m.created_at)}</span>
+                    <span className={`ml-2 align-bottom text-[10px] ${m.user_id === me?.id ? 'text-white/60' : 'text-[#5b676e]'}`}>{time(m.created_at)}</span>
                   </div>
                 </div>
               ))}

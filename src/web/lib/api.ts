@@ -190,17 +190,40 @@ export async function downloadAuthPostFile(
   triggerBlobDownload(blob, filename)
 }
 
+const SAFE_INLINE_MIMES = new Set([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+  'text/plain',
+])
+
+const UNSAFE_INLINE_EXT_RE = /\.(html?|xhtml|svg|xml|mhtml|js|mjs|cjs)$/i
+
+function assertSafeApiFilePath(path: string): string {
+  const clean = String(path || '').trim()
+  if (!clean.startsWith('/api/') || clean.startsWith('//') || clean.includes('..') || /[\u0000-\u001f\u007f]/.test(clean)) {
+    throw new Error('Invalid file path')
+  }
+  return clean
+}
+
 export async function openAuthFile(path: string, fallbackFilename?: string): Promise<void> {
-  if (!needsAuthMediaFetch()) {
-    window.open(resolveApiUrl(path), '_blank', 'noopener,noreferrer')
+  const cleanPath = assertSafeApiFilePath(path)
+  const { blob, filename, contentType } = await fetchAuthBlob(cleanPath, undefined, fallbackFilename || 'document')
+  const mime = (contentType || blob.type || '').split(';')[0]!.trim().toLowerCase()
+  const safeInline = SAFE_INLINE_MIMES.has(mime) && !UNSAFE_INLINE_EXT_RE.test(filename)
+  if (!safeInline) {
+    triggerBlobDownload(new Blob([blob], { type: 'application/octet-stream' }), filename)
     return
   }
-  const { blob, filename } = await fetchAuthBlob(path, undefined, fallbackFilename || 'document')
-  const url = URL.createObjectURL(blob)
+  const safeBlob = new Blob([blob], { type: mime })
+  const url = URL.createObjectURL(safeBlob)
   const win = window.open(url, '_blank', 'noopener,noreferrer')
   if (!win) {
     URL.revokeObjectURL(url)
-    triggerBlobDownload(blob, filename)
+    triggerBlobDownload(safeBlob, filename)
   } else {
     window.setTimeout(() => URL.revokeObjectURL(url), 120_000)
   }

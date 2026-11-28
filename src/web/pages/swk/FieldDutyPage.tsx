@@ -114,7 +114,14 @@ function readQueue(storageKey: string): QueuedPing[] {
     const raw = localStorage.getItem(storageKey)
     if (!raw) return []
     const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed : []
+    if (!Array.isArray(parsed)) return []
+    const cutoff = Date.now() - 86_400_000
+    const fresh = parsed.filter((p: any) => {
+      const ts = Date.parse(String(p?.recorded_at ?? ''))
+      return Number.isFinite(ts) && ts >= cutoff
+    })
+    if (fresh.length !== parsed.length) writeQueue(storageKey, fresh)
+    return fresh
   } catch {
     return []
   }
@@ -262,7 +269,8 @@ export default function FieldDutyPage() {
       if (!queue.length) return
 
       const sid = sessionIdRef.current
-      const batch = (sid ? queue.filter(p => p.field_session_id === sid) : queue).slice(0, 50)
+      const targetSid = sid ?? queue[0]!.field_session_id
+      const batch = queue.filter(p => p.field_session_id === targetSid).slice(0, 50)
       if (!batch.length) return
 
       flushingRef.current = true
@@ -870,7 +878,7 @@ export default function FieldDutyPage() {
       >
         <div className="space-y-3 text-sm">
           <p className="m-0 text-[#4a4a4a]">
-            This immediately dispatches a high-priority SOS push alert (`swk_calls_sos`) and your exact GPS coordinates to Owner Shabib, Admin, and Operations Manager Haseeb.
+            This immediately dispatches a high-priority SOS alert and your exact GPS coordinates to SWK Leadership and Operations Management.
           </p>
           <div>
             <label htmlFor="sos-note" className="block text-xs font-semibold text-muted mb-1">Emergency Details (Optional)</label>

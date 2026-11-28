@@ -9,7 +9,88 @@ const DEVICE_ID_KEY = 'swk.mobile.device_id'
 const API_BASE_KEY = 'swk.api_base'
 const LOCK_PIN_KEY = 'swk.lock.pin_hash'
 const LOCK_FLAG_KEY = 'swk.lock.locked'
+const PIN_FAIL_KEY = 'swk.lock.pin_fails'
+const MAX_PIN_ATTEMPTS = 5
 const DEFAULT_NATIVE_API_BASE = 'https://os.swk.properties'
+
+// Module-private session & PIN state (NEVER exposed on window globals)
+let mobileSessionToken: string | null = null
+let mobileDeviceId: string | null = null
+let cachedNativePinHash: string | null = null
+let pinFailCount = 0
+
+function isAllowedSwkHost(hostname: string): boolean {
+  const h = hostname.toLowerCase()
+  return (
+    h === 'os.swk.properties' ||
+    h === 'swk.properties' ||
+    h.endsWith('.swk.properties') ||
+    h === 'swkpropertiesuae.com' ||
+    h.endsWith('.swkpropertiesuae.com')
+  )
+}
+
+function validateApiBase(raw: string): string {
+  const s = raw.trim().replace(/\/+$/, '')
+  if (!s) return ''
+  try {
+    const u = new URL(s)
+    if (u.username || u.password) return ''
+    const host = u.hostname.toLowerCase()
+    if (u.protocol === 'https:' && isAllowedSwkHost(host)) {
+      return `${u.origin}${u.pathname === '/' ? '' : u.pathname.replace(/\/+$/, '')}`
+    }
+    if (import.meta.env.DEV && (u.protocol === 'http:' || u.protocol === 'https:') && (host === 'localhost' || host === '127.0.0.1')) {
+      return `${u.origin}${u.pathname === '/' ? '' : u.pathname.replace(/\/+$/, '')}`
+    }
+  } catch {
+    /* reject invalid URL */
+  }
+  return ''
+}
+
+function constantTimeEq(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
+function randomSaltHex(bytes = 16): string {
+  const arr = new Uint8Array(bytes)
+  crypto.getRandomValues(arr)
+  return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('')
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const out = new Uint8Array(hex.length / 2)
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16)
+  return out
+}
+
+function bytesToHex(buf: ArrayBuffer | Uint8Array): string {
+  const arr = buf instanceof Uint8Array ? buf : new Uint8Array(buf)
+  return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('')
+}
+
+function readPinFailCount(): number {
+  try {
+    const n = Number(sessionStorage.getItem(PIN_FAIL_KEY) || '0')
+    return Number.isFinite(n) && n >= 0 ? Math.max(pinFailCount, n) : pinFailCount
+  } catch {
+    return pinFailCount
+  }
+}
+
+function writePinFailCount(n: number) {
+  pinFailCount = n
+  try {
+    if (n <= 0) sessionStorage.removeItem(PIN_FAIL_KEY)
+    else sessionStorage.setItem(PIN_FAIL_KEY, String(n))
+  } catch {
+    /* ignore */
+  }
+}
 
 export type NativePlatform = 'android' | 'ios' | 'web'
 
@@ -52,11 +133,11 @@ export function getNativePlatform(): NativePlatform {
 
 export function getApiBaseUrl(): string {
   if (typeof window === 'undefined') return ''
-  const injected = String((window as any).__SWK_CONFIG__?.API_BASE || '').trim()
-  if (injected) return injected.replace(/\/+$/, '')
+  const injected = validateApiBase(String((window as any).__SWK_CONFIG__?.API_BASE || ''))
+  if (injected) return injected
   try {
-    const stored = String(localStorage.getItem(API_BASE_KEY) || '').trim()
-    if (stored) return stored.replace(/\/+$/, '')
+    const stored = validateApiBase(String(localStorage.getItem(API_BASE_KEY) || ''))
+    if (stored) return stored
   } catch {
     /* ignore */
   }
@@ -75,20 +156,12 @@ export function resolveApiUrl(path: string): string {
 
 export function getMobileSessionToken(): string | null {
   if (typeof window === 'undefined') return null
-  const winTok = (window as any).__SWK_MOBILE_SESSION__
-  if (typeof winTok === 'string' && winTok.trim()) return winTok.trim()
-  try {
-    const stored = localStorage.getItem(SESSION_KEY)
-    return stored && stored.trim() ? stored.trim() : null
-  } catch {
-    return null
-  }
+  return mobileSessionToken
 }
 
 export function getMobileDeviceId(): string | null {
   if (typeof window === 'undefined') return null
-  const winDev = (window as any).__SWK_MOBILE_DEVICE_ID__
-  if (typeof winDev === 'string' && winDev.trim()) return winDev.trim()
+  if (mobileDeviceId) return mobileDeviceId
   try {
     const stored = localStorage.getItem(DEVICE_ID_KEY)
     return stored && stored.trim() ? stored.trim() : null
@@ -97,15 +170,25 @@ export function getMobileDeviceId(): string | null {
   }
 }
 
+const SENSITIVE_SECURE_KEYS = new Set(['session_token', 'lock_pin_hash'])
+
 export async function secureSet(key: string, value: string): Promise<void> {
   const swk = plugin('SwkSecure')
   if (isNativeMobile() && swk && typeof swk.secureSet === 'function') {
+    await swk.secureSet({ key, value })
+    return
+  }
+  // Never downgrade sensitive credentials into plaintext localStorage on native builds or for session_token
+  if (isNativeMobile() || key === 'session_token') {
+    return
+  }
+  if (SENSITIVE_SECURE_KEYS.has(key)) {
     try {
-      await swk.secureSet({ key, value })
-      return
+      localStorage.setItem(`swk.secure.${key}`, value)
     } catch {
-      /* fallback below */
+      /* ignore */
     }
+    return
   }
   try {
     localStorage.setItem(`swk.secure.${key}`, value)
@@ -122,9 +205,11 @@ export async function secureGet(key: string): Promise<string | null> {
       if (res && typeof res.value === 'string' && res.value.length > 0) return res.value
       return null
     } catch {
-      /* fallback below */
+      if (SENSITIVE_SECURE_KEYS.has(key)) return null
     }
   }
+  if (isNativeMobile() && SENSITIVE_SECURE_KEYS.has(key)) return null
+  if (key === 'session_token') return null
   try {
     return localStorage.getItem(`swk.secure.${key}`)
   } catch {
@@ -150,30 +235,33 @@ export async function secureRemove(key: string): Promise<void> {
 
 export async function setMobileSession(token: string, deviceId?: string | null): Promise<void> {
   const clean = token.trim()
+  mobileSessionToken = clean || null
+  if (deviceId) mobileDeviceId = deviceId
+  // Scrub any legacy global or plaintext localStorage session key
   if (typeof window !== 'undefined') {
-    ;(window as any).__SWK_MOBILE_SESSION__ = clean
-    if (deviceId) (window as any).__SWK_MOBILE_DEVICE_ID__ = deviceId
-  }
-  if (isNativeMobile() && plugin('SwkSecure')?.secureSet) {
-    await secureSet('session_token', clean)
-    if (deviceId) await secureSet('device_id', deviceId)
     try {
+      delete (window as any).__SWK_MOBILE_SESSION__
+      delete (window as any).__SWK_MOBILE_DEVICE_ID__
       localStorage.removeItem(SESSION_KEY)
       if (deviceId) localStorage.setItem(DEVICE_ID_KEY, deviceId)
     } catch {
       /* ignore */
     }
-  } else {
+  }
+  if (isNativeMobile() && plugin('SwkSecure')?.secureSet) {
     try {
-      localStorage.setItem(SESSION_KEY, clean)
-      if (deviceId) localStorage.setItem(DEVICE_ID_KEY, deviceId)
+      await secureSet('session_token', clean)
+      if (deviceId) await secureSet('device_id', deviceId)
     } catch {
-      /* ignore */
+      /* fail closed on native secure storage error — keep in-memory only */
     }
   }
 }
 
 export async function clearMobileSession(): Promise<void> {
+  mobileSessionToken = null
+  mobileDeviceId = null
+  writePinFailCount(0)
   if (typeof window !== 'undefined') {
     delete (window as any).__SWK_MOBILE_SESSION__
     delete (window as any).__SWK_MOBILE_DEVICE_ID__
@@ -193,15 +281,20 @@ export async function hydrateMobileSession(): Promise<void> {
   if (typeof window === 'undefined' || hydratedOnce) return
   hydratedOnce = true
   try {
+    // Scrub any legacy plaintext session token left in localStorage from prior versions
+    try { localStorage.removeItem(SESSION_KEY) } catch { /* ignore */ }
     if (isNativeMobile()) {
       const [tok, dev, pinHash] = await Promise.all([
         secureGet('session_token'),
         secureGet('device_id'),
         secureGet('lock_pin_hash'),
       ])
-      if (tok) (window as any).__SWK_MOBILE_SESSION__ = tok
-      if (dev) (window as any).__SWK_MOBILE_DEVICE_ID__ = dev
-      if (pinHash) localStorage.setItem(LOCK_PIN_KEY, pinHash)
+      if (tok) mobileSessionToken = tok
+      if (dev) mobileDeviceId = dev
+      if (pinHash) {
+        cachedNativePinHash = pinHash
+        try { localStorage.removeItem(LOCK_PIN_KEY) } catch { /* ignore */ }
+      }
     }
     const bio = await biometricAvailable()
     const lockedFlag = sessionStorage.getItem(LOCK_FLAG_KEY) === '1'
@@ -312,6 +405,7 @@ export async function biometricAvailable(): Promise<boolean> {
 
 export function hasLocalUnlockPin(): boolean {
   if (typeof window === 'undefined') return false
+  if (cachedNativePinHash) return true
   try {
     return Boolean(localStorage.getItem(LOCK_PIN_KEY))
   } catch {
@@ -319,18 +413,75 @@ export function hasLocalUnlockPin(): boolean {
   }
 }
 
+async function getStoredPinHash(): Promise<string | null> {
+  if (cachedNativePinHash) return cachedNativePinHash
+  if (isNativeMobile()) {
+    const nativeHash = await secureGet('lock_pin_hash')
+    if (nativeHash) {
+      cachedNativePinHash = nativeHash
+      return nativeHash
+    }
+  }
+  try {
+    return localStorage.getItem(LOCK_PIN_KEY)
+  } catch {
+    return null
+  }
+}
+
+async function derivePbkdf2Hex(pin: string, saltHex: string, iterations = 100_000): Promise<string | null> {
+  if (typeof crypto === 'undefined' || !crypto?.subtle?.importKey || !crypto?.subtle?.deriveBits) return null
+  try {
+    const enc = new TextEncoder().encode(pin)
+    const key = await crypto.subtle.importKey('raw', enc, 'PBKDF2', false, ['deriveBits'])
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: hexToBytes(saltHex) as BufferSource, iterations },
+      key,
+      256,
+    )
+    return bytesToHex(bits)
+  } catch {
+    return null
+  }
+}
+
 async function hashPin(pin: string): Promise<string> {
   const clean = pin.trim()
-  return sha256Hex(`swk-pin-v1:${clean}`)
+  const saltHex = randomSaltHex(16)
+  const pbkdf = await derivePbkdf2Hex(clean, saltHex, 100_000)
+  if (pbkdf) return `pbkdf2v1:${saltHex}:${pbkdf}`
+  // Salted iterated SHA-256 fallback when WebCrypto subtle is unavailable
+  let acc = await sha256Hex(`swk-pin-v2:${saltHex}:${clean}`)
+  for (let i = 0; i < 4096; i++) acc = await sha256Hex(`${saltHex}:${acc}:${i}`)
+  return `sha256iterv1:${saltHex}:${acc}`
+}
+
+async function verifyPinAgainstStored(pin: string, expected: string): Promise<boolean> {
+  const clean = pin.trim()
+  if (expected.startsWith('pbkdf2v1:')) {
+    const [, saltHex, hashHex] = expected.split(':')
+    if (!saltHex || !hashHex) return false
+    const actual = await derivePbkdf2Hex(clean, saltHex, 100_000)
+    return actual !== null && constantTimeEq(actual, hashHex)
+  }
+  if (expected.startsWith('sha256iterv1:')) {
+    const [, saltHex, hashHex] = expected.split(':')
+    if (!saltHex || !hashHex) return false
+    let acc = await sha256Hex(`swk-pin-v2:${saltHex}:${clean}`)
+    for (let i = 0; i < 4096; i++) acc = await sha256Hex(`${saltHex}:${acc}:${i}`)
+    return constantTimeEq(acc, hashHex)
+  }
+  // Legacy unsalted v1 verification for existing devices before next PIN change
+  const legacy = await sha256Hex(`swk-pin-v1:${clean}`)
+  return constantTimeEq(legacy, expected)
 }
 
 export async function verifyLocalUnlockPin(pin: string): Promise<boolean> {
   const clean = pin.trim()
   if (!/^\d{4,6}$/.test(clean)) return false
-  const expected = localStorage.getItem(LOCK_PIN_KEY) || (isNativeMobile() ? await secureGet('lock_pin_hash') : null)
+  const expected = await getStoredPinHash()
   if (!expected) return false
-  const actual = await hashPin(clean)
-  return actual === expected
+  return verifyPinAgainstStored(clean, expected)
 }
 
 /**
@@ -353,18 +504,30 @@ export async function setLocalUnlockPin(pin: string, opts?: { currentPin?: strin
     }
   }
   const hashed = await hashPin(clean)
-  try {
-    localStorage.setItem(LOCK_PIN_KEY, hashed)
-  } catch {
-    /* ignore */
-  }
-  if (isNativeMobile()) {
+  if (isNativeMobile() && plugin('SwkSecure')?.secureSet) {
     await secureSet('lock_pin_hash', hashed)
+    cachedNativePinHash = hashed
+    try { localStorage.removeItem(LOCK_PIN_KEY) } catch { /* ignore */ }
+  } else {
+    try {
+      localStorage.setItem(LOCK_PIN_KEY, hashed)
+    } catch {
+      /* ignore */
+    }
   }
+  writePinFailCount(0)
   setLockState({ hasPin: true, armed: isLockAutoArmed(), lastError: null })
 }
 
-export async function clearLocalUnlockPin(): Promise<void> {
+export async function clearLocalUnlockPin(opts?: { forceAfterLogout?: boolean; currentPin?: string }): Promise<void> {
+  if (lockSnapshot.locked && !opts?.forceAfterLogout) {
+    const ok = opts?.currentPin ? await verifyLocalUnlockPin(opts.currentPin) : false
+    if (!ok) {
+      throw new Error('Unlock or sign out before clearing your local PIN.')
+    }
+  }
+  cachedNativePinHash = null
+  writePinFailCount(0)
   try {
     localStorage.removeItem(LOCK_PIN_KEY)
   } catch {
@@ -387,16 +550,29 @@ export async function unlockWithLocalPin(pin: string): Promise<boolean> {
     setLockState({ lastError: 'Enter your 4 to 6 digit PIN.' })
     return false
   }
-  const expected = localStorage.getItem(LOCK_PIN_KEY) || (isNativeMobile() ? await secureGet('lock_pin_hash') : null)
+  const expected = await getStoredPinHash()
   if (!expected) {
     setLockState({ lastError: 'No local PIN is configured on this device.' })
     return false
   }
-  if (await verifyLocalUnlockPin(clean)) {
+  if (await verifyPinAgainstStored(clean, expected)) {
+    writePinFailCount(0)
     markScreenUnlocked()
     return true
   }
-  setLockState({ lastError: 'Incorrect PIN. Please try again.' })
+  const fails = readPinFailCount() + 1
+  writePinFailCount(fails)
+  if (fails >= MAX_PIN_ATTEMPTS) {
+    setLockState({ lastError: 'Too many failed PIN attempts. Signing out for security.' })
+    await clearMobileSession()
+    await clearLocalUnlockPin({ forceAfterLogout: true })
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('swk:unauthorized'))
+    }
+    return false
+  }
+  const left = MAX_PIN_ATTEMPTS - fails
+  setLockState({ lastError: `Incorrect PIN. ${left} attempt${left === 1 ? '' : 's'} remaining before sign-out.` })
   return false
 }
 
@@ -711,7 +887,7 @@ export function onNativeDutyEnded(cb: (data?: any) => void): () => void {
 function dispatchSafeNavigate(rawUrl: unknown) {
   if (typeof window === 'undefined' || typeof rawUrl !== 'string') return
   const candidate = rawUrl.trim()
-  if (!candidate.startsWith('/') || candidate.startsWith('//')) return
+  if (!candidate.startsWith('/') || candidate.startsWith('//') || candidate.startsWith('/\\') || /[\u0000-\u001f\u007f]/.test(candidate)) return
   window.dispatchEvent(new CustomEvent('swk:navigate', { detail: { url: candidate } }))
 }
 
@@ -833,7 +1009,12 @@ export async function registerNativePush(): Promise<() => void> {
         const urlH = await appPlugin.addListener('appUrlOpen', (ev: { url?: string }) => {
           try {
             const u = new URL(String(ev?.url || ''))
-            if (u.pathname) dispatchSafeNavigate(`${u.pathname}${u.search}`)
+            const allowedOrigin = u.protocol === 'swkos:' || ((u.protocol === 'https:' || u.protocol === 'http:') && isAllowedSwkHost(u.hostname))
+            if (!allowedOrigin) return
+            const target = `${u.pathname}${u.search}`
+            if (target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')) {
+              dispatchSafeNavigate(target)
+            }
           } catch {
             /* ignore malformed URL */
           }

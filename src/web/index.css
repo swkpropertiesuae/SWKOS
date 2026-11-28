@@ -1,18 +1,6 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
-@import "@fontsource-variable/bricolage-grotesque";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
 @import "@fontsource-variable/jetbrains-mono";
-@import "@fontsource-variable/manrope";
-@import "@fontsource/instrument-serif/400.css";
-@import "@fontsource/instrument-serif/400-italic.css";
-@import "@fontsource/instrument-sans/400.css";
-@import "@fontsource/instrument-sans/600.css";
-@import "@fontsource/instrument-sans/700.css";
-@import "@fontsource/plus-jakarta-sans/400.css";
-@import "@fontsource/plus-jakarta-sans/600.css";
-@import "@fontsource/plus-jakarta-sans/700.css";
 @import "@fontsource/noto-sans-arabic/arabic-400.css";
 @import "@fontsource/noto-sans-arabic/arabic-700.css";
 @import "./styles/tokens.css";
@@ -22,7 +10,7 @@
 @import "./styles/print.css";
 @import "./styles/custom-ui.css";
 
-/* Self-hosted Switzer brand typeface — exact match to swkpropertiesuae.com */
+/* Self-hosted Switzer corporate typeface — SWK Properties institutional identity */
 @font-face { font-family: 'Switzer'; src: url('/fonts/Switzer-300-normal.woff2') format('woff2'); font-weight: 300; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Switzer'; src: url('/fonts/Switzer-300-italic.woff2') format('woff2'); font-weight: 300; font-style: italic; font-display: swap; }
 @font-face { font-family: 'Switzer'; src: url('/fonts/Switzer-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
@@ -33,33 +21,33 @@
 @font-face { font-family: 'Switzer'; src: url('/fonts/Switzer-700-normal.woff2') format('woff2'); font-weight: 700 800; font-style: normal; font-display: swap; }
 
 @theme {
-  --font-sans: 'Switzer', 'Plus Jakarta Sans', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
-  --font-display: 'Bricolage Grotesque Variable', 'Switzer', 'Plus Jakarta Sans', 'Noto Sans Arabic', system-ui, sans-serif;
-  --font-mono: 'Geist Mono Variable', 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: 'Switzer', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Switzer', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-obsidian: #0a0b0e;
-  --color-navy: #0a0b0e;
-  --color-midnight: #12141a;
-  --color-graphite: #181a20;
-  --color-emerald: #1e6b43;
-  --color-mint-live: #d4a955;
-  --color-fold: #0a0b0e;
-  --color-signal: #96202f;
-  --color-champ: #d4a955;
-  --color-oasis: #1e6b43;
-  --color-dune: #96202f;
-  --color-ocean: #1e6b43;
-  --color-teal: #1e6b43;
-  --color-copper: #c49642;
-  --color-violet: #27272a;
+  --color-obsidian: #0f2a33;
+  --color-navy: #0f2a33;
+  --color-midnight: #163a45;
+  --color-graphite: #1e293b;
+  --color-emerald: #166534;
+  --color-mint-live: #15803d;
+  --color-fold: #0f2a33;
+  --color-signal: #9f1239;
+  --color-champ: #9a7228;
+  --color-oasis: #166534;
+  --color-dune: #9f1239;
+  --color-ocean: #1e4e68;
+  --color-teal: #0f6266;
+  --color-copper: #9a7228;
+  --color-violet: #334155;
   --color-pearl: #ffffff;
   --color-champagne: #faf8f4;
-  --color-mint: #ecfdf5;
-  --color-sky: #faf9f7;
-  --color-sand: #f8f7f4;
-  --color-lilac: #f9f8f6;
-  --color-blush: #fef2f2;
-  --color-gold: #d4a955;
+  --color-mint: #f0fdf4;
+  --color-sky: #f5f6f8;
+  --color-sand: #f4f1ea;
+  --color-lilac: #f8f9fb;
+  --color-blush: #fff1f2;
+  --color-gold: #c89b3c;
 }
 
 @theme inline {

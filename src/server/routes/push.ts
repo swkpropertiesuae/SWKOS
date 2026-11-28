@@ -1,9 +1,22 @@
 import net from 'node:net'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { q } from '../db'
+import { q, tx } from '../db'
 import { forbidden, nowIso } from '../util'
+import { assertSafeExternalUrl } from '../lib/net-guard'
 import { dispatchPushToUser, getVapidPublicKey } from '../integrations/push'
+
+const MAX_ACTIVE_SUBSCRIPTIONS_PER_USER = 10
+
+const ALLOWED_WEB_PUSH_HOST_SUFFIXES = [
+  'fcm.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'push.services.mozilla.com',
+  'web.push.apple.com',
+  'wns.windows.com',
+  'notify.windows.com',
+  'android.googleapis.com',
+]
 
 function isPrivateOrReservedIpv4(ip: string): boolean {
   const parts = ip.split('.').map(Number)
@@ -53,6 +66,7 @@ export function isSafePushEndpoint(rawUrl: string): boolean {
   }
   if (u.protocol !== 'https:') return false
   if (u.username || u.password) return false
+  if (u.port && u.port !== '443') return false
   const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '')
   if (!host) return false
   if (
@@ -66,10 +80,9 @@ export function isSafePushEndpoint(rawUrl: string): boolean {
     return false
   }
   const ipKind = net.isIP(host)
-  if (ipKind === 4) return !isPrivateOrReservedIpv4(host)
-  if (ipKind === 6) return !isPrivateOrReservedIpv6(host)
-  if (!host.includes('.')) return false
-  return true
+  if (ipKind === 4) return !isPrivateOrReservedIpv4(host) && false
+  if (ipKind === 6) return !isPrivateOrReservedIpv6(host) && false
+  return ALLOWED_WEB_PUSH_HOST_SUFFIXES.some(suf => host === suf || host.endsWith('.' + suf))
 }
 
 const webPushSchema = z.object({
@@ -79,7 +92,7 @@ const webPushSchema = z.object({
     .trim()
     .url()
     .max(2048)
-    .refine(isSafePushEndpoint, 'Push endpoint must be a public https:// URL'),
+    .refine(isSafePushEndpoint, 'Push endpoint must be an approved Web Push service https:// URL'),
   keys: z.object({
     p256dh: z.string().trim().min(10).max(512),
     auth: z.string().trim().min(6).max(256),
@@ -109,6 +122,13 @@ export default async function (app: FastifyInstance) {
   app.post('/api/push/subscribe', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
     const uid = staffOnly(req)
     const b = subscribeSchema.parse(req.body ?? {})
+    if (b.channel === 'web_push') {
+      await assertSafeExternalUrl(b.endpoint, {
+        allowedHostSuffixes: ALLOWED_WEB_PUSH_HOST_SUFFIXES,
+        allowedPorts: [443],
+        label: 'Web Push endpoint',
+      })
+    }
     const now = nowIso()
     const ua = String(req.headers['user-agent'] || '').slice(0, 200) || null
     const deviceId = req.sessionDeviceId ?? b.device_id ?? null
@@ -117,28 +137,42 @@ export default async function (app: FastifyInstance) {
     const p256dh = b.channel === 'web_push' ? b.keys.p256dh : null
     const authSecret = b.channel === 'web_push' ? b.keys.auth : null
 
-    q.run(
-      `INSERT INTO push_subscriptions(user_id, device_id, channel, endpoint_or_token, p256dh, auth_secret, user_agent, active, created_at, last_used_at)
-       VALUES (?,?,?,?,?,?,?,1,?,?)
-       ON CONFLICT(endpoint_or_token) DO UPDATE SET
-         user_id = excluded.user_id,
-         device_id = COALESCE(excluded.device_id, push_subscriptions.device_id),
-         channel = excluded.channel,
-         p256dh = excluded.p256dh,
-         auth_secret = excluded.auth_secret,
-         user_agent = excluded.user_agent,
-         active = 1,
-         last_used_at = excluded.last_used_at`,
-      uid,
-      deviceId,
-      b.channel,
-      endpointOrToken,
-      p256dh,
-      authSecret,
-      ua,
-      now,
-      now,
-    )
+    tx(() => {
+      q.run(
+        `INSERT INTO push_subscriptions(user_id, device_id, channel, endpoint_or_token, p256dh, auth_secret, user_agent, active, created_at, last_used_at)
+         VALUES (?,?,?,?,?,?,?,1,?,?)
+         ON CONFLICT(endpoint_or_token) DO UPDATE SET
+           user_id = excluded.user_id,
+           device_id = COALESCE(excluded.device_id, push_subscriptions.device_id),
+           channel = excluded.channel,
+           p256dh = excluded.p256dh,
+           auth_secret = excluded.auth_secret,
+           user_agent = excluded.user_agent,
+           active = 1,
+           last_used_at = excluded.last_used_at`,
+        uid,
+        deviceId,
+        b.channel,
+        endpointOrToken,
+        p256dh,
+        authSecret,
+        ua,
+        now,
+        now,
+      )
+      const activeRows = q.all<{ id: number }>(
+        `SELECT id FROM push_subscriptions WHERE user_id = ? AND active = 1 ORDER BY last_used_at DESC, id DESC`,
+        uid,
+      )
+      if (activeRows.length > MAX_ACTIVE_SUBSCRIPTIONS_PER_USER) {
+        const staleIds = activeRows.slice(MAX_ACTIVE_SUBSCRIPTIONS_PER_USER).map(r => r.id)
+        q.run(
+          `UPDATE push_subscriptions SET active = 0 WHERE user_id = ? AND id IN (${staleIds.map(() => '?').join(',')})`,
+          uid,
+          ...staleIds,
+        )
+      }
+    })
 
     return { ok: true, channel: b.channel }
   })

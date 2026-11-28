@@ -16,11 +16,22 @@ function validateApiBase(raw) {
   } catch {
     throw new Error(`Invalid SWK_API_BASE URL: "${clean}"`)
   }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error(`SWK_API_BASE must not contain credentials, query params, or fragments: "${clean}"`)
+  }
+  const host = parsed.hostname.toLowerCase()
   const allowLocalHttp = process.env.SWK_ALLOW_LOCAL_HTTP === '1'
-  const isLocalHost = ['localhost', '127.0.0.1', '10.0.2.2'].includes(parsed.hostname.toLowerCase())
+  const allowCustomHost = process.env.SWK_ALLOW_CUSTOM_API_HOST === '1'
+  const isLocalHost = ['localhost', '127.0.0.1', '10.0.2.2'].includes(host)
+  const isTrustedSwkHost = host === 'os.swk.properties' || host.endsWith('.swk.properties')
   if (parsed.protocol !== 'https:' && !(allowLocalHttp && isLocalHost && parsed.protocol === 'http:')) {
     throw new Error(
       `SWK_API_BASE must use https:// (got "${clean}"). Set SWK_ALLOW_LOCAL_HTTP=1 only for local emulator/dev testing.`,
+    )
+  }
+  if (parsed.protocol === 'https:' && !isTrustedSwkHost && !allowCustomHost) {
+    throw new Error(
+      `SWK_API_BASE host "${host}" is not a pinned SWK host (os.swk.properties / *.swk.properties). Set SWK_ALLOW_CUSTOM_API_HOST=1 only if intentionally building against a staging mirror.`,
     )
   }
   return clean

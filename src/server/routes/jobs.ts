@@ -1,11 +1,10 @@
 import type { FastifyInstance } from 'fastify'
 import { randomBytes } from 'crypto'
 import { z } from 'zod'
-import { config } from '../config'
 import { inDemo,q,tx } from '../db'
-import { assertCan,getDef,getRecord,listRecords,patchRecord } from '../engine'
+import { assertCan,can,getDef,getRecord,listRecords,patchRecord } from '../engine'
 import { bad,notFound,nowIso,nowLocal } from '../util'
-import { idOf,need } from './helpers'
+import { assertNoHeaderInjection,idOf,need,safePublicBaseUrl,validateEmailRecipients } from './helpers'
 import { addJobEvent,duplicateJob,generateInvoicesFromJob,generateBillFromJobCosts,convertProforma,jobKpi } from '../domain/jobs'
 import { queueEmail } from '../mailer'
 import { getSetting } from '../settings'
@@ -84,8 +83,15 @@ export default async function (app: FastifyInstance) {
     return { created: created.map(c => ({ id: c.id, invoice_no: c.invoice_no, job_id: c.job_id, total: c.total, currency: c.currency })), skipped }
   })
 
-  app.post('/api/jobs/:id/duplicate', async (req) => { need(req, 'jobs', 'create'); const { id } = loadJob(req); return tx(() => duplicateJob(id, req.ctx)) })
-  app.get('/api/jobs/:id/kpi', async (req) => { const { id } = loadJob(req); return jobKpi(id) })
+  app.post('/api/jobs/:id/duplicate', async (req) => { need(req, 'sales', 'create'); const { id } = loadJob(req); return tx(() => duplicateJob(id, req.ctx)) })
+  app.get('/api/jobs/:id/kpi', async (req) => {
+    const { id } = loadJob(req)
+    const kpi = jobKpi(id)
+    if (!can(req.user, 'finance', 'view')) {
+      return { ...kpi, cost: null, profit: null, marginPct: null }
+    }
+    return kpi
+  })
 
   // Public client status link: portal users may share their own deals; staff share any deal they can see.
   app.post('/api/jobs/:id/tracking-token', async (req) => {
@@ -93,7 +99,9 @@ export default async function (app: FastifyInstance) {
     if (req.user!.party_id) {
       const owner = q.val<number>(`SELECT client_id FROM jobs WHERE id = ? AND deleted_at IS NULL`, id)
       if (owner !== req.user!.party_id) throw bad('You can only share your own deals')
-    } else assertCan(req.ctx, 'sales', 'view')
+    } else {
+      loadJob(req)
+    }
     // Re-opening the share dialog must not break links already sent or printed as QR codes: reuse the token unless a new one is explicitly requested.
     const rotate = (req.body as any)?.rotate === true
     let token = rotate ? undefined : q.val<string>(`SELECT token FROM job_tracking_tokens WHERE job_id = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)`, id, nowIso()) ?? undefined
@@ -101,19 +109,20 @@ export default async function (app: FastifyInstance) {
       token = (inDemo() ? 'demo-' : '') + randomBytes(16).toString('hex')
       q.run(`INSERT INTO job_tracking_tokens (job_id, token, created_at, expires_at, revoked_at) VALUES (?, ?, ?, ?, NULL) ON CONFLICT(job_id) DO UPDATE SET token = excluded.token, created_at = excluded.created_at, expires_at = excluded.expires_at, revoked_at = NULL`, id, token, nowIso(), new Date(Date.now() + 90 * 864e5).toISOString())
     }
-    // Build the link from the configured public address, never from the Host header the caller supplied.
-    const base = (config.baseUrl || `${req.protocol}://${req.headers.host}`).replace(/\/+$/, '')
+    // Build the link strictly from the configured public address, never from the Host header the caller supplied.
+    const base = safePublicBaseUrl()
     return { token, url: `${base}/t/${token}` }
   })
 
   app.delete('/api/jobs/:id/tracking-token', async (req) => {
-    assertCan(req.ctx, 'sales', 'edit')
-    q.run(`UPDATE job_tracking_tokens SET revoked_at = ? WHERE job_id = ?`, nowIso(), idOf((req.params as any).id))
+    const { id } = loadJob(req, true)
+    q.run(`UPDATE job_tracking_tokens SET revoked_at = ? WHERE job_id = ?`, nowIso(), id)
     return { ok: true }
   })
 
   // Client-facing deal status (no financials) for /t/<token> links and document QR codes.
   const STAGES = ['Inquiry', 'Viewing', 'Offer', 'Negotiation', 'Contract', 'DLD Process', 'Handover', 'Closed']
+  const publicDealRateLimit = { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }
   const getPublicDeal = async (req: any) => {
     const token = String((req.params as any).token)
     if (!token || token.length > 80) throw bad('Tracking link not found')
@@ -135,36 +144,42 @@ export default async function (app: FastifyInstance) {
       company: getSetting<string>('company_name') || 'SWK Properties L.L.C.', events,
     }
   }
-  app.get('/api/public/deal/:token', getPublicDeal)
-  app.get('/api/public/track/:token', getPublicDeal)
+  app.get('/api/public/deal/:token', publicDealRateLimit, getPublicDeal)
+  app.get('/api/public/track/:token', publicDealRateLimit, getPublicDeal)
 
   // Bulk mail for deal updates
-  app.post('/api/jobs/bulk-mail', async (req) => {
+  app.post('/api/jobs/bulk-mail', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req) => {
     need(req, 'sales', 'edit')
     const b = z.object({ job_ids: z.array(z.number().int()).min(1).max(100), template: z.enum(['status', 'offer', 'contract', 'handover', 'custom']), subject: z.string().max(200).optional(), message: z.string().max(5000).optional(), to: z.string().max(300).optional(), preview: z.boolean().optional() }).parse(req.body)
+    if (!b.preview && inDemo()) throw bad('Bulk email sending is disabled in the demo workspace')
+    const overrideTo = b.to?.trim() ? validateEmailRecipients(b.to, 10, 'to') : undefined
+    const customSubject = b.subject?.trim() ? assertNoHeaderInjection(b.subject, 'subject') : undefined
     const co = getSetting<string>('company_name')
     const out: any[] = []
     for (const jid of b.job_ids) {
       const j = getRecord(jobDef(), jid, req.ctx, { children: true })
       const contacts = q.all(`SELECT email FROM contacts WHERE party_id = ? AND deleted_at IS NULL AND email <> '' AND (receives_tracking = 1 OR is_primary = 1)`, j.client_id).map(r => r.email)
       const fallback = q.val<string>(`SELECT email FROM parties WHERE id = ?`, j.client_id)
-      const to = b.to || [...new Set(contacts.length ? contacts : fallback ? [fallback] : [])].join(', ')
+      const rawTo = overrideTo || [...new Set(contacts.length ? contacts : fallback ? [fallback] : [])].join(', ')
       const L = j._labels
       const last = (j.children.events as any[]).filter(e => e.visible_to_customer).sort((a, c) => String(c.event_at).localeCompare(String(a.event_at)))[0]
       const head = `Deal ${j.job_no} · ${j.deal_name}${j.property_id ? ` · ${L.property_id ?? ''}` : ''}`
-      let subject = b.subject, text = ''
+      let subject = customSubject, text = ''
       if (b.template === 'status') { subject ||= `Deal update – ${j.job_no}`; text = `Dear Customer,\n\n${head}\nStatus: ${j.operational_status ?? j.job_status}${last ? `\nLatest update: ${last.event_type} (${String(last.event_at).replace('T', ' ')})` : ''}` }
       else if (b.template === 'offer') { subject ||= `Offer update – ${j.job_no}`; text = `Dear Customer,\n\n${head}\nYour offer has been updated.` }
       else if (b.template === 'contract') { subject ||= `Contract update – ${j.job_no}`; text = `Dear Customer,\n\n${head}\nContract is ready for review.` }
       else if (b.template === 'handover') { subject ||= `Handover scheduled – ${j.job_no}`; text = `Dear Customer,\n\n${head}\nHandover has been scheduled.` }
       else { subject ||= `${j.job_no}`; text = '' }
+      const safeSubject = assertNoHeaderInjection(subject!, 'subject')
       const bodyText = `${b.message ? b.message + '\n\n' : ''}${text}\n\nBest regards,\n${req.user!.name}\n${co}`
-      if (b.preview) out.push({ job_id: jid, job_no: j.job_no, to, subject, body: bodyText })
+      if (b.preview) out.push({ job_id: jid, job_no: j.job_no, to: rawTo, subject: safeSubject, body: bodyText })
       else {
-        if (!to) { out.push({ job_id: jid, job_no: j.job_no, error: 'No e-mail address for this customer' }); continue }
-        const id = queueEmail({ to, subject: subject!, body: bodyText, link_entity: 'jobs', link_id: jid, userId: req.user!.id })
-        addJobEvent(jid, 'Documents sent', { description: `E-mail "${subject}" queued to ${to}`, user_id: req.user!.id, source: 'System', visible: false })
-        out.push({ job_id: jid, job_no: j.job_no, queued: id, to })
+        if (!rawTo) { out.push({ job_id: jid, job_no: j.job_no, error: 'No e-mail address for this customer' }); continue }
+        let safeTo: string
+        try { safeTo = validateEmailRecipients(rawTo, 20, 'to') } catch (e: any) { out.push({ job_id: jid, job_no: j.job_no, error: e?.message ?? 'Invalid recipient e-mail' }); continue }
+        const id = queueEmail({ to: safeTo, subject: safeSubject, body: bodyText, link_entity: 'jobs', link_id: jid, userId: req.user!.id })
+        addJobEvent(jid, 'Documents sent', { description: `E-mail "${safeSubject}" queued to ${safeTo}`, user_id: req.user!.id, source: 'System', visible: false })
+        out.push({ job_id: jid, job_no: j.job_no, queued: id, to: safeTo })
       }
     }
     return out
@@ -175,21 +190,14 @@ export default async function (app: FastifyInstance) {
     const qs = req.query as any
     const type = String(qs.type ?? 'job_no'), op = String(qs.op ?? 'contains'), value = String(qs.value ?? '').trim()
     if (!value) throw bad('Enter a value to search for')
-    const map: Record<string, { entity: string; field: string; via?: string }> = {
+    const map: Record<string, { entity: string; field: string }> = {
       job_no: { entity: 'jobs', field: 'job_no' }, deal_name: { entity: 'jobs', field: 'deal_name' }, client: { entity: 'jobs', field: 'client_id' },
       property: { entity: 'jobs', field: 'property_id' }, mandate: { entity: 'jobs', field: 'mandate_id' },
     }
     const m = map[type]
     if (!m) throw bad('Unknown search type')
     const opSql = op === 'equals' ? 'eq' : op === 'starts with' ? 'starts' : op === 'ends with' ? 'ends' : op
-    let filters: any[] = []
-    if (m.via) {
-      const pat = `%${value.replace(/[\\%_]/g, c => '\\' + c)}%`
-      const ids = m.via === 'invoice' ? q.all(`SELECT DISTINCT job_id id FROM invoices WHERE invoice_no LIKE ? ESCAPE '\\' AND job_id IS NOT NULL AND deleted_at IS NULL`, pat)
-        : []
-      if (!ids.length) return { rows: [], total: 0 }
-      filters = [{ field: 'id', op: 'in', value: ids.map(r => r.id) }]
-    } else filters = [{ field: m.field, op: opSql, value }]
+    const filters = [{ field: m.field, op: opSql, value }]
     const res = listRecords(jobDef(), { filters, pageSize: 200, sort: 'deal_date', dir: 'desc' }, req.ctx)
     return { total: res.total, rows: res.rows.map(r => ({ id: r.id, job_no: r.job_no, deal_name: r.deal_name, deal_date: r.deal_date, job_status: r.job_status, deal_type: r.deal_type, deal_value: r.deal_value, client: r._labels.client_id ?? '', property: r._labels.property_id ?? '', agent: r._labels.agent_id ?? '', operational_status: r.operational_status })) }
   })

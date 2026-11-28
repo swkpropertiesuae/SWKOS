@@ -13,9 +13,10 @@
  * WEBSITE_GITHUB_BRANCH (default main), WEBSITE_DEPLOY_HOOK_URL (optional).
  */
 import { config } from './config'
-import { q } from './db'
+import { q, inDemo } from './db'
 import { createRecord,getDef,SYSTEM_CTX } from './engine'
 import { HttpError,fromCents,nowIso } from './util'
+import { assertSafeExternalUrl } from './lib/net-guard'
 import { WEBSITE_REPO_DEFAULT } from '../shared/entities/website'
 import { normalizeMediaList } from '../shared/media'
 import { SWK_TEAM_PROFILES } from '../shared/swk-team-profiles'
@@ -57,6 +58,14 @@ function enforceZeroShabib(payload: unknown, label: string) {
   }
 }
 
+function safeSiteHref(href: string, fallback = '/off-plan'): string {
+  const s = String(href || '').trim()
+  if (!s) return fallback
+  if (s.startsWith('/') && !s.startsWith('//')) return s
+  if (/^https?:\/\//i.test(s)) return s
+  throw new HttpError(400, 'CTA link must be a relative path (/...) or an http(s):// URL')
+}
+
 export function getWebsiteSiteUpdates(): WebsiteSiteUpdates {
   const raw = q.val<string>(`SELECT value FROM settings WHERE key = ?`, SITE_UPDATES_KEY)
   const parsed = raw ? asJson(raw) : {}
@@ -69,7 +78,10 @@ export function getWebsiteSiteUpdates(): WebsiteSiteUpdates {
     hero_offer_cta_href: String(parsed.hero_offer_cta_href || DEFAULT_SITE_UPDATES.hero_offer_cta_href),
     updated_at: String(parsed.updated_at || DEFAULT_SITE_UPDATES.updated_at),
   }
-  enforceZeroShabib(merged, 'website_site_updates')
+  // If previously corrupted data violates the privacy lock, fall back cleanly so administrators can overwrite it.
+  if (findShabibViolations(merged, 'website_site_updates').length) {
+    return { ...DEFAULT_SITE_UPDATES }
+  }
   return merged
 }
 
@@ -81,7 +93,7 @@ export function saveWebsiteSiteUpdates(patch: Partial<WebsiteSiteUpdates>): Webs
     hero_offer_title: String(patch.hero_offer_title ?? cur.hero_offer_title).trim(),
     hero_offer_subtitle: String(patch.hero_offer_subtitle ?? cur.hero_offer_subtitle).trim(),
     hero_offer_cta_label: String(patch.hero_offer_cta_label ?? cur.hero_offer_cta_label).trim() || 'Explore Offers',
-    hero_offer_cta_href: String(patch.hero_offer_cta_href ?? cur.hero_offer_cta_href).trim() || '/off-plan',
+    hero_offer_cta_href: safeSiteHref(String(patch.hero_offer_cta_href ?? cur.hero_offer_cta_href), '/off-plan'),
     updated_at: nowIso(),
   }
   enforceZeroShabib(next, 'website_site_updates')
@@ -150,7 +162,8 @@ export function buildWebsiteExport() {
     const area = Number(r.area_sqft) || 0
     const cleanPublic = (u: unknown): string | undefined => {
       const s = String(u ?? '').trim()
-      if (!s || s.startsWith('/api/catalog-kit/')) return undefined
+      if (!s || s.startsWith('/api/catalog-kit/') || s.startsWith('/api/files/')) return undefined
+      if (/^javascript:|^data:|^vbscript:/i.test(s)) return undefined
       if (s.startsWith('/media/') && config.baseUrl) return `${config.baseUrl.replace(/\/$/, '')}${s}`
       return s
     }
@@ -253,6 +266,7 @@ async function gh(path: string, init: RequestInit = {}) {
 
 /** One commit with both data files on the website branch. Returns the commit URL. */
 export async function deployWebsite(by: { name?: string | null; email?: string | null } | null) {
+  if (inDemo()) throw new HttpError(403, 'Website deploys are disabled in the demo workspace')
   const cfg = websiteDeployConfig()
   if (!cfg.tokenSet) throw new HttpError(400, 'Website deploy is not connected yet. Set WEBSITE_GITHUB_TOKEN on the server (a GitHub token with Contents read & write on ' + cfg.repo + ').')
   const { listings, promotions, siteUpdates, publicTeam, problems } = buildWebsiteExport()
@@ -273,8 +287,14 @@ export async function deployWebsite(by: { name?: string | null; email?: string |
   await gh(`/repos/${cfg.repo}/git/refs/heads/${encodeURIComponent(cfg.branch)}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha, force: false }) })
   let hook: string | null = null
   if (cfg.hookSet) {
-    const r = await fetch(process.env.WEBSITE_DEPLOY_HOOK_URL!.trim(), { method: 'POST' }).catch(() => null)
-    hook = r?.ok ? 'triggered' : 'failed'
+    const hookUrl = process.env.WEBSITE_DEPLOY_HOOK_URL!.trim()
+    try {
+      const { url } = await assertSafeExternalUrl(hookUrl, { label: 'Website deploy hook URL' })
+      const r = await fetch(url.toString(), { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10_000) }).catch(() => null)
+      hook = r?.ok ? 'triggered' : 'failed'
+    } catch {
+      hook = 'blocked'
+    }
   }
   return record({ status: 'deployed', commit: commit.sha, url: commit.html_url ?? `https://github.com/${cfg.repo}/commit/${commit.sha}`, listings: listings.length, promotions: promotions.length, hook, by: by?.name ?? null, at: nowIso() })
 }

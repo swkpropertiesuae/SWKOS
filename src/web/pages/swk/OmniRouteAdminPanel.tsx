@@ -23,7 +23,7 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react'
-import { canOpenEmployeeRecords } from '@shared/swk-staff-access'
+import { isAdminSwkUser, isOwnerSwkUser } from '@shared/swk-staff-access'
 import { api, del, get, post } from '../../lib/api'
 import { cls } from '../../lib/format'
 import { useMeta } from '../../lib/meta'
@@ -173,7 +173,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
   const toast = useToast()
   const dlg = useDialogs()
   const qc = useQueryClient()
-  const isAllowed = canOpenEmployeeRecords(me)
+  const isAllowed = isOwnerSwkUser(me) || isAdminSwkUser(me)
 
   const routesQ = useQuery({
     queryKey: ['omni-ai-routes'],
@@ -189,10 +189,19 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
   })
 
   const [nowTick, setNowTick] = useState(() => Date.now())
+  const hasActiveCooldown = useMemo(() => {
+    const now = Date.now()
+    const checkList = (list?: { cooldown_until: string | null }[]) =>
+      (list ?? []).some(r => r.cooldown_until != null && Date.parse(r.cooldown_until) > now)
+    return checkList(routesQ.data?.routes) || checkList(healthQ.data?.routes)
+  }, [routesQ.data?.routes, healthQ.data?.routes])
+
   useEffect(() => {
+    if (!isAllowed || !hasActiveCooldown) return
+    setNowTick(Date.now())
     const t = setInterval(() => setNowTick(Date.now()), 1000)
     return () => clearInterval(t)
-  }, [])
+  }, [isAllowed, hasActiveCooldown])
 
   const [settingsForm, setSettingsForm] = useState<OmniGovernanceSettings>({
     ai_allow_nonvault_vision_free: false,
@@ -374,7 +383,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#121212] text-[#51fec0] border border-[#0e9f6e]/40">
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#0f2a33] text-[#d4a752] border border-[#0e9f6e]/40">
               <Layers size={16} />
             </span>
             <h2 className="m-0 text-[18px] font-display font-extrabold text-ink">
@@ -658,7 +667,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
                         <Badge value={route.provider_key} tone="grey" />
                         <Badge value={route.tier} tone={tierBadgeTone(route.tier)} />
                         {route.zero_retention ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#121212] text-[#51fec0] border border-[#0e9f6e]/40">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0f2a33] text-[#d4a752] border border-[#0e9f6e]/40">
                             <ShieldCheck size={11} /> Zero-Retention
                           </span>
                         ) : (
@@ -975,6 +984,21 @@ function RouteEditorModal({
   const submit = async () => {
     if (!label.trim()) return toast.error('Route label is required')
     if (!baseUrl.trim()) return toast.error('Base URL is required')
+    try {
+      const parsed = new URL(baseUrl.trim())
+      if (tier === 'local') {
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          return toast.error('Local base URL must use http:// or https://')
+        }
+      } else if (parsed.protocol !== 'https:') {
+        return toast.error('Cloud provider Base URL must use https://')
+      }
+    } catch {
+      return toast.error('Enter a valid Base URL (e.g. https://api.example.com/v1)')
+    }
+    if (tier === 'free' && zeroRetention) {
+      return toast.error('Zero-Retention Confidential Mode cannot be enabled on Free Tier providers')
+    }
     if (!modelId.trim()) return toast.error('Model ID is required')
     if (!lanes.length) return toast.error('Select at least one lane')
 
@@ -1104,7 +1128,7 @@ function RouteEditorModal({
                     className={cls(
                       'px-2 py-0.5 rounded-md text-[11px] border cursor-pointer',
                       modelId === m.id
-                        ? 'bg-[#121212] text-[#51fec0] border-[#0e9f6e]'
+                        ? 'bg-[#0f2a33] text-[#d4a752] border-[#0e9f6e]'
                         : 'bg-soft text-body border-line hover:bg-hover',
                     )}
                     title={m.notes}
@@ -1153,8 +1177,16 @@ function RouteEditorModal({
 
           <div>
             <label className="label">Tier</label>
-            <select className="select" value={tier} onChange={e => setTier(e.target.value as OmniTier)}>
-              <option value="free">Free Tier (PII Shield ON unless Zero-Retention)</option>
+            <select
+              className="select"
+              value={tier}
+              onChange={e => {
+                const nextTier = e.target.value as OmniTier
+                setTier(nextTier)
+                if (nextTier === 'free') setZeroRetention(false)
+              }}
+            >
+              <option value="free">Free Tier (PII Shield ON — Zero-Retention disabled)</option>
               <option value="tier1">Tier-1 Paid Reserve</option>
               <option value="local">Local On-Premise (Ollama)</option>
             </select>
@@ -1210,7 +1242,7 @@ function RouteEditorModal({
                   className={cls(
                     'px-3 py-1.5 rounded-lg text-[12.5px] font-semibold border cursor-pointer transition-colors',
                     active
-                      ? 'bg-[#121212] text-[#51fec0] border-[#0e9f6e]'
+                      ? 'bg-[#0f2a33] text-[#d4a752] border-[#0e9f6e]'
                       : 'bg-soft text-body border-line hover:bg-hover',
                   )}
                 >
@@ -1222,18 +1254,23 @@ function RouteEditorModal({
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2">
-          <label className="flex items-start gap-2.5 p-3 rounded-xl border border-line bg-soft cursor-pointer">
+          <label className={cls('flex items-start gap-2.5 p-3 rounded-xl border border-line bg-soft', tier === 'free' ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer')}>
             <input
               type="checkbox"
               className="mt-0.5"
-              checked={zeroRetention}
-              onChange={e => setZeroRetention(e.target.checked)}
+              disabled={tier === 'free'}
+              checked={tier === 'free' ? false : zeroRetention}
+              onChange={e => setZeroRetention(tier === 'free' ? false : e.target.checked)}
             />
             <span className="text-[12.5px]">
               <b className="text-ink flex items-center gap-1">
                 <ShieldAlert size={13} className="text-[#0e9f6e]" /> Zero-Retention Provider
               </b>
-              <span className="text-muted">Eligible for Leadership Confidential Mode without PII redaction.</span>
+              <span className="text-muted">
+                {tier === 'free'
+                  ? 'Disabled on Free Tier — PII Shield redaction is always enforced.'
+                  : 'Eligible for Leadership Confidential Mode without PII redaction.'}
+              </span>
             </span>
           </label>
 

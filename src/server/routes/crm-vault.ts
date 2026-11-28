@@ -23,6 +23,9 @@ import {
 } from '../domain/crm-vault'
 import { getSetting, setSettings } from '../settings'
 import { addDoc, deleteDoc, DOC_KINDS, docPage, handoverOverview, isTopCustodian, myDocs, openDoc, readDoc, recallDoc, releaseDocToStaff, releaseToManager } from '../domain/handover'
+import { assertSafeExternalUrl } from '../lib/net-guard'
+import { safePublicBaseUrl, verifyMagicHeaderBytes } from './helpers'
+import { verifyFileMagicBytes } from './files'
 
 const visibleFieldsSchema = z.object({
   show_owner_name: z.boolean().optional(),
@@ -35,6 +38,26 @@ const visibleFieldsSchema = z.object({
   allow_masked_call: z.boolean().optional(),
   allow_masked_whatsapp: z.boolean().optional(),
 }).optional()
+
+function timingSafeEqualStr(a: string, b: string): boolean {
+  const x = Buffer.from(a, 'utf8')
+  const y = Buffer.from(b, 'utf8')
+  return x.length === y.length && crypto.timingSafeEqual(x, y)
+}
+
+function verifyTwilioRequestSignature(req: any, authToken: string): boolean {
+  const provided = String(req.headers['x-twilio-signature'] || '').trim()
+  if (!provided || !authToken) return false
+  let data = safePublicBaseUrl() + String(req.url || '')
+  if (String(req.method || '').toUpperCase() === 'POST' && req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+    const keys = Object.keys(req.body).sort()
+    for (const k of keys) {
+      data += k + String((req.body as Record<string, any>)[k] ?? '')
+    }
+  }
+  const expected = crypto.createHmac('sha1', authToken).update(data, 'utf8').digest('base64')
+  return timingSafeEqualStr(expected, provided)
+}
 
 export default async function crmVaultRoutes(app: FastifyInstance) {
   const requireLeadership = (req: any) => {
@@ -55,13 +78,32 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
   app.get('/api/handover/docs/:id/read', async (req, reply) => { reply.header('cache-control', 'private, no-store'); return readDoc(req.user!, Number((req.params as any).id)) })
   app.get('/api/handover/docs/:id/file', async (req, reply) => {
     const f = await openDoc(req.user!, Number((req.params as any).id))
-    reply.header('content-type', f.mime).header('content-disposition', `inline; filename="${f.name.replace(/[^\w.\- ]+/g, '_')}"`).header('cache-control', 'private, no-store')
+    const safeName = f.name.replace(/[^\w.\- ]+/g, '_')
+    const ext = path.extname(safeName).slice(1).toLowerCase()
+    const isPdf = ext === 'pdf'
+    const mime = isPdf
+      ? 'application/pdf'
+      : ext === 'xlsx'
+        ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        : 'application/octet-stream'
+    reply
+      .header('content-type', mime)
+      .header('x-content-type-options', 'nosniff')
+      .header('content-security-policy', "sandbox; default-src 'none'")
+      .header('content-disposition', `${isPdf ? 'inline' : 'attachment'}; filename="${safeName}"`)
+      .header('cache-control', 'private, no-store')
     return reply.send(f.body)
   })
   app.get('/api/handover/docs/:id/page/:n', async (req, reply) => {
     const p = req.params as any
     const img = await docPage(req.user!, Number(p.id), Number(p.n))
-    return reply.header('content-type', 'image/jpeg').header('cache-control', 'private, no-store').header('content-disposition', 'inline').send(img)
+    return reply
+      .header('content-type', 'image/jpeg')
+      .header('x-content-type-options', 'nosniff')
+      .header('content-security-policy', "sandbox; default-src 'none'")
+      .header('cache-control', 'private, no-store')
+      .header('content-disposition', 'inline')
+      .send(img)
   })
   app.delete('/api/handover/docs/:id', async (req) => deleteDoc(req.user!, Number((req.params as any).id)))
   // Owner/Admin upload. Fields (kind, staff_email, contains_contacts) apply only to file names the system does not recognise.
@@ -79,9 +121,19 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
         const ext = path.extname(name).slice(1).toLowerCase()
         if (!['pdf', 'xlsx'].includes(ext)) { part.file.resume(); throw bad(`${name}: only PDF and Excel (.xlsx) files can be uploaded.`) }
         const stored = path.join(todayStr().slice(0, 7), crypto.randomBytes(16).toString('hex') + '.' + ext)
-        await pipeline(part.file, fs.createWriteStream(path.join(dirs.uploads, stored)))
-        if ((part.file as any).truncated) { fs.rmSync(path.join(dirs.uploads, stored), { force: true }); throw bad(`${name} exceeds the ${config.maxUploadMb} MB limit`) }
-        saved.push({ name, stored, mime: part.mimetype })
+        const fullPath = path.join(dirs.uploads, stored)
+        await pipeline(part.file, fs.createWriteStream(fullPath))
+        if ((part.file as any).truncated) { fs.rmSync(fullPath, { force: true }); throw bad(`${name} exceeds the ${config.maxUploadMb} MB limit`) }
+        try {
+          verifyFileMagicBytes(fullPath, ext)
+        } catch (err) {
+          fs.rmSync(fullPath, { force: true })
+          throw err
+        }
+        const canonicalMime = ext === 'pdf'
+          ? 'application/pdf'
+          : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        saved.push({ name, stored, mime: canonicalMime })
       }
     } catch (e) { for (const f of saved) fs.rmSync(path.join(dirs.uploads, f.stored), { force: true }); throw e }
     if (!saved.length) throw bad('No file received')
@@ -241,11 +293,15 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
       masked_call_webhook_secret: z.string().max(200).optional(),
       masked_call_record: z.boolean().optional(),
     }).parse(req.body)
+    const webhookUrl = String(body.masked_call_webhook_url || '').trim()
+    if (webhookUrl) {
+      await assertSafeExternalUrl(webhookUrl, { allowHttpInDev: true, label: 'Masked call webhook URL' })
+    }
     const patch: Record<string, any> = {
       masked_call_provider: body.masked_call_provider,
       masked_call_caller_id: body.masked_call_caller_id ?? '',
       masked_call_twilio_sid: body.masked_call_twilio_sid ?? '',
-      masked_call_webhook_url: body.masked_call_webhook_url ?? '',
+      masked_call_webhook_url: webhookUrl,
       masked_call_record: body.masked_call_record ?? true,
     }
     if (body.masked_call_twilio_token) patch.masked_call_twilio_token = body.masked_call_twilio_token
@@ -258,13 +314,36 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
     requireLeadership(req)
     const parts = (req as any).parts?.()
     if (!parts) throw bad('Upload an .xlsx or .csv file using multipart/form-data.')
+    const MAX_FILES = 10
+    const MAX_BYTES = Math.min(config.maxUploadMb, 25) * 1024 * 1024
     let propInserted = 0, propUpdated = 0, routeInserted = 0, routeUpdated = 0, filesProcessed = 0
     for await (const part of parts) {
       if (part.type !== 'file') continue
+      if (filesProcessed >= MAX_FILES) {
+        part.file.resume()
+        throw bad(`Maximum ${MAX_FILES} files allowed per import request.`)
+      }
+      const fname = path.basename(String(part.filename || 'upload.xlsx'))
+      const ext = path.extname(fname).slice(1).toLowerCase()
+      if (!['xlsx', 'xls', 'csv'].includes(ext)) {
+        part.file.resume()
+        throw bad(`${fname}: only .xlsx, .xls, and .csv files are allowed.`)
+      }
       const chunks: Buffer[] = []
-      for await (const chunk of part.file) chunks.push(chunk as Buffer)
-      const buf = Buffer.concat(chunks)
-      const res = await parseAndImportVaultBuffer(buf, String(part.filename || 'upload.xlsx'))
+      let totalBytes = 0
+      for await (const chunk of part.file) {
+        const b = chunk as Buffer
+        totalBytes += b.length
+        if (totalBytes > MAX_BYTES) {
+          part.file.resume()
+          throw bad(`${fname} exceeds maximum import file size (${Math.round(MAX_BYTES / (1024 * 1024))} MB).`)
+        }
+        chunks.push(b)
+      }
+      if ((part.file as any).truncated) throw bad(`${fname} exceeds maximum upload size.`)
+      const buf = Buffer.concat(chunks, totalBytes)
+      if (ext === 'xlsx') verifyMagicHeaderBytes(buf.subarray(0, Math.min(buf.length, 512)), 'xlsx')
+      const res = await parseAndImportVaultBuffer(buf, fname)
       propInserted += res.properties.inserted
       propUpdated += res.properties.updated
       routeInserted += res.routes.inserted
@@ -281,8 +360,14 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
   })
 
   // ---------------------------------------------------------------- Agent Endpoints (Strictly Scoped + Hard-Masked Phones)
+  const relayRateLimit = { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }
+  const twimlRateLimit = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }
+  const requireStaff = (req: any) => {
+    if (!req.user || req.user.party_id) throw forbidden('CRM Vault agent endpoints are for company staff only.')
+  }
 
   app.get('/api/crm-vault/my-assignments', async (req) => {
+    requireStaff(req)
     const query = (req.query || {}) as Record<string, string>
     return listAgentAssignedProperties(req.user!, {
       q: query.q,
@@ -294,6 +379,7 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
   })
 
   app.patch('/api/crm-vault/my-assignments/:id', async (req) => {
+    requireStaff(req)
     const id = Number((req.params as any).id)
     if (!Number.isInteger(id) || id <= 0) throw bad('Invalid property id')
     const body = z.object({
@@ -304,16 +390,16 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
     return updateAgentAssignedProperty(req.user!, id, body)
   })
 
-  app.post('/api/crm-vault/my-assignments/:id/masked-call', async (req) => {
+  app.post('/api/crm-vault/my-assignments/:id/masked-call', relayRateLimit, async (req) => {
+    requireStaff(req)
     const id = Number((req.params as any).id)
     if (!Number.isInteger(id) || id <= 0) throw bad('Invalid property id')
-    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim()
-    const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'os.swk.properties').split(',')[0].trim()
-    const baseUrl = process.env.APP_PUBLIC_URL || `${proto}://${host}`
+    const baseUrl = safePublicBaseUrl()
     return initiateMaskedBridgeCall(req.user!, id, baseUrl)
   })
 
-  app.post('/api/crm-vault/my-assignments/:id/masked-whatsapp', async (req) => {
+  app.post('/api/crm-vault/my-assignments/:id/masked-whatsapp', relayRateLimit, async (req) => {
+    requireStaff(req)
     const id = Number((req.params as any).id)
     if (!Number.isInteger(id) || id <= 0) throw bad('Invalid property id')
     const body = z.object({ message: z.string().trim().min(3).max(1500) }).parse(req.body)
@@ -321,24 +407,45 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
   })
 
   app.get('/api/crm-vault/my-routes', async (req) => {
-    const first = String(req.user!.name || '').trim().split(/\s+/)[0].toLowerCase()
-    const rows = q.all<any>(
-      `SELECT * FROM crm_vault_route_tracker
-       WHERE assigned_user_id = ? OR lower(territory_captain) LIKE ?
-       ORDER BY route_date ASC, cluster_id ASC
-       LIMIT 100`,
-      req.user!.id,
-      `${first}%`,
-    )
+    requireStaff(req)
+    const fullName = String(req.user!.name || '').trim().toLowerCase()
+    const rows = fullName
+      ? q.all<any>(
+          `SELECT * FROM crm_vault_route_tracker
+           WHERE assigned_user_id = ? OR lower(trim(territory_captain)) = ?
+           ORDER BY route_date ASC, cluster_id ASC
+           LIMIT 100`,
+          req.user!.id,
+          fullName,
+        )
+      : q.all<any>(
+          `SELECT * FROM crm_vault_route_tracker
+           WHERE assigned_user_id = ?
+           ORDER BY route_date ASC, cluster_id ASC
+           LIMIT 100`,
+          req.user!.id,
+        )
     return { total: rows.length, rows }
   })
 
   // ---------------------------------------------------------------- Public Signed Single-Use TwiML Callback for Masked Bridge Calling
 
   const twimlHandler = async (req: any, reply: any) => {
+    const provider = String(getSetting('masked_call_provider') || 'none')
+    const twilioToken = String(getSetting('masked_call_twilio_token') || '').trim()
+    if (twilioToken) {
+      if (!verifyTwilioRequestSignature(req, twilioToken)) {
+        return reply.status(403).send({ error: 'Invalid Twilio signature' })
+      }
+    } else if (provider === 'twilio') {
+      return reply.status(503).send({ error: 'Twilio auth token not configured' })
+    }
     const xml = consumeBridgeTwiml(String(req.params?.token || ''))
-    reply.header('Content-Type', 'application/xml; charset=utf-8').send(xml)
+    return reply
+      .header('Content-Type', 'application/xml; charset=utf-8')
+      .header('X-Content-Type-Options', 'nosniff')
+      .send(xml)
   }
-  app.get('/api/public/crm-bridge/twiml/:token', twimlHandler)
-  app.post('/api/public/crm-bridge/twiml/:token', twimlHandler)
+  app.get('/api/public/crm-bridge/twiml/:token', twimlRateLimit, twimlHandler)
+  app.post('/api/public/crm-bridge/twiml/:token', twimlRateLimit, twimlHandler)
 }

@@ -2,12 +2,29 @@ import type { FastifyInstance } from 'fastify'
 import crypto from 'node:crypto'
 import { q } from '../db'
 import { ENTITIES } from '../../shared/entities'
-import { getDef,getRecord,labelsFor,assertCan,can } from '../engine'
-import { bad,forbidden,nowIso,safeJson } from '../util'
+import { getDef, getRecord, labelsFor, assertCan, can, maskedFieldsFor, MASK } from '../engine'
+import { loadUser } from '../auth'
+import { bad, forbidden, nowIso, safeJson } from '../util'
 import { idOf } from './helpers'
-import { canViewEmployeeRecords, RESTRICTED_HR_PII_ENTITIES } from '../../shared/swk-staff-access'
+import {
+  canAccessDocumentTemplates,
+  canViewEmployeeRecords,
+  isRestrictedStaffUser,
+  RESTRICTED_HR_PII_ENTITIES,
+  RESTRICTED_STAFF_ALLOWED_ENTITIES,
+} from '../../shared/swk-staff-access'
 import { notify } from '../notify'
 import { z } from 'zod'
+
+function canUserViewEntity(user: any, entityKey: string): boolean {
+  const def = Object.hasOwn(ENTITIES, entityKey) ? ENTITIES[entityKey] : undefined
+  if (!def || !user) return false
+  if (!can(user, def.module, 'view')) return false
+  if (RESTRICTED_HR_PII_ENTITIES.has(def.key) && !canViewEmployeeRecords(user)) return false
+  if ((def.key === 'doc_templates' || def.key === 'studio_documents') && !canAccessDocumentTemplates(user)) return false
+  if (!user.party_id && isRestrictedStaffUser(user) && !RESTRICTED_STAFF_ALLOWED_ENTITIES.has(def.key)) return false
+  return true
+}
 
 export default async function (app: FastifyInstance) {
   const rec = (req: any) => {
@@ -45,14 +62,29 @@ export default async function (app: FastifyInstance) {
     const { def, id } = rec(req)
     return q.all(`SELECT c.id, c.body, c.created_at, c.user_id, u.name AS user_name FROM comments c LEFT JOIN users u ON u.id = c.user_id WHERE c.entity = ? AND c.record_id = ? AND c.deleted_at IS NULL ORDER BY c.id DESC`, def.key, id)
   })
-  app.post('/api/panel/:entity/:id/comments', async (req) => {
+  app.post('/api/panel/:entity/:id/comments', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
     const { def, id, r } = rec(req)
-    const b = z.object({ body: z.string().min(1).max(4000) }).parse(req.body)
+    const b = z.object({ body: z.string().trim().min(1).max(4000) }).parse(req.body)
     assertCan(req.ctx, def.module, 'view')
-    q.run(`INSERT INTO comments(entity, record_id, user_id, body, created_at) VALUES (?,?,?,?,?)`, def.key, id, req.user!.id, b.body.trim(), nowIso())
-    // @mentions: "@Full Name" notifies that user
-    for (const u of q.all(`SELECT id, name FROM users WHERE deleted_at IS NULL AND active = 1`)) if (u.id !== req.user!.id && b.body.toLowerCase().includes('@' + u.name.toLowerCase())) notify(u.id, `${req.user!.name} mentioned you on ${r._title}`, b.body.slice(0, 140), `/e/${def.key}/${id}`, 'mention')
-    if (r.created_by && r.created_by !== req.user!.id) notify(r.created_by, `New comment on ${r._title}`, b.body.slice(0, 140), `/e/${def.key}/${id}`, 'comment')
+    const cleanBody = b.body.trim()
+    q.run(`INSERT INTO comments(entity, record_id, user_id, body, created_at) VALUES (?,?,?,?,?)`, def.key, id, req.user!.id, cleanBody, nowIso())
+    // @mentions: "@Full Name" notifies internal staff who actually hold view permission on this entity
+    const lowerBody = cleanBody.toLowerCase()
+    const notifiedIds = new Set<number>()
+    for (const u of q.all<{ id: number; name: string }>(`SELECT id, name FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL`)) {
+      if (u.id === req.user!.id) continue
+      if (!u.name || !lowerBody.includes('@' + u.name.toLowerCase())) continue
+      const targetUser = loadUser(u.id)
+      if (!targetUser || targetUser.party_id || !canUserViewEntity(targetUser, def.key)) continue
+      notify(u.id, `${req.user!.name} mentioned you on ${r._title}`, cleanBody.slice(0, 140), `/e/${def.key}/${id}`, 'mention')
+      notifiedIds.add(u.id)
+    }
+    if (r.created_by && r.created_by !== req.user!.id && !notifiedIds.has(Number(r.created_by))) {
+      const creator = loadUser(Number(r.created_by))
+      if (creator && !creator.party_id && canUserViewEntity(creator, def.key)) {
+        notify(creator.id, `New comment on ${r._title}`, cleanBody.slice(0, 140), `/e/${def.key}/${id}`, 'comment')
+      }
+    }
     return { ok: true }
   })
   app.delete('/api/panel/:entity/:id/comments/:cid', async (req) => {
@@ -84,13 +116,35 @@ export default async function (app: FastifyInstance) {
     return { ok: true }
   })
   app.delete('/api/panel/:entity/:id/tags/:tag', async (req) => { const { def, id } = rec(req); assertCan(req.ctx, def.module, 'edit'); q.run(`DELETE FROM record_tags WHERE entity = ? AND record_id = ? AND tag = ?`, def.key, id, String((req.params as any).tag)); return { ok: true } })
-  app.get('/api/tags', async () => q.all(`SELECT tag, COUNT(*) n FROM record_tags GROUP BY tag ORDER BY n DESC LIMIT 100`))
+  app.get('/api/tags', async (req) => {
+    if (!req.user || req.user.party_id) throw forbidden('Staff only')
+    const visibleEntities = Object.keys(ENTITIES).filter(k => canUserViewEntity(req.user, k))
+    if (!visibleEntities.length) return []
+    const ph = visibleEntities.map(() => '?').join(',')
+    return q.all(`SELECT tag, COUNT(*) n FROM record_tags WHERE entity IN (${ph}) GROUP BY tag ORDER BY n DESC LIMIT 100`, ...visibleEntities)
+  })
 
   // links to other records
   app.get('/api/panel/:entity/:id/links', async (req) => {
     const { def, id } = rec(req)
     const rows = q.all(`SELECT id, to_entity, to_id, note, created_at FROM record_links WHERE entity = ? AND record_id = ? ORDER BY id DESC`, def.key, id)
-    return rows.map(r => ({ ...r, label: ENTITIES[r.to_entity] ? (labelsFor(r.to_entity, [r.to_id]).get(r.to_id) ?? `#${r.to_id}`) : `#${r.to_id}`, type_label: ENTITIES[r.to_entity]?.label ?? r.to_entity }))
+    const visible: any[] = []
+    for (const r of rows) {
+      if (!canUserViewEntity(req.user, r.to_entity)) continue
+      const tdef = ENTITIES[r.to_entity]
+      if (!tdef) continue
+      try {
+        getRecord(tdef, Number(r.to_id), req.ctx, { children: false })
+      } catch {
+        continue
+      }
+      visible.push({
+        ...r,
+        label: labelsFor(r.to_entity, [r.to_id]).get(r.to_id) ?? `#${r.to_id}`,
+        type_label: tdef.label ?? r.to_entity,
+      })
+    }
+    return visible
   })
   app.post('/api/panel/:entity/:id/links', async (req) => {
     const { def, id } = rec(req); assertCan(req.ctx, def.module, 'edit')
@@ -115,9 +169,13 @@ export default async function (app: FastifyInstance) {
 
   // video calls (Jitsi Meet rooms — no account or API key needed)
   app.get('/api/panel/:entity/:id/video', async (req) => { const { def, id } = rec(req); return q.all(`SELECT v.id, v.url, v.created_at, u.name AS user_name FROM video_calls v LEFT JOIN users u ON u.id = v.created_by WHERE v.entity = ? AND v.record_id = ? ORDER BY v.id DESC`, def.key, id) })
-  app.post('/api/panel/:entity/:id/video', async (req) => {
+  app.post('/api/panel/:entity/:id/video', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
     const { def, id, r } = rec(req)
-    const room = `SWK OS-${def.key}-${id}-${crypto.randomBytes(4).toString('hex')}`
+    if (!req.user || req.user.party_id) throw forbidden('Staff only')
+    if (isRestrictedStaffUser(req.user) || (!can(req.user, def.module, 'edit') && !can(req.user, def.module, 'create'))) {
+      throw forbidden('You need create or edit permission to start a video call on this record')
+    }
+    const room = `SWK-OS-${def.key}-${id}-${crypto.randomBytes(16).toString('hex')}`
     const url = `https://meet.jit.si/${room}`
     q.run(`INSERT INTO video_calls(entity, record_id, room, url, created_by, created_at) VALUES (?,?,?,?,?,?)`, def.key, id, room, url, req.user!.id, nowIso())
     q.run(`INSERT INTO comments(entity, record_id, user_id, body, created_at) VALUES (?,?,?,?,?)`, def.key, id, req.user!.id, `Started a video call about ${r._title}: ${url}`, nowIso())
@@ -127,7 +185,23 @@ export default async function (app: FastifyInstance) {
   // history
   app.get('/api/panel/:entity/:id/history', async (req) => {
     const { def, id } = rec(req)
+    const masked = new Set<string>([
+      ...maskedFieldsFor(def, req.ctx),
+      ...def.fields.filter(f => f.secret || f.writeOnly).map(f => f.name),
+    ])
     const rows = q.all(`SELECT id, at, user_name, action, changes FROM audit_log WHERE entity = ? AND record_id = ? ORDER BY id DESC LIMIT 300`, def.key, id)
-    return rows.map(r => ({ ...r, changes: safeJson(r.changes, null) }))
+    return rows.map(r => {
+      const parsed = safeJson<Record<string, any> | null>(r.changes, null)
+      if (masked.size > 0 && parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const redacted: Record<string, any> = { ...parsed }
+        for (const k of Object.keys(redacted)) {
+          if (masked.has(k)) {
+            redacted[k] = Array.isArray(redacted[k]) ? [MASK, MASK] : MASK
+          }
+        }
+        return { ...r, changes: redacted }
+      }
+      return { ...r, changes: parsed }
+    })
   })
 }

@@ -1,7 +1,10 @@
 import sanitizeHtml from 'sanitize-html'
 import { inDemo } from '../db'
+import { assertSafeExternalUrl, readBoundedText, safeFetch } from '../lib/net-guard'
 import { getSetting } from '../settings'
 import { bad, HttpError } from '../util'
+
+const MAX_SEARCH_RESPONSE_BYTES = 2 * 1024 * 1024
 
 export type WebSearchProvider = 'duckduckgo' | 'tavily' | 'brave' | 'searxng'
 
@@ -24,10 +27,6 @@ let customFetcherForTests: WebSearchFetcher | null = null
 /** Injectable fetch hook for deterministic unit tests without external internet calls. */
 export function setWebSearchFetcherForTests(fn: WebSearchFetcher | null): void {
   customFetcherForTests = fn
-}
-
-function getFetcher(): WebSearchFetcher {
-  return customFetcherForTests ?? (fetch as unknown as WebSearchFetcher)
 }
 
 function isSafeCodePoint(n: number): boolean {
@@ -75,12 +74,14 @@ function normalizeHttpUrl(raw: unknown): string | null {
     return null
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
-  if (parsed.hostname.endsWith('duckduckgo.com') && parsed.pathname.startsWith('/l/')) {
+  if (parsed.username || parsed.password) return null
+  const host = parsed.hostname.toLowerCase()
+  if ((host === 'duckduckgo.com' || host.endsWith('.duckduckgo.com')) && parsed.pathname.startsWith('/l/')) {
     const target = parsed.searchParams.get('uddg')
     if (target) {
       try {
         const inner = new URL(target)
-        if (inner.protocol === 'http:' || inner.protocol === 'https:') return inner.toString()
+        if ((inner.protocol === 'http:' || inner.protocol === 'https:') && !inner.username && !inner.password) return inner.toString()
       } catch {
         return null
       }
@@ -100,18 +101,29 @@ function hostnameOf(url: string): string {
 
 async function fetchTextWithTimeout(
   url: string,
-  init: RequestInit = {},
+  init: Omit<RequestInit, 'redirect'> = {},
   timeoutMs = 8000,
 ): Promise<{ ok: boolean; status: number; text: string }> {
-  const ctl = new AbortController()
-  const timer = setTimeout(() => ctl.abort(new Error(`Web search timed out after ${timeoutMs}ms`)), timeoutMs)
-  try {
-    const res = await getFetcher()(url, { ...init, signal: ctl.signal })
-    const text = await res.text()
-    return { ok: res.ok, status: res.status, text }
-  } finally {
-    clearTimeout(timer)
+  if (customFetcherForTests) {
+    const ctl = new AbortController()
+    const timer = setTimeout(() => ctl.abort(new Error(`Web search timed out after ${timeoutMs}ms`)), timeoutMs)
+    try {
+      const res = await customFetcherForTests(url, { ...init, redirect: 'manual', signal: ctl.signal })
+      const text = (await res.text()).slice(0, MAX_SEARCH_RESPONSE_BYTES)
+      return { ok: res.ok, status: res.status, text }
+    } finally {
+      clearTimeout(timer)
+    }
   }
+  const res = await safeFetch(url, {
+    ...init,
+    timeoutMs,
+    maxRedirects: 0,
+    allowHttpInDev: false,
+    label: 'Web search',
+  })
+  const text = await readBoundedText(res, MAX_SEARCH_RESPONSE_BYTES)
+  return { ok: res.ok, status: res.status, text }
 }
 
 function parseJsonSafe(raw: string): any {
@@ -243,6 +255,9 @@ async function searchSearxng(query: string, limit: number, timeoutMs: number): P
   const validBase = normalizeHttpUrl(rawBase)
   if (!validBase) {
     throw bad('SearXNG base URL (web_search_searxng_url) is not configured or invalid in Settings.')
+  }
+  if (!customFetcherForTests) {
+    await assertSafeExternalUrl(validBase, { label: 'SearXNG URL' })
   }
   const endpoint = `${validBase.replace(/\/+$/, '')}/search?q=${encodeURIComponent(query)}&format=json`
   const res = await fetchTextWithTimeout(

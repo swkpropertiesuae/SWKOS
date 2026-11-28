@@ -28,12 +28,12 @@ export function ShareWithClient({ entity, ids, label, onClose }: { entity: strin
           </p>
           <label><span className="label">Client name (optional)</span><input className="input" value={client} onChange={e => setClient(e.target.value)} placeholder="e.g. Mr Ahmed" /></label>
           <label><span className="label">Brochure title</span><input className="input" value={title} onChange={e => setTitle(e.target.value)} maxLength={120} /></label>
-          <label><span className="label">Link valid for</span><CustomSelect className="select" value={days} onChange={e => setDays(Number(e.target.value) || 0)}>{[7, 14, 30, 60, 90].map(d => <option key={d} value={d}>{d} days</option>)}</CustomSelect></label>
+          <label><span className="label">Link valid for</span><CustomSelect className="select" value={days} onChange={e => setDays(Math.max(1, Number(e.target.value) || 30))}>{[7, 14, 30, 60, 90].map(d => <option key={d} value={d}>{d} days</option>)}</CustomSelect></label>
           <p className="m-0 text-[12px] text-muted">{ids.length} {ids.length === 1 ? 'listing' : 'listings'} selected. Watermark protection &amp; expiry are enforced server-side.</p>
         </div>
       ) : (
         <div className="grid gap-3">
-          <div className="flex items-center gap-2 rounded-2xl border border-[#e6e0d4] bg-[#f8f5ef] p-2 pl-4"><span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{url}</span><button className="btn outline sm" onClick={() => { void navigator.clipboard.writeText(url); toast.ok('Link copied') }}><Copy size={14} /> Copy</button></div>
+          <div className="flex items-center gap-2 rounded-2xl border border-[#e6e0d4] bg-[#f8f5ef] p-2 pl-4"><span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{url}</span><button className="btn outline sm" onClick={async () => { try { await navigator.clipboard?.writeText(url); toast.ok('Link copied') } catch { toast.error('Could not copy link') } }}><Copy size={14} /> Copy</button></div>
           <div className="flex flex-wrap gap-2">
             <a className="web-btn" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
             <a className="web-btn light" href={`mailto:?subject=${encodeURIComponent(title || 'Properties selected for you')}&body=${encodeURIComponent(text)}`}><Mail size={14} /> E-mail</a>

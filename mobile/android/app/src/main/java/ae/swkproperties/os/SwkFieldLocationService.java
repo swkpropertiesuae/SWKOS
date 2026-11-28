@@ -27,6 +27,7 @@ import com.google.android.gms.location.Priority;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
@@ -421,8 +422,12 @@ public class SwkFieldLocationService extends Service {
     }
 
     private PostResult post(SessionSnapshot snap, String path, JSONObject body) throws Exception {
+        if (!isAllowedServer(snap.serverUrl)) {
+            throw new SecurityException("Blocked disallowed field server URL");
+        }
         HttpURLConnection c = (HttpURLConnection) new URL(snap.serverUrl + path).openConnection();
         try {
+            c.setInstanceFollowRedirects(false);
             c.setRequestMethod("POST");
             c.setConnectTimeout(15_000);
             c.setReadTimeout(15_000);
@@ -529,6 +534,7 @@ public class SwkFieldLocationService extends Service {
     private Notification buildNotification(String locationLabel) {
         Intent openIntent = new Intent(this, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(MainActivity.EXTRA_INTERNAL_NONCE, MainActivity.internalNonce())
             .putExtra(MainActivity.EXTRA_LAUNCH_ROUTE, "/field-duty");
         PendingIntent open = PendingIntent.getActivity(
             this,
@@ -585,9 +591,24 @@ public class SwkFieldLocationService extends Service {
     }
 
     static boolean isAllowedServer(String url) {
-        if (url == null) return false;
-        if (url.startsWith("https://")) return true;
-        return BuildConfig.DEBUG && (url.startsWith("http://10.0.2.2") || url.startsWith("http://127.0.0.1") || url.startsWith("http://localhost"));
+        if (url == null || url.trim().isEmpty()) return false;
+        try {
+            URI uri = URI.create(url.trim());
+            if (uri.getUserInfo() != null) return false;
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (scheme == null || host == null) return false;
+            String lowerHost = host.toLowerCase(Locale.ROOT);
+            if ("https".equalsIgnoreCase(scheme)) {
+                return "os.swk.properties".equals(lowerHost);
+            }
+            if (BuildConfig.DEBUG && "http".equalsIgnoreCase(scheme)) {
+                return "10.0.2.2".equals(lowerHost) || "127.0.0.1".equals(lowerHost) || "localhost".equals(lowerHost);
+            }
+            return false;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     private static String iso(long millis) {

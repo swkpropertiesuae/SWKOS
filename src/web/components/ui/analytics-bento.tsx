@@ -52,7 +52,7 @@ export type AnalyticsBentoProps = React.JSX.IntrinsicElements["div"] & {
   colors?: { revenue?: [string, string]; desktop?: [string, string]; mobile?: [string, string]; radar?: string };
   fontFamily?: string;
   monoFamily?: string;
-  /** The "by vasnev.art" badge under the grid. */
+  /** Optional footer attribution slot (unused in enterprise layout). */
   credit?: boolean;
 };
 
@@ -186,7 +186,7 @@ const Delta = ({ children, className = "" }: { children: React.ReactNode; classN
   </span>
 );
 const Card = ({ className = "", children, ...rest }: React.JSX.IntrinsicElements["section"]) => (
-  <section className={`relative min-w-0 overflow-hidden rounded-[28px] border border-white/88 bg-white/86 p-5 text-card-foreground shadow-[0_20px_56px_rgba(12,56,96,0.085)] backdrop-blur-2xl sm:p-6 ${className}`} {...rest}>
+  <section className={`relative min-w-0 overflow-hidden rounded-[10px] border border-border bg-card p-5 text-card-foreground shadow-[0_1px_2px_rgba(15,23,42,0.05)] ${className}`} {...rest}>
     {children}
   </section>
 );
@@ -350,11 +350,10 @@ function SessionsChart({ desktop, mobile, labels, colors, tip }: { desktop: numb
       const t = (now - (startRef.current ?? now)) / 1000;
       const grow = ease(Math.min(1, 0.35 + t / 1.1));
       sets.forEach((s, j) => {
-        const breathe = 1 + Math.sin(t * 1.15 + s.k * 0.9) * 0.032;
-        const P = s.a.map((v, i) => [X(i), mid + s.dir * (3 + (v / max) * amp * grow * breathe)] as [number, number]);
+        const P = s.a.map((v, i) => [X(i), mid + s.dir * (3 + (v / max) * amp * grow)] as [number, number]);
         paths.current[j]?.setAttribute("d", smooth(P));
       });
-      raf = requestAnimationFrame(frame);
+      if (grow < 1) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
@@ -456,7 +455,7 @@ function Treemap({ data, period, mono, tip }: { data: AnalyticsBentoProps["categ
   return (
     <div ref={ref} className="relative mt-1.5 h-[300px] sm:h-[340px]" role="img" aria-label={`${data.title}, ${data.periods[period]?.label}`}>
       {rects.map((r) => {
-        const g = data.groups.find((x) => x.id === r.group)!;
+        const g = data.groups.find((x) => x.id === r.group) ?? data.groups[0] ?? { id: r.group, name: r.group, color: "#64748b", ink: "light" as const };
         const w = r.w - G, h = r.h - G, share = ((r.v / total) * 100).toFixed(2).replace(/\.?0+$/, "") + "%";
         const chars = fmt(r.v).length;
         let fs = Math.min(30, (w - 24 - 58) / (chars * 0.62)), showPct = true;
@@ -574,59 +573,18 @@ function Radar({ values, axis, year, color, prefix, mono, tip }: { values: numbe
   );
 }
 
-/* ---------------- vasnev.art badge ---------------- */
-
-const V_ON = new Set(["0,0", "4,0", "1,1", "3,1", "2,2"]);
-function VasnevBadge({ className = "" }: { className?: string }) {
-  return (
-    <a href="https://vasnev.art" target="_blank" rel="noopener" aria-label="Made by vasnev.art" className={`vb-badge ${className}`}>
-      <span className="vb-mark" aria-hidden="true">
-        {Array.from({ length: 15 }, (_, i) => {
-          const x = i % 5, y = Math.floor(i / 5);
-          return <i key={i} className={V_ON.has(`${x},${y}`) ? "on" : undefined} style={{ ["--x" as string]: x }} />;
-        })}
-      </span>
-      <span><span className="vb-by">by</span> vasnev.art</span>
-      <svg className="vb-arr" viewBox="0 0 12 12" aria-hidden="true">
-        <path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <style>{`
-.vb-badge{--vb-bg:#fff;--vb-line:rgba(0,0,0,.08);--vb-fg:#0b0b0c;--vb-mut:rgba(0,0,0,.45);--vb-off:rgba(0,0,0,.14);--vb-on:#3c2cff;
-  display:inline-flex;align-items:center;gap:9px;height:34px;padding:0 12px 0 11px;border-radius:17px;background:var(--vb-bg);border:1px solid var(--vb-line);
-  color:var(--vb-fg);text-decoration:none;font:500 13px/1 Geist,ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:-.02em;
-  box-shadow:0 8px 24px -14px rgba(0,0,0,.25);transition:border-color .25s,transform .25s cubic-bezier(.2,.9,.25,1)}
-.dark .vb-badge{--vb-bg:#111113;--vb-line:rgba(255,255,255,.1);--vb-fg:#fff;--vb-mut:rgba(255,255,255,.5);--vb-off:rgba(255,255,255,.16);--vb-on:#6a5cff;
-  box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 8px 24px -12px rgba(0,0,0,.6)}
-.vb-badge:hover{border-color:color-mix(in oklab,var(--vb-on) 45%,transparent)}
-.vb-badge:active{transform:scale(.97)}
-.vb-badge:focus-visible{outline:2px solid var(--vb-on);outline-offset:2px}
-.vb-mark{display:grid;grid-template-columns:repeat(5,3px);grid-template-rows:repeat(3,3px);gap:2px}
-.vb-mark i{width:3px;height:3px;border-radius:50%;background:var(--vb-off);transition:background .3s}
-.vb-mark i.on{background:var(--vb-on)}
-.vb-badge:hover .vb-mark i.on{animation:vb-wave .9s cubic-bezier(.3,1.4,.4,1) calc(var(--x)*60ms) 1}
-.vb-badge:hover .vb-mark i:not(.on){background:color-mix(in oklab,var(--vb-on) 22%,transparent)}
-@keyframes vb-wave{0%,100%{transform:none}40%{transform:translateY(-2px) scale(1.35)}}
-.vb-by{color:var(--vb-mut)}
-.vb-arr{height:12px;width:0;margin-left:-9px;opacity:0;color:var(--vb-mut);transform:translate(-4px,4px);transition:width .3s cubic-bezier(.2,.9,.25,1),opacity .25s,transform .3s cubic-bezier(.2,.9,.25,1),margin .3s}
-.vb-badge:hover .vb-arr{width:12px;margin-left:0;opacity:1;transform:none;color:var(--vb-fg)}
-@media (prefers-reduced-motion: reduce){.vb-badge:hover .vb-mark i.on{animation:none}}
-`}</style>
-    </a>
-  );
-}
-
 /* ---------------- the bento ---------------- */
 
 export function AnalyticsBento({
-  currency = "$",
+  currency = "AED ",
   revenue,
   sessions,
   categories,
   seasonality,
   colors = {},
-  fontFamily = "'Geist Variable', 'Switzer', ui-sans-serif, system-ui, -apple-system, sans-serif",
-  monoFamily = "'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace",
-  credit = true,
+  fontFamily = "'Switzer', 'Noto Sans Arabic', ui-sans-serif, system-ui, -apple-system, sans-serif",
+  monoFamily = "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace",
+  credit: _credit = false,
   className = "",
   style,
   ...rest
@@ -639,8 +597,8 @@ export function AnalyticsBento({
 
   const c = {
     revenue: colors.revenue ?? ["var(--ab-rev-a)", "var(--ab-rev-b)"],
-    desktop: colors.desktop ?? ["#22D3EE", "#3c2cff"],
-    mobile: colors.mobile ?? ["#FFB800", "#FF3DA5"],
+    desktop: colors.desktop ?? ["#1e4e68", "#0f2a33"],
+    mobile: colors.mobile ?? ["#c89b3c", "#166534"],
     radar: colors.radar ?? "var(--ab-radar)",
   } as const;
   const mono: React.CSSProperties = { fontFamily: monoFamily, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.04em" };
@@ -778,15 +736,10 @@ export function AnalyticsBento({
         </Card>
       </div>
 
-      {credit && (
-        <div className="mt-5 flex justify-end">
-          <VasnevBadge />
-        </div>
-      )}
       <Tooltip api={tip} mono={monoFamily} />
       <style>{`
-.ab-root{--ab-radar:#047857;--ab-rev-a:#047857;--ab-rev-b:#047857}
-.dark .ab-root,:root[data-theme="dark"] .ab-root{--ab-radar:#3BF08C;--ab-rev-a:#22D3EE;--ab-rev-b:#3BF08C}
+.ab-root{--ab-radar:#166534;--ab-rev-a:#0f2a33;--ab-rev-b:#166534}
+.dark .ab-root,:root[data-theme="dark"] .ab-root{--ab-radar:#d4a752;--ab-rev-a:#d4a752;--ab-rev-b:#4ade80}
 `}</style>
     </div>
   );

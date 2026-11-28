@@ -1,8 +1,8 @@
 import crypto from 'node:crypto'
-import { q,inDemo } from '../db'
+import { q,inDemo,tx } from '../db'
 import type { Hooks } from '../hooks'
-import { bad,r2,todayStr,nowLocal,addDays,safeJson } from '../util'
-import { audit,getDef,labelsFor,type Rec,type Perms } from '../engine'
+import { bad,forbidden,r2,todayStr,nowLocal,safeJson } from '../util'
+import { audit,getDef,labelsFor,type Ctx,type Rec,type Perms } from '../engine'
 import { hashPassword,destroyUserSessions,validatePasswordStrength,newApiKey,signRoleGrant } from '../auth'
 import { notify,notifyLeadership,notifyRole } from '../notify'
 import { checkEmployeeAndDocumentExpiries } from './compliance'
@@ -12,6 +12,7 @@ import {
   isOwnerSwkUser,
   isAdminSwkUser,
   hardcodedAccountFor,
+  HARDCODED_ROLE_PERMISSIONS,
   isElevatedCanonicalEmail,
   OWNER_EMAILS,
   ADMIN_EMAILS,
@@ -140,8 +141,14 @@ export const userHooks: Hooks = {
     }
   },
 }
+const RESERVED_SYSTEM_ROLES = new Set(['owner', 'admin', 'manager', 'customer portal'])
 export const roleHooks: Hooks = {
-  beforeSave({ rec, old, ctx }) {
+  beforeSave({ rec, old, isNew, ctx }) {
+    // Lock is_system against non-system tampering (prevents two-step system role hijack)
+    if (!ctx.system) rec.is_system = old?.is_system ?? false
+    if (!ctx.system && isNew && RESERVED_SYSTEM_ROLES.has(String(rec.name ?? '').trim().toLowerCase())) {
+      throw bad(`"${rec.name}" is a reserved system role name`)
+    }
     if (old?.is_system && rec.name !== old.name) throw bad('System roles cannot be renamed')
     let p = rec.permissions
     if (old?.is_system && JSON.stringify(p) !== JSON.stringify(old.permissions)) throw bad('Permissions of system roles cannot be changed — create a new role instead')
@@ -166,10 +173,85 @@ export const branchHooks: Hooks = {
   },
 }
 
-export const lastIssued: { key?: string } = {}
+const issuedApiKeys = new WeakMap<Ctx, string>()
+const issuedApiKeysByUser = new WeakMap<NonNullable<Ctx['user']>, string>()
+const pendingIssuedApiKeys = new WeakMap<object, string>()
+
+export function consumeIssuedApiKey(ctx: Ctx): string | undefined {
+  const byCtx = issuedApiKeys.get(ctx)
+  if (byCtx !== undefined) {
+    issuedApiKeys.delete(ctx)
+    if (ctx.user) issuedApiKeysByUser.delete(ctx.user)
+    return byCtx
+  }
+  if (ctx.user) {
+    const byUser = issuedApiKeysByUser.get(ctx.user)
+    if (byUser !== undefined) {
+      issuedApiKeysByUser.delete(ctx.user)
+      return byUser
+    }
+  }
+  return undefined
+}
+
 export const apiKeyHooks: Hooks = {
-  beforeSave({ rec, isNew }) {
-    if (isNew) { const k = newApiKey(); rec.key_hash = k.hash; rec.prefix = k.prefix; lastIssued.key = k.key }
+  beforeSave({ rec, old, isNew, ctx }) {
+    if (!ctx.system && ctx.user) {
+      if (!isNew && old && Number(rec.user_id) !== Number(old.user_id)) {
+        throw bad('An existing API key cannot be reassigned to a different user')
+      }
+      const targetUserId = Number(rec.user_id)
+      if (!Number.isInteger(targetUserId) || targetUserId <= 0) throw bad('Select a valid active staff user for the API key')
+      const target = q.get<{ id: number; email: string; party_id: number | null; active: number; role_name: string | null; role_permissions: string | null }>(
+        `SELECT u.id, u.email, u.party_id, u.active, r.name AS role_name, r.permissions AS role_permissions
+         FROM users u LEFT JOIN roles r ON r.id = u.role_id
+         WHERE u.id = ? AND u.deleted_at IS NULL`,
+        targetUserId,
+      )
+      if (!target || !target.active) throw bad('Target user not found or inactive')
+      if (target.party_id != null) throw bad('API keys cannot be issued for Customer Portal users')
+      const targetEmail = String(target.email || '').trim().toLowerCase()
+      const targetRole = String(target.role_name || '').trim()
+      const targetIsOwner =
+        OWNER_EMAILS.has(targetEmail) ||
+        targetRole === 'Owner' ||
+        isOwnerSwkUser({ email: target.email, role_name: target.role_name })
+      if (targetIsOwner && !isOwnerSwkUser(ctx.user)) {
+        throw forbidden('Only Supreme Owner Shabib Siraj may create or manage API keys for the Owner account')
+      }
+      const targetIsAdmin =
+        ADMIN_EMAILS.has(targetEmail) ||
+        targetRole === 'Admin' ||
+        isAdminSwkUser({ email: target.email, role_name: target.role_name })
+      if (targetIsAdmin && !isOwnerSwkUser(ctx.user) && !isAdminSwkUser(ctx.user)) {
+        throw forbidden('Only Owner or Admin may create or manage API keys for the Admin account')
+      }
+      const hardcoded = hardcodedAccountFor(target.email)
+      const effectiveTargetPerms: Perms = hardcoded
+        ? HARDCODED_ROLE_PERMISSIONS[hardcoded.roleName]
+        : (safeJson<Perms>(target.role_permissions, {}) as Perms)
+      if (!permissionsWithin(ctx.user.permissions, effectiveTargetPerms)) {
+        throw forbidden('You cannot create or manage an API key with more permissions than your own account')
+      }
+    }
+    if (isNew) {
+      const k = newApiKey()
+      rec.key_hash = k.hash
+      rec.prefix = k.prefix
+      pendingIssuedApiKeys.set(rec, k.key)
+    } else if (old && !ctx.system) {
+      rec.key_hash = old.key_hash
+      rec.prefix = old.prefix
+    }
+  },
+  afterSave({ rec, isNew, ctx }) {
+    if (!isNew) return
+    const key = pendingIssuedApiKeys.get(rec)
+    if (key !== undefined) {
+      pendingIssuedApiKeys.delete(rec)
+      issuedApiKeys.set(ctx, key)
+      if (ctx.user) issuedApiKeysByUser.set(ctx.user, key)
+    }
   },
 }
 export const attachmentHooks: Hooks = {
@@ -203,6 +285,7 @@ export const taskHooks: Hooks = {
         if (r?.parent_task_id) stack.push(Number(r.parent_task_id))
         if (r?.depends_on_id) stack.push(Number(r.depends_on_id))
       }
+      if (stack.length > 0) throw bad('Task dependency chain exceeds maximum allowed depth (200)')
     }
     // a task is finished only after the task it waits for and all of its sub-tasks
     if (rec.status === 'Done' && old?.status !== 'Done') {
@@ -236,15 +319,38 @@ export const ticketHooks: Hooks = {
 export const activityHooks: Hooks = {
   beforeSave({ rec }) {
     if (rec.start_at && rec.end_at) { if (rec.end_at < rec.start_at) throw bad('End is before start'); rec.duration_min = Math.round((Date.parse(rec.end_at) - Date.parse(rec.start_at)) / 60000) }
-    if (rec.type === 'Video call' && !rec.video_link) rec.video_link = `https://meet.jit.si/SWK-${crypto.randomBytes(5).toString('hex')}`
+    if (rec.type === 'Video call' && !rec.video_link) rec.video_link = `https://meet.jit.si/SWK-OS-${crypto.randomBytes(16).toString('hex')}`
   },
 }
 
 // ---------------------------------------------------------------- HR
-function weekdays(from: string, to: string): number {
-  let n = 0
-  for (let d = from; d <= to; d = addDays(d, 1)) { const wd = new Date(d + 'T00:00:00Z').getUTCDay(); if (wd !== 0 && wd !== 6) n++ }
-  return n
+function parseUtcDayMs(isoDate: string): number {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(isoDate ?? ''))
+  if (!m) throw bad('Invalid date format (expected YYYY-MM-DD)')
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3])
+  const ms = Date.UTC(y, mo - 1, d)
+  const check = new Date(ms)
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) {
+    throw bad('Invalid calendar date')
+  }
+  return ms
+}
+
+function weekdays(from: string, to: string, maxSpanDays = 366): number {
+  const startMs = parseUtcDayMs(from)
+  const endMs = parseUtcDayMs(to)
+  if (endMs < startMs) return 0
+  const totalDays = Math.floor((endMs - startMs) / 86_400_000) + 1
+  if (totalDays > maxSpanDays) throw bad(`Date range cannot exceed ${maxSpanDays} days`)
+  const fullWeeks = Math.floor(totalDays / 7)
+  const rem = totalDays % 7
+  const startDow = new Date(startMs).getUTCDay()
+  let extra = 0
+  for (let i = 0; i < rem; i++) {
+    const dow = (startDow + i) % 7
+    if (dow !== 0 && dow !== 6) extra++
+  }
+  return fullWeeks * 5 + extra
 }
 export const leaveHooks: Hooks = {
   beforeSave({ rec, old, ctx }) {
@@ -295,31 +401,45 @@ export const payslipHooks: Hooks = {
 }
 export function generatePayroll(period: string, ctx: any): { created: number; skipped: number } {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) throw bad('Period must be YYYY-MM')
-  const emps = q.all(`SELECT * FROM employees WHERE deleted_at IS NULL AND status IN ('Active','On leave','Probation')`)
-  let created = 0, skipped = 0
-  const [y, m] = period.split('-').map(Number)
-  const first = `${period}-01`, last = `${period}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`
-  for (const e of emps) {
-    if (q.get(`SELECT id FROM payslips WHERE employee_id = ? AND period = ? AND deleted_at IS NULL`, e.id, period)) { skipped++; continue }
-    const unpaid = q.all(`SELECT from_date, to_date FROM leave_requests WHERE employee_id = ? AND type = 'Unpaid' AND status = 'Approved' AND deleted_at IS NULL AND from_date <= ? AND to_date >= ?`, e.id, last, first)
-    let days = 0
-    for (const l of unpaid) days += weekdays(l.from_date < first ? first : l.from_date, l.to_date > last ? last : l.to_date)
-    const isCommissionOnly = e.compensation_model === 'Commission Only (50/50 Company Visa – 0 Basic)' && !(Number(e.basic_salary) > 0)
-    const basic = isCommissionOnly ? 0 : (e.basic_salary ?? 0) / 100, allow = ((e.housing_allowance ?? 0) + (e.transport_allowance ?? 0) + (e.other_allowance ?? 0)) / 100
-    const ded = r2(((basic + allow) / 30) * days * (30 / 22))
-    const now = new Date().toISOString()
-    q.run(`INSERT INTO payslips(employee_id, period, basic, allowances, overtime, deductions, net_pay, unpaid_days, status, version, created_at, updated_at, created_by, updated_by) VALUES (?,?,?,?,?,?,?,?,'Draft',1,?,?,?,?)`,
-      e.id, period, Math.round(basic * 100), Math.round(allow * 100), 0, Math.round(ded * 100), Math.round((basic + allow - ded) * 100), days, now, now, ctx.user?.id ?? null, ctx.user?.id ?? null)
-    created++
-  }
-  return { created, skipped }
+  return tx(() => {
+    const emps = q.all(`SELECT * FROM employees WHERE deleted_at IS NULL AND status IN ('Active','On leave','Probation')`)
+    let created = 0, skipped = 0
+    const [y, m] = period.split('-').map(Number)
+    const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate()
+    const first = `${period}-01`, last = `${period}-${String(lastDay).padStart(2, '0')}`
+    for (const e of emps) {
+      if (q.get(`SELECT id FROM payslips WHERE employee_id = ? AND period = ? AND deleted_at IS NULL`, e.id, period)) { skipped++; continue }
+      const unpaid = q.all(`SELECT from_date, to_date FROM leave_requests WHERE employee_id = ? AND type = 'Unpaid' AND status = 'Approved' AND deleted_at IS NULL AND from_date <= ? AND to_date >= ?`, e.id, last, first)
+      let days = 0
+      for (const l of unpaid) days += weekdays(l.from_date < first ? first : l.from_date, l.to_date > last ? last : l.to_date)
+      const isCommissionOnly = e.compensation_model === 'Commission Only (50/50 Company Visa – 0 Basic)' && !(Number(e.basic_salary) > 0)
+      const basic = isCommissionOnly ? 0 : (e.basic_salary ?? 0) / 100, allow = ((e.housing_allowance ?? 0) + (e.transport_allowance ?? 0) + (e.other_allowance ?? 0)) / 100
+      const grossPay = r2(basic + allow)
+      const ded = Math.min(grossPay, r2(((basic + allow) / 30) * days * (30 / 22)))
+      const netPay = Math.max(0, r2(grossPay - ded))
+      const now = new Date().toISOString()
+      q.run(`INSERT INTO payslips(employee_id, period, basic, allowances, overtime, deductions, net_pay, unpaid_days, status, version, created_at, updated_at, created_by, updated_by) VALUES (?,?,?,?,?,?,?,?,'Draft',1,?,?,?,?)`,
+        e.id, period, Math.round(basic * 100), Math.round(allow * 100), 0, Math.round(ded * 100), Math.round(netPay * 100), days, now, now, ctx.user?.id ?? null, ctx.user?.id ?? null)
+      created++
+    }
+    return { created, skipped }
+  })
 }
 
 // ---------------------------------------------------------------- purchase orders
+const PO_LOCKED_FIELDS = ['vendor_id', 'po_date', 'expected_date', 'currency', 'ex_rate', 'branch_id', 'job_id', 'property_id']
 export const poHooks: Hooks = {
   numberDate: r => r.po_date,
   beforeSave({ rec, old, children, ctx }) {
-    if (old && ['Ordered', 'Received', 'Cancelled'].includes(old.status) && !ctx.system && children.lines) throw bad(`A ${old.status.toLowerCase()} purchase order cannot be edited`)
+    if (old && ['Ordered', 'Received', 'Cancelled'].includes(old.status) && !ctx.system) {
+      if (children.lines) throw bad(`A ${old.status.toLowerCase()} purchase order cannot be edited`)
+      if (['Received', 'Cancelled'].includes(old.status)) throw bad(`A ${old.status.toLowerCase()} purchase order cannot be edited`)
+      for (const f of PO_LOCKED_FIELDS) {
+        if (JSON.stringify(rec[f] ?? null) !== JSON.stringify(old[f] ?? null)) {
+          throw bad(`An ${old.status.toLowerCase()} purchase order header cannot be edited`)
+        }
+      }
+    }
     for (const l of children.lines ?? []) {
       l.qty = Number(l.qty ?? 1); l.rate = Number(l.rate ?? 0); l.vat_pct = Number(l.vat_pct ?? 5)
       l.amount = r2(l.qty * l.rate); l.vat_amount = r2(l.amount * l.vat_pct / 100)

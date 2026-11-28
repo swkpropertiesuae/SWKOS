@@ -6,24 +6,33 @@ import { bad,forbidden } from '../util'
 import { setSettings } from '../settings'
 import { COMPANY_SENDERS,mailAccounts,ready,senderAccount,verifyAccount } from '../mail-accounts'
 import { queueEmail } from '../mailer'
-import { need,idOf } from './helpers'
+import { assertSafeExternalHost } from '../lib/net-guard'
+import { assertNoHeaderInjection,need,idOf } from './helpers'
 
 const accountSchema = z.object({ email: z.string().email().refine(x => COMPANY_SENDERS.includes(x)), provider: z.enum(['smtp', 'resend']), host: z.string().max(255).default(''), port: z.number().int().refine(x => [465, 587].includes(x)), secure: z.boolean(), user: z.string().max(255).default(''), password: z.string().max(4096).default(''), apiKey: z.string().max(4096).default(''), enabled: z.boolean() })
-const recipients = z.string().max(2000).refine(s => { const addresses = s.split(/[;,]/).map(x => x.trim()).filter(Boolean); return addresses.length > 0 && addresses.length <= 20 && addresses.every(x => z.string().email().safeParse(x).success) }, 'Enter valid email addresses, separated by commas')
+const recipients = z.string().max(2000).refine(s => { if (/[\r\n\0]/.test(s)) return false; const addresses = s.split(/[;,]/).map(x => x.trim()).filter(Boolean); return addresses.length > 0 && addresses.length <= 20 && addresses.every(x => z.string().email().safeParse(x).success) }, 'Enter valid email addresses, separated by commas')
 function access(req: any, action: 'view' | 'create') { if (req.user?.party_id) throw forbidden('Email is available to staff only'); if (!can(req.user, 'crm', action) && !can(req.user, 'finance', action) && !can(req.user, 'admin', action)) throw forbidden('You do not have access to email') }
 const draftSchema = z.object({ from: z.string().max(255).default(''), to: z.string().max(2000).default(''), cc: z.string().max(2000).default(''), subject: z.string().max(200).default(''), body: z.string().max(50000).default(''), version: z.number().int().positive().optional() })
 export default async function routes(app: FastifyInstance) {
   app.get('/api/email/drafts', async req => { access(req, 'view'); return q.all('SELECT * FROM email_drafts WHERE user_id=? ORDER BY updated_at DESC LIMIT 100', req.user!.id) })
   app.post('/api/email/drafts', async req => {
     access(req, 'create'); const b = draftSchema.parse(req.body)
+    const from = assertNoHeaderInjection(b.from, 'from')
+    const to = assertNoHeaderInjection(b.to, 'to')
+    const cc = assertNoHeaderInjection(b.cc, 'cc')
+    const subject = assertNoHeaderInjection(b.subject, 'subject')
     if (Number(q.val('SELECT COUNT(*) FROM email_drafts WHERE user_id=?', req.user!.id)) >= 100) throw bad('You can keep up to 100 drafts. Remove an old draft first')
-    const id = q.insert('INSERT INTO email_drafts(user_id,from_addr,to_addr,cc_addr,subject,body,updated_at) VALUES (?,?,?,?,?,?,?)', req.user!.id, b.from, b.to, b.cc, b.subject, b.body, new Date().toISOString())
+    const id = q.insert('INSERT INTO email_drafts(user_id,from_addr,to_addr,cc_addr,subject,body,updated_at) VALUES (?,?,?,?,?,?,?)', req.user!.id, from, to, cc, subject, b.body, new Date().toISOString())
     return { id, version: 1 }
   })
   app.put('/api/email/drafts/:id', async req => {
     access(req, 'create'); const b = draftSchema.parse(req.body), id = idOf((req.params as any).id)
     if (!b.version) throw bad('Reload this draft before saving')
-    const result = q.run('UPDATE email_drafts SET from_addr=?,to_addr=?,cc_addr=?,subject=?,body=?,version=version+1,updated_at=? WHERE id=? AND user_id=? AND version=?', b.from, b.to, b.cc, b.subject, b.body, new Date().toISOString(), id, req.user!.id, b.version)
+    const from = assertNoHeaderInjection(b.from, 'from')
+    const to = assertNoHeaderInjection(b.to, 'to')
+    const cc = assertNoHeaderInjection(b.cc, 'cc')
+    const subject = assertNoHeaderInjection(b.subject, 'subject')
+    const result = q.run('UPDATE email_drafts SET from_addr=?,to_addr=?,cc_addr=?,subject=?,body=?,version=version+1,updated_at=? WHERE id=? AND user_id=? AND version=?', from, to, cc, subject, b.body, new Date().toISOString(), id, req.user!.id, b.version)
     if (!result.changes) throw bad('This draft changed or is unavailable. Reload it before saving')
     return { id, version: b.version + 1 }
   })
@@ -42,18 +51,30 @@ export default async function routes(app: FastifyInstance) {
     const inputs = z.array(accountSchema).max(5).parse(req.body)
     if (new Set(inputs.map(a => a.email)).size !== inputs.length) throw bad('Each sender may be configured once')
     const old = mailAccounts()
-    const accounts = inputs.map(a => {
+    const accounts = []
+    for (const a of inputs) {
       if (a.provider === 'smtp' && ((a.port === 465) !== a.secure)) throw bad('Use SSL/TLS on port 465 or STARTTLS on port 587')
+      if (a.provider === 'smtp' && a.host.trim()) {
+        await assertSafeExternalHost(a.host.trim(), { port: a.port, allowedPorts: [465, 587], label: `SMTP host for ${a.email}` })
+      }
       const prev = old.find(o => o.email === a.email && o.provider === a.provider && o.host === a.host && o.user === a.user)
-      const next = { ...a, password: a.password || prev?.password || '', apiKey: a.apiKey || prev?.apiKey || '' }
+      const next = { ...a, host: a.host.trim(), password: a.password || prev?.password || '', apiKey: a.apiKey || prev?.apiKey || '' }
       if (a.enabled && !ready(next)) throw bad(`Add connection details for ${a.email} before enabling it`)
-      return next
-    })
+      accounts.push(next)
+    }
     setSettings({ mail_accounts: JSON.stringify(accounts) })
     audit(req.ctx, getDef('email_outbox'), 0, 'sender-settings', { credentials: ['***', '***'] }, 'Email sender connections')
     return { ok: true }
   })
-  app.post('/api/email/check', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async req => { need(req, 'admin', 'edit'); const { email } = z.object({ email: z.string().email() }).parse(req.body); return verifyAccount(senderAccount(email)) })
+  app.post('/api/email/check', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async req => {
+    need(req, 'admin', 'edit')
+    const { email } = z.object({ email: z.string().email() }).parse(req.body)
+    const acct = senderAccount(email)
+    if (acct.provider === 'smtp') {
+      await assertSafeExternalHost(acct.host, { port: acct.port, allowedPorts: [465, 587], label: 'SMTP host' })
+    }
+    return verifyAccount(acct)
+  })
   app.get('/api/email/messages', async req => { access(req, 'view'); return q.all(`SELECT id,from_addr,to_addr,cc_addr,subject,body,status,error,sent_at,created_at FROM email_outbox WHERE deleted_at IS NULL AND created_by=? ORDER BY id DESC LIMIT 100`, req.user!.id) })
   app.post('/api/email/send', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async req => {
     access(req, 'create')

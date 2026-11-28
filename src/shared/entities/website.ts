@@ -1,5 +1,5 @@
 import type { EntityDef } from '../types'
-import { T,TA,I,N,M,B,S,D,J } from '../dsl'
+import { T,TA,I,N,M,B,S,D,U,J } from '../dsl'
 
 /**
  * Public website inventory and promotions (swkpropertiesuae.com).
@@ -44,12 +44,12 @@ export const website: EntityDef[] = [
       N('down_payment_pct', 'Down payment %', { min: 0, max: 100 }),
       N('service_charge_per_sqft', 'Service charge / sq ft'),
       T('agent_slug', 'Agent', { section: 'Agent & media', help: 'Website agent slug, e.g. mohammad-haseeb' }),
-      T('image_url', 'Main image', { span: 3, help: 'Website image path (/img/listings/…) or full https:// address (or upload in Media, Video & 3D tab)' }),
-      T('video_url', 'Project Video URL', { span: 2, help: 'YouTube, Vimeo, or direct MP4/WebM URL shown on the public listing & brochure.' }),
-      T('virtual_tour_url', '3D / 360° Virtual Tour URL', { span: 2, help: 'Matterport, Kuula, Sketchfab, or developer 360° tour link.' }),
-      T('model_3d_url', '3D Model URL (.glb / 3D)', { help: 'Optional .glb/.gltf interactive 3D model URL.' }),
-      T('floor_plan_url', 'Floor Plan Link', { help: 'Floor plan image or PDF URL.' }),
-      T('brochure_url', 'Developer Brochure Link', { help: 'Official brochure PDF URL.' }),
+      U('image_url', 'Main image', { span: 3, help: 'Website image path (/img/listings/…) or full https:// address (or upload in Media, Video & 3D tab)' }),
+      U('video_url', 'Project Video URL', { span: 2, help: 'YouTube, Vimeo, or direct MP4/WebM URL shown on the public listing & brochure.' }),
+      U('virtual_tour_url', '3D / 360° Virtual Tour URL', { span: 2, help: 'Matterport, Kuula, Sketchfab, or developer 360° tour link.' }),
+      U('model_3d_url', '3D Model URL (.glb / 3D)', { help: 'Optional .glb/.gltf interactive 3D model URL.' }),
+      U('floor_plan_url', 'Floor Plan Link', { help: 'Floor plan image or PDF URL.' }),
+      U('brochure_url', 'Developer Brochure Link', { help: 'Official brochure PDF URL.' }),
       TA('description', 'Description', { help: 'One paragraph per line' }),
       TA('features', 'Features', { help: 'One per line' }),
       D('listed_at', 'Listed on', { default: 'today', list: true }),
@@ -72,8 +72,8 @@ export const website: EntityDef[] = [
       T('community', 'Community'),
       T('price_guide', 'Price guide', { list: true, help: 'From AED 1.65M' }),
       T('plan_highlight', 'Plan highlight', { help: '80/20 Construction-Linked · 0% Buyer Fee' }),
-      T('image', 'Image', { span: 3, help: 'Website image path or full https:// address' }),
-      T('href', 'Link', { help: 'Website page, e.g. /off-plan/palm-jebel-ali' }),
+      U('image', 'Image', { span: 3, help: 'Website image path or full https:// address' }),
+      U('href', 'Link', { help: 'Website page, e.g. /off-plan/palm-jebel-ali' }),
       TA('benefits', 'Benefits', { help: 'One per line' }),
       D('starts_on', 'Starts'), D('ends_on', 'Ends', { help: 'Leave empty to keep running' }),
     ],
@@ -83,4 +83,10 @@ export const website: EntityDef[] = [
 
 export const WEBSITE_URL = 'https://www.swkpropertiesuae.com'
 export const WEBSITE_REPO_DEFAULT = 'swkpropertiesuae/swkproperty.com'
-export const websiteImage = (p: string | null | undefined) => (!p ? '' : /^https?:\/\//.test(p) ? p : WEBSITE_URL + (p.startsWith('/') ? p : '/' + p))
+export const websiteImage = (p: string | null | undefined) => {
+  if (!p) return ''
+  const s = p.trim()
+  if (!s || /^(?:javascript|data|vbscript):/i.test(s) || s.startsWith('//')) return ''
+  if (/^https?:\/\//i.test(s)) return s
+  return WEBSITE_URL + (s.startsWith('/') ? s : '/' + s)
+}

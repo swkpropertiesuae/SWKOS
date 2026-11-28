@@ -2,13 +2,26 @@ import crypto from 'node:crypto'
 import { q } from '../db'
 import { getSetting } from '../settings'
 import { createRecord,getDef,insertRow,SYSTEM_CTX } from '../engine'
-import { nowLocal,todayStr,fromCents,addDays,safeJson } from '../util'
+import { findCanonicalElevatedUser } from '../auth'
+import { nowLocal,todayStr,fromCents,addDays } from '../util'
 import { http,logIntegration } from './log'
 import { businessSnapshot } from './snapshot'
 import { notifyRole } from '../notify'
 
 const GRAPH = process.env.WA_GRAPH_URL || 'https://graph.facebook.com/v21.0'
-export const waConfigured = () => !!getSetting('wa_enabled') && !!getSetting('wa_phone_number_id') && !!getSetting('wa_access_token')
+const WA_PHONE_ID_RE = /^\d{6,25}$/
+const MAX_ACK_ENTRIES = 5000
+const ACK_TTL_MS = 6 * 3600_000
+const STATUS_RANK: Record<string, number> = { queued: 0, sent: 1, failed: 1, delivered: 2, read: 3 }
+
+const escapeLike = (s: unknown) => String(s ?? '').replace(/[\\%_]/g, '\\$&')
+
+function validatedPhoneNumberId(): string | null {
+  const id = String(getSetting('wa_phone_number_id') || '').trim()
+  return WA_PHONE_ID_RE.test(id) ? id : null
+}
+
+export const waConfigured = () => !!getSetting('wa_enabled') && !!validatedPhoneNumberId() && !!getSetting('wa_access_token')
 
 /** Digits only, international format, using the default country code for local numbers. */
 export function normalizePhone(raw: string | null | undefined): string {
@@ -21,7 +34,6 @@ export function normalizePhone(raw: string | null | undefined): string {
   if (d.length <= 9) return cc + d
   return d
 }
-const tail = (s: string) => s.replace(/\D/g, '').slice(-9)
 export const ownerNumbers = (): string[] => String(getSetting('wa_owner_numbers') || '').split(/[,;\s]+/).map(normalizePhone).filter(Boolean)
 
 interface SendOpts { origin?: string; party_id?: number | null; lead_id?: number | null; name?: string | null; template?: boolean }
@@ -32,13 +44,23 @@ export async function sendWhatsApp(toRaw: string, text: string, o: SendOpts & { 
   const to = normalizePhone(toRaw)
   const base = { at: nowLocal(), direction: 'out', wa_id: to, contact_name: o.name ?? null, body: text, origin: o.origin ?? 'manual', party_id: o.party_id ?? null, lead_id: o.lead_id ?? null }
   if (!to) return { ok: false, error: 'No valid phone number' }
-  if (!waConfigured()) { insertRow(getDef('whatsapp_messages'), { ...base, status: 'failed', error: 'WhatsApp is not configured' }); return { ok: false, error: 'WhatsApp is not configured' } }
+  const phoneNumberId = validatedPhoneNumberId()
+  if (!getSetting('wa_enabled') || !phoneNumberId || !getSetting('wa_access_token')) {
+    const err = !phoneNumberId && getSetting('wa_phone_number_id') ? 'Invalid WhatsApp phone number ID' : 'WhatsApp is not configured'
+    insertRow(getDef('whatsapp_messages'), { ...base, status: 'failed', error: err })
+    return { ok: false, error: err }
+  }
   const tplName = o.tpl ? String(getSetting(o.tpl) || '') : ''
   const payload: any = tplName
     ? { messaging_product: 'whatsapp', to, type: 'template', template: { name: tplName, language: { code: getSetting('wa_template_lang') || 'en' }, components: [{ type: 'body', parameters: [{ type: 'text', text: tplSafe(text) }] }] } }
     : { messaging_product: 'whatsapp', to, type: 'text', text: { body: text.slice(0, 4000), preview_url: true } }
   try {
-    const r = await http(`${GRAPH}/${getSetting('wa_phone_number_id')}/messages`, { method: 'POST', headers: { Authorization: `Bearer ${getSetting('wa_access_token')}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    const r = await http(`${GRAPH}/${phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${getSetting('wa_access_token')}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      label: 'WhatsApp Graph API',
+    })
     if (!r.ok) {
       const err = r.data?.error?.message ?? r.text.slice(0, 200)
       insertRow(getDef('whatsapp_messages'), { ...base, status: 'failed', error: err })
@@ -58,11 +80,18 @@ export async function messageOwners(text: string, origin = 'automation', tpl = '
 }
 
 // ------------------------------------------------------------------ lookup helpers
+/** Exact normalized international E.164 digit matching (never country-code-less suffix matching). */
 export function findPartyByPhone(phone: string): { party_id: number; contact?: string } | null {
-  const t = tail(phone)
-  if (t.length < 7) return null
-  for (const c of q.all(`SELECT party_id, name, mobile, phone FROM contacts WHERE deleted_at IS NULL AND party_id IS NOT NULL`)) if (tail(c.mobile ?? '') === t || tail(c.phone ?? '') === t) return { party_id: c.party_id, contact: c.name }
-  for (const p of q.all(`SELECT id, phone FROM parties WHERE deleted_at IS NULL AND phone IS NOT NULL`)) if (tail(p.phone) === t) return { party_id: p.id }
+  const norm = normalizePhone(phone)
+  if (norm.length < 7) return null
+  for (const c of q.all(`SELECT party_id, name, mobile, phone FROM contacts WHERE deleted_at IS NULL AND party_id IS NOT NULL`)) {
+    if ((c.mobile && normalizePhone(c.mobile) === norm) || (c.phone && normalizePhone(c.phone) === norm)) {
+      return { party_id: c.party_id, contact: c.name }
+    }
+  }
+  for (const p of q.all(`SELECT id, phone FROM parties WHERE deleted_at IS NULL AND phone IS NOT NULL`)) {
+    if (normalizePhone(p.phone) === norm) return { party_id: p.id }
+  }
   return null
 }
 export function phonesForParty(partyId: number): string[] {
@@ -73,16 +102,21 @@ export function phonesForParty(partyId: number): string[] {
 
 // ------------------------------------------------------------------ summaries for commands
 function trackSummary(query: string, partyId?: number): string {
-  const key = query.trim()
-  if (!key) return 'Send: track <deal no.>'
-  const j = q.get(`SELECT j.* FROM jobs j WHERE j.deleted_at IS NULL AND (j.job_no = ? OR UPPER(j.deal_name) LIKE '%' || UPPER(?) || '%') ${partyId ? 'AND j.client_id = ' + Number(partyId) : ''} ORDER BY j.deal_date DESC LIMIT 1`, key.toUpperCase(), key)
+  const key = query.trim().slice(0, 120)
+  if (!key) return 'Send: deal <deal no.> or track <deal no.>'
+  const likeKey = `%${escapeLike(key.toUpperCase())}%`
+  const j = partyId !== undefined
+    ? q.get(`SELECT j.* FROM jobs j WHERE j.deleted_at IS NULL AND (j.job_no = ? OR UPPER(j.deal_name) LIKE ? ESCAPE '\\') AND j.client_id = ? ORDER BY j.deal_date DESC LIMIT 1`, key.toUpperCase(), likeKey, partyId)
+    : q.get(`SELECT j.* FROM jobs j WHERE j.deleted_at IS NULL AND (j.job_no = ? OR UPPER(j.deal_name) LIKE ? ESCAPE '\\') ORDER BY j.deal_date DESC LIMIT 1`, key.toUpperCase(), likeKey)
   if (!j) return `No deal found for "${key}"${partyId ? ' on your account' : ''}.`
   const ev = q.all(`SELECT event_at, event_type FROM job_events WHERE job_id = ? AND deleted_at IS NULL AND visible_to_customer = 1 ORDER BY event_at DESC, id DESC LIMIT 3`, j.id)
   const property = j.property_id ? q.val<string>(`SELECT title FROM properties WHERE id = ?`, j.property_id) : ''
   return [`Deal ${j.job_no} – ${j.job_status}`, `${j.deal_name ?? ''}${property ? ' · ' + property : ''}${j.target_close ? `  Target close ${String(j.target_close).slice(0, 10)}` : ''}`, ...ev.map(e => `• ${String(e.event_at).replace('T', ' ')} ${e.event_type}`)].join('\n')
 }
 function overdueSummary(partyId?: number): string {
-  const rows = q.all(`SELECT i.invoice_no, i.due_date, i.balance, i.currency, pr.name FROM invoices i JOIN parties pr ON pr.id = i.party_id WHERE i.status IN ('Posted','Partially paid') AND i.doc_type IN ('Tax Invoice','Debit Note') AND i.balance > 0 ${partyId ? 'AND i.party_id = ' + Number(partyId) : 'AND i.due_date < ?'} AND i.deleted_at IS NULL ORDER BY i.due_date LIMIT 12`, ...(partyId ? [] : [todayStr()]))
+  const rows = partyId !== undefined
+    ? q.all(`SELECT i.invoice_no, i.due_date, i.balance, i.currency, pr.name FROM invoices i JOIN parties pr ON pr.id = i.party_id WHERE i.status IN ('Posted','Partially paid') AND i.doc_type IN ('Tax Invoice','Debit Note') AND i.balance > 0 AND i.party_id = ? AND i.deleted_at IS NULL ORDER BY i.due_date LIMIT 12`, partyId)
+    : q.all(`SELECT i.invoice_no, i.due_date, i.balance, i.currency, pr.name FROM invoices i JOIN parties pr ON pr.id = i.party_id WHERE i.status IN ('Posted','Partially paid') AND i.doc_type IN ('Tax Invoice','Debit Note') AND i.balance > 0 AND i.due_date < ? AND i.deleted_at IS NULL ORDER BY i.due_date LIMIT 12`, todayStr())
   if (!rows.length) return partyId ? 'You have no open invoices. Thank you!' : 'No overdue invoices.'
   return (partyId ? 'Your open invoices:\n' : 'Overdue invoices:\n') + rows.map(r => `• ${r.invoice_no} ${partyId ? '' : r.name + ' '}${r.currency} ${fromCents(r.balance).toLocaleString('en-US')} due ${r.due_date}`).join('\n')
 }
@@ -92,7 +126,7 @@ function leadsSummary(): string {
 }
 
 // ------------------------------------------------------------------ inbound
-export function verifySignature(raw: string, header: string | undefined): boolean {
+export function verifySignature(raw: Buffer | string, header: string | undefined): boolean {
   const secret = String(getSetting('wa_app_secret') || '')
   if (!secret) return false // never accept unsigned inbound traffic: without the app secret anyone could impersonate a staff number
   if (!header?.startsWith('sha256=')) return false
@@ -102,12 +136,40 @@ export function verifySignature(raw: string, header: string | undefined): boolea
 }
 
 const lastAck = new Map<string, number>()
+function shouldSendAck(from: string): boolean {
+  const now = Date.now()
+  if (lastAck.size >= MAX_ACK_ENTRIES) {
+    for (const [k, ts] of lastAck.entries()) {
+      if (now - ts > ACK_TTL_MS) lastAck.delete(k)
+    }
+    while (lastAck.size >= MAX_ACK_ENTRIES) {
+      const oldestKey = lastAck.keys().next().value
+      if (oldestKey === undefined) break
+      lastAck.delete(oldestKey)
+    }
+  }
+  if (now - (lastAck.get(from) ?? 0) > ACK_TTL_MS) {
+    lastAck.set(from, now)
+    return true
+  }
+  return false
+}
+
 export async function handleWebhook(body: any) {
   for (const entry of body?.entry ?? []) for (const ch of entry?.changes ?? []) {
     const v = ch?.value ?? {}
     for (const st of v.statuses ?? []) {
       const map: Record<string, string> = { sent: 'sent', delivered: 'delivered', read: 'read', failed: 'failed' }
-      if (st.id && map[st.status]) q.run(`UPDATE whatsapp_messages SET status = ?, error = ? WHERE wa_message_id = ?`, map[st.status], st.status === 'failed' ? (st.errors?.[0]?.title ?? 'failed') : null, st.id)
+      const nextStatus = map[st.status]
+      if (!st.id || !nextStatus) continue
+      const existing = q.get<{ status: string }>(`SELECT status FROM whatsapp_messages WHERE wa_message_id = ?`, st.id)
+      if (!existing) continue
+      const curRank = STATUS_RANK[String(existing.status || '').toLowerCase()] ?? 0
+      const nextRank = STATUS_RANK[nextStatus] ?? 0
+      // Enforce monotonic progression (prevent replayed callbacks from regressing delivered/read -> sent/failed).
+      if (nextRank < curRank) continue
+      if (nextStatus === 'failed' && curRank >= 2) continue
+      q.run(`UPDATE whatsapp_messages SET status = ?, error = ? WHERE wa_message_id = ?`, nextStatus, nextStatus === 'failed' ? (st.errors?.[0]?.title ?? 'failed') : null, st.id)
     }
     const names: Record<string, string> = {}
     for (const c of v.contacts ?? []) names[c.wa_id] = c.profile?.name ?? ''
@@ -118,7 +180,8 @@ export async function handleWebhook(body: any) {
 }
 
 async function onMessage(m: any, profile: string) {
-  const from = String(m.from)
+  const from = normalizePhone(String(m.from ?? ''))
+  if (!from) return
   if (q.get(`SELECT id FROM whatsapp_messages WHERE wa_message_id = ?`, m.id)) return
   const text: string = m.type === 'text' ? m.text?.body ?? '' : m.type === 'button' ? m.button?.text ?? '' : m.type === 'interactive' ? (m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? '') : `[${m.type}]`
   const staff = ownerNumbers().includes(from)
@@ -133,33 +196,38 @@ async function onMessage(m: any, profile: string) {
     if (/^(report|brief|today|status)$/.test(cmd)) return void (await reply(businessSnapshot().text))
     if (/^(overdue|ar|outstanding|receivable)/.test(cmd)) return void (await reply(overdueSummary()))
     if (/^leads?$/.test(cmd)) return void (await reply(leadsSummary()))
-    if (/^track\s+/.test(cmd)) return void (await reply(trackSummary(text.replace(/^track\s+/i, ''))))
+    if (/^(?:track|deal)\s+/.test(cmd)) return void (await reply(trackSummary(text.replace(/^(?:track|deal)\s+/i, ''))))
     if (/^task\s+/.test(cmd)) { const r = createRecord(getDef('tasks'), { title: text.replace(/^task\s+/i, '').slice(0, 200), kind: 'Follow-up', priority: 'Medium', description: 'Created from WhatsApp' }, SYSTEM_CTX); return void (await reply(`Task created: ${r._title}`)) }
-    if (getSetting('ai_enabled')) {
+    const { aiConfigured } = await import('../ai/llm')
+    if (aiConfigured()) {
       const { chatWithAgent } = await import('../ai/agents')
-      const out = await chatWithAgent('Jarvis', text, { channel: 'whatsapp' })
+      const ownerCaller = findCanonicalElevatedUser(true)
+      const out = await chatWithAgent('Jarvis', text, { channel: 'whatsapp' }, ownerCaller)
       return void (await reply(out.slice(0, 1500)))
     }
-    return void (await reply('AI is not enabled. Type "help" for commands.'))
+    return void (await reply('AI is not configured. Type "help" for commands.'))
   }
 
   if (known && getSetting('wa_customer_bot')) {
-    if (/^track\s+/.test(cmd)) return void (await reply(trackSummary(text.replace(/^track\s+/i, ''), known.party_id)))
+    if (/^(?:track|deal)\s+/.test(cmd)) return void (await reply(trackSummary(text.replace(/^(?:track|deal)\s+/i, ''), known.party_id)))
     if (/^(statement|balance|outstanding|invoices?)$/.test(cmd)) return void (await reply(overdueSummary(known.party_id)))
     notifyRole('crm', `WhatsApp from ${profile || from}`, text.slice(0, 160), '/whatsapp', 'info')
-    if (Date.now() - (lastAck.get(from) ?? 0) > 6 * 3600_000) { lastAck.set(from, Date.now()); await reply('Thank you for your message. Our team will reply shortly. You can also send "track <job number>" or "statement".') }
+    if (shouldSendAck(from)) { await reply('Thank you for your message. Our team will reply shortly. You can also send "deal <reference>" or "statement".') }
     return
   }
 
   if (!staff && getSetting('wa_auto_leads')) {
-    const existing = q.get(`SELECT id FROM leads WHERE deleted_at IS NULL AND status NOT IN ('Converted','Unqualified') AND replace(replace(phone,'+',''),' ','') LIKE ?`, `%${tail(from)}`)
+    const existing = q.get(
+      `SELECT id FROM leads WHERE deleted_at IS NULL AND status NOT IN ('Converted','Unqualified') AND replace(replace(replace(replace(phone,'+',''),' ',''),'-',''),'(','') = ? ORDER BY id DESC LIMIT 1`,
+      from,
+    )
     let leadId = existing?.id as number | undefined
     if (!leadId) {
       const lead = createRecord(getDef('leads'), { company: profile || `WhatsApp ${from}`, contact_name: profile || null, phone: '+' + from, source: 'WhatsApp', status: 'New', notes: `First message: ${text.slice(0, 500)}` }, SYSTEM_CTX)
       leadId = lead.id
       notifyRole('crm', `New WhatsApp lead: ${profile || from}`, text.slice(0, 160), `/e/leads/${lead.id}`, 'info')
       q.run(`UPDATE whatsapp_messages SET lead_id = ? WHERE id = ?`, leadId, rowId)
-      if (Date.now() - (lastAck.get(from) ?? 0) > 6 * 3600_000) { lastAck.set(from, Date.now()); await reply(`Hello${profile ? ' ' + profile : ''}, thank you for contacting SWK Properties. We have received your enquiry and a specialist will get back to you shortly.`) }
+      if (shouldSendAck(from)) { await reply(`Hello${profile ? ' ' + profile : ''}, thank you for contacting SWK Properties. We have received your enquiry and a specialist will get back to you shortly.`) }
     } else q.run(`UPDATE whatsapp_messages SET lead_id = ? WHERE id = ?`, leadId, rowId)
   }
 }
@@ -190,8 +258,17 @@ export async function notifyMilestone(jobId: number, type: string, location?: st
   } catch { /* never block the job */ }
 }
 export async function testWhatsApp(): Promise<{ ok: boolean; error?: string }> {
-  if (!waConfigured()) return { ok: false, error: 'Enable WhatsApp and enter the phone number ID and access token' }
-  const r = await http(`${GRAPH}/${getSetting('wa_phone_number_id')}?fields=display_phone_number,verified_name`, { headers: { Authorization: `Bearer ${getSetting('wa_access_token')}` } })
-  return r.ok ? { ok: true } : { ok: false, error: r.data?.error?.message ?? `HTTP ${r.status}` }
+  const phoneNumberId = validatedPhoneNumberId()
+  if (!getSetting('wa_enabled') || !getSetting('wa_access_token') || !phoneNumberId) {
+    return { ok: false, error: !phoneNumberId && getSetting('wa_phone_number_id') ? 'WhatsApp Phone Number ID must be 6–25 digits' : 'Enable WhatsApp and enter the phone number ID and access token' }
+  }
+  try {
+    const r = await http(`${GRAPH}/${phoneNumberId}?fields=display_phone_number,verified_name`, {
+      headers: { Authorization: `Bearer ${getSetting('wa_access_token')}` },
+      label: 'WhatsApp Graph API',
+    })
+    return r.ok ? { ok: true } : { ok: false, error: r.data?.error?.message ?? `HTTP ${r.status}` }
+  } catch (e: any) {
+    return { ok: false, error: String(e?.message ?? e) }
+  }
 }
-void safeJson

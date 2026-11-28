@@ -62,8 +62,6 @@ function Recipient({ record }: { record: any }) {
 const addr = (p: any) => [p?.address1, p?.address2, [p?.city, p?.state].filter(Boolean).join(', '), p?._labels?.country_id, p?.po_box && `PO Box ${p.po_box}`].filter(Boolean).join('\n')
 const party = (p: any, includeTrn = false) => p ? `${p.name}\n${addr(p)}${includeTrn && p.trn ? `\nTRN ${p.trn}` : ''}${p.phone ? `\nTel ${p.phone}` : ''}${p.email ? `\nEmail ${p.email}` : ''}` : ''
 
-function useRec(entity: string, id: string) { return useQuery({ queryKey: ['print', entity, id], queryFn: () => get<any>(`/api/e/${entity}/${id}`) }) }
-
 function InvoiceDoc({ r }: { r: any }) {
   const s = S(); const p = useQuery({ queryKey: ['print-party', r.party_id], queryFn: async () => (await get<any>(`/api/print/invoices/${r.id}/parties`))[r.party_id] })
   const bank = useQuery({ queryKey: ['print-bank', r.bank_account_id], enabled: !!r.bank_account_id, queryFn: () => get<any>(`/api/e/bank_accounts/${r.bank_account_id}`) })
@@ -158,8 +156,7 @@ export function PrintPage() {
   const { meta, me } = useMeta()
   const rid = Number(id) || undefined
   const srcType: 'studio' | 'print' = entity === 'studio_documents' ? 'studio' : 'print'
-  const isDemoAdmin = String(me?.email || '').trim().toLowerCase() === 'demo@swkpropertiesuae.com'
-  const directSeal = canUseCompanySealDirectly(me) || isDemoAdmin
+  const directSeal = canUseCompanySealDirectly(me)
   const sealCheckQ = useQuery({
     queryKey: ['seal-approval-check', srcType, rid ?? 'none'],
     enabled: Boolean(me && !me.party_id && !directSeal && canRequestCompanySeal(me)),

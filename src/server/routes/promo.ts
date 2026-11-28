@@ -15,11 +15,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 import { q, tableExists } from '../db'
+import { config } from '../config'
 import { bad, fromCents, HttpError, nowIso } from '../util'
 import { ingestLead } from './integrations'
 import { notify } from '../notify'
 import { normalizeMediaList } from '../../shared/media'
 import { UAE_PROJECTS_BY_SLUG } from '../../shared/uae-catalog/projects'
+import { SWK_COMPANY_EMAIL, SWK_COMPANY_PHONE } from '../../shared/corporate-footer'
 
 export interface PromoTypology {
   key: string
@@ -151,10 +153,11 @@ export function resolvePromoProjectBySlug(rawSlug: string) {
   const slug = String(rawSlug || '').trim().toLowerCase()
   if (!slug || slug.length > 100 || !/^[a-z0-9-]+$/.test(slug)) return null
   const spec = UAE_PROJECTS_BY_SLUG.get(slug)
+  const activeFilter = `deleted_at IS NULL AND COALESCE(active, 1) = 1 AND COALESCE(status, 'Available') NOT IN ('Sold', 'Rented', 'Withdrawn', 'Archived', 'Cancelled')`
   let prop: any = null
   if (spec) {
     prop = q.get<any>(
-      `SELECT * FROM properties WHERE deleted_at IS NULL AND (lower(title) = ? OR notes LIKE ?) ORDER BY id DESC LIMIT 1`,
+      `SELECT * FROM properties WHERE ${activeFilter} AND (lower(title) = ? OR notes LIKE ?) ORDER BY id DESC LIMIT 1`,
       spec.title.toLowerCase(),
       `%Slug: ${slug}.%`,
     )
@@ -162,7 +165,7 @@ export function resolvePromoProjectBySlug(rawSlug: string) {
   if (!prop) {
     const titleGuess = slug.replace(/-/g, ' ')
     prop = q.get<any>(
-      `SELECT * FROM properties WHERE deleted_at IS NULL AND lower(title) = ? ORDER BY id DESC LIMIT 1`,
+      `SELECT * FROM properties WHERE ${activeFilter} AND lower(title) = ? ORDER BY id DESC LIMIT 1`,
       titleGuess,
     )
   }
@@ -173,23 +176,34 @@ export function resolvePromoProjectBySlug(rawSlug: string) {
   return { prop, spec, slug, promoterName, promoterPhone }
 }
 
+function trustedPublicOrigin(fallbackOrigin?: string): string {
+  const configured = String(config.baseUrl || process.env.APP_PUBLIC_URL || '').trim().replace(/\/+$/, '')
+  if (configured && /^https?:\/\//i.test(configured)) return configured
+  if (!config.isProd && fallbackOrigin && /^https?:\/\//i.test(fallbackOrigin)) {
+    return fallbackOrigin.trim().replace(/\/+$/, '')
+  }
+  return 'https://os.swk.properties'
+}
+
 export function buildPromoOgMeta(slug: string, origin: string) {
   try {
     const hit = resolvePromoProjectBySlug(slug)
     if (!hit) return null
     const { prop, spec, promoterName, promoterPhone } = hit
+    const safeOrigin = trustedPublicOrigin(origin)
+    const displayPhone = promoterPhone || SWK_COMPANY_PHONE
     const isArts = hit.slug === 'the-arts-district-by-binghatti'
     const title = isArts
       ? `The Arts District by Binghatti — Exclusive Launch with ${promoterName}`
       : `${prop.title} — Priority Launch with ${promoterName}`
     const fromPrice = Math.round(fromCents(prop.price) || spec?.fromPrice || 525_000)
     const description = isArts
-      ? `EOI Now Open · Studios from AED 525,000 (AED 2,500/mo), 1BR from AED 850K, 2BR Corner from AED 1.30M on 60/40 Plan. Watch Official Film, explore 3D Floor Plans & reserve directly with ${promoterName} (${promoterPhone}).`
-      : `Starting from AED ${fromPrice.toLocaleString('en-US')} · Reserve priority allocation directly with ${promoterName} (${promoterPhone}).`
+      ? `EOI Now Open · Studios from AED 525,000 (AED 2,500/mo), 1BR from AED 850K, 2BR Corner from AED 1.30M on 60/40 Plan. Watch Official Film, explore 3D Floor Plans & reserve directly with ${promoterName} (${displayPhone}).`
+      : `Starting from AED ${fromPrice.toLocaleString('en-US')} · Reserve priority allocation directly with ${promoterName} (${displayPhone}).`
     const media = normalizeMediaList(prop.media)
     const firstPhoto = media.find(m => m.kind === 'photo')?.url || spec?.cover || '/media/launches/the-arts-district-by-binghatti-1.webp'
-    const image = firstPhoto.startsWith('http') ? firstPhoto : `${origin.replace(/\/$/, '')}${firstPhoto}`
-    return { title, description, image, url: `${origin.replace(/\/$/, '')}/p/${hit.slug}` }
+    const image = firstPhoto.startsWith('http') ? firstPhoto : `${safeOrigin}${firstPhoto}`
+    return { title, description, image, url: `${safeOrigin}/p/${hit.slug}` }
   } catch {
     return null
   }
@@ -237,8 +251,12 @@ export default async function (app: FastifyInstance) {
     const paymentPlanPdfUrl = (isArts && publicAssetIfExists('/media/launches/the-arts-district-by-binghatti-payment-plan-shabib.pdf')) || prop.payment_plan_pdf_url || null
     const pptUrl = (isArts && publicAssetIfExists('/media/launches/the-arts-district-by-binghatti-deck-shabib.pptx')) || prop.ppt_url || null
 
-    const cleanPhone = promoterPhone || '+971 55 155 4680'
+    const cleanPhone = promoterPhone || SWK_COMPANY_PHONE
     const waDigits = cleanPhone.replace(/[^\d]/g, '')
+    const promoterEmailRaw = String(promoterUser?.email || '').trim().toLowerCase()
+    const safePromoterEmail = promoterEmailRaw && promoterEmailRaw !== 'shabib@swk.properties' && !promoterEmailRaw.includes('shabib')
+      ? promoterEmailRaw
+      : SWK_COMPANY_EMAIL
 
     return {
       slug,
@@ -292,7 +310,7 @@ export default async function (app: FastifyInstance) {
         phone: cleanPhone,
         whatsappDigits: waDigits,
         whatsappUrl: `https://wa.me/${waDigits}`,
-        email: promoterUser?.email || 'shabib@swk.properties',
+        email: safePromoterEmail,
         location: 'Dubai, United Arab Emirates',
       },
     }
@@ -318,7 +336,7 @@ export default async function (app: FastifyInstance) {
 
     const details = [
       `VIP Promoter Link Enquiry (${hit.prop.title})`,
-      `Promoter: ${hit.promoterName} (${hit.promoterPhone})`,
+      `Promoter: ${hit.promoterName} (${hit.promoterPhone || SWK_COMPANY_PHONE})`,
       b.unit_type ? `Interested Unit: ${b.unit_type}` : '',
       b.budget ? `Budget / Plan: ${b.budget}` : '',
       b.message || '',
@@ -333,12 +351,13 @@ export default async function (app: FastifyInstance) {
       consent: b.consent,
     })
 
-    // Directly attribute lead in CRM to the assigned Promoter & active Launch Campaign
+    // Only attribute ownership & division on newly created leads — NEVER hijack an existing broker's active lead!
     const promoterId = hit.prop.promoter_id ? Number(hit.prop.promoter_id) : null
-    const campaignId = tableExists('campaigns')
-      ? (q.val<number>(`SELECT id FROM campaigns WHERE property_id = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT 1`, hit.prop.id) ?? null)
-      : null
-    if (r?.lead_id) {
+    const isNewLead = Boolean(r && !r.duplicate && 'created' in r && r.created)
+    if (isNewLead && r?.lead_id) {
+      const campaignId = tableExists('campaigns')
+        ? (q.val<number>(`SELECT id FROM campaigns WHERE property_id = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT 1`, hit.prop.id) ?? null)
+        : null
       q.run(
         `UPDATE leads SET owner_id = COALESCE(?, owner_id), promoter_id = COALESCE(?, promoter_id), campaign_id = COALESCE(?, campaign_id), destination = COALESCE(NULLIF(destination, ''), ?), department_division = 'Sales of Off-Plan Projects', updated_at = ? WHERE id = ?`,
         promoterId,
@@ -350,16 +369,16 @@ export default async function (app: FastifyInstance) {
       )
     }
 
-    if (promoterId) {
+    if (promoterId && r?.lead_id && !r.duplicate) {
       notify(
         promoterId,
-        `VIP Promoter Link Lead: ${b.name}`,
+        `${isNewLead ? 'VIP Promoter Link Lead' : 'VIP Promoter Link Follow-up'}: ${b.name}`,
         `${hit.prop.title}${b.unit_type ? ` · ${b.unit_type}` : ''} (${b.phone})`,
         `/e/leads/${r.lead_id}`,
         'info',
       )
     }
 
-    return { ok: true, lead_id: r.lead_id }
+    return { ok: true }
   })
 }

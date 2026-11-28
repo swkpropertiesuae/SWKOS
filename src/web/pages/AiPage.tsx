@@ -238,17 +238,21 @@ function SafeMarkdown({ text }: { text: string }) {
           return (
             <div
               key={segIdx}
-              className="rounded-xl overflow-hidden border border-[#2b2b2b] bg-[#121212] text-[#f5f5f5]"
+              className="rounded-xl overflow-hidden border border-[#163a45] bg-[#0f2a33] text-[#f5f6f8]"
             >
-              <div className="flex items-center justify-between px-3 py-1.5 text-[11px] uppercase tracking-wider text-[#a7a7a7] border-b border-[#2b2b2b]">
+              <div className="flex items-center justify-between px-3 py-1.5 text-[11px] uppercase tracking-wider text-white/70 border-b border-white/10">
                 <span>{lang || 'code'}</span>
                 <button
                   type="button"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(code)
-                    toast.ok('Copied code block')
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(code)
+                      toast.ok('Copied code block')
+                    } catch {
+                      toast.error('Could not copy to clipboard')
+                    }
                   }}
-                  className="inline-flex items-center gap-1 bg-transparent border-0 text-[#51fec0] cursor-pointer text-[11px] font-semibold p-0"
+                  className="inline-flex items-center gap-1 bg-transparent border-0 text-[#d4a752] cursor-pointer text-[11px] font-semibold p-0"
                 >
                   <Copy size={11} /> Copy
                 </button>
@@ -673,6 +677,8 @@ function AiBrainWorkbench({
     abortRef.current?.abort()
   }
 
+  useEffect(() => () => { abortRef.current?.abort() }, [])
+
   const sendMessage = async (overrideText?: string) => {
     const promptText = (overrideText ?? composerText).trim()
     if ((!promptText && !files.length) || streaming) return
@@ -805,7 +811,7 @@ function AiBrainWorkbench({
               m.id === assistantId
                 ? {
                     ...m,
-                    content: m.content ? `${m.content}\n\n⚠ ${msg}` : `⚠ ${msg}`,
+                    content: m.content ? `${m.content}\n\nError: ${msg}` : `Error: ${msg}`,
                     streaming: false,
                   }
                 : m,
@@ -850,7 +856,7 @@ function AiBrainWorkbench({
         setMessages(prev =>
           prev.map(m =>
             m.id === assistantId
-              ? { ...m, content: `⚠ ${msg}`, streaming: false }
+              ? { ...m, content: `Error: ${msg}`, streaming: false }
               : m,
           ),
         )
@@ -921,7 +927,7 @@ function AiBrainWorkbench({
                     className={cls(
                       'group rounded-xl px-2.5 py-2 border transition-colors flex items-center gap-2',
                       active
-                        ? 'bg-[#121212] text-white border-[#0e9f6e]/60'
+                        ? 'bg-[#0f2a33] text-white border-[#0f2a33]'
                         : 'bg-card border-transparent hover:border-line hover:bg-hover text-ink',
                     )}
                   >
@@ -954,7 +960,7 @@ function AiBrainWorkbench({
                           {c.pinned && (
                             <Pin
                               size={11}
-                              className={active ? 'text-[#51fec0] shrink-0' : 'text-[#0e9f6e] shrink-0'}
+                              className={active ? 'text-[#d4a752] shrink-0' : 'text-[#166534] shrink-0'}
                             />
                           )}
                           <span className="text-[13px] font-semibold truncate">{c.title}</span>
@@ -978,7 +984,7 @@ function AiBrainWorkbench({
                           title={c.pinned ? 'Unpin' : 'Pin'}
                           className={cls(
                             'w-6 h-6 rounded grid place-items-center bg-transparent border-0 cursor-pointer',
-                            active ? 'text-white/80 hover:text-[#51fec0]' : 'text-muted hover:text-ink',
+                            active ? 'text-white/80 hover:text-[#d4a752]' : 'text-muted hover:text-ink',
                           )}
                         >
                           {c.pinned ? <PinOff size={12} /> : <Pin size={12} />}
@@ -1021,9 +1027,9 @@ function AiBrainWorkbench({
             {status.quota.unlimited ? (
               <div className="flex items-center justify-between text-ink font-semibold">
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck size={14} className="text-[#0e9f6e]" /> Leadership Access
+                  <ShieldCheck size={14} className="text-[#166534]" /> Leadership Access
                 </span>
-                <span className="text-[#0e9f6e]">Unlimited</span>
+                <span className="text-[#166534]">Unlimited</span>
               </div>
             ) : (
               <div className="grid gap-1">
@@ -1047,7 +1053,7 @@ function AiBrainWorkbench({
       )}
 
       {/* Main Chat Workbench */}
-      <div className="flex flex-col rounded-2xl border border-line bg-card overflow-hidden min-h-[600px] max-h-[76vh]">
+      <div className="flex flex-col rounded-xl border border-line bg-card overflow-hidden min-h-[600px] max-h-[76vh]">
         {/* Top Mode & Privacy Controls */}
         <div className="px-3.5 py-2.5 border-b border-line bg-soft flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -1074,7 +1080,7 @@ function AiBrainWorkbench({
                     className={cls(
                       'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold border cursor-pointer transition-colors',
                       active
-                        ? 'bg-[#121212] text-[#51fec0] border-[#0e9f6e]'
+                        ? 'bg-[#0f2a33] text-[#d4a752] border-[#0f2a33]'
                         : 'bg-card text-body border-line hover:bg-hover',
                     )}
                   >
@@ -1092,7 +1098,7 @@ function AiBrainWorkbench({
                 className={cls(
                   'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-semibold border cursor-pointer select-none',
                   useTools
-                    ? 'bg-[#e8fff6] text-[#121212] border-[#0e9f6e]'
+                    ? 'bg-[#f0fdf4] text-[#166534] border-[#bbf7d0]'
                     : 'bg-card text-muted border-line',
                 )}
                 title="Allow read-only lookup of live SWK records permitted for your role"
@@ -1112,7 +1118,7 @@ function AiBrainWorkbench({
                 className={cls(
                   'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-bold border cursor-pointer select-none',
                   confidential
-                    ? 'bg-[#121212] text-[#51fec0] border-[#0e9f6e]'
+                    ? 'bg-[#0f2a33] text-[#d4a752] border-[#0f2a33]'
                     : 'bg-card text-ink border-line',
                 )}
                 title="Restrict routing strictly to Zero-Retention endpoints (never hits free third-party logging tiers)"
@@ -1146,7 +1152,7 @@ function AiBrainWorkbench({
         )}
 
         {status.demo && (
-          <div className="mx-4 mt-3 px-3 py-2 rounded-xl border border-[#0e9f6e]/30 bg-[#e8fff6] text-[#121212] text-[12.5px]">
+          <div className="mx-4 mt-3 px-3 py-2 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] text-[#0f2a33] text-[12.5px]">
             <b>Demo Workspace:</b> Responses are simulated. Connect live provider keys under{' '}
             <b>Admin → Omni-Route Pool</b> in production.
           </div>
@@ -1158,7 +1164,7 @@ function AiBrainWorkbench({
             <Loading label="Loading conversation…" />
           ) : messages.length === 0 ? (
             <div className="max-w-2xl mx-auto py-8 grid gap-4 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-[#121212] text-[#51fec0] border border-[#0e9f6e]/40 grid place-items-center mx-auto">
+              <div className="w-12 h-12 rounded-xl bg-[#0f2a33] text-[#d4a752] border border-[#0f2a33] grid place-items-center mx-auto">
                 <Sparkles size={22} />
               </div>
               <div>
@@ -1188,9 +1194,9 @@ function AiBrainWorkbench({
               <div
                 key={m.id}
                 className={cls(
-                  'max-w-[90%] md:max-w-[82%] rounded-2xl px-4 py-3 grid gap-2',
+                  'max-w-[90%] md:max-w-[82%] rounded-xl px-4 py-3 grid gap-2',
                   m.role === 'user'
-                    ? 'justify-self-end bg-[#121212] text-white'
+                    ? 'justify-self-end bg-[#0f2a33] text-white'
                     : 'justify-self-start bg-card border border-line text-ink shadow-xs',
                 )}
               >
@@ -1202,7 +1208,7 @@ function AiBrainWorkbench({
                         {m.attachments.map((att, idx) => (
                           <span
                             key={idx}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 text-[11px] text-[#51fec0]"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 text-[11px] text-[#d4a752]"
                           >
                             {att.method === 'vision' ? <ImageIcon size={11} /> : <FileText size={11} />}
                             {att.name} · {att.method}
@@ -1215,7 +1221,7 @@ function AiBrainWorkbench({
                   <>
                     {m.streaming && !m.content ? (
                       <div className="flex items-center gap-2 text-[13.5px] text-muted">
-                        <Loader2 size={15} className="animate-spin text-[#0e9f6e]" />
+                        <Loader2 size={15} className="animate-spin text-[#166534]" />
                         Thinking via Omni-Route ({mode})…
                       </div>
                     ) : (
@@ -1227,7 +1233,7 @@ function AiBrainWorkbench({
                       <div className="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-line text-[11px]">
                         {m.provider_used && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-soft border border-line font-semibold text-ink">
-                            <Bot size={11} className="text-[#0e9f6e]" />
+                            <Bot size={11} className="text-[#166534]" />
                             {m.provider_used}
                             {m.model_used ? ` · ${m.model_used}` : ''}
                           </span>
@@ -1238,13 +1244,13 @@ function AiBrainWorkbench({
                           </span>
                         )}
                         {m.zero_retention && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#121212] text-[#51fec0] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0f2a33] text-[#d4a752] font-bold">
                             <Lock size={10} /> Zero-Retention
                           </span>
                         )}
                         {(m.pii_redacted ?? 0) > 0 && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#e8fff6] border border-[#0e9f6e]/40 text-[#121212] font-bold">
-                            <ShieldCheck size={11} className="text-[#0e9f6e]" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f0fdf4] border border-[#bbf7d0] text-[#166534] font-bold">
+                            <ShieldCheck size={11} className="text-[#166534]" />
                             PII Shield redacted {m.pii_redacted} sensitive item{m.pii_redacted === 1 ? '' : 's'}
                           </span>
                         )}
@@ -1278,7 +1284,7 @@ function AiBrainWorkbench({
                     key={`${f.name}-${idx}`}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-soft border border-line text-[12px] text-ink"
                   >
-                    {isImg ? <ImageIcon size={13} className="text-[#0e9f6e]" /> : <FileText size={13} />}
+                    {isImg ? <ImageIcon size={13} className="text-[#166534]" /> : <FileText size={13} />}
                     <span className="max-w-[180px] truncate font-medium">{f.name}</span>
                     <span className="text-muted">({formatFileSize(f.size)})</span>
                     <button
@@ -1294,13 +1300,13 @@ function AiBrainWorkbench({
               })}
 
               {hasImageFiles && (
-                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#e8fff6] border border-[#0e9f6e]/30 text-[12px] font-semibold text-[#121212] cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f0fdf4] border border-[#bbf7d0] text-[12px] font-semibold text-[#166534] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={useVision}
                     onChange={e => setUseVision(e.target.checked)}
                   />
-                  <Eye size={13} className="text-[#0e9f6e]" /> Vision analysis
+                  <Eye size={13} className="text-[#166534]" /> Vision analysis
                 </label>
               )}
             </div>
@@ -1430,7 +1436,7 @@ function LegacyChat({ status }: { status: LegacyStatus }) {
       setMsgs(x => [...x, { role: 'assistant', content: r.reply }])
     } catch (e: any) {
       toast.error(e.message)
-      setMsgs(x => [...x, { role: 'assistant', content: '⚠ ' + e.message }])
+      setMsgs(x => [...x, { role: 'assistant', content: 'Error: ' + e.message }])
     } finally {
       setBusy(false)
     }
@@ -1587,18 +1593,22 @@ function Team({ status, reload }: { status: LegacyStatus; reload: () => void }) 
                 <div className="font-display font-extrabold text-ink truncate">{a.name}</div>
                 <div className="text-[13px] text-muted">{a.title}</div>
               </div>
-              <label
-                className="relative inline-flex items-center cursor-pointer"
-                title={a.active ? 'On duty' : 'Paused'}
-              >
-                <input
-                  type="checkbox"
-                  className="sr-only peer"
-                  checked={a.active}
-                  onChange={() => void toggle(a)}
-                />
-                <div className="w-10 h-6 bg-[#c9d3cc] peer-checked:bg-fold rounded-full after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4" />
-              </label>
+              {isOmniAdmin ? (
+                <label
+                  className="relative inline-flex items-center cursor-pointer"
+                  title={a.active ? 'On duty' : 'Paused'}
+                >
+                  <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    checked={a.active}
+                    onChange={() => void toggle(a)}
+                  />
+                  <div className="w-10 h-6 bg-[#c9d3cc] peer-checked:bg-fold rounded-full after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4" />
+                </label>
+              ) : (
+                <Badge value={a.active ? 'On duty' : 'Paused'} tone={a.active ? 'green' : 'grey'} />
+              )}
             </div>
             <div className="text-[12.5px] text-muted flex gap-1.5 flex-wrap">
               <Badge
@@ -1635,9 +1645,11 @@ function Team({ status, reload }: { status: LegacyStatus; reload: () => void }) 
                   {busy === a.id ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} Run now
                 </button>
               )}
-              <button type="button" className="btn ghost sm" onClick={() => setEdit(a)}>
-                <Settings2 size={14} /> Configure
-              </button>
+              {isOmniAdmin && (
+                <button type="button" className="btn ghost sm" onClick={() => setEdit(a)}>
+                  <Settings2 size={14} /> Configure
+                </button>
+              )}
             </div>
           </div>
         ))}
@@ -2119,8 +2131,7 @@ function Voice({ reload }: { reload: () => void }) {
             </Step>
           </ul>
           <div className="text-[12.5px] text-muted">
-            Calls reach this OS through a voice platform connected to your du SIP line – see{' '}
-            <code>docs/VOICE.md</code>. {s.calls_today} call{s.calls_today === 1 ? '' : 's'} handled today.
+            Calls reach this OS through a voice platform connected to your du SIP line (configured under Integrations → Voice). {s.calls_today} call{s.calls_today === 1 ? '' : 's'} handled today.
           </div>
           <div className="text-[12.5px] bg-soft border border-line rounded-xl p-3">
             <b>Opening line callers hear:</b>

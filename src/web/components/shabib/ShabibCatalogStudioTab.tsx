@@ -175,9 +175,15 @@ export function ShabibCatalogStudioTab() {
           promo_badge: f.promo_badge,
         })
       } else {
+        const pid = Number(f.property_id)
+        if (!Number.isInteger(pid) || pid <= 0) {
+          toast.error('Please select a parent Project before creating a Unit.')
+          setBusy(false)
+          return
+        }
         Object.assign(payload, {
           unit_no: f.unit_no,
-          property_id: Number(f.property_id),
+          property_id: pid,
           sale_price: Number(f.price) || 0,
           rent_annual: Number(f.rent_annual) || 0,
           bedrooms: f.bedrooms,
@@ -189,7 +195,8 @@ export function ShabibCatalogStudioTab() {
         })
       }
       const res = await post<any>('/api/catalog-kit/create', payload)
-      toast.ok(`Created ${entity.slice(0, -1)} #${res.record.id} with custom brochure theme & marketing kit!`)
+      const singularLabel = entity === 'properties' ? 'property' : entity === 'communities' ? 'community' : entity.slice(0, -1)
+      toast.ok(`Created ${singularLabel} #${res.record.id} with custom brochure theme & marketing kit!`)
       setSelectedRecordId(String(res.record.id))
       void qc.invalidateQueries({ queryKey: ['catalog-studio-list', entity] })
     } catch (err: any) {
@@ -244,10 +251,10 @@ export function ShabibCatalogStudioTab() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-card p-5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card p-5 shadow-xs">
         <div>
           <h2 className="m-0 text-[18px] font-bold text-ink flex items-center gap-2">
-            <Palette size={18} className="text-[#0e9f6e]" /> Catalog Creator &amp; Brochure Color / Template Customizer
+            <Palette size={18} className="text-[#166534]" /> Catalog Creator &amp; Brochure Color / Template Customizer
           </h2>
           <p className="m-0 mt-0.5 text-xs text-muted">
             Add any new Community, Developer, Project, or Unit with full specs, amenities &amp; materials — and customize its Brochure colors, layout &amp; template (saved per record + company default).
@@ -265,7 +272,7 @@ export function ShabibCatalogStudioTab() {
               type="button"
               onClick={() => { setEntity(item.id as CatalogEntity); setSelectedRecordId('') }}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
-                entity === item.id ? 'border-[#121212] bg-[#121212] text-[#51fec0]' : 'border-line bg-white text-ink'
+                entity === item.id ? 'border-[#0f2a33] bg-[#0f2a33] text-[#d4a752]' : 'border-line bg-white text-ink'
               }`}
             >
               <item.icon size={13} /> {item.label}
@@ -276,9 +283,9 @@ export function ShabibCatalogStudioTab() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Rich Creator Form */}
-        <form onSubmit={createEntityRecord} className="lg:col-span-7 rounded-3xl border border-line bg-card p-5 space-y-4 shadow-xs">
+        <form onSubmit={createEntityRecord} className="lg:col-span-7 rounded-xl border border-line bg-card p-5 space-y-4 shadow-xs">
           <h3 className="m-0 text-[15px] font-bold text-ink flex items-center gap-2">
-            <Plus size={16} className="text-[#0e9f6e]" /> Add New {entity === 'communities' ? 'Community' : entity === 'developers' ? 'Developer' : entity === 'properties' ? 'Project' : 'Unit'} (Full Materials &amp; Custom Brochure)
+            <Plus size={16} className="text-[#166534]" /> Add New {entity === 'communities' ? 'Community' : entity === 'developers' ? 'Developer' : entity === 'properties' ? 'Project' : 'Unit'} (Full Materials &amp; Custom Brochure)
           </h3>
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -370,22 +377,22 @@ export function ShabibCatalogStudioTab() {
             <input className="input" placeholder="Custom PPTX Deck URL (optional)" value={f.ppt_url} onChange={e => setF({ ...f, ppt_url: e.target.value })} />
           </div>
 
-          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#121212] text-[#51fec0]">
+          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45]">
             <Sparkles size={15} /> Create {entity.slice(0, -1)} + Apply Custom Brochure Theme
           </button>
         </form>
 
         {/* Right: Live Brochure Color, Layout & Template Customizer */}
-        <div className="lg:col-span-5 rounded-3xl border border-line bg-card p-5 space-y-4 shadow-xs">
+        <div className="lg:col-span-5 rounded-xl border border-line bg-card p-5 space-y-4 shadow-xs">
           <div className="flex items-center justify-between">
             <h3 className="m-0 text-[15px] font-bold text-ink flex items-center gap-2">
-              <Palette size={16} className="text-[#8a621c]" /> Brochure Look &amp; Template Customizer
+              <Palette size={16} className="text-[#9a7228]" /> Brochure Look &amp; Template Customizer
             </h3>
             {defaultThemeQ.data?.theme && (
               <button
                 type="button"
                 onClick={() => setTheme(defaultThemeQ.data!.theme)}
-                className="text-[11px] font-semibold text-[#0e9f6e] underline bg-transparent border-0 cursor-pointer"
+                className="text-[11px] font-semibold text-[#166534] underline bg-transparent border-0 cursor-pointer"
               >
                 Load Company Default
               </button>
@@ -425,7 +432,7 @@ export function ShabibCatalogStudioTab() {
                   type="button"
                   onClick={() => applyPreset(p.key)}
                   className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs cursor-pointer transition-all ${
-                    theme.preset === p.key ? 'border-[#121212] bg-soft font-bold' : 'border-line bg-white hover:bg-soft/40'
+                    theme.preset === p.key ? 'border-[#0f2a33] bg-soft font-bold' : 'border-line bg-white hover:bg-soft/40'
                   }`}
                 >
                   <span>{p.label}</span>

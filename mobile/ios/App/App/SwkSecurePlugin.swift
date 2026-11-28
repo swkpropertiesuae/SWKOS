@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 import Capacitor
 import Security
 import CryptoKit
@@ -6,6 +7,19 @@ import LocalAuthentication
 import CoreLocation
 import UIKit
 import Network
+
+private final class NoRedirectSessionDelegate: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        // Never follow redirects when transmitting x-swk-session tokens.
+        completionHandler(nil)
+    }
+}
 
 /// Unified iOS native security, Secure Enclave/Keychain EC P-256 device key,
 /// FaceID/TouchID gate, verified CoreLocation fix, and Field Duty background uploader.
@@ -41,9 +55,18 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
     private let locationManager = CLLocationManager()
     private let pathMonitor = NWPathMonitor()
     private let networkQueue = DispatchQueue(label: "ae.swkproperties.os.network")
-    private var currentNetworkType = "Online"
+    private let networkLock = NSLock()
+    private var _currentNetworkType = "Online"
 
-    private var pendingFixCall: CAPPluginCall?
+    private let noRedirectDelegate = NoRedirectSessionDelegate()
+    private lazy var dutySession: URLSession = {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 15
+        cfg.timeoutIntervalForResource = 20
+        return URLSession(configuration: cfg, delegate: noRedirectDelegate, delegateQueue: nil)
+    }()
+
+    private var pendingFixCalls: [CAPPluginCall] = []
     private var pendingDutyStart: (call: CAPPluginCall, sid: Int, serverUrl: String, token: String, devId: String)?
     private var dutyGeneration: Int64 = 0
     private var isFlushing = false
@@ -56,6 +79,18 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
     private var pointSeq: Int64 = 0
     private static var pendingLaunchRoute: String?
 
+    private func readNetworkType() -> String {
+        networkLock.lock()
+        defer { networkLock.unlock() }
+        return _currentNetworkType
+    }
+
+    private func writeNetworkType(_ value: String) {
+        networkLock.lock()
+        _currentNetworkType = value
+        networkLock.unlock()
+    }
+
     public override func load() {
         UIDevice.current.isBatteryMonitoringEnabled = true
         DispatchQueue.main.async {
@@ -64,27 +99,40 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
         }
         pathMonitor.pathUpdateHandler = { [weak self] path in
             guard let self = self else { return }
+            let next: String
             if path.status != .satisfied {
-                self.currentNetworkType = "Offline"
+                next = "Offline"
             } else if path.usesInterfaceType(.wifi) {
-                self.currentNetworkType = "Wi-Fi"
+                next = "Wi-Fi"
             } else if path.usesInterfaceType(.cellular) {
-                self.currentNetworkType = "Cellular"
+                next = "Cellular"
             } else if path.usesInterfaceType(.wiredEthernet) {
-                self.currentNetworkType = "Ethernet"
+                next = "Ethernet"
             } else {
-                self.currentNetworkType = "Online"
+                next = "Online"
             }
+            self.writeNetworkType(next)
         }
         pathMonitor.start(queue: networkQueue)
     }
 
     deinit {
         pathMonitor.cancel()
+        dutySession.invalidateAndCancel()
     }
 
     static func setPendingLaunchRoute(_ route: String?) {
-        pendingLaunchRoute = route
+        guard let raw = route?.trimmingCharacters(in: .whitespacesAndNewlines),
+              raw.hasPrefix("/"),
+              !raw.hasPrefix("//"),
+              !raw.hasPrefix("/api/"),
+              raw != "/api",
+              !raw.contains("\\"),
+              !raw.contains("..") else {
+            pendingLaunchRoute = nil
+            return
+        }
+        pendingLaunchRoute = raw
     }
 
     // MARK: - Keychain Secret Storage
@@ -97,7 +145,7 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
         SecItemDelete(query as CFDictionary)
         var attrs = query
         attrs[kSecValueData as String] = data
-        attrs[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        attrs[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         return SecItemAdd(attrs as CFDictionary, nil) == errSecSuccess
     }
 
@@ -179,7 +227,9 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
                 return .secureEnclave(existing)
             }
             if let created = try? SecureEnclave.P256.Signing.PrivateKey() {
-                _ = keychainSet(account: ecSeAccount, data: created.dataRepresentation)
+                guard keychainSet(account: ecSeAccount, data: created.dataRepresentation) else {
+                    throw NSError(domain: "SwkSecure", code: -1, userInfo: [NSLocalizedDescriptionKey: "keychain_persist_failed"])
+                }
                 return .secureEnclave(created)
             }
         }
@@ -189,7 +239,9 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
             return .softwareKeychain(existing)
         }
         let created = P256.Signing.PrivateKey()
-        _ = keychainSet(account: ecRawAccount, data: created.rawRepresentation)
+        guard keychainSet(account: ecRawAccount, data: created.rawRepresentation) else {
+            throw NSError(domain: "SwkSecure", code: -1, userInfo: [NSLocalizedDescriptionKey: "keychain_persist_failed"])
+        }
         return .softwareKeychain(created)
     }
 
@@ -250,6 +302,15 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
         ])
     }
 
+    private func isDebuggerAttached() -> Bool {
+        var info = kinfo_proc()
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        var size = MemoryLayout<kinfo_proc>.stride
+        let rc = sysctl(&mib, UInt32(mib.count), &info, &size, nil, 0)
+        guard rc == 0 else { return false }
+        return (info.kp_proc.p_flag & P_TRACED) != 0
+    }
+
     @objc func integrity(_ call: CAPPluginCall) {
         #if targetEnvironment(simulator)
         let isSimulator = true
@@ -257,12 +318,21 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
         let isSimulator = false
         #endif
         var jailbroken = false
-        let paths = ["/Applications/Cydia.app", "/Library/MobileSubstrate/MobileSubstrate.dylib", "/bin/bash", "/usr/sbin/sshd"]
+        let paths = [
+            "/Applications/Cydia.app",
+            "/Applications/Sileo.app",
+            "/Applications/Zebra.app",
+            "/Library/MobileSubstrate/MobileSubstrate.dylib",
+            "/bin/bash",
+            "/usr/sbin/sshd",
+            "/var/jb",
+            "/var/jb/usr/bin/ssh",
+        ]
         for p in paths where FileManager.default.fileExists(atPath: p) {
             jailbroken = true
         }
         call.resolve([
-            "debuggable": isSimulator,
+            "debuggable": isSimulator || isDebuggerAttached(),
             "rooted": jailbroken,
             "emulator": isSimulator,
         ])
@@ -302,9 +372,18 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
         call.resolve([
             "battery_pct": pct,
             "is_charging": charging,
-            "network_type": currentNetworkType,
+            "network_type": readNetworkType(),
             "duty_service_running": dutyActive,
         ])
+    }
+
+    private func isSimulatedLocation(_ loc: CLLocation) -> Bool {
+        if #available(iOS 15.0, *) {
+            if let src = loc.sourceInformation {
+                return src.isSimulatedBySoftware || src.isProducedByAccessory
+            }
+        }
+        return false
     }
 
     // MARK: - CoreLocation Fix & Background Field Duty
@@ -312,16 +391,22 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
         DispatchQueue.main.async {
             let status = self.locationManager.authorizationStatus
             if status == .notDetermined {
-                self.pendingFixCall = call
-                self.locationManager.requestWhenInUseAuthorization()
+                let first = self.pendingFixCalls.isEmpty
+                self.pendingFixCalls.append(call)
+                if first {
+                    self.locationManager.requestWhenInUseAuthorization()
+                }
                 return
             }
             guard status == .authorizedWhenInUse || status == .authorizedAlways else {
                 call.reject("location_permission_required")
                 return
             }
-            self.pendingFixCall = call
-            self.locationManager.requestLocation()
+            let first = self.pendingFixCalls.isEmpty
+            self.pendingFixCalls.append(call)
+            if first {
+                self.locationManager.requestLocation()
+            }
         }
     }
 
@@ -430,12 +515,13 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
 
     public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         let st = manager.authorizationStatus
-        if let pending = pendingFixCall {
+        if !pendingFixCalls.isEmpty {
             if st == .authorizedWhenInUse || st == .authorizedAlways {
                 manager.requestLocation()
             } else if st != .notDetermined {
-                pendingFixCall = nil
-                pending.reject("location_permission_required")
+                let queued = pendingFixCalls
+                pendingFixCalls.removeAll()
+                for c in queued { c.reject("location_permission_required") }
             }
         }
         if let queuedDuty = pendingDutyStart, st != .notDetermined {
@@ -465,19 +551,21 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
         guard let loc = locations.last, loc.horizontalAccuracy >= 0 else { return }
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let isMock = isSimulatedLocation(loc)
 
-        if let pending = pendingFixCall {
-            pendingFixCall = nil
+        if !pendingFixCalls.isEmpty {
+            let queued = pendingFixCalls
+            pendingFixCalls.removeAll()
             var out: [String: Any] = [
                 "lat": loc.coordinate.latitude,
                 "lng": loc.coordinate.longitude,
                 "accuracy": max(1.0, loc.horizontalAccuracy),
                 "capturedAt": iso.string(from: loc.timestamp),
-                "mock": false,
+                "mock": isMock,
             ]
             if loc.speed >= 0 { out["speed_mps"] = loc.speed }
             if loc.course >= 0 && loc.course <= 360 { out["heading"] = loc.course }
-            pending.resolve(out)
+            for c in queued { c.resolve(out) }
         }
 
         if dutyActive && dutySessionId > 0 && !dutyToken.isEmpty {
@@ -490,7 +578,7 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
                 "lat": loc.coordinate.latitude,
                 "lng": loc.coordinate.longitude,
                 "accuracy_m": max(1, Int(loc.horizontalAccuracy.rounded())),
-                "is_mock": false,
+                "is_mock": isMock,
                 "recorded_at": iso.string(from: loc.timestamp),
                 "idempotency_key": "fgps-ios-\(dutySessionId)-\(pointSeq)-\(Int(loc.timestamp.timeIntervalSince1970 * 1000))",
             ]
@@ -507,9 +595,10 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
     }
 
     public func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        if let pending = pendingFixCall {
-            pendingFixCall = nil
-            pending.reject("no_fix")
+        if !pendingFixCalls.isEmpty {
+            let queued = pendingFixCalls
+            pendingFixCalls.removeAll()
+            for c in queued { c.reject("no_fix") }
         }
     }
 
@@ -520,7 +609,8 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
         token: String,
         deviceId: String
     ) -> URLRequest? {
-        guard let url = URL(string: serverUrl + "/api/field-gps/pings") else { return nil }
+        guard isAllowedServer(serverUrl),
+              let url = URL(string: serverUrl + "/api/field-gps/pings") else { return nil }
         let nowMs = Date().timeIntervalSince1970
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -539,7 +629,7 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
 
         var payload: [String: Any] = [
             "field_session_id": sessionId,
-            "network_type": currentNetworkType,
+            "network_type": readNetworkType(),
             "points": preparedBatch,
         ]
         if anyReplay { payload["offline_replay"] = true }
@@ -580,7 +670,7 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
             completion()
             return
         }
-        URLSession.shared.dataTask(with: req) { [weak self] _, response, _ in
+        dutySession.dataTask(with: req) { [weak self] _, response, _ in
             guard let self = self,
                   let http = response as? HTTPURLResponse,
                   (200..<300).contains(http.statusCode) else {
@@ -614,7 +704,7 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
         ) else { return }
 
         isFlushing = true
-        URLSession.shared.dataTask(with: req) { [weak self] data, response, _ in
+        dutySession.dataTask(with: req) { [weak self] data, response, _ in
             DispatchQueue.main.async {
                 guard let self = self, self.dutyGeneration == gen else { return }
                 self.isFlushing = false
@@ -650,12 +740,26 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
     }
 
     private func isAllowedServer(_ url: String) -> Bool {
-        if url.hasPrefix("https://") { return true }
+        guard let comps = URLComponents(string: url),
+              comps.user == nil,
+              comps.password == nil,
+              comps.query == nil,
+              comps.fragment == nil,
+              let scheme = comps.scheme?.lowercased(),
+              let host = comps.host?.lowercased(),
+              !host.isEmpty else {
+            return false
+        }
+        if scheme == "https" {
+            let portOk = comps.port == nil || comps.port == 443
+            return portOk && host == "os.swk.properties"
+        }
         #if DEBUG
-        return url.hasPrefix("http://localhost") || url.hasPrefix("http://127.0.0.1")
-        #else
-        return false
+        if scheme == "http" {
+            return host == "localhost" || host == "127.0.0.1"
+        }
         #endif
+        return false
     }
 
     @objc func isPushConfigured(_ call: CAPPluginCall) {

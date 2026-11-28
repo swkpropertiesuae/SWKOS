@@ -29,7 +29,7 @@ export const CATALOG: Section[] = [
     webhooks: [{ key: 'wa', label: 'Callback URL', path: '/api/public/whatsapp' }],
     fields: [
       { key: 'wa_enabled', label: 'Enable WhatsApp', type: 'bool' }, { key: 'wa_phone_number_id', label: 'Phone number ID', type: 'text' }, { key: 'wa_access_token', label: 'Access token', type: 'password' },
-      { key: 'wa_verify_token', label: 'Webhook verify token (any text you choose)', type: 'text' }, { key: 'wa_app_secret', label: 'App secret (verifies webhook signatures)', type: 'password' },
+      { key: 'wa_verify_token', label: 'Webhook verify token (any text you choose)', type: 'password' }, { key: 'wa_app_secret', label: 'App secret (verifies webhook signatures)', type: 'password' },
       { key: 'wa_owner_numbers', label: 'Owner / manager numbers (staff bot + reports)', type: 'text', placeholder: '9715XXXXXXXX, 9715YYYYYYYY' }, { key: 'wa_default_country_code', label: 'Default country code', type: 'text' },
       { key: 'wa_staff_bot', label: 'Staff bot: owners can text "report", "overdue", "leads", "deal …", or ask Jarvis anything', type: 'bool' },
       { key: 'wa_customer_bot', label: 'Customer bot: known clients can text "statement" / "viewings"', type: 'bool' },

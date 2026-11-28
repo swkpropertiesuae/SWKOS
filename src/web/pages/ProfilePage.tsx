@@ -6,7 +6,7 @@ import { KeyRound,ShieldCheck,Smartphone,MonitorSmartphone,Camera,Trash2 } from 
 import { api,del,get,post,upload } from '../lib/api'
 import { teamProfileByEmail } from '@shared/swk-team-profiles'
 import { useMeta } from '../lib/meta'
-import { Badge,PageHeader,Spinner } from '../ui/kit'
+import { Badge,ErrorBox,PageHeader,Spinner } from '../ui/kit'
 import { useToast } from '../lib/toast'
 import { forgetPhotoMiss } from '../components/ui/staff-photo'
 import { fmtIsoStamp } from '../lib/format'
@@ -51,13 +51,12 @@ export function ProfilePage() {
               <div className="flex gap-2 max-w-xs"><input className="input text-center tracking-[.3em]" inputMode="numeric" maxLength={6} placeholder="123456" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} /><button className="btn green" disabled={code.length !== 6} onClick={async () => { try { await post('/api/auth/totp/enable', { code }); toast.ok('Two-step verification is on'); setSetup(null); setCode(''); await reload(); void qc.invalidateQueries({ queryKey: ['sessions'] }) } catch (er: any) { toast.error(er.message) } }}>Verify</button></div></div>
             : <div className="grid gap-2 max-w-xs"><label className="label" htmlFor="totp-password">Confirm your password</label><input id="totp-password" className="input" type="password" autoComplete="current-password" value={pwSetup} onChange={e => setPwSetup(e.target.value)} /><button className="btn green w-fit" disabled={me?.mustChangePassword || !pwSetup} onClick={() => void start2fa()}><ShieldCheck /> Set up</button></div>}</div>
         <div className="card p-5 lg:col-span-2"><h3 className="m-0 mb-3 text-[16px] flex items-center gap-2"><MonitorSmartphone size={18} /> Active sessions</h3>
-          {!sessions.data ? <Spinner /> : <table className="grid"><thead><tr><th>Device</th><th>IP</th><th>Signed in</th><th>Last active</th><th /></tr></thead><tbody>{sessions.data.map(s => <tr key={s.id}><td className="max-w-[360px] truncate" title={s.user_agent}>{(s.user_agent ?? '').slice(0, 70) || 'Unknown'} {s.current && <Badge value="This device" tone="green" />}</td><td>{s.ip}</td><td>{fmtIsoStamp(s.created_at)}</td><td>{fmtIsoStamp(s.last_seen)}</td><td>{!s.current && <button className="btn outline sm" onClick={async () => { await del(`/api/auth/sessions/${s.id}`); void qc.invalidateQueries({ queryKey: ['sessions'] }) }}>Sign out</button>}</td></tr>)}</tbody></table>}</div>
+          {!sessions.data ? <Spinner /> : <table className="grid"><thead><tr><th>Device</th><th>IP</th><th>Signed in</th><th>Last active</th><th /></tr></thead><tbody>{sessions.data.map(s => <tr key={s.id}><td className="max-w-[360px] truncate" title={s.user_agent}>{(s.user_agent ?? '').slice(0, 70) || 'Unknown'} {s.current && <Badge value="This device" tone="green" />}</td><td>{s.ip}</td><td>{fmtIsoStamp(s.created_at)}</td><td>{fmtIsoStamp(s.last_seen)}</td><td>{!s.current && <button className="btn outline sm" onClick={async () => { try { await del(`/api/auth/sessions/${s.id}`); toast.ok('Session signed out'); void qc.invalidateQueries({ queryKey: ['sessions'] }) } catch (er: any) { toast.error(er.message) } }}>Sign out</button>}</td></tr>)}</tbody></table>}</div>
         <div className="card p-5 lg:col-span-2"><h3 className="m-0 mb-3 text-[16px]">Recent sign-in activity</h3>{!history.data ? <Spinner /> : <table className="grid"><thead><tr><th>When</th><th>Result</th><th>IP</th></tr></thead><tbody>{history.data.map((h, i) => <tr key={i}><td>{fmtIsoStamp(h.at)}</td><td><Badge value={h.success ? 'Success' : `Failed – ${h.reason}`} tone={h.success ? 'green' : 'red'} /></td><td>{h.ip}</td></tr>)}</tbody></table>}</div>
       </div>
     </div>
   )
 }
-void api
 
 type Profile = { name: string; email: string; designation: string | null; work_phone: string; about: string; languages: string; has_photo: boolean; photo_url: string | null }
 /** Own profile for internal use: photo, internal phone, languages and a short about line. Name, e-mail, role and designation are managed by HR / Admin. */
@@ -68,10 +67,11 @@ function MyProfileCard() {
   const [stamp, setStamp] = useState(Date.now()), [busy, setBusy] = useState(false)
   useEffect(() => { if (prof.data && !form) setForm({ work_phone: prof.data.work_phone, languages: prof.data.languages, about: prof.data.about }) }, [prof.data, form])
   const p = prof.data, web = teamProfileByEmail(p?.email)
-  const photo = p?.has_photo ? `${p.photo_url}?v=${stamp}` : web?.photo
+  const photo = p?.has_photo && p.photo_url ? `${p.photo_url}?v=${stamp}` : web?.photo
   const refresh = () => { setStamp(Date.now()); void qc.invalidateQueries({ queryKey: ['my-profile'] }) }
   const choose = async (f?: File) => { if (!f) return; setBusy(true); try { await upload([f], {}, '/api/auth/profile/photo'); forgetPhotoMiss(p?.email); toast.ok('Photo updated'); refresh() } catch (e: any) { toast.error(e.message) } finally { setBusy(false) } }
   const save = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); try { await api('PATCH', '/api/auth/profile', form); toast.ok('Profile saved'); refresh() } catch (er: any) { toast.error(er.message) } finally { setBusy(false) } }
+  if (prof.error) return <div className="mb-4"><ErrorBox error={prof.error} onRetry={() => void prof.refetch()} /></div>
   if (!p || !form) return <div className="card p-5 mb-4"><Spinner /></div>
   return (
     <form onSubmit={save} className="web-card mb-4 grid gap-6 p-6 md:grid-cols-[180px_1fr]">
@@ -80,7 +80,7 @@ function MyProfileCard() {
           {photo ? <img src={photo} alt="Your profile photo" className="size-full object-cover object-top" /> : p.name.split(' ').map(x => x[0]).slice(0, 2).join('')}
         </span>
         <label className="web-btn light cursor-pointer" style={{ height: 38 }}><Camera size={14} /> {p.has_photo ? 'Change photo' : 'Upload photo'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={e => { void choose(e.target.files?.[0]); e.target.value = '' }} /></label>
-        {p.has_photo && <button type="button" className="btn ghost sm" onClick={async () => { await del('/api/auth/profile/photo'); refresh() }}><Trash2 size={14} /> Remove</button>}
+        {p.has_photo && <button type="button" className="btn ghost sm" disabled={busy} onClick={async () => { setBusy(true); try { await del('/api/auth/profile/photo'); toast.ok('Photo removed'); refresh() } catch (er: any) { toast.error(er.message) } finally { setBusy(false) } }}><Trash2 size={14} /> Remove</button>}
         <p className="m-0 text-center text-[11px] text-[#5b676e]">JPG, PNG or WebP, up to 5 MB. Seen by colleagues inside SWK OS only.</p>
       </div>
       <div className="grid content-start gap-3 sm:grid-cols-2">

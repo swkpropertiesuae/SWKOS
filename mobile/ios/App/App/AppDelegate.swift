@@ -6,27 +6,58 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     var window: UIWindow?
     private var privacyOverlay: UIView?
+    private var isAppActive = true
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleScreenCaptureChange),
+            name: UIScreen.capturedDidChangeNotification,
+            object: nil
+        )
+        DispatchQueue.main.async {
+            self.updatePrivacyOverlay()
+        }
         return true
     }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self, name: UIScreen.capturedDidChangeNotification, object: nil)
+    }
+
+    @objc private func handleScreenCaptureChange() {
+        DispatchQueue.main.async {
+            self.updatePrivacyOverlay()
+        }
+    }
+
+    private func updatePrivacyOverlay() {
+        // Mask App Switcher snapshots and active screen recording/mirroring so sensitive CRM & financial data stay hidden.
+        let shouldMask = !isAppActive || UIScreen.main.isCaptured
+        if shouldMask {
+            guard let win = window, privacyOverlay == nil else { return }
+            let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemChromeMaterialDark))
+            blur.frame = win.bounds
+            blur.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            win.addSubview(blur)
+            privacyOverlay = blur
+        } else {
+            privacyOverlay?.removeFromSuperview()
+            privacyOverlay = nil
+        }
+    }
+
     func applicationWillResignActive(_ application: UIApplication) {
-        // Mask App Switcher snapshots so sensitive CRM & financial data stay hidden.
-        guard let win = window, privacyOverlay == nil else { return }
-        let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemChromeMaterialDark))
-        blur.frame = win.bounds
-        blur.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        win.addSubview(blur)
-        privacyOverlay = blur
+        isAppActive = false
+        updatePrivacyOverlay()
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
-        privacyOverlay?.removeFromSuperview()
-        privacyOverlay = nil
+        isAppActive = true
+        updatePrivacyOverlay()
     }
 
     func application(

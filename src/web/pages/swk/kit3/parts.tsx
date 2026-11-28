@@ -52,10 +52,19 @@ export type Toast = { id: number; text: ReactNode; tone?: 'ok' | 'info' | 'warn'
 /** Lightweight toast stack — `push(text)` then render `<Toasts />`. */
 export function useToasts() {
   const [items, setItems] = useState<Toast[]>([])
+  const timersRef = useRef<Set<number>>(new Set())
+  useEffect(() => () => {
+    timersRef.current.forEach(t => clearTimeout(t))
+    timersRef.current.clear()
+  }, [])
   const push = useCallback((text: ReactNode, tone: Toast['tone'] = 'ok') => {
     const id = Date.now() + Math.random()
     setItems(s => [...s, { id, text, tone }])
-    setTimeout(() => setItems(s => s.filter(t => t.id !== id)), 4200)
+    const t = window.setTimeout(() => {
+      timersRef.current.delete(t)
+      setItems(s => s.filter(x => x.id !== id))
+    }, 4200)
+    timersRef.current.add(t)
   }, [])
   const node = (
     <div className="fixed bottom-5 right-5 z-[90] flex flex-col gap-2 items-end pointer-events-none" aria-live="polite">
@@ -102,4 +111,8 @@ export async function copyText(text: string) {
 /** Deterministic string hash → stable pseudo-random choices for sample data. */
 export const hash = (s: string | number) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) } return Math.abs(h) }
 export const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 864e5)
-export const parseDate = (v?: string | null) => (v ? new Date(`${String(v).slice(0, 10)}T00:00:00`) : null)
+export const parseDate = (v?: string | null) => {
+  if (!v) return null
+  const d = new Date(`${String(v).slice(0, 10)}T00:00:00`)
+  return Number.isNaN(d.getTime()) ? null : d
+}

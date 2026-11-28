@@ -10,9 +10,9 @@ export function addJobEvent(jobId: number, type: string, o: { at?: string; descr
   insertRow(getDef('job_events'), { job_id: jobId, event_at: o.at ?? nowLocal(), event_type: type, description: o.description ?? null, source: o.source ?? 'System', visible_to_customer: o.visible ?? true, user_id: o.user_id ?? null })
 }
 
-function computeCharges(rows: Rec[], jobId: number | undefined) {
+function computeCharges(rows: Rec[]) {
   for (const r of rows) {
-    const cc = r.charge_code_id ? q.get(`SELECT * FROM charge_codes WHERE id = ?`, r.charge_code_id) : null
+    const cc = r.charge_code_id ? q.get(`SELECT * FROM charge_codes WHERE id = ? AND deleted_at IS NULL`, r.charge_code_id) : null
     if (cc) {
       if (!r.description) r.description = cc.name
       if (!r.vat_code_id && r.vat_pct === undefined && cc.vat_code_id) r.vat_code_id = cc.vat_code_id
@@ -28,6 +28,15 @@ function computeCharges(rows: Rec[], jobId: number | undefined) {
     r.base_amount = r2(r.amount * r.ex_rate)
     if (!r.id) r.status = 'Unbilled'
   }
+}
+
+function agentUserId(agentId: unknown): number | null {
+  const aid = Number(agentId)
+  if (!Number.isInteger(aid) || aid <= 0) return null
+  return q.val<number>(
+    `SELECT e.user_id FROM agents a JOIN employees e ON e.id = a.employee_id WHERE a.id = ? AND a.deleted_at IS NULL AND e.deleted_at IS NULL`,
+    aid,
+  ) ?? null
 }
 
 export function recomputeJobTotals(jobId: number) {
@@ -72,7 +81,7 @@ export const jobHooks = {
       rec.company_50_share = r2(netPool * 0.5)
       rec.advisor_50_share = r2(netPool * 0.5)
     }
-    if (children.charges) computeCharges(children.charges, rec.id)
+    if (children.charges) computeCharges(children.charges)
     if (old && old.job_status !== rec.job_status) {
       if (rec.job_status === 'Completed') {
         const n = q.val<number>(`SELECT COUNT(*) FROM job_charges WHERE job_id = ? AND kind = 'Revenue' AND status = 'Unbilled' AND deleted_at IS NULL AND amount <> 0`, rec.id) ?? 0
@@ -85,7 +94,12 @@ export const jobHooks = {
     const uid = ctx.user?.id ?? null
     if (isNew) addJobEvent(rec.id, 'Note', { description: `Deal ${rec.job_no} created`, user_id: uid })
     if (!isNew && old && old.job_status !== rec.job_status) addJobEvent(rec.id, 'Note', { description: `Deal status: ${old.job_status} → ${rec.job_status}`, user_id: uid })
-    if (rec.agent_id && rec.agent_id !== ctx.user?.id && (isNew || old?.agent_id !== rec.agent_id)) notify(rec.agent_id, `Deal ${rec.job_no} assigned to you`, rec._title ?? '', `/e/jobs/${rec.id}`, 'assignment')
+    if (rec.agent_id && (isNew || old?.agent_id !== rec.agent_id)) {
+      const targetUid = agentUserId(rec.agent_id)
+      if (targetUid && targetUid !== ctx.user?.id) {
+        notify(targetUid, `Deal ${rec.job_no} assigned to you`, rec._title ?? '', `/e/jobs/${rec.id}`, 'assignment')
+      }
+    }
   },
 }
 
@@ -127,23 +141,34 @@ export function duplicateJob(jobId: number, ctx: Ctx) {
     buyer_agent_id: job.buyer_agent_id, deal_value: job.deal_value, commission_pct: job.commission_pct,
     deal_date: todayStr(), job_status: 'Lead', operational_status: 'Inquiry',
   }, ctx)
-  for (const c of job.children.charges ?? []) {
-    const { id, status, created_at, updated_at, created_by, updated_by, deleted_at, version, ...rest } = c
-    insertRow(getDef('job_charges'), { ...rest, job_id: newJob.id, status: 'Unbilled', amount: 0, vat_amount: 0, base_amount: 0 })
+  const copiedCharges: Rec[] = (job.children.charges ?? []).map((c: Rec) => {
+    const { id, status, invoice_id, bill_id, created_at, updated_at, created_by, updated_by, deleted_at, version, ...rest } = c
+    void id; void status; void invoice_id; void bill_id; void created_at; void updated_at; void created_by; void updated_by; void deleted_at; void version
+    return { ...rest, job_id: newJob.id, status: 'Unbilled', invoice_id: null, bill_id: null }
+  })
+  computeCharges(copiedCharges)
+  for (const c of copiedCharges) {
+    insertRow(getDef('job_charges'), c)
   }
+  recomputeJobTotals(newJob.id)
   return newJob
 }
 
 export function convertProforma(invoiceId: number, ctx: Ctx) {
   const inv = getRecord(getDef('invoices'), invoiceId, ctx)
   if (inv.doc_type !== 'Proforma Invoice') throw bad('Only proforma invoices can be converted')
-  return patchRecord(getDef('invoices'), invoiceId, { doc_type: 'Tax Invoice', invoice_no: null }, ctx)
+  if (inv.status !== 'Draft') throw bad('Only Draft proforma invoices can be converted to a Tax Invoice; void or create a new Tax Invoice instead')
+  return patchRecord(getDef('invoices'), invoiceId, { doc_type: 'Tax Invoice', invoice_no: `DRAFT-${inv.id}` }, ctx)
 }
 
 export function generateBillFromJobCosts(jobId: number, opts: { vendor_id: number; vendor_invoice_no: string; charge_ids?: number[] }, ctx: Ctx) {
   const job = getRecord(getDef('jobs'), jobId, ctx, { children: { charges: true } })
   const costs = (job.children?.charges ?? []).filter((c: any) => c.kind === 'Cost' && c.status === 'Unbilled' && (!opts.charge_ids || opts.charge_ids.includes(c.id)) && (!c.party_id || c.party_id === opts.vendor_id))
   if (!costs.length) throw bad('No unbilled cost charges found for this vendor')
+  const currencies = new Set(costs.map((c: any) => c.currency || BASE()))
+  if (currencies.size > 1) {
+    throw bad(`Selected cost charges span multiple currencies (${[...currencies].join(', ')}). Generate separate vendor bills per currency.`)
+  }
   const first = costs[0]
   return createRecord(getDef('bills'), {
     vendor_id: opts.vendor_id, vendor_invoice_no: opts.vendor_invoice_no, job_id: jobId,
@@ -160,7 +185,7 @@ export function generateBillFromJobCosts(jobId: number, opts: { vendor_id: numbe
 }
 
 export function jobKpi(jobId: number) {
-  const j = q.get(`SELECT * FROM jobs WHERE id = ?`, jobId)
+  const j = q.get(`SELECT * FROM jobs WHERE id = ? AND deleted_at IS NULL`, jobId)
   const rev = r2((q.val<number>(`SELECT COALESCE(SUM(base_amount),0) FROM job_charges WHERE job_id = ? AND kind = 'Revenue' AND deleted_at IS NULL`, jobId) ?? 0) / 100)
   const cost = r2((q.val<number>(`SELECT COALESCE(SUM(base_amount),0) FROM job_charges WHERE job_id = ? AND kind = 'Cost' AND deleted_at IS NULL`, jobId) ?? 0) / 100)
   const unbilled = r2((q.val<number>(`SELECT COALESCE(SUM(base_amount),0) FROM job_charges WHERE job_id = ? AND kind = 'Revenue' AND status = 'Unbilled' AND deleted_at IS NULL`, jobId) ?? 0) / 100)

@@ -1,4 +1,4 @@
-import { useMemo,useState } from 'react'
+import { useEffect,useMemo,useRef,useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery,useQueryClient } from '@tanstack/react-query'
 import { motion } from 'motion/react'
@@ -8,7 +8,10 @@ AlertTriangle,ArrowUpRight,Banknote,CalendarCheck,CheckCircle2,CreditCard,Plus,R
 } from 'lucide-react'
 import { get,put } from '../../lib/api'
 import { fmtDate } from '../../lib/format'
+import { useMeta } from '../../lib/meta'
+import { useToast } from '../../lib/toast'
 import { CHART,Card,EmptyState,ModuleHeader,Pill,ProgressRing,Reveal,SWK,Segmented,StatTile,aed } from '../../swk/ui'
+import { ErrorBox } from '../../ui/kit'
 
 type ChequeStatus = 'In Vault' | 'Due Soon' | 'Deposited' | 'Cleared' | 'Bounced'
 type ChequeItem = {
@@ -22,21 +25,27 @@ type ChequeItem = {
   amount: number
   status: ChequeStatus
   realId?: number
+  version?: number
+  notes?: string
 }
 
-const UAE_BANKS = ['Emirates NBD', 'First Abu Dhabi Bank (FAB)', 'ADCB', 'Dubai Islamic Bank', 'Mashreq Bank', 'RAKBANK']
-
 export default function PdcVault() {
+  const { can } = useMeta()
+  const toast = useToast()
   const qc = useQueryClient()
+  const canEdit = can('rent_schedules', 'edit') || can('leases', 'edit')
   const schedQ = useQuery({ queryKey: ['pdc-schedules'], queryFn: () => get<any>('/api/e/rent_schedules', { pageSize: 250 }) })
   const leasesQ = useQuery({ queryKey: ['pdc-leases'], queryFn: () => get<any>('/api/e/leases', { pageSize: 250 }) })
   const [filter, setFilter] = useState<'All' | ChequeStatus>('All')
   const [localOverrides, setLocalOverrides] = useState<Record<number, ChequeStatus>>({})
+  const [busyId, setBusyId] = useState<number | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const noticeTimerRef = useRef<number | null>(null)
+  useEffect(() => () => { if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current) }, [])
 
   const cheques = useMemo<ChequeItem[]>(() => {
     const leasesById = new Map<number, any>((leasesQ.data?.rows ?? []).map((l: any) => [l.id, l]))
-    const real: ChequeItem[] = (schedQ.data?.rows ?? []).map((r: any, idx: number) => {
+    const real: ChequeItem[] = (schedQ.data?.rows ?? []).map((r: any) => {
       const lease = leasesById.get(Number(r.lease_id))
       const rawStatus = String(r.status || 'Pending')
       let mapped: ChequeStatus = 'In Vault'
@@ -50,9 +59,11 @@ export default function PdcVault() {
       return {
         id: Number(r.id),
         realId: Number(r.id),
+        version: r.version,
+        notes: String(r.notes || ''),
         leaseId: Number(r.lease_id) || undefined,
-        chequeNo: r.cheque_no || `CHQ-${740100 + Number(r.id)}`,
-        bank: r._labels?.bank_id || r.bank_name || UAE_BANKS[idx % UAE_BANKS.length]!,
+        chequeNo: r.cheque_no || `SCH-${Number(r.id)}`,
+        bank: r._labels?.bank_id || r.bank_name || 'Unassigned Bank',
         tenant: lease?._labels?.tenant_id || r._labels?.lease_id || 'SWK Tenant',
         unit: lease?._labels?.unit_id || lease?._labels?.property_id || lease?.unit_title || 'Managed Unit',
         dueDate: r.due_date || new Date().toISOString().slice(0, 10),
@@ -62,6 +73,13 @@ export default function PdcVault() {
     })
     return real.sort((a, b) => a.dueDate.localeCompare(b.dueDate))
   }, [schedQ.data, leasesQ.data, localOverrides])
+
+  const uaeddsPct = useMemo(() => {
+    const rows: any[] = leasesQ.data?.rows ?? []
+    if (!rows.length) return 0
+    const enrolled = rows.filter(l => /direct\s*debit|uaedds|\bdd\b/i.test(`${l.payment_method ?? ''} ${l.notes ?? ''}`)).length
+    return Math.round((enrolled / rows.length) * 100)
+  }, [leasesQ.data])
 
   const filtered = filter === 'All' ? cheques : cheques.filter(c => c.status === filter)
 
@@ -88,15 +106,35 @@ export default function PdcVault() {
   }, [cheques])
 
   const updateChequeStatus = async (item: ChequeItem, next: ChequeStatus) => {
+    if (!canEdit || !item.realId) return
+    const prevOverride = localOverrides[item.id]
+    setBusyId(item.id)
     setLocalOverrides(prev => ({ ...prev, [item.id]: next }))
-    setNotice(`Cheque ${item.chequeNo} marked as ${next}.`)
-    setTimeout(() => setNotice(null), 3000)
-    if (item.realId) {
-      const apiStatus = next === 'Cleared' ? 'Paid' : next === 'Bounced' ? 'Overdue' : 'Pending'
-      try {
-        await put(`/api/e/rent_schedules/${item.realId}`, { status: apiStatus })
-        void qc.invalidateQueries({ queryKey: ['pdc-schedules'] })
-      } catch { /* fallback to local state */ }
+    const apiStatus = next === 'Cleared' ? 'Paid' : next === 'Bounced' ? 'Overdue' : 'Pending'
+    const payload: Record<string, any> = {
+      status: apiStatus,
+      ...(item.version !== undefined ? { version: item.version } : {}),
+    }
+    if (next === 'Deposited') {
+      const baseNote = (item.notes || '').trim()
+      payload.notes = /deposit/i.test(baseNote) ? baseNote : `${baseNote ? `${baseNote} · ` : ''}Deposited at bank`
+    }
+    try {
+      await put(`/api/e/rent_schedules/${item.realId}`, payload)
+      setNotice(`Cheque ${item.chequeNo} marked as ${next}.`)
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current)
+      noticeTimerRef.current = window.setTimeout(() => setNotice(null), 3000)
+      await qc.invalidateQueries({ queryKey: ['pdc-schedules'] })
+    } catch (e: any) {
+      setLocalOverrides(prev => {
+        const copy = { ...prev }
+        if (prevOverride !== undefined) copy[item.id] = prevOverride
+        else delete copy[item.id]
+        return copy
+      })
+      toast.error(e?.message || `Failed to update cheque ${item.chequeNo}`)
+    } finally {
+      setBusyId(null)
     }
   }
 
@@ -114,6 +152,8 @@ export default function PdcVault() {
           </div>
         }
       />
+
+      {schedQ.error && <ErrorBox error={schedQ.error} onRetry={() => void schedQ.refetch()} />}
 
       {notice && (
         <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="px-4 py-2.5 rounded-xl bg-[#ece6da] border border-[#b4dfcf] text-[#22424c] text-sm font-semibold flex items-center gap-2">
@@ -191,28 +231,30 @@ export default function PdcVault() {
                         </Pill>
                       </td>
                       <td>
-                        <div className="flex items-center gap-1.5">
-                          {(c.status === 'In Vault' || c.status === 'Due Soon') && (
-                            <button type="button" className="swk-btn swk-btn-ghost" style={{ height: 30, padding: '0 10px', fontSize: 12 }} onClick={() => void updateChequeStatus(c, 'Deposited')}>
-                              Deposit
-                            </button>
-                          )}
-                          {c.status === 'Deposited' && (
-                            <>
-                              <button type="button" className="swk-btn swk-btn-gold" style={{ height: 30, padding: '0 10px', fontSize: 12 }} onClick={() => void updateChequeStatus(c, 'Cleared')}>
-                                Mark cleared
+                        {canEdit ? (
+                          <div className="flex items-center gap-1.5">
+                            {(c.status === 'In Vault' || c.status === 'Due Soon') && (
+                              <button type="button" disabled={busyId === c.id} className="swk-btn swk-btn-ghost" style={{ height: 30, padding: '0 10px', fontSize: 12 }} onClick={() => void updateChequeStatus(c, 'Deposited')}>
+                                Deposit
                               </button>
-                              <button type="button" className="swk-btn swk-btn-ghost" style={{ height: 30, padding: '0 10px', fontSize: 12 }} onClick={() => void updateChequeStatus(c, 'Bounced')}>
-                                Bounced
+                            )}
+                            {c.status === 'Deposited' && (
+                              <>
+                                <button type="button" disabled={busyId === c.id} className="swk-btn swk-btn-gold" style={{ height: 30, padding: '0 10px', fontSize: 12 }} onClick={() => void updateChequeStatus(c, 'Cleared')}>
+                                  Mark cleared
+                                </button>
+                                <button type="button" disabled={busyId === c.id} className="swk-btn swk-btn-ghost" style={{ height: 30, padding: '0 10px', fontSize: 12 }} onClick={() => void updateChequeStatus(c, 'Bounced')}>
+                                  Bounced
+                                </button>
+                              </>
+                            )}
+                            {c.status === 'Bounced' && (
+                              <button type="button" disabled={busyId === c.id} className="swk-btn swk-btn-primary" style={{ height: 30, padding: '0 10px', fontSize: 12 }} onClick={() => void updateChequeStatus(c, 'Cleared')}>
+                                <RefreshCw size={12} />Replaced
                               </button>
-                            </>
-                          )}
-                          {c.status === 'Bounced' && (
-                            <button type="button" className="swk-btn swk-btn-primary" style={{ height: 30, padding: '0 10px', fontSize: 12 }} onClick={() => void updateChequeStatus(c, 'Cleared')}>
-                              <RefreshCw size={12} />Replaced
-                            </button>
-                          )}
-                        </div>
+                            )}
+                          </div>
+                        ) : <span className="text-xs text-muted">View only</span>}
                       </td>
                     </tr>
                   ))}
@@ -256,7 +298,7 @@ export default function PdcVault() {
 
           <Card title="CBUAE Direct Debit (UAEDDS) readiness" subtitle="Paperless recurring rent collection">
             <div className="flex items-center gap-4">
-              <ProgressRing value={64} size={84} color={SWK.oasis} label="64%" sub="Enrolled" />
+              <ProgressRing value={uaeddsPct} size={84} color={SWK.oasis} label={`${uaeddsPct}%`} sub="Enrolled" />
               <div className="text-xs text-body leading-relaxed">
                 Migrate multi-cheque Ejari renewals to <b>UAEDDS Direct Debit</b> mandates so rent debits automatically from the tenant’s IBAN without physical vault handling.
               </div>

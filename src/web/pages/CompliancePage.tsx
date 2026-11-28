@@ -5,7 +5,7 @@ import { BadgeCheck,CalendarClock,CheckCircle2,AlertTriangle,XCircle,Info,Refres
 import { get,post } from '../lib/api'
 import { useToast } from '../lib/toast'
 import { PageHeader,Loading,ErrorBox,Badge,Empty,Tabs,useDialogs } from '../ui/kit'
-import { fmtDate } from '../lib/format'
+import { fmtDate,safeInternalPath } from '../lib/format'
 
 const ICON = { ok: <CheckCircle2 size={18} className="text-emerald" />, warn: <AlertTriangle size={18} style={{ color: '#b7791f' }} />, fail: <XCircle size={18} style={{ color: '#a3263a' }} />, info: <Info size={18} className="text-muted" /> }
 const TONE: Record<string, 'green' | 'amber' | 'red' | 'grey'> = { ok: 'green', warn: 'amber', fail: 'red', info: 'grey' }
@@ -39,10 +39,13 @@ export function CompliancePage() {
               <div className="rounded-xl bg-soft border border-line px-5 py-3"><div className="text-xs text-muted">Readiness score</div><div className="text-[30px] font-extrabold font-display">{d.score}%</div></div>
               <div className="text-[13px] text-muted max-w-xl">Enforcement: <b>{d.mode.compliance}</b> (statutory invoice rules {d.mode.compliance === 'enforce' ? 'block posting' : 'only warn'}) · licensed-scope check: <b>{d.mode.scope}</b>. Change both under Company Settings. Indicative aid – confirm obligations with your tax and legal advisers.</div>
             </div>
-            <div className="grid gap-2">{d.checks.map((c: any) => (
-              <Link key={c.key} to={c.link ?? '#'} className="flex items-start gap-3 rounded-xl border border-line px-4 py-3 no-underline text-inherit hover:bg-hover">
-                {ICON[c.status as keyof typeof ICON]}<div className="flex-1"><div className="font-bold text-[14px]">{c.label}</div><div className="text-[13px] text-muted">{c.detail}</div></div><Badge tone={TONE[c.status]} value={c.status === 'ok' ? 'OK' : c.status === 'warn' ? 'Attention' : c.status === 'fail' ? 'Action needed' : 'Info'} />
-              </Link>))}</div>
+            <div className="grid gap-2">{d.checks.map((c: any) => {
+              const safeLink = safeInternalPath(c.link)
+              const body = <>{ICON[c.status as keyof typeof ICON]}<div className="flex-1"><div className="font-bold text-[14px]">{c.label}</div><div className="text-[13px] text-muted">{c.detail}</div></div><Badge tone={TONE[c.status]} value={c.status === 'ok' ? 'OK' : c.status === 'warn' ? 'Attention' : c.status === 'fail' ? 'Action needed' : 'Info'} /></>
+              return safeLink
+                ? <Link key={c.key} to={safeLink} className="flex items-start gap-3 rounded-xl border border-line px-4 py-3 no-underline text-inherit hover:bg-hover">{body}</Link>
+                : <div key={c.key} className="flex items-start gap-3 rounded-xl border border-line px-4 py-3">{body}</div>
+            })}</div>
           </>}
           {tab === 'scope' && <>
             <p className="text-[13.5px] mt-0">The trade licence lists four activities. Deals, mandates, quotations and published listings are checked against them. Services marked <b>Not licensed</b> are available in the OS but not covered by the licence – obtain the activity or permit (e.g. Trakheesi) first, or subcontract to a licensed party. Manage the list under <Link to="/e/licence_activities">Licensed activities</Link>.</p>

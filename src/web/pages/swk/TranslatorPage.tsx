@@ -119,6 +119,14 @@ export default function TranslatorPage({ embedded = false }: { embedded?: boolea
   const [shareOpen, setShareOpen] = useState(false)
 
   const docInputRef = useRef<HTMLInputElement>(null)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
+  }, [])
 
   // Receive handoff text from OCR / Document Tools
   useEffect(() => {
@@ -148,7 +156,7 @@ export default function TranslatorPage({ embedded = false }: { embedded?: boolea
     setSourceLang(prevTgt)
     setTargetLang(prevSrc)
     if (translatedText.trim()) {
-      setSourceText(translatedText)
+      setSourceText(translatedText.slice(0, 24_000))
       setTranslatedText(sourceText)
     }
   }
@@ -216,7 +224,9 @@ export default function TranslatorPage({ embedded = false }: { embedded?: boolea
         docFilename: data.filename,
         docxBase64: data.docx_base64,
         docxFilename: data.docx_filename,
-        extractionNote: `${data.extraction.pages} page(s) · ${data.chunks} chunk(s) · ${data.extraction.method}`,
+        extractionNote: data.extraction
+          ? `${data.extraction.pages ?? 0} page(s) · ${data.chunks ?? 1} chunk(s) · ${data.extraction.method || 'auto'}`
+          : undefined,
       })
       toast.ok(`Translated "${data.filename}"`)
     } catch (e: any) {
@@ -247,7 +257,8 @@ export default function TranslatorPage({ embedded = false }: { embedded?: boolea
       await navigator.clipboard.writeText(translatedText)
       setCopied(true)
       toast.ok('Copied translation')
-      setTimeout(() => setCopied(false), 1800)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800)
     } catch {
       toast.error('Could not copy')
     }
@@ -323,7 +334,7 @@ export default function TranslatorPage({ embedded = false }: { embedded?: boolea
                 ref={docInputRef}
                 type="file"
                 hidden
-                accept=".pdf,.docx,.txt,.md,.html,image/*"
+                accept=".pdf,.docx,.txt,.md,image/*"
                 onChange={e => {
                   void handleDocumentUpload(e.target.files?.[0])
                   e.target.value = ''
@@ -417,7 +428,7 @@ export default function TranslatorPage({ embedded = false }: { embedded?: boolea
                   ref={docInputRef}
                   type="file"
                   hidden
-                  accept=".pdf,.docx,.txt,.md,.html,image/*"
+                  accept=".pdf,.docx,.txt,.md,image/*"
                   onChange={e => {
                     void handleDocumentUpload(e.target.files?.[0])
                     e.target.value = ''

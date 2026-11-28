@@ -4,11 +4,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 import { db,q,inDemo } from '../db'
-import { dirs,config,BACKUP_EXT } from '../config'
+import { dirs,BACKUP_EXT } from '../config'
 import { getSetting,publicSettings,setSettings } from '../settings'
-import { audit,getDef,getRecord,assertCan,can } from '../engine'
-import { forbidden,bad,notFound,nowIso,safeJson } from '../util'
-import { idOf,need } from './helpers'
+import { audit,getDef,getRecord,can,createRecord,SYSTEM_CTX } from '../engine'
+import { forbidden,bad,notFound,nowIso,safeJson,HttpError } from '../util'
+import { assertNoHeaderInjection,idOf,need,safePublicBaseUrl,validateEmailRecipients } from './helpers'
 import { COOKIE } from '../app'
 import { CATALOG } from '../integrations/catalog'
 import { CONNECTOR_SECTIONS } from '../integrations/connectors'
@@ -21,21 +21,61 @@ import { runAgent,chatWithAgent,decideAction,ensureAgents,latestBrief } from '..
 import { AGENT_TEMPLATES } from '../ai/templates'
 import { TOOLS } from '../ai/tools'
 import { isToolAllowedForUser } from '../ai/policy'
-import { canAccessCrmVault,canOpenEmployeeRecords,canViewEmployeeRecords } from '../../shared/swk-staff-access'
-import { assertSealOrSignatureAuthorized } from './seal-approvals'
+import {
+  canAccessCrmVault,
+  canAccessDocumentTemplates,
+  canOpenEmployeeRecords,
+  canUseCompanySealDirectly,
+  canViewEmployeeRecords,
+  isOwnerSwkUser,
+  isRestrictedStaffUser,
+  RESTRICTED_HR_PII_ENTITIES,
+} from '../../shared/swk-staff-access'
+import { assertSealOrSignatureAuthorized,hasApprovedSealUsage } from './seal-approvals'
 import { buildEinvoiceXml,submitEinvoice } from '../integrations/einvoice'
 import { buildWps } from '../integrations/wps'
 import { closeYear,reopenYear,yearEndPreview } from '../integrations/yearend'
-import { importLines,parseStatement,autoMatch } from '../integrations/bank'
+import { importLines,autoMatch } from '../integrations/bank'
 import { renderPrintPdf,pdfAvailable } from '../integrations/pdf'
 import { logIntegration } from '../integrations/log'
-import { ENTITIES } from '../../shared/entities'
-import { createRecord,SYSTEM_CTX } from '../engine'
 import { LEAD_SOURCES,MODES } from '../../shared/entities/crm'
 import { leadByPhone } from '../ai/tools'
+import { safeFetch,readBoundedText } from '../lib/net-guard'
 
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y) }
-const origin = (req: any) => String(config.baseUrl || `${req.protocol}://${req.headers.host}`).replace(/\/+$/, '')
+const origin = () => safePublicBaseUrl()
+const MAX_META_CHANGES_PER_REQUEST = 50
+
+// In-process semaphore to prevent concurrent headless-browser PDF DoS
+const PDF_MAX_CONCURRENT = 2
+const PDF_MAX_QUEUED = 10
+let pdfActive = 0
+const pdfWaiters: Array<() => void> = []
+async function withPdfSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (pdfActive >= PDF_MAX_CONCURRENT) {
+    if (pdfWaiters.length >= PDF_MAX_QUEUED) {
+      throw new HttpError(503, 'PDF renderer is busy. Please retry shortly.')
+    }
+    await new Promise<void>(resolve => { pdfWaiters.push(resolve) })
+  }
+  pdfActive++
+  try {
+    return await fn()
+  } finally {
+    pdfActive--
+    const next = pdfWaiters.shift()
+    if (next) next()
+  }
+}
+
+function parseBoolFlag(v: unknown): boolean | undefined {
+  if (v === undefined || v === null) return undefined
+  if (typeof v === 'boolean') return v
+  const norm = String(v).trim().toLowerCase()
+  if (norm === '1' || norm === 'true' || norm === 'yes') return true
+  if (norm === '0' || norm === 'false' || norm === 'no' || norm === '') return false
+  return false
+}
 
 export async function backupToR2(): Promise<string> {
   const name = `SWK OS-${nowIso().replace(/[:.]/g, '-').slice(0, 19)}${BACKUP_EXT}`
@@ -89,40 +129,54 @@ export function fromWebsiteEnquiry(body: any): any {
 }
 
 export default async function (app: FastifyInstance) {
+  const limit = { config: { rateLimit: { max: 300, timeWindow: '1 minute' } } }
+  const pdfLimit = { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }
+  const pdfEmailLimit = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }
+
   // =================================================================== integrations catalogue
   app.get('/api/integrations', async (req) => {
     need(req, 'admin', 'view')
     const s = publicSettings()
-    const base = origin(req)
+    const base = origin()
     return {
       sections: CATALOG.map(sec => ({ ...sec, values: Object.fromEntries(sec.fields.map(f => [f.key, s[f.key] ?? (f.type === 'bool' ? false : '')])), webhooks: sec.webhooks?.map(w => ({ ...w, url: w.secret ? (getSetting(w.key) ? base + w.path + '••••••••' : null) : base + w.path })) })),
       status: { mail: mailProvider(), r2: r2Configured(), storage_in_r2: useR2(), whatsapp: waConfigured(), ai: aiConfigured(), pdf: pdfAvailable(), supabase: !!getSetting('supabase_url') && !!getSetting('supabase_service_key') },
       presets: PRESETS,
     }
   })
-  app.get('/api/public/meta-leads', async (req, reply) => {
+  app.get('/api/public/meta-leads', limit, async (req, reply) => {
     const qs = req.query as any, tok = String(getSetting('meta_verify_token') || '')
     if (qs['hub.mode'] === 'subscribe' && tok && same(tok, String(qs['hub.verify_token'] ?? ''))) return reply.type('text/plain').send(String(qs['hub.challenge'] ?? ''))
     return reply.status(403).send({ error: 'Forbidden' })
   })
-  app.post('/api/public/meta-leads', async (req, reply) => {
+  app.post('/api/public/meta-leads', limit, async (req, reply) => {
     if (!getSetting('meta_enabled')) return reply.status(404).send({ error: 'Not found' })
-    const secret = String(getSetting('meta_app_secret') || '')
-    if (secret) {
-      const sig = String(req.headers['x-hub-signature-256'] ?? ''), raw = (req as any).rawBody ?? JSON.stringify(req.body ?? {})
-      if (!same('sha256=' + crypto.createHmac('sha256', secret).update(raw).digest('hex'), sig)) return reply.status(401).send({ error: 'Bad signature' })
-    }
+    const secret = String(getSetting('meta_app_secret') || '').trim()
+    if (!secret) return reply.status(503).send({ error: 'Meta webhook secret not configured' })
+    const sig = String(req.headers['x-hub-signature-256'] ?? ''), raw = (req as any).rawBody ?? JSON.stringify(req.body ?? {})
+    if (!same('sha256=' + crypto.createHmac('sha256', secret).update(raw).digest('hex'), sig)) return reply.status(401).send({ error: 'Bad signature' })
     const token = String(getSetting('meta_page_token') || '')
-    let created = 0
-    for (const e of (req.body as any)?.entry ?? []) for (const c of e.changes ?? []) {
-      const id = c?.value?.leadgen_id; if (c?.field !== 'leadgen' || !id || !token) continue
-      try {
-        const r = await fetch(`https://graph.facebook.com/v19.0/${encodeURIComponent(String(id))}?access_token=${encodeURIComponent(token)}`)
-        if (!r.ok) { logIntegration('meta', 'lead', false, `Graph ${r.status} for lead ${id}`); continue }
-        const f = Object.fromEntries(((await r.json() as any).field_data ?? []).map((x: any) => [x.name, x.values?.[0]]))
-        const out = ingestLead({ external_id: String(id), name: f.full_name || [f.first_name, f.last_name].filter(Boolean).join(' ') || undefined, email: f.email, phone: f.phone_number || f.phone, source: 'Other', message: `Meta Lead Ad ${c.value.form_id ?? ''}`.trim() })
-        if (!out.duplicate && out.created) created++
-      } catch (err: any) { logIntegration('meta', 'lead', false, String(err?.message ?? err).slice(0, 200)) }
+    let created = 0, processed = 0
+    for (const e of (req.body as any)?.entry ?? []) {
+      for (const c of e.changes ?? []) {
+        if (processed >= MAX_META_CHANGES_PER_REQUEST) break
+        const id = c?.value?.leadgen_id; if (c?.field !== 'leadgen' || !id || !token) continue
+        processed++
+        try {
+          const r = await safeFetch(`https://graph.facebook.com/v19.0/${encodeURIComponent(String(id))}?access_token=${encodeURIComponent(token)}`, {
+            allowedHostSuffixes: ['graph.facebook.com'],
+            timeoutMs: 10_000,
+            label: 'Meta Graph API',
+          })
+          if (!r.ok) { logIntegration('meta', 'lead', false, `Graph ${r.status} for lead ${id}`); continue }
+          const bodyText = await readBoundedText(r, 256 * 1024)
+          const parsed = safeJson<any>(bodyText, {})
+          const f = Object.fromEntries((parsed.field_data ?? []).map((x: any) => [x.name, x.values?.[0]]))
+          const out = ingestLead({ external_id: String(id), name: f.full_name || [f.first_name, f.last_name].filter(Boolean).join(' ') || undefined, email: f.email, phone: f.phone_number || f.phone, source: 'Other', message: `Meta Lead Ad ${c.value.form_id ?? ''}`.trim() })
+          if (!out.duplicate && out.created) created++
+        } catch (err: any) { logIntegration('meta', 'lead', false, String(err?.message ?? err).slice(0, 200)) }
+      }
+      if (processed >= MAX_META_CHANGES_PER_REQUEST) break
     }
     return { ok: true, created }
   })
@@ -148,14 +202,20 @@ export default async function (app: FastifyInstance) {
     const secret = crypto.randomBytes(20).toString('hex')
     setSettings({ [key]: secret })
     audit(req.ctx, getDef('branches'), 0, 'settings', { [key]: ['***', '***'] }, 'Webhook secret regenerated')
-    return { url: `${origin(req)}/api/public/${which}/${secret}`, note: which === 'voice' ? 'Copy this base URL now – it is not shown again. Your voice platform calls <base>/greeting, <base>/turn and <base>/end.' : 'Copy this URL now – it is not shown again.' }
+    return { url: `${origin()}/api/public/${which}/${secret}`, note: which === 'voice' ? 'Copy this base URL now – it is not shown again. Your voice platform calls <base>/greeting, <base>/turn and <base>/end.' : 'Copy this URL now – it is not shown again.' }
   })
-  app.get('/api/integrations/supabase/schema.sql', async (req, reply) => { need(req, 'admin', 'view'); reply.header('content-type', 'text/plain; charset=utf-8').header('content-disposition', 'attachment; filename="SWK OS supabase schema.sql"'); return schemaSql() })
-  app.post('/api/integrations/supabase/sync', async (req) => { need(req, 'admin', 'edit'); const b = (req.body ?? {}) as any; if (b.full) resetSupabaseCursors(); return syncToSupabase() })
-  app.post('/api/integrations/backup-r2', async (req) => { need(req, 'admin', 'edit'); const name = await backupToR2(); audit(req.ctx, getDef('branches'), 0, 'backup', { file: [null, name] }, name); return { name, r2: r2Configured() } })
+  app.get('/api/integrations/supabase/schema.sql', async (req, reply) => { need(req, 'admin', 'view'); reply.header('content-type', 'text/plain; charset=utf-8').header('x-content-type-options', 'nosniff').header('content-disposition', 'attachment; filename="SWK OS supabase schema.sql"'); return schemaSql() })
+  app.post('/api/integrations/supabase/sync', async (req) => { need(req, 'admin', 'edit'); if (inDemo()) throw bad('External sync is disabled in the demo workspace'); const b = (req.body ?? {}) as any; if (b.full) resetSupabaseCursors(); return syncToSupabase() })
+  app.post('/api/integrations/backup-r2', async (req) => {
+    if (!isOwnerSwkUser(req.user)) throw forbidden('Only the Owner can trigger R2 database backups.')
+    need(req, 'admin', 'edit')
+    if (inDemo()) throw bad('Backups are disabled in the demo workspace')
+    const name = await backupToR2()
+    audit(req.ctx, getDef('branches'), 0, 'backup', { file: [null, name] }, name)
+    return { name, r2: r2Configured() }
+  })
 
   // =================================================================== public webhooks
-  const limit = { config: { rateLimit: { max: 300, timeWindow: '1 minute' } } }
   app.get('/api/public/whatsapp', limit, async (req, reply) => {
     const s = req.query as any
     if (s['hub.mode'] === 'subscribe' && getSetting('wa_verify_token') && same(String(s['hub.verify_token'] ?? ''), String(getSetting('wa_verify_token')))) return reply.type('text/plain').send(String(s['hub.challenge'] ?? ''))
@@ -197,12 +257,12 @@ export default async function (app: FastifyInstance) {
   app.post('/api/finance/year-end/:id/reopen', async (req) => { need(req, 'finance', 'approve'); return reopenYear(idOf((req.params as any).id), req.ctx) })
 
   app.post('/api/finance/bank/auto-match', async (req) => { need(req, 'finance', 'edit'); return { matched: autoMatch((req.body as any)?.bank_account_id) } })
-  void parseStatement
 
   app.get('/api/invoices/:id/einvoice.xml', async (req, reply) => {
     const id = idOf((req.params as any).id); getRecord(getDef('invoices'), id, req.ctx, { children: false }); need(req, 'finance', 'export')
     const { xml, filename } = buildEinvoiceXml(id)
-    reply.header('content-type', 'application/xml; charset=utf-8').header('content-disposition', `attachment; filename="${filename}"`); return xml
+    const safeName = String(filename || `einvoice-${id}.xml`).replace(/["\r\n\\]/g, '_')
+    reply.header('content-type', 'application/xml; charset=utf-8').header('x-content-type-options', 'nosniff').header('content-disposition', `attachment; filename="${safeName}"`); return xml
   })
   app.post('/api/invoices/:id/einvoice/submit', async (req) => { need(req, 'finance', 'edit'); const id = idOf((req.params as any).id); getRecord(getDef('invoices'), id, req.ctx, { children: false }); return submitEinvoice(id) })
 
@@ -226,13 +286,23 @@ export default async function (app: FastifyInstance) {
     requireHrWps(req)
     const b = q.get(`SELECT file_name, content FROM wps_batches WHERE id = ? AND deleted_at IS NULL`, idOf((req.params as any).id))
     if (!b) throw notFound('File not found')
-    reply.header('content-type', 'text/plain; charset=utf-8').header('content-disposition', `attachment; filename="${b.file_name}"`); return safeJson<string>(b.content, '')
+    const safeName = String(b.file_name || 'wps.sif').replace(/["\r\n\\]/g, '_')
+    reply.header('content-type', 'text/plain; charset=utf-8').header('x-content-type-options', 'nosniff').header('content-disposition', `attachment; filename="${safeName}"`); return safeJson<string>(b.content, '')
   })
 
   // =================================================================== PDF rendering
   app.get('/api/pdf/status', async () => ({ available: pdfAvailable() }))
+  const assertPdfEntityAccess = (req: any, def: ReturnType<typeof getDef>) => {
+    if (def.child) throw forbidden('PDF rendering is not available for child entities')
+    if (def.key === 'doc_templates' && !canAccessDocumentTemplates(req.user)) {
+      throw forbidden('Document templates are restricted to Owner, Admin, Operations Manager, HR, and Office Admin.')
+    }
+    if (RESTRICTED_HR_PII_ENTITIES.has(def.key) && !canViewEmployeeRecords(req.user)) {
+      throw forbidden('Employee and HR records are restricted to Owner, Admin, Operations Manager, and HR.')
+    }
+  }
   /** Render one record's print view to PDF with the caller's own session; studio documents carry their own page settings. */
-  const renderRecordPdf = async (req: any, def: ReturnType<typeof getDef>, rec: any, seal?: string, sig?: string) => {
+  const renderRecordPdf = async (req: any, def: ReturnType<typeof getDef>, rec: any, rawSeal?: unknown, rawSig?: unknown) => {
     const rawCookie = req.cookies?.[COOKIE]
     const clientHeader = String(req.headers['x-swk-client'] || '').trim().toLowerCase()
     const mobileSession =
@@ -241,28 +311,46 @@ export default async function (app: FastifyInstance) {
         : ''
     const sid = rawCookie || mobileSession
     if (!req.user || !sid) throw forbidden('PDF generation requires a signed-in user session')
-    const wantSeal = seal === '1' || seal === 'true'
-    const wantSig = sig === '1' || sig === 'true'
-    if (wantSeal || wantSig) {
+
+    const explicitSeal = parseBoolFlag(rawSeal)
+    const explicitSig = parseBoolFlag(rawSig)
+    const sourceType = def.key === 'studio_documents' ? 'studio' : 'print'
+    let effectiveSeal = false
+    let effectiveSig = false
+
+    if (explicitSeal === true || explicitSig === true) {
       assertSealOrSignatureAuthorized(req.user, {
-        sourceType: def.key === 'studio_documents' ? 'studio' : 'print',
+        sourceType,
         sourceId: rec.id,
-        needSeal: wantSeal,
-        needSignature: wantSig,
+        sourceEntity: def.key,
+        needSeal: explicitSeal === true,
+        needSignature: explicitSig === true,
         allowDemoBypass: true,
       })
+      effectiveSeal = explicitSeal === true
+      effectiveSig = explicitSig === true
+    } else if (explicitSeal === undefined && Boolean(getSetting('document_seal_default'))) {
+      // Only honor default seal when caller is authorized (or holds an exact approved seal request); otherwise force seal=0.
+      const allowedDefaultSeal =
+        !req.user.party_id &&
+        (canUseCompanySealDirectly(req.user) ||
+          (inDemo() && String(req.user.email || '').trim().toLowerCase() === 'demo@swkpropertiesuae.com') ||
+          hasApprovedSealUsage(req.user.id, sourceType, rec.id, true, false, { sourceEntity: def.key }))
+      effectiveSeal = allowedDefaultSeal
     }
+
     const params = new URLSearchParams()
-    if (seal !== undefined) params.set('seal', seal)
-    if (sig !== undefined) params.set('sig', sig)
-    const qStr = params.toString() ? `?${params.toString()}` : ''
+    params.set('seal', effectiveSeal ? '1' : '0')
+    params.set('sig', effectiveSig ? '1' : '0')
+    const qStr = `?${params.toString()}`
     // Studio documents choose their own page orientation, footer line and page numbering.
     const opts = def.key === 'studio_documents' ? { landscape: rec.orientation === 'Landscape', pageNumbers: rec.page_numbers !== false && rec.page_numbers !== 0, footerText: String(rec.footer_text ?? '') } : {}
-    return renderPrintPdf(`/print/${def.key}/${rec.id}${qStr}`, { name: COOKIE, value: sid }, opts)
+    return withPdfSlot(() => renderPrintPdf(`/print/${def.key}/${rec.id}${qStr}`, { name: COOKIE, value: sid }, opts))
   }
-  app.get('/api/pdf/:entity/:id', async (req, reply) => {
+  app.get('/api/pdf/:entity/:id', pdfLimit, async (req, reply) => {
     const p = req.params as any, qs = req.query as any
     const def = getDef(p.entity)
+    assertPdfEntityAccess(req, def)
     const rec = getRecord(def, idOf(p.id), req.ctx, { children: false })
     const buf = await renderRecordPdf(
       req,
@@ -272,22 +360,48 @@ export default async function (app: FastifyInstance) {
       qs.sig !== undefined ? String(qs.sig) : undefined,
     )
     const disp = qs.download === '1' ? 'attachment' : 'inline'
-    reply.header('content-type', 'application/pdf').header('content-disposition', `${disp}; filename="${def.key}-${rec.id}.pdf"`)
+    reply
+      .header('content-type', 'application/pdf')
+      .header('x-content-type-options', 'nosniff')
+      .header('content-disposition', `${disp}; filename="${def.key}-${rec.id}.pdf"`)
     return buf
   })
-  app.post('/api/pdf/:entity/:id/email', async (req) => {
+  app.post('/api/pdf/:entity/:id/email', pdfEmailLimit, async (req) => {
+    if (inDemo()) throw bad('Sending emails is disabled in the demo workspace')
+    if (req.user?.party_id) throw forbidden('Portal users cannot send company emails')
+    if (isRestrictedStaffUser(req.user)) throw forbidden('Restricted staff accounts cannot send external record emails')
+    if (!can(req.user, 'crm', 'create') && !can(req.user, 'finance', 'create') && !can(req.user, 'admin', 'create')) {
+      throw forbidden('You do not have permission to email record PDFs')
+    }
     const p = req.params as any
     const def = getDef(p.entity)
+    assertPdfEntityAccess(req, def)
     const rec = getRecord(def, idOf(p.id), req.ctx, { children: false })
-    const b = z.object({ from: z.string().max(200).optional(), to: z.string().trim().min(3).max(500), cc: z.string().max(500).optional(), subject: z.string().trim().min(1).max(300), body: z.string().max(20000), seal: z.union([z.boolean(), z.string()]).optional(), sig: z.union([z.boolean(), z.string()]).optional() }).parse(req.body ?? {})
-    const buf = await renderRecordPdf(
-      req,
-      def,
-      rec,
-      b.seal === undefined ? undefined : (b.seal === true || b.seal === '1' || b.seal === 'true') ? '1' : '0',
-      b.sig === undefined ? undefined : (b.sig === true || b.sig === '1' || b.sig === 'true') ? '1' : '0',
-    )
-    const id = queueEmail({ from: b.from, to: b.to, cc: b.cc, subject: b.subject, body: b.body, link_entity: def.key, link_id: rec.id, userId: req.user!.id, attachments: [{ filename: `${def.key}-${rec.id}.pdf`, contentBase64: buf.toString('base64'), contentType: 'application/pdf' }] })
+    const b = z.object({
+      from: z.string().max(200).optional(),
+      to: z.string().trim().min(3).max(500),
+      cc: z.string().max(500).optional(),
+      subject: z.string().trim().min(1).max(300),
+      body: z.string().max(20000),
+      seal: z.union([z.boolean(), z.string()]).optional(),
+      sig: z.union([z.boolean(), z.string()]).optional(),
+    }).parse(req.body ?? {})
+    const to = validateEmailRecipients(b.to, 10, 'to')
+    const cc = b.cc?.trim() ? validateEmailRecipients(b.cc, 10, 'cc') : undefined
+    const subject = assertNoHeaderInjection(b.subject, 'subject')
+    const from = b.from?.trim() ? assertNoHeaderInjection(b.from, 'from') : undefined
+    const buf = await renderRecordPdf(req, def, rec, b.seal, b.sig)
+    const id = queueEmail({
+      from,
+      to,
+      cc,
+      subject,
+      body: b.body,
+      link_entity: def.key,
+      link_id: rec.id,
+      userId: req.user!.id,
+      attachments: [{ filename: `${def.key}-${rec.id}.pdf`, contentBase64: buf.toString('base64'), contentType: 'application/pdf' }],
+    })
     return { ok: true, id }
   })
 
@@ -297,7 +411,7 @@ export default async function (app: FastifyInstance) {
     const rows = q.all(`SELECT m.wa_id, m.contact_name, m.party_id, p.name AS party_name, m.direction, m.body, m.at FROM whatsapp_messages m LEFT JOIN parties p ON p.id = m.party_id WHERE m.deleted_at IS NULL AND m.id IN (SELECT MAX(id) FROM whatsapp_messages WHERE deleted_at IS NULL GROUP BY wa_id) ORDER BY m.id DESC LIMIT 100`)
     return {
       configured: waConfigured(),
-      webhook: `${origin(req)}/api/public/whatsapp`,
+      webhook: `${origin()}/api/public/whatsapp`,
       threads: rows.map(r => ({ wa_id: r.wa_id, name: r.contact_name || r.party_name || '', party: r.party_name || '', direction: r.direction, last: r.body, at: r.at })),
     }
   })
@@ -361,5 +475,4 @@ export default async function (app: FastifyInstance) {
     if (dec !== 'approve' && dec !== 'reject') throw bad('Invalid decision')
     return decideAction(id, dec === 'approve', req.user!.id)
   })
-  void ENTITIES; void assertCan; void can
 }

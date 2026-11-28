@@ -15,7 +15,7 @@ async function populate(t: Database.Database) {
     const { seedReference } = await import('../seed')
     const { ensureAgents } = await import('../ai/agents')
     const { seedDemoScenarios } = await import('../seed/demo')
-    syncSchema(); seedReference({ users: false, demo: true }); ensureAgents(); await seedDemoScenarios()
+    syncSchema(); await seedReference({ users: false, demo: true }); ensureAgents(); await seedDemoScenarios()
   })
 }
 

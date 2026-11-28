@@ -172,22 +172,22 @@ export function ShabibForensicVisitsTab() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-card p-5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card p-5 shadow-xs">
         <div>
           <h2 className="m-0 text-[18px] font-bold text-ink flex items-center gap-2">
-            <MapPin size={18} className="text-[#0e9f6e]" /> Forensic Site Visits &amp; Viewings (GPS-Pinned + Authority Verified)
+            <MapPin size={18} className="text-[#166534]" /> Forensic Site Visits &amp; Viewings (GPS-Pinned + Authority Verified)
           </h2>
           <p className="m-0 mt-0.5 text-xs text-muted">
             Stage-wise complete forensic record of whom staff met, pinned location, unit photos, owner/3rd-party full details, asking vs. final price, yearly rent, cheques, closed/not-closed outcome &amp; payment breakdown.
           </p>
         </div>
-        <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#121212] text-[#51fec0]">
+        <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45]">
           <Plus size={15} /> {showForm ? 'Close Form' : 'Log New Forensic Visit / Viewing'}
         </button>
       </div>
 
       {/* Filters */}
-      <div className="grid gap-2.5 sm:grid-cols-3 rounded-2xl border border-line bg-card p-3.5">
+      <div className="grid gap-2.5 sm:grid-cols-3 rounded-xl border border-line bg-card p-3.5">
         <CustomSelect className="select" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
           <option value="all">All Types (Site Visits &amp; Viewings)</option>
           <option value="Site Visit">Site Visits Only</option>
@@ -210,7 +210,7 @@ export function ShabibForensicVisitsTab() {
 
       {/* Create Forensic Site Visit / Viewing Form */}
       {showForm && (
-        <form onSubmit={submitReport} className="rounded-3xl border-2 border-[#121212]/15 bg-card p-5 space-y-4 shadow-sm">
+        <form onSubmit={submitReport} className="rounded-xl border border-[#0f2a33]/20 bg-card p-5 space-y-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="m-0 text-[15px] font-bold text-ink">New Stage-Wise Forensic Site Visit / Viewing Report</h3>
             <button type="button" onClick={pinCurrentGps} className="btn outline !py-1.5 text-xs">
@@ -302,29 +302,29 @@ export function ShabibForensicVisitsTab() {
 
       {/* Forensic Reports Feed */}
       {rows.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-line bg-card p-10 text-center text-sm text-muted">
+        <div className="rounded-xl border border-dashed border-line bg-card p-10 text-center text-sm text-muted">
           No forensic site visits or viewings match the selected filters yet. Staff submit GPS-pinned reports from Field Duty or log one above.
         </div>
       ) : (
         <div className="space-y-4">
           {rows.map(r => (
-            <div key={r.id} className="rounded-3xl border border-line bg-card p-5 shadow-xs space-y-4">
+            <div key={r.id} className="rounded-xl border border-line bg-card p-5 shadow-xs space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#8a621c]">{r.report_no}</span>
-                    <span className="rounded-full bg-[#121212] px-2.5 py-0.5 text-[10.5px] font-bold text-[#51fec0]">{r.report_type}</span>
+                    <span className="font-mono text-xs font-bold text-[#9a7228]">{r.report_no}</span>
+                    <span className="rounded-full bg-[#0f2a33] px-2.5 py-0.5 text-[10.5px] font-bold text-[#d4a752]">{r.report_type}</span>
                     <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
-                      r.verification_status === 'Verified' ? 'bg-emerald-100 text-emerald-800'
-                      : r.verification_status === 'Flagged' || r.verification_status === 'Rejected' ? 'bg-rose-100 text-rose-800'
+                      r.verification_status === 'Verified' ? 'bg-[#f0fdf4] text-[#166534]'
+                      : r.verification_status === 'Flagged' || r.verification_status === 'Rejected' ? 'bg-[#fff1f2] text-[#9f1239]'
                       : 'bg-amber-100 text-amber-800'
                     }`}>
                       {r.verification_status}
                     </span>
                     <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
-                      r.outcome === 'Closed' ? 'bg-emerald-600 text-white'
-                      : r.outcome === 'Not Closed' ? 'bg-rose-600 text-white'
-                      : 'bg-sky-100 text-sky-800'
+                      r.outcome === 'Closed' ? 'bg-[#166534] text-white'
+                      : r.outcome === 'Not Closed' ? 'bg-[#9f1239] text-white'
+                      : 'bg-[#f0f6fa] text-[#1e4e68]'
                     }`}>
                       {r.outcome}
                     </span>
@@ -334,14 +334,14 @@ export function ShabibForensicVisitsTab() {
                   </h3>
                   <div className="text-xs text-muted mt-0.5">
                     {r.community || 'UAE'} · {r.visit_date} · Logged by <b>{r.submitted_by_name}</b>
-                    {r.gps_lat && r.gps_lng && (
+                    {r.gps_lat && r.gps_lng && Number.isFinite(Number(r.gps_lat)) && Number.isFinite(Number(r.gps_lng)) && Math.abs(Number(r.gps_lat)) <= 90 && Math.abs(Number(r.gps_lng)) <= 180 && (
                       <a
-                        href={`https://maps.google.com/?q=${r.gps_lat},${r.gps_lng}`}
+                        href={`https://maps.google.com/?q=${encodeURIComponent(`${Number(r.gps_lat)},${Number(r.gps_lng)}`)}`}
                         target="_blank"
-                        rel="noreferrer"
-                        className="ml-2 inline-flex items-center gap-1 font-semibold text-sky-700 underline"
+                        rel="noopener noreferrer"
+                        className="ml-2 inline-flex items-center gap-1 font-semibold text-[#1e4e68] underline"
                       >
-                        GPS Pin ({r.gps_lat}, {r.gps_lng}) <ExternalLink size={11} />
+                        GPS Pin ({Number(r.gps_lat).toFixed(5)}, {Number(r.gps_lng).toFixed(5)}) <ExternalLink size={11} />
                       </a>
                     )}
                   </div>

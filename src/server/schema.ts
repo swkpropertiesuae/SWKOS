@@ -1040,8 +1040,10 @@ export function syncSchema() {
           for (const f of fields) if (!have.has(f.name)) stmts.push(`ALTER TABLE ${qi(t)} ADD COLUMN ${qi(f.name)} ${colType(f)}`)
         }
         for (const f of fields) {
-          if (f.unique) stmts.push(`CREATE UNIQUE INDEX IF NOT EXISTS ${qi(`ux_${t}_${f.name}`)} ON ${qi(t)}(${qi(f.name)}) WHERE deleted_at IS NULL AND ${qi(f.name)} IS NOT NULL AND ${qi(f.name)} <> ''`)
-          else if (f.type === 'ref' || f.name === def.statusField || f.search || (f.type === 'date' && f.list)) stmts.push(`CREATE INDEX IF NOT EXISTS ${qi(`ix_${t}_${f.name}`)} ON ${qi(t)}(${qi(f.name)})`)
+          if (f.unique) {
+            const nonEmpty = colType(f) === 'TEXT' ? ` AND ${qi(f.name)} <> ''` : ''
+            stmts.push(`CREATE UNIQUE INDEX IF NOT EXISTS ${qi(`ux_${t}_${f.name}`)} ON ${qi(t)}(${qi(f.name)}) WHERE deleted_at IS NULL AND ${qi(f.name)} IS NOT NULL${nonEmpty}`)
+          } else if (f.type === 'ref' || f.name === def.statusField || f.search || (f.type === 'date' && f.list)) stmts.push(`CREATE INDEX IF NOT EXISTS ${qi(`ix_${t}_${f.name}`)} ON ${qi(t)}(${qi(f.name)})`)
         }
         stmts.push(`CREATE INDEX IF NOT EXISTS ${qi(`ix_${t}_deleted`)} ON ${qi(t)}(deleted_at)`)
       }
@@ -1081,12 +1083,16 @@ function ensureOmniSuperappColumns() {
   }
   ensureColumn('users', 'role_grant_sig', 'TEXT')
   ensureColumn('users', 'role_granted_by', 'INTEGER')
+  ensureColumn('users', 'last_totp_step', 'INTEGER')
   ensureColumn('staff_devices', 'platform', 'TEXT')
   ensureColumn('staff_devices', 'app_version', 'TEXT')
   ensureColumn('staff_devices', 'biometric_enabled', 'INTEGER NOT NULL DEFAULT 1')
   ensureColumn('staff_devices', 'revoked_at', 'TEXT')
   ensureColumn('staff_devices', 'revoked_reason', 'TEXT')
   ensureColumn('word_documents', 'include_signature', 'INTEGER NOT NULL DEFAULT 0')
+  ensureColumn('ai_conversations', 'confidential', 'INTEGER NOT NULL DEFAULT 0')
+  ensureColumn('document_seal_approvals', 'content_hash', 'TEXT')
+  ensureColumn('document_seal_approvals', 'source_entity', 'TEXT')
 }
 
 function syncEntity(def: EntityDef) {
@@ -1107,8 +1113,10 @@ function syncEntity(def: EntityDef) {
     for (const f of fields) if (!have.has(f.name)) db.exec(`ALTER TABLE ${qi(t)} ADD COLUMN ${qi(f.name)} ${colType(f)}`)
   }
   for (const f of fields) {
-    if (f.unique) db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS ${qi(`ux_${t}_${f.name}`)} ON ${qi(t)}(${qi(f.name)}) WHERE deleted_at IS NULL AND ${qi(f.name)} IS NOT NULL AND ${qi(f.name)} <> ''`)
-    else if (f.type === 'ref' || f.name === def.statusField || f.search || (f.type === 'date' && f.list)) db.exec(`CREATE INDEX IF NOT EXISTS ${qi(`ix_${t}_${f.name}`)} ON ${qi(t)}(${qi(f.name)})`)
+    if (f.unique) {
+      const nonEmpty = colType(f) === 'TEXT' ? ` AND ${qi(f.name)} <> ''` : ''
+      db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS ${qi(`ux_${t}_${f.name}`)} ON ${qi(t)}(${qi(f.name)}) WHERE deleted_at IS NULL AND ${qi(f.name)} IS NOT NULL${nonEmpty}`)
+    } else if (f.type === 'ref' || f.name === def.statusField || f.search || (f.type === 'date' && f.list)) db.exec(`CREATE INDEX IF NOT EXISTS ${qi(`ix_${t}_${f.name}`)} ON ${qi(t)}(${qi(f.name)})`)
   }
   db.exec(`CREATE INDEX IF NOT EXISTS ${qi(`ix_${t}_deleted`)} ON ${qi(t)}(deleted_at)`)
 }

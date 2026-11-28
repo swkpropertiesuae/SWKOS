@@ -1,9 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   CheckCircle2,
   Copy,
   Download,
-  ExternalLink,
   Fingerprint,
   Image as ImageIcon,
   MapPin,
@@ -22,6 +21,8 @@ import { SWK_COMPANY_NAME, SWK_RERA_ORN } from '@shared/corporate-footer'
 export default function MobileAppsPage() {
   const toast = useToast()
   const [copied, setCopied] = useState(false)
+  const copyTimerRef = useRef<number | null>(null)
+  useEffect(() => () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current) }, [])
   const appUrl = getApiBaseUrl() || (typeof window !== 'undefined' && !/^https?:\/\/localhost/i.test(window.location.origin) && !window.location.origin.startsWith('capacitor://') ? window.location.origin : 'https://os.swk.properties')
 
   const copyLink = async () => {
@@ -29,7 +30,8 @@ export default function MobileAppsPage() {
       await navigator.clipboard.writeText(appUrl)
       setCopied(true)
       toast.ok('App link copied — open on Android or iPhone')
-      setTimeout(() => setCopied(false), 2500)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2500)
     } catch {
       toast.error('Could not copy link')
     }
@@ -74,7 +76,7 @@ export default function MobileAppsPage() {
             </div>
 
             <p className="m-0 text-xs text-white/75 leading-relaxed">
-              Built natively via Capacitor (`mobile/android`) with automatic CI release builds (`.apk` for direct team install + `.aab` for Google Play), updated with the new 8K-derived SWK Properties launcher icon &amp; pure white splash screen.
+              Native Android app packaged for direct team install and Google Play, featuring the official SWK Properties launcher icon and splash screen.
             </p>
 
             <div className="grid grid-cols-2 gap-2.5 text-xs text-white/85">
@@ -95,21 +97,16 @@ export default function MobileAppsPage() {
           <div className="space-y-2.5 border-t border-white/12 pt-4">
             <div className="text-[11px] font-semibold text-white/75">Quick Install Options:</div>
             <div className="flex flex-wrap gap-2">
-              <a
-                href="https://github.com/swkpropertiesuae/SWKOS/actions/workflows/mobile-builds.yml"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-[#1e6b43] px-4 py-2 text-xs font-bold text-white no-underline hover:bg-[#15803d]"
-              >
-                <Download size={14} /> Get Latest Android APK Build <ExternalLink size={12} />
-              </a>
               <button
                 type="button"
                 onClick={() => void copyLink()}
-                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white cursor-pointer hover:border-[#ebc97c]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#1e6b43] px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer hover:bg-[#15803d]"
               >
-                <Sparkles size={13} className="text-[#ebc97c]" /> Chrome “Install App”
+                <Sparkles size={13} className="text-[#ebc97c]" /> Copy Chrome Install Link
               </button>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-[11px] text-white/80">
+                Direct APK distributed via IT Administration
+              </span>
             </div>
           </div>
         </GlossyBlackCard>
@@ -133,7 +130,7 @@ export default function MobileAppsPage() {
             </div>
 
             <p className="m-0 text-xs text-white/75 leading-relaxed">
-              Full native Xcode Capacitor project (`mobile/ios`) with the opaque glossy obsidian 1024×1024 `AppIcon-512@2x.png`, safe-area floating black dock, Face ID lock, and zero-delay Safari Home Screen app mode.
+              Native iOS app and instant Safari Home Screen mode with Face ID lock, safe-area navigation dock, and live notifications.
             </p>
 
             <div className="rounded-2xl border border-white/12 bg-white/[0.06] p-4 space-y-2 text-xs text-white/85">
@@ -146,22 +143,17 @@ export default function MobileAppsPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 border-t border-white/12 pt-4">
-            <a
-              href="https://github.com/swkpropertiesuae/SWKOS/actions/workflows/mobile-builds.yml"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-[#d4a955] px-4 py-2 text-xs font-bold text-[#0a0b0e] no-underline hover:bg-[#ebc97c]"
-            >
-              <Download size={14} /> Get iOS Xcode Archive CI <ExternalLink size={12} />
-            </a>
+          <div className="flex flex-wrap items-center gap-2 border-t border-white/12 pt-4">
             <button
               type="button"
               onClick={() => void copyLink()}
-              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white cursor-pointer hover:border-[#ebc97c]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#d4a955] px-4 py-2 text-xs font-bold text-[#0a0b0e] border-0 cursor-pointer hover:bg-[#ebc97c]"
             >
-              <Copy size={13} /> Copy Safari URL
+              <Copy size={13} /> Copy Safari Install URL
             </button>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-[11px] text-white/80">
+              Managed TestFlight / IPA via IT Administration
+            </span>
           </div>
         </GlossyBlackCard>
       </div>

@@ -2,8 +2,8 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { q } from '../db'
 import { assertCan,createRecord,getDef,getRecord,listRecords,patchRecord } from '../engine'
-import { bad,todayStr } from '../util'
-import { idOf,need } from './helpers'
+import { bad,notFound,todayStr } from '../util'
+import { escapeLike,idOf,need } from './helpers'
 import { getSetting } from '../settings'
 import { renewalCheck } from '../../shared/uae-rules'
 
@@ -152,8 +152,10 @@ export default async function (app: FastifyInstance) {
   })
 
   app.post('/api/leases/:id/rent-receipts/:rid/mark-cleared', async (req) => {
-    loadLease(req, true)
+    const { id } = loadLease(req, true)
     const rid = idOf((req.params as any).rid)
+    const rec = getRecord(rentReceiptDef(), rid, req.ctx, { children: false })
+    if (Number(rec.lease_id) !== id) throw notFound('Rent receipt does not belong to this lease')
     return patchRecord(rentReceiptDef(), rid, { status: 'Cleared' }, req.ctx)
   })
 
@@ -296,8 +298,10 @@ export default async function (app: FastifyInstance) {
   })
 
   app.post('/api/leases/:id/handovers/:hid/complete', async (req) => {
-    loadLease(req, true)
+    const { id } = loadLease(req, true)
     const hid = idOf((req.params as any).hid)
+    const ho = getRecord(handoverDef(), hid, req.ctx, { children: false })
+    if (Number(ho.lease_id) !== id) throw notFound('Handover does not belong to this lease')
     return patchRecord(handoverDef(), hid, { status: 'Completed', completed_date: todayStr() }, req.ctx)
   })
 
@@ -341,10 +345,11 @@ export default async function (app: FastifyInstance) {
     const qs = req.query as any
     const value = String(qs.value ?? '').trim()
     if (!value) throw bad('Enter a value to search for')
+    const pat = `%${escapeLike(value.toLowerCase())}%`
     return q.all(
-      'SELECT id, unit_no, property_id, property_title, status, rent_annual FROM units WHERE deleted_at IS NULL AND (unit_no LIKE ? OR property_id IN (SELECT id FROM properties WHERE deleted_at IS NULL AND title LIKE ?)) ORDER BY unit_no LIMIT 100',
-      '%' + value + '%',
-      '%' + value + '%',
+      `SELECT id, unit_no, property_id, property_title, status, rent_annual FROM units WHERE deleted_at IS NULL AND (lower(unit_no) LIKE ? ESCAPE '\\' OR property_id IN (SELECT id FROM properties WHERE deleted_at IS NULL AND lower(title) LIKE ? ESCAPE '\\')) ORDER BY unit_no LIMIT 100`,
+      pat,
+      pat,
     )
   })
 }

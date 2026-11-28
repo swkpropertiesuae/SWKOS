@@ -1,14 +1,14 @@
 import { Fragment,useEffect,useMemo,useRef,useState,type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery,useQueryClient } from '@tanstack/react-query'
-import { AlertCircle,ArrowLeft,Archive,BellOff,BellRing,Check,CheckCheck,ChevronDown,ClipboardList,Clock,Copy,CornerUpLeft,Crown,Download,ExternalLink,FileText,FolderOpen,Forward,Info,Loader2,LogOut,MapPin,Megaphone,MessageSquarePlus,Mic,MoreVertical,Paperclip,Pencil,Pin,RefreshCw,Search,Send,Smile,Trash2,UserPlus,Users,X } from 'lucide-react'
+import { AlertCircle,ArrowLeft,Archive,Ban,BellOff,BellRing,Check,CheckCheck,ChevronDown,ClipboardList,Clock,Copy,CornerUpLeft,Crown,Download,ExternalLink,FileText,FolderOpen,Forward,Info,Loader2,Lock,LogOut,MapPin,Megaphone,MessageSquarePlus,Mic,MoreVertical,Paperclip,Pencil,Pin,RefreshCw,Search,Send,Smile,Trash2,UserPlus,Users,X } from 'lucide-react'
 import { get,post,del,api,upload,downloadAuthFile,openAuthFile,resolveApiUrl } from '../lib/api'
 import { useToast } from '../lib/toast'
 import { useMeta } from '../lib/meta'
 import { Modal,useDialogs,useClickOutside } from '../ui/kit'
 import { chatState,enqueueChatOutbox,flushChatOutbox,listQueuedChatMessages,noteSeenMessageId,parseLocationPayload,previewOf,registerWebPush,removeChatOutboxItem,subscribeChat,syncActiveThread,type ChatMessage,type QueuedChatMessage } from '../lib/chatLive'
 import { StaffPhoto } from '../components/ui/staff-photo'
-import { AuthAudio,AuthImg,AuthVideo } from '../components/ui/auth-media'
+import { AuthAudio,AuthImg,AuthVideo } from '../components/AuthMedia'
 
 type Thread = { id: number; kind: 'dm' | 'group'; title: string; peer: { id: number; email: string; online: boolean; last_seen: string | null } | null; members: number; role: string; pinned: boolean; muted: boolean; archived: boolean; announce: boolean; system: boolean; last: ChatMessage | null; unread: number }
 type Person = { id: number; name: string; email: string; designation?: string; online: boolean; last_seen: string | null }
@@ -16,7 +16,7 @@ type Info = { id: number; kind: string; title: string | null; description: strin
 
 const REACTIONS = ['👍', '❤️', '😂', '😮', '🙏', '✅']
 const EMOJI = ['😀', '😂', '😊', '😍', '👍', '👏', '🙏', '🔥', '🎉', '✅', '❤️', '💯', '🤝', '🏠', '🏢', '🔑', '📍', '📄', '📞', '⏰', '💰', '📈', '✨', '👀']
-const NAME_COLORS = ['#8a621c', '#8a621c', '#b45309', '#7c3aed', '#be185d', '#0f766e', '#a16207', '#4338ca']
+const NAME_COLORS = ['#0f2a33', '#9a7228', '#166534', '#1e4e68', '#9f1239', '#b45309', '#475569', '#0f766e']
 
 const dubai = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', ...o }).format(new Date(iso))
 const dayKey = (iso: string) => dubai(iso, { year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -54,33 +54,33 @@ function Ticks({ status, pending, failed }: { status: ChatMessage['status']; pen
 function LocationPinCard({ body }: { body: string }) {
   const toast = useToast()
   const loc = parseLocationPayload(body)
-  if (!loc) return <span className="text-[13px] text-[#737373]">📍 Shared location</span>
+  if (!loc) return <span className="inline-flex items-center gap-1 text-[13px] text-[#737373]"><MapPin size={13} /> Shared location</span>
   const coords = `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`
   const mapsUrl = `https://www.google.com/maps?q=${encodeURIComponent(`${loc.lat},${loc.lng}`)}`
   return (
-    <div className="mb-1 w-[min(280px,100%)] overflow-hidden rounded-xl border border-black/10 bg-[#f6fbf9]">
+    <div className="mb-1 w-[min(280px,100%)] overflow-hidden rounded-xl border border-line bg-[#f8f9fb]">
       <div
-        className="relative flex h-24 items-center justify-center border-b border-black/10"
+        className="relative flex h-24 items-center justify-center border-b border-line"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 50% 50%, rgba(14,159,110,0.22), transparent 65%), repeating-linear-gradient(0deg, rgba(14,159,110,0.08) 0 1px, transparent 1px 18px), repeating-linear-gradient(90deg, rgba(14,159,110,0.08) 0 1px, transparent 1px 18px)',
+            'radial-gradient(circle at 50% 50%, rgba(15,42,51,0.14), transparent 65%), repeating-linear-gradient(0deg, rgba(15,42,51,0.06) 0 1px, transparent 1px 18px), repeating-linear-gradient(90deg, rgba(15,42,51,0.06) 0 1px, transparent 1px 18px)',
         }}
       >
         <div className="flex flex-col items-center gap-1">
-          <span className="flex size-9 items-center justify-center rounded-full bg-[#0e9f6e] text-white shadow-md">
+          <span className="flex size-9 items-center justify-center rounded-full bg-[#166534] text-white shadow-md">
             <MapPin size={18} />
           </span>
-          <span className="rounded-full bg-white/95 px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#121212] shadow-sm">{coords}</span>
+          <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#0f2a33] shadow-sm">{coords}</span>
         </div>
       </div>
       <div className="p-2.5">
-        <div className="truncate text-[13px] font-semibold text-[#121212]">{loc.label || 'Dubai Live Location'}</div>
+        <div className="truncate text-[13px] font-semibold text-[#0f2a33]">{loc.label || 'Dubai Live Location'}</div>
         <div className="mt-1.5 flex items-center gap-2">
           <a
             href={mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-lg bg-[#121212] px-2.5 py-1 text-[11.5px] font-medium text-[#51fec0] no-underline hover:opacity-90"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#0f2a33] px-2.5 py-1 text-[11.5px] font-medium text-[#d4a752] no-underline hover:bg-[#163a45]"
           >
             <ExternalLink size={12} /> Open in Maps
           </a>
@@ -179,7 +179,7 @@ export function ChatPage() {
   }
 
   return (
-    <div className="mx-auto grid h-[calc(100dvh-136px)] min-h-[460px] max-md:h-[calc(100dvh-184px)] max-md:min-h-[400px] max-w-[1400px] overflow-hidden rounded-[22px] border border-[#e2e8f0] bg-white shadow-[0_18px_48px_-18px_rgba(11,31,42,0.14)] md:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
+    <div className="mx-auto grid h-[calc(100dvh-136px)] min-h-[460px] max-md:h-[calc(100dvh-184px)] max-md:min-h-[400px] max-w-[1400px] overflow-hidden rounded-xl border border-line bg-white shadow-[0_14px_36px_-18px_rgba(15,42,51,0.14)] md:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
       {/* ------------------------------------------------ chat list */}
       <aside className={`flex min-h-0 flex-col border-r border-[#e2e8f0] ${sel ? 'hidden md:flex' : 'flex'}`} aria-label="Chats">
         <header className="flex items-center gap-2 px-5 pb-3 pt-5">
@@ -231,7 +231,7 @@ export function ChatPage() {
                     <MenuItem icon={Pin} onClick={() => void prefs(t, { pinned: !t.pinned })}>{t.pinned ? 'Unpin chat' : 'Pin chat'}</MenuItem>
                     <MenuItem icon={BellOff} onClick={() => void prefs(t, { muted: !t.muted })}>{t.muted ? 'Unmute notifications' : 'Mute notifications'}</MenuItem>
                     <MenuItem icon={Archive} onClick={() => void prefs(t, { archived: !t.archived })}>{t.archived ? 'Unarchive chat' : 'Archive chat'}</MenuItem>
-                    {t.unread > 0 && <MenuItem icon={CheckCheck} onClick={() => { setRowMenu(null); void post(`/api/chat/threads/${t.id}/read`).then(() => qc.invalidateQueries({ queryKey: ['chat-threads'] })) }}>Mark as read</MenuItem>}
+                    {t.unread > 0 && <MenuItem icon={CheckCheck} onClick={() => { setRowMenu(null); void post(`/api/chat/threads/${t.id}/read`).then(() => qc.invalidateQueries({ queryKey: ['chat-threads'] })).catch(e => toast.error(e.message)) }}>Mark as read</MenuItem>}
                   </Menu>
                 )}
               </div>
@@ -242,7 +242,7 @@ export function ChatPage() {
             <div>
               {(peopleQ.data ?? []).filter(p => p.name.toLowerCase().includes(term.trim().toLowerCase())).slice(0, 6).length > 0 && <div className="web-eyebrow px-5 pb-1 pt-3">Contacts</div>}
               {(peopleQ.data ?? []).filter(p => p.name.toLowerCase().includes(term.trim().toLowerCase())).slice(0, 6).map(p => (
-                <button key={p.id} type="button" className="flex w-full items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-left hover:bg-[#f8f5ef]" onClick={async () => { const r = await post<{ id: number }>('/api/chat/threads', { user_ids: [p.id] }); setTerm(''); await qc.invalidateQueries({ queryKey: ['chat-threads'] }); setSel(r.id) }}>
+                <button key={p.id} type="button" className="flex w-full items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-left hover:bg-[#f8f5ef]" onClick={async () => { try { const r = await post<{ id: number }>('/api/chat/threads', { user_ids: [p.id] }); setTerm(''); await qc.invalidateQueries({ queryKey: ['chat-threads'] }); setSel(r.id) } catch (e: any) { toast.error(e.message) } }}>
                   <Avatar name={p.name} email={p.email} size={40} online={p.online} /><span className="min-w-0"><b className="block truncate text-[14px] font-medium">{p.name}</b><small className="text-[#5b676e]">{p.designation || lastSeenText(p)}</small></span>
                 </button>
               ))}
@@ -362,6 +362,7 @@ function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, 
   const [docOpen, setDocOpen] = useState(false), [docItems, setDocItems] = useState<{ key: string; title: string; subtitle: string; url: string }[]>([]), [docLoading, setDocLoading] = useState(false)
   const [busy, setBusy] = useState(false), [atBottom, setAtBottom] = useState(true), [newBelow, setNewBelow] = useState(0)
   const [rec, setRec] = useState<{ mr: MediaRecorder; started: number; chunks: Blob[] } | null>(null), [recTick, setRecTick] = useState(0)
+  const recRef = useRef<{ mr: MediaRecorder; started: number; chunks: Blob[] } | null>(null)
   const scroller = useRef<HTMLDivElement>(null), input = useRef<HTMLTextAreaElement>(null), fileIn = useRef<HTMLInputElement>(null), lastTyping = useRef(0), seenTop = useRef(0)
   const info = infoQ.data
   const isAdmin = thread.role === 'admin'
@@ -371,7 +372,7 @@ function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, 
   // read receipts: everything on screen is read while the tab is visible
   const top = (msgsQ.data?.messages ?? [])[Math.max(0, (msgsQ.data?.messages?.length ?? 1) - 1)]?.id ?? 0
   useEffect(() => {
-    const mark = () => { if (!document.hidden && top) void post(`/api/chat/threads/${thread.id}/read`).then(() => { void qc.invalidateQueries({ queryKey: ['chat-threads'] }); void qc.invalidateQueries({ queryKey: ['chat-unread'] }) }) }
+    const mark = () => { if (!document.hidden && top) void post(`/api/chat/threads/${thread.id}/read`).then(() => { void qc.invalidateQueries({ queryKey: ['chat-threads'] }); void qc.invalidateQueries({ queryKey: ['chat-unread'] }) }).catch(() => {}) }
     mark(); document.addEventListener('visibilitychange', mark); return () => document.removeEventListener('visibilitychange', mark)
   }, [top, thread.id, qc])
 
@@ -383,11 +384,28 @@ function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, 
     if (seenTop.current === 0 || atBottom || mine) { el.scrollTop = el.scrollHeight; setNewBelow(0) } else if ((lastMsg?.id ?? 0) > seenTop.current) setNewBelow(n => n + 1)
     if (top > 0) seenTop.current = top
   }, [top, msgs.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { recRef.current = rec }, [rec])
+  useEffect(() => () => {
+    const active = recRef.current
+    if (active) {
+      active.mr.onstop = null
+      try { if (active.mr.state !== 'inactive') active.mr.stop() } catch { /* ignore */ }
+      active.mr.stream.getTracks().forEach(t => t.stop())
+    }
+  }, [])
   useEffect(() => { if (!rec) return; const i = window.setInterval(() => setRecTick(t => t + 1), 500); return () => clearInterval(i) }, [rec])
   useEffect(() => { input.current?.focus() }, [reply, editing])
 
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['chat-msgs', thread.id] }); void qc.invalidateQueries({ queryKey: ['chat-threads'] }) }
-  const loadOlder = async () => { const first = msgs.find(m => m.id > 0)?.id; if (!first) return; const r = await get<{ messages: ChatMessage[]; more: boolean }>(`/api/chat/threads/${thread.id}/messages`, { before: first }); const el = scroller.current, h = el?.scrollHeight ?? 0; setOlder(o => [...r.messages, ...o]); setHasOlder(r.more); requestAnimationFrame(() => { if (el) el.scrollTop = el.scrollHeight - h }) }
+  const loadOlder = async () => {
+    const first = msgs.find(m => m.id > 0)?.id; if (!first) return
+    try {
+      const r = await get<{ messages: ChatMessage[]; more: boolean }>(`/api/chat/threads/${thread.id}/messages`, { before: first })
+      const el = scroller.current, h = el?.scrollHeight ?? 0
+      setOlder(o => [...r.messages, ...o]); setHasOlder(r.more)
+      requestAnimationFrame(() => { if (el) el.scrollTop = el.scrollHeight - h })
+    } catch (e: any) { toast.error(e.message) }
+  }
 
   const onType = (v: string) => { setText(v); if (Date.now() - lastTyping.current > 2500 && v) { lastTyping.current = Date.now(); void post(`/api/chat/threads/${thread.id}/typing`, {}).catch(() => {}) } }
 
@@ -608,7 +626,7 @@ function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, 
           className="relative min-h-0 flex-1 overflow-y-auto px-[4%] py-4" style={{ background: '#f2f5f7', backgroundImage: 'repeating-linear-gradient(to right, rgba(15,42,51,0.035) 0px, rgba(15,42,51,0.035) 1px, transparent 1px, transparent 24px)' }}>
           {hasOlder && <div className="mb-3 text-center"><button type="button" className="web-pill border-0" style={{ cursor: 'pointer' }} onClick={() => void loadOlder()}>Load earlier messages</button></div>}
           {msgsQ.isLoading && <div className="flex justify-center p-8"><Loader2 className="animate-spin text-[#5b676e]" /></div>}
-          <div className="mx-auto mb-4 max-w-md rounded-xl bg-[#fff7d6] px-3 py-2 text-center text-[11.5px] text-[#6b5a14]">🔒 Messages in Inside stay within SWK OS. Only people in this chat can read them.</div>
+          <div className="mx-auto mb-4 max-w-md rounded-xl bg-[#fbf8f1] border border-[#e2e6ec] px-3 py-2 text-center text-[11.5px] text-[#8a621c]"><Lock size={12} className="inline-block mr-1 -mt-0.5" /> Messages in Inside stay within SWK OS. Only people in this chat can read them.</div>
           {msgs.map(m => {
             const d = dayKey(m.created_at), showDay = d !== prevDay, mine = m.user_id === me?.id, first = showDay || prevUser !== m.user_id || m.kind === 'system'
             prevDay = d; prevUser = m.kind === 'system' ? 0 : m.user_id
@@ -626,7 +644,7 @@ function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, 
                     {m.reply && <button type="button" className="mb-1 block w-full rounded-lg border-0 border-l-4 bg-black/5 px-2.5 py-1.5 text-left" style={{ borderLeftColor: colorFor(msgs.find(x => x.id === m.reply!.id)?.user_id ?? 0) }} onClick={() => document.getElementById(`msg-${m.reply!.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
                       <span className="block text-[12px] font-semibold text-[#8a621c]">{m.reply.name}</span><span className="line-clamp-2 text-[12.5px] text-[#3d4a51]">{m.reply.body.replace(/\*/g, '')}</span></button>}
                     <div id={`msg-${m.id}`}>
-                      {m.kind === 'deleted' ? <span className="italic text-[#5b676e]">🚫 {mine ? 'You deleted this message' : 'This message was deleted'}</span> : m.kind === 'location' ? (
+                      {m.kind === 'deleted' ? <span className="italic text-[#5b676e]"><Ban size={12} className="inline-block mr-1 -mt-0.5" />{mine ? 'You deleted this message' : 'This message was deleted'}</span> : m.kind === 'location' ? (
                         <LocationPinCard body={m.body} />
                       ) : <>
                         {m.file && m.kind === 'image' && <a href={resolveApiUrl(m.file.url)} onClick={e => { e.preventDefault(); void openAuthFile(m.file!.url, m.file!.name).catch(err => toast.error(err.message)) }} target="_blank" rel="noopener noreferrer" className="mb-1 block overflow-hidden rounded-xl"><AuthImg src={m.file.url} alt={m.file.name} loading="lazy" className="max-h-[320px] w-full max-w-[320px] object-cover" /></a>}
@@ -656,10 +674,10 @@ function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, 
                       <Menu onClose={() => setMenu(null)} className={`top-7 ${mine ? 'right-0' : 'left-0'}`}>
                         <div className="mb-1 flex justify-between gap-0.5 rounded-xl bg-[#f8f5ef] p-1">{REACTIONS.map(e => <button key={e} type="button" aria-label={`React ${e}`} className="rounded-lg border-0 bg-transparent p-1 text-[19px] transition-transform hover:scale-125" onClick={() => void react(m, m.reactions.find(r => r.mine)?.emoji === e ? null : e)}>{e}</button>)}</div>
                         <MenuItem icon={CornerUpLeft} onClick={() => { setReply(m); setEditing(null); setMenu(null) }}>Reply</MenuItem>
-                        {m.body && <MenuItem icon={Copy} onClick={() => { void navigator.clipboard.writeText(m.body); setMenu(null); toast.ok('Copied') }}>Copy</MenuItem>}
+                        {m.body && <MenuItem icon={Copy} onClick={async () => { setMenu(null); try { await navigator.clipboard.writeText(m.body); toast.ok('Copied') } catch { toast.error('Could not copy to clipboard') } }}>Copy</MenuItem>}
                         <MenuItem icon={Forward} onClick={() => { setForward(m); setMenu(null) }}>Forward</MenuItem>
                         {mine && m.kind === 'text' && Date.now() - Date.parse(m.created_at) < 15 * 60_000 && <MenuItem icon={Pencil} onClick={() => { setEditing(m); setReply(null); setText(m.body); setMenu(null) }}>Edit</MenuItem>}
-                        {mine && <MenuItem icon={Info} onClick={async () => { setMenu(null); setMsgInfo({ id: m.id, rows: await get(`/api/chat/messages/${m.id}/info`) }) }}>Message info</MenuItem>}
+                        {mine && <MenuItem icon={Info} onClick={async () => { setMenu(null); try { setMsgInfo({ id: m.id, rows: await get(`/api/chat/messages/${m.id}/info`) }) } catch (e: any) { toast.error(e.message) } }}>Message info</MenuItem>}
                         {(mine || isAdmin) && <MenuItem icon={Trash2} danger onClick={() => void remove(m)}>Delete for everyone</MenuItem>}
                       </Menu>
                     )}
@@ -702,7 +720,7 @@ function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, 
                 <textarea ref={input} rows={1} value={text} onChange={e => onType(e.target.value)} placeholder="Type a message" aria-label="Message"
                   onPaste={e => { const f = Array.from(e.clipboardData.files); if (f.length) { e.preventDefault(); void sendFiles(f) } }}
                   onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } if (e.key === 'Escape') { setReply(null); setEditing(null) } }}
-                  className="max-h-36 min-h-[42px] flex-1 resize-none rounded-[22px] border-0 bg-white px-4 py-[10px] text-[14.5px] leading-[1.4] outline-none focus:ring-2 focus:ring-[#d4a752]/50 no-focus-outline"
+                  className="max-h-36 min-h-[42px] flex-1 resize-none rounded-xl border border-line bg-white px-4 py-[10px] text-[14.5px] leading-[1.4] outline-none focus:ring-2 focus:ring-[#d4a752]/50 no-focus-outline"
                   style={{ height: Math.min(144, 42 + Math.max(0, text.split('\n').length - 1) * 20) }} />
                 {text.trim() ? (
                   <button type="button" aria-label={editing ? 'Save edit' : 'Send'} disabled={busy} className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-0 bg-[#8a621c] text-white transition-transform active:scale-95" onClick={() => void send()}>{editing ? <Check size={19} /> : <Send size={18} />}</button>
@@ -741,10 +759,10 @@ function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, 
                   : d.url.startsWith('/api/')
                     ? resolveApiUrl(d.url)
                     : `${window.location.origin}${d.url}`
-                void deliverOptimistic('text', `📄 *${d.title}*\n${fullUrl}`)
+                void deliverOptimistic('text', `[File] *${d.title}*\n${fullUrl}`)
               }}>
-              <FileText size={20} className="shrink-0 text-[#0e9f6e]" />
-              <span className="min-w-0 flex-1"><b className="block truncate text-[14px] font-medium text-[#121212]">{d.title}</b><small className="text-[#8b8b8b]">{d.subtitle}</small></span>
+              <FileText size={20} className="shrink-0 text-[#166534]" />
+              <span className="min-w-0 flex-1"><b className="block truncate text-[14px] font-medium text-[#0f2a33]">{d.title}</b><small className="text-[#8b8b8b]">{d.subtitle}</small></span>
             </button>
           ))}
         </div>
@@ -771,7 +789,7 @@ function InfoPanel({ info, thread, people, onClose, onReport }: { info: Info; th
   const [adding, setAdding] = useState(false), [pick, setPick] = useState<number[]>([]), [memberMenu, setMemberMenu] = useState<number | null>(null)
   const isAdmin = thread.role === 'admin', group = info.kind === 'group'
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['chat-info', thread.id] }); void qc.invalidateQueries({ queryKey: ['chat-threads'] }); void qc.invalidateQueries({ queryKey: ['chat-msgs', thread.id] }) }
-  const run = async (fn: () => Promise<unknown>) => { try { await fn(); refresh() } catch (e: any) { toast.error(e.message) } }
+  const run = async (fn: () => Promise<unknown>): Promise<boolean> => { try { await fn(); refresh(); return true } catch (e: any) { toast.error(e.message); return false } }
   const edit = async (field: 'title' | 'description') => { const v = await dlg.prompt({ title: field === 'title' ? 'Group name' : 'Group description', label: field === 'title' ? 'Name' : 'Description', initial: (field === 'title' ? info.title : info.description) ?? '', multiline: field === 'description', required: field === 'title' }); if (v !== null) await run(() => api('PATCH', `/api/chat/threads/${thread.id}`, { [field]: v })) }
   const peer = info.members.find(m => m.id !== me?.id)
   const notIn = people.filter(p => !info.members.some(m => m.id === p.id))
@@ -819,10 +837,10 @@ function InfoPanel({ info, thread, people, onClose, onReport }: { info: Info; th
               </Menu>}
             </div>
           ))}
-          <button type="button" className="mt-2 flex w-full items-center gap-4 border-0 bg-transparent px-6 py-3 text-left text-[14px] text-[#a3263a] hover:bg-[#fdeaea]" onClick={async () => { if (await dlg.confirm({ title: `Exit "${info.title}"?`, danger: true, ok: 'Exit group' })) { await run(() => del(`/api/chat/threads/${thread.id}/members/${me!.id}`)); onClose() } }}><LogOut size={18} />Exit group</button>
+          <button type="button" className="mt-2 flex w-full items-center gap-4 border-0 bg-transparent px-6 py-3 text-left text-[14px] text-[#a3263a] hover:bg-[#fdeaea]" onClick={async () => { if (await dlg.confirm({ title: `Exit "${info.title}"?`, danger: true, ok: 'Exit group' })) { if (await run(() => del(`/api/chat/threads/${thread.id}/members/${me!.id}`))) onClose() } }}><LogOut size={18} />Exit group</button>
         </div>
       )}
-      <Modal open={adding} onClose={() => setAdding(false)} title="Add members" width={440} footer={<button className="web-btn" disabled={!pick.length} onClick={() => void run(() => post(`/api/chat/threads/${thread.id}/members`, { user_ids: pick })).then(() => setAdding(false))}>Add {pick.length || ''}</button>}>
+      <Modal open={adding} onClose={() => setAdding(false)} title="Add members" width={440} footer={<button className="web-btn" disabled={!pick.length} onClick={() => void run(() => post(`/api/chat/threads/${thread.id}/members`, { user_ids: pick })).then(ok => { if (ok) setAdding(false) })}>Add {pick.length || ''}</button>}>
         <div className="max-h-[50vh] overflow-y-auto">{notIn.length ? notIn.map(p => { const on = pick.includes(p.id); return (
           <button key={p.id} type="button" aria-pressed={on} className="flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-2 py-2.5 text-left hover:bg-[#f8f5ef]" onClick={() => setPick(c => on ? c.filter(x => x !== p.id) : [...c, p.id])}>
             <Avatar name={p.name} email={p.email} size={40} /><b className="flex-1 truncate text-[14px] font-medium">{p.name}</b><span className={`flex size-6 items-center justify-center rounded-full border-2 ${on ? 'border-[#8a621c] bg-[#8a621c] text-white' : 'border-[#cfc6b4]'}`}>{on && <Check size={14} />}</span>

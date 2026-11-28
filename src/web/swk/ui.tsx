@@ -8,6 +8,7 @@ import { useEffect,useRef,useState,type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight,TrendingDown,TrendingUp } from 'lucide-react'
 import { cls } from '../lib/format'
+import { AuthImg } from '../components/AuthMedia'
 
 export const SWK = {
   navy: '#121212', midnight: '#0c1622', ocean: '#1b6aa7', sky: '#57d2f4', champ: '#0e9f6e', champDeep: '#047857',
@@ -32,17 +33,19 @@ export const pct = (n: number | null | undefined, d = 1) => `${Number(n ?? 0).to
 /** Counts up to `value` when scrolled into view. */
 export function AnimatedNumber({ value, format = v => num(v), duration = 1.2, className }: { value: number; format?: (v: number) => string; duration?: number; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
+  const formatRef = useRef(format)
+  formatRef.current = format
   const inView = useInView(ref, { once: true, margin: '-40px' })
   const reduce = useReducedMotion()
   const mv = useMotionValue(0)
-  const [text, setText] = useState(format(reduce ? value : 0))
-  useEffect(() => mv.on('change', v => setText(format(v))), [mv, format])
+  const [text, setText] = useState(() => format(reduce ? value : 0))
+  useEffect(() => mv.on('change', v => setText(formatRef.current(v))), [mv])
   useEffect(() => {
-    if (reduce) { setText(format(value)); return }
+    if (reduce) { setText(formatRef.current(value)); return }
     if (!inView) return
     const c = animate(mv, value, { duration, ease: [0.16, 1, 0.3, 1] })
     return () => c.stop()
-  }, [inView, value, reduce]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inView, value, reduce, duration, mv])
   return <span ref={ref} className={cls('tabular-nums', className)}>{text}</span>
 }
 
@@ -206,7 +209,7 @@ export function PhotoCard({ src, title, subtitle, badge, footer, to }: { src: st
     <motion.div className="swk-photo" style={{ rotateX: rx, rotateY: ry, transformPerspective: 900 }}
       onMouseMove={e => { const r = e.currentTarget.getBoundingClientRect(); x.set((e.clientX - r.left) / r.width - 0.5); y.set((e.clientY - r.top) / r.height - 0.5) }}
       onMouseLeave={() => { x.set(0); y.set(0) }}>
-      <div className="swk-photo-img" style={{ backgroundImage: `url(${src})` }} />
+      <AuthImg src={src} alt="" className="swk-photo-img object-cover" />
       <div className="swk-photo-shade" />
       {badge && <div className="absolute top-3 left-3 flex gap-1.5 flex-wrap">{badge}</div>}
       <div className="swk-photo-text"><div className="swk-photo-title">{title}</div>{subtitle && <div className="swk-photo-sub">{subtitle}</div>}{footer && <div className="mt-2">{footer}</div>}</div>

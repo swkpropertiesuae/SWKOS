@@ -13,8 +13,16 @@ export function BankImportPage() {
   const toast = useToast()
   const banks = useQuery({ queryKey: ['bank-accts'], queryFn: () => get<any>('/api/e/bank_accounts', { pageSize: 100 }) })
   const [bank, setBank] = useState(''); const [text, setText] = useState(''); const [name, setName] = useState(''); const [busy, setBusy] = useState(false); const [res, setRes] = useState<any>(null)
-  const pick = async (f: File | undefined) => { if (!f) return; setName(f.name); setText(await f.text()); setRes(null) }
+  const pick = async (f: File | undefined) => {
+    if (!f) return
+    if (f.size > 5 * 1024 * 1024) { toast.error('Statement file exceeds the 5 MB limit.'); return }
+    try {
+      const content = await f.text()
+      setName(f.name); setText(content); setRes(null)
+    } catch (e: any) { toast.error(e?.message || 'Could not read statement file') }
+  }
   const run = async () => { setBusy(true); try { setRes(await post('/api/finance/bank/import', { bank_account_id: Number(bank), text })); toast.ok('Statement imported') } catch (e: any) { toast.error(e.message) } finally { setBusy(false) } }
+  if (banks.error) return <ErrorBox error={banks.error} onRetry={() => void banks.refetch()} />
   if (!banks.data) return <Loading />
   return (
     <div className="fade-in max-w-3xl">
@@ -60,14 +68,15 @@ export function YearEndPage() {
           <div className="text-xs text-muted flex gap-2"><ShieldAlert size={14} className="flex-none mt-0.5" />Post and review all invoices, bills and adjustments dated in {year} first. Draft invoices dated in the year block the close. Reports exclude the closing entry from Profit & Loss, so the year still shows its result.</div></>}
       </div>
       <h3 className="mt-6 mb-2">Closed years</h3>
-      {!hist.data ? <Loading /> : !hist.data.rows.length ? <Empty title="No years closed yet" /> : <div className="card table-wrap"><table className="grid"><thead><tr><th>Year</th><th>Entity</th><th className="num">Net result</th><th>Status</th><th /></tr></thead><tbody>{hist.data.rows.map((r: any) => <tr key={r.id}><td><b>{r.fiscal_year}</b></td><td>{r._labels?.legal_entity_id ?? '—'}</td><td className="num">{fmtMoney(r.net_result)}</td><td><Badge value={r.status} tone={r.status === 'Closed' ? 'green' : 'amber'} /></td><td>{r.status === 'Closed' && <button className="btn ghost sm" onClick={() => void reopen(r.id, r.fiscal_year)}><Undo2 /> Re-open</button>}</td></tr>)}</tbody></table></div>}
+      {hist.error ? <ErrorBox error={hist.error} onRetry={() => void hist.refetch()} /> : !hist.data ? <Loading /> : !hist.data.rows.length ? <Empty title="No years closed yet" /> : <div className="card table-wrap"><table className="grid"><thead><tr><th>Year</th><th>Entity</th><th className="num">Net result</th><th>Status</th><th /></tr></thead><tbody>{hist.data.rows.map((r: any) => <tr key={r.id}><td><b>{r.fiscal_year}</b></td><td>{r._labels?.legal_entity_id ?? '—'}</td><td className="num">{fmtMoney(r.net_result)}</td><td><Badge value={r.status} tone={r.status === 'Closed' ? 'green' : 'amber'} /></td><td>{r.status === 'Closed' && <button className="btn ghost sm" onClick={() => void reopen(r.id, r.fiscal_year)}><Undo2 /> Re-open</button>}</td></tr>)}</tbody></table></div>}
     </div>
   )
 }
 
 export function WpsPage() {
   const toast = useToast()
-  const last = new Date(); last.setMonth(last.getMonth() - 1)
+  const now = new Date()
+  const last = new Date(now.getFullYear(), now.getMonth() - 1, 1)
   const [period, setPeriod] = useState(`${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}`); const [drafts, setDrafts] = useState(false)
   const chk = useQuery({ queryKey: ['wps', period, drafts], queryFn: () => get<any>(`/api/hr/wps/${period}`, { drafts: drafts ? 1 : undefined }), retry: false })
   const hist = useQuery({ queryKey: ['wps-hist'], queryFn: () => get<any>('/api/e/wps_batches', { pageSize: 30 }) })
@@ -87,7 +96,7 @@ export function WpsPage() {
           <div className="text-xs text-muted">{d.note}</div></>}
       </div>
       <h3 className="mt-6 mb-2">Generated files</h3>
-      {!hist.data ? <Loading /> : !hist.data.rows.length ? <Empty title="No WPS files yet" /> : <div className="card table-wrap"><table className="grid"><thead><tr><th>Period</th><th>File</th><th className="num">Employees</th><th className="num">Total</th><th>Generated</th><th /></tr></thead><tbody>{hist.data.rows.map((r: any) => <tr key={r.id}><td>{r.period}</td><td>{r.file_name}</td><td className="num">{r.employees}</td><td className="num">{fmtMoney(r.total)}</td><td>{r.created?.replace('T', ' ')}</td><td><button type="button" className="btn ghost sm" onClick={() => void downloadAuthFile(`/api/hr/wps/batches/${r.id}/download`, r.file_name).catch(e => toast.error(e.message))}><Download /> Download</button></td></tr>)}</tbody></table></div>}
+      {hist.error ? <ErrorBox error={hist.error} onRetry={() => void hist.refetch()} /> : !hist.data ? <Loading /> : !hist.data.rows.length ? <Empty title="No WPS files yet" /> : <div className="card table-wrap"><table className="grid"><thead><tr><th>Period</th><th>File</th><th className="num">Employees</th><th className="num">Total</th><th>Generated</th><th /></tr></thead><tbody>{hist.data.rows.map((r: any) => <tr key={r.id}><td>{r.period}</td><td>{r.file_name}</td><td className="num">{r.employees}</td><td className="num">{fmtMoney(r.total)}</td><td>{r.created?.replace('T', ' ')}</td><td><button type="button" className="btn ghost sm" onClick={() => void downloadAuthFile(`/api/hr/wps/batches/${r.id}/download`, r.file_name).catch(e => toast.error(e.message))}><Download /> Download</button></td></tr>)}</tbody></table></div>}
     </div>
   )
 }

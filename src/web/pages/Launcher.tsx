@@ -8,7 +8,6 @@ import {
   BadgeCheck,
   Building2,
   CalendarCheck,
-  Clock3,
   GripVertical,
   LayoutDashboard,
   LineChart,
@@ -21,7 +20,6 @@ import {
   QrCode,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Star,
   Workflow,
   X,
@@ -41,7 +39,7 @@ import {
   SWISS_EASE,
   SwissCarousel,
 } from '../components/ui/SwissPrimitives'
-import { GlossyBlackCard, LogoPresenceBadge } from '../components/ui/PremiumPrimitives'
+import { LogoPresenceBadge } from '../components/ui/PremiumPrimitives'
 
 let entrancePlayed = false
 
@@ -106,7 +104,7 @@ const CORE_SUITE_META: Record<
   },
 }
 
-/** Premium White + Glossy Obsidian & SWK Logo Gold/Emerald hover app tile with instant hover preload, Pin, Highlight Star & Drag-to-Reorder */
+/** Odoo / Zoho Enterprise App Tile with instant hover preload, Pin, Highlight Star & Drag-to-Reorder */
 function AppCard({
   app,
   badge,
@@ -140,7 +138,7 @@ function AppCard({
       onDragOver={onDragOver}
       onDrop={onDrop}
       onDragEnd={onDragEnd}
-      className={`group relative h-full rounded-[22px] transition-opacity ${dragging ? 'opacity-45' : ''}`}
+      className={`group relative h-full rounded-[10px] transition-opacity ${dragging ? 'opacity-45' : ''}`}
     >
       <Link
         to={app.landing}
@@ -150,36 +148,36 @@ function AppCard({
         onFocus={() => preloadRoute(app.landing)}
         className={
           isOwnerApp
-            ? `swk-gloss-black relative flex h-full items-center gap-4 overflow-hidden rounded-[22px] p-4 pr-14 no-underline transition-all duration-300 ${highlighted ? 'swk-ui-highlighted' : ''}`
-            : `relative flex h-full items-center gap-4 overflow-hidden rounded-[22px] border border-black/[0.08] bg-white p-4 pr-14 no-underline shadow-[0_12px_32px_-16px_rgba(10,11,14,0.1)] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-[#d4a955]/55 hover:bg-white hover:shadow-[0_22px_48px_-18px_rgba(10,11,14,0.18)] ${highlighted ? 'swk-ui-highlighted' : ''}`
+            ? `swk-gloss-black relative flex h-full items-center gap-3.5 overflow-hidden rounded-[10px] p-3.5 pr-12 no-underline transition-colors duration-150 ${highlighted ? 'swk-ui-highlighted' : ''}`
+            : `relative flex h-full items-center gap-3.5 overflow-hidden rounded-[10px] border border-line bg-card p-3.5 pr-12 no-underline shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-colors duration-150 hover:border-line-strong hover:bg-hover/45 ${highlighted ? 'swk-ui-highlighted' : ''}`
         }
       >
         <div
-          className={`relative z-10 flex size-[46px] shrink-0 items-center justify-center rounded-2xl border transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`relative z-10 flex size-[42px] shrink-0 items-center justify-center rounded-[8px] border transition-colors duration-150 ${
             isOwnerApp
-              ? 'border-[#d4a955]/50 bg-[#d4a955]/20 text-[#ebc97c]'
-              : 'border-black/[0.08] bg-[#f7f7f9] text-[#0a0b0e] group-hover:border-[#d4a955]/55 group-hover:bg-[#0a0b0e] group-hover:text-[#ebc97c]'
+              ? 'border-white/15 bg-white/10 text-[#d4a752]'
+              : 'border-line bg-soft text-ink group-hover:border-[#0f2a33] group-hover:bg-[#0f2a33] group-hover:text-[#d4a752]'
           }`}
         >
-          <app.icon size={20} strokeWidth={1.85} />
+          <app.icon size={19} strokeWidth={1.8} />
         </div>
 
         <span className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-center gap-2">
-            <span className={`truncate font-display text-[15.5px] font-bold tracking-[-0.02em] ${isOwnerApp ? 'text-white' : 'text-[#0a0b0e]'}`}>
+          <span className="flex items-center gap-1.5">
+            <span className={`truncate font-display text-[14.5px] font-semibold tracking-[-0.015em] ${isOwnerApp ? 'text-white' : 'text-ink'}`}>
               {app.label}
             </span>
             {highlighted && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#d4a955] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em] text-[#0a0b0e]">
-                <Star size={9} className="fill-current" /> VIP
+              <span className="inline-flex items-center gap-0.5 rounded bg-[#c89b3c] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-[#0f2a33]">
+                <Star size={9} className="fill-current" /> Pin
               </span>
             )}
             {badge}
           </span>
-          <span className={`line-clamp-1 text-[12.5px] ${isOwnerApp ? 'text-white/75' : 'text-[#5b616e]'}`}>{app.blurb}</span>
+          <span className={`line-clamp-1 text-[12px] ${isOwnerApp ? 'text-white/75' : 'text-muted'}`}>{app.blurb}</span>
           {app.items.length > 1 && (
-            <span className={`mt-1 inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] ${isOwnerApp ? 'text-[#ebc97c]' : 'text-[#1e6b43]'}`}>
-              <span className={`inline-block size-[4px] rounded-full ${isOwnerApp ? 'bg-[#ebc97c]' : 'bg-[#1e6b43]'}`} aria-hidden />
+            <span className={`mt-0.5 inline-flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] ${isOwnerApp ? 'text-[#d4a752]' : 'text-[#166534]'}`}>
+              <span className={`inline-block size-[4px] rounded-full ${isOwnerApp ? 'bg-[#d4a752]' : 'bg-[#166534]'}`} aria-hidden />
               {app.items.length} screens
             </span>
           )}
@@ -187,18 +185,18 @@ function AppCard({
       </Link>
 
       {/* Sibling Pin / Star / Drag Handle Controls (outside <a> for valid accessible HTML) */}
-      <div className="absolute right-2.5 top-1/2 z-20 -translate-y-1/2 flex flex-col items-center gap-1">
+      <div className="absolute right-2 top-1/2 z-20 -translate-y-1/2 flex flex-col items-center gap-1">
         <button
           type="button"
           onClick={onTogglePin}
           title={pinned ? `Unpin ${app.label}` : `Pin ${app.label} to Quick-Launch Bar`}
           aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
-          className={`grid size-6 place-items-center rounded-full border transition-all cursor-pointer ${
+          className={`grid size-6 place-items-center rounded-md border transition-colors cursor-pointer ${
             pinned
-              ? 'border-[#d4a955] bg-[#d4a955] text-[#0a0b0e] opacity-100'
+              ? 'border-[#c89b3c] bg-[#c89b3c] text-[#0f2a33] opacity-100'
               : isOwnerApp
-                ? 'border-white/20 bg-white/10 text-white/75 opacity-60 max-md:opacity-90 group-hover:opacity-100 hover:bg-[#d4a955] hover:text-[#0a0b0e]'
-                : 'border-black/10 bg-white/95 text-[#5b616e] opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#d4a955] hover:bg-[#0a0b0e] hover:text-[#ebc97c]'
+                ? 'border-white/20 bg-white/10 text-white/75 opacity-60 max-md:opacity-90 group-hover:opacity-100 hover:bg-[#c89b3c] hover:text-[#0f2a33]'
+                : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0f2a33] hover:bg-[#0f2a33] hover:text-white'
           }`}
         >
           <Pin size={11} />
@@ -208,12 +206,12 @@ function AppCard({
           onClick={onToggleHighlight}
           title={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
           aria-label={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
-          className={`grid size-6 place-items-center rounded-full border transition-all cursor-pointer ${
+          className={`grid size-6 place-items-center rounded-md border transition-colors cursor-pointer ${
             highlighted
-              ? 'border-[#d4a955] bg-[#0a0b0e] text-[#ebc97c] opacity-100'
+              ? 'border-[#0f2a33] bg-[#0f2a33] text-[#d4a752] opacity-100'
               : isOwnerApp
-                ? 'border-white/20 bg-white/10 text-white/75 opacity-60 max-md:opacity-90 group-hover:opacity-100 hover:bg-[#d4a955] hover:text-[#0a0b0e]'
-                : 'border-black/10 bg-white/95 text-[#5b616e] opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#d4a955] hover:bg-[#0a0b0e] hover:text-[#ebc97c]'
+                ? 'border-white/20 bg-white/10 text-white/75 opacity-60 max-md:opacity-90 group-hover:opacity-100 hover:bg-[#c89b3c] hover:text-[#0f2a33]'
+                : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0f2a33] hover:bg-[#0f2a33] hover:text-white'
           }`}
         >
           <Star size={11} className={highlighted ? 'fill-current' : ''} />
@@ -222,7 +220,7 @@ function AppCard({
           aria-hidden="true"
           title="Drag card to reorder"
           className={`grid size-5 place-items-center rounded text-[10px] cursor-grab opacity-0 group-hover:opacity-60 ${
-            isOwnerApp ? 'text-white' : 'text-[#5b616e]'
+            isOwnerApp ? 'text-white' : 'text-muted'
           }`}
         >
           <GripVertical size={12} />
@@ -338,56 +336,49 @@ export function Launcher() {
   const viewingCount = Number(kpis.viewings_week ?? 0)
   const offerCount = Number(kpis.offers_pending ?? 0)
   const listings: any[] = propsQ.data?.rows ?? []
-  const progressPct = Math.min(100, Math.max(24, 35 + leadCount * 6 + viewingCount * 5 + offerCount * 8))
 
-  const container = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : 0.02, delayChildren: 0.02 } } }
-  const rise = { hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: { duration: 0.32, ease: SWISS_EASE } } }
+  const container = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : 0.015, delayChildren: 0.01 } } }
+  const rise = { hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 6 }, show: { opacity: 1, y: 0, transition: { duration: 0.2, ease: SWISS_EASE } } }
 
   return (
-    <div className="mx-auto max-w-[1340px] space-y-7 pb-10">
-      {/* ============================================================ 1. SWISS ARCHITECTURAL HERO & COMMAND DECK */}
+    <div className="mx-auto max-w-[1360px] space-y-6 pb-10">
+      {/* ============================================================ 1. ENTERPRISE WORKSPACE HEADER & LIVE OPERATIONS */}
       <motion.section
-        className="grid gap-5 lg:grid-cols-12 items-stretch"
-        initial={animate ? { opacity: 0, y: 8 } : false}
+        className="grid gap-4 lg:grid-cols-12 items-stretch"
+        initial={animate ? { opacity: 0, y: 6 } : false}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.38, ease: SWISS_EASE }}
+        transition={{ duration: 0.24, ease: SWISS_EASE }}
       >
-        {/* Left 8 Cols: Pure White Greeting + Search & Category Deck */}
-        <div className="lg:col-span-8 flex flex-col justify-between gap-5 rounded-[26px] border border-black/[0.08] bg-white p-6 sm:p-7 shadow-[0_20px_54px_-22px_rgba(10,11,14,0.12)] relative overflow-hidden">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
-            style={{ background: 'linear-gradient(90deg, #96202f 0%, #d4a955 50%, #1e6b43 100%)' }}
-          />
+        {/* Left 8 Cols: Clean Greeting, Search & Category Filter Deck */}
+        <div className="lg:col-span-8 flex flex-col justify-between gap-4 rounded-[10px] border border-line bg-card p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <LogoPresenceBadge subtitle={todayLabel()} />
               </div>
-              <h1 className="mt-3.5 m-0 font-display text-[30px] sm:text-[42px] font-bold tracking-[-0.04em] text-[#0a0b0e] leading-[1.04]">
+              <h1 className="mt-3 m-0 font-display text-[24px] sm:text-[30px] font-semibold tracking-[-0.03em] text-ink leading-[1.1]">
                 {greeting()}
                 {firstName ? `, ${firstName}` : ''}
-                <span className="text-[#d4a955]">.</span>
               </h1>
-              <p className="mt-2 mb-0 text-[14.5px] text-[#4b5262] leading-relaxed">
-                Pick any app below, search instantly, or jump back into your last screen.
+              <p className="mt-1.5 mb-0 text-[13.5px] text-muted leading-relaxed">
+                Select an operating module, filter workflows, or return directly to your last active screen.
               </p>
             </div>
 
-            {/* Resume Last Visited Glossy Pill */}
-            <div className="flex items-center gap-3 rounded-2xl border border-[#d4a955]/30 bg-[#0a0b0e] px-3.5 py-2.5 shrink-0 max-w-full text-white shadow-[0_16px_36px_-14px_rgba(10,11,14,0.5)]">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#d4a955]/20 text-[#ebc97c] border border-[#d4a955]/35">
+            {/* Resume Last Visited Card */}
+            <div className="flex items-center gap-3 rounded-[8px] border border-line bg-soft px-3.5 py-2.5 shrink-0 max-w-full">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[7px] bg-[#0f2a33] text-[#d4a752]">
                 {lastVisit ? <lastVisit.icon size={16} /> : <LayoutDashboard size={16} />}
               </span>
               <div className="min-w-0">
-                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#ebc97c]">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">
                   {lastVisit ? 'Resume Last Screen' : 'Quick Start'}
                 </div>
                 {lastVisit ? (
                   <Link
                     to={lastVisit.to}
                     onMouseEnter={() => preloadRoute(lastVisit.to)}
-                    className="block truncate text-[13px] font-semibold text-white no-underline hover:text-[#ebc97c] max-w-[180px]"
+                    className="block truncate text-[13px] font-semibold text-ink no-underline hover:text-[#8a621c] max-w-[180px]"
                   >
                     {lastVisit.label}
                   </Link>
@@ -395,7 +386,7 @@ export function Launcher() {
                   <Link
                     to={restricted ? '/my-deals' : '/dashboard'}
                     onMouseEnter={() => preloadRoute(restricted ? '/my-deals' : '/dashboard')}
-                    className="block truncate text-[13px] font-semibold text-white no-underline hover:text-[#ebc97c]"
+                    className="block truncate text-[13px] font-semibold text-ink no-underline hover:text-[#8a621c]"
                   >
                     {restricted ? 'My Assigned Deals' : 'Executive Dashboard'}
                   </Link>
@@ -404,19 +395,19 @@ export function Launcher() {
               <Link
                 to={lastVisit ? lastVisit.to : restricted ? '/my-deals' : '/dashboard'}
                 onMouseEnter={() => preloadRoute(lastVisit ? lastVisit.to : restricted ? '/my-deals' : '/dashboard')}
-                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[#d4a955] text-[#0a0b0e] no-underline transition-transform hover:scale-105"
+                className="inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] bg-[#0f2a33] text-white no-underline transition-colors hover:bg-[#163a45]"
                 aria-label={lastVisit ? `Resume ${lastVisit.label}` : 'Open primary desk'}
               >
-                <ArrowRight size={14} />
+                <ArrowRight size={13} />
               </Link>
             </div>
           </div>
 
-          {/* Search Bar & Spring Animated Category Filter Switcher */}
+          {/* Search Bar & Category Filter Tabs */}
           <div className="space-y-3 pt-1">
-            <form className="relative flex items-center gap-2.5" role="search" onSubmit={e => { e.preventDefault(); openFirst() }}>
+            <form className="relative flex items-center gap-2" role="search" onSubmit={e => { e.preventDefault(); openFirst() }}>
               <div className="relative flex-1 min-w-0">
-                <Search size={17} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#64748b]" />
+                <Search size={16} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
                 <input
                   type="text"
                   inputMode="search"
@@ -427,29 +418,29 @@ export function Launcher() {
                   placeholder="Search apps, workflows, leases, deals or pages…"
                   aria-label="Search apps and features"
                   autoComplete="off"
-                  className="h-12 w-full rounded-2xl border border-black/[0.1] bg-white/95 pl-11 pr-11 text-[14.5px] text-[#121212] outline-none no-focus-outline shadow-[0_6px_18px_rgba(12,56,96,0.05)] transition-all placeholder:text-[#64748b] focus:border-[#121212] focus:bg-white focus:ring-4 focus:ring-[#121212]/8"
+                  className="h-10 w-full rounded-[7px] border border-line-strong bg-card pl-10 pr-10 text-[13.5px] text-ink outline-none no-focus-outline transition-colors placeholder:text-muted focus:border-[#0f2a33]"
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => setQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-[#f4f7fa] text-[#121212] hover:bg-[#121212] hover:text-[#51fec0] cursor-pointer"
+                    className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded bg-soft text-ink hover:bg-[#0f2a33] hover:text-white cursor-pointer border-0"
                   >
-                    <X size={14} />
+                    <X size={13} />
                   </button>
                 )}
               </div>
               <Link
                 to="/utilities/search"
                 title="Advanced Unified Search"
-                className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-black/[0.1] bg-white text-[#121212] no-underline shadow-[0_6px_18px_rgba(12,56,96,0.05)] transition-all hover:border-[#121212] hover:bg-[#121212] hover:text-[#51fec0]"
+                className="flex size-10 shrink-0 items-center justify-center rounded-[7px] border border-line-strong bg-card text-ink no-underline transition-colors hover:border-[#0f2a33] hover:bg-[#0f2a33] hover:text-white"
               >
-                <SlidersHorizontal size={17} />
+                <SlidersHorizontal size={16} />
               </Link>
             </form>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+            <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
               {CATEGORY_FILTERS.map(c => {
                 const active = cat === c.id && !needle
                 return (
@@ -457,20 +448,13 @@ export function Launcher() {
                     key={c.id}
                     type="button"
                     onClick={() => { setQuery(''); setCat(c.id) }}
-                    className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-[11.5px] font-medium uppercase tracking-[0.12em] border cursor-pointer transition-colors ${
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-[12px] font-semibold border cursor-pointer transition-colors ${
                       active
-                        ? 'border-[#121212] text-white'
-                        : 'border-black/[0.08] bg-white/80 text-[#475569] hover:border-[#121212]/30 hover:text-[#121212]'
+                        ? 'border-[#0f2a33] bg-[#0f2a33] text-white'
+                        : 'border-line bg-soft text-body hover:border-line-strong hover:text-ink'
                     }`}
                   >
-                    {active && (
-                      <motion.span
-                        layoutId="launcher-cat-pill"
-                        transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-                        className="absolute inset-0 rounded-full bg-[#121212]"
-                      />
-                    )}
-                    <span className="relative z-10">{c.label}</span>
+                    <span>{c.label}</span>
                   </button>
                 )
               })}
@@ -478,107 +462,102 @@ export function Launcher() {
           </div>
         </div>
 
-        {/* Right 4 Cols: Glossy Floating Shining Black Daily Operations Card */}
-        <GlossyBlackCard accent="tricolor" className="lg:col-span-4 p-6 flex flex-col justify-between gap-4">
+        {/* Right 4 Cols: Matte Deep Petrol Daily Operations Summary (Real Live Figures Only) */}
+        <div className="lg:col-span-4 rounded-[10px] border border-[#1e424f] bg-[#0f2a33] p-5 text-white flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.08)]">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#ebc97c]">
-                <LiveStatusDot onDark /> Today&apos;s Pulse
+              <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#d4a752]">
+                <LiveStatusDot onDark /> Live Operations
               </div>
-              <h2 className="m-0 mt-1.5 font-display text-[21px] font-bold tracking-[-0.03em] text-white">
-                Daily Operations
+              <h2 className="m-0 mt-1 font-display text-[18px] font-semibold tracking-[-0.02em] text-white">
+                Daily Brokerage Pulse
               </h2>
             </div>
             <Link
               to={restricted ? '/reception-qr' : '/dashboard'}
               onMouseEnter={() => preloadRoute(restricted ? '/reception-qr' : '/dashboard')}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#d4a955] px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0a0b0e] no-underline transition-transform hover:scale-105"
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#c89b3c] px-3 py-1.5 text-[11.5px] font-semibold text-[#0f2a33] no-underline transition-colors hover:bg-[#d4a752]"
             >
               {restricted ? 'Check-In' : 'Dashboard'} <ArrowRight size={12} />
             </Link>
           </div>
 
-          <div className="flex items-center gap-5 py-1">
-            <div className="relative flex size-[104px] shrink-0 items-center justify-center">
-              <svg width={104} height={104} className="-rotate-90">
-                <circle cx={52} cy={52} r={42} stroke="rgba(255,255,255,0.12)" strokeWidth={8} fill="none" />
-                <circle
-                  cx={52}
-                  cy={52}
-                  r={42}
-                  stroke="#d4a955"
-                  strokeWidth={8}
-                  fill="none"
-                  strokeLinecap="round"
-                  strokeDasharray={2 * Math.PI * 42}
-                  strokeDashoffset={2 * Math.PI * 42 * (1 - progressPct / 100)}
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-mono text-[21px] font-bold text-white leading-none tabular-nums">{progressPct}%</span>
-                <span className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#ebc97c]">Active</span>
-              </div>
-            </div>
-
-            <div className="flex-1 min-w-0 grid gap-2.5">
-              {restricted ? (
-                <>
-                  <div className="flex items-center justify-between text-xs border-b border-white/10 pb-1.5"><span className="text-white/70">Inside Unread</span><b className="font-mono text-[#ebc97c] text-sm tabular-nums">{unread}</b></div>
-                  <div className="flex items-center justify-between text-xs border-b border-white/10 pb-1.5"><span className="text-white/70">Permitted Apps</span><b className="font-mono text-white text-sm tabular-nums">{apps.length}</b></div>
-                  <div className="flex items-center justify-between text-xs"><span className="text-white/70">Dubai Time</span><b className="font-mono text-[#34d399] text-xs">GST +4</b></div>
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center justify-between text-xs border-b border-white/10 pb-1.5"><span className="text-white/70">Leads Today</span><b className="font-mono text-[#ebc97c] text-sm tabular-nums">{leadCount}</b></div>
-                  <div className="flex items-center justify-between text-xs border-b border-white/10 pb-1.5"><span className="text-white/70">Viewings (7d)</span><b className="font-mono text-[#34d399] text-sm tabular-nums">{viewingCount}</b></div>
-                  <div className="flex items-center justify-between text-xs"><span className="text-white/70">Pending Offers</span><b className="font-mono text-white text-sm tabular-nums">{offerCount}</b></div>
-                </>
-              )}
-            </div>
+          <div className="grid grid-cols-3 gap-2.5">
+            {restricted ? (
+              <>
+                <div className="rounded-[7px] border border-white/12 bg-white/[0.05] p-3">
+                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-white/70">Unread</div>
+                  <div className="mt-1 font-mono text-[22px] font-semibold text-[#d4a752] tabular-nums leading-none">{unread}</div>
+                </div>
+                <div className="rounded-[7px] border border-white/12 bg-white/[0.05] p-3">
+                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-white/70">Apps</div>
+                  <div className="mt-1 font-mono text-[22px] font-semibold text-white tabular-nums leading-none">{apps.length}</div>
+                </div>
+                <div className="rounded-[7px] border border-white/12 bg-white/[0.05] p-3">
+                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-white/70">Zone</div>
+                  <div className="mt-1.5 font-mono text-[14px] font-semibold text-white leading-none">GST +4</div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="rounded-[7px] border border-white/12 bg-white/[0.05] p-3">
+                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-white/70">Leads Today</div>
+                  <div className="mt-1 font-mono text-[22px] font-semibold text-[#d4a752] tabular-nums leading-none">{leadCount}</div>
+                </div>
+                <div className="rounded-[7px] border border-white/12 bg-white/[0.05] p-3">
+                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-white/70">Viewings 7d</div>
+                  <div className="mt-1 font-mono text-[22px] font-semibold text-white tabular-nums leading-none">{viewingCount}</div>
+                </div>
+                <div className="rounded-[7px] border border-white/12 bg-white/[0.05] p-3">
+                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-white/70">Offers</div>
+                  <div className="mt-1 font-mono text-[22px] font-semibold text-white tabular-nums leading-none">{offerCount}</div>
+                </div>
+              </>
+            )}
           </div>
 
-          <div className="flex flex-wrap gap-2 pt-3 border-t border-white/10">
-            <Link to="/reception-qr" className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white no-underline transition-colors hover:border-[#d4a955] hover:bg-[#d4a955] hover:text-[#0a0b0e]">
+          <div className="flex flex-wrap gap-1.5 pt-3 border-t border-white/12">
+            <Link to="/reception-qr" className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/15 bg-white/[0.07] px-2.5 py-1.5 text-[11.5px] font-medium text-white no-underline transition-colors hover:bg-white/15">
               <QrCode size={12} /> QR Check-In
             </Link>
-            <Link to="/chat" className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white no-underline transition-colors hover:border-[#d4a955] hover:bg-[#d4a955] hover:text-[#0a0b0e]">
-              <Sparkles size={12} /> Inside {unread > 0 ? `(${unread})` : ''}
+            <Link to="/chat" className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/15 bg-white/[0.07] px-2.5 py-1.5 text-[11.5px] font-medium text-white no-underline transition-colors hover:bg-white/15">
+              <MessagesSquare size={12} /> Inside {unread > 0 ? `(${unread})` : ''}
             </Link>
-            <Link to="/mobile-apps" onMouseEnter={() => preloadRoute('/mobile-apps')} className="inline-flex items-center gap-1.5 rounded-full border border-[#d4a955]/40 bg-[#d4a955]/15 px-3 py-1.5 text-[11px] font-semibold text-[#ebc97c] no-underline transition-colors hover:bg-[#d4a955] hover:text-[#0a0b0e]">
+            <Link to="/mobile-apps" onMouseEnter={() => preloadRoute('/mobile-apps')} className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#c89b3c]/40 bg-[#c89b3c]/15 px-2.5 py-1.5 text-[11.5px] font-medium text-[#d4a752] no-underline transition-colors hover:bg-[#c89b3c] hover:text-[#0f2a33]">
               <Navigation size={12} /> Mobile Apps
             </Link>
             <button
               type="button"
               onClick={uiCustom.openDrawer}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer transition-colors hover:border-[#d4a955] hover:bg-[#d4a955] hover:text-[#0a0b0e]"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/15 bg-white/[0.07] px-2.5 py-1.5 text-[11.5px] font-medium text-white cursor-pointer transition-colors hover:bg-white/15"
             >
               <Palette size={12} /> Customise UI
             </button>
           </div>
-        </GlossyBlackCard>
+        </div>
       </motion.section>
 
       {/* ============================================================ 2. SEARCH MATCHING WORKFLOW PAGES */}
       {features.length > 0 && (
-        <section aria-label="Matching pages" className="rounded-[26px] border border-white/88 bg-white/90 p-4 shadow-[0_20px_56px_rgba(12,56,96,0.10)] backdrop-blur-2xl">
-          <div className="px-3 pt-1 pb-2.5">
+        <section aria-label="Matching pages" className="rounded-[10px] border border-line bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+          <div className="px-2 pt-1 pb-2.5">
             <SectionEyebrow>Matching Workflow Pages ({features.length})</SectionEyebrow>
           </div>
           <ul className="m-0 list-none p-0 grid gap-1.5 sm:grid-cols-2">
             {features.map(f => (
               <li key={f.to}>
-                <Link to={f.to} className="group flex items-center gap-3 rounded-2xl border border-transparent px-3.5 py-2.5 no-underline hover:border-black/[0.08] hover:bg-[#f4f7fa] transition-all">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#121212] text-[#51fec0]">
-                    <f.icon size={16} />
+                <Link to={f.to} className="group flex items-center gap-3 rounded-[8px] border border-transparent px-3 py-2 no-underline hover:border-line hover:bg-hover transition-colors">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[7px] bg-[#0f2a33] text-[#d4a752]">
+                    <f.icon size={15} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <b className="block text-[14px] font-semibold text-[#121212] truncate">{f.label}</b>
-                    <small className="block text-[12px] text-[#5b6778] truncate">{f.desc ?? f.app}</small>
+                    <b className="block text-[13.5px] font-semibold text-ink truncate">{f.label}</b>
+                    <small className="block text-[12px] text-muted truncate">{f.desc ?? f.app}</small>
                   </span>
-                  <span className="rounded-full border border-black/[0.08] bg-white px-2.5 py-0.5 text-[10.5px] font-medium text-[#475569] shrink-0">
+                  <span className="rounded border border-line bg-soft px-2 py-0.5 text-[10.5px] font-medium text-body shrink-0">
                     {f.app}
                   </span>
-                  <ArrowUpRight size={15} className="text-[#64748b] group-hover:text-[#121212] shrink-0" />
+                  <ArrowUpRight size={14} className="text-muted group-hover:text-ink shrink-0" />
                 </Link>
               </li>
             ))}
@@ -586,10 +565,10 @@ export function Launcher() {
         </section>
       )}
 
-      {/* ============================================================ 2B. PINNED SHORTCUTS STRIP (when user has pins & dock is hidden) */}
+      {/* ============================================================ 2B. PINNED SHORTCUTS STRIP */}
       {!needle && uiCustom.prefs.pinning.pinnedItems.length > 0 && uiCustom.prefs.pinning.dockPosition === 'hidden' && (
-        <section aria-label="Pinned shortcuts" className="rounded-[22px] border border-black/[0.08] bg-white px-4 py-3 shadow-sm flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#8f6720] mr-1">
+        <section aria-label="Pinned shortcuts" className="rounded-[10px] border border-line bg-card px-4 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8a621c] mr-1">
             <Pin size={12} /> Pinned
           </span>
           {uiCustom.prefs.pinning.pinnedItems.map(item => (
@@ -598,114 +577,39 @@ export function Launcher() {
               to={item.to}
               onMouseEnter={() => preloadRoute(item.to)}
               style={item.accentColor ? { borderColor: item.accentColor } : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1 text-xs font-semibold text-[#0a0b0e] no-underline hover:border-[#d4a955] ${
+              className={`inline-flex items-center gap-1.5 rounded-[6px] border border-line bg-soft px-2.5 py-1 text-xs font-medium text-ink no-underline hover:border-[#0f2a33] ${
                 item.highlighted ? 'swk-ui-highlighted' : ''
               }`}
             >
-              {item.highlighted && <Star size={11} className="fill-[#d4a955] text-[#d4a955]" />}
+              {item.highlighted && <Star size={11} className="fill-[#c89b3c] text-[#c89b3c]" />}
               {item.label}
             </Link>
           ))}
           <button
             type="button"
             onClick={uiCustom.openDrawer}
-            className="ml-auto inline-flex items-center gap-1 rounded-full border border-black/10 bg-transparent px-2.5 py-1 text-[11px] font-bold text-[#5b616e] hover:text-[#0a0b0e] cursor-pointer"
+            className="ml-auto inline-flex items-center gap-1 rounded-[6px] border border-line bg-card px-2.5 py-1 text-[11px] font-semibold text-muted hover:text-ink cursor-pointer"
           >
             <Palette size={11} /> Manage Pins
           </button>
         </section>
       )}
 
-      {/* ============================================================ 3. GALLERY HOVER CAROUSEL: FEATURED INVENTORY */}
-      {!needle && listings.length > 0 && (
-        <section aria-label="Featured inventory">
-          <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
-            <div>
-              <SectionEyebrow>Verified Dubai Portfolio</SectionEyebrow>
-              <h2 className="m-0 mt-1 text-[22px] sm:text-[26px] font-medium tracking-[-0.035em] text-[#121212]">
-                Featured Inventory <span className="text-[#64748b] font-normal">({listings.length})</span>
-              </h2>
-            </div>
-            <BracketLink to="/e/properties" variant="light" size="sm">
-              All Inventory <ArrowRight size={12} />
-            </BracketLink>
-          </div>
-
-          <SwissCarousel ariaLabel="Featured inventory carousel" hint="DRAG OR CLICK ARROWS">
-            {listings.slice(0, 8).map((p: any) => (
-              <div
-                key={p.id}
-                className="w-[82vw] max-w-[320px] sm:w-[340px] sm:max-w-none shrink-0 snap-start"
-              >
-                <Link
-                  to={`/e/properties/${p.id}`}
-                  className="group relative flex h-[328px] w-full flex-col overflow-hidden rounded-[24px] border border-white/88 bg-white/92 shadow-[0_18px_48px_rgba(12,56,96,0.11)] backdrop-blur-xl no-underline transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_28px_68px_rgba(12,56,96,0.17)]"
-                >
-                  {/* Top Photo Frame */}
-                  <div className="relative h-[54%] w-full overflow-hidden bg-[#eaf2f8]">
-                    <div
-                      className="h-full w-full bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105"
-                      style={{ backgroundImage: `url(${photoFor(p.id)})` }}
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b1623]/40 via-transparent to-transparent" />
-                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#121212]/82 px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[0.15em] text-white backdrop-blur-md">
-                        <span className="h-1.5 w-1.5 rounded-[2px] bg-[#51fec0]" aria-hidden />
-                        {p.is_off_plan ? 'Off-Plan' : 'Ready'}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/92 px-2.5 py-0.5 text-[10px] font-medium text-[#121212] backdrop-blur-md">
-                        {p.bedrooms ? `${p.bedrooms} BR` : 'Studio'} · {num(p.area_sqft)} sf
-                        {p.rera_permit_no && <BadgeCheck size={12} className="text-[#0e9f6e]" />}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Frosted White Architectural Dossier Footer */}
-                  <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
-                    <div>
-                      <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0e9f6e] truncate">
-                        <MapPin size={11} className="shrink-0" />
-                        <span className="truncate">{p.address || p.property_type || 'Dubai, UAE'}</span>
-                      </div>
-                      <h3 className="m-0 mt-1 text-[17px] font-medium leading-tight tracking-[-0.025em] text-[#121212] line-clamp-1">
-                        {p.title}
-                      </h3>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-black/[0.06]">
-                      <div className="font-mono text-[15px] font-semibold text-[#121212] tabular-nums">
-                        {p.price ? aed(p.price, { compact: true }) : p.rent_annual ? `${aed(p.rent_annual, { compact: true })}/yr` : 'On request'}
-                      </div>
-                      <span
-                        aria-hidden
-                        className="inline-flex size-8 items-center justify-center rounded-full border border-black/12 bg-white text-[#121212] transition-all duration-300 group-hover:-rotate-45 group-hover:border-[#121212] group-hover:bg-[#121212] group-hover:text-[#51fec0]"
-                      >
-                        <ArrowRight size={14} />
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              </div>
-            ))}
-          </SwissCarousel>
-        </section>
-      )}
-
-      {/* ============================================================ 4. SWK WORKSPACE APPS DIRECTORY */}
+      {/* ============================================================ 3. SWK WORKSPACE APPS DIRECTORY (PRIMARY ODOO/ZOHO LAUNCHPAD) */}
       {shownApps.length > 0 && (
         <div>
-          <div className="flex flex-wrap items-end justify-between gap-2 mb-4">
+          <div className="flex flex-wrap items-end justify-between gap-2 mb-3.5">
             <div>
               <SectionEyebrow>Operating Modules</SectionEyebrow>
-              <h2 className="m-0 mt-1 text-[22px] sm:text-[26px] font-medium tracking-[-0.035em] text-[#121212]">
+              <h2 className="m-0 mt-1 text-[19px] sm:text-[21px] font-semibold tracking-[-0.02em] text-ink">
                 {cat === 'all' || needle ? 'SWK Workspace Apps' : activeCat.label}
               </h2>
             </div>
             <div className="flex items-center gap-2">
-              <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-[#5b616e]">
-                <GripVertical size={12} /> Drag tiles to reorder · Hover to Pin or Star
+              <span className="hidden md:inline-flex items-center gap-1 text-[11.5px] text-muted">
+                <GripVertical size={12} /> Drag tiles to reorder · Hover to Pin
               </span>
-              <span className="shrink-0 whitespace-nowrap rounded-full border border-white/88 bg-white/86 px-3.5 py-1.5 font-mono text-[11px] font-medium text-[#475569] shadow-[0_6px_18px_rgba(12,56,96,0.06)] backdrop-blur-xl">
+              <span className="shrink-0 whitespace-nowrap rounded-[6px] border border-line bg-card px-2.5 py-1 font-mono text-[11px] font-medium text-body">
                 {shownApps.length} {shownApps.length === 1 ? 'module' : 'modules'}
               </span>
             </div>
@@ -714,7 +618,7 @@ export function Launcher() {
           {/* Exact `section[aria-label="Apps"]` contract preserved for CI */}
           <motion.section
             aria-label="Apps"
-            className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
             variants={container}
             initial={animate || needle ? 'hidden' : false}
             animate="show"
@@ -751,12 +655,12 @@ export function Launcher() {
                   onDragEnd={() => setDragAppKey(null)}
                   badge={
                     a.key === 'shabib_corner' ? (
-                      <span className="rounded-full bg-[#d4a955] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#0a0b0e]">
+                      <span className="rounded bg-[#c89b3c] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#0f2a33]">
                         Owner
                       </span>
                     ) : a.key === 'messages' && unread > 0 ? (
                       <span
-                        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#dc2626] px-1.5 text-[10px] font-bold text-white"
+                        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#9f1239] px-1.5 text-[10px] font-bold text-white"
                         aria-label={`${unread} unread messages`}
                       >
                         {unread > 99 ? '99+' : unread}
@@ -770,9 +674,82 @@ export function Launcher() {
         </div>
       )}
 
+      {/* ============================================================ 4. FEATURED DUBAI PORTFOLIO */}
+      {!needle && listings.length > 0 && (
+        <section aria-label="Featured inventory">
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-3.5">
+            <div>
+              <SectionEyebrow>Verified Dubai Portfolio</SectionEyebrow>
+              <h2 className="m-0 mt-1 text-[19px] sm:text-[21px] font-semibold tracking-[-0.02em] text-ink">
+                Featured Inventory <span className="text-muted font-normal">({listings.length})</span>
+              </h2>
+            </div>
+            <BracketLink to="/e/properties" variant="light" size="sm">
+              All Inventory <ArrowRight size={12} />
+            </BracketLink>
+          </div>
+
+          <SwissCarousel ariaLabel="Featured inventory carousel" hint="DRAG OR CLICK ARROWS">
+            {listings.slice(0, 8).map((p: any) => (
+              <div
+                key={p.id}
+                className="w-[82vw] max-w-[310px] sm:w-[320px] sm:max-w-none shrink-0 snap-start"
+              >
+                <Link
+                  to={`/e/properties/${p.id}`}
+                  className="group relative flex h-[304px] w-full flex-col overflow-hidden rounded-[10px] border border-line bg-card shadow-[0_1px_2px_rgba(15,23,42,0.05)] no-underline transition-colors hover:border-line-strong"
+                >
+                  <div className="relative h-[54%] w-full overflow-hidden bg-soft">
+                    <div
+                      className="h-full w-full bg-cover bg-center transition-transform duration-500 ease-out group-hover:scale-103"
+                      style={{ backgroundImage: `url(${photoFor(p.id)})` }}
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0f2a33]/50 via-transparent to-transparent" />
+                    <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0f2a33]/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-white">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#d4a752]" aria-hidden />
+                        {p.is_off_plan ? 'Off-Plan' : 'Ready'}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-[5px] bg-white/95 px-2 py-0.5 text-[10.5px] font-medium text-[#0f2a33]">
+                        {p.bedrooms ? `${p.bedrooms} BR` : 'Studio'} · {num(p.area_sqft)} sf
+                        {p.rera_permit_no && <BadgeCheck size={12} className="text-[#166534]" />}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div>
+                      <div className="flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#166534] truncate">
+                        <MapPin size={11} className="shrink-0" />
+                        <span className="truncate">{p.address || p.property_type || 'Dubai, UAE'}</span>
+                      </div>
+                      <h3 className="m-0 mt-1 text-[15px] font-semibold leading-snug tracking-[-0.015em] text-ink line-clamp-1">
+                        {p.title}
+                      </h3>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-line">
+                      <div className="font-mono text-[14.5px] font-semibold text-ink tabular-nums">
+                        {p.price ? aed(p.price, { compact: true }) : p.rent_annual ? `${aed(p.rent_annual, { compact: true })}/yr` : 'On request'}
+                      </div>
+                      <span
+                        aria-hidden
+                        className="inline-flex size-7 items-center justify-center rounded-[6px] border border-line bg-soft text-ink transition-colors group-hover:border-[#0f2a33] group-hover:bg-[#0f2a33] group-hover:text-white"
+                      >
+                        <ArrowRight size={13} />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              </div>
+            ))}
+          </SwissCarousel>
+        </section>
+      )}
+
       {/* ============================================================ 5. RESTRICTED STAFF QUICK STRIP */}
       {!needle && restricted && (
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           {[
             { to: '/reception-qr', icon: QrCode, title: 'Office QR Check-In', sub: 'Daily office attendance scan' },
             { to: '/field-duty', icon: CalendarCheck, title: 'Field Duty GPS', sub: 'Start property viewing tracking' },
@@ -781,40 +758,40 @@ export function Launcher() {
             <Link
               key={card.to}
               to={card.to}
-              className="group rounded-[24px] border border-white/88 bg-white/86 p-5 no-underline shadow-[0_16px_42px_rgba(12,56,96,0.09)] backdrop-blur-2xl flex items-center gap-4 transition-all hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_24px_56px_rgba(12,56,96,0.14)]"
+              className="group rounded-[10px] border border-line bg-card p-4 no-underline shadow-[0_1px_2px_rgba(15,23,42,0.05)] flex items-center gap-3.5 transition-colors hover:border-line-strong hover:bg-hover/40"
             >
-              <span className="size-12 rounded-2xl bg-[#121212] text-[#51fec0] grid place-items-center shrink-0">
-                <card.icon size={20} />
+              <span className="size-10 rounded-[8px] bg-[#0f2a33] text-[#d4a752] grid place-items-center shrink-0">
+                <card.icon size={18} />
               </span>
               <div className="min-w-0 flex-1">
-                <b className="block text-[15.5px] font-medium tracking-[-0.02em] text-[#121212]">{card.title}</b>
-                <span className="text-[12.5px] text-[#5b6778]">{card.sub}</span>
+                <b className="block text-[14.5px] font-semibold tracking-[-0.015em] text-ink">{card.title}</b>
+                <span className="text-[12px] text-muted">{card.sub}</span>
               </div>
-              <ArrowUpRight size={16} className="text-[#64748b] group-hover:text-[#121212] shrink-0" />
+              <ArrowUpRight size={15} className="text-muted group-hover:text-ink shrink-0" />
             </Link>
           ))}
         </section>
       )}
 
-      {/* ============================================================ 6. SWK CORE SUITE (Luminous Frosted Architectural Deck) */}
+      {/* ============================================================ 6. SWK CORE SUITE */}
       {shownSuiteApps.length > 0 && (
         <section
           aria-label="SWK Core Suite"
-          className="rounded-[28px] border border-white/88 bg-white/86 p-6 sm:p-7 shadow-[0_24px_64px_rgba(12,56,96,0.10)] backdrop-blur-2xl"
+          className="rounded-[10px] border border-line bg-card p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.05)]"
         >
-          <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
             <div>
               <SectionEyebrow>Communications &amp; Productivity</SectionEyebrow>
-              <h2 className="m-0 mt-1 text-[22px] sm:text-[26px] font-medium tracking-[-0.035em] text-[#121212]">
+              <h2 className="m-0 mt-1 text-[19px] sm:text-[21px] font-semibold tracking-[-0.02em] text-ink">
                 SWK Inside · SWK Work · SWK Phone
               </h2>
             </div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-[#f4f7fa] px-3.5 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#121212]">
+            <span className="inline-flex items-center gap-2 rounded-[6px] border border-line bg-soft px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink">
               <LiveStatusDot /> Dedicated SWK Suite
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
             {shownSuiteApps.map(app => {
               const meta = CORE_SUITE_META[app.key]
               if (!meta) return null
@@ -836,35 +813,35 @@ export function Launcher() {
                 <Link
                   key={app.key}
                   to={app.landing}
-                  className={`group relative flex flex-col justify-between gap-5 overflow-hidden rounded-[22px] border border-black/[0.08] bg-white/95 p-5 no-underline transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#121212]/30 hover:shadow-[0_22px_52px_rgba(12,56,96,0.14)] ${
+                  className={`group relative flex flex-col justify-between gap-4 overflow-hidden rounded-[9px] border border-line bg-soft/45 p-4 no-underline transition-colors hover:border-line-strong hover:bg-card ${
                     suiteHighlighted ? 'swk-ui-highlighted' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#121212] text-[#51fec0] transition-transform duration-300 group-hover:scale-105">
-                      <SuiteIcon size={21} strokeWidth={1.7} />
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-[#0f2a33] text-[#d4a752]">
+                      <SuiteIcon size={18} strokeWidth={1.75} />
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-2.5 py-1 text-[10.5px] font-semibold text-[#047857]">
-                      {app.key === 'messages' && unread > 0 && <span className="size-1.5 rounded-full bg-[#0e9f6e]" />}
+                    <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#bbf7d0] bg-[#f0fdf4] px-2 py-0.5 text-[10.5px] font-semibold text-[#166534]">
+                      {app.key === 'messages' && unread > 0 && <span className="size-1.5 rounded-full bg-[#166534]" />}
                       {statusText}
                     </span>
                   </div>
 
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#64748b]">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
                       {meta.eyebrow}
                     </div>
-                    <h3 className="m-0 mt-1 text-[19px] font-medium tracking-[-0.03em] text-[#121212]">
+                    <h3 className="m-0 mt-1 text-[16.5px] font-semibold tracking-[-0.02em] text-ink">
                       {meta.brandName}
                     </h3>
-                    <p className="m-0 mt-1.5 text-[13px] leading-relaxed text-[#5b6778]">
+                    <p className="m-0 mt-1 text-[12.5px] leading-relaxed text-body">
                       {meta.tagline}
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-black/[0.06] flex items-center justify-between text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#121212]">
+                  <div className="pt-2.5 border-t border-line flex items-center justify-between text-[12px] font-semibold text-ink">
                     <span>{meta.ctaLabel}</span>
-                    <span className="inline-flex size-8 items-center justify-center rounded-full border border-black/10 bg-[#f4f7fa] text-[#121212] transition-all duration-300 group-hover:-rotate-45 group-hover:border-[#121212] group-hover:bg-[#121212] group-hover:text-[#51fec0]">
+                    <span className="inline-flex size-7 items-center justify-center rounded-[6px] border border-line bg-card text-ink transition-colors group-hover:border-[#0f2a33] group-hover:bg-[#0f2a33] group-hover:text-white">
                       <ArrowRight size={13} />
                     </span>
                   </div>
@@ -877,12 +854,12 @@ export function Launcher() {
 
       {/* ============================================================ 7. EMPTY SEARCH STATE */}
       {needle && !shownApps.length && !shownSuiteApps.length && !features.length && (
-        <div className="rounded-[26px] border border-white/88 bg-white/88 p-10 text-center shadow-[0_18px_48px_rgba(12,56,96,0.09)] backdrop-blur-2xl">
-          <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-[#121212] text-[#51fec0]">
-            <Building2 size={20} />
+        <div className="rounded-[10px] border border-line bg-card p-9 text-center shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+          <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-[8px] bg-[#0f2a33] text-[#d4a752]">
+            <Building2 size={19} />
           </div>
-          <b className="text-[16px] font-medium text-[#121212]">No app or page matches “{query.trim()}”</b>
-          <p className="mt-1 text-[13.5px] text-[#5b6778]">Try a simpler word, or press Ctrl + K to search properties, leads, and deals.</p>
+          <b className="text-[15.5px] font-semibold text-ink">No app or page matches “{query.trim()}”</b>
+          <p className="mt-1 text-[13px] text-muted">Try a simpler word, or press Ctrl + K to search properties, leads, and deals.</p>
           <button type="button" className="btn outline mt-3" onClick={() => setQuery('')}>
             Clear search
           </button>

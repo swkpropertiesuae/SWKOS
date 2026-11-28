@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { del, get, openAuthFile, post, upload } from '../../lib/api'
 import { SWK_STAFF_ACCOUNTS } from '@shared/swk-staff-access'
 import { useToast } from '../../lib/toast'
-import { Modal } from '../../ui/kit'
-import { AuthImg } from '../../components/ui/auth-media'
+import { Modal, useDialogs } from '../../ui/kit'
+import { AuthImg } from '../../components/AuthMedia'
 import { CustomSelect } from '../../components/CustomSelect'
 import { FileText, Lock, Send, Undo2, Eye, ShieldCheck, Upload, Trash2 } from 'lucide-react'
 
@@ -18,6 +18,7 @@ const KINDS = ['Personal Playbook', 'Field Guide', 'Calling Booklet', 'Roster In
 /** Chain of custody: Admin Custody -> Operations Manager -> staff (masked leads, personal documents). */
 export function HandoverCustody({ onChanged }: { onChanged?: () => void }) {
   const toast = useToast()
+  const dlg = useDialogs()
   const [data, setData] = useState<any>(null)
   const [busy, setBusy] = useState(false)
   const load = useCallback(async () => { try { setData(await get('/api/handover/overview')) } catch (e: any) { toast.error(e?.message || 'Could not load the handover') } }, [toast])
@@ -40,7 +41,7 @@ export function HandoverCustody({ onChanged }: { onChanged?: () => void }) {
         setProgress(`Uploading ${i + 1} of ${files.length}: ${f.name}`)
         try {
           const r = await upload([f], { kind, staff_email: staff, contains_contacts: kind === 'Calling Booklet' ? 'true' : undefined }, '/api/handover/docs')
-          for (const x of r.results) if (!x.ok) failed.push(x.error)
+          for (const x of (r?.results ?? [])) if (!x.ok) failed.push(x.error)
         } catch (e: any) { failed.push(`${f.name}: ${e?.message || 'upload failed'}`) }
       }
       if (failed.length) toast.error(failed.join(' · ')); else toast.ok(`${files.length} document${files.length === 1 ? '' : 's'} added to Admin Custody`)
@@ -48,7 +49,7 @@ export function HandoverCustody({ onChanged }: { onChanged?: () => void }) {
     } finally { setBusy(false); setProgress('') }
   }
   const remove = async (d: any) => {
-    if (!window.confirm(`Delete "${d.title}"? The stored file and its pages are removed permanently.`)) return
+    if (!(await dlg.confirm({ title: `Delete "${d.title}"?`, message: 'The stored file and its pages are removed permanently.', danger: true, ok: 'Delete' }))) return
     setBusy(true)
     try { await del(`/api/handover/docs/${d.id}`); toast.ok('Document deleted'); await load() } catch (e: any) { toast.error(e?.message || 'Delete failed') } finally { setBusy(false) }
   }
@@ -62,8 +63,8 @@ export function HandoverCustody({ onChanged }: { onChanged?: () => void }) {
         <div className="flex items-center gap-2 font-bold text-[13px] text-ink mb-1.5"><ShieldCheck className="w-4 h-4 text-[#8a621c] dark:text-[#d4a752]" /> Chain of custody</div>
         <ol className="m-0 pl-4 space-y-0.5">
           <li><b>Admin Custody</b> – Admin reviews the received leads and documents. Nobody else can see them.</li>
-          <li><b>With Operations Manager</b> – Admin releases a desk (or everything) to Haseeb.</li>
-          <li><b>Staff</b> – Haseeb dispatches leads from the Master Vault with a masking policy, and releases each personal playbook and field guide to its owner. Calling booklets hold client numbers and stay with management.</li>
+          <li><b>With Operations Manager</b> – Admin releases a desk (or everything) to the Operations Manager.</li>
+          <li><b>Staff</b> – The Operations Manager dispatches leads from the Master Vault with a masking policy, and releases each personal playbook and field guide to its owner. Calling booklets hold client numbers and stay with management.</li>
         </ol>
         {top && anyHeld && <button disabled={busy} onClick={() => act('/api/handover/release-to-manager', {}, 'Everything in Admin Custody released to the Operations Manager')} className="mt-3 px-3 py-2 rounded-lg bg-[#12303a] text-white font-bold flex items-center gap-1.5 disabled:opacity-50"><Send className="w-3.5 h-3.5" /> Release everything to Operations Manager</button>}
       </div>
@@ -110,7 +111,7 @@ export function HandoverCustody({ onChanged }: { onChanged?: () => void }) {
             {data.docs.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-muted">No documents {top ? 'loaded' : 'released to you yet'}.</td></tr>}
             {data.docs.map((d: any) => (
               <tr key={d.id}>
-                <td className="p-2.5"><div className="font-bold text-ink flex items-center gap-1.5"><FileText className="w-3.5 h-3.5 text-muted" />{d.title}</div><div className="text-[11px] text-muted">{d.kind} · {(d.size / 1048576).toFixed(1)} MB{d.contains_contacts ? ' · contains client numbers' : ''}</div></td>
+                <td className="p-2.5"><div className="font-bold text-ink flex items-center gap-1.5"><FileText className="w-3.5 h-3.5 text-muted" />{d.title}</div><div className="text-[11px] text-muted">{d.kind} · {Number.isFinite(Number(d.size)) ? (Number(d.size) / 1048576).toFixed(1) : '0.0'} MB{d.contains_contacts ? ' · contains client numbers' : ''}</div></td>
                 <td className="p-2.5 text-body">{d.recipient_name || d.staff_email || 'Management only'}</td>
                 <td className="p-2.5"><span className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${STAGE_TONE[d.stage] ?? ''}`}>{d.stage}</span></td>
                 <td className="p-2.5 text-right whitespace-nowrap space-x-1.5">

@@ -147,10 +147,10 @@ export function ShareToInsideModal({
                     type="button"
                     onClick={() => setSelectedId(t.id)}
                     className={`w-full flex items-center gap-3 px-3.5 py-2.5 text-left border-0 cursor-pointer transition-colors ${
-                      picked ? 'bg-[#e8fff6] text-[#121212]' : 'bg-card hover:bg-hover text-ink'
+                      picked ? 'bg-[#f0fdf4] text-[#0f2a33]' : 'bg-card hover:bg-hover text-ink'
                     }`}
                   >
-                    <span className="flex size-8 items-center justify-center rounded-full bg-[#121212] text-[#51fec0] shrink-0">
+                    <span className="flex size-8 items-center justify-center rounded-full bg-[#0f2a33] text-[#d4a752] shrink-0">
                       {t.kind === 'group' ? <Users size={15} /> : <MessagesSquare size={15} />}
                     </span>
                     <span className="flex-1 min-w-0">
@@ -159,7 +159,7 @@ export function ShareToInsideModal({
                         {t.kind === 'group' ? `Group · ${t.members} members` : 'Direct message'}
                       </span>
                     </span>
-                    {picked && <Check size={16} className="text-[#0e9f6e] shrink-0" />}
+                    {picked && <Check size={16} className="text-[#166534] shrink-0" />}
                   </button>
                 )
               })

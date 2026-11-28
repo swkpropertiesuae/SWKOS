@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash } from 'node:crypto'
-import { q,tx } from './db'
+import { q,tx,inDemo } from './db'
 import { addDays,todayStr,nowIso,bad,safeJson } from './util'
 import { notify } from './notify'
 import { queueEmail } from './mailer'
@@ -8,14 +8,21 @@ import { ENTITIES } from '../shared/entities'
 import { createRecord,patchRecord,insertRow,getDef,SYSTEM_CTX,type Rec } from './engine'
 import type { Hooks } from './hooks'
 import { postAutomationMessage } from './routes/chat'
+import { RESTRICTED_HR_PII_ENTITIES } from '../shared/swk-staff-access'
 
+const BLOCKED_AUTOMATION_ENTITIES = new Set([
+  'automation_rules', 'workflow_runs', 'email_outbox', 'ai_actions', 'ai_agents', 'ai_runs',
+  'users', 'roles', 'api_keys', 'webhooks', 'aml_reports', 'compliance_cases', 'doc_templates',
+  ...RESTRICTED_HR_PII_ENTITIES,
+])
 const lineage=new AsyncLocalStorage<number>()
 const render = (tpl: string, rec: Rec) => tpl.replace(/\{(\w+)\}/g, (_m, n) => String(rec._labels?.[n] ?? rec[n] ?? ''))
+const safeSubject = (s: string) => s.replace(/[\r\n]+/g, ' ').trim().slice(0, 240)
 const external=(action:string)=>action.startsWith('Send WhatsApp') || action==='Ask an AI employee to review'
 export const automationRuleHooks: Hooks={beforeSave({rec}) {
   rec.delay_minutes ??=0;rec.max_attempts ??=3
   const def=ENTITIES[rec.entity]
-  if(!def || ['automation_rules','workflow_runs','email_outbox','ai_actions','users','roles','api_keys'].includes(rec.entity))throw bad('Select a supported operational record type')
+  if(!def || BLOCKED_AUTOMATION_ENTITIES.has(rec.entity))throw bad('Select a supported operational record type')
   if(rec.field && !def.fields.some(f=>f.name===rec.field))throw bad('Condition field is not available on this record type')
   if(!Number.isInteger(rec.delay_minutes) || rec.delay_minutes<0 || rec.delay_minutes>10080)throw bad('Delay must be between 0 and 10080 minutes')
   if(!Number.isInteger(rec.max_attempts) || rec.max_attempts<1 || rec.max_attempts>5)throw bad('Max attempts must be between 1 and 5')
@@ -53,11 +60,11 @@ function internalAction(rule:any,entity:string,rec:Rec) {
   switch(rule.action) {
     case 'Create follow-up task': return createRecord(ENTITIES.tasks,{title,description:body,assignee_id:rule.assignee_id??undefined,due_date:addDays(todayStr(),Number(rule.due_days??1)),kind:'Follow-up',link_entity:entity,link_id:rec.id,link_label:rec._title},SYSTEM_CTX)
     case 'Notify user': if(!rule.assignee_id)throw bad('Notification recipient is missing');return notify(rule.assignee_id,title,body,link,'automation')
-    case 'Queue e-mail to address': if(!rule.target)throw bad('Email recipient is missing');return queueEmail({to:rule.target,subject:title,body,link_entity:entity,link_id:rec.id})
+    case 'Queue e-mail to address': if(!rule.target)throw bad('Email recipient is missing');return queueEmail({to:rule.target,subject:safeSubject(title),body,link_entity:entity,link_id:rec.id})
     case 'Queue e-mail to customer contact': {
       const party=rec.client_id??rec.party_id??rec.customer_id
       const c=party&&(q.get(`SELECT email FROM contacts WHERE party_id=? AND deleted_at IS NULL AND email IS NOT NULL AND email<>'' ORDER BY is_primary DESC,id LIMIT 1`,party)??q.get(`SELECT email FROM parties WHERE id=? AND deleted_at IS NULL`,party))
-      if(!c?.email)throw bad('Customer email is missing');return queueEmail({to:c.email,subject:title,body,link_entity:entity,link_id:rec.id})
+      if(!c?.email)throw bad('Customer email is missing');return queueEmail({to:c.email,subject:safeSubject(title),body,link_entity:entity,link_id:rec.id})
     }
     case 'Set field value': {
       automationRuleHooks.beforeSave!({rec:rule,old:null,isNew:false,children:{},def:getDef('automation_rules'),ctx:SYSTEM_CTX})
@@ -72,6 +79,7 @@ function internalAction(rule:any,entity:string,rec:Rec) {
   }
 }
 async function externalAction(rule:any,entity:string,rec:Rec) {
+  if (inDemo()) throw bad('External automation actions are disabled in the demo workspace')
   const title=render(rule.message||`${rule.name}: ${rec._title??entity}`,rec),body=render(rule.body||'',rec),text=`${title}${body?'\n'+body:''}`
   if(rule.action.startsWith('Send WhatsApp')) {
     const m=await import('./integrations/whatsapp'),party=rec.client_id??rec.party_id??rec.customer_id

@@ -1,4 +1,4 @@
-import zlib from 'node:zlib'
+import { createZip } from './xlsx-builder'
 
 export interface PptxSlideSpec {
   eyebrow: string
@@ -13,12 +13,21 @@ export interface PptxSlideSpec {
 
 const xmlEsc = (s: unknown): string =>
   String(s ?? '')
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;')
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+
+const safeHex = (v: string | undefined, fb: string): string => {
+  const clean = String(v ?? '').trim().replace(/^#/, '')
+  return /^[0-9a-fA-F]{6}$/.test(clean) ? clean.toUpperCase() : fb
+}
+
+const safeAlign = (v: unknown): '' | 'l' | 'ctr' | 'r' =>
+  v === 'l' || v === 'ctr' || v === 'r' ? v : ''
 
 function textShape(opts: {
   id: number
@@ -31,17 +40,20 @@ function textShape(opts: {
   fill?: string
   border?: string
 }): string {
-  const fillXml = opts.fill ? `<a:solidFill><a:srgbClr val="${opts.fill}"/></a:solidFill>` : `<a:noFill/>`
-  const lineXml = opts.border
-    ? `<a:ln w="12700"><a:solidFill><a:srgbClr val="${opts.border}"/></a:solidFill></a:ln>`
+  const fillHex = opts.fill ? safeHex(opts.fill, 'FFFFFF') : ''
+  const borderHex = opts.border ? safeHex(opts.border, 'CCCCCC') : ''
+  const fillXml = fillHex ? `<a:solidFill><a:srgbClr val="${fillHex}"/></a:solidFill>` : `<a:noFill/>`
+  const lineXml = borderHex
+    ? `<a:ln w="12700"><a:solidFill><a:srgbClr val="${borderHex}"/></a:solidFill></a:ln>`
     : `<a:ln><a:noFill/></a:ln>`
   const pXml = opts.paragraphs
     .map(p => {
-      const sz = Math.round((p.sizePt ?? 14) * 100)
-      const col = p.color ?? '1E2926'
+      const sz = Math.max(100, Math.min(20000, Math.round((Number(p.sizePt) || 14) * 100)))
+      const col = safeHex(p.color, '1E2926')
       const b = p.bold ? ' b="1"' : ''
-      const algn = p.align ? ` algn="${p.align}"` : ''
-      const spc = p.spaceAfterPt ? `<a:spcAft><a:spcPts val="${Math.round(p.spaceAfterPt * 100)}"/></a:spcAft>` : ''
+      const a = safeAlign(p.align)
+      const algn = a ? ` algn="${a}"` : ''
+      const spc = p.spaceAfterPt && Number.isFinite(p.spaceAfterPt) ? `<a:spcAft><a:spcPts val="${Math.max(0, Math.round(p.spaceAfterPt * 100))}"/></a:spcAft>` : ''
       return `<a:p><a:pPr${algn}>${spc}</a:pPr><a:r><a:rPr lang="en-US" sz="${sz}"${b} dirty="0"><a:solidFill><a:srgbClr val="${col}"/></a:solidFill><a:latin typeface="Calibri"/></a:rPr><a:t>${xmlEsc(p.text)}</a:t></a:r></a:p>`
     })
     .join('')
@@ -63,12 +75,13 @@ function textShape(opts: {
 }
 
 function rectShape(id: number, name: string, x: number, y: number, cx: number, cy: number, fill: string): string {
+  const fillHex = safeHex(fill, '0E3A2F')
   return `<p:sp>
   <p:nvSpPr><p:cNvPr id="${id}" name="${xmlEsc(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
   <p:spPr>
     <a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>
     <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
-    <a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>
+    <a:solidFill><a:srgbClr val="${fillHex}"/></a:solidFill>
     <a:ln><a:noFill/></a:ln>
   </p:spPr>
   <p:txBody><a:bodyPr/><a:lstStyle/><a:p/></p:txBody>
@@ -95,10 +108,10 @@ function mixHex(baseHex: string, targetHex: string, ratio: number): string {
 
 // 16:9 widescreen slide canvas: 12192000 x 6858000 EMU (13.333 in x 7.5 in)
 function buildSlideXml(slide: PptxSlideSpec, index: number, total: number, pal?: PptxThemePalette): string {
-  const primary = pal?.primary || '0E3A2F'
-  const accent = pal?.accent || 'C8A253'
-  const surface = pal?.surface || 'F8F6F1'
-  const ink = pal?.ink || '22302C'
+  const primary = safeHex(pal?.primary, '0E3A2F')
+  const accent = safeHex(pal?.accent, 'C8A253')
+  const surface = safeHex(pal?.surface, 'F8F6F1')
+  const ink = safeHex(pal?.ink, '22302C')
   const dark = Boolean(slide.dark)
   const bgColor = dark ? primary : surface
   const titleColor = dark ? 'FFFFFF' : primary
@@ -132,9 +145,9 @@ function buildSlideXml(slide: PptxSlideSpec, index: number, total: number, pal?:
       cx: 10830000,
       cy: dark ? 2400000 : 1380000,
       paragraphs: [
-        { text: slide.eyebrow.toUpperCase(), sizePt: 11, bold: true, color: gold, spaceAfterPt: 6 },
-        { text: slide.title, sizePt: dark ? 34 : 25, bold: true, color: titleColor, spaceAfterPt: 8 },
-        ...(slide.subtitle ? [{ text: slide.subtitle, sizePt: dark ? 15 : 13, color: subColor, spaceAfterPt: 4 }] : []),
+        { text: String(slide.eyebrow ?? '').toUpperCase(), sizePt: 11, bold: true, color: gold, spaceAfterPt: 6 },
+        { text: String(slide.title ?? ''), sizePt: dark ? 34 : 25, bold: true, color: titleColor, spaceAfterPt: 8 },
+        ...(slide.subtitle ? [{ text: String(slide.subtitle), sizePt: dark ? 15 : 13, color: subColor, spaceAfterPt: 4 }] : []),
       ],
     }),
   )
@@ -158,8 +171,8 @@ function buildSlideXml(slide: PptxSlideSpec, index: number, total: number, pal?:
           fill: dark ? darkCardFill : 'FFFFFF',
           border: dark ? accent : lightBorder,
           paragraphs: [
-            { text: m.label.toUpperCase(), sizePt: 9.5, bold: true, color: gold, spaceAfterPt: 6 },
-            { text: m.value, sizePt: 17, bold: true, color: dark ? 'FFFFFF' : primary },
+            { text: String(m.label ?? '').toUpperCase(), sizePt: 9.5, bold: true, color: gold, spaceAfterPt: 6 },
+            { text: String(m.value ?? ''), sizePt: 17, bold: true, color: dark ? 'FFFFFF' : primary },
           ],
         }),
       )
@@ -257,93 +270,17 @@ function buildSlideXml(slide: PptxSlideSpec, index: number, total: number, pal?:
 </p:sld>`
 }
 
-// ------------------------------------------------------------------ Pure-TS ZIP writer (RFC 1951 deflate)
-const CRC_TABLE = (() => {
-  const t = new Uint32Array(256)
-  for (let i = 0; i < 256; i++) {
-    let c = i
-    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1)
-    t[i] = c >>> 0
-  }
-  return t
-})()
-
-function crc32(buf: Buffer): number {
-  let c = 0xffffffff
-  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8)
-  return (c ^ 0xffffffff) >>> 0
-}
-
-function createZip(entries: { name: string; content: string | Buffer }[]): Buffer {
-  const localParts: Buffer[] = []
-  const centralParts: Buffer[] = []
-  let offset = 0
-
-  for (const e of entries) {
-    const nameBuf = Buffer.from(e.name, 'utf8')
-    const raw = Buffer.isBuffer(e.content) ? e.content : Buffer.from(e.content, 'utf8')
-    const comp = zlib.deflateRawSync(raw)
-    const crc = crc32(raw)
-
-    // Local file header (30 bytes)
-    const lh = Buffer.alloc(30)
-    lh.writeUInt32LE(0x04034b50, 0)
-    lh.writeUInt16LE(20, 4) // version needed
-    lh.writeUInt16LE(0, 6) // flags
-    lh.writeUInt16LE(8, 8) // method: deflate
-    lh.writeUInt16LE(0, 10) // mod time
-    lh.writeUInt16LE(0, 12) // mod date
-    lh.writeUInt32LE(crc, 14)
-    lh.writeUInt32LE(comp.length, 18)
-    lh.writeUInt32LE(raw.length, 22)
-    lh.writeUInt16LE(nameBuf.length, 26)
-    lh.writeUInt16LE(0, 28)
-
-    localParts.push(lh, nameBuf, comp)
-
-    // Central directory header (46 bytes)
-    const ch = Buffer.alloc(46)
-    ch.writeUInt32LE(0x02014b50, 0)
-    ch.writeUInt16LE(20, 4) // version made by
-    ch.writeUInt16LE(20, 6) // version needed
-    ch.writeUInt16LE(0, 8) // flags
-    ch.writeUInt16LE(8, 10) // method: deflate
-    ch.writeUInt16LE(0, 12)
-    ch.writeUInt16LE(0, 14)
-    ch.writeUInt32LE(crc, 16)
-    ch.writeUInt32LE(comp.length, 20)
-    ch.writeUInt32LE(raw.length, 24)
-    ch.writeUInt16LE(nameBuf.length, 28)
-    ch.writeUInt16LE(0, 30)
-    ch.writeUInt16LE(0, 32)
-    ch.writeUInt16LE(0, 34)
-    ch.writeUInt16LE(0, 36)
-    ch.writeUInt32LE(0, 38)
-    ch.writeUInt32LE(offset, 42)
-
-    centralParts.push(ch, nameBuf)
-    offset += lh.length + nameBuf.length + comp.length
-  }
-
-  const centralDir = Buffer.concat(centralParts)
-  const eocd = Buffer.alloc(22)
-  eocd.writeUInt32LE(0x06054b50, 0)
-  eocd.writeUInt16LE(0, 4)
-  eocd.writeUInt16LE(0, 6)
-  eocd.writeUInt16LE(entries.length, 8)
-  eocd.writeUInt16LE(entries.length, 10)
-  eocd.writeUInt32LE(centralDir.length, 12)
-  eocd.writeUInt32LE(offset, 16)
-  eocd.writeUInt16LE(0, 20)
-
-  return Buffer.concat([...localParts, centralDir, eocd])
-}
-
 /** Build a valid 16:9 OOXML PowerPoint (.pptx) file from slide specs. */
 export function buildPptxBuffer(slides: PptxSlideSpec[], palette?: PptxThemePalette): Buffer {
-  const primary = palette?.primary || '0E3A2F'
-  const accent = palette?.accent || 'C8A253'
-  const surface = palette?.surface || 'F8F6F1'
+  const primary = safeHex(palette?.primary, '0E3A2F')
+  const accent = safeHex(palette?.accent, 'C8A253')
+  const surface = safeHex(palette?.surface, 'F8F6F1')
+  const safePalette: PptxThemePalette = {
+    primary,
+    accent,
+    surface,
+    ink: safeHex(palette?.ink, '22302C'),
+  }
   const safeSlides = slides.length ? slides : [{ eyebrow: 'SWK Properties', title: 'Presentation', footer: 'SWK Properties LLC' }]
   const n = safeSlides.length
 
@@ -443,7 +380,7 @@ export function buildPptxBuffer(slides: PptxSlideSpec[], palette?: PptxThemePale
   ]
 
   safeSlides.forEach((s, idx) => {
-    files.push({ name: `ppt/slides/slide${idx + 1}.xml`, content: buildSlideXml(s, idx + 1, n, palette) })
+    files.push({ name: `ppt/slides/slide${idx + 1}.xml`, content: buildSlideXml(s, idx + 1, n, safePalette) })
     files.push({ name: `ppt/slides/_rels/slide${idx + 1}.xml.rels`, content: slideRel })
   })
 

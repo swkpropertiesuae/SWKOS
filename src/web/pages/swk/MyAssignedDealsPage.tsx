@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { api, get, post } from '../../lib/api'
 import { sipClient } from '../../lib/sipClient'
 import { useToast } from '../../lib/toast'
@@ -25,10 +25,12 @@ export default function MyAssignedDealsPage() {
   const [notesDraft, setNotesDraft] = useState<Record<number, string>>({})
   const [statusDraft, setStatusDraft] = useState<Record<number, string>>({})
   const [waOpenId, setWaOpenId] = useState<number | null>(null)
-  const [waText, setWaText] = useState('')
+  const [waDrafts, setWaDrafts] = useState<Record<number, string>>({})
   const [busyId, setBusyId] = useState<number | null>(null)
+  const dealsSeqRef = useRef(0)
 
   const loadDeals = useCallback(async () => {
+    const seq = ++dealsSeqRef.current
     setLoading(true)
     try {
       const res = await get('/api/crm-vault/my-assignments', {
@@ -36,11 +38,13 @@ export default function MyAssignedDealsPage() {
         status: statusFilter,
         pageSize: 100,
       })
+      if (seq !== dealsSeqRef.current) return
       setRows(res.rows || [])
     } catch (e: any) {
+      if (seq !== dealsSeqRef.current) return
       toast.error(e.message || 'Could not load your assigned deals')
     } finally {
-      setLoading(false)
+      if (seq === dealsSeqRef.current) setLoading(false)
     }
   }, [q, statusFilter, toast])
 
@@ -84,13 +88,14 @@ export default function MyAssignedDealsPage() {
   }
 
   const sendMaskedWa = async (id: number) => {
-    if (!waText.trim()) return
+    const draft = (waDrafts[id] ?? '').trim()
+    if (!draft) return
     setBusyId(id)
     try {
-      await post(`/api/crm-vault/my-assignments/${id}/masked-whatsapp`, { message: waText })
+      await post(`/api/crm-vault/my-assignments/${id}/masked-whatsapp`, { message: draft })
       toast.ok('Masked WhatsApp message relayed via SWK Properties official account')
       setWaOpenId(null)
-      setWaText('')
+      setWaDrafts(prev => { const next = { ...prev }; delete next[id]; return next })
       loadDeals()
     } catch (e: any) {
       toast.error(e.message || 'Could not send masked WhatsApp')
@@ -160,7 +165,7 @@ export default function MyAssignedDealsPage() {
           {loading && <div className="p-8 text-center text-xs text-muted">Loading your assigned deals…</div>}
           {!loading && rows.length === 0 && (
             <div className="rounded-2xl border border-line bg-card p-10 text-center text-xs text-muted">
-              No properties have been dispatched to you yet. Once Admin, Shabib, or Haseeb assigns deals to your queue, they will appear here automatically.
+              No properties have been dispatched to you yet. Once Management assigns deals to your queue, they will appear here automatically.
             </div>
           )}
 
@@ -227,8 +232,8 @@ export default function MyAssignedDealsPage() {
                   <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 space-y-2">
                     <div className="text-[11px] font-bold text-emerald-900">Send via SWK Official WhatsApp Business (Owner number stays hidden)</div>
                     <textarea
-                      value={waText}
-                      onChange={e => setWaText(e.target.value)}
+                      value={waDrafts[r.id] ?? ''}
+                      onChange={e => setWaDrafts(prev => ({ ...prev, [r.id]: e.target.value }))}
                       rows={2}
                       placeholder="Hello, I am calling from SWK Properties regarding your unit..."
                       className="w-full p-2 text-xs rounded-lg border border-emerald-300 bg-card text-ink"
@@ -280,7 +285,7 @@ export default function MyAssignedDealsPage() {
                 <th className="p-2.5">Corridor &amp; Morning Towers</th>
                 <th className="p-2.5">QR Serials</th>
                 <th className="p-2.5">Target Doors</th>
-                <th className="p-2.5">Haseeb Sign-Off</th>
+                <th className="p-2.5">Manager Sign-Off</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">

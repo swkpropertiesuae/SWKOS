@@ -25,7 +25,7 @@ import {
   Users,
   Volume2,
 } from 'lucide-react'
-import { canOpenEmployeeRecords } from '@shared/swk-staff-access'
+import { isAdminSwkUser, isOwnerSwkUser } from '@shared/swk-staff-access'
 import { del, get, put } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { sipClient, useSipClient, type SipIceServer } from '../../lib/sipClient'
@@ -95,7 +95,7 @@ export default function PhonePage() {
   const { me } = useMeta()
   const snap = useSipClient()
   const toast = useToast()
-  const isSipAdmin = canOpenEmployeeRecords(me)
+  const isSipAdmin = isOwnerSwkUser(me) || isAdminSwkUser(me)
 
   const [tab, setTab] = useState<'dialer' | 'directory' | 'history' | 'admin'>('dialer')
   const [dialInput, setDialInput] = useState('')
@@ -147,9 +147,13 @@ export default function PhonePage() {
   })
 
   const refreshDevices = useCallback(async () => {
-    const res = await sipClient.listAudioDevices()
-    setInputs(res.inputs)
-    setOutputs(res.outputs)
+    try {
+      const res = await sipClient.listAudioDevices()
+      setInputs(res.inputs)
+      setOutputs(res.outputs)
+    } catch {
+      // Audio device enumeration unavailable or denied
+    }
   }, [])
 
   const loadDirectory = useCallback(async () => {
@@ -185,11 +189,11 @@ export default function PhonePage() {
         sip_ice_servers_text: JSON.stringify(cfg.sip_ice_servers || [], null, 2),
         sip_caller_id_mode: cfg.sip_caller_id_mode || 'company_main',
         sip_vault_bridge_prefix: cfg.sip_vault_bridge_prefix || '',
-        sip_webhook_secret: cfg.sip_webhook_secret || '',
+        sip_webhook_secret: '',
         sip_webhook_secret_set: Boolean(cfg.sip_webhook_secret_set),
         sip_ws_token_ttl_s: Number(cfg.sip_ws_token_ttl_s || 900),
         sip_turn_urls: cfg.sip_turn_urls || '',
-        sip_turn_secret: cfg.sip_turn_secret || '',
+        sip_turn_secret: '',
         sip_turn_secret_set: Boolean(cfg.sip_turn_secret_set),
         sip_turn_ttl_s: Number(cfg.sip_turn_ttl_s || 3600),
         sip_turn_region: cfg.sip_turn_region || 'UAE / Dubai (me-central-1)',
@@ -289,7 +293,24 @@ export default function PhonePage() {
     }
   }
 
+  useEffect(() => {
+    if (!generatedSecret) return
+    const t = window.setTimeout(() => setGeneratedSecret(''), 60_000)
+    return () => window.clearTimeout(t)
+  }, [generatedSecret])
+
+  useEffect(() => {
+    if (!generatedTurnSecret) return
+    const t = window.setTimeout(() => setGeneratedTurnSecret(''), 60_000)
+    return () => window.clearTimeout(t)
+  }, [generatedTurnSecret])
+
   const saveTrunkConfig = async (regenerateSecret = false, regenerateTurnSecret = false) => {
+    const wsUrl = cfgForm.sip_ws_url.trim()
+    if (cfgForm.sip_enabled && !/^wss:\/\//i.test(wsUrl)) {
+      toast.error('SIP WebSocket URL must use encrypted wss:// when SIP is enabled.')
+      return
+    }
     let parsedIce: SipIceServer[] = []
     try {
       const raw = JSON.parse(cfgForm.sip_ice_servers_text || '[]')
@@ -301,24 +322,25 @@ export default function PhonePage() {
     }
     setBusy(true)
     try {
-      const res = await put<any>('/api/sip/admin/config', {
+      const payload: Record<string, any> = {
         sip_enabled: cfgForm.sip_enabled,
-        sip_ws_url: cfgForm.sip_ws_url.trim(),
+        sip_ws_url: wsUrl,
         sip_domain: cfgForm.sip_domain.trim(),
         sip_outbound_proxy: cfgForm.sip_outbound_proxy.trim(),
         sip_ice_servers: parsedIce,
         sip_caller_id_mode: cfgForm.sip_caller_id_mode,
         sip_vault_bridge_prefix: cfgForm.sip_vault_bridge_prefix.trim(),
-        sip_webhook_secret: cfgForm.sip_webhook_secret,
         regenerate_secret: regenerateSecret,
         sip_ws_token_ttl_s: Number(cfgForm.sip_ws_token_ttl_s || 900),
         sip_turn_urls: cfgForm.sip_turn_urls.trim(),
-        sip_turn_secret: cfgForm.sip_turn_secret,
         regenerate_turn_secret: regenerateTurnSecret,
         sip_turn_ttl_s: Number(cfgForm.sip_turn_ttl_s || 3600),
         sip_turn_region: cfgForm.sip_turn_region.trim() || 'UAE / Dubai (me-central-1)',
         sip_ice_transport_policy: cfgForm.sip_ice_transport_policy,
-      })
+      }
+      if (cfgForm.sip_webhook_secret.trim()) payload.sip_webhook_secret = cfgForm.sip_webhook_secret.trim()
+      if (cfgForm.sip_turn_secret.trim()) payload.sip_turn_secret = cfgForm.sip_turn_secret.trim()
+      const res = await put<any>('/api/sip/admin/config', payload)
       if (res.generated_webhook_secret) {
         setGeneratedSecret(res.generated_webhook_secret)
         setCopiedSecret(false)
@@ -752,7 +774,7 @@ export default function PhonePage() {
                       type="button"
                       onClick={() => {
                         setDialInput((s) => s + k)
-                        void sipClient.sendDtmf(k)
+                        if (snap.activeCall) void sipClient.sendDtmf(k)
                       }}
                       className="h-12 rounded-xl bg-soft hover:bg-hover text-ink font-mono text-base font-bold border border-line cursor-pointer transition-colors"
                     >
@@ -1260,8 +1282,11 @@ export default function PhonePage() {
 
             {generatedTurnSecret && (
               <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 space-y-1.5">
-                <div className="font-bold flex items-center gap-1.5">
-                  <ShieldCheck size={15} className="text-amber-700" /> New coturn static-auth-secret (Shown Once — Put in turnserver.conf):
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <ShieldCheck size={15} className="text-amber-700" /> New coturn static-auth-secret (Shown Once — auto-hides in 60s):
+                  </div>
+                  <button type="button" onClick={() => setGeneratedTurnSecret('')} className="btn ghost sm">Dismiss</button>
                 </div>
                 <code className="block px-2.5 py-1.5 rounded bg-white border border-amber-200 font-mono break-all">
                   static-auth-secret={generatedTurnSecret}
@@ -1271,8 +1296,11 @@ export default function PhonePage() {
 
             {generatedSecret && (
               <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-950 space-y-2">
-                <div className="font-bold flex items-center gap-1.5">
-                  <ShieldCheck size={15} className="text-[#047857]" /> Copy New PBX Webhook Secret (Shown Once):
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <ShieldCheck size={15} className="text-[#047857]" /> Copy New PBX Webhook Secret (Shown Once — auto-hides in 60s):
+                  </div>
+                  <button type="button" onClick={() => setGeneratedSecret('')} className="btn ghost sm">Dismiss</button>
                 </div>
                 <div className="flex items-center gap-2">
                   <code className="flex-1 px-2.5 py-1.5 rounded bg-white border border-emerald-200 font-mono break-all">
@@ -1283,9 +1311,10 @@ export default function PhonePage() {
                   </button>
                 </div>
                 <div className="text-[11px] text-emerald-900 space-y-0.5 font-mono">
-                  <div>Verify Ephemeral WS Token: POST {origin}/api/public/sip/{generatedSecret}/verify-ws-token</div>
-                  <div>Resolve Vault Token: POST {origin}/api/public/sip/{generatedSecret}/resolve-vault-token</div>
-                  <div>Incoming Wake Push: POST {origin}/api/public/sip/{generatedSecret}/incoming-wake</div>
+                  <div>Send secret in header <b>X-SWK-SIP-Secret</b> (or PBX configured secret path) to:</div>
+                  <div>POST {origin}/api/public/sip/&lt;secret&gt;/verify-ws-token</div>
+                  <div>POST {origin}/api/public/sip/&lt;secret&gt;/resolve-vault-token</div>
+                  <div>POST {origin}/api/public/sip/&lt;secret&gt;/incoming-wake</div>
                 </div>
               </div>
             )}
@@ -1434,7 +1463,7 @@ export default function PhonePage() {
                           <div className="text-[11px] text-muted">{r.user_email}</div>
                         </td>
                         <td className="p-3 font-mono text-body">{r.sip_username}</td>
-                        <td className="p-3 font-mono text-muted">{r.sip_password || '—'}</td>
+                        <td className="p-3 font-mono text-muted">{r.has_password ? 'Configured (Encrypted)' : '—'}</td>
                         <td className="p-3 text-body">{r.allow_direct_dial ? 'Enabled' : 'Restricted'}</td>
                         <td className="p-3">
                           <span

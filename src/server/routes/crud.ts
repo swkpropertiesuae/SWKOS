@@ -2,14 +2,33 @@ import type { FastifyInstance } from 'fastify'
 import crypto from 'node:crypto'
 import { q,qi,tx } from '../db'
 import { ENTITIES } from '../../shared/entities'
-import { optValue,recordTitle,type EntityDef,type FieldDef } from '../../shared/types'
-import { attachLabels,createRecord,deleteRecord,requestDeleteOrExecute,getDef,getRecord,labelsFor,listRecords,rowToApi,updateRecord,can,assertCan,maskRecs,maskedFieldsFor,MASK,titleCols,customFieldsFor,invalidateCustomFields,type Ctx } from '../engine'
-import { canAccessDocumentTemplates, canViewEmployeeRecords, isOfficeAdminMeenakshi, RESTRICTED_HR_PII_ENTITIES } from '../../shared/swk-staff-access'
+import { optValue,type EntityDef,type FieldDef } from '../../shared/types'
+import { createRecord,requestDeleteOrExecute,getDef,getRecord,labelsFor,listRecords,updateRecord,can,assertCan,maskRecs,maskedFieldsFor,MASK,titleCols,type Ctx } from '../engine'
+import { canAccessDocumentTemplates, canViewEmployeeRecords, isAdminSwkUser, isOfficeAdminMeenakshi, isOwnerSwkUser, isRestrictedStaffUser, RESTRICTED_HR_PII_ENTITIES, RESTRICTED_STAFF_ALLOWED_ENTITIES } from '../../shared/swk-staff-access'
 import { legacyStageFor12, OFFICE_ADMIN_GATED_MASTER_ENTITIES, OWNER_ONLY_MASTER_ENTITIES, resolveStage12Code } from '../../shared/swk-pipeline'
-import { bad,HttpError,forbidden,notFound,parseCsv,safeJson,toCsv,nowLocal,nowIso,todayStr } from '../util'
+import { bad,HttpError,forbidden,notFound,parseCsv,toCsv,nowLocal,nowIso,todayStr } from '../util'
 import { body,idOf,parseListParams } from './helpers'
 import { checkBulkExportDlp } from '../domain/enterprise'
 import { hydrateTasksWithFollowUps } from './task-followups'
+
+const AI_ADMIN_ENTITIES = new Set(['ai_agents', 'ai_runs', 'ai_actions', 'voice_calls'])
+const DLP_TRACKED_ENTITIES = new Set(['parties', 'contacts', 'leads', 'opportunities', 'employees', 'investors', 'transactions'])
+const LOOKUP_SAFE_FILTER_NAMES = new Set(['active', 'status', 'kind', 'type', 'category', 'emirate', 'department_division', 'currency', 'stage', 'priority'])
+
+// Rolling 15-minute per-user retrieval counter to block chunked JSON/CSV bulk exfiltration
+const dlpWindow = new Map<string, { rows: number; resetAt: number }>()
+function trackDlpVolume(userId: number, entityKey: string, channel: 'list' | 'csv', rowCount: number): number {
+  const now = Date.now()
+  const windowMs = 15 * 60_000
+  if (dlpWindow.size > 5000) {
+    for (const [k, v] of dlpWindow) if (v.resetAt <= now) dlpWindow.delete(k)
+  }
+  const k = `${userId}:${entityKey}:${channel}`
+  const cur = dlpWindow.get(k)
+  const next = cur && cur.resetAt > now ? { rows: cur.rows + rowCount, resetAt: cur.resetAt } : { rows: rowCount, resetAt: now + windowMs }
+  dlpWindow.set(k, next)
+  return next.rows
+}
 
 function guard(def: EntityDef) {
   if (def.child) throw notFound('Unknown record type')
@@ -54,6 +73,13 @@ function referencingModules(key: string): Set<string> {
 export function canLookup(user: any, def: EntityDef): boolean {
   if (RESTRICTED_HR_PII_ENTITIES.has(def.key)) return canViewEmployeeRecords(user)
   if (def.key === 'doc_templates') return canAccessDocumentTemplates(user)
+  if (AI_ADMIN_ENTITIES.has(def.key)) {
+    if (!user || user.party_id || isRestrictedStaffUser(user)) return false
+    return user.permissions === '*' || user.role_name === 'Manager'
+  }
+  if (user && !user.party_id && isRestrictedStaffUser(user)) {
+    return RESTRICTED_STAFF_ALLOWED_ENTITIES.has(def.key)
+  }
   if (can(user, def.module, 'view')) return true
   return [...referencingModules(def.key)].some(m => can(user, m, 'create') || can(user, m, 'edit'))
 }
@@ -93,10 +119,29 @@ export default async function (app: FastifyInstance) {
     const user = req.user!
     if (user.party_id && def.module !== 'masters') throw forbidden()
     if (!canLookup(user, def)) throw forbidden(`You do not have view access to ${def.module}`)
+    const masked = new Set(maskedFieldsFor(def, req.ctx))
     let filters: any[] = []
-    if (qs.filter) { try { const o = JSON.parse(String(qs.filter)); filters = Object.entries(o).map(([field, value]) => ({ field, op: 'eq', value })) } catch { throw bad('Invalid filter') } }
-    const ids = qs.ids ? String(qs.ids).split(',').map(Number).filter(Boolean) : undefined
-    const res = listRecords(def, { q: qs.q, pageSize: Math.min(Number(qs.limit) || 20, 100), filters, ids, sort: def.defaultSort?.field ?? undefined, dir: def.defaultSort?.dir }, { ...req.ctx, system: true })
+    if (qs.filter) {
+      let parsed: any
+      try { parsed = JSON.parse(String(qs.filter)) } catch { throw bad('Invalid filter') }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw bad('Invalid filter')
+      for (const [field, value] of Object.entries(parsed)) {
+        const f = def.fields.find(x => x.name === field && !x.secret && !x.virtual)
+        const safeFilterField =
+          Boolean(f) &&
+          !masked.has(field) &&
+          (f!.type === 'bool' || f!.type === 'select' || f!.type === 'ref' || LOOKUP_SAFE_FILTER_NAMES.has(field) || field.startsWith('is_') || field.endsWith('_id'))
+        if (!safeFilterField) throw bad(`Unsupported lookup filter field: ${field}`)
+        filters.push({ field, op: 'eq', value })
+      }
+    }
+    const ids = qs.ids ? String(qs.ids).split(',').map(Number).filter(n => Number.isInteger(n) && n > 0) : undefined
+    const res = listRecords(
+      def,
+      { q: qs.q, pageSize: Math.min(Math.max(1, Number(qs.limit) || 20), 100), filters, ids, sort: def.defaultSort?.field ?? undefined, dir: def.defaultSort?.dir },
+      req.ctx,
+      { lookup: true },
+    )
     return res.rows.map(r => ({ id: r.id, label: r._title, sub: def.fields.find(f => f.name === 'status')?.type === 'select' ? r.status : undefined }))
   })
 
@@ -128,14 +173,15 @@ export default async function (app: FastifyInstance) {
       def.fields.find(x => !x.readonly && !x.computed && x.type === 'text' && x.name !== def.numbering?.field)?.name
     if (!primaryCol) throw bad(`Quick-add is not available for ${def.label}.`)
 
-    // Deduplicate against an existing active row with identical primary label
-    const existing = q.get<{ id: number }>(
-      `SELECT id FROM ${qi(def.key)} WHERE lower(${qi(primaryCol)}) = lower(?) AND deleted_at IS NULL LIMIT 1`,
-      label,
-    )
-    if (existing) {
-      const rec = getRecord(def, existing.id, { ...req.ctx, system: true })
-      return { id: rec.id, label: rec._title, created: false }
+    // Deduplicate strictly within caller's authorized scope (never leak out-of-branch/broker records via system:true)
+    const existingScoped = listRecords(
+      def,
+      { filters: [{ field: primaryCol, op: 'eq', value: label }], pageSize: 5 },
+      req.ctx,
+      { lookup: true },
+    ).rows.find(r => String(r[primaryCol] ?? '').toLowerCase() === label.toLowerCase())
+    if (existingScoped) {
+      return { id: existingScoped.id, label: existingScoped._title, created: false }
     }
 
     const payload: Record<string, any> = { [primaryCol]: label }
@@ -167,8 +213,8 @@ export default async function (app: FastifyInstance) {
       else if (f.type === 'bool') payload[f.name] = false
       else if (f.type === 'int' || f.type === 'number' || f.type === 'money' || f.type === 'percent') payload[f.name] = f.min ?? 0
       else if (f.type === 'ref' && f.ref) {
-        const refId = q.val<number>(`SELECT id FROM ${qi(f.ref)} WHERE deleted_at IS NULL ORDER BY id ASC LIMIT 1`)
-        if (refId) payload[f.name] = refId
+        const refRow = listRecords(getDef(f.ref), { pageSize: 1, sort: 'id', dir: 'asc' }, req.ctx, { lookup: true }).rows[0]
+        if (refRow?.id) payload[f.name] = refRow.id
       } else if (f.type === 'text' || f.type === 'textarea') {
         payload[f.name] = label
       }
@@ -183,7 +229,13 @@ export default async function (app: FastifyInstance) {
   app.get('/api/e/:entity', async (req) => {
     const def = guard(getDef((req.params as any).entity))
     assertHrPiiRouteAccess(def, req.ctx)
-    const res = listRecords(def, parseListParams(req.query as any), req.ctx)
+    const p = parseListParams(req.query as any)
+    p.pageSize = Math.min(Math.max(1, Number(p.pageSize) || 25), 200)
+    const res = listRecords(def, p, req.ctx)
+    if (DLP_TRACKED_ENTITIES.has(def.key) && req.user && !req.user.party_id && !isOwnerSwkUser(req.user) && !isAdminSwkUser(req.user)) {
+      const vol = trackDlpVolume(req.user.id, def.key, 'list', res.rows.length)
+      if (vol > 200) checkBulkExportDlp(def.key, vol, req.ctx)
+    }
     maskRecs(def, res.rows, req.ctx)
     if (def.key === 'tasks') {
       res.rows = hydrateTasksWithFollowUps(res.rows)
@@ -192,13 +244,14 @@ export default async function (app: FastifyInstance) {
   })
 
   // ------------------------------------------------------------ export / template / import
-  app.get('/api/e/:entity/export.csv', async (req, reply) => {
+  app.get('/api/e/:entity/export.csv', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async (req, reply) => {
     const def = guard(getDef((req.params as any).entity))
     assertHrPiiRouteAccess(def, req.ctx)
     assertCan(req.ctx, def.module, 'export')
     const p = parseListParams(req.query as any)
-    const res = listRecords(def, { ...p, page: 1, pageSize: 100000 }, req.ctx)
-    checkBulkExportDlp(def.key, res.rows.length, req.ctx)
+    const res = listRecords(def, { ...p, page: 1, pageSize: 2000 }, req.ctx)
+    const cumRows = req.user ? trackDlpVolume(req.user.id, def.key, 'csv', res.rows.length) : res.rows.length
+    checkBulkExportDlp(def.key, Math.max(res.rows.length, cumRows), req.ctx)
     maskRecs(def, res.rows, req.ctx)
     const fields = def.fields.filter(f => !f.secret && !f.virtual && f.type !== 'json' && !f.hidden || f.list)
     const csv = toCsv(['ID', ...fields.map(f => f.label)], res.rows.map(r => [r.id, ...fields.map(f => cell(f, r))]))
@@ -215,7 +268,9 @@ export default async function (app: FastifyInstance) {
   })
   app.post('/api/e/:entity/import', async (req) => {
     const def = guard(getDef((req.params as any).entity))
+    if (req.user?.party_id) throw forbidden('Portal users cannot import records')
     assertHrPiiRouteAccess(def, req.ctx)
+    assertMasterLogMutationGate(def, req.ctx)
     assertCan(req.ctx, def.module, 'create')
     if (def.readonlyApi || def.children?.length) throw bad('This record type cannot be imported from CSV')
     const b = body<{ csv: string; dryRun?: boolean; force?: boolean }>(req)
@@ -270,10 +325,16 @@ export default async function (app: FastifyInstance) {
   // ------------------------------------------------------------ bulk
   app.post('/api/e/:entity/bulk', async (req) => {
     const def = guard(getDef((req.params as any).entity))
+    if (req.user?.party_id) throw forbidden('Portal users cannot run bulk actions')
     assertHrPiiRouteAccess(def, req.ctx)
+    assertMasterLogMutationGate(def, req.ctx)
     const b = body<{ ids: number[]; action: 'delete' | 'set'; field?: string; value?: any; reason?: string }>(req)
     if (!Array.isArray(b.ids) || !b.ids.length) throw bad('Select at least one record')
     if (b.ids.length > 500) throw bad('Bulk actions are limited to 500 records')
+    if (b.action === 'set') {
+      const f = def.fields.find(x => x.name === b.field && !x.secret && !x.readonly && !x.computed && !x.virtual)
+      if (!f) throw bad('Invalid or non-editable bulk field')
+    }
     const ok: number[] = [], failed: { id: number; error: string }[] = []
     for (const id of b.ids) {
       try {
@@ -302,14 +363,13 @@ export default async function (app: FastifyInstance) {
     const p = req.params as any
     const def = guard(getDef(p.entity))
     assertHrPiiRouteAccess(def, req.ctx)
-    assertCan(req.ctx, def.module, 'view')
+    const row = getRecord(def, idOf(p.id), req.ctx, { children: false })
     const cols = def.fields.filter(f => f.type === 'ref' && f.ref === 'parties').map(f => f.name)
     if (!cols.length) return {}
-    const row = q.get(`SELECT ${cols.join(',')} FROM ${qi(def.key)} WHERE id = ? AND deleted_at IS NULL`, idOf(p.id))
-    if (!row) throw notFound('Not found')
-    const ids = [...new Set(cols.map(c => row[c]).filter(Boolean))] as number[]
+    const ids = [...new Set(cols.map(c => row[c]).filter((v): v is number => Number.isInteger(Number(v)) && Number(v) > 0).map(Number))]
     if (!ids.length) return {}
     const rows = q.all(`SELECT id, code, name, legal_name, contact_person, address1, address2, city, state, po_box, phone, email, website, trn, country_id FROM parties WHERE deleted_at IS NULL AND id IN (${ids.map(() => '?').join(',')})`, ...ids)
+    maskRecs(getDef('parties'), rows, req.ctx)
     const countryIds = [...new Set(rows.map(r => r.country_id).filter(Boolean))] as number[]
     const countryNames = countryIds.length ? Object.fromEntries(q.all(`SELECT id, name FROM countries WHERE id IN (${countryIds.map(() => '?').join(',')})`, ...countryIds).map((c: any) => [c.id, c.name])) : {}
     const out: Record<string, any> = {}
@@ -321,13 +381,16 @@ export default async function (app: FastifyInstance) {
   // a replay returns the stored result instead of creating the record again, and an edit made on a stale version is reported as a conflict.
   const OFFLINE_ENTITIES = new Set(['inspections', 'viewings', 'property_visits', 'snagging_items', 'activities'])
   app.post('/api/sync/actions', async (req) => {
+    if (req.user?.party_id) throw forbidden('Offline sync is available to company staff only')
+    const uid = req.user!.id
     const b = body<{ device_id?: string; actions: { key: string; op: 'create' | 'update'; entity: string; id?: number; payload: Record<string, any>; queued_at?: string }[] }>(req)
     if (!Array.isArray(b.actions) || b.actions.length > 100) throw bad('Send between 1 and 100 actions')
     const results: any[] = []
     for (const a of b.actions) {
       const key = String(a?.key ?? '')
       if (!/^[\w-]{8,80}$/.test(key)) { results.push({ key, status: 'rejected', error: 'Invalid action key' }); continue }
-      const prior = q.get(`SELECT result_json FROM offline_sync_queue_log WHERE idempotency_key = ?`, key)
+      const scopedKey = `u${uid}:${key}`
+      const prior = q.get(`SELECT result_json FROM offline_sync_queue_log WHERE user_id = ? AND idempotency_key IN (?, ?)`, uid, scopedKey, key)
       if (prior) { results.push({ ...JSON.parse(prior.result_json), key, replay: true }); continue }
       let result: any
       try {
@@ -339,8 +402,8 @@ export default async function (app: FastifyInstance) {
       } catch (e: any) {
         result = { status: e?.status === 409 ? 'conflict' : 'rejected', error: e?.message ?? String(e) }
       }
-      q.run(`INSERT INTO offline_sync_queue_log (idempotency_key, user_id, device_id, action_type, payload_json, result_json, queued_at, synced_at) VALUES (?,?,?,?,?,?,?,?)`,
-        key, req.user!.id, String(b.device_id ?? '').slice(0, 80) || null, `${a.op}:${a.entity}`, JSON.stringify(a.payload ?? {}), JSON.stringify(result), a.queued_at ?? nowIso(), nowIso())
+      q.run(`INSERT INTO offline_sync_queue_log (idempotency_key, user_id, device_id, action_type, payload_json, result_json, queued_at, synced_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
+        scopedKey, uid, String(b.device_id ?? '').slice(0, 80) || null, `${a.op}:${a.entity}`, JSON.stringify(a.payload ?? {}), JSON.stringify(result), a.queued_at ?? nowIso(), nowIso())
       results.push({ ...result, key })
     }
     return { results }
@@ -370,10 +433,10 @@ export default async function (app: FastifyInstance) {
     const b = (req.body ?? {}) as any
     const def = guard(getDef(p.entity))
     assertHrPiiRouteAccess(def, req.ctx)
+    assertMasterLogMutationGate(def, req.ctx)
     const reason = String(b?.reason ?? qs?.reason ?? req.ctx.auditReason ?? '').trim() || undefined
     const recycle = qs?.recycle === '1' || b?.recycle === true || req.ctx.recycleBin
     return requestDeleteOrExecute(def, idOf(p.id), { ...req.ctx, recycleBin: recycle }, reason)
   })
-  void deleteRecord; void can; void recordTitle; void rowToApi; void attachLabels; void safeJson; void nowLocal; void customFieldsFor; void invalidateCustomFields
 }
 export type { Ctx }

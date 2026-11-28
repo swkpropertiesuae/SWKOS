@@ -231,7 +231,7 @@ export default function MyWorkPage() {
                     <button
                       type="button"
                       onClick={() => setActiveTask({ id: t.id, title: t.title })}
-                      className="inline-flex items-center gap-1.5 rounded-full border-0 bg-[#121212] px-3 py-1.5 text-[11px] font-bold text-[#51fec0] hover:bg-[#1f2937] cursor-pointer transition"
+                      className="inline-flex items-center gap-1.5 rounded-full border-0 bg-[#0f2a33] px-3 py-1.5 text-[11px] font-bold text-[#d4a752] hover:bg-[#1f2937] cursor-pointer transition"
                     >
                       <MessageSquarePlus size={12} />
                       <span>Follow Up{(t._followup_count ?? 0) > 0 ? ` (${t._followup_count})` : ''}</span>
@@ -242,11 +242,18 @@ export default function MyWorkPage() {
                       )}
                     </button>
 
-                    <span className={`w-16 text-right text-[12px] ${t.due_date && t.due_date < today ? 'font-semibold text-[#a3263a]' : 'text-[#5b676e]'}`}>
-                      {t.due_date
-                        ? new Date(t.due_date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-                        : '—'}
-                    </span>
+                    {(() => {
+                      const dueDay = t.due_date ? String(t.due_date).slice(0, 10) : ''
+                      const parsed = dueDay ? new Date(`${dueDay}T00:00:00Z`) : null
+                      const valid = parsed && !Number.isNaN(parsed.getTime())
+                      return (
+                        <span className={`w-16 text-right text-[12px] ${dueDay && dueDay < today ? 'font-semibold text-[#a3263a]' : 'text-[#5b676e]'}`}>
+                          {valid
+                            ? parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+                            : '—'}
+                        </span>
+                      )
+                    })()}
                   </div>
 
                   {t._last_followup && (

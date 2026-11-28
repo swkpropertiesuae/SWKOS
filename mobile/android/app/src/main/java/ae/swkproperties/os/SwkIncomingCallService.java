@@ -36,7 +36,7 @@ public final class SwkIncomingCallService {
             );
             ch.setDescription(context.getString(R.string.call_channel_description));
             ch.enableVibration(true);
-            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
             android.net.Uri ringtone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
             if (ringtone != null) {
                 AudioAttributes attrs = new AudioAttributes.Builder()
@@ -70,6 +70,7 @@ public final class SwkIncomingCallService {
 
         Intent openCallIntent = new Intent(context, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(MainActivity.EXTRA_INTERNAL_NONCE, MainActivity.internalNonce())
             .putExtra(MainActivity.EXTRA_INCOMING_CALL, true)
             .putExtra(MainActivity.EXTRA_CALL_ID, callId == null ? "" : callId)
             .putExtra(MainActivity.EXTRA_LAUNCH_ROUTE, "/phone?incoming=1");
@@ -91,6 +92,15 @@ public final class SwkIncomingCallService {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
+        Notification publicLockScreenVersion = new NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_swk)
+            .setColor(ContextCompat.getColor(context, R.color.swk_mint))
+            .setContentTitle("SWK Incoming Call")
+            .setContentText("Unlock device to view caller details")
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build();
+
         Person callerPerson = new Person.Builder().setName(safeCaller).setImportant(true).build();
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_swk)
@@ -99,7 +109,8 @@ public final class SwkIncomingCallService {
             .setContentText(subtitle)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicLockScreenVersion)
             .setOngoing(true)
             .setAutoCancel(true)
             .setContentIntent(openCallPi)

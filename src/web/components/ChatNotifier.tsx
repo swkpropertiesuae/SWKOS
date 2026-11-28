@@ -87,7 +87,9 @@ export function ChatNotifier() {
 
   useEffect(() => {
     if (!isStaff) return
-    return subscribeChat((e: ChatEvent) => {
+    let unmounted = false
+    const activeTimers = new Set<number>()
+    const unsub = subscribeChat((e: ChatEvent) => {
         if (e.type === 'presence') {
           void qc.invalidateQueries({ queryKey: ['chat-people'] })
           return
@@ -114,13 +116,16 @@ export function ChatNotifier() {
         }
         setBanners(a => [b, ...a.filter(x => x.thread_id !== b.thread_id)].slice(0, 3))
         const scheduleDismiss = () => {
-          window.setTimeout(() => {
+          const tid = window.setTimeout(() => {
+            activeTimers.delete(tid)
+            if (unmounted) return
             if (focusedRef.current === b.thread_id || (draftsRef.current[b.thread_id] ?? '').trim()) {
               scheduleDismiss()
               return
             }
             setBanners(a => a.filter(x => x.key !== b.key))
           }, 9000)
+          activeTimers.add(tid)
         }
         scheduleDismiss()
         if (document.hidden) {
@@ -132,6 +137,12 @@ export function ChatNotifier() {
           )
         }
       })
+    return () => {
+      unmounted = true
+      unsub()
+      for (const tid of activeTimers) window.clearTimeout(tid)
+      activeTimers.clear()
+    }
   }, [qc, nav, isStaff])
 
   if (!isStaff) return null
@@ -180,7 +191,7 @@ export function ChatNotifier() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 40 }}
               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="pointer-events-auto rounded-2xl border border-black/5 bg-white/95 p-3 shadow-[0_24px_60px_rgba(15,42,51,0.18)] backdrop-blur-xl"
+              className="pointer-events-auto rounded-xl border border-line bg-white p-3 shadow-[0_16px_40px_rgba(15,42,51,0.16)]"
               role="status"
             >
               <div className="flex items-start gap-3">

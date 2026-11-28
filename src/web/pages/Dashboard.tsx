@@ -45,7 +45,7 @@ import { AnalyticsBento } from '@/components/ui/analytics-bento'
 import { get, post } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
-import { fmtDate, fmtDateTime } from '../lib/format'
+import { fmtDate, fmtDateTime, safeInternalPath } from '../lib/format'
 import { ErrorBox } from '../ui/kit'
 import { aed, num } from '../swk/ui'
 import { COMMUNITIES } from '../swk/uae'
@@ -72,37 +72,37 @@ const ROLE_META: Record<RoleProfile, { badge: string; title: string; subtitle: s
     badge: 'TIER 1 · SUPREME OWNER COMMAND',
     title: 'Executive Governance & Treasury',
     subtitle: 'Full company oversight — live AED liquidity, broker performance, seal & signature sign-offs, and RERA compliance.',
-    accent: 'from-[#0b1f2a] via-[#132f3f] to-[#1a3e52]',
+    accent: 'bg-[#0f2a33]',
   },
   admin: {
     badge: 'TIER 2 · SYSTEM & OPERATIONS ADMIN',
     title: 'Corporate Operations Console',
     subtitle: 'Real-time brokerage pipeline, inventory health, compliance tracking, and Owner-supervised seal governance.',
-    accent: 'from-[#0f172a] via-[#172554] to-[#1e3a8a]',
+    accent: 'bg-[#163a45]',
   },
   manager: {
     badge: 'TIER 3 · OPERATIONS MANAGER DESK',
     title: 'Brokerage Execution & Field Command',
     subtitle: 'Deal velocity, CRM Vault dispatch coverage, live broker leaderboard, viewings, and closing milestones.',
-    accent: 'from-[#0b2722] via-[#113f36] to-[#155e4f]',
+    accent: 'bg-[#166534]',
   },
   hr: {
     badge: 'HUMAN RESOURCES & PAYROLL COMMAND',
     title: 'Workforce, Attendance & Immigration',
     subtitle: 'Live daily attendance, leave approvals, UAE visa & Emirates ID expiries, payroll readiness, and HR document templates.',
-    accent: 'from-[#28163a] via-[#3c1f57] to-[#4c1d95]',
+    accent: 'bg-[#1e4e68]',
   },
   office_admin: {
     badge: 'FRONT OFFICE & DOCUMENT OPERATIONS',
     title: 'Reception, Tickets & Document Desk',
     subtitle: 'Walk-in enquiry routing, SLA support tickets, office calendar, and company templates with Owner seal workflow.',
-    accent: 'from-[#1e293b] via-[#27364d] to-[#334155]',
+    accent: 'bg-[#334155]',
   },
   agent: {
     badge: 'ADVISOR & FIELD EXECUTION DESK',
     title: 'My Assigned Deals & Daily Operations',
     subtitle: 'Your dispatched CRM Vault deals, masked SWK Phone outreach, office QR attendance, Field Duty GPS, and Dubai benchmarks.',
-    accent: 'from-[#0b1f2a] via-[#14303e] to-[#1e4356]',
+    accent: 'bg-[#0f2a33]',
   },
 }
 
@@ -119,18 +119,22 @@ function dubaiNowLabel() {
 }
 
 function buildWeekStrip() {
-  const now = new Date()
-  const day = now.getDay() || 7
-  const mon = new Date(now)
-  mon.setDate(now.getDate() - (day - 1))
+  // Compute current calendar week anchored to Asia/Dubai (UTC+4)
+  const dubaiToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  const [y, m, d] = dubaiToday.split('-').map(Number)
+  const todayUtc = new Date(Date.UTC(y!, (m! || 1) - 1, d || 1))
+  const day = todayUtc.getUTCDay() || 7
+  const mon = new Date(todayUtc)
+  mon.setUTCDate(todayUtc.getUTCDate() - (day - 1))
   return Array.from({ length: 7 }, (_, i) => {
     const dt = new Date(mon)
-    dt.setDate(mon.getDate() + i)
+    dt.setUTCDate(mon.getUTCDate() + i)
+    const key = dt.toISOString().slice(0, 10)
     return {
-      key: dt.toISOString().slice(0, 10),
-      wk: new Intl.DateTimeFormat('en-GB', { weekday: 'short' }).format(dt),
-      num: dt.getDate(),
-      isToday: dt.toDateString() === now.toDateString(),
+      key,
+      wk: new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(dt),
+      num: dt.getUTCDate(),
+      isToday: key === dubaiToday,
     }
   })
 }
@@ -170,7 +174,7 @@ export function Dashboard() {
       const r = await post<any>(`/api/swk-ops/briefings/${kind}`, {})
       toast.ok(
         kind === 'morning'
-          ? 'Owner Morning Briefing dispatched to Shabib Siraj'
+          ? 'Owner Morning Briefing dispatched'
           : `10:30 AM Attendance Report generated (${r.summary?.lateAfter1005?.length ?? 0} late)`,
       )
     } catch (e: any) {
@@ -332,7 +336,7 @@ export function Dashboard() {
         { label: 'Open Support Tickets', value: num(office.open_tickets ?? 0), hint: `${office.sla_breached ?? 0} past SLA threshold`, icon: <Ticket size={18} />, tone: (office.sla_breached ?? 0) > 0 ? 'rose' as const : 'navy' as const, to: '/e/tickets' },
         { label: 'Walk-In & New Leads', value: num(office.total_leads_new ?? 0), hint: `${office.walkin_leads_today ?? 0} captured today`, icon: <UserPlus size={18} />, tone: 'emerald' as const, to: '/e/leads' },
         { label: 'Company Documents (MTD)', value: num(office.studio_docs_month ?? 0), hint: 'Drafted in Letter & Document Studio', icon: <FileCode2 size={18} />, tone: 'gold' as const, to: '/studio' },
-        { label: 'Owner Seal Requests', value: num(rd.seal_approvals_pending ?? 0), hint: 'Pending Owner Shabib Siraj sign-off', icon: <Stamp size={18} />, tone: 'slate' as const, to: '/studio' },
+        { label: 'Owner Seal Requests', value: num(rd.seal_approvals_pending ?? 0), hint: 'Pending Company Owner sign-off', icon: <Stamp size={18} />, tone: 'slate' as const, to: '/studio' },
       ]
     }
     return [
@@ -349,7 +353,7 @@ export function Dashboard() {
       <SwissHeroHeader
         eyebrow={roleInfo.badge}
         badge={
-          <span className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-[#f4f7fa] px-3 py-1 font-mono text-[11px] font-medium text-[#121212]">
+          <span className="inline-flex items-center gap-2 rounded-[6px] border border-line bg-soft px-2.5 py-0.5 font-mono text-[11px] font-medium text-ink">
             <LiveStatusDot />
             {dubaiNowLabel()} GST
           </span>
@@ -357,7 +361,7 @@ export function Dashboard() {
         title={roleInfo.title}
         subtitle={
           <>
-            Signed in as <strong className="font-semibold text-[#121212]">{me?.name}</strong> ({me?.role || d.role_label || roleProfile}) — {roleInfo.subtitle}
+            Signed in as <strong className="font-semibold text-ink">{me?.name}</strong> ({me?.role || d.role_label || roleProfile}) — {roleInfo.subtitle}
           </>
         }
         actions={
@@ -365,7 +369,7 @@ export function Dashboard() {
             {roleProfile === 'owner' && (
               <>
                 <BracketLink to="/shabibs-corner" variant="dark" size="sm">
-                  <ShieldCheck size={14} className="text-[#51fec0]" /> Shabib&apos;s Corner
+                  <ShieldCheck size={14} className="text-[#d4a752]" /> Shabib&apos;s Corner
                 </BracketLink>
                 <BracketLink to="/master-log" variant="light" size="sm">
                   <Layers size={14} /> Master Log
@@ -394,7 +398,7 @@ export function Dashboard() {
             {roleProfile === 'admin' && (
               <>
                 <BracketLink to="/e/properties" variant="dark" size="sm">
-                  <Building2 size={14} className="text-[#51fec0]" /> Inventory
+                  <Building2 size={14} className="text-[#d4a752]" /> Inventory
                 </BracketLink>
                 <BracketLink to="/studio" variant="light" size="sm">
                   <FileCode2 size={14} /> Document Templates
@@ -407,7 +411,7 @@ export function Dashboard() {
             {roleProfile === 'manager' && (
               <>
                 <BracketLink to="/crm-vault" variant="dark" size="sm">
-                  <ShieldCheck size={14} className="text-[#51fec0]" /> Dispatch CRM Vault
+                  <ShieldCheck size={14} className="text-[#d4a752]" /> Dispatch CRM Vault
                 </BracketLink>
                 <BracketLink to="/field-live" variant="light" size="sm">
                   <Navigation size={14} /> Live Field Map
@@ -420,7 +424,7 @@ export function Dashboard() {
             {roleProfile === 'hr' && (
               <>
                 <BracketLink to="/e/leave_requests" variant="dark" size="sm">
-                  <Plane size={14} className="text-[#51fec0]" /> Leave Approvals
+                  <Plane size={14} className="text-[#d4a752]" /> Leave Approvals
                 </BracketLink>
                 <BracketLink to="/e/attendance" variant="light" size="sm">
                   <Clock3 size={14} /> Attendance Log
@@ -433,7 +437,7 @@ export function Dashboard() {
             {roleProfile === 'office_admin' && (
               <>
                 <BracketLink to="/reception-display" variant="dark" size="sm">
-                  <QrCode size={14} className="text-[#51fec0]" /> Generate Reception QR
+                  <QrCode size={14} className="text-[#d4a752]" /> Generate Reception QR
                 </BracketLink>
                 <BracketLink to="/master-log" variant="light" size="sm">
                   <Layers size={14} /> Master Log (Request Edit)
@@ -449,7 +453,7 @@ export function Dashboard() {
             {roleProfile === 'agent' && (
               <>
                 <BracketLink to="/reception-qr?scan=1" variant="dark" size="sm">
-                  <QrCode size={14} className="text-[#51fec0]" /> Scan Office QR
+                  <QrCode size={14} className="text-[#d4a752]" /> Scan Office QR
                 </BracketLink>
                 <BracketLink to="/my-deals" variant="light" size="sm">
                   <Briefcase size={14} /> My Deals
@@ -479,7 +483,7 @@ export function Dashboard() {
           <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
             <div>
               <SectionEyebrow>12-Stage Pipeline Playbook</SectionEyebrow>
-              <h2 className="m-0 mt-1 text-[20px] font-medium tracking-[-0.03em] text-[#121212]">
+              <h2 className="m-0 mt-1 text-[20px] font-medium tracking-[-0.03em] text-ink">
                 Live Deal Velocity &amp; Stage Counters
               </h2>
             </div>
@@ -494,20 +498,20 @@ export function Dashboard() {
               <Link
                 key={st.code}
                 to="/pipeline"
-                className="group w-[212px] shrink-0 snap-start rounded-[20px] border border-black/[0.08] bg-white/95 p-4 no-underline transition-all duration-300 hover:-translate-y-0.5 hover:border-[#121212]/30 hover:shadow-[0_18px_42px_rgba(12,56,96,0.12)]"
+                className="group w-[204px] shrink-0 snap-start rounded-[8px] border border-line bg-card p-3.5 no-underline transition-colors hover:border-line-strong hover:bg-hover/40"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex h-7 px-2.5 items-center justify-center rounded-full bg-[#121212] font-mono text-[10.5px] font-semibold text-[#51fec0]">
+                  <span className="inline-flex h-6 px-2 items-center justify-center rounded-[5px] bg-[#0f2a33] font-mono text-[10.5px] font-semibold text-[#d4a752]">
                     {String(st.step).padStart(2, '0')}
                   </span>
-                  <b className="font-mono text-[22px] font-semibold text-[#121212] tabular-nums leading-none">
+                  <b className="font-mono text-[20px] font-semibold text-ink tabular-nums leading-none">
                     {st.count}
                   </b>
                 </div>
-                <div className="mt-3 truncate text-[13.5px] font-medium text-[#121212]">{st.shortLabel}</div>
-                <div className="mt-1 flex items-center justify-between gap-2 border-t border-black/[0.06] pt-2">
-                  <span className="font-mono text-[11.5px] font-semibold text-[#0e9f6e] tabular-nums">{aed(st.deal_value_aed)}</span>
-                  <ArrowUpRight size={13} className="text-[#64748b] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#121212]" />
+                <div className="mt-2.5 truncate text-[13px] font-semibold text-ink">{st.shortLabel}</div>
+                <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-line pt-2">
+                  <span className="font-mono text-[11.5px] font-semibold text-[#166534] dark:text-[#6ee7b7] tabular-nums">{aed(st.deal_value_aed)}</span>
+                  <ArrowUpRight size={13} className="text-muted group-hover:text-ink" />
                 </div>
               </Link>
             ))}
@@ -619,14 +623,15 @@ export function Dashboard() {
           </div>
           <AnalyticsBento
             {...analyticsProps}
+            currency="AED "
             colors={{
-              revenue: ['#0e9f6e', '#121212'],
-              desktop: ['#1b6aa7', '#121212'],
-              mobile: ['#57d2f4', '#0e9f6e'],
-              radar: '#0e9f6e',
+              revenue: ['#0f2a33', '#166534'],
+              desktop: ['#1e4e68', '#0f2a33'],
+              mobile: ['#c89b3c', '#166534'],
+              radar: '#166534',
             }}
-            fontFamily="'Switzer', 'Plus Jakarta Sans', system-ui, sans-serif"
-            monoFamily="'Geist Mono Variable', 'JetBrains Mono Variable', monospace"
+            fontFamily="'Switzer', 'Noto Sans Arabic', system-ui, sans-serif"
+            monoFamily="'JetBrains Mono Variable', ui-monospace, monospace"
             credit={false}
           />
         </section>
@@ -669,8 +674,8 @@ export function Dashboard() {
                         <span className="font-mono text-ink">{st.count}</span>
                       </div>
                       <div className="mt-1.5 font-mono text-[16px] font-bold text-ink">{aed(st.value ?? 0)}</div>
-                      <div className="mt-2 h-1.5 w-full rounded-full bg-black/[0.06] overflow-hidden">
-                        <div className="h-full rounded-full bg-gradient-to-r from-[#121212] to-[#0e9f6e]" style={{ width: `${Math.max(st.count > 0 ? 12 : 0, pct)}%` }} />
+                      <div className="mt-2 h-1.5 w-full rounded-full bg-line overflow-hidden">
+                        <div className="h-full rounded-full bg-[#0f2a33] dark:bg-[#d4a752]" style={{ width: `${Math.max(st.count > 0 ? 12 : 0, pct)}%` }} />
                       </div>
                     </div>
                   )
@@ -799,7 +804,7 @@ export function Dashboard() {
                   {leaderboard.slice(0, 6).map((ag: any, idx: number) => (
                     <div key={ag.id} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-soft/60 px-3.5 py-2.5">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold font-mono ${idx === 0 ? 'bg-[#121212] text-[#51fec0]' : 'bg-white border border-black/[0.08] text-ink'}`}>
+                        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-[6px] text-xs font-semibold font-mono ${idx === 0 ? 'bg-[#0f2a33] text-[#d4a752]' : 'bg-card border border-line text-ink'}`}>
                           {idx + 1}
                         </span>
                         <div className="min-w-0">
@@ -828,10 +833,12 @@ export function Dashboard() {
                 </div>
               ) : (
                 <div className="grid gap-2">
-                  {alerts.slice(0, 6).map((al: any, i: number) => (
+                  {alerts.slice(0, 6).map((al: any, i: number) => {
+                    const alertTo = !al.link || String(al.link).startsWith('#') ? '/dashboard' : (safeInternalPath(al.link) ?? '/dashboard')
+                    return (
                     <Link
                       key={i}
-                      to={al.link.startsWith('#') ? '/dashboard' : al.link}
+                      to={alertTo}
                       className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2.5 text-[13px] font-medium no-underline transition-colors ${
                         al.level === 'danger'
                           ? 'border-rose-500/35 bg-rose-500/10 text-rose-900 dark:text-rose-200'
@@ -843,7 +850,8 @@ export function Dashboard() {
                       <span className="leading-snug">{al.text}</span>
                       <ArrowUpRight size={14} className="shrink-0 mt-0.5 opacity-70" />
                     </Link>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
             </section>
@@ -901,7 +909,7 @@ export function Dashboard() {
               </div>
               <div>
                 <h2 className="m-0 text-[16.5px] font-bold text-ink">Document Templates &amp; Owner Seal Approval Status</h2>
-                <p className="m-0 text-[13px] text-muted">Your role has authorized access to Company Document Templates. Applying the Company Seal or Owner Signature requires Owner Shabib Siraj’s approval.</p>
+                <p className="m-0 text-[13px] text-muted">Your role has authorized access to Company Document Templates. Applying the Company Seal or Owner Signature requires the Company Owner’s approval.</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -1117,23 +1125,23 @@ export function Dashboard() {
 
         <SwissCarousel ariaLabel="Dubai community benchmarks carousel" hint="COMPARE DISTRICTS">
           {COMMUNITIES.slice(0, 10).map(c => (
-            <Link
-              key={c.name}
-              to="/market"
-              className="group w-[224px] shrink-0 snap-start rounded-[20px] border border-black/[0.08] bg-white/95 p-4 no-underline transition-all duration-300 hover:-translate-y-0.5 hover:border-[#121212]/30 hover:shadow-[0_18px_42px_rgba(12,56,96,0.12)]"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[13.5px] font-medium text-[#121212] truncate">{c.name}</span>
-                <MapPin size={13} className="text-[#0e9f6e] shrink-0" />
-              </div>
-              <div className="mt-2.5 font-mono text-[18px] font-semibold text-[#121212] tabular-nums">
-                AED {c.ppsf.toLocaleString('en-US')}<span className="text-[11px] font-normal text-[#64748b]">/sf</span>
-              </div>
-              <div className="mt-2 flex items-center justify-between border-t border-black/[0.06] pt-2 text-[11.5px]">
-                <span className="font-semibold text-[#0e9f6e]">{c.yieldPct}% yield</span>
-                <span className="text-[#64748b]">{c.segment}</span>
-              </div>
-            </Link>
+              <Link
+                key={c.name}
+                to="/market"
+                className="group w-[216px] shrink-0 snap-start rounded-[8px] border border-line bg-card p-3.5 no-underline transition-colors hover:border-line-strong hover:bg-hover/40"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-semibold text-ink truncate">{c.name}</span>
+                  <MapPin size={13} className="text-[#166534] shrink-0" />
+                </div>
+                <div className="mt-2 font-mono text-[17px] font-semibold text-ink tabular-nums">
+                  AED {c.ppsf.toLocaleString('en-US')}<span className="text-[11px] font-normal text-muted">/sf</span>
+                </div>
+                <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-[11.5px]">
+                  <span className="font-semibold text-[#166534]">{c.yieldPct}% yield</span>
+                  <span className="text-muted">{c.segment}</span>
+                </div>
+              </Link>
           ))}
         </SwissCarousel>
       </section>
@@ -1156,33 +1164,33 @@ function KpiCard({
   tone: 'navy' | 'emerald' | 'gold' | 'rose' | 'slate' | 'amber'
   to?: string
 }) {
-  const accentText: Record<string, string> = {
-    navy: 'text-[#ebc97c]',
-    emerald: 'text-[#34d399]',
-    gold: 'text-[#ebc97c]',
-    amber: 'text-[#fbbf24]',
-    rose: 'text-[#fda4af]',
-    slate: 'text-white',
+  const topBorder: Record<string, string> = {
+    navy: 'border-t-[#0f2a33] dark:border-t-[#d4a752]',
+    emerald: 'border-t-[#166534]',
+    gold: 'border-t-[#9a7228]',
+    amber: 'border-t-[#b45309]',
+    rose: 'border-t-[#9f1239]',
+    slate: 'border-t-[#64748b]',
   }
   const iconBg: Record<string, string> = {
-    navy: 'bg-[#d4a955]/20 text-[#ebc97c] border border-[#d4a955]/40',
-    emerald: 'bg-[#1e6b43]/35 text-[#34d399] border border-[#34d399]/35',
-    gold: 'bg-[#d4a955]/20 text-[#ebc97c] border border-[#d4a955]/40',
-    amber: 'bg-[#d4a955]/20 text-[#ebc97c] border border-[#d4a955]/40',
-    rose: 'bg-[#96202f]/40 text-[#fda4af] border border-[#fda4af]/35',
-    slate: 'bg-white/10 text-white border border-white/20',
+    navy: 'bg-[#f0f6fa] text-[#0f2a33] border border-[#c5dce9] dark:bg-[#1e2d36] dark:text-[#d4a752] dark:border-[#2e4654]',
+    emerald: 'bg-[#f0fdf4] text-[#166534] border border-[#bbf7d0] dark:bg-[#10261b] dark:text-[#4ade80] dark:border-[#1e4731]',
+    gold: 'bg-[#fbf8f1] text-[#8a621c] border border-[#e5d5b3] dark:bg-[#262014] dark:text-[#d4a752] dark:border-[#42361f]',
+    amber: 'bg-[#fffbeb] text-[#92400e] border border-[#fde68a] dark:bg-[#291f10] dark:text-[#fbbf24] dark:border-[#473619]',
+    rose: 'bg-[#fff1f2] text-[#9f1239] border border-[#fecdd3] dark:bg-[#2b1216] dark:text-[#fda4af] dark:border-[#4d1e27]',
+    slate: 'bg-soft text-body border border-line',
   }
   const inner = (
-    <div className="swk-gloss-black p-5 h-full flex flex-col justify-between gap-3.5">
+    <div className={`rounded-[10px] border border-line border-t-2 ${topBorder[tone]} bg-card p-4 h-full flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-colors hover:border-line-strong`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-white/70">{label}</span>
-        <span className={`grid h-9 w-9 place-items-center rounded-xl shrink-0 ${iconBg[tone]}`}>{icon}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{label}</span>
+        <span className={`grid h-8 w-8 place-items-center rounded-[7px] shrink-0 ${iconBg[tone]}`}>{icon}</span>
       </div>
       <div>
-        <div className={`font-mono text-[24px] sm:text-[26px] font-bold tracking-[-0.035em] leading-tight tabular-nums ${accentText[tone]}`}>
+        <div className="font-mono text-[22px] sm:text-[24px] font-semibold tracking-[-0.025em] leading-tight tabular-nums text-ink">
           {value}
         </div>
-        <div className="mt-1.5 text-[12px] text-white/72 leading-snug">{hint}</div>
+        <div className="mt-1 text-[12px] text-muted leading-snug">{hint}</div>
       </div>
     </div>
   )
@@ -1198,13 +1206,13 @@ function KpiCard({
 function DashboardSkeleton() {
   return (
     <div className="mx-auto max-w-[1560px] grid gap-5 pb-10">
-      <div className="h-[150px] rounded-[26px] bg-soft animate-pulse" />
+      <div className="h-[132px] rounded-[10px] bg-soft animate-pulse" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[0, 1, 2, 3].map(i => <div key={i} className="h-[136px] rounded-[26px] bg-soft animate-pulse" />)}
+        {[0, 1, 2, 3].map(i => <div key={i} className="h-[118px] rounded-[10px] bg-soft animate-pulse" />)}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="h-[340px] rounded-[26px] bg-soft animate-pulse" />
-        <div className="h-[340px] rounded-[26px] bg-soft animate-pulse" />
+        <div className="h-[320px] rounded-[10px] bg-soft animate-pulse" />
+        <div className="h-[320px] rounded-[10px] bg-soft animate-pulse" />
       </div>
     </div>
   )

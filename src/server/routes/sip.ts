@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { VOICE_OUTCOMES } from '../../shared/entities/automation'
 import { canAccessCrmVault, canOpenEmployeeRecords } from '../../shared/swk-staff-access'
+import { config } from '../config'
 import { q, tx } from '../db'
 import { initiateMaskedBridgeCall, resolveVaultOwnerForMaskedCall } from '../domain/crm-vault'
 import { audit, getDef } from '../engine'
@@ -167,13 +168,14 @@ function buildEphemeralIceServers(userId: number, extensionNo: string): {
   const turnTtlS = getTurnTtlSeconds()
   const policy = getIceTransportPolicy()
 
-  // Keep STUN entries (and non-secret ICE servers); never re-emit static TURN passwords when dynamic coturn is enabled
+  // Keep STUN-only entries from sip_ice_servers; never broadcast static long-lived TURN credentials to staff
+  // (TURN relay access must use short-lived HMAC ephemeral credentials via sip_turn_urls + sip_turn_secret).
   const baseServers: IceServerEntry[] = []
   for (const s of configuredIce) {
     const urlsList = Array.isArray(s.urls) ? s.urls : [s.urls]
-    const hasTurn = urlsList.some(u => /^turns?:/i.test(u))
-    if (hasTurn && turnUrls.length > 0 && turnSecret) continue
-    baseServers.push(s)
+    const stunOnly = urlsList.filter(u => /^stuns?:/i.test(u))
+    if (!stunOnly.length) continue
+    baseServers.push({ urls: stunOnly.length === 1 ? stunOnly[0]! : stunOnly })
   }
 
   let turnConfigured = false
@@ -315,11 +317,18 @@ function requireSipAdmin(req: FastifyRequest) {
 
 function requirePbxSecret(req: FastifyRequest) {
   const expected = String(getSetting('sip_webhook_secret') || '').trim()
-  const provided = String((req.params as any)?.secret ?? '').trim()
+  const hdrSecret = String(req.headers['x-swk-webhook-secret'] || '').trim()
+  const authHdr = String(req.headers.authorization || '').trim()
+  const bearerSecret = /^bearer\s+/i.test(authHdr) ? authHdr.replace(/^bearer\s+/i, '').trim() : ''
+  const pathSecret = String((req.params as any)?.secret ?? '').trim()
+  const provided = hdrSecret || bearerSecret || pathSecret
   if (!expected || !provided || !timingSafeEquals(expected, provided)) {
     throw forbidden('Invalid or unconfigured SIP webhook secret')
   }
 }
+
+const MAX_SIP_SSE_PER_USER = 5
+const activeSipStreams = new Map<string, Set<() => void>>()
 
 export default async function sipRoutes(app: FastifyInstance) {
   // =========================================================================
@@ -395,13 +404,13 @@ export default async function sipRoutes(app: FastifyInstance) {
     }
   }
 
-  app.get('/api/sip/my-config', async (req, reply) => {
+  app.get('/api/sip/my-config', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
     reply.header('cache-control', 'no-store')
     const user = requireStaff(req)
     return buildStaffSipSessionPayload(req, user)
   })
 
-  app.post('/api/sip/session-token', async (req, reply) => {
+  app.post('/api/sip/session-token', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
     reply.header('cache-control', 'no-store')
     const user = requireStaff(req)
     const payload = buildStaffSipSessionPayload(req, user)
@@ -443,6 +452,18 @@ export default async function sipRoutes(app: FastifyInstance) {
 
   app.get('/api/sip/stream', async (req, reply) => {
     const user = requireStaff(req)
+    const scope = liveScope()
+    const streamKey = `${scope}:${user.id}`
+    let pool = activeSipStreams.get(streamKey)
+    if (!pool) {
+      pool = new Set()
+      activeSipStreams.set(streamKey, pool)
+    }
+    if (pool.size >= MAX_SIP_SSE_PER_USER) {
+      const oldest = pool.values().next().value
+      if (oldest) oldest()
+    }
+
     reply.hijack()
     const res = reply.raw
     const baseHeaders = reply.getHeaders() as Record<string, string | string[] | number | undefined>
@@ -461,22 +482,40 @@ export default async function sipRoutes(app: FastifyInstance) {
         /* closed */
       }
     }
-    const channel = `sip:${liveScope()}:${user.id}`
-    liveBus.on(channel, send)
-    const ping = setInterval(() => {
-      try {
-        res.write(': ping\n\n')
-      } catch {
-        /* closed */
-      }
-    }, 20_000)
+    const channel = `sip:${scope}:${user.id}`
+    const revokeChannel = `revoke:${scope}:${user.id}`
     let cleaned = false
     const cleanup = () => {
       if (cleaned) return
       cleaned = true
       clearInterval(ping)
       liveBus.off(channel, send)
+      liveBus.off(revokeChannel, onRevoke)
+      pool?.delete(closeStream)
+      if (pool && pool.size === 0) activeSipStreams.delete(streamKey)
     }
+    const closeStream = () => {
+      cleanup()
+      if (!res.writableEnded) {
+        try { res.end() } catch { /* ignore */ }
+      }
+    }
+    const onRevoke = (ev: { sessionHash?: string; exceptHash?: string | null; deviceId?: string } = {}) => {
+      if (ev.sessionHash && req.sessionHash && ev.sessionHash !== req.sessionHash) return
+      if (ev.exceptHash && req.sessionHash && ev.exceptHash === req.sessionHash) return
+      if (ev.deviceId && req.sessionDeviceId && ev.deviceId !== req.sessionDeviceId) return
+      closeStream()
+    }
+    pool.add(closeStream)
+    liveBus.on(channel, send)
+    liveBus.on(revokeChannel, onRevoke)
+    const ping = setInterval(() => {
+      try {
+        res.write(': ping\n\n')
+      } catch {
+        closeStream()
+      }
+    }, 20_000)
     req.raw.on('close', cleanup)
     res.on('close', cleanup)
   })
@@ -485,7 +524,7 @@ export default async function sipRoutes(app: FastifyInstance) {
   // Dual Masked-Vault Protocol (SIP 60s Single-Use Token OR Legacy Bridge)
   // =========================================================================
 
-  app.post('/api/sip/vault-call/:propertyId', async (req) => {
+  app.post('/api/sip/vault-call/:propertyId', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
     const user = requireStaff(req)
     const propertyId = idOf((req.params as any).propertyId)
 
@@ -552,9 +591,11 @@ export default async function sipRoutes(app: FastifyInstance) {
       }
     }
 
-    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim()
-    const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'os.swk.properties').split(',')[0].trim()
-    const baseUrl = process.env.APP_PUBLIC_URL || `${proto}://${host}`
+    // CRITICAL: Never derive external Twilio callback URL from spoofable Host / X-Forwarded-Host headers!
+    const baseUrl = String(config.baseUrl || '').trim().replace(/\/+$/, '')
+    if (!baseUrl || (config.isProd && !/^https:\/\//i.test(baseUrl))) {
+      throw new HttpError(503, 'PUBLIC_URL must be configured with HTTPS before masked bridge calls can be placed.')
+    }
     const bridge = await initiateMaskedBridgeCall(user, propertyId, baseUrl)
     return {
       ...bridge,
@@ -583,9 +624,25 @@ export default async function sipRoutes(app: FastifyInstance) {
     ended_at: z.string().trim().max(32).optional(),
   })
 
-  app.post('/api/sip/calls/log', async (req) => {
+  app.post('/api/sip/calls/log', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
     const user = requireStaff(req)
     const b = callLogSchema.parse(req.body ?? {})
+
+    let verifiedPropertyId: number | null = b.property_id ?? null
+    if (verifiedPropertyId !== null) {
+      const leadership = canAccessCrmVault(user)
+      const okVault = leadership
+        ? q.val<number>(`SELECT 1 FROM crm_vault_properties WHERE id = ?`, verifiedPropertyId)
+        : q.val<number>(
+            `SELECT 1 FROM crm_vault_properties WHERE id = ? AND assigned_user_id = ? AND (custody IS NULL OR custody <> 'admin')`,
+            verifiedPropertyId,
+            user.id,
+          )
+      const okProp = okVault ? 1 : q.val<number>(`SELECT 1 FROM properties WHERE id = ? AND deleted_at IS NULL`, verifiedPropertyId)
+      if (!okVault && !okProp) {
+        throw forbidden('Referenced property_id is not accessible for your account')
+      }
+    }
 
     const ext = q.get<{ extension_no: string; display_name: string | null }>(
       `SELECT extension_no, display_name FROM sip_extensions WHERE user_id = ?`,
@@ -651,14 +708,27 @@ export default async function sipRoutes(app: FastifyInstance) {
       raw_outcome: safeOutcome && safeOutcome !== validOutcome ? safeOutcome : undefined,
     })
 
-    const existing = q.get<{ id: number; created_by: number | null }>(
-      `SELECT id, created_by FROM voice_calls WHERE call_id = ? AND deleted_at IS NULL`,
+    const existing = q.get<{ id: number; created_by: number | null; status: string | null; summary: string | null }>(
+      `SELECT id, created_by, status, summary FROM voice_calls WHERE call_id = ? AND deleted_at IS NULL`,
       callId,
     )
 
     if (existing) {
-      if (existing.created_by !== user.id && !canAccessCrmVault(user)) {
+      const leadership = canAccessCrmVault(user)
+      if (existing.created_by !== user.id && !leadership) {
         throw forbidden('You can only update your own SIP call logs.')
+      }
+      const isFinalized = existing.status === 'Completed' || existing.status === 'Failed'
+      if (isFinalized && !leadership) {
+        // Disallow retroactive tampering with finalized call telemetry; allow appending follow-up notes only
+        q.run(
+          `UPDATE voice_calls SET summary = ?, updated_at = ?, updated_by = ? WHERE id = ?`,
+          safeSummary,
+          now,
+          user.id,
+          existing.id,
+        )
+        return { ok: true, id: existing.id, call_id: callId }
       }
       q.run(
         `UPDATE voice_calls
@@ -773,7 +843,11 @@ export default async function sipRoutes(app: FastifyInstance) {
       sip_ws_url: String(getSetting('sip_ws_url') || ''),
       sip_domain: String(getSetting('sip_domain') || ''),
       sip_outbound_proxy: String(getSetting('sip_outbound_proxy') || ''),
-      sip_ice_servers: parseIceServers(getSetting('sip_ice_servers')),
+      sip_ice_servers: parseIceServers(getSetting('sip_ice_servers')).map(s => ({
+        urls: s.urls,
+        ...(s.username ? { username: s.username } : {}),
+        ...(s.credential ? { credential: '********' } : {}),
+      })),
       sip_caller_id_mode: String(getSetting('sip_caller_id_mode') || 'company_main'),
       sip_vault_bridge_prefix: String(getSetting('sip_vault_bridge_prefix') || ''),
       sip_webhook_secret: secretSet ? '********' : '',
@@ -816,8 +890,13 @@ export default async function sipRoutes(app: FastifyInstance) {
     requireSipAdmin(req)
     const b = adminConfigSchema.parse(req.body ?? {})
 
-    if (b.sip_ws_url && !/^wss?:\/\/[^\s/$.?#].[^\s]*$/i.test(b.sip_ws_url)) {
-      throw bad('SIP WebSocket URL must start with wss:// or ws://')
+    if (b.sip_ws_url) {
+      if (config.isProd && !/^wss:\/\/[^\s/$.?#].[^\s]*$/i.test(b.sip_ws_url)) {
+        throw bad('Production SIP WebSocket URL must use encrypted wss://')
+      }
+      if (!/^wss?:\/\/[^\s/$.?#].[^\s]*$/i.test(b.sip_ws_url)) {
+        throw bad('SIP WebSocket URL must start with wss:// or ws://')
+      }
     }
 
     const patch: Record<string, any> = {}
@@ -849,7 +928,18 @@ export default async function sipRoutes(app: FastifyInstance) {
       const rawArr = typeof b.sip_ice_servers === 'string' ? safeJson<unknown>(b.sip_ice_servers, null) : b.sip_ice_servers
       if (!Array.isArray(rawArr)) throw bad('sip_ice_servers must be a JSON array of ICE server objects')
       const validated = z.array(iceServerSchema).parse(rawArr)
-      patch.sip_ice_servers = JSON.stringify(validated)
+      const stunOnly: IceServerEntry[] = []
+      for (const s of validated) {
+        if (s.credential || s.username) {
+          throw bad('Static TURN credentials are not permitted in sip_ice_servers. Configure TURN URLs + coturn HMAC secret instead.')
+        }
+        const urlsList = Array.isArray(s.urls) ? s.urls : [s.urls]
+        if (urlsList.some(u => !/^stuns?:/i.test(u))) {
+          throw bad('sip_ice_servers accepts STUN URLs only (stun: / stuns:). Configure TURN servers via sip_turn_urls and sip_turn_secret.')
+        }
+        stunOnly.push({ urls: s.urls })
+      }
+      patch.sip_ice_servers = JSON.stringify(stunOnly)
     }
 
     let generatedSecret: string | undefined
@@ -891,7 +981,11 @@ export default async function sipRoutes(app: FastifyInstance) {
       sip_ws_url: String(getSetting('sip_ws_url') || ''),
       sip_domain: String(getSetting('sip_domain') || ''),
       sip_outbound_proxy: String(getSetting('sip_outbound_proxy') || ''),
-      sip_ice_servers: parseIceServers(getSetting('sip_ice_servers')),
+      sip_ice_servers: parseIceServers(getSetting('sip_ice_servers')).map(s => ({
+        urls: s.urls,
+        ...(s.username ? { username: s.username } : {}),
+        ...(s.credential ? { credential: '********' } : {}),
+      })),
       sip_caller_id_mode: String(getSetting('sip_caller_id_mode') || 'company_main'),
       sip_vault_bridge_prefix: String(getSetting('sip_vault_bridge_prefix') || ''),
       sip_webhook_secret: nowSecretSet ? '********' : '',
@@ -974,15 +1068,19 @@ export default async function sipRoutes(app: FastifyInstance) {
     )
     if (conflictExt) throw conflict(`Extension ${b.extension_no} is already assigned to another staff member`)
 
-    const existing = q.get<{ id: number; sip_password_enc: string }>(
-      `SELECT id, sip_password_enc FROM sip_extensions WHERE user_id = ?`,
+    const existing = q.get<{ id: number; extension_no: string; sip_username: string; sip_password_enc: string }>(
+      `SELECT id, extension_no, sip_username, sip_password_enc FROM sip_extensions WHERE user_id = ?`,
       b.user_id,
     )
 
     let passwordEnc = existing?.sip_password_enc ?? ''
-    if (b.sip_password && b.sip_password !== '********') {
+    const passwordRotated = Boolean(b.sip_password && b.sip_password !== '********')
+    if (passwordRotated && b.sip_password) {
       passwordEnc = encryptSecret(b.sip_password)
     }
+    const identityChanged = Boolean(
+      existing && (existing.extension_no !== b.extension_no || existing.sip_username !== b.sip_username),
+    )
 
     const now = nowIso()
     const displayName = b.display_name || targetUser.name
@@ -1010,7 +1108,7 @@ export default async function sipRoutes(app: FastifyInstance) {
       now,
     )
 
-    if (!active) {
+    if (!active || passwordRotated || identityChanged) {
       revokeUserSipWsTokens(b.user_id)
     }
 
@@ -1054,12 +1152,7 @@ export default async function sipRoutes(app: FastifyInstance) {
 
   const pbxGate = { config: { rateLimit: { max: 300, timeWindow: '1 minute' } } }
 
-  /**
-   * Called by the SIP WebSocket gateway (Kamailio / Asterisk / FreeSWITCH / OpenSIPS)
-   * on WSS upgrade or SIP REGISTER to authenticate the short-lived session token
-   * without ever exposing static extension passwords to the browser.
-   */
-  app.post('/api/public/sip/:secret/verify-ws-token', pbxGate, async (req) => {
+  const handleVerifyWsToken = async (req: FastifyRequest) => {
     requirePbxSecret(req)
     const b = z
       .object({
@@ -1075,15 +1168,38 @@ export default async function sipRoutes(app: FastifyInstance) {
       valid: true,
       ...verified,
     }
-  })
+  }
 
-  app.post('/api/public/sip/:secret/resolve-vault-token', pbxGate, async (req) => {
+  const handleResolveVaultToken = async (req: FastifyRequest) => {
     requirePbxSecret(req)
-    const b = z.object({ token: z.string().trim().min(4).max(160) }).parse(req.body ?? {})
+    const b = z
+      .object({
+        token: z.string().trim().min(4).max(160),
+        caller_extension: z.string().trim().min(1).max(32).optional(),
+        extension_no: z.string().trim().min(1).max(32).optional(),
+      })
+      .parse(req.body ?? {})
+    const callerExt = b.caller_extension || b.extension_no
     const tokenHash = sha256Hex(b.token)
     const now = nowIso()
 
     const consumed = tx(() => {
+      const candidate = q.get<{ property_id: number; user_id: number; target_phone_enc: string }>(
+        `SELECT property_id, user_id, target_phone_enc
+         FROM sip_vault_call_tokens
+         WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ?`,
+        tokenHash,
+        now,
+      )
+      if (!candidate) return null
+      if (callerExt) {
+        const extMatch = q.val<number>(
+          `SELECT 1 FROM sip_extensions WHERE user_id = ? AND extension_no = ? AND active = 1 LIMIT 1`,
+          candidate.user_id,
+          callerExt,
+        )
+        if (!extMatch) throw forbidden('Caller extension does not match the vault token owner')
+      }
       const upd = q.run(
         `UPDATE sip_vault_call_tokens
          SET consumed_at = ?
@@ -1093,12 +1209,7 @@ export default async function sipRoutes(app: FastifyInstance) {
         now,
       )
       if (upd.changes !== 1) return null
-      return (
-        q.get<{ property_id: number; target_phone_enc: string }>(
-          `SELECT property_id, target_phone_enc FROM sip_vault_call_tokens WHERE token_hash = ?`,
-          tokenHash,
-        ) ?? null
-      )
+      return candidate
     })
 
     if (!consumed) {
@@ -1115,9 +1226,9 @@ export default async function sipRoutes(app: FastifyInstance) {
       destination_e164: destinationE164,
       property_id: consumed.property_id,
     }
-  })
+  }
 
-  app.post('/api/public/sip/:secret/incoming-wake', pbxGate, async (req) => {
+  const handleIncomingWake = async (req: FastifyRequest) => {
     requirePbxSecret(req)
     const b = z
       .object({
@@ -1175,5 +1286,15 @@ export default async function sipRoutes(app: FastifyInstance) {
       call_id: callId,
       push,
     }
-  })
+  }
+
+  /** Header-authenticated PBX webhooks (preferred — pass X-SWK-Webhook-Secret or Authorization: Bearer header). */
+  app.post('/api/public/sip/verify-ws-token', pbxGate, handleVerifyWsToken)
+  app.post('/api/public/sip/resolve-vault-token', pbxGate, handleResolveVaultToken)
+  app.post('/api/public/sip/incoming-wake', pbxGate, handleIncomingWake)
+
+  /** Backward-compatible path-secret PBX webhooks. */
+  app.post('/api/public/sip/:secret/verify-ws-token', pbxGate, handleVerifyWsToken)
+  app.post('/api/public/sip/:secret/resolve-vault-token', pbxGate, handleResolveVaultToken)
+  app.post('/api/public/sip/:secret/incoming-wake', pbxGate, handleIncomingWake)
 }

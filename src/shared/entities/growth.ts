@@ -149,7 +149,7 @@ export const growth2: EntityDef[] = [
       R('party_id', 'Signer (client)', 'parties', { list: true }),
       T('signer_name', 'Signer name', { required: true, list: true }), T('signer_email', 'Signer email'),
       S('status', 'Status', ['Draft', 'Sent', 'Signed', 'Declined', 'Expired'], { default: 'Draft', list: true, key: true }),
-      T('sign_link', 'Signing link', { readonly: true }), T('sign_token_hash', 'Token', { readonly: true, hidden: true }),
+      T('sign_link', 'Signing link', { readonly: true, secret: true, hidden: true }), T('sign_token_hash', 'Token', { readonly: true, secret: true, hidden: true }),
       T('document_hash', 'Document fingerprint (SHA-256)', { readonly: true }),
       DT('signed_at', 'Signed at', { readonly: true, list: true }), T('signed_name', 'Typed signature', { readonly: true }), T('signed_ip', 'Signer IP', { readonly: true }),
     ],

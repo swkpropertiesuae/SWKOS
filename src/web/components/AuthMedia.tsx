@@ -1,22 +1,35 @@
-import type { ImgHTMLAttributes } from 'react'
+import type { AudioHTMLAttributes, ImgHTMLAttributes, VideoHTMLAttributes } from 'react'
 import { Box, ExternalLink, Film } from 'lucide-react'
 import { classifyEmbedUrl } from '@shared/media'
 import { openAuthFile, resolveApiUrl, useAuthObjectUrl } from '../lib/api'
+import { safeExternalUrl } from '../lib/format'
 
-/** Renders an image seamlessly across Web, Public Share links, and Android Capacitor APK (including authenticated /api/files/ uploads). */
+function safeMediaSrc(raw: string): string | undefined {
+  const s = raw.trim()
+  if (!s) return undefined
+  if (/^data:image\/(png|jpe?g|gif|webp|avif);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s
+  if (s.startsWith('blob:')) return s
+  const safe = safeExternalUrl(s)
+  if (!safe) return undefined
+  if (safe.startsWith('mailto:') || safe.startsWith('tel:')) return undefined
+  return resolveApiUrl(safe)
+}
+
+/** Renders an image seamlessly across Web, Public Share links, and Android Capacitor APK (including authenticated /api/ uploads). */
 export function AuthImg({
   src,
   fallback,
   alt = '',
+  onError,
   ...rest
 }: Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> & {
   src?: string | null
   fallback?: string
 }) {
-  const raw = src || fallback || ''
-  const isAuthApi = raw.startsWith('/api/files/') || raw.startsWith('/api/field-reports/')
-  const objUrl = useAuthObjectUrl(isAuthApi ? raw : null)
-  const resolved = isAuthApi ? objUrl : raw ? resolveApiUrl(raw) : undefined
+  const raw = (src || fallback || '').trim()
+  const isAuthApi = raw.startsWith('/api/') && !raw.startsWith('/api/public/')
+  const objUrl = useAuthObjectUrl(isAuthApi ? raw : null, onError ? () => onError({} as any) : undefined)
+  const resolved = isAuthApi ? objUrl : raw ? safeMediaSrc(raw) : undefined
   if (!resolved) {
     return (
       <div
@@ -28,7 +41,25 @@ export function AuthImg({
       </div>
     )
   }
-  return <img src={resolved} alt={alt} {...rest} />
+  return <img src={resolved} alt={alt} onError={onError} {...rest} />
+}
+
+/** Renders authenticated audio streams seamlessly on Web and Capacitor mobile builds. */
+export function AuthAudio({ src, ...props }: Omit<AudioHTMLAttributes<HTMLAudioElement>, 'src'> & { src?: string | null }) {
+  const raw = (src || '').trim()
+  const isAuthApi = raw.startsWith('/api/') && !raw.startsWith('/api/public/')
+  const objUrl = useAuthObjectUrl(isAuthApi ? raw : null)
+  const resolved = isAuthApi ? objUrl : raw ? safeMediaSrc(raw) : undefined
+  return <audio src={resolved} {...props} />
+}
+
+/** Renders authenticated video streams seamlessly on Web and Capacitor mobile builds. */
+export function AuthVideo({ src, ...props }: Omit<VideoHTMLAttributes<HTMLVideoElement>, 'src'> & { src?: string | null }) {
+  const raw = (src || '').trim()
+  const isAuthApi = raw.startsWith('/api/') && !raw.startsWith('/api/public/')
+  const objUrl = useAuthObjectUrl(isAuthApi ? raw : null)
+  const resolved = isAuthApi ? objUrl : raw ? safeMediaSrc(raw) : undefined
+  return <video src={resolved} {...props} />
 }
 
 /** Plays uploaded MP4/WebM videos (with auth support) OR embeds YouTube/Vimeo cleanly. */
@@ -48,27 +79,32 @@ export function MediaVideoPlayer({
   const isAuthApi = url.startsWith('/api/files/')
   const objUrl = useAuthObjectUrl(isAuthApi ? url : null)
   const classified = classifyEmbedUrl(url, mime)
+  const safeUrl = safeExternalUrl(url)
 
   if (classified?.mode === 'youtube' || classified?.mode === 'vimeo') {
+    const safeEmbed = safeExternalUrl(classified.embedUrl)
+    if (!safeEmbed) return null
     return (
       <div className={`relative aspect-video w-full overflow-hidden rounded-2xl bg-black ${className}`}>
         <iframe
-          src={classified.embedUrl}
+          src={safeEmbed}
           title={title}
           className="h-full w-full border-0"
+          sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowFullScreen
           loading="lazy"
+          referrerPolicy="no-referrer"
         />
       </div>
     )
   }
 
-  const videoSrc = isAuthApi ? objUrl : resolveApiUrl(url)
+  const videoSrc = isAuthApi ? objUrl : safeUrl ? resolveApiUrl(safeUrl) : undefined
   if (!videoSrc) {
     return (
       <div className={`grid aspect-video w-full place-items-center rounded-2xl bg-[#0b1824] text-xs text-white/75 ${className}`}>
-        Loading video stream…
+        {isAuthApi ? 'Loading video stream…' : 'Unsupported video URL'}
       </div>
     )
   }
@@ -78,21 +114,23 @@ export function MediaVideoPlayer({
       <div className={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-line bg-[#0b1824] p-6 text-center text-white ${className}`}>
         <Film size={28} className="text-[#f3d27a]" />
         <div className="text-sm font-semibold">{title}</div>
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#d4a752] px-4 py-2 text-xs font-bold text-[#0b1824] no-underline"
-        >
-          <ExternalLink size={13} /> Watch on {classified.provider}
-        </a>
+        {safeUrl && (
+          <a
+            href={safeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#d4a752] px-4 py-2 text-xs font-bold text-[#0b1824] no-underline"
+          >
+            <ExternalLink size={13} /> Watch on {classified.provider}
+          </a>
+        )}
       </div>
     )
   }
 
   return (
     <div className={`relative aspect-video w-full overflow-hidden rounded-2xl bg-black ${className}`}>
-      <video src={videoSrc} poster={poster} controls playsInline preload="metadata" className="h-full w-full object-contain" />
+      <video src={videoSrc} poster={poster ? safeMediaSrc(poster) : undefined} controls playsInline preload="metadata" className="h-full w-full object-contain" />
     </div>
   )
 }
@@ -111,28 +149,37 @@ export function MediaTour3DEmbed({
 }) {
   const classified = classifyEmbedUrl(url, mime)
   const isAuthApi = url.startsWith('/api/files/')
+  const safeUrl = safeExternalUrl(url)
 
   if (classified?.mode === 'iframe') {
-    return (
-      <div className={`relative aspect-[16/10] min-h-[320px] w-full overflow-hidden rounded-2xl bg-[#0b1824] ${className}`}>
-        <iframe
-          src={classified.embedUrl}
-          title={title}
-          className="h-full w-full border-0"
-          allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen; vr"
-          allowFullScreen
-          loading="lazy"
-        />
-        <a
-          href={classified.originalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#0b1824]/85 px-3 py-1.5 text-[11px] font-bold text-[#f3d27a] no-underline backdrop-blur-md hover:bg-[#0b1824]"
-        >
-          <ExternalLink size={12} /> Fullscreen ({classified.provider})
-        </a>
-      </div>
-    )
+    const safeEmbed = safeExternalUrl(classified.embedUrl)
+    const safeOrig = safeExternalUrl(classified.originalUrl)
+    if (safeEmbed) {
+      return (
+        <div className={`relative aspect-[16/10] min-h-[320px] w-full overflow-hidden rounded-2xl bg-[#0b1824] ${className}`}>
+          <iframe
+            src={safeEmbed}
+            title={title}
+            className="h-full w-full border-0"
+            sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+            allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen; vr"
+            allowFullScreen
+            loading="lazy"
+            referrerPolicy="no-referrer"
+          />
+          {safeOrig && (
+            <a
+              href={safeOrig}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#0b1824]/85 px-3 py-1.5 text-[11px] font-bold text-[#f3d27a] no-underline backdrop-blur-md hover:bg-[#0b1824]"
+            >
+              <ExternalLink size={12} /> Fullscreen ({classified.provider})
+            </a>
+          )}
+        </div>
+      )
+    }
   }
 
   return (
@@ -154,15 +201,17 @@ export function MediaTour3DEmbed({
         >
           <ExternalLink size={13} /> Open / Download 3D Asset
         </button>
-      ) : (
+      ) : safeUrl ? (
         <a
-          href={url}
+          href={safeUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 rounded-full bg-[#d4a752] px-4 py-2 text-xs font-extrabold text-[#0b1824] no-underline"
         >
           <ExternalLink size={13} /> Launch 3D Experience ({classified?.provider || 'External'})
         </a>
+      ) : (
+        <span className="text-xs text-white/60">Invalid or unsupported 3D tour URL</span>
       )}
     </div>
   )

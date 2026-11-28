@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { q, tx } from '../db'
 import { dirs, config } from '../config'
 import { assertCan, audit, can, createRecord, getDef, getRecord, insertRow, listRecords, patchRecord } from '../engine'
-import { bad, nowIso, parseCsv, toCsv, todayStr } from '../util'
+import { bad, forbidden, nowIso, parseCsv, toCsv, todayStr } from '../util'
 import { idOf, need } from './helpers'
 import { BLOCKED_UPLOAD_EXTS, verifyFileMagicBytes } from './files'
 import { persistUpload, removeStored } from '../integrations/storage'
@@ -20,6 +20,128 @@ import {
   type ProjectMediaItem,
   type ProjectMediaKind,
 } from '../../shared/media'
+
+const ALLOWED_MEDIA_EXTS = new Set([
+  'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif',
+  'mp4', 'webm', 'mov', 'm4v',
+  'pdf', 'ppt', 'pptx',
+  'glb', 'gltf', 'usdz',
+])
+
+function verifyExtendedMediaMagicBytes(filePath: string, ext: string): void {
+  verifyFileMagicBytes(filePath, ext)
+  const fd = fs.openSync(filePath, 'r')
+  const head = Buffer.alloc(16)
+  let n = 0
+  try {
+    n = fs.readSync(fd, head, 0, 16, 0)
+  } finally {
+    fs.closeSync(fd)
+  }
+  if (n < 4) throw bad('Uploaded file is empty or corrupted')
+  if (ext === 'pdf') {
+    if (head.subarray(0, 5).toString('ascii') !== '%PDF-') throw bad('File content does not match PDF signature')
+  } else if (ext === 'webp') {
+    if (n < 12 || head.subarray(0, 4).toString('ascii') !== 'RIFF' || head.subarray(8, 12).toString('ascii') !== 'WEBP') {
+      throw bad('File content does not match WebP signature')
+    }
+  } else if (ext === 'mp4' || ext === 'mov' || ext === 'm4v' || ext === 'avif') {
+    if (n < 8 || head.subarray(4, 8).toString('ascii') !== 'ftyp') {
+      throw bad(`File content does not match .${ext} container signature`)
+    }
+  } else if (ext === 'webm') {
+    if (!(head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3)) {
+      throw bad('File content does not match WebM signature')
+    }
+  } else if (ext === 'glb') {
+    if (head.subarray(0, 4).toString('ascii') !== 'glTF') {
+      throw bad('File content does not match GLB binary signature')
+    }
+  } else if (ext === 'pptx' || ext === 'usdz') {
+    if (!(head[0] === 0x50 && head[1] === 0x4b && (head[2] === 0x03 || head[2] === 0x05))) {
+      throw bad(`File content does not match .${ext} archive signature`)
+    }
+  } else if (ext === 'ppt') {
+    if (!(head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0)) {
+      throw bad('File content does not match .ppt signature')
+    }
+  }
+}
+
+function extractAttachmentIdFromUrl(url: string | null | undefined): number | null {
+  if (!url) return null
+  const m = /^\/api\/files\/(\d+)\/download(?:$|\?)/i.exec(String(url).trim())
+  if (!m?.[1]) return null
+  const n = Number(m[1])
+  return Number.isInteger(n) && n > 0 ? n : null
+}
+
+/**
+ * Validate that any internal `/api/files/:id/download` URL or `attachment_id` actually belongs
+ * to `(targetEntity, targetId)` OR is an unlinked draft uploaded by `userId`.
+ * Returns the attachment ID if it is an unlinked caller-owned draft (so callers can bind it).
+ */
+function assertOwnedAttachmentRef(
+  url: string | null | undefined,
+  attachmentId: number | undefined,
+  targetEntity: string | null,
+  targetId: number | null,
+  userId: number,
+): number | null {
+  const urlAttId = extractAttachmentIdFromUrl(url)
+  if (attachmentId !== undefined && urlAttId !== null && attachmentId !== urlAttId) {
+    throw bad('Attachment reference mismatch')
+  }
+  const resolvedId = attachmentId ?? urlAttId
+  if (!resolvedId) return null
+  const att = q.get<{ id: number; link_entity: string | null; link_id: number | null; created_by: number | null }>(
+    `SELECT id, link_entity, link_id, created_by FROM attachments WHERE id = ? AND deleted_at IS NULL`,
+    resolvedId,
+  )
+  if (!att) throw forbidden('Referenced internal attachment does not exist or is not accessible')
+  const alreadyLinkedToTarget =
+    targetEntity !== null &&
+    targetId !== null &&
+    att.link_entity === targetEntity &&
+    Number(att.link_id) === Number(targetId)
+  if (alreadyLinkedToTarget) return null
+  const isOwnUnlinkedDraft =
+    (!att.link_entity || att.link_entity === '') && Number(att.created_by) === Number(userId)
+  if (isOwnUnlinkedDraft) return att.id
+  throw forbidden('Cannot link an internal attachment that does not belong to this record')
+}
+
+function bindDraftAttachment(attId: number | null, targetEntity: string, targetId: number, label: string | null, userId: number): void {
+  if (!attId) return
+  q.run(
+    `UPDATE attachments
+     SET link_entity = ?, link_id = ?, link_label = COALESCE(link_label, ?)
+     WHERE id = ? AND deleted_at IS NULL AND (link_entity IS NULL OR link_entity = '') AND created_by = ?`,
+    targetEntity,
+    targetId,
+    label,
+    attId,
+    userId,
+  )
+}
+
+function assertSafeOptionalMediaUrl(
+  url: string | null | undefined,
+  fieldLabel: string,
+  targetEntity: string | null,
+  targetId: number | null,
+  userId: number,
+): number | null {
+  if (url === undefined || url === null) return null
+  const clean = String(url).trim()
+  if (!clean) return null
+  if (!isSafeMediaUrl(clean)) {
+    throw bad(`${fieldLabel}: must be a valid https:// media URL or approved internal media path`)
+  }
+  return assertOwnedAttachmentRef(clean, undefined, targetEntity, targetId, userId)
+}
+
+const likeEsc = (s: string) => s.replace(/[\\%_]/g, m => '\\' + m)
 
 const PROPERTY_TYPES = ['Apartment', 'Villa', 'Townhouse', 'Studio', 'Penthouse', 'Duplex', 'Loft', 'Bungalow', 'Compound', 'Bulk'] as const
 const PROPERTY_STATUS = ['Available', 'Under Offer', 'Sold', 'Off-Plan', 'Rented', 'Reserved', 'Withdrawn'] as const
@@ -242,7 +364,7 @@ export default async function (app: FastifyInstance) {
     }
   })
 
-  app.post('/api/media/:entity/:id/upload', async (req) => {
+  app.post('/api/media/:entity/:id/upload', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
     if (!req.isMultipart()) throw bad('Expected a multipart upload')
     const { entity, def, id, rec } = loadMediaTarget(req, true)
     const fields: Record<string, string> = {}
@@ -259,16 +381,16 @@ export default async function (app: FastifyInstance) {
         }
         const orig = path.basename(part.filename || 'media').replace(/[^\w.\- ()]+/g, '_').slice(0, 150)
         const ext = path.extname(orig).slice(1).toLowerCase()
-        if (BLOCKED_UPLOAD_EXTS.has(ext)) {
+        if (!ext || BLOCKED_UPLOAD_EXTS.has(ext) || !ALLOWED_MEDIA_EXTS.has(ext)) {
           part.file.resume()
-          throw bad(`Files of type .${ext} are not allowed`)
+          throw bad(`Files of type .${ext || 'unknown'} are not allowed in Media Studio`)
         }
-        const stored = path.join(monthDir, crypto.randomBytes(16).toString('hex') + (ext ? '.' + ext : ''))
+        const stored = path.join(monthDir, crypto.randomBytes(16).toString('hex') + '.' + ext)
         const full = path.join(dirs.uploads, stored)
         pending.push(stored)
         await pipeline(part.file, fs.createWriteStream(full))
         if ((part.file as any).truncated) throw bad(`File exceeds the ${Math.max(config.maxUploadMb, 50)} MB upload limit`)
-        verifyFileMagicBytes(full, ext)
+        verifyExtendedMediaMagicBytes(full, ext)
         const size = fs.statSync(full).size
         const kept = await persistUpload(stored, part.mimetype)
         pending[pending.indexOf(stored)] = kept
@@ -350,6 +472,8 @@ export default async function (app: FastifyInstance) {
       })
       .parse(req.body ?? {})
     if (!isSafeMediaUrl(b.url)) throw bad('Enter a valid https:// media, YouTube, Vimeo, Matterport, or 3D tour URL')
+    const draftAttId = assertOwnedAttachmentRef(b.url, undefined, entity, id, req.user!.id)
+    bindDraftAttachment(draftAttId, entity, id, rec._title ?? null, req.user!.id)
     const current = normalizeMediaList(rec.media)
     const item: ProjectMediaItem = {
       id: `lnk-${crypto.randomBytes(6).toString('hex')}`,
@@ -415,6 +539,28 @@ export default async function (app: FastifyInstance) {
         payment_plan_pdf_url: z.string().trim().max(2000).nullable().optional(),
       })
       .parse(req.body ?? {})
+
+    const draftsToBind: number[] = []
+    for (const it of b.items) {
+      if (!isSafeMediaUrl(it.url)) throw bad(`Invalid media URL in gallery item "${it.title || it.id}"`)
+      const draftId = assertOwnedAttachmentRef(it.url, it.attachment_id, entity, id, req.user!.id)
+      if (draftId) draftsToBind.push(draftId)
+    }
+    const checkUrlField = (val: string | null | undefined, lbl: string) => {
+      const draftId = assertSafeOptionalMediaUrl(val, lbl, entity, id, req.user!.id)
+      if (draftId) draftsToBind.push(draftId)
+    }
+    checkUrlField(b.video_url, 'video_url')
+    checkUrlField(b.virtual_tour_url, 'virtual_tour_url')
+    checkUrlField(b.model_3d_url, 'model_3d_url')
+    checkUrlField(b.floor_plan_url, 'floor_plan_url')
+    checkUrlField(b.brochure_url, 'brochure_url')
+    checkUrlField(b.ppt_url, 'ppt_url')
+    checkUrlField(b.payment_plan_pdf_url, 'payment_plan_pdf_url')
+
+    for (const draftId of draftsToBind) {
+      bindDraftAttachment(draftId, entity, id, rec._title ?? null, req.user!.id)
+    }
 
     const next = normalizeMediaList(b.items.map((it, idx) => ({ ...it, order: idx })))
     const patch = syncPrimaryMediaFields(entity, rec, next)
@@ -510,6 +656,28 @@ export default async function (app: FastifyInstance) {
 
     if (b.publish_to_website || b.create_spotlight) {
       need(req, 'website', 'edit')
+    }
+
+    // Strictly validate every launch URL & internal attachment ownership before persisting
+    const launchDraftAttIds: number[] = []
+    const checkLaunchUrl = (url: string | undefined, lbl: string) => {
+      const draftId = assertSafeOptionalMediaUrl(url, lbl, null, null, req.user!.id)
+      if (draftId) launchDraftAttIds.push(draftId)
+    }
+    checkLaunchUrl(b.video_url, 'video_url')
+    checkLaunchUrl(b.virtual_tour_url, 'virtual_tour_url')
+    checkLaunchUrl(b.model_3d_url, 'model_3d_url')
+    checkLaunchUrl(b.floor_plan_url, 'floor_plan_url')
+    checkLaunchUrl(b.brochure_url, 'brochure_url')
+    checkLaunchUrl(b.ppt_url, 'ppt_url')
+    checkLaunchUrl(b.payment_plan_pdf_url, 'payment_plan_pdf_url')
+    for (const m of b.media_links ?? []) {
+      checkLaunchUrl(m.url, `media_links (${m.kind})`)
+    }
+    for (const u of b.units ?? []) {
+      checkLaunchUrl(u.floor_plan_url, `unit ${u.unit_no} floor_plan_url`)
+      checkLaunchUrl(u.virtual_tour_url, `unit ${u.unit_no} virtual_tour_url`)
+      checkLaunchUrl(u.video_url, `unit ${u.unit_no} video_url`)
     }
 
     const mediaList: ProjectMediaItem[] = normalizeMediaList([
@@ -631,6 +799,9 @@ export default async function (app: FastifyInstance) {
         },
         req.ctx,
       )
+      for (const draftId of launchDraftAttIds) {
+        bindDraftAttachment(draftId, 'properties', prop.id, prop.title ?? null, req.user!.id)
+      }
 
       // 4. Create Unit Typologies / Units
       const createdUnits: any[] = []
@@ -751,6 +922,8 @@ export default async function (app: FastifyInstance) {
     const b = z.object({ url: z.string().min(4), caption: z.string().max(200).optional(), order: z.number().int().min(0).optional(), kind: z.enum(['photo', 'video', 'tour3d', 'floorplan', 'brochure']).optional() }).parse(req.body)
     if (!isSafeMediaUrl(b.url)) throw bad('Invalid media URL')
     const prop = getRecord(propertyDef(), id, req.ctx)
+    const draftId = assertOwnedAttachmentRef(b.url, undefined, 'properties', id, req.user!.id)
+    bindDraftAttachment(draftId, 'properties', id, prop._title ?? prop.title ?? null, req.user!.id)
     const media = normalizeMediaList(prop.media)
     media.push({ id: `m-${crypto.randomBytes(4).toString('hex')}`, kind: b.kind ?? 'photo', url: b.url, caption: b.caption, order: b.order ?? media.length, created_at: nowIso() })
     return patchRecord(propertyDef(), id, { media: normalizeMediaList(media) }, req.ctx)
@@ -758,10 +931,17 @@ export default async function (app: FastifyInstance) {
 
   app.delete('/api/properties/:id/media/:mediaId', async (req) => {
     const { id } = loadProperty(req, true)
-    const mediaId = idOf((req.params as any).mediaId)
+    const rawMediaId = String((req.params as any).mediaId ?? '').trim()
     const prop = getRecord(propertyDef(), id, req.ctx)
     const media = normalizeMediaList(prop.media)
-    const filtered = media.filter((_, i) => i !== mediaId)
+    const byId = media.some(m => m.id === rawMediaId)
+    let filtered: ProjectMediaItem[]
+    if (byId) {
+      filtered = media.filter(m => m.id !== rawMediaId)
+    } else {
+      const idx = z.coerce.number().int().min(0).parse(rawMediaId)
+      filtered = media.filter((_, i) => i !== idx)
+    }
     return patchRecord(propertyDef(), id, { media: filtered }, req.ctx)
   })
 
@@ -770,6 +950,8 @@ export default async function (app: FastifyInstance) {
     const b = z.object({ url: z.string().min(4), caption: z.string().max(200).optional(), order: z.number().int().min(0).optional(), kind: z.enum(['photo', 'video', 'tour3d', 'floorplan', 'brochure']).optional() }).parse(req.body)
     if (!isSafeMediaUrl(b.url)) throw bad('Invalid media URL')
     const unit = getRecord(unitDef(), id, req.ctx)
+    const draftId = assertOwnedAttachmentRef(b.url, undefined, 'units', id, req.user!.id)
+    bindDraftAttachment(draftId, 'units', id, unit._title ?? unit.unit_no ?? null, req.user!.id)
     const media = normalizeMediaList(unit.media)
     media.push({ id: `m-${crypto.randomBytes(4).toString('hex')}`, kind: b.kind ?? 'photo', url: b.url, caption: b.caption, order: b.order ?? media.length, created_at: nowIso() })
     return patchRecord(unitDef(), id, { media: normalizeMediaList(media) }, req.ctx)
@@ -777,32 +959,43 @@ export default async function (app: FastifyInstance) {
 
   app.delete('/api/units/:id/media/:mediaId', async (req) => {
     const { id } = loadUnit(req, true)
-    const mediaId = idOf((req.params as any).mediaId)
+    const rawMediaId = String((req.params as any).mediaId ?? '').trim()
     const unit = getRecord(unitDef(), id, req.ctx)
     const media = normalizeMediaList(unit.media)
-    const filtered = media.filter((_, i) => i !== mediaId)
+    const byId = media.some(m => m.id === rawMediaId)
+    let filtered: ProjectMediaItem[]
+    if (byId) {
+      filtered = media.filter(m => m.id !== rawMediaId)
+    } else {
+      const idx = z.coerce.number().int().min(0).parse(rawMediaId)
+      filtered = media.filter((_, i) => i !== idx)
+    }
     return patchRecord(unitDef(), id, { media: filtered }, req.ctx)
   })
 
   // Bulk status updates
   app.post('/api/properties/bulk-status', async (req) => {
     need(req, 'properties', 'edit')
-    const b = z.object({ ids: z.array(z.number().int()).min(1).max(100), status: z.enum(['Available', 'Under Offer', 'Sold', 'Off-Plan', 'Rented', 'Reserved', 'Withdrawn']) }).parse(req.body)
-    for (const id of b.ids) {
-      const prop = getRecord(propertyDef(), id, req.ctx, { children: false })
-      patchRecord(propertyDef(), id, { status: b.status }, req.ctx)
-    }
-    return { updated: b.ids.length }
+    const b = z.object({ ids: z.array(z.number().int().positive()).min(1).max(100), status: z.enum(['Available', 'Under Offer', 'Sold', 'Off-Plan', 'Rented', 'Reserved', 'Withdrawn']) }).parse(req.body)
+    return tx(() => {
+      for (const id of b.ids) {
+        getRecord(propertyDef(), id, req.ctx, { children: false })
+        patchRecord(propertyDef(), id, { status: b.status }, req.ctx)
+      }
+      return { updated: b.ids.length }
+    })
   })
 
   app.post('/api/units/bulk-status', async (req) => {
     need(req, 'properties', 'edit')
-    const b = z.object({ ids: z.array(z.number().int()).min(1).max(100), status: z.enum(['Available', 'Reserved', 'Under Offer', 'Sold', 'Rented', 'Under Maintenance', 'Blocked']) }).parse(req.body)
-    for (const id of b.ids) {
-      const unit = getRecord(unitDef(), id, req.ctx, { children: false })
-      patchRecord(unitDef(), id, { status: b.status }, req.ctx)
-    }
-    return { updated: b.ids.length }
+    const b = z.object({ ids: z.array(z.number().int().positive()).min(1).max(100), status: z.enum(['Available', 'Reserved', 'Under Offer', 'Sold', 'Rented', 'Under Maintenance', 'Blocked']) }).parse(req.body)
+    return tx(() => {
+      for (const id of b.ids) {
+        getRecord(unitDef(), id, req.ctx, { children: false })
+        patchRecord(unitDef(), id, { status: b.status }, req.ctx)
+      }
+      return { updated: b.ids.length }
+    })
   })
 
   // Property search with filters
@@ -854,7 +1047,8 @@ export default async function (app: FastifyInstance) {
     const qs = req.query as any
     const value = String(qs.value ?? '').trim()
     if (!value) throw bad('Enter a value to search for')
-    const rows = q.all(`SELECT id, code, name, emirate, master_developer, active FROM communities WHERE deleted_at IS NULL AND (name LIKE ? OR code LIKE ? OR emirate LIKE ?) ORDER BY name LIMIT 100`, `%${value}%`, `%${value}%`, `%${value}%`)
+    const pat = `%${likeEsc(value)}%`
+    const rows = q.all(`SELECT id, code, name, emirate, master_developer, active FROM communities WHERE deleted_at IS NULL AND (name LIKE ? ESCAPE '\\' OR code LIKE ? ESCAPE '\\' OR emirate LIKE ? ESCAPE '\\') ORDER BY name LIMIT 100`, pat, pat, pat)
     return rows
   })
 
@@ -864,7 +1058,8 @@ export default async function (app: FastifyInstance) {
     const qs = req.query as any
     const value = String(qs.value ?? '').trim()
     if (!value) throw bad('Enter a value to search for')
-    const rows = q.all(`SELECT id, code, name, rera_id, active FROM developers WHERE deleted_at IS NULL AND (name LIKE ? OR code LIKE ? OR rera_id LIKE ?) ORDER BY name LIMIT 100`, `%${value}%`, `%${value}%`, `%${value}%`)
+    const pat = `%${likeEsc(value)}%`
+    const rows = q.all(`SELECT id, code, name, rera_id, active FROM developers WHERE deleted_at IS NULL AND (name LIKE ? ESCAPE '\\' OR code LIKE ? ESCAPE '\\' OR rera_id LIKE ? ESCAPE '\\') ORDER BY name LIMIT 100`, pat, pat, pat)
     return rows
   })
 
@@ -962,7 +1157,7 @@ export default async function (app: FastifyInstance) {
     return toCsv(headers, examples)
   })
 
-  app.post('/api/properties/bulk-import', async (req) => {
+  app.post('/api/properties/bulk-import', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
     need(req, 'properties', 'create')
     const b = z
       .object({
@@ -1001,11 +1196,11 @@ export default async function (app: FastifyInstance) {
 
     if (!rawRecords.length) throw bad('No non-empty rows found in the uploaded file.')
 
-    // Build header mapping
+    // Build header mapping (use Object.hasOwn to prevent Object.prototype property lookups)
     const detectedColumns: Record<string, string> = {}
     for (const h of rawHeaders) {
       const norm = h.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim()
-      const mapped = HEADER_ALIAS[norm]
+      const mapped = Object.hasOwn(HEADER_ALIAS, norm) ? HEADER_ALIAS[norm] : undefined
       if (mapped) detectedColumns[h] = mapped
     }
     if (!Object.keys(detectedColumns).length) {
@@ -1034,16 +1229,14 @@ export default async function (app: FastifyInstance) {
       )
     }
 
-    // Load existing property signatures for fast duplicate detection
-    const existingProps = q.all<{ id: number; title: string; building_name: string | null; rera_permit_no: string | null; title_deed_no: string | null }>(
-      `SELECT id, title, building_name, rera_permit_no, title_deed_no FROM properties WHERE deleted_at IS NULL`,
-    )
+    // Load caller-visible property signatures (respecting branchScope) for duplicate detection
+    const existingProps = listRecords(propertyDef(), { pageSize: 10000 }, req.ctx).rows
     const byPermit = new Map<string, number>()
     const byDeed = new Map<string, number>()
     const byTitleBldg = new Map<string, number>()
     for (const ep of existingProps) {
-      if (ep.rera_permit_no) byPermit.set(ep.rera_permit_no.trim().toLowerCase(), ep.id)
-      if (ep.title_deed_no) byDeed.set(ep.title_deed_no.trim().toLowerCase(), ep.id)
+      if (ep.rera_permit_no) byPermit.set(String(ep.rera_permit_no).trim().toLowerCase(), ep.id)
+      if (ep.title_deed_no) byDeed.set(String(ep.title_deed_no).trim().toLowerCase(), ep.id)
       byTitleBldg.set(`${String(ep.title || '').trim().toLowerCase()}|${String(ep.building_name || '').trim().toLowerCase()}`, ep.id)
     }
 

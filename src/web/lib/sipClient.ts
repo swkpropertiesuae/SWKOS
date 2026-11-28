@@ -181,7 +181,9 @@ class SwkSipClient {
   private lastIceRestartMs = 0
   private iceRestartInFlight = false
   private networkListenersBound = false
+  private onNetworkShiftHandler: (() => void) | null = null
   private currentWsTokenJti: string | null = null
+  private boundRemoteTargets = new WeakSet<object>()
 
   getSnapshot = (): SipClientSnapshot => this.snapshot
 
@@ -277,8 +279,14 @@ class SwkSipClient {
     }
 
     syncStream()
-    sdh.remoteMediaStream?.addEventListener('addtrack', syncStream)
-    sdh.peerConnection?.addEventListener('track', syncStream)
+    if (sdh.remoteMediaStream && !this.boundRemoteTargets.has(sdh.remoteMediaStream)) {
+      this.boundRemoteTargets.add(sdh.remoteMediaStream)
+      sdh.remoteMediaStream.addEventListener('addtrack', syncStream)
+    }
+    if (sdh.peerConnection && !this.boundRemoteTargets.has(sdh.peerConnection)) {
+      this.boundRemoteTargets.add(sdh.peerConnection)
+      sdh.peerConnection.addEventListener('track', syncStream)
+    }
     this.bindPeerConnectionRecovery(session, sdh.peerConnection)
   }
 
@@ -331,10 +339,25 @@ class SwkSipClient {
         void this.init(true)
       }
     }
+    this.onNetworkShiftHandler = onNetworkShift
     window.addEventListener('online', onNetworkShift)
     const conn = (navigator as any).connection
     if (conn && typeof conn.addEventListener === 'function') {
       conn.addEventListener('change', onNetworkShift)
+    }
+  }
+
+  private unbindNetworkHandoffListeners() {
+    if (!this.networkListenersBound || typeof window === 'undefined') return
+    this.networkListenersBound = false
+    const handler = this.onNetworkShiftHandler
+    this.onNetworkShiftHandler = null
+    if (handler) {
+      window.removeEventListener('online', handler)
+      const conn = (navigator as any).connection
+      if (conn && typeof conn.removeEventListener === 'function') {
+        conn.removeEventListener('change', handler)
+      }
     }
   }
 
@@ -817,16 +840,43 @@ class SwkSipClient {
 
   async disconnect(): Promise<void> {
     this.clearTokenRefreshTimer()
+    this.stopRingtone()
+    this.unbindNetworkHandoffListeners()
     this.wakeRefCount = 0
     this.stopWakeStream()
     const jti = this.currentWsTokenJti
     this.currentWsTokenJti = null
     if (jti) {
-      void post('/api/sip/session-token/revoke', { jti }).catch(() => {})
+      try {
+        await Promise.race([
+          post('/api/sip/session-token/revoke', { jti }).catch(() => {}),
+          new Promise<void>(res => setTimeout(res, 1500)),
+        ])
+      } catch {
+        /* ignore */
+      }
     }
     this.registeredUserId = null
     this.configCache = null
     await this.teardownAgent()
+    if (this.audioEl) {
+      try {
+        this.audioEl.pause()
+        this.audioEl.srcObject = null
+        this.audioEl.remove()
+      } catch {
+        /* ignore */
+      }
+      this.audioEl = null
+    }
+    if (this.ringCtx) {
+      try {
+        void this.ringCtx.close().catch(() => {})
+      } catch {
+        /* ignore */
+      }
+      this.ringCtx = null
+    }
     this.emit({ registration: this.snapshot.configured ? 'disconnected' : 'unconfigured', wsTokenExpiresAt: null })
   }
 
@@ -1518,6 +1568,12 @@ class SwkSipClient {
 }
 
 export const sipClient = new SwkSipClient()
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('swk:unauthorized', () => {
+    void sipClient.disconnect()
+  })
+}
 
 export function useSipClient(): SipClientSnapshot {
   return useSyncExternalStore(sipClient.subscribe, sipClient.getSnapshot, sipClient.getSnapshot)

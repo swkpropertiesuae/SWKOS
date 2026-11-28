@@ -1,5 +1,5 @@
 import { useEffect,useRef,useState } from 'react'
-import { useParams,Link } from 'react-router-dom'
+import { useParams,Link,useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ClipboardCheck,Camera,Check } from 'lucide-react'
 import { get,put,post } from '../lib/api'
@@ -8,19 +8,28 @@ import { useToast } from '../lib/toast'
 import { PageHeader,Loading,ErrorBox,Empty } from '../ui/kit'
 import { RefSelect } from '../components/RefSelect'
 import { cls } from '../lib/format'
+import { isSafeMediaUrl } from '@shared/media'
 
 type Item = { name: string; state: 'ok' | 'issue' | 'na' | ''; note: string; photos: string[] }
 
 /** Shrinks a camera photo so a whole checklist stays small enough to save and queue offline. */
 async function shrink(file: File): Promise<string> {
-  const img = await createImageBitmap(file), k = Math.min(1, 800 / Math.max(img.width, img.height))
-  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
-  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
-  return c.toDataURL('image/jpeg', 0.6)
+  if (file.size > 15 * 1024 * 1024) throw new Error('Photo exceeds 15 MB limit.')
+  const img = await createImageBitmap(file)
+  try {
+    const k = Math.min(1, 800 / Math.max(img.width, img.height))
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
+    const ctx = c.getContext('2d')
+    if (!ctx) throw new Error('Canvas unavailable')
+    ctx.drawImage(img, 0, 0, c.width, c.height)
+    return c.toDataURL('image/jpeg', 0.6)
+  } finally {
+    img.close()
+  }
 }
 
 export function InspectList() {
-  const toast = useToast()
+  const toast = useToast(), nav = useNavigate()
   const list = useQuery({ queryKey: ['inspections'], queryFn: () => get<{ rows: any[] }>('/api/e/inspections?pageSize=50') })
   const tpl = useQuery({ queryKey: ['insp-tpl'], queryFn: () => get<{ rows: any[] }>('/api/e/inspection_templates?pageSize=50') })
   const units = useQuery({ queryKey: ['insp-units'], queryFn: () => get<{ rows: any[] }>('/api/e/units?pageSize=100') })
@@ -28,9 +37,15 @@ export function InspectList() {
   if (list.error) return <ErrorBox error={list.error} />
   if (!list.data) return <Loading />
   const make = async () => {
-    const tm = tpl.data?.rows.find(x => x.id === (t || tpl.data!.rows[0]?.id)); const unit = u || units.data?.rows[0]?.id
-    if (!tm || !unit) return toast.error('Add a template and a unit first')
-    try { const r = await post<any>('/api/e/inspections', { unit_id: unit, template_id: tm.id, inspection_type: tm.kind === 'Snagging' ? 'Snagging' : tm.kind === 'Move-out' ? 'Move-Out' : tm.kind === 'Periodic' ? 'Periodic' : 'Move-In', scheduled_at: new Date().toISOString().slice(0, 16), status: 'In Progress' }); location.hash = ''; location.assign('/inspect/' + r.id) } catch (e: any) { toast.error(e.message) }
+    const tid = t || tpl.data?.rows[0]?.id
+    const unit = u || units.data?.rows[0]?.id
+    if (!tid || !unit) return toast.error('Add a template and a unit first')
+    try {
+      const tm = tpl.data?.rows.find(x => x.id === tid) ?? await get<any>(`/api/e/inspection_templates/${tid}`)
+      if (!tm) return toast.error('Template not found')
+      const r = await post<any>('/api/e/inspections', { unit_id: unit, template_id: tm.id, inspection_type: tm.kind === 'Snagging' ? 'Snagging' : tm.kind === 'Move-out' ? 'Move-Out' : tm.kind === 'Periodic' ? 'Periodic' : 'Move-In', scheduled_at: new Date().toISOString().slice(0, 16), status: 'In Progress' })
+      nav('/inspect/' + r.id)
+    } catch (e: any) { toast.error(e.message) }
   }
   return <div className="space-y-4">
     <PageHeader icon={<ClipboardCheck size={22} />} title="Inspections" subtitle="Tick each item, add photos and a signature. Works offline and saves when you are back online." />
@@ -44,12 +59,23 @@ export function InspectPage() {
   const rec = useQuery({ queryKey: ['inspection', id], queryFn: () => get<any>(`/api/e/inspections/${id}`) })
   const [items, setItems] = useState<Item[] | null>(null), [name, setName] = useState(''), [busy, setBusy] = useState(false)
   const pad = useRef<HTMLCanvasElement>(null), drawing = useRef(false), inked = useRef(false)
+  useEffect(() => { setItems(null) }, [id])
   useEffect(() => {
     if (!rec.data || items) return
-    const saved = rec.data.results ? JSON.parse(rec.data.results) as Item[] : null
-    if (saved) return setItems(saved)
+    if (rec.data.results) {
+      try {
+        const parsed = JSON.parse(rec.data.results)
+        if (Array.isArray(parsed)) { setItems(parsed as Item[]); return }
+      } catch {
+        // Corrupt saved results — fall through to template or empty checklist
+      }
+    }
     if (!rec.data.template_id) return setItems([])
-    void get<any>(`/api/e/inspection_templates/${rec.data.template_id}`).then(t => setItems(String(t.items ?? '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(n => ({ name: n, state: '' as const, note: '', photos: [] }))))
+    let cancelled = false
+    void get<any>(`/api/e/inspection_templates/${rec.data.template_id}`)
+      .then(t => { if (!cancelled) setItems(String(t.items ?? '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(n => ({ name: n, state: '' as const, note: '', photos: [] }))) })
+      .catch(() => { if (!cancelled) setItems([]) })
+    return () => { cancelled = true }
   }, [rec.data, items])
   if (rec.error) return <ErrorBox error={rec.error} />
   if (!rec.data || !items) return <Loading />
@@ -71,12 +97,15 @@ export function InspectPage() {
   return <div className="space-y-4 max-w-3xl">
     <PageHeader icon={<ClipboardCheck size={22} />} title={`${rec.data.inspection_no} · ${rec.data.unit_title ?? ''}`} subtitle={`${rec.data.inspection_type} inspection · ${rec.data.status}`} />
     {!items.length && <Empty title="No checklist" hint="Pick a template when starting the inspection." />}
-    {items.map((it, i) => <div key={i} className="swk-card p-4 space-y-2">
-      <b className="text-ink">{it.name}</b>
-      <div className="flex gap-2">{(['ok', 'issue', 'na'] as const).map(s => <button key={s} disabled={done} onClick={() => set(i, { state: s })} className={cls('btn sm', it.state === s ? (s === 'issue' ? 'red' : 'green') : 'outline')}>{s === 'ok' ? 'OK' : s === 'issue' ? 'Issue' : 'N/A'}</button>)}<label className="btn outline sm cursor-pointer"><Camera size={14} />Photo<input hidden type="file" accept="image/*" capture="environment" disabled={done} onChange={async e => { const f = e.target.files?.[0]; if (f) set(i, { photos: [...it.photos, await shrink(f)].slice(0, 4) }) }} /></label></div>
-      <input className="input" placeholder="Note" value={it.note} disabled={done} onChange={e => set(i, { note: e.target.value })} />
-      {!!it.photos.length && <div className="flex gap-2 flex-wrap">{it.photos.map((p, k) => <img key={k} src={p} alt="" className="h-20 rounded-lg border border-line" />)}</div>}
-    </div>)}
+    {items.map((it, i) => {
+      const safePhotos = (Array.isArray(it.photos) ? it.photos : []).filter(p => typeof p === 'string' && (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(p) || isSafeMediaUrl(p)))
+      return <div key={i} className="swk-card p-4 space-y-2">
+        <b className="text-ink">{it.name}</b>
+        <div className="flex gap-2">{(['ok', 'issue', 'na'] as const).map(s => <button key={s} disabled={done} onClick={() => set(i, { state: s })} className={cls('btn sm', it.state === s ? (s === 'issue' ? 'red' : 'green') : 'outline')}>{s === 'ok' ? 'OK' : s === 'issue' ? 'Issue' : 'N/A'}</button>)}<label className="btn outline sm cursor-pointer"><Camera size={14} />Photo<input hidden type="file" accept="image/*" capture="environment" disabled={done} onChange={async e => { const input = e.currentTarget; const f = input.files?.[0]; input.value = ''; if (!f) return; try { const dataUrl = await shrink(f); set(i, { photos: [...it.photos, dataUrl].slice(0, 4) }) } catch (err: any) { toast.error(err?.message || 'Could not process photo') } }} /></label></div>
+        <input className="input" placeholder="Note" value={it.note} disabled={done} onChange={e => set(i, { note: e.target.value })} />
+        {!!safePhotos.length && <div className="flex gap-2 flex-wrap">{safePhotos.map((p, k) => <img key={k} src={p} alt="" className="h-20 rounded-lg border border-line" />)}</div>}
+      </div>
+    })}
     {!!items.length && (done ? <div className="swk-card p-4"><Check size={16} className="inline" /> Signed by {rec.data.signed_name} {rec.data.signed_at ? `· ${rec.data.signed_at}` : ''}</div> : <div className="swk-card p-4 space-y-2">
       <input className="input" placeholder="Tenant / inspector name" value={name} onChange={e => setName(e.target.value)} />
       <canvas ref={pad} width={600} height={160} className="w-full border border-line rounded-xl bg-white touch-none" onPointerDown={e => { drawing.current = true; const c = pad.current!.getContext('2d')!; const [x, y] = pt(e); c.beginPath(); c.moveTo(x, y) }} onPointerMove={e => { if (!drawing.current) return; const c = pad.current!.getContext('2d')!; c.lineWidth = 2; c.lineCap = 'round'; const [x, y] = pt(e); c.lineTo(x, y); c.stroke(); inked.current = true }} onPointerUp={() => { drawing.current = false }} onPointerLeave={() => { drawing.current = false }} />

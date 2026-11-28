@@ -50,7 +50,6 @@ export interface ChatResult {
 function demoChat(messages: ChatMsg[], tools?: ToolDef[]): ChatResult {
   const lastUser = [...messages].map((m, i) => ({ m, i })).filter(x => x.m.role === 'user').pop()?.i ?? 0
   const results = messages.slice(lastUser).filter(m => m.role === 'tool')
-  const ask = String(messages[lastUser]?.content ?? '').toLowerCase()
   if (!results.length && tools?.length) {
     const want = ['business_snapshot', 'overdue_invoices', 'stalled_jobs', 'open_tickets', 'list_leads'].filter(n => tools.some(t => t.name === n))
     if (want.length) return { content: '', tokens: 0, model: 'demo-assistant', tool_calls: want.map((n, i) => ({ id: 'demo' + i, name: n, args: {} })) }
@@ -68,7 +67,6 @@ function demoChat(messages: ChatMsg[], tools?: ToolDef[]): ChatResult {
   if (tk.length) lines.push(`• ${tk.length} open tickets, oldest: “${tk[tk.length - 1].subject}”.`)
   if (ld.length) lines.push(`• ${ld.length} recent leads; newest is ${ld[0].company}.`)
   lines.push(`Suggested next actions: call the largest overdue customer today, book the pending viewings, and follow up the newest lead.`, `(Demo mode: this assistant is scripted. In your production workspace Jarvis uses the AI model you connect under Integrations.)`)
-  void ask
   return { content: lines.join('\n'), tool_calls: [], tokens: 0, model: 'demo-assistant' }
 }
 

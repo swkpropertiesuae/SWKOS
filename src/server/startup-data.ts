@@ -7,19 +7,8 @@ import { isPg,PgDatabase,q } from './db'
 import { SYSTEM_CTX } from './engine'
 import { nowIso } from './util'
 import { businessDataSummary,clearStarterDeclined,loadSwkStarterData,resetBusinessData,starterDeclined,starterLoaded } from './domain/business-data'
-import { ensureHardcodedSwkStaffAccounts,applyConfiguredPasswords,applyPasswordReset,syncSwkStaffRoster,applySwk2026Passwords,recoverFromRetiredPatternPasswords } from './seed'
-import { SWK_STAFF_ACCOUNTS } from '../shared/swk-staff-access'
+import { ensureHardcodedSwkStaffAccounts,applyConfiguredPasswords,applyPasswordReset,recoverFromRetiredPatternPasswords,syncSwkStaffRoster } from './seed'
 import { runUaeCatalogMigrationAndSeed } from './domain/uae-catalog-sync'
-
-const FRESH_OWNER_ADMIN_RESET_KEY = 'reset:fresh-staff-2026-11-17'
-
-/** Removes every internal login that is not one of the official staff accounts (old @swkpropertiesuae.com and @swk.property users). Customer-portal users are kept. */
-function removeUnlistedStaffUsers() {
-  const keep = SWK_STAFF_ACCOUNTS.map(a => a.email.toLowerCase())
-  const where = `party_id IS NULL AND lower(email) NOT IN (${keep.map(() => '?').join(',')})`
-  q.run(`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE ${where})`, ...keep)
-  q.run(`DELETE FROM users WHERE ${where}`, ...keep)
-}
 
 /** Fictional demo databases left from an earlier start are deleted when the demo workspace is switched off. */
 function removeDisabledDemo() {
@@ -32,23 +21,12 @@ function removeDisabledDemo() {
 
 /**
  * Start-up data tasks for the production workspace:
- *  1. RESET_BUSINESS_DATA_ON_START=<token> clears all business data once per token, after taking a backup.
- *  2. An empty production database receives the SWK OS starter data (STARTER_DATA=false switches this off).
+ *  1. RESET_BUSINESS_DATA_ON_START=<token> clears all business data once per token, after taking a backup
+ *     (never runs automatically without an explicit operator token).
+ *  2. Ensures official staff roster & configured leadership env secrets are synced without overwriting personal passwords.
  */
 export async function runStartupDataTasks() {
   removeDisabledDemo()
-  if (!q.val(`SELECT 1 FROM settings WHERE key = ?`, FRESH_OWNER_ADMIN_RESET_KEY)) {
-    const r = await resetBusinessData({ user: null, system: true })
-    removeUnlistedStaffUsers()
-    ensureHardcodedSwkStaffAccounts()
-    q.run(
-      `INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-      FRESH_OWNER_ADMIN_RESET_KEY,
-      nowIso(),
-    )
-    clearStarterDeclined()
-    console.log(`Fresh staff workspace reset completed (${r.total} rows cleared). Backup: ${r.backup}`)
-  }
   const key = `reset:${config.resetToken}`
   if (config.resetToken && !q.val(`SELECT 1 FROM settings WHERE key = ?`, key)) {
     const r = await resetBusinessData({ user: null, system: true })
@@ -63,7 +41,6 @@ export async function runStartupDataTasks() {
   try { seedWebsiteContent() } catch (e) { console.warn('[website] seed skipped:', (e as Error).message) }
   recoverFromRetiredPatternPasswords()
   applyConfiguredPasswords()
-  applySwk2026Passwords()
   applyPasswordReset()
   if (config.starterData && !starterLoaded() && !starterDeclined() && businessDataSummary().total === 0) {
     const r = loadSwkStarterData(SYSTEM_CTX) as any

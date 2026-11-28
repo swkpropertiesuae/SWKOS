@@ -4,7 +4,7 @@ import { bad,nowIso,nowLocal } from '../util'
 import { createRecord,getDef,SYSTEM_CTX } from '../engine'
 import { notify } from '../notify'
 import { queueEmail } from '../mailer'
-import { sendWhatsApp } from '../integrations/whatsapp'
+import { sendWhatsApp, normalizePhone } from '../integrations/whatsapp'
 import type { Hooks } from '../hooks'
 
 
@@ -30,8 +30,10 @@ export const enrolmentHooks: Hooks = {
     rec.lead_name = lead.company
     if (isNew) {
       if (q.get(`SELECT 1 AS x FROM sequence_enrolments WHERE sequence_id = ? AND lead_id = ? AND status = 'Running' AND deleted_at IS NULL`, rec.sequence_id, rec.lead_id)) throw bad('This lead is already in the sequence')
+      const steps = parseSteps(seq.steps)
+      if (!steps.length) throw bad('Sequence has no steps')
       rec.next_step = 0; rec.status = 'Running'; rec.started_local = nowLocal()
-      rec.next_due = new Date(Date.now() + parseSteps(seq.steps)[0].days * 86400_000).toISOString()
+      rec.next_due = new Date(Date.now() + steps[0].days * 86400_000).toISOString()
     }
   },
   afterSave({ rec }) { countFor(rec.sequence_id) },
@@ -45,15 +47,17 @@ export function runSequences() {
     const lead = q.get(`SELECT * FROM leads WHERE id = ? AND deleted_at IS NULL`, e.lead_id)
     const stop = (status: string) => { q.run(`UPDATE sequence_enrolments SET status = ?, next_due = NULL WHERE id = ?`, status, e.id); countFor(e.sequence_id) }
     if (!e.active || !lead || ['Converted', 'Unqualified'].includes(lead.status) || lead.marketing_consent === 'Opted out') { stop('Stopped'); continue }
-    const phone = String(lead.phone ?? '').replace(/\D/g, '')
-    if (phone && q.get(`SELECT 1 AS x FROM whatsapp_messages WHERE direction = 'in' AND wa_id = ? AND at >= ? LIMIT 1`, phone, e.started_local)) { stop('Replied'); continue }
+    const phone = normalizePhone(lead.phone ?? '')
+    const rawDigits = String(lead.phone ?? '').replace(/\D/g, '')
+    const candidates = Array.from(new Set([phone, rawDigits].filter(Boolean)))
+    if (candidates.length && q.get(`SELECT 1 AS x FROM whatsapp_messages WHERE direction = 'in' AND wa_id IN (${candidates.map(() => '?').join(',')}) AND at >= ? LIMIT 1`, ...candidates, e.started_local)) { stop('Replied'); continue }
     const steps = parseSteps(e.steps), step = steps[e.next_step]
     if (!step) { stop('Finished'); continue }
     const text = step.message.replace(/\{name\}/g, String(lead.contact_name || lead.company || '').split(' ')[0])
     createRecord(getDef('message_drafts'), { channel: step.channel, lead_id: lead.id, to_name: lead.contact_name || lead.company, to_phone: lead.phone, to_email: lead.email, subject: step.channel === 'Email' ? 'Following up on your enquiry' : null, body: text, status: 'Pending approval', source: 'Sequence' }, SYSTEM_CTX)
     made++
     const nxt = steps[e.next_step + 1]
-    if (nxt) q.run(`UPDATE sequence_enrolments SET next_step = ?, next_due = ? WHERE id = ?`, e.next_step + 1, new Date(Date.now() + (nxt.days - step.days) * 86400_000).toISOString(), e.id)
+    if (nxt) q.run(`UPDATE sequence_enrolments SET next_step = ?, next_due = ? WHERE id = ?`, e.next_step + 1, new Date(Date.now() + Math.max(0, nxt.days - step.days) * 86400_000).toISOString(), e.id)
     else stop('Finished')
     if (lead.owner_id) notify(lead.owner_id, `Follow-up draft waiting: ${lead.company}`, text.slice(0, 80), '/e/message_drafts', 'approval')
   }
@@ -61,17 +65,38 @@ export function runSequences() {
 }
 
 // ---------------------------------------------------------------- drafts
+const DRAFT_LOCKED_FIELDS = ['channel', 'lead_id', 'to_name', 'to_phone', 'to_email', 'subject', 'body']
 export const draftHooks: Hooks = {
   beforeSave({ rec, old, isNew, ctx }) {
     if (rec.channel === 'WhatsApp' && !String(rec.to_phone ?? '').trim()) throw bad('Enter a phone number')
     if (rec.channel === 'Email' && !String(rec.to_email ?? '').trim()) throw bad('Enter an email address')
-    if (isNew) { rec.source ||= ctx.user?.name ?? 'Staff'; rec.created_by_id = ctx.user?.id ?? null }
-    if (old && rec.status !== old.status) {
-      if (['Sent', 'Failed'].includes(rec.status) && !ctx.system) throw bad('Use Send to deliver an approved draft')
-      if (['Approved', 'Rejected'].includes(rec.status)) {
-        if (!ctx.system && old.status !== 'Pending approval') throw bad('Only drafts waiting for approval can be approved or rejected')
-        if (!ctx.system && ctx.user && old.created_by_id && old.created_by_id === ctx.user.id && ctx.user.permissions !== '*') throw bad('Another person must approve a message you wrote')
-        rec.approved_by_id = ctx.user?.id ?? null
+    if (isNew) {
+      rec.source ||= ctx.user?.name ?? 'Staff'
+      rec.created_by_id = ctx.user?.id ?? null
+      if (!ctx.system) {
+        rec.status = 'Pending approval'
+        rec.approved_by_id = null
+      }
+      return
+    }
+    if (old && !ctx.system) {
+      if (old.status !== 'Pending approval') {
+        for (const f of DRAFT_LOCKED_FIELDS) {
+          if (JSON.stringify(rec[f] ?? null) !== JSON.stringify(old[f] ?? null)) {
+            throw bad('Message content and recipient cannot be edited after approval or sending')
+          }
+        }
+      }
+      if (rec.status !== old.status) {
+        if (['Sent', 'Failed', 'Sending'].includes(rec.status)) throw bad('Use Send to deliver an approved draft')
+        if (['Sent', 'Sending'].includes(old.status)) throw bad('A sent draft cannot change status')
+        if (['Approved', 'Rejected'].includes(rec.status)) {
+          if (old.status !== 'Pending approval') throw bad('Only drafts waiting for approval can be approved or rejected')
+          if (ctx.user && old.created_by_id && old.created_by_id === ctx.user.id && ctx.user.permissions !== '*') throw bad('Another person must approve a message you wrote')
+          rec.approved_by_id = ctx.user?.id ?? null
+        } else {
+          throw bad('Invalid draft status transition')
+        }
       }
     }
   },
@@ -80,9 +105,27 @@ export async function sendDraft(id: number) {
   const d = q.get(`SELECT * FROM message_drafts WHERE id = ? AND deleted_at IS NULL`, id)
   if (!d) throw bad('Draft not found')
   if (d.status !== 'Approved') throw bad('Approve the draft before sending')
+  if (d.lead_id) {
+    const lead = q.get<{ marketing_consent: string | null }>(`SELECT marketing_consent FROM leads WHERE id = ? AND deleted_at IS NULL`, d.lead_id)
+    if (lead?.marketing_consent === 'Opted out') {
+      q.run(`UPDATE message_drafts SET status = 'Failed', error = ? WHERE id = ? AND status = 'Approved'`, 'Lead has opted out of marketing communications', id)
+      throw bad('This lead has opted out of marketing communications')
+    }
+  }
+  const claimed = q.run(`UPDATE message_drafts SET status = 'Sending' WHERE id = ? AND status = 'Approved' AND deleted_at IS NULL`, id)
+  if (claimed.changes !== 1) throw bad('This draft is already being sent or has been processed')
   let ok = true, error = ''
-  if (d.channel === 'WhatsApp') { const r = await sendWhatsApp(d.to_phone, d.body, { origin: 'draft', lead_id: d.lead_id ?? undefined, name: d.to_name }); ok = r.ok; error = r.error ?? '' }
-  else { queueEmail({ to: d.to_email, subject: d.subject || 'Message from SWK Properties', body: d.body, link_entity: 'leads', link_id: d.lead_id ?? undefined }) }
+  try {
+    if (d.channel === 'WhatsApp') {
+      const r = await sendWhatsApp(d.to_phone, d.body, { origin: 'draft', lead_id: d.lead_id ?? undefined, name: d.to_name })
+      ok = r.ok; error = r.error ?? ''
+    } else {
+      queueEmail({ to: d.to_email, subject: d.subject || 'Message from SWK Properties', body: d.body, link_entity: 'leads', link_id: d.lead_id ?? undefined })
+    }
+  } catch (e: any) {
+    ok = false
+    error = String(e?.message || e || 'Send failed')
+  }
   q.run(`UPDATE message_drafts SET status = ?, sent_at = ?, error = ? WHERE id = ?`, ok ? 'Sent' : 'Failed', nowIso(), error || null, id)
   return { ok, error }
 }

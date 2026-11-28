@@ -2,8 +2,8 @@ import type { FastifyInstance } from 'fastify'
 import { config } from '../config'
 import { q } from '../db'
 import { createRecord, findOne, getDef, getRecord, patchRecord, updateRecord } from '../engine'
-import { bad, forbidden, HttpError, nowIso } from '../util'
-import { need } from './helpers'
+import { bad, forbidden, HttpError } from '../util'
+import { assertSafeHttpUrl, assertSafeMediaUrl, isSafeHttpUrl, isSafeMediaUrl, need } from './helpers'
 import {
   buildCatalogBrochurePdf,
   buildCatalogDeckPptx,
@@ -18,9 +18,45 @@ import {
 import { BROCHURE_PRESETS, normalizeBrochureTheme, type BrochureThemeConfig } from '../../shared/brochure-theme'
 import { normalizeMediaList } from '../../shared/media'
 import { isAdminSwkUser, isOfficeAdminMeenakshi, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { OFFICE_ADMIN_GATED_MASTER_ENTITIES, OWNER_ONLY_MASTER_ENTITIES } from '../../shared/swk-pipeline'
 import { assertZeroShabibPublicPayload } from '../../shared/zero-shabib-guard'
 
 const ALLOWED_ENTITIES = new Set<CatalogKitEntity>(['properties', 'developers', 'communities', 'units'])
+
+function optSafeMediaUrl(raw: unknown, label: string): string | undefined {
+  const s = String(raw ?? '').trim()
+  if (!s) return undefined
+  return assertSafeMediaUrl(s, label)
+}
+
+function optSafeHttpUrl(raw: unknown, label: string): string | undefined {
+  const s = String(raw ?? '').trim()
+  if (!s) return undefined
+  return assertSafeHttpUrl(s, label)
+}
+
+function sanitizeManifestUrls<T>(node: T): T {
+  if (Array.isArray(node)) return node.map(sanitizeManifestUrls) as unknown as T
+  if (node && typeof node === 'object') {
+    const out: Record<string, any> = {}
+    for (const [k, v] of Object.entries(node as Record<string, any>)) {
+      if (typeof v === 'string' && /(?:^url$|^href$|^coverImage$|^image$|_url$|Url$)/.test(k)) {
+        const trimmed = v.trim()
+        out[k] = !trimmed || isSafeMediaUrl(trimmed) ? trimmed : ''
+      } else {
+        out[k] = sanitizeManifestUrls(v)
+      }
+    }
+    return out as T
+  }
+  return node
+}
+
+function assertCatalogMasterGate(req: any, entity: string) {
+  if (isOfficeAdminMeenakshi(req.user) && (OFFICE_ADMIN_GATED_MASTER_ENTITIES.has(entity) || OWNER_ONLY_MASTER_ENTITIES.has(entity))) {
+    throw forbidden(`Office Admin must submit changes to '${entity}' via Master Log for Owner approval.`)
+  }
+}
 
 function parseEntityAndId(req: any): { entity: CatalogKitEntity; id: number } {
   const entity = String(req.params?.entity || '') as CatalogKitEntity
@@ -91,6 +127,7 @@ export default async function (app: FastifyInstance) {
     if (!isOwnerSwkUser(req.user) && !isAdminSwkUser(req.user)) {
       throw forbidden('Only Owner or Admin can update the company default brochure theme.')
     }
+    runThemeCheck(() => assertZeroShabibPublicPayload(req.body ?? {}, 'Company Default Brochure Theme'))
     const theme = runThemeCheck(() => saveCompanyDefaultBrochureTheme(req.body ?? {}))
     return { ok: true, theme }
   })
@@ -98,11 +135,13 @@ export default async function (app: FastifyInstance) {
   // 0b. Save Per-Record Brochure Theme (Community, Developer, Project, or Unit)
   app.put('/api/catalog-kit/:entity/:id/theme', async (req) => {
     const { entity, id } = parseEntityAndId(req)
+    assertCatalogMasterGate(req, entity)
     const def = getDef(entity)
     need(req, def.module, 'edit')
     const rec = getRecord(def, id, req.ctx)
     const base = resolveEffectiveBrochureTheme(rec)
     const theme = runThemeCheck(() => normalizeBrochureTheme(req.body ?? {}, base))
+    runThemeCheck(() => assertZeroShabibPublicPayload(theme, `Brochure Theme (${entity})`))
     patchRecord(def, id, { brochure_theme_json: theme }, req.ctx)
     return { ok: true, entity, id, theme }
   })
@@ -114,22 +153,32 @@ export default async function (app: FastifyInstance) {
     if (!ALLOWED_ENTITIES.has(entity)) throw bad('entity must be communities, developers, properties, or units')
     const def = getDef(entity)
     need(req, def.module, 'create')
-    if ((entity === 'communities' || entity === 'developers') && isOfficeAdminMeenakshi(req.user)) {
-      throw forbidden('Office Admin must submit new Communities & Developers via Master Log approval.')
-    }
+    assertCatalogMasterGate(req, entity)
 
     const theme = b.theme ? runThemeCheck(() => normalizeBrochureTheme(b.theme, getCompanyDefaultBrochureTheme())) : null
-    const extraMedia = Array.isArray(b.media) ? normalizeMediaList(b.media) : []
-    if (b.cover_image_url && !extraMedia.some(m => m.url === b.cover_image_url)) {
+    if (theme) runThemeCheck(() => assertZeroShabibPublicPayload(theme, `Catalog ${entity} Theme`))
+    let extraMedia = Array.isArray(b.media) ? normalizeMediaList(b.media) : []
+    const safeCoverUrl = optSafeMediaUrl(b.cover_image_url, 'cover_image_url')
+    if (safeCoverUrl && !extraMedia.some(m => m.url === safeCoverUrl)) {
       extraMedia.unshift({
         id: `cover-${Date.now()}`,
         kind: 'photo',
-        url: String(b.cover_image_url).trim(),
+        url: safeCoverUrl,
         title: String(b.title || b.name || b.unit_no || 'Cover'),
         is_cover: true,
         order: 0,
       })
+      extraMedia = normalizeMediaList(extraMedia)
     }
+
+    const safeVideoUrl = optSafeMediaUrl(b.video_url, 'video_url')
+    const safeVirtualTourUrl = optSafeMediaUrl(b.virtual_tour_url, 'virtual_tour_url')
+    const safeModel3dUrl = optSafeMediaUrl(b.model_3d_url, 'model_3d_url')
+    const safeFloorPlanUrl = optSafeMediaUrl(b.floor_plan_url, 'floor_plan_url')
+    const safeBrochureUrl = optSafeMediaUrl(b.brochure_url, 'brochure_url')
+    const safePptUrl = optSafeMediaUrl(b.ppt_url, 'ppt_url')
+    const safePaymentPlanPdfUrl = optSafeMediaUrl(b.payment_plan_pdf_url, 'payment_plan_pdf_url')
+    const safeWebsiteUrl = optSafeHttpUrl(b.website, 'website')
 
     let payload: Record<string, any> = {}
     if (entity === 'communities') {
@@ -157,10 +206,10 @@ export default async function (app: FastifyInstance) {
         hospitals: b.hospitals || '',
         future_outlook: b.future_outlook || '',
         closing_keywords: b.closing_keywords || '',
-        video_url: b.video_url || undefined,
-        virtual_tour_url: b.virtual_tour_url || undefined,
-        brochure_url: b.brochure_url || undefined,
-        ppt_url: b.ppt_url || undefined,
+        video_url: safeVideoUrl,
+        virtual_tour_url: safeVirtualTourUrl,
+        brochure_url: safeBrochureUrl,
+        ppt_url: safePptUrl,
         media: extraMedia,
         brochure_theme_json: theme ?? undefined,
         active: true,
@@ -182,16 +231,16 @@ export default async function (app: FastifyInstance) {
         contact_person: b.contact_person || '',
         phone: b.phone || '',
         email: b.email || '',
-        website: b.website || '',
+        website: safeWebsiteUrl || '',
         address: b.address || '',
         description: b.description || '',
         specialties: b.specialties || '',
         amenities_standard: b.amenities_standard || '',
         flagship_projects: b.flagship_projects || '',
-        video_url: b.video_url || undefined,
-        virtual_tour_url: b.virtual_tour_url || undefined,
-        brochure_url: b.brochure_url || undefined,
-        ppt_url: b.ppt_url || undefined,
+        video_url: safeVideoUrl,
+        virtual_tour_url: safeVirtualTourUrl,
+        brochure_url: safeBrochureUrl,
+        ppt_url: safePptUrl,
         media: extraMedia,
         brochure_theme_json: theme ?? undefined,
         active: true,
@@ -228,13 +277,13 @@ export default async function (app: FastifyInstance) {
         description: b.description || '',
         features: b.features || '',
         amenities: b.amenities || '',
-        video_url: b.video_url || undefined,
-        virtual_tour_url: b.virtual_tour_url || undefined,
-        model_3d_url: b.model_3d_url || undefined,
-        floor_plan_url: b.floor_plan_url || undefined,
-        brochure_url: b.brochure_url || undefined,
-        ppt_url: b.ppt_url || undefined,
-        payment_plan_pdf_url: b.payment_plan_pdf_url || undefined,
+        video_url: safeVideoUrl,
+        virtual_tour_url: safeVirtualTourUrl,
+        model_3d_url: safeModel3dUrl,
+        floor_plan_url: safeFloorPlanUrl,
+        brochure_url: safeBrochureUrl,
+        ppt_url: safePptUrl,
+        payment_plan_pdf_url: safePaymentPlanPdfUrl,
         media: extraMedia,
         brochure_theme_json: theme ?? undefined,
         active: true,
@@ -260,9 +309,9 @@ export default async function (app: FastifyInstance) {
         view: b.view || '',
         parking_slots: b.parking_slots || '1',
         has_balcony: b.has_balcony !== undefined ? Boolean(b.has_balcony) : true,
-        floor_plan_url: b.floor_plan_url || undefined,
-        virtual_tour_url: b.virtual_tour_url || undefined,
-        video_url: b.video_url || undefined,
+        floor_plan_url: safeFloorPlanUrl,
+        virtual_tour_url: safeVirtualTourUrl,
+        video_url: safeVideoUrl,
         unit_notes: b.unit_notes || '',
         media: extraMedia,
         brochure_theme_json: theme ?? undefined,
@@ -285,7 +334,7 @@ export default async function (app: FastifyInstance) {
       }
     }
     const fresh = getRecord(def, id, req.ctx)
-    const kit = runThemeCheck(() => buildCatalogKitManifest(entity, fresh))
+    const kit = sanitizeManifestUrls(runThemeCheck(() => buildCatalogKitManifest(entity, fresh)))
     reply.status(201)
     return {
       ok: true,
@@ -299,7 +348,9 @@ export default async function (app: FastifyInstance) {
   app.get('/api/catalog-kit/:entity/:id', async (req) => {
     const { entity, id } = parseEntityAndId(req)
     const rec = loadAuthorizedRecord(req, entity, id)
-    return runThemeCheck(() => buildCatalogKitManifest(entity, rec))
+    const kit = sanitizeManifestUrls(runThemeCheck(() => buildCatalogKitManifest(entity, rec)))
+    runThemeCheck(() => assertZeroShabibPublicPayload(kit, `Catalog ${entity} Manifest`))
+    return kit
   })
 
   // 2. On-Demand Branded Brochure PDF (Project, Developer, Community, or Unit)
@@ -316,6 +367,7 @@ export default async function (app: FastifyInstance) {
     const fname = `${safeFileSlug(rec.title || rec.name || rec.unit_no)}-swk-brochure.pdf`
     reply
       .header('content-type', 'application/pdf')
+      .header('x-content-type-options', 'nosniff')
       .header('content-disposition', `inline; filename="${fname}"`)
       .header('cache-control', override ? 'no-store' : 'private, max-age=300')
     return buf
@@ -336,6 +388,7 @@ export default async function (app: FastifyInstance) {
     const fname = `${safeFileSlug(rec.title || rec.unit_no)}-payment-plan.pdf`
     reply
       .header('content-type', 'application/pdf')
+      .header('x-content-type-options', 'nosniff')
       .header('content-disposition', `inline; filename="${fname}"`)
       .header('cache-control', override ? 'no-store' : 'private, max-age=300')
     return buf
@@ -350,6 +403,7 @@ export default async function (app: FastifyInstance) {
     const fname = `${safeFileSlug(rec.title || rec.name || rec.unit_no)}-swk-deck.pptx`
     reply
       .header('content-type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation')
+      .header('x-content-type-options', 'nosniff')
       .header('content-disposition', `attachment; filename="${fname}"`)
       .header('cache-control', override ? 'no-store' : 'private, max-age=300')
     return buf
@@ -359,7 +413,9 @@ export default async function (app: FastifyInstance) {
   app.get('/api/catalog-kit/:entity/:id/social', async (req) => {
     const { entity, id } = parseEntityAndId(req)
     const rec = loadAuthorizedRecord(req, entity, id)
-    return buildCatalogSocialKit(entity, rec)
+    const social = sanitizeManifestUrls(buildCatalogSocialKit(entity, rec))
+    runThemeCheck(() => assertZeroShabibPublicPayload(social, `Catalog ${entity} Social Kit`))
+    return social
   })
 
   // 6. Safe Draft-First Idempotent Promote Off-Plan Project -> Website Studio (Owner/Admin website:edit ONLY)
@@ -380,10 +436,13 @@ export default async function (app: FastifyInstance) {
       if (!u) return undefined
       const clean = String(u).trim()
       if (!clean || clean.startsWith('/api/catalog-kit/') || clean.startsWith('/api/files/')) return undefined
-      if (/^https?:\/\//i.test(clean)) return clean
-      return basePublic && clean.startsWith('/media/') ? `${basePublic}${clean}` : clean
+      if (isSafeHttpUrl(clean)) return clean
+      if (clean.startsWith('/media/') && !clean.includes('..')) {
+        return basePublic ? `${basePublic}${clean}` : clean
+      }
+      return undefined
     }
-    const coverImg = toPublicUrl(rawCover) || rawCover
+    const coverImg = toPublicUrl(rawCover) || '/media/communities/downtown-dubai.webp'
     const publicBrochure = toPublicUrl(prop.brochure_url)
     const publicTour = toPublicUrl(prop.virtual_tour_url)
     const publicVideo = toPublicUrl(prop.video_url)

@@ -186,7 +186,7 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
               id="f-audit-reason"
               className="input"
               required
-              placeholder="Explain why this record is being modified (sent to Owner Shabib Siraj, Manager Mohammad Haseeb & IT Talha Shabbir)…"
+              placeholder="Explain why this record is being modified (recorded in Audit Log for Company Owner & Operations Management)…"
               value={auditReason}
               onChange={e => setAuditReason(e.target.value)}
             />

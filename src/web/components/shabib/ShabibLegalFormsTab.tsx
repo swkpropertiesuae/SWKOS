@@ -59,7 +59,12 @@ function escapeRegExp(s: string) {
 }
 
 function escapeHtmlVal(s: string) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
 }
 
 export function ShabibLegalFormsTab() {
@@ -112,17 +117,16 @@ export function ShabibLegalFormsTab() {
 
   const mergedHtml = useMemo(() => {
     if (mode === 'edit') return manualHtml
-    let out = rawTemplateHtml || '<p>Select any UAE legal template above (A2A, LOI, Tenancy Contract, Ejari, NOC, Agreements) to fill &amp; export in Word, JPEG, or PDF.</p>'
-    for (const key of placeholders) {
-      const val = (values[key] ?? '').trim()
-      if (!val) continue
-      const safeVal = escapeHtmlVal(val)
-      // Replace both plain [key] and markPlaceholders span-wrapped variants
-      const spanRe = new RegExp(`<span[^>]*class="ph"[^>]*>\\[${escapeRegExp(key)}\\]<\\/span>`, 'g')
-      out = out.replace(spanRe, `<strong>${safeVal}</strong>`)
-      out = out.replace(new RegExp(`\\[${escapeRegExp(key)}\\]`, 'g'), `<strong>${safeVal}</strong>`)
-    }
-    return out
+    const base = rawTemplateHtml || '<p>Select any UAE legal template above (A2A, LOI, Tenancy Contract, Ejari, NOC, Agreements) to fill &amp; export in Word, JPEG, or PDF.</p>'
+    const activeEntries = placeholders
+      .map(key => [key, (values[key] ?? '').trim()] as const)
+      .filter(([, val]) => Boolean(val))
+    if (!activeEntries.length) return base
+    const valueMap = new Map<string, string>(activeEntries.map(([k, v]) => [k, `<strong>${escapeHtmlVal(v)}</strong>`]))
+    const keyAlt = activeEntries.map(([k]) => escapeRegExp(k)).join('|')
+    // Single-pass replacement with callback prevents both `$` replacement injection and chained expansion
+    const combinedRe = new RegExp(`(?:<span[^>]*class="ph"[^>]*>)?\\[(${keyAlt})\\](?:<\\/span>)?`, 'g')
+    return base.replace(combinedRe, (_match, k: string) => valueMap.get(k) ?? _match)
   }, [mode, manualHtml, rawTemplateHtml, placeholders, values])
 
   const switchToEditMode = () => {
@@ -157,7 +161,7 @@ export function ShabibLegalFormsTab() {
           include_seal: includeSeal,
           include_signature: includeSignature,
         },
-        `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 50)}.${ext}`,
+        `${(title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'swk-legal-document')}.${ext}`,
       )
       toast.ok(`Downloaded ${kind.toUpperCase()} document`)
     } catch (err: any) {
@@ -193,10 +197,10 @@ export function ShabibLegalFormsTab() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-card p-5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card p-5 shadow-xs">
         <div>
           <h2 className="m-0 text-[18px] font-bold text-ink flex items-center gap-2">
-            <FileSignature size={18} className="text-[#0e9f6e]" /> Legal Forms &amp; Agreements Studio (Word `.docx` · `.jpeg` · Fillable Form)
+            <FileSignature size={18} className="text-[#166534]" /> Legal Forms &amp; Agreements Studio (Word `.docx` · `.jpeg` · Fillable Form)
           </h2>
           <p className="m-0 mt-0.5 text-xs text-muted">
             One-click fillable &amp; editable templates for Agent-to-Agent (A2A / Form I), Letter of Intent (LOI), Tenancy Contract, Ejari, NOC &amp; Agreements — export directly in Word, JPEG image, or PDF with Owner Seal &amp; Signature.
@@ -214,14 +218,14 @@ export function ShabibLegalFormsTab() {
             key={item.code}
             type="button"
             onClick={() => void loadTemplate(item)}
-            className={`text-left rounded-2xl border p-3.5 cursor-pointer transition-all ${
+            className={`text-left rounded-xl border p-3.5 cursor-pointer transition-all ${
               sourceTemplateId && sourceTemplateId === item.template_id
-                ? 'border-[#121212] bg-[#121212] text-white shadow-sm'
-                : 'border-line bg-card text-ink hover:border-[#121212]/40'
+                ? 'border-[#0f2a33] bg-[#0f2a33] text-white shadow-sm'
+                : 'border-line bg-card text-ink hover:border-[#0f2a33]/40'
             }`}
           >
             <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider">
-              <span className={sourceTemplateId === item.template_id ? 'text-[#51fec0]' : 'text-[#8a621c]'}>{item.code}</span>
+              <span className={sourceTemplateId === item.template_id ? 'text-[#d4a752]' : 'text-[#9a7228]'}>{item.code}</span>
               <span className="rounded-full bg-black/10 px-2 py-0.5">{item.badge}</span>
             </div>
             <div className="mt-1.5 text-xs font-bold leading-snug">{item.short}</div>
@@ -230,7 +234,7 @@ export function ShabibLegalFormsTab() {
       </div>
 
       {/* Browse All 160+ Library Templates */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-3.5">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-3.5">
         <span className="text-xs font-bold text-ink">Or pick from all {allTemplates.length} SWK Templates:</span>
         <CustomSelect
           compact
@@ -250,20 +254,20 @@ export function ShabibLegalFormsTab() {
 
       {/* Side-by-Side Fillable Form / Editable Template + Live Preview & Export Bar */}
       <div className="grid gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-5 rounded-3xl border border-line bg-card p-5 space-y-3.5 shadow-xs">
+        <div className="lg:col-span-5 rounded-xl border border-line bg-card p-5 space-y-3.5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <div className="flex gap-1.5">
               <button
                 type="button"
                 onClick={switchToFormMode}
-                className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mode === 'form' ? 'bg-[#121212] text-[#51fec0] border-[#121212]' : 'bg-white text-ink border-line'}`}
+                className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mode === 'form' ? 'bg-[#0f2a33] text-[#d4a752] border-[#0f2a33]' : 'bg-white text-ink border-line'}`}
               >
                 <Sparkles size={12} className="inline mr-1" /> Fillable Form ({placeholders.length})
               </button>
               <button
                 type="button"
                 onClick={switchToEditMode}
-                className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mode === 'edit' ? 'bg-[#121212] text-[#51fec0] border-[#121212]' : 'bg-white text-ink border-line'}`}
+                className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mode === 'edit' ? 'bg-[#0f2a33] text-[#d4a752] border-[#0f2a33]' : 'bg-white text-ink border-line'}`}
               >
                 <FileCode2 size={12} className="inline mr-1" /> Edit Template
               </button>
@@ -305,7 +309,7 @@ export function ShabibLegalFormsTab() {
 
           {/* Export Buttons */}
           <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
-            <button disabled={!!exporting} type="button" onClick={() => void doExport('docx')} className="btn bg-[#121212] text-[#51fec0] justify-center text-xs">
+            <button disabled={!!exporting} type="button" onClick={() => void doExport('docx')} className="btn bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45] justify-center text-xs">
               <FileText size={13} /> {exporting === 'docx' ? 'Exporting…' : 'Word (.docx)'}
             </button>
             <button disabled={!!exporting} type="button" onClick={() => void doExport('jpeg')} className="btn green justify-center text-xs">
@@ -321,13 +325,13 @@ export function ShabibLegalFormsTab() {
         </div>
 
         {/* Live Document Sheet Preview */}
-        <div className="lg:col-span-7 rounded-3xl border border-line bg-white p-6 shadow-xs overflow-auto max-h-[680px]">
-          <div className="border-b-2 border-[#C8A253] pb-3 mb-4 flex items-center justify-between">
+        <div className="lg:col-span-7 rounded-xl border border-line bg-white p-6 shadow-xs overflow-auto max-h-[680px]">
+          <div className="border-b-2 border-[#9a7228] pb-3 mb-4 flex items-center justify-between">
             <div>
-              <div className="text-xs font-extrabold uppercase tracking-widest text-[#0E3A2F]">SWK PROPERTIES L.L.C.</div>
+              <div className="text-xs font-extrabold uppercase tracking-widest text-[#0f2a33]">SWK PROPERTIES L.L.C.</div>
               <div className="text-[11px] text-muted">RERA ORN 51517 · DET Licence 1511391 · Live Editable Document Preview</div>
             </div>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-800">Word · JPEG · PDF Ready</span>
+            <span className="rounded-full bg-[#f0fdf4] px-2.5 py-0.5 text-[10.5px] font-bold text-[#166534]">Word · JPEG · PDF Ready</span>
           </div>
           <div
             className="prose prose-sm max-w-none text-ink [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-line [&_th]:bg-soft/60 [&_th]:p-2 [&_th]:text-left [&_th]:text-xs [&_td]:border [&_td]:border-line [&_td]:p-2 [&_td]:text-xs"

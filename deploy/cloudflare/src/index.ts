@@ -176,6 +176,8 @@ function container(env: Env) {
   return getContainer(env.SWK_OS, `os-${(env.RELEASE_ID || env.RELEASE_SHA || DEFAULT_RELEASE).slice(0, 24)}`)
 }
 
+const MAX_WORKER_BODY_BYTES = 25 * 1024 * 1024
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
@@ -184,10 +186,36 @@ export default {
       const headers = new Headers(request.headers)
       headers.set('x-forwarded-proto', url.protocol.replace(':', ''))
       headers.set('x-forwarded-host', url.host)
-      const bodyBuf = ['GET', 'HEAD'].includes(request.method) ? undefined : await request.clone().arrayBuffer()
+      // Pin client IP strictly from Cloudflare's immutable cf-connecting-ip header to prevent X-Forwarded-For spoofing.
+      const cfIp = request.headers.get('cf-connecting-ip')?.trim()
+      if (cfIp) {
+        headers.set('x-forwarded-for', cfIp)
+        headers.set('x-real-ip', cfIp)
+      } else {
+        headers.delete('x-forwarded-for')
+        headers.delete('x-real-ip')
+      }
+
+      const method = request.method.toUpperCase()
+      const isIdempotent = method === 'GET' || method === 'HEAD'
+
+      if (!isIdempotent) {
+        const cl = Number(request.headers.get('content-length') || 0)
+        if (Number.isFinite(cl) && cl > MAX_WORKER_BODY_BYTES) {
+          return new Response('Payload too large', { status: 413 })
+        }
+        // Never replay non-idempotent mutations (POST/PUT/PATCH/DELETE) across retry loops.
+        const forwardReq = new Request(request.url, {
+          method,
+          headers,
+          body: request.body,
+        })
+        return await c.fetch(forwardReq)
+      }
+
       for (let attempt = 1; attempt <= 6; attempt++) {
         try {
-          const reqClone = new Request(request.url, { method: request.method, headers, body: bodyBuf })
+          const reqClone = new Request(request.url, { method, headers })
           const res = await c.fetch(reqClone)
           if (res.status >= 500 && attempt < 6) {
             const peek = await res.clone().text().catch(() => '')
@@ -204,10 +232,11 @@ export default {
           await c.startAndWaitForPorts({ ports: 8080, cancellationOptions: { portReadyTimeoutMS: 240_000 } }).catch(() => {})
         }
       }
-      return await c.fetch(new Request(request, { headers }))
+      throw new Error('Container request attempts exhausted')
     } catch (e) {
+      console.error('SWK OS worker container fetch error:', e instanceof Error ? e.message : String(e))
       ctx.waitUntil(ensureRunning(env).catch(() => {})) // a failed request triggers the full check in the background
-      return new Response('SWK OS is starting or temporarily unavailable. Please retry in a minute.\n' + (e instanceof Error ? e.message : ''), { status: 503, headers: { 'retry-after': '30' } })
+      return new Response('SWK OS is starting or temporarily unavailable. Please retry in a minute.', { status: 503, headers: { 'retry-after': '30' } })
     }
   },
   // Cron: make sure the app is awake so scheduled jobs (reminders, outbox, backups) keep running.

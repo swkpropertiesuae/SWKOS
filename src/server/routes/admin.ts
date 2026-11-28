@@ -5,12 +5,13 @@ import path from 'node:path'
 import { z } from 'zod'
 import { db,q,tx,inDemo } from '../db'
 import { dirs,config,BACKUP_EXT,isBackupFile } from '../config'
-import { loadSettings,publicSettings,setSettings,SETTING_DEFAULTS,SECRET_SETTINGS } from '../settings'
-import { audit,getDef,getRecord,SYSTEM_CTX,createRecord,updateRecord } from '../engine'
+import { publicSettings,setSettings,SETTING_DEFAULTS,SECRET_SETTINGS } from '../settings'
+import { audit,getDef,getRecord,createRecord,updateRecord,patchRecord } from '../engine'
 import { bad,forbidden,nowIso,safeJson,todayStr,notFound } from '../util'
-import { idOf,need } from './helpers'
+import { assertSafeHttpUrl,escapeLike,idOf,need,safePublicBaseUrl } from './helpers'
+import { assertSafeExternalHost,assertSafeExternalUrl } from '../lib/net-guard'
 import { retryOutbox,verifySmtp,smtpConfigured,queueEmail } from '../mailer'
-import { generatePayroll,lastIssued } from '../domain/misc'
+import { consumeIssuedApiKey,generatePayroll,permissionsWithin } from '../domain/misc'
 import { destroyUserSessions,loadUser,hashPassword,validatePasswordStrength,signRoleGrant } from '../auth'
 import crypto from 'node:crypto'
 import { ENTITY_LIST } from '../../shared/entities'
@@ -79,6 +80,32 @@ export default async function (app: FastifyInstance) {
     if ('document_seal' in patch) patch.document_seal = validateDocumentSeal(patch.document_seal)
     if ('document_signature' in patch) patch.document_signature = validateDocumentSeal(patch.document_signature)
     if ('document_seal_default' in patch && typeof patch.document_seal_default !== 'boolean') throw bad('Document seal default must be true or false')
+    // SSRF & unsafe-URL guards on outbound integration URLs / SMTP hosts
+    const outboundUrlKeys = [
+      'supabase_url',
+      'ai_base_url',
+      'ai_fallback_base_url',
+      'ai_fallback2_base_url',
+      'einv_endpoint',
+      'masked_call_webhook_url',
+      'web_search_searxng_url',
+    ] as const
+    for (const k of outboundUrlKeys) {
+      if (k in patch && String(patch[k] ?? '').trim()) {
+        const clean = String(patch[k]).trim()
+        await assertSafeExternalUrl(clean, { allowHttpInDev: true, label: k })
+        patch[k] = clean
+      }
+    }
+    if ('smtp_host' in patch && String(patch.smtp_host ?? '').trim()) {
+      const host = String(patch.smtp_host).trim()
+      const port = patch.smtp_port ? Number(patch.smtp_port) : 587
+      await assertSafeExternalHost(host, { port, label: 'smtp_host' })
+      patch.smtp_host = host
+    }
+    if ('review_request_link' in patch && String(patch.review_request_link ?? '').trim()) {
+      patch.review_request_link = assertSafeHttpUrl(patch.review_request_link, 'review_request_link')
+    }
     const before = publicSettings()
     setSettings(patch)
     const after = publicSettings()
@@ -95,10 +122,13 @@ export default async function (app: FastifyInstance) {
     need(req, 'admin', 'view')
     const s = req.query as any
     const cl: string[] = []; const a: any[] = []
+    if (!isOwnerSwkUser(req.user)) {
+      cl.push(`entity NOT LIKE 'privacy_fast_track%' AND entity NOT LIKE 'shabib_%'`)
+    }
     if (s.entity) { cl.push('entity = ?'); a.push(String(s.entity)) }
-    if (s.user) { cl.push('user_name LIKE ?'); a.push(`%${s.user}%`) }
+    if (s.user) { cl.push(`user_name LIKE ? ESCAPE '\\'`); a.push(`%${escapeLike(String(s.user))}%`) }
     if (s.action) { cl.push('action = ?'); a.push(String(s.action)) }
-    if (s.q) { cl.push('(record_label LIKE ? OR changes LIKE ?)'); a.push(`%${s.q}%`, `%${s.q}%`) }
+    if (s.q) { const pat = `%${escapeLike(String(s.q))}%`; cl.push(`(record_label LIKE ? ESCAPE '\\' OR changes LIKE ? ESCAPE '\\')`); a.push(pat, pat) }
     if (s.from) { cl.push('at >= ?'); a.push(String(s.from)) }
     if (s.to) { cl.push('at <= ?'); a.push(String(s.to) + 'T23:59:59') }
     const where = cl.length ? 'WHERE ' + cl.join(' AND ') : ''
@@ -229,7 +259,7 @@ export default async function (app: FastifyInstance) {
     return { record: rec, user: loadUser(id) }
   })
   app.post('/api/admin/users/:id/unlock', async (req) => { const id = manageUser(req); q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?`, id); audit(req.ctx, getDef('users'), id, 'unlock', null, ''); return { ok: true } })
-  app.post('/api/admin/users/:id/reset-2fa', async (req) => { const id = manageUser(req); q.run(`UPDATE users SET totp_secret = NULL WHERE id = ?`, id); audit(req.ctx, getDef('users'), id, 'reset-2fa', null, ''); return { ok: true } })
+  app.post('/api/admin/users/:id/reset-2fa', async (req) => { const id = manageUser(req); q.run(`UPDATE users SET totp_secret = NULL, last_totp_step = NULL WHERE id = ?`, id); audit(req.ctx, getDef('users'), id, 'reset-2fa', null, ''); return { ok: true } })
   app.post('/api/admin/users/:id/sign-out', async (req) => { const id = manageUser(req); destroyUserSessions(id); audit(req.ctx, getDef('users'), id, 'force-signout', null, ''); return { ok: true } })
 
   // ---- Invitations and password recovery: one-time link, stored hashed, never reveals whether an address exists
@@ -237,9 +267,9 @@ export default async function (app: FastifyInstance) {
   function sendLink(user: { id: number; email: string; name: string }, kind: 'invite' | 'reset') {
     const token = crypto.randomBytes(24).toString('hex')
     const hours = kind === 'invite' ? 72 : 1
-    q.run(`UPDATE user_invites SET used_at = ? WHERE user_id = ? AND used_at IS NULL`, nowIso(), user.id)
+    q.run(`UPDATE user_invites SET used_at = ? WHERE user_id = ? AND kind IN ('invite', 'reset') AND used_at IS NULL`, nowIso(), user.id)
     q.run(`INSERT INTO user_invites (user_id, token_hash, kind, expires_at, created_at) VALUES (?,?,?,?,?)`, user.id, sha(token), kind, new Date(Date.now() + hours * 3600_000).toISOString(), nowIso())
-    const link = `${(config.baseUrl || '').replace(/\/+$/, '')}/accept-invite?token=${token}`
+    const link = `${safePublicBaseUrl()}/accept-invite?token=${token}`
     queueEmail({ to: user.email, userId: user.id, subject: kind === 'invite' ? 'You have been invited to SWK OS' : 'Reset your SWK OS password', body: `Hello ${user.name},\n\n${kind === 'invite' ? 'Set your password to start using SWK OS' : 'Choose a new password'}: ${link}\n\nThis link works once and expires in ${hours} hour${hours > 1 ? 's' : ''}. If you did not expect it, ignore this email.` })
     return link
   }
@@ -260,26 +290,68 @@ export default async function (app: FastifyInstance) {
       u = q.get(`SELECT id, name, email FROM users WHERE lower(email) = ? AND deleted_at IS NULL AND active = 1 AND party_id IS NULL`, cand)
       if (u) break
     }
-    if (u) sendLink({ id: u.id, email: u.email, name: u.name }, 'reset')
+    // Always answer identically so the endpoint cannot be used to enumerate accounts, even if link delivery is misconfigured.
+    if (u) { try { sendLink({ id: u.id, email: u.email, name: u.name }, 'reset') } catch (e) { req.log.error({ err: e }, 'password reset link could not be generated') } }
     return { ok: true }
   })
   app.post('/api/public/invite/accept', { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } }, async (req) => {
     const b = z.object({ token: z.string().min(20).max(100), password: z.string().max(200) }).parse(req.body)
-    const inv = q.get(`SELECT id, user_id FROM user_invites WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?`, sha(b.token), nowIso())
-    if (!inv) throw bad('This link is invalid or has expired. Ask for a new one.')
     validatePasswordStrength(b.password)
-    q.run(`UPDATE users SET password_hash = ?, must_change_password = 0, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?`, hashPassword(b.password), nowIso(), inv.user_id)
-    q.run(`UPDATE user_invites SET used_at = ? WHERE id = ?`, nowIso(), inv.id)
-    destroyUserSessions(inv.user_id)
+    const now = nowIso()
+    const pwHash = hashPassword(b.password)
+    tx(() => {
+      const inv = q.get<{ id: number; user_id: number }>(
+        `SELECT ui.id, ui.user_id
+         FROM user_invites ui
+         JOIN users u ON u.id = ui.user_id
+         WHERE ui.token_hash = ?
+           AND ui.kind IN ('invite', 'reset')
+           AND ui.used_at IS NULL
+           AND ui.expires_at > ?
+           AND u.active = 1
+           AND u.deleted_at IS NULL`,
+        sha(b.token),
+        now,
+      )
+      if (!inv) throw bad('This link is invalid or has expired. Ask for a new one.')
+      const claimed = q.run(
+        `UPDATE user_invites SET used_at = ? WHERE id = ? AND kind IN ('invite', 'reset') AND used_at IS NULL AND expires_at > ?`,
+        now,
+        inv.id,
+        now,
+      )
+      if (Number((claimed as any)?.changes ?? 0) !== 1) {
+        throw bad('This link is invalid or has expired. Ask for a new one.')
+      }
+      const updated = q.run(
+        `UPDATE users SET password_hash = ?, must_change_password = 0, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ? AND active = 1 AND deleted_at IS NULL`,
+        pwHash,
+        now,
+        inv.user_id,
+      )
+      if (Number((updated as any)?.changes ?? 0) !== 1) {
+        throw bad('Account is no longer active.')
+      }
+      destroyUserSessions(inv.user_id)
+    })
     return { ok: true }
   })
 
   // ---- API keys: show the key once at creation
   app.post('/api/admin/api-keys', async (req) => {
     need(req, 'admin', 'create')
-    lastIssued.key = undefined
-    const rec = createRecord(getDef('api_keys'), req.body as any, req.ctx)
-    const key = lastIssued.key; lastIssued.key = undefined
+    const raw = (req.body ?? {}) as Record<string, any>
+    const targetUserId = idOf(raw.user_id)
+    const target = loadUser(targetUserId)
+    if (!target || target.party_id) throw bad('API keys can only act as an active staff account')
+    if (isOwnerSwkUser(target) && !isOwnerSwkUser(req.user)) {
+      throw forbidden('Only Owner Shabib Siraj can issue an API key acting as the Owner account.')
+    }
+    if (req.user!.permissions !== '*' && !permissionsWithin(req.user!.permissions, target.permissions)) {
+      throw forbidden('You cannot issue an API key with broader privileges than your own account.')
+    }
+    const rec = createRecord(getDef('api_keys'), raw, req.ctx)
+    const key = consumeIssuedApiKey(req.ctx)
     return { record: rec, key }
   })
 
@@ -304,21 +376,54 @@ export default async function (app: FastifyInstance) {
     const status = p.action === 'approve' ? 'Approved' : p.action === 'reject' ? 'Rejected' : 'Cancelled'
     const r = getRecord(def, idOf(p.id), req.ctx, { children: false })
     if (r.status !== 'Pending' && !(p.action === 'cancel' && r.status === 'Approved')) throw bad(`A ${r.status.toLowerCase()} request cannot be ${status.toLowerCase()}`)
-    return (await import('../engine')).patchRecord(def, r.id, { status, approver_id: req.user!.id }, req.ctx)
+    return patchRecord(def, r.id, { status, approver_id: req.user!.id }, req.ctx)
   })
   app.post('/api/hr/attendance/clock', async (req) => {
-    need(req, 'hr', 'view')
-    const emp = q.get(`SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL`, req.user!.id)
-    if (!emp) throw bad('Your user account is not linked to an employee record')
+    // Legacy direct clock-in bypasses Office Reception QR / Wi-Fi / GPS verification; restricted strictly to Owner/Admin manual override.
+    if (!canOpenEmployeeRecords(req.user)) {
+      throw forbidden('Direct attendance clock-in is restricted to Owner/Admin manual override. Please use Office Reception QR check-in.')
+    }
+    need(req, 'hr', 'approve')
+    const b = z.object({ employee_id: z.number().int().positive().optional(), reason: z.string().trim().max(400).optional() }).parse(req.body ?? {})
+    const emp = b.employee_id
+      ? q.get(`SELECT id FROM employees WHERE id = ? AND deleted_at IS NULL`, b.employee_id)
+      : q.get(`SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL`, req.user!.id)
+    if (!emp) throw bad('Employee record not found')
     const today = todayStr(), now = new Date().toLocaleString('sv-SE', { timeZone: config.timezone }).slice(0, 16).replace(' ', 'T')
     const row = q.get(`SELECT id, check_in, check_out FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL`, emp.id, today)
-    const eng = await import('../engine')
-    if (!row) { eng.createRecord(getDef('attendance'), { employee_id: emp.id, att_date: today, check_in: now, status: 'Present' }, SYSTEM_CTX); return { action: 'in', at: now } }
+    const note = b.reason ? `Manual override (${req.user!.name}): ${b.reason}` : `Manual override by ${req.user!.name}`
+    if (!row) {
+      createRecord(getDef('attendance'), { employee_id: emp.id, att_date: today, check_in: now, status: 'Present', checkin_mode: 'Manager Override', note }, req.ctx)
+      return { action: 'in', at: now }
+    }
     if (row.check_out) throw bad('Already clocked out today')
-    eng.patchRecord(getDef('attendance'), row.id, { check_out: now }, SYSTEM_CTX); return { action: 'out', at: now }
+    patchRecord(getDef('attendance'), row.id, { check_out: now, note }, req.ctx)
+    return { action: 'out', at: now }
   })
 
   // ---- system info, stats and backups
+  const requireBackupOwnerOrAdmin = (req: any) => {
+    if (req.user?.party_id || (!isOwnerSwkUser(req.user) && !isAdminSwkUser(req.user))) {
+      throw forbidden('Production backups and Master Excel exports are restricted to Owner and Admin.')
+    }
+    if (inDemo()) throw forbidden('Production Excel exports and backups cannot be accessed from the demo workspace')
+  }
+  const resolveContainedBackupPath = (rawName: string): { name: string; fullPath: string } | null => {
+    const name = path.basename(rawName)
+    if (!name || rawName !== name || !/^[A-Za-z0-9._-]+$/.test(name)) return null
+    const root = path.resolve(dirs.backups)
+    const candidate = path.resolve(root, name)
+    if (!candidate.startsWith(root + path.sep) || !fs.existsSync(candidate)) return null
+    try {
+      const realRoot = fs.realpathSync(root)
+      const realFile = fs.realpathSync(candidate)
+      if (!realFile.startsWith(realRoot + path.sep)) return null
+      return { name, fullPath: realFile }
+    } catch {
+      return null
+    }
+  }
+
   app.get('/api/admin/system', async (req) => {
     need(req, 'admin', 'view')
     const counts: Record<string, number> = {}
@@ -330,12 +435,12 @@ export default async function (app: FastifyInstance) {
   })
   app.get('/api/admin/backups', async (req) => {
     need(req, 'admin', 'view')
-    if (inDemo()) throw forbidden('Production backups cannot be accessed from the demo workspace')
+    requireBackupOwnerOrAdmin(req)
     return fs.readdirSync(dirs.backups).filter(isBackupFile).sort().reverse().map(f => ({ name: f, bytes: fs.statSync(path.join(dirs.backups, f)).size, at: fs.statSync(path.join(dirs.backups, f)).mtime.toISOString() }))
   })
   app.post('/api/admin/backups', async (req) => {
     need(req, 'admin', 'edit')
-    if (inDemo()) throw forbidden('Production backups cannot be created from the demo workspace')
+    requireBackupOwnerOrAdmin(req)
     const name = `swk-${nowIso().replace(/[:.]/g, '-').slice(0, 19)}${BACKUP_EXT}`
     await db.backup(path.join(dirs.backups, name))
     audit(req.ctx, getDef('branches'), 0, 'backup', { file: [null, name] }, name)
@@ -344,21 +449,21 @@ export default async function (app: FastifyInstance) {
   app.get('/api/admin/backups/:name', async (req, reply) => {
     need(req, 'admin', 'export')
     if (inDemo()) throw forbidden('Production backups cannot be downloaded from the demo workspace')
-    const name = path.basename(String((req.params as any).name))
-    const p = path.join(dirs.backups, name)
-    if (!isBackupFile(name) || !fs.existsSync(p)) throw notFound('Backup not found')
-    reply.header('content-type', 'application/octet-stream').header('content-disposition', `attachment; filename="${name}"`)
-    return reply.send(fs.createReadStream(p))
+    // Raw DB backup contains Owner-only privacy_fast_track_* tables & credential hashes; restrict strictly to Owner.
+    if (!isOwnerSwkUser(req.user)) {
+      throw forbidden('Raw database backup downloads are restricted exclusively to Owner Shabib Siraj.')
+    }
+    const rawName = String((req.params as any).name ?? '')
+    const resolved = resolveContainedBackupPath(rawName)
+    if (!resolved || !isBackupFile(resolved.name)) throw notFound('Backup not found')
+    reply
+      .header('content-type', 'application/octet-stream')
+      .header('x-content-type-options', 'nosniff')
+      .header('content-disposition', `attachment; filename="${resolved.name}"`)
+    return reply.send(fs.createReadStream(resolved.fullPath))
   })
 
   // ---- Master All-Data Excel Workbook (.xlsx) & Automated Daily Full Backups (Owner / Admin only)
-  const requireBackupOwnerOrAdmin = (req: any) => {
-    if (req.user?.party_id || (!isOwnerSwkUser(req.user) && !isAdminSwkUser(req.user))) {
-      throw forbidden('Master Excel exports and daily full backups are restricted to Owner and Admin.')
-    }
-    if (inDemo()) throw forbidden('Production Excel exports and backups cannot be accessed from the demo workspace')
-  }
-
   app.get('/api/admin/excel/master.xlsx', async (req, reply) => {
     need(req, 'admin', 'export')
     requireBackupOwnerOrAdmin(req)
@@ -367,6 +472,7 @@ export default async function (app: FastifyInstance) {
     audit(req.ctx, getDef('branches'), 0, 'excel_export', { sheets: [null, out.sheetCount], rows: [null, out.totalRows] }, out.filename)
     reply
       .header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .header('x-content-type-options', 'nosniff')
       .header('content-disposition', `attachment; filename="${out.filename}"`)
     return reply.send(out.buffer)
   })
@@ -392,13 +498,13 @@ export default async function (app: FastifyInstance) {
     requireBackupOwnerOrAdmin(req)
     const { isExcelBackupFile } = await import('../domain/excel-backup')
     const rawName = String((req.params as any).name ?? '')
-    const name = path.basename(rawName)
-    const p = path.join(dirs.backups, name)
-    if (rawName !== name || !isExcelBackupFile(name) || !fs.existsSync(p)) throw notFound('Excel backup not found')
+    const resolved = resolveContainedBackupPath(rawName)
+    if (!resolved || !isExcelBackupFile(resolved.name)) throw notFound('Excel backup not found')
     reply
       .header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-      .header('content-disposition', `attachment; filename="${name}"`)
-    return reply.send(fs.createReadStream(p))
+      .header('x-content-type-options', 'nosniff')
+      .header('content-disposition', `attachment; filename="${resolved.name}"`)
+    return reply.send(fs.createReadStream(resolved.fullPath))
   })
 
   // ---- business data: clear customers, jobs and money records, and load the SWK OS starter set
@@ -424,8 +530,6 @@ export default async function (app: FastifyInstance) {
     if (!r.loaded) throw bad(r.reason === 'already loaded' || r.reason === 'customer already exists' ? 'The SWK OS starter data is already in this workspace.' : `SWK OS starter data was not loaded (${r.reason}).`)
     return r
   })
-
-  void loadSettings
 }
 const RESET_PHRASE = 'DELETE ALL BUSINESS DATA'
 

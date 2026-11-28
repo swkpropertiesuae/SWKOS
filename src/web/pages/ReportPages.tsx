@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { BarChart3, Download, Play, Printer, Check } from 'lucide-react'
 import { buildApiPath, downloadAuthFile, get } from '../lib/api'
 import { useToast } from '../lib/toast'
 import { RefSelect } from '../components/RefSelect'
 import { CustomSelect } from '../components/CustomSelect'
-import { Empty, ErrorBox, Loading, PageHeader, Spinner, Badge } from '../ui/kit'
+import { Empty, ErrorBox, Loading, PageHeader, Badge } from '../ui/kit'
 import { cls, fmtDate, fmtDateTime, fmtMoney, fmtNum } from '../lib/format'
 
 function fmtCell(c: any, v: any) {
@@ -116,7 +116,7 @@ export function ReportsPage({ fixed }: { fixed?: string[] }) {
     else setRun(null)
   }, [key, def?.key])
 
-  const res = useQuery({ queryKey: ['report', key, run], enabled: !!def && !!run, queryFn: () => get<any>(`/api/reports/${key}`, run ?? {}), retry: false })
+  const res = useQuery({ queryKey: ['report', key, run], enabled: !!def && !!run, queryFn: () => get<any>(`/api/reports/${encodeURIComponent(key)}`, run ?? {}), retry: false })
   const choose = (k: string) => { const n = new URLSearchParams(); n.set('r', k); setSp(n) }
 
   return (
@@ -128,7 +128,9 @@ export function ReportsPage({ fixed }: { fixed?: string[] }) {
       />
       <div className="grid gap-5 lg:grid-cols-[280px_1fr] items-start">
         <nav className="card p-2.5 no-print lg:sticky lg:top-0 max-h-[78vh] overflow-auto" aria-label="Reports">
-          {!cat.data ? (
+          {cat.error ? (
+            <ErrorBox error={cat.error} onRetry={() => void cat.refetch()} />
+          ) : !cat.data ? (
             <Loading />
           ) : (
             groups.map(([g, list]) => (
@@ -167,7 +169,7 @@ export function ReportsPage({ fixed }: { fixed?: string[] }) {
                     type="button"
                     className={cls('btn outline sm', !run && 'opacity-50 pointer-events-none')}
                     disabled={!run}
-                    onClick={() => void downloadAuthFile(buildApiPath(`/api/reports/${key}`, { ...(run ?? {}), format: 'csv' }), `${key}.csv`).catch(e => toast.error(e.message))}
+                    onClick={() => void downloadAuthFile(buildApiPath(`/api/reports/${encodeURIComponent(key)}`, { ...(run ?? {}), format: 'csv' }), `${key}.csv`).catch(e => toast.error(e.message))}
                   >
                     <Download /> CSV
                   </button>
@@ -217,5 +219,3 @@ export function ReportsPage({ fixed }: { fixed?: string[] }) {
     </div>
   )
 }
-void Link
-void Spinner

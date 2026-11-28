@@ -3,12 +3,21 @@ import { q } from '../db'
 import { notify } from '../notify'
 import { nowLocal, todayStr } from '../util'
 import { config } from '../config'
+import { CANONICAL_ELEVATED_EMAILS, canAccessFieldLiveMap } from '../../shared/swk-staff-access'
 
 const trim = (s: unknown, n: number) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t }
-/** Owner (Shabib Siraj) and Operations Manager (Mohammad Haseeb) — resolved by configured e-mail or role, never by a hard-coded id. */
+/** Owner (Shabib Siraj), Admin, and Operations Manager (Mohammad Haseeb) — aligned with CANONICAL_ELEVATED_EMAILS. */
 export function leadershipUserIds(): number[] {
-  const emails = [config.accounts.ownerEmail, config.accounts.managerEmail, 'shabib@swk.properties', 'haseeb@swk.properties', 'haseeb@swk.property'].map(e => String(e).toLowerCase())
-  const rows = q.all<{ id: number }>(`SELECT DISTINCT u.id FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE u.deleted_at IS NULL AND u.active = 1 AND (lower(u.email) IN (${emails.map(() => '?').join(',')}) OR r.name IN ('Owner','Manager'))`, ...emails)
+  const emails = [...new Set([
+    config.accounts.ownerEmail,
+    config.accounts.adminEmail,
+    config.accounts.managerEmail,
+    ...CANONICAL_ELEVATED_EMAILS,
+  ].filter(Boolean).map(e => String(e).toLowerCase()))]
+  const rows = q.all<{ id: number }>(
+    `SELECT DISTINCT u.id FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE u.deleted_at IS NULL AND u.active = 1 AND u.party_id IS NULL AND (lower(u.email) IN (${emails.map(() => '?').join(',')}) OR r.name IN ('Owner','Admin','Manager'))`,
+    ...emails,
+  )
   return rows.map(r => r.id)
 }
 export const alertLeadership = (title: string, body: string, link: string, kind: string, dedupe?: string) => {
@@ -55,21 +64,34 @@ export function dailyPlanSweep(now = nowLocal()) {
   return out
 }
 export function reportSubmittedOrExempt(userId: number, day = todayStr()): boolean {
-  return !!q.get(`SELECT 1 FROM daily_reports d WHERE d.user_id = ? AND d.report_date = ? AND d.deleted_at IS NULL AND d.status IN ('Submitted (Frozen)','Approved by Manager','Exemption Logged')`, userId, day)
+  return !!q.get(
+    `SELECT 1 FROM daily_reports d LEFT JOIN employees e ON e.id = d.employee_id AND e.deleted_at IS NULL WHERE (d.user_id = ? OR e.user_id = ?) AND d.report_date = ? AND d.deleted_at IS NULL AND d.status IN ('Submitted (Frozen)','Approved by Manager','Exemption Logged')`,
+    userId,
+    userId,
+    day,
+  )
 }
 
-/** Live roster for Owner / Manager: where every active employee is right now. */
-export function liveRoster(day = todayStr()) {
+/** Live roster for Owner / Manager: where every active employee is right now. GPS coordinates require canAccessFieldLiveMap(user) and active duty window. */
+export function liveRoster(
+  day = todayStr(),
+  user?: { email?: string | null; role_name?: string | null; role?: string | null } | null,
+) {
+  const canSeeGps = !!user && canAccessFieldLiveMap(user)
+  const nowMin = nowLocal().slice(0, 16)
   const emps = q.all<any>(`SELECT id, name, emp_no, user_id FROM employees WHERE status = 'Active' AND deleted_at IS NULL ORDER BY name`)
   const att = new Map(q.all<any>(`SELECT * FROM attendance_events WHERE work_date = ? AND deleted_at IS NULL ORDER BY id`, day).map(a => [a.employee_id, a]))
   const field = new Map(q.all<any>(`SELECT * FROM field_sessions WHERE duty_date = ? AND deleted_at IS NULL AND status IN ('Active (On Duty)','SOS Emergency Active') ORDER BY id`, day).map(f => [f.employee_id, f]))
   const leave = new Set(q.all<any>(`SELECT employee_id FROM leave_requests WHERE status = 'Approved' AND from_date <= ? AND to_date >= ? AND deleted_at IS NULL`, day, day).map(l => l.employee_id))
-  const rep = new Map(q.all<any>(`SELECT employee_id, status FROM daily_reports WHERE report_date = ? AND deleted_at IS NULL`, day).map(r => [r.employee_id, r.status]))
+  const rep = new Map(q.all<any>(`SELECT employee_id, status FROM daily_reports WHERE report_date = ? AND deleted_at IS NULL ORDER BY id`, day).map(r => [r.employee_id, r.status]))
   return emps.map(e => {
     const a = att.get(e.id), f = field.get(e.id)
     const state = leave.has(e.id) ? 'On leave' : f ? (f.status.startsWith('SOS') ? 'SOS' : 'In field') : a?.check_in_at && !a.check_out_at ? 'In office' : a?.check_out_at ? 'Checked out' : 'Not checked in'
+    const isSos = !!f && String(f.status || '').startsWith('SOS')
+    const inScheduledHours = !!f && (!f.scheduled_start || nowMin >= String(f.scheduled_start).slice(0, 16)) && (!f.scheduled_end || nowMin <= String(f.scheduled_end).slice(0, 16))
+    const exposeCoords = canSeeGps && (isSos || inScheduledHours)
     return { employee_id: e.id, user_id: e.user_id, name: e.name, emp_no: e.emp_no, state, late_minutes: a?.late_minutes ?? 0, check_in_at: a?.check_in_at ?? null, check_out_at: a?.check_out_at ?? null,
-      method: a?.terminal_type ?? null, field: f ? { id: f.id, location: f.assigned_location ?? null, last_lat: f.last_lat ?? null, last_lng: f.last_lng ?? null, last_location_at: f.last_location_at ?? null, scheduled_end: f.scheduled_end } : null,
+      method: a?.terminal_type ?? null, field: f ? { id: f.id, location: f.assigned_location ?? null, last_lat: exposeCoords ? (f.last_lat ?? null) : null, last_lng: exposeCoords ? (f.last_lng ?? null) : null, last_location_at: exposeCoords ? (f.last_location_at ?? null) : null, scheduled_end: f.scheduled_end } : null,
       report_status: rep.get(e.id) ?? 'Missing' }
   })
 }

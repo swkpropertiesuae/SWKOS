@@ -8,8 +8,23 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 
 const SOURCE = (process.env.BRAND_SOURCE || 'https://www.swkpropertiesuae.com').replace(/\/$/, '')
-const isUrl = /^https?:\/\//.test(SOURCE)
+const isRemote = /^[a-z][a-z0-9+.-]*:\/\//i.test(SOURCE)
+if (isRemote && !SOURCE.startsWith('https://')) {
+  throw new Error(`BRAND_SOURCE must use https:// (got ${SOURCE})`)
+}
+const MAX_ASSET_BYTES = 10 * 1024 * 1024
 const root = path.resolve(import.meta.dirname, '../..')
+
+function sanitizeSvg(buf, label) {
+  const raw = buf.toString('utf8')
+  if (/<(?:script|iframe|object|embed|foreignObject)\b/i.test(raw)) {
+    throw new Error(`Refusing unsafe SVG "${label}": contains forbidden active element`)
+  }
+  const cleaned = raw
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/\b(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/gi, 'blocked:')
+  return Buffer.from(cleaned, 'utf8')
+}
 
 const BRAND = ['swk-emblem.svg', 'swk-emblem-charcoal.svg', 'swk-emblem-2048.png', 'swk-emblem-charcoal-1024.png', 'swk-emblem-charcoal-2048.png',
   'swk-logo-horizontal.svg', 'swk-logo-horizontal-charcoal.svg', 'swk-logo-horizontal-4096.png', 'swk-logo-horizontal-charcoal-4096.png',
@@ -30,20 +45,27 @@ const MAP = [
 ]
 
 const read = async (rel) => {
-  if (!isUrl) return fs.readFileSync(path.resolve(SOURCE, rel))
-  const r = await fetch(`${SOURCE}/${rel}`)
+  if (!isRemote) return fs.readFileSync(path.resolve(SOURCE, rel))
+  const r = await fetch(`${SOURCE}/${rel}`, { redirect: 'error', signal: AbortSignal.timeout(15_000) })
   if (!r.ok) throw new Error(`${r.status} ${SOURCE}/${rel}`)
-  return Buffer.from(await r.arrayBuffer())
+  const cl = Number(r.headers.get('content-length') || 0)
+  if (Number.isFinite(cl) && cl > MAX_ASSET_BYTES) throw new Error(`Asset too large: ${rel}`)
+  const buf = Buffer.from(await r.arrayBuffer())
+  if (buf.byteLength > MAX_ASSET_BYTES) throw new Error(`Asset too large: ${rel}`)
+  return buf
 }
 
 const manifest = {}
 for (const [from, to] of MAP) {
-  const buf = await read(from)
+  let buf = await read(from)
+  if (to.toLowerCase().endsWith('.svg')) {
+    buf = sanitizeSvg(buf, to)
+  }
   const dest = path.join(root, 'public', to)
   fs.mkdirSync(path.dirname(dest), { recursive: true })
   fs.writeFileSync(dest, buf)
   manifest[to] = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16)
 }
 fs.writeFileSync(path.join(root, 'public/brand/site/SOURCE.json'),
-  JSON.stringify({ source: isUrl ? SOURCE : 'local checkout of swkpropertiesuae.com', files: manifest }, null, 2) + '\n')
+  JSON.stringify({ source: isRemote ? SOURCE : 'local checkout of swkpropertiesuae.com', files: manifest }, null, 2) + '\n')
 console.log(`brand:sync ${MAP.length} files from ${SOURCE}`)

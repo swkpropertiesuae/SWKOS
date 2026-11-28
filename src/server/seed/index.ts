@@ -1,24 +1,30 @@
 import { q } from '../db'
 import { config } from '../config'
 import { createRecord,getDef,SYSTEM_CTX } from '../engine'
+import { hmacWithAppSecret } from '../settings'
 import { nowIso } from '../util'
 import * as D from './data'
 import { seedCompanyDocuments } from './company-documents'
 import { seedCompliance } from './compliance'
 import { syncStudioLibrary } from '../studio/library'
 import { hashPassword,verifyPassword } from '../auth'
-import { SWK_STAFF_ACCOUNTS,SWK_OWNER_ACCOUNT,SWK_ADMIN_ACCOUNT,RETIRED_STAFF_EMAILS,RESTRICTED_STAFF_PERMISSIONS,OFFICE_ADMIN_PERMISSIONS,HR_ROLE_PERMISSIONS,swkPatternPassword,hardcodedAccountFor,type SwkHardcodedStaffAccount } from '../../shared/swk-staff-access'
+import { SWK_STAFF_ACCOUNTS,RETIRED_STAFF_EMAILS,RESTRICTED_STAFF_PERMISSIONS,OFFICE_ADMIN_PERMISSIONS,HR_ROLE_PERMISSIONS,hardcodedAccountFor,type SwkHardcodedStaffAccount } from '../../shared/swk-staff-access'
 import { SWK_COMPANY_ADDRESS,SWK_COMPANY_EMAIL,SWK_COMPANY_PHONE,SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
 import { seedUaeDevelopersAndCommunities } from '../domain/uae-catalog-sync'
 import crypto from 'node:crypto'
 
+function generateInitialPassword(): string {
+  return crypto.randomBytes(16).toString('base64url') + 'aA1!'
+}
+
 function resolveStaffAccountPassword(acc: SwkHardcodedStaffAccount): string {
-  // Production: only low-privilege staff start on the name pattern, and must change it at first sign-in. Owner, Admin and Manager never do: the pattern is readable in the repo.
-  if (config.isProd && !acc.fullAccess && acc.roleName !== 'Manager') return swkPatternPassword(acc.email)
+  // Production: NEVER use repo-disclosed pattern passwords (Firstname@swk2026).
+  // Leadership reads from env secrets (or random generated in config); non-leadership staff receive a per-user random initial password and must change it on first sign-in / invite reset.
   if (acc.roleName === 'Owner') return config.accounts.ownerPassword
   if (acc.roleName === 'Admin') return config.accounts.adminSwkPassword
-  if (process.env.SWK_DEV_FIXTURE_PASSWORD) return process.env.SWK_DEV_FIXTURE_PASSWORD
+  if (process.env.SWK_DEV_FIXTURE_PASSWORD && !config.isProd) return process.env.SWK_DEV_FIXTURE_PASSWORD
   if (acc.roleName === 'Manager') return config.accounts.managerPassword
+  if (config.isProd) return generateInitialPassword()
   return config.accounts.bdmPassword
 }
 
@@ -271,29 +277,25 @@ export function applyConfiguredPasswords(opts?: { forceEmails?: Set<string> }) {
     if (!pw) continue
     const row = findStaffUserRow(email)
     if (!row) continue
-    const mark = crypto.createHash('sha256').update(salt + pw).digest('hex')
+    const mark = hmacWithAppSecret(salt + pw)
     const force = Boolean(opts?.forceEmails?.has(email))
     if (!force && q.val(`SELECT value FROM settings WHERE key = ?`, key) === mark) continue
     q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, key, mark, nowIso())
     if (verifyPassword(pw, row.password_hash)) {
-      q.run(`UPDATE users SET must_change_password = 0, failed_logins = 0, locked_until = NULL, active = 1, updated_at = ? WHERE id = ?`, nowIso(), row.id)
+      q.run(`UPDATE users SET must_change_password = 0, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?`, nowIso(), row.id)
       continue
     }
-    q.run(`UPDATE users SET password_hash = ?, must_change_password = 0, failed_logins = 0, locked_until = NULL, active = 1, updated_at = ? WHERE id = ?`, hashPassword(pw), nowIso(), row.id)
+    q.run(`UPDATE users SET password_hash = ?, must_change_password = 0, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?`, hashPassword(pw), nowIso(), row.id)
     q.run(`DELETE FROM sessions WHERE user_id = ?`, row.id)
     console.log(`Password for ${email} set from its environment secret.`)
   }
 }
 
 /**
- * Production, once: recover accounts whose passwords were overwritten with unreadable one-time random strings
- * by commit a28edb2's retireSwk2026PatternPasswords() (recorded under settings key 'pwreset:retire-swk2026-pattern').
- * - Personal passwords (must_change_password = 0) are NEVER touched.
- * - Any account that was clobbered into must_change_password = 1 is restored:
- *   * Owner / Admin / Manager: restored to their configured .env secret if present (must_change_password = 0),
- *     otherwise to their temporary Firstname@swk2026 pattern with must_change_password = 1 so they can sign in and set a personal password.
- *   * Staff: restored to their documented temporary Firstname@swk2026 pattern with must_change_password = 1.
- * - All temporary login lockouts on internal accounts are cleared so staff and Admin can sign in immediately.
+ * Production recovery helper (hardened):
+ * - NEVER falls back to predictable pattern passwords (Firstname@swk2026) for Owner, Admin, Manager, or any staff account.
+ * - Restores Owner/Admin/Manager ONLY when their explicit environment secret is configured.
+ * - Personal passwords (must_change_password = 0) and disabled accounts (active = 0) are NEVER touched.
  */
 export function recoverFromRetiredPatternPasswords() {
   const retiredKey = 'pwreset:retire-swk2026-pattern'
@@ -301,9 +303,6 @@ export function recoverFromRetiredPatternPasswords() {
   if (!config.isProd) return
   if (!q.val(`SELECT 1 FROM settings WHERE key = ?`, retiredKey)) return
   if (q.val(`SELECT 1 FROM settings WHERE key = ?`, recoveryKey)) return
-
-  // Clear temporary lockouts accumulated while logins were broken.
-  q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL WHERE deleted_at IS NULL AND party_id IS NULL`)
 
   const envByEmail: Record<string, string | undefined> = {
     'admin@swk.properties': process.env.ADMIN_SWK_PASSWORD?.trim() || process.env.ADMIN_PASSWORD?.trim(),
@@ -316,20 +315,11 @@ export function recoverFromRetiredPatternPasswords() {
   for (const acc of SWK_STAFF_ACCOUNTS) {
     const email = acc.email.toLowerCase()
     const row = findStaffUserRow(email)
-    if (!row || !row.must_change_password) continue
+    if (!row || !row.active || !row.must_change_password) continue
     if (envByEmail[email]) {
       forceEnvEmails.add(email)
       recovered++
-      continue
     }
-    q.run(
-      `UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, active = 1, updated_at = ? WHERE id = ?`,
-      hashPassword(swkPatternPassword(acc.email)),
-      nowIso(),
-      row.id,
-    )
-    q.run(`DELETE FROM sessions WHERE user_id = ?`, row.id)
-    recovered++
   }
 
   if (forceEnvEmails.size > 0) {
@@ -341,56 +331,56 @@ export function recoverFromRetiredPatternPasswords() {
     recoveryKey,
     nowIso(),
   )
-  console.log(`Recovered ${recovered} account(s) affected by retired pattern-password reset; lockouts cleared.`)
+  console.log(`Recovered ${recovered} leadership account(s) from configured environment secrets.`)
 }
 
-/** Production, once: every non-leadership staff account gets the temporary name pattern password (Talha@swk2026 …) and must change it at first sign-in. Their open sessions end. */
+/** Retired legacy hook — predictable @swk2026 pattern passwords are permanently disabled in production. */
 export function applySwk2026Passwords() {
   const key = 'pwreset:swk2026-pattern'
   if (!config.isProd || q.val(`SELECT 1 FROM settings WHERE key = ?`, key)) return
-  let n = 0
-  for (const acc of SWK_STAFF_ACCOUNTS) {
-    if (acc.roleName === 'Manager' || acc.fullAccess) continue
-    const row = findStaffUserRow(acc.email)
-    if (!row) continue
-    q.run(`UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, active = 1, updated_at = ? WHERE id = ?`, hashPassword(swkPatternPassword(acc.email)), nowIso(), row.id)
-    q.run(`DELETE FROM sessions WHERE user_id = ?`, row.id)
-    n++
-  }
-  q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?)`, key, nowIso())
-  console.log(`Name-pattern passwords set for ${n} account(s) (Manager unchanged).`)
+  q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO NOTHING`, key, nowIso())
 }
 
-/** One-time reset of passwords. Set PASSWORD_RESET_ID (any new text) with OWNER_PASSWORD, ADMIN_SWK_PASSWORD, MANAGER_PASSWORD and/or BDM_PASSWORD (or PASSWORD_RESET_SUFFIX); each id runs once, so later restarts keep personal passwords. */
+/**
+ * One-time reset of non-Owner/non-Admin staff passwords.
+ * Security invariants:
+ * - NEVER resets Owner (shabib@swk.properties) or Admin (admin@swk.properties); leadership passwords
+ *   are controlled strictly via OWNER_PASSWORD / ADMIN_SWK_PASSWORD in applyConfiguredPasswords().
+ * - PASSWORD_RESET_SUFFIX NEVER applies to Owner, Admin, or Manager.
+ * - Disabled users (active = 0) are NEVER reactivated.
+ */
 export function applyPasswordReset() {
   const id = process.env.PASSWORD_RESET_ID?.trim()
   if (!id) return
   const key = `pwreset:${id}`
   if (q.get(`SELECT 1 AS x FROM settings WHERE key = ?`, key)) return
-  // PASSWORD_RESET_SUFFIX gives each person their own temporary password: first name + suffix (haseeb + 123). The repo never holds a password.
   const suffix = process.env.PASSWORD_RESET_SUFFIX?.trim()
-  const set = (emails: string[], pw: string | undefined, mustChange = 1) => {
+  const PROTECTED_EMAILS = new Set(['shabib@swk.properties', 'admin@swk.properties'])
+  const set = (emails: string[], pw: string | undefined, mustChange = 1, allowSuffix = false) => {
     const cleanPw = pw?.trim()
-    if (!cleanPw && !suffix) return 0
+    const useSuffix = allowSuffix && Boolean(suffix)
+    if (!cleanPw && !useSuffix) return 0
     let n = 0
     for (const email of emails) {
-      const own = suffix ? email.split('@')[0] + suffix : cleanPw!
+      if (PROTECTED_EMAILS.has(email.toLowerCase())) continue
+      const own = useSuffix ? email.split('@')[0] + suffix! : cleanPw!
       const row = findStaffUserRow(email)
-      if (!row) continue
-      q.run(`UPDATE users SET password_hash = ?, must_change_password = ?, failed_logins = 0, locked_until = NULL, active = 1, updated_at = ? WHERE id = ?`, hashPassword(own), mustChange, nowIso(), row.id)
+      if (!row || !row.active) continue
+      q.run(`UPDATE users SET password_hash = ?, must_change_password = ?, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ? AND active = 1`, hashPassword(own), mustChange, nowIso(), row.id)
       q.run(`DELETE FROM sessions WHERE user_id = ?`, row.id)
       n++
     }
     return n
   }
-  const owner = process.env.OWNER_PASSWORD?.trim() ? set(['shabib@swk.properties'], process.env.OWNER_PASSWORD, 0) : 0
-  const admin = (process.env.ADMIN_SWK_PASSWORD?.trim() || process.env.ADMIN_PASSWORD?.trim())
-    ? set(['admin@swk.properties'], process.env.ADMIN_SWK_PASSWORD?.trim() || process.env.ADMIN_PASSWORD?.trim(), 0)
-    : 0
-  const mgr = set(['haseeb@swk.properties'], process.env.MANAGER_PASSWORD)
-  const staff = set(SWK_STAFF_ACCOUNTS.filter(a => !a.fullAccess && a.roleName !== 'Manager').map(a => a.email), process.env.BDM_PASSWORD)
+  const mgr = set(['haseeb@swk.properties'], process.env.MANAGER_PASSWORD, 1, false)
+  const staff = set(
+    SWK_STAFF_ACCOUNTS.filter(a => !a.fullAccess && a.roleName !== 'Manager').map(a => a.email),
+    process.env.BDM_PASSWORD,
+    1,
+    true,
+  )
   q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?)`, key, JSON.stringify(true), nowIso())
-  console.log(`Password reset ${id}: owner ${owner}, admin ${admin}, manager ${mgr}, staff ${staff} account(s).`)
+  console.log(`Password reset ${id}: manager ${mgr}, staff ${staff} account(s) (Owner/Admin excluded by policy).`)
 }
 
 /**
@@ -447,7 +437,7 @@ export function syncSwkStaffRoster() {
     }, SYSTEM_CTX).id
     const envKey = acc.roleName === 'Owner' ? 'OWNER_PASSWORD' : acc.roleName === 'Admin' ? 'ADMIN_SWK_PASSWORD' : acc.roleName === 'Manager' ? 'MANAGER_PASSWORD' : 'BDM_PASSWORD'
     if (isLeadership && config.isProd && !process.env[envKey]?.trim() && !(acc.roleName === 'Admin' && process.env.ADMIN_PASSWORD?.trim())) {
-      console.warn(`[staff] ${acc.email} recreated with a generated password (${envKey} is not set): ${pw}`)
+      console.warn(`[staff] ${acc.email} created with a random initial password because ${envKey} is not set. Configure ${envKey} in environment secrets or reset via Owner/Admin control.`)
     }
     const empId = q.val<number>(`SELECT id FROM employees WHERE (emp_no = ? OR lower(email) = ?) AND deleted_at IS NULL LIMIT 1`, acc.empNo, acc.email.toLowerCase())
     if (empId) q.run(`UPDATE employees SET user_id = ?, email = ?, updated_at = ? WHERE id = ?`, userId, acc.displayEmail, nowIso(), empId)
@@ -526,14 +516,13 @@ export function ensureHardcodedSwkStaffAccounts() {
   const officeAdminRoleId = upsertRole('Office Admin', 'Office Admin (Meenakshi) – Reception, documents, calendar, support tickets and walk-in enquiries', OFFICE_ADMIN_PERMISSIONS)
   const officeRoleDone = Boolean(q.val(`SELECT 1 FROM settings WHERE key = 'seed:swk_hr_office_admin_roles_v1'`))
 
-  // Convert legacy Shabib@swk.property Admin account into admin@swk.properties (if admin@swk.properties does not exist yet)
+  // Convert legacy Shabib@swk.property Admin account into admin@swk.properties (preserving existing password & active state)
   const legacyShabibAdminId = q.val<number>(`SELECT id FROM users WHERE lower(email) = 'shabib@swk.property' AND deleted_at IS NULL LIMIT 1`)
   const existingAdminPropsId = q.val<number>(`SELECT id FROM users WHERE lower(email) = 'admin@swk.properties' AND deleted_at IS NULL LIMIT 1`)
   if (legacyShabibAdminId && !existingAdminPropsId) {
     q.run(
-      `UPDATE users SET email = 'admin@swk.properties', name = 'SWK Admin', role_id = ?, designation = 'Full-Access System & Operations Administrator (Controlled by Owner Shabib Siraj)', password_hash = ?, must_change_password = 0, active = 1, updated_at = ? WHERE id = ?`,
+      `UPDATE users SET email = 'admin@swk.properties', name = 'SWK Admin', role_id = ?, designation = 'Full-Access System & Operations Administrator (Controlled by Owner Shabib Siraj)', updated_at = ? WHERE id = ?`,
       adminRoleId,
-      hashPassword(resolveStaffAccountPassword(SWK_ADMIN_ACCOUNT)),
       nowIso(),
       legacyShabibAdminId,
     )
@@ -547,18 +536,18 @@ export function ensureHardcodedSwkStaffAccounts() {
     adminRoleId,
     nowIso(),
   )
-  // Ensure legacy shabib@swkpropertiesuae.com is assigned the Owner role
+  // Ensure legacy shabib@swkpropertiesuae.com reflects Owner role metadata without touching password or active status
   q.run(
-    `UPDATE users SET name = 'Shabib Siraj', role_id = ?, designation = 'Owner & Managing Director (Controls Admin & All Accounts)', password_hash = ?, must_change_password = 0, active = 1, updated_at = ? WHERE lower(email) = 'shabib@swkpropertiesuae.com' AND deleted_at IS NULL`,
+    `UPDATE users SET name = 'Shabib Siraj', role_id = ?, designation = 'Owner & Managing Director (Controls Admin & All Accounts)', updated_at = ? WHERE lower(email) = 'shabib@swkpropertiesuae.com' AND deleted_at IS NULL`,
     ownerRoleId,
-    hashPassword(resolveStaffAccountPassword(SWK_OWNER_ACCOUNT)),
     nowIso(),
   )
 
   let shabibEmpId =
     q.val<number>(`SELECT id FROM employees WHERE lower(name) LIKE '%shabib%' AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`) ?? null
 
-  // 2. Sync Owner (shabib@swk.properties), Admin (admin@swk.properties), and the 6 @swk.property staff accounts
+  // 2. Sync Owner (shabib@swk.properties), Admin (admin@swk.properties), and official staff accounts.
+  //    Security invariant: NEVER overwrite password_hash, clear lockouts, or re-enable disabled users on existing rows.
   for (const acc of SWK_STAFF_ACCOUNTS) {
     const targetRoleId =
       acc.roleName === 'Owner'
@@ -575,10 +564,10 @@ export function ensureHardcodedSwkStaffAccounts() {
 
     const initialRoleSeedDone = Boolean(q.val(`SELECT 1 FROM settings WHERE key = 'seed:swk_staff_roles_v3'`))
     let userId = q.val<number>(`SELECT id FROM users WHERE lower(email) = ? AND deleted_at IS NULL LIMIT 1`, acc.email.toLowerCase())
-    const resolvedPw = resolveStaffAccountPassword(acc)
-    const pwHash = hashPassword(resolvedPw)
+    const isLeadership = acc.fullAccess || acc.roleName === 'Manager'
 
     if (!userId) {
+      const resolvedPw = resolveStaffAccountPassword(acc)
       const created = mk('users', {
         name: acc.name,
         email: acc.displayEmail,
@@ -588,7 +577,7 @@ export function ensureHardcodedSwkStaffAccounts() {
         department_id: dept(acc.departmentCode),
         designation: acc.designation,
         active: true,
-        must_change_password: false,
+        must_change_password: config.isProd && !isLeadership,
       })
       userId = created.id
       const envKey = acc.roleName === 'Owner' ? 'OWNER_PASSWORD' : acc.roleName === 'Admin' ? 'ADMIN_SWK_PASSWORD' : acc.roleName === 'Manager' ? 'MANAGER_PASSWORD' : 'BDM_PASSWORD'
@@ -599,22 +588,15 @@ export function ensureHardcodedSwkStaffAccounts() {
             ? config.accounts.adminSwkPasswordGenerated
             : acc.roleName === 'Manager'
               ? config.accounts.managerPasswordGenerated
-              : config.accounts.bdmPasswordGenerated
-      if (wasGenerated && !process.env.SWK_DEV_FIXTURE_PASSWORD && !(config.isProd && !acc.fullAccess && acc.roleName !== 'Manager')) {
-        console.warn(`[first start] ${acc.email} created with a generated password (${envKey} is not set): ${resolvedPw}`)
+              : config.isProd
+      if (wasGenerated && config.isProd) {
+        console.warn(`[first start] ${acc.email} initialized with a random password (${envKey} not set in env). Use environment secrets or Admin invite reset to provision access.`)
       }
-      q.run(
-        `UPDATE users SET password_hash = ?, must_change_password = 0, active = 1, role_id = ?, failed_logins = 0, locked_until = NULL WHERE id = ?`,
-        pwHash,
-        targetRoleId,
-        userId,
-      )
     } else if (!initialRoleSeedDone || acc.fullAccess) {
       q.run(
-        `UPDATE users SET name = ?, email = ?, password_hash = ?, role_id = ?, department_id = ?, designation = ?, active = 1, must_change_password = 0, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?`,
+        `UPDATE users SET name = ?, email = ?, role_id = ?, department_id = ?, designation = ?, updated_at = ? WHERE id = ?`,
         acc.name,
         acc.displayEmail,
-        pwHash,
         targetRoleId,
         dept(acc.departmentCode),
         acc.designation,
@@ -623,9 +605,8 @@ export function ensureHardcodedSwkStaffAccounts() {
       )
     } else {
       q.run(
-        `UPDATE users SET name = ?, password_hash = ?, role_id = COALESCE(role_id, ?), department_id = ?, designation = ?, active = 1, must_change_password = 0, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?`,
+        `UPDATE users SET name = ?, role_id = COALESCE(role_id, ?), department_id = ?, designation = ?, updated_at = ? WHERE id = ?`,
         acc.name,
-        pwHash,
         targetRoleId,
         dept(acc.departmentCode),
         acc.designation,
@@ -634,27 +615,27 @@ export function ensureHardcodedSwkStaffAccounts() {
       )
     }
 
-    // One-time move of HR / Office Admin accounts off the restricted staff role (they keep their password).
+    // One-time move of HR / Office Admin accounts off the restricted staff role (they keep their password and active state).
     if (!officeRoleDone && (acc.roleName === 'HR' || acc.roleName === 'Office Admin')) {
       q.run(`UPDATE users SET role_id = ?, department_id = ?, designation = ?, updated_at = ? WHERE id = ?`, targetRoleId, dept(acc.departmentCode), acc.designation, nowIso(), userId)
       for (const alias of acc.aliases) q.run(`UPDATE users SET role_id = ? WHERE lower(email) = ? AND deleted_at IS NULL`, targetRoleId, alias.toLowerCase())
     }
 
-    // If this staff account is restricted (e.g., Talha), also restrict any legacy alias account (talha@swkpropertiesuae.com) on initial seed
+    // If this staff account is restricted (e.g., Talha), sync role metadata on legacy aliases without modifying password or active status
     if (!acc.fullAccess && acc.roleName === 'Staff (Attendance & General)') {
       for (const alias of acc.aliases) {
         if (!initialRoleSeedDone) {
           q.run(
-            `UPDATE users SET role_id = ?, password_hash = ?, must_change_password = 0, active = 1, failed_logins = 0, locked_until = NULL WHERE lower(email) = ? AND deleted_at IS NULL`,
+            `UPDATE users SET role_id = ?, updated_at = ? WHERE lower(email) = ? AND deleted_at IS NULL`,
             staffRoleId,
-            pwHash,
+            nowIso(),
             alias.toLowerCase(),
           )
         } else {
           q.run(
-            `UPDATE users SET role_id = COALESCE(role_id, ?), password_hash = ?, must_change_password = 0, active = 1, failed_logins = 0, locked_until = NULL WHERE lower(email) = ? AND deleted_at IS NULL`,
+            `UPDATE users SET role_id = COALESCE(role_id, ?), updated_at = ? WHERE lower(email) = ? AND deleted_at IS NULL`,
             staffRoleId,
-            pwHash,
+            nowIso(),
             alias.toLowerCase(),
           )
         }
@@ -692,7 +673,7 @@ export function ensureHardcodedSwkStaffAccounts() {
       })
     } else {
       q.run(
-        `UPDATE employees SET user_id = ?, email = ?, name = ?, status = 'Active', designation = ?, manager_id = ?, updated_at = ? WHERE id = ?`,
+        `UPDATE employees SET user_id = ?, email = ?, name = ?, designation = ?, manager_id = ?, updated_at = ? WHERE id = ?`,
         userId,
         acc.displayEmail,
         acc.name,

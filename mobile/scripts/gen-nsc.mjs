@@ -10,6 +10,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const mobileDir = path.resolve(__dirname, '..')
 
 export function buildNsc({ domain, expiration, pins }) {
+  const cleanDomain = String(domain || '').trim().toLowerCase()
+  const cleanExpiration = String(expiration || '').trim()
+  if (pins.length) {
+    if (!cleanDomain || cleanDomain.length > 253 || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(cleanDomain)) {
+      throw new Error('Bad pin domain (expect valid DNS hostname): ' + domain)
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanExpiration)) {
+      throw new Error('Bad pin-set expiration format (expect YYYY-MM-DD): ' + expiration)
+    }
+  }
   for (const p of pins) {
     if (!/^[A-Za-z0-9+/]{43}=$/.test(p)) {
       throw new Error('Bad pin (expect base64 SHA-256 SPKI): ' + p)
@@ -18,15 +28,15 @@ export function buildNsc({ domain, expiration, pins }) {
   if (pins.length && pins.length < 2) {
     throw new Error('Provide at least two pins (primary + backup).')
   }
-  if (pins.length && !(Date.parse(expiration) > Date.now())) {
-    throw new Error('Pin-set expiration must be in the future: ' + expiration)
+  if (pins.length && !(Date.parse(cleanExpiration) > Date.now())) {
+    throw new Error('Pin-set expiration must be in the future: ' + cleanExpiration)
   }
   return `<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <base-config cleartextTrafficPermitted="false"><trust-anchors><certificates src="system" /></trust-anchors></base-config>
 ${pins.length ? `    <domain-config cleartextTrafficPermitted="false">
-        <domain includeSubdomains="false">${domain}</domain>
-        <pin-set expiration="${expiration}">
+        <domain includeSubdomains="false">${cleanDomain}</domain>
+        <pin-set expiration="${cleanExpiration}">
 ${pins.map(p => `            <pin digest="SHA-256">${p}</pin>`).join('\n')}
         </pin-set>
     </domain-config>

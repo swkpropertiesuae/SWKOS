@@ -1,6 +1,7 @@
 import { useMeta } from '../../lib/meta'
 import { buildClientHeaders, getFetchCredentials, resolveApiUrl } from '../../lib/api'
 import { useDocumentSeal } from '@shared/document-presentation'
+import { canUseCompanySealDirectly } from '@shared/swk-staff-access'
 import { Button } from './button'
 import { useState } from 'react'
 import { FileDown } from 'lucide-react'
@@ -10,12 +11,13 @@ export function DocumentPrinter({ label = 'Loading…' }: { label?: string }) {
 }
 export function PdfDownload({ entity, id }: { entity: string; id: number }) {
   const [busy, setBusy] = useState(false), toast = useToast()
-  const { meta } = useMeta(), [choice, setChoice] = useState<string | null>(null)
-  const seal = useDocumentSeal(choice, !!meta?.settings.document_seal_default)
+  const { meta, me } = useMeta(), [choice, setChoice] = useState<string | null>(null)
+  const canSealDirect = canUseCompanySealDirectly(me)
+  const seal = canSealDirect && useDocumentSeal(choice, !!meta?.settings.document_seal_default)
   const download = async () => {
     setBusy(true)
     try {
-      const res = await fetch(resolveApiUrl(`/api/pdf/${entity}/${id}?download=1&seal=${seal ? '1' : '0'}`), {
+      const res = await fetch(resolveApiUrl(`/api/pdf/${encodeURIComponent(entity)}/${encodeURIComponent(String(id))}?download=1&seal=${seal ? '1' : '0'}`), {
         credentials: getFetchCredentials(),
         headers: buildClientHeaders(),
       })
@@ -25,10 +27,12 @@ export function PdfDownload({ entity, id }: { entity: string; id: number }) {
       document.body.append(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 60000)
     } catch (e: any) { toast.error(e.message) } finally { setBusy(false) }
   }
-  return <><SealChoice value={seal} onChange={value => setChoice(value ? '1' : '0')} disabled={busy} /><Button className="outline" disabled={busy} aria-busy={busy} onClick={() => void download()} title="Download a PDF generated on the server"><FileDown /> PDF</Button>{busy && <div className="pdf-progress"><DocumentPrinter label="Rendering PDF…" /></div>}</>
+  return <>{canSealDirect && <SealChoice value={seal} onChange={value => setChoice(value ? '1' : '0')} disabled={busy} />}<Button className="outline" disabled={busy} aria-busy={busy} onClick={() => void download()} title="Download a PDF generated on the server"><FileDown /> PDF</Button>{busy && <div className="pdf-progress"><DocumentPrinter label="Rendering PDF…" /></div>}</>
 }
 
 export function SealChoice({ value, onChange, disabled }: { value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
-  const { meta } = useMeta()
+  const { meta, me } = useMeta()
+  const canSealDirect = canUseCompanySealDirectly(me)
+  if (!canSealDirect) return null
   return <label className="document-seal-choice"><input type="checkbox" checked={value && !!meta?.settings.document_seal} disabled={disabled || !meta?.settings.document_seal} onChange={e => onChange(e.target.checked)} />Include company seal{!meta?.settings.document_seal && <span className="help">Upload in Company settings → Document text.</span>}</label>
 }

@@ -9,14 +9,15 @@ import fstatic from '@fastify/static'
 import { config } from './config'
 import { HttpError } from './util'
 import { userFromToken,userFromApiKey,consumeStreamTicket,isDemoStreamTicket } from './auth'
-import { enterDb,q } from './db'
+import { enterDb,bindDb,inDemo,q } from './db'
 import { can } from './engine'
 import { getDemoDb } from './demo/workspace'
 import type { Ctx,SessionUser } from './engine'
 import { ZodError } from 'zod'
+import { isPrivateIp } from './lib/net-guard'
 
 declare module 'fastify' {
-  interface FastifyRequest { user: SessionUser | null; ctx: Ctx; sessionHash?: string; sessionDeviceId?: string | null }
+  interface FastifyRequest { user: SessionUser | null; ctx: Ctx; sessionHash?: string; sessionDeviceId?: string | null; isDemo?: boolean; _demoDb?: any }
 }
 
 export const COOKIE = 'swk_sid'
@@ -32,36 +33,65 @@ const SSE_TICKET_ENDPOINTS = new Set([
  * Everything a customer-portal user may call. The record API (/api/e) is scoped to their company by the engine; the rest read their own data only.
  * Any other endpoint is company-wide (bank balances, rate cards, other customers' open items) and stays closed to portal accounts, whatever module permissions the portal role carries.
  */
-const PORTAL_OK = [
+const PORTAL_OK_READ = [
   /^\/api\/auth\//, /^\/api\/meta$/, /^\/api\/dashboard$/, /^\/api\/notifications(\/read|\/stream)?$/, /^\/api\/sync\/changes$/, /^\/api\/calendar(\/context)?$/, /^\/api\/tags$/, /^\/api\/search\/(jobs|global)$/,
   /^\/api\/e\/[a-z_]+(\/\d+|\/lookup)?$/, /^\/api\/print\/[a-z_]+\/\d+\/parties$/, /^\/api\/pdf\/(status|[a-z_]+\/\d+)$/, /^\/api\/files\/\d+\/download$/, /^\/api\/finance\/statement\/\d+$/, /^\/api\/jobs\/\d+\/tracking-token$/,
   /^\/api\/portal\/maintenance(\/\d+\/(vendor-update|landlord-decision|feedback))?$/,
 ]
+const PORTAL_OK_WRITE = [
+  /^\/api\/auth\//, /^\/api\/notifications\/read$/, /^\/api\/e\/[a-z_]+(\/\d+)?$/,
+  /^\/api\/portal\/maintenance(\/\d+\/(vendor-update|landlord-decision|feedback))?$/,
+]
+const API_KEY_BLOCKED_PREFIXES = [
+  '/api/owner-corner/',
+  '/api/privacy-fast-track/',
+  '/api/seal-approvals/',
+  '/api/core-masters/change-requests/',
+  '/api/swk/recycle-bin/',
+  '/api/swk/withdrawals/',
+  '/api/swk/owner-admin-control/',
+]
 const PASSWORD_SETUP = new Set(['/api/auth/me', '/api/meta', '/api/auth/change-password', '/api/auth/verify-password', '/api/auth/logout', '/api/auth/sessions', '/api/auth/login-history'])
 
-// Webhook secrets, tracking tokens, and one-time SSE tickets travel in URLs; keep them out of the request log.
+// Webhook secrets, tracking tokens, calendar/invite/share/sign tokens, and one-time SSE tickets travel in URLs; keep them out of the request log.
 export const redactUrl = (u: string) =>
   u
-    .replace(/^(\/api\/public\/(?:bank|voice|sip|tracking|track|deal|crm-bridge\/twiml)\/)[^/?#]+/, '$1[redacted]')
-    .replace(/([?&]ticket=)[^&#]*/gi, '$1[redacted]')
+    .replace(/^(\/api\/public\/(?:bank|voice|sip|tracking|track|deal|crm-bridge\/twiml|calendar|lead|sign|share|invite|reset|esign)\/)[^/?#]+/, '$1[redacted]')
+    .replace(/([?&](?:ticket|token)=)[^&#]*/gi, '$1[redacted]')
+
+const isTrustedProxyPeer = (addr: string | undefined): boolean => {
+  if (!addr) return false
+  const clean = addr.replace(/^::ffff:/i, '')
+  return clean === '127.0.0.1' || clean === '::1' || isPrivateIp(clean)
+}
 
 export const rateLimitKey = (req: FastifyRequest): string => {
+  const peer = req.raw.socket?.remoteAddress || req.ip
   const cf = req.headers['cf-connecting-ip']
-  if (config.isProd && typeof cf === 'string' && cf.trim()) return cf.trim()
-  return req.raw.socket?.remoteAddress || req.ip
+  if (config.isProd && config.trustProxy && isTrustedProxyPeer(peer) && typeof cf === 'string' && cf.trim()) return cf.trim()
+  return peer
 }
+
+const stripProtoKey = (k: string, v: any) => (k === '__proto__' || k === 'constructor' || k === 'prototype' ? undefined : v)
 
 export async function buildApp(): Promise<FastifyInstance> {
   const logger = { level: config.isProd ? 'info' : 'warn', serializers: { req: (r: any) => ({ method: r.method, url: redactUrl(String(r.url ?? '')), host: r.host, remoteAddress: r.ip, remotePort: r.socket?.remotePort }) } }
   const app = Fastify({ logger, trustProxy: config.trustProxy, bodyLimit: 12 * 1024 * 1024 })
 
-  app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, raw, done) => done(null, Object.fromEntries(new URLSearchParams(String(raw)))))
-  // tolerate empty JSON bodies (action endpoints such as POST .../post)
+  app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, raw, done) => {
+    const out: Record<string, string> = Object.create(null)
+    for (const [k, v] of new URLSearchParams(String(raw))) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue
+      out[k] = v
+    }
+    done(null, out)
+  })
+  // tolerate empty JSON bodies (action endpoints such as POST .../post) and strip prototype-pollution keys
   app.removeContentTypeParser('application/json')
   app.addContentTypeParser('application/json', { parseAs: 'string' }, (req, raw, done) => {
     ;(req as any).rawBody = raw
     if (!raw || !(raw as string).trim()) return done(null, {})
-    try { done(null, JSON.parse(raw as string)) } catch { const e: any = new Error('Invalid JSON body'); e.statusCode = 400; done(e) }
+    try { done(null, JSON.parse(raw as string, stripProtoKey)) } catch { const e: any = new Error('Invalid JSON body'); e.statusCode = 400; done(e) }
   })
 
   await app.register(helmet, {
@@ -73,8 +103,8 @@ export async function buildApp(): Promise<FastifyInstance> {
         styleSrc: ["'self'", "'unsafe-inline'"],
         scriptSrc: ["'self'"],
         fontSrc: ["'self'", 'data:'],
-        connectSrc: ["'self'", 'https:', 'http:', 'wss:'],
-        objectSrc: ["'self'"],
+        connectSrc: config.isProd ? ["'self'", 'https:', 'wss:'] : ["'self'", 'https:', 'http:', 'wss:', 'ws:'],
+        objectSrc: ["'none'"],
         frameSrc: [
           "'self'",
           'https://www.youtube.com',
@@ -94,21 +124,39 @@ export async function buildApp(): Promise<FastifyInstance> {
     crossOriginEmbedderPolicy: false, hsts: config.isProd ? { maxAge: 15552000 } : false,
   })
   await app.register(cookie)
-  await app.register(multipart, { limits: { fileSize: Math.max(config.maxUploadMb, 50) * 1024 * 1024, files: 25 } })
+  await app.register(multipart, { limits: { fileSize: Math.max(1, config.maxUploadMb) * 1024 * 1024, files: 25 } })
   await app.register(rateLimit, { global: false, keyGenerator: rateLimitKey })
 
   app.decorateRequest('user', null)
   app.decorateRequest('ctx', null as any)
+  app.decorateRequest('isDemo', false)
+  app.decorateRequest('_demoDb', null)
 
   // Demo sessions (cookie/mobile prefix "demo.") and demo tracking links run against the isolated demo database.
   app.addHook('onRequest', (req: FastifyRequest, reply, done) => {
     const origin = req.headers.origin
-    if (origin && (/^(?:https?|capacitor):\/\/localhost(:\d+)?$/i.test(origin) || /^https?:\/\/([a-z0-9-]+\.)?(swkpropertiesuae\.com|swk\.properties|swk\.property)$/i.test(origin) || req.url.startsWith('/api/public/reception-qr'))) {
+    const isTrustedOrigin = !!origin && (
+      (!config.isProd && /^https?:\/\/localhost(:\d+)?$/i.test(origin)) ||
+      /^(?:capacitor|https):\/\/localhost(:\d+)?$/i.test(origin) ||
+      (config.isProd
+        ? /^https:\/\/([a-z0-9-]+\.)?(swkpropertiesuae\.com|swk\.properties|swk\.property)$/i.test(origin)
+        : /^https?:\/\/([a-z0-9-]+\.)?(swkpropertiesuae\.com|swk\.properties|swk\.property)$/i.test(origin))
+    )
+    if (isTrustedOrigin && origin) {
       reply.header('Access-Control-Allow-Origin', origin)
       reply.header('Access-Control-Allow-Credentials', 'true')
       reply.header('Access-Control-Allow-Methods', 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS')
       reply.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-SWK-Client, X-SWK-Session, X-SWK-Audit-Reason, X-SWK-Recycle')
       reply.header('Access-Control-Expose-Headers', 'Content-Disposition')
+      reply.header('Vary', 'Origin')
+      if (req.method === 'OPTIONS') {
+        reply.status(204).send()
+        return
+      }
+    } else if (origin && req.url.startsWith('/api/public/reception-qr')) {
+      // Public reception display polling without credentials
+      reply.header('Access-Control-Allow-Origin', '*')
+      reply.header('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS')
       reply.header('Vary', 'Origin')
       if (req.method === 'OPTIONS') {
         reply.status(204).send()
@@ -140,6 +188,8 @@ export async function buildApp(): Promise<FastifyInstance> {
       (!publicRequest && !bearer && (sseTicket ? isDemoStreamTicket(sseTicket) : !!tokSource?.startsWith(DEMO_PREFIX)))
     const demoDb = demoRequest ? getDemoDb() : null
     if (demoRequest && !demoDb) return done(new HttpError(503, 'The demo workspace is unavailable'))
+    req.isDemo = demoRequest
+    req._demoDb = demoDb
     enterDb(demoDb ?? undefined, () => {
       try {
         req.user = null
@@ -169,7 +219,17 @@ export async function buildApp(): Promise<FastifyInstance> {
     })
   })
 
+  // Re-bind AsyncLocalStorage across body parsing / multipart boundaries so a demo request can NEVER escape into production DB.
+  app.addHook('preParsing', (req, _reply, payload, done) => {
+    if (req.isDemo && req._demoDb) bindDb(req._demoDb)
+    done(null, payload)
+  })
+
   app.addHook('preHandler', async (req) => {
+    if (req.isDemo && req._demoDb && !inDemo()) bindDb(req._demoDb)
+    if (Boolean(req.isDemo) !== inDemo()) {
+      throw new HttpError(500, 'Workspace isolation check failed')
+    }
     const url = req.url.split('?')[0]
     if (!url.startsWith('/api/')) return
     if (PUBLIC.some(r => r.test(url))) return
@@ -181,9 +241,17 @@ export async function buildApp(): Promise<FastifyInstance> {
     }
     const mustChange = q.val<number>('SELECT must_change_password FROM users WHERE id = ?', req.user.id)
     if (mustChange && !(PASSWORD_SETUP.has(url) && !req.user.apiKey)) throw new HttpError(403, 'Change your temporary password before using the application')
-    if (req.user.party_id && !PORTAL_OK.some(r => r.test(url))) throw new HttpError(403, 'This area is for company staff')
-    // Account security changes require the browser session, not an integration key.
-    if (req.user.apiKey && url.startsWith('/api/auth/') && url !== '/api/auth/me') throw new HttpError(403, 'Use your signed-in browser to manage account security')
+    if (req.user.party_id) {
+      const isRead = req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS'
+      const allowList = isRead ? PORTAL_OK_READ : PORTAL_OK_WRITE
+      if (!allowList.some(r => r.test(url))) throw new HttpError(403, 'This area is for company staff')
+    }
+    // Account security & Owner governance endpoints require an interactive browser session, not an integration API key.
+    if (req.user.apiKey) {
+      if ((url.startsWith('/api/auth/') && url !== '/api/auth/me') || API_KEY_BLOCKED_PREFIXES.some(p => url.startsWith(p))) {
+        throw new HttpError(403, 'Use your signed-in browser to manage account security and executive governance')
+      }
+    }
   })
 
   app.setErrorHandler((err: any, req, reply) => {
@@ -228,9 +296,8 @@ export async function buildApp(): Promise<FastifyInstance> {
       const cleanPath = req.url.split('?')[0]
       const promoMatch = /^\/p\/([a-z0-9-]+)\/?$/i.exec(cleanPath)
       if (promoMatch) {
-        const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim()
-        const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'os.swk.properties').split(',')[0].trim()
-        const og = buildPromoOgMeta(promoMatch[1]!, `${proto}://${host}`)
+        const safeBase = (config.baseUrl || 'https://os.swk.properties').replace(/\/$/, '')
+        const og = buildPromoOgMeta(promoMatch[1]!, safeBase)
         const idxPath = path.join(webDir, 'index.html')
         if (og && fs.existsSync(idxPath)) {
           let html = fs.readFileSync(idxPath, 'utf8')
@@ -247,7 +314,7 @@ export async function buildApp(): Promise<FastifyInstance> {
             `<meta name="twitter:description" content="${escAttr(og.description)}" />`,
             `<meta name="twitter:image" content="${escAttr(og.image)}" />`,
           ].join('\n    ')
-          html = html.replace(/<title>[\s\S]*?<\/title>/i, ogTags)
+          html = html.replace(/<title>[\s\S]*?<\/title>/i, () => ogTags)
           return reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-cache').send(html)
         }
       }

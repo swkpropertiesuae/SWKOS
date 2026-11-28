@@ -3,6 +3,7 @@ import { q, inDemo } from './db'
 import { config } from './config'
 import { nowIso,safeJson,bad,HttpError } from './util'
 import { decryptSecret, getSetting, hmacWithAppSecret } from './settings'
+import { liveBus, liveScope } from './notify'
 import type { SessionUser,Perms } from './engine'
 import {
   isRestrictedStaffUser,
@@ -28,9 +29,14 @@ export function hashPassword(pw: string): string {
 export function verifyPassword(pw: string, stored: string | null | undefined): boolean {
   if (!stored) { crypto.scryptSync(pw, 'x'.repeat(16), KEYLEN, { N, r: R, p: P }); return false } // constant-ish time for unknown users
   const [alg, n, r, p, salt, hash] = stored.split('$')
-  if (alg !== 'scrypt') return false
-  const calc = crypto.scryptSync(pw, Buffer.from(salt, 'base64'), KEYLEN, { N: Number(n), r: Number(r), p: Number(p) })
+  if (alg !== 'scrypt' || !salt || !hash) return false
+  const nVal = Number(n), rVal = Number(r), pVal = Number(p)
+  if (!Number.isInteger(nVal) || !Number.isInteger(rVal) || !Number.isInteger(pVal)) return false
+  // Guard against DoS from tampered scrypt cost parameters
+  if (nVal < 1024 || nVal > 131072 || (nVal & (nVal - 1)) !== 0 || rVal < 1 || rVal > 16 || pVal < 1 || pVal > 4) return false
   const exp = Buffer.from(hash, 'base64')
+  if (exp.length !== KEYLEN) return false
+  const calc = crypto.scryptSync(pw, Buffer.from(salt, 'base64'), KEYLEN, { N: nVal, r: rVal, p: pVal })
   return exp.length === calc.length && crypto.timingSafeEqual(exp, calc)
 }
 export function validatePasswordStrength(pw: string) {
@@ -63,22 +69,27 @@ export function createSession(userId: number, ip?: string, ua?: string, deviceId
 }
 export function destroySession(token: string) { destroySessionByHash(sha(token)) }
 export function destroySessionByHash(hash: string) {
+  const demo = inDemo()
   for (const [k, v] of streamTickets) {
-    if (v.sessionHash === hash) streamTickets.delete(k)
+    if (v.isDemo === demo && v.sessionHash === hash) streamTickets.delete(k)
   }
   try {
     q.run(`UPDATE sip_ws_sessions SET revoked_at = ? WHERE session_hash = ? AND revoked_at IS NULL`, nowIso(), hash)
   } catch { /* table may not exist before first migration */ }
+  const sess = q.get<{ user_id: number }>(`SELECT user_id FROM sessions WHERE id = ?`, hash)
   q.run(`DELETE FROM sessions WHERE id = ?`, hash)
+  if (sess?.user_id) liveBus.emit(`revoke:${liveScope()}:${sess.user_id}`, { sessionHash: hash })
 }
 export function destroyUserSessions(userId: number, exceptHash?: string) {
+  const demo = inDemo()
   for (const [k, v] of streamTickets) {
-    if (v.userId === userId) streamTickets.delete(k)
+    if (v.isDemo === demo && v.userId === userId && (!exceptHash || v.sessionHash !== exceptHash)) streamTickets.delete(k)
   }
   try {
     q.run(`UPDATE sip_ws_sessions SET revoked_at = ? WHERE user_id = ? AND COALESCE(session_hash, '') <> ? AND revoked_at IS NULL`, nowIso(), userId, exceptHash ?? '')
   } catch { /* ignore */ }
   q.run(`DELETE FROM sessions WHERE user_id = ? AND id <> ?`, userId, exceptHash ?? '')
+  liveBus.emit(`revoke:${liveScope()}:${userId}`, { exceptHash: exceptHash ?? null })
 }
 
 const STREAM_TICKET_TTL_MS = 30_000
@@ -94,8 +105,9 @@ const streamTickets = new Map<string, StreamTicketEntry>()
 export function destroyDeviceSessions(deviceId: string): number {
   const clean = String(deviceId || '').trim().slice(0, 80)
   if (!clean) return 0
+  const demo = inDemo()
   for (const [k, v] of streamTickets) {
-    if (v.deviceId === clean) streamTickets.delete(k)
+    if (v.isDemo === demo && v.deviceId === clean) streamTickets.delete(k)
   }
   try {
     q.run(
@@ -105,7 +117,9 @@ export function destroyDeviceSessions(deviceId: string): number {
       clean,
     )
   } catch { /* ignore */ }
+  const users = q.all<{ user_id: number }>(`SELECT DISTINCT user_id FROM sessions WHERE device_id = ?`, clean)
   const res = q.run(`DELETE FROM sessions WHERE device_id = ?`, clean)
+  for (const u of users) liveBus.emit(`revoke:${liveScope()}:${u.user_id}`, { deviceId: clean })
   return Number(res?.changes ?? 0)
 }
 
@@ -203,7 +217,8 @@ const NON_ELEVATED_SET = new Set<string>(NON_ELEVATED_ASSIGNABLE_ROLES)
 const ELEVATED_ROLE_NAMES = new Set(['owner', 'admin', 'manager'])
 
 function roleGrantPayload(userId: number, email: string, roleName: string): string {
-  return `swk-role-v1:${userId}:${String(email || '').trim().toLowerCase()}:${roleName}`
+  const scopePrefix = inDemo() ? 'demo:' : ''
+  return `swk-role-v1:${scopePrefix}${userId}:${String(email || '').trim().toLowerCase()}:${roleName}`
 }
 
 export function signRoleGrant(userId: number, email: string, roleName: NonElevatedAssignableRole): string {
@@ -275,12 +290,21 @@ export function loadUser(userId: number): SessionUser | null {
   const email = String(userObj.email || '').trim().toLowerCase()
   const demoMode = inDemo()
 
-  // Customer portal accounts may never carry elevated/wildcard permissions.
+  // Customer portal accounts may never carry elevated/wildcard permissions or internal company modules.
   if (userObj.party_id) {
     if (isElevatedRoleOrWildcard(userObj.role_name, perms)) {
       logSecurityTamper(userObj.id, email, u.role_name, 'portal_user_elevated_role_tamper')
       userObj.role_name = 'Customer Portal'
       userObj.permissions = {}
+    } else if (perms && typeof perms === 'object') {
+      const PORTAL_SAFE_MODS = new Set(['dashboard', 'sales', 'finance', 'properties', 'mandates', 'transactions', 'leases', 'support', 'crm'])
+      const clamped: Record<string, string[]> = {}
+      for (const [mod, acts] of Object.entries(perms)) {
+        if (!PORTAL_SAFE_MODS.has(mod) || !Array.isArray(acts)) continue
+        const safeActs = acts.filter(a => a === 'view' || a === 'create' || a === 'edit')
+        if (safeActs.length) clamped[mod] = safeActs
+      }
+      userObj.permissions = clamped
     }
     return userObj
   }
@@ -334,7 +358,7 @@ export function loadUser(userId: number): SessionUser | null {
     return userObj
   }
 
-  // 3. Non-SWK non-portal accounts (e.g. test fixtures): hard-blocked from elevated roles or wildcard '*'.
+  // 3. Non-SWK non-portal accounts (e.g. test fixtures): hard-blocked from elevated roles, wildcard '*', or admin mutation rights.
   if (isElevatedRoleOrWildcard(u.role_name, perms)) {
     logSecurityTamper(userObj.id, email, u.role_name || '*', 'non_canonical_elevated_role_tamper')
     userObj.role_name = 'Staff (Attendance & General)'
@@ -421,25 +445,39 @@ export function attemptLogin(email: string, password: string, totp: string | und
   const log = (success: boolean, reason: string) => q.run(`INSERT INTO login_events(at, email, user_id, success, reason, ip, user_agent) VALUES (?,?,?,?,?,?,?)`, nowIso(), e, row?.id ?? null, success ? 1 : 0, reason, ip ?? null, (ua ?? '').slice(0, 200))
   const nowMin = nowIso().slice(0, 16)
   if (row?.locked_until && row.locked_until > nowMin) { log(false, 'locked'); throw new HttpError(423, 'Account temporarily locked after repeated failures. Try again in 15 minutes.') }
-  const priorFails = row?.locked_until && row.locked_until <= nowMin ? 0 : (row?.failed_logins ?? 0)
+  const recordFail = (uid: number) => {
+    const lockUntil = new Date(Date.now() + 15 * 60_000).toISOString().slice(0, 16)
+    q.run(
+      `UPDATE users
+       SET failed_logins = CASE WHEN locked_until IS NOT NULL AND locked_until <= ? THEN 1 ELSE COALESCE(failed_logins, 0) + 1 END,
+           locked_until = CASE WHEN (CASE WHEN locked_until IS NOT NULL AND locked_until <= ? THEN 1 ELSE COALESCE(failed_logins, 0) + 1 END) >= ? THEN ? ELSE NULL END
+       WHERE id = ?`,
+      nowMin, nowMin, MAX_FAILS, lockUntil, uid,
+    )
+  }
   const ok = verifyPassword(password, row?.password_hash)
   if (!row || !ok || !row.active) {
-    if (row) {
-      const fails = priorFails + 1
-      q.run(`UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?`, fails, fails >= MAX_FAILS ? new Date(Date.now() + 15 * 60_000).toISOString().slice(0, 16) : null, row.id)
-    }
+    if (row) recordFail(row.id)
     log(false, !row ? 'unknown user' : !row.active ? 'inactive' : 'bad password')
     throw new HttpError(401, 'Incorrect e-mail or password')
   }
+  let matchedTotpStep: number | null = null
   if (row.totp_secret) {
     if (!totp) return { needsTotp: true }
-    if (!verifyTotp(decryptSecret(row.totp_secret), totp)) {
-      const fails = priorFails + 1
-      q.run('UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?', fails, fails >= MAX_FAILS ? new Date(Date.now() + 15 * 60_000).toISOString().slice(0, 16) : null, row.id)
-      log(false, 'bad totp'); throw new HttpError(401, 'Invalid authenticator code')
+    const step = verifyTotpStep(decryptSecret(row.totp_secret), totp)
+    const lastStep = Number(row.last_totp_step ?? 0)
+    if (step === null || (lastStep > 0 && step <= lastStep)) {
+      recordFail(row.id)
+      log(false, step === null ? 'bad totp' : 'replayed totp')
+      throw new HttpError(401, 'Invalid authenticator code')
     }
+    matchedTotpStep = step
   }
-  q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = ? WHERE id = ?`, nowMin, row.id)
+  if (matchedTotpStep !== null) {
+    q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = ?, last_totp_step = ? WHERE id = ?`, nowMin, matchedTotpStep, row.id)
+  } else {
+    q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = ? WHERE id = ?`, nowMin, row.id)
+  }
   log(true, 'ok')
   const user = loadUser(row.id)
   if (!user) throw new HttpError(401, 'Account unavailable')
@@ -468,8 +506,21 @@ export function totpAt(secret: string, t: number): string {
   const code = ((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]
   return String(code % 1_000_000).padStart(6, '0')
 }
+export function verifyTotpStep(secret: string, code: string): number | null {
+  const clean = String(code ?? '').trim()
+  if (typeof secret !== 'string' || !/^[A-Z2-7]{16,64}$/i.test(secret) || !/^\d{6}$/.test(clean)) return null
+  const nowStep = Math.floor(Date.now() / 1000 / 30)
+  const expectedBuf = Buffer.from(clean, 'utf8')
+  let matched: number | null = null
+  // Check all windows in constant time without short-circuiting
+  for (const w of [-1, 0, 1]) {
+    const candidate = Buffer.from(totpAt(secret, (nowStep + w) * 30), 'utf8')
+    if (candidate.length === expectedBuf.length && crypto.timingSafeEqual(candidate, expectedBuf)) {
+      matched = nowStep + w
+    }
+  }
+  return matched
+}
 export function verifyTotp(secret: string, code: string): boolean {
-  if (typeof secret !== 'string' || !/^[A-Z2-7]{16,64}$/i.test(secret) || !/^\d{6}$/.test(String(code).trim())) return false
-  const now = Date.now() / 1000
-  return [-1, 0, 1].some(w => totpAt(secret, now + w * 30) === String(code).trim())
+  return verifyTotpStep(secret, code) !== null
 }

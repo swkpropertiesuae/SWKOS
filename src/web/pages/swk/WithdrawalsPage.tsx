@@ -4,9 +4,10 @@ import { Link } from 'react-router-dom'
 import { Scale,Plus,CheckCircle2,ShieldCheck,XCircle,Banknote,FileText } from 'lucide-react'
 import { get,post } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
+import { isOwnerSwkUser } from '@shared/swk-staff-access'
 import { RefSelect } from '../../components/RefSelect'
 import { CustomSelect } from '../../components/CustomSelect'
-import { Badge,Loading,Modal,PageHeader } from '../../ui/kit'
+import { Badge,ErrorBox,Loading,Modal,PageHeader,useDialogs } from '../../ui/kit'
 import { useToast } from '../../lib/toast'
 import { fmtMoney } from '../../lib/format'
 
@@ -33,7 +34,8 @@ export default function WithdrawalsPage() {
   const { me, can } = useMeta()
   const toast = useToast()
   const qc = useQueryClient()
-  const isOwner = me?.permissions === '*'
+  const dlg = useDialogs()
+  const isOwner = isOwnerSwkUser(me)
   const canReview = isOwner || can('sales', 'approve')
   const [openNew, setOpenNew] = useState(false)
   const [form, setForm] = useState({
@@ -59,8 +61,10 @@ export default function WithdrawalsPage() {
 
   const reload = () => void qc.invalidateQueries({ queryKey: ['swk-withdrawals'] })
 
-  const computedForfeit = Math.round(Number(form.amount_paid_by_client || 0) * (Number(form.agreed_forfeiture_pct || 0) / 100))
-  const computedRefund = Math.max(0, Number(form.amount_paid_by_client || 0) - computedForfeit)
+  const safePaid = Math.max(0, Number(form.amount_paid_by_client) || 0)
+  const safePct = Math.min(100, Math.max(0, Number(form.agreed_forfeiture_pct) || 0))
+  const computedForfeit = Math.round(safePaid * (safePct / 100))
+  const computedRefund = Math.max(0, safePaid - computedForfeit)
 
   const handleSituationChange = (withdrawnBy: string, sit: string) => {
     let pct = form.agreed_forfeiture_pct
@@ -79,9 +83,17 @@ export default function WithdrawalsPage() {
       toast.error('Please select the client and enter the detailed withdrawal situation and payment terms.')
       return
     }
+    const ibanClean = form.refund_iban_or_wallet.replace(/\s+/g, '').toUpperCase()
+    if (form.refund_payment_mode.includes('IBAN') && ibanClean && !/^AE\d{21}$/.test(ibanClean)) {
+      toast.error('UAE IBAN must start with AE followed by 21 digits (23 characters total).')
+      return
+    }
     try {
       await post('/api/swk-ops/withdrawals', {
         ...form,
+        amount_paid_by_client: safePaid,
+        agreed_forfeiture_pct: safePct,
+        refund_iban_or_wallet: ibanClean || form.refund_iban_or_wallet.trim(),
         deduction_forfeiture_amount: computedForfeit,
         refundable_to_client: computedRefund,
       })
@@ -96,9 +108,9 @@ export default function WithdrawalsPage() {
   const managerReview = async (id: number) => {
     try {
       await post(`/api/swk-ops/withdrawals/${id}/manager-review`, {
-        manager_recommendation: 'Verified payment receipt & signed agreement terms; recommended for Owner Shabib Siraj final sign-off.',
+        manager_recommendation: 'Verified payment receipt & signed agreement terms; recommended for Company Owner final sign-off.',
       })
-      toast.ok('Manager review recorded — sent to Owner Shabib Siraj')
+      toast.ok('Manager review recorded — sent to Company Owner')
       reload()
     } catch (e: any) {
       toast.error(e.message)
@@ -106,18 +118,41 @@ export default function WithdrawalsPage() {
   }
 
   const ownerDecide = async (id: number, decision: 'approve' | 'refund_paid' | 'reject') => {
+    let refundReference: string | undefined
+    if (decision === 'refund_paid') {
+      const ref = await dlg.prompt({
+        title: 'Confirm Refund Paid',
+        label: 'Bank / Escrow transfer reference',
+        placeholder: 'e.g. ENBD-TRF-2026-00412',
+        required: true,
+        ok: 'Mark Refund Paid',
+      })
+      if (!ref || !ref.trim()) return
+      refundReference = ref.trim()
+    } else {
+      const confirmed = await dlg.confirm({
+        title: decision === 'approve' ? 'Approve Deal Withdrawal & Refund?' : 'Reject Deal Withdrawal?',
+        message: decision === 'approve'
+          ? 'This approves the calculated refund settlement and cancels any linked deal.'
+          : 'This rejects the withdrawal settlement request.',
+        danger: decision === 'reject',
+        ok: decision === 'approve' ? 'Approve' : 'Reject',
+      })
+      if (!confirmed) return
+    }
     try {
       await post(`/api/swk-ops/withdrawals/${id}/owner-approve`, {
         decision,
-        refund_reference: decision === 'refund_paid' ? `SWK-REF-${Date.now().toString().slice(-6)}` : undefined,
+        refund_reference: refundReference,
       })
-      toast.ok(`Owner Shabib Siraj marked withdrawal as ${decision === 'refund_paid' ? 'Refund Paid' : decision === 'approve' ? 'Owner Approved' : 'Rejected'}`)
+      toast.ok(`Company Owner marked withdrawal as ${decision === 'refund_paid' ? 'Refund Paid' : decision === 'approve' ? 'Owner Approved' : 'Rejected'}`)
       reload()
     } catch (e: any) {
       toast.error(e.message)
     }
   }
 
+  if (q.error) return <ErrorBox error={q.error} onRetry={() => void q.refetch()} />
   if (q.isLoading) return <Loading />
   const items = q.data?.items ?? []
 
@@ -153,14 +188,14 @@ export default function WithdrawalsPage() {
         <div className="card p-4 border-l-4 border-[#7E3039]">
           <div className="text-xs font-bold uppercase tracking-wider text-muted">Strict UAE Legal Refund Channel</div>
           <div className="text-sm font-semibold text-ink mt-1">Company Bank / Escrow / Licensed VARA</div>
-          <div className="text-xs text-muted mt-1">No funds or refunds ever pass through a Sales Advisor’s personal account. Owner Shabib Siraj approves all settlements.</div>
+          <div className="text-xs text-muted mt-1">No funds or refunds ever pass through a Sales Advisor’s personal account. The Company Owner approves all settlements.</div>
         </div>
       </div>
 
       <div className="card overflow-hidden">
         <div className="p-4 border-b border-line flex items-center justify-between">
           <div className="font-display font-extrabold text-base text-ink">Active & Historical Deal Withdrawals ({items.length})</div>
-          <Badge value={isOwner ? 'Owner Shabib Siraj — Final Refund Approver' : 'Manager Review & Settlement Workflow'} tone={isOwner ? 'green' : 'blue'} />
+          <Badge value={isOwner ? 'Company Owner — Final Refund Approver' : 'Manager Review & Settlement Workflow'} tone={isOwner ? 'green' : 'blue'} />
         </div>
         {items.length === 0 ? (
           <div className="p-10 text-center text-muted">No deal withdrawals logged yet. Click “Log Deal Withdrawal & Refund Case” to record one.</div>
@@ -303,11 +338,11 @@ export default function WithdrawalsPage() {
             </div>
             <div>
               <label className="label">Amount Paid by Client (AED) <span className="req">*</span></label>
-              <input className="input" type="number" value={form.amount_paid_by_client} onChange={e => setForm(f => ({ ...f, amount_paid_by_client: Number(e.target.value) }))} />
+              <input className="input" type="number" min="0" value={form.amount_paid_by_client} onChange={e => setForm(f => ({ ...f, amount_paid_by_client: Math.max(0, Number(e.target.value) || 0) }))} />
             </div>
             <div>
               <label className="label">Agreed Forfeiture / Deduction (%)</label>
-              <input className="input" type="number" step="0.5" min="0" max="100" value={form.agreed_forfeiture_pct} onChange={e => setForm(f => ({ ...f, agreed_forfeiture_pct: Number(e.target.value) }))} />
+              <input className="input" type="number" step="0.5" min="0" max="100" value={form.agreed_forfeiture_pct} onChange={e => setForm(f => ({ ...f, agreed_forfeiture_pct: Math.min(100, Math.max(0, Number(e.target.value) || 0)) }))} />
             </div>
             <div>
               <label className="label">Refund Settlement Channel</label>
@@ -320,11 +355,15 @@ export default function WithdrawalsPage() {
                 <option>VARA-Licensed USDT / Crypto Return to Verified Client Wallet</option>
               </CustomSelect>
             </div>
+            <div>
+              <label className="label">Client Refund IBAN / Verified Wallet</label>
+              <input className="input font-mono" placeholder="AE07 0331 2345 6789 0123 456" value={form.refund_iban_or_wallet} onChange={e => setForm(f => ({ ...f, refund_iban_or_wallet: e.target.value }))} />
+            </div>
             <div className="md:col-span-2 p-3 rounded-xl bg-soft border border-line flex items-center justify-between flex-wrap gap-3">
               <div>
                 <div className="text-xs text-muted uppercase font-bold">Automatic Terms-Based Settlement Calculation</div>
                 <div className="text-sm mt-0.5">
-                  Client Paid: <strong>{fmtMoney(form.amount_paid_by_client)}</strong> − Agreed Deduction ({form.agreed_forfeiture_pct}%): <strong className="text-signal">{fmtMoney(computedForfeit)}</strong>
+                  Client Paid: <strong>{fmtMoney(safePaid)}</strong> − Agreed Deduction ({safePct}%): <strong className="text-signal">{fmtMoney(computedForfeit)}</strong>
                 </div>
               </div>
               <div className="text-right">

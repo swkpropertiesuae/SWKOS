@@ -264,11 +264,11 @@ async function main() {
     assert.equal(res1.failoverTrace[3]!.httpStatus, 200, 'Hop 4 must succeed with HTTP 200')
     assert.equal(res1.piiRedacted >= 2, true, 'PII Shield must redact UAE phone + Emirates ID on non-zero-retention backup')
 
-    // Confirm Cloudflare AI Gateway header was injected on hop 1
+    // Confirm Cloudflare AI Gateway secret header is NEVER leaked to non-Cloudflare hosts (SSRF/credential leak protection)
     assert.equal(
       srv429.hits[0]!.headers['cf-aig-authorization'],
-      'Bearer cf-aig-secret-token-xyz',
-      'Cloudflare AI Gateway route must send cf-aig-authorization header',
+      undefined,
+      'Non-Cloudflare endpoint must NOT receive cf-aig-authorization secret header',
     )
 
     // Confirm RBAC system prompt & restricted tools persisted byte-for-byte from Primary (Hop 1) to Backup #2 (Hop 4)!

@@ -38,6 +38,7 @@ import {
 } from '@shared/task-followups'
 import { del, get, post, upload } from '../lib/api'
 import { useToast } from '../lib/toast'
+import { useDialogs } from '../ui/kit'
 import { cls } from '../lib/format'
 import { AttachmentChips, FormAttachmentField } from './FormAttachmentField'
 
@@ -62,9 +63,9 @@ export function followUpStageBadgeClass(stage?: string): string {
     case 'Waiting Owner':
       return 'bg-orange-50 text-orange-800 border-orange-200'
     case 'Waiting Bank / Dev':
-      return 'bg-sky-50 text-sky-800 border-sky-200'
+      return 'bg-[#f0f6fa] text-[#1e4e68] border-[#c5dce9]'
     case 'In progress':
-      return 'bg-[#121212] text-[#51fec0] border-[#121212]'
+      return 'bg-[#0f2a33] text-[#d4a752] border-[#0f2a33]'
     default:
       return 'bg-soft text-muted border-line'
   }
@@ -99,6 +100,7 @@ export interface TaskFollowUpDrawerProps {
 
 export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }: TaskFollowUpDrawerProps) {
   const toast = useToast()
+  const dlg = useDialogs()
   const qc = useQueryClient()
   const [tab, setTab] = useState<'followup' | 'files'>('followup')
   const [saving, setSaving] = useState(false)
@@ -135,6 +137,9 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
     if (!taskId) return
     setTab('followup')
     setNote('')
+    setNextAction('')
+    setContactName('')
+    setContactPhone('')
     setPendingFiles([])
     setEscalate(false)
   }, [taskId])
@@ -236,6 +241,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
   }
 
   const removeFollowUp = async (fid: number) => {
+    if (!(await dlg.confirm({ title: 'Remove follow-up entry?', message: 'This permanently removes the selected follow-up log entry.', danger: true, ok: 'Remove' }))) return
     try {
       await del(`/api/tasks/${taskId}/followups/${fid}`)
       toast.ok('Follow-up entry removed')
@@ -252,13 +258,13 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
       aria-modal="true"
       aria-label="Task Follow-Up & Attachments"
     >
-      <div className="flex-1 bg-[#121212]/50 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="flex-1 bg-[#0f2a33]/50 backdrop-blur-xs" onClick={onClose} />
 
       <aside className="flex h-full w-full max-w-[560px] flex-col overflow-hidden border-l border-line bg-card shadow-2xl fade-in">
-        {/* SWK Obsidian Executive Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/10 bg-[#121212] px-5 py-4 text-white">
+        {/* SWK Petrol Executive Header */}
+        <div className="flex items-start justify-between gap-3 border-b border-white/10 bg-[#0f2a33] px-5 py-4 text-white">
           <div className="min-w-0 space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#51fec0]">
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#d4a752]">
               <CalendarClock size={12} /> Task Follow-Up &amp; Attachment Desk
             </div>
             <h2 className="m-0 text-[16px] font-bold leading-snug text-white">
@@ -267,7 +273,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/75">
               {task?.assignee_name && (
                 <span className="inline-flex items-center gap-1">
-                  <UserCheck size={11} className="text-[#51fec0]" /> {task.assignee_name}
+                  <UserCheck size={11} className="text-[#d4a752]" /> {task.assignee_name}
                 </span>
               )}
               {task?.due_date && (
@@ -284,7 +290,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
               <Link
                 to={`/e/tasks/${taskId}`}
                 onClick={onClose}
-                className="inline-flex items-center gap-1 text-[#51fec0] hover:underline no-underline"
+                className="inline-flex items-center gap-1 text-[#d4a752] hover:underline no-underline"
               >
                 Full Record <ExternalLink size={10} />
               </Link>
@@ -306,8 +312,8 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
             type="button"
             onClick={() => setTab('followup')}
             className={cls(
-              'inline-flex items-center justify-center gap-1.5 rounded-xl border-0 px-3 py-2 cursor-pointer transition',
-              tab === 'followup' ? 'bg-[#121212] text-[#51fec0]' : 'bg-transparent text-ink hover:bg-card',
+              'inline-flex items-center justify-center gap-1.5 rounded-lg border-0 px-3 py-2 cursor-pointer transition',
+              tab === 'followup' ? 'bg-[#0f2a33] text-[#d4a752]' : 'bg-transparent text-ink hover:bg-card',
             )}
           >
             <History size={13} /> Follow-Up &amp; Timeline ({followups.length})
@@ -316,8 +322,8 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
             type="button"
             onClick={() => setTab('files')}
             className={cls(
-              'inline-flex items-center justify-center gap-1.5 rounded-xl border-0 px-3 py-2 cursor-pointer transition',
-              tab === 'files' ? 'bg-[#121212] text-[#51fec0]' : 'bg-transparent text-ink hover:bg-card',
+              'inline-flex items-center justify-center gap-1.5 rounded-lg border-0 px-3 py-2 cursor-pointer transition',
+              tab === 'files' ? 'bg-[#0f2a33] text-[#d4a752]' : 'bg-transparent text-ink hover:bg-card',
             )}
           >
             <Paperclip size={13} /> Attachments ({attachments.length})
@@ -327,7 +333,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
         <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
           {q.isPending ? (
             <div className="flex items-center justify-center gap-2 py-16 text-muted">
-              <Loader2 size={16} className="animate-spin text-[#0e9f6e]" /> Loading task follow-ups…
+              <Loader2 size={16} className="animate-spin text-[#166534]" /> Loading task follow-ups…
             </div>
           ) : tab === 'files' ? (
             <div className="space-y-4">
@@ -368,12 +374,12 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
               )}
 
               {/* Simple 3-Step Detailed Follow-Up Form */}
-              <form onSubmit={submitFollowUp} className="space-y-3.5 rounded-2xl border border-line-strong bg-card p-4 shadow-xs">
+              <form onSubmit={submitFollowUp} className="space-y-3.5 rounded-xl border border-line-strong bg-card p-4 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 font-bold text-ink">
-                    <Sparkles size={13} className="text-[#0e9f6e]" /> Log Follow-Up (3 Quick Steps)
+                    <Sparkles size={13} className="text-[#9a7228]" /> Log Follow-Up (3 Quick Steps)
                   </div>
-                  <span className="text-[10.5px] font-semibold text-[#0e9f6e]">Auto-saved with Dubai GST timestamp</span>
+                  <span className="text-[10.5px] font-semibold text-[#166534]">Auto-saved with Dubai GST timestamp</span>
                 </div>
 
                 {/* 1-Click Quick Templates */}
@@ -383,7 +389,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
                       key={tpl.label}
                       type="button"
                       onClick={() => applyTemplate(tpl)}
-                      className="rounded-full border border-line bg-soft px-2.5 py-1 text-[10.5px] font-semibold text-ink hover:border-[#121212] hover:bg-[#121212] hover:text-[#51fec0] transition cursor-pointer"
+                      className="rounded-full border border-line bg-soft px-2.5 py-1 text-[10.5px] font-semibold text-ink hover:border-[#0f2a33] hover:bg-[#0f2a33] hover:text-white transition cursor-pointer"
                     >
                       {tpl.label}
                     </button>
@@ -403,10 +409,10 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
                           type="button"
                           onClick={() => setChannel(ch)}
                           className={cls(
-                            'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer',
+                            'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer',
                             active
-                              ? 'border-[#121212] bg-[#121212] text-[#51fec0]'
-                              : 'border-line bg-soft text-ink hover:border-[#0e9f6e]',
+                              ? 'border-[#0f2a33] bg-[#0f2a33] text-[#d4a752]'
+                              : 'border-line bg-soft text-ink hover:border-[#0f2a33]',
                           )}
                         >
                           <Icon size={12} /> {ch}
@@ -428,17 +434,17 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
                           type="button"
                           onClick={() => setStage(st)}
                           className={cls(
-                            'rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer',
+                            'rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer',
                             active
                               ? st === 'Done'
-                                ? 'border-emerald-700 bg-emerald-700 text-white'
+                                ? 'border-[#166534] bg-[#166534] text-white'
                                 : st === 'Blocked'
-                                  ? 'border-rose-700 bg-rose-700 text-white'
-                                  : 'border-[#121212] bg-[#121212] text-white'
-                              : 'border-line bg-soft text-ink hover:border-[#0e9f6e]',
+                                  ? 'border-[#9f1239] bg-[#9f1239] text-white'
+                                  : 'border-[#0f2a33] bg-[#0f2a33] text-white'
+                              : 'border-line bg-soft text-ink hover:border-[#0f2a33]',
                           )}
                         >
-                          {st === 'Done' ? 'Done ✓' : st}
+                          {st}
                         </button>
                       )
                     })}
@@ -517,7 +523,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
                               setNextDate(d)
                               setNextTime(t)
                             }}
-                            className="rounded-full border border-line bg-soft px-2 py-0.5 font-bold text-ink hover:bg-[#121212] hover:text-[#51fec0] cursor-pointer transition"
+                            className="rounded-full border border-line bg-soft px-2 py-0.5 font-bold text-ink hover:bg-[#0f2a33] hover:text-white cursor-pointer transition"
                           >
                             {lbl}
                           </button>
@@ -561,7 +567,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
                         ))}
                       </select>
                     )}
-                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#a3263a] cursor-pointer self-center">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#9f1239] cursor-pointer self-center">
                       <input
                         type="checkbox"
                         checked={escalate || stage === 'Blocked'}
@@ -575,7 +581,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
                 <button
                   type="submit"
                   disabled={saving}
-                  className="btn w-full justify-center bg-[#121212] text-[#51fec0] hover:bg-[#1f2937]"
+                  className="btn w-full justify-center bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45]"
                 >
                   {saving ? (
                     <>

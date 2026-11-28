@@ -20,7 +20,8 @@ import {
   Trash2,
   Wand2,
 } from 'lucide-react'
-import { canAccessDocumentTemplates, canRequestCompanySeal } from '@shared/swk-staff-access'
+import { canAccessCrmVault, canAccessDocumentTemplates, canRequestCompanySeal } from '@shared/swk-staff-access'
+import { AuthImg } from '../../components/AuthMedia'
 import { SealApprovalPanel } from '../../components/SealApprovalPanel'
 import { looksLikeHtml, markPlaceholders, markdownToHtml, mergeCompanyTokens, presentDocumentHtml } from '@shared/studio-html'
 import { del, get, post, put, upload } from '../../lib/api'
@@ -92,8 +93,15 @@ function htmlToPlainText(html: string): string {
   return (doc.body.textContent || '').replace(/\n{3,}/g, '\n\n').trim()
 }
 
+function isSafeStampSrc(u?: string | null): u is string {
+  if (!u || typeof u !== 'string') return false
+  const s = u.trim()
+  if (!s || s.includes('..') || s.startsWith('//')) return false
+  return /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s) || /^\/(brand|api\/files)\//.test(s)
+}
+
 export default function WordStudioPage({ embedded = false }: { embedded?: boolean }) {
-  const { me, meta, can } = useMeta()
+  const { me, meta } = useMeta()
   const toast = useToast()
   const dlg = useDialogs()
   const qc = useQueryClient()
@@ -101,6 +109,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
 
   const canSeal = canRequestCompanySeal(me)
   const canViewTemplates = canAccessDocumentTemplates(me)
+  const isLeadership = canAccessCrmVault(me)
 
   const editorRef = useRef<RichEditorHandle>(null)
   const importInputRef = useRef<HTMLInputElement>(null)
@@ -129,6 +138,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
   const [aiOpen, setAiOpen] = useState(true)
   const [aiPrompt, setAiPrompt] = useState('')
   const [aiBusy, setAiBusy] = useState(false)
+  const [aiConfidential, setAiConfidential] = useState(false)
   const [aiResult, setAiResult] = useState<{ html: string; label: string } | null>(null)
 
   const [shareOpen, setShareOpen] = useState(false)
@@ -213,14 +223,16 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
       }
     }
 
+    let cancelled = false
     if (!qId) {
       loadedParamIdRef.current = null
     } else if (qId > 0 && qId !== docId && qId !== loadedParamIdRef.current) {
       loadedParamIdRef.current = qId
       get<WordDocumentRecord>(`/api/utilities/word/${qId}`)
-        .then(rec => loadIntoEditor(rec))
-        .catch((e: any) => toast.error(e?.message || 'Document not found'))
+        .then(rec => { if (!cancelled) loadIntoEditor(rec) })
+        .catch((e: any) => { if (!cancelled) toast.error(e?.message || 'Document not found') })
     }
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qId, docId, loadIntoEditor])
 
@@ -263,22 +275,58 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
   }, [html])
 
   const applyFillValues = () => {
-    let next = htmlRef.current || html
-    let replaced = 0
-    for (const k of detectedPlaceholders) {
-      const v = (fillVals[k] ?? '').trim()
-      if (!v) continue
-      const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const safeV = v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      const spanRe = new RegExp(`<span[^>]*class="ph"[^>]*>\\[${esc}\\]<\\/span>`, 'g')
-      next = next.replace(spanRe, `<strong>${safeV}</strong>`).replace(new RegExp(`\\[${esc}\\]`, 'g'), `<strong>${safeV}</strong>`)
-      replaced++
-    }
-    if (!replaced) {
+    const entries = detectedPlaceholders
+      .map(k => [k, (fillVals[k] ?? '').trim()] as const)
+      .filter(([, v]) => v.length > 0)
+    if (!entries.length) {
       toast.error('Enter at least one field value to fill')
       return
     }
-    const clean = safeHtml(next)
+    const parsed = new DOMParser().parseFromString(safeHtml(htmlRef.current || html), 'text/html')
+    let replaced = 0
+    for (const [k, v] of entries) {
+      const token = `[${k}]`
+      let matchedThisKey = false
+      // 1) Replace explicit placeholder <span class="ph">[key]</span> nodes safely
+      parsed.body.querySelectorAll('span.ph').forEach(span => {
+        if ((span.textContent || '').trim() === token) {
+          const strong = parsed.createElement('strong')
+          strong.textContent = v
+          span.replaceWith(strong)
+          matchedThisKey = true
+        }
+      })
+      // 2) Replace remaining plain text-node occurrences only (never mutating HTML attributes)
+      const walker = parsed.createTreeWalker(parsed.body, NodeFilter.SHOW_TEXT)
+      const textNodes: Text[] = []
+      let cur = walker.nextNode()
+      while (cur) {
+        if ((cur.nodeValue || '').includes(token)) textNodes.push(cur as Text)
+        cur = walker.nextNode()
+      }
+      for (const tn of textNodes) {
+        const raw = tn.nodeValue || ''
+        const parts = raw.split(token)
+        if (parts.length <= 1) continue
+        const frag = parsed.createDocumentFragment()
+        parts.forEach((part, idx) => {
+          if (part) frag.appendChild(parsed.createTextNode(part))
+          if (idx < parts.length - 1) {
+            const strong = parsed.createElement('strong')
+            strong.textContent = v
+            frag.appendChild(strong)
+          }
+        })
+        tn.parentNode?.replaceChild(frag, tn)
+        matchedThisKey = true
+      }
+      if (matchedThisKey) replaced++
+    }
+    if (!replaced) {
+      toast.error('No matching placeholders found to replace')
+      return
+    }
+    const clean = safeHtml(parsed.body.innerHTML)
     htmlRef.current = clean
     setHtml(clean)
     setDirty(true)
@@ -461,6 +509,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
     }
     setAiBusy(true)
     try {
+      const useConfidential = isLeadership && aiConfidential
       if (kind === 'translate-ar' || kind === 'translate-en') {
         const target = kind === 'translate-ar' ? 'ar' : 'en'
         const res = await post<{ translated_text: string }>('/api/utilities/translate', {
@@ -469,7 +518,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
           target_lang: target,
           tone: 'legal_rera',
           glossary_lock: true,
-          confidential: false,
+          confidential: useConfidential,
         })
         setAiResult({ html: textToCleanHtml(res.translated_text), label })
       } else {
@@ -479,7 +528,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
         const res = await post<{ content: string }>('/api/omni-ai/chat', {
           message: fullPrompt,
           mode: 'general',
-          confidential: false,
+          confidential: useConfidential,
         })
         setAiResult({ html: textToCleanHtml(res.content || ''), label })
       }
@@ -523,8 +572,8 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
       {canSeal && (includeSeal || includeSignature) && (
         <div className={`mt-6 flex items-end gap-4 ${rtl ? 'justify-start' : 'justify-end'}`}>
           {includeSignature && (
-            meta?.settings?.document_signature ? (
-              <img src={meta.settings.document_signature} alt="SWK Owner Signature" className="h-14 max-w-[160px] object-contain" />
+            isSafeStampSrc(meta?.settings?.document_signature) ? (
+              <AuthImg src={meta!.settings!.document_signature} alt="SWK Owner Signature" className="h-14 max-w-[160px] object-contain" />
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-ink">
                 Owner Signature attached on export
@@ -532,8 +581,8 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
             )
           )}
           {includeSeal && (
-            meta?.settings?.document_seal ? (
-              <img src={meta.settings.document_seal} alt="SWK Company Seal" className="h-20 w-20 object-contain" />
+            isSafeStampSrc(meta?.settings?.document_seal) ? (
+              <AuthImg src={meta!.settings!.document_seal} alt="SWK Company Seal" className="h-20 w-20 object-contain" />
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#0e9f6e]/40 bg-[#e8fff6] px-3 py-1.5 text-xs font-semibold text-[#121212]">
                 <Shield size={14} className="text-[#0e9f6e]" /> SWK Seal attached on export
@@ -580,7 +629,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
                 ref={importInputRef}
                 type="file"
                 hidden
-                accept=".docx,.html,.htm,.txt,.md,.csv"
+                accept=".docx,.txt,.md,.csv"
                 onChange={e => {
                   void handleImportDocx(e.target.files?.[0])
                   e.target.value = ''
@@ -618,10 +667,11 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="btn outline sm" onClick={() => void newBlank()}><FilePlus2 size={14} /> Blank</button>
             {canViewTemplates && <button type="button" className="btn outline sm" onClick={() => setTplOpen(true)}><BookTemplate size={14} /> Templates</button>}
+            <button type="button" className="btn outline sm" onClick={() => setFillOpen(v => !v)}><Sparkles size={14} /> Fill Form ({detectedPlaceholders.length})</button>
             <button type="button" className="btn outline sm" disabled={importing} onClick={() => importInputRef.current?.click()}>
               {importing ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />} Open .docx
             </button>
-            <input ref={importInputRef} type="file" hidden accept=".docx,.html,.htm,.txt,.md,.csv" onChange={e => { void handleImportDocx(e.target.files?.[0]); e.target.value = '' }} />
+            <input ref={importInputRef} type="file" hidden accept=".docx,.txt,.md,.csv" onChange={e => { void handleImportDocx(e.target.files?.[0]); e.target.value = '' }} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="btn green sm" disabled={saving} onClick={() => void saveDocument(false)}>
@@ -794,6 +844,18 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
               <p className="m-0 text-[12px] text-muted leading-snug">
                 Highlight text inside the paper to transform only your selection, or run on the full draft.
               </p>
+
+              {isLeadership && (
+                <label className="flex items-center gap-2 rounded-xl border border-line bg-soft px-2.5 py-2 text-[11.5px] font-medium text-ink cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={aiConfidential}
+                    onChange={e => setAiConfidential(e.target.checked)}
+                  />
+                  <Shield size={13} className="text-[#0e9f6e] shrink-0" />
+                  <span>Leadership Confidential (Zero-Retention route)</span>
+                </label>
+              )}
 
               <div className="grid grid-cols-2 gap-1.5">
                 {AI_PRESETS.map(p => (

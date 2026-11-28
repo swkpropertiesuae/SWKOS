@@ -95,11 +95,15 @@ export interface EcP256Jwk {
 
 async function pair(): Promise<CryptoKeyPair> {
   const db = await open()
-  const have = await tx<CryptoKeyPair | undefined>(db, 'readonly', s => s.get(ID))
-  if (have) return have
-  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify'])
-  await tx(db, 'readwrite', s => s.put(kp, ID))
-  return kp
+  try {
+    const have = await tx<CryptoKeyPair | undefined>(db, 'readonly', s => s.get(ID))
+    if (have) return have
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify'])
+    await tx(db, 'readwrite', s => s.put(kp, ID))
+    return kp
+  } finally {
+    db.close()
+  }
 }
 
 export async function deriveDeviceIdFromJwk(pub: EcP256Jwk): Promise<string> {

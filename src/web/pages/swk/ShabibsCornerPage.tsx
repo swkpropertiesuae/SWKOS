@@ -28,7 +28,10 @@ import {
   XCircle,
 } from 'lucide-react'
 import { del, downloadAuthFile, get, post, put, upload } from '../../lib/api'
+import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
+import { ErrorBox, Loading, useDialogs } from '../../ui/kit'
+import { canAccessShabibsCorner } from '@shared/swk-staff-access'
 import { FormAttachmentField } from '../../components/FormAttachmentField'
 import { PIPELINE_12_STAGES } from '@shared/swk-pipeline'
 import { BracketLink, SwissHeroHeader } from '../../components/ui/SwissPrimitives'
@@ -79,11 +82,15 @@ export default function ShabibsCornerPage() {
     const next: Tab = t && VALID_TABS.includes(t) ? t : 'team-tasks'
     setTab(next)
   }, [sp])
+  const { me, loading: metaLoading } = useMeta()
+  const isAllowed = canAccessShabibsCorner(me)
   const qc = useQueryClient()
   const toast = useToast()
+  const dlg = useDialogs()
 
   const ovQ = useQuery({
     queryKey: ['owner-corner-overview'],
+    enabled: isAllowed,
     queryFn: () => get<any>('/api/owner-corner/overview'),
     refetchInterval: 45_000,
   })
@@ -162,13 +169,15 @@ export default function ShabibsCornerPage() {
     e.preventDefault()
     setBusy(true)
     try {
+      const parsedVat = ftInv.vat_rate.trim() === '' ? 5 : Number(ftInv.vat_rate)
+      const vatRate = Number.isFinite(parsedVat) && parsedVat >= 0 && parsedVat <= 100 ? parsedVat : 5
       const created = await post<any>('/api/privacy-fast-track/invoices', {
         job_id: ftInv.job_id ? Number(ftInv.job_id) : undefined,
         client_name: ftInv.client_name,
         client_trn: ftInv.client_trn || undefined,
         description: ftInv.description,
         subtotal_aed: Number(ftInv.subtotal_aed) || 0,
-        vat_rate: Number(ftInv.vat_rate) || 5,
+        vat_rate: vatRate,
         due_date: ftInv.due_date || undefined,
       })
       if (ftInvFiles.length > 0 && created?.id) {
@@ -229,6 +238,10 @@ export default function ShabibsCornerPage() {
       }
     } catch (err: any) { toast.error(err.message) } finally { setBusy(false) }
   }
+
+  if (metaLoading) return <Loading label="Loading workspace…" />
+  if (!isAllowed) return <ErrorBox error={new Error('Restricted workspace — insufficient permissions.')} />
+  if (ovQ.error) return <ErrorBox error={ovQ.error} onRetry={() => void ovQ.refetch()} />
 
   const data = ovQ.data
   const ft = data?.fast_track ?? { jobs: [], invoices: [], docs: [], immediate_cash_count: 0, immediate_cash_aed: 0, total_fast_track_value_aed: 0 }
@@ -316,11 +329,11 @@ export default function ShabibsCornerPage() {
               onClick={() => switchTab(t.id as Tab)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12px] font-semibold cursor-pointer transition-all ${
                 tab === t.id
-                  ? 'border-[#121212] bg-[#121212] text-white shadow-sm'
-                  : 'border-white/88 bg-white/90 text-[#121212] backdrop-blur-xl hover:border-[#121212]/35'
+                  ? 'border-[#121212] bg-[#0f2a33] text-white shadow-sm'
+                  : 'border-white/88 bg-white/90 text-[#121212] hover:border-[#121212]/35'
               }`}
             >
-              <t.icon size={13.5} className={tab === t.id ? 'text-[#51fec0]' : 'text-[#0e9f6e]'} /> {t.label}
+              <t.icon size={13.5} className={tab === t.id ? 'text-[#d4a752]' : 'text-[#0e9f6e]'} /> {t.label}
             </button>
           ))}
         </div>
@@ -339,11 +352,11 @@ export default function ShabibsCornerPage() {
               onClick={() => switchTab(t.id as Tab)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11.5px] font-medium cursor-pointer transition-all ${
                 tab === t.id
-                  ? 'border-[#121212] bg-[#121212] text-white shadow-sm'
-                  : 'border-white/88 bg-white/80 text-[#121212] backdrop-blur-xl hover:border-[#121212]/30'
+                  ? 'border-[#121212] bg-[#0f2a33] text-white shadow-sm'
+                  : 'border-white/88 bg-white/80 text-[#121212] hover:border-[#121212]/30'
               }`}
             >
-              <t.icon size={13} className={tab === t.id ? 'text-[#51fec0]' : 'text-[#5b6778]'} /> {t.label}
+              <t.icon size={13} className={tab === t.id ? 'text-[#d4a752]' : 'text-[#5b6778]'} /> {t.label}
             </button>
           ))}
         </div>
@@ -387,7 +400,7 @@ export default function ShabibsCornerPage() {
               </div>
               <textarea className="input min-h-[68px]" placeholder="Confidential instructions / cash arrangement notes…" value={ftJob.notes} onChange={e => setFtJob({ ...ftJob, notes: e.target.value })} />
               <FormAttachmentField compact files={ftJobFiles} onChange={setFtJobFiles} label="Attach confidential file / PDF" />
-              <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#121212] text-[#51fec0]">
+              <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0f2a33] text-[#d4a752]">
                 <Plus size={15} /> Create Private Fast-Track File
               </button>
             </form>
@@ -458,7 +471,7 @@ export default function ShabibsCornerPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono text-xs font-bold text-[#8a621c]">{j.ref_code}</span>
                             <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
-                              j.urgency === 'CASH_IMMEDIATE' ? 'bg-rose-600 text-white' : 'bg-[#121212] text-[#51fec0]'
+                              j.urgency === 'CASH_IMMEDIATE' ? 'bg-rose-600 text-white' : 'bg-[#0f2a33] text-[#d4a752]'
                             }`}>
                               {j.urgency === 'CASH_IMMEDIATE' ? 'CASH NEEDED IMMEDIATELY' : j.urgency.replace('_', ' ')}
                             </span>
@@ -478,9 +491,11 @@ export default function ShabibsCornerPage() {
                           className="select text-xs h-8 py-0 max-w-[260px]"
                           value={j.stage_12}
                           onChange={async e => {
-                            await put(`/api/privacy-fast-track/jobs/${j.id}`, { stage_12: e.target.value })
-                            toast.ok('Stage updated')
-                            refresh()
+                            try {
+                              await put(`/api/privacy-fast-track/jobs/${j.id}`, { stage_12: e.target.value })
+                              toast.ok('Stage updated')
+                              refresh()
+                            } catch (err: any) { toast.error(err?.message || 'Could not update stage') }
                           }}
                         >
                           {PIPELINE_12_STAGES.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}
@@ -490,9 +505,11 @@ export default function ShabibsCornerPage() {
                           className="select text-xs h-8 py-0 max-w-[180px]"
                           value={j.status}
                           onChange={async e => {
-                            await put(`/api/privacy-fast-track/jobs/${j.id}`, { status: e.target.value })
-                            toast.ok('Status updated')
-                            refresh()
+                            try {
+                              await put(`/api/privacy-fast-track/jobs/${j.id}`, { status: e.target.value })
+                              toast.ok('Status updated')
+                              refresh()
+                            } catch (err: any) { toast.error(err?.message || 'Could not update status') }
                           }}
                         >
                           {['Active', 'Cash Collected', 'Closed', 'On Hold'].map(st => <option key={st} value={st}>{st}</option>)}
@@ -500,7 +517,11 @@ export default function ShabibsCornerPage() {
                         <div className="flex-1" />
                         <button
                           type="button"
-                          onClick={async () => { await del(`/api/privacy-fast-track/jobs/${j.id}`); toast.ok('Archived'); refresh() }}
+                          onClick={async () => {
+                            if (!(await dlg.confirm({ title: `Archive ${j.ref_code || 'file'}?`, message: 'This will archive this private fast-track file.', danger: true, ok: 'Archive' }))) return
+                            try { await del(`/api/privacy-fast-track/jobs/${j.id}`); toast.ok('Archived'); refresh() }
+                            catch (err: any) { toast.error(err?.message || 'Could not archive file') }
+                          }}
                           className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 cursor-pointer"
                         >
                           <Trash2 size={12} /> Archive
@@ -527,7 +548,7 @@ export default function ShabibsCornerPage() {
                         <span>VAT: {aed(inv.vat_aed)} · {inv.status}</span>
                         {inv.status !== 'Paid' && (
                           <button type="button" className="text-emerald-700 font-bold underline bg-transparent border-0 cursor-pointer"
-                            onClick={async () => { await put(`/api/privacy-fast-track/invoices/${inv.id}`, { status: 'Paid' }); toast.ok('Marked Paid'); refresh() }}>
+                            onClick={async () => { try { await put(`/api/privacy-fast-track/invoices/${inv.id}`, { status: 'Paid' }); toast.ok('Marked Paid'); refresh() } catch (err: any) { toast.error(err?.message || 'Could not update invoice') } }}>
                             Mark Paid
                           </button>
                         )}
@@ -563,7 +584,7 @@ export default function ShabibsCornerPage() {
               <h2 className="m-0 text-[18px] font-bold text-ink">12-Stage Deal Playbook · Gold-Rush Cash Velocity</h2>
               <p className="m-0 text-xs text-muted">Live deal count, total value, and weighted expected commission at every stage from Inventory to Final Closure.</p>
             </div>
-            <Link to="/pipeline" className="btn bg-[#121212] text-[#51fec0] no-underline">
+            <Link to="/pipeline" className="btn bg-[#0f2a33] text-[#d4a752] no-underline">
               Open Interactive 12-Stage Kanban <ArrowUpRight size={14} />
             </Link>
           </div>
@@ -600,7 +621,7 @@ export default function ShabibsCornerPage() {
               <Database size={17} className="text-[#8a621c]" /> Master Log Change Requests from Office Admin ({ap.master_requests.length})
             </h2>
             {ap.master_requests.length === 0 ? (
-              <p className="text-sm text-muted m-0">No pending Master Log proposals. When Office Admin Meenakshi proposes a CORE Master addition or edit, it lands here for your sign-off.</p>
+              <p className="text-sm text-muted m-0">No pending Master Log proposals. When Office Admin proposes a CORE Master addition or edit, it lands here for your sign-off.</p>
             ) : (
               <div className="space-y-3">
                 {ap.master_requests.map((r: any) => (
@@ -675,7 +696,7 @@ export default function ShabibsCornerPage() {
             <button disabled={busy || !bulkText.trim()} type="button" onClick={() => void runBulkAi(true)} className="btn outline">
               Preview Parsed Rows
             </button>
-            <button disabled={busy || !bulkText.trim()} type="button" onClick={() => void runBulkAi(false)} className="btn bg-[#121212] text-[#51fec0]">
+            <button disabled={busy || !bulkText.trim()} type="button" onClick={() => void runBulkAi(false)} className="btn bg-[#0f2a33] text-[#d4a752]">
               <Upload size={14} /> Commit Bulk Import Now
             </button>
           </div>

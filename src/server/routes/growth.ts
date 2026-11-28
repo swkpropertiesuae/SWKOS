@@ -5,7 +5,7 @@ import { bad,nowIso,fromCents } from '../util'
 import { getSetting } from '../settings'
 import { z } from 'zod'
 import { createRecord,getDef,patchRecord,SYSTEM_CTX } from '../engine'
-import { idOf,need } from './helpers'
+import { idOf,isSafeHttpUrl,need,safePublicBaseUrl } from './helpers'
 import { sendDraft,hashToken } from '../domain/followups'
 
 const esc = (v: any) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
@@ -31,17 +31,26 @@ export default async function (app: FastifyInstance) {
   app.post('/api/portal/maintenance', async (req) => {
     const pid = party(req)
     const b = z.object({ lease_id: z.number().int(), category: z.string().max(40), description: z.string().trim().min(5).max(2000), priority: z.enum(['Low', 'Medium', 'High', 'Urgent']).optional() }).parse(req.body ?? {})
-    const lease = q.get(`SELECT id, unit_id, landlord_id FROM leases WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL`, b.lease_id, pid)
-    if (!lease) throw bad('Lease not found')
+    const lease = q.get(
+      `SELECT id, unit_id, landlord_id FROM leases
+       WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL
+         AND status IN ('Active', 'Ejari Registered', 'Renewed', 'Notice Served', 'Expiring')`,
+      b.lease_id,
+      pid,
+    )
+    if (!lease) throw bad('Active lease not found')
     const rec = createRecord(getDef('maintenance'), { lease_id: lease.id, unit_id: lease.unit_id, tenant_id: pid, landlord_id: lease.landlord_id ?? null, category: b.category, description: b.description, priority: b.priority ?? 'Medium', status: 'Reported' }, SYSTEM_CTX)
     return { id: rec.id, request_no: rec.request_no }
   })
   app.post('/api/portal/maintenance/:id/vendor-update', async (req) => {
     const pid = party(req), id = idOf((req.params as any).id)
     const b = z.object({ status: z.enum(WO_STATUS as [string, ...string[]]).optional(), quote: z.number().min(0).max(10_000_000).optional(), note: z.string().max(1000).optional() }).parse(req.body ?? {})
-    const m = q.get(`SELECT id, status FROM maintenance WHERE id = ? AND vendor_id = ? AND deleted_at IS NULL`, id, pid)
+    const m = q.get<{ id: number; status: string; landlord_approval: string | null }>(`SELECT id, status, landlord_approval FROM maintenance WHERE id = ? AND vendor_id = ? AND deleted_at IS NULL`, id, pid)
     if (!m) throw bad('Work order not found')
-    if (b.status === 'Completed' && q.get(`SELECT 1 AS x FROM maintenance WHERE id = ? AND landlord_approval = 'Awaiting'`, id)) throw bad('Wait for the landlord to approve the quote first')
+    if (['Completed', 'Cancelled'].includes(String(m.status || ''))) throw bad('Work order is already closed')
+    if (b.status === 'Completed' && (b.quote != null || m.landlord_approval === 'Awaiting')) {
+      throw bad('Wait for the landlord to approve the quote first')
+    }
     const patch: Record<string, any> = {}
     if (b.status) patch.status = b.status
     if (b.quote != null) { patch.estimated_cost = b.quote; patch.landlord_approval = 'Awaiting'; patch.requires_approval = true }
@@ -92,36 +101,63 @@ export default async function (app: FastifyInstance) {
     if (!ids.length) throw bad('Choose at least one unit')
     const client = esc(String((req.query as any).client ?? '').slice(0, 80))
     const units = q.all(`SELECT u.*, p.title, p.sub_community, p.building_name FROM units u JOIN properties p ON p.id = u.property_id WHERE u.deleted_at IS NULL AND u.id IN (${ids.map(() => '?').join(',')})`, ...ids)
-    const rows = units.map(u => `<tr><td><b>${esc(u.title)}</b><br>${esc(u.unit_no)} · ${esc(u.sub_community ?? u.building_name ?? '')}</td><td>${esc(u.bedrooms ?? '')} bed</td><td>${esc(u.area_sqft ?? '')} sq ft</td><td>${u.sale_price ? money(u.sale_price) : u.rent_annual ? money(u.rent_annual) + ' / yr' : ''}</td><td>${u.floor_plan_url ? `<a href="${esc(u.floor_plan_url)}">Floor plan</a> ` : ''}${u.virtual_tour_url ? `<a href="${esc(u.virtual_tour_url)}">Virtual tour</a>` : ''}</td></tr>`).join('')
+    const rows = units.map(u => {
+      const floorLink = isSafeHttpUrl(u.floor_plan_url) ? `<a href="${esc(u.floor_plan_url)}" rel="noopener noreferrer">Floor plan</a> ` : ''
+      const tourLink = isSafeHttpUrl(u.virtual_tour_url) ? `<a href="${esc(u.virtual_tour_url)}" rel="noopener noreferrer">Virtual tour</a>` : ''
+      return `<tr><td><b>${esc(u.title)}</b><br>${esc(u.unit_no)} · ${esc(u.sub_community ?? u.building_name ?? '')}</td><td>${esc(u.bedrooms ?? '')} bed</td><td>${esc(u.area_sqft ?? '')} sq ft</td><td>${u.sale_price ? money(u.sale_price) : u.rent_annual ? money(u.rent_annual) + ' / yr' : ''}</td><td>${floorLink}${tourLink}</td></tr>`
+    }).join('')
+    reply.header('x-content-type-options', 'nosniff')
     return reply.type('text/html; charset=utf-8').send(page('Property shortlist', `<h1>${esc(getSetting('company_name') || 'SWK Properties')}</h1><p>${client ? `Prepared for ${client}. ` : ''}${new Date().toISOString().slice(0, 10)}</p><table><tr><th>Property</th><th>Beds</th><th>Size</th><th>Price</th><th></th></tr>${rows}</table><p><small>Prices and availability are subject to change and do not form an offer.</small></p><p><button onclick="print()">Print / save PDF</button></p>`))
   })
 
   // ---- e-sign
+  const esignExpiryOf = (r: any): string | null => {
+    if (typeof r?.expires_at === 'string' && r.expires_at) return r.expires_at
+    if (typeof r?.sign_link === 'string' && r.sign_link.startsWith('expires:')) return r.sign_link.slice(8)
+    return null
+  }
   app.post('/api/esign/:id/send', async (req) => {
     need(req, 'documents', 'edit')
     const id = idOf((req.params as any).id), r = q.get(`SELECT status FROM esign_requests WHERE id = ? AND deleted_at IS NULL`, id)
     if (!r) throw bad('Request not found')
     if (['Signed', 'Declined'].includes(r.status)) throw bad(`This request is already ${r.status.toLowerCase()}`)
     const token = crypto.randomBytes(24).toString('hex')
-    const link = `${String(process.env.BASE_URL || `${req.protocol}://${req.headers.host}`).replace(/\/+$/, '')}/api/public/sign/${token}`
-    q.run(`UPDATE esign_requests SET status = 'Sent', sign_token_hash = ?, sign_link = ? WHERE id = ?`, hashToken(token), link, id)
-    return { link }
+    const expiresAt = new Date(Date.now() + 7 * 86_400_000).toISOString()
+    const link = `${safePublicBaseUrl()}/api/public/sign/${token}`
+    // Store only the SHA-256 token hash and expiry metadata in DB — never persist the plaintext bearer signing link.
+    q.run(`UPDATE esign_requests SET status = 'Sent', sign_token_hash = ?, sign_link = ? WHERE id = ?`, hashToken(token), `expires:${expiresAt}`, id)
+    return { link, expires_at: expiresAt }
   })
   const find = (token: string) => (/^[0-9a-f]{48}$/.test(token) ? q.get(`SELECT * FROM esign_requests WHERE sign_token_hash = ? AND deleted_at IS NULL`, hashToken(token)) : null)
-  app.get('/api/public/sign/:token', async (req, reply) => {
+  app.get('/api/public/sign/:token', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
     const r = find((req.params as any).token)
-    if (!r) return reply.status(404).type('text/html').send(page('Not found', '<h1>Link not found</h1>'))
-    if (r.status !== 'Sent') return reply.type('text/html').send(page(r.title, `<h1>${esc(r.title)}</h1><p>This document is ${esc(r.status.toLowerCase())}.</p>`))
+    if (!r) return reply.status(404).type('text/html; charset=utf-8').send(page('Not found', '<h1>Link not found</h1>'))
+    const exp = esignExpiryOf(r)
+    if (r.status === 'Sent' && exp && exp <= nowIso()) {
+      q.run(`UPDATE esign_requests SET status = 'Expired' WHERE id = ? AND status = 'Sent'`, r.id)
+      return reply.status(410).type('text/html; charset=utf-8').send(page('Expired', '<h1>This signing link has expired</h1>'))
+    }
+    if (r.status !== 'Sent') return reply.type('text/html; charset=utf-8').send(page(r.title, `<h1>${esc(r.title)}</h1><p>This document is ${esc(r.status.toLowerCase())}.</p>`))
     return reply.type('text/html; charset=utf-8').send(page(r.title, `<h1>${esc(r.title)}</h1><pre>${esc(r.document_text)}</pre><p><small>Fingerprint ${esc(r.document_hash)}</small></p><form method="post"><label>Type your full name to sign<input name="name" required maxlength="120" autocomplete="name"></label><button>I agree and sign</button> <button class="ghost" name="decline" value="1" formnovalidate>Decline</button></form>`))
   })
   app.post('/api/public/sign/:token', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
     const r = find((req.params as any).token)
-    if (!r || r.status !== 'Sent') return reply.status(404).type('text/html').send(page('Not available', '<h1>This link is no longer valid</h1>'))
+    if (!r || r.status !== 'Sent') return reply.status(404).type('text/html; charset=utf-8').send(page('Not available', '<h1>This link is no longer valid</h1>'))
+    const exp = esignExpiryOf(r)
+    if (exp && exp <= nowIso()) {
+      q.run(`UPDATE esign_requests SET status = 'Expired' WHERE id = ? AND status = 'Sent'`, r.id)
+      return reply.status(410).type('text/html; charset=utf-8').send(page('Expired', '<h1>This signing link has expired</h1>'))
+    }
     const b = (req.body ?? {}) as any
-    if (b.decline) { q.run(`UPDATE esign_requests SET status = 'Declined' WHERE id = ?`, r.id); return reply.type('text/html').send(page('Declined', '<h1>Declined</h1>')) }
+    if (b.decline) {
+      const upd = q.run(`UPDATE esign_requests SET status = 'Declined' WHERE id = ? AND status = 'Sent'`, r.id)
+      if (Number((upd as any)?.changes ?? 0) !== 1) return reply.status(409).type('text/html; charset=utf-8').send(page('Already completed', '<h1>This link has already been used</h1>'))
+      return reply.type('text/html; charset=utf-8').send(page('Declined', '<h1>Declined</h1>'))
+    }
     const name = String(b.name ?? '').trim()
-    if (name.length < 3) return reply.status(400).type('text/html').send(page('Name needed', '<h1>Type your full name to sign</h1>'))
-    q.run(`UPDATE esign_requests SET status = 'Signed', signed_at = ?, signed_name = ?, signed_ip = ? WHERE id = ?`, nowIso(), name.slice(0, 120), req.ip, r.id)
-    return reply.type('text/html').send(page('Signed', `<h1>Thank you, ${esc(name)}</h1><p>Your signature on "${esc(r.title)}" has been recorded.</p>`))
+    if (name.length < 3) return reply.status(400).type('text/html; charset=utf-8').send(page('Name needed', '<h1>Type your full name to sign</h1>'))
+    const upd = q.run(`UPDATE esign_requests SET status = 'Signed', signed_at = ?, signed_name = ?, signed_ip = ? WHERE id = ? AND status = 'Sent'`, nowIso(), name.slice(0, 120), req.ip, r.id)
+    if (Number((upd as any)?.changes ?? 0) !== 1) return reply.status(409).type('text/html; charset=utf-8').send(page('Already completed', '<h1>This document has already been signed</h1>'))
+    return reply.type('text/html; charset=utf-8').send(page('Signed', `<h1>Thank you, ${esc(name)}</h1><p>Your signature on "${esc(r.title)}" has been recorded.</p>`))
   })
 }

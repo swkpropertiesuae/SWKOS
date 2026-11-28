@@ -10,11 +10,12 @@ import { COOKIE,DEMO_PREFIX,rateLimitKey } from '../app'
 import { runInDb,inDemo } from '../db'
 import { getDemoDb } from '../demo/workspace'
 import { config } from '../config'
-import { attemptLogin,createSession,destroyDeviceSessions,destroySessionByHash,destroyUserSessions,hashPassword,issueStreamTicket,loadUser,newTotpSecret,sessionHash,validatePasswordStrength,verifyPassword,verifyTotp } from '../auth'
+import { attemptLogin,createSession,destroyDeviceSessions,destroySessionByHash,destroyUserSessions,hashPassword,issueStreamTicket,loadUser,newTotpSecret,validatePasswordStrength,verifyPassword,verifyTotp } from '../auth'
 import { bad,HttpError,nowIso } from '../util'
 import { audit,getDef } from '../engine'
 import { getSetting,encryptSecret,decryptSecret } from '../settings'
 import { canOpenEmployeeRecords,isFullAccessSwkUser,isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { detectSafeImageMagic } from './helpers'
 
 function deriveEcDeviceId(jwk: { kty: string; crv: string; x: string; y: string }): string {
   try {
@@ -41,7 +42,30 @@ export default async function (app: FastifyInstance) {
     return rawEmail ? `${ip}:${rawEmail}` : ip
   }
 
+  // Secondary IP-only login rate limiter (stops multi-email password spraying while keeping dev/test suites smooth)
+  const ipLoginHits = new Map<string, number[]>()
+  const checkIpLoginRate = (req: any) => {
+    const ip = rateLimitKey(req)
+    const now = Date.now()
+    const windowMs = 60_000
+    const maxPerMin = config.isProd ? 30 : 60
+    if (ipLoginHits.size > 5000) {
+      for (const [k, ts] of ipLoginHits) {
+        const fresh = ts.filter(t => now - t < windowMs)
+        if (fresh.length) ipLoginHits.set(k, fresh)
+        else ipLoginHits.delete(k)
+      }
+    }
+    const list = (ipLoginHits.get(ip) ?? []).filter(t => now - t < windowMs)
+    if (list.length >= maxPerMin) {
+      throw new HttpError(429, 'Too many sign-in attempts from this network. Please wait a minute.')
+    }
+    list.push(now)
+    ipLoginHits.set(ip, list)
+  }
+
   app.post('/api/auth/login', { config: { rateLimit: { max: 12, timeWindow: '1 minute', hook: 'preHandler', keyGenerator: loginRateLimitKey } } }, async (req, reply) => {
+    checkIpLoginRate(req)
     const clientHeader = String(req.headers['x-swk-client'] || '').trim().toLowerCase()
     const isMobileClient = clientHeader === 'mobile'
     const b = z.object({
@@ -107,6 +131,9 @@ export default async function (app: FastifyInstance) {
           throw new HttpError(403, 'This device has been blocked or revoked by an administrator.')
         }
         const selfApprove = isFullAccessSwkUser(user)
+        const hasAnyBlockedDevice = !selfApprove && Boolean(
+          q.val<number>(`SELECT 1 FROM staff_devices WHERE user_id = ? AND (status = 'Blocked' OR revoked_at IS NOT NULL) LIMIT 1`, user.id),
+        )
         const now = nowIso()
         const label = String(b.device_name || req.headers['user-agent'] || 'SWK Mobile').trim().slice(0, 80) || 'SWK Mobile'
         const platform = b.platform ? String(b.platform).trim().slice(0, 40) : null
@@ -124,6 +151,10 @@ export default async function (app: FastifyInstance) {
             existingDev.id,
           )
         } else {
+          const totalDevs = q.val<number>(`SELECT COUNT(*) FROM staff_devices WHERE user_id = ?`, user.id) ?? 0
+          if (totalDevs >= 10) {
+            throw new HttpError(403, 'Maximum registered mobile devices reached for this account. Ask an administrator to remove an old device.')
+          }
           deviceStatus = selfApprove ? 'Approved' : 'Pending'
           q.run(
             `INSERT INTO staff_devices (user_id, device_id, label, status, first_seen, last_seen, platform, app_version) VALUES (?,?,?,?,?,?,?,?)`,
@@ -137,8 +168,10 @@ export default async function (app: FastifyInstance) {
             appVersion,
           )
         }
-        if (getSetting('mobile_require_device_approval') && deviceStatus !== 'Approved') {
-          throw new HttpError(403, 'This mobile device is pending approval by the Owner or Manager.')
+        if ((getSetting('mobile_require_device_approval') || hasAnyBlockedDevice) && deviceStatus !== 'Approved') {
+          throw new HttpError(403, hasAnyBlockedDevice
+            ? 'A device on your account was blocked or revoked by an administrator. New mobile devices require approval.'
+            : 'This mobile device is pending approval by the Owner or Manager.')
         }
         const s = createSession(user.id, req.ip, req.headers['user-agent'], deviceId)
         const must = q.val<number>(`SELECT must_change_password FROM users WHERE id = ?`, user.id)
@@ -336,13 +369,26 @@ export default async function (app: FastifyInstance) {
     if (!part) throw new HttpError(400, 'Choose a photo')
     const mime = String(part.mimetype || '').toLowerCase()
     if (!/^image\/(png|jpe?g|webp)$/.test(mime)) { part.file.resume(); throw new HttpError(400, 'Use a JPG, PNG or WebP photo') }
-    const buf: Buffer = await part.toBuffer()
-    if (buf.length > 5 * 1024 * 1024) throw new HttpError(400, 'Photos can be up to 5 MB')
-    const ext = mime.includes('png') ? '.png' : mime.includes('webp') ? '.webp' : '.jpg'
-    const rel = path.join('profile', `${u.id}-${crypto.randomBytes(6).toString('hex')}${ext}`)
+    const maxBytes = 5 * 1024 * 1024
+    const chunks: Buffer[] = []
+    let total = 0
+    for await (const chunk of part.file) {
+      const b = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+      total += b.length
+      if (total > maxBytes) {
+        part.file.resume()
+        throw new HttpError(400, 'Photos can be up to 5 MB')
+      }
+      chunks.push(b)
+    }
+    if ((part.file as any).truncated) throw new HttpError(400, 'Photos can be up to 5 MB')
+    const buf = Buffer.concat(chunks, total)
+    const detected = detectSafeImageMagic(buf)
+    if (!detected) throw new HttpError(400, 'Invalid image file — upload a real PNG, JPEG, or WebP photo')
+    const rel = path.join('profile', `${u.id}-${crypto.randomBytes(6).toString('hex')}${detected.ext}`)
     fs.mkdirSync(path.join(dirs.uploads, 'profile'), { recursive: true })
     fs.writeFileSync(path.join(dirs.uploads, rel), buf)
-    const stored = await persistUpload(rel, mime)
+    const stored = await persistUpload(rel, detected.mime)
     const old = q.val<string>(`SELECT photo_stored FROM users WHERE id = ?`, u.id)
     q.run(`UPDATE users SET photo_stored = ?, updated_at = ? WHERE id = ?`, stored, new Date().toISOString(), u.id)
     if (old) void removeStored(old)
@@ -363,7 +409,10 @@ export default async function (app: FastifyInstance) {
     const stream = stored ? await openStored(stored) : null
     // 204, not 404: "no photo yet" is normal, and the client falls back to initials without a console error.
     if (!stream) return reply.status(204).send()
-    reply.header('content-type', /\.png$/i.test(stored!) ? 'image/png' : /\.webp$/i.test(stored!) ? 'image/webp' : 'image/jpeg')
+    const safeMime = /\.png$/i.test(stored!) ? 'image/png' : /\.webp$/i.test(stored!) ? 'image/webp' : /\.jpe?g$/i.test(stored!) ? 'image/jpeg' : 'application/octet-stream'
+    reply.header('content-type', safeMime)
+    reply.header('x-content-type-options', 'nosniff')
+    reply.header('content-security-policy', "sandbox; default-src 'none'")
     reply.header('cache-control', 'private, max-age=300')
     return reply.send(stream)
   })
@@ -416,7 +465,7 @@ export default async function (app: FastifyInstance) {
     if (!verifyPassword(password, row?.password_hash)) throw bad('Password is incorrect')
     if (!row?.totp_secret || !verifyTotp(decryptSecret(row.totp_secret), code)) throw bad('Authenticator code is incorrect')
     tx(() => {
-      q.run(`UPDATE users SET totp_secret = NULL WHERE id = ?`, req.user!.id)
+      q.run(`UPDATE users SET totp_secret = NULL, last_totp_step = NULL WHERE id = ?`, req.user!.id)
       q.run('DELETE FROM settings WHERE key = ?', `totp-pending:${req.user!.id}`)
       destroyUserSessions(req.user!.id, req.sessionHash)
       audit(req.ctx, getDef('users'), req.user!.id, 'totp-disabled', null, req.user!.name)
@@ -429,10 +478,16 @@ export default async function (app: FastifyInstance) {
     return rows.map(r => ({ id: r.id.slice(0, 16), current: r.id === req.sessionHash, created_at: r.created_at, last_seen: r.last_seen, ip: r.ip, user_agent: r.user_agent, device_id: r.device_id ?? null }))
   })
   app.delete('/api/auth/sessions/:id', async (req) => {
-    const id = String((req.params as any).id)
-    q.run(`DELETE FROM sessions WHERE user_id = ? AND id LIKE ? AND id <> ?`, req.user!.id, id.replace(/[%_]/g, '') + '%', req.sessionHash ?? '')
+    const prefix = String((req.params as any).id ?? '').trim().toLowerCase()
+    if (!/^[a-f0-9]{8,64}$/.test(prefix)) throw bad('Invalid session id')
+    const matched = q.all<{ id: string }>(
+      `SELECT id FROM sessions WHERE user_id = ? AND id LIKE ? AND id <> ?`,
+      req.user!.id,
+      prefix + '%',
+      req.sessionHash ?? '',
+    )
+    for (const s of matched) destroySessionByHash(s.id)
     return { ok: true }
   })
   app.get('/api/auth/login-history', async (req) => q.all(`SELECT at, success, reason, ip, user_agent FROM login_events WHERE user_id = ? ORDER BY id DESC LIMIT 20`, req.user!.id))
-  void sessionHash
 }

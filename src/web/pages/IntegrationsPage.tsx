@@ -34,7 +34,7 @@ export function IntegrationsPage() {
       />
       <div className="grid gap-3 max-w-5xl">
         {isOmniAdmin && (
-          <div className="card overflow-hidden border border-[#0e9f6e]/35">
+          <div className="card overflow-hidden border border-[#bbf7d0]">
             <div className="flex items-center gap-2 pr-4">
               <button
                 type="button"
@@ -42,7 +42,7 @@ export function IntegrationsPage() {
                 onClick={() => setOpen(open === 'omni-route' ? null : 'omni-route')}
                 aria-expanded={open === 'omni-route'}
               >
-                <div className="w-10 h-10 rounded-xl bg-[#121212] text-[#51fec0] grid place-items-center flex-none">
+                <div className="w-10 h-10 rounded-xl bg-[#0f2a33] text-[#d4a752] grid place-items-center flex-none">
                   <Layers size={20} />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -97,8 +97,8 @@ function SectionCard({ s, open, onToggle, ready, presets, pdf, isOmniAdmin, onOp
   useEffect(() => setV(s.values), [s.values])
   const dirty = Object.keys(v).filter(k => JSON.stringify(v[k]) !== JSON.stringify(s.values[k]))
   const set = (k: string, val: any) => setV(x => ({ ...x, [k]: val }))
-  const save = async () => { setBusy('save'); try { const patch: Record<string, any> = {}; for (const k of dirty) patch[k] = v[k]; await put('/api/admin/settings', patch); toast.ok('Saved'); await qc.invalidateQueries({ queryKey: ['settings'] }); onSaved(); void reload() } catch (e: any) { toast.error(e.message); throw e } finally { setBusy(null) } }
-  const test = async () => { setBusy('test'); setRes(null); try { if (dirty.length) await save(); const r = await post<any>(`/api/integrations/${s.key}/test`); setRes({ ok: !!r.ok, text: r.ok ? `Connected${r.model ? ' · model ' + r.model : ''}${r.provider ? ' · ' + r.provider : ''}${r.reply ? ' · replied “' + r.reply + '”' : ''}` : r.error ?? 'Failed' }) } catch (e: any) { setRes({ ok: false, text: e.message }) } finally { setBusy(null) } }
+  const save = async (keepBusy = false) => { setBusy('save'); try { const patch: Record<string, any> = {}; for (const k of dirty) patch[k] = v[k]; await put('/api/admin/settings', patch); toast.ok('Saved'); await qc.invalidateQueries({ queryKey: ['settings'] }); onSaved(); void reload() } catch (e: any) { toast.error(e.message); throw e } finally { if (!keepBusy) setBusy(null) } }
+  const test = async () => { setBusy('test'); setRes(null); try { if (dirty.length) { await save(true); setBusy('test') } const r = await post<any>(`/api/integrations/${s.key}/test`); setRes({ ok: !!r.ok, text: r.ok ? `Connected${r.model ? ' · model ' + r.model : ''}${r.provider ? ' · ' + r.provider : ''}${r.reply ? ' · replied “' + r.reply + '”' : ''}` : r.error ?? 'Failed' }) } catch (e: any) { setRes({ ok: false, text: e.message }) } finally { setBusy(null) } }
   const preset = s.key === 'ai' ? presets.find(p => p.key === v.ai_provider) : null
   const act = async (name: string, fn: () => Promise<string>) => { setBusy(name); try { toast.ok(await fn()); onSaved() } catch (e: any) { toast.error(e.message) } finally { setBusy(null) } }
   return (
@@ -113,7 +113,7 @@ function SectionCard({ s, open, onToggle, ready, presets, pdf, isOmniAdmin, onOp
         <div className="border-t border-line p-4 md:p-5 grid gap-4">
           {s.setup && <div className="text-[13px] bg-soft border border-line rounded-xl p-3 leading-relaxed"><b>Setup:</b> {s.setup}</div>}
           {s.key === 'ai' && isOmniAdmin && (
-            <div className="text-[13px] bg-[#e8fff6] border border-[#0e9f6e]/35 rounded-xl p-3 flex items-center justify-between gap-3 flex-wrap text-[#121212]">
+            <div className="text-[13px] bg-[#f0fdf4] border border-[#bbf7d0] rounded-xl p-3 flex items-center justify-between gap-3 flex-wrap text-[#0f2a33]">
               <span>
                 <b>Multi-Key Failover &amp; 15 Provider Presets:</b> Manage multiple API keys, lane routing, and staff fair-share quotas in the Omni-Route Pool panel above.
               </span>
@@ -126,7 +126,7 @@ function SectionCard({ s, open, onToggle, ready, presets, pdf, isOmniAdmin, onOp
           {s.webhooks?.map(w => (
             <div key={w.key} className="rounded-xl border border-line p-3 grid gap-2">
               <div className="label !mb-0">{w.label}</div>
-              {secretUrl[w.key] || (!w.secret && w.url) ? <div className="flex gap-2 items-center"><input className="input flex-1 font-mono !text-[12.5px]" readOnly value={secretUrl[w.key] ?? w.url ?? ''} onFocus={e => e.target.select()} /><button className="btn outline" onClick={() => { void navigator.clipboard?.writeText(secretUrl[w.key] ?? w.url ?? ''); toast.ok('Copied') }}><Copy /> Copy</button></div> : <div className="text-[13px] text-muted">{w.secret ? 'No webhook URL generated yet.' : ''}</div>}
+              {secretUrl[w.key] || (!w.secret && w.url) ? <div className="flex gap-2 items-center"><input className="input flex-1 font-mono !text-[12.5px]" readOnly value={secretUrl[w.key] ?? w.url ?? ''} onFocus={e => e.target.select()} /><button className="btn outline" onClick={async () => { try { await navigator.clipboard.writeText(secretUrl[w.key] ?? w.url ?? ''); toast.ok('Copied') } catch { toast.error('Could not copy automatically') } }}><Copy /> Copy</button></div> : <div className="text-[13px] text-muted">{w.secret ? 'No webhook URL generated yet.' : ''}</div>}
               {w.secret && <div className="flex gap-2 items-center flex-wrap"><button className="btn outline sm" disabled={busy === 'sec' + w.key} onClick={() => void act('sec' + w.key, async () => { const r = await post<any>(`/api/integrations/webhook-secret/${w.key === 'bank_webhook_secret' ? 'bank' : w.key === 'voice_secret' ? 'voice' : 'tracking'}`); setSecretUrl(x => ({ ...x, [w.key]: r.url })); return 'New URL generated – copy it now' })}><KeyRound /> {w.url ? 'Regenerate URL' : 'Generate URL'}</button><span className="text-xs text-muted">Shown once. Regenerating invalidates the old URL.</span></div>}
             </div>
           ))}
@@ -154,7 +154,7 @@ function FieldInput({ f, v, onChange }: { f: Field; v: any; onChange: (v: any) =
   return (
     <div className={f.type === 'textarea' ? 'md:col-span-2' : ''}>
       <label className="label">{f.label}</label>
-      {f.type === 'select' ? <CustomSelect className="select" value={v ?? ''} onChange={e => onChange(e.target.value)}>{f.options!.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</CustomSelect>
+      {f.type === 'select' ? <CustomSelect className="select" value={v ?? ''} onChange={e => onChange(e.target.value)}>{(f.options ?? []).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</CustomSelect>
         : f.type === 'textarea' ? <textarea className="textarea" rows={4} value={v ?? ''} onChange={e => onChange(e.target.value)} />
         : <input className="input" type={f.type === 'password' ? 'password' : f.type === 'number' ? 'number' : 'text'} autoComplete="off" placeholder={f.placeholder} value={v ?? ''} onChange={e => onChange(f.type === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value)} />}
       {f.help && <div className="text-xs text-muted mt-1">{f.help}</div>}

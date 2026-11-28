@@ -6,6 +6,9 @@ import { cls } from '../lib/format'
 
 interface Opt { id: number; label: string; sub?: string }
 const cache = new Map<string, Opt[]>()
+if (typeof window !== 'undefined') {
+  window.addEventListener('swk:unauthorized', () => cache.clear())
+}
 
 export function RefSelect({
   entity,
@@ -118,19 +121,21 @@ export function RefSelect({
     clearTimeout(timer.current)
     const k = `${entity}|${fkey}|${text}`
     if (cache.has(k)) { setOpts(cache.get(k)!); return }
+    const ac = new AbortController()
     setBusy(true)
     timer.current = setTimeout(() => {
-      get<Opt[]>(`/api/e/${entity}/lookup`, { q: text, filter: filter && Object.keys(filter).length ? filter : undefined, limit: 25 })
+      get<Opt[]>(`/api/e/${entity}/lookup`, { q: text, filter: filter && Object.keys(filter).length ? filter : undefined, limit: 25 }, ac.signal)
         .then(r => {
+          if (ac.signal.aborted) return
           cache.set(k, r)
           if (cache.size > 300) cache.delete(cache.keys().next().value!)
           setOpts(r)
           setHi(0)
         })
-        .catch(() => setOpts([]))
-        .finally(() => setBusy(false))
+        .catch(() => { if (!ac.signal.aborted) setOpts([]) })
+        .finally(() => { if (!ac.signal.aborted) setBusy(false) })
     }, text ? 180 : 0)
-    return () => clearTimeout(timer.current)
+    return () => { clearTimeout(timer.current); ac.abort() }
   }, [open, text, entity, fkey])
 
   const pick = (o: Opt) => {

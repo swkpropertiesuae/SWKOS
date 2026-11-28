@@ -171,6 +171,14 @@ export function subscribeChat(fn: Fn) {
         void flushChatOutbox(activeOutboxUserId)
       }
     })
+    window.addEventListener('swk:unauthorized', () => {
+      activeOutboxUserId = null
+      clearReconnectTimer()
+      if (es) {
+        es.close()
+        es = null
+      }
+    })
   }
   if (!es) void openChatStream()
   return () => {
@@ -253,14 +261,14 @@ export const previewOf = (m: Pick<ChatMessage, 'kind' | 'body' | 'file'>) => {
   if (m.kind === 'deleted') return 'This message was deleted'
   if (m.kind === 'location') {
     const loc = parseLocationPayload(m.body)
-    return `📍 ${loc?.label || 'Live location'}`
+    return `[Location] ${loc?.label || 'Live location'}`
   }
-  if (m.kind === 'image') return `📷 ${m.body || 'Photo'}`
-  if (m.kind === 'voice') return '🎤 Voice message'
-  if (m.kind === 'video') return `🎬 ${m.body || 'Video'}`
-  if (m.kind === 'file') return `📄 ${m.file?.name ?? 'Document'}`
-  if (m.kind === 'report') return '📋 Attendance report'
-  if (m.kind === 'automation') return `⚙️ ${m.body.split('\n')[0]!.replace(/\*/g, '')}`
+  if (m.kind === 'image') return m.body ? `[Photo] ${m.body}` : '[Photo]'
+  if (m.kind === 'voice') return '[Voice] Voice message'
+  if (m.kind === 'video') return m.body ? `[Video] ${m.body}` : '[Video]'
+  if (m.kind === 'file') return `[File] ${m.file?.name ?? 'Document'}`
+  if (m.kind === 'report') return '[Report] Attendance report'
+  if (m.kind === 'automation') return `[Alert] ${m.body.split('\n')[0]!.replace(/\*/g, '')}`
   return m.body.replace(/\*/g, '')
 }
 
@@ -378,12 +386,16 @@ export async function listQueuedChatMessages(userId: number, threadId?: number):
   let all: QueuedChatMessage[] = []
   try {
     const db = await openOutboxDb()
-    all = await new Promise<QueuedChatMessage[]>((resolve, reject) => {
-      const tx = db.transaction(OUTBOX_STORE, 'readonly')
-      const req = tx.objectStore(OUTBOX_STORE).getAll()
-      req.onsuccess = () => resolve((req.result || []) as QueuedChatMessage[])
-      req.onerror = () => reject(req.error)
-    })
+    try {
+      all = await new Promise<QueuedChatMessage[]>((resolve, reject) => {
+        const tx = db.transaction(OUTBOX_STORE, 'readonly')
+        const req = tx.objectStore(OUTBOX_STORE).getAll()
+        req.onsuccess = () => resolve((req.result || []) as QueuedChatMessage[])
+        req.onerror = () => reject(req.error)
+      })
+    } finally {
+      db.close()
+    }
   } catch {
     all = readLsOutbox()
   }
@@ -394,12 +406,16 @@ export async function listQueuedChatMessages(userId: number, threadId?: number):
 export async function enqueueChatOutbox(item: QueuedChatMessage): Promise<void> {
   try {
     const db = await openOutboxDb()
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(OUTBOX_STORE, 'readwrite')
-      const req = tx.objectStore(OUTBOX_STORE).put(item)
-      req.onsuccess = () => resolve()
-      req.onerror = () => reject(req.error)
-    })
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(OUTBOX_STORE, 'readwrite')
+        const req = tx.objectStore(OUTBOX_STORE).put(item)
+        req.onsuccess = () => resolve()
+        req.onerror = () => reject(req.error)
+      })
+    } finally {
+      db.close()
+    }
   } catch {
     const cur = readLsOutbox().filter(x => x.clientId !== item.clientId)
     writeLsOutbox([...cur, item])
@@ -410,14 +426,47 @@ export async function enqueueChatOutbox(item: QueuedChatMessage): Promise<void> 
 export async function removeChatOutboxItem(clientId: string): Promise<void> {
   try {
     const db = await openOutboxDb()
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(OUTBOX_STORE, 'readwrite')
-      const req = tx.objectStore(OUTBOX_STORE).delete(clientId)
-      req.onsuccess = () => resolve()
-      req.onerror = () => reject(req.error)
-    })
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(OUTBOX_STORE, 'readwrite')
+        const req = tx.objectStore(OUTBOX_STORE).delete(clientId)
+        req.onsuccess = () => resolve()
+        req.onerror = () => reject(req.error)
+      })
+    } finally {
+      db.close()
+    }
   } catch {
     writeLsOutbox(readLsOutbox().filter(x => x.clientId !== clientId))
+  }
+  notifyOutboxChanged()
+}
+
+export async function clearChatOutbox(): Promise<void> {
+  if (es) {
+    es.close()
+    es = null
+  }
+  clearReconnectTimer()
+  try {
+    localStorage.removeItem(OUTBOX_LS_KEY)
+  } catch {
+    /* ignore */
+  }
+  try {
+    const db = await openOutboxDb()
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(OUTBOX_STORE, 'readwrite')
+        const req = tx.objectStore(OUTBOX_STORE).clear()
+        req.onsuccess = () => resolve()
+        req.onerror = () => reject(req.error)
+      })
+    } finally {
+      db.close()
+    }
+  } catch {
+    /* ignore */
   }
   notifyOutboxChanged()
 }

@@ -183,7 +183,13 @@ export default function ListingsStudio() {
   const live = listings.filter(l => ['Available', 'Off-Plan', 'Under Offer'].includes(l.p.status) && l.p.active !== false)
   const avgScore = listings.length ? listings.reduce((s, l) => s + l.score, 0) / listings.length : 0
   const noPermit = listings.filter(l => !l.permit)
-  const expiring = mandates.filter(m => m.status === 'Active' && m.end_date && (() => { const d = daysBetween(today, parseDate(m.end_date)!); return d >= 0 && d <= 14 })())
+  const expiring = mandates.filter(m => {
+    if (m.status !== 'Active' || !m.end_date) return false
+    const pd = parseDate(m.end_date)
+    if (!pd) return false
+    const d = daysBetween(today, pd)
+    return d >= 0 && d <= 14
+  })
   const stale = live.filter(l => l.days > 30)
   const opt = (arr: string[]) => [{ value: 'all', label: 'All' }, ...[...new Set(arr)].filter(Boolean).sort().map(v => ({ value: v, label: v }))]
   const selected = panel ? listings.find(l => l.p.id === panel.id) : undefined
@@ -195,7 +201,7 @@ export default function ListingsStudio() {
       <ModuleHeader eyebrow="Marketing · Dubai & Abu Dhabi Projects" icon={<Wand2 size={22} />} title="Project Listing Studio"
         subtitle="Manage every Dubai & Abu Dhabi project (<Project> by <Developer>) with brochures, payment plans, PPTX decks, 3D tours, 8-platform social drafts & portal compliance."
         actions={<>
-          <button className="swk-btn swk-btn-ghost" disabled={!listings.length} onClick={() => filtered[0] && setPanel({ id: filtered[0].p.id, tab: 'kit' })}><Sparkles size={16} /> Brochure &amp; Social Kit</button>
+          <button className="swk-btn swk-btn-ghost" disabled={!filtered.length} onClick={() => filtered[0] && setPanel({ id: filtered[0].p.id, tab: 'kit' })}><Sparkles size={16} /> Brochure &amp; Social Kit</button>
           {can('properties', 'create') && <button type="button" className="swk-btn swk-btn-ghost" onClick={() => setBulkOpen(true)}><Upload size={16} /> Bulk Upload</button>}
           {can('properties', 'create') && <button type="button" className="swk-btn swk-btn-primary" onClick={() => setLaunchOpen(true)}><Rocket size={16} /> Launch Developer Project</button>}
           {can('properties', 'create') && <Link to="/e/properties?new=1" className="swk-btn swk-btn-ghost"><Rows3 size={16} /> New Project</Link>}
@@ -390,7 +396,7 @@ function ListingTable({ rows, onOpen }: { rows: Listing[]; onOpen: (id: number) 
             <tbody>
               {rows.map(l => (
                 <tr key={l.p.id}>
-                  <td><div className="flex items-center gap-3"><span className="w-12 h-9 rounded-lg bg-cover bg-center flex-none" style={{ backgroundImage: `url(${l.img})` }} /><span className="min-w-0"><Link to={`/e/properties/${l.p.id}`} className="font-semibold hover:underline block truncate max-w-[240px]">{l.p.title}</Link><span className="text-[11.5px] text-muted">{l.p.property_no} · {l.p.property_type}</span></span></div></td>
+                  <td><div className="flex items-center gap-3"><AuthImg src={l.img} alt="" className="w-12 h-9 rounded-lg object-cover flex-none" /><span className="min-w-0"><Link to={`/e/properties/${l.p.id}`} className="font-semibold hover:underline block truncate max-w-[240px]">{l.p.title}</Link><span className="text-[11.5px] text-muted">{l.p.property_no} · {l.p.property_type}</span></span></div></td>
                   <td>{l.community?.name ?? '—'}</td>
                   <td><Pill tone={statusTone(l.p.status)}>{l.p.status}</Pill></td>
                   <td className="num">{l.p.price ? aed(l.p.price, { compact: true }) : '—'}</td>
@@ -428,7 +434,7 @@ function QualityPanel({ l }: { l: Listing }) {
           const Icon = c.icon
           return (
             <motion.div key={c.key} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * .04 }} className="rounded-2xl bg-white px-4 py-3 flex items-start gap-3" style={{ border: `1px solid ${SWK.line}` }}>
-              <span className="swk-row-ic !w-9 !h-9" style={{ background: ok ? '#ece6da' : part ? '#f8f5ef' : '#f8f5ef', color: ok ? SWK.oasis : part ? SWK.champDeep : SWK.dune }}><Icon size={16} /></span>
+              <span className="swk-row-ic !w-9 !h-9" style={{ background: ok ? '#ece6da' : '#f8f5ef', color: ok ? SWK.oasis : part ? SWK.champDeep : SWK.dune }}><Icon size={16} /></span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2"><span className="text-[13.5px] font-semibold text-ink">{c.label}</span><span className="text-[12px] tabular-nums font-semibold" style={{ color: ok ? SWK.oasis : part ? SWK.champDeep : SWK.dune }}>{c.earned}/{c.weight}</span></div>
                 {!ok && <div className="text-[12px] text-muted mt-0.5">{c.fix}</div>}
@@ -478,8 +484,10 @@ function CopyPanel({ l, onCopied }: { l: Listing; onCopied: (m: string) => void 
     try {
       await post('/api/whatsapp/send', { to: digits, text: selectedText })
       onCopied(`Listing sent via SWK OS WhatsApp API to +${digits}`)
-    } catch {
-      openWaDirect()
+    } catch (e: any) {
+      const encoded = encodeURIComponent(selectedText)
+      window.open(`https://wa.me/${digits}?text=${encoded}`, '_blank', 'noopener,noreferrer')
+      onCopied(`OS WhatsApp API failed (${e?.message || 'unavailable'}) — opened personal WhatsApp fallback (unlogged)`)
     } finally {
       setSendingWa(false)
     }

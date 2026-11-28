@@ -40,6 +40,8 @@ import {
   X,
 } from 'lucide-react'
 import { get, post } from '../lib/api'
+import { safeExternalUrl } from '../lib/format'
+import { classifyEmbedUrl } from '@shared/media'
 
 interface PromoTypology {
   key: string
@@ -190,7 +192,7 @@ export function PromoterShowcasePage() {
   if (q.isError || !data || !project || !promoter) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#120D0E] text-[#FAF4EE] px-6 text-center">
-        <div className="max-w-md rounded-3xl border border-[#D9B56D]/30 bg-[#1B1314] p-8">
+        <div className="max-w-md rounded-2xl border border-[#D9B56D]/30 bg-[#1B1314] p-8">
           <div className="text-xs uppercase tracking-[0.22em] text-[#D9B56D] font-bold">Private Launch Showcase</div>
           <h1 className="mt-3 text-2xl font-serif text-white">Showcase Link Unavailable</h1>
           <p className="mt-2 text-sm text-[#D8CBC0]">This promotional launch link is no longer active. Please contact your advisor for an updated priority showcase link.</p>
@@ -200,12 +202,19 @@ export function PromoterShowcasePage() {
   }
 
   const shareUrl = typeof window !== 'undefined' ? window.location.href : `https://os.swk.properties/p/${data.slug}`
+  const safeWaBase = safeExternalUrl(promoter.whatsappUrl) || `https://wa.me/${(promoter.whatsappDigits || promoter.phone || '').replace(/\D/g, '')}`
   const waDirect = (customMsg?: string) => {
     const msg =
       customMsg ||
       `Hi ${promoter.name}, I'm interested in ${project.title} (EOI / 60-40 Plan). Please share available units, floor plans, and priority allocation details. Ref: ${shareUrl}`
-    return `${promoter.whatsappUrl}?text=${encodeURIComponent(msg)}`
+    return `${safeWaBase}?text=${encodeURIComponent(msg)}`
   }
+  const safeBrochureUrl = safeExternalUrl(project.brochureUrl)
+  const safeVideoUrl = safeExternalUrl(project.videoUrl)
+  const safePaymentPlanUrl = safeExternalUrl(project.paymentPlanPdfUrl)
+  const safePptUrl = safeExternalUrl(project.pptUrl)
+  const safeDesertSilkBg = safeExternalUrl(brand?.desertSilkBg)
+  const tourEmbed = project.tourUrl ? classifyEmbedUrl(project.tourUrl) : null
 
   const copyShareUrl = async () => {
     try {
@@ -247,7 +256,7 @@ export function PromoterShowcasePage() {
   return (
     <div className="min-h-screen bg-[#FAF4EE] text-[#2F1713] selection:bg-[#C82315] selection:text-white pb-24">
       {/* 1. LUXURY STICKY NAVIGATION BAR */}
-      <header className="sticky top-0 z-40 border-b border-[#D9B56D]/20 bg-[#120D0E]/92 backdrop-blur-xl text-[#FAF4EE]">
+      <header className="sticky top-0 z-40 border-b border-[#D9B56D]/20 bg-[#120D0E] text-[#FAF4EE]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <a href="#top" className="flex items-center gap-3 no-underline shrink-0">
             {brand?.sunburstOrange && (
@@ -376,17 +385,17 @@ export function PromoterShowcasePage() {
                 {project.videoUrl && (
                   <a
                     href="#film"
-                    className="inline-flex items-center gap-2 rounded-full border border-[#D9B56D]/60 bg-white/10 hover:bg-white/18 backdrop-blur-md px-5 py-3.5 text-sm font-bold text-[#FAF4EE] no-underline transition-all"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#D9B56D]/60 bg-[#120D0E]/80 hover:bg-[#120D0E] px-5 py-3.5 text-sm font-bold text-[#FAF4EE] no-underline transition-all"
                   >
                     <Play size={16} className="fill-[#F3D289] text-[#F3D289]" /> Watch Official Film
                   </a>
                 )}
-                {project.brochureUrl && (
+                {safeBrochureUrl && (
                   <a
-                    href={project.brochureUrl}
+                    href={safeBrochureUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/35 hover:bg-black/55 backdrop-blur-md px-5 py-3.5 text-sm font-semibold text-white no-underline transition-all"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#120D0E]/80 hover:bg-[#120D0E] px-5 py-3.5 text-sm font-semibold text-white no-underline transition-all"
                   >
                     <FileText size={16} className="text-[#F3D289]" /> Brand Brochure PDF
                   </a>
@@ -395,7 +404,7 @@ export function PromoterShowcasePage() {
             </div>
 
             {/* Right VIP Promoter Concierge Card — SHABIB SIRAJ */}
-            <div className="rounded-3xl border border-[#D9B56D]/45 bg-[#171011]/90 backdrop-blur-xl p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+            <div className="rounded-2xl border border-[#D9B56D]/45 bg-[#171011] p-6 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
               <div className="flex items-center gap-3.5 pb-4 border-b border-[#D9B56D]/25">
                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#C82315] via-[#8F1A14] to-[#5E1818] border border-[#F3D289]/60 flex items-center justify-center font-serif text-xl font-bold text-[#FAF4EE] shadow-lg shrink-0">
                   {promoter.name
@@ -479,7 +488,7 @@ export function PromoterShowcasePage() {
       )}
 
       {/* 4. OFFICIAL NARRATED VEO 3.1 CINEMA LAUNCH FILM */}
-      {project.videoUrl && (
+      {safeVideoUrl && (
         <section id="film" className="bg-[#151010] text-[#FAF4EE] py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
@@ -495,7 +504,7 @@ export function PromoterShowcasePage() {
                 </p>
               </div>
               <a
-                href={project.videoUrl}
+                href={safeVideoUrl}
                 download
                 className="inline-flex items-center gap-2 rounded-full border border-[#D9B56D]/50 bg-white/5 hover:bg-white/12 px-4 py-2 text-xs font-bold text-[#F3D289] no-underline transition-colors"
               >
@@ -505,7 +514,7 @@ export function PromoterShowcasePage() {
 
             <div className="rounded-3xl overflow-hidden border border-[#D9B56D]/45 bg-black shadow-[0_28px_80px_rgba(0,0,0,0.65)]">
               <video
-                src={project.videoUrl}
+                src={safeVideoUrl}
                 poster={project.photos[0]?.url}
                 controls
                 playsInline
@@ -628,9 +637,9 @@ export function PromoterShowcasePage() {
                   >
                     <MessageCircle size={15} /> Request {activeTypo.label} Units from {promoter.name}
                   </a>
-                  {project.paymentPlanPdfUrl && (
+                  {safePaymentPlanUrl && (
                     <a
-                      href={project.paymentPlanPdfUrl}
+                      href={safePaymentPlanUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#D8BFA9] bg-[#FAF4EE] hover:bg-[#F3E6D8] px-4 py-2.5 text-[12.5px] font-bold text-[#5E1818] no-underline transition-all"
@@ -650,8 +659,8 @@ export function PromoterShowcasePage() {
         id="payment-plan"
         className="py-16 border-y border-[#DFC7B2]"
         style={
-          brand?.desertSilkBg
-            ? { backgroundImage: `url(${brand.desertSilkBg})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+          safeDesertSilkBg
+            ? { backgroundImage: `url("${safeDesertSilkBg.replace(/"/g, '%22')}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
             : { background: 'linear-gradient(155deg, #F3E2D2 0%, #EAD2BC 100%)' }
         }
       >
@@ -700,7 +709,7 @@ export function PromoterShowcasePage() {
 
           <div className="grid lg:grid-cols-[0.82fr_1.18fr] gap-6 items-start">
             {/* Financial Summary Card */}
-            <div className="rounded-3xl bg-white/95 backdrop-blur-md border border-[#DFC7B2] p-6 shadow-[0_18px_46px_rgba(70,22,14,0.12)]">
+            <div className="rounded-2xl bg-white border border-[#DFC7B2] p-6 shadow-[0_14px_36px_rgba(70,22,14,0.1)]">
               <div className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#7C3E1B]">
                 {goldenVisaMode ? '10-Year UAE Golden Visa Portfolio (1BR + 2BR Corner)' : activeTypo?.label}
               </div>
@@ -751,7 +760,7 @@ export function PromoterShowcasePage() {
             </div>
 
             {/* Official Milestone Schedule Table */}
-            <div className="rounded-3xl bg-white/95 backdrop-blur-md border border-[#DFC7B2] overflow-hidden shadow-[0_18px_46px_rgba(70,22,14,0.12)]">
+            <div className="rounded-2xl bg-white border border-[#DFC7B2] overflow-hidden shadow-[0_14px_36px_rgba(70,22,14,0.1)]">
               <div className="px-5 py-4 bg-[#5E1818] text-[#FAF4EE] flex items-center justify-between gap-3">
                 <div>
                   <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#F3D289]">Exact Milestone Schedule</div>
@@ -826,7 +835,7 @@ export function PromoterShowcasePage() {
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-85 group-hover:opacity-95 transition-opacity" />
-                <div className="absolute top-3 left-3 rounded-full bg-black/55 backdrop-blur-md border border-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F3D289]">
+                <div className="absolute top-3 left-3 rounded-full bg-[#120D0E]/85 border border-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F3D289]">
                   {ph.category}
                 </div>
                 <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2">
@@ -869,17 +878,18 @@ export function PromoterShowcasePage() {
             </div>
 
             <div className="flex flex-col gap-5">
-              {project.tourUrl && (
+              {tourEmbed?.mode === 'iframe' && tourEmbed.embedUrl && (
                 <div className="rounded-3xl overflow-hidden border border-[#DFC7B2] bg-white shadow-md">
                   <div className="px-4 py-2.5 bg-[#5E1818] text-xs font-bold uppercase tracking-wider text-[#F3D289] flex items-center gap-2">
                     <Building2 size={14} /> Live Satellite Masterplan Location
                   </div>
                   <iframe
-                    src={project.tourUrl}
+                    src={tourEmbed.embedUrl}
                     title={`${project.title} Satellite Location`}
                     className="w-full h-[290px] border-0"
                     loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+                    referrerPolicy="no-referrer"
                   />
                 </div>
               )}
@@ -902,7 +912,7 @@ export function PromoterShowcasePage() {
         </div>
       </section>
 
-      {/* 9. OFFICIAL BRAND KIT DOWNLOADS (SHABIB SIRAJ EDITION) */}
+      {/* 9. OFFICIAL BRAND KIT DOWNLOADS */}
       <section id="downloads" className="py-14 bg-[#201415] text-[#FAF4EE] border-y border-[#D9B56D]/30">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-8">
@@ -917,8 +927,8 @@ export function PromoterShowcasePage() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               {
-                show: Boolean(project.brochureUrl),
-                href: project.brochureUrl || '#',
+                show: Boolean(safeBrochureUrl),
+                href: safeBrochureUrl || '',
                 icon: FileText,
                 tag: '12-PAGE PDF · 5.9 MB',
                 title: 'Official Brand Brochure',
@@ -926,8 +936,8 @@ export function PromoterShowcasePage() {
                 cta: 'Open Brochure PDF',
               },
               {
-                show: Boolean(project.paymentPlanPdfUrl),
-                href: project.paymentPlanPdfUrl || '#',
+                show: Boolean(safePaymentPlanUrl),
+                href: safePaymentPlanUrl || '',
                 icon: FileSpreadsheet,
                 tag: '3-PAGE PDF · DESERT SILK',
                 title: '60/40 Payment Plan PDF',
@@ -935,8 +945,8 @@ export function PromoterShowcasePage() {
                 cta: 'Open Payment Plan',
               },
               {
-                show: Boolean(project.pptUrl),
-                href: project.pptUrl || '#',
+                show: Boolean(safePptUrl),
+                href: safePptUrl || '',
                 icon: Presentation,
                 tag: '16-SLIDE .PPTX DECK',
                 title: 'Investor Pitch Deck',
@@ -944,8 +954,8 @@ export function PromoterShowcasePage() {
                 cta: 'Download PPTX Deck',
               },
               {
-                show: Boolean(project.videoUrl),
-                href: project.videoUrl || '#',
+                show: Boolean(safeVideoUrl),
+                href: safeVideoUrl || '',
                 icon: Film,
                 tag: 'HD CINEMA · 62 SEC',
                 title: 'Narrated Launch Film',
@@ -953,7 +963,7 @@ export function PromoterShowcasePage() {
                 cta: 'Download HD Video',
               },
             ]
-              .filter(x => x.show)
+              .filter(x => x.show && Boolean(x.href))
               .map(card => {
                 const Icon = card.icon
                 return (
@@ -1158,7 +1168,7 @@ export function PromoterShowcasePage() {
 
       {/* FLOATING BOTTOM CONCIERGE BAR (MOBILE + DESKTOP) */}
       <div className="fixed bottom-3 inset-x-3 z-40 pointer-events-none">
-        <div className="pointer-events-auto mx-auto max-w-3xl rounded-2xl border border-[#D9B56D]/50 bg-[#140E0F]/95 backdrop-blur-xl px-4 py-2.5 shadow-[0_16px_45px_rgba(0,0,0,0.55)] flex flex-wrap items-center justify-between gap-2.5 text-white">
+        <div className="pointer-events-auto mx-auto max-w-3xl rounded-xl border border-[#D9B56D]/50 bg-[#140E0F] px-4 py-2.5 shadow-[0_16px_45px_rgba(0,0,0,0.45)] flex flex-wrap items-center justify-between gap-2.5 text-white">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-2.5 h-2.5 rounded-full bg-[#25D366] animate-pulse shrink-0" />
             <div className="truncate">
@@ -1196,7 +1206,7 @@ export function PromoterShowcasePage() {
       {/* FULL-SCREEN LIGHTBOX */}
       {lightboxImg && (
         <div
-          className="fixed inset-0 z-50 bg-black/94 backdrop-blur-md flex flex-col items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/94 backdrop-blur-xs flex flex-col items-center justify-center p-4"
           onClick={() => setLightboxImg(null)}
         >
           <button

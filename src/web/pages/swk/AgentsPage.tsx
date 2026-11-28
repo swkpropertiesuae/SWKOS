@@ -5,6 +5,7 @@ import { AlertTriangle,BadgeCheck,BellRing,CalendarClock,Crown,FileCheck2,Gradua
 import { aed,AnimatedNumber,Bar,Card,EmptyState,ModuleHeader,Pill,ProgressRing,Reveal,Segmented,StatTile,SWK,num,pct } from '../../swk/ui'
 import { Avatar,daysUntil,fmtD,INK,MUTED,toDate,useRows,type Row } from './brokerage/common'
 import { api } from '../../lib/api'
+import { useMeta } from '../../lib/meta'
 
 type Agent = {
   id: number; name: string; no: string; brn: string; card: string; expiry?: string; status: string; tier: string; spec: string; split: number
@@ -27,16 +28,26 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const HOURS = Array.from({ length: 14 }, (_, i) => 8 + i)
 
 export default function AgentsPage() {
-  const agentsQ = useRows('agents'), jobsQ = useRows('jobs'), viewingsQ = useRows('viewings'), leadsQ = useRows('leads'), comQ = useRows('agent_commissions'), propsQ = useRows('properties'), actQ = useRows('activities'), empsQ = useRows('employees')
+  const { can } = useMeta()
+  const canAdminOps = can('hr', 'edit') || can('admin', 'edit')
+  const agentsQ = useRows('agents', can('agents', 'view'))
+  const jobsQ = useRows('jobs', can('jobs', 'view'))
+  const viewingsQ = useRows('viewings', can('viewings', 'view'))
+  const leadsQ = useRows('leads', can('leads', 'view'))
+  const comQ = useRows('agent_commissions', can('agent_commissions', 'view'))
+  const propsQ = useRows('properties', can('properties', 'view'))
+  const actQ = useRows('activities', can('activities', 'view'))
+  const empsQ = useRows('employees', can('employees', 'view'))
   const [sort, setSort] = useState<'gci' | 'deals' | 'viewings' | 'conversion'>('gci')
   const [notifStatus, setNotifStatus] = useState<string | null>(null)
   const [notifBusy, setNotifBusy] = useState(false)
 
   async function triggerTargetNotify(mode: 'start' | 'mid') {
+    if (!canAdminOps) return
     setNotifBusy(true)
     setNotifStatus(null)
     try {
-      const res = await api.post<any>('/swk-ops/targets/notify', { mode })
+      const res = await api.post<any>('/api/swk-ops/targets/notify', { mode })
       setNotifStatus(
         mode === 'start'
           ? `1st-of-month target notifications sent (${res.month_label}) · Team monthly target: ${aed(res.totals?.target || 0, { compact: true })}`
@@ -50,10 +61,11 @@ export default function AgentsPage() {
   }
 
   async function triggerExpiryScan() {
+    if (!canAdminOps) return
     setNotifBusy(true)
     setNotifStatus(null)
     try {
-      const res = await api.post<any>('/swk-ops/compliance/check-expiries', {})
+      const res = await api.post<any>('/api/swk-ops/compliance/check-expiries', {})
       setNotifStatus(`Visa & Document expiry scan complete: ${res.employee_alerts || 0} employee doc alert(s), ${res.document_alerts || 0} vault document alert(s) issued.`)
     } catch (e: any) {
       setNotifStatus(`Could not run expiry check: ${e?.message || 'Error'}`)
@@ -101,7 +113,7 @@ export default function AgentsPage() {
         target: qTarget, monthlyTarget: mTarget, earned, pending, paid,
       }
     })
-    const byGci = [...list].sort((x, y) => y.gci - x.gci || y.deals - aDeals(x))
+    const byGci = [...list].sort((x, y) => y.gci - x.gci || y.deals - x.deals)
     byGci.forEach((a, i) => { a.rank = i + 1 })
     return list
   }, [agentsQ.data, jobsQ.data, viewingsQ.data, leadsQ.data, comQ.data, propsQ.data, actQ.data, empsQ.data])
@@ -138,12 +150,16 @@ export default function AgentsPage() {
       <ModuleHeader eyebrow="People · Performance" icon={<Trophy size={22} />} title="Agent Leaderboard"
         subtitle={`${qLabel()} league table for DLD-registered brokers — live GCI, conversions, BRN licence health, automated target alerts (1st & 15th) and commission wallets.`}
         actions={<>
-          <button type="button" disabled={notifBusy} onClick={() => triggerTargetNotify('start')} className="swk-btn swk-btn-ghost" title="Send 1st-of-month target notifications to all active agents"><BellRing size={15} />Notify 1st Targets</button>
-          <button type="button" disabled={notifBusy} onClick={() => triggerTargetNotify('mid')} className="swk-btn swk-btn-ghost" title="Send 15th mid-month progress & remaining target updates"><Send size={15} />Mid-Month Update</button>
-          <button type="button" disabled={notifBusy} onClick={triggerExpiryScan} className="swk-btn swk-btn-ghost" title="Scan Employee Visa, Emirates ID, Passport & Document Vault expiries"><FileCheck2 size={15} />Check Doc Expiries</button>
+          {canAdminOps && (
+            <>
+              <button type="button" disabled={notifBusy} onClick={() => triggerTargetNotify('start')} className="swk-btn swk-btn-ghost" title="Send 1st-of-month target notifications to all active agents"><BellRing size={15} />Notify 1st Targets</button>
+              <button type="button" disabled={notifBusy} onClick={() => triggerTargetNotify('mid')} className="swk-btn swk-btn-ghost" title="Send 15th mid-month progress & remaining target updates"><Send size={15} />Mid-Month Update</button>
+              <button type="button" disabled={notifBusy} onClick={triggerExpiryScan} className="swk-btn swk-btn-ghost" title="Scan Employee Visa, Emirates ID, Passport & Document Vault expiries"><FileCheck2 size={15} />Check Doc Expiries</button>
+            </>
+          )}
           <Link to="/e/agent_commissions?new=1" className="swk-btn swk-btn-ghost"><Wallet size={15} />Log commission</Link>
           <Link to="/e/agents" className="swk-btn swk-btn-ghost"><Users size={15} />All agents</Link>
-          <Link to="/e/agents?new=1" className="swk-btn swk-btn-primary"><Plus size={15} />New DLD agent</Link>
+          {can('agents', 'create') && <Link to="/e/agents?new=1" className="swk-btn swk-btn-primary"><Plus size={15} />New DLD agent</Link>}
         </>} />
 
       {notifStatus && (
@@ -324,5 +340,3 @@ export default function AgentsPage() {
     </div>
   )
 }
-
-function aDeals(a: Agent) { return a.deals }

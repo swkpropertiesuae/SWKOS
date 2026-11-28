@@ -1,4 +1,4 @@
-const V = ["view"], VE = ["view", "export"], CRUD = ["view", "create", "edit", "delete", "export"], CE = ["view", "create", "edit", "export"]
+import crypto from 'node:crypto'
 import { q } from '../db'
 import { createRecord,getDef,type Ctx } from '../engine'
 import { loadUser } from '../auth'
@@ -59,15 +59,12 @@ export async function seedDemoScenarios(): Promise<void> {
   const dept = (c: string) => idBy('departments', 'code', c) || idBy('departments', 'code', 'SAL')
   const dxb = idBy('branches', 'code', 'DXB')
   const presenter = createRecord(getDef('users'), { name: 'Shabib Siraj (Owner Demo)', email: config.demo.email, password: config.demo.password, role_id: role('Admin'), branch_id: dxb, department_id: dept('MGT'), designation: 'Owner & Managing Director', active: true, must_change_password: false }, sys)
-  // Create or update Owner (Shabib Siraj), Manager (Mohammad Haseeb), and BDM & IT Admin (Talha Shabbir)
-  const adminEmail = process.env.ADMIN_EMAIL || 'admin@swkpropertiesuae.com'
-  const adminPassword = process.env.ADMIN_PASSWORD || 'SWK@Admin2026'
+  // Create demo Admin, Manager (Mohammad Haseeb), and BDM & IT Admin (Talha Shabbir) without overwriting existing passwords
+  const adminEmail = config.accounts.adminEmail
+  const adminPassword = config.accounts.adminPassword
   const existingAdmin = idBy('users', 'email', adminEmail)
   if (!existingAdmin) {
     createRecord(getDef('users'), { name: 'Shabib Siraj', email: adminEmail, password: adminPassword, role_id: role('Admin'), branch_id: dxb, department_id: dept('MGT'), designation: 'Owner & Managing Director', active: true, must_change_password: false }, sys)
-  } else {
-    const { hashPassword } = await import('../auth')
-    q.run(`UPDATE users SET name = 'Shabib Siraj', designation = 'Owner & Managing Director', password_hash = ?, must_change_password = 0 WHERE id = ?`, hashPassword(adminPassword), existingAdmin)
   }
   if (!idBy('users', 'email', 'manager@swkpropertiesuae.com')) {
     createRecord(getDef('users'), { name: 'Mohammad Haseeb', email: 'manager@swkpropertiesuae.com', password: config.accounts.managerPassword, role_id: role('Manager'), branch_id: dxb, department_id: dept('MGT'), designation: 'Operations Manager', active: true, must_change_password: false }, sys)
@@ -75,7 +72,7 @@ export async function seedDemoScenarios(): Promise<void> {
   if (!idBy('users', 'email', 'talha@swkpropertiesuae.com')) {
     createRecord(getDef('users'), { name: 'Talha Shabbir', email: 'talha@swkpropertiesuae.com', password: config.accounts.bdmPassword, role_id: role('BDM & IT Admin'), branch_id: dxb, department_id: dept('IT'), designation: 'BDM & IT / CRM / Digital Marketing Admin', active: true, must_change_password: false }, sys)
   }
-  for (const [name, email, r, d] of STAFF) createRecord(getDef('users'), { name, email, password: 'Demo-' + Math.random().toString(36).slice(2) + 'Aa1!x', role_id: role(r) || role('Sales'), branch_id: dxb, department_id: dept(d), designation: r === 'Sales Advisor' ? 'Sales Advisor (50/50 Commission)' : r, active: true, must_change_password: false }, sys)
+  for (const [name, email, r, d] of STAFF) createRecord(getDef('users'), { name, email, password: 'Demo-' + crypto.randomBytes(12).toString('base64url') + 'Aa1!x', role_id: role(r) || role('Sales'), branch_id: dxb, department_id: dept(d), designation: r === 'Sales Advisor' ? 'Sales Advisor (50/50 Commission)' : r, active: true, must_change_password: false }, sys)
 
   const admin = loadUser(presenter.id) as NonNullable<ReturnType<typeof loadUser>>
   const ctx: Ctx = { user: admin, system: true }
@@ -136,6 +133,7 @@ export async function seedDemoScenarios(): Promise<void> {
   const p7 = prop('Business Bay - Bay Square 2BR', business.id, dubai_props.id, agent_ahmed.id, { property_type: 'Apartment', bedrooms: 2, bathrooms: 2, area_sqft: 1250, area_sqm: 116, price: 1950000, price_per_sqft: 1560, rent_annual: 95000, furnishing: 'Fully Furnished', tenure: 'Freehold', year_built: 2018, payment_plan: '100% on completion', is_off_plan: false, is_exclusive: true, rera_permit_no: 'RERA-2024-007', address: 'Bay Square, Business Bay', latitude: 25.1857, longitude: 55.2600, description: 'Modern 2BR with canal views', features: 'Canal view, Balcony, Smart home', amenities: 'Pool, Gym, Canal promenade', listed_date: d(-25) })
 
   // Create units for each property
+  const createdUnits: any[] = []
   for (const [p, prefix, beds, baths, area, price, rent] of [
     [p1, 'MCT', 2, 2, 1450, 2850000, 140000],
     [p2, 'PJG', 4, 5, 5200, 14500000, 450000],
@@ -145,8 +143,9 @@ export async function seedDemoScenarios(): Promise<void> {
     [p6, 'JVC', 0, 1, 420, 680000, 42000],
     [p7, 'BYS', 2, 2, 1250, 1950000, 95000],
   ] as const) {
-    mk(ctx, 'units', { unit_no: `${prefix}-01`, property_id: p.id, unit_type: 'Residential', status: 'Available', bedrooms: beds, bathrooms: baths, area_sqft: area, sale_price: price, rent_annual: rent, furnishing: 'Fully Furnished', floor_no: 10, view: 'Sea View', parking_slots: '1', has_balcony: true, agent_id: agent_ahmed.id, available_from: today })
+    createdUnits.push(mk(ctx, 'units', { unit_no: `${prefix}-01`, property_id: p.id, unit_type: 'Residential', status: 'Available', bedrooms: beds, bathrooms: baths, area_sqft: area, sale_price: price, rent_annual: rent, furnishing: 'Fully Furnished', floor_no: 10, view: 'Sea View', parking_slots: '1', has_balcony: true, agent_id: agent_ahmed.id, available_from: today }))
   }
+  const [u1, u2, u3] = createdUnits
 
   // Mandates
   const m1 = mk(ctx, 'mandates', { property_id: p1.id, mandate_type: 'Exclusive Sale', status: 'Active', owner_id: owner, agent_id: agent_ahmed.id, asking_price: 2850000, commission_pct_seller: 2, commission_pct_buyer: 2, start_date: today, end_date: d(90), exclusive: true, marketing_notes: 'Featured on Property Finder & Bayut', portal_publish: true, portal_featured: true })
@@ -162,10 +161,10 @@ export async function seedDemoScenarios(): Promise<void> {
   mk(ctx, 'offers', { lead_id: lead_id, property_id: p3.id, buyer_id: buyer, listing_agent_id: agent_ahmed.id, offer_type: 'Lease', status: 'Accepted', offer_price: 85000, deposit_amount: 8500, payment_terms: 'Annual', offer_date: today, valid_until: d(7) })
 
   // Deal Files (jobs)
-  const deal = (p: any) => mk(ctx, 'jobs', { branch_id: dxb, deal_status: 'Active Mandate', ...p })
-  const dl1 = deal({ deal_name: 'Marina Crown 2BR Sale', deal_type: 'Sale', property_id: p1.id, unit_id: 1, client_id: buyer, agent_id: agent_ahmed.id, deal_value: 2850000, commission_pct: 2, deal_date: today, target_close: d(60), operational_status: 'Offer', mandate_id: m1.id })
-  const dl2 = deal({ deal_name: 'Palm Villa Sale', deal_type: 'Sale', property_id: p2.id, unit_id: 2, client_id: buyer, agent_id: agent_ahmed.id, deal_value: 14500000, commission_pct: 2, deal_date: today, target_close: d(90), operational_status: 'Viewing', mandate_id: m2.id })
-  const dl3 = deal({ deal_name: 'Address Residences Lease', deal_type: 'Lease', property_id: p3.id, unit_id: 3, client_id: buyer, agent_id: agent_ahmed.id, deal_value: 85000, commission_pct: 5, deal_date: today, target_close: d(30), operational_status: 'Contract', mandate_id: m3.id })
+  const deal = (p: any) => mk(ctx, 'jobs', { branch_id: dxb, job_status: 'Active Mandate', ...p })
+  const dl1 = deal({ deal_name: 'Marina Crown 2BR Sale', deal_type: 'Sale', property_id: p1.id, unit_id: u1?.id, client_id: buyer, agent_id: agent_ahmed.id, deal_value: 2850000, commission_pct: 2, deal_date: today, target_close: d(60), operational_status: 'Offer', mandate_id: m1.id })
+  const dl2 = deal({ deal_name: 'Palm Villa Sale', deal_type: 'Sale', property_id: p2.id, unit_id: u2?.id, client_id: buyer, agent_id: agent_ahmed.id, deal_value: 14500000, commission_pct: 2, deal_date: today, target_close: d(90), operational_status: 'Viewing', mandate_id: m2.id })
+  const dl3 = deal({ deal_name: 'Address Residences Lease', deal_type: 'Lease', property_id: p3.id, unit_id: u3?.id, client_id: buyer, agent_id: agent_ahmed.id, deal_value: 85000, commission_pct: 5, deal_date: today, target_close: d(30), operational_status: 'Contract', mandate_id: m3.id })
 
   // Deal charges for invoicing
   for (const [dl, revCode, costCode] of [[dl1, 'COMM-SALE', 'COMM-SALE'], [dl2, 'COMM-SALE', 'COMM-SALE'], [dl3, 'COMM-LEASE', 'COMM-LEASE']] as const) {
@@ -176,21 +175,21 @@ export async function seedDemoScenarios(): Promise<void> {
   }
 
   // Sales Contract (for dl3 - accepted offer)
-  mk(ctx, 'sales_contracts', { property_id: p3.id, unit_id: 3, seller_id: owner, buyer_id: 1, listing_agent_id: agent_ahmed.id, sale_price: 85000, deposit_amount: 8500, contract_date: today, completion_date: d(30), payment_method: 'Bank Transfer', dld_fee_pct: 4, agency_fee_pct: 5, status: 'Signed', signed_date: today, prepared_by_id: owner })
+  const sc1 = mk(ctx, 'sales_contracts', { property_id: p3.id, unit_id: u3?.id, seller_id: owner, buyer_id: buyer, listing_agent_id: agent_ahmed.id, sale_price: 85000, deposit_amount: 8500, contract_date: today, completion_date: d(30), payment_method: 'Bank Transfer', dld_fee_pct: 4, agency_fee_pct: 5, status: 'Signed', signed_date: today, prepared_by_id: admin.id })
 
   // Leases
-  const lease = mk(ctx, 'leases', { unit_id: 3, property_id: p3.id, landlord_id: owner, tenant_id: buyer, agent_id: agent_fatima.id, lease_type: 'Residential', status: 'Ejari Registered', start_date: d(1), end_date: addDays(d(1), 365), notice_date: d(270), annual_rent: 85000, payment_frequency: 'Annual', cheque_count: 1, security_deposit: 8500, agency_fee: 4250, ejari_no: 'EJ-2024-001234', ejari_date: today, service_charge_annual: 15000, special_clauses: 'Tenant responsible for DEWA', prepared_by_id: admin.id, signed_date: today })
+  const lease = mk(ctx, 'leases', { unit_id: u3?.id, property_id: p3.id, landlord_id: owner, tenant_id: buyer, agent_id: agent_fatima.id, lease_type: 'Residential', status: 'Ejari Registered', start_date: d(1), end_date: addDays(d(1), 365), notice_date: d(270), annual_rent: 85000, payment_frequency: 'Annual', cheque_count: 1, security_deposit: 8500, agency_fee: 4250, ejari_no: 'EJ-2024-001234', ejari_date: today, service_charge_annual: 15000, special_clauses: 'Tenant responsible for DEWA', prepared_by_id: admin.id, signed_date: today })
   // Rent schedule
   mk(ctx, 'rent_schedules', { lease_id: lease.id, due_date: d(1), amount: 85000, vat_amount: 4250, total_amount: 89250, status: 'Pending' })
   mk(ctx, 'rent_schedules', { lease_id: lease.id, due_date: addDays(d(1), 365), amount: 85000, vat_amount: 4250, total_amount: 89250, status: 'Pending' })
 
   // Maintenance
-  mk(ctx, 'maintenance', { lease_id: lease.id, unit_id: 3, tenant_id: buyer, landlord_id: owner, category: 'HVAC', priority: 'Medium', status: 'Scheduled', description: 'AC unit not cooling properly', location_details: 'Living room unit', scheduled_at: `${d(3)}T09:00`, estimated_cost: 500, cost_responsibility: 'Landlord', requires_approval: true })
+  mk(ctx, 'maintenance', { lease_id: lease.id, unit_id: u3?.id, tenant_id: buyer, landlord_id: owner, category: 'HVAC', priority: 'Medium', status: 'Scheduled', description: 'AC unit not cooling properly', location_details: 'Living room unit', scheduled_at: `${d(3)}T09:00`, estimated_cost: 500, cost_responsibility: 'Landlord', requires_approval: true })
 
   // Invoices for commissions
   const inv1 = mk(ctx, 'invoices', { doc_type: 'Tax Invoice', party_id: buyer, property_id: p1.id, branch_id: dxb, invoice_date: today, due_date: d(30), payment_term_id: net30, currency: 'AED', status: 'Posted' })
   const ccComm = idBy('charge_codes', 'code', 'COMM-SALE')
-  if (ccComm) mk(ctx, 'invoice_lines', { invoice_id: inv1.id, charge_code_id: ccComm, description: 'Brokerage commission - Marina Crown 2BR', qty: 1, rate: 57000, currency: 'AED', vat_code_id: idBy('vat_codes', 'code', 'STD') })
+  if (ccComm) mk(ctx, 'invoice_lines', { invoice_id: inv1.id, charge_code_id: ccComm, description: 'Brokerage commission - Marina Crown 2BR', qty: 1, rate: 57000, currency: 'AED', vat_code_id: idBy('vat_codes', 'code', 'SR') })
 
   // Create a bank account
   const main_bank = mk(ctx, 'bank_accounts', { name: 'Main AED Account', type: 'Bank', currency: 'AED', gl_account_id: idBy('accounts', 'code', '1100'), active: true })
@@ -360,7 +359,7 @@ export async function seedDemoScenarios(): Promise<void> {
   const nocReq = mk(ctx, 'developer_requests', {
     developer_id: emaar.id,
     property_id: p3.id,
-    sales_contract_id: 1,
+    sales_contract_id: sc1.id,
     job_id: dl1.id,
     seller_id: owner,
     buyer_id: buyer,

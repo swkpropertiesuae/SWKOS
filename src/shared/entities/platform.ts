@@ -76,7 +76,7 @@ export const platform: EntityDef[] = [
     fields: [
       T('name', 'Name', { required: true, list: true, section: 'Webhook' }), U('url', 'Target URL', { required: true, list: true, span: 2 }),
       T('events', 'Events', { help: 'Comma separated, e.g. jobs.created,invoices.posted or *', default: '*', list: true, span: 2 }),
-      T('secret', 'Signing secret', { help: 'Used for the X-SWK OS-Signature HMAC-SHA256 header' }),
+      T('secret', 'Signing secret', { writeOnly: true, help: 'Used for the X-SWK OS-Signature HMAC-SHA256 header (stored encrypted, never read back)' }),
       B('active', 'Active', { default: true, list: true }),
       DT('last_delivery_at', 'Last delivery', { readonly: true, list: true }), T('last_status', 'Last status', { readonly: true, list: true }),
     ],

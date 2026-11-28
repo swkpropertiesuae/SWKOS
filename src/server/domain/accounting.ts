@@ -1,7 +1,7 @@
-import { q } from '../db'
-import { bad,r2,toCents,todayStr } from '../util'
+import { q, tx } from '../db'
+import { bad,toCents,todayStr } from '../util'
 import { getSetting } from '../settings'
-import { createRecord,getDef,SYSTEM_CTX,type Ctx,type Rec } from '../engine'
+import { createRecord,getDef,SYSTEM_CTX,type Ctx } from '../engine'
 import { config } from '../config'
 
 export const BASE = () => (getSetting<string>('base_currency') || config.baseCurrency)
@@ -25,8 +25,12 @@ export function fxRate(currency: string | null | undefined, provided?: number | 
 }
 
 export function assertNotLocked(date: string | null | undefined) {
-  const lock = getSetting<string>('lock_date')
-  if (lock && date && date <= lock) throw bad(`Accounting period is locked up to ${lock}. Posting dated ${date} is not allowed.`)
+  const lock = String(getSetting<string>('lock_date') ?? '').trim().slice(0, 10)
+  if (!lock) return
+  const d = String(date ?? '').trim().slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d <= lock) {
+    throw bad(`Accounting period is locked up to ${lock}. Posting dated ${d || '(missing)'} is not allowed.`)
+  }
 }
 
 export interface JLine { account_id: number; party_id?: number | null; job_id?: number | null; description?: string; debit?: number; credit?: number }
@@ -46,16 +50,20 @@ export function postJournal(ctx: Ctx, j: JournalInput): number {
 }
 
 export function reverseJournal(ctx: Ctx, entryId: number, memo: string, date = todayStr()): number {
-  const lines = q.all(`SELECT * FROM journal_lines WHERE entry_id = ? AND deleted_at IS NULL`, entryId)
-  const entry = q.get(`SELECT * FROM journal_entries WHERE id = ?`, entryId)
-  if (!entry) throw bad('Journal entry not found')
-  const id = postJournal(ctx, {
-    date, memo, source_type: 'Reversal', source_id: entryId, source_no: entry.entry_no, branch_id: entry.branch_id,
-    lines: lines.map(l => ({ account_id: l.account_id, party_id: l.party_id, job_id: l.job_id, description: l.description, debit: (l.credit ?? 0) / 100, credit: (l.debit ?? 0) / 100 })),
+  return tx(() => {
+    const entry = q.get(`SELECT * FROM journal_entries WHERE id = ? AND deleted_at IS NULL`, entryId)
+    if (!entry) throw bad('Journal entry not found')
+    const claimed = q.run(
+      `UPDATE journal_entries SET status = 'Reversed' WHERE id = ? AND status <> 'Reversed' AND source_type <> 'Reversal' AND deleted_at IS NULL`,
+      entryId,
+    )
+    if (claimed.changes !== 1) throw bad('This journal entry has already been reversed or is itself a reversal')
+    const lines = q.all(`SELECT * FROM journal_lines WHERE entry_id = ? AND deleted_at IS NULL`, entryId)
+    const id = postJournal(ctx, {
+      date, memo, source_type: 'Reversal', source_id: entryId, source_no: entry.entry_no, branch_id: entry.branch_id,
+      lines: lines.map(l => ({ account_id: l.account_id, party_id: l.party_id, job_id: l.job_id, description: l.description, debit: (l.credit ?? 0) / 100, credit: (l.debit ?? 0) / 100 })),
+    })
+    q.run(`UPDATE journal_entries SET reversal_of = ? WHERE id = ?`, entryId, id)
+    return id
   })
-  q.run(`UPDATE journal_entries SET status = 'Reversed' WHERE id = ?`, entryId)
-  q.run(`UPDATE journal_entries SET reversal_of = ? WHERE id = ?`, entryId, id)
-  return id
 }
-
-export function sumLines(rows: Rec[], f: string) { return r2(rows.reduce((s, r) => s + (Number(r[f]) || 0), 0)) }

@@ -7,7 +7,6 @@ import {
   Calculator,
   CalendarClock,
   CheckCircle2,
-  Landmark,
   PhoneCall,
   Plus,
   ShieldCheck,
@@ -51,18 +50,24 @@ export default function MortgageDeskPage() {
   })
 
   const calc = useMemo(() => {
-    const loan = Math.round(propPrice * (ltvPct / 100))
-    const down = propPrice - loan
-    const r = ratePct / 100 / 12
-    const n = tenorYrs * 12
+    const safePrice = Math.max(0, propPrice)
+    const safeLtv = Math.min(85, Math.max(0, ltvPct))
+    const safeRate = Math.max(0, ratePct)
+    const safeTenor = Math.min(25, Math.max(1, tenorYrs))
+    const safeIncome = Math.max(0, monthlyIncome)
+    const safeExisting = Math.max(0, existingEmi)
+    const loan = Math.round(safePrice * (safeLtv / 100))
+    const down = safePrice - loan
+    const r = safeRate / 100 / 12
+    const n = safeTenor * 12
     const emi = r > 0 ? Math.round((loan * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1)) : Math.round(loan / n)
-    const stressR = (ratePct + 2) / 100 / 12
-    const stressEmi = Math.round((loan * stressR * Math.pow(1 + stressR, n)) / (Math.pow(1 + stressR, n) - 1))
-    const dbrPct = monthlyIncome > 0 ? Math.round(((stressEmi + existingEmi) / monthlyIncome) * 1000) / 10 : 0
-    const dld4 = Math.round(propPrice * 0.04) + 580
+    const stressR = (safeRate + 2) / 100 / 12
+    const stressEmi = stressR > 0 ? Math.round((loan * stressR * Math.pow(1 + stressR, n)) / (Math.pow(1 + stressR, n) - 1)) : Math.round(loan / n)
+    const dbrPct = safeIncome > 0 ? Math.round(((stressEmi + safeExisting) / safeIncome) * 1000) / 10 : 0
+    const dld4 = Math.round(safePrice * 0.04) + 580
     const mortReg = Math.round(loan * 0.0025) + 290
-    const agency = Math.round(propPrice * 0.02 * 1.05)
-    const trustee = propPrice >= 500_000 ? 4_200 : 2_100
+    const agency = Math.round(safePrice * 0.02 * 1.05)
+    const trustee = safePrice >= 500_000 ? 4_200 : 2_100
     const cashToClose = down + dld4 + mortReg + agency + trustee + 3_150
     return { loan, down, emi, stressEmi, dbrPct, dbrPass: dbrPct <= 50, cashToClose, dld4, mortReg }
   }, [propPrice, ltvPct, ratePct, tenorYrs, monthlyIncome, existingEmi])
@@ -101,7 +106,7 @@ export default function MortgageDeskPage() {
         actions={
           <>
             <BracketLink to="/e/mortgage_cases?new=1" variant="dark" size="sm">
-              <Plus size={13} className="text-[#51fec0]" /> New Mortgage Case
+              <Plus size={13} className="text-[#d4a752]" /> New Mortgage Case
             </BracketLink>
             <BracketLink to="/client-vault" variant="light" size="sm">
               <ShieldCheck size={13} className="text-[#0e9f6e]" /> 13-Doc Client Vault
@@ -148,7 +153,7 @@ export default function MortgageDeskPage() {
           </div>
           <textarea className="input min-h-[60px]" placeholder="Schedule notes, access contact, trustee timing…" value={ev.notes} onChange={e => setEv({ ...ev, notes: e.target.value })} />
           <FormAttachmentField compact files={evFiles} onChange={setEvFiles} label="Attach FOL / Pre-Approval / Valuation PDF" />
-          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#121212] text-[#51fec0]">
+          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0f2a33] text-[#d4a752]">
             <Plus size={14} /> Schedule &amp; Track Follow-Up
           </button>
         </form>
@@ -185,9 +190,13 @@ export default function MortgageDeskPage() {
                     className="select h-8 py-0 text-xs w-[158px]"
                     value={item.status}
                     onChange={async e => {
-                      await put(`/api/mortgage-desk/events/${item.id}`, { status: e.target.value })
-                      toast.ok('Updated status')
-                      void qc.invalidateQueries({ queryKey: ['mortgage-desk-overview'] })
+                      try {
+                        await put(`/api/mortgage-desk/events/${item.id}`, { status: e.target.value })
+                        toast.ok('Updated status')
+                        void qc.invalidateQueries({ queryKey: ['mortgage-desk-overview'] })
+                      } catch (err: any) {
+                        toast.error(err?.message || 'Failed to update schedule status')
+                      }
                     }}
                   >
                     {['Scheduled', 'Urgent', 'Overdue', 'Completed'].map(st => <option key={st} value={st}>{st}</option>)}
@@ -206,14 +215,14 @@ export default function MortgageDeskPage() {
             <Calculator size={16} className="text-emerald-700" /> UAE CBUAE DBR Stress &amp; Cash-to-Close Calculator
           </h3>
           <div className="grid grid-cols-2 gap-2.5 text-xs">
-            <label className="block"><span className="text-muted">Property Price (AED)</span><input className="input mt-1" type="number" value={propPrice} onChange={e => setPropPrice(Number(e.target.value) || 0)} /></label>
-            <label className="block"><span className="text-muted">LTV % (Max 80% Res / 60% NR)</span><input className="input mt-1" type="number" max={85} value={ltvPct} onChange={e => setLtvPct(Number(e.target.value) || 0)} /></label>
-            <label className="block"><span className="text-muted">Interest Rate (% p.a.)</span><input className="input mt-1" type="number" step="0.05" value={ratePct} onChange={e => setRatePct(Number(e.target.value) || 0)} /></label>
-            <label className="block"><span className="text-muted">Tenor (Years)</span><input className="input mt-1" type="number" max={25} value={tenorYrs} onChange={e => setTenorYrs(Number(e.target.value) || 25)} /></label>
-            <label className="block"><span className="text-muted">Monthly Income (AED)</span><input className="input mt-1" type="number" value={monthlyIncome} onChange={e => setMonthlyIncome(Number(e.target.value) || 0)} /></label>
-            <label className="block"><span className="text-muted">Existing Liabilities / 5% CC</span><input className="input mt-1" type="number" value={existingEmi} onChange={e => setExistingEmi(Number(e.target.value) || 0)} /></label>
+            <label className="block"><span className="text-muted">Property Price (AED)</span><input className="input mt-1" type="number" min={0} value={propPrice} onChange={e => setPropPrice(Math.max(0, Number(e.target.value) || 0))} /></label>
+            <label className="block"><span className="text-muted">LTV % (Max 80% Res / 60% NR)</span><input className="input mt-1" type="number" min={0} max={85} value={ltvPct} onChange={e => setLtvPct(Math.min(85, Math.max(0, Number(e.target.value) || 0)))} /></label>
+            <label className="block"><span className="text-muted">Interest Rate (% p.a.)</span><input className="input mt-1" type="number" min={0} max={30} step="0.05" value={ratePct} onChange={e => setRatePct(Math.max(0, Number(e.target.value) || 0))} /></label>
+            <label className="block"><span className="text-muted">Tenor (Years)</span><input className="input mt-1" type="number" min={1} max={25} value={tenorYrs} onChange={e => setTenorYrs(Math.min(25, Math.max(1, Number(e.target.value) || 1)))} /></label>
+            <label className="block"><span className="text-muted">Monthly Income (AED)</span><input className="input mt-1" type="number" min={0} value={monthlyIncome} onChange={e => setMonthlyIncome(Math.max(0, Number(e.target.value) || 0))} /></label>
+            <label className="block"><span className="text-muted">Existing Liabilities / 5% CC</span><input className="input mt-1" type="number" min={0} value={existingEmi} onChange={e => setExistingEmi(Math.max(0, Number(e.target.value) || 0))} /></label>
           </div>
-          <div className="rounded-2xl bg-[#121212] text-white p-4 space-y-2 text-xs">
+          <div className="rounded-2xl bg-[#0f2a33] text-white p-4 space-y-2 text-xs">
             <div className="flex justify-between"><span>Loan Amount ({ltvPct}%)</span><b className="text-[#f3d27a]">{aed(calc.loan)}</b></div>
             <div className="flex justify-between"><span>Monthly EMI (@ {ratePct}%)</span><b>{aed(calc.emi)} / mo</b></div>
             <div className="flex justify-between"><span>CBUAE +2% Stress EMI</span><b>{aed(calc.stressEmi)} / mo</b></div>
@@ -223,7 +232,7 @@ export default function MortgageDeskPage() {
             </div>
             <div className="pt-2 border-t border-white/15 flex justify-between text-sm">
               <span>Total Cash-to-Close (incl. DLD 4% + Fees)</span>
-              <b className="text-[#c5e86c]">{aed(calc.cashToClose)}</b>
+              <b className="text-[#d4a752]">{aed(calc.cashToClose)}</b>
             </div>
           </div>
         </div>

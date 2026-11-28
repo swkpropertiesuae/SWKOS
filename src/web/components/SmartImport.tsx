@@ -24,6 +24,10 @@ export function SmartImport({ def, onClose, onDone }: { def: MetaEntity; onClose
   const read = async (files: FileList | null) => {
     if (!files?.length) return
     for (const f of Array.from(files)) {
+      if (f.size > 15 * 1024 * 1024) {
+        toast.error(`${f.name}: File exceeds 15 MB limit.`)
+        continue
+      }
       setBusy(`Reading ${f.name}…`)
       try {
         const r: Result = await upload([f], { entity: def.key }, '/api/ocr/extract')

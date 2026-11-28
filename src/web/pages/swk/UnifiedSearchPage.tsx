@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Building2,
@@ -144,14 +144,25 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
   const [copiedId, setCopiedId] = useState('')
   const [shareOpen, setShareOpen] = useState(false)
   const [shareMsg, setShareMsg] = useState('')
+  const searchSeqRef = useRef(0)
+  const copyTimerRef = useRef<number | null>(null)
+  useEffect(() => () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current) }, [])
 
-  const allSelected = scopes.length === SCOPE_META.length
+  const effectiveConfidential = isLeadership && confidential
+  const allSelected = effectiveConfidential
+    ? scopes.length === SCOPE_META.filter(s => s.key !== 'web').length
+    : scopes.length === SCOPE_META.length
 
   const toggleAllScopes = () => {
-    setScopes(allSelected ? ['internal', 'website', 'market'] : SCOPE_META.map(s => s.key))
+    const allowedScopes = effectiveConfidential ? SCOPE_META.filter(s => s.key !== 'web').map(s => s.key) : SCOPE_META.map(s => s.key)
+    setScopes(allSelected ? ['internal', 'website', 'market'] : allowedScopes)
   }
 
   const toggleScope = (key: SearchScope) => {
+    if (effectiveConfidential && key === 'web') {
+      toast.error('Live Web scope is excluded while Confidential Mode is active to prevent external prompt injection.')
+      return
+    }
     setScopes(prev => {
       if (prev.includes(key)) {
         return prev.length > 1 ? prev.filter(x => x !== key) : prev
@@ -167,33 +178,40 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
       return
     }
     if (overrideQ !== undefined) setQuery(overrideQ)
+    const seq = ++searchSeqRef.current
+    const safeScopes = effectiveConfidential ? scopes.filter(s => s !== 'web') : scopes
+    const requestScopes: SearchScope[] = safeScopes.length ? safeScopes : ['internal']
     setBusy(true)
     setActiveFilter('all')
     try {
       const res = await post<UnifiedSearchResponse>('/api/search/unified', {
         q,
-        scopes,
+        scopes: requestScopes,
         synthesize,
-        confidential: isLeadership ? confidential : false,
+        confidential: effectiveConfidential,
         limit: 25,
       })
-      setData(res)
+      if (seq === searchSeqRef.current) setData(res)
     } catch (e: any) {
-      toast.error(e?.message || 'Search failed')
+      if (seq === searchSeqRef.current) toast.error(e?.message || 'Search failed')
     } finally {
-      setBusy(false)
+      if (seq === searchSeqRef.current) setBusy(false)
     }
   }
 
   const copyListingLink = async (hit: UnifiedSearchHit) => {
     const rawUrl = String((hit.meta?.public_url as string) || hit.url || hit.link || '')
-    if (!rawUrl) return
+    if (!isSafeHref(rawUrl)) {
+      toast.error('Invalid or unsafe listing URL')
+      return
+    }
     const full = rawUrl.startsWith('/') ? `${window.location.origin}${rawUrl}` : rawUrl
     try {
       await navigator.clipboard.writeText(full)
       setCopiedId(hit.id)
       toast.ok('Listing link copied')
-      setTimeout(() => setCopiedId(''), 1800)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopiedId(''), 1800)
     } catch {
       toast.error('Could not copy link')
     }
@@ -201,7 +219,9 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
 
   const shareListingToInside = (hit: UnifiedSearchHit) => {
     const rawUrl = String((hit.meta?.public_url as string) || hit.url || hit.link || '')
-    const full = rawUrl.startsWith('/') ? `${window.location.origin}${rawUrl}` : rawUrl
+    const full = isSafeHref(rawUrl)
+      ? (rawUrl.startsWith('/') ? `${window.location.origin}${rawUrl}` : rawUrl)
+      : ''
     setShareMsg(
       [
         `🏢 *${hit.title}*`,
@@ -294,7 +314,20 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
               className="swk-toggle text-xs"
               title="Leadership only: include internal hits in zero-retention AI synthesis"
             >
-              <input type="checkbox" checked={confidential} onChange={e => setConfidential(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={confidential}
+                onChange={e => {
+                  const next = e.target.checked
+                  setConfidential(next)
+                  if (next) {
+                    setScopes(prev => {
+                      const withoutWeb = prev.filter(x => x !== 'web')
+                      return withoutWeb.length ? withoutWeb : ['internal']
+                    })
+                  }
+                }}
+              />
               <span className="inline-flex items-center gap-1 font-medium">
                 <Lock size={13} className="text-[#0e9f6e]" /> Confidential Mode
               </span>
@@ -354,7 +387,7 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
                 return (
                   <div key={c.index} className="rounded-xl border border-line bg-soft p-2.5 text-xs">
                     <div className="flex items-center gap-1.5 font-semibold text-ink">
-                      <span className="rounded bg-[#121212] px-1.5 py-0.5 text-[10.5px] text-[#51fec0]">[{c.index}]</span>
+                      <span className="rounded bg-[#0f2a33] px-1.5 py-0.5 text-[10.5px] text-[#d4a752]">[{c.index}]</span>
                       <span className="truncate">{c.title}</span>
                     </div>
                     {c.snippet && <div className="mt-1 text-muted line-clamp-2">{c.snippet}</div>}

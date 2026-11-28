@@ -38,11 +38,12 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
-import { useMeta } from '../lib/meta'
+import { clearClientSessionCaches, useMeta } from '../lib/meta'
 import { get, post } from '../lib/api'
 import { cls, fmtIsoStamp } from '../lib/format'
 import { Modal, useClickOutside } from '../ui/kit'
 import { CommandPalette } from './CommandPalette'
+import { clearRefCache } from './RefSelect'
 import { LiveNotifications } from './LiveNotifications'
 import { ChatNotifier } from './ChatNotifier'
 import { SipSoftphoneDock } from './SipSoftphoneDock'
@@ -123,7 +124,7 @@ function NotificationBell() {
                   <button
                     type="button"
                     key={n.id}
-                    className={cls('w-full text-start px-4 py-3 border-0 border-b border-line bg-transparent cursor-pointer hover:bg-soft transition-colors', !n.read_at && 'bg-[#eff6ff]/60')}
+                    className={cls('w-full text-start px-4 py-3 border-0 border-b border-line bg-transparent cursor-pointer hover:bg-soft transition-colors', !n.read_at && 'bg-[#f0f6fa]/75')}
                     onClick={() => {
                       void read([n.id])
                       setOpen(false)
@@ -131,7 +132,7 @@ function NotificationBell() {
                     }}
                   >
                     <div className="flex gap-2.5 items-start">
-                      {!n.read_at && <span className="w-2 h-2 rounded-full bg-[#2563eb] mt-1.5 flex-none" />}
+                      {!n.read_at && <span className="w-2 h-2 rounded-full bg-[#0f2a33] dark:bg-[#d4a752] mt-1.5 flex-none" />}
                       <div className="min-w-0">
                         <div className="text-[13.5px] font-semibold text-ink">{n.title}</div>
                         {n.body && <div className="text-xs text-muted line-clamp-2 mt-0.5">{n.body}</div>}
@@ -384,18 +385,20 @@ export function Shell() {
     return () => window.removeEventListener('keydown', h)
   }, [])
   useEffect(() => {
-    rememberVisit(loc.pathname)
-  }, [loc.pathname])
+    rememberVisit(loc.pathname, loc.search)
+  }, [loc.pathname, loc.search])
 
   useEffect(() => {
     if (!isStaff) return
+    let disposed = false
     let disposePush: (() => void) | undefined
     void registerNativePush().then(fn => {
-      disposePush = fn
+      if (disposed) fn()
+      else disposePush = fn
     })
     const onNavigate = (ev: Event) => {
       const target = String((ev as CustomEvent<{ url?: string }>)?.detail?.url || '').trim()
-      if (target.startsWith('/') && !target.startsWith('//')) nav(target)
+      if (target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')) nav(target)
     }
     const onSipWake = () => {
       void sipClient.init(true)
@@ -407,6 +410,7 @@ export function Shell() {
     window.addEventListener('swk:sip-wake', onSipWake)
     window.addEventListener('swk:sip-call-ended', onSipCallEnded)
     return () => {
+      disposed = true
       window.removeEventListener('swk:navigate', onNavigate)
       window.removeEventListener('swk:sip-wake', onSipWake)
       window.removeEventListener('swk:sip-call-ended', onSipCallEnded)
@@ -417,16 +421,19 @@ export function Shell() {
   const logout = async () => {
     try { await unregisterNativePush() } catch { /* ignore */ }
     try { await stopNativeFieldDuty() } catch { /* ignore */ }
-    try { await post('/api/auth/logout') } catch { /* ignore */ }
+    // Disconnect SIP and revoke SIP WS session JTI BEFORE invalidating the HTTP session
     try { await sipClient.disconnect() } catch { /* ignore */ }
+    try { await post('/api/auth/logout') } catch { /* ignore */ }
     await clearMobileSession()
+    clearRefCache()
+    clearClientSessionCaches()
     clearFastQueryCache(qc)
     clearAllUiPrefsCache()
     setMe(null)
     nav('/login')
   }
 
-  const here = findNav(loc.pathname)
+  const here = findNav(loc.pathname, loc.search)
   const isHome = loc.pathname === '/home'
   // Same visibility rule as AppSidebar: it renders nothing when the user can see none of the section's items,
   // so the sidebar grid column must not be reserved either (otherwise the page is squeezed into 248px).
@@ -474,9 +481,9 @@ export function Shell() {
 
           {/* Mobile compact location/office pill */}
           <div className="flex min-w-0 flex-1 flex-col items-center justify-center md:hidden">
-            <span className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-muted leading-none">SWK Dubai HQ</span>
+            <span className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted leading-none">SWK Dubai HQ</span>
             <span className="mt-0.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-ink truncate max-w-[165px]">
-              <MapPin size={12} className="text-[#0e9f6e] shrink-0" />
+              <MapPin size={12} className="text-[#166534] shrink-0" />
               <span className="truncate">{isHome ? 'Sheikh Zayed Rd' : pageTitle}</span>
             </span>
           </div>
@@ -585,24 +592,24 @@ export function Shell() {
 
         {/* Mobile Active SIP Call Ribbon (only appears when a live call is active — zero idle clutter!) */}
         {isStaff && activeCall && (
-          <div className="md:hidden no-print px-4 py-2 bg-[#0b1f2a] text-white flex items-center justify-between gap-2 border-b border-white/10">
+          <div className="md:hidden no-print px-4 py-2 bg-[#0f2a33] text-white flex items-center justify-between gap-2 border-b border-white/10">
             <Link to="/phone" className="flex items-center gap-2 min-w-0 flex-1 no-underline text-white">
-              <span className="size-2.5 rounded-full bg-[#0e9f6e] animate-pulse shrink-0" />
+              <span className="size-2 rounded-full bg-[#166534] shrink-0" />
               <span className="truncate text-xs font-semibold">
                 {activeCall.isMaskedVault ? 'Masked Vault Call' : activeCall.remoteDisplay} · {activeCall.state === 'connected' ? `${Math.floor(activeCall.durationSec / 60)}:${String(activeCall.durationSec % 60).padStart(2, '0')}` : 'Ringing…'}
               </span>
             </Link>
             <div className="flex items-center gap-1.5 shrink-0">
               {activeCall.state === 'ringing_in' ? (
-                <button type="button" onClick={() => void sipClient.answer()} className="rounded-full bg-[#047857] px-3 py-1 text-[11px] font-bold text-white border-0 cursor-pointer inline-flex items-center gap-1">
+                <button type="button" onClick={() => void sipClient.answer()} className="rounded-md bg-[#166534] px-3 py-1 text-[11px] font-semibold text-white border-0 cursor-pointer inline-flex items-center gap-1">
                   <Phone size={12} /> Answer
                 </button>
               ) : (
-                <button type="button" onClick={() => sipClient.toggleMute()} className="size-7 rounded-full bg-white/15 text-white grid place-items-center border-0 cursor-pointer" aria-label={activeCall.muted ? 'Unmute' : 'Mute'}>
+                <button type="button" onClick={() => sipClient.toggleMute()} className="size-7 rounded-md bg-white/15 text-white grid place-items-center border-0 cursor-pointer" aria-label={activeCall.muted ? 'Unmute' : 'Mute'}>
                   {activeCall.muted ? <MicOff size={13} /> : <Mic size={13} />}
                 </button>
               )}
-              <button type="button" onClick={() => void sipClient.hangup()} className="size-7 rounded-full bg-[#dc2626] text-white grid place-items-center border-0 cursor-pointer" aria-label="End call">
+              <button type="button" onClick={() => void sipClient.hangup()} className="size-7 rounded-md bg-[#9f1239] text-white grid place-items-center border-0 cursor-pointer" aria-label="End call">
                 <PhoneOff size={13} />
               </button>
             </div>
@@ -689,7 +696,7 @@ export function Shell() {
             >
               <Wrench size={19} />
               {(sipSnap.activeCall || sipSnap.registration === 'registered') && (
-                <span className={cls('absolute top-1.5 right-3 size-2 rounded-full', sipSnap.activeCall ? 'bg-[#0e9f6e] animate-pulse' : 'bg-[#2563eb]')} />
+                <span className={cls('absolute top-1.5 right-3 size-2 rounded-full', sipSnap.activeCall ? 'bg-[#166534]' : 'bg-[#d4a752]')} />
               )}
               <span>Apps</span>
             </button>
@@ -712,7 +719,7 @@ export function Shell() {
       <AnimatePresence>
         {isStaff && opsSheet && (
           <motion.div
-            className="fixed inset-0 z-[85] md:hidden no-print flex flex-col justify-end bg-[#0b1f2a]/50 backdrop-blur-xs"
+            className="fixed inset-0 z-[85] md:hidden no-print flex flex-col justify-end bg-[#0f2a33]/50"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -724,52 +731,52 @@ export function Shell() {
               role="dialog"
               aria-modal="true"
               aria-label="Field, Calling and Company Operations"
-              initial={{ y: 40, opacity: 0 }}
+              initial={{ y: 32, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 40, opacity: 0 }}
-              transition={{ duration: 0.18 }}
-              className="swk-ops-sheet max-h-[84dvh] overflow-y-auto rounded-t-[28px] border-t border-line bg-white px-5 pt-4 pb-[calc(92px+env(safe-area-inset-bottom,0px))] shadow-2xl space-y-4"
+              exit={{ y: 32, opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              className="swk-ops-sheet max-h-[84dvh] overflow-y-auto rounded-t-xl border-t border-line bg-card px-5 pt-4 pb-[calc(84px+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4"
             >
-              <div className="mx-auto h-1.5 w-11 rounded-full bg-[#cbd5e1]" />
+              <div className="mx-auto h-1 w-10 rounded-full bg-line-strong" />
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#475569]">
-                    <span className="inline-block size-[5px] bg-[#121212]" />
+                  <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                    <span className="inline-block size-[5px] bg-[#0f2a33] dark:bg-[#d4a752]" />
                     SWK Field · Voice · All Ops
                   </div>
-                  <h2 className="m-0 mt-1 text-lg font-medium tracking-[-0.03em] text-[#121212]">Quick Actions &amp; Company Apps</h2>
+                  <h2 className="m-0 mt-1 text-base font-semibold tracking-[-0.02em] text-ink">Quick Actions &amp; Company Apps</h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setOpsSheet(false)}
                   aria-label="Close drawer"
-                  className="size-9 rounded-full border border-line bg-soft text-ink grid place-items-center cursor-pointer"
+                  className="size-8 rounded-md border border-line bg-soft text-ink grid place-items-center cursor-pointer"
                 >
                   <X size={16} />
                 </button>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <Link to="/reception-qr" onClick={() => setOpsSheet(false)} className="rounded-2xl border border-line bg-soft/80 p-3 flex items-center gap-2.5 no-underline text-ink">
-                  <span className="size-10 rounded-xl bg-[#0a0b0e] text-[#ebc97c] grid place-items-center shrink-0"><QrCode size={18} /></span>
+                <Link to="/reception-qr" onClick={() => setOpsSheet(false)} className="rounded-lg border border-line bg-soft p-3 flex items-center gap-2.5 no-underline text-ink">
+                  <span className="size-9 rounded-md bg-[#0f2a33] text-[#d4a752] grid place-items-center shrink-0"><QrCode size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Office QR Scan</b><small className="text-[11px] text-muted">Attendance check-in</small></span>
                 </Link>
-                <Link to="/field-duty" onClick={() => setOpsSheet(false)} className="rounded-2xl border border-line bg-soft/80 p-3 flex items-center gap-2.5 no-underline text-ink">
-                  <span className="size-10 rounded-xl bg-[#0a0b0e] text-[#ebc97c] grid place-items-center shrink-0"><Navigation size={18} /></span>
+                <Link to="/field-duty" onClick={() => setOpsSheet(false)} className="rounded-lg border border-line bg-soft p-3 flex items-center gap-2.5 no-underline text-ink">
+                  <span className="size-9 rounded-md bg-[#0f2a33] text-[#d4a752] grid place-items-center shrink-0"><Navigation size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Field Duty GPS</b><small className="text-[11px] text-muted">Viewing tracking &amp; SOS</small></span>
                 </Link>
-                <Link to="/phone" onClick={() => setOpsSheet(false)} className="rounded-2xl border border-line bg-soft/80 p-3 flex items-center gap-2.5 no-underline text-ink">
-                  <span className="size-10 rounded-xl bg-[#0a0b0e] text-[#ebc97c] grid place-items-center shrink-0"><PhoneCall size={18} /></span>
+                <Link to="/phone" onClick={() => setOpsSheet(false)} className="rounded-lg border border-line bg-soft p-3 flex items-center gap-2.5 no-underline text-ink">
+                  <span className="size-9 rounded-md bg-[#0f2a33] text-[#d4a752] grid place-items-center shrink-0"><PhoneCall size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">SIP Softphone</b><small className="text-[11px] text-muted">{sipSnap.configured ? `Ext ${sipSnap.extensionNo}` : 'Dialer & Vault call'}</small></span>
                 </Link>
-                <Link to="/mobile-apps" onClick={() => setOpsSheet(false)} className="rounded-2xl border border-line bg-soft/80 p-3 flex items-center gap-2.5 no-underline text-ink">
-                  <span className="size-10 rounded-xl bg-[#0a0b0e] text-[#ebc97c] grid place-items-center shrink-0"><Wrench size={18} /></span>
+                <Link to="/mobile-apps" onClick={() => setOpsSheet(false)} className="rounded-lg border border-line bg-soft p-3 flex items-center gap-2.5 no-underline text-ink">
+                  <span className="size-9 rounded-md bg-[#0f2a33] text-[#d4a752] grid place-items-center shrink-0"><Wrench size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Mobile App Hub</b><small className="text-[11px] text-muted">Android APK &amp; iOS install</small></span>
                 </Link>
                 {canFieldLive && (
-                  <Link to="/field-live" onClick={() => setOpsSheet(false)} className="col-span-2 rounded-2xl border border-[#1e6b43]/30 bg-[#ecfdf5]/85 p-3 flex items-center gap-2.5 no-underline text-[#1e6b43]">
-                    <span className="size-10 rounded-xl bg-[#0a0b0e] text-[#ebc97c] grid place-items-center shrink-0"><MapPinned size={18} /></span>
-                    <span className="min-w-0"><b className="block text-xs truncate">Leadership Live Field GPS Map</b><small className="text-[11px] text-[#1e6b43]">Real-time Dubai team pins &amp; route trails</small></span>
+                  <Link to="/field-live" onClick={() => setOpsSheet(false)} className="col-span-2 rounded-lg border border-[#bbf7d0] bg-[#f0fdf4] p-3 flex items-center gap-2.5 no-underline text-[#166534]">
+                    <span className="size-9 rounded-md bg-[#0f2a33] text-[#d4a752] grid place-items-center shrink-0"><MapPinned size={17} /></span>
+                    <span className="min-w-0"><b className="block text-xs truncate">Leadership Live Field GPS Map</b><small className="text-[11px] text-[#166534]">Real-time Dubai team pins &amp; route trails</small></span>
                   </Link>
                 )}
               </div>
@@ -787,12 +794,12 @@ export function Shell() {
               </div>
 
               <div className="space-y-2.5 pt-2 border-t border-line">
-                <div className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-muted">All Permitted Company Ops</div>
+                <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted">All Permitted Company Ops</div>
                 {mobileApps.map(app => (
-                  <div key={app.key} className="rounded-2xl border border-line bg-soft/75 p-3 space-y-2">
+                  <div key={app.key} className="rounded-lg border border-line bg-soft p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <Link to={app.landing} onClick={() => setOpsSheet(false)} className="flex items-center gap-2 text-xs font-semibold text-ink no-underline">
-                        <app.icon size={15} className="text-[#121212]" /> {app.label}
+                        <app.icon size={15} className="text-ink" /> {app.label}
                       </Link>
                       <span className="text-[10.5px] font-mono text-muted">{app.items.length} steps</span>
                     </div>
@@ -802,9 +809,9 @@ export function Shell() {
                           key={item.to}
                           to={item.to}
                           onClick={() => setOpsSheet(false)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-1 text-[11.5px] font-medium text-ink no-underline hover:border-[#121212]"
+                          className="inline-flex items-center gap-1.5 rounded-md border border-line bg-card px-2.5 py-1 text-[11.5px] font-medium text-ink no-underline hover:border-ink"
                         >
-                          <item.icon size={12} className="text-[#0e9f6e]" />
+                          <item.icon size={12} className="text-[#166534]" />
                           {item.label}
                         </Link>
                       ))}

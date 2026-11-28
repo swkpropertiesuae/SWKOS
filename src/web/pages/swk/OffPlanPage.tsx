@@ -4,12 +4,13 @@
  * units (/api/e/units) and registered developers (/api/e/developers).
  */
 import { useEffect,useMemo,useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { AnimatePresence,motion,useMotionValue,useReducedMotion,useSpring,useTransform } from 'motion/react'
 import { ArrowUpRight,Box,Building,CalendarClock,ChevronLeft,ChevronRight,Copy,ExternalLink,FileText,Film,HandCoins,Image as ImageIcon,Landmark,Lock,Megaphone,MessageCircle,Phone,Plus,Rocket,Share2,ShieldCheck,Trophy,UserCheck } from 'lucide-react'
 import { coverPhotoUrl,normalizeMediaList,type ProjectMediaItem } from '@shared/media'
 import { get,openAuthFile } from '../../lib/api'
+import { safeExternalUrl } from '../../lib/format'
 import { useMeta } from '../../lib/meta'
 import { AuthImg,MediaTour3DEmbed,MediaVideoPlayer } from '../../components/AuthMedia'
 import { Property3DViewer } from '../../components/brochure/Property3DViewer'
@@ -17,7 +18,7 @@ import { DeveloperProjectLaunchModal } from '../../components/DeveloperProjectLa
 import { ShareWithClient } from '../../components/ShareWithClient'
 import { CatalogMarketingKit } from '../../components/CatalogMarketingKit'
 import { Bar,Card,EmptyState,Field,ModuleHeader,Pill,ProgressRing,Reveal,Segmented,StatTile,SWK,aed,num } from '../../swk/ui'
-import { COMMUNITIES,DEVELOPERS,UAE,communityByName,paymentPlan } from '../../swk/uae'
+import { DEVELOPERS,UAE,communityByName,paymentPlan } from '../../swk/uae'
 import { copyText,Drawer,SearchField,SelectField,useToasts } from './kit3/parts'
 
 type Plan = { booking: number; construction: number; handover: number; post: number }
@@ -72,6 +73,7 @@ function countdown(to: Date, now: Date) {
 
 export default function OffPlanPage() {
   const { can } = useMeta()
+  const qc = useQueryClient()
   const props = useQuery({ queryKey: ['swk-op', 'properties'], queryFn: () => get<{ rows: any[] }>('/api/e/properties', { pageSize: 2000 }) })
   const unitsQ = useQuery({ queryKey: ['swk-op', 'units'], queryFn: () => get<{ rows: any[] }>('/api/e/units', { pageSize: 500 }) })
   const devsQ = useQuery({ queryKey: ['swk-op', 'developers'], queryFn: () => get<{ rows: any[] }>('/api/e/developers', { pageSize: 200 }) })
@@ -248,7 +250,7 @@ export default function OffPlanPage() {
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open?.project ?? ''} eyebrow={open ? `${open.developer} · ${open.community}` : ''} width={720}>
         {open && <ProjectDetail p={open} now={now} onToast={toasts.push} onShare={() => setShareProject(open)} />}
       </Drawer>
-      {launchOpen && <DeveloperProjectLaunchModal onClose={() => setLaunchOpen(false)} />}
+      {launchOpen && <DeveloperProjectLaunchModal onClose={() => setLaunchOpen(false)} onCreated={() => { void qc.invalidateQueries({ queryKey: ['swk-op'] }) }} />}
       {shareProject && <ShareWithClient entity="properties" ids={[shareProject.swkId]} label={shareProject.project} onClose={() => setShareProject(null)} />}
       {toasts.node}
     </div>
@@ -361,7 +363,7 @@ function ProjectCard({ p, i, now, onOpen }: { p: Project; i: number; now: Date; 
           {p.promoterName && <Pill tone="champ"><UserCheck size={11} /> {p.promoterName}</Pill>}
           {photoCount > 0 && <Pill tone="grey"><ImageIcon size={11} /> {photoCount}</Pill>}
           {p.videoUrl && <Pill tone="champ"><Film size={11} /> Video</Pill>}
-          <Pill tone="sky"><Box size={11} /> 3D</Pill>
+          {(p.tourUrl || p.model3dUrl) && <Pill tone="sky"><Box size={11} /> 3D</Pill>}
         </div>
         {logo && <span className="absolute top-3 right-3 h-8 px-2 rounded-lg bg-white/95 grid place-items-center"><img src={logo} alt={p.developer} className="h-5 max-w-[80px] object-contain" /></span>}
         <div className="absolute bottom-3 left-4 right-4 text-white">
@@ -516,7 +518,7 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
             <div className="text-[11.5px] text-muted mt-0.5">Assigned inside CRM (Projects, Agents &amp; Campaigns) · Internal CRM only.</div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a className="swk-btn swk-btn-primary !h-9 text-[12px] no-underline" href={promoPath} target="_blank" rel="noreferrer">
+            <a className="swk-btn swk-btn-primary !h-9 text-[12px] no-underline" href={promoPath} target="_blank" rel="noopener noreferrer">
               <ExternalLink size={13} /> Open Promo Link
             </a>
             <button type="button" className="swk-btn swk-btn-gold !h-9 text-[12px]" onClick={async () => { if (await copyText(promoFullUrl)) onToast(`Copied promoter link: ${promoFullUrl}`) }}>
@@ -525,7 +527,7 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
             <button type="button" className="swk-btn swk-btn-ghost !h-9 text-[12px]" onClick={async () => { if (await copyText(waPromoter)) onToast(`Copied promoter pitch (${p.promoterName})`) }}>
               <Copy size={13} /> Copy Pitch
             </button>
-            <a className="swk-btn swk-btn-ghost !h-9 text-[12px] no-underline" href={promoterWaHref} target="_blank" rel="noreferrer">
+            <a className="swk-btn swk-btn-ghost !h-9 text-[12px] no-underline" href={promoterWaHref} target="_blank" rel="noopener noreferrer">
               <MessageCircle size={13} /> WhatsApp
             </a>
             <Link to="/e/campaigns" className="swk-btn swk-btn-ghost !h-9 text-[12px] no-underline">
@@ -585,14 +587,15 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
       <div className="flex gap-2 flex-wrap">
         <button type="button" className="swk-btn swk-btn-primary" onClick={onShare}><Share2 size={15} /> Share Watermarked Brochure</button>
         <button type="button" className="swk-btn swk-btn-gold" onClick={async () => { if (await copyText(wa)) onToast('WhatsApp brochure text copied') }}><Copy size={15} /> Copy pitch</button>
-        <a className="swk-btn swk-btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(wa)}`} target="_blank" rel="noreferrer"><MessageCircle size={15} /> WhatsApp</a>
-        {p.floorPlanUrl && (
-          p.floorPlanUrl.startsWith('/api/files/') ? (
-            <button type="button" className="swk-btn swk-btn-ghost" onClick={() => void openAuthFile(p.floorPlanUrl!, `${p.project}-floor-plan.pdf`)}><FileText size={14} /> Floor Plan</button>
-          ) : (
-            <a className="swk-btn swk-btn-ghost" href={p.floorPlanUrl} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Floor Plan</a>
-          )
-        )}
+        <a className="swk-btn swk-btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(wa)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> WhatsApp</a>
+        {p.floorPlanUrl && (() => {
+          if (p.floorPlanUrl.startsWith('/api/files/')) {
+            return <button type="button" className="swk-btn swk-btn-ghost" onClick={() => void openAuthFile(p.floorPlanUrl!, `${p.project}-floor-plan.pdf`)}><FileText size={14} /> Floor Plan</button>
+          }
+          const safeFloorPlan = safeExternalUrl(p.floorPlanUrl)
+          if (!safeFloorPlan) return null
+          return <a className="swk-btn swk-btn-ghost" href={safeFloorPlan} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} /> Floor Plan</a>
+        })()}
       </div>
 
       {/* Dedicated Brochure PDF, Payment Plan PDF, PPTX Deck, 3D, Video & 8-Platform Social Studio */}
@@ -604,7 +607,9 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
 function DeveloperLeague({ projects }: { projects: Project[] }) {
   const rows = Object.values(projects.reduce<Record<string, { dev: string; n: number; comp: number; avail: number; from: number }>>((acc, p) => {
     const r = acc[p.developer] ??= { dev: p.developer, n: 0, comp: 0, avail: 0, from: Infinity }
-    r.n++; r.comp += p.completion; r.avail += p.avail; r.from = Math.min(r.from, p.from); return acc
+    r.n++; r.comp += p.completion; r.avail += p.avail
+    if (p.from > 0) r.from = Math.min(r.from, p.from)
+    return acc
   }, {})).map(r => ({ ...r, comp: r.comp / r.n })).sort((a, b) => b.n - a.n || b.comp - a.comp)
   const maxN = Math.max(...rows.map(r => r.n), 1)
   return (
@@ -620,7 +625,7 @@ function DeveloperLeague({ projects }: { projects: Project[] }) {
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between gap-2"><span className="swk-row-t">{r.dev}</span><span className="text-[12px] text-muted tabular-nums">{r.n} project{r.n > 1 ? 's' : ''} · {Math.round(r.comp)}% avg</span></div>
                   <div className="mt-1.5 flex items-center gap-2"><div className="flex-1"><Bar value={r.n} max={maxN} color={SWK.navy} height={6} delay={k * .05} /></div><div className="w-20"><Bar value={r.comp} color={SWK.oasis} height={6} delay={k * .05} /></div></div>
-                  <div className="swk-row-s mt-1">{num(r.avail)} units available · from {aed(r.from, { compact: true })}</div>
+                  <div className="swk-row-s mt-1">{num(r.avail)} units available · {Number.isFinite(r.from) ? `from ${aed(r.from, { compact: true })}` : 'price on request'}</div>
                 </div>
               </motion.div>
             )
@@ -630,5 +635,3 @@ function DeveloperLeague({ projects }: { projects: Project[] }) {
     </Reveal>
   )
 }
-
-void COMMUNITIES

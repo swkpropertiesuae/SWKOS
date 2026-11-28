@@ -10,12 +10,14 @@
  *  - Website & Social Media Campaigns Studio
  */
 import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
 import { q, qi, tableExists, tx } from '../db'
-import { createRecord, getDef, SYSTEM_CTX, updateRecord } from '../engine'
+import { can, createRecord, getDef, getRecord, updateRecord } from '../engine'
 import { notify } from '../notify'
 import { getSetting } from '../settings'
 import { bad, forbidden, fromCents, notFound, nowIso, todayStr } from '../util'
 import {
+  canAccessFieldLiveMap,
   canAccessMasterLog,
   canAccessShabibsCorner,
   canAccessSwkAdminLogic,
@@ -35,8 +37,46 @@ import {
   resolveStage12Code,
 } from '../../shared/swk-pipeline'
 import { assertZeroShabibPublicPayload } from '../../shared/zero-shabib-guard'
-import { body, idOf } from './helpers'
+import { assertSafeHttpUrl, body, escapeLike, idOf, need } from './helpers'
 import { hydrateRecordAttachments, hydrateTasksWithFollowUps } from './task-followups'
+
+const PUBLIC_MASTER_ENTITIES = new Set([
+  'properties',
+  'offplan_projects',
+  'communities',
+  'developers',
+  'website_cms_pages',
+  'website_blogs',
+  'testimonials',
+  'agents',
+])
+const CLIENT_VAULT_STATUSES = new Set(['Missing', 'Uploaded', 'Verified', 'Expired', 'Rejected'])
+const MORTGAGE_DESK_STATUSES = new Set(['Scheduled', 'Urgent', 'Overdue', 'In Progress', 'Completed', 'Cancelled'])
+const FORBIDDEN_PAYLOAD_KEYS = new Set(['__proto__', 'constructor', 'prototype', 'id', 'version', 'created_at', 'updated_at', 'created_by', 'updated_by', 'deleted_at'])
+
+function sanitizeMasterPayload(def: ReturnType<typeof getDef>, raw: unknown): Record<string, any> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw bad('Provide a valid object payload.')
+  }
+  const writable = new Set(
+    def.fields
+      .filter(f => !f.readonly && !f.computed && !f.secret && !f.virtual)
+      .map(f => f.name),
+  )
+  const clean: Record<string, any> = {}
+  for (const [k, v] of Object.entries(raw as Record<string, any>)) {
+    if (FORBIDDEN_PAYLOAD_KEYS.has(k)) continue
+    if (!writable.has(k)) continue
+    clean[k] = v
+  }
+  if (!Object.keys(clean).length) {
+    throw bad('Payload contains no editable fields for this master entity.')
+  }
+  if (PUBLIC_MASTER_ENTITIES.has(def.key)) {
+    try { assertZeroShabibPublicPayload(clean, def.key) } catch (e: any) { throw bad(e?.message || 'Blocked by public privacy lock.') }
+  }
+  return clean
+}
 
 const SEEDED_CASE_STUDIES = [
   {
@@ -204,7 +244,7 @@ function requireOwnerOnly(req: any) {
 function nextFastTrackCode(prefix: 'FT' | 'FT-INV'): string {
   const yr = new Date().getFullYear()
   const tbl = prefix === 'FT' ? 'privacy_fast_track_jobs' : 'privacy_fast_track_invoices'
-  const c = (q.val<number>(`SELECT COUNT(*) FROM ${tbl}`) ?? 0) + 1
+  const c = (q.val<number>(`SELECT COALESCE(MAX(id), 0) FROM ${tbl}`) ?? 0) + 1
   return `${prefix}-${yr}-${String(c).padStart(4, '0')}`
 }
 
@@ -348,18 +388,24 @@ export default async function (app: FastifyInstance) {
       }
       throw bad(`Unsupported CORE Master entity '${entity}'.`)
     }
-    if (!b.payload || typeof b.payload !== 'object' || !Object.keys(b.payload).length) {
-      throw bad('Provide at least one field in payload.')
-    }
-    const reason = String(b.reason || '').trim()
+    const def = getDef(entity)
+    const cleanPayload = sanitizeMasterPayload(def, b.payload)
+    const reason = String(b.reason || '').trim().slice(0, 1000)
     if (reason.length < 3) throw bad('Provide a short business reason for Owner approval.')
-    if (action === 'update' && !b.record_id) throw bad('record_id is required when requesting an edit.')
+    let recordId: number | null = null
+    if (action === 'update') {
+      if (b.record_id == null) throw bad('record_id is required when requesting an edit.')
+      recordId = idOf(b.record_id)
+      const exists = q.val<number>(`SELECT 1 FROM ${qi(def.key)} WHERE id = ? AND deleted_at IS NULL`, recordId)
+      if (!exists) throw notFound('Target master record not found')
+    }
 
+    const label = String(b.record_label ?? (cleanPayload.name || cleanPayload.title || cleanPayload.code || entity)).slice(0, 200)
     const id = q.insert(
       `INSERT INTO master_change_requests (entity, action, record_id, record_label, payload_json, reason, requested_by, requested_by_name, requested_by_email, requested_at, status)
        VALUES (?,?,?,?,?,?,?,?,?,?, 'Pending')`,
-      entity, action, b.record_id ?? null, b.record_label ?? (b.payload.name || b.payload.title || b.payload.code || entity),
-      JSON.stringify(b.payload), reason, req.user!.id, req.user!.name, req.user!.email, nowIso(),
+      entity, action, recordId, label,
+      JSON.stringify(cleanPayload), reason, req.user!.id, req.user!.name, req.user!.email, nowIso(),
     )
 
     const owner = q.get<{ id: number }>(`SELECT id FROM users WHERE lower(email) = 'shabib@swk.properties' AND deleted_at IS NULL LIMIT 1`)
@@ -385,28 +431,36 @@ export default async function (app: FastifyInstance) {
     const row = q.get<any>(`SELECT * FROM master_change_requests WHERE id = ?`, id)
     if (!row) throw notFound('Master Log change request not found')
     if (row.status !== 'Pending') throw bad(`Request is already ${row.status}`)
+    if (!OFFICE_ADMIN_GATED_MASTER_ENTITIES.has(String(row.entity || ''))) {
+      throw forbidden(`Entity '${row.entity}' is not eligible for Master Log execution.`)
+    }
 
-    const payload = JSON.parse(row.payload_json || '{}')
+    let rawPayload: unknown
+    try { rawPayload = JSON.parse(row.payload_json || '{}') } catch { throw bad('Malformed change-request payload') }
+    const def = getDef(row.entity)
+    const cleanPayload = b.decision === 'approve' ? sanitizeMasterPayload(def, rawPayload) : {}
+    const targetRecordId = row.action === 'update' ? idOf(row.record_id) : null
     let committedRecord: any = null
+    const ownerCtx = { ...req.ctx, system: false }
 
     tx(() => {
-      if (b.decision === 'approve') {
-        const def = getDef(row.entity)
-        if (row.action === 'update' && row.record_id) {
-          committedRecord = updateRecord(def, Number(row.record_id), payload, SYSTEM_CTX)
-        } else {
-          committedRecord = createRecord(def, payload, SYSTEM_CTX)
-        }
-      }
-      q.run(
-        `UPDATE master_change_requests SET status = ?, decided_by = ?, decided_by_name = ?, decided_at = ?, decision_note = ? WHERE id = ?`,
+      const upd = q.run(
+        `UPDATE master_change_requests SET status = ?, decided_by = ?, decided_by_name = ?, decided_at = ?, decision_note = ? WHERE id = ? AND status = 'Pending'`,
         b.decision === 'approve' ? 'Approved' : 'Rejected',
         req.user!.id,
         req.user!.name,
         nowIso(),
-        String(b.note || '').trim() || null,
+        String(b.note || '').trim().slice(0, 1000) || null,
         id,
       )
+      if (Number((upd as any)?.changes ?? 0) !== 1) throw bad('Request has already been decided')
+      if (b.decision === 'approve') {
+        if (row.action === 'update' && targetRecordId) {
+          committedRecord = updateRecord(def, targetRecordId, cleanPayload, ownerCtx)
+        } else {
+          committedRecord = createRecord(def, cleanPayload, ownerCtx)
+        }
+      }
       q.run(
         `INSERT INTO audit_log(at, user_id, user_name, entity, record_id, record_label, action, changes, ip) VALUES (?,?,?,?,?,?,?,?,?)`,
         nowIso(), req.user!.id, req.user!.name, 'master_change_requests', id,
@@ -444,8 +498,8 @@ export default async function (app: FastifyInstance) {
     const pendingUniversal = tableExists('universal_approvals')
       ? q.all<any>(`SELECT * FROM universal_approvals WHERE deleted_at IS NULL AND status = 'Pending' ORDER BY id DESC LIMIT 50`)
       : []
-    const pendingRecycle = tableExists('approval_requests')
-      ? q.all<any>(`SELECT * FROM approval_requests WHERE status = 'Pending' ORDER BY id DESC LIMIT 50`)
+    const pendingRecycle = tableExists('recycle_bin_requests')
+      ? q.all<any>(`SELECT * FROM recycle_bin_requests WHERE deleted_at IS NULL AND status = 'Pending Owner Approval' ORDER BY id DESC LIMIT 50`)
       : []
 
     // Consolidated P&L / VAT snapshot (Standard + Privacy Fast Track — visible strictly to Shabib!)
@@ -548,16 +602,21 @@ export default async function (app: FastifyInstance) {
     const b = body<Record<string, any>>(req)
     const clientName = String(b.client_name || '').trim()
     const desc = String(b.description || '').trim()
-    const sub = Number(b.subtotal_aed) || 0
-    if (!clientName || !desc || sub <= 0) throw bad('client_name, description, and positive subtotal_aed are required')
-    const vatRate = b.vat_rate !== undefined ? Number(b.vat_rate) : 5
+    const sub = Number(b.subtotal_aed)
+    if (!clientName || !desc || !Number.isFinite(sub) || sub <= 0) {
+      throw bad('client_name, description, and positive finite subtotal_aed are required')
+    }
+    const vatRate = b.vat_rate !== undefined && b.vat_rate !== null && b.vat_rate !== '' ? Number(b.vat_rate) : 5
+    if (!Number.isFinite(vatRate) || vatRate < 0 || vatRate > 100) {
+      throw bad('vat_rate must be a finite percentage between 0 and 100')
+    }
     const vatAed = Math.round(sub * (vatRate / 100) * 100) / 100
     const totalAed = Math.round((sub + vatAed) * 100) / 100
     const invNo = nextFastTrackCode('FT-INV')
     const id = q.insert(
       `INSERT INTO privacy_fast_track_invoices (job_id, invoice_no, client_name, client_trn, description, subtotal_aed, vat_rate, vat_aed, total_aed, due_date, status, notes, created_by, created_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      b.job_id ? Number(b.job_id) : null, invNo, clientName, b.client_trn || null, desc, sub, vatRate, vatAed, totalAed,
+      b.job_id ? idOf(b.job_id) : null, invNo, clientName, b.client_trn || null, desc, sub, vatRate, vatAed, totalAed,
       b.due_date || todayStr(), b.status || 'Issued', b.notes || null, req.user!.id, nowIso(),
     )
     reply.status(201)
@@ -679,11 +738,13 @@ export default async function (app: FastifyInstance) {
     if (req.user?.party_id || isRestrictedStaffUser(req.user)) {
       throw forbidden('12-Stage Pipeline Playbook requires brokerage advisory or management access.')
     }
+    need(req, 'sales', 'view')
     return build12StageSnapshot()
   })
 
   app.post('/api/pipeline/12-stage/:jobId/move', async (req) => {
     if (req.user?.party_id || isRestrictedStaffUser(req.user)) throw forbidden('Access denied')
+    need(req, 'sales', 'edit')
     const jobId = idOf((req.params as any).jobId)
     const b = body<{ stage_12?: string; note?: string }>(req)
     const stage12 = String(b.stage_12 || '').trim()
@@ -703,10 +764,26 @@ export default async function (app: FastifyInstance) {
       throw forbidden('Command Center is restricted to Leadership & Operations.')
     }
     const today = todayStr()
-    const pipeline = build12StageSnapshot()
+    const canSeeSales = canAccessSwkAdminLogic(req.user) && can(req.user, 'sales', 'view')
+    const canSeeCrm = canAccessSwkAdminLogic(req.user) && can(req.user, 'crm', 'view')
+    const canSeeGps = canAccessFieldLiveMap(req.user)
+    const pipeline = canSeeSales
+      ? build12StageSnapshot()
+      : {
+          stages: [],
+          totals: {
+            total_deals: 0,
+            open_leads: 0,
+            active_inventory: 0,
+            active_mortgages: 0,
+            pipeline_value_aed: 0,
+            expected_commission_aed: 0,
+            weighted_gold_rush_aed: 0,
+          },
+        }
 
     // Live Office Attendance Today
-    const employees = q.all<any>(`SELECT id, name, designation, email FROM employees WHERE deleted_at IS NULL AND COALESCE(status, 'Active') = 'Active' ORDER BY name`)
+    const employees = q.all<any>(`SELECT id, name, designation FROM employees WHERE deleted_at IS NULL AND COALESCE(status, 'Active') = 'Active' ORDER BY name`)
     const attToday = q.all<any>(`SELECT employee_id, status, check_in, check_out, checkin_mode FROM attendance WHERE deleted_at IS NULL AND att_date = ?`, today)
     const attMap = new Map(attToday.map(a => [a.employee_id, a]))
     const attendanceBoard = employees.map(e => {
@@ -723,15 +800,16 @@ export default async function (app: FastifyInstance) {
       }
     })
 
-    // Live Field GPS Active Sessions
-    const fieldActive = tableExists('field_sessions')
-      ? q.all<any>(
-          `SELECT fs.id, fs.session_no, fs.assigned_location AS location_name, fs.status, fs.started_at AS start_at, fs.last_lat AS start_lat, fs.last_lng AS start_lng, e.name AS staff_name
-           FROM field_sessions fs LEFT JOIN employees e ON e.id = fs.employee_id
-           WHERE fs.deleted_at IS NULL AND fs.status IN ('Active (On Duty)', 'SOS Emergency Active', 'Active', 'Scheduled')
-           ORDER BY fs.id DESC LIMIT 30`,
-        )
-      : []
+    // Live Field GPS Active Sessions (strictly gated on Live GPS Map authorization)
+    const fieldActive =
+      canSeeGps && tableExists('field_sessions')
+        ? q.all<any>(
+            `SELECT fs.id, fs.session_no, fs.assigned_location AS location_name, fs.status, fs.started_at AS start_at, fs.last_lat AS start_lat, fs.last_lng AS start_lng, e.name AS staff_name
+             FROM field_sessions fs LEFT JOIN employees e ON e.id = fs.employee_id
+             WHERE fs.deleted_at IS NULL AND fs.status IN ('Active (On Duty)', 'SOS Emergency Active', 'Active', 'Scheduled')
+             ORDER BY fs.id DESC LIMIT 30`,
+          )
+        : []
 
     // Tasks Today + Team & Individual Monitor
     const rawOpenTasks = tableExists('tasks')
@@ -754,18 +832,22 @@ export default async function (app: FastifyInstance) {
       byAssignee.set(name, cur)
     }
 
-    // Assigned Clients (from referrals & staff)
-    const assignedClients = q.all<any>(
-      `SELECT l.id, l.lead_no, l.company AS client_name, l.contact_name, l.source, l.status, l.destination, l.est_value, l.created_at, u.name AS owner_name
-       FROM leads l LEFT JOIN users u ON u.id = l.owner_id
-       WHERE l.deleted_at IS NULL AND l.status NOT IN ('Unqualified')
-       ORDER BY l.id DESC LIMIT 30`,
-    )
+    // Assigned Clients (from referrals & staff) — gated on Leadership CRM access
+    const assignedClients = canSeeCrm
+      ? q.all<any>(
+          `SELECT l.id, l.lead_no, l.company AS client_name, l.contact_name, l.source, l.status, l.destination, l.est_value, l.created_at, u.name AS owner_name
+           FROM leads l LEFT JOIN users u ON u.id = l.owner_id
+           WHERE l.deleted_at IS NULL AND l.status NOT IN ('Unqualified')
+           ORDER BY l.id DESC LIMIT 30`,
+        )
+      : []
 
-    // Mortgage Desk Upcoming / Overdue Deadlines
-    const mortgageDeadlines = q.all<any>(
-      `SELECT * FROM mortgage_desk_events WHERE status NOT IN ('Completed') ORDER BY due_date ASC LIMIT 15`,
-    )
+    // Mortgage Desk Upcoming / Overdue Deadlines — gated on Leadership Sales access
+    const mortgageDeadlines = canSeeSales
+      ? q.all<any>(
+          `SELECT * FROM mortgage_desk_events WHERE status NOT IN ('Completed') ORDER BY due_date ASC LIMIT 15`,
+        )
+      : []
 
     // Critical Alerts
     const alerts: { severity: 'critical' | 'warning' | 'info'; title: string; detail: string; to: string }[] = []
@@ -776,7 +858,7 @@ export default async function (app: FastifyInstance) {
       alerts.push({ severity: 'warning', title: `${pendingMcr} Master Log approval(s) waiting`, detail: 'Office Admin submitted CORE Master edits for Owner sign-off.', to: '/shabibs-corner?tab=approvals' })
     }
     const overdueMort = mortgageDeadlines.filter(m => String(m.due_date).slice(0, 10) < today).length
-    if (overdueMort > 0) alerts.push({ severity: 'critical', title: `${overdueMort} overdue Mortgage / Valuation deadline(s)`, detail: 'Action immediately in Mortgage Exclusive Desk.', to: '/mortgage-desk' })
+    if (canSeeSales && overdueMort > 0) alerts.push({ severity: 'critical', title: `${overdueMort} overdue Mortgage / Valuation deadline(s)`, detail: 'Action immediately in Mortgage Exclusive Desk.', to: '/mortgage-desk' })
     const checkedInCount = attendanceBoard.filter(a => a.checked_in).length
     if (employees.length > 0 && checkedInCount < employees.length) {
       alerts.push({ severity: 'info', title: `${checkedInCount}/${employees.length} staff checked in today`, detail: 'Live office reception QR status at Al Saqr Building SZR.', to: '/reception-qr' })
@@ -810,6 +892,7 @@ export default async function (app: FastifyInstance) {
   // =========================================================================
   app.get('/api/client-vault', async (req) => {
     if (req.user?.party_id || isRestrictedStaffUser(req.user)) throw forbidden('Client Document Vault access denied.')
+    need(req, 'crm', 'view')
     const clients = q.all<any>(
       `SELECT id, code, name, contact_person, phone, email, kyc_status, status, created_at
        FROM parties WHERE deleted_at IS NULL AND (is_customer = 1 OR is_landlord = 1 OR is_tenant = 1)
@@ -845,9 +928,19 @@ export default async function (app: FastifyInstance) {
 
   app.get('/api/client-vault/:partyId', async (req) => {
     if (req.user?.party_id || isRestrictedStaffUser(req.user)) throw forbidden('Client Document Vault access denied.')
+    need(req, 'crm', 'view')
     const partyId = idOf((req.params as any).partyId)
-    const client = q.get<any>(`SELECT id, code, name, contact_person, phone, email, kyc_status, status FROM parties WHERE id = ? AND deleted_at IS NULL`, partyId)
-    if (!client) throw notFound('Client not found')
+    const rec = getRecord(getDef('parties'), partyId, req.ctx, { children: false })
+    const client = {
+      id: rec.id,
+      code: rec.code,
+      name: rec.name,
+      contact_person: rec.contact_person,
+      phone: rec.phone,
+      email: rec.email,
+      kyc_status: rec.kyc_status,
+      status: rec.status,
+    }
     const saved = q.all<any>(`SELECT * FROM client_vault_checklists WHERE party_id = ?`, partyId)
     const savedMap = new Map(saved.map(s => [s.doc_key, s]))
     const attachments = q.all<any>(`SELECT id, file_name, category, expiry_date, created_at FROM attachments WHERE deleted_at IS NULL AND link_entity = 'parties' AND link_id = ? ORDER BY id DESC`, partyId)
@@ -870,11 +963,31 @@ export default async function (app: FastifyInstance) {
 
   app.post('/api/client-vault/:partyId/item', async (req) => {
     if (req.user?.party_id || isRestrictedStaffUser(req.user)) throw forbidden('Client Document Vault access denied.')
+    need(req, 'crm', 'edit')
     const partyId = idOf((req.params as any).partyId)
+    getRecord(getDef('parties'), partyId, req.ctx, { children: false })
     const b = body<{ doc_key?: string; status?: string; attachment_id?: number | null; file_name?: string | null; expiry_date?: string | null; notes?: string }>(req)
     const spec = CLIENT_VAULT_REQUIRED_DOCS.find(d => d.key === b.doc_key)
     if (!spec) throw bad('Invalid document checklist key')
-    const status = String(b.status || '').trim().slice(0, 60) || 'Uploaded'
+    const status = String(b.status || '').trim() || 'Uploaded'
+    if (!CLIENT_VAULT_STATUSES.has(status)) {
+      throw bad(`Invalid status. Must be one of: ${[...CLIENT_VAULT_STATUSES].join(', ')}`)
+    }
+    if (status === 'Verified' && !can(req.user, 'compliance', 'approve') && !canAccessSwkAdminLogic(req.user)) {
+      throw forbidden('Only Compliance approvers or Leadership can mark client KYC documents as Verified.')
+    }
+    let attId: number | null = null
+    let attFileName: string | null = b.file_name ? String(b.file_name).trim().slice(0, 200) : null
+    if (b.attachment_id != null) {
+      attId = idOf(b.attachment_id)
+      const att = q.get<{ id: number; file_name: string }>(
+        `SELECT id, file_name FROM attachments WHERE id = ? AND deleted_at IS NULL AND link_entity = 'parties' AND link_id = ?`,
+        attId,
+        partyId,
+      )
+      if (!att) throw bad('Attachment does not exist or does not belong to this client.')
+      if (!attFileName) attFileName = att.file_name
+    }
     const ts = nowIso()
     const verifiedBy = status === 'Verified' ? req.user!.id : null
     const verifiedByName = status === 'Verified' ? req.user!.name : null
@@ -887,13 +1000,15 @@ export default async function (app: FastifyInstance) {
          attachment_id = COALESCE(excluded.attachment_id, client_vault_checklists.attachment_id),
          file_name = COALESCE(excluded.file_name, client_vault_checklists.file_name),
          expiry_date = excluded.expiry_date,
-         verified_by = COALESCE(excluded.verified_by, client_vault_checklists.verified_by),
-         verified_by_name = COALESCE(excluded.verified_by_name, client_vault_checklists.verified_by_name),
-         verified_at = COALESCE(excluded.verified_at, client_vault_checklists.verified_at),
+         verified_by = excluded.verified_by,
+         verified_by_name = excluded.verified_by_name,
+         verified_at = excluded.verified_at,
          notes = excluded.notes,
          updated_at = excluded.updated_at`,
-      partyId, spec.key, spec.label, status, b.attachment_id ?? null, b.file_name ?? null,
-      b.expiry_date || null, verifiedBy, verifiedByName, verifiedAt, b.notes || null, ts,
+      partyId, spec.key, spec.label, status, attId, attFileName,
+      b.expiry_date ? String(b.expiry_date).trim().slice(0, 20) : null,
+      verifiedBy, verifiedByName, verifiedAt,
+      b.notes ? String(b.notes).trim().slice(0, 2000) : null, ts,
     )
     return q.get(`SELECT * FROM client_vault_checklists WHERE party_id = ? AND doc_key = ?`, partyId, spec.key)
   })
@@ -903,6 +1018,7 @@ export default async function (app: FastifyInstance) {
   // =========================================================================
   app.get('/api/mortgage-desk/overview', async (req) => {
     if (req.user?.party_id || isRestrictedStaffUser(req.user)) throw forbidden('Mortgage Desk requires advisory or leadership access.')
+    need(req, 'sales', 'view')
     const cases = q.all<any>(
       `SELECT m.*, u.name AS advisor_name FROM mortgage_cases m LEFT JOIN users u ON u.id = m.owner_id WHERE m.deleted_at IS NULL ORDER BY m.id DESC LIMIT 100`,
     )
@@ -942,18 +1058,38 @@ export default async function (app: FastifyInstance) {
 
   app.post('/api/mortgage-desk/events', async (req, reply) => {
     if (req.user?.party_id || isRestrictedStaffUser(req.user)) throw forbidden('Access denied')
+    need(req, 'sales', 'create')
     const b = body<Record<string, any>>(req)
     if (!String(b.client_name || '').trim() || !String(b.due_date || '').trim()) {
       throw bad('client_name and due_date are required')
+    }
+    const status = String(b.status || 'Scheduled').trim()
+    if (!MORTGAGE_DESK_STATUSES.has(status)) {
+      throw bad(`Invalid status. Must be one of: ${[...MORTGAGE_DESK_STATUSES].join(', ')}`)
+    }
+    let caseId: number | null = null
+    if (b.mortgage_case_id != null && b.mortgage_case_id !== '') {
+      caseId = idOf(b.mortgage_case_id)
+      const exists = q.val<number>(`SELECT 1 FROM mortgage_cases WHERE id = ? AND deleted_at IS NULL`, caseId)
+      if (!exists) throw bad('Referenced mortgage case not found')
+    }
+    const valFee = b.valuation_fee_aed != null && b.valuation_fee_aed !== '' ? Number(b.valuation_fee_aed) : 0
+    const loanAmt = b.loan_amount_aed != null && b.loan_amount_aed !== '' ? Number(b.loan_amount_aed) : 0
+    if (!Number.isFinite(valFee) || valFee < 0 || !Number.isFinite(loanAmt) || loanAmt < 0) {
+      throw bad('valuation_fee_aed and loan_amount_aed must be non-negative numbers')
     }
     const ts = nowIso()
     const id = q.insert(
       `INSERT INTO mortgage_desk_events (mortgage_case_id, client_name, bank_name, event_type, due_date, status, rm_name, rm_phone, valuation_company, valuation_fee_aed, loan_amount_aed, notes, owner_id, created_by, created_at, updated_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      b.mortgage_case_id ? Number(b.mortgage_case_id) : null, String(b.client_name).trim(),
-      b.bank_name || 'Emirates NBD', b.event_type || 'Valuation Booking', String(b.due_date).trim(),
-      b.status || 'Scheduled', b.rm_name || null, b.rm_phone || null, b.valuation_company || null,
-      Number(b.valuation_fee_aed) || 0, Number(b.loan_amount_aed) || 0, b.notes || null,
+      caseId, String(b.client_name).trim().slice(0, 200),
+      String(b.bank_name || 'Emirates NBD').trim().slice(0, 120),
+      String(b.event_type || 'Valuation Booking').trim().slice(0, 120),
+      String(b.due_date).trim().slice(0, 30),
+      status, b.rm_name ? String(b.rm_name).trim().slice(0, 120) : null,
+      b.rm_phone ? String(b.rm_phone).trim().slice(0, 40) : null,
+      b.valuation_company ? String(b.valuation_company).trim().slice(0, 160) : null,
+      valFee, loanAmt, b.notes ? String(b.notes).trim().slice(0, 4000) : null,
       req.user!.id, req.user!.id, ts, ts,
     )
     reply.status(201)
@@ -962,13 +1098,18 @@ export default async function (app: FastifyInstance) {
 
   app.put('/api/mortgage-desk/events/:id', async (req) => {
     if (req.user?.party_id || isRestrictedStaffUser(req.user)) throw forbidden('Access denied')
+    need(req, 'sales', 'edit')
     const id = idOf((req.params as any).id)
     const cur = q.get<any>(`SELECT * FROM mortgage_desk_events WHERE id = ?`, id)
     if (!cur) throw notFound('Event not found')
     const b = body<Record<string, any>>(req)
+    const nextStatus = b.status !== undefined ? String(b.status).trim() : cur.status
+    if (!MORTGAGE_DESK_STATUSES.has(nextStatus)) {
+      throw bad(`Invalid status. Must be one of: ${[...MORTGAGE_DESK_STATUSES].join(', ')}`)
+    }
     q.run(
       `UPDATE mortgage_desk_events SET status = ?, due_date = ?, bank_name = ?, event_type = ?, rm_name = ?, rm_phone = ?, valuation_company = ?, notes = ?, updated_at = ? WHERE id = ?`,
-      b.status ?? cur.status, b.due_date ?? cur.due_date, b.bank_name ?? cur.bank_name, b.event_type ?? cur.event_type,
+      nextStatus, b.due_date ?? cur.due_date, b.bank_name ?? cur.bank_name, b.event_type ?? cur.event_type,
       b.rm_name ?? cur.rm_name, b.rm_phone ?? cur.rm_phone, b.valuation_company ?? cur.valuation_company, b.notes ?? cur.notes, nowIso(), id,
     )
     return q.get(`SELECT * FROM mortgage_desk_events WHERE id = ?`, id)
@@ -986,8 +1127,8 @@ export default async function (app: FastifyInstance) {
     const params: any[] = []
     if (category && category !== 'All') { where.push('category = ?'); params.push(category) }
     if (term) {
-      where.push('(lower(title) LIKE ? OR lower(challenge) LIKE ? OR lower(strategy_applied) LIKE ? OR lower(COALESCE(tags, \'\')) LIKE ?)')
-      const like = `%${term.toLowerCase()}%`
+      where.push(`(lower(title) LIKE ? ESCAPE '\\' OR lower(challenge) LIKE ? ESCAPE '\\' OR lower(strategy_applied) LIKE ? ESCAPE '\\' OR lower(COALESCE(tags, '')) LIKE ? ESCAPE '\\')`)
+      const like = `%${escapeLike(term.toLowerCase())}%`
       params.push(like, like, like, like)
     }
     const rows = q.all<any>(`SELECT * FROM ai_case_studies WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT 200`, ...params)
@@ -995,22 +1136,32 @@ export default async function (app: FastifyInstance) {
   })
 
   app.post('/api/ai-case-studies', async (req, reply) => {
-    if (req.user?.party_id || isRestrictedStaffUser(req.user)) throw forbidden('Only Leadership & Advisory staff can train new AI case studies.')
-    ensureSeededAiCaseStudies()
-    const b = body<Record<string, any>>(req)
-    if (!b.title?.trim() || !b.challenge?.trim() || !b.strategy_applied?.trim()) {
-      throw bad('title, challenge, and strategy_applied are required to train the AI knowledge base.')
+    if (!canAccessSwkAdminLogic(req.user)) {
+      throw forbidden('Only Leadership (Owner, Admin, Operations Manager) with AI edit permission can train new AI case studies.')
     }
-    const count = (q.val<number>(`SELECT COUNT(*) FROM ai_case_studies`) ?? 0) + 1
-    const code = `CS-SWK-${String(count).padStart(3, '0')}`
+    need(req, 'ai', 'edit')
+    ensureSeededAiCaseStudies()
+    const b = z.object({
+      category: z.string().trim().min(1).max(80).optional(),
+      title: z.string().trim().min(3).max(200),
+      client_profile: z.string().trim().max(1000).optional(),
+      property_context: z.string().trim().max(1000).optional(),
+      challenge: z.string().trim().min(3).max(2000),
+      strategy_applied: z.string().trim().min(3).max(4000),
+      winning_outcome: z.string().trim().max(2000).optional(),
+      lessons_learned: z.string().trim().max(2000).optional(),
+      tags: z.string().trim().max(500).optional(),
+    }).parse(req.body ?? {})
+    const nextNum = (q.val<number>(`SELECT COALESCE(MAX(id), 0) FROM ai_case_studies`) ?? 0) + 1
+    const code = `CS-SWK-${String(nextNum).padStart(3, '0')}`
     const ts = nowIso()
     const id = q.insert(
       `INSERT INTO ai_case_studies (code, category, title, client_profile, property_context, challenge, strategy_applied, winning_outcome, lessons_learned, tags, trained_by, trained_by_name, is_active, created_at, updated_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`,
-      code, b.category || 'Secondary Resale', b.title.trim(), b.client_profile?.trim() || 'UAE Buyer / Investor',
-      b.property_context?.trim() || 'Dubai Property', b.challenge.trim(), b.strategy_applied.trim(),
-      b.winning_outcome?.trim() || 'Closed successfully', b.lessons_learned?.trim() || b.strategy_applied.trim(),
-      b.tags?.trim() || '', req.user!.id, req.user!.name, ts, ts,
+      code, b.category || 'Secondary Resale', b.title, b.client_profile || 'UAE Buyer / Investor',
+      b.property_context || 'Dubai Property', b.challenge, b.strategy_applied,
+      b.winning_outcome || 'Closed successfully', b.lessons_learned || b.strategy_applied,
+      b.tags || '', req.user!.id, req.user!.name, ts, ts,
     )
     reply.status(201)
     return q.get(`SELECT * FROM ai_case_studies WHERE id = ?`, id)
@@ -1036,12 +1187,13 @@ export default async function (app: FastifyInstance) {
     const b = body<Record<string, any>>(req)
     try { assertZeroShabibPublicPayload(b, 'Social Campaign') } catch (e: any) { throw bad(e?.message || 'Blocked by public website privacy lock.') }
     if (!b.title?.trim() || !b.caption?.trim()) throw bad('title and caption are required')
+    const targetUrl = b.target_url ? assertSafeHttpUrl(b.target_url, 'target_url') : 'https://www.swkpropertiesuae.com'
     const ts = nowIso()
     const id = q.insert(
       `INSERT INTO website_social_campaigns (title, channel, status, publish_date, target_url, caption, offer_highlight, budget_aed, leads_count, created_by, created_at, updated_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
       b.title.trim(), b.channel || 'Instagram', b.status || 'Scheduled', b.publish_date || todayStr(),
-      b.target_url || 'https://www.swkpropertiesuae.com', b.caption.trim(), b.offer_highlight || null,
+      targetUrl, b.caption.trim(), b.offer_highlight || null,
       Number(b.budget_aed) || 0, Number(b.leads_count) || 0, req.user!.id, ts, ts,
     )
     reply.status(201)

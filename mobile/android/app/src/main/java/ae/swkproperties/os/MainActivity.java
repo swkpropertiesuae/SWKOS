@@ -1,10 +1,12 @@
 package ae.swkproperties.os;
 
+import android.app.Activity;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.WebSettings;
@@ -13,17 +15,58 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginHandle;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.regex.Pattern;
 
 /**
  * Hardened Capacitor 7 BridgeActivity:
  * - FLAG_SECURE blocks screenshots, screen recording and Android Recents previews.
  * - Creates notification channels (swk_messages, swk_ops_alerts, swk_calls_sos, swk_field_duty, swk_call_audio).
- * - Preserves incoming call wake & deep-link navigation routes safely without exposing raw tokens.
+ * - Verifies a per-boot in-process nonce before honoring lock-screen wake or internal launch routes.
  */
 public class MainActivity extends BridgeActivity {
     public static final String EXTRA_LAUNCH_ROUTE = "swk_route";
     public static final String EXTRA_INCOMING_CALL = "swk_incoming_call";
     public static final String EXTRA_CALL_ID = "swk_call_id";
+    public static final String EXTRA_INTERNAL_NONCE = "swk_internal_nonce";
+
+    private static final Pattern SAFE_ROUTE_PATTERN = Pattern.compile("^/[A-Za-z0-9/_?&=%.-]{0,200}$");
+    private static final String PROCESS_NONCE = generateProcessNonce();
+
+    private static String generateProcessNonce() {
+        byte[] b = new byte[24];
+        new SecureRandom().nextBytes(b);
+        return Base64.encodeToString(b, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP);
+    }
+
+    static String internalNonce() {
+        return PROCESS_NONCE;
+    }
+
+    private static boolean hasValidInternalNonce(Intent intent) {
+        if (intent == null) return false;
+        String supplied = intent.getStringExtra(EXTRA_INTERNAL_NONCE);
+        if (supplied == null || supplied.isEmpty()) return false;
+        return MessageDigest.isEqual(
+            supplied.getBytes(StandardCharsets.UTF_8),
+            PROCESS_NONCE.getBytes(StandardCharsets.UTF_8)
+        );
+    }
+
+    static void clearLockScreenFlags(Activity activity) {
+        if (activity == null || activity.isFinishing()) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            activity.runOnUiThread(() -> {
+                try {
+                    activity.setShowWhenLocked(false);
+                    activity.setTurnScreenOn(false);
+                } catch (Throwable ignored) {
+                }
+            });
+        }
+    }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -31,7 +74,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         // Prevent screenshots, screen capture & OS Recents thumbnail leaks of CRM/PII data.
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
-        // Hardware-accelerate Chromium WebView compositing & HTTP cache for 60-120fps scrolling.
+        // Hardware-accelerate Chromium WebView compositing & disable local file/content URI access.
         try {
             if (getBridge() != null && getBridge().getWebView() != null) {
                 WebView webView = getBridge().getWebView();
@@ -40,7 +83,8 @@ public class MainActivity extends BridgeActivity {
                 WebSettings ws = webView.getSettings();
                 ws.setCacheMode(WebSettings.LOAD_DEFAULT);
                 ws.setDomStorageEnabled(true);
-                ws.setDatabaseEnabled(true);
+                ws.setAllowFileAccess(false);
+                ws.setAllowContentAccess(false);
                 ws.setMediaPlaybackRequiresUserGesture(false);
             }
         } catch (Throwable ignored) {
@@ -62,33 +106,42 @@ public class MainActivity extends BridgeActivity {
         handleLaunchIntent(intent, true);
     }
 
+    private static boolean isSafeInternalRoute(String route) {
+        if (route == null) return false;
+        String clean = route.trim();
+        if (!SAFE_ROUTE_PATTERN.matcher(clean).matches()) return false;
+        if (clean.startsWith("//") || clean.contains("..") || clean.contains("\\")) return false;
+        String lower = clean.toLowerCase(java.util.Locale.ROOT);
+        if (lower.startsWith("/api/") || lower.equals("/api")) return false;
+        return true;
+    }
+
     private void handleLaunchIntent(Intent intent, boolean notifyActivePlugin) {
         if (intent == null) return;
-        boolean isIncomingCall = intent.getBooleanExtra(EXTRA_INCOMING_CALL, false);
-        if (isIncomingCall && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true);
-            setTurnScreenOn(true);
+        boolean trustedInternal = hasValidInternalNonce(intent);
+        boolean isIncomingCall = trustedInternal && intent.getBooleanExtra(EXTRA_INCOMING_CALL, false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(isIncomingCall);
+            setTurnScreenOn(isIncomingCall);
+        }
+        if (!trustedInternal) {
+            return;
         }
 
         String route = intent.getStringExtra(EXTRA_LAUNCH_ROUTE);
-        if (route == null || route.trim().isEmpty()) {
-            route = intent.getStringExtra("url");
-        }
-        if (route != null) {
+        if (isSafeInternalRoute(route)) {
             String clean = route.trim();
-            if (clean.startsWith("/") && !clean.startsWith("//")) {
-                SwkSecurePlugin.setPendingLaunchRoute(clean);
-                if (notifyActivePlugin && getBridge() != null) {
-                    PluginHandle handle = getBridge().getPlugin("SwkSecure");
-                    Plugin instance = handle != null ? handle.getInstance() : null;
-                    if (instance instanceof SwkSecurePlugin) {
-                        JSObject payload = new JSObject();
-                        payload.put("route", clean);
-                        ((SwkSecurePlugin) instance).emitBridgeEvent(
-                            isIncomingCall ? "swkIncomingCall" : "swkNavigate",
-                            payload
-                        );
-                    }
+            SwkSecurePlugin.setPendingLaunchRoute(clean);
+            if (notifyActivePlugin && getBridge() != null) {
+                PluginHandle handle = getBridge().getPlugin("SwkSecure");
+                Plugin instance = handle != null ? handle.getInstance() : null;
+                if (instance instanceof SwkSecurePlugin) {
+                    JSObject payload = new JSObject();
+                    payload.put("route", clean);
+                    ((SwkSecurePlugin) instance).emitBridgeEvent(
+                        isIncomingCall ? "swkIncomingCall" : "swkNavigate",
+                        payload
+                    );
                 }
             }
         }

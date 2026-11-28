@@ -28,3 +28,38 @@ export const todayIso = () => new Date().toLocaleDateString('sv-SE')
 export const nowIsoLocal = () => new Date().toLocaleString('sv-SE').slice(0, 16).replace(' ', 'T')
 export const cls = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ')
 export function download(blob: Blob, name: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) }
+
+const CTRL_CHARS_RE = /[\u0000-\u001f\u007f]/
+
+/**
+ * Validates an external/link URL for safe use in `<a href>`, `window.open`, or `location.assign`.
+ * Allows ONLY `https:`, `http:`, `mailto:`, `tel:`, or safe same-origin relative paths `/...` (not `//...`).
+ * Rejects `javascript:`, `data:`, `vbscript:`, protocol-relative URLs, and control characters.
+ */
+export function safeExternalUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const s = raw.trim()
+  if (!s || CTRL_CHARS_RE.test(s)) return null
+  if (s.startsWith('/')) {
+    if (s.startsWith('//') || s.startsWith('/\\')) return null
+    return s
+  }
+  try {
+    const u = new URL(s)
+    if (u.protocol === 'https:' || u.protocol === 'http:' || u.protocol === 'mailto:' || u.protocol === 'tel:') {
+      return u.href
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+/** Validates an in-app relative route path for React Router `<Link to>` / `navigate()`. */
+export function safeInternalPath(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const s = raw.trim()
+  if (!s || CTRL_CHARS_RE.test(s)) return null
+  if (!s.startsWith('/') || s.startsWith('//') || s.startsWith('/\\')) return null
+  return s
+}

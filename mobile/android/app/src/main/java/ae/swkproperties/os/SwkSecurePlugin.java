@@ -208,14 +208,28 @@ public class SwkSecurePlugin extends Plugin {
             }
         }
         KeyPairGenerator kpg = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, ANDROID_KEYSTORE);
-        KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
+        KeyGenParameterSpec.Builder builder = new KeyGenParameterSpec.Builder(
             DEVICE_EC_ALIAS,
             KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY
         )
             .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
-            .setDigests(KeyProperties.DIGEST_SHA256)
-            .build();
-        kpg.initialize(spec);
+            .setDigests(KeyProperties.DIGEST_SHA256);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                builder.setIsStrongBoxBacked(true);
+                kpg.initialize(builder.build());
+                return kpg.generateKeyPair();
+            } catch (Throwable ignored) {
+                // StrongBox unavailable on this device; fall back to standard TEE AndroidKeyStore.
+                builder = new KeyGenParameterSpec.Builder(
+                    DEVICE_EC_ALIAS,
+                    KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY
+                )
+                    .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
+                    .setDigests(KeyProperties.DIGEST_SHA256);
+            }
+        }
+        kpg.initialize(builder.build());
         return kpg.generateKeyPair();
     }
 
@@ -250,19 +264,29 @@ public class SwkSecurePlugin extends Plugin {
             throw new IllegalArgumentException("Invalid ECDSA DER signature");
         }
         int idx = 1;
+        if (idx >= der.length) throw new IllegalArgumentException("Truncated DER length");
         int seqLen = der[idx++] & 0xff;
         if ((seqLen & 0x80) != 0) {
             int lenBytes = seqLen & 0x7f;
+            if (lenBytes == 0 || lenBytes > 2 || idx + lenBytes > der.length) {
+                throw new IllegalArgumentException("Invalid DER sequence length");
+            }
             idx += lenBytes;
         }
-        if (idx >= der.length || der[idx++] != 0x02) throw new IllegalArgumentException("Missing DER r tag");
+        if (idx + 2 > der.length || der[idx++] != 0x02) throw new IllegalArgumentException("Missing DER r tag");
         int rLen = der[idx++] & 0xff;
         int rOff = idx;
+        if (rLen <= 0 || rLen > 33 || rOff + rLen > der.length) {
+            throw new IllegalArgumentException("Invalid DER r length");
+        }
         idx += rLen;
 
-        if (idx >= der.length || der[idx++] != 0x02) throw new IllegalArgumentException("Missing DER s tag");
+        if (idx + 2 > der.length || der[idx++] != 0x02) throw new IllegalArgumentException("Missing DER s tag");
         int sLen = der[idx++] & 0xff;
         int sOff = idx;
+        if (sLen <= 0 || sLen > 33 || sOff + sLen > der.length) {
+            throw new IllegalArgumentException("Invalid DER s length");
+        }
 
         byte[] out = new byte[64];
         copyUnsignedCoordinate(der, rOff, rLen, out, 0);
@@ -271,6 +295,9 @@ public class SwkSecurePlugin extends Plugin {
     }
 
     private static void copyUnsignedCoordinate(byte[] src, int srcOff, int srcLen, byte[] dst, int dstStart) {
+        if (srcOff < 0 || srcLen <= 0 || srcOff + srcLen > src.length) {
+            throw new IllegalArgumentException("Out-of-bounds DER coordinate");
+        }
         if (srcLen > 32) {
             int trim = srcLen - 32;
             System.arraycopy(src, srcOff + trim, dst, dstStart, 32);
@@ -582,6 +609,7 @@ public class SwkSecurePlugin extends Plugin {
     public void endIncomingCall(PluginCall call) {
         try {
             SwkIncomingCallService.dismissIncomingCallWake(getContext());
+            MainActivity.clearLockScreenFlags(getActivity());
         } catch (Throwable ignored) {
         }
         call.resolve();

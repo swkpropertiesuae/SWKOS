@@ -13,7 +13,7 @@ export function scoreLead(l: Record<string, any>) {
   if (l.phone) s += 15
   if (l.email) s += 10
   if (num(l.est_value) > 0) s += 10
-  if (num(l.est_value) >= 200_000_000) s += 10 // 2M AED in fils
+  if (num(l.est_value) >= 2_000_000) s += 10 // 2M AED (beforeSave receives AED major units)
   if (['Referral', 'Existing customer'].includes(l.source)) s += 15
   else if (['Property Finder', 'Bayut', 'Dubizzle', 'Portal enquiry', 'Inbound call', 'WhatsApp'].includes(l.source)) s += 8
   if (['Cash Buyer', 'Mortgage Pre-Approved'].includes(l.buyer_finance_type)) s += 15
@@ -102,7 +102,12 @@ export function claimLead(id: number, userId: number) {
   const l = q.get(`SELECT id, in_pool, owner_id FROM leads WHERE id = ? AND deleted_at IS NULL`, id)
   if (!l) throw bad('Lead not found')
   if (!l.in_pool && l.owner_id) throw bad('This lead already has an owner')
-  const claimed = q.run(`UPDATE leads SET owner_id = ?, in_pool = 0, routed_by = 'Claimed from pool', sla_due_at = ? WHERE id = ? AND COALESCE(in_pool, 0) = 1`, userId, new Date(Date.now() + minutes('lead_sla_minutes', 15) * 60_000).toISOString(), id)
+  const claimed = q.run(
+    `UPDATE leads SET owner_id = ?, in_pool = 0, routed_by = 'Claimed from pool', sla_due_at = ? WHERE id = ? AND deleted_at IS NULL AND (COALESCE(in_pool, 0) = 1 OR owner_id IS NULL)`,
+    userId,
+    new Date(Date.now() + minutes('lead_sla_minutes', 15) * 60_000).toISOString(),
+    id,
+  )
   if (!(claimed as any)?.changes) throw bad('Someone else just claimed this lead')
   return { ok: true, lead_id: id }
 }
@@ -137,25 +142,44 @@ export const paymentPlanHooks: Hooks = {
     const total = num(rec.booking_pct) + num(rec.construction_pct) + num(rec.handover_pct) + num(rec.post_handover_pct)
     if (Math.abs(total - 100) > 0.001) throw bad(`The split must total 100%. It totals ${total}%`)
     if (num(rec.construction_pct) > 0 && num(rec.construction_instalments) < 1) throw bad('Enter how many construction instalments there are')
+    if (num(rec.construction_instalments) > 120) throw bad('Construction instalments cannot exceed 120')
     if (num(rec.post_handover_pct) > 0 && num(rec.post_handover_months) < 1) throw bad('Enter the post-handover months')
+    if (num(rec.post_handover_months) > 180) throw bad('Post-handover months cannot exceed 180')
   },
+}
+
+function addMonthsSafe(ymd: string, months: number): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd ?? '').trim())
+  if (!m) throw bad('Dates must use YYYY-MM-DD format')
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3])
+  const check = new Date(Date.UTC(y, mo - 1, d))
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) {
+    throw bad(`Invalid calendar date: ${ymd}`)
+  }
+  const totalMo = (y * 12 + (mo - 1)) + months
+  const ny = Math.floor(totalMo / 12)
+  const nmo = ((totalMo % 12) + 12) % 12
+  const maxDay = new Date(Date.UTC(ny, nmo + 1, 0)).getUTCDate()
+  const nd = Math.min(d, maxDay)
+  return `${String(ny).padStart(4, '0')}-${String(nmo + 1).padStart(2, '0')}-${String(nd).padStart(2, '0')}`
 }
 
 /** Builds the dated schedule for a plan. Amounts are in AED, the last line of each stage absorbs rounding. */
 export function buildSchedule(plan: any, priceAed: number, startDate: string, handoverDate: string) {
+  const start = addMonthsSafe(startDate, 0)
+  const handover = addMonthsSafe(handoverDate, 0)
   const out: { stage: string; due: string; pct: number; amount: number }[] = []
-  const add = (d: string, m: number) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() + m); return t.toISOString().slice(0, 10) }
   const part = (stage: string, due: string[], pct: number) => {
     if (!pct || !due.length) return
     const total = Math.round(priceAed * pct / 100), each = Math.floor(total / due.length)
     due.forEach((d, i) => out.push({ stage, due: d, pct: Math.round(pct / due.length * 100) / 100, amount: i === due.length - 1 ? total - each * (due.length - 1) : each }))
   }
-  part('Booking', [startDate], num(plan.booking_pct))
-  const n = Math.max(1, num(plan.construction_instalments)), gap = num(plan.instalment_gap_months) || 3
-  part('During construction', Array.from({ length: num(plan.construction_pct) ? n : 0 }, (_, i) => add(startDate, gap * (i + 1))), num(plan.construction_pct))
-  part('On handover', [handoverDate], num(plan.handover_pct))
-  const pm = num(plan.post_handover_months)
-  part('Post-handover', Array.from({ length: num(plan.post_handover_pct) ? pm : 0 }, (_, i) => add(handoverDate, i + 1)), num(plan.post_handover_pct))
+  part('Booking', [start], num(plan.booking_pct))
+  const n = Math.min(120, Math.max(1, Math.floor(num(plan.construction_instalments)))), gap = Math.min(24, Math.max(1, Math.floor(num(plan.instalment_gap_months) || 3)))
+  part('During construction', Array.from({ length: num(plan.construction_pct) ? n : 0 }, (_, i) => addMonthsSafe(start, gap * (i + 1))), num(plan.construction_pct))
+  part('On handover', [handover], num(plan.handover_pct))
+  const pm = Math.min(180, Math.max(0, Math.floor(num(plan.post_handover_months))))
+  part('Post-handover', Array.from({ length: num(plan.post_handover_pct) ? pm : 0 }, (_, i) => addMonthsSafe(handover, i + 1)), num(plan.post_handover_pct))
   const sum = out.reduce((s, r) => s + r.amount, 0)
   return { schedule: out, total: sum, price: priceAed }
 }
@@ -168,8 +192,6 @@ export const holdbackHooks: Hooks = {
     if (pct > 0 && !rec.holdback_release_date) throw bad('Enter the date the holdback is released')
     rec.holdback_amount = Math.round(num(rec.agent_share) * pct / 100)
     if (rec.holdback_released && !old?.holdback_released && rec.holdback_release_date && rec.holdback_release_date > todayStr()) throw bad('The release date has not arrived yet')
-    const gross = num(rec.agent_share) + num(rec.vat_amount) - num(rec.deductions)
-    if (pct > 0 && !rec.holdback_released) rec.net_payable = Math.max(0, gross - num(rec.holdback_amount))
   },
 }
 
@@ -223,8 +245,11 @@ export function matchLeadsForUnit(unitId: number) {
 
 // ------------------------------------------------------------------ leaderboard
 export function leaderboard(month: string) {
-  if (!/^\d{4}-\d{2}$/.test(month)) throw bad('Month must look like 2026-11')
-  const from = `${month}-01`, to = `${month}-32`
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw bad('Month must look like 2026-11')
+  const [yr, mo] = month.split('-').map(Number)
+  const nextYr = mo === 12 ? yr + 1 : yr
+  const nextMo = mo === 12 ? 1 : mo + 1
+  const from = `${month}-01`, to = `${String(nextYr).padStart(4, '0')}-${String(nextMo).padStart(2, '0')}-01`
   const users = q.all<{ id: number; name: string }>(`SELECT id, name FROM users WHERE active = 1 AND deleted_at IS NULL AND party_id IS NULL ORDER BY name`)
   const group = (sql: string, ...a: any[]) => new Map(q.all<{ k: number; n: number }>(sql, ...a).map(r => [r.k, r.n]))
   const converted = group(`SELECT owner_id k, COUNT(*) n FROM leads WHERE deleted_at IS NULL AND status = 'Converted' AND updated_at >= ? AND updated_at < ? GROUP BY owner_id`, from, to)

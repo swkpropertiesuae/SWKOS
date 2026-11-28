@@ -2,6 +2,10 @@ import { q, tx, qi, tableExists } from '../db'
 import { audit, getDef, SYSTEM_CTX } from '../engine'
 import { ENTITIES } from '../../shared/entities'
 import { nowIso, toCents } from '../util'
+import { config } from '../config'
+import { getSetting } from '../settings'
+import { removeStored } from '../integrations/storage'
+import { SWK_COMPANY_PHONE } from '../../shared/corporate-footer'
 import { backupBeforeReset } from './business-data'
 import {
   UAE_CATALOG_VERSION,
@@ -511,9 +515,15 @@ export function seedUaeProjectsCatalog(): number {
     }
 
     // One-time idempotent internal CRM Promoter assignment for The Arts District by Binghatti:
-    // Registers Shabib Siraj (+971 55 155 4680) in internal CRM agents, assigns him as CRM Promoter on
+    // Registers Shabib Siraj in internal CRM agents, assigns him as CRM Promoter on
     // The Arts District by Binghatti, and creates an active CRM Launch Campaign. Strictly internal CRM only
     // (never exposed on public website / /api/public/share/:token / catalog-kit exports).
+    // Phone is read from OWNER_PROMOTER_PHONE env / settings in production so no personal phone is hardcoded in prod.
+    const promoterPhone = String(
+      process.env.OWNER_PROMOTER_PHONE ||
+      getSetting('owner_promoter_phone') ||
+      (config.isProd ? SWK_COMPANY_PHONE : '+971 55 155 4680'),
+    ).trim()
     const promoterSyncKey = 'crm-promoter:the-arts-district-by-binghatti:shabib-siraj:v1'
     if (!q.val(`SELECT 1 FROM settings WHERE key = ?`, promoterSyncKey)) {
       const artsProp = q.get<{ id: number }>(
@@ -551,7 +561,7 @@ export function seedUaeProjectsCatalog(): number {
               'SWK-OWNER-PROMOTER',
               'Managing Director & Off-Plan Promoter',
               'Off-Plan Launch Promotion & VIP Private Client Advisory',
-              '+971 55 155 4680',
+              promoterPhone,
               'shabib@swk.properties',
               dxbBranchId,
               ts.slice(0, 10),
@@ -569,7 +579,7 @@ export function seedUaeProjectsCatalog(): number {
           `UPDATE properties SET promoter_id = COALESCE(promoter_id, ?), promoter_name = COALESCE(NULLIF(promoter_name, ''), ?), promoter_phone = COALESCE(NULLIF(promoter_phone, ''), ?), agent_id = COALESCE(agent_id, ?), updated_at = ? WHERE id = ?`,
           shabibUserId,
           'Shabib Siraj',
-          '+971 55 155 4680',
+          promoterPhone,
           shabibAgentId,
           ts,
           propId,
@@ -590,8 +600,8 @@ export function seedUaeProjectsCatalog(): number {
               shabibUserId,
               propId,
               'Shabib Siraj',
-              '+971 55 155 4680',
-              'Internal CRM flagship off-plan promotion for The Arts District by Binghatti (Dubai Silicon Oasis / Nadd Hessa). CRM Promoter: Shabib Siraj (+971 55 155 4680). Studios from AED 525,000 (AED 2,500/mo), 1BR from AED 850,000 (AED 4,250/mo), 2BR Corner from AED 1,300,000 on official 60/40 flexible payment plan. Backed by Narrated Veo 3.1 Film, 12-Page Binghatti Brand Brochure PDF, 3-Page 60/40 Payment Plan PDF & 16-Slide Brand Deck.',
+              promoterPhone,
+              `Internal CRM flagship off-plan promotion for The Arts District by Binghatti (Dubai Silicon Oasis / Nadd Hessa). CRM Promoter: Shabib Siraj (${promoterPhone}). Studios from AED 525,000 (AED 2,500/mo), 1BR from AED 850,000 (AED 4,250/mo), 2BR Corner from AED 1,300,000 on official 60/40 flexible payment plan. Backed by Narrated Veo 3.1 Film, 12-Page Binghatti Brand Brochure PDF, 3-Page 60/40 Payment Plan PDF & 16-Slide Brand Deck.`,
               ts,
               ts,
             )
@@ -653,6 +663,7 @@ export async function runUaeCatalogMigrationAndSeed(opts: { seedProjects?: boole
     }
 
     const ts = nowIso()
+    const orphanedStoredFiles: string[] = []
     tx(() => {
       const catalogTables = new Set(['properties', 'units', 'developers', 'communities'])
       const refUnits = findReferencedIds('units', catalogTables)
@@ -765,7 +776,14 @@ export async function runUaeCatalogMigrationAndSeed(opts: { seedProjects?: boole
           try { q.run(`DELETE FROM ${qi(polyTbl)} WHERE entity = ? AND record_id NOT IN (SELECT id FROM ${qi(tbl)})`, ent) } catch { /* ignore schema variance */ }
         }
         if (tableExists('attachments')) {
-          try { q.run(`DELETE FROM attachments WHERE link_entity = ? AND link_id NOT IN (SELECT id FROM ${qi(tbl)})`, ent) } catch { /* ignore */ }
+          try {
+            const orphanAtts = q.all<{ stored_name: string }>(
+              `SELECT stored_name FROM attachments WHERE link_entity = ? AND link_id NOT IN (SELECT id FROM ${qi(tbl)})`,
+              ent,
+            )
+            for (const a of orphanAtts) if (a.stored_name) orphanedStoredFiles.push(a.stored_name)
+            q.run(`DELETE FROM attachments WHERE link_entity = ? AND link_id NOT IN (SELECT id FROM ${qi(tbl)})`, ent)
+          } catch { /* ignore */ }
         }
       }
 
@@ -788,6 +806,10 @@ export async function runUaeCatalogMigrationAndSeed(opts: { seedProjects?: boole
         )
       } catch { /* audit optional during minimal test bootstrap */ }
     })
+
+    for (const storedName of orphanedStoredFiles) {
+      try { await removeStored(storedName) } catch { /* ignore */ }
+    }
 
     result.resetRan = true
   }

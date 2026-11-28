@@ -46,7 +46,9 @@ function matchCommunity(p: Prop) {
 export default function MarketPage() {
   const qc = useQueryClient()
   const toast = useToast()
-  const canProps = useMeta().can('properties')
+  const { can } = useMeta()
+  const canProps = can('properties')
+  const canSyncDld = can('properties', 'edit') || can('admin', 'edit')
   const { data, isLoading } = useQuery({ queryKey: ['market-props'], enabled: canProps, queryFn: () => get<{ rows: Prop[] }>('/api/e/properties?pageSize=2000') })
   const pulseQ = useQuery({
     queryKey: ['swk-market-pulse'],
@@ -95,6 +97,7 @@ export default function MarketPage() {
   }, [emirateFilter, segFilter, commQuery])
 
   const syncDldNow = async () => {
+    if (!canSyncDld) return
     setSyncingDld(true)
     try {
       const r = await post<{ insertedCount: number; date: string }>('/api/swk-ops/dld-sync', {})
@@ -109,15 +112,21 @@ export default function MarketPage() {
 
   const kpi = useMemo(() => {
     const tx = COMMUNITIES.reduce((s, c) => s + c.transactionsQ, 0)
+    const ppsfNow = avg(COMMUNITIES.map(c => c.ppsf))
+    const ppsfLy = avg(COMMUNITIES.map(c => c.ppsfLY))
+    const txSpark = QUARTERS.map((_, i) => COMMUNITIES.reduce((s, c) => s + (seriesFor(c, 'tx')[i] ?? 0), 0))
+    const txBase = txSpark[4] ?? 0
+    const txLatest = txSpark[8] ?? txSpark[txSpark.length - 1] ?? 0
     return {
-      ppsf: avg(COMMUNITIES.map(c => c.ppsf)),
-      ppsfYoY: (avg(COMMUNITIES.map(c => c.ppsf)) / avg(COMMUNITIES.map(c => c.ppsfLY)) - 1) * 100,
+      ppsf: ppsfNow,
+      ppsfYoY: ppsfLy > 0 ? (ppsfNow / ppsfLy - 1) * 100 : 0,
       yieldPct: avg(COMMUNITIES.map(c => c.yieldPct)),
       tx,
-      offPlan: COMMUNITIES.reduce((s, c) => s + c.offPlanShare * c.transactionsQ, 0) / tx,
-      ppsfSpark: QUARTERS.map((_, i) => avg(COMMUNITIES.map(c => c.trend[i]))),
-      yieldSpark: QUARTERS.map((_, i) => avg(COMMUNITIES.map(c => seriesFor(c, 'yield')[i]))),
-      txSpark: QUARTERS.map((_, i) => COMMUNITIES.reduce((s, c) => s + seriesFor(c, 'tx')[i], 0)),
+      txDelta: txBase > 0 ? (txLatest / txBase - 1) * 100 : 0,
+      offPlan: tx > 0 ? COMMUNITIES.reduce((s, c) => s + c.offPlanShare * c.transactionsQ, 0) / tx : 0,
+      ppsfSpark: QUARTERS.map((_, i) => avg(COMMUNITIES.map(c => c.trend[i] ?? c.ppsf))),
+      yieldSpark: QUARTERS.map((_, i) => avg(COMMUNITIES.map(c => seriesFor(c, 'yield')[i] ?? c.yieldPct))),
+      txSpark,
     }
   }, [])
 
@@ -129,9 +138,11 @@ export default function MarketPage() {
         title={<>Market <span className="swk-shimmer-text">Pulse</span> & Site-Visit Companion</>}
         subtitle={`Complete Dubai & Abu Dhabi community intelligence across all ${COMMUNITIES.length} master corridors — live DLD transactions, 15-year future masterplan outlook (2026–2041), field-visit client closing keywords, real estate news alerts, and live UAE mortgage rates.`}
         actions={<>
-          <button type="button" className="swk-btn swk-btn-primary" disabled={syncingDld} onClick={() => void syncDldNow()}>
-            <RefreshCw size={15} className={syncingDld ? 'animate-spin' : ''} /> {syncingDld ? 'Syncing DLD…' : 'Sync Daily DLD Feed'}
-          </button>
+          {canSyncDld && (
+            <button type="button" className="swk-btn swk-btn-primary" disabled={syncingDld} onClick={() => void syncDldNow()}>
+              <RefreshCw size={15} className={syncingDld ? 'animate-spin' : ''} /> {syncingDld ? 'Syncing DLD…' : 'Sync Daily DLD Feed'}
+            </button>
+          )}
           <Link to="/e/communities" className="swk-btn swk-btn-ghost"><MapPin size={16} /> All {COMMUNITIES.length} Communities</Link>
           <Link to="/toolkit" className="swk-btn swk-btn-ghost"><Calculator size={16} /> Deal & Mortgage Toolkit</Link>
         </>}
@@ -140,7 +151,7 @@ export default function MarketPage() {
       <Reveal className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile tone="navy" label={`Avg price / sq ft (${COMMUNITIES.length} Areas)`} value={kpi.ppsf} format={fmtPpsf} delta={kpi.ppsfYoY} hint="YoY · Dubai & Abu Dhabi corridors" spark={kpi.ppsfSpark} icon={<Landmark size={16} />} />
         <StatTile label="Avg gross rental yield" value={kpi.yieldPct} format={v => pct(v, 2)} hint="RERA / ADM index rents" spark={kpi.yieldSpark} icon={<Percent size={16} />} />
-        <StatTile label="Quarterly UAE volume" value={kpi.tx} format={fmtInt} delta={(kpi.txSpark[8] / kpi.txSpark[4] - 1) * 100} hint={`Across ${COMMUNITIES.length} communities`} spark={kpi.txSpark} icon={<Activity size={16} />} />
+        <StatTile label="Quarterly UAE volume" value={kpi.tx} format={fmtInt} delta={kpi.txDelta} hint={`Across ${COMMUNITIES.length} communities`} spark={kpi.txSpark} icon={<Activity size={16} />} />
         <StatTile tone="champ" label="Off-plan share" value={kpi.offPlan} format={fmtPct1} hint="Oqood vs Ready Title Deed" icon={<Building2 size={16} />} />
       </Reveal>
 
@@ -237,7 +248,14 @@ export default function MarketPage() {
                       <button
                         key={kw}
                         type="button"
-                        onClick={() => { void navigator.clipboard?.writeText(kw); toast.ok(`Copied keyword: "${kw}"`) }}
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(kw)
+                            toast.ok(`Copied keyword: "${kw}"`)
+                          } catch {
+                            toast.error('Clipboard unavailable')
+                          }
+                        }}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#0f2a33] text-[#f8f5ef] hover:opacity-90 transition"
                       >
                         <Sparkles size={11} /> {kw} <Copy size={10} />
@@ -251,7 +269,14 @@ export default function MarketPage() {
                         <span><strong className="text-[#7E3039]">#{idx + 1}:</strong> “{line}”</span>
                         <button
                           type="button"
-                          onClick={() => { void navigator.clipboard?.writeText(line); toast.ok('Pitch phrase copied to clipboard') }}
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(line)
+                              toast.ok('Pitch phrase copied to clipboard')
+                            } catch {
+                              toast.error('Clipboard unavailable')
+                            }
+                          }}
                           className="text-muted hover:text-ink flex-none"
                           title="Copy pitch line"
                         >
@@ -363,7 +388,7 @@ export default function MarketPage() {
                   <p className="text-xs text-muted">{n.summary}</p>
                   {n.client_pitch_talking_point && (
                     <div className="p-2 rounded-xl bg-white border border-[#f4f0e8] text-xs text-[#16363f] font-semibold">
-                      💡 <strong>Tell Client:</strong> {n.client_pitch_talking_point}
+                      <strong>Client talking point:</strong> {n.client_pitch_talking_point}
                     </div>
                   )}
                 </div>
@@ -419,7 +444,7 @@ export default function MarketPage() {
                 <div className="p-2.5 rounded-xl bg-white border border-[#f4f0e8]">
                   <div className="text-[11px] text-muted">CBUAE DBR Ratio</div>
                   <div className={`font-display font-bold text-sm ${mPlan.dbrOk ? 'text-[#16363f]' : 'text-[#7E3039]'}`}>
-                    {pct(mPlan.dbr * 100, 1)} {mPlan.dbrOk ? '✓ OK' : '⚠ >50%'}
+                    {pct(mPlan.dbr * 100, 1)} {mPlan.dbrOk ? 'Within limit' : 'Above 50%'}
                   </div>
                 </div>
               </div>
@@ -773,7 +798,12 @@ function CommunityDrawer({ c, companion, props, onClose }: { c: Community; compa
           <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(15,42,51,.1), rgba(15,42,51,.9))' }} />
           <button type="button" onClick={onClose} autoFocus className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 grid place-items-center text-ink hover:bg-white" aria-label="Close"><X size={18} /></button>
           <div className="absolute left-5 right-5 bottom-4 text-white">
-            <div className="flex gap-1.5 mb-2"><Pill tone="champ">{c.ticker ?? c.segment}</Pill><Pill tone="grey"><img src="/brand/os/SWK_Emblem_Transparent.svg" alt="" className="w-3.5 h-3.5 object-contain" /> {c.lat.toFixed(3)}, {c.lng.toFixed(3)}</Pill></div>
+            <div className="flex gap-1.5 mb-2">
+              <Pill tone="champ">{c.ticker ?? c.segment}</Pill>
+              {Number.isFinite(c.lat) && Number.isFinite(c.lng) && (
+                <Pill tone="grey"><img src="/brand/os/SWK_Emblem_Transparent.svg" alt="" className="w-3.5 h-3.5 object-contain" /> {c.lat.toFixed(3)}, {c.lng.toFixed(3)}</Pill>
+              )}
+            </div>
             <div className="font-display text-[28px] font-semibold leading-tight">{c.name}</div>
           </div>
         </div>

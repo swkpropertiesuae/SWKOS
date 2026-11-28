@@ -11,6 +11,7 @@ import {
 import { CLOSING_TRACKS, SHABIB_PAYMENT_MODES, type ClosingStageItem, type ClosingTrack } from '@shared/shabib-workspace'
 import { del, get, openAuthFile, post, put, upload } from '../../lib/api'
 import { useToast } from '../../lib/toast'
+import { useDialogs } from '../../ui/kit'
 import { CustomSelect } from '../CustomSelect'
 import { FormAttachmentField } from '../FormAttachmentField'
 
@@ -22,6 +23,7 @@ const aed = (n: unknown) => {
 export function ShabibClosingsTab() {
   const qc = useQueryClient()
   const toast = useToast()
+  const dlg = useDialogs()
   const [trackFilter, setTrackFilter] = useState<'all' | ClosingTrack>('all')
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [showCreate, setShowCreate] = useState(false)
@@ -201,16 +203,16 @@ export function ShabibClosingsTab() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-card p-5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card p-5 shadow-xs">
         <div>
           <h2 className="m-0 text-[18px] font-bold text-ink flex items-center gap-2">
-            <ClipboardCheck size={18} className="text-[#0e9f6e]" /> Pin-to-Pin Closing Forensic Dossiers (Scratch → Handover)
+            <ClipboardCheck size={18} className="text-[#166534]" /> Pin-to-Pin Closing Forensic Dossiers (Scratch → Handover)
           </h2>
           <p className="m-0 mt-0.5 text-xs text-muted">
             Every milestone from lead/viewing through KYC, agreements, cheque-by-cheque ledger, NOC/Ejari/DLD transfer &amp; key handover across Off-Plan, Secondary, Handover, Leasing, and Property Management.
           </p>
         </div>
-        <button type="button" onClick={() => setShowCreate(s => !s)} className="btn bg-[#121212] text-[#51fec0]">
+        <button type="button" onClick={() => setShowCreate(s => !s)} className="btn bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45]">
           <Plus size={15} /> {showCreate ? 'Close Creator' : 'New Closing Dossier'}
         </button>
       </div>
@@ -223,7 +225,7 @@ export function ShabibClosingsTab() {
             type="button"
             onClick={() => setTrackFilter(t)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
-              trackFilter === t ? 'border-[#121212] bg-[#121212] text-[#51fec0]' : 'border-line bg-white text-ink hover:bg-soft'
+              trackFilter === t ? 'border-[#0f2a33] bg-[#0f2a33] text-[#d4a752]' : 'border-line bg-white text-ink hover:bg-soft'
             }`}
           >
             {t === 'all' ? `All 5 Tracks (${dossiers.length})` : t}
@@ -232,7 +234,7 @@ export function ShabibClosingsTab() {
       </div>
 
       {showCreate && (
-        <form onSubmit={createDossier} className="rounded-3xl border-2 border-[#121212]/15 bg-card p-5 space-y-4 shadow-sm">
+        <form onSubmit={createDossier} className="rounded-xl border border-[#0f2a33]/20 bg-card p-5 space-y-4 shadow-sm">
           <h3 className="m-0 text-[15px] font-bold text-ink">Create Pin-to-Pin Closing Dossier (Scratch or Import from Live Deal / Lease)</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <CustomSelect className="select" value={form.track} onChange={e => setForm({ ...form, track: e.target.value as ClosingTrack })}>
@@ -282,7 +284,7 @@ export function ShabibClosingsTab() {
       <div className="grid gap-5 lg:grid-cols-12">
         <div className="lg:col-span-4 space-y-2.5">
           {dossiers.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-line bg-card p-8 text-center text-xs text-muted">
+            <div className="rounded-xl border border-dashed border-line bg-card p-8 text-center text-xs text-muted">
               No closing dossiers yet for this track. Click &ldquo;New Closing Dossier&rdquo; to start from scratch or import any active Deal / Lease.
             </div>
           ) : dossiers.map(d => {
@@ -293,12 +295,12 @@ export function ShabibClosingsTab() {
                 key={d.id}
                 type="button"
                 onClick={() => setSelectedId(d.id)}
-                className={`w-full text-left rounded-2xl border p-4 cursor-pointer transition-all ${
-                  active?.id === d.id ? 'border-[#121212] bg-[#121212] text-white shadow-sm' : 'border-line bg-card text-ink hover:border-[#121212]/40'
+                className={`w-full text-left rounded-xl border p-4 cursor-pointer transition-all ${
+                  active?.id === d.id ? 'border-[#0f2a33] bg-[#0f2a33] text-white shadow-sm' : 'border-line bg-card text-ink hover:border-[#0f2a33]/40'
                 }`}
               >
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className={`font-mono font-bold ${active?.id === d.id ? 'text-[#51fec0]' : 'text-[#8a621c]'}`}>{d.dossier_no}</span>
+                  <span className={`font-mono font-bold ${active?.id === d.id ? 'text-[#d4a752]' : 'text-[#9a7228]'}`}>{d.dossier_no}</span>
                   <span className="rounded-full bg-white/15 px-2 py-0.5 font-semibold">{d.track}</span>
                 </div>
                 <div className="mt-1 font-bold text-sm truncate">{d.title}</div>
@@ -312,16 +314,16 @@ export function ShabibClosingsTab() {
 
         <div className="lg:col-span-8">
           {!active ? (
-            <div className="rounded-3xl border border-line bg-card p-10 text-center text-sm text-muted">
+            <div className="rounded-xl border border-line bg-card p-10 text-center text-sm text-muted">
               Select a closing dossier on the left to inspect all stages, client details, cheques &amp; exports.
             </div>
           ) : (
-            <div className="rounded-3xl border border-line bg-card p-5 space-y-5 shadow-xs">
+            <div className="rounded-xl border border-line bg-card p-5 space-y-5 shadow-xs">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#8a621c]">{active.dossier_no}</span>
-                    <span className="rounded-full bg-[#121212] px-2.5 py-0.5 text-[10.5px] font-bold text-[#51fec0]">{active.track}</span>
+                    <span className="font-mono text-xs font-bold text-[#9a7228]">{active.dossier_no}</span>
+                    <span className="rounded-full bg-[#0f2a33] px-2.5 py-0.5 text-[10.5px] font-bold text-[#d4a752]">{active.track}</span>
                     <CustomSelect
                       compact
                       className="select !h-7 !text-xs !w-auto"
@@ -406,8 +408,12 @@ export function ShabibClosingsTab() {
                               className="select !h-7 !text-[11px] !w-[115px]"
                               value={c.status}
                               onChange={async e => {
-                                await put(`/api/shabib-workspace/closings/${active.id}/cheques/${c.id}`, { status: e.target.value })
-                                refresh()
+                                try {
+                                  await put(`/api/shabib-workspace/closings/${active.id}/cheques/${c.id}`, { status: e.target.value })
+                                  refresh()
+                                } catch (err: any) {
+                                  toast.error(err?.message || 'Could not update cheque status')
+                                }
                               }}
                             >
                               {['Pending', 'Received', 'Deposited', 'Cleared', 'Bounced', 'Paid', 'Replaced'].map(st => <option key={st} value={st}>{st}</option>)}
@@ -416,7 +422,16 @@ export function ShabibClosingsTab() {
                           <td className="py-2 pl-2 text-right">
                             <button
                               type="button"
-                              onClick={async () => { await del(`/api/shabib-workspace/closings/${active.id}/cheques/${c.id}`); refresh() }}
+                              onClick={async () => {
+                                if (!(await dlg.confirm({ title: 'Delete cheque row?', message: `Remove cheque ${c.cheque_no || '#' + c.id} (${aed(c.amount_aed)}) from this closing dossier?`, danger: true, ok: 'Delete' }))) return
+                                try {
+                                  await del(`/api/shabib-workspace/closings/${active.id}/cheques/${c.id}`)
+                                  toast.ok('Cheque entry removed')
+                                  refresh()
+                                } catch (err: any) {
+                                  toast.error(err?.message || 'Could not delete cheque row')
+                                }
+                              }}
                               className="text-rose-600 bg-transparent border-0 cursor-pointer"
                             >
                               <Trash2 size={13} />

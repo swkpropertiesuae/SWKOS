@@ -18,7 +18,7 @@ const ACCESS_SUMMARY: Record<string, string[]> = {
   'Staff (Attendance & General)': ['Attendance check-in, own leave & daily reports', 'Company manual, Market Pulse and company calendar', 'Assigned deals only'],
 }
 
-const accountOf = (p: SwkTeamProfile) => (p.email ? SWK_STAFF_ACCOUNTS.find(a => a.email === p.email) : undefined)
+const accountOf = (p: SwkTeamProfile) => (p.email ? SWK_STAFF_ACCOUNTS.find(a => a.email.toLowerCase() === p.email!.toLowerCase()) : undefined)
 const titleOf = (p: SwkTeamProfile) => p.title || accountOf(p)?.designation || ''
 const websiteSlugOf = (p: SwkTeamProfile) => (p.slug === 'mohammed-islam-rex' ? 'mohammed-islam' : p.slug)
 
@@ -72,7 +72,7 @@ export function TeamProfilePage() {
   const p = teamProfileBySlug(slug)
   if (!p) return <div className="web-card mx-auto max-w-xl p-10 text-center"><h1 className="web-title">Profile not found</h1><Link to="/team" className="web-btn mt-6">Back to team</Link></div>
   const acc = accountOf(p)
-  const showContact = canViewEmployeeRecords(me) || me?.email?.toLowerCase() === p.email
+  const showContact = canViewEmployeeRecords(me) || (Boolean(p.email) && me?.email?.toLowerCase() === p.email!.toLowerCase())
   const access = acc ? ACCESS_SUMMARY[acc.roleName] ?? [] : []
   const links = [
     ...(showContact && acc ? [{ label: 'Email', href: `mailto:${acc.displayEmail}`, icon: Mail }, { label: 'Phone', href: `tel:${acc.phone.replace(/\s/g, '')}`, icon: Phone }] : []),
@@ -100,7 +100,7 @@ export function TeamProfilePage() {
             <ProfileAvatar name={p.name} src={p.photo || undefined} size="md" />
             <div className="min-w-0 flex-1">
               <div className="web-eyebrow">SWK OS account</div>
-              <div className="mt-1 text-[15px] font-medium text-[#0f2a33]">{acc ? `${acc.designation} · ${acc.empNo}` : 'Website profile only (no OS sign-in yet)'}</div>
+              <div className="mt-1 text-[15px] font-medium text-[#0f2a33]">{acc ? `${acc.designation}${showContact ? ` · ${acc.empNo}` : ''}` : 'Website profile only (no OS sign-in yet)'}</div>
               {showContact && acc && <div className="mt-1 text-[13px] text-[#3d4a51]">{acc.displayEmail} · {acc.phone}</div>}
             </div>
             {p.experience && <div className="text-right"><div className="web-stat">{p.experience.split(' ')[0]}</div><div className="mt-1 text-[11px] text-[#5b676e]">{p.experience.split(' ').slice(1).join(' ')}</div></div>}

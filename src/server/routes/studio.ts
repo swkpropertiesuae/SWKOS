@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { q,tx,inDemo } from '../db'
-import { audit,createRecord,getDef,getRecord,can } from '../engine'
-import { bad,forbidden,fromCents,todayStr } from '../util'
+import { audit,createRecord,getDef,getRecord,can,nextSeq,type Ctx } from '../engine'
+import { bad,forbidden,todayStr } from '../util'
 import { publicSettings } from '../settings'
 import { idOf,need } from './helpers'
 import { aiConfigured,chat } from '../ai/llm'
@@ -18,7 +18,7 @@ const staffOnly = (req: any) => {
 }
 
 /** Facts from a customer and job that fit the common placeholders, keyed by the lower-case label inside the brackets. */
-function fillValues(partyId?: number, jobId?: number): Record<string, string> {
+function fillValues(ctx: Ctx, partyId?: number, jobId?: number): Record<string, string> {
   const v: Record<string, string> = {}
   const set = (labels: string[], value: unknown) => { const s = String(value ?? '').trim(); if (s) for (const l of labels) v[l.toLowerCase()] = s }
   const c = company()
@@ -26,9 +26,10 @@ function fillValues(partyId?: number, jobId?: number): Record<string, string> {
   set(['Trade licence no.', 'Licence no.', 'DET Trade Licence No.'], c.company_trade_license || SWK_TRADE_LICENSE)
   set(['ORN', 'RERA ORN', 'Broker / ORN number'], SWK_RERA_ORN)
   if (partyId) {
-    const p = q.get(`SELECT p.*, (SELECT name FROM countries WHERE id = p.country_id) country FROM parties p WHERE p.id = ? AND p.deleted_at IS NULL`, partyId)
+    const p = getRecord(getDef('parties'), partyId, ctx, { children: false })
     if (p) {
-      const address = [p.address1, p.address2, [p.city, p.state].filter(Boolean).join(', '), p.country, p.po_box ? `PO Box ${p.po_box}` : ''].filter(Boolean).join(', ')
+      const country = p._labels?.country_id || (p.country_id ? q.val<string>(`SELECT name FROM countries WHERE id = ?`, p.country_id) : '')
+      const address = [p.address1, p.address2, [p.city, p.state].filter(Boolean).join(', '), country, p.po_box ? `PO Box ${p.po_box}` : ''].filter(Boolean).join(', ')
       set(['Customer', 'Customer name', 'Company', 'Company name', 'Legal name', 'Customer legal name', 'Client', 'Customer / company', 'Principal (customer)'], p.legal_name || p.name)
       set(['Address', 'Customer address', 'Full address', 'Recipient address'], address)
       set(['Customer TRN', 'TRN, if VAT-registered', 'TRN', 'Customer TRN, if VAT-registered'], p.trn)
@@ -36,14 +37,17 @@ function fillValues(partyId?: number, jobId?: number): Record<string, string> {
     }
   }
   if (jobId) {
-    const j = q.get(`SELECT j.*, (SELECT title FROM properties WHERE id = j.property_id) property, (SELECT unit_no FROM units WHERE id = j.unit_id) unit, (SELECT name FROM parties WHERE id = j.client_id) client FROM jobs j WHERE j.id = ? AND j.deleted_at IS NULL`, jobId)
+    const j = getRecord(getDef('jobs'), jobId, ctx, { children: false })
     if (j) {
+      const property = j._labels?.property_id || (j.property_id ? q.val<string>(`SELECT title FROM properties WHERE id = ? AND deleted_at IS NULL`, j.property_id) : '')
+      const unit = j._labels?.unit_id || (j.unit_id ? q.val<string>(`SELECT unit_no FROM units WHERE id = ? AND deleted_at IS NULL`, j.unit_id) : '')
+      const client = j._labels?.client_id || (j.client_id ? q.val<string>(`SELECT name FROM parties WHERE id = ? AND deleted_at IS NULL`, j.client_id) : '')
       set(['Job ref.', 'Job reference', 'Job no.', 'Job', 'Deal ref.', 'Job / deal ref.'], j.job_no)
-      set(['Property', 'Property name', 'Address of property'], j.property || j.unit)
-      set(['Client', 'Customer'].filter(l => !v[l.toLowerCase()]), j.client)
+      set(['Property', 'Property name', 'Address of property'], property || unit)
+      set(['Client', 'Customer'].filter(l => !v[l.toLowerCase()]), client)
       set(['Deal type', 'Type of deal'], j.deal_type); set(['Deal name', 'Deal'], j.deal_name)
-      set(['Deal value', 'Contract value'], j.deal_value != null ? fromCents(j.deal_value).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '')
-      set(['Commission (AED)', 'Agency commission'], j.commission_amount != null ? fromCents(j.commission_amount).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '')
+      set(['Deal value', 'Contract value'], j.deal_value != null && Number.isFinite(Number(j.deal_value)) ? Number(j.deal_value).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '')
+      set(['Commission (AED)', 'Agency commission'], j.commission_amount != null && Number.isFinite(Number(j.commission_amount)) ? Number(j.commission_amount).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '')
       set(['Target close', 'Target close date'], j.target_close?.slice(0, 10)); set(['Actual close', 'Closed on'], j.actual_close?.slice(0, 10)); set(['Stage'], j.operational_status)
     }
   }
@@ -70,6 +74,14 @@ export default async function (app: FastifyInstance) {
     return tx(() => {
       const tpl = b.template_id ? getRecord(getDef('doc_templates'), b.template_id, req.ctx, { children: false }) : null
       if (tpl && !tpl.active) throw bad('This template is switched off')
+      if (b.party_id) {
+        if (!can(req.user, 'crm', 'view')) throw forbidden('You need access to customers to link one')
+        getRecord(getDef('parties'), b.party_id, req.ctx, { children: false })
+      }
+      if (b.job_id) {
+        if (!can(req.user, 'sales', 'view')) throw forbidden('You need access to jobs to link one')
+        getRecord(getDef('jobs'), b.job_id, req.ctx, { children: false })
+      }
       const today = todayStr()
       const raw = b.content ?? tpl?.content ?? '<p><br></p>'
       const content = markPlaceholders(mergeCompanyTokens(presentDocumentHtml(raw, tpl?.title || b.title || ''), company(), today))
@@ -94,8 +106,17 @@ export default async function (app: FastifyInstance) {
     const b = z.object({ title: z.string().trim().min(1).max(200).optional() }).parse(req.body ?? {})
     return tx(() => {
       const src = getRecord(getDef('studio_documents'), idOf((req.params as any).id), req.ctx, { children: false })
-      const n = (q.val<number>(`SELECT COUNT(*) FROM doc_templates WHERE code LIKE 'OWN-%'`) ?? 0) + 1
-      const rec = createRecord(getDef('doc_templates'), { code: `OWN-${String(n).padStart(3, '0')}`, title: b.title ?? src.title, category: src.category || 'Other', kind: 'Document', orientation: src.orientation, letterhead: src.letterhead, active: true, description: `Saved from ${src.doc_no}`, content: src.content }, req.ctx)
+      let code = ''
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const n = nextSeq('doc_templates:OWN')
+        const candidate = `OWN-${String(n).padStart(3, '0')}`
+        if (!q.val<number>(`SELECT 1 FROM doc_templates WHERE code = ? LIMIT 1`, candidate)) {
+          code = candidate
+          break
+        }
+      }
+      if (!code) throw bad('Could not allocate a unique template code')
+      const rec = createRecord(getDef('doc_templates'), { code, title: b.title ?? src.title, category: src.category || 'Other', kind: 'Document', orientation: src.orientation, letterhead: src.letterhead, active: true, description: `Saved from ${src.doc_no}`, content: src.content }, req.ctx)
       audit(req.ctx, getDef('studio_documents'), src.id, 'saved-as-template', { template: [null, rec.code] }, src.doc_no)
       return rec
     })
@@ -107,7 +128,7 @@ export default async function (app: FastifyInstance) {
     const s = z.object({ party_id: z.coerce.number().int().positive().optional(), job_id: z.coerce.number().int().positive().optional() }).parse(req.query ?? {})
     if (s.party_id && !can(req.user, 'crm', 'view')) throw forbidden('You need access to customers to fill details from one')
     if (s.job_id && !can(req.user, 'sales', 'view')) throw forbidden('You need access to jobs to fill details from one')
-    return { values: fillValues(s.party_id, s.job_id) }
+    return { values: fillValues(req.ctx, s.party_id, s.job_id) }
   })
 
   // ---- AI writing
@@ -133,7 +154,7 @@ export default async function (app: FastifyInstance) {
       'Write in simple, clear, professional language. Use the language requested; keep English proper names, numbers and references unchanged.',
     ].join('\n')
     const user = `Task: ${ACTIONS[b.action]}\nLanguage: ${b.language}\nDocument type: ${b.kind || 'general business document'}\nTitle: ${b.title || '(none)'}\nScope: ${b.whole ? 'the whole document' : 'a selected part of the document – return only the replacement for that part'}\nRequest:\n${b.request || '(none)'}\n${b.html ? `<source>\n${b.html.slice(0, 60_000)}\n</source>` : ''}`
-    const r = await chat([{ role: 'system', content: system }, { role: 'user', content: user }], undefined, undefined, { maxTokens: 6000, temperature: 0.3 })
+    const r = await chat([{ role: 'system', content: system }, { role: 'user', content: user }], undefined, undefined, { maxTokens: 6000, temperature: 0.3, user: req.user })
     let out = r.content.replace(/^```(?:html)?\s*/i, '').replace(/```\s*$/, '').trim()
     if (!out) throw bad('The AI returned no text. Try again with more detail.')
     if (!looksLikeHtml(out)) out = markdownToHtml(out)

@@ -18,15 +18,16 @@ import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
 import sanitizeHtml from 'sanitize-html'
 import { z } from 'zod'
 import { corporateFooterDetails } from '../../shared/corporate-footer'
+import { ENTITIES } from '../../shared/entities'
 import { looksLikeHtml, markdownToHtml } from '../../shared/studio-html'
-import { canAccessCrmVault, canAccessDocumentTemplates } from '../../shared/swk-staff-access'
-import { assertSealOrSignatureAuthorized } from './seal-approvals'
-import { omniChat, omniConfigured, recordAdditionalUserTokens } from '../ai/omni-router'
+import { canAccessCrmVault, canAccessDocumentTemplates, canUseCompanySealDirectly } from '../../shared/swk-staff-access'
+import { assertSealOrSignatureAuthorized, computeSealContentHash } from './seal-approvals'
+import { getUserQuotaStatus, omniChat, omniConfigured, recordUserUsage } from '../ai/omni-router'
 import { scrubSensitivePii } from '../ai/pii-shield'
 import { inDemo, q } from '../db'
-import { can, type SessionUser } from '../engine'
+import { getDef, getRecord, type Ctx, type SessionUser } from '../engine'
 import { extractText } from '../ocr'
-import { publicSettings } from '../settings'
+import { getSetting, publicSettings } from '../settings'
 import { htmlToText, STUDIO_CLASSES } from '../studio/sanitize'
 import { renderWordHtmlToJpegBuffer } from '../domain/forensic-exports'
 import { bad, forbidden, HttpError, notFound, nowIso, todayStr } from '../util'
@@ -34,6 +35,12 @@ import { idOf } from './helpers'
 
 const MAX_HTML = 4_000_000
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+const MAX_DOCX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
+const MAX_DOCX_ENTRIES = 500
+const MAX_PDF_PAGES = 60
+const MAX_PDF_LINES = 2500
+const MAX_UNICODE_PNG_LINES = 800
+const MAX_WATERMARK_PDF_PAGES = 250
 const MAX_TRANSLATE_DOC_CHARS = 60_000
 
 const SOURCE_LANGS = ['auto', 'en', 'ar', 'hi', 'ur', 'ru', 'zh', 'fr', 'es', 'fa'] as const
@@ -121,7 +128,7 @@ const WORD_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       const src = String(attribs.src ?? '')
       const ok =
         /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(src) ||
-        /^\/brand\/[\w./-]+$/.test(src)
+        (!src.includes('..') && /^\/brand\/[\w-]+(?:\/[\w.-]+)*$/.test(src))
       const out: Record<string, string> = ok ? { ...attribs, src } : { alt: String(attribs.alt ?? '') }
       return { tagName: 'img', attribs: out }
     },
@@ -135,9 +142,32 @@ export function cleanWordHtml(raw: unknown): string {
   return sanitizeHtml(s, WORD_SANITIZE_OPTIONS).trim()
 }
 
+function stripOutOfRangeCodePointEntities(html: string): string {
+  return html
+    .replace(/&#(\d+);/g, (m, dec) => {
+      const code = Number(dec)
+      return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? m : ''
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (m, hex) => {
+      const code = parseInt(hex, 16)
+      return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? m : ''
+    })
+}
+
 function requireStaff(req: FastifyRequest): SessionUser {
   if (!req.user || req.user.party_id) throw forbidden('This area is for company staff')
   return req.user
+}
+
+function assertValidWordLink(ctx: Ctx, linkedEntity: string | null | undefined, linkedId: number | null | undefined): void {
+  const ent = linkedEntity ? String(linkedEntity).trim() : ''
+  if (!ent && linkedId == null) return
+  if (!ent && linkedId != null) throw bad('linked_entity is required when linked_id is provided')
+  if (!Object.hasOwn(ENTITIES, ent)) throw bad(`Unknown linked entity "${ent}"`)
+  if (linkedId == null || !Number.isInteger(linkedId) || linkedId <= 0) {
+    throw bad('linked_id must be a positive integer when linked_entity is provided')
+  }
+  getRecord(getDef(ent), linkedId, ctx, { children: false })
 }
 
 function assertSealAllowed(
@@ -145,11 +175,14 @@ function assertSealAllowed(
   includeSeal: boolean | undefined,
   includeSignature: boolean | undefined,
   sourceId?: number | null,
+  contentHash?: string | null,
 ): void {
   if (!includeSeal && !includeSignature) return
   assertSealOrSignatureAuthorized(user, {
     sourceType: 'word',
     sourceId: sourceId ?? null,
+    sourceEntity: 'word_documents',
+    contentHash: contentHash ?? null,
     needSeal: Boolean(includeSeal),
     needSignature: Boolean(includeSignature),
   })
@@ -165,7 +198,7 @@ function safeFilename(title: string, ext: string): string {
 }
 
 function parseDataImageSetting(key: 'document_seal' | 'document_signature'): { type: 'png' | 'jpg'; buf: Buffer } | null {
-  const raw = String(publicSettings(true)[key] || '')
+  const raw = String(getSetting(key) || '')
   const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(raw)
   if (!m) return null
   try {
@@ -468,10 +501,17 @@ async function renderDocumentToPdfBuffer(opts: {
   let page = pdfDoc.addPage([pageWidth, pageHeight])
   drawChrome(page)
   let y = topStart
+  let pageCount = 1
+  let renderedLines = 0
+  let unicodePngLines = 0
 
   const ensureSpace = (needed: number) => {
     if (y - needed < bottomLimit) {
+      if (pageCount >= MAX_PDF_PAGES) {
+        throw bad(`Document exceeds maximum PDF export length (${MAX_PDF_PAGES} pages)`)
+      }
       page = pdfDoc.addPage([pageWidth, pageHeight])
+      pageCount++
       drawChrome(page)
       y = topStart
     }
@@ -502,12 +542,20 @@ async function renderDocumentToPdfBuffer(opts: {
     const lines = wrapText(b.text, hasRtlChars ? Math.floor(maxChars * 0.85) : maxChars)
 
     for (const line of lines) {
+      if (renderedLines >= MAX_PDF_LINES) {
+        throw bad(`Document exceeds maximum PDF export size (${MAX_PDF_LINES} lines)`)
+      }
+      renderedLines++
       ensureSpace(lineHeight + 2)
       if (canEncodeWinAnsi(font, line) && !hasRtlChars) {
         const w = font.widthOfTextAtSize(line, fontSize)
         const x = isRtl ? Math.max(marginX, pageWidth - marginX - w) : marginX + (b.kind === 'li' ? 10 : 0)
         page.drawText(line, { x, y: y - fontSize, size: fontSize, font, color: rgb(0.12, 0.16, 0.22) })
       } else {
+        if (unicodePngLines >= MAX_UNICODE_PNG_LINES) {
+          throw bad(`Document exceeds maximum complex-script PDF render budget (${MAX_UNICODE_PNG_LINES} lines)`)
+        }
+        unicodePngLines++
         try {
           const png = renderUnicodeLinePng(line, { fontSize, bold, rtl: isRtl, widthPt: contentWidth })
           const img = await pdfDoc.embedPng(png)
@@ -550,6 +598,65 @@ async function renderDocumentToPdfBuffer(opts: {
   return Buffer.from(await pdfDoc.save())
 }
 
+async function readPartBounded(stream: AsyncIterable<Buffer> & { truncated?: boolean; resume?: () => void }, maxBytes: number, filename: string): Promise<Buffer> {
+  const chunks: Buffer[] = []
+  let total = 0
+  for await (const chunk of stream) {
+    total += chunk.length
+    if (total > maxBytes) {
+      try { stream.resume?.() } catch { /* ignore */ }
+      throw new HttpError(413, `File "${filename}" exceeds the ${Math.round(maxBytes / (1024 * 1024))} MB limit`)
+    }
+    chunks.push(chunk)
+  }
+  if (stream.truncated) {
+    throw new HttpError(413, `File "${filename}" exceeds the ${Math.round(maxBytes / (1024 * 1024))} MB limit`)
+  }
+  return Buffer.concat(chunks, total)
+}
+
+/** Verify ZIP/DOCX central directory uncompressed total and entry count to stop zip bombs before mammoth unpacks. */
+function assertSafeZipBuffer(buf: Buffer, maxUncompressedBytes = MAX_DOCX_UNCOMPRESSED_BYTES, maxEntries = MAX_DOCX_ENTRIES): void {
+  if (buf.length < 22 || buf.readUInt32LE(0) !== 0x04034b50) {
+    throw bad('Invalid .docx archive header')
+  }
+  const searchStart = Math.max(0, buf.length - 65557)
+  let eocdOffset = -1
+  for (let i = buf.length - 22; i >= searchStart; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) {
+      eocdOffset = i
+      break
+    }
+  }
+  if (eocdOffset < 0) throw bad('Corrupted .docx archive (missing central directory)')
+  const totalEntries = buf.readUInt16LE(eocdOffset + 10)
+  const cdSize = buf.readUInt32LE(eocdOffset + 12)
+  const cdOffset = buf.readUInt32LE(eocdOffset + 16)
+  if (totalEntries > maxEntries) {
+    throw bad(`Archive contains too many entries (${totalEntries}; max ${maxEntries})`)
+  }
+  if (cdOffset + cdSize > buf.length) {
+    throw bad('Corrupted .docx central directory bounds')
+  }
+  let pos = cdOffset
+  let totalUncompressed = 0
+  for (let i = 0; i < totalEntries && pos + 46 <= cdOffset + cdSize; i++) {
+    if (buf.readUInt32LE(pos) !== 0x02014b50) throw bad('Invalid .docx central directory entry')
+    const uncompressedSize = buf.readUInt32LE(pos + 24)
+    const nameLen = buf.readUInt16LE(pos + 28)
+    const extraLen = buf.readUInt16LE(pos + 30)
+    const commentLen = buf.readUInt16LE(pos + 32)
+    if (uncompressedSize === 0xffffffff) {
+      throw bad('ZIP64 oversized .docx archives are not supported')
+    }
+    totalUncompressed += uncompressedSize
+    if (totalUncompressed > maxUncompressedBytes) {
+      throw bad(`Uncompressed .docx content exceeds the ${Math.round(maxUncompressedBytes / (1024 * 1024))} MB safety limit`)
+    }
+    pos += 46 + nameLen + extraLen + commentLen
+  }
+}
+
 async function readSingleMultipartUpload(req: FastifyRequest): Promise<{
   fields: Record<string, string>
   file: { buf: Buffer; name: string; mime: string }
@@ -566,13 +673,11 @@ async function readSingleMultipartUpload(req: FastifyRequest): Promise<{
       part.file.resume()
       continue
     }
-    const buf = await part.toBuffer()
-    if (buf.length > MAX_UPLOAD_BYTES) {
-      throw bad(`File "${part.filename || 'upload'}" exceeds the 20 MB limit`)
-    }
+    const fname = (part.filename || 'document').slice(0, 180)
+    const buf = await readPartBounded(part.file, MAX_UPLOAD_BYTES, fname)
     file = {
       buf,
-      name: (part.filename || 'document').slice(0, 180),
+      name: fname,
       mime: String(part.mimetype || '').split(';')[0]!.trim().toLowerCase(),
     }
   }
@@ -605,6 +710,7 @@ function buildTranslatorSystemPrompt(opts: {
 }
 
 async function extractDocxSafe(buf: Buffer): Promise<{ html: string; text: string; warnings: string[] }> {
+  assertSafeZipBuffer(buf)
   try {
     const htmlRes = await mammoth.convertToHtml({ buffer: buf })
     const rawRes = await mammoth.extractRawText({ buffer: buf })
@@ -613,6 +719,7 @@ async function extractDocxSafe(buf: Buffer): Promise<{ html: string; text: strin
     const warnings = (htmlRes.messages ?? []).map(m => m.message).filter(Boolean)
     return { html, text, warnings }
   } catch (e: any) {
+    if (e instanceof HttpError) throw e
     throw bad(`Could not read .docx file: ${e?.message ?? e}`)
   }
 }
@@ -769,6 +876,7 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
     if (b.source_template_id && !canAccessDocumentTemplates(user)) {
       throw forbidden('Document templates are restricted to Owner, Admin, HR, and Office Admin only.')
     }
+    assertValidWordLink(req.ctx, b.linked_entity, b.linked_id)
     assertSealAllowed(user, b.include_seal, b.include_signature, null)
 
     let rawHtml = b.html_content ?? ''
@@ -820,18 +928,38 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
     if (b.source_template_id && !canAccessDocumentTemplates(user)) {
       throw forbidden('Document templates are restricted to Owner, Admin, HR, and Office Admin only.')
     }
-    assertSealAllowed(user, b.include_seal, b.include_signature, id)
 
     const title = b.title ?? existing.title
     const htmlContent = b.html_content !== undefined ? cleanWordHtml(b.html_content) : existing.html_content
+    const contentChanged =
+      title !== existing.title || htmlContent !== existing.html_content
     const rtl = b.rtl !== undefined ? (b.rtl ? 1 : 0) : existing.rtl
     const includeLetterhead =
       b.include_letterhead !== undefined ? (b.include_letterhead ? 1 : 0) : existing.include_letterhead
-    const includeSeal = b.include_seal !== undefined ? (b.include_seal ? 1 : 0) : existing.include_seal
-    const includeSignature =
-      b.include_signature !== undefined ? (b.include_signature ? 1 : 0) : Boolean(existing.include_signature) ? 1 : 0
+
+    // Whenever title or HTML content changes on a saved document, automatically clear prior seal/signature flags
+    // unless the direct Owner explicitly enables them (or a non-direct user passes fresh approval matching the new hash).
+    let includeSeal =
+      contentChanged && !canUseCompanySealDirectly(user)
+        ? (b.include_seal ? 1 : 0)
+        : (b.include_seal !== undefined ? (b.include_seal ? 1 : 0) : existing.include_seal)
+    let includeSignature =
+      contentChanged && !canUseCompanySealDirectly(user)
+        ? (b.include_signature ? 1 : 0)
+        : (b.include_signature !== undefined ? (b.include_signature ? 1 : 0) : Boolean(existing.include_signature) ? 1 : 0)
+    if (contentChanged && !canUseCompanySealDirectly(user) && b.include_seal === undefined) includeSeal = 0
+    if (contentChanged && !canUseCompanySealDirectly(user) && b.include_signature === undefined) includeSignature = 0
+
+    if (includeSeal || includeSignature) {
+      const nextHash = computeSealContentHash({ title, content: htmlContent })
+      assertSealAllowed(user, Boolean(includeSeal), Boolean(includeSignature), id, nextHash)
+    }
+
     const linkedEntity = b.linked_entity !== undefined ? b.linked_entity : existing.linked_entity
     const linkedId = b.linked_id !== undefined ? b.linked_id : existing.linked_id
+    if (b.linked_entity !== undefined || b.linked_id !== undefined) {
+      assertValidWordLink(req.ctx, linkedEntity, linkedId)
+    }
     const now = nowIso()
 
     q.run(
@@ -877,7 +1005,7 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
   // 2. Word Import / Export (.docx & .pdf) & Universal Converter
   // =========================================================================
 
-  app.post('/api/utilities/word/import-docx', async (req) => {
+  app.post('/api/utilities/word/import-docx', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async (req) => {
     requireStaff(req)
     const { fields, file } = await readSingleMultipartUpload(req)
     const ext = path.extname(file.name).toLowerCase()
@@ -927,8 +1055,40 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
       )
       if (!saved) throw notFound('Word document not found')
     }
-    const title = b.title ?? saved?.title ?? 'SWK Document'
-    const htmlContent = b.html_content ?? saved?.html_content ?? ''
+    const includeSeal = b.include_seal !== undefined ? b.include_seal : Boolean(saved?.include_seal)
+    const includeSignature =
+      b.include_signature !== undefined ? b.include_signature : Boolean(saved?.include_signature)
+
+    let title: string
+    let htmlContent: string
+    if ((includeSeal || includeSignature) && !canUseCompanySealDirectly(user)) {
+      if (!saved) {
+        throw forbidden('Save the document first and obtain Owner approval before stamping the company seal or owner signature.')
+      }
+      const savedTitle = String(saved.title ?? 'SWK Document')
+      const savedHtml = String(saved.html_content ?? '')
+      if (b.title !== undefined && b.title !== savedTitle) {
+        throw forbidden('Title cannot be overridden when exporting with an approved Company Seal or Owner Signature.')
+      }
+      if (b.html_content !== undefined && cleanWordHtml(b.html_content) !== cleanWordHtml(savedHtml)) {
+        throw forbidden('HTML content cannot be overridden when exporting with an approved Company Seal or Owner Signature.')
+      }
+      title = savedTitle
+      htmlContent = savedHtml
+      const approvedHash = computeSealContentHash({ title: savedTitle, content: savedHtml })
+      assertSealAllowed(user, includeSeal, includeSignature, saved.id, approvedHash)
+    } else {
+      title = b.title ?? saved?.title ?? 'SWK Document'
+      htmlContent = b.html_content ?? saved?.html_content ?? ''
+      assertSealAllowed(
+        user,
+        includeSeal,
+        includeSignature,
+        saved?.id ?? docId ?? null,
+        computeSealContentHash({ title, content: htmlContent }),
+      )
+    }
+
     const rtl = b.rtl !== undefined ? b.rtl : Boolean(saved?.rtl)
     const includeLetterhead =
       b.include_letterhead !== undefined
@@ -936,10 +1096,6 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
         : saved
           ? Boolean(saved.include_letterhead)
           : true
-    const includeSeal = b.include_seal !== undefined ? b.include_seal : Boolean(saved?.include_seal)
-    const includeSignature =
-      b.include_signature !== undefined ? b.include_signature : Boolean(saved?.include_signature)
-    assertSealAllowed(user, includeSeal, includeSignature, saved?.id ?? docId ?? null)
     return {
       title,
       html_content: htmlContent,
@@ -950,7 +1106,7 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
     }
   }
 
-  app.post('/api/utilities/word/export-docx', async (req, reply) => {
+  app.post('/api/utilities/word/export-docx', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async (req, reply) => {
     const user = requireStaff(req)
     const payload = resolveExportPayload(user, req.body)
     const buf = await buildDocxBuffer(payload)
@@ -960,7 +1116,7 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
     return buf
   })
 
-  app.post('/api/utilities/word/export-pdf', async (req, reply) => {
+  app.post('/api/utilities/word/export-pdf', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async (req, reply) => {
     const user = requireStaff(req)
     const payload = resolveExportPayload(user, req.body)
     const buf = await renderDocumentToPdfBuffer(payload)
@@ -970,10 +1126,16 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
     return buf
   })
 
-  app.post('/api/utilities/word/export-jpeg', async (req, reply) => {
+  app.post('/api/utilities/word/export-jpeg', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async (req, reply) => {
     const user = requireStaff(req)
     const payload = resolveExportPayload(user, req.body)
-    const buf = await renderWordHtmlToJpegBuffer(payload)
+    const sanitizedHtml = stripOutOfRangeCodePointEntities(cleanWordHtml(payload.html_content))
+    const buf = await renderWordHtmlToJpegBuffer({
+      ...payload,
+      html_content: sanitizedHtml,
+      ctx: req.ctx,
+      seal_approved: Boolean(payload.include_seal || payload.include_signature),
+    })
     reply
       .header('content-type', 'image/jpeg')
       .header('content-disposition', `attachment; filename="${safeFilename(payload.title, 'jpg')}"`)
@@ -1007,7 +1169,7 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
       /^image\//.test(file.mime) ||
       ['.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff', '.bmp', '.gif'].includes(ext)
     ) {
-      if ((ext === '.pdf' || file.mime === 'application/pdf') && target === 'pdf') {
+      if ((ext === '.pdf' || file.mime === 'application/pdf') && target === 'pdf' && !includeLetterhead && !rtl) {
         try {
           const loaded = await PDFDocument.load(file.buf, { ignoreEncryption: true })
           const out = Buffer.from(await loaded.save())
@@ -1071,7 +1233,7 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
   // 3. PDF Watermark
   // =========================================================================
 
-  app.post('/api/utilities/pdf/watermark', async (req, reply) => {
+  app.post('/api/utilities/pdf/watermark', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async (req, reply) => {
     const user = requireStaff(req)
     const { fields, file } = await readSingleMultipartUpload(req)
     const ext = path.extname(file.name).toLowerCase()
@@ -1084,13 +1246,18 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
       .slice(0, 140)
     if (!watermarkText) throw bad('Watermark text cannot be empty')
     const opacity = Math.min(0.65, Math.max(0.05, Number(fields.opacity) || 0.18))
-    const angleDeg = Number.isFinite(Number(fields.angle)) ? Number(fields.angle) : 45
+    const rawAngle = fields.angle !== undefined ? String(fields.angle).trim() : ''
+    const parsedAngle = rawAngle !== '' ? Number(rawAngle) : NaN
+    const angleDeg = Number.isFinite(parsedAngle) ? Math.min(360, Math.max(-360, parsedAngle)) : 45
 
     let pdfDoc: PDFDocument
     try {
       pdfDoc = await PDFDocument.load(file.buf, { ignoreEncryption: true })
     } catch {
       throw bad('The uploaded file is not a valid or readable PDF.')
+    }
+    if (pdfDoc.getPageCount() > MAX_WATERMARK_PDF_PAGES) {
+      throw bad(`PDF exceeds maximum ${MAX_WATERMARK_PDF_PAGES} pages for watermarking.`)
     }
 
     const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
@@ -1216,6 +1383,15 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
     if (!ex.text.trim()) throw bad('No readable text found in uploaded document')
 
     const chunks = chunkTextForTranslation(ex.text, 3500)
+    if (!inDemo()) {
+      const qs = getUserQuotaStatus(user)
+      if (!qs.unlimited && qs.remaining_today !== null && qs.remaining_today < chunks.length) {
+        throw new HttpError(
+          429,
+          `This document requires ${chunks.length} translation chunks, exceeding your remaining daily AI quota (${qs.remaining_today}).`,
+        )
+      }
+    }
     const translatedChunks: string[] = []
     let totalPii = 0
     let model = ''
@@ -1233,8 +1409,8 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
         user,
         bypassQuota: i > 0,
       })
-      if (i > 0 && !inDemo() && r.tokens > 0) {
-        recordAdditionalUserTokens(user, r.tokens)
+      if (i > 0 && !inDemo()) {
+        recordUserUsage(user, r.tokens)
       }
       translatedChunks.push(r.translated_text)
       totalPii += r.pii_redacted

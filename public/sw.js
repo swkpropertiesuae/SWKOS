@@ -2,7 +2,8 @@
  * Security invariant: NEVER intercept, store, or cache any /api/* request or HTML page.
  * Only immutable hashed /assets/* bundles may be cached; push & notificationclick drive live alerts.
  */
-const ASSETS_CACHE = 'swk-assets-v1'
+const ASSETS_CACHE = 'swk-assets-v2'
+const MAX_CACHED_ASSETS = 150
 
 self.addEventListener('install', () => {
   self.skipWaiting()
@@ -28,15 +29,22 @@ self.addEventListener('fetch', event => {
   // EXPLICITLY NEVER cache or intercept /api/* requests
   if (url.pathname.startsWith('/api/')) return
 
-  // Only cache immutable Vite hashed /assets/* bundles
-  if (url.pathname.startsWith('/assets/')) {
+  // Only cache immutable Vite hashed /assets/* bundles without arbitrary query strings.
+  // Guard against SPA fallback returning text/html with HTTP 200 for stale asset hashes.
+  if (url.pathname.startsWith('/assets/') && !url.search) {
     event.respondWith((async () => {
       const cache = await caches.open(ASSETS_CACHE)
       const hit = await cache.match(req)
       if (hit) return hit
       const res = await fetch(req)
-      if (res.ok && res.type === 'basic') {
-        cache.put(req, res.clone()).catch(() => {})
+      const ct = (res.headers.get('content-type') || '').toLowerCase()
+      if (res.ok && res.type === 'basic' && ct && !ct.includes('text/html')) {
+        cache.put(req, res.clone()).then(async () => {
+          const allKeys = await cache.keys()
+          if (allKeys.length > MAX_CACHED_ASSETS) {
+            await Promise.all(allKeys.slice(0, allKeys.length - MAX_CACHED_ASSETS).map(k => cache.delete(k)))
+          }
+        }).catch(() => {})
       }
       return res
     })())
@@ -72,11 +80,11 @@ self.addEventListener('notificationclick', event => {
   let target
   try {
     const safeCandidate =
-      typeof rawUrl === 'string' && rawUrl.startsWith('/') && !rawUrl.startsWith('//')
+      typeof rawUrl === 'string' && rawUrl.startsWith('/') && !rawUrl.startsWith('//') && !rawUrl.startsWith('/api/') && !rawUrl.includes('\\')
         ? rawUrl
         : '/home'
     target = new URL(safeCandidate, self.location.origin)
-    if (target.origin !== self.location.origin) {
+    if (target.origin !== self.location.origin || target.pathname.startsWith('/api/')) {
       target = new URL('/home', self.location.origin)
     }
   } catch {

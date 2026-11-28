@@ -115,15 +115,15 @@ function QrGuard({ children }: { children: ReactNode }) {
 function CrmVaultGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
   if (!me) return <Loading />
-  return canAccessCrmVault(me) ? <>{children}</> : <ErrorBox error={new Error('CRM Property Vault is restricted exclusively to Owner Shabib, Admin, and Operations Manager Haseeb.')} />
+  return canAccessCrmVault(me) ? <>{children}</> : <ErrorBox error={new Error('CRM Property Vault is restricted exclusively to authorized executive leadership.')} />
 }
-/** Live Field GPS Map is restricted strictly to the 3 canonical elevated accounts via canAccessFieldLiveMap. */
+/** Live Field GPS Map is restricted strictly to authorized leadership via canAccessFieldLiveMap. */
 function FieldLiveGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
   if (!me) return <Loading />
   return canAccessFieldLiveMap(me)
     ? <>{children}</>
-    : <ErrorBox error={new Error('Live Field GPS Map is restricted exclusively to Owner Shabib, Admin, and Operations Manager Haseeb.')} />
+    : <ErrorBox error={new Error('Live Field GPS Map is restricted exclusively to authorized executive leadership.')} />
 }
 function DocTemplateGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
@@ -137,14 +137,29 @@ function OwnerOnlyGuard({ children }: { children: ReactNode }) {
   if (!me) return <Loading />
   return canAccessShabibsCorner(me)
     ? <>{children}</>
-    : <ErrorBox error={new Error("Shabib's Corner & Privacy Fast Track are locked exclusively to Owner Shabib Siraj.")} />
+    : <ErrorBox error={new Error('This executive workspace is restricted exclusively to the Company Owner.')} />
 }
 function MasterLogGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
   if (!me) return <Loading />
   return canAccessMasterLog(me)
     ? <>{children}</>
-    : <ErrorBox error={new Error('Master Log (CORE) is restricted exclusively to Owner Shabib, System Admin, and Office Admin.')} />
+    : <ErrorBox error={new Error('Master Log (CORE) is restricted exclusively to executive leadership and Office Administration.')} />
+}
+function CommandCenterGuard({ children }: { children: ReactNode }) {
+  const { me } = useMeta()
+  if (!me) return <Loading />
+  return canAccessSwkAdminLogic(me) || canPrintReceptionQr(me)
+    ? <>{children}</>
+    : <ErrorBox error={new Error('Command Center is restricted to authorized management and operations leadership.')} />
+}
+function EmailGuard({ children }: { children: ReactNode }) {
+  const { me, can } = useMeta()
+  if (!me) return <Loading />
+  if (me.party_id) return <ErrorBox error={new Error('Email module is restricted to company staff.')} />
+  return can('crm', 'view') || can('finance', 'view') || can('admin', 'view')
+    ? <>{children}</>
+    : <ErrorBox error={new Error('You do not have access to the Email module.')} />
 }
 const Statements = () => <ReportsPage fixed={['trial_balance', 'profit_loss', 'balance_sheet', 'general_ledger', 'vat_return', 'ar_aging', 'ap_aging', 'tax_invoice_register']} />
 
@@ -190,7 +205,7 @@ export default function App() {
   if (showSplash) return <BrandSplashScreen ready={!loading} onDone={handleSplashDone} />
   if (loading) return <div className="h-full grid place-items-center"><Loading label="Starting SWK OS…" /></div>
   if (!me) return <Routes><Route path="/login" element={<Login />} /><Route path="*" element={<Navigate to="/login" replace state={{ from: loc.pathname }} />} /></Routes>
-  if (me.mustChangePassword && !loc.pathname.startsWith('/profile') && !loc.pathname.startsWith('/print')) return <Navigate to="/profile" replace />
+  if (me.mustChangePassword && !loc.pathname.startsWith('/profile')) return <Navigate to="/profile" replace />
   if (isRestrictedStaffUser(me) && !isAllowedPathForRestrictedStaff(loc.pathname)) {
     return (
       <Suspense fallback={<Loading />}>
@@ -205,7 +220,7 @@ export default function App() {
                   </div>
                   <h2 className="text-xl font-bold mb-2 !text-white">Restricted Module — Attendance, Manual, Market Pulse &amp; General Only</h2>
                   <p className="text-sm text-slate-300 leading-relaxed mb-6">
-                    Signed in as <b>{me.name}</b> (<code className="text-[#f8f5ef]">{me.email}</code>). Per company security policy, full OS operational modules are restricted exclusively to <b>Owner Shabib Siraj (shabib@swk.properties)</b>, <b>Full-Access Admin (admin@swk.properties)</b>, and <b>Mohammad Haseeb (haseeb@swk.properties)</b>. Your account is authorised for <b>Attendance &amp; QR Check-In</b>, <b>Company Manual</b>, <b>Market Pulse</b>, and <b>General Workspace</b>.
+                    Signed in as <b>{me.name}</b> (<code className="text-[#f8f5ef]">{me.email}</code>). Per company security policy, full OS operational modules are restricted exclusively to <b>Company Owner</b>, <b>System Administration</b>, and <b>Operations Management</b>. Your account is authorised for <b>Attendance &amp; QR Check-In</b>, <b>Company Manual</b>, <b>Market Pulse</b>, and <b>General Workspace</b>.
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <Link to="/reception-qr?scan=1" className="px-4 py-2.5 rounded-xl bg-[#8a621c] text-white font-bold text-xs no-underline">
@@ -235,7 +250,7 @@ export default function App() {
           <Route path="/home" element={<Launcher />} />
           <Route path="/shabibs-corner" element={<OwnerOnlyGuard><ShabibsCornerPage /></OwnerOnlyGuard>} />
           <Route path="/master-log" element={<MasterLogGuard><MasterLogPage /></MasterLogGuard>} />
-          <Route path="/command-center" element={<StaffGuard><CommandCenterPage /></StaffGuard>} />
+          <Route path="/command-center" element={<CommandCenterGuard><CommandCenterPage /></CommandCenterGuard>} />
           <Route path="/client-vault" element={<Guard module="documents"><ClientDocumentVaultPage /></Guard>} />
           <Route path="/mortgage-desk" element={<Guard module="crm"><MortgageDeskPage /></Guard>} />
           <Route path="/ai-training" element={<Guard module="ai"><AiCaseStudyPage /></Guard>} />
@@ -244,7 +259,6 @@ export default function App() {
           <Route path="/customise-ui" element={<CustomiseUiPage />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/enterprise/master-os" element={<Guard module="admin"><EnterpriseMasterOsPage /></Guard>} />
-          <Route path="/reception-qr" element={<ReceptionQrPage />} />
           <Route path="/reception-display" element={<QrGuard><ReceptionDisplayPage /></QrGuard>} />
           <Route path="/recycle-bin" element={<Guard module="admin"><RecycleBinPage /></Guard>} />
           <Route path="/withdrawals" element={<Guard module="admin"><WithdrawalsPage /></Guard>} />
@@ -280,7 +294,7 @@ export default function App() {
           <Route path="/jobs/:id" element={<JobAliasRedirect />} />
           <Route path="/work/queues" element={<Guard module="projects"><WorkQueuePage /></Guard>} />
           <Route path="/work/handovers" element={<Guard module="projects"><HandoverPage /></Guard>} />
-          <Route path="/email" element={<EmailPage />} />
+          <Route path="/email" element={<EmailGuard><EmailPage /></EmailGuard>} />
           <Route path="/smart-search" element={<Guard module="properties"><SmartSearchPage /></Guard>} />
           <Route path="/portal" element={<PortalPage />} />
           <Route path="/inspect" element={<Guard module="leases"><InspectList /></Guard>} />
@@ -290,7 +304,7 @@ export default function App() {
           <Route path="/reports" element={<Guard module="reports"><ReportsPage /></Guard>} />
           <Route path="/finance/statements" element={<Guard module="finance"><Statements /></Guard>} />
           <Route path="/studio" element={<DocTemplateGuard><Guard module="documents"><StudioHome /></Guard></DocTemplateGuard>} />
-          <Route path="/studio/:id" element={<DocTemplateGuard><Guard module="documents"><StudioEditor /></Guard></DocTemplateGuard>} />
+          <Route path="/studio/:id" element={<DocTemplateGuard><Guard module="documents"><StudioEditor key={loc.pathname} /></Guard></DocTemplateGuard>} />
           <Route path="/finance/new-invoice" element={<Guard module="finance"><NewInvoicePage /></Guard>} />
           <Route path="/documents" element={<Guard module="documents"><DocumentsPage /></Guard>} />
           <Route path="/tools" element={<ToolsPage />} />
@@ -314,4 +328,3 @@ export default function App() {
     </Suspense>
   )
 }
-void lazy

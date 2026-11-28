@@ -240,8 +240,6 @@ export function hasWildcardPermission(perms: unknown): boolean {
   return Object.values(perms as Record<string, unknown>).some(acts => Array.isArray(acts) && acts.includes('*'))
 }
 
-const QR_VIEWER_EMAILS: ReadonlySet<string> = CANONICAL_ELEVATED_EMAILS
-
 /** Accounts explicitly removed from the SWK Properties roster (purged on boot). */
 export const RETIRED_STAFF_EMAILS: readonly string[] = [
   'samarth@swk.properties',

@@ -63,7 +63,7 @@ export const leases: EntityDef[] = [
       B('vat_applicable', 'VAT Applicable', { default: false }),
       S('vat_treatment', 'VAT Treatment', ['Standard 5%', 'Zero-Rated', 'Exempt', 'Out of Scope']),
       M('service_charge_annual', 'Annual Service Charge'),
-      M('service_charge_paid_by', 'SC Paid By', { ref: 'parties' }),
+      R('service_charge_paid_by', 'SC Paid By', 'parties'),
       TA('special_clauses', 'Special Clauses', { span: 3 }),
       TA('landlord_obligations', 'Landlord Obligations', { span: 3 }),
       TA('tenant_obligations', 'Tenant Obligations', { span: 3 }),

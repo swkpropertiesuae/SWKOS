@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, Brain, Plus, Search, Sparkles } from 'lucide-react'
+import { BookOpen, Plus, Search, Sparkles } from 'lucide-react'
+import { canAccessCrmVault } from '@shared/swk-staff-access'
 import { get, post } from '../../lib/api'
+import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { CustomSelect } from '../../components/CustomSelect'
 import { BracketButton, BracketLink, SwissHeroHeader } from '../../components/ui/SwissPrimitives'
@@ -10,6 +11,8 @@ import { BracketButton, BracketLink, SwissHeroHeader } from '../../components/ui
 const CATEGORIES = ['All', 'Secondary Resale', 'Mortgage & Valuation', 'Off-Plan', 'Distressed Exit', 'Golden Visa', 'A2A Co-Broke', 'Leasing & Ejari', 'Compliance & RERA']
 
 export default function AiCaseStudyPage() {
+  const { me, can } = useMeta()
+  const canTrain = can('admin', 'edit') || can('ai', 'edit') || canAccessCrmVault(me)
   const [cat, setCat] = useState('All')
   const [scenario, setScenario] = useState('')
   const [matches, setMatches] = useState<any[] | null>(null)
@@ -46,6 +49,7 @@ export default function AiCaseStudyPage() {
 
   const saveCaseStudy = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!canTrain) return
     setBusy(true)
     try {
       await post('/api/ai-case-studies', form)
@@ -66,9 +70,11 @@ export default function AiCaseStudyPage() {
         subtitle="Every Dubai real estate, valuation shortfall, off-plan assignment, distressed cash exit, and mortgage scenario is structured and indexed so SWK AI learns from every case and guides advisors with real institutional playbooks."
         actions={
           <>
-            <BracketButton type="button" onClick={() => setFormOpen(v => !v)} variant="dark" size="sm">
-              <Plus size={13} className="text-[#51fec0]" /> Train New Case Study
-            </BracketButton>
+            {canTrain && (
+              <BracketButton type="button" onClick={() => setFormOpen(v => !v)} variant="dark" size="sm">
+                <Plus size={13} className="text-[#d4a752]" /> Train New Case Study
+              </BracketButton>
+            )}
             <BracketLink to="/ai" variant="light" size="sm">
               <Sparkles size={13} className="text-[#0e9f6e]" /> Open SWK AI Assistant
             </BracketLink>
@@ -89,7 +95,7 @@ export default function AiCaseStudyPage() {
             onChange={e => setScenario(e.target.value)}
           />
           <button disabled={busy} type="submit" className="btn">
-            <Sparkles size={14} className="text-[#51fec0]" /> Match Winning Playbook
+            <Sparkles size={14} className="text-[#d4a752]" /> Match Winning Playbook
           </button>
         </div>
         {matches && (
@@ -110,7 +116,7 @@ export default function AiCaseStudyPage() {
       </form>
 
       {/* Train New Case Study Form */}
-      {formOpen && (
+      {canTrain && formOpen && (
         <form onSubmit={saveCaseStudy} className="card p-5 space-y-3">
           <h2 className="m-0 text-[16px] font-bold text-ink">Train New Real-World Case Study into AI Model</h2>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -128,7 +134,7 @@ export default function AiCaseStudyPage() {
           <textarea className="input min-h-[60px]" placeholder="Reusable AI Rule / Lesson Learned for future deals" value={form.lessons_learned} onChange={e => setForm({ ...form, lessons_learned: e.target.value })} />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setFormOpen(false)} className="btn outline">Cancel</button>
-            <button disabled={busy} type="submit" className="btn bg-[#121212] text-[#51fec0]">Save &amp; Train AI</button>
+            <button disabled={busy} type="submit" className="btn bg-[#0f2a33] text-[#d4a752]">Save &amp; Train AI</button>
           </div>
         </form>
       )}
@@ -141,7 +147,7 @@ export default function AiCaseStudyPage() {
             type="button"
             onClick={() => setCat(c)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
-              cat === c ? 'border-[#0b1f2a] bg-[#121212] text-[#51fec0]' : 'border-line bg-card text-ink'
+              cat === c ? 'border-[#0b1f2a] bg-[#0f2a33] text-[#d4a752]' : 'border-line bg-card text-ink'
             }`}
           >
             {c}

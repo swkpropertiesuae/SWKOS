@@ -5,7 +5,7 @@ import { Search,CornerDownLeft,type LucideIcon } from 'lucide-react'
 import { get } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { iconByName } from '../lib/icons'
-import { cls } from '../lib/format'
+import { cls, safeInternalPath } from '../lib/format'
 import { SWK_NAV,QUICK_CREATE,isNavItemVisible } from '../swk/nav'
 import { isRestrictedStaffUser,isAllowedPathForRestrictedStaff } from '@shared/swk-staff-access'
 
@@ -19,14 +19,15 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const actions = useMemo<Item[]>(() => QUICK_CREATE.filter(a => !me?.party_id && can(a.module, 'create') && (!restricted || isAllowedPathForRestrictedStaff(a.to.split('?')[0]!))).map(a => ({ group: 'Create', label: a.label, link: a.to, Icon: a.icon, sub: a.desc })), [can, me, restricted])
   useEffect(() => {
     if (q.trim().length < 2) { setRemote([]); return }
-    const t = setTimeout(() => { get<any[]>('/api/search/global', { q }).then(setRemote).catch(() => setRemote([])) }, 160)
-    return () => clearTimeout(t)
+    const ac = new AbortController()
+    const t = setTimeout(() => { get<any[]>('/api/search/global', { q }, ac.signal).then(r => { if (!ac.signal.aborted) setRemote(r) }).catch(() => { if (!ac.signal.aborted) setRemote([]) }) }, 160)
+    return () => { clearTimeout(t); ac.abort() }
   }, [q])
   const needle = q.trim().toLowerCase()
   const local = needle ? [...actions, ...pages].filter(p => p.label.toLowerCase().includes(needle) || p.sub.toLowerCase().includes(needle)).slice(0, 8) : [...actions.slice(0, 4), ...pages.slice(0, 8)]
   const items: Item[] = [...remote.map(r => ({ group: r.group, label: r.label, link: r.link, Icon: iconByName(r.icon), sub: '' })), ...local]
   useEffect(() => setHi(0), [q, remote.length])
-  const go = (l: string) => { onClose(); nav(l) }
+  const go = (l: string) => { const safe = safeInternalPath(l); onClose(); if (safe) nav(safe) }
   useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [onClose])
   let lastGroup = ''
   return (

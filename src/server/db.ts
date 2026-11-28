@@ -26,11 +26,25 @@ export function toPg(sql: string): string {
   let n = 0, out = '', i = 0
   const plain = (seg: string) => seg
     .replace(/\bIS\s+NOT\s+\?/gi, 'IS DISTINCT FROM ?').replace(/\bIS\s+\?/gi, 'IS NOT DISTINCT FROM ?')
-    .replace(/\bLIKE\b/gi, 'ILIKE').replace(/\bgroup_concat\(/gi, 'string_agg(').replace(/\?/g, () => '$' + ++n)
+    .replace(/\bLIKE\b/gi, 'ILIKE')
+    .replace(/\bgroup_concat\(\s*([^,()]+?)\s*\)/gi, "string_agg(CAST($1 AS TEXT), ',')")
+    .replace(/\bgroup_concat\(/gi, 'string_agg(')
+    .replace(/\?/g, () => '$' + ++n)
   let start = 0
   while (i < sql.length) {
     const c = sql[i]
-    if (c === "'" || c === '"') {
+    if (c === '-' && sql[i + 1] === '-') {
+      out += plain(sql.slice(start, i))
+      let j = i + 2
+      while (j < sql.length && sql[j] !== '\n') j++
+      out += sql.slice(i, j); i = j; start = i
+    } else if (c === '/' && sql[i + 1] === '*') {
+      out += plain(sql.slice(start, i))
+      let j = i + 2
+      while (j < sql.length - 1 && !(sql[j] === '*' && sql[j + 1] === '/')) j++
+      j = Math.min(sql.length, j + 2)
+      out += sql.slice(i, j); i = j; start = i
+    } else if (c === "'" || c === '"') {
       out += plain(sql.slice(start, i))
       let j = i + 1
       while (j < sql.length) { if (sql[j] === c) { if (sql[j + 1] === c) j += 2; else break } else j++ }
@@ -120,6 +134,7 @@ export const currentDb = (): Database.Database => als.getStore() ?? mainDb
 export const runInDb = <T>(d: Database.Database, fn: () => T): T => als.run(d, fn)
 export const inDemo = () => { const s = als.getStore(); return !!s && s !== mainDb }
 export const enterDb = (d: Database.Database | undefined, done: () => void) => (d ? als.run(d, done) : done())
+export const bindDb = (d: Database.Database) => { als.enterWith(d) }
 
 export const db: Database.Database = new Proxy({} as Database.Database, {
   get(_t, prop) { const d = currentDb() as any; const v = d[prop]; return typeof v === 'function' ? v.bind(d) : v },
@@ -149,4 +164,3 @@ export function columnsOf(table: string): { name: string; type: string }[] {
 export const tableExists = (table: string): boolean => (isPg
   ? !!q.val(`SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?`, table)
   : !!q.val(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`, table))
-void config

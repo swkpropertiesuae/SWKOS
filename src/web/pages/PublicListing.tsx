@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react'
 import { resolveApiUrl } from '../lib/api'
+import { safeExternalUrl } from '../lib/format'
 import { MediaTour3DEmbed } from '../components/AuthMedia'
 import { Property3DViewer } from '../components/brochure/Property3DViewer'
 import { PropertyVideoTour } from '../components/brochure/PropertyVideoTour'
@@ -96,7 +97,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
 
   if (!resolved.length) {
     return (
-      <div className="grid aspect-[16/10] place-items-center rounded-3xl bg-[#0e1e2b] text-sm text-[#e5c07b]">
+      <div className="grid aspect-[16/10] place-items-center rounded-2xl bg-[#0f2a33] text-sm text-[#d4a752]">
         SWK Private Portfolio Photography Available Upon Request
       </div>
     )
@@ -104,7 +105,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
 
   return (
     <div className="grid gap-3">
-      <div className="relative overflow-hidden rounded-3xl bg-[#0b1824] border border-[#d4a752]/25 shadow-lg group">
+      <div className="relative overflow-hidden rounded-2xl bg-[#0f2a33] border border-[#d4a752]/25 shadow-lg group">
         <img
           src={resolved[i]}
           alt={`${title} — watermarked photo ${i + 1} of ${resolved.length}`}
@@ -112,7 +113,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
           onClick={() => setLightbox(true)}
           onContextMenu={e => e.preventDefault()}
         />
-        <div className="pointer-events-none absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#0b1824]/80 border border-[#d4a752]/45 px-3 py-1 text-[11px] font-bold text-[#f3d27a] backdrop-blur-md">
+        <div className="pointer-events-none absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#0f2a33]/92 border border-[#d4a752]/45 px-3 py-1 text-[11px] font-bold text-[#d4a752]">
           <ShieldCheck size={13} /> SWK Logo &amp; Crest Watermarked
         </div>
         <button
@@ -163,7 +164,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
       )}
 
       {lightbox && (
-        <div className="fixed inset-0 z-50 bg-[#050b11]/95 backdrop-blur-xl flex flex-col items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#0f2a33]/96 backdrop-blur-xs flex flex-col items-center justify-center p-4">
           <button
             type="button"
             aria-label="Close fullscreen gallery"
@@ -210,7 +211,7 @@ function DubaiInvestmentCalculator({ price, purpose, roiPercent, emirate }: { pr
   const goldenVisa = price >= 2_000_000
 
   return (
-    <div className="rounded-3xl border border-[#e3d9c6] bg-white p-5 sm:p-6 shadow-sm">
+    <div className="rounded-2xl border border-[#e3d9c6] bg-white p-5 sm:p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2.5">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#0b1f2a] text-[#f3d27a]">
@@ -286,22 +287,26 @@ export function PublicListing() {
   const [data, setData] = useState<Data | null>(null)
   const [err, setErr] = useState('')
   const [form, setForm] = useState({ name: '', phone: '', email: '', message: '', item: '' })
+  const [enquiryErr, setEnquiryErr] = useState('')
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    fetch(resolveApiUrl(`/api/public/share/${encodeURIComponent(token)}`))
+    const ac = new AbortController()
+    fetch(resolveApiUrl(`/api/public/share/${encodeURIComponent(token)}`), { signal: ac.signal })
       .then(async r => {
-        const j = await r.json()
-        if (!r.ok) throw new Error(j.error)
+        const j = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`)
         setData(j)
         document.title = `${j.title || 'Private Property Dossier'} | SWK Properties Dubai`
       })
-      .catch(e => setErr(e.message || 'Brochure link not found'))
+      .catch(e => { if (e?.name !== 'AbortError') setErr(e?.message || 'Brochure link not found') })
+    return () => ac.abort()
   }, [token])
 
   const enquire = async (e: React.FormEvent) => {
     e.preventDefault()
+    setEnquiryErr('')
     setBusy(true)
     try {
       const r = await fetch(resolveApiUrl(`/api/public/share/${encodeURIComponent(token)}/enquiry`), {
@@ -309,11 +314,11 @@ export function PublicListing() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ...form, consent: true }),
       })
-      const j = await r.json()
-      if (!r.ok) throw new Error(j.error)
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`)
       setSent(true)
     } catch (er: any) {
-      alert(er.message)
+      setEnquiryErr(er?.message || 'Could not submit enquiry. Please try again.')
     } finally {
       setBusy(false)
     }
@@ -324,7 +329,7 @@ export function PublicListing() {
   if (err) {
     return (
       <div className="grid min-h-screen place-items-center p-6 text-center" style={pageBg}>
-        <div className="max-w-md rounded-3xl border border-[#e3d9c6] bg-white p-10 shadow-xl">
+        <div className="max-w-md rounded-2xl border border-[#e3d9c6] bg-white p-10 shadow-xl">
           <img src="/brand/swk-app-icon-rounded.png?v=swk-8k-v2" alt="SWK Properties" className="mx-auto h-16 w-16 rounded-2xl shadow-md mb-4" />
           <h1 className="m-0 text-2xl font-bold text-[#0b1f2a]">Brochure Link Unavailable</h1>
           <p className="mt-2 text-sm text-[#475569]">{err}</p>
@@ -353,7 +358,7 @@ export function PublicListing() {
   return (
     <div className="min-h-screen text-[#0f172a]" style={pageBg}>
       {/* Sticky Luxury Concierge Header */}
-      <header className="no-print sticky top-0 z-30 border-b border-[#d4a752]/25 bg-[#0b1824]/92 backdrop-blur-xl text-white">
+      <header className="no-print sticky top-0 z-30 border-b border-[#d4a752]/25 bg-[#0f2a33] text-white">
         <div className="mx-auto flex h-[74px] max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <img src="/brand/swk-app-icon-rounded.png?v=swk-8k-v2" alt="SWK Crest" className="size-10 rounded-xl shadow-md border border-[#d4a752]/40 shrink-0" />
@@ -415,18 +420,18 @@ export function PublicListing() {
           </p>
 
           <div className="mt-8 grid gap-3 sm:grid-cols-3 max-w-2xl">
-            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md">
-              <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#f3d27a] font-bold">Curated Residences</div>
+            <div className="rounded-xl border border-white/15 bg-[#0f2a33]/85 px-4 py-3">
+              <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#d4a752] font-bold">Curated Residences</div>
               <div className="mt-1 font-mono text-2xl font-bold">{data.items.length} {data.items.length === 1 ? 'Property' : 'Properties'}</div>
             </div>
             {totalPortfolioValue > 0 && (
-              <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md">
-                <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#f3d27a] font-bold">Portfolio Value</div>
+              <div className="rounded-xl border border-white/15 bg-[#0f2a33]/85 px-4 py-3">
+                <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#d4a752] font-bold">Portfolio Value</div>
                 <div className="mt-1 font-mono text-2xl font-bold">{fmtAed(totalPortfolioValue)}</div>
               </div>
             )}
-            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md">
-              <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#f3d27a] font-bold">Brokerage Assurance</div>
+            <div className="rounded-xl border border-white/15 bg-[#0f2a33]/85 px-4 py-3">
+              <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#d4a752] font-bold">Brokerage Assurance</div>
               <div className="mt-1 font-mono text-lg font-bold">RERA ORN {data.company.orn}</div>
             </div>
           </div>
@@ -440,7 +445,7 @@ export function PublicListing() {
             {data.items.map((it, idx) => {
               const sqm = it.area ? Math.round(Number(it.area) * 0.092903) : null
               return (
-                <article key={idx} className="rounded-[32px] border border-[#e3d9c6] bg-white/95 p-5 sm:p-8 shadow-[0_24px_64px_-32px_rgba(11,31,42,0.22)] flex flex-col gap-7">
+                <article key={idx} className="rounded-2xl border border-[#e3d9c6] bg-white p-5 sm:p-8 shadow-[0_18px_48px_-28px_rgba(15,42,51,0.18)] flex flex-col gap-7">
                   {/* Top Title & Price Bar */}
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#ece5d8] pb-5">
                     <div className="min-w-0 flex-1">
@@ -523,7 +528,7 @@ export function PublicListing() {
                   {/* 4. Interactive 3D & 360° Experience (Live Developer 3D Tour + SWK Architectural Cutaway) */}
                   <div id={`model-3d-${idx}`} className="flex flex-col gap-4">
                     {(it.tour || it.model_3d_url) && (
-                      <div className="rounded-3xl overflow-hidden border border-[#d4a752]/35 bg-[#0b1824] p-3 shadow-xl">
+                      <div className="rounded-2xl overflow-hidden border border-[#d4a752]/35 bg-[#0f2a33] p-3 shadow-lg">
                         <div className="px-2 pb-2.5 flex items-center justify-between gap-2 text-white">
                           <div>
                             <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#f3d27a]">INTERACTIVE 360° / 3D PROJECT TOUR</div>
@@ -579,33 +584,33 @@ export function PublicListing() {
                     >
                       Book Private Viewing
                     </button>
-                    {it.floor_plan && (
-                      <a href={resolveApiUrl(it.floor_plan)} target="_blank" rel="noopener noreferrer" className="btn outline no-underline">
+                    {safeExternalUrl(resolveApiUrl(it.floor_plan ?? '')) && (
+                      <a href={safeExternalUrl(resolveApiUrl(it.floor_plan ?? ''))!} target="_blank" rel="noopener noreferrer" className="btn outline no-underline">
                         <ExternalLink size={14} /> Official Floor Plan
                       </a>
                     )}
-                    {it.brochure_url && (
-                      <a href={resolveApiUrl(it.brochure_url)} target="_blank" rel="noopener noreferrer" className="btn outline no-underline">
+                    {safeExternalUrl(resolveApiUrl(it.brochure_url ?? '')) && (
+                      <a href={safeExternalUrl(resolveApiUrl(it.brochure_url ?? ''))!} target="_blank" rel="noopener noreferrer" className="btn outline no-underline">
                         <ExternalLink size={14} /> Official Brochure PDF
                       </a>
                     )}
-                    {it.payment_plan_pdf_url && (
-                      <a href={resolveApiUrl(it.payment_plan_pdf_url)} target="_blank" rel="noopener noreferrer" className="btn outline no-underline">
+                    {safeExternalUrl(resolveApiUrl(it.payment_plan_pdf_url ?? '')) && (
+                      <a href={safeExternalUrl(resolveApiUrl(it.payment_plan_pdf_url ?? ''))!} target="_blank" rel="noopener noreferrer" className="btn outline no-underline">
                         <ExternalLink size={14} /> Payment Plan PDF
                       </a>
                     )}
-                    {it.ppt_url && (
-                      <a href={resolveApiUrl(it.ppt_url)} target="_blank" rel="noopener noreferrer" className="btn outline no-underline">
+                    {safeExternalUrl(resolveApiUrl(it.ppt_url ?? '')) && (
+                      <a href={safeExternalUrl(resolveApiUrl(it.ppt_url ?? ''))!} target="_blank" rel="noopener noreferrer" className="btn outline no-underline">
                         <ExternalLink size={14} /> Presentation Deck (.PPTX)
                       </a>
                     )}
-                    {it.tour && (
-                      <a href={resolveApiUrl(it.tour)} target="_blank" rel="noopener noreferrer" className="btn outline no-underline">
+                    {safeExternalUrl(resolveApiUrl(it.tour ?? '')) && (
+                      <a href={safeExternalUrl(resolveApiUrl(it.tour ?? ''))!} target="_blank" rel="noopener noreferrer" className="btn outline no-underline">
                         <ExternalLink size={14} /> Open 360° / 3D Tour
                       </a>
                     )}
-                    {it.model_3d_url && (
-                      <a href={resolveApiUrl(it.model_3d_url)} target="_blank" rel="noopener noreferrer" className="btn outline no-underline">
+                    {safeExternalUrl(resolveApiUrl(it.model_3d_url ?? '')) && (
+                      <a href={safeExternalUrl(resolveApiUrl(it.model_3d_url ?? ''))!} target="_blank" rel="noopener noreferrer" className="btn outline no-underline">
                         <ExternalLink size={14} /> Download 3D Model (.glb)
                       </a>
                     )}
@@ -618,7 +623,7 @@ export function PublicListing() {
           {/* Sticky Private Client Advisor Concierge Sidebar */}
           <aside className="no-print flex flex-col gap-6 lg:sticky lg:top-24">
             {a && (
-              <div className="rounded-3xl border border-[#d4a752]/35 bg-[#0b1824] p-6 text-center text-white shadow-xl">
+              <div className="rounded-2xl border border-[#d4a752]/35 bg-[#0f2a33] p-6 text-center text-white shadow-lg">
                 <div className="mx-auto flex size-24 items-center justify-center overflow-hidden rounded-full border-2 border-[#d4a752] bg-[#132a3c] text-2xl font-bold text-[#f3d27a] shadow-lg">
                   {a.photo ? <img src={a.photo} alt={a.name} className="size-full object-cover object-top" /> : a.name.split(' ').map(x => x[0]).slice(0, 2).join('')}
                 </div>
@@ -644,7 +649,7 @@ export function PublicListing() {
               </div>
             )}
 
-            <form id="enquire" onSubmit={e => void enquire(e)} className="rounded-3xl border border-[#e3d9c6] bg-white p-6 shadow-md grid gap-3.5">
+            <form id="enquire" onSubmit={e => void enquire(e)} className="rounded-2xl border border-[#e3d9c6] bg-white p-6 shadow-md grid gap-3.5">
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a621c]">PRIVATE CONCIERGE</div>
                 <h3 className="m-0 mt-1 text-lg font-bold text-[#0b1f2a]">Request Private Viewing or Offer Pack</h3>
@@ -664,6 +669,7 @@ export function PublicListing() {
                     </div>
                   )}
                   <textarea className="textarea" rows={3} placeholder="Preferred viewing date, financing query, or offer note…" aria-label="Message" value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} />
+                  {enquiryErr && <div role="alert" className="rounded-xl border border-[#f2bcc3] bg-blush px-3 py-2 text-xs font-semibold text-[#8f1325]">{enquiryErr}</div>}
                   <button type="submit" className="btn green w-full justify-center" disabled={busy}>
                     {busy ? 'Sending…' : 'Confirm Private Enquiry'}
                   </button>
@@ -687,7 +693,11 @@ export function PublicListing() {
           <div className="text-xs text-slate-300 leading-relaxed">
             {data.company.name} · RERA ORN {data.company.orn} · DET Licence {data.company.trade_license || '1511391'}<br />
             {data.company.address} · {data.company.phone} ·{' '}
-            <a href={data.company.website} className="text-[#f3d27a] font-semibold">www.swkpropertiesuae.com</a>
+            {safeExternalUrl(data.company.website) ? (
+              <a href={safeExternalUrl(data.company.website)!} target="_blank" rel="noopener noreferrer" className="text-[#f3d27a] font-semibold">www.swkpropertiesuae.com</a>
+            ) : (
+              <span className="text-[#f3d27a] font-semibold">www.swkpropertiesuae.com</span>
+            )}
           </div>
         </div>
       </footer>

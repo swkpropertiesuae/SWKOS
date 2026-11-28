@@ -1,7 +1,10 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { tx } from '../db'
-import { body,idOf } from './helpers'
+import { can } from '../engine'
+import { bad,forbidden } from '../util'
+import { canAccessFieldLiveMap,canOpenEmployeeRecords,canViewEmployeeRecords } from '../../shared/swk-staff-access'
+import { body,idOf,need } from './helpers'
 import {
 publishKnowledge,reviseKnowledge,acknowledgeKnowledge,
 verifyQualification,revokeQualification,competencyMatrix,
@@ -15,12 +18,17 @@ superviseCommunication,handleCommunicationOutage,accessEmployeeLocation,
 updateCommissionPayeeIban,verifyCommissionIban,recordDeveloperClawback,
 initiateCommissionPayout,approveCommissionPayout,executeCommissionPayout,
 assignComplianceInvestigator,decideComplianceCase,appealComplianceCase,resolveComplianceAppeal,
-checkBulkExportDlp,disputeViewingAttendance,reassignProtectedLead,
+disputeViewingAttendance,reassignProtectedLead,
 challengeQaReview,resolveQaChallenge,
 executeEmployeeSeparation,decideUniversalApproval,
 } from '../domain/enterprise'
 
 const reason = z.object({ reason: z.string().trim().min(10).max(2000) })
+const DLP_SENSITIVE_ENTITIES = new Set([
+  'parties', 'contacts', 'leads', 'opportunities', 'employees', 'investors', 'transactions',
+  'crm_vault_properties', 'agents', 'payslips', 'users', 'invoices', 'receipts', 'leases',
+  'closing_forensic_dossiers', 'forensic_field_reports', 'shabib_commission_expenses',
+])
 
 export default async function (app: FastifyInstance) {
   // Existing Knowledge & Competency routes
@@ -33,7 +41,10 @@ export default async function (app: FastifyInstance) {
 
   // 3.28 & Section 8: Enterprise Command Centre & 35-Module Catalogue
   app.get('/api/enterprise/command-centre', async req => getEnterpriseCommandCentre(req.ctx))
-  app.get('/api/enterprise/modules', async () => ({ modules: ENTERPRISE_MODULE_CATALOGUE }))
+  app.get('/api/enterprise/modules', async req => {
+    if (!req.user || req.user.party_id) throw forbidden('Enterprise module catalogue is restricted to staff.')
+    return { modules: ENTERPRISE_MODULE_CATALOGUE }
+  })
 
   // 3.06 / 4.01: Daily Staff Accountability & Reporting
   app.post('/api/daily-reports/:id/submit', async req => tx(() => submitDailyReport(idOf((req.params as any).id), req.ctx)))
@@ -43,6 +54,8 @@ export default async function (app: FastifyInstance) {
     return tx(() => reviewDailyReport(idOf((req.params as any).id), dec, b.feedback || '', req.ctx))
   })
   app.post('/api/daily-reports/scan-missing', async req => {
+    need(req, 'hr', 'approve')
+    if (!canViewEmployeeRecords(req.user)) throw forbidden('Missing daily report scans are restricted to HR and leadership.')
     const b = body<{ date?: string }>(req)
     return tx(() => scanMissingDailyReports(b.date, req.ctx))
   })
@@ -120,6 +133,9 @@ export default async function (app: FastifyInstance) {
     return tx(() => handleCommunicationOutage(idOf((req.params as any).id), b.fallbackNote || '', req.ctx))
   })
   app.post('/api/field-sessions/:id/location', async req => {
+    if (!canAccessFieldLiveMap(req.user)) {
+      throw forbidden('Field session location access is restricted exclusively to Owner, Admin, and Operations Manager.')
+    }
     const b = body<{ exceptionReason?: string }>(req)
     return tx(() => accessEmployeeLocation(idOf((req.params as any).id), b.exceptionReason, req.ctx))
   })
@@ -135,7 +151,9 @@ export default async function (app: FastifyInstance) {
   })
   app.post('/api/commission-entitlements/:id/clawback', async req => {
     const b = body<{ clawbackAmount: number; reason: string }>(req)
-    return tx(() => recordDeveloperClawback(idOf((req.params as any).id), Number(b.clawbackAmount), b.reason || '', req.ctx))
+    const amt = Number(b.clawbackAmount)
+    if (!Number.isFinite(amt) || amt <= 0) throw bad('clawbackAmount must be a positive number')
+    return tx(() => recordDeveloperClawback(idOf((req.params as any).id), amt, b.reason || '', req.ctx))
   })
   app.post('/api/commission-entitlements/:id/initiate', async req => tx(() => initiateCommissionPayout(idOf((req.params as any).id), req.ctx)))
   app.post('/api/commission-entitlements/:id/approve', async req => tx(() => approveCommissionPayout(idOf((req.params as any).id), req.ctx)))
@@ -147,23 +165,45 @@ export default async function (app: FastifyInstance) {
   // 3.20 / 3.29 / 3.30 / 3.31 / 3.33 / 4.09: Compliance, Fraud, DLP, Lead Protection & QA
   app.post('/api/compliance-cases/:id/assign', async req => {
     const b = body<{ investigatorId: number }>(req)
-    return tx(() => assignComplianceInvestigator(idOf((req.params as any).id), Number(b.investigatorId), req.ctx))
+    return tx(() => assignComplianceInvestigator(idOf((req.params as any).id), idOf(b.investigatorId), req.ctx))
   })
   app.post('/api/compliance-cases/:id/decide', async req => {
     const b = body<{ findings: string; remedyDecision: string }>(req)
     return tx(() => decideComplianceCase(idOf((req.params as any).id), b.findings || '', b.remedyDecision || '', req.ctx))
   })
   app.post('/api/compliance-cases/:id/appeal', async req => {
-    const b = body<{ appealNotes: string }>(req)
-    return tx(() => appealComplianceCase(idOf((req.params as any).id), b.appealNotes || '', req.ctx))
+    if (!req.user || req.user.party_id) throw forbidden('Staff access required to appeal a compliance case.')
+    const b = z.object({ appealNotes: z.string().trim().min(10).max(4000) }).parse(req.body ?? {})
+    const updated = tx(() => appealComplianceCase(idOf((req.params as any).id), b.appealNotes, req.ctx))
+    return {
+      id: updated.id,
+      case_no: updated.case_no,
+      status: updated.status,
+      appeal_status: updated.appeal_status ?? 'Appealed',
+    }
   })
   app.post('/api/compliance-cases/:id/resolve-appeal', async req => {
     const b = body<{ outcome: 'correct_false_flag' | 'uphold'; notes: string }>(req)
     return tx(() => resolveComplianceAppeal(idOf((req.params as any).id), b.outcome || 'correct_false_flag', b.notes || '', req.ctx))
   })
   app.post('/api/dlp/check-export', async req => {
-    const b = body<{ entityKey: string; requestedRows: number }>(req)
-    return tx(() => checkBulkExportDlp(b.entityKey, Number(b.requestedRows), req.ctx))
+    if (!req.user || req.user.party_id || (!can(req.user, 'admin', 'view') && !can(req.user, 'compliance', 'view'))) {
+      throw forbidden('DLP policy evaluation is restricted to Admin and Compliance reviewers.')
+    }
+    const b = z.object({ entityKey: z.string().trim().min(1).max(80), requestedRows: z.number().finite().min(0).max(1_000_000) }).parse(req.body ?? {})
+    const sensitive = DLP_SENSITIVE_ENTITIES.has(b.entityKey)
+    const threshold = 50
+    const allowed = !sensitive || b.requestedRows <= threshold
+    return {
+      allowed,
+      read_only: true,
+      sensitive,
+      threshold,
+      requested_rows: Math.floor(b.requestedRows),
+      reason: allowed
+        ? 'Within single-export DLP threshold'
+        : `Exceeds single-export DLP threshold (${threshold} rows) for sensitive entity "${b.entityKey}"`,
+    }
   })
   app.post('/api/viewings/:id/dispute-attendance', async req => {
     const b = body<{ clientStatement: string }>(req)
@@ -171,11 +211,11 @@ export default async function (app: FastifyInstance) {
   })
   app.post('/api/leads/:id/reassign-protected', async req => {
     const b = body<{ toUserId: number; mode?: string; reason: string }>(req)
-    return tx(() => reassignProtectedLead(idOf((req.params as any).id), Number(b.toUserId), b.mode || 'Approved Manager Reassignment', b.reason || '', req.ctx))
+    return tx(() => reassignProtectedLead(idOf((req.params as any).id), idOf(b.toUserId), b.mode || 'Approved Manager Reassignment', b.reason || '', req.ctx))
   })
   app.post('/api/qa-reviews/:id/challenge', async req => {
-    const b = body<{ challengeReason: string }>(req)
-    return tx(() => challengeQaReview(idOf((req.params as any).id), b.challengeReason || '', req.ctx))
+    const b = z.object({ challengeReason: z.string().trim().min(10).max(4000) }).parse(req.body ?? {})
+    return tx(() => challengeQaReview(idOf((req.params as any).id), b.challengeReason, req.ctx))
   })
   app.post('/api/qa-reviews/:id/resolve-challenge', async req => {
     const b = body<{ decision: 'uphold' | 'adjust'; adjustedScore?: number | null; notes: string }>(req)
@@ -184,8 +224,12 @@ export default async function (app: FastifyInstance) {
 
   // 3.26 / 3.27 / 4.10: HR Separation & Universal Approvals
   app.post('/api/hr-lifecycle/:id/separate', async req => {
+    need(req, 'hr', 'approve')
+    if (!canOpenEmployeeRecords(req.user)) {
+      throw forbidden('Employee separation execution is restricted to Owner and Admin.')
+    }
     const b = body<{ handoverToUserId: number }>(req)
-    return tx(() => executeEmployeeSeparation(idOf((req.params as any).id), Number(b.handoverToUserId), req.ctx))
+    return tx(() => executeEmployeeSeparation(idOf((req.params as any).id), idOf(b.handoverToUserId), req.ctx))
   })
   app.post('/api/universal-approvals/:id/decide', async req => {
     const b = body<{ decision: 'approve' | 'reject' | 'return'; comments: string }>(req)

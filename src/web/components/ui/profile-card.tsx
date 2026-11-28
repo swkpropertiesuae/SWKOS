@@ -1,5 +1,5 @@
 import type { ComponentType,ReactNode } from 'react'
-import { cls } from '../../lib/format'
+import { cls, safeExternalUrl } from '../../lib/format'
 
 /**
  * Profile Card — ported from 21st.dev (@klyv-ui/profile-card) and restyled to the
@@ -47,10 +47,12 @@ export function ProfileCard({ name, role, avatarSrc, coverSrc, bio, stats, links
   const linkRow = links && links.length > 0 && (
     <ul className="m-0 flex list-none flex-wrap items-center justify-center gap-1 p-0">
       {links.map(link => {
+        const safeHref = safeExternalUrl(link.href)
+        if (!safeHref) return null
         const Icon = link.icon
         return (
           <li key={link.href}>
-            <a href={link.href} target={link.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" aria-label={Icon ? link.label : undefined} title={Icon ? link.label : undefined}
+            <a href={safeHref} target={/^https?:/i.test(safeHref) ? '_blank' : undefined} rel="noopener noreferrer" aria-label={Icon ? link.label : undefined} title={Icon ? link.label : undefined}
               className={cls('inline-flex items-center justify-center rounded-full text-[#3d4a51] transition-colors hover:bg-[#f4f0e8] hover:text-[#8a621c]', Icon ? 'size-9' : 'h-8 px-3 text-[12px] font-semibold')}>
               {Icon ? <Icon size={16} strokeWidth={2} aria-hidden="true" /> : link.label}
             </a>

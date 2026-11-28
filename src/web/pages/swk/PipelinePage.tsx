@@ -3,10 +3,7 @@ import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowUpRight,
-  Briefcase,
-  CheckCircle2,
   Crown,
-  Flame,
   GripVertical,
   KanbanSquare,
   Landmark,
@@ -84,7 +81,10 @@ export default function PipelinePage() {
     setOverStage(null)
     if (!canEdit) { toast.error('No edit permission for pipeline stages'); return }
     const jobId = Number(e.dataTransfer.getData('text/plain'))
-    if (jobId) moveMut.mutate({ jobId, stage_12: stageCode })
+    if (!jobId) return
+    const currentStage = stages.find(s => s.deals.some((d: any) => Number(d.id) === jobId))?.code
+    if (currentStage === stageCode) return
+    moveMut.mutate({ jobId, stage_12: stageCode })
   }
 
   return (
@@ -105,7 +105,7 @@ export default function PipelinePage() {
               <Landmark size={13} /> Mortgage Desk ({totals.active_mortgages})
             </BracketLink>
             <BracketLink to="/e/jobs?new=1" variant="dark" size="sm">
-              <Plus size={13} className="text-[#51fec0]" /> New Deal File
+              <Plus size={13} className="text-[#d4a752]" /> New Deal File
             </BracketLink>
           </>
         }
@@ -136,12 +136,12 @@ export default function PipelinePage() {
             onClick={() => setActiveStageGuide(activeStageGuide?.code === s.code ? null : s)}
             className={`rounded-2xl border p-2.5 text-left cursor-pointer transition-all ${
               activeStageGuide?.code === s.code
-                ? 'border-[#121212] bg-[#121212] text-white shadow-md'
-                : 'border-white/88 bg-white/86 text-[#121212] backdrop-blur-xl hover:border-[#121212]/30'
+                ? 'border-[#121212] bg-[#0f2a33] text-white shadow-md'
+                : 'border-white/88 bg-white/86 text-[#121212] hover:border-[#121212]/30'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className={`inline-flex h-5 px-1.5 items-center justify-center rounded-full font-mono text-[9.5px] font-semibold ${activeStageGuide?.code === s.code ? 'bg-[#51fec0] text-[#121212]' : 'bg-[#121212] text-[#51fec0]'}`}>
+              <span className={`inline-flex h-5 px-1.5 items-center justify-center rounded-full font-mono text-[9.5px] font-semibold ${activeStageGuide?.code === s.code ? 'bg-[#d4a752] text-[#121212]' : 'bg-[#0f2a33] text-[#d4a752]'}`}>
                 {String(s.step).padStart(2, '0')}
               </span>
               <b className="font-mono text-base font-semibold tabular-nums">{s.shownCount}</b>
@@ -152,7 +152,7 @@ export default function PipelinePage() {
       </div>
 
       {activeStageGuide && (
-        <div className="rounded-2xl border border-black/[0.1] bg-white/92 backdrop-blur-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs shadow-sm">
+        <div className="rounded-2xl border border-black/[0.1] bg-white/92 p-4 flex flex-wrap items-center justify-between gap-3 text-xs shadow-sm">
           <div>
             <b className="text-sm text-[#121212]">{activeStageGuide.label} Playbook</b>
             <p className="m-0 mt-0.5 text-[#475569]">{activeStageGuide.playbookHint}</p>
@@ -174,7 +174,7 @@ export default function PipelinePage() {
             type="button"
             onClick={() => setDept(d)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
-              dept === d ? 'border-[#121212] bg-[#121212] text-white' : 'border-white/88 bg-white/85 text-[#121212] hover:border-[#121212]/30'
+              dept === d ? 'border-[#121212] bg-[#0f2a33] text-white' : 'border-white/88 bg-white/85 text-[#121212] hover:border-[#121212]/30'
             }`}
           >
             {d === 'Sales of Off-Plan Projects' ? 'Off-Plan' : d === 'Secondary Projects' ? 'Secondary' : d}
@@ -182,10 +182,10 @@ export default function PipelinePage() {
         ))}
         <div className="flex-1" />
         <div className="inline-flex rounded-full border border-line bg-card p-1">
-          <button type="button" onClick={() => setView('kanban')} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border-0 cursor-pointer ${view === 'kanban' ? 'bg-[#121212] text-[#51fec0]' : 'bg-transparent text-ink'}`}>
+          <button type="button" onClick={() => setView('kanban')} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border-0 cursor-pointer ${view === 'kanban' ? 'bg-[#0f2a33] text-[#d4a752]' : 'bg-transparent text-ink'}`}>
             <KanbanSquare size={13} /> Kanban
           </button>
-          <button type="button" onClick={() => setView('table')} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border-0 cursor-pointer ${view === 'table' ? 'bg-[#121212] text-[#51fec0]' : 'bg-transparent text-ink'}`}>
+          <button type="button" onClick={() => setView('table')} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border-0 cursor-pointer ${view === 'table' ? 'bg-[#0f2a33] text-[#d4a752]' : 'bg-transparent text-ink'}`}>
             <LayoutList size={13} /> Table
           </button>
         </div>
@@ -200,14 +200,14 @@ export default function PipelinePage() {
               onDragOver={e => { e.preventDefault(); setOverStage(s.code) }}
               onDragLeave={() => setOverStage(cur => (cur === s.code ? null : cur))}
               onDrop={e => onDrop(e, s.code)}
-              className={`w-[285px] shrink-0 snap-start rounded-[24px] border p-3.5 flex flex-col gap-3 backdrop-blur-2xl transition-colors ${
+              className={`w-[285px] shrink-0 snap-start rounded-[24px] border p-3.5 flex flex-col gap-3 transition-colors ${
                 overStage === s.code ? 'border-[#121212] bg-white shadow-lg' : 'border-white/88 bg-white/86 shadow-[0_14px_38px_rgba(12,56,96,0.08)]'
               }`}
             >
               <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-black/[0.06]">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex h-5 px-2 items-center justify-center rounded-full bg-[#121212] font-mono text-[9.5px] font-semibold text-[#51fec0] shrink-0">
+                    <span className="inline-flex h-5 px-2 items-center justify-center rounded-full bg-[#0f2a33] font-mono text-[9.5px] font-semibold text-[#d4a752] shrink-0">
                       {String(s.step).padStart(2, '0')}
                     </span>
                     <b className="truncate text-[13px] font-medium text-[#121212]">{s.shortLabel}</b>

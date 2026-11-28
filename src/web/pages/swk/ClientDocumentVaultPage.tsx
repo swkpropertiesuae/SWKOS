@@ -6,18 +6,21 @@ import {
   ArrowUpRight,
   CheckCircle2,
   FileCheck2,
-  FolderLock,
   Search,
   ShieldAlert,
   Upload,
 } from 'lucide-react'
-import { get, post, upload } from '../../lib/api'
+import { downloadAuthFile, get, post, upload } from '../../lib/api'
+import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
+import { ErrorBox } from '../../ui/kit'
 import { BracketLink, SwissHeroHeader } from '../../components/ui/SwissPrimitives'
 
 const CATEGORIES = ['Identity & Residency', 'Income & Banking', 'Property & DLD', 'Bank & Compliance'] as const
 
 export default function ClientDocumentVaultPage() {
+  const { can } = useMeta()
+  const allowed = can('parties', 'view') || can('documents', 'view')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [busyKey, setBusyKey] = useState<string | null>(null)
@@ -26,6 +29,7 @@ export default function ClientDocumentVaultPage() {
 
   const listQ = useQuery({
     queryKey: ['client-vault-list'],
+    enabled: allowed,
     queryFn: () => get<any>('/api/client-vault'),
   })
 
@@ -39,7 +43,7 @@ export default function ClientDocumentVaultPage() {
 
   const detailQ = useQuery({
     queryKey: ['client-vault-detail', activeId],
-    enabled: Boolean(activeId),
+    enabled: allowed && Boolean(activeId),
     queryFn: () => get<any>(`/api/client-vault/${activeId}`),
   })
 
@@ -82,6 +86,13 @@ export default function ClientDocumentVaultPage() {
 
   const detail = detailQ.data
   const checklist: any[] = detail?.checklist ?? []
+
+  if (!allowed) {
+    return <ErrorBox error={new Error('You do not have permission to access the Client Document Vault.')} />
+  }
+  if (listQ.error) {
+    return <ErrorBox error={listQ.error} onRetry={() => void listQ.refetch()} />
+  }
 
   return (
     <div className="mx-auto max-w-[1380px] space-y-6 pb-10">
@@ -193,7 +204,13 @@ export default function ClientDocumentVaultPage() {
                               <div className="mt-1 text-[11px] font-semibold text-[#0b1f2a] dark:text-[#f3d27a] flex items-center gap-1.5">
                                 <FileCheck2 size={12} /> {doc.file_name}
                                 {doc.attachment_id && (
-                                  <a href={`/api/files/${doc.attachment_id}/download`} className="underline text-[#2563eb]">Download</a>
+                                  <button
+                                    type="button"
+                                    onClick={() => void downloadAuthFile(`/api/files/${doc.attachment_id}/download`, doc.file_name || 'document').catch((e: any) => toast.error(e?.message || 'Download failed'))}
+                                    className="underline text-[#2563eb] bg-transparent border-0 p-0 cursor-pointer font-semibold"
+                                  >
+                                    Download
+                                  </button>
                                 )}
                                 {doc.verified_by_name && <span className="text-emerald-700">· Verified by {doc.verified_by_name}</span>}
                               </div>
@@ -206,13 +223,24 @@ export default function ClientDocumentVaultPage() {
                                 type="date"
                                 aria-label={`${doc.label} expiry`}
                                 className="input h-8 text-xs w-[132px]"
+                                disabled={busyKey === doc.key}
                                 value={doc.expiry_date || ''}
                                 onChange={e => void updateItem(doc.key, { status: doc.status, expiry_date: e.target.value || null })}
                               />
                             )}
                             <label className="btn outline sm cursor-pointer">
                               <Upload size={12} /> {busyKey === doc.key ? 'Saving…' : 'Upload'}
-                              <input type="file" className="hidden" onChange={e => void uploadForDoc(doc.key, doc.label, e.target.files?.[0])} />
+                              <input
+                                type="file"
+                                accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
+                                disabled={busyKey === doc.key}
+                                className="hidden"
+                                onChange={e => {
+                                  const f = e.target.files?.[0]
+                                  e.target.value = ''
+                                  void uploadForDoc(doc.key, doc.label, f)
+                                }}
+                              />
                             </label>
                             <CustomSelect
                               compact

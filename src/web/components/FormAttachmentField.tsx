@@ -218,12 +218,12 @@ export function FormAttachmentField({
             type="button"
             disabled={uploading}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 h-8 rounded-full border border-dashed border-line-strong bg-card px-3 text-[11.5px] font-semibold text-ink hover:border-[#0e9f6e] hover:text-[#0e9f6e] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-8 rounded-full border border-dashed border-line-strong bg-card px-3 text-[11.5px] font-semibold text-ink hover:border-[#0f2a33] hover:text-[#0f2a33] transition cursor-pointer"
           >
-            {uploading ? <Loader2 size={12} className="animate-spin text-[#0e9f6e]" /> : <Paperclip size={12} className="text-[#0e9f6e]" />}
+            {uploading ? <Loader2 size={12} className="animate-spin text-[#166534]" /> : <Paperclip size={12} className="text-[#166534]" />}
             <span>{uploading ? 'Uploading…' : label}</span>
             {files.length > 0 && (
-              <span className="rounded-full bg-[#121212] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#51fec0]">
+              <span className="rounded-full bg-[#0f2a33] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#d4a752]">
                 {files.length}
               </span>
             )}
@@ -232,7 +232,7 @@ export function FormAttachmentField({
           {files.map((f, idx) => (
             <span
               key={`${f.name}-${f.size}-${idx}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#0e9f6e]/35 bg-soft px-2.5 py-1 text-[11px] font-semibold text-ink"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#bbf7d0] bg-[#f0fdf4] px-2.5 py-1 text-[11px] font-semibold text-ink"
             >
               <AttachmentKindIcon name={f.name} mime={f.type} />
               <span className="max-w-[150px] truncate">{f.name}</span>
@@ -240,7 +240,7 @@ export function FormAttachmentField({
               <button
                 type="button"
                 onClick={() => removeStaged(idx)}
-                className="border-0 bg-transparent p-0 text-muted hover:text-[#a3263a] cursor-pointer"
+                className="border-0 bg-transparent p-0 text-muted hover:text-[#9f1239] cursor-pointer"
                 aria-label={`Remove ${f.name}`}
               >
                 <X size={11} />
@@ -277,10 +277,10 @@ export function FormAttachmentField({
         }}
         onClick={() => inputRef.current?.click()}
         className={cls(
-          'flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-dashed px-3.5 py-3 transition cursor-pointer',
+          'flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-dashed px-3.5 py-3 transition cursor-pointer',
           dragging
-            ? 'border-[#0e9f6e] bg-[#ecfdf5]/70'
-            : 'border-line-strong bg-soft/60 hover:border-[#0e9f6e] hover:bg-soft',
+            ? 'border-[#166534] bg-[#f0fdf4]'
+            : 'border-line-strong bg-soft/60 hover:border-[#0f2a33] hover:bg-soft',
         )}
       >
         <input
@@ -296,7 +296,7 @@ export function FormAttachmentField({
           }}
         />
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[#121212] text-[#51fec0]">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#0f2a33] text-[#d4a752]">
             {uploading ? <Loader2 size={14} className="animate-spin" /> : <Paperclip size={14} />}
           </span>
           <div className="min-w-0">
@@ -304,7 +304,7 @@ export function FormAttachmentField({
             <div className="text-[11px] text-muted">{hint}</div>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-3 py-1 text-[11px] font-bold text-[#0e9f6e] shrink-0">
+        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-3 py-1 text-[11px] font-bold text-[#166534] shrink-0">
           <Upload size={11} /> Browse Files
         </span>
       </div>
@@ -314,7 +314,7 @@ export function FormAttachmentField({
           {files.map((f, idx) => (
             <span
               key={`${f.name}-${f.size}-${idx}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#0e9f6e]/35 bg-card px-2.5 py-1 text-[11.5px] font-semibold text-ink shadow-2xs"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#bbf7d0] bg-card px-2.5 py-1 text-[11.5px] font-semibold text-ink shadow-2xs"
             >
               <AttachmentKindIcon name={f.name} mime={f.type} />
               <span className="max-w-[180px] truncate">{f.name}</span>
@@ -325,7 +325,7 @@ export function FormAttachmentField({
                   e.stopPropagation()
                   removeStaged(idx)
                 }}
-                className="border-0 bg-transparent p-0 text-muted hover:text-[#a3263a] cursor-pointer"
+                className="border-0 bg-transparent p-0 text-muted hover:text-[#9f1239] cursor-pointer"
                 aria-label={`Remove ${f.name}`}
               >
                 <X size={12} />

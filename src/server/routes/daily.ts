@@ -2,10 +2,11 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { q, tx } from '../db'
-import { bad, nowIso, todayStr } from '../util'
+import { bad, forbidden, nowIso, todayStr } from '../util'
 import { getDef, createRecord, patchRecord } from '../engine'
 import { submitDailyReport } from '../domain/enterprise'
 import { liveRoster } from '../domain/dailyplan'
+import { canAccessFieldLiveMap } from '../../shared/swk-staff-access'
 import { need } from './helpers'
 
 export default async function (app: FastifyInstance) {
@@ -27,7 +28,10 @@ export default async function (app: FastifyInstance) {
   // Owner / Manager live roster: who is in the office, in the field, late, on leave, and who has filed the daily report.
   app.get('/api/attendance/live', async req => {
     need(req, 'hr', 'approve')
-    return { at: nowIso(), date: todayStr(), roster: liveRoster() }
+    if (!canAccessFieldLiveMap(req.user)) {
+      throw forbidden('Live attendance and field location roster is restricted exclusively to Owner, Admin, and Operations Manager.')
+    }
+    return { at: nowIso(), date: todayStr(), roster: liveRoster(todayStr(), req.user) }
   })
   app.get('/api/daily/status', async req => {
     need(req, 'hr', 'view')

@@ -1,10 +1,11 @@
-import { useEffect,useMemo,useState } from 'react'
+import { useEffect,useMemo,useRef,useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation,useQuery,useQueryClient } from '@tanstack/react-query'
 import {
 Award,Building2,Check,Copy,DollarSign,FileBarChart,Percent,Plus,UserRoundCog,Wrench
 } from 'lucide-react'
 import { get,put } from '../../lib/api'
+import { useMeta } from '../../lib/meta'
 import {
 Card,EmptyState,ModuleHeader,Pill,ProgressRing,Reveal,SWK,StatTile,aed,num,pct,
 } from '../../swk/ui'
@@ -12,6 +13,7 @@ import { COMMUNITIES,reraIncrease,visaEligibility,yieldCalc } from '../../swk/ua
 import { useToast } from '../../lib/toast'
 
 type PortfolioUnit = {
+  rowKey: string
   id: number
   title: string
   community: string
@@ -28,6 +30,7 @@ type PortfolioUnit = {
 
 type PendingMaint = {
   id: number
+  version?: number
   unit: string
   issue: string
   quoteAed: number
@@ -46,18 +49,22 @@ type PortfolioOwner = {
 }
 
 export default function Owner360() {
+  const { can } = useMeta()
   const qc = useQueryClient()
   const toast = useToast()
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [copied, setCopied] = useState(false)
+  const copyTimerRef = useRef<number | null>(null)
+  useEffect(() => () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current) }, [])
+  const canEditMaint = can('maintenance', 'edit')
 
-  const partiesQ = useQuery({ queryKey: ['owner360-parties'], queryFn: () => get<any>('/api/e/parties', { pageSize: 300 }) })
-  const unitsQ = useQuery({ queryKey: ['owner360-units'], queryFn: () => get<any>('/api/e/units', { pageSize: 300 }) })
-  const propsQ = useQuery({ queryKey: ['owner360-props'], queryFn: () => get<any>('/api/e/properties', { pageSize: 300 }) })
-  const mandatesQ = useQuery({ queryKey: ['owner360-mandates'], queryFn: () => get<any>('/api/e/mandates', { pageSize: 300 }) })
-  const leasesQ = useQuery({ queryKey: ['owner360-leases'], queryFn: () => get<any>('/api/e/leases', { pageSize: 300 }) })
-  const maintQ = useQuery({ queryKey: ['owner360-maint'], queryFn: () => get<any>('/api/e/maintenance', { pageSize: 300 }) })
-  const statementsQ = useQuery({ queryKey: ['owner-stmts'], queryFn: () => get<any>('/api/e/owner_statements', { pageSize: 50 }) })
+  const partiesQ = useQuery({ queryKey: ['owner360-parties'], enabled: can('parties', 'view'), queryFn: () => get<any>('/api/e/parties', { pageSize: 300 }) })
+  const unitsQ = useQuery({ queryKey: ['owner360-units'], enabled: can('units', 'view'), queryFn: () => get<any>('/api/e/units', { pageSize: 300 }) })
+  const propsQ = useQuery({ queryKey: ['owner360-props'], enabled: can('properties', 'view'), queryFn: () => get<any>('/api/e/properties', { pageSize: 300 }) })
+  const mandatesQ = useQuery({ queryKey: ['owner360-mandates'], enabled: can('mandates', 'view'), queryFn: () => get<any>('/api/e/mandates', { pageSize: 300 }) })
+  const leasesQ = useQuery({ queryKey: ['owner360-leases'], enabled: can('leases', 'view'), queryFn: () => get<any>('/api/e/leases', { pageSize: 300 }) })
+  const maintQ = useQuery({ queryKey: ['owner360-maint'], enabled: can('maintenance', 'view'), queryFn: () => get<any>('/api/e/maintenance', { pageSize: 300 }) })
+  const statementsQ = useQuery({ queryKey: ['owner-stmts'], enabled: can('owner_statements', 'view'), queryFn: () => get<any>('/api/e/owner_statements', { pageSize: 50 }) })
 
   const portfolios = useMemo<PortfolioOwner[]>(() => {
     const parties: any[] = partiesQ.data?.rows ?? []
@@ -104,6 +111,7 @@ export default function Owner360() {
         const tenantParty = activeLease?.tenant_id ? partyById.get(Number(activeLease.tenant_id)) : u.tenant_id ? partyById.get(Number(u.tenant_id)) : null
 
         ownerUnitsMap.set(`unit-${u.id}`, {
+          rowKey: `unit-${u.id}`,
           id: Number(u.id),
           title: `${prop?.title || u.property_title || 'Property'} · ${u.unit_no}`,
           community: commName,
@@ -134,7 +142,8 @@ export default function Owner360() {
         const annualRent = Number(m.asking_rent) || Number(prop.rent_annual) || Math.round((value * comm.yieldPct) / 100)
         const indexRent = Number(prop.bedrooms) >= 3 ? comm.rent3 : Number(prop.bedrooms) === 2 ? comm.rent2 : Number(prop.bedrooms) === 1 ? comm.rent1 : comm.rentStudio
         ownerUnitsMap.set(key, {
-          id: Number(prop.id) * 10000,
+          rowKey: key,
+          id: Number(prop.id),
           title: prop.title || m.property_title || `Property #${prop.id}`,
           community: commName,
           beds: prop.bedrooms != null ? (Number(prop.bedrooms) === 0 ? 'Studio' : `${prop.bedrooms} BR`) : '1 BR',
@@ -152,6 +161,7 @@ export default function Owner360() {
         .filter(m => (Number(m.landlord_id) === ownerId || ownerUnitIds.has(Number(m.unit_id))) && !['Completed', 'Cancelled'].includes(String(m.status)))
         .map(m => ({
           id: Number(m.id),
+          version: m.version,
           unit: m.unit_title || m.unit_id_label || `Unit #${m.unit_id}`,
           issue: m.description || m.category || 'Maintenance request',
           quoteAed: Number(m.estimated_cost ?? m.actual_cost ?? 0),
@@ -199,8 +209,9 @@ export default function Owner360() {
   }, [owner])
 
   const maintDecisionMut = useMutation({
-    mutationFn: async ({ id, decision }: { id: number; decision: 'Approved' | 'Declined' }) => {
+    mutationFn: async ({ id, version, decision }: { id: number; version?: number; decision: 'Approved' | 'Declined' }) => {
       return put(`/api/e/maintenance/${id}`, {
+        ...(version !== undefined ? { version } : {}),
         status: decision === 'Approved' ? 'Scheduled' : 'Cancelled',
         approved_at: decision === 'Approved' ? new Date().toISOString() : null,
       })
@@ -218,7 +229,8 @@ export default function Owner360() {
     try {
       await navigator.clipboard.writeText(text)
       setCopied(true)
-      setTimeout(() => setCopied(false), 2200)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2200)
     } catch { /* ignore */ }
   }
 
@@ -322,7 +334,7 @@ export default function Owner360() {
                         const comm = COMMUNITIES.find(c => c.name === u.community)
                         const signal = uy.net >= (comm?.yieldPct ?? 6) - 0.8 ? 'Hold & Re-let' : 'Candidate to Re-price / Sell'
                         return (
-                          <tr key={u.id}>
+                          <tr key={u.rowKey}>
                             <td>
                               <div className="font-semibold text-ink">{u.title}</div>
                               <div className="text-xs text-muted">{u.community} · {num(u.areaSqft)} sqft · SC AED {u.serviceChargePerSqft}/sqft</div>
@@ -371,14 +383,14 @@ export default function Owner360() {
                           <Pill tone="grey">{m.priority} · {m.status}</Pill>
                           {m.status === 'Scheduled' || m.status === 'In Progress' ? (
                             <Pill tone="oasis">Approved</Pill>
-                          ) : (
+                          ) : canEditMaint ? (
                             <div className="flex gap-1.5">
                               <button
                                 type="button"
                                 className="swk-btn swk-btn-primary"
                                 style={{ height: 28, padding: '0 10px', fontSize: 12 }}
                                 disabled={maintDecisionMut.isPending}
-                                onClick={() => maintDecisionMut.mutate({ id: m.id, decision: 'Approved' })}
+                                onClick={() => maintDecisionMut.mutate({ id: m.id, version: m.version, decision: 'Approved' })}
                               >
                                 Approve
                               </button>
@@ -387,12 +399,12 @@ export default function Owner360() {
                                 className="swk-btn swk-btn-ghost"
                                 style={{ height: 28, padding: '0 10px', fontSize: 12 }}
                                 disabled={maintDecisionMut.isPending}
-                                onClick={() => maintDecisionMut.mutate({ id: m.id, decision: 'Declined' })}
+                                onClick={() => maintDecisionMut.mutate({ id: m.id, version: m.version, decision: 'Declined' })}
                               >
                                 Decline
                               </button>
                             </div>
-                          )}
+                          ) : <Pill tone="champ">Pending approval</Pill>}
                         </div>
                       </div>
                     ))}

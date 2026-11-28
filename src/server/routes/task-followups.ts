@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import { q, tableExists } from '../db'
+import { z } from 'zod'
+import { q, tableExists, tx } from '../db'
 import { audit, can, getDef } from '../engine'
 import { notify } from '../notify'
 import { bad, forbidden, notFound, nowIso, safeJson } from '../util'
@@ -16,7 +17,23 @@ import {
   type TaskFollowUpStage,
   type TaskFollowUpSummary,
 } from '../../shared/task-followups'
-import { body, idOf } from './helpers'
+import { idOf } from './helpers'
+
+const createFollowupSchema = z.object({
+  channel: z.string().trim().max(80).optional(),
+  outcome: z.string().trim().max(120).optional(),
+  stage: z.string().trim().max(60).optional(),
+  note: z.string().trim().min(1, 'Please enter a short follow-up note describing what happened').max(4000),
+  next_action: z.string().trim().max(500).nullable().optional(),
+  next_followup_date: z.string().trim().max(20).nullable().optional(),
+  next_followup_time: z.string().trim().max(20).nullable().optional(),
+  contact_name: z.string().trim().max(140).nullable().optional(),
+  contact_phone: z.string().trim().max(40).nullable().optional(),
+  attachment_ids: z.array(z.coerce.number().int().positive()).max(20).optional(),
+  sync_due_date: z.boolean().optional(),
+  escalate: z.boolean().optional(),
+  reassign_to_id: z.coerce.number().int().positive().nullable().optional(),
+})
 
 function canAccessTask(req: FastifyRequest, task: any, mode: 'view' | 'edit'): boolean {
   const user = req.user
@@ -266,7 +283,7 @@ export default async function (app: FastifyInstance) {
     }
 
     const staff = q.all<any>(
-      `SELECT u.id, u.name, u.email, COALESCE(e.designation, r.name, 'Staff') AS designation
+      `SELECT u.id, u.name, COALESCE(e.designation, r.name, 'Staff') AS designation
        FROM users u
        LEFT JOIN roles r ON r.id = u.role_id
        LEFT JOIN employees e ON (e.user_id = u.id OR lower(e.email) = lower(u.email)) AND e.deleted_at IS NULL
@@ -285,7 +302,7 @@ export default async function (app: FastifyInstance) {
     return { task, summary, followups, attachments, staff: dedupStaff }
   })
 
-  app.post('/api/tasks/:id/followups', async (req, reply) => {
+  app.post('/api/tasks/:id/followups', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
     const taskId = idOf((req.params as any).id)
     const task = q.get<any>(`SELECT * FROM tasks WHERE id = ? AND deleted_at IS NULL`, taskId)
     if (!task) throw notFound('Task not found')
@@ -293,24 +310,8 @@ export default async function (app: FastifyInstance) {
       throw forbidden('Only the assignee, task creator, or leadership can log follow-ups on this task')
     }
 
-    const b = body<{
-      channel?: string
-      outcome?: string
-      stage?: string
-      note?: string
-      next_action?: string | null
-      next_followup_date?: string | null
-      next_followup_time?: string | null
-      contact_name?: string | null
-      contact_phone?: string | null
-      attachment_ids?: number[]
-      sync_due_date?: boolean
-      escalate?: boolean
-      reassign_to_id?: number | null
-    }>(req)
-
-    const note = String(b.note || '').trim()
-    if (!note) throw bad('Please enter a short follow-up note describing what happened')
+    const b = createFollowupSchema.parse(req.body ?? {})
+    const note = b.note
 
     const channel: TaskFollowUpChannel = (TASK_FOLLOWUP_CHANNELS as readonly string[]).includes(String(b.channel))
       ? (b.channel as TaskFollowUpChannel)
@@ -333,81 +334,132 @@ export default async function (app: FastifyInstance) {
     const contactName = String(b.contact_name || '').trim().slice(0, 140) || null
     const contactPhone = String(b.contact_phone || '').trim().slice(0, 40) || null
     const attachmentIds = Array.isArray(b.attachment_ids)
-      ? [...new Set(b.attachment_ids.map(Number).filter(n => Number.isInteger(n) && n > 0))]
+      ? [...new Set(b.attachment_ids)].slice(0, 20)
       : []
     const escalate = Boolean(b.escalate) || stage === 'Blocked' || outcome === 'Escalated to Leadership'
-    const reassignId =
-      b.reassign_to_id && Number.isInteger(Number(b.reassign_to_id)) && Number(b.reassign_to_id) !== Number(task.assignee_id)
-        ? Number(b.reassign_to_id)
-        : null
+
+    let reassignId: number | null = null
+    if (b.reassign_to_id && Number(b.reassign_to_id) !== Number(task.assignee_id)) {
+      const targetUser = q.get<{ id: number; email: string; role_name: string | null }>(
+        `SELECT u.id, u.email, r.name AS role_name
+         FROM users u
+         LEFT JOIN roles r ON r.id = u.role_id
+         WHERE u.id = ? AND u.deleted_at IS NULL AND u.party_id IS NULL AND COALESCE(u.active, 1) = 1`,
+        b.reassign_to_id,
+      )
+      if (!targetUser) {
+        throw bad('Reassign target must be an active internal staff member')
+      }
+      const callerIsLeadership =
+        isOwnerSwkUser(req.user) || isAdminSwkUser(req.user) || req.user?.role_name === 'Manager'
+      if (isOwnerSwkUser(targetUser) && !callerIsLeadership) {
+        throw forbidden('Only leadership can reassign tasks to the Owner')
+      }
+      reassignId = Number(targetUser.id)
+    }
+
+    // CRITICAL: Validate attachment ownership BEFORE binding — never allow hijacking attachments linked to other records or uploaded by other users!
+    if (attachmentIds.length > 0 && tableExists('attachments')) {
+      const ph = attachmentIds.map(() => '?').join(',')
+      const attRows = q.all<{ id: number; link_entity: string | null; link_id: number | null; created_by: number | null }>(
+        `SELECT id, link_entity, link_id, created_by
+         FROM attachments
+         WHERE id IN (${ph}) AND deleted_at IS NULL`,
+        ...attachmentIds,
+      )
+      if (attRows.length !== attachmentIds.length) {
+        throw bad('One or more specified attachments do not exist')
+      }
+      for (const att of attRows) {
+        const alreadyOnThisTask = att.link_entity === 'tasks' && Number(att.link_id) === taskId
+        const isOwnUnlinkedDraft =
+          (!att.link_entity || att.link_entity === '') && Number(att.created_by) === Number(req.user!.id)
+        if (!alreadyOnThisTask && !isOwnUnlinkedDraft) {
+          throw forbidden('Attachments must already belong to this task or be unlinked files uploaded by you')
+        }
+      }
+    }
 
     const ts = nowIso()
-    const entryId = q.insert(
-      `INSERT INTO task_followups (
-        task_id, author_id, author_name, channel, outcome, stage, note,
-        next_action, next_followup_date, next_followup_time,
-        contact_name, contact_phone, attachment_ids_json, escalated, reassigned_to_id, created_at
-      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      taskId,
-      req.user!.id,
-      req.user!.name || req.user!.email,
-      channel,
-      outcome,
-      stage,
-      note,
-      nextAction,
-      nextDate,
-      nextTime,
-      contactName,
-      contactPhone,
-      JSON.stringify(attachmentIds),
-      escalate ? 1 : 0,
-      reassignId,
-      ts,
-    )
-
     const nextStatus = mapFollowUpStageToTaskStatus(stage)
     const nextDue = b.sync_due_date && nextDate ? nextDate : task.due_date
     const nextAssignee = reassignId ?? task.assignee_id
 
-    q.run(
-      `UPDATE tasks
-       SET status = ?, due_date = ?, assignee_id = ?, completed_at = ?, updated_at = ?, updated_by = ?, version = COALESCE(version, 1) + 1
-       WHERE id = ?`,
-      nextStatus,
-      nextDue,
-      nextAssignee,
-      nextStatus === 'Done' ? ts : null,
-      ts,
-      req.user!.id,
-      taskId,
-    )
-
-    // Ensure any newly attached files are bound to this task
-    if (attachmentIds.length > 0 && tableExists('attachments')) {
-      const ph = attachmentIds.map(() => '?').join(',')
-      q.run(
-        `UPDATE attachments SET link_entity = 'tasks', link_id = ?, link_label = ? WHERE id IN (${ph}) AND deleted_at IS NULL`,
+    const entryId = tx(() => {
+      const createdId = q.insert(
+        `INSERT INTO task_followups (
+          task_id, author_id, author_name, channel, outcome, stage, note,
+          next_action, next_followup_date, next_followup_time,
+          contact_name, contact_phone, attachment_ids_json, escalated, reassigned_to_id, created_at
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         taskId,
-        String(task.title || `Task #${taskId}`),
-        ...attachmentIds,
+        req.user!.id,
+        req.user!.name || req.user!.email,
+        channel,
+        outcome,
+        stage,
+        note,
+        nextAction,
+        nextDate,
+        nextTime,
+        contactName,
+        contactPhone,
+        JSON.stringify(attachmentIds),
+        escalate ? 1 : 0,
+        reassignId,
+        ts,
       )
-    }
 
-    audit(
-      req.ctx,
-      getDef('tasks'),
-      taskId,
-      'followup',
-      {
-        channel: [null, channel],
-        stage: [task.status, stage],
-        outcome: [null, outcome],
-        ...(nextDate ? { next_followup_date: [null, nextDate] } : {}),
-        ...(reassignId ? { assignee_id: [task.assignee_id, reassignId] } : {}),
-      },
-      String(task.title || `Task #${taskId}`),
-    )
+      q.run(
+        `UPDATE tasks
+         SET status = ?, due_date = ?, assignee_id = ?, completed_at = ?, updated_at = ?, updated_by = ?, version = COALESCE(version, 1) + 1
+         WHERE id = ?`,
+        nextStatus,
+        nextDue,
+        nextAssignee,
+        nextStatus === 'Done' ? ts : null,
+        ts,
+        req.user!.id,
+        taskId,
+      )
+
+      // Bind only already-linked task attachments or caller-owned unlinked drafts
+      if (attachmentIds.length > 0 && tableExists('attachments')) {
+        const ph = attachmentIds.map(() => '?').join(',')
+        q.run(
+          `UPDATE attachments
+           SET link_entity = 'tasks', link_id = ?, link_label = ?
+           WHERE id IN (${ph})
+             AND deleted_at IS NULL
+             AND (
+               (link_entity = 'tasks' AND link_id = ?)
+               OR ((link_entity IS NULL OR link_entity = '') AND created_by = ?)
+             )`,
+          taskId,
+          String(task.title || `Task #${taskId}`),
+          ...attachmentIds,
+          taskId,
+          req.user!.id,
+        )
+      }
+
+      audit(
+        req.ctx,
+        getDef('tasks'),
+        taskId,
+        'followup',
+        {
+          channel: [null, channel],
+          stage: [task.status, stage],
+          outcome: [null, outcome],
+          ...(nextDate ? { next_followup_date: [null, nextDate] } : {}),
+          ...(reassignId ? { assignee_id: [task.assignee_id, reassignId] } : {}),
+        },
+        String(task.title || `Task #${taskId}`),
+      )
+
+      return createdId
+    })
 
     if (reassignId && reassignId !== req.user!.id) {
       notify(
@@ -422,7 +474,7 @@ export default async function (app: FastifyInstance) {
       const leaders = q.all<{ id: number }>(
         `SELECT u.id FROM users u LEFT JOIN roles r ON r.id = u.role_id
          WHERE u.deleted_at IS NULL AND COALESCE(u.active, 1) = 1 AND u.party_id IS NULL
-           AND (lower(u.email) IN ('shabib@swk.properties', 'haseeb@swkproperties.com') OR lower(COALESCE(r.name, '')) IN ('owner', 'admin'))`,
+           AND (lower(u.email) IN ('shabib@swk.properties', 'haseeb@swk.properties') OR lower(COALESCE(r.name, '')) IN ('owner', 'admin', 'manager'))`,
       )
       for (const l of leaders) {
         if (Number(l.id) === Number(req.user!.id)) continue
@@ -450,6 +502,8 @@ export default async function (app: FastifyInstance) {
   app.delete('/api/tasks/:id/followups/:fid', async req => {
     const taskId = idOf((req.params as any).id)
     const fid = idOf((req.params as any).fid)
+    const task = q.get<any>(`SELECT * FROM tasks WHERE id = ? AND deleted_at IS NULL`, taskId)
+    if (!task) throw notFound('Task not found')
     const row = q.get<any>(`SELECT * FROM task_followups WHERE id = ? AND task_id = ?`, fid, taskId)
     if (!row) throw notFound('Follow-up entry not found')
     const canDelete =
@@ -457,7 +511,37 @@ export default async function (app: FastifyInstance) {
       isOwnerSwkUser(req.user) ||
       isAdminSwkUser(req.user)
     if (!canDelete) throw forbidden('Only the author, Owner, or Admin can delete this follow-up entry')
-    q.run(`DELETE FROM task_followups WHERE id = ? AND task_id = ?`, fid, taskId)
+    tx(() => {
+      const latestBefore = q.get<{ id: number }>(
+        `SELECT id FROM task_followups WHERE task_id = ? ORDER BY id DESC LIMIT 1`,
+        taskId,
+      )
+      q.run(`DELETE FROM task_followups WHERE id = ? AND task_id = ?`, fid, taskId)
+      if (latestBefore && Number(latestBefore.id) === fid) {
+        const prev = q.get<{ stage: string; next_followup_date: string | null }>(
+          `SELECT stage, next_followup_date FROM task_followups WHERE task_id = ? ORDER BY id DESC LIMIT 1`,
+          taskId,
+        )
+        const recomputedStatus = prev ? mapFollowUpStageToTaskStatus(prev.stage as TaskFollowUpStage) : 'To do'
+        const ts = nowIso()
+        q.run(
+          `UPDATE tasks SET status = ?, completed_at = ?, updated_at = ?, updated_by = ?, version = COALESCE(version, 1) + 1 WHERE id = ?`,
+          recomputedStatus,
+          recomputedStatus === 'Done' ? ts : null,
+          ts,
+          req.user!.id,
+          taskId,
+        )
+      }
+      audit(
+        req.ctx,
+        getDef('tasks'),
+        taskId,
+        'followup_deleted',
+        { followup_id: [fid, null], stage: [row.stage, null] },
+        String(task.title || `Task #${taskId}`),
+      )
+    })
     return { ok: true, id: fid }
   })
 }

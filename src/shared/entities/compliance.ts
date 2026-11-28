@@ -1,5 +1,5 @@
 import type { EntityDef } from '../types'
-import { T,TA,I,M,B,S,R,D,DT } from '../dsl'
+import { T,TA,I,M,B,S,R,D,DT,U } from '../dsl'
 
 export const ITEM_TYPES = [
   'Trade licence', 'Commercial register', 'Chamber of Commerce membership', 'Real estate broker registration (RERA)', 'Office registration (ORN)', 'Property management licence',
@@ -53,7 +53,7 @@ export const compliance: EntityDef[] = [
       T('reference_no', 'Number / reference', { list: true, search: true }), T('authority', 'Issuing authority', { list: true }),
       S('status', 'Status', ['Active', 'Pending', 'To obtain', 'To verify', 'Expired', 'Not applicable'], { default: 'To verify', list: true }),
       D('issue_date', 'Issue date'), D('expiry_date', 'Expiry date', { list: true }), I('renewal_lead_days', 'Remind before expiry (days)', { default: 60 }),
-      R('owner_id', 'Responsible', 'users', { list: true }), M('annual_cost', 'Annual cost'), T('portal_url', 'Portal / verification link', { span: 2 }), TA('notes', 'Notes'),
+      R('owner_id', 'Responsible', 'users', { list: true }), M('annual_cost', 'Annual cost'), U('portal_url', 'Portal / verification link', { span: 2 }), TA('notes', 'Notes'),
     ],
     defaultSort: { field: 'expiry_date', dir: 'asc' },
   },
@@ -63,7 +63,7 @@ export const compliance: EntityDef[] = [
     fields: [
       T('activity_en', 'Activity (English)', { required: true, list: true, search: true, section: 'Activity', span: 2 }), T('activity_ar', 'Activity (Arabic)', { list: true }),
       S('status', 'Status', ['Active', 'Suspended', 'Cancelled'], { default: 'Active', list: true }),
-      T('covers', 'Service codes covered', { list: true, span: 2, help: 'Comma separated: BROKER, PROPERTY_MGMT, MAINTNANCE, VALUATION, INSURANCE' }),
+      T('covers', 'Service codes covered', { list: true, span: 2, help: 'Comma separated: BROKER, PROPERTY_MGMT, MAINTENANCE, VALUATION, INSURANCE' }),
       T('source', 'Source', { default: 'Trade licence', list: true }), T('authority', 'Follow-up authority'), TA('notes', 'Notes / conditions'),
     ],
   },

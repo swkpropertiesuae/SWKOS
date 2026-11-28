@@ -12,6 +12,8 @@ export interface VoiceCallState {
   ticketId: number | null
   handoff: { reason: string } | null
   outcome: string | null
+  emergencyAlertSent?: boolean
+  writesCount?: number
 }
 
 const store = new AsyncLocalStorage<VoiceCallState>()

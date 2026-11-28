@@ -142,12 +142,17 @@ export function StaffFieldForensicsPanel() {
     }
   }
 
+  const [togglingIds, setTogglingIds] = useState<Set<number>>(new Set())
   const toggleMyTask = async (id: number) => {
+    if (togglingIds.has(id)) return
+    setTogglingIds(s => new Set(s).add(id))
     try {
       await patch(`/api/field-reports/my-tasks/${id}/toggle`, {})
       refresh()
     } catch (err: any) {
       toast.error(err.message)
+    } finally {
+      setTogglingIds(s => { const n = new Set(s); n.delete(id); return n })
     }
   }
 
@@ -175,12 +180,12 @@ export function StaffFieldForensicsPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="m-0 text-sm font-bold text-ink flex items-center gap-2">
-              <ClipboardList size={15} className="text-[#0e9f6e]" /> My Daily To-Do List ({myTasks.filter(t => t.status !== 'Done' && t.status !== 'Cancelled').length} open)
+              <ClipboardList size={15} className="text-[#166534]" /> My Daily To-Do List ({myTasks.filter(t => t.status !== 'Done' && t.status !== 'Cancelled').length} open)
             </h2>
             <p className="m-0 text-xs text-muted">Tasks assigned to you by Owner / Leadership — tick off as you complete each task today.</p>
           </div>
           {isVerifier && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#121212] px-3 py-1 text-[11px] font-bold text-[#51fec0]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#0f2a33] px-3 py-1 text-[11px] font-bold text-[#d4a752]">
               <ShieldCheck size={12} /> Designated Site-Visit Verification Authority
             </span>
           )}
@@ -195,7 +200,7 @@ export function StaffFieldForensicsPanel() {
                   <button
                     type="button"
                     onClick={() => void toggleMyTask(t.id)}
-                    className="mt-0.5 bg-transparent border-0 p-0 cursor-pointer text-emerald-600"
+                    className="mt-0.5 bg-transparent border-0 p-0 cursor-pointer text-[#166534]"
                   >
                     {t.status === 'Done' ? <CheckCircle2 size={15} /> : <Circle size={15} className="text-muted" />}
                   </button>
@@ -209,7 +214,7 @@ export function StaffFieldForensicsPanel() {
                         </span>
                       )}
                       {t._next_followup_date && t.status !== 'Done' && (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0 font-mono text-[10px] font-semibold text-emerald-800">
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-[#f0fdf4] px-1.5 py-0 font-mono text-[10px] font-semibold text-[#166534]">
                           <CalendarClock size={9} /> {t._next_followup_date}
                         </span>
                       )}
@@ -218,7 +223,7 @@ export function StaffFieldForensicsPanel() {
                   <button
                     type="button"
                     onClick={() => setActiveTask({ id: t.id, title: t.title })}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#121212] px-2.5 py-1 text-[10.5px] font-bold text-[#51fec0] cursor-pointer"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#0f2a33] px-2.5 py-1 text-[10.5px] font-bold text-[#d4a752] hover:bg-[#163a45] cursor-pointer"
                   >
                     <MessageSquarePlus size={11} />
                     <span>Follow Up{t._followup_count > 0 ? ` (${t._followup_count})` : ''}</span>
@@ -245,13 +250,13 @@ export function StaffFieldForensicsPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="m-0 text-sm font-bold text-ink flex items-center gap-2">
-              <MapPin size={15} className="text-[#0e9f6e]" /> Forensic Site Visits &amp; Viewings ({reports.length})
+              <MapPin size={15} className="text-[#166534]" /> Forensic Site Visits &amp; Viewings ({reports.length})
             </h2>
             <p className="m-0 text-xs text-muted">
               Pin your live GPS location, attach unit photos, log whom you met, owner/3rd-party full details, asking/final price, cheques &amp; closing outcome.
             </p>
           </div>
-          <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#121212] text-[#51fec0] text-xs">
+          <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45] text-xs">
             <Plus size={14} /> {showForm ? 'Close Form' : 'Submit Forensic Visit / Viewing'}
           </button>
         </div>

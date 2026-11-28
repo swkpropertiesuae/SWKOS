@@ -1,6 +1,6 @@
 /** KYC checklists and AML / goAML helpers. Thresholds and check lists are editable defaults: confirm against current FIU / RERA / MoE guidance. */
 import type { FastifyInstance } from 'fastify'
-import { q } from '../db'
+import { q,tx } from '../db'
 import { createRecord,getDef,getRecord } from '../engine'
 import { getSetting } from '../settings'
 import { fromCents,todayStr } from '../util'
@@ -53,29 +53,31 @@ export default async function (app: FastifyInstance) {
   // Draft goAML reports for cash payments at or above the threshold. Idempotent: one draft per source record.
   app.post('/api/aml/scan-cash', async (req) => {
     need(req, 'compliance', 'edit')
-    const threshold = Number(getSetting('aml_cash_threshold') ?? 55000)
-    const known = new Set(q.all<any>(`SELECT source_ref FROM aml_reports WHERE source_ref IS NOT NULL AND deleted_at IS NULL`).map(r => r.source_ref))
-    const reason = 'Cash payment at or above the threshold'
-    const created: number[] = []
-    const draft = (ref: string, amount: number, date: string, partyId: number | null, contractId: number | null, what: string) => {
-      if (known.has(ref)) return
-      known.add(ref)
-      const r = createRecord(getDef('aml_reports'), {
-        report_type: 'REAR – Real Estate Activity Report', status: 'Draft', reason, party_id: partyId, sales_contract_id: contractId, amount, transaction_date: date,
-        narrative: `${what}: cash payment of AED ${amount.toLocaleString('en-US')} (threshold AED ${threshold.toLocaleString('en-US')}). Compliance officer to review and decide whether a report is required.`,
-        source_ref: ref, auto_created: true,
-      }, { ...req.ctx, system: true }) // source_ref and auto_created are read-only for people
-      created.push(r.id)
-    }
-    for (const c of q.all<any>(`SELECT id, buyer_id, sale_price, contract_date FROM sales_contracts WHERE payment_method = 'Cash' AND deleted_at IS NULL`)) {
-      const amount = fromCents(c.sale_price)
-      if (amount >= threshold) draft(`sales_contracts:${c.id}`, amount, String(c.contract_date ?? '').slice(0, 10), c.buyer_id ?? null, c.id, `Sales contract #${c.id}`)
-    }
-    for (const r of q.all<any>(`SELECT id, tenant_id, amount, receipt_date FROM rent_receipts WHERE payment_method = 'Cash' AND deleted_at IS NULL`)) {
-      const amount = fromCents(r.amount)
-      if (amount >= threshold) draft(`rent_receipts:${r.id}`, amount, String(r.receipt_date ?? '').slice(0, 10), r.tenant_id ?? null, null, `Rent receipt #${r.id}`)
-    }
-    return { threshold, created: created.length, ids: created }
+    return tx(() => {
+      const threshold = Number(getSetting('aml_cash_threshold') ?? 55000)
+      const known = new Set(q.all<any>(`SELECT source_ref FROM aml_reports WHERE source_ref IS NOT NULL AND deleted_at IS NULL`).map(r => r.source_ref))
+      const reason = 'Cash payment at or above the threshold'
+      const created: number[] = []
+      const draft = (ref: string, amount: number, date: string, partyId: number | null, contractId: number | null, what: string) => {
+        if (known.has(ref)) return
+        known.add(ref)
+        const r = createRecord(getDef('aml_reports'), {
+          report_type: 'REAR – Real Estate Activity Report', status: 'Draft', reason, party_id: partyId, sales_contract_id: contractId, amount, transaction_date: date,
+          narrative: `${what}: cash payment of AED ${amount.toLocaleString('en-US')} (threshold AED ${threshold.toLocaleString('en-US')}). Compliance officer to review and decide whether a report is required.`,
+          source_ref: ref, auto_created: true,
+        }, { ...req.ctx, system: true }) // source_ref and auto_created are read-only for people
+        created.push(r.id)
+      }
+      for (const c of q.all<any>(`SELECT id, buyer_id, sale_price, contract_date FROM sales_contracts WHERE payment_method = 'Cash' AND deleted_at IS NULL`)) {
+        const amount = fromCents(c.sale_price)
+        if (amount >= threshold) draft(`sales_contracts:${c.id}`, amount, String(c.contract_date ?? '').slice(0, 10), c.buyer_id ?? null, c.id, `Sales contract #${c.id}`)
+      }
+      for (const r of q.all<any>(`SELECT id, tenant_id, amount, receipt_date FROM rent_receipts WHERE payment_method = 'Cash' AND deleted_at IS NULL`)) {
+        const amount = fromCents(r.amount)
+        if (amount >= threshold) draft(`rent_receipts:${r.id}`, amount, String(r.receipt_date ?? '').slice(0, 10), r.tenant_id ?? null, null, `Rent receipt #${r.id}`)
+      }
+      return { threshold, created: created.length, ids: created }
+    })
   })
 
   app.get('/api/aml/overview', async (req) => {

@@ -17,6 +17,15 @@ const r2 = (n: number) => Math.round((n + (n < 0 ? -1e-9 : 1e-9)) * 100) / 100
 let seq = 1
 const blank = (vat: number | null): Line => ({ key: seq++, charge_code_id: null, description: '', qty: '1', rate: '', line_ccy: '', line_roe: '', vat_code_id: vat })
 
+function InvoiceHeadField({ k, label, type = 'text', ph, span, value, onChange }: { k: string; label: string; type?: string; ph?: string; span?: boolean; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className={span ? 'md:col-span-2' : ''}>
+      <label className="label" htmlFor={`ni-${k}`}>{label}</label>
+      <input id={`ni-${k}`} className="input" type={type} value={value} placeholder={ph} onChange={e => onChange(e.target.value)} />
+    </div>
+  )
+}
+
 /** Create an invoice straight away: no job, no quotation. A deal is optional. */
 export function NewInvoicePage() {
   const { meta, can, me } = useMeta(); const nav = useNavigate(); const toast = useToast(); const dlg = useDialogs(); const [sp] = useSearchParams()
@@ -94,7 +103,6 @@ export function NewInvoicePage() {
   if (!vats.data || (sp.get('copy') && !copy.data && !copy.error)) return <Loading />
   if (copy.error) return <ErrorBox error={copy.error} />
   const canPost = can('finance', 'edit')
-  const F = ({ k, label, type = 'text', ph, span }: { k: string; label: string; type?: string; ph?: string; span?: boolean }) => <div className={span ? 'md:col-span-2' : ''}><label className="label" htmlFor={`ni-${k}`}>{label}</label><input id={`ni-${k}`} className="input" type={type} value={h[k] ?? ''} placeholder={ph} onChange={e => setHead({ [k]: e.target.value })} /></div>
   return (
     <div className="fade-in">
       <PageHeader back={<Link className="btn grey" to="/e/invoices"><ArrowLeft /> Invoices</Link>} icon={<ReceiptText size={20} />} title={sp.get('copy') ? 'New invoice from an existing one' : 'New invoice'} subtitle="Choose the client, add the service charges, and save as a draft or post it. Commission, management and marketing fees are all raised here." />
@@ -105,10 +113,12 @@ export function NewInvoicePage() {
             <div className="md:col-span-2"><label className="label">Customer<span className="req">*</span></label><RefSelect entity="parties" filter={{ is_customer: 1 }} value={h.party_id} label={h._labels?.party_id} onChange={(v, l) => setHead({ party_id: v, _labels: { ...h._labels, party_id: l } })} placeholder="Search customers…" />
               {can('crm', 'create') && <div className="help"><Link to="/e/parties?new=1">Add a new customer</Link></div>}</div>
             <div><label className="label" htmlFor="ni-type">Document</label><CustomSelect id="ni-type" className="select" value={h.doc_type} onChange={e => setHead({ doc_type: e.target.value })}><option>Tax Invoice</option><option>Proforma Invoice</option><option>Debit Note</option></CustomSelect></div>
-            <F k="invoice_date" label="Invoice date" type="date" /><F k="supply_date" label="Date of supply (if different)" type="date" /><F k="due_date" label="Due date (blank = from payment terms)" type="date" />
+            <InvoiceHeadField k="invoice_date" label="Invoice date" type="date" value={h.invoice_date ?? ''} onChange={v => setHead({ invoice_date: v })} />
+            <InvoiceHeadField k="supply_date" label="Date of supply (if different)" type="date" value={h.supply_date ?? ''} onChange={v => setHead({ supply_date: v })} />
+            <InvoiceHeadField k="due_date" label="Due date (blank = from payment terms)" type="date" value={h.due_date ?? ''} onChange={v => setHead({ due_date: v })} />
             <div><label className="label" htmlFor="ni-cur">Invoice currency</label><CustomSelect id="ni-cur" className="select" value={h.currency} onChange={e => setHead({ currency: e.target.value })}>{CUR.map(c => <option key={c}>{c}</option>)}</CustomSelect>{foreignDoc && <div className="help">Pay-in currency. Lines are priced in the same currency.</div>}</div>
-            {foreignDoc && <F k="ex_rate" label={`Exchange rate: 1 ${h.currency} = … ${settings.base_currency ?? 'AED'}`} type="number" />}
-            <F k="reference" label="Customer reference" />
+            {foreignDoc && <InvoiceHeadField k="ex_rate" label={`Exchange rate: 1 ${h.currency} = … ${settings.base_currency ?? 'AED'}`} type="number" value={h.ex_rate ?? ''} onChange={v => setHead({ ex_rate: v })} />}
+            <InvoiceHeadField k="reference" label="Customer reference" value={h.reference ?? ''} onChange={v => setHead({ reference: v })} />
             <div><label className="label" htmlFor="ni-no">Own invoice number (optional)</label><input id="ni-no" className="input" value={h.custom_no} maxLength={40} onChange={e => setHead({ custom_no: e.target.value })} placeholder="e.g. INV-A-1042" /><div className="help">Blank = next number in your series when posted.</div></div>
             <div><label className="label">Deal (optional)</label><RefSelect entity="jobs" value={h.job_id} label={h._labels?.job_id} onChange={(v, l) => setHead({ job_id: v, _labels: { ...h._labels, job_id: l } })} placeholder="No deal" />{h.job_id && <div className="help">Links this invoice to the deal for commission reconciliation.</div>}</div>
           </div>

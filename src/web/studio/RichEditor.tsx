@@ -46,16 +46,21 @@ export const RichEditor = forwardRef<RichEditorHandle, { value: string; onChange
     if (value !== last.current) { el.innerHTML = safeHtml(value); last.current = el.innerHTML }
   }, [value])
 
+  const onSelectionRef = useRef(onSelection)
+  onSelectionRef.current = onSelection
+
   const cmd = (name: string, arg?: string) => { box.current?.focus(); document.execCommand(name, false, arg); emit(); refresh() }
   const refresh = () => {
     const sel = window.getSelection(); if (!sel?.rangeCount || !box.current?.contains(sel.anchorNode)) return
-    saved.current = sel.getRangeAt(0).cloneRange(); onSelection?.(sel.isCollapsed ? 0 : sel.toString().length)
+    saved.current = sel.getRangeAt(0).cloneRange(); onSelectionRef.current?.(sel.isCollapsed ? 0 : sel.toString().length)
     setInTable(!!cellOf())
     const n = sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement
     const h = n?.closest('h1,h2,h3,h4'); setBlock(h ? h.tagName.toLowerCase() : 'p')
     setFmt({ b: document.queryCommandState('bold'), i: document.queryCommandState('italic'), u: document.queryCommandState('underline') })
   }
-  useEffect(() => { const f = () => refresh(); document.addEventListener('selectionchange', f); return () => document.removeEventListener('selectionchange', f) }, [])  // eslint-disable-line react-hooks/exhaustive-deps
+  const refreshRef = useRef(refresh)
+  refreshRef.current = refresh
+  useEffect(() => { const f = () => refreshRef.current(); document.addEventListener('selectionchange', f); return () => document.removeEventListener('selectionchange', f) }, [])
 
   const restore = () => { const sel = window.getSelection(); if (saved.current && sel) { sel.removeAllRanges(); sel.addRange(saved.current) } }
   const insertHtml = (html: string) => { box.current?.focus(); restore(); document.execCommand('insertHTML', false, safeHtml(html)); emit() }

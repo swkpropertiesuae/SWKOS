@@ -100,7 +100,7 @@ export const SETTING_DEFAULTS: Record<string, any> = {
   ui_lang: 'en',
   seeded: {},
 }
-export const SECRET_SETTINGS = new Set(['qr_token_secret', ...CONNECTOR_SECRET_KEYS, 'meta_webhook_secret', 'mail_accounts', 'smtp_pass', 'resend_api_key', 'r2_secret_access_key', 'supabase_service_key', 'wa_access_token', 'wa_app_secret', 'ai_api_key', 'ai_fallback_api_key', 'ai_fallback2_api_key', 'ai_cloudflare_gateway_token', 'tracking_api_key', 'tracking_webhook_secret', 'voice_secret', 'lead_webhook_secret', 'einv_api_key', 'bank_webhook_secret', 'masked_call_twilio_token', 'masked_call_webhook_secret', 'web_search_api_key', 'sip_webhook_secret', 'sip_ws_token_secret', 'sip_turn_secret', 'vapid_private_key', 'fcm_service_account_json'])
+export const SECRET_SETTINGS = new Set(['qr_token_secret', ...CONNECTOR_SECRET_KEYS, 'meta_webhook_secret', 'meta_verify_token', 'mail_accounts', 'smtp_pass', 'resend_api_key', 'r2_secret_access_key', 'supabase_service_key', 'wa_access_token', 'wa_app_secret', 'wa_verify_token', 'ai_api_key', 'ai_fallback_api_key', 'ai_fallback2_api_key', 'ai_cloudflare_gateway_token', 'tracking_api_key', 'tracking_webhook_secret', 'voice_secret', 'lead_webhook_secret', 'einv_api_key', 'bank_webhook_secret', 'masked_call_twilio_token', 'masked_call_webhook_secret', 'web_search_api_key', 'sip_webhook_secret', 'sip_ws_token_secret', 'sip_turn_secret', 'sip_ice_servers', 'vapid_private_key', 'fcm_service_account_json'])
 
 const caches = new WeakMap<object, Record<string, any>>()
 export function loadSettings(): Record<string, any> {
@@ -125,11 +125,17 @@ export function setSettings(patch: Record<string, any>) {
   caches.delete(currentDb())
 }
 export function publicSettings(includeSecrets = false) {
-  // Internal settings (including pending authenticator secrets) never belong in an API response.
+  // Internal settings (including pending authenticator secrets and raw official seal/signature graphics) never belong in a broad API response.
   const loaded = loadSettings()
   const s = Object.fromEntries(Object.keys(SETTING_DEFAULTS).map(k => [k, loaded[k]]))
   delete s.seeded; delete s.supabase_cursors
-  if (!includeSecrets) for (const k of SECRET_SETTINGS) s[k] = s[k] ? '********' : ''
+  s.has_document_seal = Boolean(loaded.document_seal)
+  s.has_document_signature = Boolean(loaded.document_signature)
+  if (!includeSecrets) {
+    for (const k of SECRET_SETTINGS) s[k] = s[k] ? '********' : ''
+    s.document_seal = ''
+    s.document_signature = ''
+  }
   return s
 }
 

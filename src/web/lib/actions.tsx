@@ -14,7 +14,7 @@ const run = async (h: ActionHelpers, fn: () => Promise<any>, ok: string) => { tr
 const fin = (h: ActionHelpers) => h.can('finance', 'edit')
 
 export const ACTIONS: Record<string, ActionDef[]> = {
-  attachments:[{key:'download',label:'Open source file',tone:'outline',show:()=>true,run:h=>{void openAuthFile(`/api/files/${h.rec.id}/download`,h.rec.file_name).catch((e:any)=>h.toast.error(e.message))}},{key:'extract',label:'Extract text and match deal',tone:'outline',show:(r,h)=>h.can('documents','edit')&&h.can('jobs','view'),run:async h=>{try{const r=await post<any>(`/api/files/${h.rec.id}/extract`);h.nav(`/extractions/${r.id}`)}catch(e:any){h.toast.error(e.message)}}}],
+  attachments:[{key:'download',label:'Open source file',tone:'outline',show:()=>true,run:h=>{void openAuthFile(`/api/files/${h.rec.id}/download`,h.rec.file_name).catch((e:any)=>h.toast.error(e.message))}},{key:'extract',label:'Open in Document & OCR Tools',tone:'outline',show:(_r,h)=>h.can('documents','view'),run:h=>h.nav('/document-tools')}],
   knowledge_articles:[
     {key:'publish',label:'Publish reviewed revision',tone:'green',show:(r,h)=>r.status==='Draft'&&h.can('projects','approve')&&r.owner_id!==h.userId&&r.updated_by!==h.userId,run:h=>run(h,()=>post(`/api/knowledge/${h.rec.id}/publish`),'Reviewed version published')},
     {key:'revise',label:'Start new revision',tone:'outline',show:(r,h)=>r.status==='Published'&&h.can('projects','edit'),run:async h=>{const reason=await h.dlg.prompt({title:'Start a new revision',label:'Reason (at least 10 characters)',required:true,multiline:true});if(reason)await run(h,()=>post(`/api/knowledge/${h.rec.id}/revise`,{reason}),'Draft revision opened; published history retained')}},
@@ -95,12 +95,12 @@ export const ACTIONS: Record<string, ActionDef[]> = {
     { key: 'recv', label: 'Mark received', tone: 'violet', show: (r, h) => r.status === 'Ordered' && h.can('assets', 'edit'), run: h => run(h, () => put(`/api/e/purchase_orders/${h.rec.id}`, { status: 'Received', version: h.rec.version }), 'Marked as received') },
   ],
   tickets: [{ key: 'resolve', label: 'Resolve', tone: 'green', show: (r, h) => !['Resolved', 'Closed'].includes(r.status) && h.can('support', 'edit'), run: async h => { const res = await h.dlg.prompt({ title: 'Resolve ticket', label: 'Resolution / root cause', required: true, multiline: true, ok: 'Resolve' }); if (res) await run(h, () => put(`/api/e/tickets/${h.rec.id}`, { status: 'Resolved', resolution: res, version: h.rec.version }), 'Ticket resolved') } }],
-  tasks: [{ key: 'done', label: 'Mark done', tone: 'green', show: r => r.status !== 'Done', run: h => run(h, () => put(`/api/e/tasks/${h.rec.id}`, { status: 'Done', version: h.rec.version }), 'Done') }],
+  tasks: [{ key: 'done', label: 'Mark done', tone: 'green', show: (r, h) => r.status !== 'Done' && h.can('projects', 'edit'), run: h => run(h, () => put(`/api/e/tasks/${h.rec.id}`, { status: 'Done', version: h.rec.version }), 'Done') }],
   payslips: [
-    { key: 'approve', label: 'Approve', tone: 'violet', show: (r, h) => r.status === 'Draft' && h.can('hr', 'edit'), run: h => run(h, () => put(`/api/e/payslips/${h.rec.id}`, { status: 'Approved', version: h.rec.version }), 'Approved') },
-    { key: 'paid', label: 'Mark paid', tone: 'green', show: (r, h) => r.status === 'Approved' && h.can('hr', 'edit'), run: h => run(h, () => put(`/api/e/payslips/${h.rec.id}`, { status: 'Paid', version: h.rec.version }), 'Marked as paid') },
+    { key: 'approve', label: 'Approve', tone: 'violet', show: (r, h) => r.status === 'Draft' && h.can('hr', 'approve'), run: h => run(h, () => put(`/api/e/payslips/${h.rec.id}`, { status: 'Approved', version: h.rec.version }), 'Approved') },
+    { key: 'paid', label: 'Mark paid', tone: 'green', show: (r, h) => r.status === 'Approved' && h.can('hr', 'approve'), run: h => run(h, () => put(`/api/e/payslips/${h.rec.id}`, { status: 'Paid', version: h.rec.version }), 'Marked as paid') },
   ],
-  bank_transactions: [{ key: 'rec', label: 'Reconcile…', tone: 'green', show: r => r.status === 'Unreconciled', run: h => h.dialog('reconcile', { txn: h.rec }) }, { key: 'undo', label: 'Un-reconcile', tone: 'outline', show: r => r.status === 'Reconciled', run: h => run(h, () => post('/api/finance/bank/reconcile', { txn_id: h.rec.id, undo: true }), 'Reopened') }],
+  bank_transactions: [{ key: 'rec', label: 'Reconcile…', tone: 'green', show: (r, h) => r.status === 'Unreconciled' && fin(h), run: h => h.dialog('reconcile', { txn: h.rec }) }, { key: 'undo', label: 'Un-reconcile', tone: 'outline', show: (r, h) => r.status === 'Reconciled' && fin(h), run: h => run(h, () => post('/api/finance/bank/reconcile', { txn_id: h.rec.id, undo: true }), 'Reopened') }],
   users: [
     { key: 'unlock', label: 'Unlock account', tone: 'outline', more: true, show: (_r, h) => h.can('admin', 'edit'), run: h => run(h, () => post(`/api/admin/users/${h.rec.id}/unlock`), 'Unlocked') },
     { key: 'signout', label: 'Sign out everywhere', tone: 'outline', more: true, show: (_r, h) => h.can('admin', 'edit'), run: h => run(h, () => post(`/api/admin/users/${h.rec.id}/sign-out`), 'Sessions ended') },

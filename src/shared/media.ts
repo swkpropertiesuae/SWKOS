@@ -32,7 +32,7 @@ export const MEDIA_CATEGORIES: Record<ProjectMediaKind, string[]> = {
   payment_plan: ['Official Payment Plan PDF', 'Milestone Schedule', 'Post-Handover Plan', 'DLD / ADM Fee Sheet'],
 }
 
-const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'svg'])
+const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'])
 const VIDEO_EXTS = new Set(['mp4', 'webm', 'mov', 'm4v', 'ogg'])
 const MODEL3D_EXTS = new Set(['glb', 'gltf', 'usdz'])
 const PPT_EXTS = new Set(['ppt', 'pptx', 'key'])
@@ -58,8 +58,17 @@ export function inferMediaKindFromFile(fileName: string, mime = '', preferred?: 
 export function isSafeMediaUrl(raw: unknown): raw is string {
   if (typeof raw !== 'string') return false
   const s = raw.trim()
-  if (!s) return false
-  if (s.startsWith('/api/files/') || s.startsWith('/api/public/share/') || s.startsWith('/api/catalog-kit/') || s.startsWith('/media/') || s.startsWith('/img/')) return true
+  if (!s || /[\u0000-\u001f\u007f]/.test(s)) return false
+  if (s.startsWith('/')) {
+    if (s.startsWith('//') || s.startsWith('/\\') || s.includes('..')) return false
+    return (
+      s.startsWith('/api/files/') ||
+      s.startsWith('/api/public/share/') ||
+      s.startsWith('/api/catalog-kit/') ||
+      s.startsWith('/media/') ||
+      s.startsWith('/img/')
+    )
+  }
   try {
     const u = new URL(s)
     return u.protocol === 'https:' || u.protocol === 'http:'
@@ -140,11 +149,16 @@ export function coverPhotoUrl(raw: unknown): string | null {
 }
 
 /** Satellite location embed for a project's coordinates; shown as its aerial / location tour. */
-export const satelliteViewUrl = (lat: number, lng: number) => `https://maps.google.com/maps?q=${lat},${lng}&t=k&z=17&output=embed`
+export const satelliteViewUrl = (lat: number, lng: number) => {
+  const la = Number(lat), ln = Number(lng)
+  if (!Number.isFinite(la) || !Number.isFinite(ln) || la < -90 || la > 90 || ln < -180 || ln > 180) return ''
+  return `https://maps.google.com/maps?q=${encodeURIComponent(`${la},${ln}`)}&t=k&z=17&output=embed`
+}
 
 export function classifyEmbedUrl(rawUrl: string | null | undefined, mimeHint?: string): ClassifiedEmbed | null {
   if (!rawUrl || !rawUrl.trim()) return null
   const url = rawUrl.trim()
+  if (!isSafeMediaUrl(url)) return null
   const lower = url.toLowerCase()
   const lowMime = (mimeHint || '').toLowerCase()
 

@@ -1,10 +1,12 @@
 import nodemailer from 'nodemailer'
-import { q,currentDb } from './db'
+import { q,currentDb,inDemo } from './db'
 import { mailAccounts,ready,senderAccount,smtpTransport,verifyAccount } from './mail-accounts'
 import { getSetting,loadSettings } from './settings'
 import { nowIso,safeJson } from './util'
-import { inDemo } from './db'
 import { http,logIntegration } from './integrations/log'
+import { assertSafeExternalHost } from './lib/net-guard'
+
+const ALLOWED_SMTP_PORTS = [25, 465, 587, 2525]
 
 export interface MailAttachment { filename: string; contentBase64: string; contentType?: string }
 export interface MailInput { from?: string; to: string; cc?: string; subject: string; body: string; link_entity?: string; link_id?: number; userId?: number | null; attachments?: MailAttachment[] }
@@ -41,10 +43,12 @@ async function sendOne(r: any) {
     if (!res.ok) throw new Error(`Resend ${res.status}: ${res.data?.message ?? res.text.slice(0, 200)}`)
     return
   }
-  if (inDemo()) throw new Error('E-mail sending is disabled in the demo workspace')
   const s = loadSettings()
-  const transport = account ? smtpTransport(account) : nodemailer.createTransport({ host: s.smtp_host, port: Number(s.smtp_port) || 587, secure: !!s.smtp_secure, auth: s.smtp_user ? { user: s.smtp_user, pass: s.smtp_pass } : undefined })
-  await transport.sendMail({ from: account?.email || s.smtp_from, to: r.to_addr, cc: r.cc_addr || undefined, subject: r.subject, text: r.body, attachments: atts.map(a => ({ filename: a.filename, content: Buffer.from(a.contentBase64, 'base64'), contentType: a.contentType })) })
+  const host = account ? account.host : String(s.smtp_host || '')
+  const port = account ? Number(account.port) || 587 : Number(s.smtp_port) || 587
+  await assertSafeExternalHost(host, { port, allowedPorts: ALLOWED_SMTP_PORTS, label: 'SMTP host' })
+  const transport = account ? smtpTransport(account) : nodemailer.createTransport({ host, port, secure: !!s.smtp_secure, requireTLS: !s.smtp_secure, connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 30000, auth: s.smtp_user ? { user: s.smtp_user, pass: s.smtp_pass } : undefined })
+  await transport.sendMail({ from: account?.email || s.smtp_from, to: r.to_addr, cc: r.cc_addr || undefined, subject: String(r.subject || '').replace(/[\r\n]+/g, ' ').trim(), text: r.body, attachments: atts.map(a => ({ filename: a.filename, content: Buffer.from(a.contentBase64, 'base64'), contentType: a.contentType })) })
 }
 
 const running = new WeakSet<object>()
@@ -72,6 +76,7 @@ export function retryOutbox() {
   void processOutbox()
 }
 export async function verifySmtp(): Promise<{ ok: boolean; error?: string; provider?: string }> {
+  if (inDemo()) return { ok: false, error: 'E-mail verification is disabled in the demo workspace' }
   if (!smtpConfigured()) return { ok: false, error: 'Set a Resend API key (or SMTP host) and a From address' }
   if (!resendOn() && !smtpOn()) {
     const account = mailAccounts().find(ready)!
@@ -85,7 +90,9 @@ export async function verifySmtp(): Promise<{ ok: boolean; error?: string; provi
   }
   const s = loadSettings()
   try {
-    await nodemailer.createTransport({ host: s.smtp_host, port: Number(s.smtp_port) || 587, secure: !!s.smtp_secure, auth: s.smtp_user ? { user: s.smtp_user, pass: s.smtp_pass } : undefined }).verify()
+    const port = Number(s.smtp_port) || 587
+    await assertSafeExternalHost(String(s.smtp_host || ''), { port, allowedPorts: ALLOWED_SMTP_PORTS, label: 'SMTP host' })
+    await nodemailer.createTransport({ host: s.smtp_host, port, secure: !!s.smtp_secure, requireTLS: !s.smtp_secure, connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 30000, auth: s.smtp_user ? { user: s.smtp_user, pass: s.smtp_pass } : undefined }).verify()
     return { ok: true, provider: 'smtp' }
   } catch (e: any) { return { ok: false, error: String(e?.message ?? e) } }
 }

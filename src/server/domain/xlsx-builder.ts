@@ -21,18 +21,21 @@ export interface XlsxSheetSpec {
 
 const xmlEsc = (s: unknown): string =>
   String(s ?? '')
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;')
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
 
 /** Neutralize Excel formula injection on untrusted text values while keeping cells under Excel's 32,767-char limit. */
 function safeExcelText(raw: string): string {
-  const clean = raw.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+  const clean = raw
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '')
   const clipped = clean.length > 32000 ? clean.slice(0, 32000) : clean
-  if (/^[=+\-@\t\r\n]/.test(clipped)) return `'${clipped}`
+  if (/^[\s\u0000-\u001f]*[=+\-@]|^[\t\r\n]/.test(clipped)) return `'${clipped}`
   return clipped
 }
 
@@ -58,6 +61,7 @@ function sanitizeSheetNames(sheets: XlsxSheetSpec[]): string[] {
       .trim()
       .slice(0, 31)
     if (!base) base = `Sheet_${i + 1}`
+    if (base.toLowerCase() === 'history') base = 'History_Data'
     let cand = base
     let n = 2
     while (used.has(cand.toLowerCase())) {
@@ -91,7 +95,7 @@ function buildWorksheetXml(sheet: XlsxSheetSpec): string {
   const rowXmlParts: string[] = []
   // Row 1: Styled Header Row (style s="1")
   const headerCells = headers
-    .map((h, c) => `<c r="${colLetters(c)}1" t="inlineStr" s="1"><is><t>${xmlEsc(safeExcelText(String(h)))}</t></is></c>`)
+    .map((h, c) => `<c r="${colLetters(c)}1" t="inlineStr" s="1"><is><t xml:space="preserve">${xmlEsc(safeExcelText(String(h)))}</t></is></c>`)
     .join('')
   rowXmlParts.push(`<row r="1" ht="24" customHeight="1">${headerCells}</row>`)
 
@@ -112,7 +116,7 @@ function buildWorksheetXml(sheet: XlsxSheetSpec): string {
         cells.push(`<c r="${ref}" t="inlineStr" s="${zebra ? 3 : 2}"><is><t>${val ? 'Yes' : 'No'}</t></is></c>`)
       } else {
         const text = safeExcelText(String(val))
-        cells.push(`<c r="${ref}" t="inlineStr" s="${zebra ? 3 : 2}"><is><t>${xmlEsc(text)}</t></is></c>`)
+        cells.push(`<c r="${ref}" t="inlineStr" s="${zebra ? 3 : 2}"><is><t xml:space="preserve">${xmlEsc(text)}</t></is></c>`)
       }
     }
     rowXmlParts.push(`<row r="${rowNum}" ht="19">${cells.join('')}</row>`)
@@ -189,7 +193,7 @@ function crc32(buf: Buffer): number {
   return (c ^ 0xffffffff) >>> 0
 }
 
-function createZip(entries: Array<{ name: string; content: string | Buffer }>): Buffer {
+export function createZip(entries: Array<{ name: string; content: string | Buffer }>): Buffer {
   const localParts: Buffer[] = []
   const centralParts: Buffer[] = []
   let offset = 0
@@ -203,7 +207,7 @@ function createZip(entries: Array<{ name: string; content: string | Buffer }>): 
     const lh = Buffer.alloc(30)
     lh.writeUInt32LE(0x04034b50, 0)
     lh.writeUInt16LE(20, 4)
-    lh.writeUInt16LE(0, 6)
+    lh.writeUInt16LE(0x0800, 6) // UTF-8 filename flag
     lh.writeUInt16LE(8, 8) // deflate
     lh.writeUInt16LE(0, 10)
     lh.writeUInt16LE(0x0021, 12)
@@ -219,7 +223,7 @@ function createZip(entries: Array<{ name: string; content: string | Buffer }>): 
     ch.writeUInt32LE(0x02014b50, 0)
     ch.writeUInt16LE(20, 4)
     ch.writeUInt16LE(20, 6)
-    ch.writeUInt16LE(0, 8)
+    ch.writeUInt16LE(0x0800, 8) // UTF-8 filename flag
     ch.writeUInt16LE(8, 10)
     ch.writeUInt16LE(0, 12)
     ch.writeUInt16LE(0x0021, 14)

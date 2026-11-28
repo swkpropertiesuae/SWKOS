@@ -45,7 +45,7 @@ const COLOR_GROUPS: Array<{
       { key: 'background', label: 'Page Background' },
       { key: 'backgroundAlt', label: 'Gradient 2nd Color' },
       { key: 'cardBg', label: 'Standard Cards' },
-      { key: 'glossCardBg', label: 'Glossy Dark Cards' },
+      { key: 'glossCardBg', label: 'Dark Feature Cards' },
       { key: 'headerBg', label: 'Top Header Bar' },
       { key: 'sidebarBg', label: 'Left Sidebar' },
     ],
@@ -72,12 +72,12 @@ const COLOR_GROUPS: Array<{
 ]
 
 const HIGHLIGHT_SWATCHES = [
-  { name: 'Imperial Gold', color: '#d4a955', bg: '#fbf6ea', darkBg: '#262014' },
-  { name: 'UAE Emerald', color: '#1e6b43', bg: '#ecfdf5', darkBg: '#10261b' },
-  { name: 'UAE Crimson', color: '#96202f', bg: '#fef2f2', darkBg: '#2b1216' },
-  { name: 'Royal Sapphire', color: '#2563eb', bg: '#eff6ff', darkBg: '#121d33' },
-  { name: 'Amber Spotlight', color: '#d97706', bg: '#fef3c7', darkBg: '#291f10' },
-  { name: 'Electric Mint', color: '#10b981', bg: '#ecfdf5', darkBg: '#0f2620' },
+  { name: 'Burnished Brass', color: '#9a7228', bg: '#fbf8f1', darkBg: '#232018' },
+  { name: 'UAE Emerald', color: '#166534', bg: '#f0fdf4', darkBg: '#10261b' },
+  { name: 'UAE Crimson', color: '#9f1239', bg: '#fff1f2', darkBg: '#2b1216' },
+  { name: 'Corporate Slate', color: '#1e4e68', bg: '#f0f6fa', darkBg: '#121d2b' },
+  { name: 'Amber Accent', color: '#b45309', bg: '#fffbeb', darkBg: '#291f10' },
+  { name: 'Deep Petrol', color: '#0f2a33', bg: '#f1f5f9', darkBg: '#122229' },
 ]
 
 const PIN_DRAG_MIME = 'application/x-swk-pin-idx'
@@ -311,8 +311,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
 
           {/* 6 Curated Presets */}
           <div>
-            <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#5c6270]">
-              1-Click Luxury Presets
+            <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#64748b]">
+              1-Click Workspace Presets
             </div>
             <div className={`grid gap-2 ${compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
               {UI_PRESETS.map(p => {
@@ -358,9 +358,9 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
             <div className="grid grid-cols-3 gap-1.5">
               {(
                 [
-                  ['solid', 'Solid Clean'],
-                  ['gradient', 'Smooth Gradient'],
-                  ['mesh', 'Luxury Glow'],
+                  ['solid', 'Solid Flat'],
+                  ['gradient', 'Subtle Gradient'],
+                  ['mesh', 'Tinted Canvas'],
                 ] as const
               ).map(([val, lbl]) => (
                 <button
@@ -619,8 +619,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
               {(
                 [
                   ['none', 'Flat'],
-                  ['soft', 'Soft Shadow'],
-                  ['elevated', 'Floating 3D'],
+                  ['soft', 'Hairline Soft'],
+                  ['elevated', 'Elevated'],
                 ] as const
               ).map(([sh, lbl]) => (
                 <button
@@ -670,8 +670,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 {(
                   [
                     ['off', 'Off'],
-                    ['subtle', 'Subtle Glow'],
-                    ['vivid', 'Vivid Spotlight'],
+                    ['subtle', 'Subtle Border'],
+                    ['vivid', 'Tinted Fill'],
                   ] as const
                 ).map(([lvl, lbl]) => (
                   <button
@@ -1011,8 +1011,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   {ui.hasPersonalTheme
                     ? 'Using your personal custom theme (auto-synced across web & mobile)'
                     : ui.hasCompanyDefault
-                      ? 'Inheriting SWK Company Default set by Owner Shabib'
-                      : 'Using SWK Signature White & Obsidian default'}
+                      ? 'Inheriting SWK Company Default set by Company Owner'
+                      : 'Using SWK Institutional Petrol & Brass default'}
                 </div>
               </div>
               {ui.saving && <span className="font-mono text-[10.5px] font-bold text-[#8f6720]">Saving…</span>}

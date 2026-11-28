@@ -4,15 +4,17 @@ import { liveBus, liveScope } from '../notify'
 import { calendarEvents } from '../calendar'
 import { config } from '../config'
 import type { FastifyInstance } from 'fastify'
-import { q } from '../db'
+import { currentDb, q, runInDb } from '../db'
 import { ENTITIES } from '../../shared/entities'
-import { can,getDef,listRecords,labelsFor } from '../engine'
-import { addDays,bad,daysBetween,fromCents,monthStart,r2,todayStr,toCsv,nowIso } from '../util'
-import { idOf,need } from './helpers'
+import { can,labelsFor } from '../engine'
+import { addDays,bad,daysBetween,forbidden,fromCents,HttpError,monthStart,r2,todayStr,toCsv,nowIso } from '../util'
+import { need,safePublicBaseUrl } from './helpers'
 import { reportCatalog,runReport,REPORTS } from '../reports'
 import { getSetting } from '../settings'
+import { checkBulkExportDlp } from '../domain/enterprise'
 import {
   canAccessCrmVault,
+  canAccessDocumentTemplates,
   canRequestCompanySeal,
   canViewEmployeeRecords,
   isAdminSwkUser,
@@ -20,23 +22,46 @@ import {
   isRestrictedStaffUser,
   RESTRICTED_HR_PII_ENTITIES,
   RESTRICTED_STAFF_ALLOWED_ENTITIES,
+  RESTRICTED_STAFF_SELF_SCOPED_ENTITIES,
 } from '../../shared/swk-staff-access'
 import { z } from 'zod'
 
 const SIGN = `CASE WHEN i.doc_type = 'Credit Note' THEN -1 ELSE 1 END`
 const SALES = `i.status IN ('Posted','Partially paid','Paid') AND i.doc_type IN ('Tax Invoice','Debit Note','Credit Note') AND i.deleted_at IS NULL`
 const m = fromCents
+const notifStreams = new Map<string, number>()
 
 export default async function (app: FastifyInstance) {
   // ------------------------------------------------------------------ dashboard
   // Seven-day activity counts and the latest changes the person is allowed to see, for the live dashboard panels.
   app.get('/api/dashboard/pulse', async (req) => {
     need(req, 'dashboard', 'view')
+    const user = req.user!
+    const restricted = isRestrictedStaffUser(user)
+    const canHrPii = canViewEmployeeRecords(user)
+    const canTemplates = canAccessDocumentTemplates(user)
+    const isOwner = isOwnerSwkUser(user)
     const days = Array.from({ length: 7 }, (_, i) => addDays(todayStr(), i - 6))
     const series = (sql: string) => { const m = new Map(q.all<{ d: string; n: number }>(sql, days[0], addDays(days[6], 1)).map(r => [String(r.d), Number(r.n)])); return days.map(d => ({ day: d, n: m.get(d) ?? 0 })) }
-    const mods = (k: string) => { try { return can(req.user, ENTITIES[k]?.module ?? 'admin', 'view') } catch { return false } }
-    const feed = q.all(`SELECT at, user_name, entity, record_id, record_label, action FROM audit_log WHERE entity NOT IN ('users','roles','audit_events','api_keys','sessions') ORDER BY id DESC LIMIT 60`)
-      .filter(r => mods(r.entity)).slice(0, 12).map(r => ({ at: r.at, who: r.user_name || 'System', action: r.action, entity: ENTITIES[r.entity]?.label ?? r.entity, label: r.record_label || '', link: `/e/${r.entity}/${r.record_id}` }))
+    const mods = (k: string) => {
+      try {
+        if (!isOwner && (k.startsWith('privacy_fast_track') || k.startsWith('shabib_'))) return false
+        if (RESTRICTED_HR_PII_ENTITIES.has(k) && !canHrPii) return false
+        if (k === 'doc_templates' && !canTemplates) return false
+        if (restricted && !RESTRICTED_STAFF_ALLOWED_ENTITIES.has(k)) return false
+        return can(user, ENTITIES[k]?.module ?? 'admin', 'view')
+      } catch {
+        return false
+      }
+    }
+    const feed = q.all(`SELECT at, user_id, user_name, entity, record_id, record_label, action FROM audit_log WHERE entity NOT IN ('users','roles','audit_events','api_keys','sessions') ORDER BY id DESC LIMIT 60`)
+      .filter(r => {
+        if (!mods(r.entity)) return false
+        if (restricted && RESTRICTED_STAFF_SELF_SCOPED_ENTITIES.has(r.entity) && Number(r.user_id) !== Number(user.id)) return false
+        return true
+      })
+      .slice(0, 12)
+      .map(r => ({ at: r.at, who: r.user_name || 'System', action: r.action, entity: ENTITIES[r.entity]?.label ?? r.entity, label: r.record_label || '', link: `/e/${r.entity}/${r.record_id}` }))
     return {
       leads: mods('leads') ? series(`SELECT substr(created_at, 1, 10) AS d, COUNT(*) AS n FROM leads WHERE deleted_at IS NULL AND created_at >= ? AND created_at < ? GROUP BY 1`) : null,
       viewings: mods('viewings') ? series(`SELECT substr(scheduled_at, 1, 10) AS d, COUNT(*) AS n FROM viewings WHERE deleted_at IS NULL AND scheduled_at >= ? AND scheduled_at < ? GROUP BY 1`) : null,
@@ -107,7 +132,7 @@ export default async function (app: FastifyInstance) {
         })()
         // "Sales (Branch)": invoiced vs unbilled work per branch for the current month
         const inv = q.all(`SELECT COALESCE(b.name,'Unassigned') branch, SUM(${SIGN} * i.subtotal * i.ex_rate) v FROM invoices i LEFT JOIN branches b ON b.id = i.branch_id WHERE ${SALES} AND i.invoice_date BETWEEN ? AND ? GROUP BY i.branch_id, b.name`, mStart, today)
-        const unb = q.all(`SELECT COALESCE(b.name,'Unassigned') branch, SUM(c.base_amount) v FROM job_charges c JOIN jobs j ON j.id = c.job_id LEFT JOIN branches b ON b.id = j.branch_id WHERE c.kind='Revenue' AND c.status='Unbilled' AND c.deleted_at IS NULL AND j.deleted_at IS NULL AND j.job_status <> 'CANCELLED' GROUP BY j.branch_id, b.name`)
+        const unb = q.all(`SELECT COALESCE(b.name,'Unassigned') branch, SUM(c.base_amount) v FROM job_charges c JOIN jobs j ON j.id = c.job_id LEFT JOIN branches b ON b.id = j.branch_id WHERE c.kind='Revenue' AND c.status='Unbilled' AND c.deleted_at IS NULL AND j.deleted_at IS NULL AND j.job_status <> 'Cancelled' GROUP BY j.branch_id, b.name`)
         const names = [...new Set([...inv.map(x => x.branch), ...unb.map(x => x.branch)])]
         data.charts.sales_branch = names.map(name => ({ branch: name, invoiced: m(Math.round(inv.find(x => x.branch === name)?.v ?? 0)), unbilled: m(Math.round(unb.find(x => x.branch === name)?.v ?? 0)) }))
       }
@@ -118,7 +143,7 @@ export default async function (app: FastifyInstance) {
       k.ar_overdue = m(Math.round(n(`SELECT COALESCE(SUM(balance * ex_rate),0) FROM invoices WHERE status IN ('Posted','Partially paid') AND doc_type IN ('Tax Invoice','Debit Note') AND balance > 0 AND due_date < ? AND deleted_at IS NULL`, today)))
       k.ap_outstanding = m(Math.round(n(`SELECT COALESCE(SUM(balance * ex_rate),0) FROM bills WHERE status IN ('Posted','Partially paid') AND balance > 0 AND deleted_at IS NULL`)))
       k.cash = m(n(`SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id WHERE l.deleted_at IS NULL AND e.deleted_at IS NULL AND l.account_id IN (SELECT gl_account_id FROM bank_accounts WHERE deleted_at IS NULL AND active = 1)`))
-      const ar = runReport('ar_aging', {})
+      const ar = runReport('ar_aging', {}, user)
       data.charts.ar_aging = [{ name: 'Not due', value: ar.totals?.current ?? 0 }, { name: '1–30', value: ar.totals?.d30 ?? 0 }, { name: '31–60', value: ar.totals?.d60 ?? 0 }, { name: '61–90', value: ar.totals?.d90 ?? 0 }, { name: '90+', value: ar.totals?.d90p ?? 0 }]
     }
     if (can_('crm')) {
@@ -130,21 +155,23 @@ export default async function (app: FastifyInstance) {
 
     // -------- §11 CEO desk: leads, viewings, offers, pipeline --------
     if (can_('crm')) {
-      k.leads_today = n(`SELECT COUNT(*) FROM leads WHERE date(created_at) = ? AND deleted_at IS NULL`, today)
+      k.leads_today = n(`SELECT COUNT(*) FROM leads WHERE substr(created_at, 1, 10) = ? AND deleted_at IS NULL`, today)
       k.leads_qualified = n(`SELECT COUNT(*) FROM leads WHERE status = 'Qualified' AND deleted_at IS NULL`)
       data.lists.lead_queue = q.all(`SELECT id, company, contact_name, source, status, est_value, phone FROM leads WHERE deleted_at IS NULL AND status NOT IN ('Converted', 'Lost') ORDER BY id DESC LIMIT 8`)
     }
     if (can_('mandates')) {
-      k.viewings_week = n(`SELECT COUNT(*) FROM viewings WHERE status IN ('Scheduled','Confirmed') AND date(scheduled_at) BETWEEN ? AND ? AND deleted_at IS NULL`, today, addDays(today, 7))
-      k.viewings_missed = n(`SELECT COUNT(*) FROM viewings WHERE status = 'No-Show' AND date(scheduled_at) BETWEEN ? AND ? AND deleted_at IS NULL`, addDays(today, -30), today)
-      k.viewings_completed = n(`SELECT COUNT(*) FROM viewings WHERE status = 'Completed' AND date(scheduled_at) >= ? AND deleted_at IS NULL`, mStart)
-      k.offers_pending = n(`SELECT COUNT(*) FROM offers WHERE status IN ('Submitted','Under Review','Negotiating','Countered') AND deleted_at IS NULL`)
-      data.lists.upcoming_viewings = q.all(`SELECT v.id, v.viewing_no, v.scheduled_at, v.status, COALESCE(v.property_title, p.title) property_title, v.follow_up_required, lm.company contact, ag.name agent FROM viewings v LEFT JOIN leads lm ON lm.id = v.lead_id LEFT JOIN agents ag ON ag.id = v.agent_id LEFT JOIN properties p ON p.id = v.property_id WHERE v.deleted_at IS NULL AND v.status IN ('Scheduled','Confirmed') AND date(v.scheduled_at) BETWEEN ? AND ? ORDER BY v.scheduled_at LIMIT 8`, today, addDays(today, 7))
-      data.lists.offers_pipeline = q.all(`SELECT o.id, o.offer_no, COALESCE(o.property_title, p.title) property_title, o.offer_type, o.status, o.offer_price, o.offer_date, pr.name buyer, ag.name agent FROM offers o LEFT JOIN parties pr ON pr.id = o.buyer_id LEFT JOIN agents ag ON ag.id = o.listing_agent_id LEFT JOIN properties p ON p.id = o.property_id WHERE o.deleted_at IS NULL AND o.status IN ('Submitted','Under Review','Negotiating','Countered') ORDER BY o.offer_date LIMIT 8`)
-      data.charts.viewings_outcome = q.all(`SELECT status name, COUNT(*) value FROM viewings WHERE deleted_at IS NULL AND date(scheduled_at) BETWEEN ? AND ? GROUP BY status`, addDays(today, -30), addDays(today, 7))
+      k.viewings_week = n(`SELECT COUNT(*) FROM viewings WHERE status IN ('Scheduled','Confirmed') AND substr(scheduled_at, 1, 10) BETWEEN ? AND ? AND deleted_at IS NULL`, today, addDays(today, 7))
+      k.viewings_missed = n(`SELECT COUNT(*) FROM viewings WHERE status = 'No-Show' AND substr(scheduled_at, 1, 10) BETWEEN ? AND ? AND deleted_at IS NULL`, addDays(today, -30), today)
+      k.viewings_completed = n(`SELECT COUNT(*) FROM viewings WHERE status = 'Completed' AND substr(scheduled_at, 1, 10) >= ? AND deleted_at IS NULL`, mStart)
+      data.lists.upcoming_viewings = q.all(`SELECT v.id, v.viewing_no, v.scheduled_at, v.status, COALESCE(v.property_title, p.title) property_title, v.follow_up_required, lm.company contact, ag.name agent FROM viewings v LEFT JOIN leads lm ON lm.id = v.lead_id LEFT JOIN agents ag ON ag.id = v.agent_id LEFT JOIN properties p ON p.id = v.property_id WHERE v.deleted_at IS NULL AND v.status IN ('Scheduled','Confirmed') AND substr(v.scheduled_at, 1, 10) BETWEEN ? AND ? ORDER BY v.scheduled_at LIMIT 8`, today, addDays(today, 7))
+      data.charts.viewings_outcome = q.all(`SELECT status name, COUNT(*) value FROM viewings WHERE deleted_at IS NULL AND substr(scheduled_at, 1, 10) BETWEEN ? AND ? GROUP BY status`, addDays(today, -30), addDays(today, 7))
       k.mandates_active = n(`SELECT COUNT(*) FROM mandates WHERE status = 'Active' AND deleted_at IS NULL`)
       k.mandates_expiring = n(`SELECT COUNT(*) FROM mandates WHERE status = 'Active' AND end_date BETWEEN ? AND ? AND deleted_at IS NULL`, today, addDays(today, 14))
       k.stale_listings = n(`SELECT COUNT(*) FROM mandates WHERE status = 'Active' AND deleted_at IS NULL AND (CASE WHEN last_activity IS NULL THEN start_date ELSE last_activity END) < ?`, addDays(today, -21))
+    }
+    if (can_('transactions')) {
+      k.offers_pending = n(`SELECT COUNT(*) FROM offers WHERE status IN ('Submitted','Under Review','Negotiating','Countered') AND deleted_at IS NULL`)
+      data.lists.offers_pipeline = q.all(`SELECT o.id, o.offer_no, COALESCE(o.property_title, p.title) property_title, o.offer_type, o.status, o.offer_price, o.offer_date, pr.name buyer, ag.name agent FROM offers o LEFT JOIN parties pr ON pr.id = o.buyer_id LEFT JOIN agents ag ON ag.id = o.listing_agent_id LEFT JOIN properties p ON p.id = o.property_id WHERE o.deleted_at IS NULL AND o.status IN ('Submitted','Under Review','Negotiating','Countered') ORDER BY o.offer_date LIMIT 8`)
     }
     if (can_('properties')) {
       k.properties_available = n(`SELECT COUNT(*) FROM properties WHERE status = 'Available' AND deleted_at IS NULL`)
@@ -158,7 +185,8 @@ export default async function (app: FastifyInstance) {
         const r: any = stageRows.find(x => (x.stage ?? '') === s) ?? {}
         return { stage: s, count: r.count ?? 0, value: m(r.value ?? 0) }
       })
-      k.pipeline_value = m(data.charts.pipeline_funnel.filter((s: any) => s.stage !== 'Closed').reduce((n: number, s: any) => n + s.value, 0))
+      // pipeline_funnel values are already converted via fromCents (m); do not divide by 100 a second time.
+      k.pipeline_value = r2(data.charts.pipeline_funnel.filter((s: any) => s.stage !== 'Closed').reduce((n: number, s: any) => n + s.value, 0))
     }
     if (can_('leases')) {
       k.renewals_due = n(`SELECT COUNT(*) FROM leases WHERE deleted_at IS NULL AND status IN ('Active','Ejari Registered','Notice Served','Expiring') AND end_date BETWEEN ? AND ?`, today, addDays(today, 90))
@@ -189,7 +217,7 @@ export default async function (app: FastifyInstance) {
       const oc = n(`SELECT COUNT(*) FROM jobs WHERE job_status <> 'Cancelled' AND deleted_at IS NULL AND target_close IS NOT NULL AND actual_close IS NULL AND target_close < ?`, today); if (oc && can_('reports')) a.push({ level: 'danger', text: `${oc} deals are past their target close date and not yet completed`, link: '/e/jobs' })
     }
     if (can_('sales')) { const x = n(`SELECT COUNT(*) FROM quotations WHERE status = 'Sent' AND valid_until BETWEEN ? AND ? AND deleted_at IS NULL`, today, addDays(today, 3)); if (x) a.push({ level: 'info', text: `${x} sent quotations expire within 3 days`, link: '/e/quotations' }); const pa = n(`SELECT COUNT(*) FROM quotations WHERE approval_status = 'Pending' AND deleted_at IS NULL`); if (pa) a.push({ level: 'warn', text: `${pa} quotations awaiting margin approval`, link: '/e/quotations' }) }
-    if (can_('reports')) { k.compliance_issues = runReport('document_expiries', { days: 30 }).rows.length; if (k.compliance_issues) a.push({ level: 'warn', text: `${k.compliance_issues} documents and permits expire within 30 days`, link: '/reports?r=document_expiries' }) }
+    if (can_('reports')) { k.compliance_issues = runReport('document_expiries', { days: 30 }, user).rows.length; if (k.compliance_issues) a.push({ level: 'warn', text: `${k.compliance_issues} documents and permits expire within 30 days`, link: '/reports?r=document_expiries' }) }
     if (can_('support')) { const t = n(`SELECT COUNT(*) FROM tickets WHERE status NOT IN ('Resolved','Closed') AND due_at < ? AND deleted_at IS NULL`, nowIso().slice(0, 16)); if (t) a.push({ level: 'danger', text: `${t} tickets are past their SLA`, link: '/e/tickets' }) }
     if (Number(k.mandates_expiring ?? 0) > 0) a.push({ level: 'warn', text: `${k.mandates_expiring} mandates expire within 14 days – renew or release the listing`, link: '/e/mandates' })
     if (Number(k.stale_listings ?? 0) > 0) a.push({ level: 'info', text: `${k.stale_listings} active mandates have had no activity for 21+ days`, link: '/e/mandates' })
@@ -221,12 +249,12 @@ export default async function (app: FastifyInstance) {
 
     if (roleProfile === 'owner' || roleProfile === 'admin' || roleProfile === 'manager') {
       data.role_data.agent_leaderboard = safeAll(
-        `SELECT a.id, a.name, a.brn,
+        `SELECT a.id, a.name, a.dld_broker_id AS brn,
                 (SELECT COUNT(*) FROM jobs j WHERE (j.agent_id = a.id OR j.buyer_agent_id = a.id) AND j.deleted_at IS NULL AND j.job_status <> 'Cancelled') AS deals_count,
                 (SELECT COALESCE(SUM(j.deal_value),0) FROM jobs j WHERE (j.agent_id = a.id OR j.buyer_agent_id = a.id) AND j.deleted_at IS NULL AND j.job_status <> 'Cancelled') AS deals_volume,
                 (SELECT COUNT(*) FROM viewings v WHERE v.agent_id = a.id AND v.deleted_at IS NULL AND substr(v.scheduled_at, 1, 10) >= ?) AS viewings_month
          FROM agents a
-         WHERE a.deleted_at IS NULL AND COALESCE(a.active, 1) = 1
+         WHERE a.deleted_at IS NULL AND COALESCE(a.status, 'Active') = 'Active'
          ORDER BY deals_volume DESC, deals_count DESC, viewings_month DESC
          LIMIT 8`,
         mStart,
@@ -234,16 +262,16 @@ export default async function (app: FastifyInstance) {
 
       data.role_data.governance = {
         seal_pending: data.role_data.seal_approvals_pending ?? 0,
-        recycle_pending: safeVal(`SELECT COUNT(*) FROM delete_requests WHERE status = 'Pending'`),
-        withdrawals_pending: safeVal(`SELECT COUNT(*) FROM deal_withdrawals WHERE status = 'Pending'`),
+        recycle_pending: safeVal(`SELECT COUNT(*) FROM recycle_bin_requests WHERE status = 'Pending Owner Approval' AND deleted_at IS NULL`),
+        withdrawals_pending: safeVal(`SELECT COUNT(*) FROM deal_withdrawals WHERE status IN ('Pending Manager Review', 'Pending Owner (Shabib Siraj) Approval') AND deleted_at IS NULL`),
         active_field_staff: safeVal(`SELECT COUNT(*) FROM staff_live_locations WHERE updated_at >= ?`, new Date(Date.now() - 4 * 3600_000).toISOString()),
-        present_today: safeVal(`SELECT COUNT(DISTINCT employee_id) FROM attendance WHERE date = ? AND deleted_at IS NULL`, today),
+        present_today: safeVal(`SELECT COUNT(DISTINCT employee_id) FROM attendance WHERE att_date = ? AND deleted_at IS NULL`, today),
       }
       if (canAccessCrmVault(user)) {
         data.role_data.vault = {
-          total: safeVal(`SELECT COUNT(*) FROM crm_vault_properties WHERE deleted_at IS NULL`),
-          dispatched: safeVal(`SELECT COUNT(*) FROM crm_vault_properties WHERE deleted_at IS NULL AND assigned_agent_user_id IS NOT NULL`),
-          unassigned: safeVal(`SELECT COUNT(*) FROM crm_vault_properties WHERE deleted_at IS NULL AND assigned_agent_user_id IS NULL`),
+          total: safeVal(`SELECT COUNT(*) FROM crm_vault_properties`),
+          dispatched: safeVal(`SELECT COUNT(*) FROM crm_vault_properties WHERE assigned_user_id IS NOT NULL`),
+          unassigned: safeVal(`SELECT COUNT(*) FROM crm_vault_properties WHERE assigned_user_id IS NULL`),
         }
       }
     }
@@ -252,25 +280,25 @@ export default async function (app: FastifyInstance) {
       if (canViewEmployeeRecords(user)) {
         data.role_data.hr = {
           total_employees: safeVal(`SELECT COUNT(*) FROM employees WHERE deleted_at IS NULL AND COALESCE(status, 'Active') <> 'Terminated'`),
-          present_today: safeVal(`SELECT COUNT(DISTINCT employee_id) FROM attendance WHERE date = ? AND deleted_at IS NULL`, today),
-          late_today: safeVal(`SELECT COUNT(*) FROM attendance WHERE date = ? AND status = 'Late' AND deleted_at IS NULL`, today),
+          present_today: safeVal(`SELECT COUNT(DISTINCT employee_id) FROM attendance WHERE att_date = ? AND deleted_at IS NULL`, today),
+          late_today: safeVal(`SELECT COUNT(*) FROM attendance WHERE att_date = ? AND status = 'Late' AND deleted_at IS NULL`, today),
           pending_leaves: safeVal(`SELECT COUNT(*) FROM leave_requests WHERE status = 'Pending' AND deleted_at IS NULL`),
-          expiring_visas_30d: safeVal(`SELECT COUNT(*) FROM immigration_cases WHERE deleted_at IS NULL AND expiry_date BETWEEN ? AND ?`, today, addDays(today, 30)),
+          expiring_visas_30d: safeVal(`SELECT COUNT(*) FROM immigration_cases WHERE deleted_at IS NULL AND permit_expiry_date BETWEEN ? AND ?`, today, addDays(today, 30)),
           open_lifecycle: safeVal(`SELECT COUNT(*) FROM hr_lifecycle_cases WHERE deleted_at IS NULL AND status NOT IN ('Completed','Closed')`),
         }
         data.lists.pending_leaves = safeAll(
-          `SELECT lr.id, e.name AS employee_name, lr.leave_type, lr.start_date, lr.end_date, lr.days, lr.status
+          `SELECT lr.id, e.name AS employee_name, lr.type AS leave_type, lr.from_date AS start_date, lr.to_date AS end_date, lr.days, lr.status
            FROM leave_requests lr
            LEFT JOIN employees e ON e.id = lr.employee_id
            WHERE lr.status = 'Pending' AND lr.deleted_at IS NULL
-           ORDER BY lr.start_date ASC LIMIT 8`,
+           ORDER BY lr.from_date ASC LIMIT 8`,
         )
         data.lists.expiring_visas = safeAll(
-          `SELECT ic.id, e.name AS employee_name, ic.document_type, ic.expiry_date, ic.status
+          `SELECT ic.id, e.name AS employee_name, ic.case_type AS document_type, ic.permit_expiry_date AS expiry_date, ic.status
            FROM immigration_cases ic
            LEFT JOIN employees e ON e.id = ic.employee_id
-           WHERE ic.deleted_at IS NULL AND ic.expiry_date IS NOT NULL AND ic.expiry_date <= ?
-           ORDER BY ic.expiry_date ASC LIMIT 8`,
+           WHERE ic.deleted_at IS NULL AND ic.permit_expiry_date IS NOT NULL AND ic.permit_expiry_date <= ?
+           ORDER BY ic.permit_expiry_date ASC LIMIT 8`,
           addDays(today, 45),
         )
       }
@@ -295,28 +323,29 @@ export default async function (app: FastifyInstance) {
     if (roleProfile === 'agent') {
       const empId = safeGet(`SELECT id FROM employees WHERE (user_id = ? OR lower(email) = ?) AND deleted_at IS NULL LIMIT 1`, user.id, String(user.email || '').toLowerCase())?.id ?? null
       const todayAtt = empId
-        ? safeGet(`SELECT id, date, check_in, check_out, status FROM attendance WHERE employee_id = ? AND date = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT 1`, empId, today)
+        ? safeGet(`SELECT id, att_date AS date, check_in, check_out, status FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT 1`, empId, today)
         : null
       const assignedDeals = safeAll(
-        `SELECT id, community, building_name, unit_number, unit_type, bedrooms, asking_price_aed, lead_status, updated_at
+        `SELECT id, dubai_area_community AS community, building_or_project AS building_name, exact_unit_door_no AS unit_number, property_layout_type AS unit_type, target_deal_value_aed AS asking_price_aed, vault_status AS lead_status, updated_at
          FROM crm_vault_properties
-         WHERE assigned_agent_user_id = ? AND deleted_at IS NULL
+         WHERE assigned_user_id = ?
          ORDER BY updated_at DESC LIMIT 8`,
         user.id,
       )
       const myReports = safeAll(
-        `SELECT id, report_date, status, summary FROM daily_reports WHERE created_by = ? AND deleted_at IS NULL ORDER BY report_date DESC, id DESC LIMIT 6`,
+        `SELECT id, report_date, status, outcomes_narrative AS summary FROM daily_reports WHERE (user_id = ? OR created_by = ?) AND deleted_at IS NULL ORDER BY report_date DESC, id DESC LIMIT 6`,
+        user.id,
         user.id,
       )
       const myAttRecent = empId
-        ? safeAll(`SELECT id, date, check_in, check_out, status FROM attendance WHERE employee_id = ? AND deleted_at IS NULL ORDER BY date DESC LIMIT 6`, empId)
+        ? safeAll(`SELECT id, att_date AS date, check_in, check_out, status FROM attendance WHERE employee_id = ? AND deleted_at IS NULL ORDER BY att_date DESC LIMIT 6`, empId)
         : []
       data.role_data.agent_desk = {
-        assigned_vault_deals: safeVal(`SELECT COUNT(*) FROM crm_vault_properties WHERE assigned_agent_user_id = ? AND deleted_at IS NULL`, user.id),
+        assigned_vault_deals: safeVal(`SELECT COUNT(*) FROM crm_vault_properties WHERE assigned_user_id = ?`, user.id),
         checked_in_today: Boolean(todayAtt?.check_in),
         check_in_time: todayAtt?.check_in ?? null,
         attendance_status: todayAtt?.status ?? 'Not checked in',
-        reports_month: safeVal(`SELECT COUNT(*) FROM daily_reports WHERE created_by = ? AND report_date >= ? AND deleted_at IS NULL`, user.id, mStart),
+        reports_month: safeVal(`SELECT COUNT(*) FROM daily_reports WHERE (user_id = ? OR created_by = ?) AND report_date >= ? AND deleted_at IS NULL`, user.id, user.id, mStart),
         unread_inside: safeVal(`SELECT COUNT(*) FROM notifications WHERE user_id = ? AND read_at IS NULL`, user.id),
         open_tasks: safeVal(`SELECT COUNT(*) FROM tasks WHERE assignee_id = ? AND status <> 'Done' AND deleted_at IS NULL`, user.id),
       }
@@ -345,7 +374,7 @@ export default async function (app: FastifyInstance) {
       { entity: 'invoices', cols: ['invoice_no', 'reference'], module: 'finance', group: 'Invoices' },
       { entity: 'bills', cols: ['bill_no', 'vendor_invoice_no'], module: 'finance', group: 'Vendor bills' },
       { entity: 'properties', cols: ['title', 'property_no'], module: 'properties', group: 'Properties' },
-      { entity: 'mandates', cols: ['mandate_no'], module: 'sales', group: 'Mandates' },
+      { entity: 'mandates', cols: ['mandate_no'], module: 'mandates', group: 'Mandates' },
       { entity: 'tickets', cols: ['ticket_no', 'subject'], module: 'support', group: 'Tickets' },
       { entity: 'employees', cols: ['name', 'emp_no'], module: 'hr', group: 'Employees' },
       { entity: 'announcements', cols: ['title'], module: 'documents', group: 'Blog' },
@@ -385,11 +414,23 @@ export default async function (app: FastifyInstance) {
     const token = crypto.randomBytes(24).toString('hex')
     q.run(`DELETE FROM user_invites WHERE user_id = ? AND kind = 'calendar'`, req.user!.id)
     q.run(`INSERT INTO user_invites (user_id, token_hash, kind, expires_at, created_at) VALUES (?,?,?,?,?)`, req.user!.id, sha(token), 'calendar', '2099-12-31T00:00:00.000Z', nowIso())
-    return { url: `${String(config.baseUrl || `${req.protocol}://${req.headers.host}`).replace(/\/+$/, '')}/api/public/calendar/${token}.ics` }
+    return { url: `${safePublicBaseUrl()}/api/public/calendar/${token}.ics` }
   })
-  app.get('/api/public/calendar/:file', async (req, reply) => {
+  app.get('/api/public/calendar/:file', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
     const token = String((req.params as any).file).replace(/\.ics$/, '')
-    const row = /^[0-9a-f]{48}$/.test(token) ? q.get(`SELECT user_id FROM user_invites WHERE token_hash = ? AND kind = 'calendar'`, sha(token)) : null
+    const row = /^[0-9a-f]{48}$/.test(token)
+      ? q.get<{ user_id: number }>(
+          `SELECT ui.user_id
+           FROM user_invites ui
+           JOIN users u ON u.id = ui.user_id
+           WHERE ui.token_hash = ?
+             AND ui.kind = 'calendar'
+             AND ui.used_at IS NULL
+             AND u.active = 1
+             AND u.deleted_at IS NULL`,
+          sha(token),
+        )
+      : null
     const user = row ? loadUser(row.user_id) : null
     if (!user) return reply.status(404).send({ error: 'Not found' })
     const today = todayStr(), esc = (v: string) => String(v ?? '').replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n')
@@ -408,6 +449,16 @@ export default async function (app: FastifyInstance) {
   // Server-sent events: one open connection per page (cookie or mobile stream ticket), a message for every new notification, a ping every 20 s so proxies keep it open.
   app.get('/api/notifications/stream', async (req, reply) => {
     const uid = req.user!.id
+    const scope = liveScope()
+    const streamKey = `${scope}:${uid}`
+    const currentOpen = notifStreams.get(streamKey) ?? 0
+    if (currentOpen >= 6) {
+      throw new HttpError(429, 'Too many open live notification streams')
+    }
+    const streamDb = currentDb()
+    const sessHash = req.sessionHash ?? null
+    const sessDev = req.sessionDeviceId ?? null
+    notifStreams.set(streamKey, currentOpen + 1)
     reply.hijack()
     const res = reply.raw
     const baseHeaders = reply.getHeaders() as Record<string, string | string[] | number | undefined>
@@ -420,16 +471,45 @@ export default async function (app: FastifyInstance) {
     })
     res.write('retry: 4000\n\n')
     const send = (n: any) => { try { res.write(`event: notification\ndata: ${JSON.stringify(n)}\n\n`) } catch { /* closed */ } }
-    const channel = `u:${liveScope()}:${uid}`
-    liveBus.on(channel, send)
-    const ping = setInterval(() => { try { res.write(': ping\n\n') } catch { /* closed */ } }, 20_000)
+    const channel = `u:${scope}:${uid}`
+    const revokeChannel = `revoke:${scope}:${uid}`
     let cleaned = false
     const cleanup = () => {
       if (cleaned) return
       cleaned = true
       clearInterval(ping)
       liveBus.off(channel, send)
+      liveBus.off(revokeChannel, onRevoke)
+      const left = (notifStreams.get(streamKey) ?? 1) - 1
+      if (left > 0) notifStreams.set(streamKey, left)
+      else notifStreams.delete(streamKey)
     }
+    const onRevoke = (ev: any) => {
+      if (ev?.exceptHash && sessHash && ev.exceptHash === sessHash) return
+      if (ev?.sessionHash && sessHash && ev.sessionHash !== sessHash) return
+      if (ev?.deviceId && sessDev && ev.deviceId !== sessDev) return
+      cleanup()
+      try { res.end() } catch { /* ignore */ }
+    }
+    liveBus.on(channel, send)
+    liveBus.on(revokeChannel, onRevoke)
+    const ping = setInterval(() => {
+      if (sessHash) {
+        try {
+          const valid = runInDb(streamDb, () => q.val<string>(`SELECT expires_at FROM sessions WHERE id = ? AND user_id = ?`, sessHash, uid))
+          if (!valid || new Date(valid) < new Date()) {
+            cleanup()
+            try { res.end() } catch { /* ignore */ }
+            return
+          }
+        } catch {
+          cleanup()
+          try { res.end() } catch { /* ignore */ }
+          return
+        }
+      }
+      try { res.write(': ping\n\n') } catch { /* closed */ }
+    }, 20_000)
     req.raw.on('close', cleanup)
     res.on('close', cleanup)
   })
@@ -447,18 +527,22 @@ export default async function (app: FastifyInstance) {
   // ------------------------------------------------------------------ reports
   app.get('/api/reports', async (req) => {
     need(req, 'dashboard', 'view')
-    return reportCatalog(mod => can(req.user, mod, 'view') && !req.user!.party_id)
+    return reportCatalog(mod => can(req.user, mod, 'view') && !req.user!.party_id, req.user)
   })
   app.get('/api/reports/:key', async (req, reply) => {
     const key = String((req.params as any).key)
     const def = REPORTS.find(r => r.key === key)
     if (!def) throw bad('Unknown report')
-    if (req.user!.party_id) throw bad('Reports are not available for portal users')
+    if (req.user!.party_id) throw forbidden('Reports are not available for portal users')
     need(req, def.module, 'view')
+    if ((def.hrSensitive || def.module === 'hr') && !canViewEmployeeRecords(req.user)) {
+      throw forbidden('Access restricted: HR and employee payroll reports require HR or executive privileges.')
+    }
     const { format, ...params } = req.query as Record<string, any>
-    const res = runReport(key, params)
+    const res = runReport(key, params, req.user)
     if (format === 'csv') {
       need(req, def.module, 'export')
+      checkBulkExportDlp(`report:${key}`, res.rows.length, req.ctx)
       reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="${key}-${todayStr()}.csv"`)
       return toCsv(res.columns.map(c => c.label), res.rows.map(r => res.columns.map(c => r[c.key])).concat(res.totals ? [res.columns.map((c, i) => (i === 0 ? 'Total' : res.totals![c.key] ?? ''))] : []))
     }
@@ -500,5 +584,4 @@ export default async function (app: FastifyInstance) {
       ],
     }
   })
-  void idOf; void getDef; void listRecords
 }

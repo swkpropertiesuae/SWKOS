@@ -86,13 +86,17 @@ export function inspectQrToken(token: unknown, now = Date.now()): QrTokenInspect
   if (!m) return { valid: false, mode: 'rotating', windowId: null, nonceHash: null, reason: 'Invalid reception QR payload format.' }
   try {
     const raw = Buffer.from(m[1], 'base64url')
+    // Reject non-canonical base64url trailing-bit encodings that would decrypt identically but yield distinct string hashes
+    if (raw.length < 29 || raw.toString('base64url') !== m[1]) {
+      return { valid: false, mode: 'rotating', windowId: null, nonceHash: null, reason: 'Invalid reception QR payload encoding.' }
+    }
     const d = crypto.createDecipheriv('aes-256-gcm', key(), raw.subarray(0, 12)); d.setAuthTag(raw.subarray(12, 28))
     const parsed = JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString())
     const w = Number(parsed.w), cur = Math.floor(now / stepMs())
     if (!Number.isInteger(w) || cur - w < 0 || cur - w >= VALID_STEPS) {
       return { valid: false, mode: 'rotating', windowId: Number.isInteger(w) ? w : null, nonceHash: null, reason: 'This rotating reception QR code has expired. Scan the live screen again.' }
     }
-    const nonceHash = crypto.createHash('sha256').update(t).digest('hex')
+    const nonceHash = crypto.createHash('sha256').update(raw).digest('hex')
     return { valid: true, mode: 'rotating', windowId: w, nonceHash }
   } catch {
     return { valid: false, mode: 'rotating', windowId: null, nonceHash: null, reason: 'Could not decrypt rotating reception QR code.' }
@@ -112,27 +116,32 @@ export function burnQrNonce(nonceHash: string, userId: number, windowId: number)
   const now = nowIso()
   const expiresAt = new Date(Date.now() + stepMs() * (VALID_STEPS + 2)).toISOString()
   q.run(`DELETE FROM qr_used_nonces WHERE expires_at < ?`, now)
-  const existing = q.get<{ nonce_hash: string }>(`SELECT nonce_hash FROM qr_used_nonces WHERE nonce_hash = ?`, keyHash)
-  if (existing) {
-    throw new HttpError(400, 'This rotating QR code has already been used. Scan the fresh code on the reception monitor with your live camera.')
-  }
-  q.run(
-    `INSERT INTO qr_used_nonces (nonce_hash, user_id, window_id, used_at, expires_at) VALUES (?,?,?,?,?)`,
+  const res = q.run(
+    `INSERT INTO qr_used_nonces (nonce_hash, user_id, window_id, used_at, expires_at) VALUES (?,?,?,?,?) ON CONFLICT(nonce_hash) DO NOTHING`,
     keyHash,
     userId,
     windowId,
     now,
     expiresAt,
   )
+  if (res.changes === 0) {
+    throw new HttpError(400, 'This rotating QR code has already been used. Scan the fresh code on the reception monitor with your live camera.')
+  }
 }
 
 // ---------------------------------------------------------------- device key: a signature proves this is the same phone, and the key cannot be copied out of it
+const MAX_CHALLENGES = 5000
 const challenges = new Map<string, { ip: string; exp: number }>()
 export function newChallenge(ip: string) {
-  for (const [k, v] of challenges) if (v.exp < Date.now()) challenges.delete(k)
-  if (challenges.size > 5000) challenges.clear()
+  const now = Date.now()
+  for (const [k, v] of challenges) if (v.exp < now) challenges.delete(k)
+  while (challenges.size >= MAX_CHALLENGES) {
+    const oldest = challenges.keys().next().value
+    if (oldest !== undefined) challenges.delete(oldest)
+    else break
+  }
   const c = crypto.randomBytes(24).toString('base64url')
-  challenges.set(c, { ip, exp: Date.now() + 120_000 })
+  challenges.set(c, { ip, exp: now + 120_000 })
   return c
 }
 /** Consumes the challenge (single use) and returns the device id, or throws. The device id is the hash of the public key, so it cannot be typed in or copied by hand. */
@@ -143,36 +152,56 @@ export function verifyDeviceProof(p: { challenge: string; payload: string; pub: 
   const jwk = p.pub
   if (!jwk || jwk.kty !== 'EC' || jwk.crv !== 'P-256' || typeof jwk.x !== 'string' || typeof jwk.y !== 'string') throw new HttpError(400, 'This device cannot prove its identity. Use the SWK OS page on your own phone with a current browser.')
   let ok = false
+  let spkiDer: Buffer | null = null
   try {
     const pk = crypto.createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y }, format: 'jwk' })
     ok = crypto.verify('sha256', Buffer.from(`${p.challenge}.${p.payload}`), { key: pk, dsaEncoding: 'ieee-p1363' }, Buffer.from(String(p.sig), 'base64url'))
+    if (ok) spkiDer = pk.export({ type: 'spki', format: 'der' }) as Buffer
   } catch { ok = false }
-  if (!ok) throw new HttpError(400, 'Device check failed. Scan the reception code again.')
-  return crypto.createHash('sha256').update(`${jwk.x}.${jwk.y}`).digest('hex').slice(0, 40)
+  if (!ok || !spkiDer) throw new HttpError(400, 'Device check failed. Scan the reception code again.')
+  return crypto.createHash('sha256').update(spkiDer).digest('hex').slice(0, 40)
 }
 
 // ---------------------------------------------------------------- check-in sign-in that cannot lock another person out
+const MAX_FAIL_ENTRIES = 5000
 const fails = new Map<string, { n: number; t: number }>()
 const ipFails = new Map<string, { n: number; t: number }>()
 const WINDOW_MS = 15 * 60_000, MAX_PER_ACCOUNT_IP = 8, MAX_PER_IP = 40
+function pruneFailMap(map: Map<string, { n: number; t: number }>, now: number) {
+  if (map.size < MAX_FAIL_ENTRIES) return
+  for (const [k, v] of map) if (now - v.t >= WINDOW_MS) map.delete(k)
+  while (map.size >= MAX_FAIL_ENTRIES) {
+    const oldest = map.keys().next().value
+    if (oldest !== undefined) map.delete(oldest)
+    else break
+  }
+}
 /** Wrong passwords on this public endpoint count against the caller's IP+email (not the account's DB lockout, and never locking out colleagues on the same office Wi-Fi). */
 export function checkPasswordForCheckin(email: string, password: string, ip: string) {
-  const cleanEmail = email.trim().toLowerCase()
+  const now = Date.now()
+  const cleanEmail = String(email ?? '').trim().toLowerCase()
   const staffMatch = hardcodedAccountFor(cleanEmail)
   const canonicalEmail = staffMatch ? staffMatch.email.toLowerCase() : cleanEmail
   const acctKey = `${ip}:${canonicalEmail}`
   const f = fails.get(acctKey)
-  if (f && Date.now() - f.t < WINDOW_MS && f.n >= MAX_PER_ACCOUNT_IP) throw new HttpError(429, 'Too many wrong attempts for this account from this connection. Try again in 15 minutes.')
+  if (f && now - f.t < WINDOW_MS && f.n >= MAX_PER_ACCOUNT_IP) throw new HttpError(429, 'Too many wrong attempts for this account from this connection. Try again in 15 minutes.')
   const fi = ipFails.get(ip)
-  if (fi && Date.now() - fi.t < WINDOW_MS && fi.n >= MAX_PER_IP) throw new HttpError(429, 'Too many wrong attempts from this connection. Try again in 15 minutes.')
+  if (fi && now - fi.t < WINDOW_MS && fi.n >= MAX_PER_IP) throw new HttpError(429, 'Too many wrong attempts from this connection. Try again in 15 minutes.')
   const candidates = staffMatch ? [cleanEmail, staffMatch.email.toLowerCase(), ...staffMatch.aliases.map(a => a.toLowerCase())] : [cleanEmail]
   let row: any
   for (const cand of new Set(candidates)) {
     row = q.get(`SELECT id, password_hash, active, must_change_password, locked_until FROM users WHERE lower(email) = ? AND party_id IS NULL AND deleted_at IS NULL`, cand)
     if (row) break
   }
-  if (!row || !row.active || !verifyPassword(password, row.password_hash)) {
-    const now = Date.now()
+  const locked = Boolean(row?.locked_until && String(row.locked_until) > nowIso())
+  // Constant-time scrypt verification even when the user does not exist, is inactive, or is locked
+  const pwOk = verifyPassword(password, row && row.active && !locked ? row.password_hash : null)
+  if (locked) {
+    throw new HttpError(429, 'This account is temporarily locked due to failed login attempts. Try again later or contact an administrator.')
+  }
+  if (!row || !row.active || !pwOk) {
+    pruneFailMap(fails, now)
+    pruneFailMap(ipFails, now)
     const cur = f && now - f.t < WINDOW_MS ? f : { n: 0, t: now }
     fails.set(acctKey, { n: cur.n + 1, t: cur.t })
     const curIp = fi && now - fi.t < WINDOW_MS ? fi : { n: 0, t: now }
@@ -197,25 +226,46 @@ export function deviceGate(userId: number, deviceId: string, label: string, self
     return row.status === 'Approved' ? 'Approved' : 'Pending'
   }
   const status = selfApprove ? 'Approved' : 'Pending'
-  q.run(`INSERT INTO staff_devices (user_id, device_id, label, status, first_seen, last_seen) VALUES (?,?,?,?,?,?)`, userId, deviceId.slice(0, 80), label.slice(0, 80), status, nowIso(), nowIso())
+  const safeLabel = String(label ?? 'Device').slice(0, 80)
+  q.run(`INSERT INTO staff_devices (user_id, device_id, label, status, first_seen, last_seen) VALUES (?,?,?,?,?,?)`, userId, deviceId.slice(0, 80), safeLabel, status, nowIso(), nowIso())
   return status
 }
 
 // ---------------------------------------------------------------- GPS sanity
+function parseTimestampMs(raw: unknown): number {
+  const s = String(raw ?? '').trim().replace(' ', 'T')
+  if (!s) return NaN
+  const normalized = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(s) ? s : `${s}Z`
+  return new Date(normalized).getTime()
+}
+
+function parseStrictFiniteNumber(v: unknown): number {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : NaN
+  if (typeof v === 'string') {
+    const trimmed = v.trim()
+    if (!trimmed) return NaN
+    const n = Number(trimmed)
+    return Number.isFinite(n) ? n : NaN
+  }
+  return NaN
+}
+
 export function distanceM(a: [number, number], b: [number, number]) {
   const rad = (d: number) => d * Math.PI / 180, R = 6371000
   const dLat = rad(b[0] - a[0]), dLng = rad(b[1] - a[1])
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLng / 2) ** 2
-  return Math.round(2 * R * Math.asin(Math.sqrt(h)))
+  const clamped = Math.min(1, Math.max(0, h))
+  return Math.round(2 * R * Math.asin(Math.sqrt(clamped)))
 }
 /** Reasons a location fix looks wrong: impossible speed since the last fix, or the exact same coordinates again and again. */
 export function gpsFlags(userId: number, lat: number, lng: number): string[] {
   const flags: string[] = []
   const prev = q.get(`SELECT gps_lat, gps_lng, created_at FROM attendance_events WHERE user_id = ? AND gps_lat IS NOT NULL AND gps_lat <> '' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1`, userId)
   if (prev) {
-    const hours = (Date.now() - new Date(String(prev.created_at).replace(' ', 'T') + (String(prev.created_at).endsWith('Z') ? '' : 'Z')).getTime()) / 3_600_000
+    const prevMs = parseTimestampMs(prev.created_at)
+    const hours = Number.isFinite(prevMs) ? (Date.now() - prevMs) / 3_600_000 : NaN
     const km = distanceM([Number(prev.gps_lat), Number(prev.gps_lng)], [lat, lng]) / 1000
-    if (hours > 0 && hours < 12 && km > 5 && km / hours > 200) flags.push(`Impossible travel: ${Math.round(km)} km in ${Math.round(hours * 60)} min`)
+    if (Number.isFinite(hours) && Number.isFinite(km) && hours > 0 && hours < 12 && km > 5 && km / hours > 200) flags.push(`Impossible travel: ${Math.round(km)} km in ${Math.round(hours * 60)} min`)
   }
   const same = q.val<number>(`SELECT COUNT(*) FROM attendance_events WHERE user_id = ? AND gps_lat = ? AND gps_lng = ? AND deleted_at IS NULL`, userId, String(lat), String(lng)) ?? 0
   if (same >= 2) flags.push('Identical coordinates repeated (possible fake GPS)')
@@ -250,9 +300,9 @@ export function verifyOfficeGeofence(
   const radiusM = Math.max(20, Math.min(500, Number(getSetting('office_gps_radius_m') ?? 75) || 75))
   const maxAccuracyM = Math.max(15, Math.min(250, Number(getSetting('gps_max_accuracy_m') ?? 65) || 65))
 
-  const lat = Number(input.lat)
-  const lng = Number(input.lng)
-  const acc = Number(input.accuracy_m)
+  const lat = parseStrictFiniteNumber(input.lat)
+  const lng = parseStrictFiniteNumber(input.lng)
+  const acc = parseStrictFiniteNumber(input.accuracy_m)
 
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180 || (lat === 0 && lng === 0)) {
     throw new HttpError(403, `Live GPS location is required to verify you are physically inside ${officeName} (within ${radiusM}m). Enable Location Services and retry.`)
@@ -265,8 +315,8 @@ export function verifyOfficeGeofence(
   }
 
   const distM = distanceM([officeLat, officeLng], [lat, lng])
-  if (distM > radiusM) {
-    throw new HttpError(403, `Outside ${officeName} check-in perimeter (${distM}m away; maximum allowed is ${radiusM}m). Remote screenshot check-ins are blocked.`)
+  if (!Number.isFinite(distM) || distM > radiusM) {
+    throw new HttpError(403, `Outside ${officeName} check-in perimeter (${Number.isFinite(distM) ? distM : '?'}m away; maximum allowed is ${radiusM}m). Remote screenshot check-ins are blocked.`)
   }
 
   const flags = userId ? gpsFlags(userId, lat, lng) : []

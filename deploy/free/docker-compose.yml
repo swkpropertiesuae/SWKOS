@@ -9,6 +9,7 @@ services:
   swkos:
     build: ../..
     restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     logging: *logging
     env_file: [../../.env]
     environment:
@@ -18,26 +19,33 @@ services:
     volumes: [swkos-data:/data]
 
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2025.2.0
     restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     logging: *logging
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
     depends_on: [swkos]
 
-  # Daily copy of /data (uploads, SQLite, keys) to BACKUP_DIR, which can be an HDD or a second disk.
+  # Daily consistent SQLite online backup + uploads archive to BACKUP_DIR (excludes .secret key file).
   # Archives older than 14 days are pruned inside this container only.
   backup:
     image: alpine:3.20
     restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     logging: *logging
     volumes:
       - swkos-data:/data:ro
       - ${BACKUP_DIR:-./backups}:/backup
     command: >
-      sh -c 'while true; do
-      tar czf /backup/swkos-$$(date +%F).tgz -C /data . ;
+      sh -c 'apk add --no-cache sqlite >/dev/null && umask 077 && while true; do
+      SNAP=/tmp/swk-snapshot.db && rm -f "$$SNAP" ;
+      if [ -f /data/swk.db ]; then sqlite3 /data/swk.db ".backup '\''$$SNAP'\''" ; fi ;
+      TMPDIR=/tmp/swk-bk-stage && rm -rf "$$TMPDIR" && mkdir -p "$$TMPDIR" ;
+      if [ -f "$$SNAP" ]; then mv "$$SNAP" "$$TMPDIR/swk.db" ; fi ;
+      tar czf /backup/swkos-$$(date +%F).tgz --exclude="./.secret" --exclude="./swk.db" --exclude="./swk.db-wal" --exclude="./swk.db-shm" -C /data . -C "$$TMPDIR" . ;
+      rm -rf "$$TMPDIR" ;
       find /backup -name "swkos-*.tgz" -mtime +14 -delete ;
       sleep 86400 ; done'
 

@@ -1,5 +1,5 @@
 import { syncWorkQueues } from './domain/work'
-import { isPg,db,q,qi,tx,currentDb,type Row } from './db'
+import { isPg,db,q,qi,tx,currentDb,inDemo,type Row } from './db'
 import { ENTITIES } from '../shared/entities'
 import { recordTitle,optValue,type EntityDef,type FieldDef,type Action } from '../shared/types'
 import { bad,conflict,forbidden,fromCents,nowIso,nowLocal,notFound,safeJson,todayStr,toCents,HttpError,clamp } from './util'
@@ -16,6 +16,8 @@ RESTRICTED_STAFF_ALLOWED_ENTITIES,
 RESTRICTED_STAFF_SELF_SCOPED_ENTITIES,
 RESTRICTED_HR_PII_ENTITIES,
 canViewEmployeeRecords,
+canAccessDocumentTemplates,
+isOwnerSwkUser,
 } from '../shared/swk-staff-access'
 
 export type Perms = '*' | Record<string, string[]>
@@ -31,6 +33,8 @@ export type Rec = Record<string, any>
 // ------------------------------------------------------------------ permissions
 export function can(user: SessionUser | null, module: string, action: Action): boolean {
   if (!user) return false
+  // Hard workspace isolation: demo presenter account can NEVER pass authorization checks outside demo DB.
+  if (String(user.email || '').trim().toLowerCase() === 'demo@swkpropertiesuae.com' && !inDemo()) return false
   const p = user.permissions
   // Current AI tools read company-wide data. Limit them to company-wide users
   // until every tool carries the caller's record/branch scope.
@@ -104,7 +108,7 @@ function fromDb(f: FieldDef, v: any): any {
 export function rowToApi(def: EntityDef, row: Row, light = false): Rec {
   const out: Rec = { id: row.id }
   for (const f of def.fields) {
-    if (f.secret || f.virtual || (light && f.heavy)) continue
+    if (f.secret || f.writeOnly || f.virtual || (light && f.heavy)) continue
     out[f.name] = fromDb(f, row[f.name])
   }
   out.version = row.version; out.created_at = row.created_at; out.updated_at = row.updated_at; out.created_by = row.created_by; out.updated_by = row.updated_by
@@ -133,7 +137,7 @@ function coerceIn(f: FieldDef, v: any, entityKey?: string): any {
   switch (f.type) {
     case 'text': case 'textarea': case 'phone': return String(v).trim().slice(0, f.maxLength ?? (f.type === 'textarea' ? 20000 : 1000))
     case 'email': { const s = String(v).trim().toLowerCase(); if (!EMAIL.test(s)) throw bad(`${f.label}: invalid e-mail address`); return s }
-    case 'url': { const s = String(v).trim(); if (!/^(?:https?:\/\/|\/(?:api\/files|api\/catalog-kit|media|img)\/)/i.test(s)) throw bad(`${f.label}: must start with http://, https://, or an internal media path`); return s }
+    case 'url': { const s = String(v).trim(); if (!/^(?:https?:\/\/[^\s]+|\/(?![\/\\])[^\s]*)$/i.test(s)) throw bad(`${f.label}: must start with http://, https://, or a site-relative path (/…)`); return s }
     case 'int': { const n = Number(v); if (!Number.isFinite(n) || !Number.isInteger(n)) throw bad(`${f.label}: must be a whole number`); return n }
     case 'number': case 'percent': case 'money': {
       const n = typeof v === 'string' ? Number(v.replace(/,/g, '')) : Number(v)
@@ -180,9 +184,10 @@ export function titleCols(def: EntityDef): string[] {
   return [...names].filter(n => def.fields.some(f => f.name === n))
 }
 
-/** Resolve display labels for ids of an entity (one level of nested ref titles). */
-export function labelsFor(entityKey: string, ids: number[]): Map<number, string> {
+/** Resolve display labels for ids of an entity (bounded recursion depth to prevent reference loops). */
+export function labelsFor(entityKey: string, ids: number[], depth = 0): Map<number, string> {
   const out = new Map<number, string>()
+  if (depth > 3) return out
   const uniq = [...new Set(ids.filter(n => Number.isInteger(n) && n > 0))]
   if (!uniq.length) return out
   const def = ENTITIES[entityKey]
@@ -200,7 +205,7 @@ export function labelsFor(entityKey: string, ids: number[]): Map<number, string>
     if (f.type === 'ref' && r[c]) (nestedIds[f.ref!] ??= []).push(r[c])
   }
   const nested: Record<string, Map<number, string>> = {}
-  for (const [k, v] of Object.entries(nestedIds)) nested[k] = labelsFor(k, v)
+  for (const [k, v] of Object.entries(nestedIds)) nested[k] = labelsFor(k, v, depth + 1)
   for (const r of rows) {
     const lab: Record<string, string> = {}
     for (const c of cols) {
@@ -289,7 +294,11 @@ function refSearchSubquery(f: FieldDef, op: string, value: any): { sql: string; 
 function buildWhere(def: EntityDef, p: ListParams, ctx: Ctx): { where: string; args: any[] } {
   const cl: string[] = []; const args: any[] = []
   if (!p.includeDeleted) cl.push('deleted_at IS NULL')
-  if (p.ids?.length) { cl.push(`id IN (${p.ids.map(() => '?').join(',')})`); args.push(...p.ids) }
+  if (p.ids?.length) {
+    const safeIds = p.ids.slice(0, 500)
+    cl.push(`id IN (${safeIds.map(() => '?').join(',')})`)
+    args.push(...safeIds)
+  }
   const bs = branchScope(def, ctx)
   if (bs) { cl.push('(branch_id = ? OR branch_id IS NULL)'); args.push(bs) }
   const scope = ctx.user?.party_id && !ctx.system ? SCOPE[def.key] : undefined
@@ -333,12 +342,14 @@ function buildWhere(def: EntityDef, p: ListParams, ctx: Ctx): { where: string; a
       args.push(uid, uemail, uid)
     }
   }
+  const masked = new Set(maskedFieldsFor(def, ctx))
   if (p.q && p.q.trim()) {
-    const cols = [...new Set([...def.fields.filter(f => f.search && f.type !== 'ref').map(f => f.name), ...titleCols(def).filter(c => def.fields.find(x => x.name === c)?.type !== 'ref')])]
+    const cols = [...new Set([...def.fields.filter(f => f.search && f.type !== 'ref').map(f => f.name), ...titleCols(def).filter(c => def.fields.find(x => x.name === c)?.type !== 'ref')])].filter(c => !masked.has(c))
     const term = `%${likeEsc(p.q.trim())}%`
     if (cols.length) { cl.push('(' + cols.map(c => `${searchCol(c)} LIKE ? ESCAPE '\\'`).join(' OR ') + ')'); args.push(...cols.map(() => term)) }
   }
-  for (const flt of p.filters ?? []) {
+  for (const flt of (p.filters ?? []).slice(0, 30)) {
+    if (masked.has(flt.field)) continue
     const f = def.fields.find(x => x.name === flt.field && !x.secret)
     const sys = ['id', 'created_at', 'updated_at'].includes(flt.field)
     if (!f && !sys) continue
@@ -384,32 +395,57 @@ function buildWhere(def: EntityDef, p: ListParams, ctx: Ctx): { where: string; a
   return { where: cl.length ? 'WHERE ' + cl.join(' AND ') : '', args }
 }
 
-function assertHrPiiAccess(def: EntityDef, ctx: Ctx) {
-  if (!ctx.system && RESTRICTED_HR_PII_ENTITIES.has(def.key) && !canViewEmployeeRecords(ctx.user)) {
+const AI_ADMIN_ENTITIES = new Set(['ai_agents', 'ai_runs', 'ai_actions', 'voice_calls'])
+
+function assertSpecialEntityAccess(def: EntityDef, ctx: Ctx) {
+  if (ctx.system) return
+  if (RESTRICTED_HR_PII_ENTITIES.has(def.key) && !canViewEmployeeRecords(ctx.user)) {
     throw forbidden('Access restricted: HR, payroll, salary, and staff visa records are only accessible to Owner, Admin, Operations Manager, and HR.')
+  }
+  if (def.key === 'doc_templates' && !canAccessDocumentTemplates(ctx.user)) {
+    throw forbidden('Access restricted: Document templates are restricted to Owner, Admin, HR, and Office Admin.')
+  }
+  if (AI_ADMIN_ENTITIES.has(def.key)) {
+    const u = ctx.user
+    if (!u || u.party_id || isRestrictedStaffUser(u) || (u.permissions !== '*' && u.role_name !== 'Manager')) {
+      throw forbidden('Access restricted: AI employee governance and voice logs require executive leadership privileges.')
+    }
   }
 }
 
+function ownEmployeeIds(user: SessionUser): number[] {
+  const uemail = (user.email || '').toLowerCase()
+  return q.all<{ id: number }>(
+    `SELECT id FROM employees WHERE (user_id = ? OR lower(email) = ?) AND deleted_at IS NULL`,
+    user.id,
+    uemail,
+  ).map(r => r.id)
+}
+
 // ------------------------------------------------------------------ read
-export function listRecords(def: EntityDef, p: ListParams, ctx: Ctx) {
-  assertHrPiiAccess(def, ctx)
+export function listRecords(def: EntityDef, p: ListParams, ctx: Ctx, opts: { lookup?: boolean } = {}) {
+  assertSpecialEntityAccess(def, ctx)
   if (!ctx.system && ctx.user && !ctx.user.party_id && isRestrictedStaffUser(ctx.user)) {
     if (!RESTRICTED_STAFF_ALLOWED_ENTITIES.has(def.key)) {
       throw forbidden('Access restricted: Your account has access only to Attendance, Company Manual, Market Pulse, and General features.')
     }
-  } else {
+  } else if (!opts.lookup) {
     assertCan(ctx, def.module, 'view')
   }
   const { where, args } = buildWhere(def, p, ctx)
+  const masked = new Set(maskedFieldsFor(def, ctx))
   const page = Math.max(1, Math.trunc(p.page ?? 1))
-  const pageSize = clamp(Math.trunc(p.pageSize ?? 25), 1, 100000)
-  const sortField = def.fields.find(f => f.name === p.sort && !f.secret && !f.virtual)?.name ?? (['id', 'created_at', 'updated_at'].includes(p.sort ?? '') ? p.sort : undefined) ?? def.defaultSort?.field ?? 'id'
-  const dir = (p.dir ?? (p.sort ? 'asc' : def.defaultSort?.dir ?? 'desc')).toLowerCase() === 'asc' ? 'ASC' : 'DESC'
+  const maxPage = ctx.system ? 100000 : 2000
+  const pageSize = clamp(Math.trunc(p.pageSize ?? 25), 1, maxPage)
+  const requestedSort = p.sort && !masked.has(p.sort) ? p.sort : undefined
+  const sortField = def.fields.find(f => f.name === requestedSort && !f.secret && !f.virtual)?.name ?? (['id', 'created_at', 'updated_at'].includes(requestedSort ?? '') ? requestedSort : undefined) ?? def.defaultSort?.field ?? 'id'
+  const dir = (p.dir ?? (requestedSort ? 'asc' : def.defaultSort?.dir ?? 'desc')).toLowerCase() === 'asc' ? 'ASC' : 'DESC'
   const total = q.val<number>(`SELECT COUNT(*) FROM ${qi(def.key)} ${where}`, ...args) ?? 0
   const rows = q.all(`SELECT * FROM ${qi(def.key)} ${where} ORDER BY ${qi(sortField)} ${dir}, id DESC LIMIT ? OFFSET ?`, ...args, pageSize, (page - 1) * pageSize)
   const recs = rows.map(r => rowToApi(def, r, true))
   attachLabels(def, recs)
   if(def.key==='shift_handovers'&&!ctx.system)recs.forEach(r=>redactHandover(r,ctx))
+  if (!ctx.system) maskRecs(def, recs, ctx)
   return { rows: recs, total, page, pageSize }
 }
 
@@ -422,7 +458,7 @@ function redactHandover(r:Rec,ctx:Ctx){
 }
 
 export function getRecord(def: EntityDef, id: number, ctx: Ctx, opts: { children?: boolean | Record<string, boolean | object>; includeDeleted?: boolean } = {}): Rec {
-  assertHrPiiAccess(def, ctx)
+  assertSpecialEntityAccess(def, ctx)
   if (!ctx.system && ctx.user && !ctx.user.party_id && isRestrictedStaffUser(ctx.user)) {
     if (!RESTRICTED_STAFF_ALLOWED_ENTITIES.has(def.key)) {
       throw forbidden('Access restricted: Your account has access only to Attendance, Company Manual, Market Pulse, and General features.')
@@ -436,6 +472,13 @@ export function getRecord(def: EntityDef, id: number, ctx: Ctx, opts: { children
   if (bs && row.branch_id && row.branch_id !== bs) throw notFound()
   const scope = ctx.user?.party_id && !ctx.system ? SCOPE[def.key] : undefined
   if (ctx.user?.party_id && !ctx.system && (!scope || !scope.split('|').some(c => row[c] === ctx.user!.party_id))) throw notFound()
+  if (!ctx.system && ctx.user && !ctx.user.party_id && isRestrictedStaffUser(ctx.user) && RESTRICTED_STAFF_SELF_SCOPED_ENTITIES.has(def.key)) {
+    const myEmps = ownEmployeeIds(ctx.user)
+    const hasUserIdCol = def.fields.some(f => f.name === 'user_id')
+    const ownsByUser = hasUserIdCol && Number(row.user_id) === ctx.user.id
+    const ownsByEmp = row.employee_id != null && myEmps.includes(Number(row.employee_id))
+    if (!ownsByUser && !ownsByEmp) throw notFound()
+  }
   if(!ctx.system&&def.key==='work_items'&&(!can(ctx.user,getDef(row.source_entity).module,'view')||(RESTRICTED_HR_PII_ENTITIES.has(row.source_entity)&&!canViewEmployeeRecords(ctx.user))))throw notFound()
   if (!ctx.system && def.key === 'attachments' && row.link_entity && RESTRICTED_HR_PII_ENTITIES.has(String(row.link_entity)) && !canViewEmployeeRecords(ctx.user)) {
     throw forbidden('Access restricted: HR, payroll, salary, and staff visa records are only accessible to Owner, Admin, Operations Manager, and HR.')
@@ -458,6 +501,7 @@ export function getRecord(def: EntityDef, id: number, ctx: Ctx, opts: { children
   if(def.key==='shift_handovers'&&!ctx.system)redactHandover(rec,ctx)
   if(['bills','payments','quotations','purchase_orders'].includes(def.key)) rec._approval=q.get(`SELECT r.*,u.name requested_by_name FROM approval_requests r LEFT JOIN users u ON u.id=r.requested_by WHERE r.entity=? AND r.record_id=? AND r.status='Pending'`,def.key,id) ?? null
   if (opts.children !== false && def.children?.length) rec.children = loadChildren(def, id)
+  if (!ctx.system) maskRecs(def, [rec], ctx)
   return rec
 }
 
@@ -619,7 +663,7 @@ export const audit = auditLog
 function diffRecords(def: EntityDef, a: Rec, b: Rec): Record<string, [any, any]> {
   const d: Record<string, [any, any]> = {}
   for (const f of def.fields) {
-    if (f.secret || f.virtual) continue
+    if (f.secret || f.writeOnly || f.virtual) continue
     const x = a[f.name] ?? null, y = b[f.name] ?? null
     if (JSON.stringify(x) !== JSON.stringify(y)) d[f.name] = [x, y]
   }
@@ -632,17 +676,36 @@ function fireHooks(phase: 'beforeSave' | 'afterSave', args: HookArgs) {
 }
 
 export function createRecord(def: EntityDef, payload: Rec, ctx: Ctx): Rec {
-  assertHrPiiAccess(def, ctx)
+  assertSpecialEntityAccess(def, ctx)
   if (!ctx.system && ctx.user && !ctx.user.party_id && isRestrictedStaffUser(ctx.user) && !RESTRICTED_STAFF_SELF_SCOPED_ENTITIES.has(def.key)) {
     throw forbidden('Access restricted: Your account has access only to Attendance, Company Manual, Market Pulse, and General features.')
   }
   assertCan(ctx, def.module, 'create')
   if (def.readonlyApi && !ctx.system) throw forbidden('This record type is read-only')
   if (def.child && !ctx.system) throw forbidden('Edit this through its parent record')
+  if (!ctx.system && ctx.user?.party_id && !SCOPE[def.key]) throw forbidden('Portal accounts cannot create this record type')
   const after: (() => void)[] = []
   const c2: Ctx = { ...ctx, after }
   const result = tx(() => {
     let rec = applyPayload(def, {}, payload, true, c2)
+    // Enforce self-ownership on restricted staff self-scoped records
+    if (!ctx.system && ctx.user && !ctx.user.party_id && isRestrictedStaffUser(ctx.user) && RESTRICTED_STAFF_SELF_SCOPED_ENTITIES.has(def.key)) {
+      const myEmps = ownEmployeeIds(ctx.user)
+      if (def.fields.some(f => f.name === 'user_id')) rec.user_id = ctx.user.id
+      if (def.fields.some(f => f.name === 'employee_id')) {
+        if (rec.employee_id && !myEmps.includes(Number(rec.employee_id))) throw forbidden('You can only submit records for your own employee profile')
+        if (!rec.employee_id && myEmps[0]) rec.employee_id = myEmps[0]
+      }
+    }
+    // Enforce portal party_id lock on create
+    if (!ctx.system && ctx.user?.party_id) {
+      const scopeCols = (SCOPE[def.key] || '').split('|').filter(Boolean)
+      if (scopeCols.length === 1 && scopeCols[0] !== 'id') {
+        rec[scopeCols[0]] = ctx.user.party_id
+      } else if (scopeCols.length > 1 && !scopeCols.some(c => Number(rec[c]) === ctx.user!.party_id)) {
+        rec[scopeCols[0]] = ctx.user.party_id
+      }
+    }
     if(def.key==='purchase_orders' && !ctx.system && rec.status!=='Draft') throw bad('New purchase orders must start as drafts')
     const children = sanitizeChildren(def, payload.children, c2)
     const h = hooksFor(def.key)
@@ -675,7 +738,7 @@ export function createRecord(def: EntityDef, payload: Rec, ctx: Ctx): Rec {
 }
 
 export function updateRecord(def: EntityDef, id: number, payload: Rec, ctx: Ctx): Rec {
-  assertHrPiiAccess(def, ctx)
+  assertSpecialEntityAccess(def, ctx)
   if (!ctx.system && ctx.user && !ctx.user.party_id && isRestrictedStaffUser(ctx.user) && !RESTRICTED_STAFF_SELF_SCOPED_ENTITIES.has(def.key)) {
     throw forbidden('Access restricted: Your account has access only to Attendance, Company Manual, Market Pulse, and General features.')
   }
@@ -689,6 +752,18 @@ export function updateRecord(def: EntityDef, id: number, payload: Rec, ctx: Ctx)
     const old = { ...oldFull }
     if (payload.version !== undefined && Number(payload.version) !== old.version && !ctx.system) throw conflict('This record was changed by someone else. Reload and try again.')
     const rec = applyPayload(def, old, payload, false, c2)
+    // Prevent restricted staff from reassigning self-scoped records to another employee/user
+    if (!ctx.system && ctx.user && !ctx.user.party_id && isRestrictedStaffUser(ctx.user) && RESTRICTED_STAFF_SELF_SCOPED_ENTITIES.has(def.key)) {
+      if (def.fields.some(f => f.name === 'user_id')) rec.user_id = old.user_id ?? ctx.user.id
+      if (def.fields.some(f => f.name === 'employee_id')) rec.employee_id = old.employee_id
+    }
+    // Prevent portal users from reassigning records out of their party scope
+    if (!ctx.system && ctx.user?.party_id) {
+      const scopeCols = (SCOPE[def.key] || '').split('|').filter(Boolean)
+      for (const col of scopeCols) {
+        if (col !== 'id' && old[col] === ctx.user.party_id) rec[col] = ctx.user.party_id
+      }
+    }
     if (def.key === 'purchase_orders' && !ctx.system && rec.status === 'Approved' && old.status !== 'Approved') throw bad('Use the independent approval workflow')
     if (['bills','payments','quotations','purchase_orders'].includes(def.key)) {
       const changing = Object.keys(payload).some(k => !['version','approval_status','status'].includes(k) && JSON.stringify(payload[k]) !== JSON.stringify(old[k]))
@@ -709,7 +784,8 @@ export function updateRecord(def: EntityDef, id: number, payload: Rec, ctx: Ctx)
     assertRefs(def, rec, old)
     assertUnique(def, rec, id)
     const custom = def.customFields ? validateCustom(def, payload.custom, old.custom ?? {}) : {}
-    writeRow(def, rec, c2, id, def.customFields && Object.keys(custom).length ? JSON.stringify(custom) : null)
+    const expectedVersion = !ctx.system && payload.version !== undefined ? Number(payload.version) : undefined
+    writeRow(def, rec, c2, id, def.customFields && Object.keys(custom).length ? JSON.stringify(custom) : null, expectedVersion)
     const ch: Record<string, [number, number]> = {}
     saveChildren(def, id, children, c2, ch)
     fireHooks('afterSave', { def, rec, old, children, isNew: false, ctx: c2 })
@@ -762,7 +838,7 @@ function referencedBy(def: EntityDef, id: number): { entity: string; label: stri
 }
 
 export function deleteRecord(def: EntityDef, id: number, ctx: Ctx) {
-  assertHrPiiAccess(def, ctx)
+  assertSpecialEntityAccess(def, ctx)
   assertCan(ctx, def.module, 'delete')
   if ((def.noDelete || def.readonlyApi || def.child) && !ctx.system) throw forbidden(`${def.plural} cannot be deleted${def.noDelete ? ' — cancel or void them instead' : ''}`)
   const reason = String(ctx.auditReason ?? '').trim()
@@ -791,62 +867,69 @@ export function deleteRecord(def: EntityDef, id: number, ctx: Ctx) {
 
 /**
  * Route non-Owner deletions (or explicit recycle-bin deletions) to the Pending Delete Bin (`recycle_bin_requests`)
- * with mandatory reason & instant alerts to Owner (Shabib Siraj), Manager (Mohammad Haseeb), and IT (Talha Shabbir).
+ * with mandatory reason & instant alerts to leadership. Only Supreme Owner (or demo Admin inside demo) may delete directly.
  */
 export function requestDeleteOrExecute(def: EntityDef, id: number, ctx: Ctx, explicitReason?: string): { ok: true; pending_owner_approval?: boolean; queued_for_owner_approval?: boolean; bin_request_id?: number; recycle_request?: Rec; message?: string } {
-  assertHrPiiAccess(def, ctx)
+  assertSpecialEntityAccess(def, ctx)
   assertCan(ctx, def.module, 'delete')
   if ((def.noDelete || def.readonlyApi || def.child) && !ctx.system) throw forbidden(`${def.plural} cannot be deleted${def.noDelete ? ' — cancel or void them instead' : ''}`)
-  const rec = getRecord(def, id, ctx, { children: false })
-  const used = referencedBy(def, id)
-  if (used.length) throw conflict(`Cannot delete: used by ${used.map(u => `${u.count} ${u.label}`).join(', ')}`)
-  // Run beforeDelete validation hooks (e.g. Legal Hold, built-in template checks, issued studio document checks)
-  hooksFor(def.key).beforeDelete?.({ def, rec, ctx })
 
   const reason = String(explicitReason ?? ctx.auditReason ?? '').trim()
-  const isOwner = ctx.user?.permissions === '*' || ctx.user?.role_name === 'Owner' || ctx.user?.role_name === 'Admin'
+  const isOwner = isOwnerSwkUser(ctx.user) || (inDemo() && String(ctx.user?.email || '').toLowerCase() === 'demo@swkpropertiesuae.com')
   const sendToBin = Boolean(ctx.recycleBin || (!ctx.system && !isOwner))
 
   if (sendToBin) {
     if (!reason || reason.length < 3) {
-      throw bad('A specific reason is required to delete a record. Your request will be sent to Owner (Shabib Siraj), Manager (Mohammad Haseeb), and IT (Talha Shabbir) and held in the Pending Delete Bin until Owner approval.')
+      throw bad('A specific reason is required to delete a record. Your request will be sent to leadership and held in the Pending Delete Bin until Owner approval.')
     }
-    const existingPending = q.get<{ id: number }>(
-      `SELECT id FROM recycle_bin_requests WHERE entity_key = ? AND record_id = ? AND status = 'Pending Owner Approval' AND deleted_at IS NULL`,
-      def.key,
-      id,
-    )
-    const binDef = getDef('recycle_bin_requests')
-    const requesterLabel = `${ctx.user?.name ?? 'Staff'} (${ctx.user?.role_name ?? 'User'})`
-    const binRec = existingPending
-      ? updateRecord(binDef, existingPending.id, { reason, requested_by: ctx.user?.id ?? null, requested_by_name: requesterLabel, requested_at: nowIso(), record_snapshot: rec }, SYSTEM_CTX)
-      : createRecord(binDef, {
-          entity_key: def.key,
-          record_id: id,
-          record_label: rec._title,
-          reason,
-          requested_by: ctx.user?.id ?? null,
-          requested_by_name: requesterLabel,
-          requested_at: nowIso(),
-          alerted_owner_manager_it: true,
-          status: 'Pending Owner Approval',
-          record_snapshot: rec,
-        }, SYSTEM_CTX)
-    auditLog(ctx, def, id, 'delete_pending_bin', { _reason: reason, bin_request_id: binRec.id, status: 'Pending Owner Approval' }, rec._title)
-    notifyLeadership(
-      `Pending Delete Request: ${def.label} (${rec._title})`,
-      `${ctx.user?.name ?? 'Staff'} (${ctx.user?.role_name ?? 'User'}) requested to delete ${def.label} "${rec._title}". Reason: "${reason}". Pending Owner (Shabib Siraj) approval in Recycle Bin.`,
-      `/swk/recycle-bin`,
-      'approval',
-    )
-    return {
-      ok: true,
-      pending_owner_approval: true,
-      queued_for_owner_approval: true,
-      bin_request_id: binRec.id,
-      recycle_request: binRec,
-      message: 'Placed in Pending Delete Bin. Alert sent to Owner (Shabib Siraj), Manager (Mohammad Haseeb), and IT (Talha Shabbir). Will only be deleted once Owner approves.',
-    }
+    return tx(() => {
+      const rec = getRecord(def, id, ctx, { children: false })
+      const used = referencedBy(def, id)
+      if (used.length) throw conflict(`Cannot delete: used by ${used.map(u => `${u.count} ${u.label}`).join(', ')}`)
+      hooksFor(def.key).beforeDelete?.({ def, rec, ctx })
+      // Strip any secret/writeOnly/heavy fields from the stored snapshot
+      const safeSnap: Rec = { id: rec.id, _title: rec._title }
+      for (const f of def.fields) {
+        if (f.secret || f.writeOnly || f.heavy || f.virtual) continue
+        if (rec[f.name] !== undefined) safeSnap[f.name] = rec[f.name]
+      }
+      const existingPending = q.get<{ id: number }>(
+        `SELECT id FROM recycle_bin_requests WHERE entity_key = ? AND record_id = ? AND status = 'Pending Owner Approval' AND deleted_at IS NULL`,
+        def.key,
+        id,
+      )
+      const binDef = getDef('recycle_bin_requests')
+      const requesterLabel = `${ctx.user?.name ?? 'Staff'} (${ctx.user?.role_name ?? 'User'})`
+      const binRec = existingPending
+        ? updateRecord(binDef, existingPending.id, { reason, requested_by: ctx.user?.id ?? null, requested_by_name: requesterLabel, requested_at: nowIso(), record_snapshot: safeSnap }, SYSTEM_CTX)
+        : createRecord(binDef, {
+            entity_key: def.key,
+            record_id: id,
+            record_label: rec._title,
+            reason,
+            requested_by: ctx.user?.id ?? null,
+            requested_by_name: requesterLabel,
+            requested_at: nowIso(),
+            alerted_owner_manager_it: true,
+            status: 'Pending Owner Approval',
+            record_snapshot: safeSnap,
+          }, SYSTEM_CTX)
+      auditLog(ctx, def, id, 'delete_pending_bin', { _reason: reason, bin_request_id: binRec.id, status: 'Pending Owner Approval' }, rec._title)
+      notifyLeadership(
+        `Pending Delete Request: ${def.label} (${rec._title})`,
+        `${ctx.user?.name ?? 'Staff'} (${ctx.user?.role_name ?? 'User'}) requested to delete ${def.label} "${rec._title}". Reason: "${reason}". Pending Owner approval in Recycle Bin.`,
+        `/swk/recycle-bin`,
+        'approval',
+      )
+      return {
+        ok: true as const,
+        pending_owner_approval: true,
+        queued_for_owner_approval: true,
+        bin_request_id: binRec.id,
+        recycle_request: binRec,
+        message: 'Placed in Pending Delete Bin. Leadership has been notified; the record will only be deleted once Owner approves.',
+      }
+    })
   }
 
   deleteRecord(def, id, { ...ctx, auditReason: reason || ctx.auditReason })

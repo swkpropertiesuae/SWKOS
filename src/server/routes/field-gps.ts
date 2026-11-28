@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { CANONICAL_ELEVATED_EMAILS, canAccessFieldLiveMap } from '../../shared/swk-staff-access'
-import { q, tx } from '../db'
+import { currentDb, q, runInDb, tx } from '../db'
 import { distanceM, gpsFlags } from '../domain/attendance-security'
 import { recordEnterpriseAudit } from '../domain/enterprise'
 import { createRecord, getDef, patchRecord, SYSTEM_CTX } from '../engine'
@@ -648,13 +648,32 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
     }
 
     const now = new Date()
+    const nowMs = now.getTime()
     const nowUtc = now.toISOString()
     const dubai = dubaiTimeParts(now)
     const autoStopHour = autoStopHourDubai()
     const dubaiStopMs = Date.parse(`${dubai.date}T${String(autoStopHour).padStart(2, '0')}:00:00+04:00`)
     const scheduledEndIso = new Date(
-      Math.max(Number.isFinite(dubaiStopMs) ? dubaiStopMs : now.getTime() + 4 * 3_600_000, now.getTime() + 3_600_000),
+      Math.max(Number.isFinite(dubaiStopMs) ? dubaiStopMs : nowMs + 4 * 3_600_000, nowMs + 3_600_000),
     ).toISOString()
+
+    // Anti-spoof & timestamp-skew checks on initial start coordinates
+    let startRecordedAtIso = nowUtc
+    const startFlagSet = new Set<string>()
+    if (hasCoords && b.lat !== undefined && b.lng !== undefined) {
+      if (b.recorded_at) {
+        const recMs = parseTimestampMs(b.recorded_at)
+        if (!Number.isFinite(recMs)) throw bad('Invalid recorded_at timestamp')
+        if (recMs > nowMs + LIVE_PING_MAX_SKEW_MS) throw bad('GPS timestamp cannot be in the future')
+        if (nowMs - recMs > LIVE_PING_MAX_SKEW_MS) throw bad('Initial GPS timestamp skew exceeds 5 minutes')
+        startRecordedAtIso = new Date(recMs).toISOString()
+      }
+      for (const fl of gpsFlags(user.id, b.lat, b.lng)) startFlagSet.add(fl)
+      if (b.speed_mps !== null && b.speed_mps !== undefined && b.speed_mps * 3.6 > 200) {
+        startFlagSet.add(`Implausible speed reported (${Math.round(b.speed_mps * 3.6)} km/h)`)
+      }
+    }
+    const startFlags = [...startFlagSet]
 
     if (existingActive) {
       let livePin = q.get<any>(`SELECT * FROM staff_live_locations WHERE user_id = ?`, user.id) ?? null
@@ -663,12 +682,13 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
         const stickySos = existingActive.status === 'SOS Emergency Active'
         const stickyReview = existingActive.review_status === 'Pending Human Review'
         const stickyPrior = Boolean(livePin && livePin.field_session_id === existingActive.id && livePin.is_flagged === 1)
-        const stickyFlagged = stickySos || stickyReview || stickyPrior
+        const stickyFlagged = stickySos || stickyReview || stickyPrior || startFlags.length > 0
         const stickyReason = stickyFlagged
           ? mergeFlagReasons(
               stickySos ? 'SOS Emergency' : null,
               livePin && livePin.field_session_id === existingActive.id ? livePin.flag_reason : null,
               stickyReview && !livePin?.flag_reason ? 'Flagged for human review' : null,
+              ...startFlags,
             )
           : null
         q.run(
@@ -702,6 +722,25 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
           stickyReason,
           nowUtc,
         )
+        if (startFlags.length > 0) {
+          const nextNote = [existingActive.anomaly_note, `[${nowUtc.slice(0, 16)}] ${startFlags.join('; ')}`]
+            .filter(Boolean)
+            .join('\n')
+            .slice(0, 4000)
+          q.run(
+            `UPDATE field_sessions SET review_status = 'Pending Human Review', anomaly_note = ?, updated_at = ? WHERE id = ?`,
+            nextNote,
+            nowUtc,
+            existingActive.id,
+          )
+          notifyLeadership(
+            `GPS Anomaly Alert: ${user.name}`,
+            `${startFlags.join('; ')} (${existingActive.session_no || `Session #${existingActive.id}`})`,
+            '/field-live',
+            'audit',
+            `gps-anom-${existingActive.id}-${dubai.date}`,
+          )
+        }
         livePin = q.get<any>(`SELECT * FROM staff_live_locations WHERE user_id = ?`, user.id) ?? null
       }
       return { ok: true, already_active: true, session: existingActive, live_location: livePin }
@@ -714,6 +753,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
       [purpose, community].filter(Boolean).join(' · ') ||
       'Dubai Field Duty'
     const retentionDays = Math.max(1, gpsRetentionDays())
+    const startFlagReason = startFlags.length > 0 ? mergeFlagReasons(...startFlags) : null
 
     const session = tx(() => {
       const created = createRecord(
@@ -733,16 +773,22 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
           last_lat: hasCoords ? String(b.lat) : null,
           last_lng: hasCoords ? String(b.lng) : null,
           gps_accuracy_m: hasCoords && b.accuracy_m !== undefined ? b.accuracy_m : null,
-          last_location_at: hasCoords ? (b.recorded_at ? b.recorded_at.slice(0, 16) : nowUtc.slice(0, 16)) : null,
+          last_location_at: hasCoords ? startRecordedAtIso.slice(0, 16) : null,
           last_location_received_at: hasCoords ? nowUtc.slice(0, 16) : null,
           retention_until: addDays(dubai.date, retentionDays),
           notes: `Purpose: ${purpose}${community ? ` | Community: ${community}` : ''}`,
+          ...(startFlags.length > 0
+            ? {
+                review_status: 'Pending Human Review',
+                anomaly_note: `[${nowUtc.slice(0, 16)}] ${startFlags.join('; ')}`.slice(0, 4000),
+              }
+            : {}),
         },
         { ...req.ctx, system: true },
       )
 
       if (hasCoords && b.lat !== undefined && b.lng !== undefined) {
-        const recAt = b.recorded_at || nowUtc
+        const recAt = startRecordedAtIso
         q.run(
           `INSERT INTO duty_location_batches (
             field_session_id, employee_id, user_id, device_id, points_json, points_count, last_lat, last_lng, accuracy_m, battery_pct, recorded_at, received_at
@@ -774,7 +820,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
         q.run(
           `INSERT INTO staff_live_locations (
             user_id, employee_id, field_session_id, lat, lng, accuracy_m, speed_mps, heading, battery_pct, purpose, community, is_flagged, flag_reason, updated_at
-          ) VALUES (?,?,?,?,?,?,?,?,?,?,?,0,NULL,?)
+          ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
           ON CONFLICT(user_id) DO UPDATE SET
             employee_id = excluded.employee_id,
             field_session_id = excluded.field_session_id,
@@ -786,8 +832,8 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
             battery_pct = excluded.battery_pct,
             purpose = excluded.purpose,
             community = excluded.community,
-            is_flagged = 0,
-            flag_reason = NULL,
+            is_flagged = excluded.is_flagged,
+            flag_reason = excluded.flag_reason,
             updated_at = excluded.updated_at`,
           user.id,
           emp.id,
@@ -800,12 +846,24 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
           b.battery_pct !== undefined && b.battery_pct !== null ? Math.round(b.battery_pct) : null,
           purpose,
           community || assignedLocation,
+          startFlags.length > 0 ? 1 : 0,
+          startFlagReason,
           nowUtc,
         )
       }
 
       return created
     })
+
+    if (startFlags.length > 0) {
+      notifyLeadership(
+        `GPS Anomaly Alert: ${user.name}`,
+        `${startFlags.join('; ')} (${session.session_no || `Session #${session.id}`})`,
+        '/field-live',
+        'audit',
+        `gps-anom-${session.id}-${dubai.date}`,
+      )
+    }
 
     const liveLocation = q.get<any>(`SELECT * FROM staff_live_locations WHERE user_id = ?`, user.id) ?? null
     emitLiveEvent({
@@ -900,31 +958,35 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
       }
     })
 
-    // 3. Batch-level idempotency check
+    // 3. Batch-level idempotency check (strictly user-scoped)
+    const scopedIdem = (k: string) => `fgps:${user.id}:${k}`.slice(0, 180)
     if (metaParsed.idempotency_key) {
-      const prior = q.get<{ result_json: string | null; user_id: number }>(
-        `SELECT result_json, user_id FROM offline_sync_queue_log WHERE idempotency_key = ?`,
-        metaParsed.idempotency_key,
+      const prior = q.get<{ result_json: string | null }>(
+        `SELECT result_json FROM offline_sync_queue_log WHERE user_id = ? AND idempotency_key = ?`,
+        user.id,
+        scopedIdem(metaParsed.idempotency_key),
       )
-      if (prior && prior.user_id === user.id && prior.result_json) {
+      if (prior?.result_json) {
         return { ...JSON.parse(prior.result_json), replay: true }
       }
     }
 
-    // 4. Per-point idempotency deduplication
+    // 4. Per-point idempotency deduplication (strictly user-scoped)
     const pointKeys = normalized.map(p => p.idempotency_key).filter((k): k is string => Boolean(k))
     const seenKeys = new Set<string>()
     if (pointKeys.length > 0) {
-      const ph = pointKeys.map(() => '?').join(',')
+      const scopedPointKeys = pointKeys.map(scopedIdem)
+      const ph = scopedPointKeys.map(() => '?').join(',')
       for (const row of q.all<{ idempotency_key: string }>(
-        `SELECT idempotency_key FROM offline_sync_queue_log WHERE idempotency_key IN (${ph})`,
-        ...pointKeys,
+        `SELECT idempotency_key FROM offline_sync_queue_log WHERE user_id = ? AND idempotency_key IN (${ph})`,
+        user.id,
+        ...scopedPointKeys,
       )) {
         seenKeys.add(row.idempotency_key)
       }
     }
 
-    const acceptedPoints = normalized.filter(p => !p.idempotency_key || !seenKeys.has(p.idempotency_key))
+    const acceptedPoints = normalized.filter(p => !p.idempotency_key || !seenKeys.has(scopedIdem(p.idempotency_key)))
     if (acceptedPoints.length === 0) {
       return {
         ok: true,
@@ -944,15 +1006,16 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
     const flags = new Set<string>(gpsFlags(user.id, lastPt.lat, lastPt.lng))
 
     const prevBatch = q.get<{ last_lat: string | null; last_lng: string | null; recorded_at: string }>(
-      `SELECT last_lat, last_lng, recorded_at FROM duty_location_batches WHERE field_session_id = ? ORDER BY id DESC LIMIT 1`,
+      `SELECT last_lat, last_lng, recorded_at FROM duty_location_batches WHERE field_session_id = ? ORDER BY recorded_at DESC, id DESC LIMIT 1`,
       activeSession.id,
     )
+    const latestRecordedMs = prevBatch?.recorded_at ? parseTimestampMs(prevBatch.recorded_at) : NaN
+    const isStaleReplay = Number.isFinite(latestRecordedMs) && lastPt.recMs < latestRecordedMs
     if (prevBatch?.last_lat !== null && prevBatch?.last_lat !== undefined && prevBatch?.last_lng !== null && prevBatch?.last_lng !== undefined) {
       const prevLat = Number(prevBatch.last_lat)
       const prevLng = Number(prevBatch.last_lng)
-      const prevMs = parseTimestampMs(prevBatch.recorded_at)
-      if (Number.isFinite(prevLat) && Number.isFinite(prevLng) && Number.isFinite(prevMs)) {
-        const dtHours = Math.abs(firstPt.recMs - prevMs) / 3_600_000
+      if (Number.isFinite(prevLat) && Number.isFinite(prevLng) && Number.isFinite(latestRecordedMs)) {
+        const dtHours = Math.abs(firstPt.recMs - latestRecordedMs) / 3_600_000
         const km = distanceM([prevLat, prevLng], [firstPt.lat, firstPt.lng]) / 1000
         if (km > 2 && (dtHours === 0 || (dtHours < 12 && km / dtHours > 200))) {
           flags.add(`Impossible travel: ${Math.round(km)} km in ${Math.max(1, Math.round(dtHours * 60))} min`)
@@ -1008,6 +1071,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
 
     const meta = extractPurposeAndCommunity(activeSession)
     const deviceId = metaParsed.device_id ?? req.sessionDeviceId ?? null
+    const shouldUpdateLiveCoords = !isStaleReplay || !existingLive || existingLive.field_session_id !== activeSession.id
 
     const { batchId, liveLocation } = tx(() => {
       const insertedId = q.insert(
@@ -1031,60 +1095,80 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
         nowUtc,
       )
 
-      q.run(
-        `INSERT INTO staff_live_locations (
-          user_id, employee_id, field_session_id, lat, lng, accuracy_m, speed_mps, heading, battery_pct, purpose, community, is_flagged, flag_reason, updated_at
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        ON CONFLICT(user_id) DO UPDATE SET
-          employee_id = excluded.employee_id,
-          field_session_id = excluded.field_session_id,
-          lat = excluded.lat,
-          lng = excluded.lng,
-          accuracy_m = excluded.accuracy_m,
-          speed_mps = excluded.speed_mps,
-          heading = excluded.heading,
-          battery_pct = COALESCE(excluded.battery_pct, staff_live_locations.battery_pct),
-          purpose = COALESCE(excluded.purpose, staff_live_locations.purpose),
-          community = COALESCE(excluded.community, staff_live_locations.community),
-          is_flagged = excluded.is_flagged,
-          flag_reason = excluded.flag_reason,
-          updated_at = excluded.updated_at`,
-        user.id,
-        emp.id,
-        activeSession.id,
-        lastPt.lat,
-        lastPt.lng,
-        lastPt.accuracy_m,
-        lastPt.speed_mps ?? null,
-        lastPt.heading ?? null,
-        lastPt.battery_pct,
-        meta.purpose,
-        meta.community,
-        isFlagged ? 1 : 0,
-        flagReason,
-        nowUtc,
-      )
+      if (shouldUpdateLiveCoords) {
+        q.run(
+          `INSERT INTO staff_live_locations (
+            user_id, employee_id, field_session_id, lat, lng, accuracy_m, speed_mps, heading, battery_pct, purpose, community, is_flagged, flag_reason, updated_at
+          ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(user_id) DO UPDATE SET
+            employee_id = excluded.employee_id,
+            field_session_id = excluded.field_session_id,
+            lat = excluded.lat,
+            lng = excluded.lng,
+            accuracy_m = excluded.accuracy_m,
+            speed_mps = excluded.speed_mps,
+            heading = excluded.heading,
+            battery_pct = COALESCE(excluded.battery_pct, staff_live_locations.battery_pct),
+            purpose = COALESCE(excluded.purpose, staff_live_locations.purpose),
+            community = COALESCE(excluded.community, staff_live_locations.community),
+            is_flagged = excluded.is_flagged,
+            flag_reason = excluded.flag_reason,
+            updated_at = excluded.updated_at`,
+          user.id,
+          emp.id,
+          activeSession.id,
+          lastPt.lat,
+          lastPt.lng,
+          lastPt.accuracy_m,
+          lastPt.speed_mps ?? null,
+          lastPt.heading ?? null,
+          lastPt.battery_pct,
+          meta.purpose,
+          meta.community,
+          isFlagged ? 1 : 0,
+          flagReason,
+          nowUtc,
+        )
+      } else if (flagList.length > 0 && existingLive) {
+        q.run(
+          `UPDATE staff_live_locations SET is_flagged = 1, flag_reason = ?, updated_at = ? WHERE user_id = ?`,
+          flagReason,
+          nowUtc,
+          user.id,
+        )
+      }
 
       if (flagList.length > 0) {
         const nextNote = [activeSession.anomaly_note, `[${nowUtc.slice(0, 16)}] ${flagList.join('; ')}`]
           .filter(Boolean)
           .join('\n')
           .slice(0, 4000)
-        q.run(
-          `UPDATE field_sessions
-           SET last_lat = ?, last_lng = ?, gps_accuracy_m = ?, last_location_at = ?, last_location_received_at = ?,
-               review_status = 'Pending Human Review', anomaly_note = ?, updated_at = ?
-           WHERE id = ?`,
-          String(lastPt.lat),
-          String(lastPt.lng),
-          lastPt.accuracy_m,
-          lastPt.recorded_at.slice(0, 16),
-          nowUtc.slice(0, 16),
-          nextNote,
-          nowUtc,
-          activeSession.id,
-        )
-      } else {
+        if (shouldUpdateLiveCoords) {
+          q.run(
+            `UPDATE field_sessions
+             SET last_lat = ?, last_lng = ?, gps_accuracy_m = ?, last_location_at = ?, last_location_received_at = ?,
+                 review_status = 'Pending Human Review', anomaly_note = ?, updated_at = ?
+             WHERE id = ?`,
+            String(lastPt.lat),
+            String(lastPt.lng),
+            lastPt.accuracy_m,
+            lastPt.recorded_at.slice(0, 16),
+            nowUtc.slice(0, 16),
+            nextNote,
+            nowUtc,
+            activeSession.id,
+          )
+        } else {
+          q.run(
+            `UPDATE field_sessions
+             SET review_status = 'Pending Human Review', anomaly_note = ?, updated_at = ?
+             WHERE id = ?`,
+            nextNote,
+            nowUtc,
+            activeSession.id,
+          )
+        }
+      } else if (shouldUpdateLiveCoords) {
         q.run(
           `UPDATE field_sessions
            SET last_lat = ?, last_lng = ?, gps_accuracy_m = ?, last_location_at = ?, last_location_received_at = ?, updated_at = ?
@@ -1113,7 +1197,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
         q.run(
           `INSERT INTO offline_sync_queue_log (idempotency_key, user_id, device_id, action_type, payload_json, result_json, queued_at, synced_at)
            VALUES (?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
-          p.idempotency_key,
+          scopedIdem(p.idempotency_key),
           user.id,
           deviceId,
           'field_gps_ping',
@@ -1128,7 +1212,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
         q.run(
           `INSERT INTO offline_sync_queue_log (idempotency_key, user_id, device_id, action_type, payload_json, result_json, queued_at, synced_at)
            VALUES (?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
-          metaParsed.idempotency_key,
+          scopedIdem(metaParsed.idempotency_key),
           user.id,
           deviceId,
           'field_gps_batch',
@@ -1153,27 +1237,29 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
       )
     }
 
-    emitLiveEvent({
-      type: 'ping',
-      user_id: user.id,
-      employee_id: emp.id,
-      name: user.name,
-      email: user.email,
-      field_session_id: activeSession.id,
-      session_no: activeSession.session_no,
-      session_status: activeSession.status,
-      lat: lastPt.lat,
-      lng: lastPt.lng,
-      accuracy_m: lastPt.accuracy_m,
-      speed_mps: lastPt.speed_mps ?? null,
-      heading: lastPt.heading ?? null,
-      battery_pct: liveLocation?.battery_pct ?? lastPt.battery_pct,
-      purpose: liveLocation?.purpose ?? meta.purpose,
-      community: liveLocation?.community ?? meta.community,
-      is_flagged: isFlagged,
-      flag_reason: flagReason,
-      updated_at: nowUtc,
-    })
+    if (shouldUpdateLiveCoords) {
+      emitLiveEvent({
+        type: 'ping',
+        user_id: user.id,
+        employee_id: emp.id,
+        name: user.name,
+        email: user.email,
+        field_session_id: activeSession.id,
+        session_no: activeSession.session_no,
+        session_status: activeSession.status,
+        lat: lastPt.lat,
+        lng: lastPt.lng,
+        accuracy_m: lastPt.accuracy_m,
+        speed_mps: lastPt.speed_mps ?? null,
+        heading: lastPt.heading ?? null,
+        battery_pct: liveLocation?.battery_pct ?? lastPt.battery_pct,
+        purpose: liveLocation?.purpose ?? meta.purpose,
+        community: liveLocation?.community ?? meta.community,
+        is_flagged: isFlagged,
+        flag_reason: flagReason,
+        updated_at: nowUtc,
+      })
+    }
 
     return {
       ok: true,
@@ -1501,8 +1587,20 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
     }
   })
 
+  const gpsStreamCounts = new Map<string, number>()
+
   app.get('/api/field-gps/stream', async (req, reply) => {
-    requireLeadership(req)
+    const leader = requireLeadership(req)
+    const scope = liveScope()
+    const streamKey = `${scope}:${leader.id}`
+    const open = gpsStreamCounts.get(streamKey) ?? 0
+    if (open >= 5) {
+      throw new HttpError(429, 'Too many concurrent live GPS streams')
+    }
+    const streamDb = currentDb()
+    const sessHash = req.sessionHash ?? null
+    const sessDev = req.sessionDeviceId ?? null
+    gpsStreamCounts.set(streamKey, open + 1)
     reply.hijack()
     const res = reply.raw
     const baseHeaders = reply.getHeaders() as Record<string, string | string[] | number | undefined>
@@ -1521,22 +1619,55 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
         /* closed */
       }
     }
-    const gpsChannel = `field-gps:live:${liveScope()}`
-    liveBus.on(gpsChannel, send)
-    const ping = setInterval(() => {
-      try {
-        res.write(': ping\n\n')
-      } catch {
-        /* closed */
-      }
-    }, 20_000)
+    const gpsChannel = `field-gps:live:${scope}`
+    const revokeChannel = `revoke:${scope}:${leader.id}`
     let cleaned = false
     const cleanup = () => {
       if (cleaned) return
       cleaned = true
       clearInterval(ping)
       liveBus.off(gpsChannel, send)
+      liveBus.off(revokeChannel, onRevoke)
+      const left = (gpsStreamCounts.get(streamKey) ?? 1) - 1
+      if (left > 0) gpsStreamCounts.set(streamKey, left)
+      else gpsStreamCounts.delete(streamKey)
     }
+    const onRevoke = (ev: any) => {
+      if (ev?.exceptHash && sessHash && ev.exceptHash === sessHash) return
+      if (ev?.sessionHash && sessHash && ev.sessionHash !== sessHash) return
+      if (ev?.deviceId && sessDev && ev.deviceId !== sessDev) return
+      cleanup()
+      try { res.end() } catch { /* ignore */ }
+    }
+    liveBus.on(gpsChannel, send)
+    liveBus.on(revokeChannel, onRevoke)
+    const ping = setInterval(() => {
+      if (sessHash) {
+        try {
+          const valid = runInDb(streamDb, () =>
+            q.val<number>(
+              `SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1 AND u.deleted_at IS NULL`,
+              sessHash,
+              nowIso(),
+            ),
+          )
+          if (!valid) {
+            cleanup()
+            try { res.end() } catch { /* ignore */ }
+            return
+          }
+        } catch {
+          cleanup()
+          try { res.end() } catch { /* ignore */ }
+          return
+        }
+      }
+      try {
+        res.write(': ping\n\n')
+      } catch {
+        cleanup()
+      }
+    }, 20_000)
     req.raw.on('close', cleanup)
     res.on('close', cleanup)
   })

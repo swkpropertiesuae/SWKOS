@@ -4,7 +4,7 @@ import { PdfDownload,DocumentPrinter,SealChoice } from '../components/ui/documen
 import { useEffect,useState } from 'react'
 import { Link,useNavigate,useParams,useSearchParams } from 'react-router-dom'
 import { useQuery,useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft,Pencil,Trash2,Printer,MoreHorizontal,Plus,Mail as MailIcon,Share2,MessageSquarePlus,CalendarClock,Paperclip } from 'lucide-react'
+import { ArrowLeft,Pencil,Trash2,Printer,MoreHorizontal,Mail as MailIcon,Share2,MessageSquarePlus,CalendarClock,Paperclip } from 'lucide-react'
 import { ShareWithClient,SHAREABLE_ENTITIES } from '../components/ShareWithClient'
 import { AttachmentChips } from '../components/FormAttachmentField'
 import { TaskFollowUpDrawer, followUpStageBadgeClass } from '../components/TaskFollowUpDrawer'
@@ -17,7 +17,7 @@ import { ProjectMediaStudio } from '../components/ProjectMediaStudio'
 import { CatalogMarketingKit } from '../components/CatalogMarketingKit'
 import { normalizeMediaList } from '@shared/media'
 import { EmployeeAccess } from '../components/EmployeeAccess'
-import { canAccessDocumentTemplates, canOpenEmployeeRecords } from '@shared/swk-staff-access'
+import { canAccessDocumentTemplates, canOpenEmployeeRecords, canUseCompanySealDirectly } from '@shared/swk-staff-access'
 import { ChildEditor } from '../components/ChildEditor'
 import { SidePanel } from '../components/SidePanel'
 import { QuickPayDialog,AllocateDialog,ReconcileDialog } from '../components/Dialogs'
@@ -40,8 +40,15 @@ export function EntityListPage() {
     return <ErrorBox error={new Error('Document Templates are restricted strictly to Owner, Admin, HR, and Office Admin.')} />
   }
   if (!known || known.child) return <ErrorBox error={new Error('Unknown record type')} />
+  const allowedPresetFields = new Set(
+    known.fields.filter(f => !f.readonly && !f.computed && !f.hidden && !f.secret).map(f => f.name)
+  )
   const presets: Record<string, any> = {}
-  for (const [k, v] of sp.entries()) if (!['new', 'q', 'page', 'size', 'sort', 'dir', 'status', 'filters'].includes(k)) presets[k] = /^\d+$/.test(v) ? Number(v) : v
+  for (const [k, v] of sp.entries()) {
+    if (!['new', 'q', 'page', 'size', 'sort', 'dir', 'status', 'filters'].includes(k) && allowedPresetFields.has(k)) {
+      presets[k] = /^\d+$/.test(v) ? Number(v) : v
+    }
+  }
   const done = (r: any) => { setOpen(false); const n = new URLSearchParams(sp); n.delete('new'); setSp(n, { replace: true }); nav(recordPath(entity, r.id)) }
   return (<>
     <EntityList key={entity} entity={entity} />
@@ -51,8 +58,8 @@ export function EntityListPage() {
 
 const LOCKED: Record<string, (r: any) => boolean> = {
   invoices: r => r.status !== 'Draft', bills: r => r.status !== 'Draft', receipts: r => r.status !== 'Draft', payments: r => r.status !== 'Draft', journal_entries: () => true,
-  grns: r => r.status !== 'Draft', dispatches: r => r.status !== 'Draft', expenses: r => !['Draft', 'Rejected'].includes(r.status), payslips: r => r.status === 'Paid', quotations: r => ['Accepted', 'Converted to job'].includes(r.status),
-  leave_requests: r => r.status !== 'Pending', purchase_orders: r => ['Ordered', 'Received', 'Cancelled'].includes(r.status),
+  expenses: r => !['Draft', 'Rejected'].includes(r.status), payslips: r => r.status === 'Paid', quotations: r => ['Accepted', 'Converted to job'].includes(r.status),
+  leave_requests: r => r.status !== 'Pending',
 }
 
 export function EntityRecordPage() {
@@ -60,8 +67,9 @@ export function EntityRecordPage() {
   const { def: getDef, can, meta, me } = useMeta()
   const nav = useNavigate(), qc = useQueryClient(), toast = useToast(), dlg = useDialogs()
   const rid = Number(id)
+  const validRid = Number.isInteger(rid) && rid > 0
   const known = meta?.entities.find(e => e.key === entity)
-  const q = useQuery({ queryKey: ['rec', entity, rid], queryFn: () => get<any>(`/api/e/${entity}/${rid}`), enabled: !!known })
+  const q = useQuery({ queryKey: ['rec', entity, rid], queryFn: () => get<any>(`/api/e/${entity}/${rid}`), enabled: !!known && validRid })
   const [tab, setTab] = useState('details')
   const [editing, setEditing] = useState(false)
   const [sharing, setSharing] = useState(false)
@@ -69,10 +77,12 @@ export function EntityRecordPage() {
   const [deleteReason, setDeleteReason] = useState('')
   const [followUpOpen, setFollowUpOpen] = useState(false)
   const [dialog, setDialog] = useState<{ name: string; props: any } | null>(null)
+  useEffect(() => { setTab('details') }, [entity, id])
   if (entity === 'doc_templates' && !canAccessDocumentTemplates(me)) {
     return <ErrorBox error={new Error('Document Templates are restricted strictly to Owner, Admin, HR, and Office Admin.')} />
   }
   if (!known) return <ErrorBox error={new Error('Unknown record type')} />
+  if (!validRid) return <ErrorBox error={new Error('Invalid record ID')} />
   const def = getDef(entity)
   const Icon = iconByName(def.icon)
   const reload = () => { void qc.invalidateQueries({ queryKey: ['rec', entity, rid] }); void qc.invalidateQueries({ queryKey: ['list', entity] }); void qc.invalidateQueries({ queryKey: ['panel', entity, rid] }) }
@@ -115,7 +125,7 @@ export function EntityRecordPage() {
       })
       setDeleting(false)
       if (res?.pendingRecycleBin) {
-        toast.ok(`Moved to Pending Recycle Bin (${res.bin_no}) — awaiting Owner Shabib Siraj approval`)
+        toast.ok(`Moved to Pending Recycle Bin (${res.bin_no}) — awaiting Company Owner approval`)
         nav('/recycle-bin')
       } else {
         toast.ok('Deleted & recorded in Audit Log')
@@ -133,7 +143,7 @@ export function EntityRecordPage() {
       <PageHeader back={<Link className="btn grey" to={`/e/${entity}`}><ArrowLeft /> Back</Link>} icon={<Icon size={20} />} title={<span className="flex items-center gap-3 flex-wrap">{rec._title}{status && <Badge value={status} />}{approvalBadge}{rec.doc_type && <Badge value={rec.doc_type} tone="blue" />}</span>} subtitle={`${def.label} · last updated ${new Date(rec.updated_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`}
         actions={<>
           {entity === 'tasks' && (
-            <button type="button" className="btn bg-[#121212] text-[#51fec0]" onClick={() => setFollowUpOpen(true)}>
+            <button type="button" className="btn bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45]" onClick={() => setFollowUpOpen(true)}>
               <MessageSquarePlus size={15} /> Follow Up{(rec._followup_count ?? 0) > 0 ? ` (${rec._followup_count})` : ''}
             </button>
           )}
@@ -144,7 +154,7 @@ export function EntityRecordPage() {
           {SHAREABLE_ENTITIES.has(entity) && <button className="btn outline" onClick={() => setSharing(true)}><Share2 /> Share with client</button>}
           {canDelete && <button className="btn red" onClick={() => void del_()}><Trash2 /> Delete</button>}
           {canEdit && <button className="btn green" onClick={() => setEditing(true)}><Pencil /> Edit</button>}
-          {(more.length > 0 || canDelete) && <Dropdown className="btn outline" label={<MoreHorizontal size={16} />} items={[...more.map(a => ({ label: a.label, onClick: () => void a.run(helpers), danger: a.tone === 'red' })), ...(canDelete ? [{ label: <><Trash2 size={14} /> Delete</>, onClick: () => void del_(), danger: true, divider: false }] : [])]} />}
+          {more.length > 0 && <Dropdown className="btn outline" label={<MoreHorizontal size={16} />} items={more.map(a => ({ label: a.label, onClick: () => void a.run(helpers), danger: a.tone === 'red' }))} />}
         </>} />
       {sharing && <ShareWithClient entity={entity} ids={[rid]} label={String(rec._title ?? '')} onClose={() => setSharing(false)} />}
       {facts.length > 0 && <div className="grid gap-3 mb-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-5">{facts.map(f => <div key={f.name} className="card px-4 py-3"><div className="text-[11.5px] font-semibold text-muted">{f.label}</div><div className="font-display font-extrabold text-[17px] text-ink mt-0.5 break-words"><CellValue f={f} rec={rec} statusField={def.statusField} /></div></div>)}</div>}
@@ -174,7 +184,7 @@ export function EntityRecordPage() {
               <AttachmentChips attachments={rec._attachments} compact />
             )}
           </div>
-          <button type="button" className="btn bg-[#121212] text-[#51fec0] sm" onClick={() => setFollowUpOpen(true)}>
+          <button type="button" className="btn bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45] sm" onClick={() => setFollowUpOpen(true)}>
             <MessageSquarePlus size={14} /> Open Follow-Up &amp; Attachments
           </button>
         </div>
@@ -187,8 +197,8 @@ export function EntityRecordPage() {
             {tab === 'kit' && hasMarketingKit && <CatalogMarketingKit entity={entity as 'properties' | 'developers' | 'communities'} id={rid} />}
             {tab === 'media' && hasMediaStudio && <ProjectMediaStudio entity={entity as 'properties' | 'units' | 'website_listings' | 'developers' | 'communities'} id={rid} canEdit={canEdit} onChanged={reload} />}
             {tab === 'access' && <EmployeeAccess employeeId={rec.id} />}
-            {tab.startsWith('c:') && (() => { const c = def.children!.find(x => 'c:' + x.key === tab)!; return <ChildEditor child={c} rows={rec.children[c.key] ?? []} onChange={() => {}} readOnly parent={rec} /> })()}
-            {tab.startsWith('r:') && (() => { const r = RELATED[entity].find(x => 'r:' + x.key === tab)!; return <EntityList key={r.key} entity={r.entity} embedded preset={[{ field: r.field, op: 'eq', value: rid }]} createPresets={{ [r.field]: rid }} /> })()}
+            {tab.startsWith('c:') && (() => { const c = (def.children ?? []).find(x => 'c:' + x.key === tab); if (!c) return null; return <ChildEditor child={c} rows={rec.children?.[c.key] ?? []} onChange={() => {}} readOnly parent={rec} /> })()}
+            {tab.startsWith('r:') && (() => { const r = (RELATED[entity] ?? []).find(x => 'r:' + x.key === tab); if (!r) return null; return <EntityList key={r.key} entity={r.entity} embedded preset={[{ field: r.field, op: 'eq', value: rid }]} createPresets={{ [r.field]: rid }} /> })()}
           </div>
         </div>
         {def.panel && <div className="w-full lg:w-auto flex-none"><SidePanel entity={entity} id={rid} onChanged={reload} /></div>}
@@ -212,7 +222,7 @@ export function EntityRecordPage() {
             <div className="p-3 rounded-xl bg-soft border border-line text-sm">
               <div className="font-bold text-ink">{rec._title}</div>
               <div className="text-xs text-muted mt-1">
-                Per SWK Properties Governance Policy, deletions are logged in the <strong>Audit Log</strong>, notified to <strong>Owner (Shabib Siraj)</strong>, <strong>Manager (Mohammad Haseeb)</strong>, and <strong>IT/BDM (Talha Shabbir)</strong>, and held in the <strong>Pending Delete Bin</strong> until Owner Shabib Siraj approves permanent deletion.
+                Per SWK Properties Governance Policy, deletions are logged in the <strong>Audit Log</strong>, notified to <strong>Company Management</strong>, and held in the <strong>Pending Delete Bin</strong> until the Company Owner approves permanent deletion.
               </div>
             </div>
             <div>
@@ -250,12 +260,12 @@ function PayExpense({ rec, onClose, onDone }: { rec: any; onClose: () => void; o
   const [bank, setBank] = useState<number | null>(null); const toast = useToast()
   return <Modal open onClose={onClose} title={`Pay ${rec.expense_no}`} width={460} footer={<><div className="flex-1" /><button className="btn outline" onClick={onClose}>Cancel</button><button className="btn green" disabled={!bank} onClick={async () => { try { await post(`/api/finance/expenses/${rec.id}/pay`, { bank_account_id: bank }); toast.ok('Marked paid'); onDone() } catch (e: any) { toast.error(e.message) } }}>Pay {fmtMoney(rec.amount)}</button></>}><label className="label">Paid from</label><RefSelect entity="bank_accounts" value={bank} onChange={setBank} /></Modal>
 }
-void Plus
 
 
 export function EmailPdfDialog({ entity, rec, onClose }: { entity: string; rec: any; onClose: () => void }) {
-  const { meta } = useMeta(), [sealChoice, setSealChoice] = useState<string | null>(null)
-  const seal = useDocumentSeal(sealChoice, !!meta?.settings.document_seal_default)
+  const { meta, me } = useMeta(), [sealChoice, setSealChoice] = useState<string | null>(null)
+  const canDirectSeal = canUseCompanySealDirectly(me)
+  const seal = useDocumentSeal(sealChoice, !!meta?.settings.document_seal_default) && canDirectSeal
   const toast = useToast(); const partyId = rec.party_id ?? rec.customer_id ?? rec.vendor_id ?? rec.client_id
   const guess = useQuery({ queryKey: ['mailto', entity, rec.id], enabled: !!partyId, queryFn: async () => { const c = await get<any>('/api/e/contacts', { filters: JSON.stringify([{ field: 'party_id', op: 'eq', value: partyId }]), pageSize: 5 }); const p = await get<any>(`/api/e/parties/${partyId}`); return c.rows.find((x: any) => x.email)?.email ?? p.email ?? '' } })
   const [from, setFrom] = useState(''); const [to, setTo] = useState(''); const [subject, setSubject] = useState(`${rec._title}`); const [body, setBody] = useState(`Dear customer,\n\nPlease find attached ${rec._title}.${documentNotice(entity, rec) ? `\n\n${documentNotice(entity, rec)}` : ''}\n\nKind regards,\nSWK Properties team`); const [busy, setBusy] = useState(false)
@@ -264,7 +274,7 @@ export function EmailPdfDialog({ entity, rec, onClose }: { entity: string; rec: 
   return (
     <Modal open onClose={onClose} title={`E-mail ${rec._title} as PDF`} width={600} footer={<><button className="btn outline" onClick={onClose}>Cancel</button><div className="flex-1" /><button className="btn green" disabled={busy || !to || !from} onClick={() => void send()}>{busy ? 'Rendering PDF…' : 'Send'}</button></>}>
       {busy && <DocumentPrinter label="Rendering PDF…" />}
-      <div className="grid gap-3"><SenderSelect value={from} onChange={setFrom} preferred={entity === 'invoices' ? 'accounts@swkpropertiesuae.com' : 'sales@swkpropertiesuae.com'} /><div><label className="label">To</label><input className="input" value={to} onChange={e => setTo(e.target.value)} placeholder="customer@example.com" /></div><div><label className="label">Subject</label><input className="input" value={subject} onChange={e => setSubject(e.target.value)} /></div><div><label className="label">Message</label><textarea className="textarea" rows={6} value={body} onChange={e => setBody(e.target.value)} /></div><SealChoice value={seal} onChange={value => setSealChoice(value ? '1' : '0')} disabled={busy} /><div className="text-xs text-muted">The PDF is generated by the server and attached automatically.</div></div>
+      <div className="grid gap-3"><SenderSelect value={from} onChange={setFrom} preferred={entity === 'invoices' ? 'accounts@swkpropertiesuae.com' : 'sales@swkpropertiesuae.com'} /><div><label className="label">To</label><input className="input" value={to} onChange={e => setTo(e.target.value)} placeholder="customer@example.com" /></div><div><label className="label">Subject</label><input className="input" value={subject} onChange={e => setSubject(e.target.value)} /></div><div><label className="label">Message</label><textarea className="textarea" rows={6} value={body} onChange={e => setBody(e.target.value)} /></div>{canDirectSeal && <SealChoice value={seal} onChange={value => setSealChoice(value ? '1' : '0')} disabled={busy} />}<div className="text-xs text-muted">The PDF is generated by the server and attached automatically.</div></div>
     </Modal>
   )
 }

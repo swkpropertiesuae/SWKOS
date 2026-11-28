@@ -131,11 +131,11 @@ export function buildSwkAnalyticsBentoProps(
     categories: {
       title: 'Brokerage Volume by Division',
       groups: [
-        { id: 'offplan', name: 'Off-Plan', color: '#121212', ink: 'light' },
-        { id: 'secondary', name: 'Secondary', color: '#0e9f6e', ink: 'light' },
-        { id: 'leasing', name: 'Leasing & Ejari', color: '#1b6aa7', ink: 'light' },
-        { id: 'management', name: 'Portfolio Mgmt', color: '#475569', ink: 'light' },
-        { id: 'compliance', name: 'Conveyancing', color: '#94a3b8', ink: 'dark' },
+        { id: 'offplan', name: 'Off-Plan', color: '#0f2a33', ink: 'light' },
+        { id: 'secondary', name: 'Secondary', color: '#166534', ink: 'light' },
+        { id: 'leasing', name: 'Leasing & Ejari', color: '#1e4e68', ink: 'light' },
+        { id: 'management', name: 'Portfolio Mgmt', color: '#9a7228', ink: 'light' },
+        { id: 'compliance', name: 'Conveyancing', color: '#64748b', ink: 'light' },
       ],
       periods: [
         { label: 'Weekly', total: weekBase, delta: '18.4%', compare: `vs ${formatCompactAed(weekBase * 0.84)} last wk` },

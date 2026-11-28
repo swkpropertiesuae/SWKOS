@@ -2,11 +2,13 @@ import type { FastifyInstance, FastifyRequest } from 'fastify'
 import path from 'node:path'
 import { z } from 'zod'
 import readXlsxFile from 'read-excel-file/node'
+import { config } from '../config'
 import { inDemo, q, tx } from '../db'
 import { audit, getDef } from '../engine'
 import { extractText } from '../ocr'
 import { encryptSecret, getSetting, setSettings } from '../settings'
 import { bad, forbidden, HttpError, notFound, nowIso, safeJson, todayStr } from '../util'
+import { assertSafeExternalUrl } from '../lib/net-guard'
 import { canAccessCrmVault, canOpenEmployeeRecords } from '../../shared/swk-staff-access'
 import { buildRbacSystemGuard, isToolAllowedForUser } from '../ai/policy'
 import { TOOLS, type Tool } from '../ai/tools'
@@ -20,7 +22,7 @@ import {
   omniChatStream,
   omniConfigured,
   preflightOmniRequest,
-  recordAdditionalUserTokens,
+  recordUserTokensOnly,
   recordUserUsage,
   resetRouteCooldown,
   testOmniRoute,
@@ -33,6 +35,96 @@ import { idOf } from './helpers'
 
 const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024
 const MAX_ATTACHMENTS = 5
+const MAX_XLSX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
+const MAX_XLSX_ENTRIES = 500
+
+async function readPartBounded(stream: AsyncIterable<Buffer> & { truncated?: boolean; resume?: () => void }, maxBytes: number, filename: string): Promise<Buffer> {
+  const chunks: Buffer[] = []
+  let total = 0
+  for await (const chunk of stream) {
+    total += chunk.length
+    if (total > maxBytes) {
+      try { stream.resume?.() } catch { /* ignore */ }
+      throw new HttpError(413, `File "${filename}" exceeds the ${Math.round(maxBytes / (1024 * 1024))} MB limit`)
+    }
+    chunks.push(chunk)
+  }
+  if (stream.truncated) {
+    throw new HttpError(413, `File "${filename}" exceeds the ${Math.round(maxBytes / (1024 * 1024))} MB limit`)
+  }
+  return Buffer.concat(chunks, total)
+}
+
+function detectRasterImageMime(buf: Buffer): 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif' | null {
+  if (buf.length < 12) return null
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg'
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 && buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a) return 'image/png'
+  if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') return 'image/webp'
+  const g = buf.subarray(0, 6).toString('ascii')
+  if (g === 'GIF87a' || g === 'GIF89a') return 'image/gif'
+  return null
+}
+
+function assertSafeXlsxZip(buf: Buffer): void {
+  if (buf.length < 22 || buf.readUInt32LE(0) !== 0x04034b50) {
+    throw bad('Invalid .xlsx archive header')
+  }
+  const searchStart = Math.max(0, buf.length - 65557)
+  let eocdOffset = -1
+  for (let i = buf.length - 22; i >= searchStart; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocdOffset = i; break }
+  }
+  if (eocdOffset < 0) throw bad('Corrupted .xlsx archive')
+  const totalEntries = buf.readUInt16LE(eocdOffset + 10)
+  const cdSize = buf.readUInt32LE(eocdOffset + 12)
+  const cdOffset = buf.readUInt32LE(eocdOffset + 16)
+  if (totalEntries > MAX_XLSX_ENTRIES || cdOffset + cdSize > buf.length) {
+    throw bad('Excel file exceeds safe archive limits')
+  }
+  let pos = cdOffset
+  let totalUncompressed = 0
+  for (let i = 0; i < totalEntries && pos + 46 <= cdOffset + cdSize; i++) {
+    if (buf.readUInt32LE(pos) !== 0x02014b50) throw bad('Invalid .xlsx archive entry')
+    const uncompressedSize = buf.readUInt32LE(pos + 24)
+    const nameLen = buf.readUInt16LE(pos + 28)
+    const extraLen = buf.readUInt16LE(pos + 30)
+    const commentLen = buf.readUInt16LE(pos + 32)
+    if (uncompressedSize === 0xffffffff) throw bad('Oversized ZIP64 Excel files are not supported')
+    totalUncompressed += uncompressedSize
+    if (totalUncompressed > MAX_XLSX_UNCOMPRESSED_BYTES) {
+      throw bad('Uncompressed Excel content exceeds the 50 MB safety limit')
+    }
+    pos += 46 + nameLen + extraLen + commentLen
+  }
+}
+
+async function assertSafeOmniRouteBaseUrl(rawUrl: string, providerKey: string, tier: string): Promise<void> {
+  const cfAccount = String(getSetting('ai_cloudflare_account_id') || '').trim() || 'example'
+  const expanded = rawUrl.trim().replace(/\/+$/, '').replace(/\{?ACCOUNT_ID\}?/g, cfAccount)
+  let parsed: URL
+  try {
+    parsed = new URL(expanded)
+  } catch {
+    throw bad('Omni-Route base_url must be a valid URL')
+  }
+  if (parsed.username || parsed.password) {
+    throw bad('Omni-Route base_url must not contain embedded credentials')
+  }
+  const pKey = providerKey.trim().toLowerCase()
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '')
+  if (pKey === 'cloudflare_ai_gateway' && host !== 'gateway.ai.cloudflare.com') {
+    throw bad('Cloudflare AI Gateway routes must use exact hostname "gateway.ai.cloudflare.com"')
+  }
+  // Loopback routes: explicit local tier (opt-in) or the isolated automated test harness only — never in production.
+  const localAllowed = process.env.ALLOW_LOCAL_OMNI_ROUTES === 'true' && (tier === 'local' || (process.env.NODE_ENV === 'test' && !config.isProd))
+  if (localAllowed) {
+    if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && (host === '127.0.0.1' || host === 'localhost')) {
+      return
+    }
+    if (tier === 'local') throw bad('Local Omni-Route endpoints must target http(s)://127.0.0.1 or localhost')
+  }
+  await assertSafeExternalUrl(expanded, { label: 'Omni-Route base_url' })
+}
 
 function requireStaff(req: FastifyRequest) {
   if (!req.user || req.user.party_id) {
@@ -101,13 +193,11 @@ async function parseChatRequest(req: FastifyRequest): Promise<ParsedChatInput> {
         part.file.resume()
         continue
       }
-      const buf = await part.toBuffer()
-      if (buf.length > MAX_ATTACHMENT_BYTES) {
-        throw bad(`File "${part.filename || 'attachment'}" exceeds the 20 MB limit`)
-      }
+      const fname = (part.filename || 'attachment').slice(0, 160)
+      const buf = await readPartBounded(part.file, MAX_ATTACHMENT_BYTES, fname)
       files.push({
         buf,
-        name: (part.filename || 'attachment').slice(0, 160),
+        name: fname,
         mime: String(part.mimetype || '').split(';')[0]!.trim().toLowerCase(),
       })
     }
@@ -168,15 +258,22 @@ async function extractAttachmentContent(
 
   for (const f of files) {
     const ext = path.extname(f.name).toLowerCase()
+    if (ext === '.svg' || f.mime === 'image/svg+xml') {
+      throw bad(`SVG images ("${f.name}") are not supported`)
+    }
     const isImg = f.mime.startsWith('image/') || ['.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff', '.bmp', '.gif'].includes(ext)
     if (opts.useVision && isImg) {
-      const mime = f.mime.startsWith('image/') ? f.mime : `image/${ext.replace('.', '') || 'png'}`
-      visionImages.push({ type: 'image_url', image_url: { url: `data:${mime};base64,${f.buf.toString('base64')}` } })
-      meta.push({ name: f.name, mime, size: f.buf.length, method: 'vision' })
+      const detectedMime = detectRasterImageMime(f.buf)
+      if (!detectedMime) {
+        throw bad(`Vision attachment "${f.name}" must be a valid JPEG, PNG, WebP, or GIF image`)
+      }
+      visionImages.push({ type: 'image_url', image_url: { url: `data:${detectedMime};base64,${f.buf.toString('base64')}` } })
+      meta.push({ name: f.name, mime: detectedMime, size: f.buf.length, method: 'vision' })
       continue
     }
 
     if (ext === '.xlsx' || f.mime.includes('spreadsheetml')) {
+      assertSafeXlsxZip(f.buf)
       try {
         const sheets = await readXlsxFile(f.buf)
         const text = sheets
@@ -233,6 +330,7 @@ interface ToolResolutionResult {
   extraTokens: number
   extraAttempts: number
   extraPiiRedacted: number
+  planningCalls: number
 }
 
 async function resolveReadToolsIfRequested(
@@ -241,11 +339,11 @@ async function resolveReadToolsIfRequested(
   omniReq: OmniRequest,
 ): Promise<ToolResolutionResult> {
   if (!useTools) {
-    return { messages: omniReq.messages, directResult: null, extraTokens: 0, extraAttempts: 0, extraPiiRedacted: 0 }
+    return { messages: omniReq.messages, directResult: null, extraTokens: 0, extraAttempts: 0, extraPiiRedacted: 0, planningCalls: 0 }
   }
   const allowedTools: Tool[] = TOOLS.filter(t => t.risk === 'read' && isToolAllowedForUser(user, t.name))
   if (!allowedTools.length) {
-    return { messages: omniReq.messages, directResult: null, extraTokens: 0, extraAttempts: 0, extraPiiRedacted: 0 }
+    return { messages: omniReq.messages, directResult: null, extraTokens: 0, extraAttempts: 0, extraPiiRedacted: 0, planningCalls: 0 }
   }
 
   const toolDefs = allowedTools.map(t => ({ name: t.name, description: t.description, parameters: t.parameters }))
@@ -253,14 +351,17 @@ async function resolveReadToolsIfRequested(
   let planningTokens = 0
   let planningAttempts = 0
   let planningPiiRedacted = 0
+  let planningCalls = 0
 
   for (let step = 0; step < 3; step++) {
     const res = await omniChat({
       ...omniReq,
       messages: working,
       tools: toolDefs,
-      bypassQuota: true,
+      bypassQuota: step > 0,
     })
+    planningCalls++
+    if (step > 0) recordUserTokensOnly(user, res.tokens)
     planningTokens += res.tokens
     planningAttempts += res.attempts
     planningPiiRedacted += res.piiRedacted
@@ -273,6 +374,7 @@ async function resolveReadToolsIfRequested(
           extraTokens: planningTokens - res.tokens,
           extraAttempts: planningAttempts - res.attempts,
           extraPiiRedacted: planningPiiRedacted - res.piiRedacted,
+          planningCalls,
         }
       }
       return {
@@ -281,6 +383,7 @@ async function resolveReadToolsIfRequested(
         extraTokens: planningTokens,
         extraAttempts: planningAttempts,
         extraPiiRedacted: planningPiiRedacted,
+        planningCalls,
       }
     }
 
@@ -309,6 +412,7 @@ async function resolveReadToolsIfRequested(
     extraTokens: planningTokens,
     extraAttempts: planningAttempts,
     extraPiiRedacted: planningPiiRedacted,
+    planningCalls,
   }
 }
 
@@ -343,7 +447,7 @@ export default async function omniAiRoutes(app: FastifyInstance) {
   app.get('/api/omni-ai/conversations', async (req) => {
     const user = requireStaff(req)
     const rows = q.all<any>(
-      `SELECT id, user_id, title, mode, pinned, created_at, updated_at
+      `SELECT id, user_id, title, mode, pinned, confidential, created_at, updated_at
        FROM ai_conversations
        WHERE user_id = ?
        ORDER BY pinned DESC, updated_at DESC, id DESC
@@ -351,7 +455,7 @@ export default async function omniAiRoutes(app: FastifyInstance) {
       user.id,
     )
     return {
-      conversations: rows.map(r => ({ ...r, pinned: Boolean(r.pinned) })),
+      conversations: rows.map(r => ({ ...r, pinned: Boolean(r.pinned), confidential: Boolean(r.confidential) })),
     }
   })
 
@@ -362,22 +466,28 @@ export default async function omniAiRoutes(app: FastifyInstance) {
         title: z.string().trim().min(1).max(120).optional(),
         mode: z.string().optional(),
         pinned: z.boolean().optional(),
+        confidential: z.boolean().optional(),
       })
       .parse(req.body ?? {})
+    if (b.confidential && !canAccessCrmVault(user)) {
+      throw forbidden('Confidential Mode is restricted to Leadership (Owner, Admin, and Operations Manager).')
+    }
     const now = nowIso()
     const mode = normalizeLane(b.mode ?? 'general')
     const title = b.title || 'New chat'
+    const confidential = b.confidential ? 1 : 0
     const id = q.insert(
-      `INSERT INTO ai_conversations(user_id, title, mode, pinned, created_at, updated_at) VALUES (?,?,?,?,?,?)`,
+      `INSERT INTO ai_conversations(user_id, title, mode, pinned, confidential, created_at, updated_at) VALUES (?,?,?,?,?,?,?)`,
       user.id,
       title,
       mode,
       b.pinned ? 1 : 0,
+      confidential,
       now,
       now,
     )
     reply.code(201)
-    return { id, user_id: user.id, title, mode, pinned: Boolean(b.pinned), created_at: now, updated_at: now }
+    return { id, user_id: user.id, title, mode, pinned: Boolean(b.pinned), confidential: Boolean(confidential), created_at: now, updated_at: now }
   })
 
   app.patch('/api/omni-ai/conversations/:id', async (req) => {
@@ -397,7 +507,7 @@ export default async function omniAiRoutes(app: FastifyInstance) {
     const pinned = b.pinned !== undefined ? (b.pinned ? 1 : 0) : existing.pinned
     const now = nowIso()
     q.run(`UPDATE ai_conversations SET title = ?, mode = ?, pinned = ?, updated_at = ? WHERE id = ? AND user_id = ?`, title, mode, pinned, now, convId, user.id)
-    return { id: convId, user_id: user.id, title, mode, pinned: Boolean(pinned), created_at: existing.created_at, updated_at: now }
+    return { id: convId, user_id: user.id, title, mode, pinned: Boolean(pinned), confidential: Boolean(existing.confidential), created_at: existing.created_at, updated_at: now }
   })
 
   app.delete('/api/omni-ai/conversations/:id', async (req) => {
@@ -415,8 +525,11 @@ export default async function omniAiRoutes(app: FastifyInstance) {
   app.get('/api/omni-ai/conversations/:id/messages', async (req) => {
     const user = requireStaff(req)
     const convId = idOf((req.params as any).id)
-    const conv = q.get<any>(`SELECT id, user_id, title, mode, pinned, created_at, updated_at FROM ai_conversations WHERE id = ? AND user_id = ?`, convId, user.id)
+    const conv = q.get<any>(`SELECT id, user_id, title, mode, pinned, confidential, created_at, updated_at FROM ai_conversations WHERE id = ? AND user_id = ?`, convId, user.id)
     if (!conv) throw notFound('Conversation not found')
+    if (conv.confidential && !canAccessCrmVault(user)) {
+      throw forbidden('Confidential conversations require Leadership privileges.')
+    }
     const rows = q.all<any>(
       `SELECT id, conversation_id, user_id, role, content, model_used, provider_used, tokens, pii_redacted, attachments_json, created_at
        FROM ai_messages
@@ -426,7 +539,7 @@ export default async function omniAiRoutes(app: FastifyInstance) {
       user.id,
     )
     return {
-      conversation: { ...conv, pinned: Boolean(conv.pinned) },
+      conversation: { ...conv, pinned: Boolean(conv.pinned), confidential: Boolean(conv.confidential) },
       messages: rows.map(m => ({
         ...m,
         attachments: safeJson(m.attachments_json, []),
@@ -437,17 +550,30 @@ export default async function omniAiRoutes(app: FastifyInstance) {
 
   async function prepareConversationAndMessages(req: FastifyRequest) {
     const user = requireStaff(req)
-    const input = await parseChatRequest(req)
-
-    if (input.confidential && !canAccessCrmVault(user)) {
-      throw forbidden('Confidential Mode is restricted to Leadership (Owner, Admin, and Operations Manager).')
+    // Check configured state and daily quota BEFORE buffering multipart attachments into RAM
+    if (!inDemo()) {
+      if (!omniConfigured()) {
+        throw new HttpError(503, 'AI is not configured. Ask an Owner or Admin to configure an Omni-Route provider.')
+      }
+      const qs = getUserQuotaStatus(user)
+      if (!qs.unlimited && qs.remaining_today !== null && qs.remaining_today <= 0) {
+        throw new HttpError(429, `Daily AI request limit (${qs.daily_limit}) reached. Your fair-share quota resets tomorrow.`)
+      }
     }
+
+    const input = await parseChatRequest(req)
 
     let convId = input.conversation_id
     let existingConv: any = null
     if (convId) {
       existingConv = q.get<any>(`SELECT * FROM ai_conversations WHERE id = ? AND user_id = ?`, convId, user.id)
       if (!existingConv) throw notFound('Conversation not found')
+    }
+
+    // Irreversibly latch confidential=1 across multi-turn conversations so prior confidential turns can never leak to non-zero-retention providers
+    const isConfidential = Boolean(input.confidential || existingConv?.confidential)
+    if (isConfidential && !canAccessCrmVault(user)) {
+      throw forbidden('Confidential Mode is restricted to Leadership (Owner, Admin, and Operations Manager).')
     }
 
     const extracted = await extractAttachmentContent(input.files, { useVision: input.use_vision })
@@ -473,7 +599,7 @@ export default async function omniAiRoutes(app: FastifyInstance) {
       : []
 
     const messages: OmniMessage[] = [
-      { role: 'system', content: buildSystemPrompt(effectiveLane, user, input.confidential) },
+      { role: 'system', content: buildSystemPrompt(effectiveLane, user, isConfidential) },
       ...historyRows
         .filter(h => h.role === 'user' || h.role === 'assistant')
         .map(h => ({ role: h.role as 'user' | 'assistant', content: h.content })),
@@ -483,8 +609,8 @@ export default async function omniAiRoutes(app: FastifyInstance) {
     const omniReq: OmniRequest = {
       messages,
       lane: effectiveLane,
-      confidential: input.confidential,
-      zeroRetentionOnly: input.confidential,
+      confidential: isConfidential,
+      zeroRetentionOnly: isConfidential,
       preferTier: input.prefer_tier,
       user,
       hasVisionContent: extracted.visionImages.length > 0,
@@ -493,9 +619,6 @@ export default async function omniAiRoutes(app: FastifyInstance) {
 
     // Preflight configured check, quota & route eligibility BEFORE committing DB rows or hijacking SSE
     if (!inDemo()) {
-      if (!omniConfigured()) {
-        throw new HttpError(503, 'AI is not configured. Ask an Owner or Admin to configure an Omni-Route provider.')
-      }
       preflightOmniRequest(omniReq)
     }
 
@@ -503,14 +626,17 @@ export default async function omniAiRoutes(app: FastifyInstance) {
     if (!convId) {
       const autoTitle = (input.message || input.files[0]?.name || 'New chat').replace(/\s+/g, ' ').trim().slice(0, 80) || 'New chat'
       convId = q.insert(
-        `INSERT INTO ai_conversations(user_id, title, mode, pinned, created_at, updated_at) VALUES (?,?,?,?,?,?)`,
+        `INSERT INTO ai_conversations(user_id, title, mode, pinned, confidential, created_at, updated_at) VALUES (?,?,?,?,?,?,?)`,
         user.id,
         autoTitle,
         effectiveLane,
         0,
+        isConfidential ? 1 : 0,
         now,
         now,
       )
+    } else if (isConfidential && !existingConv?.confidential) {
+      q.run(`UPDATE ai_conversations SET confidential = 1, updated_at = ? WHERE id = ? AND user_id = ?`, now, convId, user.id)
     }
 
     const storedUserText = combinedText || `[Image attachment: ${extracted.meta.map(m => m.name).join(', ')}]`
@@ -524,10 +650,10 @@ export default async function omniAiRoutes(app: FastifyInstance) {
       now,
     )
 
-    return { user, input, convId, userMsgId, effectiveLane, omniReq }
+    return { user, input: { ...input, confidential: isConfidential }, convId, userMsgId, effectiveLane, omniReq }
   }
 
-  app.post('/api/omni-ai/chat', async (req) => {
+  app.post('/api/omni-ai/chat', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {
     const { user, input, convId, userMsgId, effectiveLane, omniReq } = await prepareConversationAndMessages(req)
     if (inDemo()) {
       const reply = `(Demo Mode) SWK Omni AI Brain received your ${effectiveLane} request: "${input.message.slice(0, 120)}". Connect real provider routes in Admin → Integrations → Omni-Route in your live workspace.`
@@ -544,10 +670,9 @@ export default async function omniAiRoutes(app: FastifyInstance) {
     let result: OmniResult
     if (toolRes.directResult) {
       result = toolRes.directResult
-      recordUserUsage(user, result.tokens + toolRes.extraTokens)
     } else {
-      result = await omniChat({ ...omniReq, messages: toolRes.messages })
-      if (toolRes.extraTokens > 0) recordAdditionalUserTokens(user, toolRes.extraTokens)
+      result = await omniChat({ ...omniReq, messages: toolRes.messages, bypassQuota: toolRes.planningCalls > 0 })
+      if (toolRes.planningCalls > 0) recordUserTokensOnly(user, result.tokens)
     }
     const totalTokens = result.tokens + toolRes.extraTokens
     const totalAttempts = result.attempts + toolRes.extraAttempts
@@ -585,7 +710,7 @@ export default async function omniAiRoutes(app: FastifyInstance) {
     }
   })
 
-  app.post('/api/omni-ai/chat/stream', async (req, reply) => {
+  app.post('/api/omni-ai/chat/stream', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { user, input, convId, userMsgId, effectiveLane, omniReq } = await prepareConversationAndMessages(req)
 
     reply.hijack()
@@ -654,13 +779,12 @@ export default async function omniAiRoutes(app: FastifyInstance) {
       if (toolRes.directResult) {
         result = toolRes.directResult
         if (result.content) sendEvent('token', { delta: result.content })
-        recordUserUsage(user, result.tokens + toolRes.extraTokens)
       } else {
         result = await omniChatStream(
-          { ...omniReq, messages: toolRes.messages, signal: ctl.signal },
+          { ...omniReq, messages: toolRes.messages, signal: ctl.signal, bypassQuota: toolRes.planningCalls > 0 },
           delta => sendEvent('token', { delta }),
         )
-        if (toolRes.extraTokens > 0) recordAdditionalUserTokens(user, toolRes.extraTokens)
+        if (toolRes.planningCalls > 0) recordUserTokensOnly(user, result.tokens)
       }
       const totalTokens = result.tokens + toolRes.extraTokens
       const totalAttempts = result.attempts + toolRes.extraAttempts
@@ -696,8 +820,13 @@ export default async function omniAiRoutes(app: FastifyInstance) {
         rbac_guard_digest: result.rbacGuardDigest,
       })
     } catch (err: any) {
-      const status = err instanceof HttpError ? err.status : 500
-      sendEvent('error', { error: String(err?.message ?? err), status })
+      const isHttp = err instanceof HttpError
+      const status = isHttp ? err.status : 500
+      if (!isHttp) req.log.error({ err }, 'omni-ai chat stream error')
+      sendEvent('error', {
+        error: isHttp ? err.message : 'An internal error occurred while generating the response.',
+        status,
+      })
     } finally {
       res.off('close', onResClose)
       if (!res.writableEnded) res.end()
@@ -753,6 +882,7 @@ export default async function omniAiRoutes(app: FastifyInstance) {
 
     const lanes = [...new Set((b.lanes ?? preset?.lanes ?? ['general']).map(normalizeLane))]
     const tier = b.tier ?? preset?.tier ?? 'free'
+    await assertSafeOmniRouteBaseUrl(base_url, b.provider_key, tier)
     const priority = b.priority ?? 100
     const zeroRetention = b.zero_retention ?? preset?.zeroRetentionDefault ?? false
     const rpmLimit = b.rpm_limit ?? preset?.rpmLimitDefault ?? 30
@@ -800,6 +930,8 @@ export default async function omniAiRoutes(app: FastifyInstance) {
     const modelId = b.model_id !== undefined ? b.model_id.trim() : existing.model_id
     if (!baseUrl) throw bad('Base URL cannot be empty')
     if (!modelId) throw bad('Model ID cannot be empty')
+    const nextTier = b.tier ?? existing.tier
+    await assertSafeOmniRouteBaseUrl(baseUrl, providerKey, nextTier)
 
     let apiKeyEnc = existing.api_key_enc
     if (b.clear_api_key || b.api_key === null) {
@@ -848,11 +980,12 @@ export default async function omniAiRoutes(app: FastifyInstance) {
     return { ok: true }
   })
 
-  app.post('/api/omni-ai/routes/:id/test', async (req) => {
+  app.post('/api/omni-ai/routes/:id/test', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async (req) => {
     requireOmniAdmin(req)
     const id = idOf((req.params as any).id)
-    const existing = q.get<{ id: number }>(`SELECT id FROM ai_provider_routes WHERE id = ?`, id)
+    const existing = q.get<OmniRouteRow>(`SELECT * FROM ai_provider_routes WHERE id = ?`, id)
     if (!existing) throw notFound('AI route not found')
+    await assertSafeOmniRouteBaseUrl(existing.base_url, existing.provider_key, existing.tier)
     return testOmniRoute(id)
   })
 

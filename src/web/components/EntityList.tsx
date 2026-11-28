@@ -170,14 +170,14 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
                 {rows.map(r => (
                   <tr key={r.id} className={lockedRows ? undefined : 'clickable'} onClick={() => open(r)}>
                     <td onClick={e => e.stopPropagation()}><input type="checkbox" aria-label="Select row" checked={selected.has(r.id)} onChange={e => setSelected(s => { const n = new Set(s); e.target.checked ? n.add(r.id) : n.delete(r.id); return n })} /></td>
-                    {cols.map((f, i) => <td key={f.name} className={['money', 'number', 'int', 'percent'].includes(f.type) ? 'num' : ''}>{i === 0 ? <Link to={recordPath(entity, r.id)} className="link" onClick={e => e.stopPropagation()}><CellValue f={f} rec={r} statusField={def.statusField} /></Link> : canInline(f) && can(def.module, 'edit') && !def.readonlyApi ? <InlineCell entity={entity} f={f} rec={r} statusField={def.statusField} onSaved={refresh} /> : <CellValue f={f} rec={r} statusField={def.statusField} />}</td>)}
+                    {cols.map((f, i) => <td key={f.name} className={['money', 'number', 'int', 'percent'].includes(f.type) ? 'num' : ''}>{i === 0 ? (lockedRows ? <CellValue f={f} rec={r} statusField={def.statusField} /> : <Link to={recordPath(entity, r.id)} className="link" onClick={e => e.stopPropagation()}><CellValue f={f} rec={r} statusField={def.statusField} /></Link>) : canInline(f) && can(def.module, 'edit') && !def.readonlyApi && !lockedRows ? <InlineCell entity={entity} f={f} rec={r} statusField={def.statusField} onSaved={refresh} /> : <CellValue f={f} rec={r} statusField={def.statusField} />}</td>)}
                     {isTasks && (
                       <td onClick={e => e.stopPropagation()}>
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setFollowUpTask({ id: r.id, title: r._title || r.title })}
-                            className="inline-flex items-center gap-1 rounded-full border-0 bg-[#121212] px-2.5 py-1 text-[11px] font-bold text-[#51fec0] cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1 rounded-full border-0 bg-[#0f2a33] px-2.5 py-1 text-[11px] font-bold text-[#d4a752] hover:bg-[#163a45] cursor-pointer whitespace-nowrap"
                           >
                             <MessageSquarePlus size={11} />
                             <span>Follow Up{(r._followup_count ?? 0) > 0 ? ` (${r._followup_count})` : ''}</span>
@@ -188,7 +188,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
                             )}
                           </button>
                           {r._next_followup_date && (
-                            <span className="font-mono text-[10.5px] font-semibold text-[#0e9f6e] whitespace-nowrap">
+                            <span className="font-mono text-[10.5px] font-semibold text-[#166534] whitespace-nowrap">
                               {r._next_followup_date}
                             </span>
                           )}
@@ -242,7 +242,7 @@ function FilterBuilder({ def, value, onApply }: { def: MetaEntity; value: Flt[];
             <button className="btn ghost icon sm" onClick={() => setRows(x => x.filter((_, k) => k !== i))} aria-label="Remove filter"><X /></button>
           </div>)
       })}
-      <div className="flex gap-2"><button className="btn outline sm" onClick={() => setRows(r => [...r, { field: fields[0].name, op: 'contains', value: '' }])}><Plus /> Add condition</button><div className="flex-1" /><button className="btn ghost sm" onClick={() => onApply([])}>Clear</button><button className="btn green sm" onClick={() => onApply(rows)}>Apply</button></div>
+      <div className="flex gap-2"><button className="btn outline sm" disabled={!fields.length} onClick={() => { if (fields[0]) setRows(r => [...r, { field: fields[0]!.name, op: 'contains', value: '' }]) }}><Plus /> Add condition</button><div className="flex-1" /><button className="btn ghost sm" onClick={() => onApply([])}>Clear</button><button className="btn green sm" onClick={() => onApply(rows.filter(x => x.field))}>Apply</button></div>
     </div>
   )
 }
@@ -256,7 +256,7 @@ function Kanban({ def, field, rows, onOpen, onMoved, onAdd, onFollowUp }: { def:
   const money = def.fields.find(f => f.type === 'money' && f.list)
   const move = async (id: number, to: string) => {
     const r = rows.find(x => x.id === id); if (!r || r[field.name] === to || (!to && field.required)) return
-    try { await put(`/api/e/${def.key}/${id}`, { [field.name]: to || null, version: r.version }); onMoved() } catch (e: any) { toast.error(e.message) }
+    try { await put(`/api/e/${def.key}/${id}`, { [field.name]: to || null, version: r.version }, { 'x-swk-audit-reason': `Kanban board moved ${field.label} to ${to || 'empty'}` }); onMoved() } catch (e: any) { toast.error(e.message) }
   }
   return (
     <div className="flex gap-3 p-3 overflow-x-auto items-start" style={{ minHeight: 320 }}>
@@ -280,7 +280,7 @@ function Kanban({ def, field, rows, onOpen, onMoved, onAdd, onFollowUp }: { def:
                       <button
                         type="button"
                         onClick={() => onFollowUp(r)}
-                        className="inline-flex items-center gap-1 rounded-full border-0 bg-[#121212] px-2.5 py-0.5 text-[10.5px] font-bold text-[#51fec0] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-full border-0 bg-[#0f2a33] px-2.5 py-0.5 text-[10.5px] font-bold text-[#d4a752] hover:bg-[#163a45] cursor-pointer"
                       >
                         <MessageSquarePlus size={10} /> Follow Up{(r._followup_count ?? 0) > 0 ? ` (${r._followup_count})` : ''}
                         {(r._attachment_count ?? 0) > 0 && <span className="text-white inline-flex items-center gap-0.5"><Paperclip size={9} />{r._attachment_count}</span>}
@@ -307,7 +307,22 @@ function ImportModal({ def, onClose, onDone }: { def: MetaEntity; onClose: () =>
   return (
     <Modal open onClose={onClose} title={`Import ${def.plural} from CSV or Excel`} width={640} footer={<><button type="button" className="btn outline" onClick={() => void downloadAuthFile(`/api/e/${def.key}/template.csv`, `${def.key}-template.csv`).catch(e => toast.error(e.message))}><Download /> Template</button><div className="flex-1" /><button className="btn outline" onClick={onClose}>Close</button><button className="btn outline" disabled={!text || busy} onClick={() => void run(true)}>Validate only</button><button className="btn green" disabled={!text || busy} onClick={() => void run(false)}>Import</button></>}>
       <p className="text-sm text-muted mt-0">Use the template for column names. Reference columns (customer, property, agent…) accept the code or exact name. Up to 5,000 rows.</p>
-      <input type="file" accept=".csv,text/csv,.xlsx" className="input" onChange={async e => { const f = e.target.files?.[0]; if (f) { setName(f.name); setText(/\.xlsx$/i.test(f.name) ? await xlsxToCsv(f) : await f.text()); setRes(null) } }} />
+      <input type="file" accept=".csv,text/csv,.xlsx" className="input" onChange={async e => {
+        const f = e.target.files?.[0]
+        if (!f) return
+        if (f.size > 10 * 1024 * 1024) {
+          toast.error('File exceeds 10 MB limit. Split the spreadsheet and try again.')
+          e.target.value = ''
+          return
+        }
+        try {
+          setName(f.name)
+          setText(/\.xlsx$/i.test(f.name) ? await xlsxToCsv(f) : await f.text())
+          setRes(null)
+        } catch (err: any) {
+          toast.error(err?.message || 'Could not read spreadsheet file')
+        }
+      }} />
       {name && <div className="text-xs text-muted mt-1">{name} · {text.split('\n').length - 1} rows</div>}
       {res && <div className="mt-3 text-sm"><div className={res.failed ? 'text-[#8f1325] font-bold' : 'text-fold font-bold'}>{res.dryRun ? 'Validation: ' : 'Imported: '}{res.created} OK, {res.failed} failed</div>
         {res.errors.length > 0 && <ul className="mt-2 max-h-48 overflow-auto text-[13px] pl-4">{res.errors.map((e: any) => <li key={e.row}>Row {e.row}: {e.error}</li>)}</ul>}</div>}
@@ -336,7 +351,7 @@ function InlineCell({ entity, f, rec, statusField, onSaved }: { entity: string; 
     const next = v === '' ? null : ['int', 'number', 'money', 'percent'].includes(f.type) ? Number(v) : v
     if (next === (rec[f.name] ?? null)) return
     if (f.required && next === null) { toast.error(`${f.label} is required`); return }
-    try { await put(`/api/e/${entity}/${rec.id}`, { [f.name]: next, version: rec.version }); onSaved() } catch (e: any) { toast.error(e.message) }
+    try { await put(`/api/e/${entity}/${rec.id}`, { [f.name]: next, version: rec.version }, { 'x-swk-audit-reason': `Inline edit of ${f.label}` }); onSaved() } catch (e: any) { toast.error(e.message) }
   }
   if (f.type === 'bool') return <input type="checkbox" aria-label={f.label} checked={!!rec[f.name]} onClick={e => e.stopPropagation()} onChange={e => void save(e.target.checked)} />
   if (!edit) return <span role="button" tabIndex={0} title="Double-click to edit" className="block min-h-[20px] rounded px-1 -mx-1 hover:bg-hover hover:outline hover:outline-1 hover:outline-line" onClick={e => e.stopPropagation()} onDoubleClick={() => { setVal(rec[f.name] ?? ''); setEdit(true) }} onKeyDown={e => { if (e.key === 'Enter') { e.stopPropagation(); setVal(rec[f.name] ?? ''); setEdit(true) } }}><CellValue f={f} rec={rec} statusField={statusField} /></span>
@@ -358,10 +373,10 @@ function CalendarView({ def, field, month, rows, onMonth, onOpen, onMoved, onAdd
   const move = async (id: number, day: string) => {
     const r = rows.find(x => x.id === id); if (!r || dayOf(r) === day) return
     const v = field.type === 'datetime' && r[field.name] ? day + String(r[field.name]).slice(10) : day
-    try { await put(`/api/e/${def.key}/${id}`, { [field.name]: v, version: r.version }); onMoved() } catch (e: any) { toast.error(e.message) }
+    try { await put(`/api/e/${def.key}/${id}`, { [field.name]: v, version: r.version }, { 'x-swk-audit-reason': `Calendar rescheduled ${field.label} to ${v}` }); onMoved() } catch (e: any) { toast.error(e.message) }
   }
   const statusOpts = def.statusField ? (def.fields.find(f => f.name === def.statusField)?.options ?? []).map(optValue) : []
-  const tone = (r: any) => { const i = statusOpts.indexOf(r[def.statusField ?? '']); return ['#0f2a33', '#8a621c', '#8a621c', '#b45309', '#7c3aed', '#5b676e', '#a3263a'][i < 0 ? 0 : i % 7] }
+  const tone = (r: any) => { const i = statusOpts.indexOf(r[def.statusField ?? '']); return ['#0f2a33', '#166534', '#9a7228', '#1e4e68', '#b45309', '#5b676e', '#9f1239'][i < 0 ? 0 : i % 7] }
   const unscheduled = rows.filter(r => !r[field.name]).length
   return (
     <div className="p-3">

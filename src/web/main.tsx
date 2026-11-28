@@ -38,9 +38,11 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error
           <p style={{ margin: '0 0 14px', fontSize: 13, color: 'rgba(248,245,239,0.78)', lineHeight: 1.5 }}>
             Your session is safe. Tap Reload below to recover cleanly.
           </p>
-          <pre style={{ margin: '0 0 16px', padding: 10, borderRadius: 10, background: 'rgba(0,0,0,0.35)', fontSize: 11, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: '#fca5a5' }}>
-            {this.state.error.message || 'Unknown error'}
-          </pre>
+          {import.meta.env.DEV && (
+            <pre style={{ margin: '0 0 16px', padding: 10, borderRadius: 10, background: 'rgba(0,0,0,0.35)', fontSize: 11, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: '#fca5a5' }}>
+              {this.state.error.message || 'Unknown error'}
+            </pre>
+          )}
           <button
             type="button"
             onClick={() => window.location.reload()}

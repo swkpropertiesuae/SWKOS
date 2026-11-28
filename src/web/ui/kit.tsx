@@ -1,7 +1,7 @@
 import { createContext,useCallback,useContext,useEffect,useId,useRef,useState,type ReactNode,type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { X,ChevronDown,Loader2,Inbox,ChevronLeft,ChevronRight } from 'lucide-react'
-import { cls } from '../lib/format'
+import { cls, safeExternalUrl } from '../lib/format'
 import { statusTone } from '../lib/status'
 
 export function Modal({ open, onClose, title, children, footer, width = 560, persistent = false, className }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; width?: number; persistent?: boolean; className?: string }) {
@@ -38,15 +38,31 @@ export function Modal({ open, onClose, title, children, footer, width = 560, per
 }
 
 // ------------------------------------------------------------------ confirm / prompt
-interface Dlg { confirm: (o: { title: string; message?: ReactNode; danger?: boolean; ok?: string }) => Promise<boolean>; prompt: (o: { title: string; label: string; required?: boolean; ok?: string; multiline?: boolean; initial?: string; message?: ReactNode }) => Promise<string | null> }
+interface Dlg { confirm: (o: { title: string; message?: ReactNode; danger?: boolean; ok?: string }) => Promise<boolean>; prompt: (o: { title: string; label: string; required?: boolean; ok?: string; multiline?: boolean; initial?: string; placeholder?: string; message?: ReactNode }) => Promise<string | null> }
 const DlgCtx = createContext<Dlg>(null as any)
 export const useDialogs = () => useContext(DlgCtx)
 export function DialogProvider({ children }: { children: ReactNode }) {
   const [st, setSt] = useState<any>(null)
   const [val, setVal] = useState('')
-  const confirm = useCallback<Dlg['confirm']>(o => new Promise(res => setSt({ kind: 'confirm', ...o, res })), [])
-  const prompt = useCallback<Dlg['prompt']>(o => new Promise(res => { setVal(o.initial ?? ''); setSt({ kind: 'prompt', ...o, res }) }), [])
-  const close = (v: any) => { st?.res(v); setSt(null) }
+  const queueRef = useRef<any[]>([])
+  const openNext = useCallback(() => {
+    const next = queueRef.current.shift() ?? null
+    setVal(next?.initial ?? '')
+    setSt(next)
+  }, [])
+  const pushDialog = useCallback((entry: any) => {
+    setSt((cur: any) => {
+      if (cur) {
+        queueRef.current.push(entry)
+        return cur
+      }
+      setVal(entry.initial ?? '')
+      return entry
+    })
+  }, [])
+  const confirm = useCallback<Dlg['confirm']>(o => new Promise(res => pushDialog({ kind: 'confirm', ...o, res })), [pushDialog])
+  const prompt = useCallback<Dlg['prompt']>(o => new Promise(res => pushDialog({ kind: 'prompt', ...o, res })), [pushDialog])
+  const close = (v: any) => { st?.res(v); openNext() }
   return (
     <DlgCtx.Provider value={{ confirm, prompt }}>
       {children}
@@ -56,7 +72,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       }>
         {st?.message && <div className="mb-3 text-[14px]">{st.message}</div>}
         {st?.kind === 'prompt' && (<div><label className="label">{st.label}{st.required && <span className="req">*</span>}</label>
-          {st.multiline ? <textarea className="textarea" autoFocus value={val} onChange={e => setVal(e.target.value)} /> : <input className="input" autoFocus value={val} onChange={e => setVal(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && (!st.required || val.trim())) close(val.trim()) }} />}</div>)}
+          {st.multiline ? <textarea className="textarea" autoFocus placeholder={st.placeholder} value={val} onChange={e => setVal(e.target.value)} /> : <input className="input" autoFocus placeholder={st.placeholder} value={val} onChange={e => setVal(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && (!st.required || val.trim())) close(val.trim()) }} />}</div>)}
       </Modal>
     </DlgCtx.Provider>
   )
@@ -77,7 +93,9 @@ export function ErrorBox({ error, onRetry }: { error: any; onRetry?: () => void 
 
 export function useClickOutside<T extends HTMLElement>(cb: () => void) {
   const ref = useRef<T>(null)
-  useEffect(() => { const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) cb() }; document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h) }, [cb])
+  const cbRef = useRef(cb)
+  cbRef.current = cb
+  useEffect(() => { const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) cbRef.current() }; document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h) }, [])
   return ref
 }
 export function Dropdown({ label, items, className = 'btn violet', align = 'right', icon }: { label: ReactNode; items: { label: ReactNode; onClick?: () => void; to?: string; danger?: boolean; disabled?: boolean; divider?: boolean }[]; className?: string; align?: 'left' | 'right'; icon?: ReactNode }) {
@@ -89,7 +107,15 @@ export function Dropdown({ label, items, className = 'btn violet', align = 'righ
       {open && <div role="menu" className={cls('absolute z-50 mt-1 min-w-[220px] bg-card border border-line rounded-xl shadow-xl py-1 fade-in', align === 'right' ? 'right-0' : 'left-0')}>
         {items.map((it, i) => it.divider ? <div key={i} className="h-px bg-line my-1" /> : (
           <button key={i} role="menuitem" disabled={it.disabled} className={cls('w-full text-start px-3 py-2 text-[13.5px] hover:bg-hover disabled:opacity-40 cursor-pointer bg-transparent border-0 flex items-center gap-2', it.danger ? 'text-signal' : 'text-ink')}
-            onClick={() => { setOpen(false); if (it.to) location.assign(it.to); else it.onClick?.() }}>{it.label}</button>))}
+            onClick={() => {
+              setOpen(false)
+              if (it.to) {
+                const safe = safeExternalUrl(it.to)
+                if (safe) location.assign(safe)
+              } else {
+                it.onClick?.()
+              }
+            }}>{it.label}</button>))}
       </div>}
     </div>
   )

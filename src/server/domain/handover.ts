@@ -1,15 +1,44 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { execFileSync } from 'node:child_process'
-import type { Readable } from 'node:stream'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { Readable } from 'node:stream'
+import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { q, tx } from '../db'
 import { dirs } from '../config'
 import { openStored, persistUpload, removeStored, useR2 } from '../integrations/storage'
 import { bad, forbidden, notFound, nowIso } from '../util'
 import { notify } from '../notify'
-import { canAccessCrmVault, canOpenEmployeeRecords, SWK_STAFF_ACCOUNTS } from '../../shared/swk-staff-access'
+import { canAccessCrmVault, canOpenEmployeeRecords, hardcodedAccountFor, SWK_STAFF_ACCOUNTS } from '../../shared/swk-staff-access'
 import type { SessionUser } from '../engine'
+
+const execFileAsync = promisify(execFile)
+
+function safeParsePages(raw: string | null | undefined): string[] {
+  try {
+    const v = JSON.parse(raw || '[]')
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length > 0) : []
+  } catch {
+    return []
+  }
+}
+
+function resolveContainedUpload(relPath: string, mustExist = true): { rootReal: string; full: string } {
+  if (!relPath || relPath.includes('\0')) throw bad('Invalid upload path')
+  fs.mkdirSync(dirs.uploads, { recursive: true })
+  const rootReal = fs.realpathSync(dirs.uploads)
+  const rootPrefix = rootReal.endsWith(path.sep) ? rootReal : rootReal + path.sep
+  const resolved = path.resolve(rootReal, relPath)
+  if (!resolved.startsWith(rootPrefix)) throw bad('Invalid upload path')
+  if (mustExist) {
+    if (!fs.existsSync(resolved)) throw bad('Uploaded file not found')
+    const real = fs.realpathSync(resolved)
+    if (!real.startsWith(rootPrefix)) throw bad('Invalid upload path')
+    return { rootReal, full: real }
+  }
+  return { rootReal, full: resolved }
+}
 
 /**
  * Controlled handover of lead data and staff documents (chain of custody):
@@ -29,7 +58,7 @@ export interface HandoverDocMeta {
 }
 
 function staffEmail(name: string): string | null {
-  const first = name.toLowerCase().replace(/^muhammad\s+/, '').split(/[\s_]+/)[0]
+  const first = name.toLowerCase().replace(/^(?:muhammad|mohammad)\s+/, '').split(/[\s_]+/)[0]
   return SWK_STAFF_ACCOUNTS.find(a => a.email.split('@')[0] === first)?.email ?? null
 }
 
@@ -47,7 +76,10 @@ export const HANDOVER_DATASET = 'ejari_dialer_2026'
 
 export const isTopCustodian = (u: SessionUser | null | undefined) => canOpenEmployeeRecords(u as any)
 /** Rows in Admin Custody are hidden from everyone except Owner and Admin. */
-export const custodyFilter = (u: SessionUser, alias = 'p') => (isTopCustodian(u) ? '' : ` AND (${alias}.custody IS NULL OR ${alias}.custody <> 'admin')`)
+export const custodyFilter = (u: SessionUser, alias = 'p') => {
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(alias)) throw bad('Invalid query alias')
+  return isTopCustodian(u) ? '' : ` AND (${alias}.custody IS NULL OR ${alias}.custody <> 'admin')`
+}
 
 
 const audit = (u: SessionUser, action: string, label: string, changes: unknown) =>
@@ -75,12 +107,17 @@ export function handoverOverview(u: SessionUser) {
 /** Owner/Admin: hand a desk (staff_email) or the whole handover to the Operations Manager. */
 export function releaseToManager(u: SessionUser, staffEmail?: string | null) {
   if (!isTopCustodian(u)) throw forbidden('Only the Owner or the Admin can release a handover to the Operations Manager.')
-  const local = staffEmail ? staffEmail.split('@')[0].toLowerCase() : null
+  const resolvedStaff = staffEmail ? hardcodedAccountFor(staffEmail) : undefined
+  const staffEmails = staffEmail
+    ? Array.from(new Set([staffEmail.toLowerCase(), ...(resolvedStaff ? [resolvedStaff.email.toLowerCase(), ...resolvedStaff.aliases.map(a => a.toLowerCase())] : [])]))
+    : []
+  const local = resolvedStaff ? resolvedStaff.email.split('@')[0].toLowerCase() : (staffEmail ? staffEmail.split('@')[0].toLowerCase() : null)
   const now = nowIso()
   let leads = 0, docs = 0
   tx(() => {
     leads = q.run(`UPDATE crm_vault_properties SET custody = 'manager', updated_at = ? WHERE source_dataset = ? AND custody = 'admin'${local ? ` AND lower(suggested_agent) = ?` : ''}`, now, HANDOVER_DATASET, ...(local ? [local] : [])).changes
-    docs = q.run(`UPDATE custody_documents SET stage = 'With Manager', manager_released_at = ?, manager_released_by = ?, updated_at = ? WHERE stage = 'Admin Custody'${staffEmail ? ` AND lower(staff_email) = ?` : ''}`, now, u.id, now, ...(staffEmail ? [staffEmail.toLowerCase()] : [])).changes
+    const docFilter = staffEmails.length ? ` AND lower(staff_email) IN (${staffEmails.map(() => '?').join(',')})` : ''
+    docs = q.run(`UPDATE custody_documents SET stage = 'With Manager', manager_released_at = ?, manager_released_by = ?, updated_at = ? WHERE stage = 'Admin Custody'${docFilter}`, now, u.id, now, ...staffEmails).changes
   })
   if (!leads && !docs) throw bad('Nothing left in Admin Custody for this selection.')
   audit(u, 'release-to-manager', `Released ${leads} leads and ${docs} documents to the Operations Manager${staffEmail ? ` (desk ${staffEmail})` : ''}`, { staffEmail, leads, docs })
@@ -120,31 +157,48 @@ export function myDocs(u: SessionUser) {
 
 /** Owner/Admin: store an uploaded document in Admin Custody (Cloudflare R2 when configured). Re-uploading a name replaces it and returns it to Admin Custody. */
 export async function addDoc(u: SessionUser, file: { name: string; stored: string; mime: string }, fallback: Partial<HandoverDocMeta>) {
-  const full = path.join(dirs.uploads, file.stored)
-  const created: string[] = [file.stored]
+  const created: string[] = []
   let pagesDir = ''
+  let rootPrefix = ''
   try {
     if (!isTopCustodian(u)) throw forbidden('Only the Owner or the Admin can upload handover documents.')
+    const { rootReal, full } = resolveContainedUpload(file.stored, true)
+    rootPrefix = rootReal.endsWith(path.sep) ? rootReal : rootReal + path.sep
+    created.push(file.stored)
     // Cloudflare Containers wipe the local disk on restart: there, files must go to R2.
     if (process.env.REQUIRE_DATABASE_URL === 'true' && !useR2()) throw bad('Turn on Cloudflare R2 under Settings → Storage before uploading documents. This server\'s disk is wiped on every restart.')
-    const pdf = file.name.toLowerCase().endsWith('.pdf')
-    const head = fs.readFileSync(full).subarray(0, 4).toString('latin1')
+    const lowerName = file.name.toLowerCase()
+    const pdf = lowerName.endsWith('.pdf')
+    const xlsx = lowerName.endsWith('.xlsx')
+    if (!pdf && !xlsx) throw bad(`${file.name}: only PDF and Excel (.xlsx) files are supported.`)
     // Dialer workbooks are not stored: their leads are already in the CRM Vault.
     if (/_Dialer_(Workbook|Master)\./i.test(file.name)) throw bad(`${file.name}: dialer workbooks are not stored. Their leads are already in the CRM Vault.`)
+    const fileBuf = fs.readFileSync(full)
+    const head = fileBuf.subarray(0, 4).toString('latin1')
     if (pdf ? head !== '%PDF' : !head.startsWith('PK')) throw bad(`${file.name} is not a valid ${pdf ? 'PDF' : 'Excel'} file.`)
     const meta = guessDocMeta(file.name) ?? (fallback.kind ? { title: fallback.title || file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' '), kind: fallback.kind, staff_email: fallback.staff_email || null, contains_contacts: !!fallback.contains_contacts || fallback.kind === 'Calling Booklet' } : null)
     if (!meta) throw bad(`${file.name}: file name not recognised. Choose the document type and staff member, then upload it again.`)
-    const size = fs.statSync(full).size
-    const sha256 = crypto.createHash('sha256').update(fs.readFileSync(full)).digest('hex')
+    const size = fileBuf.length
+    const sha256 = crypto.createHash('sha256').update(fileBuf).digest('hex')
     const pageNames: string[] = []
     if (pdf && !meta.contains_contacts) {
       // Staff see these page images, exactly as issued; the PDF itself stays with management.
       const rel = path.join(path.dirname(file.stored), crypto.randomBytes(8).toString('hex'))
-      fs.mkdirSync(path.join(dirs.uploads, rel), { recursive: true })
-      pagesDir = path.join(dirs.uploads, rel)
-      execFileSync('pdftoppm', ['-r', '100', '-jpeg', '-jpegopt', 'quality=75', full, path.join(dirs.uploads, rel, 'p')], { timeout: 120_000 })
-      for (const n of fs.readdirSync(path.join(dirs.uploads, rel)).sort()) { const kept = await persistUpload(path.join(rel, n), 'image/jpeg'); created.push(kept); pageNames.push(kept) }
-      if (useR2()) fs.rmSync(path.join(dirs.uploads, rel), { recursive: true, force: true }) // pages now live in R2
+      const resolvedPages = resolveContainedUpload(rel, false).full
+      fs.mkdirSync(resolvedPages, { recursive: true })
+      pagesDir = fs.realpathSync(resolvedPages)
+      if (!pagesDir.startsWith(rootPrefix)) throw bad('Invalid page output directory')
+      await execFileAsync(
+        'pdftoppm',
+        ['-r', '100', '-f', '1', '-l', '200', '-jpeg', '-jpegopt', 'quality=75', '--', full, path.join(pagesDir, 'p')],
+        { timeout: 120_000 },
+      )
+      for (const n of fs.readdirSync(pagesDir).sort()) {
+        const kept = await persistUpload(path.join(rel, n), 'image/jpeg')
+        created.push(kept)
+        pageNames.push(kept)
+      }
+      if (useR2()) fs.rmSync(pagesDir, { recursive: true, force: true }) // pages now live in R2
     }
     const stored = await persistUpload(file.stored, file.mime)
     created[0] = stored
@@ -157,13 +211,13 @@ export async function addDoc(u: SessionUser, file: { name: string; stored: strin
     return { name: file.name, title: meta.title, kind: meta.kind, staff_email: meta.staff_email, pages: pageNames.length, replaced: !!old }
   } catch (e) {
     await Promise.all(created.map(n => removeStored(n)))
-    if (pagesDir) fs.rmSync(pagesDir, { recursive: true, force: true })
+    if (pagesDir && rootPrefix && pagesDir.startsWith(rootPrefix)) fs.rmSync(pagesDir, { recursive: true, force: true })
     throw e
   }
 }
 
 async function removeDocFiles(d: { stored_name?: string | null; page_names?: string | null }) {
-  const names = [d.stored_name, ...JSON.parse(d.page_names || '[]')].filter(Boolean) as string[]
+  const names = [d.stored_name, ...safeParsePages(d.page_names)].filter(Boolean) as string[]
   await Promise.all(names.map(n => removeStored(n)))
 }
 
@@ -196,23 +250,78 @@ function viewable(u: SessionUser, docId: number) {
   if (!d) throw notFound('Document not found')
   const ok = canAccessCrmVault(u) ? isTopCustodian(u) || d.stage !== 'Admin Custody' : d.stage === 'Released to Staff' && d.recipient_user_id === u.id && !d.contains_contacts
   if (!ok) throw forbidden('This document has not been released to you.')
-  const pages: string[] = JSON.parse(d.page_names || '[]')
+  const pages: string[] = safeParsePages(d.page_names)
   if (!pages.length) throw bad('No view copy is available for this document.')
   return { d, pages }
 }
 
-/** View copy: the original pages as images, watermarked in the viewer with the reader's identity. */
+/** View copy: the original pages as images, watermarked server-side and in the viewer with the reader's identity. */
 export function readDoc(u: SessionUser, docId: number) {
   const { d, pages } = viewable(u, docId)
   audit(u, 'read', d.title, { docId })
   return { title: d.title, kind: d.kind, pages: pages.length, watermark: `${u.name} · ${u.email} · ${nowIso().slice(0, 10)} · Confidential – SWK Properties` }
 }
 
+async function renderWatermarkedPage(rawBuf: Buffer, watermarkText: string): Promise<Buffer> {
+  const img = await loadImage(rawBuf)
+  const w = Math.max(1, img.width)
+  const h = Math.max(1, img.height)
+  const canvas = createCanvas(w, h)
+  const ctx = canvas.getContext('2d')
+  ctx.drawImage(img, 0, 0, w, h)
+
+  // Repeating diagonal forensic reader watermark burned directly into pixels
+  ctx.save()
+  ctx.translate(w / 2, h / 2)
+  ctx.rotate(-Math.PI / 6)
+  const fontSize = Math.max(13, Math.round(w * 0.018))
+  ctx.font = `700 ${fontSize}px sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const stepX = Math.max(320, Math.round(w * 0.55))
+  const stepY = Math.max(180, Math.round(h * 0.24))
+  for (let y = -h; y <= h; y += stepY) {
+    for (let x = -w; x <= w; x += stepX) {
+      ctx.fillStyle = 'rgba(15, 42, 51, 0.14)'
+      ctx.fillText(watermarkText, x, y)
+    }
+  }
+  ctx.restore()
+
+  // Bottom forensic identity strip
+  const barH = Math.max(22, Math.round(h * 0.025))
+  ctx.fillStyle = 'rgba(15, 42, 51, 0.78)'
+  ctx.fillRect(0, h - barH, w, barH)
+  ctx.fillStyle = '#f3d27a'
+  ctx.font = `600 ${Math.max(10, Math.round(barH * 0.5))}px sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(watermarkText, w / 2, h - barH / 2)
+
+  return canvas.toBuffer('image/jpeg', 85)
+}
+
 export async function docPage(u: SessionUser, docId: number, page: number): Promise<Readable> {
   const { pages } = viewable(u, docId)
+  if (!Number.isInteger(page) || page < 1 || page > pages.length) throw notFound('Page not found')
   const name = pages[page - 1]
   if (!name) throw notFound('Page not found')
   const body = await openStored(name)
   if (!body) throw bad('The stored page is missing. Upload the document again.')
-  return body
+  const chunks: Buffer[] = []
+  let total = 0
+  for await (const chunk of body) {
+    const b = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as any)
+    total += b.length
+    if (total > 20 * 1024 * 1024) throw bad('Stored page exceeds maximum size.')
+    chunks.push(b)
+  }
+  const rawBuf = Buffer.concat(chunks, total)
+  const wm = `${u.name} · ${u.email} · ${nowIso().slice(0, 16).replace('T', ' ')} UTC · CONFIDENTIAL – SWK PROPERTIES`
+  try {
+    const marked = await renderWatermarkedPage(rawBuf, wm)
+    return Readable.from(marked)
+  } catch {
+    throw bad('Unable to render watermarked document page.')
+  }
 }

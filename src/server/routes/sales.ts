@@ -1,19 +1,35 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { q,tx } from '../db'
-import { createRecord,getDef,getRecord,patchRecord,SYSTEM_CTX,assertCan } from '../engine'
-import { bad,todayStr } from '../util'
-import { body,idOf,need } from './helpers'
-import { convertLead,convertQuoteToJob,reviseQuote,sendQuote } from '../domain/sales'
+import { q, tx } from '../db'
+import { createRecord, getDef, getRecord, patchRecord, assertCan } from '../engine'
+import { bad, forbidden, todayStr } from '../util'
+import { idOf, need } from './helpers'
+import { convertLead, convertQuoteToJob, reviseQuote, sendQuote } from '../domain/sales'
 import { approvalAction } from '../domain/finance'
-import { claimLead,sweepLeadSla,leaderboard,matchUnitsForLead,matchLeadsForUnit,buildSchedule } from '../domain/growth'
+import { claimLead, sweepLeadSla, leaderboard, matchUnitsForLead, matchLeadsForUnit, buildSchedule } from '../domain/growth'
 
 export default async function (app: FastifyInstance) {
   const qid = (req: any) => idOf(req.params.id)
 
-  app.post('/api/quotes/:id/send', async (req) => { need(req, 'sales', 'edit'); const b = z.object({ to: z.string().email().optional(), message: z.string().max(3000).optional() }).parse(req.body ?? {}); return tx(() => sendQuote(qid(req), b.to, b.message, req.ctx)) })
-  app.post('/api/quotes/:id/convert', async (req) => { need(req, 'sales', 'edit'); need(req, 'sales', 'create'); return tx(() => convertQuoteToJob(qid(req), req.ctx)) })
-  app.post('/api/quotes/:id/revise', async (req) => { need(req, 'sales', 'create'); return tx(() => reviseQuote(qid(req), req.ctx)) })
+  app.post('/api/quotes/:id/send', async (req) => {
+    need(req, 'sales', 'edit')
+    const id = qid(req)
+    getRecord(getDef('quotations'), id, req.ctx, { children: false })
+    const b = z.object({ to: z.string().email().optional(), message: z.string().max(3000).optional() }).parse(req.body ?? {})
+    return tx(() => sendQuote(id, b.to, b.message, req.ctx))
+  })
+  app.post('/api/quotes/:id/convert', async (req) => {
+    need(req, 'sales', 'edit'); need(req, 'sales', 'create')
+    const id = qid(req)
+    getRecord(getDef('quotations'), id, req.ctx, { children: false })
+    return tx(() => convertQuoteToJob(id, req.ctx))
+  })
+  app.post('/api/quotes/:id/revise', async (req) => {
+    need(req, 'sales', 'create')
+    const id = qid(req)
+    getRecord(getDef('quotations'), id, req.ctx, { children: false })
+    return tx(() => reviseQuote(id, req.ctx))
+  })
   app.post('/api/quotes/:id/accept', async (req) => {
     need(req, 'sales', 'edit')
     const id = qid(req); const qt = getRecord(getDef('quotations'), id, req.ctx, { children: false })
@@ -23,14 +39,32 @@ export default async function (app: FastifyInstance) {
   })
   app.post('/api/quotes/:id/reject', async (req) => {
     need(req, 'sales', 'edit')
+    const id = qid(req)
+    getRecord(getDef('quotations'), id, req.ctx, { children: false })
     const b = z.object({ reason: z.string().max(300).optional() }).parse(req.body ?? {})
-    return patchRecord(getDef('quotations'), qid(req), { status: 'Rejected', rejection_reason: b.reason ?? null }, req.ctx)
+    return patchRecord(getDef('quotations'), id, { status: 'Rejected', rejection_reason: b.reason ?? null }, req.ctx)
   })
-  app.post('/api/leads/:id/claim', async (req) => { need(req, 'crm', 'edit'); if (!req.user) throw bad('Sign in'); return tx(() => claimLead(idOf((req.params as any).id), req.user!.id)) })
-  app.post('/api/leads/sla-sweep', async (req) => { need(req, 'crm', 'edit'); return tx(() => sweepLeadSla()) })
+  app.post('/api/leads/:id/claim', async (req) => {
+    need(req, 'crm', 'edit')
+    if (!req.user) throw bad('Sign in')
+    const id = idOf((req.params as any).id)
+    getRecord(getDef('leads'), id, req.ctx, { children: false })
+    return tx(() => claimLead(id, req.user!.id))
+  })
+  app.post('/api/leads/sla-sweep', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => { need(req, 'crm', 'edit'); return tx(() => sweepLeadSla()) })
   app.get('/api/growth/leaderboard', async (req) => { need(req, 'crm', 'view'); return leaderboard(String((req.query as any).month || todayStr().slice(0, 7))) })
-  app.get('/api/growth/match/lead/:id', async (req) => { need(req, 'crm', 'view'); return { matches: matchUnitsForLead(idOf((req.params as any).id)) } })
-  app.get('/api/growth/match/unit/:id', async (req) => { need(req, 'properties', 'view'); return { matches: matchLeadsForUnit(idOf((req.params as any).id)) } })
+  app.get('/api/growth/match/lead/:id', async (req) => {
+    need(req, 'crm', 'view'); need(req, 'properties', 'view')
+    const id = idOf((req.params as any).id)
+    getRecord(getDef('leads'), id, req.ctx, { children: false })
+    return { matches: matchUnitsForLead(id) }
+  })
+  app.get('/api/growth/match/unit/:id', async (req) => {
+    need(req, 'properties', 'view'); need(req, 'crm', 'view')
+    const id = idOf((req.params as any).id)
+    getRecord(getDef('units'), id, req.ctx, { children: false })
+    return { matches: matchLeadsForUnit(id) }
+  })
   app.get('/api/growth/payment-schedule', async (req) => {
     need(req, 'properties', 'view')
     const b = z.object({ plan: z.coerce.number().int(), price: z.coerce.number().positive(), start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), handover: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(req.query)
@@ -39,7 +73,16 @@ export default async function (app: FastifyInstance) {
     if (b.handover < b.start) throw bad('Handover cannot be before the start date')
     return { plan: plan.name, ...buildSchedule(plan, b.price, b.start, b.handover) }
   })
-  app.post('/api/leads/:id/convert', async (req) => { need(req, 'crm', 'create'); return tx(() => convertLead(idOf((req.params as any).id), req.ctx)) })
+  app.post('/api/leads/:id/convert', async (req) => {
+    need(req, 'crm', 'create'); need(req, 'crm', 'edit')
+    const id = idOf((req.params as any).id)
+    const lead = getRecord(getDef('leads'), id, req.ctx, { children: false })
+    const isLeadership = req.user!.permissions === '*' || req.user!.role_name === 'Manager'
+    if (!isLeadership && lead.owner_id != null && Number(lead.owner_id) !== req.user!.id) {
+      throw forbidden('You can only convert leads assigned to you')
+    }
+    return tx(() => convertLead(id, req.ctx))
+  })
   app.post('/api/opportunities/:id/quote', async (req) => {
     need(req, 'sales', 'create')
     const o = getRecord(getDef('opportunities'), idOf((req.params as any).id), req.ctx, { children: false })
@@ -56,9 +99,10 @@ export default async function (app: FastifyInstance) {
     if (!['bills', 'payments', 'quotations', 'purchase_orders'].includes(p.entity)) throw bad('Approvals are not used for this record type')
     if (!['request', 'approve', 'reject'].includes(p.action)) throw bad('Unknown action')
     const def = getDef(p.entity)
+    const id = idOf(p.id)
     assertCan(req.ctx, def.module, p.action === 'request' ? 'edit' : 'view')
+    getRecord(def, id, req.ctx, { children: false })
     const b = z.object({ reason: z.string().max(300).optional() }).parse(req.body ?? {})
-    return tx(() => approvalAction(p.entity, idOf(p.id), p.action, b.reason, req.ctx))
+    return tx(() => approvalAction(p.entity, id, p.action, b.reason, req.ctx))
   })
-  void body; void SYSTEM_CTX
 }

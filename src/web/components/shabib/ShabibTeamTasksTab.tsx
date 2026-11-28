@@ -83,12 +83,17 @@ export function ShabibTeamTasksTab() {
     }
   }
 
+  const [togglingIds, setTogglingIds] = useState<Set<number>>(new Set())
   const toggleTask = async (taskId: number) => {
+    if (togglingIds.has(taskId)) return
+    setTogglingIds(s => new Set(s).add(taskId))
     try {
       await patch(`/api/shabib-workspace/tasks/${taskId}/toggle`, {})
       refresh()
     } catch (err: any) {
       toast.error(err.message || 'Could not update task')
+    } finally {
+      setTogglingIds(s => { const n = new Set(s); n.delete(taskId); return n })
     }
   }
 
@@ -100,10 +105,10 @@ export function ShabibTeamTasksTab() {
   return (
     <div className="space-y-6">
       {/* Top KPI Strip + Date Picker */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-card p-5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card p-5 shadow-xs">
         <div>
           <h2 className="m-0 text-[18px] font-bold text-ink flex items-center gap-2">
-            <Users size={18} className="text-[#0e9f6e]" /> Team Roster, Job Roles, Daily To-Do &amp; Verification Authority
+            <Users size={18} className="text-[#166534]" /> Team Roster, Job Roles, Daily To-Do &amp; Verification Authority
           </h2>
           <p className="m-0 mt-0.5 text-xs text-muted">
             Monitor every staff member&apos;s job role, tasks to do vs. completed today, and toggle who is authorized by Shabib to verify GPS-pinned site visits &amp; viewings.
@@ -116,34 +121,34 @@ export function ShabibTeamTasksTab() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <div className="rounded-2xl border border-line bg-card p-3.5">
+        <div className="rounded-xl border border-line bg-card p-3.5">
           <div className="text-[10px] font-bold uppercase tracking-wider text-muted">Total Staff</div>
           <div className="mt-1 font-mono text-2xl font-bold text-ink">{totals.staff_count}</div>
         </div>
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Checked In</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-emerald-900">{totals.checked_in_count}</div>
+        <div className="rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] p-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#166534]">Checked In</div>
+          <div className="mt-1 font-mono text-2xl font-bold text-[#14532d]">{totals.checked_in_count}</div>
         </div>
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
           <div className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Tasks To Do</div>
           <div className="mt-1 font-mono text-2xl font-bold text-amber-950">{totals.open_tasks}</div>
         </div>
-        <div className="rounded-2xl border border-emerald-200 bg-white p-3.5">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Done Today</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-emerald-700">{totals.done_today}</div>
+        <div className="rounded-xl border border-[#bbf7d0] bg-white p-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#166534]">Done Today</div>
+          <div className="mt-1 font-mono text-2xl font-bold text-[#166534]">{totals.done_today}</div>
         </div>
-        <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-3.5">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-sky-800">Site Visits Today</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-sky-950">{totals.visits_today}</div>
+        <div className="rounded-xl border border-[#c5dce9] bg-[#f0f6fa] p-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#1e4e68]">Site Visits Today</div>
+          <div className="mt-1 font-mono text-2xl font-bold text-[#0f2a33]">{totals.visits_today}</div>
         </div>
-        <div className="rounded-2xl border border-[#121212] bg-[#121212] p-3.5 text-white">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#51fec0]">Assigned Verifiers</div>
+        <div className="rounded-xl border border-[#0f2a33] bg-[#0f2a33] p-3.5 text-white">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#d4a752]">Assigned Verifiers</div>
           <div className="mt-1 font-mono text-2xl font-bold">{totals.verifiers_count}</div>
         </div>
       </div>
 
       {/* Staff Roster Table with Role, Today To-Do, Today Done & Verifier Toggle */}
-      <div className="rounded-3xl border border-line bg-card p-5 shadow-xs overflow-x-auto">
+      <div className="rounded-xl border border-line bg-card p-5 shadow-xs overflow-x-auto">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3 className="m-0 text-[15px] font-bold text-ink">Individual Staff Directory &amp; Daily Accountability</h3>
           <span className="text-[11px] text-muted">Click any row to filter their individual to-do list below</span>
@@ -166,7 +171,7 @@ export function ShabibTeamTasksTab() {
                 key={s.user_id}
                 onClick={() => setSelectedStaffId(cur => (cur === s.user_id ? 'all' : s.user_id))}
                 className={`border-b border-line/60 cursor-pointer transition-colors ${
-                  selectedStaffId === s.user_id ? 'bg-[#ecfdf5]/80' : 'hover:bg-soft/60'
+                  selectedStaffId === s.user_id ? 'bg-[#f0fdf4]' : 'hover:bg-soft/60'
                 }`}
               >
                 <td className="py-3 pr-3">
@@ -179,7 +184,7 @@ export function ShabibTeamTasksTab() {
                 </td>
                 <td className="py-3 px-3">
                   <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ${
-                    s.checked_in ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-soft text-muted'
+                    s.checked_in ? 'bg-[#f0fdf4] text-[#166534] border border-[#bbf7d0]' : 'bg-soft text-muted'
                   }`}>
                     <Clock size={11} /> {s.checked_in ? s.attendance_status : 'Not In'}
                   </span>
@@ -187,20 +192,20 @@ export function ShabibTeamTasksTab() {
                 <td className="py-3 px-3">
                   <span className="font-mono font-bold text-ink">{s.tasks_todo.length}</span>
                   {s.overdue_count > 0 && (
-                    <span className="ml-1.5 rounded-full bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                    <span className="ml-1.5 rounded-full bg-[#fff1f2] px-1.5 py-0.5 text-[10px] font-bold text-[#9f1239]">
                       {s.overdue_count} late
                     </span>
                   )}
                 </td>
-                <td className="py-3 px-3 font-mono font-bold text-emerald-700">{s.tasks_done_today.length}</td>
+                <td className="py-3 px-3 font-mono font-bold text-[#166534]">{s.tasks_done_today.length}</td>
                 <td className="py-3 px-3">
                   <span className="inline-flex items-center gap-1 font-mono font-semibold text-ink">
-                    <MapPin size={11} className="text-sky-600" /> {s.field_reports_today.length}
+                    <MapPin size={11} className="text-[#1e4e68]" /> {s.field_reports_today.length}
                   </span>
                 </td>
                 <td className="py-3 pl-3 text-right" onClick={e => e.stopPropagation()}>
                   {s.is_owner ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#121212] px-3 py-1 text-[10.5px] font-bold text-[#51fec0]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#0f2a33] px-3 py-1 text-[10.5px] font-bold text-[#d4a752]">
                       <ShieldCheck size={12} /> Owner (Always)
                     </span>
                   ) : (
@@ -210,11 +215,11 @@ export function ShabibTeamTasksTab() {
                       onClick={() => void toggleVerifier(s.user_id, s.is_verifier, s.name)}
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold border cursor-pointer transition-all ${
                         s.is_verifier
-                          ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : 'border-line bg-white text-ink hover:border-[#121212]'
+                          ? 'border-[#166534] bg-[#166534] text-white'
+                          : 'border-line bg-white text-ink hover:border-[#0f2a33]'
                       }`}
                     >
-                      <UserCheck size={12} /> {s.is_verifier ? 'Assigned Verifier ✓' : 'Assign as Verifier'}
+                      <UserCheck size={12} /> {s.is_verifier ? 'Assigned Verifier' : 'Assign as Verifier'}
                     </button>
                   )}
                 </td>
@@ -226,9 +231,9 @@ export function ShabibTeamTasksTab() {
 
       {/* Bottom Grid: Quick Assign Form + Individual/Team To-Do vs Done Today */}
       <div className="grid gap-5 lg:grid-cols-12">
-        <form onSubmit={createTask} className="lg:col-span-4 rounded-3xl border border-line bg-card p-5 space-y-3 shadow-xs">
+        <form onSubmit={createTask} className="lg:col-span-4 rounded-xl border border-line bg-card p-5 space-y-3 shadow-xs">
           <h3 className="m-0 text-[15px] font-bold text-ink flex items-center gap-2">
-            <Plus size={16} className="text-[#0e9f6e]" /> Assign Daily Individual / Team Task
+            <Plus size={16} className="text-[#166534]" /> Assign Daily Individual / Team Task
           </h3>
           <input
             className="input"
@@ -265,19 +270,19 @@ export function ShabibTeamTasksTab() {
             onChange={setTaskFiles}
             label="Attach files / brief"
           />
-          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#121212] text-[#51fec0]">
+          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45]">
             <Plus size={15} /> Add to Daily To-Do List
           </button>
         </form>
 
-        <div className="lg:col-span-4 rounded-3xl border border-line bg-card p-5 shadow-xs">
+        <div className="lg:col-span-4 rounded-xl border border-line bg-card p-5 shadow-xs">
           <div className="flex items-center justify-between mb-3">
             <h3 className="m-0 text-[15px] font-bold text-ink flex items-center gap-2">
-              <ClipboardList size={16} className="text-amber-600" />
+              <ClipboardList size={16} className="text-[#9a7228]" />
               {focusedStaff ? `${focusedStaff.name}: To Do` : 'Team Tasks To Do'}
             </h3>
             {focusedStaff && (
-              <button type="button" onClick={() => setSelectedStaffId('all')} className="text-xs font-semibold text-[#0e9f6e] underline bg-transparent border-0 cursor-pointer">
+              <button type="button" onClick={() => setSelectedStaffId('all')} className="text-xs font-semibold text-[#166534] underline bg-transparent border-0 cursor-pointer">
                 Show All Team
               </button>
             )}
@@ -319,7 +324,7 @@ export function ShabibTeamTasksTab() {
                     <button
                       type="button"
                       onClick={() => setActiveTask({ id: t.id, title: t.title })}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#121212] px-2.5 py-1 text-[10.5px] font-bold text-[#51fec0] cursor-pointer"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#0f2a33] px-2.5 py-1 text-[10.5px] font-bold text-[#d4a752] hover:bg-[#163a45] cursor-pointer"
                     >
                       <MessageSquarePlus size={11} />
                       <span>Follow Up{t._followup_count > 0 ? ` (${t._followup_count})` : ''}</span>
@@ -346,7 +351,7 @@ export function ShabibTeamTasksTab() {
           </div>
         </div>
 
-        <div className="lg:col-span-4 rounded-3xl border border-emerald-200/80 bg-emerald-50/30 p-5 shadow-xs">
+        <div className="lg:col-span-4 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4]/60 p-5 shadow-xs">
           <h3 className="m-0 mb-3 text-[15px] font-bold text-emerald-950 flex items-center gap-2">
             <CheckCircle2 size={16} className="text-emerald-600" />
             {focusedStaff ? `${focusedStaff.name}: Done (${date})` : `Team Tasks Done (${date})`}

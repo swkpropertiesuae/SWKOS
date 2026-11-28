@@ -59,6 +59,7 @@ public class SwkCallForegroundService extends Service {
 
         Intent openIntent = new Intent(this, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(MainActivity.EXTRA_INTERNAL_NONCE, MainActivity.internalNonce())
             .putExtra(MainActivity.EXTRA_LAUNCH_ROUTE, "/phone");
         PendingIntent openPi = PendingIntent.getActivity(
             this,
@@ -72,6 +73,7 @@ public class SwkCallForegroundService extends Service {
             .setContentText(label)
             .setSmallIcon(R.drawable.ic_stat_swk)
             .setColor(ContextCompat.getColor(this, R.color.swk_mint))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_CALL)

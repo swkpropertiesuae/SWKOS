@@ -1,14 +1,13 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { q,tx } from '../db'
-import { assertCan,createRecord,getDef,getRecord,listRecords,patchRecord } from '../engine'
-import { bad,todayStr } from '../util'
-import { idOf,need } from './helpers'
+import { q, tx } from '../db'
+import { assertCan, createRecord, getDef, getRecord, listRecords, patchRecord } from '../engine'
+import { bad, toCents, todayStr } from '../util'
+import { idOf, need } from './helpers'
 
 export default async function (app: FastifyInstance) {
   const salesContractDef = () => getDef('sales_contracts')
   const escrowAccountDef = () => getDef('escrow_accounts')
-  const escrowTransactionDef = () => getDef('escrow_transactions')
 
   const loadSalesContract = (req: any, edit = false) => {
     const id = idOf(req.params.id)
@@ -60,15 +59,11 @@ export default async function (app: FastifyInstance) {
 
   app.post('/api/sales_contracts/:id/cancel', async (req) => {
     const { id, contract } = loadSalesContract(req, true)
-    const b = z.object({ reason: z.string().min(10).max(1000) }).parse(req.body)
+    const b = z.object({ reason: z.string().trim().min(10).max(1000) }).parse(req.body)
     if (['Completed', 'Cancelled'].includes(contract.status)) throw bad('Contract cannot be cancelled in its current state')
-    return patchRecord(salesContractDef(), id, { status: 'Cancelled' }, req.ctx)
-  })
-
-  // Sales Contract PDF generation
-  app.post('/api/sales_contracts/:id/generate-pdf', async (req) => {
-    const { id, contract } = loadSalesContract(req, true)
-    return { message: 'PDF generation via Document Studio', contract_id: id }
+    const existingNotes = String(contract.notes || '').trim()
+    const nextNotes = [existingNotes, `Cancellation reason (${todayStr()}): ${b.reason}`].filter(Boolean).join('\n')
+    return patchRecord(salesContractDef(), id, { status: 'Cancelled', notes: nextNotes }, { ...req.ctx, auditReason: b.reason })
   })
 
   // Escrow Account management
@@ -80,33 +75,57 @@ export default async function (app: FastifyInstance) {
   })
 
   app.post('/api/escrow_accounts/:id/deposit', async (req) => {
-    const { id, escrow } = loadEscrowAccount(req, true)
-    const b = z.object({ type: z.enum(['Deposit', 'Fee', 'DLD Payment', 'Agent Commission', 'Seller Payout']), amount: z.number().positive(), reference: z.string().max(100).optional(), description: z.string().max(500).optional(), from_party_id: z.number().int().optional(), to_party_id: z.number().int().optional(), related_invoice_id: z.number().int().optional() }).parse(req.body)
+    const b = z.object({
+      type: z.enum(['Deposit', 'Fee', 'DLD Payment', 'Agent Commission', 'Seller Payout']),
+      amount: z.number().finite().positive(),
+      reference: z.string().max(100).optional(),
+      description: z.string().max(500).optional(),
+      from_party_id: z.number().int().positive().optional(),
+      to_party_id: z.number().int().positive().optional(),
+      related_invoice_id: z.number().int().positive().optional(),
+    }).parse(req.body)
     return tx(() => {
-      const transaction = createRecord(getDef('escrow_transactions'), { escrow_account_id: id, type: b.type, amount: b.amount, transaction_date: todayStr(), reference: b.reference, description: b.description, from_party_id: b.from_party_id, to_party_id: b.to_party_id, related_invoice_id: b.related_invoice_id }, req.ctx)
-      const currentReceived = escrow.received_amount ?? 0
-      const newReceived = (escrow.received_amount ?? 0) + b.amount
-      patchRecord(escrowAccountDef(), id, { received_amount: newReceived }, req.ctx)
-      if (newReceived >= escrow.expected_amount) {
-        patchRecord(escrowAccountDef(), id, { status: 'Funds Verified' }, req.ctx)
+      const { id, escrow } = loadEscrowAccount(req, true)
+      if (['Funds Released', 'Closed', 'Cancelled'].includes(escrow.status)) {
+        throw bad('Cannot deposit funds into a released, closed, or cancelled escrow account')
       }
+      const transaction = createRecord(getDef('escrow_transactions'), { escrow_account_id: id, type: b.type, amount: b.amount, transaction_date: todayStr(), reference: b.reference, description: b.description, from_party_id: b.from_party_id, to_party_id: b.to_party_id, related_invoice_id: b.related_invoice_id }, req.ctx)
+      const newReceived = Number(((escrow.received_amount ?? 0) + b.amount).toFixed(2))
+      const patch: Record<string, any> = { received_amount: newReceived }
+      if (escrow.expected_amount != null && newReceived >= escrow.expected_amount) {
+        patch.status = 'Funds Verified'
+      }
+      patchRecord(escrowAccountDef(), id, patch, req.ctx)
       return transaction
     })
   })
 
   app.post('/api/escrow_accounts/:id/release', async (req) => {
-    const { id, escrow } = loadEscrowAccount(req, true)
-    if (!['Funds Verified', 'DLD Submitted', 'Title Transfer Pending'].includes(escrow.status)) {
-      throw bad('Escrow must be verified or in DLD process to release funds')
-    }
-    const b = z.object({ type: z.enum(['Seller Payout', 'Agent Commission', 'DLD Payment', 'Fee']), amount: z.number().positive(), reference: z.string().max(100).optional(), description: z.string().max(500).optional(), to_party_id: z.number().int() }).parse(req.body)
+    assertCan(req.ctx, 'transactions', 'approve')
+    const b = z.object({
+      type: z.enum(['Seller Payout', 'Agent Commission', 'DLD Payment', 'Fee']),
+      amount: z.number().finite().positive(),
+      reference: z.string().max(100).optional(),
+      description: z.string().max(500).optional(),
+      to_party_id: z.number().int().positive(),
+    }).parse(req.body)
     return tx(() => {
-      const transaction = createRecord(getDef('escrow_transactions'), { escrow_account_id: id, type: b.type, amount: b.amount, transaction_date: todayStr(), reference: b.reference, description: b.description, from_party_id: escrow.bank_id, to_party_id: b.to_party_id }, req.ctx)
-      const newReceived = Math.max(0, (escrow.received_amount ?? 0) - b.amount)
-      patchRecord(escrowAccountDef(), id, { received_amount: newReceived }, req.ctx)
-      if (newReceived === 0) {
-        patchRecord(escrowAccountDef(), id, { status: 'Funds Released' }, req.ctx)
+      const { id, escrow } = loadEscrowAccount(req, true)
+      if (!['Funds Verified', 'DLD Submitted', 'Title Transfer Pending'].includes(escrow.status)) {
+        throw bad('Escrow must be verified or in DLD process to release funds')
       }
+      const heldAed = Number(escrow.received_amount ?? 0)
+      const rawHeldCents = q.val<number>(`SELECT COALESCE(received_amount, 0) FROM escrow_accounts WHERE id = ? AND deleted_at IS NULL`, id) ?? 0
+      if (b.amount > heldAed || toCents(b.amount) > rawHeldCents) {
+        throw bad(`Release amount (${b.amount}) exceeds available escrow balance (${heldAed})`)
+      }
+      const newReceived = Number((heldAed - b.amount).toFixed(2))
+      const transaction = createRecord(getDef('escrow_transactions'), { escrow_account_id: id, type: b.type, amount: b.amount, transaction_date: todayStr(), reference: b.reference, description: b.description, from_party_id: escrow.bank_id, to_party_id: b.to_party_id }, req.ctx)
+      const patch: Record<string, any> = { received_amount: Math.max(0, newReceived) }
+      if (newReceived <= 0) {
+        patch.status = 'Funds Released'
+      }
+      patchRecord(escrowAccountDef(), id, patch, req.ctx)
       return transaction
     })
   })
@@ -122,31 +141,23 @@ export default async function (app: FastifyInstance) {
   // Escrow transaction search
   app.get('/api/search/escrow_transactions', async (req) => {
     need(req, 'transactions', 'view')
-    const qs = req.query as any
-    const escrowId = qs.escrow_account_id ? Number(qs.escrow_account_id) : undefined
-    const type = qs.type
-    const from = qs.from
-    const to = qs.to
-    let where = 'WHERE et.deleted_at IS NULL'
-    const params: any[] = []
-    if (escrowId) {
-      where += ' AND et.escrow_account_id = ?'
-      params.push(escrowId)
+    const qs = z.object({
+      escrow_account_id: z.string().trim().min(1).optional(),
+      type: z.string().trim().max(60).optional(),
+      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid from date (YYYY-MM-DD)').optional(),
+      to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid to date (YYYY-MM-DD)').optional(),
+    }).parse(req.query ?? {})
+    const filters: { field: string; op: string; value: any }[] = []
+    if (qs.escrow_account_id !== undefined) {
+      const escrowId = idOf(qs.escrow_account_id)
+      getRecord(escrowAccountDef(), escrowId, req.ctx, { children: false })
+      filters.push({ field: 'escrow_account_id', op: 'eq', value: escrowId })
     }
-    if (type) {
-      where += ' AND et.type = ?'
-      params.push(type)
-    }
-    if (from) {
-      where += ' AND et.transaction_date >= ?'
-      params.push(from)
-    }
-    if (to) {
-      where += ' AND et.transaction_date <= ?'
-      params.push(to)
-    }
-    const rows = q.all('SELECT et.*, et.type, et.amount, et.transaction_date, et.reference, et.description, et.reconciled FROM escrow_transactions et ' + where + ' ORDER BY et.transaction_date DESC, et.id DESC LIMIT 200', ...params)
-    return rows
+    if (qs.type) filters.push({ field: 'type', op: 'eq', value: qs.type })
+    if (qs.from) filters.push({ field: 'transaction_date', op: 'gte', value: qs.from })
+    if (qs.to) filters.push({ field: 'transaction_date', op: 'lte', value: qs.to })
+    const res = listRecords(getDef('escrow_transactions'), { filters, pageSize: 200, sort: 'transaction_date', dir: 'desc' }, req.ctx)
+    return res.rows
   })
 
   // Sales Contract search

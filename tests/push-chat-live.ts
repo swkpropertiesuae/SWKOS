@@ -202,7 +202,7 @@ async function run() {
       headers: hB,
       payload: {
         channel: 'web_push',
-        endpoint: 'https://push.example.test/wp/bravo-1',
+        endpoint: 'https://fcm.googleapis.com/fcm/send/wp-bravo-1',
         keys: { p256dh: 'BOr6x7h2V2xH7kH8Y9M0N1O2P3Q4R5S6T7U8V9W0X1Y2Z3', auth: 'authSecret123456' },
       },
     })
@@ -419,7 +419,7 @@ async function run() {
     assert.equal(res410.failed, 1)
     assert.equal(res410.sent, 1)
     assert.equal(
-      q.val<number>(`SELECT active FROM push_subscriptions WHERE endpoint_or_token = 'https://push.example.test/wp/bravo-1'`),
+      q.val<number>(`SELECT active FROM push_subscriptions WHERE endpoint_or_token = 'https://fcm.googleapis.com/fcm/send/wp-bravo-1'`),
       0,
       'HTTP 410 must set push_subscriptions.active = 0',
     )
@@ -481,7 +481,7 @@ async function run() {
       headers: hB,
       payload: {
         channel: 'web_push',
-        endpoint: 'https://push.example.test/wp/bravo-2',
+        endpoint: 'https://fcm.googleapis.com/fcm/send/wp-bravo-2',
         keys: { p256dh: 'BOr6x7h2V2xH7kH8Y9M0N1O2P3Q4R5S6T7U8V9W0X1Y2Z3', auth: 'authSecret123456' },
       },
     })

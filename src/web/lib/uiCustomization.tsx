@@ -23,6 +23,7 @@ import { useLocation } from 'react-router-dom'
 import { useMeta } from './meta'
 import { del, get, put } from './api'
 import { useToast } from './toast'
+import { isOwnerSwkUser } from '@shared/swk-staff-access'
 import {
   DEFAULT_UI_PINNING,
   DEFAULT_UI_THEME,
@@ -345,7 +346,16 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
     loc.pathname.startsWith('/print') ||
     loc.pathname.startsWith('/t/') ||
     loc.pathname.startsWith('/l/') ||
-    loc.pathname === '/accept-invite'
+    loc.pathname.startsWith('/p/') ||
+    loc.pathname === '/accept-invite' ||
+    loc.pathname === '/reception-qr' ||
+    loc.pathname.startsWith('/reception-qr/') ||
+    loc.pathname === '/qr-checkin' ||
+    loc.pathname.startsWith('/qr-checkin/') ||
+    loc.pathname === '/swk/reception-qr' ||
+    loc.pathname.startsWith('/swk/reception-qr/') ||
+    loc.pathname === '/qr-reception' ||
+    loc.pathname.startsWith('/qr-reception/')
   const isPrintRouteRef = useRef(isPrintRoute)
   isPrintRouteRef.current = isPrintRoute
 
@@ -441,7 +451,8 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
           const cd = parsed.companyDefault ? sanitizeUiTheme(parsed.companyDefault) : null
           const pt = parsed.personalTheme ? sanitizeUiTheme(parsed.personalTheme) : null
           const pn = filterPinningForUser(sanitizeUiPinning(parsed.pinning), me, can, lookupEntityModuleRef.current).pinning
-          const own = Boolean(parsed.isOwner)
+          // Never trust localStorage for isOwner — derive only from verified authenticated identity
+          const own = isOwnerSwkUser(me)
           companyDefaultRef.current = cd
           personalThemeRef.current = pt
           pinningRef.current = pn
@@ -456,16 +467,16 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
       /* ignore corrupt cache */
     }
 
-    // Never fire background API call when mounted directly on a /print/* route (PDF rendering)
+    // Never fire background API call when mounted directly on a /print/* or public route
     if (isPrintRouteRef.current) return
 
     void get<ServerUiPrefsResponse>('/api/auth/ui-preferences')
       .then(res => {
         if (gen !== sessionGenRef.current) return
-        const cd = res.companyDefault ?? null
-        const pt = res.personalTheme ?? null
+        const cd = res.companyDefault ? sanitizeUiTheme(res.companyDefault) : null
+        const pt = res.personalTheme ? sanitizeUiTheme(res.personalTheme) : null
         const pn = sanitizeUiPinning(res.pinning, DEFAULT_UI_PINNING)
-        const own = Boolean(res.isOwner)
+        const own = Boolean(res.isOwner) && isOwnerSwkUser(me)
         companyDefaultRef.current = cd
         personalThemeRef.current = pt
         pinningRef.current = pn
@@ -523,18 +534,18 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
         const res = await put<ServerUiPrefsResponse>('/api/auth/ui-preferences', payload)
         if (gen !== sessionGenRef.current) return
 
-        const nextCd = res.companyDefault ?? null
+        const nextCd = res.companyDefault ? sanitizeUiTheme(res.companyDefault) : null
         companyDefaultRef.current = nextCd
         setCompanyDefault(nextCd)
 
-        const nextOwn = Boolean(res.isOwner)
+        const nextOwn = Boolean(res.isOwner) && isOwnerSwkUser(me)
         isOwnerRef.current = nextOwn
         setIsOwner(nextOwn)
 
         // Section-scoped stale-response protection: NEVER clobber newer local edits!
         let nextPt = personalThemeRef.current
         if (payload.theme !== undefined && themeVersionRef.current === reqThemeVer) {
-          nextPt = res.personalTheme ?? null
+          nextPt = res.personalTheme ? sanitizeUiTheme(res.personalTheme) : null
           personalThemeRef.current = nextPt
           setPersonalTheme(nextPt)
         }
@@ -744,7 +755,7 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
     try {
       const res = await del<ServerUiPrefsResponse>('/api/auth/ui-preferences?scope=theme')
       if (gen !== sessionGenRef.current) return
-      const cd = res.companyDefault ?? null
+      const cd = res.companyDefault ? sanitizeUiTheme(res.companyDefault) : null
       const pn = pinTimer.current !== null ? pinningRef.current : sanitizeUiPinning(res.pinning, DEFAULT_UI_PINNING)
       companyDefaultRef.current = cd
       personalThemeRef.current = null
@@ -777,7 +788,7 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
     try {
       const res = await del<ServerUiPrefsResponse>('/api/auth/ui-preferences?scope=all')
       if (gen !== sessionGenRef.current) return
-      const cd = res.companyDefault ?? null
+      const cd = res.companyDefault ? sanitizeUiTheme(res.companyDefault) : null
       const emptyPin = structuredClone(DEFAULT_UI_PINNING)
       companyDefaultRef.current = cd
       personalThemeRef.current = null
@@ -823,7 +834,7 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
       )
       const res = await put<ServerUiPrefsResponse>('/api/auth/ui-preferences/company-default', { theme: currentTheme })
       if (gen !== sessionGenRef.current) return
-      const nextCd = res.companyDefault ?? currentTheme
+      const nextCd = res.companyDefault ? sanitizeUiTheme(res.companyDefault) : sanitizeUiTheme(currentTheme)
       companyDefaultRef.current = nextCd
       setCompanyDefault(nextCd)
       persistLocalSnapshot(me.id, me.demo, {

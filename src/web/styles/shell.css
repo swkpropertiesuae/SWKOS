@@ -1,6 +1,6 @@
 /* =====================================================================================
-   SWK OS — Swiss Architectural Shell, Frosted Header, Glass Sidebar & Mobile Floating Nav
-   Exact visual continuation of swkpropertiesuae.com.
+   SWK OS — Odoo / Zoho Institutional Enterprise Shell
+   Single-row 56px Top Bar · Structured 236px Collapsible Sidebar · Flat Workflow Stepper
    All rules sit cleanly inside @layer components so Tailwind v4 utilities always win.
    ===================================================================================== */
 
@@ -11,7 +11,7 @@
     flex-direction: column;
     height: 100%;
     min-height: 0;
-    background: transparent;
+    background: var(--bg);
   }
   .swk-main-col {
     position: relative;
@@ -34,14 +34,14 @@
   @media (min-width: 960px) {
     .swk-body.has-sidebar {
       display: grid;
-      grid-template-columns: 252px minmax(0, 1fr);
+      grid-template-columns: 236px minmax(0, 1fr);
       flex: 1;
       min-height: 0;
       overflow: hidden;
-      transition: grid-template-columns 0.22s var(--ease);
+      transition: grid-template-columns 0.18s var(--ease);
     }
     .swk-body.has-sidebar.is-collapsed {
-      grid-template-columns: 76px minmax(0, 1fr);
+      grid-template-columns: 64px minmax(0, 1fr);
     }
   }
 
@@ -49,7 +49,7 @@
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 22px clamp(16px, 2.2vw, 34px) 96px;
+    padding: 18px clamp(16px, 2vw, 28px) 84px;
     position: relative;
     scroll-behavior: smooth;
     min-width: 0;
@@ -67,7 +67,7 @@
     max-width: 100%;
   }
 
-  /* ------------------------------------------------ Premium White Header with Logo Color Tricolor Accent */
+  /* ------------------------------------------------ Enterprise Top Bar (56px, flat hairline) */
   .swk-top {
     position: sticky;
     top: 0;
@@ -75,69 +75,53 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    height: 68px;
-    padding: 0 clamp(14px, 2vw, 28px);
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(20px) saturate(1.2);
-    -webkit-backdrop-filter: blur(20px) saturate(1.2);
-    border-bottom: 1px solid rgba(15, 16, 20, 0.08);
-    box-shadow: 0 10px 30px -16px rgba(10, 11, 14, 0.1);
+    height: 56px;
+    padding: 0 clamp(14px, 1.8vw, 24px);
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
     color: var(--ink);
     flex: none;
   }
-  .swk-top::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, #d4a955 0%, #ebc97c 35%, #1e6b43 68%, #96202f 100%);
-    opacity: 0.72;
-    pointer-events: none;
-  }
   :root[data-theme='dark'] .swk-top {
-    background: rgba(18, 20, 24, 0.88);
+    background: var(--card);
     border-bottom-color: var(--line);
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36);
   }
   .swk-top-brand {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    padding: 4px 8px;
-    border-radius: 14px;
-    transition: background 0.2s var(--ease);
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 7px;
+    transition: background 0.15s var(--ease);
     flex: none;
   }
   .swk-top-brand:hover {
-    background: rgba(18, 18, 18, 0.045);
+    background: var(--hover);
   }
   .swk-top-brand .icon {
-    height: 36px;
-    width: 36px;
+    height: 30px;
+    width: 30px;
     object-fit: contain;
-    filter: drop-shadow(0 4px 12px rgba(12, 56, 96, 0.14));
   }
   .swk-top-brand .word {
-    height: 30px;
+    height: 24px;
     width: auto;
     object-fit: contain;
   }
   .swk-top-title {
     display: flex;
     flex-direction: column;
-    min-width: 0;
+    flex: 1 1 auto;
+    min-width: 120px;
     padding-left: 12px;
-    border-left: 1px solid rgba(18, 18, 18, 0.09);
+    border-left: 1px solid var(--line);
   }
   .swk-top-title .crumb {
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 11.5px;
+    font-size: 12.5px;
     font-weight: 500;
-    letter-spacing: 0.04em;
     color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
@@ -145,7 +129,7 @@
   }
   .swk-top-title .crumb a {
     color: var(--muted);
-    transition: color 0.15s;
+    transition: color 0.14s;
   }
   .swk-top-title .crumb a:hover {
     color: var(--ink);
@@ -155,110 +139,104 @@
     font-weight: 600;
   }
 
-  /* Frosted Swiss Header Controls */
+  /* Header Controls */
   .swk-chip {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    height: 36px;
-    padding: 0 13px;
-    border-radius: 999px;
-    font-size: 11.5px;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--body);
-    background: rgba(255, 255, 255, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.9);
+    background: var(--soft);
+    border: 1px solid var(--line);
     white-space: nowrap;
-    box-shadow: 0 6px 20px rgba(12, 56, 96, 0.06), 0 0 0 1px rgba(18, 18, 18, 0.05);
-  }
-  :root[data-theme='dark'] .swk-chip {
-    background: var(--card);
-    border-color: var(--line);
-    box-shadow: none;
   }
   .swk-chip b {
     color: var(--ink);
     font-weight: 600;
   }
   .swk-chip .dot {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 999px;
-    background: #0e9f6e;
-    box-shadow: 0 0 0 3px rgba(14, 159, 110, 0.18);
+    background: var(--emerald);
   }
 
   .swk-search-pill {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    height: 38px;
-    padding: 0 13px;
-    min-width: 224px;
-    border-radius: 999px;
-    border: 1px solid rgba(18, 18, 18, 0.09);
-    background: rgba(255, 255, 255, 0.86);
+    height: 34px;
+    padding: 0 10px;
+    min-width: 160px;
+    flex: none;
+    white-space: nowrap;
+    border-radius: 7px;
+    border: 1px solid var(--line-strong);
+    background: var(--soft);
     color: var(--muted);
     font-size: 13px;
     cursor: pointer;
-    box-shadow: 0 6px 20px rgba(12, 56, 96, 0.06);
-    transition: border-color 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease), background 0.2s var(--ease);
+    transition: border-color 0.14s var(--ease), color 0.14s var(--ease), background 0.14s var(--ease);
   }
-  :root[data-theme='dark'] .swk-search-pill {
-    background: var(--card);
-    border-color: var(--line);
+  .swk-search-pill span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 140px;
   }
   .swk-search-pill:hover {
-    border-color: #121212;
-    background: #ffffff;
-    color: #121212;
-    box-shadow: 0 10px 26px rgba(12, 56, 96, 0.11);
+    border-color: var(--ink);
+    background: var(--card);
+    color: var(--ink);
   }
   .swk-search-pill kbd {
     margin-left: auto;
     font: 600 10px var(--font-mono);
-    background: var(--soft);
-    color: var(--body);
+    background: var(--card);
+    color: var(--muted);
     border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 2px 6px;
+    border-radius: 4px;
+    padding: 1px 5px;
+    white-space: nowrap;
+    flex: none;
+  }
+  @media (max-width: 1240px) {
+    .swk-top .swk-chip {
+      display: none;
+    }
   }
 
   .swk-tbtn,
   .swk-menu-btn {
     position: relative;
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
     display: grid;
     place-items: center;
-    border-radius: 999px;
-    border: 1px solid rgba(18, 18, 18, 0.09);
-    background: rgba(255, 255, 255, 0.88);
-    color: var(--ink);
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--body);
     cursor: pointer;
     flex: none;
-    box-shadow: 0 6px 20px rgba(12, 56, 96, 0.06);
-    transition: background 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.18s var(--ease);
-  }
-  :root[data-theme='dark'] .swk-tbtn,
-  :root[data-theme='dark'] .swk-menu-btn {
-    background: var(--card);
-    border-color: var(--line);
+    transition: background 0.14s var(--ease), border-color 0.14s var(--ease), color 0.14s var(--ease);
   }
   .swk-tbtn:hover,
   .swk-menu-btn:hover {
-    background: linear-gradient(155deg, #21232b 0%, #0a0b0e 60%, #050507 100%);
-    border-color: #d4a955;
-    color: #ebc97c;
-    transform: translateY(-2px);
-    box-shadow: 0 12px 24px -10px rgba(10, 11, 14, 0.45);
+    background: var(--hover);
+    border-color: var(--line-strong);
+    color: var(--ink);
   }
   .swk-tbtn .count {
     position: absolute;
     top: -4px;
     right: -4px;
-    min-width: 18px;
-    height: 18px;
+    min-width: 17px;
+    height: 17px;
     padding: 0 4px;
     border-radius: 999px;
     display: grid;
@@ -266,8 +244,8 @@
     font-size: 10px;
     font-weight: 700;
     color: #ffffff;
-    background: #dc2626;
-    border: 2px solid #ffffff;
+    background: var(--signal);
+    border: 2px solid var(--card);
   }
   .swk-menu-btn {
     display: none;
@@ -275,81 +253,78 @@
 
   .swk-create {
     position: relative;
-    overflow: hidden;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 38px;
-    padding: 0 16px;
-    border-radius: 999px;
-    border: 1px solid rgba(212, 169, 85, 0.55);
-    background: linear-gradient(155deg, #21232b 0%, #0b0c10 56%, #050507 100%);
-    color: #ebc97c;
-    font-size: 11.5px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 7px;
+    border: 1px solid #0f2a33;
+    background: #0f2a33;
+    color: #ffffff;
+    font-size: 12.5px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.01em;
     cursor: pointer;
     flex: none;
-    box-shadow: 0 12px 26px -10px rgba(10, 11, 14, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.24);
-    transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.18s var(--ease), box-shadow 0.2s var(--ease);
+    white-space: nowrap;
+    transition: background 0.14s var(--ease), border-color 0.14s var(--ease);
   }
   .swk-create:hover {
-    border-color: #ebc97c;
-    color: #ffffff;
-    transform: translateY(-2px);
-    box-shadow: 0 16px 32px -10px rgba(10, 11, 14, 0.6), 0 0 0 1px rgba(212, 169, 85, 0.4);
+    background: #163a45;
+    border-color: #163a45;
+  }
+  :root[data-theme='dark'] .swk-create {
+    background: #d4a752;
+    border-color: #d4a752;
+    color: #0f2a33;
+  }
+  :root[data-theme='dark'] .swk-create:hover {
+    background: #e0b868;
+    border-color: #e0b868;
   }
 
   .swk-avatar {
-    width: 38px;
-    height: 38px;
-    border-radius: 999px;
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
     display: grid;
     place-items: center;
     flex: none;
     font-weight: 600;
-    font-size: 12.5px;
+    font-size: 12px;
     color: #ffffff;
-    background: #121212;
-    border: 2px solid rgba(255, 255, 255, 0.95);
-    box-shadow: 0 6px 18px rgba(12, 56, 96, 0.14);
+    background: #0f2a33;
+    border: 1px solid var(--line-strong);
     overflow: hidden;
     padding: 0;
-    transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    transition: border-color 0.14s var(--ease);
   }
   .swk-avatar:hover {
-    transform: scale(1.04);
-    box-shadow: 0 10px 24px rgba(12, 56, 96, 0.2);
+    border-color: var(--logo-gold);
   }
 
-  /* Frosted Dropdown Menus */
+  /* Dropdown Menus */
   .swk-menu {
     position: absolute;
     right: 0;
-    top: calc(100% + 10px);
-    min-width: 276px;
-    max-width: min(388px, calc(100vw - 24px));
-    padding: 6px;
-    border-radius: 22px;
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(24px) saturate(1.4);
-    -webkit-backdrop-filter: blur(24px) saturate(1.4);
-    border: 1px solid rgba(255, 255, 255, 0.92);
-    z-index: 80;
-    box-shadow: 0 24px 64px rgba(12, 56, 96, 0.16), 0 0 0 1px rgba(18, 18, 18, 0.06);
-  }
-  :root[data-theme='dark'] .swk-menu {
+    top: calc(100% + 6px);
+    min-width: 268px;
+    max-width: min(380px, calc(100vw - 24px));
+    padding: 5px;
+    border-radius: 10px;
     background: var(--popover);
-    border-color: var(--line);
+    border: 1px solid var(--line);
+    z-index: 80;
+    box-shadow: var(--surface-floating);
   }
   .swk-menu a,
   .swk-menu button.item {
     display: flex;
     align-items: center;
-    gap: 11px;
-    padding: 8px 10px;
-    border-radius: 14px;
+    gap: 10px;
+    padding: 7px 9px;
+    border-radius: 6px;
     font-size: 13px;
     font-weight: 500;
     color: var(--ink);
@@ -359,28 +334,33 @@
     cursor: pointer;
     text-align: start;
     text-decoration: none;
-    transition: background 0.16s var(--ease), color 0.16s var(--ease);
+    transition: background 0.12s var(--ease), color 0.12s var(--ease);
   }
   .swk-menu a:hover,
   .swk-menu button.item:hover {
-    background: var(--soft);
+    background: var(--hover);
     color: var(--ink);
   }
   .swk-menu .ic {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
     display: grid;
     place-items: center;
     background: var(--soft);
     color: var(--ink);
     flex: none;
-    transition: background 0.16s, color 0.16s;
+    transition: background 0.14s, color 0.14s;
   }
   .swk-menu a:hover .ic,
   .swk-menu button.item:hover .ic {
-    background: #121212;
-    color: #51fec0;
+    background: #0f2a33;
+    color: #ffffff;
+  }
+  :root[data-theme='dark'] .swk-menu a:hover .ic,
+  :root[data-theme='dark'] .swk-menu button.item:hover .ic {
+    background: #d4a752;
+    color: #0f2a33;
   }
   .swk-menu small {
     display: block;
@@ -390,14 +370,13 @@
   .swk-menu .sep {
     height: 1px;
     background: var(--line);
-    margin: 6px 6px;
+    margin: 5px 4px;
   }
 
-  /* ------------------------------------------------ Frosted Architectural Sidebar */
+  /* ------------------------------------------------ Enterprise Collapsible Left Sidebar */
   .swk-app-sidebar {
-    background: #ffffff;
-    border-right: 1px solid rgba(15, 16, 20, 0.08);
-    box-shadow: 10px 0 32px -18px rgba(10, 11, 14, 0.09);
+    background: var(--soft);
+    border-right: 1px solid var(--line);
     color: var(--ink);
     display: flex;
     flex-direction: column;
@@ -407,15 +386,11 @@
     overflow-x: hidden;
     z-index: 30;
   }
-  :root[data-theme='dark'] .swk-app-sidebar {
-    background: rgba(20, 23, 28, 0.94);
-    border-right-color: var(--line);
-  }
   .swk-sidebar-nav {
     display: flex;
     flex-direction: column;
-    padding: 14px 12px 24px;
-    gap: 6px;
+    padding: 10px 10px 24px;
+    gap: 4px;
     min-width: 0;
   }
   .swk-sidebar-head {
@@ -424,98 +399,102 @@
     justify-content: space-between;
     gap: 6px;
     padding: 2px 2px 8px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 4px;
   }
   .swk-sidebar-back {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 11.5px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 600;
     color: var(--body);
-    padding: 6px 11px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid rgba(18, 18, 18, 0.09);
-    transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    transition: background 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
   }
   .swk-sidebar-back:hover {
-    background: #121212;
+    background: #0f2a33;
     color: #ffffff;
-    border-color: #121212;
+    border-color: #0f2a33;
   }
   .swk-sidebar-collapse-btn {
-    width: 30px;
-    height: 30px;
-    border-radius: 999px;
-    border: 1px solid rgba(18, 18, 18, 0.09);
-    background: rgba(255, 255, 255, 0.9);
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--card);
     color: var(--body);
     display: grid;
     place-items: center;
     cursor: pointer;
     flex: none;
-    transition: background 0.16s, color 0.16s, border-color 0.16s;
+    transition: background 0.14s, color 0.14s, border-color 0.14s;
   }
   .swk-sidebar-collapse-btn:hover {
-    background: #121212;
-    color: #51fec0;
-    border-color: #121212;
+    background: var(--hover);
+    color: var(--ink);
+    border-color: var(--line-strong);
   }
   .swk-sidebar-group {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
   }
   .swk-sidebar-group-label {
     display: flex;
     align-items: center;
     gap: 7px;
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 600;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
-    padding: 8px 10px 6px;
+    padding: 8px 8px 5px;
   }
   .swk-sidebar-link {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 9px 12px;
-    border-radius: 14px;
-    font-size: 13.5px;
+    gap: 9px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--body);
     background: transparent;
     border: 1px solid transparent;
     text-decoration: none;
-    transition: background 0.18s var(--ease), color 0.18s var(--ease), border-color 0.18s var(--ease);
+    transition: background 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
     min-width: 0;
   }
   .swk-sidebar-link svg {
     flex: none;
     color: var(--muted);
-    transition: color 0.18s var(--ease);
+    transition: color 0.14s var(--ease);
   }
   .swk-sidebar-link:hover {
-    background: rgba(255, 255, 255, 0.85);
+    background: var(--hover);
     color: var(--ink);
-    border-color: rgba(18, 18, 18, 0.08);
   }
   .swk-sidebar-link:hover svg {
     color: var(--ink);
   }
   .swk-sidebar-link.active {
-    background: linear-gradient(152deg, #1f212a 0%, #0b0c10 58%, #050507 100%);
+    background: #0f2a33;
     color: #ffffff;
-    border-color: rgba(212, 169, 85, 0.45);
+    border-color: #0f2a33;
     font-weight: 600;
-    box-shadow: 0 14px 28px -12px rgba(10, 11, 14, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
   .swk-sidebar-link.active svg {
-    color: #ebc97c;
+    color: #d4a752;
+  }
+  :root[data-theme='dark'] .swk-sidebar-link.active {
+    background: rgba(212, 167, 82, 0.16);
+    color: #f8fafc;
+    border-color: rgba(212, 167, 82, 0.45);
   }
   .swk-sidebar-link-tx {
     white-space: nowrap;
@@ -528,15 +507,15 @@
     font-size: 10px;
     font-weight: 600;
     font-family: var(--font-mono);
-    padding: 2px 6px;
-    border-radius: 999px;
-    background: rgba(18, 18, 18, 0.05);
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(15, 42, 51, 0.06);
     color: var(--muted);
     flex: none;
   }
   .swk-sidebar-link.active .swk-sidebar-step-badge {
-    background: rgba(212, 169, 85, 0.2);
-    color: #ebc97c;
+    background: rgba(255, 255, 255, 0.14);
+    color: #e6c67c;
   }
   .swk-app-sidebar.is-collapsed .swk-sidebar-group-label,
   .swk-app-sidebar.is-collapsed .swk-sidebar-link-tx,
@@ -545,39 +524,32 @@
   }
   .swk-app-sidebar.is-collapsed .swk-sidebar-link {
     justify-content: center;
-    padding: 10px;
+    padding: 9px;
   }
   .swk-app-sidebar.is-collapsed .swk-sidebar-head {
     flex-direction: column;
   }
 
-  /* ------------------------------------------------ Frosted Inline Sequential Workflow Stepper */
+  /* ------------------------------------------------ Inline Workflow Stepper (Flat Enterprise Bar) */
   .swk-workflow-bar {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 14px;
-    margin-bottom: 18px;
-    border-radius: 24px;
-    background: var(--card-glass);
-    backdrop-filter: blur(20px) saturate(1.3);
-    -webkit-backdrop-filter: blur(20px) saturate(1.3);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--surface-raised);
-  }
-  :root[data-theme='dark'] .swk-workflow-bar {
+    padding: 6px 10px;
+    margin-bottom: 14px;
+    border-radius: 8px;
     background: var(--card);
-    border-color: var(--line);
+    border: 1px solid var(--line);
+    box-shadow: var(--surface-raised);
   }
   .swk-workflow-steps {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     overflow-x: auto;
     scrollbar-width: none;
     flex: 1;
     min-width: 0;
-    padding: 2px 0;
   }
   .swk-workflow-steps::-webkit-scrollbar {
     display: none;
@@ -585,36 +557,40 @@
   .swk-wf-pill {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    height: 34px;
-    padding: 0 13px;
-    border-radius: 999px;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 6px;
     font-size: 12px;
     font-weight: 500;
     color: var(--body);
-    background: rgba(255, 255, 255, 0.72);
-    border: 1px solid rgba(18, 18, 18, 0.07);
+    background: transparent;
+    border: 1px solid transparent;
     white-space: nowrap;
     flex: none;
-    transition: background 0.18s var(--ease), color 0.18s var(--ease), border-color 0.18s var(--ease), transform 0.16s var(--ease);
+    transition: background 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
   }
   .swk-wf-pill:hover {
-    background: #ffffff;
-    border-color: rgba(18, 18, 18, 0.25);
-    color: #121212;
+    background: var(--hover);
+    color: var(--ink);
   }
   .swk-wf-pill.active {
-    background: linear-gradient(155deg, #21232c 0%, #0a0b0e 60%, #050507 100%);
+    background: #0f2a33;
     color: #ffffff;
-    border-color: rgba(212, 169, 85, 0.5);
-    box-shadow: 0 12px 24px -10px rgba(10, 11, 14, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    border-color: #0f2a33;
+    font-weight: 600;
+  }
+  :root[data-theme='dark'] .swk-wf-pill.active {
+    background: #d4a752;
+    color: #0f2a33;
+    border-color: #d4a752;
   }
   .swk-wf-num {
     display: inline-grid;
     place-items: center;
-    width: 19px;
-    height: 19px;
-    border-radius: 999px;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
     font-size: 10px;
     font-weight: 600;
     font-family: var(--font-mono);
@@ -622,8 +598,12 @@
     color: var(--ink);
   }
   .swk-wf-pill.active .swk-wf-num {
-    background: #d4a955;
-    color: #0a0b0e;
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+  }
+  :root[data-theme='dark'] .swk-wf-pill.active .swk-wf-num {
+    background: rgba(15, 42, 51, 0.2);
+    color: #0f2a33;
   }
   .swk-wf-nav {
     display: inline-flex;
@@ -637,8 +617,8 @@
   /* ------------------------------------------------ Coordinated Desktop Bottom-Right Dock Rail */
   .swk-dock-rail {
     position: fixed;
-    bottom: 18px;
-    right: 22px;
+    bottom: 16px;
+    right: 20px;
     z-index: 65;
     display: none;
     align-items: flex-end;
@@ -654,37 +634,36 @@
     }
   }
 
-  /* ------------------------------------------------ Editorial Frosted Live Notifications (trending-project-popups DNA) */
+  /* ------------------------------------------------ Live Notifications (Clean Enterprise Toast Cards) */
   .swk-live-stack {
     position: fixed;
-    top: 80px;
-    right: 18px;
+    top: 66px;
+    right: 16px;
     z-index: 120;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    width: min(384px, calc(100vw - 32px));
+    gap: 8px;
+    width: min(376px, calc(100vw - 32px));
     pointer-events: none;
   }
   .swk-live-card {
     pointer-events: auto;
     position: relative;
     display: flex;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(24px) saturate(1.4);
-    -webkit-backdrop-filter: blur(24px) saturate(1.4);
-    border: 1px solid rgba(255, 255, 255, 0.92);
-    border-radius: 22px;
-    box-shadow: 0 18px 46px rgba(12, 35, 58, 0.16), 0 0 0 1px rgba(18, 18, 18, 0.06);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 3px solid #0f2a33;
+    border-radius: 8px;
+    box-shadow: var(--surface-floating);
     overflow: hidden;
   }
   .swk-live-body {
     flex: 1;
     display: flex;
-    gap: 12px;
+    gap: 11px;
     align-items: flex-start;
     text-align: left;
-    padding: 13px 38px 13px 14px;
+    padding: 12px 34px 12px 12px;
     background: transparent;
     border: 0;
     cursor: pointer;
@@ -692,14 +671,13 @@
   }
   .swk-live-ic {
     flex: none;
-    width: 38px;
-    height: 38px;
-    border-radius: 999px;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
     display: grid;
     place-items: center;
-    background: linear-gradient(155deg, #21232c 0%, #0a0b0e 65%, #050507 100%);
-    color: #ebc97c;
-    box-shadow: 0 8px 18px -6px rgba(10, 11, 14, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    background: #0f2a33;
+    color: #d4a752;
   }
   .swk-live-tx {
     display: grid;
@@ -707,44 +685,43 @@
     min-width: 0;
   }
   .swk-live-tx b {
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
-    color: #0a0b0e;
+    color: var(--ink);
     line-height: 1.3;
-    letter-spacing: -0.015em;
   }
   .swk-live-tx small {
     font-size: 12px;
-    color: #4a4a4a;
+    color: var(--body);
     line-height: 1.4;
   }
   .swk-live-tx em {
     font-style: normal;
     font-size: 10.5px;
-    color: #1e6b43;
-    font-weight: 700;
+    color: var(--emerald);
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.12em;
-    margin-top: 3px;
+    letter-spacing: 0.08em;
+    margin-top: 2px;
   }
   .swk-live-x {
     position: absolute;
-    top: 10px;
-    right: 10px;
-    width: 26px;
-    height: 26px;
-    border-radius: 999px;
+    top: 8px;
+    right: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
     border: 0;
     background: transparent;
-    color: #64748b;
+    color: var(--muted);
     cursor: pointer;
     display: grid;
     place-items: center;
-    transition: background 0.15s, color 0.15s;
+    transition: background 0.14s, color 0.14s;
   }
   .swk-live-x:hover {
-    background: rgba(18, 18, 18, 0.07);
-    color: #121212;
+    background: var(--hover);
+    color: var(--ink);
   }
 
   /* ------------------------------------------------ Responsive Breakpoints & Mobile Drawer */
@@ -770,26 +747,25 @@
       left: 0;
       top: 0;
       bottom: 0;
-      width: min(300px, 86vw);
+      width: min(296px, 86vw);
       z-index: 95;
       transform: translateX(-105%);
-      transition: transform 0.24s var(--ease);
+      transition: transform 0.2s var(--ease);
       border-right: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.96);
+      background: var(--card);
       box-shadow: none;
       padding-top: env(safe-area-inset-top, 0px);
     }
     .swk-body.sb-open .swk-app-sidebar {
       transform: translateX(0);
-      box-shadow: 0 24px 64px -12px rgba(12, 35, 58, 0.3);
+      box-shadow: 0 18px 48px rgba(15, 23, 42, 0.25);
     }
     .swk-body.sb-open .swk-sb-scrim {
       display: block;
       position: fixed;
       inset: 0;
       z-index: 90;
-      background: rgba(12, 22, 34, 0.4);
-      backdrop-filter: blur(4px);
+      background: rgba(15, 23, 42, 0.45);
     }
     .swk-sidebar-head .swk-sidebar-collapse-btn {
       display: none;
@@ -802,32 +778,29 @@
     }
   }
 
-  /* ------------------------------------------------ Mobile Floating Frosted Bottom Navigation */
+  /* ------------------------------------------------ Mobile Bottom Navigation */
   .swk-mobile-bottom-nav {
     display: none;
   }
   @media (max-width: 768px) {
     .swk-top {
-      height: 60px;
-      padding: 0 14px;
+      height: 54px;
+      padding: 0 12px;
       gap: 8px;
-      background: rgba(255, 255, 255, 0.86);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.78);
-      box-shadow: 0 8px 24px rgba(12, 56, 96, 0.07);
     }
     .swk-top-brand .icon {
-      height: 32px;
-      width: 32px;
+      height: 28px;
+      width: 28px;
     }
     .swk-main {
-      padding: 14px 16px calc(108px + env(safe-area-inset-bottom, 0px));
+      padding: 14px 14px calc(92px + env(safe-area-inset-bottom, 0px));
     }
     .swk-hide-sm {
       display: none !important;
     }
     .swk-search-pill {
-      min-width: 38px;
-      width: 38px;
+      min-width: 34px;
+      width: 34px;
       padding: 0;
       justify-content: center;
     }
@@ -835,39 +808,31 @@
       display: none;
     }
     .swk-workflow-bar {
-      padding: 8px 10px;
-      border-radius: 18px;
-      margin-bottom: 14px;
+      padding: 6px 8px;
+      margin-bottom: 12px;
     }
     .swk-wf-nav {
       display: none;
     }
     .swk-live-stack {
-      top: 68px;
+      top: 62px;
       right: 12px;
       left: 12px;
       width: auto;
     }
     .swk-mobile-bottom-nav {
       position: fixed;
-      left: 12px;
-      right: 12px;
-      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      left: 0;
+      right: 0;
+      bottom: 0;
       z-index: 55;
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
       align-items: center;
-      height: 68px;
-      padding: 6px 8px;
-      border-radius: 26px;
-      background: linear-gradient(155deg, rgba(31, 34, 44, 0.97) 0%, rgba(10, 11, 14, 0.98) 55%, rgba(5, 5, 7, 0.99) 100%);
-      backdrop-filter: blur(24px) saturate(1.5);
-      -webkit-backdrop-filter: blur(24px) saturate(1.5);
-      border: 1px solid rgba(212, 169, 85, 0.34);
-      box-shadow:
-        0 24px 48px -10px rgba(0, 0, 0, 0.52),
-        0 0 0 1px rgba(255, 255, 255, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      height: calc(60px + env(safe-area-inset-bottom, 0px));
+      padding: 4px 8px env(safe-area-inset-bottom, 0px);
+      background: #0f2a33;
+      border-top: 1px solid #1d4350;
     }
     .swk-mnav-item {
       display: flex;
@@ -875,53 +840,52 @@
       align-items: center;
       justify-content: center;
       gap: 3px;
-      height: 54px;
+      height: 48px;
       border: 0;
-      border-radius: 18px;
+      border-radius: 7px;
       background: transparent;
-      color: rgba(255, 255, 255, 0.68);
+      color: rgba(255, 255, 255, 0.72);
       font-size: 10.5px;
-      font-weight: 600;
+      font-weight: 500;
       text-decoration: none;
       cursor: pointer;
-      transition: background 0.18s var(--ease), color 0.18s var(--ease), transform 0.15s;
+      transition: background 0.14s var(--ease), color 0.14s var(--ease);
     }
     .swk-mnav-item:hover {
       color: #ffffff;
     }
     .swk-mnav-item.active {
-      background: linear-gradient(145deg, rgba(212, 169, 85, 0.24) 0%, rgba(212, 169, 85, 0.08) 100%);
+      background: rgba(212, 167, 82, 0.18);
       color: #ffffff;
-      box-shadow: inset 0 0 0 1px rgba(212, 169, 85, 0.45), 0 8px 18px -6px rgba(0, 0, 0, 0.45);
     }
     .swk-mnav-item.active svg {
-      color: #ebc97c;
+      color: #d4a752;
     }
     .swk-mnav-orb {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      transform: translateY(-16px);
+      transform: translateY(-10px);
       text-decoration: none;
       border: 0;
       background: transparent;
       cursor: pointer;
     }
     .swk-mnav-orb-btn {
-      width: 56px;
-      height: 56px;
-      border-radius: 999px;
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
       display: grid;
       place-items: center;
-      background: linear-gradient(145deg, #ebc97c 0%, #d4a955 55%, #9e7427 100%);
-      color: #0a0b0e;
-      border: 4px solid #ffffff;
-      box-shadow: 0 16px 32px -6px rgba(10, 11, 14, 0.48), 0 0 0 1px rgba(212, 169, 85, 0.55);
-      transition: transform 0.18s var(--ease), box-shadow 0.18s;
+      background: #d4a752;
+      color: #0f2a33;
+      border: 3px solid var(--card);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+      transition: transform 0.14s var(--ease);
     }
     .swk-mnav-orb:active .swk-mnav-orb-btn {
-      transform: scale(0.94);
+      transform: scale(0.95);
     }
   }
 

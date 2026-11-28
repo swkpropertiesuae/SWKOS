@@ -1,8 +1,20 @@
 import crypto from 'node:crypto'
 import { generateVAPIDKeys, sendNotification } from 'web-push'
 import { q, currentDb, inDemo } from '../db'
+import { assertSafeExternalUrl, readBoundedText, safeFetch } from '../lib/net-guard'
 import { getSetting, setSettings } from '../settings'
 import { nowIso } from '../util'
+
+const ALLOWED_WEB_PUSH_HOST_SUFFIXES = [
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'push.services.mozilla.com',
+  'web.push.apple.com',
+  'push.apple.com',
+  'notify.windows.com',
+  'push.samsungosp.com',
+]
 
 export type PushChannel = 'swk_messages' | 'swk_ops_alerts' | 'swk_calls_sos'
 
@@ -169,7 +181,8 @@ function parseFcmServiceAccount(): FcmServiceAccount | null {
 }
 
 async function getFcmAccessToken(sa: FcmServiceAccount): Promise<string | null> {
-  const cacheKey = `${sa.project_id}:${sa.client_email}`
+  const keyFingerprint = crypto.createHash('sha256').update(sa.private_key).digest('hex').slice(0, 16)
+  const cacheKey = `${sa.project_id}:${sa.client_email}:${keyFingerprint}`
   const cached = fcmTokenCache.get(cacheKey)
   if (cached && cached.expiresAt > Date.now() + 60_000) return cached.token
   const assertion = buildFcmJwtAssertion(sa)
@@ -177,13 +190,19 @@ async function getFcmAccessToken(sa: FcmServiceAccount): Promise<string | null> 
     grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
     assertion,
   })
-  const res = await fetch('https://oauth2.googleapis.com/token', {
+  const res = await safeFetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: body.toString(),
+    timeoutMs: 10_000,
+    maxRedirects: 0,
+    allowedHostSuffixes: ['oauth2.googleapis.com'],
+    label: 'FCM OAuth2 token',
   })
   if (!res.ok) return null
-  const json = (await res.json().catch(() => null)) as { access_token?: string; expires_in?: number } | null
+  const text = await readBoundedText(res, 64 * 1024).catch(() => '')
+  let json: { access_token?: string; expires_in?: number } | null = null
+  try { json = text ? JSON.parse(text) : null } catch { json = null }
   if (!json?.access_token) return null
   const ttlMs = Math.max(120, Number(json.expires_in) || 3600) * 1000
   fcmTokenCache.set(cacheKey, { token: json.access_token, expiresAt: Date.now() + ttlMs })
@@ -239,11 +258,12 @@ export function isIncomingCallWake(payload: PushPayload): boolean {
 
 function maskPayloadForPrivacy(payload: PushPayload): PushPayload {
   if (!getSetting('push_hide_preview_global')) return payload
+  const incomingCall = isIncomingCallWake(payload)
   const maskedTitle =
     payload.channel === 'swk_messages'
       ? 'SWK Inside'
       : payload.channel === 'swk_calls_sos'
-        ? isIncomingCallWake(payload)
+        ? incomingCall
           ? 'SWK Incoming Call'
           : 'SWK Emergency Alert'
         : 'SWK OS'
@@ -251,14 +271,23 @@ function maskPayloadForPrivacy(payload: PushPayload): PushPayload {
     payload.channel === 'swk_messages'
       ? 'New message in SWK Inside'
       : payload.channel === 'swk_calls_sos'
-        ? isIncomingCallWake(payload)
+        ? incomingCall
           ? 'Incoming SWK voice call'
           : 'Priority SWK emergency alert'
         : 'New SWK OS notification'
+  const safeUrl = incomingCall ? '/phone' : payload.channel === 'swk_messages' ? '/chat' : '/home'
+  const safeData: Record<string, string> | undefined = incomingCall
+    ? {
+        type: 'incoming_call',
+        ...(payload.data?.call_id ? { call_id: String(payload.data.call_id) } : {}),
+      }
+    : undefined
   return {
     ...payload,
     title: maskedTitle,
     body: maskedBody,
+    url: safeUrl,
+    data: safeData,
   }
 }
 
@@ -280,6 +309,10 @@ async function sendOneWebPush(sub: PushSubscriptionRow, payload: PushPayload): P
     await testTransport.sendWebPush(sub, wirePayload, { subject, ...vapid })
     return
   }
+  await assertSafeExternalUrl(sub.endpoint_or_token, {
+    allowedHostSuffixes: ALLOWED_WEB_PUSH_HOST_SUFFIXES,
+    label: 'Web Push endpoint',
+  })
   await sendNotification(
     {
       endpoint: sub.endpoint_or_token,
@@ -304,18 +337,22 @@ async function sendOneFcm(sub: PushSubscriptionRow, payload: PushPayload): Promi
   if (!sa) throw new Error('FCM service account not configured')
   const accessToken = await getFcmAccessToken(sa)
   if (!accessToken) throw new Error('Failed to obtain FCM OAuth2 access token')
-  const res = await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(sa.project_id)}/messages:send`, {
+  const res = await safeFetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(sa.project_id)}/messages:send`, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${accessToken}`,
       'content-type': 'application/json',
     },
     body: JSON.stringify(fcmMessage),
+    timeoutMs: 10_000,
+    maxRedirects: 0,
+    allowedHostSuffixes: ['fcm.googleapis.com'],
+    label: 'FCM send',
   })
   if (!res.ok) {
-    const errText = await res.text().catch(() => '')
+    const errText = await readBoundedText(res, 32 * 1024).catch(() => '')
     const isUnregistered = res.status === 404 || res.status === 410 || /UNREGISTERED|NOT_FOUND/i.test(errText)
-    throw Object.assign(new Error(`FCM send failed (${res.status}): ${errText}`), {
+    throw Object.assign(new Error(`FCM send failed (${res.status}): ${errText.slice(0, 200)}`), {
       statusCode: isUnregistered ? 410 : res.status,
     })
   }
@@ -357,13 +394,21 @@ export async function dispatchPushToUser(
   for (const sub of subs) {
     try {
       if (sub.device_id) {
+        const requireApproval = Boolean(getSetting('mobile_require_device_approval'))
         const dev = q.get<{ status: string; revoked_at: string | null }>(
           `SELECT status, revoked_at FROM staff_devices WHERE user_id = ? AND device_id = ?`,
           userId,
           sub.device_id,
         )
+        if (!dev && requireApproval) {
+          q.run(`UPDATE push_subscriptions SET active = 0 WHERE id = ?`, sub.id)
+          continue
+        }
         if (dev && (dev.status === 'Blocked' || !!dev.revoked_at)) {
           q.run(`UPDATE push_subscriptions SET active = 0 WHERE id = ?`, sub.id)
+          continue
+        }
+        if (dev && requireApproval && dev.status !== 'Approved') {
           continue
         }
       }

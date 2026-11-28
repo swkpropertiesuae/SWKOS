@@ -1,6 +1,6 @@
-import { q } from '../db'
+import { q, tx } from '../db'
 import type { Hooks } from '../hooks'
-import { bad,r2,toCents,todayStr,addDays,fromCents } from '../util'
+import { bad,r2,todayStr,addDays } from '../util'
 import { createRecord,getDef,getRecord,patchRecord,SYSTEM_CTX,type Ctx,type Rec } from '../engine'
 import { notify,notifyRole } from '../notify'
 import { getSetting } from '../settings'
@@ -73,16 +73,18 @@ export const contractHooks: Hooks = {
 }
 
 export function convertLead(leadId: number, ctx: Ctx): { party: Rec; opportunity: Rec } {
-  const lead = getRecord(getDef('leads'), leadId, SYSTEM_CTX)
-  if (lead.status === 'Converted') throw bad('Lead is already converted')
-  let party = q.get(`SELECT id FROM parties WHERE lower(name) = lower(?) AND deleted_at IS NULL`, lead.company)
-  let partyRec: Rec
-  if (party) partyRec = getRecord(getDef('parties'), party.id, SYSTEM_CTX, { children: false })
-  else partyRec = createRecord(getDef('parties'), { name: lead.company, is_customer: true, phone: lead.phone, email: lead.email, status: 'Active', salesperson_id: lead.owner_id ?? ctx.user?.id, source: lead.source, contact_person: lead.contact_name }, ctx)
-  if (lead.contact_name) createRecord(getDef('contacts'), { name: lead.contact_name, party_id: partyRec.id, email: lead.email, phone: lead.phone, is_primary: true }, ctx)
-  const opp = createRecord(getDef('opportunities'), { title: `${lead.company} – ${lead.interest ?? 'Real estate'}`, party_id: partyRec.id, value: lead.est_value ?? 0, owner_id: lead.owner_id ?? ctx.user?.id, origin: lead.origin, destination: lead.destination, mode: lead.interest, stage: 'Qualification', notes: lead.notes }, ctx)
-  patchRecord(getDef('leads'), leadId, { status: 'Converted', converted_party_id: partyRec.id }, ctx)
-  return { party: partyRec, opportunity: opp }
+  return tx(() => {
+    const lead = getRecord(getDef('leads'), leadId, ctx)
+    if (lead.status === 'Converted') throw bad('Lead is already converted')
+    const party = q.get(`SELECT id FROM parties WHERE lower(name) = lower(?) AND deleted_at IS NULL`, lead.company)
+    let partyRec: Rec
+    if (party) partyRec = getRecord(getDef('parties'), party.id, ctx, { children: false })
+    else partyRec = createRecord(getDef('parties'), { name: lead.company, is_customer: true, phone: lead.phone, email: lead.email, status: 'Active', salesperson_id: lead.owner_id ?? ctx.user?.id, source: lead.source, contact_person: lead.contact_name }, ctx)
+    if (lead.contact_name) createRecord(getDef('contacts'), { name: lead.contact_name, party_id: partyRec.id, email: lead.email, phone: lead.phone, is_primary: true }, ctx)
+    const opp = createRecord(getDef('opportunities'), { title: `${lead.company} – ${lead.interest ?? 'Real estate'}`, party_id: partyRec.id, value: lead.est_value ?? 0, owner_id: lead.owner_id ?? ctx.user?.id, origin: lead.origin, destination: lead.destination, mode: lead.interest, stage: 'Qualification', notes: lead.notes }, ctx)
+    patchRecord(getDef('leads'), leadId, { status: 'Converted', converted_party_id: partyRec.id }, ctx)
+    return { party: partyRec, opportunity: opp }
+  })
 }
 
 // ---------------------------------------------------------------- quotations
@@ -100,9 +102,16 @@ export const quoteHooks: Hooks = {
     if (rec.valid_until && rec.valid_until < rec.quote_date) throw bad('"Valid until" is before the quote date')
     if (!rec.terms) rec.terms = getSetting('quote_terms')
     if (rec.currency !== 'AED' && (!rec.ex_rate || rec.ex_rate <= 0)) throw bad('Enter the exchange rate for the quote currency')
+    if (isNew && !ctx.system) {
+      rec.status = 'Draft'
+      rec.approval_status = 'Not required'
+    } else if (old && !ctx.system) {
+      // Lock approval_status against direct CRUD tampering
+      rec.approval_status = old.approval_status
+    }
     if (children.lines) {
       for (const l of children.lines) {
-        const cc = l.charge_code_id ? q.get(`SELECT * FROM charge_codes WHERE id = ?`, l.charge_code_id) : null
+        const cc = l.charge_code_id ? q.get(`SELECT * FROM charge_codes WHERE id = ? AND deleted_at IS NULL`, l.charge_code_id) : null
         if (cc) { if (!l.description) l.description = cc.name; if (!l.vat_code_id && cc.vat_code_id) l.vat_code_id = cc.vat_code_id }
         l.qty = Number(l.qty ?? 1); l.rate = Number(l.rate ?? 0); l.cost_rate = Number(l.cost_rate ?? 0)
         if (l.qty < 0 || l.rate < 0 || l.cost_rate < 0) throw bad('Quantity and rates cannot be negative')
@@ -110,13 +119,23 @@ export const quoteHooks: Hooks = {
         l.vat_pct = vatPct(l.vat_code_id); l.vat_amount = r2(l.amount * l.vat_pct / 100)
       }
     }
-    if (old && old.status !== rec.status) {
-      const needsApproval = old.approval_status === 'Pending' || old.approval_status === 'Rejected'
-      if (['Sent', 'Accepted', 'Converted to job'].includes(rec.status) && needsApproval && !ctx.system) throw bad('This quotation is below the minimum margin and needs approval before it can be sent.')
-      if (rec.status === 'Accepted' && !['Sent', 'Approved', 'Accepted'].includes(old.status) && !ctx.system) throw bad('Send the quotation to the customer before marking it accepted')
+    if (old && old.status !== rec.status && !ctx.system) {
+      const minPct = Number(getSetting('min_margin_pct')) || 0
+      let sub = 0, cost = 0
+      if (children.lines) {
+        for (const l of children.lines) { sub = r2(sub + (Number(l.amount) || 0)); cost = r2(cost + (Number(l.cost_amount) || 0)) }
+      } else {
+        const dbLines = q.all(`SELECT amount, cost_amount FROM quotation_lines WHERE quote_id = ? AND deleted_at IS NULL`, old.id)
+        for (const l of dbLines) { sub += (Number(l.amount) || 0) / 100; cost += (Number(l.cost_amount) || 0) / 100 }
+      }
+      const liveMarginPct = sub > 0 ? Math.round(((sub - cost) / sub) * 10000) / 100 : 0
+      const belowMargin = cost > 0 && sub > 0 && liveMarginPct < minPct
+      const linesEditedAfterApproval = Boolean(children.lines && old.approval_status === 'Approved')
+      const needsApproval = old.approval_status === 'Pending' || old.approval_status === 'Rejected' || (belowMargin && (old.approval_status !== 'Approved' || linesEditedAfterApproval))
+      if (['Sent', 'Accepted', 'Converted to job'].includes(rec.status) && needsApproval) throw bad('This quotation is below the minimum margin and needs approval before it can be sent.')
+      if (rec.status === 'Accepted' && !['Sent', 'Approved', 'Accepted'].includes(old.status)) throw bad('Send the quotation to the customer before marking it accepted')
     }
     if (old && ['Accepted', 'Converted to job'].includes(old.status) && children.lines && !ctx.system) throw bad('An accepted quotation cannot be edited. Create a revision instead.')
-    void isNew
   },
   afterSave({ rec, old, children, isNew, ctx }) {
     recomputeQuote(rec.id)
@@ -129,63 +148,73 @@ export const quoteHooks: Hooks = {
       if (ctx.user && !q.get(`SELECT id FROM approval_requests WHERE entity='quotations' AND record_id=? AND status='Pending'`,rec.id)) q.insert(`INSERT INTO approval_requests(entity,record_id,requested_by,requested_at,status) VALUES ('quotations',?,?,?,'Pending')`,rec.id,ctx.user.id,new Date().toISOString())
       notifyRole('sales', `Quotation ${rec.quote_no} is below minimum margin`, `Margin ${row.margin_pct}% < ${minPct}%`, `/e/quotations/${rec.id}`, 'approval', `qm-${rec.id}`)
     }
-    void old; void isNew; void ctx
+    void old; void isNew
   },
 }
 
 export function convertQuoteToJob(quoteId: number, ctx: Ctx): Rec {
-  const quote = getRecord(getDef('quotations'), quoteId, SYSTEM_CTX)
-  if (quote.job_id) throw bad('This quotation has already been converted')
-  if (!['Accepted', 'Approved', 'Sent'].includes(quote.status)) throw bad('Only sent, approved or accepted quotations can be converted to a job')
-  if (['Pending', 'Rejected'].includes(quote.approval_status)) throw bad('The quotation needs margin approval before conversion')
-  const branchId = ctx.user?.branch_id ?? q.val<number>(`SELECT id FROM branches WHERE is_head_office = 1 AND deleted_at IS NULL LIMIT 1`) ?? q.val<number>(`SELECT id FROM branches WHERE deleted_at IS NULL ORDER BY id LIMIT 1`)
-  if (!branchId) throw bad('Create a branch first')
-  const qtCustomer = q.get<{ name: string }>(`SELECT name FROM parties WHERE id = ?`, quote.customer_id)
-  const lines = quote.children.lines as Rec[]
-  const charges: Rec[] = []
-  for (const l of lines) {
-    charges.push({ kind: 'Revenue', charge_code_id: l.charge_code_id, description: l.description, party_id: quote.customer_id, basis: l.basis, qty: l.qty, rate: l.rate, currency: quote.currency, ex_rate: quote.ex_rate, vat_code_id: l.vat_code_id })
-    if (l.cost_rate > 0) charges.push({ kind: 'Cost', charge_code_id: l.charge_code_id, description: l.description, basis: l.basis, qty: l.qty, rate: l.cost_rate, currency: quote.currency, ex_rate: quote.ex_rate, vat_code_id: l.vat_code_id })
-  }
-  const job = createRecord(getDef('jobs'), {
-    client_id: quote.customer_id, branch_id: branchId, deal_name: `Quote ${quote.quote_no} – ${(qtCustomer?.name ?? '').trim() || quote.mode}`, deal_type: 'Sale', job_status: 'Lead', operational_status: 'Inquiry',
-    deal_date: todayStr(), deal_value: quote.total, commission_amount: 0,
-    notes: `Created from quotation ${quote.quote_no}. Service: ${quote.mode}${quote.commodity ? ` · ${quote.commodity}` : ''}.`,
-    children: { charges },
-  }, ctx)
-  patchRecord(getDef('quotations'), quoteId, { status: 'Converted to job', job_id: job.id }, ctx)
-  addJobEvent(job.id, 'Note', { description: `Created from quotation ${quote.quote_no}`, user_id: ctx.user?.id })
-  if (quote.opportunity_id && q.run(`UPDATE opportunities SET stage = 'Won', probability = 100 WHERE id = ? AND stage <> 'Won'`, quote.opportunity_id).changes) requestReview(getRecord(getDef('opportunities'), quote.opportunity_id, ctx, { children: false }))
-  return job
+  return tx(() => {
+    const quote = getRecord(getDef('quotations'), quoteId, ctx)
+    if (quote.job_id) throw bad('This quotation has already been converted')
+    if (!['Accepted', 'Approved', 'Sent'].includes(quote.status)) throw bad('Only sent, approved or accepted quotations can be converted to a job')
+    if (['Pending', 'Rejected'].includes(quote.approval_status)) throw bad('The quotation needs margin approval before conversion')
+    const branchId = ctx.user?.branch_id ?? q.val<number>(`SELECT id FROM branches WHERE is_head_office = 1 AND deleted_at IS NULL LIMIT 1`) ?? q.val<number>(`SELECT id FROM branches WHERE deleted_at IS NULL ORDER BY id LIMIT 1`)
+    if (!branchId) throw bad('Create a branch first')
+    const qtCustomer = q.get<{ name: string }>(`SELECT name FROM parties WHERE id = ? AND deleted_at IS NULL`, quote.customer_id)
+    const lines = quote.children.lines as Rec[]
+    const charges: Rec[] = []
+    for (const l of lines) {
+      charges.push({ kind: 'Revenue', charge_code_id: l.charge_code_id, description: l.description, party_id: quote.customer_id, basis: l.basis, qty: l.qty, rate: l.rate, currency: quote.currency, ex_rate: quote.ex_rate, vat_code_id: l.vat_code_id })
+      if (l.cost_rate > 0) charges.push({ kind: 'Cost', charge_code_id: l.charge_code_id, description: l.description, basis: l.basis, qty: l.qty, rate: l.cost_rate, currency: quote.currency, ex_rate: quote.ex_rate, vat_code_id: l.vat_code_id })
+    }
+    const job = createRecord(getDef('jobs'), {
+      client_id: quote.customer_id, branch_id: branchId, deal_name: `Quote ${quote.quote_no} – ${(qtCustomer?.name ?? '').trim() || quote.mode}`, deal_type: 'Sale', job_status: 'Lead', operational_status: 'Inquiry',
+      deal_date: todayStr(), deal_value: quote.total, commission_amount: 0,
+      notes: `Created from quotation ${quote.quote_no}. Service: ${quote.mode}${quote.commodity ? ` · ${quote.commodity}` : ''}.`,
+      children: { charges },
+    }, ctx)
+    patchRecord(getDef('quotations'), quoteId, { status: 'Converted to job', job_id: job.id }, { ...ctx, system: true })
+    addJobEvent(job.id, 'Note', { description: `Created from quotation ${quote.quote_no}`, user_id: ctx.user?.id })
+    if (quote.opportunity_id && q.run(`UPDATE opportunities SET stage = 'Won', probability = 100 WHERE id = ? AND stage <> 'Won' AND deleted_at IS NULL`, quote.opportunity_id).changes) requestReview(getRecord(getDef('opportunities'), quote.opportunity_id, ctx, { children: false }))
+    return job
+  })
 }
 
 export function reviseQuote(quoteId: number, ctx: Ctx): Rec {
   const def = getDef('quotations')
-  const qt = getRecord(def, quoteId, SYSTEM_CTX)
+  const qt = getRecord(def, quoteId, ctx)
   const copy: Rec = {}
   for (const f of def.fields) { if (f.readonly || f.computed) continue; copy[f.name] = qt[f.name] }
-  copy.quote_date = todayStr(); copy.valid_until = null; copy.status = 'Draft'; copy.revision = (qt.revision ?? 1) + 1; copy.notes = `Revision ${copy.revision} of ${qt.quote_no}. ${qt.notes ?? ''}`.trim()
+  copy.quote_date = todayStr()
+  copy.valid_until = null
+  copy.status = 'Draft'
+  copy.job_id = null
+  copy.approval_status = 'Not required'
+  copy.rejection_reason = null
+  copy.revision = (qt.revision ?? 1) + 1
+  copy.notes = `Revision ${copy.revision} of ${qt.quote_no}. ${qt.notes ?? ''}`.trim()
   copy.children = { lines: qt.children.lines.map((l: Rec) => ({ charge_code_id: l.charge_code_id, description: l.description, basis: l.basis, qty: l.qty, rate: l.rate, cost_rate: l.cost_rate, vat_code_id: l.vat_code_id })) }
   return createRecord(def, copy, ctx)
 }
 
+const SIMPLE_EMAIL_RE = /^[^\s@<>()[\]\\,;:"\r\n]+@[^\s@<>()[\]\\,;:"\r\n]+\.[^\s@<>()[\]\\,;:"\r\n]{2,}$/
+
 export function sendQuote(quoteId: number, to: string | undefined, message: string | undefined, ctx: Ctx): { queued: number; status: string } {
-  const qt = getRecord(getDef('quotations'), quoteId, SYSTEM_CTX)
+  const qt = getRecord(getDef('quotations'), quoteId, ctx)
   if (['Pending', 'Rejected'].includes(qt.approval_status)) throw bad('The quotation needs margin approval before it can be sent')
-  let addr = to
+  let addr = to?.trim()
   if (!addr) {
-    const c = qt.contact_id ? q.get(`SELECT email FROM contacts WHERE id = ?`, qt.contact_id) : q.get(`SELECT email FROM contacts WHERE party_id = ? AND email <> '' AND deleted_at IS NULL ORDER BY is_primary DESC LIMIT 1`, qt.customer_id)
-    addr = c?.email ?? q.val<string>(`SELECT email FROM parties WHERE id = ?`, qt.customer_id) ?? undefined
+    const c = qt.contact_id ? q.get(`SELECT email FROM contacts WHERE id = ? AND deleted_at IS NULL`, qt.contact_id) : q.get(`SELECT email FROM contacts WHERE party_id = ? AND email <> '' AND deleted_at IS NULL ORDER BY is_primary DESC LIMIT 1`, qt.customer_id)
+    addr = c?.email ?? q.val<string>(`SELECT email FROM parties WHERE id = ? AND deleted_at IS NULL`, qt.customer_id) ?? undefined
   }
-  if (!addr) throw bad('No e-mail address found for the customer — enter one to send to')
+  if (!addr || !SIMPLE_EMAIL_RE.test(addr)) throw bad('Enter a valid e-mail address for the customer')
   const co = getSetting<string>('company_name')
-  const lines = (qt.children.lines as Rec[]).map(l => `  • ${l.description ?? ''} — ${l.qty} × ${l.rate.toFixed(2)} ${qt.currency} = ${l.amount.toFixed(2)}`).join('\n')
-  const body = `${message ? message + '\n\n' : ''}Dear Sir / Madam,\n\nPlease find our quotation ${qt.quote_no} for ${qt._labels.pol_id ?? ''} → ${qt._labels.pod_id ?? ''} (${qt.mode}).\n\n${lines}\n\nTotal: ${qt.total.toFixed(2)} ${qt.currency} (VAT ${qt.vat_total.toFixed(2)} included)\nValid until: ${qt.valid_until}\n\n${qt.terms ?? ''}\n\nBest regards,\n${ctx.user?.name ?? ''}\n${co}`
+  const lines = (qt.children.lines as Rec[]).map(l => `  • ${l.description ?? ''} — ${Number(l.qty ?? 0)} × ${Number(l.rate ?? 0).toFixed(2)} ${qt.currency} = ${Number(l.amount ?? 0).toFixed(2)}`).join('\n')
+  const serviceDesc = [qt._labels?.property_id, qt.mode].filter(Boolean).join(' · ') || 'Real Estate Services'
+  const body = `${message ? message + '\n\n' : ''}Dear Sir / Madam,\n\nPlease find our quotation ${qt.quote_no} (${serviceDesc}).\n\n${lines}\n\nTotal: ${Number(qt.total ?? 0).toFixed(2)} ${qt.currency} (VAT ${Number(qt.vat_total ?? 0).toFixed(2)} included)\nValid until: ${qt.valid_until ?? ''}\n\n${qt.terms ?? ''}\n\nBest regards,\n${ctx.user?.name ?? ''}\n${co}`
   const id = queueEmail({ to: addr, subject: `Quotation ${qt.quote_no} – ${co}`, body, link_entity: 'quotations', link_id: quoteId, userId: ctx.user?.id })
   if (['Draft', 'Approved'].includes(qt.status)) patchRecord(getDef('quotations'), quoteId, { status: 'Sent' }, ctx)
   notify(qt.salesperson_id, `Quotation ${qt.quote_no} sent`, addr, `/e/quotations/${quoteId}`)
   return { queued: id, status: 'Sent' }
 }
-
-void toCents; void fromCents
 

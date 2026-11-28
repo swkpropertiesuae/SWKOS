@@ -63,8 +63,8 @@ export function daily() {
   const due = q.val<number>(`SELECT COUNT(*) FROM invoices WHERE status IN ('Posted','Partially paid') AND doc_type IN ('Tax Invoice','Debit Note') AND balance > 0 AND due_date < ? AND deleted_at IS NULL`, today) ?? 0
   if (due) notifyRole('finance', `${due} invoices are overdue`, 'Review the receivables ageing report', '/reports?r=ar_aging', 'info', `overdue-${today}`)
   // Lease expiries
-  const exp = q.all(`SELECT l.id, l.unit_id, l.end_date, p.name as tenant, u.name as agent FROM leases l JOIN parties p ON p.id = l.tenant_id LEFT JOIN users u ON u.id = l.agent_id WHERE l.status IN ('Active','Ejari Registered') AND l.end_date BETWEEN ? AND ? AND l.deleted_at IS NULL`, today, addDays(today, 90))
-  for (const l of exp) { if (l.agent) notify(l.agent, `Lease expiring: Unit ${l.unit_id}`, `Expires ${l.end_date} for ${l.tenant}`, `/e/leases/${l.id}`, 'info', `lease-exp-${l.id}-${l.end_date}`) }
+  const exp = q.all(`SELECT l.id, l.unit_id, l.end_date, p.name as tenant, u.id as agent_user_id FROM leases l JOIN parties p ON p.id = l.tenant_id LEFT JOIN agents a ON a.id = l.agent_id LEFT JOIN employees e ON e.id = a.employee_id LEFT JOIN users u ON u.id = COALESCE(e.user_id, l.prepared_by_id) WHERE l.status IN ('Active','Ejari Registered') AND l.end_date BETWEEN ? AND ? AND l.deleted_at IS NULL`, today, addDays(today, 90))
+  for (const l of exp) { if (l.agent_user_id) notify(Number(l.agent_user_id), `Lease expiring: Unit ${l.unit_id}`, `Expires ${l.end_date} for ${l.tenant}`, `/e/leases/${l.id}`, 'info', `lease-exp-${l.id}-${l.end_date}`) }
   // Contract expiries
   const cexp = q.all(`SELECT id, title, end_date FROM contracts WHERE status = 'Active' AND end_date BETWEEN ? AND ? AND deleted_at IS NULL`, today, addDays(today, 60))
   for (const c of cexp) notifyRole('sales', `Contract expiring: ${c.title}`, `Ends ${c.end_date}`, `/e/contracts/${c.id}`, 'info', `contract-exp-${c.id}-${c.end_date}`)

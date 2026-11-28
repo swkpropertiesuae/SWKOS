@@ -157,6 +157,7 @@ export default function FieldLiveMapPage() {
     totalDistanceM: number
   } | null>(null)
   const [openingChatUserId, setOpeningChatUserId] = useState<number | null>(null)
+  const [mapReady, setMapReady] = useState(0)
 
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
@@ -247,10 +248,27 @@ export default function FieldLiveMapPage() {
     let es: EventSource | null = null
     let reconnectTimer: number | null = null
 
+    const scheduleReconnect = () => {
+      if (stopped) return
+      setStreamStatus('reconnecting')
+      if (reconnectTimer === null) {
+        reconnectTimer = window.setTimeout(() => {
+          reconnectTimer = null
+          void connect()
+        }, 3000)
+      }
+    }
+
     const connect = async () => {
       if (stopped) return
       setStreamStatus('connecting')
-      const url = await buildStreamUrl('/api/field-gps/stream')
+      let url: string
+      try {
+        url = await buildStreamUrl('/api/field-gps/stream')
+      } catch {
+        scheduleReconnect()
+        return
+      }
       if (stopped) return
       const next = new EventSource(url)
       es = next
@@ -267,7 +285,9 @@ export default function FieldLiveMapPage() {
             return
           }
           if (payload.type === 'sos') {
-            toast.error(`SOS EMERGENCY: ${payload.name || 'Field Agent'} (${Number(payload.lat).toFixed(4)}, ${Number(payload.lng).toFixed(4)})`)
+            const latN = Number(payload.lat), lngN = Number(payload.lng)
+            const coords = Number.isFinite(latN) && Number.isFinite(lngN) ? ` (${latN.toFixed(4)}, ${lngN.toFixed(4)})` : ''
+            toast.error(`SOS EMERGENCY: ${payload.name || 'Field Agent'}${coords}`)
           } else if (payload.type === 'spoof') {
             toast.error(`Mock GPS blocked: ${payload.name || 'Field Agent'}`)
           }
@@ -347,6 +367,7 @@ export default function FieldLiveMapPage() {
       maxZoom: 19,
     }).addTo(map)
     mapRef.current = map
+    setMapReady(v => v + 1)
 
     return () => {
       markersRef.current.forEach(m => m.remove())
@@ -383,21 +404,23 @@ export default function FieldLiveMapPage() {
       if (existing) {
         existing.setLatLng([agent.lat, agent.lng])
         existing.setIcon(icon)
-        existing.bindTooltip(label)
+        existing.setTooltipContent(label)
       } else {
+        const uid = agent.user_id
         const marker = L.marker([agent.lat, agent.lng], { icon })
           .bindTooltip(label)
           .on('click', () => {
-            setSelectedUserId(agent.user_id)
-            if (agent.field_session_id) {
-              void loadSessionTrail(agent.field_session_id, agent.user_name, agent.session_no || `Session #${agent.field_session_id}`)
+            setSelectedUserId(uid)
+            const fresh = agentsRef.current.find(a => a.user_id === uid)
+            if (fresh?.field_session_id) {
+              void loadSessionTrail(fresh.field_session_id, fresh.user_name, fresh.session_no || `Session #${fresh.field_session_id}`)
             }
           })
           .addTo(map)
-        markersRef.current.set(agent.user_id, marker)
+        markersRef.current.set(uid, marker)
       }
     }
-  }, [agents, selectedUserId, loadSessionTrail])
+  }, [agents, selectedUserId, loadSessionTrail, mapReady])
 
   // Draw selected route polyline
   useEffect(() => {
@@ -415,7 +438,7 @@ export default function FieldLiveMapPage() {
     } else {
       map.setView(latLngs[0]!, 15)
     }
-  }, [activeTrail])
+  }, [activeTrail, mapReady])
 
   const openAgentChat = async (userId: number) => {
     setOpeningChatUserId(userId)
@@ -443,7 +466,7 @@ export default function FieldLiveMapPage() {
   if (!allowed) {
     return (
       <ErrorBox
-        error={new Error('Live Field GPS Map is restricted exclusively to Owner Shabib (shabib@swk.properties), Admin (admin@swk.properties), and Operations Manager Haseeb (haseeb@swk.properties).')}
+        error={new Error('Live Field GPS Map is restricted exclusively to authorized Leadership (Owner, System Admin, and Operations Manager).')}
       />
     )
   }
@@ -464,7 +487,7 @@ export default function FieldLiveMapPage() {
             <Pill tone={streamStatus === 'live' ? 'oasis' : 'champ'}>
               {streamStatus === 'live' ? 'SSE LIVE' : streamStatus === 'connecting' ? 'CONNECTING' : 'RECONNECTING'}
             </Pill>
-            <button type="button" className="btn outline text-xs gap-1.5" onClick={() => void loadLiveAgents(false)}>
+            <button type="button" className="btn outline text-xs gap-1.5" onClick={() => void loadLiveAgents(true)}>
               <RefreshCw size={13} /> Refresh Pins
             </button>
             <Link to="/e/location_access_logs" className="btn outline text-xs gap-1.5">

@@ -1,7 +1,7 @@
 import { useCallback,useEffect,useMemo,useRef,useState } from 'react'
 import { Link,useNavigate,useParams,useSearchParams } from 'react-router-dom'
 import { useQuery,useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft,Copy,Eye,FilePenLine,FileText,Mail,Printer,Save,Search,Sparkles,Wand2,CheckCircle2,ReceiptText,Languages,Scissors,Expand,SpellCheck,Briefcase,Users } from 'lucide-react'
+import { ArrowLeft,Copy,Eye,FilePenLine,FileText,Mail,Printer,Save,Search,Sparkles,Wand2,CheckCircle2,ReceiptText,Languages,Scissors,Expand,SpellCheck,Users } from 'lucide-react'
 import { get,post,put } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
@@ -15,7 +15,7 @@ import { Letterhead } from '../print/PrintPage'
 import { CorporateFooter } from '../components/CorporateFooter'
 import { RichEditor,type RichEditorHandle } from '../studio/RichEditor'
 import { safeHtml } from '../studio/safe-html'
-import { fillPlaceholder as fillInHtml,listPlaceholders,markPlaceholders,mergeCompanyTokens,presentDocumentHtml } from '@shared/studio-html'
+import { listPlaceholders,mergeCompanyTokens,presentDocumentHtml } from '@shared/studio-html'
 import { STUDIO_CATEGORIES,STUDIO_STATUS } from '@shared/entities/studio'
 import { cls,fmtDate,todayIso } from '../lib/format'
 
@@ -35,9 +35,9 @@ export function StudioHome() {
   const [search, setSearch] = useState(''), [cat, setCat] = useState('All'), [kind, setKind] = useState('All'), [preview, setPreview] = useState<Tpl | null>(null), [ask, setAsk] = useState(''), [busy, setBusy] = useState(false)
   const tpl = useQuery({ queryKey: ['studio', 'templates'], queryFn: () => get<{ rows: Tpl[] }>('/api/e/doc_templates', { pageSize: 500, sort: 'code', dir: 'asc' }) })
   const recent = useQuery({ queryKey: ['studio', 'recent'], queryFn: () => get<{ rows: any[] }>('/api/e/studio_documents', { pageSize: 8, sort: 'updated_at', dir: 'desc' }) })
-  const rows = (tpl.data?.rows ?? []).filter(t => t.active)
-  const cats = useMemo(() => { const m = new Map<string, number>(); for (const t of rows) m.set(t.category, (m.get(t.category) ?? 0) + 1); return [...m.entries()].sort((a, b) => STUDIO_CATEGORIES.indexOf(a[0]) - STUDIO_CATEGORIES.indexOf(b[0])) }, [rows.length])  // eslint-disable-line react-hooks/exhaustive-deps
-  const kinds = useMemo(() => ['All', ...new Set(rows.map(t => t.kind))], [rows.length])  // eslint-disable-line react-hooks/exhaustive-deps
+  const rows = useMemo<Tpl[]>(() => ((tpl.data?.rows ?? []) as Tpl[]).filter(t => t.active), [tpl.data])
+  const cats = useMemo(() => { const m = new Map<string, number>(); for (const t of rows) m.set(t.category, (m.get(t.category) ?? 0) + 1); return [...m.entries()].sort((a, b) => STUDIO_CATEGORIES.indexOf(a[0]) - STUDIO_CATEGORIES.indexOf(b[0])) }, [rows])
+  const kinds = useMemo<string[]>(() => ['All', ...new Set<string>(rows.map(t => t.kind))], [rows])
   const needle = search.trim().toLowerCase()
   const shown = rows.filter(t => (cat === 'All' || t.category === cat) && (kind === 'All' || t.kind === kind) && (!needle || `${t.code} ${t.title} ${t.description ?? ''} ${t.tags ?? ''}`.toLowerCase().includes(needle)))
   if (me?.party_id) return <ErrorBox error={new Error('The Document Studio is for company staff.')} />
@@ -82,7 +82,7 @@ function TemplatePreview({ tpl, settings, onClose, onUse }: { tpl: Tpl | null; s
   return (
     <Modal open={!!tpl} onClose={onClose} width={900} title={tpl ? `${tpl.code} · ${tpl.title}` : ''} footer={tpl && <><Link className="btn ghost" to="/e/doc_templates" onClick={onClose}>Manage templates</Link><div className="flex-1" /><button className="btn outline" onClick={onClose}>Close</button>{can('documents', 'create') && <button className="btn green" onClick={() => onUse(tpl)}>Use template</button>}</>}>
       {hint && <div className="mb-3 rounded-xl border border-line bg-hover px-3 py-2 text-sm">{hint.text} <Link to={hint.to} onClick={onClose}>{hint.label}</Link></div>}
-      {!full.data ? <Loading /> : <div className="studio-stage" style={{ maxHeight: '60vh' }}><div className={cls('studio-paper', tpl?.orientation === 'Landscape' && 'landscape')} style={{ zoom: 0.8 }}>{tpl?.letterhead && <Letterhead />}<div className="studio-content" dangerouslySetInnerHTML={{ __html: safeHtml(mergeCompanyTokens(presentDocumentHtml(full.data.content ?? '', full.data.title ?? ''), settings, todayIso())) }} /><CorporateFooter /></div></div>}
+      {full.error ? <ErrorBox error={full.error} onRetry={() => void full.refetch()} /> : !full.data ? <Loading /> : <div className="studio-stage" style={{ maxHeight: '60vh' }}><div className={cls('studio-paper', tpl?.orientation === 'Landscape' && 'landscape')} style={{ zoom: 0.8 }}>{tpl?.letterhead && <Letterhead />}<div className="studio-content" dangerouslySetInnerHTML={{ __html: safeHtml(mergeCompanyTokens(presentDocumentHtml(full.data.content ?? '', full.data.title ?? ''), settings, todayIso())) }} /><CorporateFooter /></div></div>}
     </Modal>
   )
 }
@@ -103,18 +103,28 @@ export function StudioEditor() {
   const [email, setEmail] = useState(false), [fillBusy, setFillBusy] = useState(false), [vals, setVals] = useState<Record<string, string>>({})
   const version = useRef(0), htmlRef = useRef(''), aiUsed = useRef(false), startedAi = useRef(false)
 
-  useEffect(() => { if (doc.data && !f) { const content = presentDocumentHtml(doc.data.content ?? '', doc.data.title ?? ''); setF({ ...doc.data, content }); setHtml(content); htmlRef.current = content; version.current = doc.data.version } }, [doc.data, f])
+  useEffect(() => {
+    setF(null); setDirty(false); setHtml(''); htmlRef.current = ''; setVals({}); setAiOut(null); setAiErr(''); version.current = 0; aiUsed.current = false; startedAi.current = false
+  }, [id])
+
+  useEffect(() => {
+    if (doc.data && (!f || String(f.id) !== String(doc.data.id))) {
+      const content = presentDocumentHtml(doc.data.content ?? '', doc.data.title ?? '')
+      setF({ ...doc.data, content }); setHtml(content); htmlRef.current = content; version.current = doc.data.version
+    }
+  }, [doc.data, f])
   const locked = f?.status === 'Issued' || f?.status === 'Cancelled'
   const canEdit = can('documents', 'edit') && !locked
   const set = (patch: Record<string, any>) => { setF((x: any) => ({ ...x, ...patch })); setDirty(true) }
   const onChange = useCallback((h: string) => { htmlRef.current = h; setHtml(h); setDirty(true) }, [])
 
-  const save = useCallback(async (quiet = false): Promise<boolean> => {
+  const save = useCallback(async (quiet = false, overrides?: Record<string, any>): Promise<boolean> => {
     if (!f || !canEdit) return true
+    const next = overrides ? { ...f, ...overrides } : f
     setSaving(true)
     try {
-      const r = await put<any>(`/api/e/studio_documents/${f.id}`, { title: f.title, category: f.category, status: f.status, party_id: f.party_id ?? null, job_id: f.job_id ?? null, orientation: f.orientation, letterhead: f.letterhead, page_numbers: f.page_numbers, footer_text: f.footer_text ?? null, doc_date: f.doc_date ?? null, notes: f.notes ?? null, ai_assisted: !!f.ai_assisted || aiUsed.current, content: htmlRef.current, version: version.current })
-      version.current = r.version; setDirty(false); setF((x: any) => ({ ...x, version: r.version, doc_no: r.doc_no, _labels: r._labels, ai_assisted: r.ai_assisted }))
+      const r = await put<any>(`/api/e/studio_documents/${next.id}`, { title: next.title, category: next.category, status: next.status, party_id: next.party_id ?? null, job_id: next.job_id ?? null, orientation: next.orientation, letterhead: next.letterhead, page_numbers: next.page_numbers, footer_text: next.footer_text ?? null, doc_date: next.doc_date ?? null, notes: next.notes ?? null, ai_assisted: !!next.ai_assisted || aiUsed.current, content: htmlRef.current, version: version.current })
+      version.current = r.version; setDirty(false); setF((x: any) => ({ ...x, ...(overrides ?? {}), version: r.version, doc_no: r.doc_no, _labels: r._labels, ai_assisted: r.ai_assisted }))
       void qc.invalidateQueries({ queryKey: ['studio', 'recent'] }); if (!quiet) toast.ok('Saved')
       return true
     } catch (e: any) { toast.error(e.message); return false } finally { setSaving(false) }
@@ -162,7 +172,11 @@ export function StudioEditor() {
   const issue = async () => {
     if (placeholders.length && !(await dlg.confirm({ title: `${placeholders.length} field${placeholders.length === 1 ? ' is' : 's are'} still empty`, message: 'Empty [fields] will print as they are. Issue anyway?', ok: 'Issue anyway' }))) return
     if (!(await dlg.confirm({ title: 'Mark as issued?', message: 'An issued document is locked. To change it later, duplicate it.', ok: 'Mark issued' }))) return
-    set({ status: 'Issued' }); window.setTimeout(() => void save(true).then(() => qc.invalidateQueries({ queryKey: ['studio', 'doc', id] })), 0)
+    const ok = await save(true, { status: 'Issued' })
+    if (ok) {
+      toast.ok('Document marked as issued')
+      void qc.invalidateQueries({ queryKey: ['studio', 'doc', id] })
+    }
   }
 
   if (me?.party_id) return <ErrorBox error={new Error('The Document Studio is for company staff.')} />
@@ -179,7 +193,7 @@ export function StudioEditor() {
           <PdfDownload entity="studio_documents" id={f.id} />
           {can('documents', 'edit') && <button className="btn outline" onClick={() => void save(true).then(ok => ok && setEmail(true))}><Mail /> E-mail</button>}
         </>} />
-      {locked && <div className="mb-3 rounded-xl border border-line bg-hover px-4 py-2.5 text-sm">This document is {f.status.toLowerCase()} and cannot be edited. <button className="btn sm outline ml-2" onClick={async () => { try { const d = await post<any>(`/api/studio/documents/${f.id}/duplicate`); nav(`/studio/${d.id}`); window.location.reload() } catch (e: any) { toast.error(e.message) } }}><Copy /> Duplicate to edit</button></div>}
+      {locked && <div className="mb-3 rounded-xl border border-line bg-hover px-4 py-2.5 text-sm">This document is {f.status.toLowerCase()} and cannot be edited. <button className="btn sm outline ml-2" onClick={async () => { try { const d = await post<any>(`/api/studio/documents/${f.id}/duplicate`); nav(`/studio/${d.id}`) } catch (e: any) { toast.error(e.message) } }}><Copy /> Duplicate to edit</button></div>}
       <div className="studio-shell">
         <div className="min-w-0">
           <RichEditor ref={editor} value={f.content ?? ''} onChange={onChange} readOnly={!canEdit} landscape={f.orientation === 'Landscape'} onSelection={setSelChars}
@@ -229,7 +243,7 @@ export function StudioEditor() {
           <section className="card">
             <h3>More</h3>
             <div className="flex gap-2 flex-wrap">
-              <button className="btn outline sm" disabled={!can('documents', 'create')} onClick={async () => { try { const d = await post<any>(`/api/studio/documents/${f.id}/duplicate`); toast.ok('Duplicated'); nav(`/studio/${d.id}`); window.location.reload() } catch (e: any) { toast.error(e.message) } }}><Copy /> Duplicate</button>
+              <button className="btn outline sm" disabled={!can('documents', 'create')} onClick={async () => { try { const d = await post<any>(`/api/studio/documents/${f.id}/duplicate`); toast.ok('Duplicated'); nav(`/studio/${d.id}`) } catch (e: any) { toast.error(e.message) } }}><Copy /> Duplicate</button>
               <button className="btn outline sm" disabled={!can('documents', 'create')} onClick={async () => { const t = await dlg.prompt({ title: 'Save as template', label: 'Template name', initial: f.title, required: true, ok: 'Save template' }); if (!t) return; try { if (dirty) await save(true); await post(`/api/studio/documents/${f.id}/save-as-template`, { title: t }); void qc.invalidateQueries({ queryKey: ['studio', 'templates'] }); toast.ok('Saved to the template library') } catch (e: any) { toast.error(e.message) } }}>Save as template</button>
               {canEdit && f.status !== 'Issued' && <button className="btn outline sm" onClick={() => void issue()}><CheckCircle2 /> Mark issued</button>}
               <Link className="btn ghost sm" to={`/e/studio_documents/${f.id}`}>History &amp; files</Link>
@@ -247,7 +261,7 @@ export function StudioEditor() {
 /** The document as printed: used by the print page and the PDF export. */
 export function StudioDoc({ r, seal, sealImage, signature, signatureImage }: { r: any; seal: boolean; sealImage?: string; signature?: boolean; signatureImage?: string }) {
   const { meta } = useMeta()
-  const body = useMemo(() => safeHtml(mergeCompanyTokens(presentDocumentHtml(r.content ?? '', r.title ?? ''), meta?.settings ?? {}, todayIso())), [r.content, meta?.settings])
+  const body = useMemo(() => safeHtml(mergeCompanyTokens(presentDocumentHtml(r.content ?? '', r.title ?? ''), meta?.settings ?? {}, todayIso())), [r.content, r.title, meta?.settings])
   return <>
     {r.orientation === 'Landscape' && <style>{'@page { size: A4 landscape; }'}</style>}
     <div className="studio-content" dangerouslySetInnerHTML={{ __html: body }} />
@@ -260,4 +274,3 @@ export function StudioDoc({ r, seal, sealImage, signature, signatureImage }: { r
     <CorporateFooter note={r.footer_text || undefined} />
   </>
 }
-void fillInHtml; void markPlaceholders; void Briefcase

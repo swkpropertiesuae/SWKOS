@@ -101,7 +101,15 @@ const pinnedItemSchema = z
       .trim()
       .regex(/^\/[a-zA-Z0-9/_?=&%-]{0,180}$/, 'Route must be an internal path starting with /')
       .refine(
-        p => !p.startsWith('//') && !p.startsWith('/print') && p !== '/login' && !p.startsWith('/login/') && !p.startsWith('/login?'),
+        p =>
+          !p.startsWith('//') &&
+          !p.includes('..') &&
+          p !== '/api' &&
+          !p.startsWith('/api/') &&
+          !p.startsWith('/print') &&
+          p !== '/login' &&
+          !p.startsWith('/login/') &&
+          !p.startsWith('/login?'),
         'Disallowed route',
       ),
     icon: z.string().trim().regex(/^[a-zA-Z0-9_-]{1,36}$/).optional(),
@@ -207,13 +215,18 @@ function buildPayload(user: any, strippedCount = 0) {
   }
 }
 
+const companyDefaultBodySchema = z.union([
+  z.object({ theme: themeSchema }).strict(),
+  themeSchema,
+])
+
 export default async function uiPreferencesRoutes(app: FastifyInstance) {
   app.get('/api/auth/ui-preferences', async req => {
     const u = req.user!
     return buildPayload(u)
   })
 
-  app.put('/api/auth/ui-preferences', async req => {
+  app.put('/api/auth/ui-preferences', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async req => {
     const u = req.user!
     const parsed = putUserPrefsSchema.parse(req.body ?? {})
     const existing = readUserRow(u.id)
@@ -251,7 +264,7 @@ export default async function uiPreferencesRoutes(app: FastifyInstance) {
     return buildPayload(u, strippedCount)
   })
 
-  app.delete('/api/auth/ui-preferences', async req => {
+  app.delete('/api/auth/ui-preferences', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async req => {
     const u = req.user!
     const qs = (req.query as Record<string, any>) ?? {}
     const scope = String(qs.scope || 'theme').toLowerCase()
@@ -264,13 +277,13 @@ export default async function uiPreferencesRoutes(app: FastifyInstance) {
     return buildPayload(u)
   })
 
-  app.put('/api/auth/ui-preferences/company-default', async req => {
+  app.put('/api/auth/ui-preferences/company-default', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async req => {
     const u = req.user!
     if (!canManageCompanyDefault(u)) {
       throw forbidden('Only Owner Shabib Siraj can update the Company Default UI theme')
     }
-    const raw = (req.body as any)?.theme ?? req.body ?? {}
-    const validated = themeSchema.parse(raw)
+    const parsedBody = companyDefaultBodySchema.parse(req.body ?? {})
+    const validated = 'theme' in parsedBody ? parsedBody.theme : parsedBody
     const clean = sanitizeUiTheme(validated, DEFAULT_UI_THEME)
     const now = nowIso()
     q.run(
@@ -284,7 +297,7 @@ export default async function uiPreferencesRoutes(app: FastifyInstance) {
     return buildPayload(u)
   })
 
-  app.delete('/api/auth/ui-preferences/company-default', async req => {
+  app.delete('/api/auth/ui-preferences/company-default', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async req => {
     const u = req.user!
     if (!canManageCompanyDefault(u)) {
       throw forbidden('Only Owner Shabib Siraj can clear the Company Default UI theme')

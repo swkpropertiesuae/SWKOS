@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import { q } from '../db'
-import { fromCents } from '../util'
+import { fromCents, nowIso } from '../util'
 import { SWK_COMPANY_ADDRESS, SWK_COMPANY_EMAIL, SWK_COMPANY_NAME, SWK_COMPANY_PHONE, SWK_OFFICIAL_WEBSITES_TEXT, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
 import { normalizeMediaList } from '../../shared/media'
 import { generateSocialMediaKit, type SocialKitBundle } from '../../shared/social-templates'
@@ -20,6 +20,37 @@ import { buildPptxBuffer, type PptxSlideSpec } from './pptx-builder'
 export type CatalogKitEntity = 'properties' | 'developers' | 'communities' | 'units'
 
 const DEFAULT_THEME_SETTING_KEY = 'catalog:default_brochure_theme'
+const EXTRA_OWNER_PII_RE = /(?:\+?971|0)?[\s-]?55[\s-]?155[\s-]?4680|شبيب/
+
+function assertCatalogPublicSafe(payload: unknown, label: string): void {
+  assertZeroShabibPublicPayload(payload, label)
+  const checkExtra = (val: unknown, loc: string): void => {
+    if (typeof val === 'string') {
+      if (EXTRA_OWNER_PII_RE.test(val)) {
+        throw new Error(`HARD LOCK BLOCKED: Public catalog content cannot expose restricted owner personal identity or phone (${loc}).`)
+      }
+      return
+    }
+    if (Array.isArray(val)) {
+      val.forEach((item, idx) => checkExtra(item, `${loc}[${idx}]`))
+      return
+    }
+    if (val && typeof val === 'object') {
+      for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+        checkExtra(v, `${loc}.${k}`)
+      }
+    }
+  }
+  checkExtra(payload, label)
+}
+
+function safeCatalogUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const u = raw.trim()
+  if (!u || /[\x00-\x1f]/.test(u)) return null
+  if (/^(?:https:\/\/|\/(?!\/))/i.test(u)) return u
+  return null
+}
 
 export function getCompanyDefaultBrochureTheme(): BrochureThemeConfig {
   try {
@@ -33,10 +64,12 @@ export function getCompanyDefaultBrochureTheme(): BrochureThemeConfig {
 
 export function saveCompanyDefaultBrochureTheme(input: unknown): BrochureThemeConfig {
   const theme = normalizeBrochureTheme(input, DEFAULT_BROCHURE_THEME)
+  const ts = nowIso()
   q.run(
-    `INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
     DEFAULT_THEME_SETTING_KEY,
     JSON.stringify(theme),
+    ts,
   )
   return theme
 }
@@ -486,16 +519,24 @@ export async function buildCatalogBrochurePdf(
 ): Promise<Buffer> {
   const ctx = resolveEnrichedContext(entity, rec)
   const theme = resolveEffectiveBrochureTheme(rec, themeOverride)
-  assertZeroShabibPublicPayload(
+  assertCatalogPublicSafe(
     {
       title: ctx.title,
       subtitle: ctx.subtitle,
+      projectName: ctx.projectName,
+      developerName: ctx.developerName,
+      communityName: ctx.communityName,
+      emirate: ctx.emirate,
+      priceLabel: ctx.priceLabel,
+      handover: ctx.handover,
+      unitMix: ctx.unitMix,
       description: ctx.description,
       promoHeadline: ctx.promoHeadline,
       promoBadge: ctx.promoBadge,
       promoBenefits: ctx.promoBenefits,
       amenities: ctx.amenities,
       features: ctx.features,
+      payment: ctx.payment,
       relatedProjects: ctx.relatedProjects.map(rp => rp.title),
       theme,
     },
@@ -631,7 +672,6 @@ export async function buildCatalogBrochurePdf(
       }
     }
   }
-  drawFooter(p2, font, bold, 2, 3, theme)
 
   // Page 3 — Payment Plan / Related Portfolio & UAE Fee Summary
   const p3 = pdf.addPage([595.28, 841.89])
@@ -651,6 +691,7 @@ export async function buildCatalogBrochurePdf(
     p3.drawText('AMOUNT (AED)', { x: 455, y: y3 + 2, size: 8.5, font: bold, color: gold })
     y3 -= 24
     for (const row of ctx.payment.rows) {
+      if (y3 < 86) break
       p3.drawText(toPdfSafeText(row.stage).slice(0, 38), { x: 44, y: y3, size: 9, font, color: ink })
       p3.drawText(toPdfSafeText(row.timing).slice(0, 24), { x: 270, y: y3, size: 9, font, color: muted })
       p3.drawText(`${row.pct}%`, { x: 415, y: y3, size: 9, font: bold, color: forest })
@@ -669,17 +710,30 @@ export async function buildCatalogBrochurePdf(
     y3 -= 16
   }
 
-  // Government Registration & Visa Summary Box
-  p3.drawRectangle({ x: 36, y: Math.max(180, y3 - 150), width: 523, height: 145, color: rgb(1, 1, 1), borderColor: gold, borderWidth: 1 })
-  const boxTop = Math.max(180, y3 - 150) + 122
-  p3.drawText(toPdfSafeText(`${ctx.emirate.toUpperCase()} GOVERNMENT REGISTRATION & GOLDEN VISA GUIDE`), { x: 48, y: boxTop, size: 10, font: bold, color: forest })
-  p3.drawText(toPdfSafeText(`Authority: ${ctx.fees.authority}`), { x: 48, y: boxTop - 20, size: 9.5, font, color: ink })
-  p3.drawText(toPdfSafeText(`Transfer / Oqood Registration Fee (${ctx.fees.registrationFeePct}%): ${aed(ctx.fees.registrationFeeAed)}`), { x: 48, y: boxTop - 38, size: 9.5, font: bold, color: ink })
-  p3.drawText(toPdfSafeText(`Admin & Trustee Estimate: ${aed(ctx.fees.adminFeeAed + ctx.fees.trusteeFeeAed)}   |   Total Closing Fees: ${aed(ctx.fees.totalClosingFeesAed)}`), { x: 48, y: boxTop - 56, size: 9.5, font, color: muted })
-  p3.drawText(toPdfSafeText(`10-Year UAE Golden Visa (AED 2M+): ${ctx.fees.goldenVisaEligible ? 'ELIGIBLE' : 'Combine with portfolio to reach AED 2M'}`), { x: 48, y: boxTop - 76, size: 9.5, font: bold, color: forest })
-  p3.drawText(toPdfSafeText(`Advisory Desk: ${SWK_COMPANY_NAME} · ${SWK_COMPANY_PHONE} · ${SWK_COMPANY_EMAIL}`), { x: 48, y: boxTop - 98, size: 9, font, color: muted })
+  // Government Registration & Visa Summary Box — spill to a clean 4th page if >6 payment rows leave insufficient space
+  let regPage = p3
+  let boxBottom = y3 - 150
+  if (boxBottom < 76) {
+    regPage = pdf.addPage([595.28, 841.89])
+    regPage.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: ivory })
+    regPage.drawRectangle({ x: 0, y: 780, width: 595.28, height: 62, color: forest })
+    regPage.drawText(toPdfSafeText(`${ctx.title} — REGISTRATION & ADVISORY GUIDE`), { x: 36, y: 808, size: 14, font: bold, color: rgb(1, 1, 1) })
+    regPage.drawText(toPdfSafeText(`${ctx.fees.authority} | ZERO TAX RENTAL INCOME & CAPITAL GAINS`), { x: 36, y: 790, size: 8.5, font: bold, color: gold })
+    boxBottom = 600
+  }
+  regPage.drawRectangle({ x: 36, y: boxBottom, width: 523, height: 145, color: rgb(1, 1, 1), borderColor: gold, borderWidth: 1 })
+  const boxTop = boxBottom + 122
+  regPage.drawText(toPdfSafeText(`${ctx.emirate.toUpperCase()} GOVERNMENT REGISTRATION & GOLDEN VISA GUIDE`), { x: 48, y: boxTop, size: 10, font: bold, color: forest })
+  regPage.drawText(toPdfSafeText(`Authority: ${ctx.fees.authority}`), { x: 48, y: boxTop - 20, size: 9.5, font, color: ink })
+  regPage.drawText(toPdfSafeText(`Transfer / Oqood Registration Fee (${ctx.fees.registrationFeePct}%): ${aed(ctx.fees.registrationFeeAed)}`), { x: 48, y: boxTop - 38, size: 9.5, font: bold, color: ink })
+  regPage.drawText(toPdfSafeText(`Admin & Trustee Estimate: ${aed(ctx.fees.adminFeeAed + ctx.fees.trusteeFeeAed)}   |   Total Closing Fees: ${aed(ctx.fees.totalClosingFeesAed)}`), { x: 48, y: boxTop - 56, size: 9.5, font, color: muted })
+  regPage.drawText(toPdfSafeText(`10-Year UAE Golden Visa (AED 2M+): ${ctx.fees.goldenVisaEligible ? 'ELIGIBLE' : 'Combine with portfolio to reach AED 2M'}`), { x: 48, y: boxTop - 76, size: 9.5, font: bold, color: forest })
+  regPage.drawText(toPdfSafeText(`Advisory Desk: ${SWK_COMPANY_NAME} · ${SWK_COMPANY_PHONE} · ${SWK_COMPANY_EMAIL}`), { x: 48, y: boxTop - 98, size: 9, font, color: muted })
 
-  drawFooter(p3, font, bold, 3, 3, theme)
+  const allPages = pdf.getPages()
+  for (let idx = 1; idx < allPages.length; idx++) {
+    drawFooter(allPages[idx]!, font, bold, idx + 1, allPages.length, theme)
+  }
 
   return Buffer.from(await pdf.save())
 }
@@ -691,12 +745,18 @@ export async function buildPaymentPlanPdf(
 ): Promise<Buffer> {
   const ctx = resolveEnrichedContext(entity, rec)
   const theme = resolveEffectiveBrochureTheme(rec, themeOverride)
-  assertZeroShabibPublicPayload(
+  assertCatalogPublicSafe(
     {
       title: ctx.title,
       subtitle: ctx.subtitle,
+      projectName: ctx.projectName,
+      developerName: ctx.developerName,
+      communityName: ctx.communityName,
+      emirate: ctx.emirate,
+      priceLabel: ctx.priceLabel,
+      handover: ctx.handover,
       unitMix: ctx.unitMix,
-      planLabel: ctx.payment.planLabel,
+      payment: ctx.payment,
       theme,
     },
     `Payment Plan PDF (${ctx.title})`,
@@ -886,7 +946,7 @@ export function buildCatalogDeckPptx(
     },
   ]
 
-  assertZeroShabibPublicPayload(slides, `PPTX Deck (${ctx.title})`)
+  assertCatalogPublicSafe(slides, `PPTX Deck (${ctx.title})`)
   return buildPptxBuffer(slides, {
     primary: hexNoHash(theme.primaryHex, '0E3A2F'),
     accent: hexNoHash(theme.accentHex, 'C8A253'),
@@ -897,7 +957,8 @@ export function buildCatalogDeckPptx(
 
 export function buildCatalogSocialKit(entity: CatalogKitEntity, rec: Record<string, any>, shareUrl?: string): SocialKitBundle {
   const ctx = resolveEnrichedContext(entity, rec)
-  return generateSocialMediaKit({
+  const safeShareUrl = shareUrl ? (safeCatalogUrl(shareUrl) ?? undefined) : undefined
+  const bundle = generateSocialMediaKit({
     entity,
     title: ctx.title,
     projectName: ctx.projectName,
@@ -914,8 +975,10 @@ export function buildCatalogSocialKit(entity: CatalogKitEntity, rec: Record<stri
     amenities: ctx.amenities,
     highlights: ctx.promoBenefits,
     isOffPlan: ctx.isOffPlan,
-    shareUrl,
+    shareUrl: safeShareUrl,
   })
+  assertCatalogPublicSafe(bundle, `Social Kit (${ctx.title})`)
+  return bundle
 }
 
 export function buildCatalogKitManifest(entity: CatalogKitEntity, rec: Record<string, any>) {
@@ -923,10 +986,13 @@ export function buildCatalogKitManifest(entity: CatalogKitEntity, rec: Record<st
   const ctx = resolveEnrichedContext(entity, rec)
   const social = buildCatalogSocialKit(entity, rec)
   const base = `/api/catalog-kit/${entity}/${id}`
-  const isCustomUrl = (u: unknown) => typeof u === 'string' && u.trim().length > 0 && !u.trim().startsWith('/api/catalog-kit/')
-  const uploadedBrochure = isCustomUrl(rec.brochure_url) ? String(rec.brochure_url).trim() : ctx.media.find(m => m.kind === 'brochure' && isCustomUrl(m.url))?.url
-  const uploadedPayPlan = isCustomUrl(rec.payment_plan_pdf_url) ? String(rec.payment_plan_pdf_url).trim() : ctx.media.find(m => m.kind === 'payment_plan' && isCustomUrl(m.url))?.url
-  const uploadedPpt = isCustomUrl(rec.ppt_url) ? String(rec.ppt_url).trim() : ctx.media.find(m => m.kind === 'ppt' && isCustomUrl(m.url))?.url
+  const isCustomSafeUrl = (u: unknown) => {
+    const clean = safeCatalogUrl(u)
+    return !!clean && !clean.startsWith('/api/catalog-kit/')
+  }
+  const uploadedBrochure = isCustomSafeUrl(rec.brochure_url) ? safeCatalogUrl(rec.brochure_url) : safeCatalogUrl(ctx.media.find(m => m.kind === 'brochure' && isCustomSafeUrl(m.url))?.url)
+  const uploadedPayPlan = isCustomSafeUrl(rec.payment_plan_pdf_url) ? safeCatalogUrl(rec.payment_plan_pdf_url) : safeCatalogUrl(ctx.media.find(m => m.kind === 'payment_plan' && isCustomSafeUrl(m.url))?.url)
+  const uploadedPpt = isCustomSafeUrl(rec.ppt_url) ? safeCatalogUrl(rec.ppt_url) : safeCatalogUrl(ctx.media.find(m => m.kind === 'ppt' && isCustomSafeUrl(m.url))?.url)
   const manifest = {
     entity,
     id,
@@ -943,7 +1009,7 @@ export function buildCatalogKitManifest(entity: CatalogKitEntity, rec: Record<st
     unitMix: ctx.unitMix,
     amenities: ctx.amenities,
     features: ctx.features,
-    images: ctx.images,
+    images: ctx.images.map(safeCatalogUrl).filter((u): u is string => Boolean(u)),
     brochureUrl: uploadedBrochure || `${base}/brochure.pdf`,
     generatedBrochureUrl: `${base}/brochure.pdf`,
     paymentPlanUrl: (entity === 'properties' || entity === 'units') ? (uploadedPayPlan || `${base}/payment-plan.pdf`) : null,
@@ -952,10 +1018,10 @@ export function buildCatalogKitManifest(entity: CatalogKitEntity, rec: Record<st
     generatedPptUrl: `${base}/deck.pptx`,
     socialUrl: `${base}/social`,
     theme: resolveEffectiveBrochureTheme(rec),
-    videoUrl: rec.video_url || null,
-    virtualTourUrl: rec.virtual_tour_url || null,
-    model3dUrl: rec.model_3d_url || null,
-    floorPlanUrl: rec.floor_plan_url || null,
+    videoUrl: safeCatalogUrl(rec.video_url),
+    virtualTourUrl: safeCatalogUrl(rec.virtual_tour_url),
+    model3dUrl: safeCatalogUrl(rec.model_3d_url),
+    floorPlanUrl: safeCatalogUrl(rec.floor_plan_url),
     promo: {
       badge: ctx.promoBadge,
       headline: ctx.promoHeadline,
@@ -965,6 +1031,6 @@ export function buildCatalogKitManifest(entity: CatalogKitEntity, rec: Record<st
     emirateFeeSummary: ctx.fees,
     social,
   }
-  assertZeroShabibPublicPayload(manifest, `Catalog Kit Manifest (${ctx.title})`)
+  assertCatalogPublicSafe(manifest, `Catalog Kit Manifest (${ctx.title})`)
   return manifest
 }

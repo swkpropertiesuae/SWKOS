@@ -12,7 +12,8 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { q, tableExists } from '../db'
-import { can } from '../engine'
+import { can, getDef, getRecord } from '../engine'
+import { getSetting } from '../settings'
 import { bad, forbidden, fromCents, notFound, nowIso, todayStr } from '../util'
 import { canViewEmployeeRecords, isRestrictedStaffUser } from '../../shared/swk-staff-access'
 import { assertZeroShabibPublicPayload } from '../../shared/zero-shabib-guard'
@@ -24,6 +25,19 @@ import {
 } from '../../shared/corporate-footer'
 import { exportStructuredDossier, type ForensicExportFormat, type StructuredForensicDoc } from '../domain/forensic-exports'
 import { idOf } from './helpers'
+
+function callerBranchScope(req: FastifyRequest): number | null {
+  const u = req.user
+  if (!u || u.party_id || !u.branch_id) return null
+  const roles = String(getSetting('branch_scoped_roles') || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)
+  return roles.includes(String(u.role_name || '').toLowerCase()) ? u.branch_id : null
+}
+
+function isBrokerScopedUser(req: FastifyRequest): boolean {
+  const u = req.user
+  if (!u || u.party_id || u.permissions === '*' || can(u, 'admin', 'view') || can(u, 'sales_director', 'view')) return false
+  return /broker|advisor|consultant/i.test(u.role_name || '')
+}
 
 function requireAgencyHubAccess(req: FastifyRequest) {
   if (!req.user || req.user.party_id) {
@@ -137,35 +151,51 @@ export default async function (app: FastifyInstance) {
     requireAgencyHubAccess(req)
     const today = todayStr()
     const nowMs = Date.now()
+    const bs = callerBranchScope(req)
+    const brokerScoped = isBrokerScopedUser(req)
 
     // --- A. Listing Quality & Portal Syndication Readiness ---
-    const propRows = q.all(`
-      SELECT p.*, d.name AS developer_name, c.name AS community_name
-      FROM properties p
-      LEFT JOIN developers d ON d.id = p.developer_ref
-      LEFT JOIN communities c ON c.id = p.community_ref
-      WHERE p.deleted_at IS NULL AND COALESCE(p.active, 1) = 1
-      ORDER BY p.id DESC
-      LIMIT 120
-    `)
+    const propWhere = [`p.deleted_at IS NULL`, `COALESCE(p.active, 1) = 1`]
+    const propArgs: any[] = []
+    if (bs) { propWhere.push(`(p.branch_id = ? OR p.branch_id IS NULL)`); propArgs.push(bs) }
+    const propRows = q.all(
+      `SELECT p.*, d.name AS developer_name, c.name AS community_name
+       FROM properties p
+       LEFT JOIN developers d ON d.id = p.developer_ref
+       LEFT JOIN communities c ON c.id = p.community_ref
+       WHERE ${propWhere.join(' AND ')}
+       ORDER BY p.id DESC
+       LIMIT 120`,
+      ...propArgs,
+    )
     const scoredListings = propRows.map(p => scoreListingQuality(p, today))
     const avgQuality = scoredListings.length
       ? Math.round(scoredListings.reduce((a, b) => a + b.quality_score, 0) / scoredListings.length)
       : 0
 
     // --- B. 5-Minute Lead SLA Monitor ---
+    const leadWhere = [`l.deleted_at IS NULL`, `l.status NOT IN ('Converted', 'Unqualified')`]
+    const leadArgs: any[] = []
+    if (bs) { leadWhere.push(`(l.branch_id = ? OR l.branch_id IS NULL)`); leadArgs.push(bs) }
+    if (brokerScoped) {
+      const uid = req.user!.id
+      const uemail = String(req.user!.email || '').toLowerCase()
+      leadWhere.push(`(l.owner_id = ? OR l.created_by = ? OR l.agent_id IN (SELECT id FROM agents WHERE deleted_at IS NULL AND (lower(email) = ? OR employee_id IN (SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL))))`)
+      leadArgs.push(uid, uid, uemail, uid)
+    }
     const leadRows = can(req.user, 'crm', 'view')
-      ? q.all(`
-          SELECT l.id, l.lead_no, l.company, l.contact_name, l.phone, l.source, l.status,
-                 l.destination, l.bedrooms_wanted, l.est_value, l.interest, l.department_division,
-                 l.buyer_finance_type, l.first_response_at, l.sla_due_at, l.created_at,
-                 u.name AS advisor_name
-          FROM leads l
-          LEFT JOIN users u ON u.id = l.owner_id
-          WHERE l.deleted_at IS NULL AND l.status NOT IN ('Converted', 'Unqualified')
-          ORDER BY l.id DESC
-          LIMIT 60
-        `)
+      ? q.all(
+          `SELECT l.id, l.lead_no, l.company, l.contact_name, l.phone, l.source, l.status,
+                  l.destination, l.bedrooms_wanted, l.est_value, l.interest, l.department_division,
+                  l.buyer_finance_type, l.first_response_at, l.sla_due_at, l.created_at,
+                  u.name AS advisor_name
+           FROM leads l
+           LEFT JOIN users u ON u.id = l.owner_id
+           WHERE ${leadWhere.join(' AND ')}
+           ORDER BY l.id DESC
+           LIMIT 60`,
+          ...leadArgs,
+        )
       : []
     const slaLeads = leadRows.map(l => {
       const createdMs = new Date(l.created_at || nowIso()).getTime()
@@ -366,6 +396,8 @@ export default async function (app: FastifyInstance) {
     requireAgencyHubAccess(req)
     if (!can(req.user, 'crm', 'view')) throw forbidden('CRM access required to match leads.')
     const leadId = idOf((req.params as any).leadId)
+    // Enforce branch & broker record scoping via getRecord before loading raw row (preserving cents units)
+    getRecord(getDef('leads'), leadId, req.ctx, { children: false })
     const lead = q.get(`SELECT * FROM leads WHERE id = ? AND deleted_at IS NULL`, leadId)
     if (!lead) throw notFound('Lead not found')
 
@@ -375,16 +407,19 @@ export default async function (app: FastifyInstance) {
     const isLease = /lease|rent/i.test(String(lead.interest || '') + ' ' + String(lead.department_division || ''))
     const isOffPlan = /off-plan|off plan/i.test(String(lead.interest || '') + ' ' + String(lead.department_division || ''))
 
-    const props = q.all(`
-      SELECT p.*, d.name AS developer_name, c.name AS community_name
-      FROM properties p
-      LEFT JOIN developers d ON d.id = p.developer_ref
-      LEFT JOIN communities c ON c.id = p.community_ref
-      WHERE p.deleted_at IS NULL AND COALESCE(p.active, 1) = 1
-        AND p.status IN ('Available', 'Off-Plan', 'Under Offer')
-      ORDER BY p.id DESC
-      LIMIT 200
-    `)
+    const bs = callerBranchScope(req)
+    const props = q.all(
+      `SELECT p.*, d.name AS developer_name, c.name AS community_name
+       FROM properties p
+       LEFT JOIN developers d ON d.id = p.developer_ref
+       LEFT JOIN communities c ON c.id = p.community_ref
+       WHERE p.deleted_at IS NULL AND COALESCE(p.active, 1) = 1
+         AND p.status IN ('Available', 'Off-Plan', 'Under Offer')
+         ${bs ? 'AND (p.branch_id = ? OR p.branch_id IS NULL)' : ''}
+       ORDER BY p.id DESC
+       LIMIT 200`,
+      ...(bs ? [bs] : []),
+    )
 
     const matches = props
       .map(p => {
@@ -464,15 +499,22 @@ export default async function (app: FastifyInstance) {
   })
 
   /** Helper for 3-project comparison computation */
-  const computeComparison = (input: {
-    property_ids: number[]
-    down_payment_pct: number
-    interest_rate_pct: number
-    loan_years: number
-    service_charge_psf: number
-  }) => {
+  const computeComparison = (
+    req: FastifyRequest,
+    input: {
+      property_ids: number[]
+      down_payment_pct: number
+      interest_rate_pct: number
+      loan_years: number
+      service_charge_psf: number
+    },
+  ) => {
     const ids = [...new Set(input.property_ids)].slice(0, 3)
     if (!ids.length) throw bad('Select at least one project to compare')
+    const propDef = getDef('properties')
+    for (const pid of ids) {
+      getRecord(propDef, pid, req.ctx, { children: false })
+    }
     const placeholders = ids.map(() => '?').join(',')
     const rows = q.all(
       `SELECT p.*, d.name AS developer_name, c.name AS community_name, c.gross_yield_pct
@@ -560,7 +602,7 @@ export default async function (app: FastifyInstance) {
   app.post('/api/agency-hub/compare', async (req) => {
     requireAgencyHubAccess(req)
     const parsed = compareSchema.parse(req.body ?? {})
-    const items = computeComparison(parsed)
+    const items = computeComparison(req, parsed)
     return {
       assumptions: {
         down_payment_pct: parsed.down_payment_pct,
@@ -577,7 +619,7 @@ export default async function (app: FastifyInstance) {
     requireAgencyHubAccess(req)
     const parsed = compareSchema.parse(req.body ?? {})
     const fmt: ForensicExportFormat = parsed.format ?? 'pdf'
-    const items = computeComparison(parsed)
+    const items = computeComparison(req, parsed)
 
     const aed = (n: number) => `AED ${Math.round(n).toLocaleString('en-US')}`
     const doc: StructuredForensicDoc = {
@@ -634,6 +676,7 @@ export default async function (app: FastifyInstance) {
     const out = await exportStructuredDossier(doc, fmt)
     reply
       .header('content-type', out.mime)
+      .header('x-content-type-options', 'nosniff')
       .header('content-disposition', `attachment; filename="SWK-Investor-Comparison-${todayStr()}.${out.ext}"`)
     return reply.send(out.buffer)
   })
@@ -641,17 +684,20 @@ export default async function (app: FastifyInstance) {
   /** 4. Property Finder XML Syndication Feed (Zero-Shabib Guarded) */
   app.get('/api/agency-hub/feeds/propertyfinder.xml', async (req, reply) => {
     requireAgencyHubAccess(req)
-    const rows = q.all(`
-      SELECT p.*, d.name AS developer_name, c.name AS community_name
-      FROM properties p
-      LEFT JOIN developers d ON d.id = p.developer_ref
-      LEFT JOIN communities c ON c.id = p.community_ref
-      WHERE p.deleted_at IS NULL AND COALESCE(p.active, 1) = 1
-        AND COALESCE(p.syndicate_pf, 1) = 1
-        AND p.status IN ('Available', 'Off-Plan')
-      ORDER BY p.id DESC
-      LIMIT 250
-    `)
+    const bs = callerBranchScope(req)
+    const rows = q.all(
+      `SELECT p.*, d.name AS developer_name, c.name AS community_name
+       FROM properties p
+       LEFT JOIN developers d ON d.id = p.developer_ref
+       LEFT JOIN communities c ON c.id = p.community_ref
+       WHERE p.deleted_at IS NULL AND COALESCE(p.active, 1) = 1
+         AND COALESCE(p.syndicate_pf, 1) = 1
+         AND p.status IN ('Available', 'Off-Plan')
+         ${bs ? 'AND (p.branch_id = ? OR p.branch_id IS NULL)' : ''}
+       ORDER BY p.id DESC
+       LIMIT 250`,
+      ...(bs ? [bs] : []),
+    )
     const items = rows.map(p => {
       const isLease = /leasing|rent/i.test(String(p.department_division || '')) && !fromCents(Number(p.price ?? 0))
       const priceAed = Math.round(isLease ? fromCents(Number(p.rent_annual ?? 0)) : fromCents(Number(p.price ?? 0)))
@@ -685,6 +731,7 @@ export default async function (app: FastifyInstance) {
     assertZeroShabibOrBad(xml, 'Property Finder XML Feed')
     reply
       .header('content-type', 'application/xml; charset=utf-8')
+      .header('x-content-type-options', 'nosniff')
       .header('content-disposition', 'inline; filename="swk-propertyfinder-feed.xml"')
     return reply.send(xml)
   })
@@ -692,17 +739,20 @@ export default async function (app: FastifyInstance) {
   /** 5. Bayut / Dubizzle XML Syndication Feed (Zero-Shabib Guarded) */
   app.get('/api/agency-hub/feeds/bayut.xml', async (req, reply) => {
     requireAgencyHubAccess(req)
-    const rows = q.all(`
-      SELECT p.*, d.name AS developer_name, c.name AS community_name
-      FROM properties p
-      LEFT JOIN developers d ON d.id = p.developer_ref
-      LEFT JOIN communities c ON c.id = p.community_ref
-      WHERE p.deleted_at IS NULL AND COALESCE(p.active, 1) = 1
-        AND (COALESCE(p.syndicate_bayut, 1) = 1 OR COALESCE(p.syndicate_dubizzle, 1) = 1)
-        AND p.status IN ('Available', 'Off-Plan')
-      ORDER BY p.id DESC
-      LIMIT 250
-    `)
+    const bs = callerBranchScope(req)
+    const rows = q.all(
+      `SELECT p.*, d.name AS developer_name, c.name AS community_name
+       FROM properties p
+       LEFT JOIN developers d ON d.id = p.developer_ref
+       LEFT JOIN communities c ON c.id = p.community_ref
+       WHERE p.deleted_at IS NULL AND COALESCE(p.active, 1) = 1
+         AND (COALESCE(p.syndicate_bayut, 1) = 1 OR COALESCE(p.syndicate_dubizzle, 1) = 1)
+         AND p.status IN ('Available', 'Off-Plan')
+         ${bs ? 'AND (p.branch_id = ? OR p.branch_id IS NULL)' : ''}
+       ORDER BY p.id DESC
+       LIMIT 250`,
+      ...(bs ? [bs] : []),
+    )
     const items = rows.map(p => {
       const isLease = /leasing|rent/i.test(String(p.department_division || '')) && !fromCents(Number(p.price ?? 0))
       const priceAed = Math.round(isLease ? fromCents(Number(p.rent_annual ?? 0)) : fromCents(Number(p.price ?? 0)))
@@ -739,6 +789,7 @@ export default async function (app: FastifyInstance) {
     assertZeroShabibOrBad(xml, 'Bayut / Dubizzle XML Feed')
     reply
       .header('content-type', 'application/xml; charset=utf-8')
+      .header('x-content-type-options', 'nosniff')
       .header('content-disposition', 'inline; filename="swk-bayut-dubizzle-feed.xml"')
     return reply.send(xml)
   })

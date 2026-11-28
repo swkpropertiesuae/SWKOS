@@ -18,11 +18,14 @@ types.setTypeParser(1700, v => parseFloat(v))   // numeric
 const { port, options } = workerData
 const sig = new Int32Array(workerData.sig)
 let client = null
+let epoch = 0
 async function ensure() {
   if (client) return client
   const c = new Client({ ...options, application_name: 'SWK OS', connectionTimeoutMillis: 15000 })
   c.on('error', () => { client = null })
+  c.on('end', () => { client = null })
   await c.connect()
+  epoch++
   client = c
   return c
 }
@@ -30,9 +33,13 @@ port.on('message', async (m) => {
   let out
   try {
     const c = await ensure()
+    if (m.schema && c._activeSchema !== m.schema) {
+      await c.query('SET search_path TO "' + String(m.schema).replace(/"/g, '""') + '", public')
+      c._activeSchema = m.schema
+    }
     let r = await c.query(m.simple ? m.sql : { text: m.sql, values: m.params || [] })
     if (Array.isArray(r)) r = r[r.length - 1]
-    out = { ok: true, rows: r.rows || [], rowCount: r.rowCount ?? 0 }
+    out = { ok: true, rows: r.rows || [], rowCount: r.rowCount ?? 0, epoch }
   } catch (e) {
     if (e && (e.code === 'ECONNRESET' || e.code === 'EPIPE' || /terminat|closed|timeout/i.test(String(e.message)))) client = null
     out = { ok: false, message: String(e && e.message || e), code: e && e.code, detail: e && e.detail, constraint: e && e.constraint, table: e && e.table }
@@ -78,6 +85,7 @@ export class PgConn {
   private sig: Int32Array
   private requestId = 0
   private closed = false
+  private lastEpoch = 0
   activeSchema = ''
   depth = 0
   txSchema = ''
@@ -101,14 +109,21 @@ export class PgConn {
     Atomics.store(this.sig, 0, 0)
     let r: any
     try {
-      this.port.postMessage({ sql, params, simple, requestId })
+      this.port.postMessage({ sql, params, simple, requestId, schema: this.activeSchema || undefined })
       r = waitForPgReply(this.port, this.sig, requestId, this.timeoutMs)
     } catch (e) {
       // A timed-out statement may still be running. Never reuse its transaction or late reply.
       this.close()
       throw e
     }
-    if (!r.ok) { const e: any = new Error(r.message); e.code = r.code; e.detail = r.detail; e.constraint = r.constraint; throw e }
+    if (!r.ok) {
+      if (r.code === 'ECONNRESET' || r.code === 'EPIPE' || /terminat|closed|timeout/i.test(String(r.message))) this.activeSchema = ''
+      const e: any = new Error(r.message); e.code = r.code; e.detail = r.detail; e.constraint = r.constraint; throw e
+    }
+    if (typeof r.epoch === 'number' && this.lastEpoch && r.epoch !== this.lastEpoch) {
+      this.activeSchema = ''
+    }
+    if (typeof r.epoch === 'number') this.lastEpoch = r.epoch
     return r
   }
   close() { this.closed = true; this.port.close(); void this.worker.terminate() }

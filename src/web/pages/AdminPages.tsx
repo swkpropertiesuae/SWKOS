@@ -7,7 +7,6 @@ import { Badge,ErrorBox,Loading,Modal,PageHeader,Pagination,Tabs,Empty,useDialog
 import { useToast } from '../lib/toast'
 import { cls,fmtIsoStamp } from '../lib/format'
 import { ACTIONS } from '@shared/types'
-import { RefSelect } from '../components/RefSelect'
 import { CustomSelect } from '../components/CustomSelect'
 import { OfficeWifiLock } from '../components/OfficeWifiLock'
 import { isAdminSwkUser, isOwnerSwkUser } from '@shared/swk-staff-access'
@@ -15,13 +14,35 @@ import { isAdminSwkUser, isOwnerSwkUser } from '@shared/swk-staff-access'
 export function RolesPage() {
   const { meta } = useMeta(); const qc = useQueryClient(); const toast = useToast(); const dlg = useDialogs()
   const q = useQuery({ queryKey: ['roles'], queryFn: () => get<any[]>('/api/admin/roles') })
-  const [sel, setSel] = useState<number | null>(null); const [perm, setPerm] = useState<Record<string, string[]>>({}); const [creating, setCreating] = useState(false); const [nm, setNm] = useState(''); const [ds, setDs] = useState('')
+  const [sel, setSel] = useState<number | null>(null); const [perm, setPerm] = useState<Record<string, string[]>>({}); const [loadedVersion, setLoadedVersion] = useState<number | null>(null); const [creating, setCreating] = useState(false); const [nm, setNm] = useState(''); const [ds, setDs] = useState('')
   const role = q.data?.find(r => r.id === sel)
-  useEffect(() => { if (role && role.permissions !== '*') setPerm(role.permissions); else setPerm({}) }, [role?.id])
+  useEffect(() => {
+    if (!role) { setPerm({}); setLoadedVersion(null); return }
+    if (role.permissions !== '*') setPerm(role.permissions); else setPerm({})
+    if (typeof role.version === 'number') { setLoadedVersion(role.version); return }
+    let cancelled = false
+    setLoadedVersion(null)
+    void get<any>(`/api/e/roles/${role.id}`).then(r => { if (!cancelled && typeof r?.version === 'number') setLoadedVersion(r.version) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [role?.id, role?.version])
   useEffect(() => { if (!sel && q.data?.length) setSel(q.data.find(r => !r.is_system)?.id ?? q.data[0].id) }, [q.data])
   const mods = meta?.modules ?? []
   const toggle = (m: string, a: string) => setPerm(p => { const cur = new Set(p[m] ?? []); if (cur.has(a)) cur.delete(a); else { cur.add(a); if (a !== 'view') cur.add('view') } if (a === 'view' && !cur.has('view')) cur.clear(); return { ...p, [m]: [...cur] } })
-  const save = async () => { try { await put(`/api/e/roles/${sel}`, { permissions: Object.fromEntries(Object.entries(perm).filter(([, v]) => v.length)), version: (await get<any>(`/api/e/roles/${sel}`)).version }); toast.ok('Permissions saved — applies at the next request'); void qc.invalidateQueries({ queryKey: ['roles'] }) } catch (e: any) { toast.error(e.message) } }
+  const save = async () => {
+    if (!sel) return
+    try {
+      const res = await put<any>(`/api/e/roles/${sel}`, {
+        permissions: Object.fromEntries(Object.entries(perm).filter(([, v]) => v.length)),
+        version: loadedVersion ?? role?.version ?? 1,
+      })
+      if (typeof res?.version === 'number') setLoadedVersion(res.version)
+      toast.ok('Permissions saved — applies at the next request')
+      void qc.invalidateQueries({ queryKey: ['roles'] })
+    } catch (e: any) {
+      toast.error(e.message)
+      if (e?.status === 409) void qc.invalidateQueries({ queryKey: ['roles'] })
+    }
+  }
   if (q.error) return <ErrorBox error={q.error} />
   return (
     <div className="fade-in">
@@ -31,7 +52,7 @@ export function RolesPage() {
         <div className="card p-4 md:p-5">{!role ? <Empty title="Select a role" /> : <>
           <div className="flex items-center gap-3 mb-3 flex-wrap"><h2 className="m-0 text-[18px] flex-1">{role.name}</h2>{!role.is_system && <><button className="btn red sm" onClick={async () => { if (await dlg.confirm({ title: `Delete role ${role.name}?`, danger: true, ok: 'Delete' })) { try { await del(`/api/e/roles/${role.id}`); setSel(null); void qc.invalidateQueries({ queryKey: ['roles'] }) } catch (e: any) { toast.error(e.message) } } }}>Delete</button><button className="btn green" onClick={() => void save()}><Save /> Save permissions</button></>}</div>
           {role.permissions === '*' ? <div className="rounded-xl bg-mint border border-[#e7e0d2] text-fold px-4 py-3 text-sm font-semibold">This system role has full access to every module and action, including administration. It cannot be edited.</div> : (
-            <div className="table-wrap border border-line rounded-xl"><table className="grid"><thead><tr><th>Module</th>{ACTIONS.map(a => <th key={a} className="text-center capitalize">{a}</th>)}<th /></tr></thead><tbody>{mods.map(m => <tr key={m.key}><td className="font-semibold">{m.label}</td>{ACTIONS.map(a => <td key={a} className="text-center"><input type="checkbox" className="w-4 h-4 accent-emerald" aria-label={`${m.label} ${a}`} disabled={role.is_system} checked={(perm[m.key] ?? []).includes(a)} onChange={() => toggle(m.key, a)} /></td>)}<td><button className="btn ghost sm" onClick={() => setPerm(p => ({ ...p, [m.key]: (p[m.key]?.length ?? 0) === ACTIONS.length ? [] : [...ACTIONS] }))}>All</button></td></tr>)}</tbody></table></div>)}
+            <div className="table-wrap border border-line rounded-xl"><table className="grid"><thead><tr><th>Module</th>{ACTIONS.map(a => <th key={a} className="text-center capitalize">{a}</th>)}<th /></tr></thead><tbody>{mods.map(m => <tr key={m.key}><td className="font-semibold">{m.label}</td>{ACTIONS.map(a => <td key={a} className="text-center"><input type="checkbox" className="w-4 h-4 accent-emerald" aria-label={`${m.label} ${a}`} disabled={role.is_system} checked={(perm[m.key] ?? []).includes(a)} onChange={() => toggle(m.key, a)} /></td>)}<td><button className="btn ghost sm" disabled={role.is_system} onClick={() => setPerm(p => ({ ...p, [m.key]: (p[m.key]?.length ?? 0) === ACTIONS.length ? [] : [...ACTIONS] }))}>All</button></td></tr>)}</tbody></table></div>)}
           <p className="text-xs text-muted mt-3 mb-0">Granting any action also grants view. “Approve” covers quotation margin, bill / payment, expense and leave approvals. Portal roles are further restricted to their own company's records.</p></>}</div>
       </div>
       <Modal open={creating} onClose={() => setCreating(false)} title="New role" width={460} footer={<><div className="flex-1" /><button className="btn outline" onClick={() => setCreating(false)}>Cancel</button><button className="btn green" disabled={!nm.trim()} onClick={async () => { try { const r = await post<any>('/api/e/roles', { name: nm.trim(), description: ds, permissions: { dashboard: ['view'] } }); setCreating(false); setNm(''); setDs(''); await qc.invalidateQueries({ queryKey: ['roles'] }); setSel(r.id) } catch (e: any) { toast.error(e.message) } }}>Create</button></>}>
@@ -88,9 +109,9 @@ export function SettingsPage() {
         <div className="p-4 md:p-6 grid gap-4 md:grid-cols-2 max-w-4xl">
           {tab === 'company' && <><SettingsInput settings={s} onChange={set} k="company_name" label="Company name" /><SettingsInput settings={s} onChange={set} k="review_request_link" label="Google review link" help="https:// link. When a deal is won, a review request is queued in Message Drafts for approval. Leave empty to switch off." /><SettingsInput settings={s} onChange={set} k="company_name_ar" label="Company name (Arabic)" /><SettingsText settings={s} onChange={set} k="company_address_ar" label="Registered address (Arabic)" rows={2} /><SettingsInput settings={s} onChange={set} k="dcci_no" label="Dubai Chamber membership no." /><SettingsInput settings={s} onChange={set} k="commercial_register_no" label="Commercial register no." /><SettingsInput settings={s} onChange={set} k="company_legal_form" label="Legal form" /><SettingsInput settings={s} onChange={set} k="establishment_card_no" label="Establishment card no." /><SettingsInput settings={s} onChange={set} k="establishment_card_expiry" label="Establishment card expiry" /><SettingsInput settings={s} onChange={set} k="ct_application_reference" label="Corporate tax application reference (not TRN)" /><SettingsInput settings={s} onChange={set} k="ct_application_date" label="Corporate tax application date" /><SettingsInput settings={s} onChange={set} k="ct_application_status" label="Corporate tax application status" /><SettingsInput settings={s} onChange={set} k="company_trn" label="Tax registration number (TRN)" help="Printed on tax invoices. UAE TRN is 15 digits." /><SettingsInput settings={s} onChange={set} k="company_trade_license" label="Trade licence no." /><SettingsInput settings={s} onChange={set} k="company_phone" label="Phone" /><SettingsInput settings={s} onChange={set} k="company_email" label="E-mail (sales)" type="email" /><SettingsInput settings={s} onChange={set} k="company_info_email" label="General enquiries e-mail" type="email" help="Printed on documents next to the sales address." /><SettingsInput settings={s} onChange={set} k="company_website" label="Website" /><SettingsText settings={s} onChange={set} k="company_address" label="Address" rows={3} /></>}
           {tab === 'finance' && <><SettingsInput settings={s} onChange={set} k="quote_validity_days" label="Quotation validity (days)" type="number" /><SettingsInput settings={s} onChange={set} k="min_margin_pct" label="Minimum quotation margin %" type="number" help="Quotes below this margin need approval before sending." /><SettingsInput settings={s} onChange={set} k="bill_approval_limit" label="Vendor bills needing approval from (AED)" type="number" help="0 disables the approval step." /><SettingsInput settings={s} onChange={set} k="payment_approval_limit" label="Payments needing approval from (AED)" type="number" /><div><label className="label">Accounting lock date</label><input className="input" type="date" value={s.lock_date ?? ''} onChange={e => set('lock_date', e.target.value)} /><div className="help">No posting, voiding or journals dated on or before this date. Set after month-end close.</div></div><div><label className="label">Base currency</label><input className="input" value={s.base_currency} disabled /><div className="help">Fixed at AED for this installation.</div></div><SettingsText settings={s} onChange={set} k="bank_details" label="Bank details printed on invoices" rows={4} /><InvoiceNumbering settings={s} onChange={set} /></>}
-          {tab === 'docs' && <><SettingsText settings={s} onChange={set} k="quote_terms" label="Quotation terms & conditions (default)" rows={6} /><SettingsText settings={s} onChange={set} k="invoice_terms" label="Invoice terms (default)" rows={5} /><SettingsInput settings={s} onChange={set} k="invoice_footer" label="Document footer" span /><div className="md:col-span-2 document-seal-settings"><h2>Company seal &amp; authorized owner signature</h2><p className="text-sm text-muted">Upload the official SWK Properties seal and Owner Shabib Siraj&apos;s authorized signature. Under SWK governance, <strong>Admin, HR, and Office Admin require explicit Owner approval</strong> before attaching the company seal or signature to any document.</p><div className="grid gap-4 md:grid-cols-2 mt-3"><div><label className="label" htmlFor="company-seal">Company seal image (PNG or JPEG, up to 1 MB)</label><input id="company-seal" type="file" accept="image/png,image/jpeg" onChange={e => { void loadSeal(e.target.files?.[0]); e.target.value = '' }} />{s.document_seal && <div className="flex items-center gap-4 mt-3"><img src={s.document_seal} alt="Company seal preview" style={{ width: 150, maxHeight: 130, objectFit: 'contain', background: '#fff', borderRadius: 8, padding: 6 }} /><button className="btn outline sm" onClick={() => { set('document_seal', ''); set('document_seal_default', false) }}>Remove seal</button></div>}</div><div><label className="label" htmlFor="owner-signature">Owner authorized signature (PNG or JPEG, up to 1 MB)</label><input id="owner-signature" type="file" accept="image/png,image/jpeg" onChange={e => { void loadSignature(e.target.files?.[0]); e.target.value = '' }} />{s.document_signature && <div className="flex items-center gap-4 mt-3"><img src={s.document_signature} alt="Owner signature preview" style={{ width: 170, maxHeight: 90, objectFit: 'contain', background: '#fff', borderRadius: 8, padding: 6 }} /><button className="btn outline sm" onClick={() => set('document_signature', '')}>Remove signature</button></div>}</div></div><label className="flex items-center gap-2 text-sm mt-4"><input type="checkbox" checked={!!s.document_seal_default} disabled={!s.document_seal} onChange={e => set('document_seal_default', e.target.checked)} />Include the company seal by default</label><p className="help">You can change this choice for each print, PDF download or email (subject to Owner approval for non-Owner staff). Save settings to apply your changes.</p></div><p className="md:col-span-2 text-xs text-muted m-0">Have your legal adviser review these texts, including your standard trading conditions and any liability limitation, before relying on them.</p></>}
+          {tab === 'docs' && <><SettingsText settings={s} onChange={set} k="quote_terms" label="Quotation terms & conditions (default)" rows={6} /><SettingsText settings={s} onChange={set} k="invoice_terms" label="Invoice terms (default)" rows={5} /><SettingsInput settings={s} onChange={set} k="invoice_footer" label="Document footer" span /><div className="md:col-span-2 document-seal-settings"><h2>Company seal &amp; authorized owner signature</h2><p className="text-sm text-muted">Upload the official SWK Properties seal and the Company Owner&apos;s authorized signature. Under SWK governance, <strong>Admin, HR, and Office Admin require explicit Owner approval</strong> before attaching the company seal or signature to any document.</p><div className="grid gap-4 md:grid-cols-2 mt-3"><div><label className="label" htmlFor="company-seal">Company seal image (PNG or JPEG, up to 1 MB)</label><input id="company-seal" type="file" accept="image/png,image/jpeg" onChange={e => { void loadSeal(e.target.files?.[0]); e.target.value = '' }} />{s.document_seal && <div className="flex items-center gap-4 mt-3"><img src={s.document_seal} alt="Company seal preview" style={{ width: 150, maxHeight: 130, objectFit: 'contain', background: '#fff', borderRadius: 8, padding: 6 }} /><button className="btn outline sm" onClick={() => { set('document_seal', ''); set('document_seal_default', false) }}>Remove seal</button></div>}</div><div><label className="label" htmlFor="owner-signature">Owner authorized signature (PNG or JPEG, up to 1 MB)</label><input id="owner-signature" type="file" accept="image/png,image/jpeg" onChange={e => { void loadSignature(e.target.files?.[0]); e.target.value = '' }} />{s.document_signature && <div className="flex items-center gap-4 mt-3"><img src={s.document_signature} alt="Owner signature preview" style={{ width: 170, maxHeight: 90, objectFit: 'contain', background: '#fff', borderRadius: 8, padding: 6 }} /><button className="btn outline sm" onClick={() => set('document_signature', '')}>Remove signature</button></div>}</div></div><label className="flex items-center gap-2 text-sm mt-4"><input type="checkbox" checked={!!s.document_seal_default} disabled={!s.document_seal} onChange={e => set('document_seal_default', e.target.checked)} />Include the company seal by default</label><p className="help">You can change this choice for each print, PDF download or email (subject to Owner approval for non-Owner staff). Save settings to apply your changes.</p></div><p className="md:col-span-2 text-xs text-muted m-0">Have your legal adviser review these texts, including your standard trading conditions and any liability limitation, before relying on them.</p></>}
           {tab === 'mail' && <><SettingsInput settings={s} onChange={set} k="smtp_host" label="SMTP host" help="e.g. smtp.office365.com" /><SettingsInput settings={s} onChange={set} k="smtp_port" label="Port" type="number" /><SettingsInput settings={s} onChange={set} k="smtp_user" label="Username" /><div><label className="label">Password</label><input className="input" type="password" autoComplete="new-password" value={s.smtp_pass ?? ''} onChange={e => set('smtp_pass', e.target.value)} placeholder="unchanged" /></div><SettingsInput settings={s} onChange={set} k="smtp_from" label="From address" help='e.g. "SWK Properties" <noreply@swkpropertiesuae.com>' span /><label className="flex items-center gap-2 text-sm md:col-span-2"><input type="checkbox" className="accent-emerald" checked={!!s.smtp_secure} onChange={e => set('smtp_secure', e.target.checked)} /> Use TLS on connect (port 465)</label>
-            <div className="md:col-span-2 flex gap-2 flex-wrap"><button className="btn outline" onClick={async () => { if (!await save()) return; try { const r = await post<any>('/api/admin/smtp-test'); r.ok ? toast.ok('SMTP connection verified') : toast.error(r.error) } catch (e: any) { toast.error(e.message) } }}><Mail /> Save &amp; test connection</button><button className="btn outline" onClick={async () => { await post('/api/admin/outbox/retry'); toast.ok('Queued messages will be retried') }}>Retry queued / failed e-mails</button></div>
+            <div className="md:col-span-2 flex gap-2 flex-wrap"><button className="btn outline" onClick={async () => { if (!await save()) return; try { const r = await post<any>('/api/admin/smtp-test'); r.ok ? toast.ok('SMTP connection verified') : toast.error(r.error) } catch (e: any) { toast.error(e.message) } }}><Mail /> Save &amp; test connection</button><button className="btn outline" onClick={async () => { try { await post('/api/admin/outbox/retry'); toast.ok('Queued messages will be retried') } catch (e: any) { toast.error(e.message) } }}>Retry queued / failed e-mails</button></div>
             <p className="md:col-span-2 text-xs text-muted m-0">Until SMTP is configured, messages are stored in the outbox with status “Not configured” and are sent automatically after you save valid settings and retry.</p></>}
           {tab === 'uae' && <><SettingsInput settings={s} onChange={set} k="company_name_ar" label="Company name (Arabic)" help="Printed on documents; must match the trade licence." /><SettingsInput settings={s} onChange={set} k="licence_name_en" label="Name exactly as on the licence" help="Used to check that documents carry the licensed name." /><SettingsInput settings={s} onChange={set} k="company_legal_form" label="Legal form" /><SettingsInput settings={s} onChange={set} k="licence_authority" label="Licensing authority" /><SettingsInput settings={s} onChange={set} k="licence_issue_date" label="Licence issue date" type="date" /><SettingsInput settings={s} onChange={set} k="licence_expiry_date" label="Licence expiry date" type="date" /><SettingsInput settings={s} onChange={set} k="dcci_no" label="Chamber membership no." /><SettingsInput settings={s} onChange={set} k="commercial_register_no" label="Commercial register no." />
             <label className="flex items-center gap-2 text-sm md:col-span-2"><input type="checkbox" className="accent-emerald" checked={!!s.vat_registered} onChange={e => set('vat_registered', e.target.checked)} /> VAT-registered with the FTA (untick if not yet registered – VAT can then not be charged)</label>
@@ -132,7 +153,7 @@ export function AuditPage() {
 
 export function BackupPage() {
   const { me } = useMeta()
-  const toast = useToast(); const qc = useQueryClient(); const dlg = useDialogs()
+  const toast = useToast(); const qc = useQueryClient()
   const canMasterExcel = (isOwnerSwkUser(me) || isAdminSwkUser(me)) && !me?.demo
   const [runningFull, setRunningFull] = useState(false)
   const [dlExcel, setDlExcel] = useState(false)
@@ -194,7 +215,7 @@ export function BackupPage() {
       />
 
       {!canMasterExcel && (
-        <div className="rounded-2xl border border-[#d4a955]/35 bg-[#faf7ef] px-4 py-3 text-xs font-semibold text-[#0a0b0e]">
+        <div className="rounded-xl border border-[#d4a752]/40 bg-[#fbf8f1] px-4 py-3 text-xs font-semibold text-[#0f2a33]">
           {me?.demo
             ? 'Demo workspace: production Master Excel exports and server backups are locked.'
             : 'Master Excel exports and daily full backups are restricted to Owner and Admin.'}
@@ -202,11 +223,11 @@ export function BackupPage() {
       )}
       {fullBk.error && <ErrorBox error={fullBk.error} onRetry={() => void fullBk.refetch()} />}
 
-      {/* Glossy Black Automated Daily Backup Status Card */}
+      {/* Automated Daily Backup Status Card */}
       <div className="swk-gloss-black p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#ebc97c]">
+            <div className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#d4a752]">
               <Clock3 size={13} /> Automatic Daily Backup Engine · Active
             </div>
             <h2 className="m-0 font-display text-xl font-bold text-white">
@@ -216,15 +237,15 @@ export function BackupPage() {
               Every day at <b>02:30 AM Dubai Time (GST)</b>, SWK OS automatically saves both a consistent database backup AND a multi-sheet Excel workbook containing Projects, Units, Developers, Communities, Leads, Clients, Deals, Leases, Cheques, Forensic Visits, Closing Dossiers, Commissions, Staff, Attendance, Tasks, Invoices, and Receipts (30-day rolling archive + Cloudflare R2 cloud sync when configured).
             </p>
           </div>
-          <div className="rounded-2xl border border-[#d4a955]/35 bg-white/[0.06] px-4 py-3 text-xs space-y-1 min-w-[240px]">
-            <div className="flex items-center gap-1.5 font-bold text-[#34d399]">
+          <div className="rounded-xl border border-[#d4a752]/35 bg-white/[0.06] px-4 py-3 text-xs space-y-1 min-w-[240px]">
+            <div className="flex items-center gap-1.5 font-bold text-[#bbf7d0]">
               <CheckCircle2 size={14} /> {fullStatus?.last_run_at ? 'Last Backup Complete' : 'Ready for First Run'}
             </div>
             <div className="text-white/80">
               {fullStatus?.last_run_at ? fmtIsoStamp(fullStatus.last_run_at) : 'Click “Run Daily Backup Now” to create immediately'}
             </div>
             {fullStatus?.sheet_count > 0 && (
-              <div className="font-mono text-[11px] text-[#ebc97c]">
+              <div className="font-mono text-[11px] text-[#d4a752]">
                 {fullStatus.sheet_count} Excel sheets · {Number(fullStatus.total_rows || 0).toLocaleString()} rows
               </div>
             )}
@@ -247,7 +268,7 @@ export function BackupPage() {
                       <td className="font-mono text-xs">{b.name}</td>
                       <td className="text-xs">{mb(b.bytes)}</td>
                       <td>
-                        <button type="button" className="btn outline sm" onClick={() => void downloadAuthFile(`/api/admin/backups/excel/${b.name}`, b.name).catch(e => toast.error(e.message))}>
+                        <button type="button" className="btn outline sm" onClick={() => void downloadAuthFile(`/api/admin/backups/excel/${encodeURIComponent(b.name)}`, b.name).catch(e => toast.error(e.message))}>
                           <Download size={13} /> Excel
                         </button>
                       </td>
@@ -271,7 +292,7 @@ export function BackupPage() {
                       <td className="font-mono text-xs">{b.name}</td>
                       <td className="text-xs">{mb(b.bytes)}</td>
                       <td>
-                        <button type="button" className="btn outline sm" onClick={() => void downloadAuthFile(`/api/admin/backups/${b.name}`, b.name).catch(e => toast.error(e.message))}>
+                        <button type="button" className="btn outline sm" onClick={() => void downloadAuthFile(`/api/admin/backups/${encodeURIComponent(b.name)}`, b.name).catch(e => toast.error(e.message))}>
                           <Download size={13} /> Download
                         </button>
                       </td>
@@ -307,7 +328,7 @@ export function BackupPage() {
 function Database(props: any) { return <DatabaseBackup {...props} /> }
 
 function BusinessDataCard() {
-  const toast = useToast(); const qc = useQueryClient(); const dlg = useDialogs()
+  const toast = useToast(); const qc = useQueryClient()
   const q = useQuery({ queryKey: ['business-data'], queryFn: () => get<any>('/api/admin/business-data') })
   const [open, setOpen] = useState(false), [phrase, setPhrase] = useState(''), [starter, setStarter] = useState(false), [busy, setBusy] = useState(false)
   if (!q.data) return null
@@ -330,5 +351,3 @@ function BusinessDataCard() {
       <label className="label" htmlFor="reset-phrase">Type <b>{d.confirm_phrase}</b> to confirm</label><input id="reset-phrase" className="input" value={phrase} onChange={e => setPhrase(e.target.value)} autoComplete="off" /></Modal>
   </div>
 }
-void useDialogs
-void RefSelect

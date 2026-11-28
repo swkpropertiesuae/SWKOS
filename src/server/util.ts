@@ -46,22 +46,23 @@ export function yearStart(d = todayStr()) { return d.slice(0, 5) + '01-01' }
 export function csvEscape(v: unknown): string {
   if (v === null || v === undefined) return ''
   let s = String(v)
-  // neutralise spreadsheet formula injection
-  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s
+  // neutralise spreadsheet formula injection (including leading whitespace/control chars)
+  const trimmed = s.replace(/^[\s\u0000-\u001f]+/, '')
+  if (/^[=+\-@\t\r]/.test(trimmed) && !/^-?\d+(\.\d+)?$/.test(trimmed)) s = "'" + s
   return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
 }
 export function toCsv(headers: string[], rows: unknown[][]): string {
-  return '﻿' + [headers.map(csvEscape).join(','), ...rows.map(r => r.map(csvEscape).join(','))].join('\r\n')
+  return '\ufeff' + [headers.map(csvEscape).join(','), ...rows.map(r => r.map(csvEscape).join(','))].join('\r\n')
 }
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = []
-  let row: string[] = [], cur = '', q = false
-  text = text.replace(/^﻿/, '')
+  let row: string[] = [], cur = '', inQuotes = false
+  text = text.replace(/^\ufeff/, '')
   for (let i = 0; i < text.length; i++) {
     const c = text[i]
-    if (q) {
-      if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++ } else q = false } else cur += c
-    } else if (c === '"') q = true
+    if (inQuotes) {
+      if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++ } else inQuotes = false } else cur += c
+    } else if (c === '"' && cur === '') inQuotes = true
     else if (c === ',') { row.push(cur); cur = '' }
     else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; if (row.some(x => x !== '')) rows.push(row); row = [] }
     else cur += c

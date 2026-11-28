@@ -5,6 +5,7 @@ import { dirs,BACKUP_EXT } from '../config'
 import { ENTITIES } from '../../shared/entities'
 import { audit,getDef,SYSTEM_CTX,type Ctx } from '../engine'
 import { setSettings } from '../settings'
+import { removeStored } from '../integrations/storage'
 import { bad,nowIso } from '../util'
 
 export const BUSINESS_ENTITIES: { group: string; keys: string[] }[] = [
@@ -49,11 +50,23 @@ export function businessDataSummary(): { rows: ResetSummary[]; journals: number;
 const journalCondition = () => `source_type NOT IN (${KEPT_JOURNAL_SOURCES.map(() => '?').join(',')}) AND NOT (source_type = 'Reversal' AND source_id IN (SELECT id FROM journal_entries WHERE source_type IN (${KEPT_JOURNAL_SOURCES.map(() => '?').join(',')})))`
 
 export async function backupBeforeReset(label = 'before-reset'): Promise<string> {
-  const name = `swk-${label}-${nowIso().replace(/[:.]/g, '-').slice(0, 19)}${BACKUP_EXT}`
+  const safeLabel = String(label || 'before-reset')
+    .replace(/[^a-zA-Z0-9_-]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40) || 'before-reset'
+  const name = `swk-${safeLabel}-${nowIso().replace(/[:.]/g, '-').slice(0, 19)}${BACKUP_EXT}`
   fs.mkdirSync(dirs.backups, { recursive: true })
-  await db.backup(path.join(dirs.backups, name))
+  const root = path.resolve(dirs.backups)
+  const target = path.resolve(root, name)
+  if (!target.startsWith(root.endsWith(path.sep) ? root : root + path.sep)) {
+    throw bad('Invalid backup filename')
+  }
+  await db.backup(target)
   return name
 }
+
+const CORE_REFERENCED_LAST = ['units', 'properties', 'agents', 'employees', 'contacts', 'parties']
 
 export async function resetBusinessData(ctx: Ctx = SYSTEM_CTX, opts: { backup?: boolean; [k: string]: any } = {}): Promise<{ backup: string; deleted: Record<string, number>; files_removed: number; total: number }> {
   if (inDemo()) throw bad('The demo workspace cannot be reset here. Use "Reset demo now".')
@@ -64,37 +77,58 @@ export async function resetBusinessData(ctx: Ctx = SYSTEM_CTX, opts: { backup?: 
   let files = 0
   const stored: string[] = []
   tx(() => {
-    if (tableExists('attachments')) {
+    if (tableExists('attachments') && top.length) {
       for (const f of q.all<{ stored_name: string }>(`SELECT stored_name FROM attachments WHERE link_entity IN (${top.map(() => '?').join(',')})`, ...top)) stored.push(f.stored_name)
       deleted.attachments = q.run(`DELETE FROM attachments WHERE link_entity IN (${top.map(() => '?').join(',')})`, ...top).changes
     }
-    for (const t of SYSTEM_TABLES_BY_RECORD) deleted[t] = q.run(`DELETE FROM ${qi(t)} WHERE entity IN (${top.map(() => '?').join(',')})`, ...top).changes
-    deleted.compliance_exceptions = q.run(`DELETE FROM compliance_exceptions WHERE link_entity IN (${top.map(() => '?').join(',')})`, ...top).changes
-    deleted.notifications = q.run(`DELETE FROM notifications`).changes
+    for (const t of SYSTEM_TABLES_BY_RECORD) {
+      if (tableExists(t) && top.length) deleted[t] = q.run(`DELETE FROM ${qi(t)} WHERE entity IN (${top.map(() => '?').join(',')})`, ...top).changes
+    }
+    if (tableExists('compliance_exceptions') && top.length) {
+      deleted.compliance_exceptions = q.run(`DELETE FROM compliance_exceptions WHERE link_entity IN (${top.map(() => '?').join(',')})`, ...top).changes
+    }
+    if (tableExists('notifications')) {
+      deleted.notifications = q.run(`DELETE FROM notifications`).changes
+    }
     for (const t of ['job_tracking_tokens', 'job_closure_evidence', 'job_reopen_requests', 'approval_requests', 'mobile_devices', 'reception_qr_tokens', 'duty_location_batches', 'workday_states', 'property_key_logs', 'offline_sync_queue_log', 'portal_syndication_logs', 'late_contemptor_alerts', 'ai_conversations', 'ai_messages', 'ai_usage_daily', 'staff_live_locations', 'word_documents', 'sip_vault_call_tokens']) if (tableExists(t)) deleted[t] = q.run(`DELETE FROM ${qi(t)}`).changes
     const cond = journalCondition(), args = [...KEPT_JOURNAL_SOURCES, ...KEPT_JOURNAL_SOURCES]
-    q.run(`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE ${cond})`, ...args)
-    deleted.journal_entries = q.run(`DELETE FROM journal_entries WHERE ${cond}`, ...args).changes
-    q.run(`UPDATE journal_lines SET party_id = NULL, job_id = NULL WHERE party_id IS NOT NULL OR job_id IS NOT NULL`)
+    if (tableExists('journal_lines') && tableExists('journal_entries')) {
+      q.run(`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE ${cond})`, ...args)
+      deleted.journal_entries = q.run(`DELETE FROM journal_entries WHERE ${cond}`, ...args).changes
+      q.run(`UPDATE journal_lines SET party_id = NULL, job_id = NULL WHERE party_id IS NOT NULL OR job_id IS NOT NULL`)
+    }
+    if (tableExists('studio_documents')) {
+      deleted.studio_documents = q.run(`DELETE FROM studio_documents WHERE party_id IS NOT NULL OR job_id IS NOT NULL`).changes
+      for (const t of SYSTEM_TABLES_BY_RECORD) {
+        if (tableExists(t)) q.run(`DELETE FROM ${qi(t)} WHERE entity = 'studio_documents' AND record_id NOT IN (SELECT id FROM studio_documents)`)
+      }
+      if (tableExists('attachments')) {
+        for (const f of q.all<{ stored_name: string }>(`SELECT stored_name FROM attachments WHERE link_entity = 'studio_documents' AND link_id NOT IN (SELECT id FROM studio_documents)`)) stored.push(f.stored_name)
+        q.run(`DELETE FROM attachments WHERE link_entity = 'studio_documents' AND link_id NOT IN (SELECT id FROM studio_documents)`)
+      }
+    }
+    // Delete child tables first, then referencing parent tables, then core referenced tables last (safe under FK constraints)
     for (const t of tables) {
       if (ENTITIES[t].child) deleted[t] = q.run(`DELETE FROM ${qi(t)}`).changes
     }
-    for (const t of tables) {
-      if (!ENTITIES[t].child) deleted[t] = q.run(`DELETE FROM ${qi(t)}`).changes
+    const coreLast = new Set(CORE_REFERENCED_LAST)
+    const parentTables = tables.filter(t => !ENTITIES[t].child)
+    const nonCoreParents = parentTables.filter(t => !coreLast.has(t)).reverse()
+    const orderedCoreLast = CORE_REFERENCED_LAST.filter(t => parentTables.includes(t))
+    for (const t of [...nonCoreParents, ...orderedCoreLast]) {
+      deleted[t] = q.run(`DELETE FROM ${qi(t)}`).changes
     }
-    deleted.studio_documents = q.run(`DELETE FROM studio_documents WHERE party_id IS NOT NULL OR job_id IS NOT NULL`).changes
-    for (const t of SYSTEM_TABLES_BY_RECORD) q.run(`DELETE FROM ${qi(t)} WHERE entity = 'studio_documents' AND record_id NOT IN (SELECT id FROM studio_documents)`)
-    for (const f of q.all<{ stored_name: string }>(`SELECT stored_name FROM attachments WHERE link_entity = 'studio_documents' AND link_id NOT IN (SELECT id FROM studio_documents)`)) stored.push(f.stored_name)
-    q.run(`DELETE FROM attachments WHERE link_entity = 'studio_documents' AND link_id NOT IN (SELECT id FROM studio_documents)`)
-    for (const t of tables) q.run(`DELETE FROM sequences WHERE key LIKE ?`, `${t}|%`)
-    q.run(`DELETE FROM sequences WHERE key LIKE 'invoices:series|%'`)
+    if (tableExists('sequences')) {
+      for (const t of tables) q.run(`DELETE FROM sequences WHERE key LIKE ?`, `${t}|%`)
+      q.run(`DELETE FROM sequences WHERE key LIKE 'invoices:series|%'`)
+    }
     setSettings({ lock_date: '' })
-    q.run(`DELETE FROM settings WHERE key = ?`, MARK)
+    if (tableExists('settings')) q.run(`DELETE FROM settings WHERE key = ?`, MARK)
     audit(ctx, getDef('branches'), 0, 'business-reset', { removed: [null, Object.values(deleted).reduce((s, n) => s + n, 0)], backup: [null, backup || 'none'] }, 'Business data reset')
   })
   for (const s of stored) {
-    if (!s || s.includes('..') || path.isAbsolute(s) || /^[a-z]+:/i.test(s)) continue
-    try { fs.rmSync(path.join(dirs.uploads, s), { force: true }); files++ } catch { }
+    if (!s) continue
+    try { await removeStored(s); files++ } catch { /* ignore */ }
   }
   return { backup, deleted, files_removed: files, total: Object.values(deleted).reduce((s, n) => s + n, 0) }
 }

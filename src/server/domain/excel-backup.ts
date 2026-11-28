@@ -8,6 +8,7 @@
  * Also drives the automated daily full backup job (DB snapshot + Master Excel .xlsx)
  * with 30-day rolling local retention and optional Cloudflare R2 cloud upload.
  */
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { db, inDemo, q, tableExists } from '../db'
@@ -20,6 +21,7 @@ import { buildXlsxBuffer, type XlsxSheetSpec } from './xlsx-builder'
 
 const DAILY_BACKUP_SETTING_KEY = 'backup:last_daily_json'
 const MAX_LOCAL_BACKUPS = 30
+const MAX_SHEET_ROWS = 25000
 
 export interface DailyBackupStatus {
   last_run_at: string | null
@@ -56,16 +58,20 @@ const safeQuery = (label: string, sql: string): any[] => {
 }
 
 export function isExcelBackupFile(name: string): boolean {
-  return /^SWK-OS-Master-Excel-[\dT-]+\.xlsx$/i.test(path.basename(name))
+  if (!name || typeof name !== 'string' || name !== path.basename(name) || name.includes('..') || /[\\/]/.test(name)) {
+    return false
+  }
+  return /^SWK-OS-Master-Excel-[\dT-]+\.xlsx$/i.test(name)
 }
 
-export function buildMasterExcelWorkbook(): {
+export function buildMasterExcelWorkbook(opts?: { includeOwnerPrivate?: boolean }): {
   buffer: Buffer
   filename: string
   sheetCount: number
   totalRows: number
   counts: Array<{ sheet: string; rows: number }>
 } {
+  const includeOwnerPrivate = opts?.includeOwnerPrivate === true
   const generatedAt = nowIso()
   const sheets: XlsxSheetSpec[] = []
   const counts: Array<{ sheet: string; rows: number }> = []
@@ -89,6 +95,7 @@ export function buildMasterExcelWorkbook(): {
       LEFT JOIN communities c ON c.id = p.community_ref
       WHERE p.deleted_at IS NULL
       ORDER BY p.id DESC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '01_Projects',
@@ -121,6 +128,7 @@ export function buildMasterExcelWorkbook(): {
       LEFT JOIN properties p ON p.id = u.property_id
       WHERE u.deleted_at IS NULL
       ORDER BY u.id DESC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '02_Units',
@@ -139,7 +147,7 @@ export function buildMasterExcelWorkbook(): {
 
   // 03 Developers
   if (tableExists('developers')) {
-    const rows = safeQuery('03_Developers', `SELECT code, name, emirate, rera_id, website, phone, email, active FROM developers WHERE deleted_at IS NULL ORDER BY name ASC`)
+    const rows = safeQuery('03_Developers', `SELECT code, name, emirate, rera_id, website, phone, email, active FROM developers WHERE deleted_at IS NULL ORDER BY name ASC LIMIT ${MAX_SHEET_ROWS}`)
     addSheet(
       '03_Developers',
       ['Code', 'Developer Name', 'Emirate', 'RERA / DMT ID', 'Website', 'Phone', 'Email', 'Active'],
@@ -149,7 +157,7 @@ export function buildMasterExcelWorkbook(): {
 
   // 04 Communities
   if (tableExists('communities')) {
-    const rows = safeQuery('04_Communities', `SELECT code, name, emirate, area, segment, master_developer, avg_price_sqft, gross_yield_pct, service_charge_sqft, active FROM communities WHERE deleted_at IS NULL ORDER BY name ASC`)
+    const rows = safeQuery('04_Communities', `SELECT code, name, emirate, area, segment, master_developer, avg_price_sqft, gross_yield_pct, service_charge_sqft, active FROM communities WHERE deleted_at IS NULL ORDER BY name ASC LIMIT ${MAX_SHEET_ROWS}`)
     addSheet(
       '04_Communities',
       ['Code', 'Community', 'Emirate', 'District', 'Segment', 'Master Developer', 'Avg PSF (AED)', 'Avg Gross Yield %', 'Service Charge/sqft', 'Active'],
@@ -168,6 +176,7 @@ export function buildMasterExcelWorkbook(): {
       LEFT JOIN users u ON u.id = l.owner_id
       WHERE l.deleted_at IS NULL
       ORDER BY l.id DESC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '05_Leads',
@@ -190,7 +199,7 @@ export function buildMasterExcelWorkbook(): {
     const rows = safeQuery('06_Contacts_Clients', `
       SELECT code, name, status, is_customer, is_landlord, is_tenant, is_vendor, is_broker,
              phone, email, city, trn, kyc_status, kyc_expiry, sanctions_status, risk_rating, source
-      FROM parties WHERE deleted_at IS NULL ORDER BY id DESC
+      FROM parties WHERE deleted_at IS NULL ORDER BY id DESC LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '06_Contacts_Clients',
@@ -221,6 +230,7 @@ export function buildMasterExcelWorkbook(): {
       LEFT JOIN agents a ON a.id = j.agent_id
       WHERE j.deleted_at IS NULL
       ORDER BY j.id DESC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '07_Deal_Files',
@@ -254,6 +264,7 @@ export function buildMasterExcelWorkbook(): {
       LEFT JOIN agents ag ON ag.id = l.agent_id
       WHERE l.deleted_at IS NULL
       ORDER BY l.id DESC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '08_Leases_Ejari',
@@ -275,7 +286,7 @@ export function buildMasterExcelWorkbook(): {
   if (tableExists('rent_schedules')) {
     const rows = safeQuery('09_Rent_PDC', `
       SELECT lease_no, due_date, amount, paid_amount, status, paid_date, payment_method, cheque_no, cheque_date, is_pdc
-      FROM rent_schedules WHERE deleted_at IS NULL ORDER BY due_date ASC
+      FROM rent_schedules WHERE deleted_at IS NULL ORDER BY due_date ASC LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '09_Rent_PDC',
@@ -297,6 +308,7 @@ export function buildMasterExcelWorkbook(): {
       LEFT JOIN agents a ON a.id = m.agent_id
       WHERE m.deleted_at IS NULL
       ORDER BY m.id DESC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '10_Mandates_FormA',
@@ -318,6 +330,7 @@ export function buildMasterExcelWorkbook(): {
       LEFT JOIN agents a ON a.id = v.agent_id
       WHERE v.deleted_at IS NULL
       ORDER BY v.scheduled_at DESC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '11_Viewings',
@@ -340,6 +353,7 @@ export function buildMasterExcelWorkbook(): {
       FROM forensic_field_reports
       WHERE deleted_at IS NULL
       ORDER BY id DESC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '12_Forensic_Visits',
@@ -370,6 +384,7 @@ export function buildMasterExcelWorkbook(): {
       FROM closing_forensic_dossiers
       WHERE deleted_at IS NULL
       ORDER BY id DESC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '13_Closing_Dossiers',
@@ -395,7 +410,9 @@ export function buildMasterExcelWorkbook(): {
              c.amount_aed, c.payment_method, c.cheque_date, c.status, c.notes
       FROM closing_cheque_ledger c
       LEFT JOIN closing_forensic_dossiers d ON d.id = c.dossier_id
+      WHERE (d.id IS NULL OR d.deleted_at IS NULL)
       ORDER BY c.cheque_date ASC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '14_Cheque_Ledger',
@@ -407,8 +424,8 @@ export function buildMasterExcelWorkbook(): {
     )
   }
 
-  // 15 Agent Commissions & Expenses Ledger (shabib_commission_expenses)
-  if (tableExists('shabib_commission_expenses')) {
+  // 15 Agent Commissions & Expenses Ledger (shabib_commission_expenses — Owner-private, excluded unless explicitly requested by Owner)
+  if (includeOwnerPrivate && tableExists('shabib_commission_expenses')) {
     const rows = safeQuery('15_Commissions_Expenses', `
       SELECT entry_no, entry_type, agent_name, deal_ref, expense_category, property_label,
              gross_amount_aed, net_amount_aed, status, payment_mode, payment_reference, entry_date,
@@ -416,6 +433,7 @@ export function buildMasterExcelWorkbook(): {
       FROM shabib_commission_expenses
       WHERE deleted_at IS NULL
       ORDER BY id DESC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '15_Commissions_Expenses',
@@ -442,6 +460,7 @@ export function buildMasterExcelWorkbook(): {
       FROM employees e
       WHERE e.deleted_at IS NULL
       ORDER BY e.name ASC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '16_Staff_Employees',
@@ -501,6 +520,7 @@ export function buildMasterExcelWorkbook(): {
       LEFT JOIN parties p ON p.id = i.party_id
       WHERE i.deleted_at IS NULL
       ORDER BY i.id DESC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '19_Invoices',
@@ -521,6 +541,7 @@ export function buildMasterExcelWorkbook(): {
       LEFT JOIN parties p ON p.id = r.party_id
       WHERE r.deleted_at IS NULL
       ORDER BY r.id DESC
+      LIMIT ${MAX_SHEET_ROWS}
     `)
     addSheet(
       '20_Receipts',
@@ -582,10 +603,15 @@ export function getDailyBackupStatus(): DailyBackupStatus {
 }
 
 function sortedByMtimeAsc(files: string[]): string[] {
-  return files
-    .map(f => ({ f, mtimeMs: fs.statSync(path.join(dirs.backups, f)).mtimeMs }))
-    .sort((a, b) => a.mtimeMs - b.mtimeMs)
-    .map(x => x.f)
+  const entries: Array<{ f: string; mtimeMs: number }> = []
+  for (const f of files) {
+    try {
+      entries.push({ f, mtimeMs: fs.statSync(path.join(dirs.backups, f)).mtimeMs })
+    } catch {
+      /* file may have been removed concurrently */
+    }
+  }
+  return entries.sort((a, b) => a.mtimeMs - b.mtimeMs).map(x => x.f)
 }
 
 export async function runDailyFullBackup(reason: 'daily-auto' | 'manual' = 'manual'): Promise<DailyBackupStatus> {
@@ -597,13 +623,17 @@ export async function runDailyFullBackup(reason: 'daily-auto' | 'manual' = 'manu
     }
   }
   fs.mkdirSync(dirs.backups, { recursive: true })
-  const stamp = nowIso().replace(/[:.]/g, '-').slice(0, 19)
+  const stamp = `${nowIso().replace(/[:.]/g, '-').slice(0, 23)}-${crypto.randomInt(1000, 10000)}`
   const dbFile = `swk-daily-${stamp}${BACKUP_EXT}`
   const dbPath = path.join(dirs.backups, dbFile)
   await db.backup(dbPath)
   const dbBytes = fs.existsSync(dbPath) ? fs.statSync(dbPath).size : 0
+  if (dbBytes <= 0) {
+    try { fs.rmSync(dbPath, { force: true }) } catch { /* ignore */ }
+    throw new Error('Database backup produced an empty 0-byte snapshot')
+  }
 
-  const excel = buildMasterExcelWorkbook()
+  const excel = buildMasterExcelWorkbook({ includeOwnerPrivate: false })
   const excelFile = `SWK-OS-Master-Excel-${stamp}.xlsx`
   const excelPath = path.join(dirs.backups, excelFile)
   fs.writeFileSync(excelPath, excel.buffer)
@@ -668,12 +698,17 @@ export function listFullBackups() {
   fs.mkdirSync(dirs.backups, { recursive: true })
   const all = fs.readdirSync(dirs.backups)
   const toInfo = (f: string) => {
-    const st = fs.statSync(path.join(dirs.backups, f))
-    return { name: f, bytes: st.size, at: st.mtime.toISOString(), _m: st.mtimeMs }
+    try {
+      const st = fs.statSync(path.join(dirs.backups, f))
+      return { name: f, bytes: st.size, at: st.mtime.toISOString(), _m: st.mtimeMs }
+    } catch {
+      return null
+    }
   }
   const sortNewest = (list: string[]) =>
     list
       .map(toInfo)
+      .filter((x): x is { name: string; bytes: number; at: string; _m: number } => x !== null)
       .sort((a, b) => b._m - a._m)
       .map(({ name, bytes, at }) => ({ name, bytes, at }))
   return {

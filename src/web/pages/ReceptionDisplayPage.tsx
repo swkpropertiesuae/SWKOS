@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { QrCode, RefreshCw, ShieldCheck, Timer, Wifi } from 'lucide-react'
 import { get, post } from '../lib/api'
-import { PageHeader, ErrorBox } from '../ui/kit'
+import { PageHeader, ErrorBox, useDialogs } from '../ui/kit'
 import { qrLink } from '@shared/qr-payload'
 
 type Tok = {
@@ -20,12 +20,22 @@ type Tok = {
  * (max ~40s validity), paired with live browser camera scanning and locked Office Wi-Fi.
  */
 export function ReceptionDisplayPage() {
+  const dlg = useDialogs()
   const [img, setImg] = useState('')
   const [tokInfo, setTokInfo] = useState<Tok | null>(null)
   const [mode, setMode] = useState<Tok['mode']>('rotating')
   const [left, setLeft] = useState(0)
   const [err, setErr] = useState<Error | null>(null)
   const [busy, setBusy] = useState(false)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const stopRef = useRef(false)
+  const loadRef = useRef<() => Promise<void>>(async () => {})
+
+  const scheduleNext = useCallback((delayMs: number) => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    if (stopRef.current) return
+    timerRef.current = setTimeout(() => { void loadRef.current() }, delayMs)
+  }, [])
 
   const show = useCallback(async (t: Tok) => {
     const data = await QRCode.toDataURL(qrLink(window.location.origin, t.token), {
@@ -34,41 +44,42 @@ export function ReceptionDisplayPage() {
       errorCorrectionLevel: 'M',
       color: { dark: '#0f2a33', light: '#ffffff' },
     })
+    if (stopRef.current) return
     setImg(data)
     setTokInfo(t)
     setMode(t.mode)
     setLeft(t.expires_in)
     setErr(null)
-  }, [])
+    const nextDelaySec = t.mode === 'rotating' ? Math.max(2, t.expires_in - 1) : Math.max(15, t.expires_in - 5)
+    scheduleNext(nextDelaySec * 1000)
+  }, [scheduleNext])
 
   useEffect(() => {
-    let stop = false
-    let timer: ReturnType<typeof setTimeout>
+    stopRef.current = false
     const load = async () => {
       try {
         const t = await get<Tok>('/api/swk-ops/reception-token')
-        if (stop) return
+        if (stopRef.current) return
         await show(t)
-        const nextDelaySec = t.mode === 'rotating' ? Math.max(2, t.expires_in - 1) : Math.max(15, t.expires_in - 5)
-        timer = setTimeout(() => void load(), nextDelaySec * 1000)
       } catch (e: any) {
-        if (!stop) {
+        if (!stopRef.current) {
           setErr(e)
-          timer = setTimeout(() => void load(), 10_000)
+          scheduleNext(10_000)
         }
       }
     }
+    loadRef.current = load
     void load()
     const tick = setInterval(() => setLeft((l) => Math.max(0, l - 1)), 1000)
     return () => {
-      stop = true
-      clearTimeout(timer)
+      stopRef.current = true
+      if (timerRef.current) clearTimeout(timerRef.current)
       clearInterval(tick)
     }
-  }, [show])
+  }, [show, scheduleNext])
 
   const act = async (path: string, body?: unknown, ask?: string) => {
-    if (ask && !window.confirm(ask)) return
+    if (ask && !(await dlg.confirm({ title: 'Confirm reception QR change', message: ask, ok: 'Confirm' }))) return
     setBusy(true)
     try {
       await show(await post<Tok>(path, body))

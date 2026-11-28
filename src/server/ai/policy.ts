@@ -2,12 +2,35 @@ import crypto from 'node:crypto'
 import type { SessionUser } from '../engine'
 import { inDemo } from '../db'
 import { canAccessCrmVault, isAdminSwkUser, isOwnerSwkUser, isRestrictedStaffUser } from '../../shared/swk-staff-access'
+import { AGENT_TEMPLATES } from './templates'
 
 /** Only reviewed tool capabilities may execute. New tools fail closed until reviewed here (tests/ai-controls.ts checks every tool is listed). */
 const READ = new Set(['business_snapshot','search_deals','get_deal','search_parties','overdue_invoices','party_statement','bills_due','pipeline_summary','rent_roll','expiring_leases','mandate_health','list_leads','stale_opportunities','list_tasks','open_tickets','expiring_documents','lookup_listings','find_caller','market_pulse_lookup','my_assigned_deals_masked','my_attendance_status','my_daily_report_status','search_case_studies'])
 const INTERNAL = new Set(['create_task','add_note','create_lead','add_deal_event','alert_team','capture_lead','request_viewing','report_maintenance_issue','request_callback','transfer_call'])
 const EXTERNAL = new Set(['send_email','send_whatsapp'])
 const ALL_REVIEWED_TOOLS = new Set([...READ, ...INTERNAL, ...EXTERNAL])
+
+/**
+ * Explicit per-template reviewed tool allowlists for unattended/system execution (scheduled jobs & voice receptionist).
+ * Unreviewed/custom agents NEVER receive tools when executing without an authenticated caller.
+ */
+export const REVIEWED_TEMPLATE_TOOL_ALLOWLIST: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  AGENT_TEMPLATES.map(tpl => [
+    tpl.key,
+    new Set(
+      tpl.tools
+        .split(',')
+        .map(s => s.trim())
+        .filter(name => name && name !== '*' && ALL_REVIEWED_TOOLS.has(name)),
+    ),
+  ]),
+)
+
+export function getReviewedTemplateTools(roleKey: string | null | undefined): ReadonlySet<string> | null {
+  const key = String(roleKey || '').trim()
+  if (!key) return null
+  return REVIEWED_TEMPLATE_TOOL_ALLOWLIST.get(key) ?? null
+}
 
 export const ROLE_AI_TOOL_ALLOWLIST: Record<string, ReadonlySet<string>> = {
   Owner: ALL_REVIEWED_TOOLS,

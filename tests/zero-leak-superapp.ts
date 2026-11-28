@@ -9,6 +9,8 @@ import path from 'node:path'
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'swk-superapp-e2e-'))
 process.env.DATA_DIR = tmpDir
 process.env.DATABASE_URL = ''
+process.env.NODE_ENV = 'test'
+process.env.ALLOW_LOCAL_OMNI_ROUTES = 'true'
 process.env.APP_SECRET = 'test-superapp-e2e-app-secret-0123456789abcdef'
 process.env.DEMO_ENABLED = 'false'
 process.env.STARTER_DATA = 'false'
@@ -1226,9 +1228,9 @@ async function run() {
 
     // Subscribe Web Push + FCM for Agent, Manager, and Owner
     for (const [hdrs, wpPath, fcmTok, devId] of [
-      [hMobAgent, 'https://push.example.test/wp/talha-1', 'fcm-talha-001', mobAgent.deviceId],
-      [hMobManager, 'https://push.example.test/wp/haseeb-1', 'fcm-haseeb-001', mobManager.deviceId],
-      [hMobOwner, 'https://push.example.test/wp/shabib-1', 'fcm-shabib-001', mobOwner.deviceId],
+      [hMobAgent, 'https://fcm.googleapis.com/fcm/send/talha-1', 'fcm-talha-001', mobAgent.deviceId],
+      [hMobManager, 'https://fcm.googleapis.com/fcm/send/haseeb-1', 'fcm-haseeb-001', mobManager.deviceId],
+      [hMobOwner, 'https://fcm.googleapis.com/fcm/send/shabib-1', 'fcm-shabib-001', mobOwner.deviceId],
     ] as const) {
       assert.equal((await server.inject({
         method: 'POST',

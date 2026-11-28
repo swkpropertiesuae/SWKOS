@@ -28,6 +28,8 @@ export interface FieldDef {
   hidden?: boolean
   /** never returned by the API and never writable through it */
   secret?: boolean
+  /** writable on create/update (e.g. webhook signing secret) but never returned by the API or stored in audit diffs */
+  writeOnly?: boolean
   /** not stored; handled by hooks (e.g. password) */
   virtual?: boolean
   help?: string

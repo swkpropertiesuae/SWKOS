@@ -23,6 +23,7 @@ import {
   type ProjectMediaKind,
 } from '@shared/media'
 import { get, openAuthFile, post, put, upload } from '../lib/api'
+import { safeExternalUrl } from '../lib/format'
 import { useToast } from '../lib/toast'
 import { CustomSelect } from './CustomSelect'
 import { AuthImg, MediaTour3DEmbed, MediaVideoPlayer } from './AuthMedia'
@@ -151,12 +152,18 @@ export function ProjectMediaStudio({
 
   const handleAddLink = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!linkUrl.trim()) return
+    const trimmed = linkUrl.trim()
+    if (!trimmed) return
+    const safeUrl = safeExternalUrl(trimmed)
+    if (!safeUrl || safeUrl.startsWith('mailto:') || safeUrl.startsWith('tel:')) {
+      toast.error('Please enter a valid http(s):// URL.')
+      return
+    }
     setAddingLink(true)
     try {
       await post(`/api/media/${entity}/${id}/link`, {
         kind: linkKind,
-        url: linkUrl.trim(),
+        url: safeUrl,
         title: linkTitle.trim() || undefined,
         category: MEDIA_CATEGORIES[linkKind][0],
         set_primary: true,
@@ -225,10 +232,10 @@ export function ProjectMediaStudio({
               setUploadKind(k)
               setCategory(MEDIA_CATEGORIES[k][0]!)
             }}
-            className={`rounded-2xl border p-3 text-left transition-all cursor-pointer ${
+            className={`rounded-xl border p-3 text-left transition-all cursor-pointer ${
               filter === k
-                ? 'border-[#121212] bg-[#121212] text-white'
-                : 'border-line bg-soft/70 text-ink hover:border-[#121212]/40'
+                ? 'border-[#0f2a33] bg-[#0f2a33] text-white'
+                : 'border-line bg-soft/70 text-ink hover:border-[#0f2a33]/40'
             }`}
           >
             <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider opacity-75">
@@ -359,7 +366,7 @@ export function ProjectMediaStudio({
           type="button"
           onClick={() => setFilter('all')}
           className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border cursor-pointer ${
-            filter === 'all' ? 'bg-[#121212] text-white border-[#121212]' : 'bg-white text-ink border-line hover:border-[#121212]/40'
+            filter === 'all' ? 'bg-[#0f2a33] text-white border-[#0f2a33]' : 'bg-white text-ink border-line hover:border-[#0f2a33]/40'
           }`}
         >
           All Media ({items.length})
@@ -370,7 +377,7 @@ export function ProjectMediaStudio({
             type="button"
             onClick={() => setFilter(k)}
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold border cursor-pointer ${
-              filter === k ? 'bg-[#121212] text-white border-[#121212]' : 'bg-white text-ink border-line hover:border-[#121212]/40'
+              filter === k ? 'bg-[#0f2a33] text-white border-[#0f2a33]' : 'bg-white text-ink border-line hover:border-[#0f2a33]/40'
             }`}
           >
             {iconFor(k)} {KIND_META[k].short} ({counts[k]})
@@ -382,7 +389,7 @@ export function ProjectMediaStudio({
       {q.isLoading ? (
         <div className="text-sm text-muted py-6">Loading Media Studio…</div>
       ) : shown.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line-strong p-10 text-center">
+        <div className="rounded-xl border border-dashed border-line-strong p-10 text-center">
           <div className="font-display text-base font-bold text-ink">No media added yet</div>
           <p className="mt-1 text-xs text-muted max-w-md mx-auto">
             Upload high-resolution pictures, developer launch videos (MP4 or YouTube/Vimeo), interactive 3D/360° tours (Matterport, Kuula, Sketchfab, .glb), floor plans, and official brochures. Everything syncs automatically to Off-Plan Launches, Listing Studio, Website Studio, and watermarked client links.
@@ -391,10 +398,10 @@ export function ProjectMediaStudio({
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map(it => (
-            <div key={it.id} className="rounded-2xl border border-line bg-white overflow-hidden flex flex-col">
+            <div key={it.id} className="rounded-xl border border-line bg-white overflow-hidden flex flex-col">
               {/* Preview Area */}
               {it.kind === 'photo' ? (
-                <div className="relative aspect-[16/10] bg-[#eaf2f8] overflow-hidden group">
+                <div className="relative aspect-[16/10] bg-[#f0f6fa] overflow-hidden group">
                   <AuthImg
                     src={it.url}
                     alt={it.title || 'Project media'}
@@ -403,40 +410,40 @@ export function ProjectMediaStudio({
                   />
                   <div className="absolute left-2.5 top-2.5 flex gap-1.5">
                     {it.is_cover && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#121212]/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#51fec0]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0f2a33] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#d4a752]">
                         <Star size={10} fill="currentColor" /> Cover
                       </span>
                     )}
                     {it.category && (
-                      <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-[#121212]">
+                      <span className="rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-[#0f2a33]">
                         {it.category}
                       </span>
                     )}
                   </div>
                 </div>
               ) : it.kind === 'video' ? (
-                <div className="p-2 bg-[#0b1824]">
+                <div className="p-2 bg-[#0f2a33]">
                   <MediaVideoPlayer url={it.url} mime={it.mime} title={it.title || 'Project Video'} />
                 </div>
               ) : it.kind === 'tour3d' ? (
-                <div className="p-2 bg-[#0b1824]">
+                <div className="p-2 bg-[#0f2a33]">
                   <MediaTour3DEmbed url={it.url} mime={it.mime} title={it.title || '3D / 360° Tour'} className="!min-h-[210px] !aspect-[16/10]" />
                 </div>
               ) : it.kind === 'floorplan' && (it.mime?.startsWith('image/') || /\.(jpg|jpeg|png|webp)(\?|$)/i.test(it.url)) ? (
-                <div className="relative aspect-[16/10] bg-[#f8f5ef] overflow-hidden">
+                <div className="relative aspect-[16/10] bg-[#f8f9fb] overflow-hidden">
                   <AuthImg
                     src={it.url}
                     alt={it.title || 'Floor plan'}
                     className="h-full w-full object-contain p-2 cursor-zoom-in"
                     onClick={() => setLightbox(it)}
                   />
-                  <span className="absolute left-2.5 top-2.5 rounded-full bg-[#121212]/85 px-2.5 py-1 text-[10px] font-bold uppercase text-white">
+                  <span className="absolute left-2.5 top-2.5 rounded-full bg-[#0f2a33] px-2.5 py-1 text-[10px] font-bold uppercase text-white">
                     Floor Plan
                   </span>
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center gap-2 bg-[#f8f5ef] p-6 text-center min-h-[160px]">
-                  <span className="grid size-11 place-items-center rounded-xl bg-[#121212] text-white">
+                <div className="flex flex-col items-center justify-center gap-2 bg-[#f8f9fb] p-6 text-center min-h-[160px]">
+                  <span className="grid size-11 place-items-center rounded-xl bg-[#0f2a33] text-[#d4a752]">
                     {iconFor(it.kind)}
                   </span>
                   <div className="text-xs font-bold uppercase tracking-wider text-muted">{it.category || KIND_META[it.kind].label}</div>
@@ -448,10 +455,12 @@ export function ProjectMediaStudio({
                     >
                       <ExternalLink size={13} /> Open File
                     </button>
-                  ) : (
-                    <a href={it.url} target="_blank" rel="noopener noreferrer" className="btn outline sm no-underline">
+                  ) : safeExternalUrl(it.url) ? (
+                    <a href={safeExternalUrl(it.url)!} target="_blank" rel="noopener noreferrer" className="btn outline sm no-underline">
                       <ExternalLink size={13} /> Open Document
                     </a>
+                  ) : (
+                    <span className="text-xs text-muted">Invalid document URL</span>
                   )}
                 </div>
               )}
@@ -516,7 +525,7 @@ export function ProjectMediaStudio({
       {/* Lightbox Modal */}
       {lightbox && (
         <div
-          className="fixed inset-0 z-[220] bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-4"
+          className="fixed inset-0 z-[220] bg-[#0f2a33]/92 backdrop-blur-xs flex flex-col items-center justify-center p-4"
           onClick={() => setLightbox(null)}
         >
           <button

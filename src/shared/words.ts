@@ -13,10 +13,12 @@ function below1000(n: number): string {
 
 /** Whole number in lower-case words. Supports up to 999 trillion. */
 export function integerInWords(n: number): string {
+  if (!Number.isFinite(n)) return 'zero'
   n = Math.floor(Math.abs(n))
   if (n === 0) return 'zero'
+  if (n >= 1e15) return String(n)
   const groups: string[] = []
-  for (let i = 0; n > 0; i++, n = Math.floor(n / 1000)) {
+  for (let i = 0; n > 0 && i < SCALES.length; i++, n = Math.floor(n / 1000)) {
     const g = n % 1000
     if (g) groups.unshift(below1000(g) + SCALES[i])
   }
@@ -25,19 +27,31 @@ export function integerInWords(n: number): string {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-export interface CurrencyWords { major: string; minor: string }
+export interface CurrencyWords { major: string; majorSingle?: string; minor: string; minorSingle?: string }
 const CURRENCY_WORDS: Record<string, CurrencyWords> = {
-  AED: { major: 'dirhams', minor: 'fils' }, USD: { major: 'US dollars', minor: 'cents' }, EUR: { major: 'euros', minor: 'cents' }, GBP: { major: 'pounds sterling', minor: 'pence' },
-  SAR: { major: 'riyals', minor: 'halalas' }, INR: { major: 'rupees', minor: 'paise' }, CNY: { major: 'yuan', minor: 'fen' }, ZAR: { major: 'rand', minor: 'cents' }, KES: { major: 'shillings', minor: 'cents' }, PKR: { major: 'rupees', minor: 'paisas' },
+  AED: { major: 'dirhams', majorSingle: 'dirham', minor: 'fils', minorSingle: 'fils' },
+  USD: { major: 'US dollars', majorSingle: 'US dollar', minor: 'cents', minorSingle: 'cent' },
+  EUR: { major: 'euros', majorSingle: 'euro', minor: 'cents', minorSingle: 'cent' },
+  GBP: { major: 'pounds sterling', majorSingle: 'pound sterling', minor: 'pence', minorSingle: 'penny' },
+  SAR: { major: 'riyals', majorSingle: 'riyal', minor: 'halalas', minorSingle: 'halala' },
+  INR: { major: 'rupees', majorSingle: 'rupee', minor: 'paise', minorSingle: 'paisa' },
+  CNY: { major: 'yuan', majorSingle: 'yuan', minor: 'fen', minorSingle: 'fen' },
+  ZAR: { major: 'rand', majorSingle: 'rand', minor: 'cents', minorSingle: 'cent' },
+  KES: { major: 'shillings', majorSingle: 'shilling', minor: 'cents', minorSingle: 'cent' },
+  PKR: { major: 'rupees', majorSingle: 'rupee', minor: 'paisas', minorSingle: 'paisa' },
+  USDT: { major: 'USDT', majorSingle: 'USDT', minor: 'cents', minorSingle: 'cent' },
 }
 
 /** "AED Six thousand eighty dirhams and twenty-five fils only." */
 export function amountInWords(amount: number, currency = 'AED'): string {
-  const value = Math.round((Math.abs(Number(amount) || 0) + 1e-9) * 100)
+  const num = Number(amount)
+  const safeAmt = Number.isFinite(num) && Math.abs(num) < 1e13 ? Math.abs(num) : 0
+  const value = Math.round((safeAmt + 1e-9) * 100)
   const major = Math.floor(value / 100), minor = value % 100
-  const w = CURRENCY_WORDS[currency] ?? { major: currency, minor: 'cents' }
-  const majorWords = major === 1 && w.major.endsWith('s') && currency !== 'AED' ? w.major.slice(0, -1) : (major === 1 && currency === 'AED' ? 'dirham' : w.major)
+  const w = CURRENCY_WORDS[currency] ?? { major: currency, minor: 'cents', minorSingle: 'cent' }
+  const majorWords = major === 1 ? (w.majorSingle ?? (w.major.endsWith('s') ? w.major.slice(0, -1) : w.major)) : w.major
+  const minorWords = minor === 1 ? (w.minorSingle ?? w.minor) : w.minor
   let out = `${currency} ${cap(integerInWords(major))} ${majorWords}`
-  if (minor) out += ` and ${integerInWords(minor)} ${minor === 1 && currency === 'AED' ? 'fils' : w.minor}`
+  if (minor) out += ` and ${integerInWords(minor)} ${minorWords}`
   return `${out} only.`.replace(/\s+/g, ' ')
 }

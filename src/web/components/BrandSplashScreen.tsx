@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
 /**
- * Zero-Latency Premium White + Glossy Floating Obsidian-Black SWK Launch Veil.
- * Dismisses the instant workspace metadata is ready (no artificial delay).
+ * Zero-Latency Institutional SWK Launch Veil.
+ * Dismisses the instant workspace metadata is ready.
  */
 export function BrandSplashScreen({
   ready,
@@ -14,12 +14,16 @@ export function BrandSplashScreen({
   const [exiting, setExiting] = useState(false)
 
   useEffect(() => {
+    let innerTimer: number | null = null
     if (!ready) {
       const safety = window.setTimeout(() => {
         setExiting(true)
-        window.setTimeout(onDone, 140)
+        innerTimer = window.setTimeout(onDone, 140)
       }, 1400)
-      return () => clearTimeout(safety)
+      return () => {
+        clearTimeout(safety)
+        if (innerTimer !== null) clearTimeout(innerTimer)
+      }
     }
     setExiting(true)
     const t = window.setTimeout(onDone, 140)
@@ -33,25 +37,20 @@ export function BrandSplashScreen({
       className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center px-6 transition-opacity duration-150 ${
         exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
-      style={{ background: '#ffffff' }}
+      style={{ background: '#f5f6f8' }}
     >
-      <div className="swk-gloss-black relative z-10 flex w-full max-w-[360px] flex-col items-center rounded-[28px] px-8 py-9 text-center">
+      <div className="relative z-10 flex w-full max-w-[340px] flex-col items-center rounded-[12px] border border-[#e2e6ec] bg-white px-8 py-8 text-center shadow-[0_6px_24px_-8px_rgba(15,42,51,0.12)]">
         <img
-          src="/brand/swk-logo.png?v=swk-8k-v2"
+          src="/brand/web/swk-logo-light.webp?v=swk-8k-v2"
           alt="SWK Properties"
-          className="h-28 w-auto object-contain drop-shadow-[0_10px_28px_rgba(212,169,85,0.28)]"
+          className="h-16 w-auto object-contain"
         />
-        <div className="mt-4 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[#ebc97c]">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#10b981]" />
+        <div className="mt-4 inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#64748b]">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#166534]" />
           <span>Dubai Real Estate Operating System</span>
         </div>
-        <div className="mt-5 h-[3px] w-full overflow-hidden rounded-full bg-white/10">
-          <div
-            className="h-full w-full rounded-full transition-transform duration-150"
-            style={{
-              background: 'linear-gradient(90deg, #d4a955 0%, #ebc97c 45%, #1e6b43 76%, #96202f 100%)',
-            }}
-          />
+        <div className="mt-5 h-[2px] w-full overflow-hidden rounded-full bg-[#e2e6ec]">
+          <div className="h-full w-full bg-[#0f2a33]" />
         </div>
       </div>
     </div>

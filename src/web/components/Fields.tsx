@@ -2,7 +2,7 @@ import type { FieldDef } from '@shared/types'
 import { optLabel,optValue } from '@shared/types'
 import { RefSelect } from './RefSelect'
 import { CustomSelect } from './CustomSelect'
-import { cls,fmtDate,fmtDateTime,fmtMoney,fmtNum } from '../lib/format'
+import { cls,fmtDate,fmtDateTime,fmtMoney,fmtNum,safeExternalUrl } from '../lib/format'
 import { Badge } from '../ui/kit'
 import { AIWriting } from './AIWriting'
 import { Check } from 'lucide-react'
@@ -53,15 +53,23 @@ export function CellValue({ f, rec, statusField }: { f: FieldDef; rec: Record<st
     case 'datetime': return <span>{fmtDateTime(v)}</span>
     case 'bool': return v ? <Check size={16} className="text-emerald" aria-label="Yes" /> : <span className="text-muted">No</span>
     case 'select': return (f.name === statusField || /status|stage|priority|condition|kind/i.test(f.name)) ? <Badge value={String(v)} /> : <span>{String(v)}</span>
-    case 'email': return <a className="link" href={`mailto:${v}`} onClick={e => e.stopPropagation()}>{v}</a>
+    case 'email': {
+      const href = safeExternalUrl(`mailto:${String(v).trim()}`)
+      return href ? <a className="link" href={href} onClick={e => e.stopPropagation()}>{v}</a> : <span>{String(v)}</span>
+    }
     case 'url': {
-      const s = String(v)
+      const s = String(v).trim()
       if (s.startsWith('/api/files/')) {
         return <button type="button" className="link bg-transparent border-0 p-0 cursor-pointer" onClick={e => { e.stopPropagation(); void openAuthFile(s) }}>Open uploaded file</button>
       }
-      return <a className="link" href={s} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}>{s.replace(/^https?:\/\//, '')}</a>
+      const href = safeExternalUrl(s)
+      if (!href) return <span>{s}</span>
+      return <a className="link" href={href} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}>{s.replace(/^https?:\/\//, '')}</a>
     }
-    case 'phone': return <a className="link" href={`tel:${v}`} onClick={e => e.stopPropagation()}>{v}</a>
+    case 'phone': {
+      const href = safeExternalUrl(`tel:${String(v).replace(/\s+/g, '')}`)
+      return href ? <a className="link" href={href} onClick={e => e.stopPropagation()}>{v}</a> : <span>{String(v)}</span>
+    }
     case 'textarea': return <span className="whitespace-pre-wrap">{String(v)}</span>
     default: return <span>{String(v)}</span>
   }

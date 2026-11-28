@@ -9,12 +9,13 @@ import crypto from 'node:crypto'
 import { z } from 'zod'
 import { q } from '../db'
 import { bad, HttpError, nowIso, safeJson } from '../util'
+import { assertSafeExternalUrl } from '../lib/net-guard'
 import { getDef, getRecord } from '../engine'
-import { need } from './helpers'
+import { idOf, need } from './helpers'
 import { ingestLead } from './integrations'
 import { notify } from '../notify'
 import { websiteImage } from '../../shared/entities/website'
-import { hardcodedAccountFor } from '../../shared/swk-staff-access'
+import { hardcodedAccountFor, isAdminSwkUser, isOwnerSwkUser } from '../../shared/swk-staff-access'
 import { teamProfileByEmail } from '../../shared/swk-team-profiles'
 import { watermarkPropertyImage } from '../domain/watermark'
 import { sendStoredAttachment } from './files'
@@ -24,6 +25,7 @@ import { assertZeroShabibPublicPayload, findShabibViolations, isRestrictedPublic
 import { UAE_PROJECTS_BY_SLUG } from '../../shared/uae-catalog/projects'
 
 export const SHAREABLE = ['properties', 'units', 'website_listings', 'developers', 'communities'] as const
+const SHAREABLE_SET = new Set<string>(SHAREABLE)
 const KIT_ENTITIES = new Set<string>(['properties', 'units', 'developers', 'communities'])
 
 type SharedAssetRef = {
@@ -51,6 +53,7 @@ const CURATED_DUBAI_GALLERY = [
 
 type RawItem = {
   id: number
+  parentPropertyId?: number | null
   title: string
   subtitle?: string
   purpose: string
@@ -321,6 +324,7 @@ function toRawItem(entity: string, r: any): RawItem {
     )
     return {
       id: Number(r.id || 0),
+      parentPropertyId: prop?.id ? Number(prop.id) : null,
       title: `${r.unit_type ?? 'Residence'} ${r.unit_no ?? ''}${prop ? ` · ${prop.title}` : ''}`.trim(),
       purpose: rent ? 'For rent' : 'For sale',
       status: r.status,
@@ -419,18 +423,28 @@ function toRawItem(entity: string, r: any): RawItem {
 }
 
 function loadShareRawItems(l: any): RawItem[] {
-  const def = getDef(l.entity)
+  const entity = String(l.entity || '')
+  if (!SHAREABLE_SET.has(entity)) return []
+  const def = getDef(entity)
   return (safeJson<number[]>(l.ref_ids, []) ?? [])
-    .map(id => q.get<any>(`SELECT * FROM "${l.entity}" WHERE id = ? AND deleted_at IS NULL`, id))
+    .map(id => q.get<any>(`SELECT * FROM "${entity}" WHERE id = ? AND deleted_at IS NULL`, id))
     .filter(Boolean)
     .map(r => {
       try {
-        return toRawItem(l.entity, getRecord(def, r.id, { user: null, system: true }))
+        return toRawItem(entity, getRecord(def, r.id, { user: null, system: true }))
       } catch {
         return null
       }
     })
     .filter((x): x is RawItem => Boolean(x))
+}
+
+function isAttachmentOwnedBySharedItem(att: { link_entity?: string | null; link_id?: number | null }, shareEntity: string, item: RawItem): boolean {
+  if (att.link_entity === shareEntity && Number(att.link_id) === Number(item.id)) return true
+  if (shareEntity === 'units' && item.parentPropertyId && att.link_entity === 'properties' && Number(att.link_id) === Number(item.parentPropertyId)) {
+    return true
+  }
+  return false
 }
 
 export default async function (app: FastifyInstance) {
@@ -473,7 +487,13 @@ export default async function (app: FastifyInstance) {
 
   app.delete('/api/share-links/:id', async (req) => {
     if (!req.user || req.user.party_id) throw new HttpError(403, 'Staff only')
-    q.run(`UPDATE share_links SET revoked_at = ? WHERE id = ? AND created_by = ?`, nowIso(), Number((req.params as any).id), req.user.id)
+    const id = idOf((req.params as any).id)
+    const canRevokeAny = isOwnerSwkUser(req.user) || isAdminSwkUser(req.user)
+    if (canRevokeAny) {
+      q.run(`UPDATE share_links SET revoked_at = ? WHERE id = ?`, nowIso(), id)
+    } else {
+      q.run(`UPDATE share_links SET revoked_at = ? WHERE id = ? AND created_by = ?`, nowIso(), id, req.user.id)
+    }
     return { ok: true }
   })
 
@@ -483,14 +503,17 @@ export default async function (app: FastifyInstance) {
       if (l.revoked_at || (l.expires_at && l.expires_at < nowIso())) {
         throw new HttpError(404, 'This listing link has expired. Ask your SWK consultant for a new one.')
       }
+      if (!SHAREABLE_SET.has(String(l.entity || ''))) {
+        throw new HttpError(404, 'This listing link is not valid.')
+      }
       return l
     }
-    // Support permanent human-readable public launch slug links (e.g. /l/the-arts-district-by-binghatti)
+    // Support permanent human-readable public launch slug links (e.g. /l/the-arts-district-by-binghatti) without mutating DB on GET
     const slugKey = token.trim().toLowerCase()
     const spec = UAE_PROJECTS_BY_SLUG.get(slugKey)
     if (spec && spec.isOffPlan) {
       const prop = q.get<{ id: number; title: string }>(
-        `SELECT id, title FROM properties WHERE deleted_at IS NULL AND (lower(title) = ? OR notes LIKE ?) ORDER BY id DESC LIMIT 1`,
+        `SELECT id, title FROM properties WHERE deleted_at IS NULL AND COALESCE(active, 1) = 1 AND COALESCE(status, 'Available') NOT IN ('Withdrawn', 'Sold', 'Rented') AND (lower(title) = ? OR notes LIKE ?) ORDER BY id DESC LIMIT 1`,
         spec.title.toLowerCase(),
         `%Slug: ${spec.slug}.%`,
       )
@@ -499,38 +522,21 @@ export default async function (app: FastifyInstance) {
         const expires = '2029-12-31T23:59:59.000Z'
         const ownerId = Number(
           q.val<number>(`SELECT id FROM users WHERE party_id IS NULL AND active = 1 AND lower(email) NOT LIKE '%shabib%' ORDER BY id ASC LIMIT 1`) ??
-          q.val<number>(`SELECT id FROM users WHERE party_id IS NULL ORDER BY id ASC LIMIT 1`) ??
           0,
         )
-        const title = `${spec.title} — Official SWK Off-Plan Launch Showcase`
-        try {
-          q.run(
-            `INSERT INTO share_links (token, entity, ref_ids, title, client_name, created_by, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(token) DO NOTHING`,
-            slugKey,
-            'properties',
-            JSON.stringify([Number(prop.id)]),
-            title,
-            null,
-            ownerId,
-            ts,
-            expires,
-          )
-          const created = q.get<any>(`SELECT * FROM share_links WHERE token = ?`, slugKey)
-          if (created && !created.revoked_at) return created
-        } catch {
-          return {
-            id: 0,
-            token: slugKey,
-            entity: 'properties',
-            ref_ids: JSON.stringify([Number(prop.id)]),
-            title,
-            client_name: null,
-            created_by: ownerId,
-            created_at: ts,
-            expires_at: expires,
-            revoked_at: null,
-            views: 0,
-          }
+        return {
+          id: 0,
+          virtual: true,
+          token: slugKey,
+          entity: 'properties',
+          ref_ids: JSON.stringify([Number(prop.id)]),
+          title: `${spec.title} — Official SWK Off-Plan Launch Showcase`,
+          client_name: null,
+          created_by: ownerId,
+          created_at: ts,
+          expires_at: expires,
+          revoked_at: null,
+          views: 0,
         }
       }
     }
@@ -551,20 +557,42 @@ export default async function (app: FastifyInstance) {
       }
       const items = loadShareRawItems(l)
       const item = items[itemIdx]
-      if (!item || !item.rawImages[imgIdx]) throw new HttpError(404, 'Image not found')
-      const jpg = await watermarkPropertyImage(item.rawImages[imgIdx]!, {
+      const rawImg = item?.rawImages[imgIdx]
+      if (!item || !rawImg) throw new HttpError(404, 'Image not found')
+      // Verify attachment ownership before watermarking any internal /api/files/:id/download image
+      const attId = attachmentIdFromUrl(rawImg)
+      let ownerEntity: string | undefined
+      let ownerEntityId: number | undefined
+      if (attId) {
+        const att = q.get<any>(`SELECT id, link_entity, link_id FROM attachments WHERE id = ? AND deleted_at IS NULL`, attId)
+        if (!att || !isAttachmentOwnedBySharedItem(att, String(l.entity), item)) {
+          throw new HttpError(404, 'Image not found')
+        }
+        ownerEntity = String(att.link_entity || '') || undefined
+        ownerEntityId = Number(att.link_id) || undefined
+      } else if (/^https?:\/\//i.test(rawImg)) {
+        try {
+          await assertSafeExternalUrl(rawImg, { label: 'Shared brochure image' })
+        } catch {
+          throw new HttpError(404, 'Image not found')
+        }
+      }
+      assertZeroShabibPublicPayload({ title: item.title, reference: item.reference }, 'Public Share Watermark Plate')
+      const jpg = await watermarkPropertyImage(rawImg, {
         propertyRef: item.reference,
         title: item.title,
+        entity: ownerEntity,
+        entityId: ownerEntityId,
       })
       reply
         .header('content-type', 'image/jpeg')
-        .header('cache-control', 'public, max-age=3600')
+        .header('cache-control', 'private, max-age=300')
         .header('x-swk-watermark', 'logo+icon')
       return jpg
     },
   )
 
-  /** SCOPED PUBLIC MEDIA STREAMER: Streams uploaded videos, PDF floor plans, brochures, and .glb 3D files ONLY when bound to a valid share link. */
+  /** SCOPED PUBLIC MEDIA STREAMER: Streams uploaded videos, PDF floor plans, brochures, and .glb 3D files ONLY when bound to a valid share link and owned by the shared record. */
   app.get(
     '/api/public/share/:token/asset/:itemIdx/:assetIdx',
     { config: { rateLimit: { max: 240, timeWindow: '1 minute' } } },
@@ -577,11 +605,15 @@ export default async function (app: FastifyInstance) {
         throw new HttpError(404, 'Asset not found')
       }
       const items = loadShareRawItems(l)
-      const asset = items[itemIdx]?.rawAssets[assetIdx]
-      if (!asset?.attachmentId) throw new HttpError(404, 'Asset not found')
+      const item = items[itemIdx]
+      const asset = item?.rawAssets[assetIdx]
+      if (!item || !asset?.attachmentId) throw new HttpError(404, 'Asset not found')
       const att = q.get<any>(`SELECT * FROM attachments WHERE id = ? AND deleted_at IS NULL`, asset.attachmentId)
-      if (!att) throw new HttpError(404, 'Asset not found')
-      return sendStoredAttachment(att, req, reply, { cachePublic: true })
+      if (!att || !isAttachmentOwnedBySharedItem(att, String(l.entity), item)) {
+        throw new HttpError(404, 'Asset not found')
+      }
+      assertZeroShabibPublicPayload({ fileName: att.file_name, title: asset.title }, 'Public Share Asset')
+      return sendStoredAttachment(att, req, reply, { cachePublic: false })
     },
   )
 
@@ -592,32 +624,33 @@ export default async function (app: FastifyInstance) {
     async (req, reply) => {
       const p = req.params as any
       const l = load(String(p.token))
-      if (!KIT_ENTITIES.has(String(l.entity))) throw new HttpError(404, 'Kit not available for this share type')
+      const entity = String(l.entity || '')
+      if (!SHAREABLE_SET.has(entity) || !KIT_ENTITIES.has(entity)) throw new HttpError(404, 'Kit not available for this share type')
       const itemIdx = Number(p.itemIdx)
       const kind = String(p.kind || '')
       if (!Number.isInteger(itemIdx) || itemIdx < 0) throw new HttpError(404, 'Item not found')
-      const ids = (safeJson<number[]>(l.ref_ids, []) ?? []).filter(id => q.val(`SELECT 1 FROM "${l.entity}" WHERE id = ? AND deleted_at IS NULL`, id))
+      const ids = (safeJson<number[]>(l.ref_ids, []) ?? []).filter(id => q.val(`SELECT 1 FROM "${entity}" WHERE id = ? AND deleted_at IS NULL`, id))
       const recId = ids[itemIdx]
       if (!recId) throw new HttpError(404, 'Record not found')
-      const def = getDef(l.entity)
+      const def = getDef(entity)
       const rec = getRecord(def, recId, { user: null, system: true })
-      const ent = l.entity as CatalogKitEntity
+      const ent = entity as CatalogKitEntity
       const slug = String(rec.title || rec.name || 'swk-catalog').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'swk-catalog'
       try {
         if (kind === 'brochure.pdf') {
           const buf = await buildCatalogBrochurePdf(ent, rec)
-          reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${slug}-swk-brochure.pdf"`).header('cache-control', 'public, max-age=300')
+          reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${slug}-swk-brochure.pdf"`).header('cache-control', 'private, max-age=300')
           return buf
         }
         if (kind === 'payment-plan.pdf') {
           if (ent !== 'properties' && ent !== 'units') throw new HttpError(404, 'Payment plan PDF applies to projects and units')
           const buf = await buildPaymentPlanPdf(rec, ent)
-          reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${slug}-payment-plan.pdf"`).header('cache-control', 'public, max-age=300')
+          reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${slug}-payment-plan.pdf"`).header('cache-control', 'private, max-age=300')
           return buf
         }
         if (kind === 'deck.pptx') {
           const buf = buildCatalogDeckPptx(ent, rec)
-          reply.header('content-type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation').header('content-disposition', `attachment; filename="${slug}-swk-deck.pptx"`).header('cache-control', 'public, max-age=300')
+          reply.header('content-type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation').header('content-disposition', `attachment; filename="${slug}-swk-deck.pptx"`).header('cache-control', 'private, max-age=300')
           return buf
         }
       } catch (e: any) {
@@ -697,8 +730,10 @@ export default async function (app: FastifyInstance) {
         payment_plans,
       }
     })
-    q.run(`UPDATE share_links SET views = views + 1, last_viewed_at = ? WHERE id = ?`, nowIso(), l.id)
-    const u = q.get<any>(`SELECT name, email, phone, work_phone, designation FROM users WHERE id = ?`, l.created_by)
+    if (Number(l.id) > 0) {
+      q.run(`UPDATE share_links SET views = views + 1, last_viewed_at = ? WHERE id = ?`, nowIso(), l.id)
+    }
+    const u = Number(l.created_by) > 0 ? q.get<any>(`SELECT name, email, phone, work_phone, designation FROM users WHERE id = ?`, l.created_by) : null
     const acc = hardcodedAccountFor(u?.email)
     const web = teamProfileByEmail(acc?.email ?? u?.email)
     const rawTitle = web?.title || u?.designation || 'Private Client Advisor'
@@ -760,7 +795,9 @@ export default async function (app: FastifyInstance) {
       source: 'Website',
       consent: b.consent,
     })
-    notify(l.created_by, `New brochure enquiry: ${b.name}`, b.item ?? l.title ?? '', `/e/leads/${r.lead_id}`, 'info')
+    if (Number(l.created_by) > 0) {
+      notify(l.created_by, `New brochure enquiry: ${b.name}`, b.item ?? l.title ?? '', `/e/leads/${r.lead_id}`, 'info')
+    }
     return { ok: true }
   })
 }

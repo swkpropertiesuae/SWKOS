@@ -1,11 +1,15 @@
-import { useMemo,useState } from 'react'
+import { useEffect,useMemo,useRef,useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery,useQueryClient } from '@tanstack/react-query'
+import { permitStatus,permitUsable } from '@shared/uae-rules'
 import {
 ArrowUpRight,BadgeCheck,CheckCircle2,FileCheck,FileSignature,Gavel,IdCard,Lock,Plus,Scale,ShieldCheck,
 } from 'lucide-react'
 import { get,put } from '../../lib/api'
 import { fmtDate } from '../../lib/format'
+import { useMeta } from '../../lib/meta'
+import { useToast } from '../../lib/toast'
+import { useDialogs } from '../../ui/kit'
 import {
 Bar,Card,EmptyState,ModuleHeader,Pill,ProgressRing,Reveal,SWK,Segmented,StatTile,aed,
 } from '../../swk/ui'
@@ -14,17 +18,25 @@ import { RERA_FORMS,UAE } from '../../swk/uae'
 type TabKey = 'overview' | 'permits' | 'aml' | 'forms'
 
 export default function ReraCentre() {
+  const { can } = useMeta()
+  const toast = useToast()
+  const dlg = useDialogs()
   const qc = useQueryClient()
   const [tab, setTab] = useState<TabKey>('overview')
   const [notice, setNotice] = useState<string | null>(null)
-  const compQ = useQuery({ queryKey: ['rera-comp'], queryFn: () => get<any>('/api/e/compliance_items', { pageSize: 200 }) })
-  const propsQ = useQuery({ queryKey: ['rera-props'], queryFn: () => get<any>('/api/e/properties', { pageSize: 2000 }) })
-  const mandQ = useQuery({ queryKey: ['rera-mand'], queryFn: () => get<any>('/api/e/mandates', { pageSize: 200 }) })
-  const agentsQ = useQuery({ queryKey: ['rera-agents'], queryFn: () => get<any>('/api/e/agents', { pageSize: 200 }) })
-  const partiesQ = useQuery({ queryKey: ['rera-parties'], queryFn: () => get<any>('/api/e/parties', { pageSize: 500 }) })
-  const jobsQ = useQuery({ queryKey: ['rera-jobs'], queryFn: () => get<any>('/api/e/jobs', { pageSize: 500 }) })
-  const contractsQ = useQuery({ queryKey: ['rera-contracts'], queryFn: () => get<any>('/api/e/sales_contracts', { pageSize: 500 }) })
-  const receiptsQ = useQuery({ queryKey: ['rera-receipts'], queryFn: () => get<any>('/api/e/receipts', { pageSize: 500 }) })
+  const noticeTimerRef = useRef<number | null>(null)
+  useEffect(() => () => { if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current) }, [])
+  const canClearAml = can('compliance', 'edit') || can('parties', 'edit')
+  const todayIso = useMemo(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date()), [])
+
+  const compQ = useQuery({ queryKey: ['rera-comp'], enabled: can('compliance', 'view'), queryFn: () => get<any>('/api/e/compliance_items', { pageSize: 200 }) })
+  const propsQ = useQuery({ queryKey: ['rera-props'], enabled: can('properties', 'view'), queryFn: () => get<any>('/api/e/properties', { pageSize: 2000 }) })
+  const mandQ = useQuery({ queryKey: ['rera-mand'], enabled: can('mandates', 'view'), queryFn: () => get<any>('/api/e/mandates', { pageSize: 200 }) })
+  const agentsQ = useQuery({ queryKey: ['rera-agents'], enabled: can('agents', 'view'), queryFn: () => get<any>('/api/e/agents', { pageSize: 200 }) })
+  const partiesQ = useQuery({ queryKey: ['rera-parties'], enabled: can('parties', 'view'), queryFn: () => get<any>('/api/e/parties', { pageSize: 500 }) })
+  const jobsQ = useQuery({ queryKey: ['rera-jobs'], enabled: can('jobs', 'view'), queryFn: () => get<any>('/api/e/jobs', { pageSize: 500 }) })
+  const contractsQ = useQuery({ queryKey: ['rera-contracts'], enabled: can('sales_contracts', 'view'), queryFn: () => get<any>('/api/e/sales_contracts', { pageSize: 500 }) })
+  const receiptsQ = useQuery({ queryKey: ['rera-receipts'], enabled: can('receipts', 'view'), queryFn: () => get<any>('/api/e/receipts', { pageSize: 500 }) })
 
   const props: any[] = propsQ.data?.rows ?? []
   const mandates: any[] = mandQ.data?.rows ?? []
@@ -36,7 +48,7 @@ export default function ReraCentre() {
   const receipts: any[] = receiptsQ.data?.rows ?? []
 
   const metrics = useMemo(() => {
-    const withPermit = props.filter(p => Boolean(p.rera_permit_no)).length
+    const withPermit = props.filter(p => permitUsable(permitStatus(p.rera_permit_no, p.permit_expiry, todayIso))).length
     const permitPct = props.length ? Math.round((withPermit / props.length) * 100) : 100
     const activeMandates = mandates.filter(m => /active/i.test(m.status || '')).length
     const validAgents = agents.filter(a => a.status === 'Active').length
@@ -47,7 +59,7 @@ export default function ReraCentre() {
     const consentPct = parties.length ? Math.round((consentParties / parties.length) * 100) : 100
     const score = Math.round(permitPct * 0.4 + cddPct * 0.35 + (agents.length === 0 || validAgents === agents.length ? 100 : Math.round((validAgents / agents.length) * 100)) * 0.25)
     return { withPermit, missingPermit: props.length - withPermit, permitPct, activeMandates, validAgents, activeItems, totalItems: items.length, cddPct, consentPct, score }
-  }, [props, mandates, agents, items, parties])
+  }, [props, mandates, agents, items, parties, todayIso])
 
   const amlRows = useMemo(() => {
     return parties.map(p => {
@@ -65,6 +77,7 @@ export default function ReraCentre() {
 
       return {
         partyId: p.id,
+        version: p.version,
         id: p.code || `KYC-${p.id}`,
         party: p.name,
         type: `${roleLabels}${p.trade_license ? ` · TL ${p.trade_license}` : ''}`,
@@ -79,17 +92,29 @@ export default function ReraCentre() {
     })
   }, [parties, jobs, contracts, receipts])
 
-  const screenPartyClear = async (partyId: number, name: string) => {
-    const today = new Date().toISOString().slice(0, 10)
-    await put(`/api/e/parties/${partyId}`, {
-      sanctions_status: 'Clear',
-      sanctions_screened_on: today,
-      kyc_status: 'Verified',
-      risk_rating: 'Low',
+  const screenPartyClear = async (partyId: number, name: string, version?: number) => {
+    if (!canClearAml) return
+    const ok = await dlg.confirm({
+      title: `Verify & clear ${name}?`,
+      message: 'Confirm that Emirates ID / passport KYC documents and UAE / UN sanctions list screening have been independently verified for this counterparty.',
+      ok: 'Confirm KYC & Sanctions Clear',
     })
-    setNotice(`${name} marked KYC Verified & Sanctions Clear (${today}).`)
-    setTimeout(() => setNotice(null), 3500)
-    void qc.invalidateQueries({ queryKey: ['rera-parties'] })
+    if (!ok) return
+    try {
+      await put(`/api/e/parties/${partyId}`, {
+        ...(version !== undefined ? { version } : {}),
+        sanctions_status: 'Clear',
+        sanctions_screened_on: todayIso,
+        kyc_status: 'Verified',
+        risk_rating: 'Low',
+      })
+      setNotice(`${name} marked KYC Verified & Sanctions Clear (${todayIso}).`)
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current)
+      noticeTimerRef.current = window.setTimeout(() => setNotice(null), 3500)
+      void qc.invalidateQueries({ queryKey: ['rera-parties'] })
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not update KYC & sanctions clearance')
+    }
   }
 
   return (
@@ -197,15 +222,29 @@ export default function ReraCentre() {
                   </thead>
                   <tbody>
                     {props.map((p: any) => {
-                      const hasPermit = Boolean(p.rera_permit_no)
+                      const pState = permitStatus(p.rera_permit_no, p.permit_expiry, todayIso)
+                      const usable = permitUsable(pState)
                       return (
                         <tr key={p.id}>
                           <td><Link to={`/e/properties/${p.id}`} className="font-semibold text-ink hover:underline">{p.title}</Link></td>
                           <td>{p.community_id || p.address || 'Dubai'}</td>
                           <td>{p.property_type}</td>
-                          <td className="font-mono text-xs">{p.rera_permit_no || 'Missing'}</td>
-                          <td>{hasPermit ? <Pill tone="oasis">QR Verified</Pill> : <Pill tone="dune">Blocked</Pill>}</td>
-                          <td>{hasPermit ? <span className="text-xs font-semibold text-[#22424c]">Cleared for PF / Bayut / dubizzle</span> : <span className="text-xs font-semibold text-[#a33a22]">Syndication locked</span>}</td>
+                          <td className="font-mono text-xs">
+                            {p.rera_permit_no || 'Missing'}
+                            {p.permit_expiry && <span className="block text-[10.5px] text-muted">Exp: {String(p.permit_expiry).slice(0, 10)}</span>}
+                          </td>
+                          <td>
+                            {pState === 'Valid' ? <Pill tone="oasis">QR Verified</Pill>
+                              : pState === 'Expiring' ? <Pill tone="champ">Expiring Soon</Pill>
+                                : pState === 'No expiry' ? <Pill tone="champ">Add Expiry</Pill>
+                                  : pState === 'Expired' ? <Pill tone="dune">Expired</Pill>
+                                    : <Pill tone="dune">Blocked</Pill>}
+                          </td>
+                          <td>
+                            {usable
+                              ? <span className="text-xs font-semibold text-[#22424c]">Cleared for PF / Bayut / dubizzle</span>
+                              : <span className="text-xs font-semibold text-[#a33a22]">{pState === 'Expired' ? 'Syndication locked — permit expired' : 'Syndication locked'}</span>}
+                          </td>
                         </tr>
                       )
                     })}
@@ -230,7 +269,7 @@ export default function ReraCentre() {
                   </thead>
                   <tbody>
                     {amlRows.map(r => (
-                      <tr key={r.id}>
+                      <tr key={r.partyId}>
                         <td className="font-mono text-xs"><Link to={`/e/parties/${r.partyId}`} className="hover:underline">{r.id}</Link></td>
                         <td><Link to={`/e/parties/${r.partyId}`} className="font-semibold hover:underline">{r.party}</Link><div className="text-xs text-muted">{r.type}</div></td>
                         <td><div>{r.deal}</div><div className="text-xs text-muted">{r.method}</div></td>
@@ -239,11 +278,11 @@ export default function ReraCentre() {
                         <td><Pill tone={r.risk === 'High' ? 'dune' : r.risk === 'Medium' ? 'champ' : 'oasis'}>{r.risk}</Pill></td>
                         <td>
                           <div className="flex items-center gap-1.5">
-                            {r.rearRequired ? <Pill tone="dune">REAR XML Required</Pill> : r.sanctions === 'Clear' && r.kyc === 'Verified' ? <Pill tone="oasis">CDD Complete</Pill> : (
-                              <button type="button" className="swk-btn swk-btn-gold !h-7 !px-2.5 text-[11.5px]" onClick={() => void screenPartyClear(r.partyId, r.party)}>
+                            {r.rearRequired ? <Pill tone="dune">REAR XML Required</Pill> : r.sanctions === 'Clear' && r.kyc === 'Verified' ? <Pill tone="oasis">CDD Complete</Pill> : canClearAml ? (
+                              <button type="button" className="swk-btn swk-btn-gold !h-7 !px-2.5 text-[11.5px]" onClick={() => void screenPartyClear(r.partyId, r.party, r.version)}>
                                 Verify & Clear
                               </button>
-                            )}
+                            ) : <Pill tone="champ">Pending review</Pill>}
                           </div>
                         </td>
                       </tr>

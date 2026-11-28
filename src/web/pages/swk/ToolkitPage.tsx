@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   Area, AreaChart, Bar as RBar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -78,11 +78,8 @@ function isForbiddenQrPayload(raw: string): string | null {
     /* ignore malformed percent encoding */
   }
   for (const s of candidates) {
-    if (/swk[12]\./i.test(s)) {
-      return 'Blocked: Attendance QR prefixes (SWK1. / SWK2.) cannot be generated in the Public QR tool.'
-    }
-    if (/\/reception-qr/i.test(s) || /\/qr-checkin/i.test(s) || /\/qr-reception/i.test(s)) {
-      return 'Blocked: Internal office reception check-in paths (/reception-qr, /qr-checkin) cannot be generated here.'
+    if (/swk[12]\./i.test(s) || /\/reception-qr/i.test(s) || /\/qr-checkin/i.test(s) || /\/qr-reception/i.test(s)) {
+      return 'Blocked: Internal office attendance check-in codes cannot be generated in the Public QR tool.'
     }
   }
   return null
@@ -116,6 +113,13 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
     }, { replace: true })
   }
   const [copied, setCopied] = useState(false)
+  const [payloadCopied, setPayloadCopied] = useState(false)
+  const copyTimerRef = useRef<number | null>(null)
+  const payloadCopyTimerRef = useRef<number | null>(null)
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    if (payloadCopyTimerRef.current) clearTimeout(payloadCopyTimerRef.current)
+  }, [])
 
   // 1) Cost to close state
   const [cPrice, setCPrice] = useState(3_200_000)
@@ -269,14 +273,19 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
       return digits ? `https://wa.me/${digits}${msg ? `?text=${encodeURIComponent(msg)}` : ''}` : ''
     }
     if (qrMode === 'vcard') {
+      const cleanVc = (s: string) => s.replace(/[\r\n]+/g, ' ').trim()
+      const fn = cleanVc(qrVcName)
+      const title = cleanVc(qrVcTitle)
+      const phone = cleanVc(qrVcPhone)
+      const email = cleanVc(qrVcEmail)
       return [
         'BEGIN:VCARD',
         'VERSION:3.0',
-        `FN:${qrVcName.trim()}`,
+        `FN:${fn}`,
         'ORG:SWK Properties LLC',
-        qrVcTitle.trim() ? `TITLE:${qrVcTitle.trim()}` : '',
-        qrVcPhone.trim() ? `TEL;TYPE=CELL:${qrVcPhone.trim()}` : '',
-        qrVcEmail.trim() ? `EMAIL:${qrVcEmail.trim()}` : '',
+        title ? `TITLE:${title}` : '',
+        phone ? `TEL;TYPE=CELL:${phone}` : '',
+        email ? `EMAIL:${email}` : '',
         'URL:https://www.swkpropertiesuae.com',
         'END:VCARD',
       ]
@@ -363,7 +372,8 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
     try {
       await navigator.clipboard.writeText(buildSummary())
       setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000)
     } catch { /* ignore */ }
   }
 
@@ -664,7 +674,7 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
               ].map(r => (
                 <div key={r.l}>
                   <div className="flex justify-between text-[12.5px] mb-1"><span className="text-body">{r.l}</span><b className="text-ink">{aed(r.v)}</b></div>
-                  <Bar value={r.v} max={yRent} color={r.c} height={7} />
+                  <Bar value={r.v} max={Math.max(1, yRent)} color={r.c} height={7} />
                 </div>
               ))}
             </div>
@@ -1202,9 +1212,18 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
                     <button
                       type="button"
                       className="btn outline"
-                      onClick={() => { void navigator.clipboard.writeText(qrPayload) }}
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(qrPayload)
+                          setPayloadCopied(true)
+                          if (payloadCopyTimerRef.current) clearTimeout(payloadCopyTimerRef.current)
+                          payloadCopyTimerRef.current = window.setTimeout(() => setPayloadCopied(false), 2000)
+                        } catch {
+                          setQrErr('Clipboard access unavailable in this browser context.')
+                        }
+                      }}
                     >
-                      <ArrowLeftRight size={15} /> Copy Payload
+                      {payloadCopied ? <Check size={15} /> : <ArrowLeftRight size={15} />} {payloadCopied ? 'Copied' : 'Copy Payload'}
                     </button>
                   </div>
                 </>

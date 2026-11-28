@@ -1,6 +1,6 @@
 import { q } from '../db'
 import { getSetting } from '../settings'
-import { addDays,bad,daysBetween,nowIso,todayStr } from '../util'
+import { addDays,bad,daysBetween,fromCents,nowIso,todayStr } from '../util'
 import { notify,notifyLeadership,notifyRole } from '../notify'
 import type { Hooks,HookArgs } from '../hooks'
 
@@ -101,21 +101,64 @@ function scopeFinding(service: string | undefined): Finding | null {
   return { rule: 'SCOPE', severity: mode === 'block' ? 'Blocker' : 'Warning', message: `${s.label} is outside the licensed activities (${miss.map(c => SERVICE[c]?.label ?? c).join(', ')} not covered). ${s.note}` }
 }
 
-function agentDldFinding(agentId: number | null | undefined, isNew: boolean): Finding | null {
-  if (!agentId || !isNew) return null
-  const a = q.get(`SELECT name, dld_broker_id, dld_expiry, status FROM agents WHERE id = ?`, agentId)
-  if (!a) return null
-  if (a.status === 'Licence Expired' || (a.dld_expiry && a.dld_expiry < todayStr())) return { rule: 'AGENT_DLD_EXPIRED', severity: 'Blocker', message: `Agent ${a.name} (RERA ${a.dld_broker_id}) has an expired DLD licence. Cannot assign to new deals.` }
-  if (!a.dld_broker_id) return { rule: 'AGENT_NO_DLD', severity: 'Warning', message: `Agent ${a.name} does not have a DLD broker ID recorded.` }
+function agentDldFindingsFromRecord(a: { name?: string | null; dld_broker_id?: string | null; dld_expiry?: string | null; status?: string | null } | null | undefined, requireValid = true): Finding[] {
+  if (!a) return []
+  const findings: Finding[] = []
+  const status = String(a.status ?? '')
+  const exp = String(a.dld_expiry ?? '').trim()
+  const brokerId = String(a.dld_broker_id ?? '').trim()
+  if (status === 'Licence Expired' || (exp && exp < todayStr())) {
+    findings.push({
+      rule: 'AGENT_DLD_EXPIRED',
+      severity: requireValid ? 'Blocker' : 'Warning',
+      message: `Agent ${a.name || 'Unnamed'} (RERA ${brokerId || 'N/A'}) has an expired DLD licence. Cannot assign to new deals.`,
+    })
+  }
+  if (!brokerId && status !== 'Inactive' && status !== 'Terminated') {
+    findings.push({
+      rule: 'AGENT_NO_DLD',
+      severity: 'Warning',
+      message: `Agent ${a.name || 'Unnamed'} does not have a DLD broker ID recorded.`,
+    })
+  }
+  return findings
+}
+
+function agentDldFindingsById(agentId: number | null | undefined): Finding[] {
+  if (!agentId) return []
+  const a = q.get<{ name: string | null; dld_broker_id: string | null; dld_expiry: string | null; status: string | null }>(
+    `SELECT name, dld_broker_id, dld_expiry, status FROM agents WHERE id = ? AND deleted_at IS NULL`,
+    agentId,
+  )
+  return agentDldFindingsFromRecord(a, true)
+}
+
+function ejariFindingFromRecord(l: { ejari_no?: string | null; status?: string | null } | null | undefined): Finding | null {
+  if (!l) return null
+  if (l.status === 'Ejari Registered' && !String(l.ejari_no ?? '').trim()) {
+    return { rule: 'EJARI_MISSING', severity: 'Blocker', message: `Lease marked as Ejari Registered but no Ejari number recorded.` }
+  }
   return null
 }
 
-function ejariFinding(leaseId: number | null | undefined, isNew: boolean): Finding | null {
-  if (!leaseId || !isNew) return null
-  const l = q.get(`SELECT ejari_no, ejari_date, status FROM leases WHERE id = ?`, leaseId)
-  if (!l) return null
-  if (l.status === 'Ejari Registered' && !l.ejari_no) return { rule: 'EJARI_MISSING', severity: 'Blocker', message: `Lease marked as Ejari Registered but no Ejari number recorded.` }
-  return null
+function maskGovId(ref: string | null | undefined): string {
+  const s = String(ref ?? '').trim()
+  if (!s) return ''
+  if (s.length <= 4) return '****'
+  return `${'*'.repeat(Math.min(8, s.length - 4))}${s.slice(-4)}`
+}
+
+function addMonthsClamped(ymd: string, months: number): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd)
+  if (!m) return ymd
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3])
+  const totalMo = (y * 12 + (mo - 1)) + months
+  const ny = Math.floor(totalMo / 12)
+  const nmo = ((totalMo % 12) + 12) % 12
+  const maxDay = new Date(Date.UTC(ny, nmo + 1, 0)).getUTCDate()
+  const isMonthEnd = d === new Date(Date.UTC(y, mo, 0)).getUTCDate()
+  const nd = isMonthEnd ? maxDay : Math.min(d, maxDay)
+  return `${String(ny).padStart(4, '0')}-${String(nmo + 1).padStart(2, '0')}-${String(nd).padStart(2, '0')}`
 }
 
 const CFG: Record<string, { party?: string; service?: (r: any) => string | undefined; watch?: string[]; label: (r: any) => string }> = {
@@ -138,8 +181,19 @@ function evaluate(key: string, rec: any, old: any, isNew: boolean): { found: Fin
   
   if (c.service && (isNew || (c.watch ?? []).some(changed))) { rules.push('SCOPE'); const s = scopeFinding(c.service(rec)); if (s) out.push(s) }
   if (c.party && changed(c.party)) { rules.push('SANCTIONS'); const s = sanctionsFinding(rec[c.party], isNew); if (s) out.push(s) }
-  if (key === 'agents') { rules.push('AGENT_DLD'); const a = agentDldFinding(rec.agent_id ?? rec.id, isNew); if (a) out.push(a) }
-  if (key === 'leases') { rules.push('EJARI'); const e = ejariFinding(rec.lease_id ?? rec.id, isNew); if (e) out.push(e) }
+  if (key === 'agents') {
+    rules.push('AGENT_DLD_EXPIRED', 'AGENT_NO_DLD')
+    out.push(...agentDldFindingsFromRecord(rec, false))
+  }
+  if (key === 'jobs' && rec.agent_id && (isNew || changed('agent_id'))) {
+    rules.push('AGENT_DLD_EXPIRED', 'AGENT_NO_DLD')
+    out.push(...agentDldFindingsById(Number(rec.agent_id)))
+  }
+  if (key === 'leases') {
+    rules.push('EJARI_MISSING')
+    const e = ejariFindingFromRecord(rec)
+    if (e) out.push(e)
+  }
   return { found: out.map(level), rules }
 }
 
@@ -260,19 +314,19 @@ export function checkEmployeeAndDocumentExpiries(force = false): {
       const title = isExpired
         ? `Employee ${d.label} EXPIRED: ${emp.name}`
         : `Employee ${d.label} expires in ${left} day${left === 1 ? '' : 's'}: ${emp.name}`
-      const body = `${d.label}${d.ref ? ` (${d.ref})` : ''} · ${isExpired ? `Expired ${-left} day${-left === 1 ? '' : 's'} ago (${d.date})` : `Expiry ${d.date}`}`
+      const maskedRef = maskGovId(d.ref)
+      const body = `${d.label}${maskedRef ? ` (${maskedRef})` : ''} · ${isExpired ? `Expired ${-left} day${-left === 1 ? '' : 's'} ago (${d.date})` : `Expiry ${d.date}`}`
       const link = `/e/employees/${emp.id}`
       const bucket = expiryMilestoneBucket(left, d.date, today, force)
       const dedupeBase = `emp-doc-${emp.id}-${d.key}-${bucket}`
 
       notifyRole('hr', title, body, link, severity, dedupeBase)
-      notifyRole('compliance', title, body, link, severity, `${dedupeBase}:comp`)
       notifyLeadership(title, body, link, severity, `${dedupeBase}:lead`)
       if (emp.user_id) {
         notify(
           emp.user_id,
           isExpired ? `Your ${d.label} EXPIRED ${-left} day${-left === 1 ? '' : 's'} ago` : `Your ${d.label} expires in ${left} day${left === 1 ? '' : 's'}`,
-          `${d.label}${d.ref ? ` (${d.ref})` : ''} · Expiry ${d.date} — please submit renewal documents to HR.`,
+          `${d.label}${maskedRef ? ` (${maskedRef})` : ''} · Expiry ${d.date} — please submit renewal documents to HR.`,
           link,
           severity,
           `${dedupeBase}:self`,
@@ -305,7 +359,7 @@ export function checkEmployeeAndDocumentExpiries(force = false): {
     SELECT a.id, a.file_name, a.category, a.link_entity, a.link_id, a.link_label, a.expiry_date,
            e.name AS emp_name, e.user_id AS emp_user_id
     FROM attachments a
-    LEFT JOIN employees e ON a.link_entity = 'employees' AND e.id = a.link_id
+    LEFT JOIN employees e ON a.link_entity = 'employees' AND e.id = a.link_id AND e.deleted_at IS NULL
     WHERE a.deleted_at IS NULL AND a.expiry_date IS NOT NULL AND a.expiry_date <> '' AND a.expiry_date <= ?
   `, cutoff)
 
@@ -314,6 +368,7 @@ export function checkEmployeeAndDocumentExpiries(force = false): {
     const left = daysBetween(today, att.expiry_date)
     const isExpired = left < 0
     const severity = isExpired || left <= 14 ? 'alert' : 'warning'
+    const isEmployeeDoc = att.link_entity === 'employees'
     const ownerLabel = att.emp_name || att.link_label || 'Company Vault'
     const title = isExpired
       ? `Document EXPIRED: ${att.file_name} (${ownerLabel})`
@@ -324,7 +379,7 @@ export function checkEmployeeAndDocumentExpiries(force = false): {
     const dedupeBase = `att-exp-${att.id}-${bucket}`
 
     notifyRole('hr', title, body, link, severity, dedupeBase)
-    notifyRole('compliance', title, body, link, severity, `${dedupeBase}:comp`)
+    if (!isEmployeeDoc) notifyRole('compliance', title, body, link, severity, `${dedupeBase}:comp`)
     notifyLeadership(title, body, link, severity, `${dedupeBase}:lead`)
     if (att.emp_user_id) {
       notify(att.emp_user_id, title, body, link, severity, `${dedupeBase}:self`)
@@ -414,8 +469,9 @@ export function computeMonthlyTargetSummaries(today = todayStr()): {
     }
 
     const tier = a.commission_tier || 'Standard'
-    const monthlyTarget = Number(a.monthly_target) > 0
-      ? Math.round(Number(a.monthly_target))
+    const targetAed = fromCents(Number(a.monthly_target || 0))
+    const monthlyTarget = targetAed > 0
+      ? Math.round(targetAed)
       : (TIER_MONTHLY_TARGETS[tier] ?? 60_000)
 
     const comRow = q.get<{ gci: number; cnt: number }>(`
@@ -435,8 +491,9 @@ export function computeMonthlyTargetSummaries(today = todayStr()): {
     `, a.id, a.id, ym)
 
     const dealsClosed = closedJobs.length || Number(comRow?.cnt || 0)
-    const achievedFromJobs = closedJobs.reduce((s, j) => s + Number(j.deal_value || 0) * Number(j.commission_pct || 2) / 100, 0)
-    const achievedGci = Math.round(Number(comRow?.gci || 0) > 0 ? Number(comRow!.gci) : achievedFromJobs)
+    const achievedFromJobs = closedJobs.reduce((s, j) => s + fromCents(Number(j.deal_value || 0)) * Number(j.commission_pct || 2) / 100, 0)
+    const achievedFromCom = fromCents(Number(comRow?.gci || 0))
+    const achievedGci = Math.round(achievedFromCom > 0 ? achievedFromCom : achievedFromJobs)
     const remainingGci = Math.max(0, monthlyTarget - achievedGci)
     const surplusGci = Math.max(0, achievedGci - monthlyTarget)
     const attainmentPct = monthlyTarget > 0 ? Math.round((achievedGci / monthlyTarget) * 100) : 0
@@ -588,8 +645,7 @@ export function generateCalendar(): { created: number; updated: number } {
 
   const issue = String(getSetting('licence_issue_date') || '')
   if (/^\d{4}-\d{2}-\d{2}$/.test(issue)) {
-    const d = new Date(issue + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 3)
-    const ctRegDue = d.toISOString().slice(0, 10)
+    const ctRegDue = addMonthsClamped(issue, 3)
     upsert('Corporate tax registration', issue.slice(0, 4), ctRegDue, `3 months from licence issue (${issue})`)
   }
 
@@ -597,17 +653,8 @@ export function generateCalendar(): { created: number; updated: number } {
   const yr = Number(today.slice(0, 4))
   if (/^\d{2}-\d{2}$/.test(fye)) {
     const fyEnd = `${yr}-${fye}`
-    const d = new Date(fyEnd + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 9)
-    // Last day of that 9th month if fye is month-end
-    if (fye.endsWith('-31') || fye === '06-30' || fye === '09-30') {
-      const m = Number(fye.slice(0, 2))
-      const dueYr = m + 9 > 12 ? yr + 1 : yr
-      const dueMo = ((m + 9 - 1) % 12) + 1
-      const lastDay = new Date(Date.UTC(dueYr, dueMo, 0)).toISOString().slice(0, 10)
-      upsert('Corporate tax return', `FY${yr}`, lastDay, `9 months after financial year end (${fyEnd})`)
-    } else {
-      upsert('Corporate tax return', `FY${yr}`, d.toISOString().slice(0, 10), `9 months after financial year end (${fyEnd})`)
-    }
+    const ctDue = addMonthsClamped(fyEnd, 9)
+    upsert('Corporate tax return', `FY${yr}`, ctDue, `9 months after financial year end (${fyEnd})`)
   }
 
   // Quarterly VAT returns (28th of month following quarter end)
@@ -643,9 +690,9 @@ const TRN_RE = /^1[0-9]{14}$/
 function companyTrnFor(branchId: number | null | undefined) {
   if (branchId) {
     const b = q.get(`SELECT le.trn FROM branches br JOIN legal_entities le ON le.id = br.legal_entity_id WHERE br.id = ? AND br.deleted_at IS NULL AND le.deleted_at IS NULL LIMIT 1`, branchId)
-    if (b?.trn) return b.trn
+    if (b?.trn) return String(b.trn).replace(/\s/g, '')
   }
-  return getSetting('company_trn')
+  return String(getSetting('company_trn') ?? '').replace(/\s/g, '')
 }
 
 export function checkInvoicePosting(inv: any, lines: any[]) {

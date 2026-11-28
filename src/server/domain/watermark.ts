@@ -1,29 +1,63 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import net from 'node:net'
 import crypto from 'node:crypto'
 import { createCanvas, loadImage, type Image } from '@napi-rs/canvas'
 import { q } from '../db'
+import { dirs } from '../config'
 import { openStored } from '../integrations/storage'
+import { safeFetch, readBoundedResponse } from '../lib/net-guard'
 
 const PUBLIC_DIRS = [
   path.resolve('public'),
   path.resolve('dist/web'),
 ]
 
+const PUBLIC_MEDIA_ENTITIES = new Set([
+  'properties',
+  'units',
+  'website_listings',
+  'website_promotions',
+  'projects',
+  'developers',
+  'communities',
+])
+
 const MAX_CACHE = 80
 const cache = new Map<string, Buffer>()
 
 let brandAssetsPromise: Promise<{ icon: Image | null; crest: Image | null; logo: Image | null }> | null = null
 
+function resolveContainedFile(rootDir: string, rel: string): string | null {
+  try {
+    if (!fs.existsSync(rootDir)) return null
+    const rootReal = fs.realpathSync(rootDir)
+    const rootPrefix = rootReal.endsWith(path.sep) ? rootReal : rootReal + path.sep
+    const clean = rel.replace(/^[/\\]+/, '')
+    if (!clean || clean.includes('\0')) return null
+    const candidate = path.resolve(rootReal, clean)
+    if (!candidate.startsWith(rootPrefix)) return null
+    if (!fs.existsSync(candidate)) return null
+    const real = fs.realpathSync(candidate)
+    if (!real.startsWith(rootPrefix)) return null
+    if (!fs.statSync(real).isFile()) return null
+    return real
+  } catch {
+    return null
+  }
+}
+
 function resolvePublicFile(rel: string): string | null {
-  const clean = rel.replace(/^\/+/, '')
   for (const base of PUBLIC_DIRS) {
-    const abs = path.resolve(base, clean)
-    if (!abs.startsWith(base)) continue
-    if (fs.existsSync(abs) && fs.statSync(abs).isFile()) return abs
+    const abs = resolveContainedFile(base, rel)
+    if (abs) return abs
   }
   return null
+}
+
+function isSafeLocalUploadPath(storedName: string): boolean {
+  if (!storedName || storedName.includes('\0')) return false
+  if (storedName.startsWith('r2:')) return true
+  return resolveContainedFile(dirs.uploads, storedName) !== null
 }
 
 async function getBrandAssets(): Promise<{ icon: Image | null; crest: Image | null; logo: Image | null }> {
@@ -53,21 +87,7 @@ async function getBrandAssets(): Promise<{ icon: Image | null; crest: Image | nu
   return brandAssetsPromise
 }
 
-function isPrivateOrBlockedHost(hostname: string): boolean {
-  const h = hostname.trim().toLowerCase()
-  if (!h || h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal')) return true
-  if (h === '::1' || h.startsWith('fe80:') || h.startsWith('fc') || h.startsWith('fd')) return true
-  if (net.isIPv4(h)) {
-    const [a, b] = h.split('.').map(Number)
-    if (a === 10 || a === 127 || a === 0) return true
-    if (a === 169 && b === 254) return true
-    if (a === 172 && b >= 16 && b <= 31) return true
-    if (a === 192 && b === 168) return true
-  }
-  return false
-}
-
-async function streamToBuffer(stream: NodeJS.ReadableStream, maxBytes = 15 * 1024 * 1024): Promise<Buffer | null> {
+async function streamToBuffer(stream: NodeJS.ReadableStream, maxBytes = 10 * 1024 * 1024): Promise<Buffer | null> {
   const chunks: Buffer[] = []
   let total = 0
   for await (const chunk of stream) {
@@ -79,16 +99,26 @@ async function streamToBuffer(stream: NodeJS.ReadableStream, maxBytes = 15 * 102
   return total > 0 ? Buffer.concat(chunks) : null
 }
 
-async function loadSourceImage(source: string): Promise<Image | null> {
-  // Support uploaded SWK attachments referenced via /api/files/:id/download or attachment:<id>
+async function loadSourceImage(
+  source: string,
+  opts?: { entity?: string; entityId?: number },
+): Promise<Image | null> {
+  // Support uploaded SWK attachments ONLY when linked to public marketing entities
   const attMatch = /^attachment:(\d+)$/.exec(source) || /^\/api\/files\/(\d+)\/download(?:$|\?)/.exec(source)
   if (attMatch?.[1]) {
     try {
-      const att = q.get<{ stored_name: string }>(`SELECT stored_name FROM attachments WHERE id = ? AND deleted_at IS NULL`, Number(attMatch[1]))
-      if (!att?.stored_name) return null
+      const att = q.get<{ stored_name: string; link_entity: string | null; link_id: number | null; mime: string | null }>(
+        `SELECT stored_name, link_entity, link_id, mime FROM attachments WHERE id = ? AND deleted_at IS NULL`,
+        Number(attMatch[1]),
+      )
+      if (!att?.stored_name || !att.link_entity || !PUBLIC_MEDIA_ENTITIES.has(String(att.link_entity))) return null
+      if (opts?.entity && String(att.link_entity) !== String(opts.entity)) return null
+      if (opts?.entityId !== undefined && opts?.entityId !== null && Number(att.link_id) !== Number(opts.entityId)) return null
+      if (att.mime && !/^image\//i.test(String(att.mime))) return null
+      if (!isSafeLocalUploadPath(att.stored_name)) return null
       const stream = await openStored(att.stored_name)
       if (!stream) return null
-      const buf = await streamToBuffer(stream)
+      const buf = await streamToBuffer(stream, 10 * 1024 * 1024)
       if (!buf) return null
       return await loadImage(buf)
     } catch {
@@ -106,21 +136,23 @@ async function loadSourceImage(source: string): Promise<Image | null> {
   }
   if (/^https:\/\//i.test(source)) {
     try {
-      const u = new URL(source)
-      if (isPrivateOrBlockedHost(u.hostname)) return null
-      const ctrl = new AbortController()
-      const timer = setTimeout(() => ctrl.abort(), 8000)
-      try {
-        const res = await fetch(u.toString(), { signal: ctrl.signal, redirect: 'follow' })
-        if (!res.ok) return null
-        const len = Number(res.headers.get('content-length') || 0)
-        if (len > 10 * 1024 * 1024) return null
-        const buf = Buffer.from(await res.arrayBuffer())
-        if (!buf.length || buf.length > 10 * 1024 * 1024) return null
-        return await loadImage(buf)
-      } finally {
-        clearTimeout(timer)
+      const res = await safeFetch(source, {
+        timeoutMs: 8000,
+        maxRedirects: 3,
+        label: 'Watermark image',
+      })
+      if (!res.ok) {
+        try { await res.body?.cancel() } catch { /* ignore */ }
+        return null
       }
+      const ct = String(res.headers.get('content-type') || '').toLowerCase()
+      if (ct && !ct.startsWith('image/') && !ct.startsWith('application/octet-stream')) {
+        try { await res.body?.cancel() } catch { /* ignore */ }
+        return null
+      }
+      const buf = await readBoundedResponse(res, 10 * 1024 * 1024)
+      if (!buf.length) return null
+      return await loadImage(buf)
     } catch {
       return null
     }
@@ -156,16 +188,16 @@ function drawRoundedRect(
  */
 export async function watermarkPropertyImage(
   source: string,
-  opts?: { propertyRef?: string; title?: string },
+  opts?: { propertyRef?: string; title?: string; entity?: string; entityId?: number },
 ): Promise<Buffer> {
   const key = crypto
-    .createHash('sha1')
-    .update(`${source}|${opts?.propertyRef || ''}`)
+    .createHash('sha256')
+    .update(`${source}|${opts?.propertyRef || ''}|${opts?.title || ''}|${opts?.entity || ''}|${opts?.entityId ?? ''}`)
     .digest('hex')
   const cached = cache.get(key)
   if (cached) return cached
 
-  const [img, brand] = await Promise.all([loadSourceImage(source), getBrandAssets()])
+  const [img, brand] = await Promise.all([loadSourceImage(source, opts), getBrandAssets()])
 
   const maxW = 1480
   const maxH = 1040
@@ -355,10 +387,12 @@ export async function watermarkPropertyImage(
   ctx.restore()
 
   const buf = canvas.toBuffer('image/jpeg', 88)
-  if (cache.size >= MAX_CACHE) {
-    const firstKey = cache.keys().next().value
-    if (firstKey) cache.delete(firstKey)
+  if (img) {
+    if (cache.size >= MAX_CACHE) {
+      const firstKey = cache.keys().next().value
+      if (firstKey) cache.delete(firstKey)
+    }
+    cache.set(key, buf)
   }
-  cache.set(key, buf)
   return buf
 }

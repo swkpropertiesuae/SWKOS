@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { q } from '../db'
-import { audit,getDef } from '../engine'
+import { q,tx } from '../db'
+import { audit,getDef,getRecord } from '../engine'
 import { bad,notFound,nowIso,todayStr } from '../util'
 import { idOf,need } from './helpers'
 import { generateCalendar,overview,syncFindings } from '../domain/compliance'
@@ -19,7 +19,7 @@ export default async function (app: FastifyInstance) {
   app.post('/api/compliance/exceptions/:id/acknowledge', async (req) => {
     need(req, 'compliance', 'edit')
     const id = idOf((req.params as any).id)
-    const { note } = z.object({ note: z.string().trim().min(3, 'Enter a short review note') }).parse(req.body ?? {})
+    const { note } = z.object({ note: z.string().trim().min(3, 'Enter a short review note').max(1000) }).parse(req.body ?? {})
     const ex = q.get(`SELECT id, status, rule FROM compliance_exceptions WHERE id = ? AND deleted_at IS NULL`, id)
     if (!ex) throw notFound()
     if (ex.status === 'Resolved') throw bad('This finding is already resolved')
@@ -32,13 +32,16 @@ export default async function (app: FastifyInstance) {
   app.post('/api/compliance/parties/:id/screen', async (req) => {
     need(req, 'compliance', 'edit')
     const id = idOf((req.params as any).id)
-    const b = z.object({ result: z.enum(['Clear', 'Potential match', 'Confirmed match']), note: z.string().optional() }).parse(req.body ?? {})
+    const b = z.object({ result: z.enum(['Clear', 'Potential match', 'Confirmed match']), note: z.string().trim().max(1000).optional() }).parse(req.body ?? {})
+    getRecord(getDef('parties'), id, req.ctx, { children: false })
     const p = q.get(`SELECT id, name, sanctions_status FROM parties WHERE id = ? AND deleted_at IS NULL`, id)
     if (!p) throw notFound('Party not found')
-    q.run(`UPDATE parties SET sanctions_status = ?, sanctions_screened_on = ?, updated_at = ?, version = version + 1 WHERE id = ?`, b.result, todayStr(), nowIso(), id)
-    if (b.result === 'Confirmed match') q.run(`UPDATE parties SET status = 'Blocked' WHERE id = ?`, id)
-    syncFindings('parties', id, p.name, ['SANCTIONS'], b.result === 'Clear' ? [] : [{ rule: 'SANCTIONS', severity: b.result === 'Confirmed match' ? 'Blocker' : 'Warning', message: `${p.name} is a ${b.result.toLowerCase()} on sanctions screening${b.note ? ` (${b.note})` : ''}. ${b.result === 'Confirmed match' ? 'Do not deal; freeze and report as required.' : 'Hold transactions until compliance clears or confirms it.'}` }])
-    audit(req.ctx, getDef('parties'), id, 'sanctions-screening', { sanctions_status: [p.sanctions_status, b.result] }, `${p.name}${b.note ? ': ' + b.note : ''}`)
+    tx(() => {
+      q.run(`UPDATE parties SET sanctions_status = ?, sanctions_screened_on = ?, updated_at = ?, version = version + 1 WHERE id = ?`, b.result, todayStr(), nowIso(), id)
+      if (b.result === 'Confirmed match') q.run(`UPDATE parties SET status = 'Blocked' WHERE id = ?`, id)
+      syncFindings('parties', id, p.name, ['SANCTIONS'], b.result === 'Clear' ? [] : [{ rule: 'SANCTIONS', severity: b.result === 'Confirmed match' ? 'Blocker' : 'Warning', message: `${p.name} is a ${b.result.toLowerCase()} on sanctions screening${b.note ? ` (${b.note})` : ''}. ${b.result === 'Confirmed match' ? 'Do not deal; freeze and report as required.' : 'Hold transactions until compliance clears or confirms it.'}` }])
+      audit(req.ctx, getDef('parties'), id, 'sanctions-screening', { sanctions_status: [p.sanctions_status, b.result] }, `${p.name}${b.note ? ': ' + b.note : ''}`)
+    })
     return { ok: true, status: b.result }
   })
 }

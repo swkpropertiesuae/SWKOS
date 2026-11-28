@@ -1,10 +1,11 @@
 import { q,columnsOf } from '../db'
 import { ENTITY_LIST } from '../../shared/entities'
+import { assertSafeExternalUrl } from '../lib/net-guard'
 import { getSetting,setSettings } from '../settings'
 import { http,logIntegration } from './log'
 
 export const supabaseConfigured = () => !!getSetting('supabase_url') && !!getSetting('supabase_service_key')
-const base = () => String(getSetting('supabase_url')).replace(/\/+$/, '')
+const base = () => String(getSetting('supabase_url')).trim().replace(/\/+$/, '')
 const hdr = () => ({ apikey: getSetting('supabase_service_key'), Authorization: `Bearer ${getSetting('supabase_service_key')}`, 'Content-Type': 'application/json' })
 
 const SYSTEM_TABLES: { name: string; cols: string[]; pk: string; ts?: string }[] = [
@@ -13,12 +14,44 @@ const SYSTEM_TABLES: { name: string; cols: string[]; pk: string; ts?: string }[]
 ]
 const pgType = (sqlite: string) => (/INT/i.test(sqlite) ? 'bigint' : /REAL/i.test(sqlite) ? 'double precision' : 'text')
 
+/** Defense-in-depth denylist of secret/encrypted/PII columns that must NEVER be mirrored to Supabase. */
+const DENIED_SECRET_COLUMNS = new Set([
+  'password_hash',
+  'totp_secret',
+  'key_hash',
+  'secret',
+  'sign_token_hash',
+  'sign_link',
+  'api_key_enc',
+  'sip_password_enc',
+  'direct_mobile_enc',
+  'secondary_phone_enc',
+  'email_address_enc',
+  'target_phone_enc',
+  'role_grant_sig',
+  'token_hash',
+  'p256dh',
+  'auth_secret',
+])
+const DENIED_COLUMN_RE = /(?:^|_)(?:secret|token|hash|key|enc|password)$/i
+const TABLE_DENIED_COLUMNS: Record<string, ReadonlySet<string>> = {
+  wps_batches: new Set(['content']),
+}
+
+function isDeniedMirrorColumn(table: string, col: string): boolean {
+  const low = col.toLowerCase()
+  if (DENIED_SECRET_COLUMNS.has(low)) return true
+  if (DENIED_COLUMN_RE.test(low)) return true
+  if (TABLE_DENIED_COLUMNS[table]?.has(low)) return true
+  return false
+}
+
 /** Tables and columns to mirror. Secret columns never leave the server. */
 function plan() {
   const out: { table: string; cols: string[]; types: Record<string, string> }[] = []
   for (const def of ENTITY_LIST) {
     const secret = new Set(def.fields.filter(f => f.secret).map(f => f.name))
-    const info = columnsOf(def.key).filter(c => !secret.has(c.name))
+    const info = columnsOf(def.key).filter(c => !secret.has(c.name) && !isDeniedMirrorColumn(def.key, c.name))
     if (!info.length) continue
     out.push({ table: def.key, cols: info.map(c => c.name), types: Object.fromEntries(info.map(c => [c.name, pgType(c.type)])) })
   }
@@ -40,8 +73,25 @@ export function schemaSql(): string {
 
 export async function testSupabase(): Promise<{ ok: boolean; error?: string }> {
   if (!supabaseConfigured()) return { ok: false, error: 'Project URL and service-role key are required' }
-  const r = await http(`${base()}/rest/v1/`, { headers: hdr() })
-  return r.ok ? { ok: true } : { ok: false, error: `HTTP ${r.status} ${r.data?.message ?? r.text.slice(0, 120)}` }
+  try {
+    await assertSafeExternalUrl(base(), { label: 'Supabase URL' })
+    const r = await http(`${base()}/rest/v1/`, { headers: hdr(), label: 'Supabase URL' })
+    return r.ok ? { ok: true } : { ok: false, error: `HTTP ${r.status} ${r.data?.message ?? r.text.slice(0, 120)}` }
+  } catch (e: any) {
+    return { ok: false, error: String(e?.message ?? e) }
+  }
+}
+
+function parseCompositeCursor(raw: unknown): { ts: string; id: number } {
+  if (raw && typeof raw === 'object' && 'ts' in (raw as any)) {
+    return { ts: String((raw as any).ts ?? ''), id: Number((raw as any).id) || 0 }
+  }
+  const s = String(raw ?? '')
+  const sep = s.lastIndexOf('|')
+  if (sep > 0 && /^\d+$/.test(s.slice(sep + 1))) {
+    return { ts: s.slice(0, sep), id: Number(s.slice(sep + 1)) }
+  }
+  return { ts: s, id: 0 }
 }
 
 let syncing = false
@@ -53,18 +103,23 @@ export async function syncToSupabase(): Promise<{ ok: boolean; rows: number; tab
   let rows = 0, tables = 0
   const cursors: Record<string, string | number> = { ...(getSetting('supabase_cursors') ?? {}) }
   try {
-    const jobs = [...plan().map(p => ({ table: p.table, cols: p.cols, ts: 'updated_at', pk: 'id' })), ...SYSTEM_TABLES.map(s => ({ table: s.name, cols: s.cols, ts: s.name === 'audit_log' ? 'id' : 'id', pk: 'id' }))]
+    const targetBase = base()
+    await assertSafeExternalUrl(targetBase, { label: 'Supabase URL' })
+    const jobs = [...plan().map(p => ({ table: p.table, cols: p.cols, ts: 'updated_at', pk: 'id' })), ...SYSTEM_TABLES.map(s => ({ table: s.name, cols: s.cols, ts: 'id', pk: 'id' }))]
     for (const j of jobs) {
       for (let guard = 0; guard < 200; guard++) {
         const cur = cursors[j.table]
         const list = j.ts === 'updated_at'
-          ? q.all(`SELECT ${j.cols.map(c => `"${c}"`).join(',')} FROM "${j.table}" WHERE updated_at > ? ORDER BY updated_at, id LIMIT 400`, cur ?? '')
-          : q.all(`SELECT ${j.cols.map(c => `"${c}"`).join(',')} FROM "${j.table}" WHERE id > ? ORDER BY id LIMIT 400`, cur ?? 0)
+          ? (() => {
+              const c = parseCompositeCursor(cur)
+              return q.all(`SELECT ${j.cols.map(col => `"${col}"`).join(',')} FROM "${j.table}" WHERE (updated_at > ? OR (updated_at = ? AND id > ?)) ORDER BY updated_at, id LIMIT 400`, c.ts, c.ts, c.id)
+            })()
+          : q.all(`SELECT ${j.cols.map(col => `"${col}"`).join(',')} FROM "${j.table}" WHERE id > ? ORDER BY id LIMIT 400`, Number(cur) || 0)
         if (!list.length) break
-        const r = await http(`${base()}/rest/v1/${j.table}?on_conflict=id`, { method: 'POST', headers: { ...hdr(), Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(list), timeoutMs: 60000 })
+        const r = await http(`${targetBase}/rest/v1/${j.table}?on_conflict=id`, { method: 'POST', headers: { ...hdr(), Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(list), timeoutMs: 60000, label: 'Supabase URL' })
         if (!r.ok) { errors.push(`${j.table}: HTTP ${r.status} ${r.data?.message ?? r.text.slice(0, 120)}`); break }
         const last = list[list.length - 1]
-        cursors[j.table] = j.ts === 'updated_at' ? last.updated_at : last.id
+        cursors[j.table] = j.ts === 'updated_at' ? `${last.updated_at ?? ''}|${Number(last.id) || 0}` : (Number(last.id) || 0)
         rows += list.length
         if (list.length < 400) break
       }

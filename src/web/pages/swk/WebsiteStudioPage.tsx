@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CustomSelect } from '../../components/CustomSelect'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -30,20 +30,21 @@ import { AuthImg } from '../../components/AuthMedia'
 import { DeveloperProjectLaunchModal } from '../../components/DeveloperProjectLaunchModal'
 import { ShareWithClient } from '../../components/ShareWithClient'
 import { downloadAuthFile, get, post, put } from '../../lib/api'
+import { safeExternalUrl } from '../../lib/format'
 import { useToast } from '../../lib/toast'
 import { useMeta } from '../../lib/meta'
 import { websiteImage, WEBSITE_URL } from '@shared/entities/website'
 
 type Listing = { id: number; version: number; reference: string; slug: string; title: string; purpose: string; status: string; property_type: string; published: boolean; hot_offer: boolean; badge?: string | null; community: string; building?: string; developer?: string; price_aed: number; bedrooms?: number; bathrooms?: number; area_sqft?: number; image_url?: string; video_url?: string; virtual_tour_url?: string; model_3d_url?: string }
 type Promo = { id: number; version: number; title: string; eyebrow?: string; tab: string; active: boolean; price_guide?: string; plan_highlight?: string; image?: string; href?: string; community?: string }
-type Status = { config: { repo: string; branch: string; tokenSet: boolean; hookSet: boolean }; last: Record<string, any> | null; published: number; hot: number; promotions: number; siteUpdates?: any; zeroShabibGuard?: boolean; problems: string[] }
+type Status = { config: { repo: string; branch: string; tokenSet: boolean; hookSet: boolean }; last: Record<string, any> | null; published: number; hot: number; promotions: number; siteUpdates?: any; problems: string[] }
 
 const aed = (n: number) => 'AED ' + Math.round(n || 0).toLocaleString('en-US')
-const statusDot = (l: Listing) => (l.purpose === 'off-plan' ? '#51fec0' : l.status === 'sold' || l.status === 'rented' ? '#dc2626' : l.status === 'reserved' ? '#f59e0b' : '#62c584')
+const statusDot = (l: Listing) => (l.purpose === 'off-plan' ? '#d4a752' : l.status === 'sold' || l.status === 'rented' ? '#dc2626' : l.status === 'reserved' ? '#f59e0b' : '#62c584')
 const statusText = (l: Listing) => (l.purpose === 'off-plan' ? 'Off-Plan Launch' : l.purpose === 'rent' ? 'For Rent' : l.status === 'available' ? 'For Sale · Ready' : l.status)
 const beds = (l: Listing) => (l.property_type === 'Office' ? 'Commercial' : !l.bedrooms ? 'Studio' : `${l.bedrooms} ${l.bedrooms === 1 ? 'Bed' : 'Beds'}`)
 
-function ListingCard({ l, onToggle, onShare }: { l: Listing; onToggle: (field: 'published' | 'hot_offer') => void; onShare: () => void }) {
+function ListingCard({ l, canEdit, onToggle, onShare }: { l: Listing; canEdit: boolean; onToggle: (field: 'published' | 'hot_offer') => void; onShare: () => void }) {
   return (
     <article className={`web-card hoverable group flex h-full flex-col overflow-hidden ${l.published ? '' : 'opacity-60'}`}>
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#eaf2f8]">
@@ -56,20 +57,24 @@ function ListingCard({ l, onToggle, onShare }: { l: Listing; onToggle: (field: '
           />
         ) : <div className="grid size-full place-items-center text-[12px] text-[#5b6778]">No image yet</div>}
         <div className="pointer-events-none absolute left-3.5 top-3.5 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#121212]/82 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white backdrop-blur-md"><span className="size-1.5 rounded-[2px]" style={{ background: statusDot(l) }} aria-hidden="true" />{statusText(l)}</span>
-          {l.hot_offer && <span className="inline-flex items-center gap-1 rounded-full bg-[#121212] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#51fec0]"><Flame size={11} /> Hot offer</span>}
-          {l.video_url && <span className="inline-flex items-center gap-1 rounded-full bg-[#121212]/85 px-2.5 py-1 text-[10px] font-semibold text-white"><Film size={10} /> Video</span>}
-          {(l.virtual_tour_url || l.model_3d_url) && <span className="inline-flex items-center gap-1 rounded-full bg-[#121212]/85 px-2.5 py-1 text-[10px] font-semibold text-[#51fec0]"><Box size={10} /> 3D</span>}
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#0f2a33]/82 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white backdrop-blur-md"><span className="size-1.5 rounded-[2px]" style={{ background: statusDot(l) }} aria-hidden="true" />{statusText(l)}</span>
+          {l.hot_offer && <span className="inline-flex items-center gap-1 rounded-full bg-[#0f2a33] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#d4a752]"><Flame size={11} /> Hot offer</span>}
+          {l.video_url && <span className="inline-flex items-center gap-1 rounded-full bg-[#0f2a33]/85 px-2.5 py-1 text-[10px] font-semibold text-white"><Film size={10} /> Video</span>}
+          {(l.virtual_tour_url || l.model_3d_url) && <span className="inline-flex items-center gap-1 rounded-full bg-[#0f2a33]/85 px-2.5 py-1 text-[10px] font-semibold text-[#d4a752]"><Box size={10} /> 3D</span>}
           {!l.published && <span className="rounded-full bg-white/92 px-2.5 py-1 text-[10px] font-medium text-[#121212]">Hidden</span>}
         </div>
         <div className="absolute right-3.5 top-3.5 flex items-center gap-1.5">
-          <button type="button" onClick={() => onToggle('hot_offer')} aria-pressed={l.hot_offer} aria-label={l.hot_offer ? 'Remove hot offer' : 'Promote as hot offer'} title={l.hot_offer ? 'Remove hot offer' : 'Promote as hot offer'}
-            className={`flex size-8 cursor-pointer items-center justify-center rounded-full border-0 backdrop-blur-md transition-colors ${l.hot_offer ? 'bg-[#121212] text-[#51fec0]' : 'bg-white/92 text-[#121212] hover:bg-[#121212] hover:text-[#51fec0]'}`}><Flame size={14} /></button>
-          <button type="button" onClick={onShare} aria-label="Share with client" title="Share with client" className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/92 text-[#121212] backdrop-blur-md transition-colors hover:bg-[#121212] hover:text-[#51fec0]"><Share2 size={14} /></button>
-          <button type="button" onClick={() => onToggle('published')} aria-pressed={l.published} aria-label={l.published ? 'Hide from website' : 'Show on website'} title={l.published ? 'Hide from website' : 'Show on website'}
-            className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/92 text-[#121212] backdrop-blur-md transition-colors hover:bg-[#121212] hover:text-[#51fec0]">{l.published ? <Eye size={14} /> : <EyeOff size={14} />}</button>
+          {canEdit && (
+            <button type="button" onClick={() => onToggle('hot_offer')} aria-pressed={l.hot_offer} aria-label={l.hot_offer ? 'Remove hot offer' : 'Promote as hot offer'} title={l.hot_offer ? 'Remove hot offer' : 'Promote as hot offer'}
+              className={`flex size-8 cursor-pointer items-center justify-center rounded-full border-0 backdrop-blur-md transition-colors ${l.hot_offer ? 'bg-[#0f2a33] text-[#d4a752]' : 'bg-white/92 text-[#121212] hover:bg-[#0f2a33] hover:text-[#d4a752]'}`}><Flame size={14} /></button>
+          )}
+          <button type="button" onClick={onShare} aria-label="Share with client" title="Share with client" className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/92 text-[#121212] backdrop-blur-md transition-colors hover:bg-[#0f2a33] hover:text-[#d4a752]"><Share2 size={14} /></button>
+          {canEdit && (
+            <button type="button" onClick={() => onToggle('published')} aria-pressed={l.published} aria-label={l.published ? 'Hide from website' : 'Show on website'} title={l.published ? 'Hide from website' : 'Show on website'}
+              className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/92 text-[#121212] backdrop-blur-md transition-colors hover:bg-[#0f2a33] hover:text-[#d4a752]">{l.published ? <Eye size={14} /> : <EyeOff size={14} />}</button>
+          )}
         </div>
-        <Link to={`/e/website_listings/${l.id}`} aria-label={`Edit ${l.title}`} className="absolute bottom-3.5 right-3.5 flex size-11 translate-y-2 items-center justify-center rounded-full bg-white text-[#121212] opacity-0 shadow-lg transition-all duration-300 hover:bg-[#121212] hover:text-[#51fec0] group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100"><Pencil size={15} /></Link>
+        {canEdit && <Link to={`/e/website_listings/${l.id}`} aria-label={`Edit ${l.title}`} className="absolute bottom-3.5 right-3.5 flex size-11 translate-y-2 items-center justify-center rounded-full bg-white text-[#121212] opacity-0 shadow-lg transition-all duration-300 hover:bg-[#0f2a33] hover:text-[#d4a752] group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100"><Pencil size={15} /></Link>}
       </div>
       <div className="flex flex-1 flex-col justify-between p-5">
         <div>
@@ -92,7 +97,7 @@ function ListingCard({ l, onToggle, onShare }: { l: Listing; onToggle: (field: '
   )
 }
 
-function PromoCard({ p, onToggle }: { p: Promo; onToggle: () => void }) {
+function PromoCard({ p, canEdit, onToggle }: { p: Promo; canEdit: boolean; onToggle: () => void }) {
   return (
     <article className={`web-card hoverable flex overflow-hidden ${p.active ? '' : 'opacity-60'}`}>
       <div className="relative w-40 shrink-0 bg-[#efe9dd] sm:w-52">{p.image && <img src={websiteImage(p.image)} alt="" loading="lazy" className="size-full object-cover" />}</div>
@@ -104,8 +109,12 @@ function PromoCard({ p, onToggle }: { p: Promo; onToggle: () => void }) {
           <span className={`web-pill ${p.active ? 'mint' : ''}`}>{p.active ? 'Live' : 'Paused'}</span>
           <span className="web-pill">{p.tab}</span>
           <div className="flex-1" />
-          <button type="button" className="web-btn light" style={{ height: 34, padding: '0 14px' }} onClick={onToggle}>{p.active ? 'Pause' : 'Go live'}</button>
-          <Link to={`/e/website_promotions/${p.id}`} className="web-btn" style={{ height: 34, padding: '0 14px' }}>Edit</Link>
+          {canEdit && (
+            <>
+              <button type="button" className="web-btn light" style={{ height: 34, padding: '0 14px' }} onClick={onToggle}>{p.active ? 'Pause' : 'Go live'}</button>
+              <Link to={`/e/website_promotions/${p.id}`} className="web-btn" style={{ height: 34, padding: '0 14px' }}>Edit</Link>
+            </>
+          )}
         </div>
       </div>
     </article>
@@ -145,9 +154,11 @@ export default function WebsiteStudioPage() {
     caption: '',
   })
 
+  const siteHydratedRef = useRef(false)
   useEffect(() => {
     const su = statusQ.data?.siteUpdates
-    if (su && !siteForm.announcement) {
+    if (su && !siteHydratedRef.current) {
+      siteHydratedRef.current = true
       setSiteForm({
         announcement: su.announcement || '',
         hero_offer_badge: su.hero_offer_badge || '',
@@ -157,7 +168,7 @@ export default function WebsiteStudioPage() {
         hero_offer_cta_href: su.hero_offer_cta_href || '/off-plan',
       })
     }
-  }, [statusQ.data?.siteUpdates]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [statusQ.data?.siteUpdates])
 
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['website'] }) }
   const rows = listingsQ.data?.rows ?? []
@@ -182,15 +193,23 @@ export default function WebsiteStudioPage() {
   }
   const saveUpdates = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (siteForm.hero_offer_cta_href.trim() && !safeExternalUrl(siteForm.hero_offer_cta_href)) {
+      toast.error('CTA Target Path must be a safe relative path (e.g. /off-plan) or https:// URL.')
+      return
+    }
     setSavingUpdates(true)
     try {
       await put('/api/website/site-updates', siteForm)
-      toast.ok('Live website announcement & offer banner saved (ready to deploy & live on /api/public/website/cms)')
+      toast.ok('Live website announcement & offer banner saved')
       refresh()
     } catch (err: any) { toast.error(err.message) } finally { setSavingUpdates(false) }
   }
   const createCampaign = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (socialForm.target_url.trim() && !safeExternalUrl(socialForm.target_url)) {
+      toast.error('Website Landing URL must start with https://, http://, or /')
+      return
+    }
     try {
       await post('/api/website/social-campaigns', socialForm)
       toast.ok('Social media campaign saved')
@@ -201,6 +220,7 @@ export default function WebsiteStudioPage() {
 
   const st = statusQ.data
   const canEdit = can('website', 'edit')
+  const safeLastUrl = safeExternalUrl(st?.last?.url)
   return (
     <div className="mx-auto max-w-[1260px] pb-10">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-6">
@@ -232,11 +252,11 @@ export default function WebsiteStudioPage() {
         {st?.config.tokenSet ? <CheckCircle2 size={20} className="text-[#8a621c]" /> : <AlertTriangle size={20} className="text-[#b45309]" />}
         <div className="min-w-0 flex-1 text-[13.5px] text-[#3d4a51]">
           {st?.config.tokenSet
-            ? <>Connected to <b className="text-[#0f2a33]">{st.config.repo}</b> · branch <b className="text-[#0f2a33]">{st.config.branch}</b>. Publishing commits listings, promotions &amp; live site updates automatically.</>
-            : <>GitHub auto-deploy token (<code>WEBSITE_GITHUB_TOKEN</code>) not set yet; live CMS JSON is active at <code>/api/public/website/cms</code> and all changes sync on first deploy.</>}
+            ? <>Connected to live deployment pipeline · branch <b className="text-[#0f2a33]">{st.config.branch}</b>. Publishing commits listings, promotions &amp; live site updates automatically.</>
+            : <>Website auto-deploy credentials are not configured yet; live CMS feed is active and changes sync once deployment is enabled by an administrator.</>}
           {st?.problems.length ? <div className="mt-1 text-[#b45309]">Needs attention: {st.problems.slice(0, 3).join(' · ')}</div> : null}
         </div>
-        {st?.last && <div className="flex items-center gap-2 text-[12px] text-[#5b676e]"><GitCommitHorizontal size={15} />Last: {st.last.status} {new Date(st.last.at).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', dateStyle: 'medium', timeStyle: 'short' })}{st.last.by ? ` · ${st.last.by}` : ''}{st.last.url && <a href={st.last.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center text-[#0f2a33] hover:text-[#8a621c]">commit <ArrowUpRight size={12} /></a>}</div>}
+        {st?.last && <div className="flex items-center gap-2 text-[12px] text-[#5b676e]"><GitCommitHorizontal size={15} />Last: {st.last.status} {new Date(st.last.at).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', dateStyle: 'medium', timeStyle: 'short' })}{st.last.by ? ` · ${st.last.by}` : ''}{safeLastUrl && <a href={safeLastUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center text-[#0f2a33] hover:text-[#8a621c]">commit <ArrowUpRight size={12} /></a>}</div>}
       </section>
 
       <div className="mb-6 flex flex-wrap items-center gap-2" role="tablist" aria-label="Website content">
@@ -267,7 +287,7 @@ export default function WebsiteStudioPage() {
             ))}
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {shown.map(l => <ListingCard key={l.id} l={l} onToggle={f => void toggle('website_listings', l.id, l.version, f, !l[f])} onShare={() => setShare(l)} />)}
+            {shown.map(l => <ListingCard key={l.id} l={l} canEdit={canEdit} onToggle={f => void toggle('website_listings', l.id, l.version, f, !l[f])} onShare={() => setShare(l)} />)}
           </div>
           {!shown.length && <div className="web-card p-12 text-center text-sm text-[#5b676e]">No listings match this filter.</div>}
         </>
@@ -275,7 +295,7 @@ export default function WebsiteStudioPage() {
 
       {tab === 'promotions' && (
         <div className="grid gap-5 lg:grid-cols-2">
-          {(promosQ.data?.rows ?? []).map(p => <PromoCard key={p.id} p={p} onToggle={() => void toggle('website_promotions', p.id, p.version, 'active', !p.active)} />)}
+          {(promosQ.data?.rows ?? []).map(p => <PromoCard key={p.id} p={p} canEdit={canEdit} onToggle={() => void toggle('website_promotions', p.id, p.version, 'active', !p.active)} />)}
           {!(promosQ.data?.rows ?? []).length && <div className="web-card p-12 text-center text-sm text-[#5b676e] lg:col-span-2">No spotlight promotions yet.</div>}
         </div>
       )}
@@ -284,7 +304,7 @@ export default function WebsiteStudioPage() {
         <form onSubmit={saveUpdates} className="web-card p-6 space-y-4">
           <div>
             <h2 className="m-0 text-lg font-bold text-[#0f2a33]">Live Website Announcement Bar &amp; Offer Updates</h2>
-            <p className="m-0 mt-1 text-xs text-[#5b676e]">Updates <code>src/data/site-updates.json</code> on <b>swkpropertiesuae.com</b> on deploy and immediately serves via <code>/api/public/website/cms</code>.</p>
+            <p className="m-0 mt-1 text-xs text-[#5b676e]">Updates live site banners on <b>swkpropertiesuae.com</b> on deploy and publishes immediately to the website CMS feed.</p>
           </div>
           <label className="block text-xs font-bold text-[#0f2a33]">
             Top Announcement Bar Text
@@ -322,34 +342,42 @@ export default function WebsiteStudioPage() {
 
       {tab === 'social' && (
         <div className="grid gap-6 lg:grid-cols-12">
-          <form onSubmit={createCampaign} className="lg:col-span-5 web-card p-5 space-y-3">
-            <h2 className="m-0 text-base font-bold text-[#0f2a33] flex items-center gap-2"><Megaphone size={16} /> Schedule Social Media Post / Campaign</h2>
-            <input className="input" required placeholder="Campaign Title *" value={socialForm.title} onChange={e => setSocialForm({ ...socialForm, title: e.target.value })} />
-            <div className="grid grid-cols-2 gap-2.5">
-              <CustomSelect className="select" value={socialForm.channel} onChange={e => setSocialForm({ ...socialForm, channel: e.target.value })}>
-                {['Instagram', 'LinkedIn', 'TikTok', 'YouTube', 'WhatsApp Broadcast', 'Facebook'].map(c => <option key={c} value={c}>{c}</option>)}
-              </CustomSelect>
-              <input className="input" type="date" value={socialForm.publish_date} onChange={e => setSocialForm({ ...socialForm, publish_date: e.target.value })} />
-            </div>
-            <input className="input" placeholder="Offer Highlight (e.g. 1% Monthly · 0% Commission)" value={socialForm.offer_highlight} onChange={e => setSocialForm({ ...socialForm, offer_highlight: e.target.value })} />
-            <input className="input" placeholder="Website Landing URL" value={socialForm.target_url} onChange={e => setSocialForm({ ...socialForm, target_url: e.target.value })} />
-            <textarea className="input min-h-[90px]" required placeholder="Post caption, hashtags & call to action *" value={socialForm.caption} onChange={e => setSocialForm({ ...socialForm, caption: e.target.value })} />
-            <button type="submit" className="web-btn w-full justify-center"><Plus size={14} /> Save Campaign</button>
-          </form>
-          <div className="lg:col-span-7 space-y-3">
+          {canEdit && (
+            <form onSubmit={createCampaign} className="lg:col-span-5 web-card p-5 space-y-3">
+              <h2 className="m-0 text-base font-bold text-[#0f2a33] flex items-center gap-2"><Megaphone size={16} /> Schedule Social Media Post / Campaign</h2>
+              <input className="input" required placeholder="Campaign Title *" value={socialForm.title} onChange={e => setSocialForm({ ...socialForm, title: e.target.value })} />
+              <div className="grid grid-cols-2 gap-2.5">
+                <CustomSelect className="select" value={socialForm.channel} onChange={e => setSocialForm({ ...socialForm, channel: e.target.value })}>
+                  {['Instagram', 'LinkedIn', 'TikTok', 'YouTube', 'WhatsApp Broadcast', 'Facebook'].map(c => <option key={c} value={c}>{c}</option>)}
+                </CustomSelect>
+                <input className="input" type="date" value={socialForm.publish_date} onChange={e => setSocialForm({ ...socialForm, publish_date: e.target.value })} />
+              </div>
+              <input className="input" placeholder="Offer Highlight (e.g. 1% Monthly · 0% Commission)" value={socialForm.offer_highlight} onChange={e => setSocialForm({ ...socialForm, offer_highlight: e.target.value })} />
+              <input className="input" placeholder="Website Landing URL" value={socialForm.target_url} onChange={e => setSocialForm({ ...socialForm, target_url: e.target.value })} />
+              <textarea className="input min-h-[90px]" required placeholder="Post caption, hashtags & call to action *" value={socialForm.caption} onChange={e => setSocialForm({ ...socialForm, caption: e.target.value })} />
+              <button type="submit" className="web-btn w-full justify-center"><Plus size={14} /> Save Campaign</button>
+            </form>
+          )}
+          <div className={`${canEdit ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-3`}>
             {(socialQ.data?.rows ?? []).length === 0 ? (
               <div className="web-card p-10 text-center text-sm text-[#5b676e]">No social media campaigns scheduled yet.</div>
-            ) : (socialQ.data?.rows ?? []).map((c: any) => (
-              <div key={c.id} className="web-card p-4 space-y-1.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <b className="text-sm text-[#0f2a33]">{c.title}</b>
-                  <span className="web-pill mint">{c.channel} · {c.status}</span>
+            ) : (socialQ.data?.rows ?? []).map((c: any) => {
+              const safeTarget = safeExternalUrl(c.target_url)
+              return (
+                <div key={c.id} className="web-card p-4 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <b className="text-sm text-[#0f2a33]">{c.title}</b>
+                    <span className="web-pill mint">{c.channel} · {c.status}</span>
+                  </div>
+                  {c.offer_highlight && <div className="font-semibold text-[#8a621c]">{c.offer_highlight}</div>}
+                  <p className="m-0 text-[#3d4a51] whitespace-pre-wrap">{c.caption}</p>
+                  <div className="text-[#5b676e] pt-1">
+                    Publish: {c.publish_date}
+                    {safeTarget ? <> · <a href={safeTarget} target="_blank" rel="noopener noreferrer" className="underline">{safeTarget}</a></> : null}
+                  </div>
                 </div>
-                {c.offer_highlight && <div className="font-semibold text-[#8a621c]">{c.offer_highlight}</div>}
-                <p className="m-0 text-[#3d4a51] whitespace-pre-wrap">{c.caption}</p>
-                <div className="text-[#5b676e] pt-1">Publish: {c.publish_date} · <a href={c.target_url} target="_blank" rel="noopener noreferrer" className="underline">{c.target_url}</a></div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}

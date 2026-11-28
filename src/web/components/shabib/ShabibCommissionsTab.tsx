@@ -11,6 +11,7 @@ import {
 import { CLOSING_TRACKS, SHABIB_PAYMENT_MODES, SHABIB_SETTLEMENT_STATUSES } from '@shared/shabib-workspace'
 import { del, get, openAuthFile, post, put, upload } from '../../lib/api'
 import { useToast } from '../../lib/toast'
+import { useDialogs } from '../../ui/kit'
 import { CustomSelect } from '../CustomSelect'
 import { FormAttachmentField } from '../FormAttachmentField'
 
@@ -19,6 +20,7 @@ const aed = (n: unknown) => 'AED ' + Math.round(Number(n || 0)).toLocaleString('
 export function ShabibCommissionsTab() {
   const qc = useQueryClient()
   const toast = useToast()
+  const dlg = useDialogs()
   const [statusFilter, setStatusFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')
   const [modeFilter, setModeFilter] = useState('all')
@@ -67,10 +69,12 @@ export function ShabibCommissionsTab() {
     setBusy(true)
     try {
       const gross = Number(form.gross_amount_aed) || 0
-      const pct = Number(form.split_pct) || 50
-      const net = Number(form.net_amount_aed) || (form.entry_type === 'Commission' && gross > 0 ? Math.round(gross * (pct / 100)) : gross)
+      const pct = form.split_pct === '' ? 50 : Math.min(100, Math.max(0, Number(form.split_pct)))
+      const net = form.net_amount_aed !== '' ? Number(form.net_amount_aed) : (form.entry_type === 'Commission' && gross > 0 ? Math.round(gross * (pct / 100)) : gross)
+      const isThirdParty = Boolean(form.is_third_party || form.entry_type === '3rd-Party Split')
       const created = await post<any>('/api/shabib-workspace/commissions-expenses', {
         ...form,
+        is_third_party: isThirdParty,
         gross_amount_aed: gross || net,
         split_pct: pct,
         net_amount_aed: net,
@@ -116,10 +120,10 @@ export function ShabibCommissionsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-card p-5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card p-5 shadow-xs">
         <div>
           <h2 className="m-0 text-[18px] font-bold text-ink flex items-center gap-2">
-            <Percent size={18} className="text-[#0e9f6e]" /> Agent Commissions &amp; Agent Expenses Ledger
+            <Percent size={18} className="text-[#166534]" /> Agent Commissions &amp; Agent Expenses Ledger
           </h2>
           <p className="m-0 mt-0.5 text-xs text-muted">
             Track Paid, Received &amp; Pending commissions alongside agent expenses &amp; advances via Cash, Bank Transfer (BT), Botim, or Cheque — with full 3rd-party agent payout details.
@@ -134,37 +138,37 @@ export function ShabibCommissionsTab() {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-          <div className="text-[10px] font-bold uppercase text-emerald-700">Received</div>
-          <div className="mt-1 font-mono text-lg font-bold text-emerald-950">{aed(totals.received_aed)}</div>
+        <div className="rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] p-3.5">
+          <div className="text-[10px] font-bold uppercase text-[#166534]">Received</div>
+          <div className="mt-1 font-mono text-lg font-bold text-[#14532d]">{aed(totals.received_aed)}</div>
         </div>
-        <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-3.5">
-          <div className="text-[10px] font-bold uppercase text-sky-700">Paid Out</div>
-          <div className="mt-1 font-mono text-lg font-bold text-sky-950">{aed(totals.paid_aed)}</div>
+        <div className="rounded-xl border border-[#c5dce9] bg-[#f0f6fa] p-3.5">
+          <div className="text-[10px] font-bold uppercase text-[#1e4e68]">Paid Out</div>
+          <div className="mt-1 font-mono text-lg font-bold text-[#0f2a33]">{aed(totals.paid_aed)}</div>
         </div>
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
           <div className="text-[10px] font-bold uppercase text-amber-800">Pending</div>
           <div className="mt-1 font-mono text-lg font-bold text-amber-950">{aed(totals.pending_aed)}</div>
         </div>
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-3.5">
-          <div className="text-[10px] font-bold uppercase text-rose-700">Agent Expenses</div>
-          <div className="mt-1 font-mono text-lg font-bold text-rose-950">{aed(totals.expenses_aed)}</div>
+        <div className="rounded-xl border border-[#fecdd3] bg-[#fff1f2] p-3.5">
+          <div className="text-[10px] font-bold uppercase text-[#9f1239]">Agent Expenses</div>
+          <div className="mt-1 font-mono text-lg font-bold text-[#881337]">{aed(totals.expenses_aed)}</div>
         </div>
-        <div className="rounded-2xl border border-line bg-card p-3.5">
+        <div className="rounded-xl border border-line bg-card p-3.5">
           <div className="text-[10px] font-bold uppercase text-muted">3rd-Party Splits</div>
           <div className="mt-1 font-mono text-lg font-bold text-ink">{aed(totals.third_party_aed)}</div>
         </div>
-        <div className="rounded-2xl border border-[#121212] bg-[#121212] p-3.5 text-white">
-          <div className="text-[10px] font-bold uppercase text-[#51fec0]">Net Balance Due</div>
+        <div className="rounded-xl border border-[#0f2a33] bg-[#0f2a33] p-3.5 text-white">
+          <div className="text-[10px] font-bold uppercase text-[#d4a752]">Net Balance Due</div>
           <div className="mt-1 font-mono text-lg font-bold">{aed(totals.net_payable_aed)}</div>
         </div>
       </div>
 
       {/* Add Entry Form + Per-Agent Summary */}
       <div className="grid gap-5 lg:grid-cols-12">
-        <form onSubmit={createEntry} className="lg:col-span-5 rounded-3xl border border-line bg-card p-5 space-y-3 shadow-xs">
+        <form onSubmit={createEntry} className="lg:col-span-5 rounded-xl border border-line bg-card p-5 space-y-3 shadow-xs">
           <h3 className="m-0 text-[15px] font-bold text-ink flex items-center gap-2">
-            <Plus size={16} className="text-[#0e9f6e]" /> Record Commission / Agent Expense / 3rd-Party Split
+            <Plus size={16} className="text-[#166534]" /> Record Commission / Agent Expense / 3rd-Party Split
           </h3>
           <div className="grid grid-cols-2 gap-2.5">
             <CustomSelect className="select" value={form.entry_type} onChange={e => setForm({ ...form, entry_type: e.target.value })}>
@@ -188,7 +192,7 @@ export function ShabibCommissionsTab() {
             </CustomSelect>
             <input type="number" className="input" placeholder="Agent Split % (e.g. 50)" value={form.split_pct} onChange={e => setForm({ ...form, split_pct: e.target.value })} />
             <input type="number" className="input" placeholder="Gross Commission (AED)" value={form.gross_amount_aed} onChange={e => setForm({ ...form, gross_amount_aed: e.target.value })} />
-            <input type="number" className="input" required placeholder="Net Amount (AED) *" value={form.net_amount_aed} onChange={e => setForm({ ...form, net_amount_aed: e.target.value })} />
+            <input type="number" className="input" required={!form.gross_amount_aed} placeholder="Net Amount (AED) — auto-calc if Gross entered" value={form.net_amount_aed} onChange={e => setForm({ ...form, net_amount_aed: e.target.value })} />
             <CustomSelect className="select" value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}>
               {SHABIB_SETTLEMENT_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
             </CustomSelect>
@@ -217,13 +221,13 @@ export function ShabibCommissionsTab() {
           )}
           <textarea className="input min-h-[54px] text-xs" placeholder="Notes / Deal breakdown…" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
           <FormAttachmentField compact files={entryFiles} onChange={setEntryFiles} label="Attach receipt / invoice / cheque copy" />
-          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#121212] text-[#51fec0]">
+          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45]">
             <Wallet size={14} /> Save to Commissions &amp; Expenses Ledger
           </button>
         </form>
 
         {/* Per-Agent Balance Rollup */}
-        <div className="lg:col-span-7 rounded-3xl border border-line bg-card p-5 shadow-xs overflow-x-auto">
+        <div className="lg:col-span-7 rounded-xl border border-line bg-card p-5 shadow-xs overflow-x-auto">
           <h3 className="m-0 mb-3 text-[15px] font-bold text-ink">Per-Agent Net Commission vs. Expense Summary</h3>
           {agentSummary.length === 0 ? (
             <p className="text-xs text-muted">No agent commission or expense entries recorded yet.</p>
@@ -244,10 +248,10 @@ export function ShabibCommissionsTab() {
                 {agentSummary.map(a => (
                   <tr key={a.agent_name} className="border-b border-line/60">
                     <td className="py-2.5 pr-2 font-bold text-ink">{a.agent_name}</td>
-                    <td className="py-2.5 px-2 font-mono text-emerald-700">{aed(a.commission_received)}</td>
-                    <td className="py-2.5 px-2 font-mono text-sky-700">{aed(a.commission_paid)}</td>
+                    <td className="py-2.5 px-2 font-mono text-[#166534]">{aed(a.commission_received)}</td>
+                    <td className="py-2.5 px-2 font-mono text-[#1e4e68]">{aed(a.commission_paid)}</td>
                     <td className="py-2.5 px-2 font-mono text-amber-700">{aed(a.commission_pending)}</td>
-                    <td className="py-2.5 px-2 font-mono text-rose-700">-{aed(a.expenses_total)}</td>
+                    <td className="py-2.5 px-2 font-mono text-[#9f1239]">-{aed(a.expenses_total)}</td>
                     <td className="py-2.5 px-2 font-mono text-muted">{aed(a.third_party_total)}</td>
                     <td className="py-2.5 pl-2 text-right font-mono font-bold text-ink">{aed(a.net_due_aed)}</td>
                   </tr>
@@ -256,7 +260,7 @@ export function ShabibCommissionsTab() {
             </table>
           )}
           {((q.data?.os_sync_reference?.agent_commissions?.length ?? 0) > 0 || (q.data?.os_sync_reference?.employee_expenses?.length ?? 0) > 0) && (
-            <div className="mt-4 rounded-2xl border border-line bg-soft/50 p-3 text-[11px] text-muted space-y-1">
+            <div className="mt-4 rounded-xl border border-line bg-soft/50 p-3 text-[11px] text-muted space-y-1">
               <div className="font-bold uppercase tracking-wider text-ink">Live ERP Finance Reference (Auto-Synced)</div>
               <div className="flex flex-wrap gap-3">
                 {(q.data?.os_sync_reference?.agent_commissions ?? []).map((r: any) => (
@@ -272,7 +276,7 @@ export function ShabibCommissionsTab() {
       </div>
 
       {/* Full Filterable Ledger */}
-      <div className="rounded-3xl border border-line bg-card p-5 shadow-xs space-y-3 overflow-x-auto">
+      <div className="rounded-xl border border-line bg-card p-5 shadow-xs space-y-3 overflow-x-auto">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="m-0 text-[15px] font-bold text-ink">Itemised Ledger ({entries.length})</h3>
           <div className="flex flex-wrap gap-2">
@@ -330,25 +334,34 @@ export function ShabibCommissionsTab() {
                 <td className="py-2.5 px-2 font-mono font-bold text-ink">{aed(e.net_amount_aed)}</td>
                 <td className="py-2.5 px-2">
                   <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
-                    e.status === 'Paid' ? 'bg-sky-100 text-sky-800'
-                    : e.status === 'Received' ? 'bg-emerald-100 text-emerald-800'
+                    e.status === 'Paid' ? 'bg-[#f0f6fa] text-[#1e4e68]'
+                    : e.status === 'Received' ? 'bg-[#f0fdf4] text-[#166534]'
                     : 'bg-amber-100 text-amber-800'
                   }`}>{e.status}</span>
                 </td>
                 <td className="py-2.5 pl-2 text-right whitespace-nowrap space-x-1.5">
                   {e.status !== 'Received' && (
-                    <button type="button" onClick={() => void quickStatus(e.id, 'Received')} className="text-emerald-700 font-bold underline bg-transparent border-0 cursor-pointer text-[11px]">
+                    <button type="button" onClick={() => void quickStatus(e.id, 'Received')} className="text-[#166534] font-bold underline bg-transparent border-0 cursor-pointer text-[11px]">
                       Received
                     </button>
                   )}
                   {e.status !== 'Paid' && (
-                    <button type="button" onClick={() => void quickStatus(e.id, 'Paid')} className="text-sky-700 font-bold underline bg-transparent border-0 cursor-pointer text-[11px]">
+                    <button type="button" onClick={() => void quickStatus(e.id, 'Paid')} className="text-[#1e4e68] font-bold underline bg-transparent border-0 cursor-pointer text-[11px]">
                       <CheckCircle2 size={11} className="inline" /> Paid
                     </button>
                   )}
                   <button
                     type="button"
-                    onClick={async () => { await del(`/api/shabib-workspace/commissions-expenses/${e.id}`); toast.ok('Entry archived'); refresh() }}
+                    onClick={async () => {
+                      if (!(await dlg.confirm({ title: 'Archive ledger entry?', message: `Archive ${e.entry_type} (${aed(e.net_amount_aed)}) from the settlement sheet?`, danger: true, ok: 'Archive' }))) return
+                      try {
+                        await del(`/api/shabib-workspace/commissions-expenses/${e.id}`)
+                        toast.ok('Entry archived')
+                        refresh()
+                      } catch (err: any) {
+                        toast.error(err?.message || 'Could not archive entry')
+                      }
+                    }}
                     className="text-rose-600 bg-transparent border-0 cursor-pointer"
                   >
                     <Trash2 size={13} />

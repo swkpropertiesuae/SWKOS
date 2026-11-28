@@ -8,7 +8,7 @@ import { Badge,Loading } from '../ui/kit'
 // Client-facing deal status behind a share token: stage progress and customer-visible updates only.
 export function PublicTrack() {
   const { token = '' } = useParams()
-  const q = useQuery({ queryKey: ['public-deal', token], queryFn: () => get<any>(`/api/public/deal/${token}`), retry: false, refetchInterval: 120000 })
+  const q = useQuery({ queryKey: ['public-deal', token], enabled: !!token, queryFn: () => get<any>(`/api/public/deal/${encodeURIComponent(token)}`), retry: false, refetchInterval: 120000 })
   const d = q.data
   const stages: string[] = d?.stages ?? []
   const idx = d ? Math.max(0, stages.indexOf(d.operational_status ?? d.job_status)) : 0
@@ -17,7 +17,7 @@ export function PublicTrack() {
     <div className="min-h-full bg-pearl">
       <header className="bg-[#0f2a33] border-b border-[#8a621c]/30 text-[#f8f5ef]"><div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3"><img src="/brand/os/SWK_Emblem_Transparent.svg?v=swk-8k-v2" alt="" className="h-9 w-9 object-contain" /><img src="/brand/os/SWK_OS_Wordmark_Logo_Transparent.svg?v=swk-8k-v2" alt="SWK OS" className="h-8 w-auto object-contain" /><div className="flex-1" /><span className="text-sm text-[#f8f5ef] font-semibold">Deal status · SWK Properties LLC</span></div></header>
       <main className="max-w-3xl mx-auto px-4 py-6">
-        {q.isLoading ? <Loading /> : q.error ? <div className="card p-8 text-center"><h1 className="text-[22px] m-0">Status link not found</h1><p className="text-muted">This link is invalid or has been switched off. Please contact your SWK Properties representative.</p></div> : (
+        {q.isLoading ? <Loading /> : (q.error || !d) ? <div className="card p-8 text-center"><h1 className="text-[22px] m-0">Status link not found</h1><p className="text-muted">This link is invalid or has been switched off. Please contact your SWK Properties representative.</p></div> : (
           <div className="grid gap-4 fade-in">
             <div className="card p-5"><div className="flex items-center gap-3 flex-wrap"><div className="w-11 h-11 rounded-xl bg-mint text-fold grid place-items-center"><Building2 size={22} /></div><div className="flex-1 min-w-0"><div className="text-xs text-muted font-semibold">Deal reference</div><h1 className="m-0 text-[24px]">{d.job_no}</h1></div><Badge value={d.operational_status ?? d.job_status} /></div>
               <div className="grid gap-x-6 gap-y-2 mt-4 sm:grid-cols-2 text-sm">{([['Deal', d.deal_name], ['Type', d.deal_type], ['Client', d.client], ['Property', [d.property, d.community].filter(Boolean).join(' · ')], ['Deal date', d.deal_date ? fmtDate(d.deal_date) : ''], ['Target close', d.target_close ? fmtDate(d.target_close) : '']] as [string, string][]).filter(([, v]) => v).map(([k, v]) => <div key={k}><div className="text-[11.5px] font-semibold text-muted">{k}</div><div className="font-semibold text-ink">{v}</div></div>)}</div>

@@ -3,6 +3,9 @@ import { getSetting } from './settings'
 import { inDemo } from './db'
 import { bad,safeJson } from './util'
 import { http } from './integrations/log'
+import { assertSafeExternalHost } from './lib/net-guard'
+
+const ALLOWED_SMTP_PORTS = [25, 465, 587, 2525]
 
 export const COMPANY_SENDERS = ['sales', 'accounts', 'info', 'contact', 'support'].map(x => `${x}@swkpropertiesuae.com`)
 export interface MailAccount { email: string; provider: 'smtp' | 'resend'; host: string; port: number; secure: boolean; user: string; password: string; apiKey: string; enabled: boolean }
@@ -27,6 +30,7 @@ export async function verifyAccount(a: MailAccount) {
     if (!r.data?.data?.some((d: any) => d.name === domain && d.status === 'verified')) throw bad('Verify swkpropertiesuae.com in Resend before sending from this address.')
     return { ok: true, note: 'API connection and verified sender domain checked. Send a message to your own address to confirm delivery.' }
   }
+  await assertSafeExternalHost(a.host, { port: Number(a.port) || 587, allowedPorts: ALLOWED_SMTP_PORTS, label: 'SMTP host' })
   await smtpTransport(a).verify()
   return { ok: true, note: 'Login and TLS connection checked. Send a message to your own address to confirm sender authorisation.' }
 }

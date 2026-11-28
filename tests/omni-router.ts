@@ -9,6 +9,8 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'swk-omni-router-'))
 process.env.DATA_DIR = tmpDir
 process.env.DATABASE_URL = ''
 process.env.APP_SECRET = 'test-omni-app-secret-0123456789abcdef'
+process.env.NODE_ENV = 'test'
+process.env.ALLOW_LOCAL_OMNI_ROUTES = 'true'
 
 async function run() {
   const { mainDb, q } = await import('../src/server/db')
@@ -670,7 +672,7 @@ async function run() {
     const rNetErr = await mkRoute({
       label: 'Route Net HTTP Err',
       provider_key: 'groq',
-      base_url: 'http://net-err.invalid/v1',
+      base_url: 'http://127.0.0.1:1/v1', // closed loopback port -> deterministic network error
       api_key: 'k-net',
       model_id: 'openai/gpt-oss-20b',
       lanes: ['general'],

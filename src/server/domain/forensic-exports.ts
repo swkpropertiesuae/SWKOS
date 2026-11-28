@@ -32,9 +32,36 @@ import {
   SWK_TRADE_LICENSE,
   corporateFooterDetails,
 } from '../../shared/corporate-footer'
-import { publicSettings } from '../settings'
+import { getSetting, publicSettings } from '../settings'
 import { htmlToText } from '../studio/sanitize'
+import { forbidden } from '../util'
+import type { Ctx } from '../engine'
+import { canUseCompanySealDirectly } from '../../shared/swk-staff-access'
 import { toPdfSafeText } from './catalog-kit'
+
+const MAX_CONCURRENT_CANVAS = 4
+let activeCanvasJobs = 0
+const canvasWaiters: Array<() => void> = []
+
+async function withCanvasPermit<T>(fn: () => Promise<T>): Promise<T> {
+  if (activeCanvasJobs >= MAX_CONCURRENT_CANVAS) {
+    await new Promise<void>(resolve => canvasWaiters.push(resolve))
+  }
+  activeCanvasJobs++
+  try {
+    return await fn()
+  } finally {
+    activeCanvasJobs--
+    const next = canvasWaiters.shift()
+    if (next) next()
+  }
+}
+
+function cleanDocxText(s: unknown): string {
+  return String(s ?? '')
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '')
+}
 
 export type ForensicExportFormat = 'pdf' | 'docx' | 'jpeg'
 
@@ -258,20 +285,20 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
     new Paragraph({
       spacing: { after: 60 },
       children: [
-        new TextRun({ text: doc.eyebrow.toUpperCase(), bold: true, size: 18, color: 'C8A253' }),
-        new TextRun({ text: `   |   REF: ${doc.refNo}   |   ${doc.generatedAt || fmtDateNow()}`, size: 18, color: '5B6778' }),
+        new TextRun({ text: cleanDocxText(doc.eyebrow).toUpperCase(), bold: true, size: 18, color: 'C8A253' }),
+        new TextRun({ text: cleanDocxText(`   |   REF: ${doc.refNo}   |   ${doc.generatedAt || fmtDateNow()}`), size: 18, color: '5B6778' }),
       ],
     }),
     new Paragraph({
       spacing: { after: 80 },
-      children: [new TextRun({ text: doc.title, bold: true, size: 32, color: '0E3A2F' })],
+      children: [new TextRun({ text: cleanDocxText(doc.title), bold: true, size: 32, color: '0E3A2F' })],
     }),
   ]
   if (doc.subtitle) {
     children.push(
       new Paragraph({
         spacing: { after: 120 },
-        children: [new TextRun({ text: doc.subtitle, size: 20, color: '4A5568' })],
+        children: [new TextRun({ text: cleanDocxText(doc.subtitle), size: 20, color: '4A5568' })],
       }),
     )
   }
@@ -279,7 +306,7 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
     children.push(
       new Paragraph({
         spacing: { after: 140 },
-        children: [new TextRun({ text: doc.badges.join('  •  '), bold: true, size: 18, color: '0E3A2F' })],
+        children: [new TextRun({ text: cleanDocxText(doc.badges.join('  •  ')), bold: true, size: 18, color: '0E3A2F' })],
       }),
     )
   }
@@ -289,7 +316,7 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
       new Paragraph({
         spacing: { before: 180, after: 80 },
         border: { bottom: { color: 'C8A253', size: 6, style: BorderStyle.SINGLE, space: 4 } },
-        children: [new TextRun({ text: sec.title.toUpperCase(), bold: true, size: 22, color: '0E3A2F' })],
+        children: [new TextRun({ text: cleanDocxText(sec.title).toUpperCase(), bold: true, size: 22, color: '0E3A2F' })],
       }),
     )
 
@@ -300,11 +327,11 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
             children: [
               new TableCell({
                 width: { size: 32, type: WidthType.PERCENTAGE },
-                children: [new Paragraph({ children: [new TextRun({ text: k, bold: true, size: 18, color: '334155' })] })],
+                children: [new Paragraph({ children: [new TextRun({ text: cleanDocxText(k), bold: true, size: 18, color: '334155' })] })],
               }),
               new TableCell({
                 width: { size: 68, type: WidthType.PERCENTAGE },
-                children: [new Paragraph({ children: [new TextRun({ text: v || '—', size: 18, color: '111827' })] })],
+                children: [new Paragraph({ children: [new TextRun({ text: cleanDocxText(v || '—'), size: 18, color: '111827' })] })],
               }),
             ],
           }),
@@ -318,7 +345,7 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
         children: sec.table.headers.map(
           h =>
             new TableCell({
-              children: [new Paragraph({ children: [new TextRun({ text: h, bold: true, size: 17, color: '0E3A2F' })] })],
+              children: [new Paragraph({ children: [new TextRun({ text: cleanDocxText(h), bold: true, size: 17, color: '0E3A2F' })] })],
             }),
         ),
       })
@@ -328,7 +355,7 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
             children: r.map(
               c =>
                 new TableCell({
-                  children: [new Paragraph({ children: [new TextRun({ text: c || '—', size: 17 })] })],
+                  children: [new Paragraph({ children: [new TextRun({ text: cleanDocxText(c || '—'), size: 17 })] })],
                 }),
             ),
           }),
@@ -344,7 +371,7 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
         children.push(
           new Paragraph({
             spacing: { after: 40 },
-            children: [new TextRun({ text: `• ${b}`, size: 18 })],
+            children: [new TextRun({ text: cleanDocxText(`• ${b}`), size: 18 })],
           }),
         )
       }
@@ -353,7 +380,7 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
       children.push(
         new Paragraph({
           spacing: { before: 60, after: 80 },
-          children: [new TextRun({ text: sec.note, size: 18 })],
+          children: [new TextRun({ text: cleanDocxText(sec.note), size: 18 })],
         }),
       )
     }
@@ -414,6 +441,10 @@ function wrapCanvasLines(ctx: any, text: string, maxW: number): string[] {
 }
 
 export async function buildStructuredForensicJpeg(doc: StructuredForensicDoc): Promise<Buffer> {
+  return withCanvasPermit(async () => buildStructuredForensicJpegInner(doc))
+}
+
+async function buildStructuredForensicJpegInner(doc: StructuredForensicDoc): Promise<Buffer> {
   const lines: Array<{ kind: 'sec' | 'pair' | 'row' | 'text'; text: string; sub?: string }> = []
   for (const sec of doc.sections) {
     lines.push({ kind: 'sec', text: sec.title.toUpperCase() })
@@ -593,6 +624,10 @@ export async function exportStructuredDossier(
 }
 
 function decodeHtmlEntities(s: string): string {
+  const safeCodePoint = (code: number) =>
+    Number.isInteger(code) && code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
+      ? String.fromCodePoint(code)
+      : ''
   return s
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
@@ -600,14 +635,8 @@ function decodeHtmlEntities(s: string): string {
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&#(\d+);/g, (_m, n) => {
-      const code = Number(n)
-      return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : ''
-    })
-    .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => {
-      const code = parseInt(hex, 16)
-      return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : ''
-    })
+    .replace(/&#(\d{1,7});/g, (_m, n) => safeCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]{1,6});/gi, (_m, hex) => safeCodePoint(parseInt(hex, 16)))
 }
 
 type WordBlock =
@@ -617,8 +646,12 @@ type WordBlock =
   | { kind: 'para'; text: string }
   | { kind: 'rule' }
 
-function parseWordHtmlBlocks(rawHtml: string): WordBlock[] {
-  const cleaned = String(rawHtml || '')
+const MAX_WORD_HTML_CHARS = 512 * 1024
+const MAX_WORD_HTML_DEPTH = 20
+
+function parseWordHtmlBlocks(rawHtml: string, depth = 0): WordBlock[] {
+  const bounded = depth === 0 ? String(rawHtml || '').slice(0, MAX_WORD_HTML_CHARS) : String(rawHtml || '')
+  const cleaned = bounded
     .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/<style[\s\S]*?<\/style>/gi, '')
   const blocks: WordBlock[] = []
@@ -640,9 +673,9 @@ function parseWordHtmlBlocks(rawHtml: string): WordBlock[] {
       blocks.push({ kind: 'rule' })
       continue
     }
-    // Skip wrapper <div> elements that contain nested block tags so we don't duplicate child blocks
-    if (tag === 'div' && /<(h[1-3]|tr|li|p|table|ul|ol|div)\b/i.test(inner)) {
-      const innerBlocks = parseWordHtmlBlocks(inner)
+    // Skip wrapper <div> elements that contain nested block tags so we don't duplicate child blocks (bounded recursion depth)
+    if (tag === 'div' && depth < MAX_WORD_HTML_DEPTH && /<(h[1-3]|tr|li|p|table|ul|ol|div)\b/i.test(inner)) {
+      const innerBlocks = parseWordHtmlBlocks(inner, depth + 1)
       blocks.push(...innerBlocks)
       continue
     }
@@ -692,6 +725,25 @@ function parseWordHtmlBlocks(rawHtml: string): WordBlock[] {
  * (up to 8 vertical A4 pages @ 1240x1754) so zero lines are dropped.
  */
 export async function renderWordHtmlToJpegBuffer(opts: {
+  title: string
+  html_content: string
+  rtl?: boolean
+  include_letterhead?: boolean
+  include_seal?: boolean
+  include_signature?: boolean
+  ctx?: Ctx
+  seal_approved?: boolean
+}): Promise<Buffer> {
+  if ((opts.include_seal || opts.include_signature) && opts.ctx && !opts.ctx.system) {
+    const allowed = canUseCompanySealDirectly(opts.ctx.user) || opts.seal_approved === true
+    if (!allowed) {
+      throw forbidden('Only authorized Owner or approved seal requests may stamp company seal or signature')
+    }
+  }
+  return withCanvasPermit(async () => renderWordHtmlToJpegBufferInner(opts))
+}
+
+async function renderWordHtmlToJpegBufferInner(opts: {
   title: string
   html_content: string
   rtl?: boolean
@@ -780,8 +832,7 @@ export async function renderWordHtmlToJpegBuffer(opts: {
   ctx.fillStyle = '#FFFFFF'
   ctx.fillRect(0, 0, W, totalH)
 
-  const settings = publicSettings(true)
-  const footerMeta = corporateFooterDetails(settings)
+  const footerMeta = corporateFooterDetails(publicSettings())
 
   for (let p = 0; p < totalPages; p++) {
     const topY = p * PAGE_H
@@ -876,7 +927,7 @@ export async function renderWordHtmlToJpegBuffer(opts: {
       }
     }
 
-    // Optional authorized seal & signature on final page
+    // Optional authorized seal & signature on final page (fetched individually — never decrypting unrelated secrets)
     if (p === totalPages - 1 && (opts.include_seal || opts.include_signature)) {
       let sx = PAD
       const sy = topY + PAGE_H - 245
@@ -885,7 +936,7 @@ export async function renderWordHtmlToJpegBuffer(opts: {
         [opts.include_seal, 'document_seal', 110, 110],
       ] as const) {
         if (!enabled) continue
-        const raw = String(settings[key] || '')
+        const raw = String(getSetting(key) || '')
         const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(raw)
         if (!m) continue
         try {

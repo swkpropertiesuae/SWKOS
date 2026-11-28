@@ -112,14 +112,17 @@ export default function ReceptionQrPage() {
           audio: false,
         })
         if (stopped) return stream.getTracks().forEach((t) => t.stop())
-        const v = video.current!
+        const v = video.current
+        if (!v) return stream.getTracks().forEach((t) => t.stop())
         v.srcObject = stream
         v.setAttribute('playsinline', 'true')
         await v.play()
-        const c = canvas.current!
-        const ctx = c.getContext('2d', { willReadFrequently: true })!
+        if (stopped || !video.current || !canvas.current) return
+        const c = canvas.current
+        const ctx = c.getContext('2d', { willReadFrequently: true })
+        if (!ctx) return
         const tick = () => {
-          if (stopped) return
+          if (stopped || !video.current || !canvas.current) return
           if (v.readyState >= 2 && v.videoWidth) {
             const k = Math.min(1, 640 / v.videoWidth)
             c.width = Math.round(v.videoWidth * k)
@@ -177,13 +180,18 @@ export default function ReceptionQrPage() {
         setNeedTotp(true)
         return
       }
+      setPassword('')
+      setTotp('')
       setResult(r)
       setStep('done')
     } catch (err: any) {
       const msg = err?.message || 'Check-in failed.'
       setError(msg)
+      autoTried.current = false
       if (/scan|expired|code|older|used|camera/i.test(msg)) {
         setPayload('')
+        setPassword('')
+        setTotp('')
         setStep('scan')
       }
     } finally {
@@ -225,11 +233,11 @@ export default function ReceptionQrPage() {
               'Check-in is not set up yet. The Admin must lock the office network.'
             ) : onOffice ? (
               <>
-                Connected to the office network (<b>{net.ssid}</b>)
+                Connected to the office network{net.ssid ? <> (<b>{net.ssid}</b>)</> : ''}
               </>
             ) : (
               <>
-                Not on the office Wi-Fi. Connect to <b>{net.ssid}</b> to check in. Mobile data is not accepted.
+                Not on the office Wi-Fi. Connect to {net.ssid ? <b>{net.ssid}</b> : 'the office Wi-Fi'} to check in. Mobile data is not accepted.
               </>
             )}
           </div>
@@ -270,6 +278,7 @@ export default function ReceptionQrPage() {
             <button
               type="button"
               onClick={() => {
+                autoTried.current = false
                 setPayload('')
                 setCaptureSource('live_camera')
                 setStep('scan')
@@ -379,6 +388,7 @@ export default function ReceptionQrPage() {
             <button
               type="button"
               onClick={() => {
+                autoTried.current = false
                 setPayload('')
                 setCaptureSource('live_camera')
                 setStep('scan')

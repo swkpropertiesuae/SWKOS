@@ -29,11 +29,16 @@ const OPTIONS: sanitizeHtml.IOptions = {
   disallowedTagsMode: 'discard',
   nonTextTags: ['script', 'style', 'textarea', 'option', 'noscript', 'iframe', 'object', 'embed'],
   transformTags: {
-    a: (tag, attribs) => ({ tagName: 'a', attribs: { ...attribs, target: '_blank', rel: 'noopener noreferrer' } }),
-    img: (tag, attribs) => {
+    a: (_tag, attribs) => {
+      const href = String(attribs.href ?? '').trim()
+      const safe = /^(https?:|mailto:|tel:)/i.test(href)
+      const out: Record<string, string> = safe ? { ...attribs, href, target: '_blank', rel: 'noopener noreferrer' } : { title: String(attribs.title ?? '') }
+      return { tagName: 'a', attribs: out }
+    },
+    img: (_tag, attribs) => {
       const src = String(attribs.src ?? '')
-      // only raster images embedded as data URIs, or the company's own brand files
-      const ok = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(src) || /^\/brand\/[\w./-]+$/.test(src)
+      // only raster images embedded as data URIs, or the company's own brand files (no path traversal)
+      const ok = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(src) || (/^\/brand\/[\w./-]+$/.test(src) && !src.includes('..') && !src.includes('//'))
       const out: Record<string, string> = ok ? { ...attribs, src } : { alt: String(attribs.alt ?? '') }
       return { tagName: 'img', attribs: out }
     },

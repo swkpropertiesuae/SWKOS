@@ -9,9 +9,6 @@ const config: CapacitorConfig = {
     iosScheme: 'capacitor',
     allowNavigation: [
       'os.swk.properties',
-      '*.swk.properties',
-      'swkpropertiesuae.com',
-      '*.swkpropertiesuae.com',
     ],
   },
   android: {

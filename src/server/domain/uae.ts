@@ -1,9 +1,10 @@
 /** Server rules for UAE real estate: lease rent caps and notice dates, DLD filings, KYC and goAML records.
  *  Figures and rules are indicative defaults. Confirm against current RERA / DLD / FIU guidance. */
 import type { Hooks } from '../hooks'
-import { bad,todayStr,addDays } from '../util'
+import { bad,forbidden,todayStr,addDays } from '../util'
 import { getSetting } from '../settings'
 import { noticeDeadline,reraIncrease } from '../../shared/uae-rules'
+import { isOwnerSwkUser } from '../../shared/swk-staff-access'
 
 const day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : '')
 
@@ -32,42 +33,73 @@ export const salesContractHooks: Hooks = {
     if (rec.personal_account_prohibited_ack === false) {
       throw bad('UAE Compliance Gate: You must confirm that no client funds are received into any Sales Advisor personal account.')
     }
-    if (/personal\s*(bank|account|iban)|agent\s*personal|advisor\s*personal/i.test(`${rec.payment_method ?? ''} ${rec.payment_Custodian ?? ''} ${rec.notes ?? ''}`)) {
+    if (/personal\s*(bank|account|iban)|agent\s*personal|advisor\s*personal/i.test(`${rec.payment_method ?? ''} ${rec.payment_schedule ?? ''} ${rec.special_conditions ?? ''} ${rec.notes ?? ''}`)) {
       throw bad('UAE Compliance Violation: Client payments cannot be received into a Sales Advisor personal account.')
     }
   },
 }
 
 export const agentCommissionHooks: Hooks = {
-  beforeSave({ rec }) {
+  beforeSave({ rec, old }) {
     const gross = Number(rec.gross_commission) || 0
     const a2a = Number(rec.third_party_a2a_share) || 0
     const netPool = Math.max(0, Math.round((gross - a2a) * 100) / 100)
     rec.company_net_pool = netPool
-    const pct = Number(rec.split_pct ?? 50)
+    const pct = Number(rec.agent_split_pct ?? rec.split_pct ?? 50)
     const agtShare = Math.round(netPool * (pct / 100) * 100) / 100
-    rec.agent_share ??= agtShare
-    rec.brokerage_share ??= Math.round((netPool - agtShare) * 100) / 100
-    const vat = Number(rec.vat_amount) || 0
-    const ded = Number(rec.deductions) || 0
-    rec.net_payable = Math.max(0, Math.round(((Number(rec.agent_share) || agtShare) + vat - ded) * 100) / 100)
+    const inputsChanged = !old
+      || Number(old.gross_commission || 0) !== gross
+      || Number(old.third_party_a2a_share || 0) !== a2a
+      || Number(old.agent_split_pct ?? old.split_pct ?? 50) !== pct
+    if (inputsChanged || rec.agent_share === undefined || rec.agent_share === null) {
+      rec.agent_share = agtShare
+    }
+    if (inputsChanged || rec.brokerage_share === undefined || rec.brokerage_share === null) {
+      rec.brokerage_share = Math.round((netPool - Number(rec.agent_share)) * 100) / 100
+    }
   },
 }
 
+const OWNER_APPROVED_WITHDRAWAL_STATUSES = new Set([
+  'Approved by Owner',
+  'Approved by Owner – Ready for Refund',
+  'Refund Processed',
+  'Refund Executed & Reconciled',
+  'Closed – Deposit Forfeited per Terms',
+])
+
 export const dealWithdrawalHooks: Hooks = {
-  beforeSave({ rec, old, ctx }) {
-    const paid = Number(rec.total_paid_amount) || 0
-    const retained = Number(rec.forfeited_or_retained_amount) || 0
-    if (rec.approved_refund_amount === undefined || rec.approved_refund_amount === null || rec.approved_refund_amount === 0) {
+  beforeSave({ rec, old, isNew, ctx }) {
+    const paid = Number(rec.total_paid_amount ?? rec.amount_paid_by_client) || 0
+    const retained = Number(rec.forfeited_or_retained_amount ?? rec.forfeited_or_deducted_amount) || 0
+    if (rec.approved_refund_amount === undefined || rec.approved_refund_amount === null) {
       rec.approved_refund_amount = Math.max(0, Math.round((paid - retained) * 100) / 100)
     }
-    if (!ctx.system && old && rec.status !== old.status) {
-      const isOwner = ctx.user?.permissions === '*' || ctx.user?.role_name === 'Owner' || ctx.user?.role_name === 'Admin'
-      if (rec.status === 'Approved by Owner' && !isOwner) {
-        throw bad('Only Owner (Shabib Siraj) can approve a deal withdrawal & client refund determination.')
-      }
-      if (rec.status === 'Refund Processed' && old.status !== 'Approved by Owner' && !isOwner) {
-        throw bad('Deal withdrawal refund must be approved by Owner (Shabib Siraj) before processing refund.')
+    if (!ctx.system) {
+      const owner = isOwnerSwkUser(ctx.user)
+      const nextStatus = String(rec.status ?? '')
+      if (isNew) {
+        if (OWNER_APPROVED_WITHDRAWAL_STATUSES.has(nextStatus) && !owner) {
+          throw forbidden('Only Supreme Owner Shabib Siraj (shabib@swk.properties) can approve a deal withdrawal or refund determination.')
+        }
+      } else if (old) {
+        const prevStatus = String(old.status ?? '')
+        if (nextStatus !== prevStatus) {
+          if (OWNER_APPROVED_WITHDRAWAL_STATUSES.has(nextStatus) && !owner) {
+            throw forbidden('Only Supreme Owner Shabib Siraj (shabib@swk.properties) can approve a deal withdrawal & client refund determination.')
+          }
+          if ((nextStatus === 'Refund Processed' || nextStatus === 'Refund Executed & Reconciled') && prevStatus !== 'Approved by Owner' && prevStatus !== 'Approved by Owner – Ready for Refund' && !owner) {
+            throw forbidden('Deal withdrawal refund must be approved by Owner (Shabib Siraj) before processing refund.')
+          }
+        }
+        // Lock financial determination fields after Owner approval unless modified by Supreme Owner
+        if (OWNER_APPROVED_WITHDRAWAL_STATUSES.has(prevStatus) && !owner) {
+          for (const f of ['approved_refund_amount', 'refundable_amount_to_client', 'forfeited_or_retained_amount', 'forfeited_or_deducted_amount', 'total_paid_amount', 'amount_paid_by_client']) {
+            if (JSON.stringify(rec[f] ?? null) !== JSON.stringify(old[f] ?? null)) {
+              throw forbidden('Only Supreme Owner Shabib Siraj may alter financial amounts on an Owner-approved withdrawal.')
+            }
+          }
+        }
       }
     }
   },
@@ -86,6 +118,7 @@ export const dldFilingHooks: Hooks = {
     }
     if (rec.status === 'Submitted') rec.submitted_date ||= todayStr()
     if (old?.status === 'Registered' && rec.status !== 'Registered' && !['Expired', 'Cancelled'].includes(String(rec.status))) throw bad('A registered filing can only be marked Expired or Cancelled')
+    if (old && ['Expired', 'Cancelled'].includes(String(old.status)) && rec.status !== old.status) throw bad(`A ${String(old.status).toLowerCase()} filing cannot be reopened`)
   },
 }
 
@@ -99,10 +132,18 @@ export const kycCheckHooks: Hooks = {
 
 export const amlReportHooks: Hooks = {
   beforeSave({ rec, old }) {
-    if (old?.status === 'Filed' && !['Filed', 'Closed'].includes(String(rec.status))) throw bad('A filed goAML report cannot be reopened. Create a new report if more information must be sent')
-    if (old?.status === 'Filed') {
-      for (const f of ['report_type', 'reason', 'party_id', 'amount', 'transaction_date', 'narrative', 'goaml_ref', 'filed_on'])
-        if (JSON.stringify(rec[f] ?? null) !== JSON.stringify(old[f] ?? null)) throw bad('A filed goAML report cannot be changed')
+    if (old && ['Filed', 'Closed'].includes(String(old.status))) {
+      if (old.status === 'Closed' && rec.status !== 'Closed') {
+        throw bad('A closed goAML report cannot be reopened. Create a new report if more information must be sent')
+      }
+      if (old.status === 'Filed' && !['Filed', 'Closed'].includes(String(rec.status))) {
+        throw bad('A filed goAML report cannot be reopened. Create a new report if more information must be sent')
+      }
+      for (const f of ['report_type', 'reason', 'party_id', 'amount', 'transaction_date', 'narrative', 'goaml_ref', 'filed_on']) {
+        if (JSON.stringify(rec[f] ?? null) !== JSON.stringify(old[f] ?? null)) {
+          throw bad(`A ${String(old.status).toLowerCase()} goAML report cannot be changed`)
+        }
+      }
     }
     rec.detected_on ||= todayStr()
     if (!rec.filing_due) rec.filing_due = addDays(day(rec.detected_on) || todayStr(), Math.max(0, Number(getSetting('aml_filing_days') ?? 5)))

@@ -11,7 +11,7 @@ import { CHART } from '../../../swk/ui'
 
 export type Row = Record<string, any> & { id: number; _labels?: Record<string, string>; _title?: string }
 
-/** Loads every row of an entity (pageSize 500). Never throws — returns [] if the type is unknown or forbidden. */
+/** Loads every row of an entity (pageSize 500). Exposes API errors via React Query `error`. */
 export function useRows(entity: string, enabled = true) {
   return useQuery({
     queryKey: ['swk-rows', entity],
@@ -19,7 +19,8 @@ export function useRows(entity: string, enabled = true) {
     retry: false,
     staleTime: 30_000,
     queryFn: async () => {
-      try { const r = await get<{ rows: Row[] }>(`/api/e/${entity}`, { pageSize: 500 }); return r?.rows ?? [] } catch { return [] as Row[] }
+      const r = await get<{ rows: Row[] }>(`/api/e/${entity}`, { pageSize: 500 })
+      return r?.rows ?? []
     },
   })
 }
@@ -29,7 +30,10 @@ export const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); retur
 export const toDate = (v: any): Date | null => { if (!v) return null; const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d }
 export const daysUntil = (v: any) => { const d = toDate(v); return d ? Math.round((d.getTime() - today().getTime()) / DAY) : null }
 export const daysSince = (v: any) => { const d = toDate(v); return d ? Math.max(0, Math.round((today().getTime() - d.getTime()) / DAY)) : null }
-export const addDays = (n: number) => new Date(today().getTime() + n * DAY).toISOString().slice(0, 10)
+export const addDays = (n: number) => {
+  const d = new Date(today().getTime() + n * DAY)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 export const fmtD = (v: any) => { const d = toDate(v); return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—' }
 export const fmtShort = (v: any) => { const d = toDate(v); return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '—' }
 
@@ -62,8 +66,9 @@ export function Drawer({ open, onClose, title, subtitle, children, width = 460 }
   useEffect(() => {
     if (!open) return
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', h); setTimeout(() => ref.current?.focus(), 50)
-    return () => window.removeEventListener('keydown', h)
+    window.addEventListener('keydown', h)
+    const t = window.setTimeout(() => ref.current?.focus(), 50)
+    return () => { window.removeEventListener('keydown', h); clearTimeout(t) }
   }, [open, onClose])
   return (
     <AnimatePresence>

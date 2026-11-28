@@ -5,9 +5,10 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { pipeline } from 'node:stream/promises'
 import { q,tx,currentDb,runInDb } from '../db'
-import { bad,forbidden,notFound,nowIso } from '../util'
+import { bad,forbidden,HttpError,notFound,nowIso } from '../util'
 import { liveBus,liveScope } from '../notify'
-import { idOf } from './helpers'
+import { escapeLike,idOf } from './helpers'
+import { BLOCKED_UPLOAD_EXTS,verifyFileMagicBytes } from './files'
 import { dirs,config } from '../config'
 import { openStored,persistUpload } from '../integrations/storage'
 import { dispatchPushToUser, setActiveChatThread } from '../integrations/push'
@@ -22,12 +23,14 @@ import { canAccessSwkAdminLogic,isAdminSwkUser,isFullAccessSwkUser,isOwnerSwkUse
  */
 
 type Evt = { type: 'message' | 'update' | 'receipt' | 'typing' | 'thread' | 'presence'; thread_id?: number; [k: string]: unknown }
-const online = new Map<number, number>() // userId -> open streams
-const lastSeen = new Map<number, string>()
-const emit = (uid: number, e: Evt) => liveBus.emit(`chat:${liveScope()}:${uid}`, e)
+const online = new Map<string, number>() // `${scope}:${userId}` -> open streams
+const lastSeen = new Map<string, string>() // `${scope}:${userId}` -> ISO timestamp
+const presenceKey = (uid: number, scope = liveScope()) => `${scope}:${uid}`
+const isOnline = (uid: number, scope = liveScope()) => (online.get(presenceKey(uid, scope)) ?? 0) > 0
+const lastSeenOf = (uid: number, scope = liveScope()) => lastSeen.get(presenceKey(uid, scope)) ?? null
+const emit = (uid: number, e: Evt, scope = liveScope()) => liveBus.emit(`chat:${scope}:${uid}`, e)
 const memberIds = (tid: number) => q.all<{ user_id: number }>(`SELECT user_id FROM chat_members WHERE thread_id = ?`, tid).map(r => r.user_id)
 const emitThread = (tid: number, e: Evt, except?: number) => { for (const u of memberIds(tid)) if (u !== except) emit(u, { thread_id: tid, ...e }) }
-const lastId = (r: any, table: string) => Number(r?.lastInsertRowid) || q.val<number>(`SELECT MAX(id) FROM ${table}`)!
 
 const ALLOWED_MIME = /^(image\/(png|jpe?g|gif|webp|heic|heif)|audio\/[\w.+-]+|video\/(mp4|webm|quicktime)|application\/(pdf|zip|msword|vnd\.openxmlformats-officedocument\.[\w.]+|vnd\.ms-excel|vnd\.ms-powerpoint)|text\/(plain|csv))$/i
 const INLINE_MIME = /^(image\/(png|jpe?g|gif|webp)|audio\/|video\/)/i
@@ -93,9 +96,9 @@ export function postAutomationMessage(tid: number, authorId: number | null, body
   const t = q.get<{ kind: string; created_by: number; title: string | null }>(`SELECT kind, created_by, title FROM chat_threads WHERE id = ?`, tid)
   if (!t || t.kind !== 'group') throw bad('Inside group not found')
   const uid = authorId && q.get(`SELECT 1 AS x FROM users WHERE id = ? AND active = 1 AND deleted_at IS NULL`, authorId) ? authorId : t.created_by
-  const id = lastId(q.run(`INSERT INTO chat_messages (thread_id, user_id, body, kind, created_at) VALUES (?,?,?,?,?)`, tid, uid, body.slice(0, 4000), 'automation', nowIso()), 'chat_messages')
-  const name = q.val<string>(`SELECT name FROM users WHERE id = ?`, uid) ?? 'SWK OS'
   const createdAt = nowIso()
+  const id = q.insert(`INSERT INTO chat_messages (thread_id, user_id, body, kind, created_at) VALUES (?,?,?,?,?)`, tid, uid, body.slice(0, 4000), 'automation', createdAt)
+  const name = q.val<string>(`SELECT name FROM users WHERE id = ?`, uid) ?? 'SWK OS'
   for (const m of q.all<{ user_id: number; muted: number }>(`SELECT user_id, muted FROM chat_members WHERE thread_id = ?`, tid)) {
     emit(m.user_id, { type: 'message', thread_id: tid, thread_title: t.title, group: true, muted: !!m.muted, message: { id, user_id: uid, name, kind: 'automation', body, created_at: createdAt, edited: false, forwarded: false, file: null, reply: null, reactions: [], status: null } })
     if (m.user_id !== uid && !m.muted) {
@@ -129,9 +132,8 @@ export function ensureTeamGroup() {
     staff.find(s => isFullAccessSwkUser(s)) ??
     staff[0]!
   tx(() => {
-    const r = q.run(`INSERT INTO chat_threads (title, kind, created_by, created_at, description, announce, system_key) VALUES (?,?,?,?,?,?,?)`,
+    const tid = q.insert(`INSERT INTO chat_threads (title, kind, created_by, created_at, description, announce, system_key) VALUES (?,?,?,?,?,?,?)`,
       'SWK Properties Team', 'group', owner.id, nowIso(), 'Company-wide group: announcements, daily attendance reports and team updates.', 0, 'team')
-    const tid = lastId(r, 'chat_threads')
     for (const s of staff) {
       const role = isOwnerSwkUser(s) || isAdminSwkUser(s) ? 'admin' : 'member'
       q.run(`INSERT INTO chat_members (thread_id, user_id, role, joined_at) VALUES (?,?,?,?)`, tid, s.id, role, nowIso())
@@ -147,10 +149,14 @@ export default async function (app: FastifyInstance) {
     if (!m) throw bad('Conversation not found')
     return m
   }
-  const thread = (tid: number) => q.get<{ id: number; title: string | null; kind: string; announce: number; system_key: string | null; description: string | null; created_by: number; created_at: string }>(`SELECT * FROM chat_threads WHERE id = ?`, tid)!
+  const thread = (tid: number) => {
+    const row = q.get<{ id: number; title: string | null; kind: string; announce: number; system_key: string | null; description: string | null; created_by: number; created_at: string }>(`SELECT * FROM chat_threads WHERE id = ?`, tid)
+    if (!row) throw notFound('Conversation not found')
+    return row
+  }
   const requireAdmin = (tid: number, uid: number) => { if (thread(tid).kind !== 'group' || membership(tid, uid).role !== 'admin') throw forbidden('Only group admins can do this') }
   const systemMsg = (tid: number, uid: number, body: string) => {
-    const id = lastId(q.run(`INSERT INTO chat_messages (thread_id, user_id, body, kind, created_at) VALUES (?,?,?,?,?)`, tid, uid, body, 'system', nowIso()), 'chat_messages')
+    const id = q.insert(`INSERT INTO chat_messages (thread_id, user_id, body, kind, created_at) VALUES (?,?,?,?,?)`, tid, uid, body, 'system', nowIso())
     emitThread(tid, { type: 'thread' }); return id
   }
   const nameOf = (uid: number) => q.val<string>(`SELECT name FROM users WHERE id = ?`, uid) ?? 'Someone'
@@ -189,12 +195,12 @@ export default async function (app: FastifyInstance) {
     const mem = membership(tid, uid)
     if (t.announce && mem.role !== 'admin') throw forbidden('Only admins can send messages in this group')
     if (v.reply_to_id && !q.get(`SELECT 1 AS x FROM chat_messages WHERE id = ? AND thread_id = ?`, v.reply_to_id, tid)) throw bad('Reply target not found')
-    const id = lastId(q.run(`INSERT INTO chat_messages (thread_id, user_id, body, kind, reply_to_id, forwarded, file_stored, file_name, file_mime, file_size, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-      tid, uid, v.body, v.kind ?? 'text', v.reply_to_id ?? null, v.forwarded ? 1 : 0, v.file?.stored ?? null, v.file?.name ?? null, v.file?.mime ?? null, v.file?.size ?? null, nowIso()), 'chat_messages')
+    const id = q.insert(`INSERT INTO chat_messages (thread_id, user_id, body, kind, reply_to_id, forwarded, file_stored, file_name, file_mime, file_size, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      tid, uid, v.body, v.kind ?? 'text', v.reply_to_id ?? null, v.forwarded ? 1 : 0, v.file?.stored ?? null, v.file?.name ?? null, v.file?.mime ?? null, v.file?.size ?? null, nowIso())
     q.run(`UPDATE chat_members SET last_read_id = ?, last_delivered_id = ?, archived = 0 WHERE thread_id = ? AND user_id = ?`, id, id, tid, uid)
     // unarchive for everyone (WhatsApp brings archived chats back on a new message unless muted) and deliver to online members
     q.run(`UPDATE chat_members SET archived = 0 WHERE thread_id = ? AND muted = 0`, tid)
-    for (const u of memberIds(tid)) if (u !== uid && online.get(u)) q.run(`UPDATE chat_members SET last_delivered_id = ? WHERE thread_id = ? AND user_id = ? AND last_delivered_id < ?`, id, tid, u, id)
+    for (const u of memberIds(tid)) if (u !== uid && isOnline(u)) q.run(`UPDATE chat_members SET last_delivered_id = ? WHERE thread_id = ? AND user_id = ? AND last_delivered_id < ?`, id, tid, u, id)
     const row = q.get(`SELECT ${MSG_COLS} FROM chat_messages m JOIN users u ON u.id = m.user_id WHERE m.id = ?`, id)
     const sender = nameOf(uid)
     const isGroup = t.kind === 'group'
@@ -221,7 +227,15 @@ export default async function (app: FastifyInstance) {
   // ------------------------------------------------------------------ live stream
   app.get('/api/chat/stream', async (req, reply) => {
     const uid = me(req)
+    const scope = liveScope()
+    const pKey = presenceKey(uid, scope)
+    const openCount = online.get(pKey) ?? 0
+    if (openCount >= 6) {
+      throw new HttpError(429, 'Too many concurrent live chat streams')
+    }
     const streamDb = currentDb()
+    const sessHash = req.sessionHash ?? null
+    const sessDev = req.sessionDeviceId ?? null
     const rawSince = (req.query as any)?.since_id ?? req.headers['last-event-id']
     const sinceId = rawSince !== undefined && rawSince !== '' ? Number(rawSince) : 0
     reply.hijack()
@@ -279,31 +293,66 @@ export default async function (app: FastifyInstance) {
         })
       }
     }
-    const chatChannel = `chat:${liveScope()}:${uid}`
-    liveBus.on(chatChannel, send)
-    const wasOnline = !!online.get(uid)
-    online.set(uid, (online.get(uid) ?? 0) + 1)
-    if (!wasOnline) for (const u of q.all<{ user_id: number }>(`SELECT DISTINCT b.user_id FROM chat_members a JOIN chat_members b ON b.thread_id = a.thread_id WHERE a.user_id = ? AND b.user_id <> ?`, uid, uid)) emit(u.user_id, { type: 'presence', user_id: uid, online: true })
-    deliverAll(uid)
-    const ping = setInterval(() => { try { res.write(': ping\n\n') } catch { /* closed */ } }, 20_000)
+    const chatChannel = `chat:${scope}:${uid}`
+    const revokeChannel = `revoke:${scope}:${uid}`
+    const wasOnline = openCount > 0
+    online.set(pKey, openCount + 1)
     let cleaned = false
     const cleanup = () => {
       if (cleaned) return
       cleaned = true
-      clearInterval(ping); liveBus.off(chatChannel, send)
-      const n = (online.get(uid) ?? 1) - 1
-      if (n > 0) { online.set(uid, n); return }
-      online.delete(uid); lastSeen.set(uid, nowIso())
+      clearInterval(ping)
+      liveBus.off(chatChannel, send)
+      liveBus.off(revokeChannel, onRevoke)
+      const n = (online.get(pKey) ?? 1) - 1
+      if (n > 0) { online.set(pKey, n); return }
+      online.delete(pKey)
+      const ts = nowIso()
+      lastSeen.set(pKey, ts)
       try {
         runInDb(streamDb, () => {
           for (const u of q.all<{ user_id: number }>(`SELECT DISTINCT b.user_id FROM chat_members a JOIN chat_members b ON b.thread_id = a.thread_id WHERE a.user_id = ? AND b.user_id <> ?`, uid, uid)) {
-            emit(u.user_id, { type: 'presence', user_id: uid, online: false, last_seen: lastSeen.get(uid) })
+            emit(u.user_id, { type: 'presence', user_id: uid, online: false, last_seen: ts }, scope)
           }
         })
       } catch {
         /* ignore if database is already closed during shutdown */
       }
     }
+    const onRevoke = (ev: any) => {
+      if (ev?.exceptHash && sessHash && ev.exceptHash === sessHash) return
+      if (ev?.sessionHash && sessHash && ev.sessionHash !== sessHash) return
+      if (ev?.deviceId && sessDev && ev.deviceId !== sessDev) return
+      cleanup()
+      try { res.end() } catch { /* ignore */ }
+    }
+    liveBus.on(chatChannel, send)
+    liveBus.on(revokeChannel, onRevoke)
+    if (!wasOnline) for (const u of q.all<{ user_id: number }>(`SELECT DISTINCT b.user_id FROM chat_members a JOIN chat_members b ON b.thread_id = a.thread_id WHERE a.user_id = ? AND b.user_id <> ?`, uid, uid)) emit(u.user_id, { type: 'presence', user_id: uid, online: true }, scope)
+    deliverAll(uid)
+    const ping = setInterval(() => {
+      if (sessHash) {
+        try {
+          const valid = runInDb(streamDb, () =>
+            q.val<number>(
+              `SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1 AND u.deleted_at IS NULL`,
+              sessHash,
+              nowIso(),
+            ),
+          )
+          if (!valid) {
+            cleanup()
+            try { res.end() } catch { /* ignore */ }
+            return
+          }
+        } catch {
+          cleanup()
+          try { res.end() } catch { /* ignore */ }
+          return
+        }
+      }
+      try { res.write(': ping\n\n') } catch { cleanup() }
+    }, 20_000)
     req.raw.on('close', cleanup)
     res.on('close', cleanup)
   })
@@ -312,7 +361,7 @@ export default async function (app: FastifyInstance) {
   app.get('/api/chat/people', async (req) => {
     const uid = me(req)
     return q.all<any>(`SELECT u.id, u.name, u.email, u.designation FROM users u WHERE u.active = 1 AND u.deleted_at IS NULL AND u.party_id IS NULL AND u.id <> ? ORDER BY u.name`, uid)
-      .map(p => ({ ...p, online: !!online.get(p.id), last_seen: lastSeen.get(p.id) ?? null }))
+      .map(p => ({ ...p, online: isOnline(p.id), last_seen: lastSeenOf(p.id) }))
   })
   app.get('/api/chat/unread', async (req) => {
     const uid = me(req)
@@ -331,7 +380,7 @@ export default async function (app: FastifyInstance) {
       const peer = r.kind === 'dm' ? members.find(x => x.id !== uid) : null
       return {
         id: r.id, kind: r.kind, title: r.kind === 'group' ? r.title || members.filter(x => x.id !== uid).map(x => x.name).join(', ') : peer?.name ?? 'Just me',
-        peer: peer ? { id: peer.id, email: peer.email, online: !!online.get(peer.id), last_seen: lastSeen.get(peer.id) ?? null } : null,
+        peer: peer ? { id: peer.id, email: peer.email, online: isOnline(peer.id), last_seen: lastSeenOf(peer.id) } : null,
         members: members.length, role: r.role, pinned: !!r.pinned, muted: !!r.muted, archived: !!r.archived, announce: !!r.announce, system: !!r.system_key, last, unread,
       }
     })
@@ -350,7 +399,7 @@ export default async function (app: FastifyInstance) {
       if (dm) return { id: dm.id }
     }
     const id = tx(() => {
-      const tid = lastId(q.run(`INSERT INTO chat_threads (title, kind, created_by, created_at, description) VALUES (?,?,?,?,?)`, isGroup ? b.title : null, isGroup ? 'group' : 'dm', uid, nowIso(), b.description || null), 'chat_threads')
+      const tid = q.insert(`INSERT INTO chat_threads (title, kind, created_by, created_at, description) VALUES (?,?,?,?,?)`, isGroup ? b.title : null, isGroup ? 'group' : 'dm', uid, nowIso(), b.description || null)
       for (const u of ids) q.run(`INSERT INTO chat_members (thread_id, user_id, role, joined_at) VALUES (?,?,?,?)`, tid, u, isGroup && u === uid ? 'admin' : 'member', nowIso())
       return tid
     })
@@ -364,7 +413,7 @@ export default async function (app: FastifyInstance) {
     membership(tid, uid)
     const t = thread(tid)
     const members = q.all<any>(`SELECT u.id, u.name, u.email, u.designation, c.role FROM chat_members c JOIN users u ON u.id = c.user_id WHERE c.thread_id = ? ORDER BY CASE c.role WHEN 'admin' THEN 0 ELSE 1 END, u.name`, tid)
-      .map(m => ({ ...m, online: !!online.get(m.id), last_seen: lastSeen.get(m.id) ?? null }))
+      .map(m => ({ ...m, online: isOnline(m.id), last_seen: lastSeenOf(m.id) }))
     const media = q.all(`SELECT id, file_name AS name, file_mime AS mime, file_size AS size, created_at FROM chat_messages WHERE thread_id = ? AND file_stored IS NOT NULL AND deleted_at IS NULL ORDER BY id DESC LIMIT 60`, tid)
       .map((f: any) => ({ ...f, url: `/api/chat/files/${f.id}` }))
     return { id: t.id, kind: t.kind, title: t.title, description: t.description, announce: !!t.announce, system: !!t.system_key, created_at: t.created_at, created_by: nameOf(t.created_by), members, media, can_report: canSendReport(req) }
@@ -397,7 +446,15 @@ export default async function (app: FastifyInstance) {
     const uid = me(req), p = req.params as any, tid = idOf(p.id), target = idOf(p.uid)
     const t = thread(tid)
     if (t.kind !== 'group') throw bad('Only groups have members to remove')
-    if (target !== uid) requireAdmin(tid, uid); else membership(tid, uid)
+    if (target !== uid) {
+      requireAdmin(tid, uid)
+      if (t.system_key) {
+        const targetUser = loadUser(target)
+        if (targetUser && isOwnerSwkUser(targetUser) && !isOwnerSwkUser(req.user)) {
+          throw forbidden('The Owner cannot be removed from a company system group.')
+        }
+      }
+    } else membership(tid, uid)
     if (t.system_key === 'team' && target === uid && membership(tid, uid).role === 'admin' && q.val<number>(`SELECT COUNT(*) FROM chat_members WHERE thread_id = ? AND role = 'admin'`, tid)! <= 1) throw bad('Make someone else an admin before leaving the company group')
     systemMsg(tid, uid, target === uid ? `${nameOf(uid)} left` : `${nameOf(uid)} removed ${nameOf(target)}`)
     q.run(`DELETE FROM chat_members WHERE thread_id = ? AND user_id = ?`, tid, target)
@@ -411,7 +468,14 @@ export default async function (app: FastifyInstance) {
     const uid = me(req), p = req.params as any, tid = idOf(p.id), target = idOf(p.uid)
     requireAdmin(tid, uid)
     membership(tid, target)
+    const t = thread(tid)
     const { admin } = z.object({ admin: z.boolean() }).parse(req.body ?? {})
+    if (t.system_key && !admin && target !== uid) {
+      const targetUser = loadUser(target)
+      if (targetUser && isOwnerSwkUser(targetUser) && !isOwnerSwkUser(req.user)) {
+        throw forbidden('The Owner cannot be demoted in a company system group.')
+      }
+    }
     if (!admin && target === uid && q.val<number>(`SELECT COUNT(*) FROM chat_members WHERE thread_id = ? AND role = 'admin'`, tid)! <= 1) throw bad('A group needs at least one admin')
     q.run(`UPDATE chat_members SET role = ? WHERE thread_id = ? AND user_id = ?`, admin ? 'admin' : 'member', tid, target)
     emitThread(tid, { type: 'thread' })
@@ -499,26 +563,46 @@ export default async function (app: FastifyInstance) {
   // Files, photos and voice notes. Stored like other uploads (local disk or R2) and only served to members of the conversation.
   app.post('/api/chat/threads/:id/upload', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
     const uid = me(req), tid = idOf((req.params as any).id)
-    membership(tid, uid)
+    const t = thread(tid)
+    const mem = membership(tid, uid)
+    if (t.announce && mem.role !== 'admin') throw forbidden('Only admins can send messages in this group')
     if (!req.isMultipart()) throw bad('Expected a file upload')
     let caption = '', replyTo: number | null = null, saved: { stored: string; name: string; mime: string; size: number } | null = null
+    let localFull: string | null = null
     for await (const part of req.parts()) {
       if (part.type === 'field') { if (part.fieldname === 'caption') caption = String(part.value ?? '').slice(0, 4000); if (part.fieldname === 'reply_to_id') replyTo = Number(part.value) || null; continue }
       if (saved) { part.file.resume(); continue }
       const mime = (part.mimetype || '').split(';')[0]!.trim()
       if (!ALLOWED_MIME.test(mime)) { part.file.resume(); throw bad('This file type cannot be shared') }
       const ext = (path.extname(part.filename || '').toLowerCase().replace(/[^.a-z0-9]/g, '') || (mime.startsWith('audio/') ? '.webm' : '')).slice(0, 10)
+      const extNoDot = ext.replace(/^\./, '')
+      if (extNoDot && BLOCKED_UPLOAD_EXTS.has(extNoDot)) {
+        part.file.resume()
+        throw bad(`File extension ".${extNoDot}" is not allowed`)
+      }
       const rel = path.join('chat', nowIso().slice(0, 7), crypto.randomBytes(12).toString('hex') + ext)
       const full = path.join(dirs.uploads, rel)
       fs.mkdirSync(path.dirname(full), { recursive: true })
       await pipeline(part.file, fs.createWriteStream(full))
       if ((part.file as any).truncated) { fs.rmSync(full, { force: true }); throw bad(`Files can be up to ${config.maxUploadMb} MB`) }
+      try {
+        verifyFileMagicBytes(full, extNoDot)
+      } catch (err) {
+        fs.rmSync(full, { force: true })
+        throw err
+      }
+      localFull = full
       const size = fs.statSync(full).size
-      saved = { stored: await persistUpload(rel, mime), name: (part.filename || 'file').slice(0, 160), mime, size }
+      saved = { stored: await persistUpload(rel, mime), name: path.basename(part.filename || 'file').slice(0, 160), mime, size }
     }
     if (!saved) throw bad('No file received')
     const kind = saved.mime.startsWith('image/') ? 'image' : saved.mime.startsWith('audio/') ? 'voice' : saved.mime.startsWith('video/') ? 'video' : 'file'
-    return insertMessage(tid, uid, { body: caption, kind, reply_to_id: replyTo, file: saved })
+    try {
+      return insertMessage(tid, uid, { body: caption, kind, reply_to_id: replyTo, file: saved })
+    } catch (err) {
+      if (localFull) fs.rmSync(localFull, { force: true })
+      throw err
+    }
   })
 
   app.get('/api/chat/files/:mid', async (req, reply) => {
@@ -529,8 +613,13 @@ export default async function (app: FastifyInstance) {
     if (!mem) throw forbidden('Access denied')
     const stream = await openStored(m.file_stored)
     if (!stream) throw notFound('File not found')
-    const inline = INLINE_MIME.test(m.file_mime || '') && (req.query as any).download !== '1'
-    reply.header('content-type', m.file_mime || 'application/octet-stream')
+    const safeMime = ALLOWED_MIME.test(String(m.file_mime || '')) ? String(m.file_mime) : 'application/octet-stream'
+    const fileExt = path.extname(String(m.file_name || '')).slice(1).toLowerCase()
+    const isDangerousExt = BLOCKED_UPLOAD_EXTS.has(fileExt)
+    const inline = !isDangerousExt && INLINE_MIME.test(safeMime) && (req.query as any).download !== '1'
+    reply.header('content-type', isDangerousExt ? 'application/octet-stream' : safeMime)
+    reply.header('x-content-type-options', 'nosniff')
+    reply.header('content-security-policy', "sandbox; default-src 'none'; img-src 'self'; media-src 'self'")
     reply.header('content-disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(m.file_name || 'file')}`)
     reply.header('cache-control', 'private, max-age=86400')
     return reply.send(stream)
@@ -598,7 +687,7 @@ export default async function (app: FastifyInstance) {
   app.get('/api/chat/search', async (req) => {
     const uid = me(req), term = String((req.query as any).q ?? '').trim()
     if (term.length < 2) return []
-    return q.all(`SELECT m.id, m.thread_id, m.body, m.created_at, u.name, COALESCE(t.title, '') AS title, t.kind FROM chat_messages m JOIN chat_members c ON c.thread_id = m.thread_id AND c.user_id = ? JOIN users u ON u.id = m.user_id JOIN chat_threads t ON t.id = m.thread_id WHERE m.deleted_at IS NULL AND m.kind <> 'system' AND lower(m.body) LIKE ? ORDER BY m.id DESC LIMIT 50`, uid, `%${term.toLowerCase().replace(/[%_]/g, '')}%`)
+    return q.all(`SELECT m.id, m.thread_id, m.body, m.created_at, u.name, COALESCE(t.title, '') AS title, t.kind FROM chat_messages m JOIN chat_members c ON c.thread_id = m.thread_id AND c.user_id = ? JOIN users u ON u.id = m.user_id JOIN chat_threads t ON t.id = m.thread_id WHERE m.deleted_at IS NULL AND m.kind <> 'system' AND lower(m.body) LIKE ? ESCAPE '\\' ORDER BY m.id DESC LIMIT 50`, uid, `%${escapeLike(term.toLowerCase())}%`)
   })
 
   // ------------------------------------------------------------------ attendance report (Owner, Admin, Manager, HR)

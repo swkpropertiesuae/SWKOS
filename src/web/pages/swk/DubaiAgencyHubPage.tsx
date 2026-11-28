@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   Award,
   BadgeCheck,
-  Building2,
   CheckCircle2,
   Clock3,
   Copy,
@@ -20,6 +19,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { downloadAuthFile, downloadAuthPostFile, get, post, resolveApiUrl } from '../../lib/api'
+import { safeInternalPath } from '../../lib/format'
 import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { ErrorBox, Loading } from '../../ui/kit'
@@ -253,7 +253,7 @@ export default function DubaiAgencyHubPage() {
                 <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#ebc97c]">Property Finder XML Feed</div>
                 <h2 className="m-0 mt-1 font-display text-lg font-bold text-white">Direct Portal Syndication Ready</h2>
                 <p className="m-0 mt-1.5 text-xs text-white/75 leading-relaxed">
-                  Standards-compliant XML feed with Trakheesi permits, AED prices, areas, bedrooms, and SWK advisory desk contact details (Zero-Shabib protected).
+                  Standards-compliant XML feed with Trakheesi permits, AED prices, areas, bedrooms, and SWK advisory desk contact details.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -689,7 +689,7 @@ export default function DubaiAgencyHubPage() {
                       <td className="font-mono text-xs">{ex.ref_no}</td>
                       <td className="font-mono text-xs">{ex.expiry_date}</td>
                       <td className="num font-mono font-bold">{ex.days_left < 0 ? `${Math.abs(ex.days_left)}d ago` : `${ex.days_left}d`}</td>
-                      <td><Link to={ex.link} className="btn outline sm no-underline">Open</Link></td>
+                      <td>{safeInternalPath(ex.link) ? <Link to={safeInternalPath(ex.link)!} className="btn outline sm no-underline">Open</Link> : null}</td>
                     </tr>
                   ))}
                 </tbody>

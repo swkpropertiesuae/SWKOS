@@ -13,7 +13,6 @@ import {
   MessageSquarePlus,
   Paperclip,
   QrCode,
-  Radio,
   Users,
 } from 'lucide-react'
 import { get } from '../../lib/api'
@@ -57,7 +56,7 @@ export default function CommandCenterPage() {
               <QrCode size={14} /> Office QR ({att.checked_in}/{att.total})
             </BracketLink>
             <BracketLink to="/field-live" variant="dark" size="sm">
-              <MapPinned size={14} className="text-[#51fec0]" /> Live Field GPS ({gps.active_count})
+              <MapPinned size={14} className="text-[#d4a752]" /> Live Field GPS ({gps.active_count})
             </BracketLink>
           </>
         }
@@ -102,7 +101,7 @@ export default function CommandCenterPage() {
           {stages.map(s => (
             <Link key={s.code} to="/pipeline" className="w-[196px] shrink-0 snap-start rounded-[20px] border border-black/[0.08] bg-white/95 p-3.5 no-underline transition-all hover:-translate-y-0.5 hover:border-[#121212]/30 hover:shadow-[0_16px_36px_rgba(12,56,96,0.11)]">
               <div className="flex items-center justify-between">
-                <span className="inline-flex h-6 px-2 items-center justify-center rounded-full bg-[#121212] font-mono text-[10px] font-semibold text-[#51fec0]">
+                <span className="inline-flex h-6 px-2 items-center justify-center rounded-full bg-[#0f2a33] font-mono text-[10px] font-semibold text-[#d4a752]">
                   {String(s.step).padStart(2, '0')}
                 </span>
                 <b className="font-mono text-xl font-semibold text-[#121212] tabular-nums">{s.count}</b>
@@ -129,7 +128,7 @@ export default function CommandCenterPage() {
                   <button
                     type="button"
                     onClick={() => setActiveTask({ id: t.id, title: t.title })}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#121212] px-2 py-0.5 text-[10px] font-bold text-[#51fec0] cursor-pointer"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#0f2a33] px-2 py-0.5 text-[10px] font-bold text-[#d4a752] cursor-pointer"
                   >
                     <MessageSquarePlus size={10} /> Follow Up{t._followup_count > 0 ? ` (${t._followup_count})` : ''}
                     {t._attachment_count > 0 && <span className="text-white inline-flex items-center gap-0.5"><Paperclip size={9} />{t._attachment_count}</span>}
@@ -162,8 +161,8 @@ export default function CommandCenterPage() {
             <Link to="/e/tasks" className="text-xs font-medium text-[#0e9f6e] hover:text-[#121212] no-underline shrink-0">All tasks</Link>
           </div>
           <div className="space-y-2 max-h-[260px] overflow-auto">
-            {tasks.individual_summary.length === 0 ? <p className="text-xs text-muted">No open team tasks.</p> : tasks.individual_summary.map((s: any) => (
-              <div key={s.name} className="rounded-xl border border-line bg-white/80 p-2.5 flex items-center justify-between text-xs">
+            {tasks.individual_summary.length === 0 ? <p className="text-xs text-muted">No open team tasks.</p> : tasks.individual_summary.map((s: any, idx: number) => (
+              <div key={s.user_id ?? s.id ?? `${s.name}-${idx}`} className="rounded-xl border border-line bg-white/80 p-2.5 flex items-center justify-between text-xs">
                 <b className="text-ink">{s.name}</b>
                 <div className="flex gap-1.5">
                   <span className="rounded-full bg-soft px-2 py-0.5 font-semibold">{s.total} open</span>

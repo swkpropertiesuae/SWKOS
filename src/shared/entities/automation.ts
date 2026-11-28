@@ -39,7 +39,7 @@ export const automation: EntityDef[] = [
     description: 'UAE Wages Protection System (SIF) files generated from approved payslips. Check the file with your bank before first use.',
     fields: [
       T('period', 'Period', { list: true }), R('legal_entity_id', 'Entity', 'legal_entities'), T('file_name', 'File', { list: true, search: true }), I('employees', 'Employees', { list: true }),
-      M('total', 'Total (AED)', { list: true }), T('employer_id', 'Employer ID'), T('bank_routing', 'Employer bank routing code'), J('content', 'File content'), DT('created', 'Generated', { list: true }),
+      M('total', 'Total (AED)', { list: true }), T('employer_id', 'Employer ID'), T('bank_routing', 'Employer bank routing code'), J('content', 'File content', { secret: true, hidden: true }), DT('created', 'Generated', { list: true }),
     ],
     defaultSort: { field: 'id', dir: 'desc' },
   },
@@ -77,7 +77,7 @@ export const automation: EntityDef[] = [
     key: 'ai_agents', label: 'AI employee', plural: 'AI employees', module: 'ai', icon: 'Bot', title: ['name'], panel: true,
     description: 'Digital employees that read your live data, do routine work and report back. Choose how much freedom each one has.',
     fields: [
-      T('name', 'Name', { required: true, list: true, search: true, section: 'Employee' }), T('title', 'Job title', { list: true, span: 2 }), T('avatar', 'Emoji', { default: '🤖' }),
+      T('name', 'Name', { required: true, list: true, search: true, section: 'Employee' }), T('title', 'Job title', { list: true, span: 2 }), T('avatar', 'Badge', { default: 'AI' }),
       TA('instructions', 'Standing instructions (what this employee does)', { required: true }),
       S('autonomy', 'Autonomy', AGENT_AUTONOMY, { default: AGENT_AUTONOMY[1], list: true }),
       S('schedule', 'Runs', AGENT_SCHEDULE, { default: 'Manual only', list: true }), I('run_hour', 'Hour of day (Dubai time)', { default: 8, min: 0, max: 23 }),

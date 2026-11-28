@@ -1,6 +1,9 @@
+import crypto from 'node:crypto'
+import { config } from '../config'
 import { currentDb, inDemo, q } from '../db'
 import { type SessionUser } from '../engine'
 import { logIntegration } from '../integrations/log'
+import { assertSafeExternalUrl, isBlockedHostname, isPrivateIp, readBoundedText } from '../lib/net-guard'
 import { notifyLeadership } from '../notify'
 import { decryptSecret, getSetting } from '../settings'
 import { HttpError, nowIso, safeJson, todayStr } from '../util'
@@ -8,6 +11,80 @@ import { canAccessCrmVault } from '../../shared/swk-staff-access'
 import { getOmniPreset, normalizeLane, OMNI_PRESETS, type OmniLane, type OmniTier } from './omni-catalog'
 import { findPendingPlaceholderStart, restoreScrubbedPii, restoreValueWithPii, scrubMessages } from './pii-shield'
 import { buildRbacSystemGuard, isToolAllowedForUser, RBAC_GUARD_MARKER, rbacPromptFingerprint } from './policy'
+
+const NATIVE_FETCH = globalThis.fetch
+const MAX_AI_RESPONSE_BYTES = 4 * 1024 * 1024
+const CONTENT_EXCLUDED_RESTORE_TAGS = new Set(['SECRET'])
+const TOOL_EXCLUDED_RESTORE_TAGS = new Set(['SECRET', 'VAULT_REF'])
+const EXTERNAL_TOOL_NAMES = new Set(['send_email', 'send_whatsapp'])
+
+function sanitizeCloudflareAccountId(raw: unknown): string {
+  const s = String(raw ?? '').trim()
+  return /^[a-z0-9_-]{3,64}$/i.test(s) ? s : 'ACCOUNT_ID'
+}
+
+function scrubErrorDetail(raw: string): string {
+  return String(raw || '')
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, 'Bearer [REDACTED]')
+    .replace(/\benc:v1:[A-Za-z0-9+/=]{12,}/g, '[REDACTED]')
+    .replace(/\b(?:sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{16,}|re_[A-Za-z0-9_]{16,}|AIza[0-9A-Za-z_-]{20,})\b/g, '[REDACTED]')
+    .slice(0, 200)
+}
+
+async function validateAiEndpointUrl(endpointUrl: string, providerKey: string): Promise<URL> {
+  let parsed: URL
+  try {
+    parsed = new URL(endpointUrl)
+  } catch {
+    throw attachHttpStatus(new Error('AI provider base URL is invalid'), 400)
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw attachHttpStatus(new Error('AI provider base URL must use HTTPS'), 400)
+  }
+  if (parsed.username || parsed.password) {
+    throw attachHttpStatus(new Error('AI provider base URL must not contain embedded credentials'), 400)
+  }
+
+  const host = parsed.hostname.toLowerCase()
+  const isOllamaLocal =
+    providerKey === 'ollama' &&
+    (host === '127.0.0.1' || host === 'localhost') &&
+    parsed.port === '11434' &&
+    (!config.isProd || process.env.ALLOW_LOCAL_OLLAMA === 'true')
+  if (isOllamaLocal) return parsed
+
+  if (config.isProd) {
+    try {
+      const { url } = await assertSafeExternalUrl(endpointUrl, { label: 'AI provider URL' })
+      return url
+    } catch (e: any) {
+      throw attachHttpStatus(new Error(String(e?.message ?? 'Blocked AI provider URL')), 400)
+    }
+  }
+
+  // Non-production: allow local loopback mock servers on 127.0.0.1 and mocked fetch unit tests,
+  // while still blocking cloud metadata, RFC1918 private LANs, and embedded credentials.
+  if (host === '127.0.0.1') return parsed
+  if (globalThis.fetch !== NATIVE_FETCH) {
+    if (isBlockedHostname(host)) {
+      throw attachHttpStatus(new Error('AI provider URL: private or local host is not allowed'), 400)
+    }
+    const literalHost = host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host
+    if (/^[\d.]+$/.test(literalHost) || literalHost.includes(':')) {
+      if (isPrivateIp(literalHost)) {
+        throw attachHttpStatus(new Error('AI provider URL: private or reserved IP address is not allowed'), 400)
+      }
+    }
+    return parsed
+  }
+
+  try {
+    const { url } = await assertSafeExternalUrl(endpointUrl, { allowHttpInDev: true, label: 'AI provider URL' })
+    return url
+  } catch (e: any) {
+    throw attachHttpStatus(new Error(String(e?.message ?? 'Blocked AI provider URL')), 400)
+  }
+}
 
 export interface ToolDef {
   name: string
@@ -37,6 +114,7 @@ export interface OmniRequest {
   bypassQuota?: boolean
   includeLegacyFallback?: boolean
   routeIdOverride?: number
+  isAdminHealthProbe?: boolean
   hasVisionContent?: boolean
   isVaultContext?: boolean
   timeoutMs?: number
@@ -208,7 +286,7 @@ const LEGACY_BASE_BY_KEY: Record<string, { base: string; model: string }> = {
 
 export function loadLegacyEndpoints(modelOverride?: string): { base: string; key: string; model: string; label: string; provider: string }[] {
   const out: { base: string; key: string; model: string; label: string; provider: string }[] = []
-  const cfAccount = String(getSetting('ai_cloudflare_account_id') || '').trim()
+  const cfAccount = sanitizeCloudflareAccountId(getSetting('ai_cloudflare_account_id'))
   const mk = (pre: string, label: string) => {
     const provider = String(getSetting(pre + 'provider') || '').trim()
     if (!provider) return
@@ -216,7 +294,7 @@ export function loadLegacyEndpoints(modelOverride?: string): { base: string; key
     const base = String(getSetting(pre + 'base_url') || p?.base || '')
       .trim()
       .replace(/\/+$/, '')
-      .replace(/\{?ACCOUNT_ID\}?/g, cfAccount || 'ACCOUNT_ID')
+      .replace(/\{?ACCOUNT_ID\}?/g, cfAccount)
     const model = String((pre === 'ai_' && modelOverride) || getSetting(pre + 'model') || p?.model || '').trim()
     const key = String(getSetting(pre + 'api_key') || '').trim()
     if (base && model) out.push({ base, key, model, label, provider })
@@ -248,7 +326,7 @@ function mapDbRowToResolved(r: OmniRouteRow): ResolvedRoute {
     base_url: String(r.base_url || preset?.baseUrl || '')
       .trim()
       .replace(/\/+$/, '')
-      .replace(/\{?ACCOUNT_ID\}?/g, String(getSetting('ai_cloudflare_account_id') || '').trim() || 'ACCOUNT_ID'),
+      .replace(/\{?ACCOUNT_ID\}?/g, sanitizeCloudflareAccountId(getSetting('ai_cloudflare_account_id'))),
     api_key: decrypted,
     has_key: Boolean(r.api_key_enc),
     model_id: String(r.model_id || preset?.defaultModel || '').trim(),
@@ -275,13 +353,13 @@ export function loadPoolRoutes(opts: { includeDisabled?: boolean; includeLegacy?
   const dbRoutes = q.all<OmniRouteRow>(sql).map(mapDbRowToResolved)
 
   const aiEnabled = Boolean(getSetting('ai_enabled'))
-  const wantLegacy = opts.includeLegacy !== false && (aiEnabled || dbRoutes.length === 0)
+  const totalDbRoutes = q.val<number>(`SELECT COUNT(*) FROM ai_provider_routes`) ?? 0
+  const wantLegacy = opts.includeLegacy !== false && (aiEnabled || totalDbRoutes === 0)
   if (!wantLegacy) return dbRoutes
 
   const legacyEps = loadLegacyEndpoints(opts.modelOverride).filter(e => {
     if (aiEnabled) return true
-    const preset = getOmniPreset(e.provider)
-    return Boolean(e.key) || (preset ? !preset.keyRequired : false)
+    return Boolean(e.key)
   })
   const legacyRoutes: ResolvedRoute[] = legacyEps.map((e, idx) => {
     const preset = getOmniPreset(e.provider)
@@ -379,6 +457,78 @@ function assertUserQuota(user: SessionUser | null | undefined): void {
   }
 }
 
+interface QuotaReservation {
+  userId: number
+  day: string
+  rpmTimestamp: number
+}
+
+function reserveUserQuota(user: SessionUser | null | undefined): QuotaReservation | null {
+  if (!user?.id) return null
+  const exempt = isQuotaExempt(user)
+  const dailyLimit = Math.max(0, Number(getSetting('ai_staff_daily_req_limit') ?? 150))
+  const rpmLimit = Math.max(0, Number(getSetting('ai_staff_rpm_limit') ?? 10))
+  const day = todayStr()
+  const now = Date.now()
+  const store = getStore()
+
+  if (!exempt) {
+    if (dailyLimit > 0) {
+      const used = q.val<number>(`SELECT req_count FROM ai_usage_daily WHERE user_id = ? AND usage_date = ?`, user.id, day) ?? 0
+      if (used >= dailyLimit) {
+        throw new HttpError(429, `Daily AI request limit (${dailyLimit}) reached. Your fair-share quota resets tomorrow.`)
+      }
+    }
+    if (rpmLimit > 0) {
+      const cutoff = now - 60_000
+      const arr = store.userRpm.get(user.id) ?? []
+      while (arr.length && arr[0]! < cutoff) arr.shift()
+      if (arr.length >= rpmLimit) {
+        store.userRpm.set(user.id, arr)
+        throw new HttpError(429, `Rate limit (${rpmLimit} requests/minute) reached. Please wait a moment and try again.`)
+      }
+      store.userRpm.set(user.id, arr)
+    }
+  }
+
+  // Atomically reserve RPM slot and daily request count before starting async upstream I/O
+  const arr = store.userRpm.get(user.id) ?? []
+  const cutoff = now - 60_000
+  while (arr.length && arr[0]! < cutoff) arr.shift()
+  arr.push(now)
+  store.userRpm.set(user.id, arr)
+
+  q.run(
+    `INSERT INTO ai_usage_daily(user_id, usage_date, req_count, token_count, updated_at)
+     VALUES (?, ?, 1, 0, ?)
+     ON CONFLICT(user_id, usage_date) DO UPDATE SET
+       req_count = ai_usage_daily.req_count + 1,
+       updated_at = excluded.updated_at`,
+    user.id,
+    day,
+    nowIso(),
+  )
+  return { userId: user.id, day, rpmTimestamp: now }
+}
+
+function releaseUserQuota(res: QuotaReservation | null): void {
+  if (!res) return
+  try {
+    const store = getStore()
+    const arr = store.userRpm.get(res.userId)
+    if (arr) {
+      const idx = arr.lastIndexOf(res.rpmTimestamp)
+      if (idx >= 0) arr.splice(idx, 1)
+    }
+    q.run(
+      `UPDATE ai_usage_daily SET req_count = CASE WHEN req_count > 0 THEN req_count - 1 ELSE 0 END, updated_at = ? WHERE user_id = ? AND usage_date = ?`,
+      nowIso(),
+      res.userId,
+      res.day,
+    )
+  } catch { /* ignore */ }
+}
+
 export function recordUserUsage(user: SessionUser | null | undefined, tokens: number): void {
   if (!user?.id) return
   const now = Date.now()
@@ -400,6 +550,27 @@ export function recordUserUsage(user: SessionUser | null | undefined, tokens: nu
     user.id,
     day,
     Math.max(0, Math.round(tokens || 0)),
+    nowIso(),
+  )
+}
+
+/**
+ * Adds tokens consumed by follow-up tool rounds of the SAME user request to the daily token quota
+ * without counting an extra request (tool loops can never escape the token budget, and one question = one request).
+ */
+export function recordUserTokensOnly(user: SessionUser | null | undefined, tokens: number): void {
+  if (!user?.id) return
+  const add = Math.max(0, Math.round(tokens || 0))
+  if (!add) return
+  q.run(
+    `INSERT INTO ai_usage_daily(user_id, usage_date, req_count, token_count, updated_at)
+     VALUES (?, ?, 0, ?, ?)
+     ON CONFLICT(user_id, usage_date) DO UPDATE SET
+       token_count = ai_usage_daily.token_count + excluded.token_count,
+       updated_at = excluded.updated_at`,
+    user.id,
+    todayStr(),
+    add,
     nowIso(),
   )
 }
@@ -455,10 +626,34 @@ function tierRank(tier: OmniTier, preferTier: OmniTier | undefined, user: Sessio
 }
 
 function selectCandidates(req: OmniRequest, lane: OmniLane): ResolvedRoute[] {
+  const requireZeroRetention = Boolean(req.confidential || req.zeroRetentionOnly)
+  const hasVision = Boolean(req.hasVisionContent || lane === 'vision' || hasMultimodalImage(req.messages))
+  const allowNonVaultVisionFree = Boolean(getSetting('ai_allow_nonvault_vision_free'))
+
   if (req.routeIdOverride !== undefined) {
-    const all = loadPoolRoutes({ includeDisabled: true, includeLegacy: false })
+    const all = loadPoolRoutes({ includeDisabled: Boolean(req.isAdminHealthProbe), includeLegacy: false })
     const hit = all.find(r => r.id === req.routeIdOverride)
     if (!hit) throw new HttpError(404, 'AI route not found')
+    if (requireZeroRetention && !hit.zero_retention) {
+      throw new HttpError(403, 'Selected AI route is not zero-retention and cannot be used in Confidential Mode.')
+    }
+    if (hasVision) {
+      if (!hit.lanes.includes('vision')) {
+        throw new HttpError(400, 'Selected AI route does not support the vision lane.')
+      }
+      if ((req.isVaultContext || req.confidential || !allowNonVaultVisionFree) && !hit.zero_retention) {
+        throw new HttpError(403, 'Vision on non-zero-retention routes is not permitted for this request.')
+      }
+    }
+    if (!req.isAdminHealthProbe) {
+      if (!hit.enabled) throw new HttpError(400, 'Selected AI route is disabled.')
+      const rt = getRouteRuntime(hit.stateKey)
+      const cdMs = Math.max(hit.cooldown_until ? Date.parse(hit.cooldown_until) : 0, rt.cooldownUntilMs)
+      if (cdMs > Date.now()) throw new HttpError(429, 'Selected AI route is currently in cooldown.')
+      if (hit.rpd_limit > 0 && hit.req_today >= hit.rpd_limit) {
+        throw new HttpError(429, 'Selected AI route has reached its daily request limit.')
+      }
+    }
     return [hit]
   }
 
@@ -466,10 +661,6 @@ function selectCandidates(req: OmniRequest, lane: OmniLane): ResolvedRoute[] {
   if (!allRoutes.length) {
     throw new HttpError(503, 'AI is not configured. Choose a provider under Integrations → AI.')
   }
-
-  const requireZeroRetention = Boolean(req.confidential || req.zeroRetentionOnly)
-  const hasVision = Boolean(req.hasVisionContent || lane === 'vision' || hasMultimodalImage(req.messages))
-  const allowNonVaultVisionFree = Boolean(getSetting('ai_allow_nonvault_vision_free'))
 
   let pool = allRoutes.filter(r => Boolean(r.base_url && r.model_id))
 
@@ -664,22 +855,62 @@ function markRouteSuccess(route: ResolvedRoute, tokens: number, elapsedMs: numbe
 // ---------------------------------------------------------------------------
 // Upstream HTTP Calling (JSON & Streaming SSE)
 // ---------------------------------------------------------------------------
-function extractToolJson(text: string): { json: any; raw: string } | null {
-  const at = text.search(/\{\s*"tool"\s*:/)
-  if (at < 0) return null
-  let depth = 0
-  for (let i = at; i < text.length; i++) {
-    if (text[i] === '{') depth++
-    else if (text[i] === '}' && --depth === 0) {
-      const raw = text.slice(at, i + 1)
-      try {
-        return { json: JSON.parse(raw), raw }
-      } catch {
-        return null
-      }
+
+/** Streaming state machine that strips `<think>...</think>` blocks before emitting tokens to clients. */
+function createThinkStreamFilter(emit: (delta: string) => void): { push: (chunk: string) => void; flush: () => void } {
+  const OPEN = '<think>'
+  const CLOSE = '</think>'
+  let inThink = false
+  let buf = ''
+
+  const partialSuffixLen = (s: string, tag: string): number => {
+    const max = Math.min(s.length, tag.length - 1)
+    for (let len = max; len > 0; len--) {
+      if (s.endsWith(tag.slice(0, len))) return len
     }
+    return 0
   }
-  return null
+
+  return {
+    push(chunk: string) {
+      if (!chunk) return
+      buf += chunk
+      while (buf.length) {
+        if (!inThink) {
+          const openIdx = buf.indexOf(OPEN)
+          if (openIdx !== -1) {
+            if (openIdx > 0) emit(buf.slice(0, openIdx))
+            buf = buf.slice(openIdx + OPEN.length)
+            inThink = true
+            continue
+          }
+          const hold = partialSuffixLen(buf, OPEN)
+          const readyLen = buf.length - hold
+          if (readyLen > 0) {
+            emit(buf.slice(0, readyLen))
+            buf = buf.slice(readyLen)
+          }
+          break
+        } else {
+          const closeIdx = buf.indexOf(CLOSE)
+          if (closeIdx !== -1) {
+            buf = buf.slice(closeIdx + CLOSE.length)
+            inThink = false
+            continue
+          }
+          const hold = partialSuffixLen(buf, CLOSE)
+          buf = hold > 0 ? buf.slice(buf.length - hold) : ''
+          break
+        }
+      }
+    },
+    flush() {
+      if (!inThink && buf) {
+        emit(buf)
+      }
+      buf = ''
+    },
+  }
 }
 
 function formatHttpErrorHint(route: ResolvedRoute, status: number, detail: string): string {
@@ -691,7 +922,7 @@ function formatHttpErrorHint(route: ResolvedRoute, status: number, detail: strin
         : status === 429
           ? 'The provider has reached its usage limit. Wait for the allowance to reset or configure a separate free fallback provider.'
           : ''
-  return `${route.label} model ${route.model_id}: HTTP ${status} ${detail} ${hint}`.trim()
+  return `${route.label} model ${route.model_id}: HTTP ${status} ${scrubErrorDetail(detail)} ${hint}`.trim()
 }
 
 function combineSignals(timeoutMs: number, externalSignal?: AbortSignal): { signal: AbortSignal; didTimeout: () => boolean; cleanup: () => void } {
@@ -716,13 +947,45 @@ function combineSignals(timeoutMs: number, externalSignal?: AbortSignal): { sign
   }
 }
 
+function stripRbacGuardBlock(text: string): string {
+  if (!text || !text.includes(RBAC_GUARD_MARKER)) return text
+  // Remove any pre-existing guard block from RBAC_GUARD_MARKER through the end of its paragraph/section
+  return text
+    .replace(/\n*\[SWK-IMMUTABLE-RBAC-POLICY\][\s\S]*?(?=\n\n(?!Role Tier:|Confidential|Permitted Tools:|Denied Data Scope:|Enforcement Directive:|Execution Mode:)|$)/g, '')
+    .replaceAll(RBAC_GUARD_MARKER, '[REDACTED-MARKER]')
+    .trim()
+}
+
+function sanitizeMessageContentForGuard(content: OmniMessage['content'], isSystem: boolean): OmniMessage['content'] {
+  if (typeof content === 'string') {
+    return isSystem ? stripRbacGuardBlock(content) : content.replaceAll(RBAC_GUARD_MARKER, '[REDACTED-MARKER]')
+  }
+  if (Array.isArray(content)) {
+    return content.map(part => {
+      if (part && typeof part === 'object' && part.type === 'text' && typeof part.text === 'string') {
+        return {
+          ...part,
+          text: isSystem ? stripRbacGuardBlock(part.text) : part.text.replaceAll(RBAC_GUARD_MARKER, '[REDACTED-MARKER]'),
+        }
+      }
+      return part
+    })
+  }
+  return content
+}
+
 function enforceRbacBoundary(req: OmniRequest): {
   messages: OmniMessage[]
   tools: ToolDef[] | undefined
   rbacGuardDigest?: string
 } {
   if (!req.user) {
-    return { messages: req.messages, tools: req.tools, rbacGuardDigest: undefined }
+    // Still strip forged RBAC_GUARD_MARKER from non-system messages even in unattended mode
+    const cleaned = req.messages.map(m => ({
+      ...m,
+      content: m.role === 'system' ? m.content : sanitizeMessageContentForGuard(m.content, false),
+    }))
+    return { messages: cleaned, tools: req.tools, rbacGuardDigest: undefined }
   }
   const confidential = Boolean(req.confidential || req.zeroRetentionOnly)
   const guard = buildRbacSystemGuard(req.user, confidential)
@@ -731,12 +994,36 @@ function enforceRbacBoundary(req: OmniRequest): {
     ? req.tools.filter(t => isToolAllowedForUser(req.user, t.name))
     : undefined
 
-  const cloned = req.messages.map(m => ({ ...m }))
-  const sysIdx = cloned.findIndex(m => m.role === 'system')
-  if (sysIdx >= 0) {
-    const cur = typeof cloned[sysIdx]!.content === 'string' ? cloned[sysIdx]!.content : ''
-    if (!cur.includes(RBAC_GUARD_MARKER)) {
-      cloned[sysIdx] = { ...cloned[sysIdx]!, content: cur ? `${cur}\n\n${guard}` : guard }
+  // Sanitize all messages and fold any extra system messages into the single leading system prompt
+  // so an attacker cannot inject a forged RBAC_GUARD_MARKER or competing system message.
+  let firstSysIdx = -1
+  const cloned: OmniMessage[] = []
+  const extraSystemTexts: string[] = []
+  for (const m of req.messages) {
+    if (m.role === 'system') {
+      const sanitized = sanitizeMessageContentForGuard(m.content, true)
+      if (firstSysIdx === -1) {
+        firstSysIdx = cloned.length
+        cloned.push({ ...m, content: sanitized })
+      } else if (typeof sanitized === 'string' && sanitized.trim()) {
+        extraSystemTexts.push(sanitized.trim())
+      }
+    } else {
+      cloned.push({ ...m, content: sanitizeMessageContentForGuard(m.content, false) })
+    }
+  }
+
+  if (firstSysIdx >= 0) {
+    const existing = cloned[firstSysIdx]!.content
+    if (Array.isArray(existing)) {
+      const appended = [...existing]
+      if (extraSystemTexts.length) appended.push({ type: 'text', text: extraSystemTexts.join('\n\n') })
+      appended.push({ type: 'text', text: guard })
+      cloned[firstSysIdx] = { ...cloned[firstSysIdx]!, content: appended }
+    } else {
+      const cur = typeof existing === 'string' ? existing : ''
+      const combined = [cur, ...extraSystemTexts, guard].filter(Boolean).join('\n\n')
+      cloned[firstSysIdx] = { ...cloned[firstSysIdx]!, content: combined }
     }
   } else {
     cloned.unshift({ role: 'system', content: guard })
@@ -765,12 +1052,21 @@ async function callRouteOnce(
   const recordFailureOnce = (status: number | null, retryAfter: string | null, message: string) => {
     if (failureRecorded) return
     failureRecorded = true
-    applyRouteFailure(route, status, retryAfter, message)
+    applyRouteFailure(route, status, retryAfter, scrubErrorDetail(message))
   }
 
   try {
-    // Native Ollama /api/chat path (when no tools & not streaming)
-    if (!opts.stream && route.base_url.includes('11434') && !tools?.length) {
+    const endpointUrl = `${route.base_url}/chat/completions`
+    const parsedEndpoint = await validateAiEndpointUrl(endpointUrl, route.provider_key)
+
+    // Native Ollama /api/chat path (strictly for local Ollama on port 11434 when no tools & not streaming)
+    const isOllamaLocalNative =
+      !opts.stream &&
+      route.provider_key === 'ollama' &&
+      parsedEndpoint.port === '11434' &&
+      (parsedEndpoint.hostname === '127.0.0.1' || parsedEndpoint.hostname === 'localhost') &&
+      !tools?.length
+    if (isOllamaLocalNative) {
       const nativeBase = route.base_url.replace(/\/v1\/?$/, '').replace(/\/+$/, '')
       const nr = await fetch(`${nativeBase}/api/chat`, {
         method: 'POST',
@@ -781,10 +1077,12 @@ async function callRouteOnce(
           think: false,
           stream: false,
         }),
+        redirect: 'manual',
         signal,
       })
       if (nr.ok) {
-        const ndata: any = await nr.json().catch(() => null)
+        const raw = await readBoundedText(nr, MAX_AI_RESPONSE_BYTES).catch(() => '')
+        const ndata: any = raw ? safeJson(raw, null) : null
         if (ndata?.message) {
           const text = String(ndata.message.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').trim()
           const tokens = Number(ndata?.eval_count ?? 0)
@@ -812,20 +1110,29 @@ async function callRouteOnce(
 
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (route.api_key) headers.Authorization = `Bearer ${route.api_key}`
-    if (route.provider_key === 'cloudflare_ai_gateway' || route.base_url.includes('gateway.ai.cloudflare.com')) {
+    // Strictly send cf-aig-authorization ONLY to Cloudflare AI Gateway's exact HTTPS host.
+    if (parsedEndpoint.protocol === 'https:' && parsedEndpoint.hostname === 'gateway.ai.cloudflare.com') {
       const cfGwToken = String(getSetting('ai_cloudflare_gateway_token') || '').trim()
       if (cfGwToken) headers['cf-aig-authorization'] = `Bearer ${cfGwToken}`
     }
 
-    const res = await fetch(`${route.base_url}/chat/completions`, {
+    const res = await fetch(endpointUrl, {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
+      redirect: 'manual',
       signal,
     })
 
+    if (res.status >= 300 && res.status < 400) {
+      try { await res.body?.cancel() } catch { /* ignore */ }
+      const msg = `${route.label} model ${route.model_id}: HTTP ${res.status} redirects are not permitted for AI provider requests`
+      recordFailureOnce(res.status, null, msg)
+      throw attachHttpStatus(new Error(msg), res.status)
+    }
+
     if (!res.ok) {
-      const text = await res.text().catch(() => '')
+      const text = await readBoundedText(res, 64 * 1024).catch(() => '')
       let data: any = null
       try { data = text ? JSON.parse(text) : null } catch { data = null }
       const detail = String(data?.error?.message ?? data?.message ?? text.slice(0, 160))
@@ -840,9 +1147,11 @@ async function callRouteOnce(
       const decoder = new TextDecoder()
       let buf = ''
       let rawContent = ''
+      let totalBytes = 0
       let tokens = 0
       const toolCallsMap = new Map<number, { id: string; name: string; argsRaw: string }>()
       const retryAfter = res.headers.get('retry-after')
+      const thinkFilter = onRawDelta ? createThinkStreamFilter(onRawDelta) : null
 
       const processSseLine = (line: string) => {
         const trimmed = line.trim()
@@ -866,7 +1175,7 @@ async function callRouteOnce(
           : (typeof msgFallback?.content === 'string' && !rawContent ? msgFallback.content : '')
         if (textDelta) {
           rawContent += textDelta
-          onRawDelta?.(textDelta)
+          thinkFilter?.push(textDelta)
         }
         const tcs = delta?.tool_calls ?? msgFallback?.tool_calls
         if (Array.isArray(tcs)) {
@@ -881,29 +1190,34 @@ async function callRouteOnce(
         }
       }
 
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buf += decoder.decode(value, { stream: true })
-        const lines = buf.split(/\r?\n/)
-        buf = lines.pop() ?? ''
-        for (const line of lines) processSseLine(line)
+      try {
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          if (value) {
+            totalBytes += value.byteLength
+            if (totalBytes > MAX_AI_RESPONSE_BYTES) {
+              await reader.cancel()
+              throw attachHttpStatus(new Error(`${route.label}: stream response exceeded size limit`), 502)
+            }
+          }
+          buf += decoder.decode(value, { stream: true })
+          const lines = buf.split(/\r?\n/)
+          buf = lines.pop() ?? ''
+          for (const line of lines) processSseLine(line)
+        }
+        if (buf.trim()) processSseLine(buf)
+        thinkFilter?.flush()
+      } finally {
+        try { reader.releaseLock() } catch { /* ignore */ }
       }
-      if (buf.trim()) processSseLine(buf)
 
-      let content = rawContent.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
-      let calls = [...toolCallsMap.values()].map(c => {
+      const content = rawContent.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
+      const calls = [...toolCallsMap.values()].map(c => {
         let args: any = {}
         try { args = JSON.parse(c.argsRaw || '{}') } catch {}
         return { id: c.id, name: c.name, args }
       })
-      if (!calls.length && tools?.length) {
-        const found = extractToolJson(content)
-        if (found && tools.some(t => t.name === found.json.tool)) {
-          calls = [{ id: 't' + Date.now(), name: found.json.tool, args: found.json.args ?? {} }]
-          content = content.replace(found.raw, '').replace(/```(json)?/g, '').trim()
-        }
-      }
       if (!content && !calls.length) {
         const errMsg = `${route.label} model ${route.model_id}: HTTP 502 empty stream response`
         recordFailureOnce(502, retryAfter, errMsg)
@@ -914,7 +1228,7 @@ async function callRouteOnce(
     }
 
     // Standard non-streaming JSON response (also used as fallback if server responded JSON to stream=true)
-    const text = await res.text()
+    const text = await readBoundedText(res, MAX_AI_RESPONSE_BYTES)
     let data: any = null
     try { data = text ? JSON.parse(text) : null } catch { data = null }
     const msg = data?.choices?.[0]?.message
@@ -924,18 +1238,11 @@ async function callRouteOnce(
       throw attachHttpStatus(new Error(errMsg), 502)
     }
     let content: string = typeof msg.content === 'string' ? msg.content : ''
-    let calls = (msg.tool_calls ?? []).map((c: any) => {
+    const calls = (msg.tool_calls ?? []).map((c: any) => {
       let a: any = {}
       try { a = JSON.parse(c.function?.arguments || '{}') } catch {}
-      return { id: c.id ?? Math.random().toString(36).slice(2), name: c.function?.name, args: a }
+      return { id: c.id ?? crypto.randomBytes(8).toString('hex'), name: c.function?.name, args: a }
     })
-    if (!calls.length && tools?.length) {
-      const found = extractToolJson(content)
-      if (found && tools.some(t => t.name === found.json.tool)) {
-        calls = [{ id: 't' + Date.now(), name: found.json.tool, args: found.json.args ?? {} }]
-        content = content.replace(found.raw, '').replace(/```(json)?/g, '').trim()
-      }
-    }
     content = content.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
     if (opts.stream && content) onRawDelta?.(content)
     const tokens = Number(data?.usage?.total_tokens ?? 0)
@@ -944,7 +1251,7 @@ async function callRouteOnce(
   } catch (err: any) {
     const isTimeout = didTimeout()
     const httpStatus: number | null = typeof err?.httpStatus === 'number' ? err.httpStatus : isTimeout ? 408 : null
-    const msg = isTimeout ? `${route.label} model ${route.model_id}: Request timed out after ${timeoutMs}ms` : String(err?.message ?? err)
+    const msg = isTimeout ? `${route.label} model ${route.model_id}: Request timed out after ${timeoutMs}ms` : scrubErrorDetail(String(err?.message ?? err))
     recordFailureOnce(httpStatus, null, msg)
     if (isTimeout) throw attachHttpStatus(new Error(msg), 408)
     throw err
@@ -960,11 +1267,27 @@ export function preflightOmniRequest(req: OmniRequest): { lane: OmniLane; candid
   return { lane, candidates }
 }
 
+function restoreToolCallsSafe(
+  calls: { id: string; name: string; args: any }[],
+  map: Map<string, string>,
+): { id: string; name: string; args: any }[] {
+  if (!map.size || !calls.length) return calls
+  return calls.map(c => {
+    // Never unmask PII placeholders into outbound external messaging tool arguments (prompt-injection exfil defense).
+    if (EXTERNAL_TOOL_NAMES.has(String(c.name || ''))) return c
+    return {
+      ...c,
+      args: restoreValueWithPii(c.args, map, { excludeTags: TOOL_EXCLUDED_RESTORE_TAGS }),
+    }
+  })
+}
+
 // ---------------------------------------------------------------------------
 // Public Router API: omniChat() & omniChatStream()
 // ---------------------------------------------------------------------------
 export async function omniChat(req: OmniRequest): Promise<OmniResult> {
   const { lane, candidates } = preflightOmniRequest(req)
+  const reservation = !req.bypassQuota ? reserveUserQuota(req.user) : null
   const bounded = enforceRbacBoundary(req)
   const errors: string[] = []
   const failoverTrace: OmniFailoverHop[] = []
@@ -997,11 +1320,9 @@ export async function omniChat(req: OmniRequest): Promise<OmniResult> {
         reason: null,
         elapsedMs: Date.now() - hopStarted,
       })
-      const restored = pii.map.size ? restoreScrubbedPii(res.content, pii.map) : res.content
-      const restoredCalls = pii.map.size
-        ? res.tool_calls.map(c => ({ ...c, args: restoreValueWithPii(c.args, pii.map) }))
-        : res.tool_calls
-      if (!req.bypassQuota) recordUserUsage(req.user, res.tokens)
+      const restored = pii.map.size ? restoreScrubbedPii(res.content, pii.map, { excludeTags: CONTENT_EXCLUDED_RESTORE_TAGS }) : res.content
+      const restoredCalls = restoreToolCallsSafe(res.tool_calls, pii.map)
+      if (reservation) recordAdditionalUserTokens(req.user, res.tokens)
       return {
         content: restored,
         tool_calls: restoredCalls,
@@ -1018,7 +1339,7 @@ export async function omniChat(req: OmniRequest): Promise<OmniResult> {
         rbacGuardDigest: bounded.rbacGuardDigest,
       }
     } catch (err: any) {
-      const reason = String(err?.message ?? err)
+      const reason = scrubErrorDetail(String(err?.message ?? err))
       failoverTrace.push({
         attempt: attempts,
         routeId: route.isLegacy ? null : route.id,
@@ -1036,11 +1357,13 @@ export async function omniChat(req: OmniRequest): Promise<OmniResult> {
     }
   }
 
+  releaseUserQuota(reservation)
   throw new Error(errors.join('\n'))
 }
 
 export async function omniChatStream(req: OmniRequest, onToken: (delta: string) => void): Promise<OmniResult> {
   const { lane, candidates } = preflightOmniRequest(req)
+  const reservation = !req.bypassQuota ? reserveUserQuota(req.user) : null
   const bounded = enforceRbacBoundary(req)
   const errors: string[] = []
   const failoverTrace: OmniFailoverHop[] = []
@@ -1065,7 +1388,7 @@ export async function omniChatStream(req: OmniRequest, onToken: (delta: string) 
         return
       }
       if (forceAll) {
-        const out = restoreScrubbedPii(pending, pii.map)
+        const out = restoreScrubbedPii(pending, pii.map, { excludeTags: CONTENT_EXCLUDED_RESTORE_TAGS })
         if (out) {
           onToken(out)
           emittedAny = true
@@ -1075,7 +1398,7 @@ export async function omniChatStream(req: OmniRequest, onToken: (delta: string) 
       }
       const holdFrom = findPendingPlaceholderStart(pending)
       if (holdFrom === -1) {
-        const out = restoreScrubbedPii(pending, pii.map)
+        const out = restoreScrubbedPii(pending, pii.map, { excludeTags: CONTENT_EXCLUDED_RESTORE_TAGS })
         if (out) {
           onToken(out)
           emittedAny = true
@@ -1084,7 +1407,7 @@ export async function omniChatStream(req: OmniRequest, onToken: (delta: string) 
       } else if (holdFrom > 0) {
         const ready = pending.slice(0, holdFrom)
         pending = pending.slice(holdFrom)
-        const out = restoreScrubbedPii(ready, pii.map)
+        const out = restoreScrubbedPii(ready, pii.map, { excludeTags: CONTENT_EXCLUDED_RESTORE_TAGS })
         if (out) {
           onToken(out)
           emittedAny = true
@@ -1122,11 +1445,9 @@ export async function omniChatStream(req: OmniRequest, onToken: (delta: string) 
         reason: null,
         elapsedMs: Date.now() - hopStarted,
       })
-      const restored = pii.map.size ? restoreScrubbedPii(res.content, pii.map) : res.content
-      const restoredCalls = pii.map.size
-        ? res.tool_calls.map(c => ({ ...c, args: restoreValueWithPii(c.args, pii.map) }))
-        : res.tool_calls
-      if (!req.bypassQuota) recordUserUsage(req.user, res.tokens)
+      const restored = pii.map.size ? restoreScrubbedPii(res.content, pii.map, { excludeTags: CONTENT_EXCLUDED_RESTORE_TAGS }) : res.content
+      const restoredCalls = restoreToolCallsSafe(res.tool_calls, pii.map)
+      if (reservation) recordAdditionalUserTokens(req.user, res.tokens)
       return {
         content: restored,
         tool_calls: restoredCalls,
@@ -1143,7 +1464,7 @@ export async function omniChatStream(req: OmniRequest, onToken: (delta: string) 
         rbacGuardDigest: bounded.rbacGuardDigest,
       }
     } catch (err: any) {
-      const reason = String(err?.message ?? err)
+      const reason = scrubErrorDetail(String(err?.message ?? err))
       failoverTrace.push({
         attempt: attempts,
         routeId: route.isLegacy ? null : route.id,
@@ -1161,6 +1482,7 @@ export async function omniChatStream(req: OmniRequest, onToken: (delta: string) 
     }
   }
 
+  releaseUserQuota(reservation)
   throw new Error(errors.join('\n'))
 }
 
@@ -1180,6 +1502,7 @@ export async function testOmniRoute(routeId: number): Promise<{
     const r = await omniChat({
       messages: [{ role: 'user', content: 'Reply with the single word: ready' }],
       routeIdOverride: routeId,
+      isAdminHealthProbe: true,
       bypassQuota: true,
       maxTokens: 20,
       timeoutMs: 25_000,

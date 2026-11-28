@@ -1,10 +1,12 @@
+import crypto from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { inDemo, q } from '../db'
-import { audit, getDef, type SessionUser } from '../engine'
+import { audit, getDef, getRecord, type Ctx, type SessionUser } from '../engine'
 import { notify } from '../notify'
 import { bad, forbidden, notFound, nowIso } from '../util'
 import { idOf } from './helpers'
+import { ENTITIES } from '../../shared/entities'
 import {
   canRequestCompanySeal,
   canUseCompanySealDirectly,
@@ -21,6 +23,8 @@ export interface SealApprovalRecord {
   requester_role: string
   source_type: SealSourceType
   source_id: number | null
+  source_entity: string | null
+  content_hash: string | null
   document_title: string
   recipient_name: string | null
   reason: string
@@ -35,6 +39,91 @@ export interface SealApprovalRecord {
   created_at: string
 }
 
+export function computeSealContentHash(parts: { title?: string | null; content?: string | null; extra?: unknown }): string {
+  const payload = JSON.stringify({
+    title: String(parts.title ?? '').trim(),
+    content: String(parts.content ?? '').trim(),
+    ...(parts.extra !== undefined ? { extra: parts.extra } : {}),
+  })
+  return crypto.createHash('sha256').update(payload, 'utf8').digest('hex')
+}
+
+function currentPersistedContentHash(
+  sourceType: SealSourceType,
+  sourceId: number,
+  userId: number,
+  sourceEntity?: string | null,
+): string | null {
+  if (sourceType === 'word') {
+    const row = q.get<{ title: string; html_content: string }>(
+      `SELECT title, html_content FROM word_documents WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
+      sourceId,
+      userId,
+    )
+    return row ? computeSealContentHash({ title: row.title, content: row.html_content ?? '' }) : null
+  }
+  if (sourceType === 'studio') {
+    const row = q.get<{ title: string; content: string }>(
+      `SELECT title, content FROM studio_documents WHERE id = ? AND deleted_at IS NULL`,
+      sourceId,
+    )
+    return row ? computeSealContentHash({ title: row.title, content: row.content ?? '' }) : null
+  }
+  if (sourceType === 'print' && sourceEntity && Object.hasOwn(ENTITIES, sourceEntity)) {
+    const row = q.get<any>(`SELECT id, version, updated_at FROM "${sourceEntity}" WHERE id = ? AND deleted_at IS NULL`, sourceId)
+    return row
+      ? computeSealContentHash({
+          title: sourceEntity,
+          content: String(row.id),
+          extra: { version: row.version ?? null, updated_at: row.updated_at ?? null },
+        })
+      : null
+  }
+  return null
+}
+
+function resolveRequestedTarget(
+  sourceType: SealSourceType,
+  sourceId: number,
+  sourceEntity: string | null | undefined,
+  user: SessionUser,
+  ctx: Ctx,
+): { sourceEntity: string; contentHash: string } {
+  if (sourceType === 'word') {
+    const row = q.get<{ title: string; html_content: string }>(
+      `SELECT title, html_content FROM word_documents WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
+      sourceId,
+      user.id,
+    )
+    if (!row) throw notFound('Word document not found. Save the document before requesting Company Seal or Owner Signature approval.')
+    return {
+      sourceEntity: 'word_documents',
+      contentHash: computeSealContentHash({ title: row.title, content: row.html_content ?? '' }),
+    }
+  }
+  if (sourceType === 'studio') {
+    const rec = getRecord(getDef('studio_documents'), sourceId, ctx, { children: false })
+    return {
+      sourceEntity: 'studio_documents',
+      contentHash: computeSealContentHash({ title: rec.title, content: rec.content ?? '' }),
+    }
+  }
+  // print
+  const ent = String(sourceEntity || '').trim()
+  if (!ent || !Object.hasOwn(ENTITIES, ent)) {
+    throw bad('A valid source_entity is required when requesting seal approval for a printed record.')
+  }
+  const rec = getRecord(getDef(ent), sourceId, ctx, { children: false })
+  return {
+    sourceEntity: ent,
+    contentHash: computeSealContentHash({
+      title: ent,
+      content: String(rec.id),
+      extra: { version: rec.version ?? null, updated_at: rec.updated_at ?? null },
+    }),
+  }
+}
+
 function shapeRow(r: any): SealApprovalRecord {
   return {
     id: Number(r.id),
@@ -44,6 +133,8 @@ function shapeRow(r: any): SealApprovalRecord {
     requester_role: String(r.requester_role ?? ''),
     source_type: (r.source_type || 'studio') as SealSourceType,
     source_id: r.source_id != null ? Number(r.source_id) : null,
+    source_entity: r.source_entity ? String(r.source_entity) : null,
+    content_hash: r.content_hash ? String(r.content_hash) : null,
     document_title: String(r.document_title ?? ''),
     recipient_name: r.recipient_name ? String(r.recipient_name) : null,
     reason: String(r.reason ?? ''),
@@ -63,35 +154,39 @@ export function findActiveSealApprovals(
   userId: number,
   sourceType: SealSourceType,
   sourceId?: number | null,
+  opts?: { sourceEntity?: string | null; contentHash?: string | null },
 ): SealApprovalRecord[] {
+  // Never honor blanket source_id IS NULL approvals — every seal approval must bind to an exact persisted document/record ID.
+  if (sourceId == null || !Number.isInteger(sourceId) || sourceId <= 0) return []
   const now = nowIso()
-  const rows =
-    sourceId != null
-      ? q.all<any>(
-          `SELECT * FROM document_seal_approvals
-           WHERE requester_user_id = ?
-             AND source_type = ?
-             AND (source_id = ? OR source_id IS NULL)
-             AND status = 'Approved'
-             AND (expires_at IS NULL OR expires_at > ?)
-           ORDER BY id DESC`,
-          userId,
-          sourceType,
-          sourceId,
-          now,
-        )
-      : q.all<any>(
-          `SELECT * FROM document_seal_approvals
-           WHERE requester_user_id = ?
-             AND source_type = ?
-             AND status = 'Approved'
-             AND (expires_at IS NULL OR expires_at > ?)
-           ORDER BY id DESC`,
-          userId,
-          sourceType,
-          now,
-        )
-  return rows.map(shapeRow)
+  const rows = q.all<any>(
+    `SELECT * FROM document_seal_approvals
+     WHERE requester_user_id = ?
+       AND source_type = ?
+       AND source_id = ?
+       AND status = 'Approved'
+       AND (expires_at IS NULL OR expires_at > ?)
+     ORDER BY id DESC`,
+    userId,
+    sourceType,
+    sourceId,
+    now,
+  )
+  const expectedEntity =
+    opts?.sourceEntity ||
+    (sourceType === 'word' ? 'word_documents' : sourceType === 'studio' ? 'studio_documents' : null)
+  const effectiveHash =
+    opts?.contentHash ?? currentPersistedContentHash(sourceType, sourceId, userId, expectedEntity)
+
+  return rows
+    .map(shapeRow)
+    .filter(a => {
+      if (expectedEntity && a.source_entity && a.source_entity !== expectedEntity) return false
+      if (sourceType === 'print' && expectedEntity && !a.source_entity) return false
+      if (!a.content_hash) return false
+      if (!effectiveHash || a.content_hash !== effectiveHash) return false
+      return true
+    })
 }
 
 export function hasApprovedSealUsage(
@@ -100,9 +195,10 @@ export function hasApprovedSealUsage(
   sourceId: number | null,
   needSeal: boolean,
   needSignature: boolean,
+  opts?: { sourceEntity?: string | null; contentHash?: string | null },
 ): boolean {
   if (!needSeal && !needSignature) return true
-  const active = findActiveSealApprovals(userId, sourceType, sourceId)
+  const active = findActiveSealApprovals(userId, sourceType, sourceId, opts)
   const hasSeal = !needSeal || active.some(a => a.include_seal)
   const hasSig = !needSignature || active.some(a => a.include_signature)
   return hasSeal && hasSig
@@ -113,6 +209,8 @@ export function assertSealOrSignatureAuthorized(
   opts: {
     sourceType: SealSourceType
     sourceId?: number | null
+    sourceEntity?: string | null
+    contentHash?: string | null
     needSeal: boolean
     needSignature: boolean
     allowDemoBypass?: boolean
@@ -129,12 +227,17 @@ export function assertSealOrSignatureAuthorized(
   if (!canRequestCompanySeal(user)) {
     throw forbidden('Only Owner, Admin, HR, and Office Admin can request or use the company seal and signature.')
   }
-  if (hasApprovedSealUsage(user.id, opts.sourceType, opts.sourceId ?? null, opts.needSeal, opts.needSignature)) {
+  if (
+    hasApprovedSealUsage(user.id, opts.sourceType, opts.sourceId ?? null, opts.needSeal, opts.needSignature, {
+      sourceEntity: opts.sourceEntity,
+      contentHash: opts.contentHash,
+    })
+  ) {
     return
   }
   const items = [opts.needSeal && 'Company Seal', opts.needSignature && 'Owner Signature'].filter(Boolean).join(' & ')
   throw forbidden(
-    `Owner approval required: ${user.role_name || 'Staff'} must obtain approval from Owner Shabib Siraj before applying the ${items}.`,
+    `Owner approval required: ${user.role_name || 'Staff'} must obtain approval from Owner Shabib Siraj for this exact document version before applying the ${items}.`,
   )
 }
 
@@ -181,6 +284,7 @@ export default async function sealApprovalsRoutes(app: FastifyInstance) {
       .object({
         source_type: z.enum(['studio', 'word', 'print']).default('studio'),
         source_id: z.coerce.number().int().positive().optional(),
+        source_entity: z.string().trim().max(64).optional(),
       })
       .parse(req.query ?? {})
     const canDirect = canUseCompanySealDirectly(user)
@@ -191,41 +295,26 @@ export default async function sealApprovalsRoutes(app: FastifyInstance) {
     if (!canRequest) {
       return { canDirect: false, canRequest: false, approvedSeal: false, approvedSignature: false, pending: null, latest: null }
     }
-    const active = findActiveSealApprovals(user.id, qs.source_type, qs.source_id ?? null)
-    const pendingRow =
-      qs.source_id != null
-        ? q.get<any>(
-            `SELECT * FROM document_seal_approvals
-             WHERE requester_user_id = ? AND source_type = ? AND (source_id = ? OR source_id IS NULL) AND status = 'Pending'
-             ORDER BY id DESC LIMIT 1`,
-            user.id,
-            qs.source_type,
-            qs.source_id,
-          )
-        : q.get<any>(
-            `SELECT * FROM document_seal_approvals
-             WHERE requester_user_id = ? AND source_type = ? AND status = 'Pending'
-             ORDER BY id DESC LIMIT 1`,
-            user.id,
-            qs.source_type,
-          )
-    const latestRow =
-      qs.source_id != null
-        ? q.get<any>(
-            `SELECT * FROM document_seal_approvals
-             WHERE requester_user_id = ? AND source_type = ? AND (source_id = ? OR source_id IS NULL)
-             ORDER BY id DESC LIMIT 1`,
-            user.id,
-            qs.source_type,
-            qs.source_id,
-          )
-        : q.get<any>(
-            `SELECT * FROM document_seal_approvals
-             WHERE requester_user_id = ? AND source_type = ?
-             ORDER BY id DESC LIMIT 1`,
-            user.id,
-            qs.source_type,
-          )
+    if (qs.source_id == null) {
+      return { canDirect: false, canRequest: true, approvedSeal: false, approvedSignature: false, pending: null, latest: null }
+    }
+    const active = findActiveSealApprovals(user.id, qs.source_type, qs.source_id, { sourceEntity: qs.source_entity })
+    const pendingRow = q.get<any>(
+      `SELECT * FROM document_seal_approvals
+       WHERE requester_user_id = ? AND source_type = ? AND source_id = ? AND status = 'Pending'
+       ORDER BY id DESC LIMIT 1`,
+      user.id,
+      qs.source_type,
+      qs.source_id,
+    )
+    const latestRow = q.get<any>(
+      `SELECT * FROM document_seal_approvals
+       WHERE requester_user_id = ? AND source_type = ? AND source_id = ?
+       ORDER BY id DESC LIMIT 1`,
+      user.id,
+      qs.source_type,
+      qs.source_id,
+    )
     return {
       canDirect: false,
       canRequest: true,
@@ -236,7 +325,7 @@ export default async function sealApprovalsRoutes(app: FastifyInstance) {
     }
   })
 
-  app.post('/api/seal-approvals', async (req, reply) => {
+  app.post('/api/seal-approvals', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
     const user = req.user
     if (!user || user.party_id || !canRequestCompanySeal(user)) {
       throw forbidden('Only Owner, Admin, HR, and Office Admin can request company seal or signature authorization.')
@@ -244,7 +333,8 @@ export default async function sealApprovalsRoutes(app: FastifyInstance) {
     const b = z
       .object({
         source_type: z.enum(['studio', 'word', 'print']).default('studio'),
-        source_id: z.number().int().positive().nullable().optional(),
+        source_id: z.number().int().positive(),
+        source_entity: z.string().trim().max(64).optional(),
         document_title: z.string().trim().min(2).max(200),
         recipient_name: z.string().trim().max(160).optional(),
         reason: z.string().trim().min(5).max(1000),
@@ -255,19 +345,22 @@ export default async function sealApprovalsRoutes(app: FastifyInstance) {
     if (!b.include_seal && !b.include_signature) {
       throw bad('Select at least one of Company Seal or Owner Signature.')
     }
+    const target = resolveRequestedTarget(b.source_type, b.source_id, b.source_entity, user, req.ctx)
     const now = nowIso()
     const id = q.insert(
       `INSERT INTO document_seal_approvals (
         requester_user_id, requester_name, requester_email, requester_role,
-        source_type, source_id, document_title, recipient_name, reason,
+        source_type, source_id, source_entity, content_hash, document_title, recipient_name, reason,
         include_seal, include_signature, status, created_at
-      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       user.id,
       user.name || user.email,
       user.email,
       user.role_name || 'Staff',
       b.source_type,
-      b.source_id ?? null,
+      b.source_id,
+      target.sourceEntity,
+      target.contentHash,
       b.document_title,
       b.recipient_name || null,
       b.reason,
@@ -291,7 +384,7 @@ export default async function sealApprovalsRoutes(app: FastifyInstance) {
         `seal-req:${id}`,
       )
     }
-    audit(req.ctx, getDef('studio_documents'), b.source_id ?? id, 'seal_approval_requested', { items: [null, items], document_title: [null, b.document_title] }, b.document_title)
+    audit(req.ctx, getDef('studio_documents'), b.source_id, 'seal_approval_requested', { items: [null, items], document_title: [null, b.document_title], content_hash: [null, target.contentHash] }, b.document_title)
     reply.code(201)
     return row
   })
@@ -312,6 +405,14 @@ export default async function sealApprovalsRoutes(app: FastifyInstance) {
         valid_days: z.number().int().min(1).max(30).default(7),
       })
       .parse(req.body ?? {})
+    if (b.decision === 'Approved') {
+      const currentHash = existing.source_id
+        ? currentPersistedContentHash(existing.source_type as SealSourceType, Number(existing.source_id), Number(existing.requester_user_id), existing.source_entity)
+        : null
+      if (!existing.content_hash || !currentHash || existing.content_hash !== currentHash) {
+        throw bad('The underlying document was modified or removed after this request was submitted. Ask the requester to submit a fresh approval request.')
+      }
+    }
     const now = nowIso()
     const expiresAt = b.decision === 'Approved' ? new Date(Date.now() + b.valid_days * 86400_000).toISOString() : null
     q.run(

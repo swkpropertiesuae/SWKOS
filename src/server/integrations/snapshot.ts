@@ -13,7 +13,7 @@ export function businessSnapshot(): Snapshot {
   const SALES = `i.status IN ('Posted','Partially paid','Paid') AND i.doc_type IN ('Tax Invoice','Debit Note','Credit Note') AND i.deleted_at IS NULL`
   const SIGN = `CASE WHEN i.doc_type='Credit Note' THEN -1 ELSE 1 END`
   const d: Record<string, any> = {
-    open_jobs: n(`SELECT COUNT(*) FROM jobs WHERE job_status IN ('OPENED','IN PROGRESS','ON HOLD') AND deleted_at IS NULL`),
+    open_jobs: n(`SELECT COUNT(*) FROM jobs WHERE job_status NOT IN ('Completed','Cancelled') AND deleted_at IS NULL`),
     jobs_opened_month: n(`SELECT COUNT(*) FROM jobs WHERE deal_date >= ? AND deleted_at IS NULL AND job_status <> 'Cancelled'`, mStart),
     revenue_month_aed: aed(n(`SELECT COALESCE(SUM(${SIGN} * i.subtotal * i.ex_rate),0) FROM invoices i WHERE ${SALES} AND i.invoice_date >= ?`, mStart)),
     ar_outstanding_aed: aed(n(`SELECT COALESCE(SUM(balance * ex_rate),0) FROM invoices WHERE status IN ('Posted','Partially paid') AND doc_type IN ('Tax Invoice','Debit Note') AND balance > 0 AND deleted_at IS NULL`)),
@@ -26,7 +26,7 @@ export function businessSnapshot(): Snapshot {
     quotes_open: n(`SELECT COUNT(*) FROM quotations WHERE status IN ('Draft','Sent','Pending approval','Approved') AND deleted_at IS NULL`),
     open_tickets: n(`SELECT COUNT(*) FROM tickets WHERE status NOT IN ('Resolved','Closed') AND deleted_at IS NULL`),
     overdue_tasks: n(`SELECT COUNT(*) FROM tasks WHERE status <> 'Done' AND due_date < ? AND deleted_at IS NULL`, today),
-    unbilled_revenue_aed: aed(n(`SELECT COALESCE(SUM(c.base_amount),0) FROM job_charges c JOIN jobs j ON j.id = c.job_id WHERE c.kind='Revenue' AND c.status='Unbilled' AND c.deleted_at IS NULL AND j.deleted_at IS NULL AND j.job_status <> 'CANCELLED'`)),
+    unbilled_revenue_aed: aed(n(`SELECT COALESCE(SUM(c.base_amount),0) FROM job_charges c JOIN jobs j ON j.id = c.job_id WHERE c.kind='Revenue' AND c.status='Unbilled' AND c.deleted_at IS NULL AND j.deleted_at IS NULL AND j.job_status <> 'Cancelled'`)),
     docs_expiring_30d: n(`SELECT COUNT(*) FROM attachments WHERE expiry_date IS NOT NULL AND expiry_date <= ? AND deleted_at IS NULL`, addDays(today, 30)),
   }
   const text = [

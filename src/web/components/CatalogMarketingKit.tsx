@@ -139,11 +139,14 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
       ].join('\n'))
       .join('\n')
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
+    a.href = url
     a.download = `${slug}-social-media-kit.txt`
+    document.body.append(a)
     a.click()
-    URL.revokeObjectURL(a.href)
+    a.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
     toast.ok('Downloaded 8-platform EN/AR social media drafts (.txt)')
   }
 

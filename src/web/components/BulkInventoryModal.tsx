@@ -86,6 +86,10 @@ export function BulkInventoryModal({ onClose, onDone }: { onClose: () => void; o
 
   const handleFile = async (file?: File) => {
     if (!file) return
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('File exceeds 10 MB limit. Split the spreadsheet and try again.')
+      return
+    }
     setFileName(file.name)
     setResult(null)
     try {
@@ -94,14 +98,15 @@ export function BulkInventoryModal({ onClose, onDone }: { onClose: () => void; o
         const { readSheet } = await import('read-excel-file/browser')
         const rawRows = await readSheet(file)
         if (!rawRows || rawRows.length < 2) throw new Error('Excel sheet has no data rows.')
+        const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
         const headers = rawRows[0]!.map(c => String(c ?? '').trim())
         const objs: Record<string, any>[] = []
         for (let i = 1; i < rawRows.length; i++) {
           const r = rawRows[i]!
           if (!r.some(v => v !== null && v !== undefined && String(v).trim() !== '')) continue
-          const obj: Record<string, any> = {}
+          const obj: Record<string, any> = Object.create(null)
           headers.forEach((h, idx) => {
-            if (h) obj[h] = r[idx] ?? ''
+            if (h && !FORBIDDEN_KEYS.has(h)) obj[h] = r[idx] ?? ''
           })
           objs.push(obj)
         }

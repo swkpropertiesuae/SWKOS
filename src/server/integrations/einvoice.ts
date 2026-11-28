@@ -3,7 +3,14 @@ import { getSetting } from '../settings'
 import { bad,fromCents,nowIso } from '../util'
 import { http,logIntegration } from './log'
 
-const x = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const x = (s: unknown) =>
+  String(s ?? '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
 const amt = (c: number) => fromCents(c).toFixed(2)
 const TAXCAT: Record<string, string> = { 'Standard rated': 'S', 'Zero rated': 'Z', Exempt: 'E', 'Out of scope': 'O', 'Reverse charge': 'AE' }
 
@@ -31,7 +38,7 @@ export function buildEinvoiceXml(invoiceId: number): { xml: string; filename: st
   }
   const party = (tag: string, p: { name: string; trn?: string; addr?: string; city?: string; cc?: string; ep?: string; email?: string }) => `
   <cac:${tag}><cac:Party>
-    <cbc:EndpointID schemeID="${scheme}">${x(p.ep ?? p.trn)}</cbc:EndpointID>
+    <cbc:EndpointID schemeID="${x(scheme)}">${x(p.ep ?? p.trn)}</cbc:EndpointID>
     <cac:PartyName><cbc:Name>${x(p.name)}</cbc:Name></cac:PartyName>
     <cac:PostalAddress><cbc:StreetName>${x(p.addr)}</cbc:StreetName><cbc:CityName>${x(p.city)}</cbc:CityName><cac:Country><cbc:IdentificationCode>${x(p.cc || 'AE')}</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
     <cac:PartyTaxScheme><cbc:CompanyID>${x(p.trn)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>
@@ -78,7 +85,7 @@ export async function submitEinvoice(invoiceId: number): Promise<{ ok: boolean; 
   const { xml, filename } = buildEinvoiceXml(invoiceId)
   const url = String(getSetting('einv_endpoint') || '')
   if (!getSetting('einv_enabled') || !url) throw bad('E-invoicing submission is not enabled. Enter your accredited service provider endpoint under Integrations (you can still download the XML).')
-  const r = await http(url, { method: 'POST', headers: { 'Content-Type': 'application/xml', Authorization: `Bearer ${getSetting('einv_api_key')}`, 'X-Document-Id': filename }, body: xml, timeoutMs: 30000 })
+  const r = await http(url, { method: 'POST', headers: { 'Content-Type': 'application/xml', Authorization: `Bearer ${getSetting('einv_api_key')}`, 'X-Document-Id': filename }, body: xml, timeoutMs: 30000, label: 'E-invoice ASP endpoint' })
   const ref = r.data?.reference ?? r.data?.id ?? r.data?.documentId ?? null
   q.run(`UPDATE invoices SET einvoice_status = ?, einvoice_ref = ?, einvoice_at = ? WHERE id = ?`, r.ok ? 'Submitted' : 'Rejected', ref, nowIso(), invoiceId)
   logIntegration('e-invoice', 'submit', r.ok, `${filename}: ${r.ok ? 'submitted' : 'HTTP ' + r.status}`, r.data ?? r.text.slice(0, 1000), { entity: 'invoices', id: invoiceId })

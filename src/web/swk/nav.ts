@@ -357,12 +357,22 @@ export const QUICK_CREATE: { label: string; desc: string; to: string; icon: Luci
   { label: 'Daily Report', desc: 'Submit today’s work summary', to: '/e/daily_reports?new=1', icon: ClipboardCheck, module: 'hr' },
 ]
 
-export function findNav(pathname: string) {
+export function findNav(pathname: string, search = '') {
+  const full = search ? `${pathname}${search}` : pathname
   let best: { section: NavSection; item: NavItem } | null = null
+  let bestExactQuery = false
   for (const section of SWK_NAV)
     for (const item of section.items) {
+      if (item.to.includes('?') && full === item.to) {
+        return { section, item }
+      }
       const p = item.to.split('?')[0]
-      if (pathname === p || pathname.startsWith(p + '/')) if (!best || p.length > best.item.to.length) best = { section, item }
+      if (pathname === p || pathname.startsWith(p + '/')) {
+        if (!best || (!bestExactQuery && p.length > best.item.to.split('?')[0].length)) {
+          best = { section, item }
+          bestExactQuery = false
+        }
+      }
     }
   return best
 }
@@ -384,7 +394,7 @@ export const APP_META: Record<string, { blurb: string; icon: LucideIcon; tone: A
   finance: { blurb: 'Tax invoices, receipts, 50/50 commissions, VAT 201 & P&L', icon: Wallet, tone: 'oasis' },
   compliance: { blurb: 'KYC checks, RERA Trakheesi, goAML, licences & broker BRNs', icon: ShieldCheck, tone: 'dune' },
   website: { blurb: 'Two-way swkpropertiesuae.com listings, offers, updates & social', icon: Globe, tone: 'oasis' },
-  team: { blurb: 'Staff directory, Meenakshi QR reception, visas, leave & WPS', icon: Contact, tone: 'ocean' },
+  team: { blurb: 'Staff directory, reception QR check-in, visas, leave & WPS', icon: Contact, tone: 'ocean' },
   field: { blurb: 'Live Field Duty GPS tracking, visit check-ins & SOS radar', icon: MapPinned, tone: 'champ' },
   ai_lab: { blurb: 'Trained Dubai brokerage & mortgage case studies + AI Copilot', icon: Brain, tone: 'plum' },
   tools: { blurb: 'Word Studio, 160+ templates, OCR, translator & calculators', icon: Wrench, tone: 'plum' },
@@ -542,8 +552,11 @@ export function launcherApps(can: (module: string, action?: 'view') => boolean, 
 }
 
 const RECENT_KEY = 'swk.recent'
-export function rememberVisit(pathname: string) {
-  const hit = findNav(pathname)
+export function clearRecentVisits() {
+  try { localStorage.removeItem(RECENT_KEY) } catch { /* ignore */ }
+}
+export function rememberVisit(pathname: string, search = '') {
+  const hit = findNav(pathname, search)
   if (!hit) return
   try {
     const list: string[] = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')

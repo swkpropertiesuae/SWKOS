@@ -4,13 +4,29 @@ import path from 'node:path'
 import zlib from 'node:zlib'
 import readXlsxFile from 'read-excel-file/node'
 import { q, tx } from '../db'
-import { encryptSecret, decryptSecret, getSetting } from '../settings'
+import { encryptSecret, decryptSecret, getSetting, hmacWithAppSecret } from '../settings'
 import { bad, forbidden, HttpError, notFound, nowIso, safeJson } from '../util'
 import { notify } from '../notify'
 import { sendWhatsApp, normalizePhone } from '../integrations/whatsapp'
+import { assertSafeExternalUrl, readBoundedText, safeFetch } from '../lib/net-guard'
 import { SWK_STAFF_ACCOUNTS, canAccessCrmVault } from '../../shared/swk-staff-access'
 import type { SessionUser } from '../engine'
-import { custodyFilter } from './handover'
+import { custodyFilter, isTopCustodian } from './handover'
+
+const MAX_IMPORT_BYTES = 25 * 1024 * 1024
+const MAX_IMPORT_ROWS = 50_000
+const MAX_SEED_GUNZIP_BYTES = 64 * 1024 * 1024
+const MAX_BRIDGE_TOKENS = 2000
+
+function escapeLike(s: string): string {
+  return s.replace(/[\\%_]/g, '\\$&')
+}
+
+function sanitizeSecretInput(v: string): string {
+  const s = cleanStr(v)
+  // Prevent enc:v1: prefix spoofing from skipping encryptSecret
+  return s.startsWith('enc:v1:') ? '' : s
+}
 
 export interface VisibleFieldsPolicy {
   show_owner_name: boolean
@@ -80,7 +96,7 @@ export function maskEmail(raw: string | null | undefined): string {
 export function phoneHash(raw: string | null | undefined): string {
   const digits = String(raw ?? '').replace(/\D+/g, '')
   if (!digits) return ''
-  return crypto.createHash('sha256').update(digits).digest('hex')
+  return hmacWithAppSecret('crm-phone:' + digits)
 }
 
 export function cleanStr(v: unknown): string {
@@ -161,9 +177,9 @@ export interface RawRouteTrackerInput {
 function resolveUserIdByAgentName(agentName: string): number | null {
   const norm = cleanStr(agentName).toLowerCase()
   if (!norm) return null
-  const first = norm.split(/\s+/)[0]
+  const first = escapeLike(norm.split(/\s+/)[0])
   const u = q.get<{ id: number }>(
-    `SELECT id FROM users WHERE deleted_at IS NULL AND (lower(name) = ? OR lower(name) LIKE ? OR lower(email) LIKE ?) LIMIT 1`,
+    `SELECT id FROM users WHERE deleted_at IS NULL AND party_id IS NULL AND (lower(name) = ? OR lower(name) LIKE ? ESCAPE '\\' OR lower(email) LIKE ? ESCAPE '\\') LIMIT 1`,
     norm,
     `${first}%`,
     `${first}@%`,
@@ -179,9 +195,9 @@ export function upsertVaultProperties(rows: RawVaultPropertyInput[]): { inserted
   tx(() => {
     for (const r of rows) {
       if (!r.external_deal_id) continue
-      const directMobile = cleanStr(r.direct_mobile)
-      const secPhone = cleanStr(r.secondary_phone)
-      const email = cleanStr(r.email_address)
+      const directMobile = sanitizeSecretInput(r.direct_mobile ?? '')
+      const secPhone = sanitizeSecretInput(r.secondary_phone ?? '')
+      const email = sanitizeSecretInput(r.email_address ?? '')
       const existing = q.get<{ id: number }>(`SELECT id FROM crm_vault_properties WHERE external_deal_id = ?`, r.external_deal_id)
       const encMobile = directMobile ? encryptSecret(directMobile) : null
       const maskedMobile = directMobile ? maskPhone(directMobile) : null
@@ -417,9 +433,12 @@ function ejariDialerRows(sheet: string, data: unknown[][], filename: string): Ra
 }
 
 export async function parseAndImportVaultBuffer(buf: Buffer, filename: string): Promise<{ properties: { inserted: number; updated: number; total: number }; routes: { inserted: number; updated: number; total: number } }> {
+  if (!Buffer.isBuffer(buf) || buf.length === 0) throw bad('Uploaded file is empty.')
+  if (buf.length > MAX_IMPORT_BYTES) throw bad(`Upload exceeds maximum allowed size (${Math.round(MAX_IMPORT_BYTES / (1024 * 1024))} MB).`)
   const lower = filename.toLowerCase()
   if (lower.endsWith('.csv')) {
     const rows = parseCsvLines(buf.toString('utf8'))
+    if (rows.length > MAX_IMPORT_ROWS) throw bad(`CSV exceeds maximum allowed rows (${MAX_IMPORT_ROWS}).`)
     if (rows.length < 2) return { properties: { inserted: 0, updated: 0, total: 0 }, routes: { inserted: 0, updated: 0, total: 0 } }
     const hdr = rows[0].map(c => c.trim())
     if (hdr.includes('Cluster_ID') && hdr.includes('Territory_Captain')) {
@@ -619,6 +638,7 @@ export async function parseAndImportVaultBuffer(buf: Buffer, filename: string): 
     }
   }
 
+  if (props.length > MAX_IMPORT_ROWS) throw bad(`Workbook exceeds maximum allowed rows (${MAX_IMPORT_ROWS}).`)
   return {
     properties: upsertVaultProperties(props),
     routes: { inserted: 0, updated: 0, total: 0 },
@@ -638,13 +658,14 @@ export function loadEncryptedVaultSeedIfConfigured(): { loaded: boolean; propert
     ? Buffer.from(keyHex, 'hex')
     : crypto.createHash('sha256').update(keyHex).digest()
   const raw = fs.readFileSync(seedPath)
+  if (raw.length < 29) return { loaded: false, properties: 0, routes: 0, reason: 'corrupt seed file' }
   const iv = raw.subarray(0, 12)
   const tag = raw.subarray(12, 28)
   const ciphertext = raw.subarray(28)
   const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv)
   decipher.setAuthTag(tag)
   const gz = Buffer.concat([decipher.update(ciphertext), decipher.final()])
-  const payload = JSON.parse(zlib.gunzipSync(gz).toString('utf8')) as {
+  const payload = JSON.parse(zlib.gunzipSync(gz, { maxOutputLength: MAX_SEED_GUNZIP_BYTES }).toString('utf8')) as {
     properties: RawVaultPropertyInput[]
     routes: RawRouteTrackerInput[]
   }
@@ -685,7 +706,7 @@ export function getVaultSummary(user: SessionUser) {
   const callCount = q.val<number>(`SELECT COUNT(*) FROM crm_masked_call_logs`) ?? 0
   const bridgeProvider = String(getSetting('masked_call_provider') || 'none')
   const bridgeConfigured = (bridgeProvider === 'twilio' && !!getSetting('masked_call_twilio_sid') && !!getSetting('masked_call_twilio_token') && !!getSetting('masked_call_caller_id'))
-    || (bridgeProvider === 'webhook' && !!getSetting('masked_call_webhook_url'))
+    || (bridgeProvider === 'webhook' && !!getSetting('masked_call_webhook_url') && !!getSetting('masked_call_webhook_secret'))
   return {
     totals: totals ?? {},
     by_suggested_agent: bySuggested,
@@ -726,8 +747,8 @@ export function listVaultPropertiesForLeadership(
   if (params.has_phone === 'yes') { where.push(`p.direct_mobile_enc IS NOT NULL AND p.direct_mobile_enc <> ''`) }
   else if (params.has_phone === 'no') { where.push(`(p.direct_mobile_enc IS NULL OR p.direct_mobile_enc = '')`) }
   if (params.q && params.q.trim()) {
-    const like = `%${params.q.trim().toLowerCase()}%`
-    where.push(`(lower(COALESCE(p.building_or_project,'')) LIKE ? OR lower(COALESCE(p.dubai_area_community,'')) LIKE ? OR lower(COALESCE(p.exact_unit_door_no,'')) LIKE ? OR lower(COALESCE(p.owner_name,'')) LIKE ? OR lower(COALESCE(p.external_deal_id,'')) LIKE ? OR lower(COALESCE(p.direct_mobile_masked,'')) LIKE ?)`)
+    const like = `%${escapeLike(params.q.trim().toLowerCase())}%`
+    where.push(`(lower(COALESCE(p.building_or_project,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.dubai_area_community,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.exact_unit_door_no,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.owner_name,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.external_deal_id,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.direct_mobile_masked,'')) LIKE ? ESCAPE '\\')`)
     args.push(like, like, like, like, like, like)
   }
 
@@ -769,9 +790,11 @@ export function assignVaultProperties(
   payload: { property_ids: number[]; agent_user_id: number; visible_fields?: Partial<VisibleFieldsPolicy> },
 ) {
   if (!canAccessCrmVault(user)) throw forbidden('Only Owner Shabib, Admin, and Manager Haseeb can assign CRM Vault properties.')
-  if (!payload.property_ids.length) throw bad('Select at least one property to assign.')
+  const ids = Array.from(new Set((payload.property_ids || []).map(Number).filter(n => Number.isInteger(n) && n > 0)))
+  if (!ids.length) throw bad('Select at least one property to assign.')
+  if (ids.length > 500) throw bad('You can assign at most 500 properties per batch.')
   const targetUser = q.get<{ id: number; name: string; email: string }>(
-    `SELECT id, name, email FROM users WHERE id = ? AND deleted_at IS NULL AND active = 1`,
+    `SELECT id, name, email FROM users WHERE id = ? AND deleted_at IS NULL AND active = 1 AND party_id IS NULL`,
     payload.agent_user_id,
   )
   if (!targetUser) throw notFound('Target agent account not found.')
@@ -780,25 +803,24 @@ export function assignVaultProperties(
   const policyJson = JSON.stringify(policy)
   const now = nowIso()
 
-  const held = q.val<number>(`SELECT COUNT(*) FROM crm_vault_properties WHERE custody = 'admin' AND id IN (${payload.property_ids.map(() => '?').join(',')})`, ...payload.property_ids) ?? 0
-  if (held) throw bad(`${held} of the selected leads are still in Admin Custody. The Admin must release them to the Operations Manager before they can be dispatched to staff.`)
-
   let updated = 0
   tx(() => {
-    for (const id of payload.property_ids) {
+    const held = q.val<number>(`SELECT COUNT(*) FROM crm_vault_properties WHERE custody = 'admin' AND id IN (${ids.map(() => '?').join(',')})`, ...ids) ?? 0
+    if (held) throw bad(`${held} of the selected leads are still in Admin Custody. The Admin must release them to the Operations Manager before they can be dispatched to staff.`)
+    for (const id of ids) {
       const res = q.run(
         `UPDATE crm_vault_properties
          SET assigned_user_id = ?, assigned_by_user_id = ?, assigned_at = ?, visible_fields_json = ?,
              vault_status = CASE WHEN vault_status = 'In Vault' THEN 'Assigned' ELSE vault_status END,
              updated_at = ?
-         WHERE id = ?`,
+         WHERE id = ? AND (custody IS NULL OR custody <> 'admin')`,
         targetUser.id, user.id, now, policyJson, now, id,
       )
       updated += res.changes
     }
     q.run(
       `INSERT INTO audit_log(at, user_id, user_name, entity, record_id, record_label, action, changes) VALUES (?,?,?,?,?,?,?,?)`,
-      now, user.id, user.name, 'crm_vault_properties', payload.property_ids[0] ?? null,
+      now, user.id, user.name, 'crm_vault_properties', ids[0] ?? null,
       `Assigned ${updated} vault properties to ${targetUser.name}`,
       'assign',
       JSON.stringify({ count: updated, agent_user_id: targetUser.id, agent_name: targetUser.name, visible_fields: policy }),
@@ -817,20 +839,35 @@ export function assignVaultProperties(
 
 export function unassignVaultProperties(user: SessionUser, propertyIds: number[]) {
   if (!canAccessCrmVault(user)) throw forbidden('Only Owner Shabib, Admin, and Manager Haseeb can unassign CRM Vault properties.')
-  if (!propertyIds.length) throw bad('Select at least one property.')
+  const ids = Array.from(new Set((propertyIds || []).map(Number).filter(n => Number.isInteger(n) && n > 0)))
+  if (!ids.length) throw bad('Select at least one property.')
+  if (ids.length > 500) throw bad('You can unassign at most 500 properties per batch.')
   const now = nowIso()
+  const topCustodian = isTopCustodian(user)
   let updated = 0
   tx(() => {
-    for (const id of propertyIds) {
+    if (!topCustodian) {
+      const held = q.val<number>(`SELECT COUNT(*) FROM crm_vault_properties WHERE custody = 'admin' AND id IN (${ids.map(() => '?').join(',')})`, ...ids) ?? 0
+      if (held) throw forbidden(`${held} of the selected leads are locked in Admin Custody. Only Owner or Admin can modify them.`)
+    }
+    const custodyGuard = topCustodian ? '' : ` AND (custody IS NULL OR custody <> 'admin')`
+    for (const id of ids) {
       const res = q.run(
         `UPDATE crm_vault_properties
          SET assigned_user_id = NULL, assigned_by_user_id = NULL, assigned_at = NULL, visible_fields_json = NULL,
              vault_status = 'In Vault', updated_at = ?
-         WHERE id = ?`,
+         WHERE id = ?${custodyGuard}`,
         now, id,
       )
       updated += res.changes
     }
+    q.run(
+      `INSERT INTO audit_log(at, user_id, user_name, entity, record_id, record_label, action, changes) VALUES (?,?,?,?,?,?,?,?)`,
+      now, user.id, user.name, 'crm_vault_properties', ids[0] ?? null,
+      `Unassigned ${updated} vault properties`,
+      'unassign',
+      JSON.stringify({ count: updated, property_ids: ids.slice(0, 50) }),
+    )
   })
   return { ok: true, unassigned: updated }
 }
@@ -858,13 +895,13 @@ export function listAgentAssignedProperties(
   user: SessionUser,
   params: { q?: string; status?: string; division?: string; page?: number; pageSize?: number },
 ) {
-  const where: string[] = ['assigned_user_id = ?']
+  const where: string[] = ['assigned_user_id = ?', `(custody IS NULL OR custody <> 'admin')`]
   const args: any[] = [user.id]
   if (params.status && params.status !== 'all') { where.push('vault_status = ?'); args.push(params.status) }
   if (params.division && params.division !== 'all') { where.push('deal_division = ?'); args.push(params.division) }
   if (params.q && params.q.trim()) {
-    const like = `%${params.q.trim().toLowerCase()}%`
-    where.push(`(lower(COALESCE(building_or_project,'')) LIKE ? OR lower(COALESCE(dubai_area_community,'')) LIKE ? OR lower(COALESCE(external_deal_id,'')) LIKE ?)`)
+    const like = `%${escapeLike(params.q.trim().toLowerCase())}%`
+    where.push(`(lower(COALESCE(building_or_project,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(dubai_area_community,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(external_deal_id,'')) LIKE ? ESCAPE '\\')`)
     args.push(like, like, like)
   }
   const page = Math.max(1, Number(params.page) || 1)
@@ -938,8 +975,11 @@ export function updateAgentAssignedProperty(
   propertyId: number,
   patch: { vault_status?: string; agent_notes?: string; agent_outcome?: string },
 ) {
-  const row = q.get<any>(`SELECT id, assigned_user_id, building_or_project, external_deal_id, vault_status FROM crm_vault_properties WHERE id = ?`, propertyId)
+  const row = q.get<any>(`SELECT id, assigned_user_id, building_or_project, external_deal_id, vault_status, custody FROM crm_vault_properties WHERE id = ?`, propertyId)
   if (!row) throw notFound('Property not found')
+  if (row.custody === 'admin' && !isTopCustodian(user)) {
+    throw forbidden('This lead is in Admin Custody and cannot be modified until released.')
+  }
   if (row.assigned_user_id !== user.id && !canAccessCrmVault(user)) throw forbidden('This property is not assigned to you.')
   if (patch.vault_status && !(VAULT_STATUSES as readonly string[]).includes(patch.vault_status)) {
     throw bad(`Invalid status: ${patch.vault_status}`)
@@ -975,6 +1015,7 @@ interface BridgeSession {
   callerId: string
   record: boolean
   logId: number
+  twimlUrl: string
   expiresAt: number
 }
 
@@ -985,18 +1026,53 @@ function pruneBridgeTokens() {
   for (const [k, v] of activeBridgeTokens) {
     if (v.expiresAt <= now) activeBridgeTokens.delete(k)
   }
+  while (activeBridgeTokens.size >= MAX_BRIDGE_TOKENS) {
+    const oldest = activeBridgeTokens.keys().next().value
+    if (oldest !== undefined) activeBridgeTokens.delete(oldest)
+    else break
+  }
 }
 
 function escapeXml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
 }
 
-/** Consumes a single-use 60-second bridge token and returns TwiML that connects the agent's answered call to the owner's real number via SWK Caller ID. */
-export function consumeBridgeTwiml(token: string): string {
+/** Verifies Twilio's X-Twilio-Signature HMAC-SHA1 header against the configured auth token. */
+export function verifyTwilioSignature(
+  requestUrl: string,
+  params: Record<string, string> | undefined,
+  signature: string,
+  authToken: string,
+): boolean {
+  if (!signature || !authToken || !requestUrl) return false
+  let payload = requestUrl
+  if (params) {
+    for (const k of Object.keys(params).sort()) payload += k + String(params[k] ?? '')
+  }
+  const expected = crypto.createHmac('sha1', authToken).update(payload).digest('base64')
+  const a = Buffer.from(expected)
+  const b = Buffer.from(signature)
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
+}
+
+/** Consumes a single-use 90-second bridge token and returns TwiML that connects the agent's answered call to the owner's real number via SWK Caller ID. */
+export function consumeBridgeTwiml(
+  token: string,
+  opts?: { signature?: string; requestUrl?: string; params?: Record<string, string> },
+): string {
   pruneBridgeTokens()
+  const expiredXml = `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="alice">This SWK masked call link has expired. Please initiate the call again from SWK OS.</Say><Hangup/></Response>`
   const sess = activeBridgeTokens.get(token)
-  if (!sess) {
-    return `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="alice">This SWK masked call link has expired. Please initiate the call again from SWK OS.</Say><Hangup/></Response>`
+  if (!sess) return expiredXml
+  const twilioToken = String(getSetting('masked_call_twilio_token') || '').trim()
+  if (twilioToken) {
+    const sig = String(opts?.signature || '').trim()
+    const checkUrl = String(opts?.requestUrl || sess.twimlUrl || '')
+    const valid = sig && (
+      verifyTwilioSignature(checkUrl, opts?.params, sig, twilioToken) ||
+      (sess.twimlUrl && checkUrl !== sess.twimlUrl && verifyTwilioSignature(sess.twimlUrl, opts?.params, sig, twilioToken))
+    )
+    if (!valid) return expiredXml
   }
   activeBridgeTokens.delete(token)
   const recordAttr = sess.record ? ' record="record-from-answer-dual"' : ''
@@ -1025,6 +1101,9 @@ export function resolveVaultOwnerForMaskedCall(
 ): { row: any; ownerE164: string } {
   const row = q.get<any>(`SELECT * FROM crm_vault_properties WHERE id = ?`, propertyId)
   if (!row) throw notFound('Property not found')
+  if (row.custody === 'admin' && !isTopCustodian(user)) {
+    throw forbidden('This lead is in Admin Custody and cannot be contacted until released.')
+  }
   if (row.assigned_user_id !== user.id && !canAccessCrmVault(user)) {
     throw forbidden('You can only place masked calls for properties assigned to you.')
   }
@@ -1060,13 +1139,13 @@ export async function initiateMaskedBridgeCall(
   const now = nowIso()
 
   const insertLog = (status: string, prov: string, sid: string | null, notes: string) => {
-    const res = q.run(
+    const id = q.insert(
       `INSERT INTO crm_masked_call_logs(vault_property_id, agent_user_id, agent_name, channel, provider, provider_call_sid, status, notes, created_at)
        VALUES (?,?,?,?,?,?,?,?,?)`,
       propertyId, user.id, user.name, 'masked_bridge_call', prov, sid, status, notes, now,
     )
     q.run(`UPDATE crm_vault_properties SET last_contacted_at = ?, updated_at = ? WHERE id = ?`, now, now, propertyId)
-    return Number(res.lastInsertRowid)
+    return id
   }
 
   if (provider === 'twilio') {
@@ -1076,20 +1155,27 @@ export async function initiateMaskedBridgeCall(
       insertLog('Bridge Misconfigured', 'twilio', null, 'Missing Twilio SID, Auth Token, or SWK Caller ID')
       throw new HttpError(409, 'Masked Bridge Calling (Twilio) is not fully configured yet. Ask Admin, Shabib, or Haseeb to set Twilio SID, Token, and SWK Caller ID in Settings. Owner number remains strictly hidden.')
     }
+    const configuredBase = String(process.env.APP_PUBLIC_URL || process.env.PUBLIC_URL || publicBaseUrl || '').trim()
+    const { url: safeBase } = await assertSafeExternalUrl(configuredBase, { label: 'Twilio callback base URL' })
     const bridgeToken = crypto.randomBytes(24).toString('base64url')
+    const twimlUrl = `${safeBase.origin}/api/public/crm-bridge/twiml/${bridgeToken}`
     const logId = insertLog('Initiating', 'twilio', null, `Two-leg masked bridge via SWK Caller ID ${callerId}`)
     pruneBridgeTokens()
-    activeBridgeTokens.set(bridgeToken, { ownerPhone, callerId, record, logId, expiresAt: Date.now() + 90_000 })
+    activeBridgeTokens.set(bridgeToken, { ownerPhone, callerId, record, logId, twimlUrl, expiresAt: Date.now() + 90_000 })
 
-    const twimlUrl = `${publicBaseUrl.replace(/\/+$/, '')}/api/public/crm-bridge/twiml/${bridgeToken}`
     const form = new URLSearchParams({ To: agentPhone, From: callerId, Url: twimlUrl })
     const auth = Buffer.from(`${sid}:${token}`).toString('base64')
-    const resp = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Calls.json`, {
+    const resp = await safeFetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Calls.json`, {
       method: 'POST',
+      timeoutMs: 12_000,
+      maxRedirects: 0,
+      allowedHostSuffixes: ['api.twilio.com'],
+      label: 'Twilio Voice API',
       headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
       body: form.toString(),
     })
-    const data: any = await resp.json().catch(() => ({}))
+    const rawBody = await readBoundedText(resp, 64 * 1024).catch(() => '')
+    const data: any = safeJson(rawBody, {})
     if (!resp.ok) {
       activeBridgeTokens.delete(bridgeToken)
       q.run(`UPDATE crm_masked_call_logs SET status = ?, notes = ? WHERE id = ?`, 'Failed', String(data?.message || resp.statusText).slice(0, 300), logId)
@@ -1108,10 +1194,11 @@ export async function initiateMaskedBridgeCall(
   if (provider === 'webhook') {
     const url = String(getSetting('masked_call_webhook_url') || '').trim()
     const secret = String(getSetting('masked_call_webhook_secret') || '').trim()
-    if (!url) {
-      insertLog('Bridge Misconfigured', 'webhook', null, 'Missing SIP/PBX Bridge Webhook URL')
-      throw new HttpError(409, 'Masked Bridge Webhook URL is not configured. Ask Admin, Shabib, or Haseeb to configure it in Settings. Owner number remains strictly hidden.')
+    if (!url || !secret) {
+      insertLog('Bridge Misconfigured', 'webhook', null, 'Missing SIP/PBX Bridge Webhook URL or signing secret')
+      throw new HttpError(409, 'Masked Bridge Webhook URL and signing secret must both be configured. Ask Admin, Shabib, or Haseeb to configure them in Settings. Owner number remains strictly hidden.')
     }
+    await assertSafeExternalUrl(url, { label: 'Masked call bridge webhook' })
     const logId = insertLog('Initiating', 'webhook', null, 'Dispatched to SWK SIP/PBX Masked Bridge')
     const body = JSON.stringify({
       log_id: logId,
@@ -1123,13 +1210,17 @@ export async function initiateMaskedBridgeCall(
       caller_id: callerId || undefined,
       record,
     })
-    const sig = secret ? crypto.createHmac('sha256', secret).update(body).digest('hex') : ''
-    const resp = await fetch(url, {
+    const sig = crypto.createHmac('sha256', secret).update(body).digest('hex')
+    const resp = await safeFetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(sig ? { 'X-SWK-Signature': sig } : {}) },
+      timeoutMs: 10_000,
+      maxRedirects: 0,
+      label: 'Masked call bridge webhook',
+      headers: { 'Content-Type': 'application/json', 'X-SWK-Signature': sig },
       body,
     })
-    const data: any = await resp.json().catch(() => ({}))
+    const rawBody = await readBoundedText(resp, 64 * 1024).catch(() => '')
+    const data: any = safeJson(rawBody, {})
     if (!resp.ok) {
       q.run(`UPDATE crm_masked_call_logs SET status = ?, notes = ? WHERE id = ?`, 'Failed', String(data?.error || resp.statusText).slice(0, 300), logId)
       throw new HttpError(502, `SIP Bridge failed: ${data?.error || resp.statusText}`)
@@ -1159,6 +1250,9 @@ export async function sendMaskedWhatsAppRelay(user: SessionUser, propertyId: num
   if (!text || text.length < 3) throw bad('Enter a message (at least 3 characters).')
   const row = q.get<any>(`SELECT * FROM crm_vault_properties WHERE id = ?`, propertyId)
   if (!row) throw notFound('Property not found')
+  if (row.custody === 'admin' && !isTopCustodian(user)) {
+    throw forbidden('This lead is in Admin Custody and cannot be contacted until released.')
+  }
   if (row.assigned_user_id !== user.id && !canAccessCrmVault(user)) {
     throw forbidden('You can only message owners of properties assigned to you.')
   }
@@ -1172,7 +1266,7 @@ export async function sendMaskedWhatsAppRelay(user: SessionUser, propertyId: num
   const now = nowIso()
   const signedMessage = `${text}\n\n— ${user.name}, SWK Properties LLC (Dubai)`
   const res = await sendWhatsApp(ownerPhone, signedMessage)
-  const log = q.run(
+  const logId = q.insert(
     `INSERT INTO crm_masked_call_logs(vault_property_id, agent_user_id, agent_name, channel, provider, provider_call_sid, status, notes, created_at)
      VALUES (?,?,?,?,?,?,?,?,?)`,
     propertyId, user.id, user.name, 'masked_whatsapp', 'whatsapp_cloud', null,
@@ -1184,5 +1278,5 @@ export async function sendMaskedWhatsAppRelay(user: SessionUser, propertyId: num
     throw new HttpError(409, `Masked WhatsApp Relay could not send: ${res.error || 'WhatsApp Cloud API not configured'}. Owner number remains strictly masked.`)
   }
   q.run(`UPDATE crm_vault_properties SET last_contacted_at = ?, updated_at = ? WHERE id = ?`, now, now, propertyId)
-  return { ok: true, log_id: Number(log.lastInsertRowid) }
+  return { ok: true, log_id: logId }
 }

@@ -112,7 +112,7 @@ async function main() {
   r = await api('POST', `/api/panel/jobs/${job.id}/tags`, { tag: 'vip-transfer' }); ok('add tag', r.status === 200)
   r = await api('POST', `/api/panel/jobs/${job.id}/refs`, { ref_type: 'Form F Ref', ref_value: 'MOU-8891' }); ok('add reference', r.status === 200)
   r = await api('POST', `/api/panel/jobs/${job.id}/like`); ok('like record', r.data.liked === true)
-  r = await api('POST', `/api/panel/jobs/${job.id}/video`); ok('start video call link', /^https:\/\/meet\.jit\.si\/SWK OS-jobs-/.test(r.data.url), r.data)
+  r = await api('POST', `/api/panel/jobs/${job.id}/video`); ok('start video call link', /^https:\/\/meet\.jit\.si\/SWK-OS-jobs-\d+-[0-9a-f]{32}$/.test(r.data.url), r.data)
   r = await api('POST', '/api/e/tasks', { title: 'Collect DLD Trustee Manager Cheque', due_date: '2026-11-10', link_entity: 'jobs', link_id: job.id }); ok('follow-up task linked to deal', r.status === 201 && String(r.data.link_label ?? '').startsWith(job.job_no), r.data)
   r = await api('POST', '/api/e/tickets', { subject: 'Snagging key handover query', customer_id: cust, link_entity: 'jobs', link_id: job.id, priority: 'High' }); ok('ticket linked to deal with SLA', r.status === 201 && !!r.data.due_at, r.data)
   r = await api('GET', `/api/panel/jobs/${job.id}`); const p = r.data

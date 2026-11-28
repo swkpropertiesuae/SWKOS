@@ -7,6 +7,7 @@ import path from 'node:path'
 const ownTmpDir = !process.env.DATABASE_URL ? fs.mkdtempSync(path.join(os.tmpdir(), 'swk-auth-recovery-')) : null
 if (ownTmpDir) process.env.DATA_DIR = ownTmpDir
 process.env.NODE_ENV = 'production'
+process.env.PUBLIC_URL = 'https://os.swkproperties.test'
 // Deliberately include CRLF / whitespace as often happens when .env is edited on Windows.
 process.env.OWNER_PASSWORD = 'Owner#Prod2026x\r\n'
 process.env.ADMIN_SWK_PASSWORD = ''
@@ -45,15 +46,16 @@ async function run() {
   }
 
   // 1. Trimmed env passwords & ADMIN_PASSWORD fallback + MANAGER_PASSWORD applied cleanly.
+  //    Predictable Firstname@swk2026 pattern passwords MUST be rejected in production!
   check('Owner signs in with trimmed OWNER_PASSWORD', canLogin('shabib@swk.properties', 'Owner#Prod2026x'))
   check('Admin signs in with trimmed ADMIN_PASSWORD fallback', canLogin('admin@swk.properties', 'Admin#Prod2026x'))
   check('Manager signs in with trimmed MANAGER_PASSWORD', canLogin('haseeb@swk.properties', 'Manager#Prod2026x'))
-  check('Staff signs in with initial pattern password', canLogin('talha@swk.properties', swkPatternPassword('talha@swk.properties')))
-  check('Staff alias signs in (fareed@swk.properties -> fareed@swk.rent)', canLogin('fareed@swk.properties', swkPatternPassword('fareed@swk.rent')))
+  check('Production rejects predictable pattern password for staff (Talha)', !canLogin('talha@swk.properties', swkPatternPassword('talha@swk.properties')))
+  check('Production rejects predictable pattern password for alias (Fareed)', !canLogin('fareed@swk.properties', swkPatternPassword('fareed@swk.rent')))
   check('Admin alias signs in (admin@swk.property -> admin@swk.properties)', canLogin('admin@swk.property', 'Admin#Prod2026x'))
 
   // 2. Simulate production damage from a28edb2's retireSwk2026PatternPasswords():
-  //    - pwreset:retire-swk2026-pattern = '1' and pwreset:swk2026-pattern = '1' already set
+  //    - pwreset:retire-swk2026-pattern = '1' already set
   //    - pwsecret:admin / pwsecret:owner ALREADY match the current .env hash
   //    - Admin, Owner, and un-changed Staff were overwritten with random unknown passwords + must_change_password = 1
   //    - One staff member (saifullah) already chose a personal password (must_change_password = 0)
@@ -70,17 +72,16 @@ async function run() {
 
   // Before recovery, Admin / Owner / Talha / Fareed are all broken.
   check('clobbered Admin cannot sign in before recovery', !canLogin('admin@swk.properties', 'Admin#Prod2026x'))
-  check('clobbered Talha cannot sign in before recovery', !canLogin('talha@swk.properties', swkPatternPassword('talha@swk.properties')))
+  check('clobbered Talha cannot sign in with pattern password', !canLogin('talha@swk.properties', swkPatternPassword('talha@swk.properties')))
 
-  // Run startup recovery (simulating container restart on the fixed build).
+  // Run startup recovery (simulating container restart on the hardened build).
   await runStartupDataTasks()
 
   check('recovery restores Admin to configured env password & unlocks', canLogin('admin@swk.properties', 'Admin#Prod2026x'))
   check('recovery clears Admin must_change_password when env secret applied', q.val<number>(`SELECT must_change_password FROM users WHERE lower(email) = 'admin@swk.properties'`) === 0)
   check('recovery restores Owner to configured env password & unlocks', canLogin('shabib@swk.properties', 'Owner#Prod2026x'))
-  check('recovery restores clobbered Talha to temporary pattern password', canLogin('talha@swk.properties', swkPatternPassword('talha@swk.properties')))
-  check('recovery keeps Talha must_change_password = 1', q.val<number>(`SELECT must_change_password FROM users WHERE lower(email) = 'talha@swk.properties'`) === 1)
-  check('recovery restores clobbered Fareed to temporary pattern password', canLogin('fareed@swk.rent', swkPatternPassword('fareed@swk.rent')))
+  check('hardened recovery does NOT restore predictable pattern password for Talha', !canLogin('talha@swk.properties', swkPatternPassword('talha@swk.properties')))
+  check('hardened recovery does NOT restore predictable pattern password for Fareed', !canLogin('fareed@swk.rent', swkPatternPassword('fareed@swk.rent')))
   check('recovery preserves Saifullah personal password (must_change_password = 0)', canLogin('saifullah@swk.properties', 'Saifullah-Personal#99'))
 
   // 2b. Verify recovery is idempotent (a subsequent personal password change is NOT overwritten on next restart).
@@ -88,15 +89,14 @@ async function run() {
   await runStartupDataTasks()
   check('second restart preserves Admin personal password after recovery', canLogin('admin@swk.properties', 'Admin-NewPersonal#2026'))
 
-  // 2c. Verify recovery fallback when ADMIN_SWK_PASSWORD/ADMIN_PASSWORD is NOT set in env and Admin was clobbered (must_change_password = 1).
+  // 2c. Verify hardened recovery NEVER falls back to Admin@swk2026 when ADMIN_SWK_PASSWORD/ADMIN_PASSWORD is unset.
   const prevAdminEnv = process.env.ADMIN_PASSWORD
   delete process.env.ADMIN_PASSWORD
   delete process.env.ADMIN_SWK_PASSWORD
   q.run(`DELETE FROM settings WHERE key = 'pwreset:recover-retired-2026-11-25'`)
   q.run(`UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 5, locked_until = ? WHERE lower(email) = 'admin@swk.properties'`, randomClobber(), futureLock)
   await runStartupDataTasks()
-  check('recovery restores Admin to Admin@swk2026 (must change) when no env password is set', canLogin('admin@swk.properties', swkPatternPassword('admin@swk.properties')))
-  check('recovered Admin without env secret must change password on sign-in', q.val<number>(`SELECT must_change_password FROM users WHERE lower(email) = 'admin@swk.properties'`) === 1)
+  check('hardened recovery refuses Admin@swk2026 fallback when env secret is unset', !canLogin('admin@swk.properties', swkPatternPassword('admin@swk.properties')))
   // Restore env password and verify applyConfiguredPasswords unlocks and applies a new env secret.
   process.env.ADMIN_SWK_PASSWORD = 'Admin#Fresh2026!'
   applyConfiguredPasswords()
@@ -112,7 +112,8 @@ async function run() {
   check('Saifullah can still sign in right after 1 typo post-lockout', canLogin('saifullah@swk.properties', 'Saifullah-Personal#99'))
 
   // 4. checkPasswordForCheckin resolves aliases and isolates failures per account on shared office IP.
-  q.run(`UPDATE users SET password_hash = ?, must_change_password = 0 WHERE lower(email) = 'fareed@swk.rent'`, hashPassword('Fareed-Office#2026'))
+  // Hardened recovery intentionally leaves clobbered staff locked; an administrator reset (simulated here) unlocks them.
+  q.run(`UPDATE users SET password_hash = ?, must_change_password = 0, failed_logins = 0, locked_until = NULL WHERE lower(email) = 'fareed@swk.rent'`, hashPassword('Fareed-Office#2026'))
   const officeIp = '2.50.42.191'
   for (let i = 0; i < 8; i++) {
     try { checkPasswordForCheckin('talha@swk.properties', 'Wrong-Pass!', officeIp) } catch { /* expected */ }

@@ -11,7 +11,7 @@ import { CustomSelect } from './CustomSelect'
 import { FormAttachmentField } from './FormAttachmentField'
 import { TaskFollowUpDrawer, followUpStageBadgeClass } from './TaskFollowUpDrawer'
 import { useToast } from '../lib/toast'
-import { cls,fmtDate,fmtIsoStamp,fmtDateTime,todayIso } from '../lib/format'
+import { cls,fmtDate,fmtIsoStamp,safeExternalUrl,todayIso } from '../lib/format'
 import { recordPath } from './EntityList'
 import { optValue } from '@shared/types'
 
@@ -68,7 +68,7 @@ function Comments({ entity, id, refresh }: any) {
   return (<div>
     <textarea className="textarea" rows={3} placeholder="Write a comment… use @Full Name to notify a colleague (Ctrl+Enter to post)" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void send() }} />
     <div className="flex justify-end mt-2"><button className="btn green sm" disabled={!text.trim()} onClick={() => void send()}><Send /> Post</button></div>
-    <div className="mt-3">{!q.data ? <Loading /> : q.data.length === 0 ? <p className="text-sm text-muted text-center py-6">No comments yet.</p> : q.data.map(c => <Row key={c.id} onDelete={c.user_id === me?.id ? async () => { await del(`/api/panel/${entity}/${id}/comments/${c.id}`); void qc.invalidateQueries({ queryKey: ['comments', entity, String(id)] }); refresh() } : undefined}><div className="text-xs text-muted"><b className="text-ink">{c.user_name}</b> · {fmtIsoStamp(c.created_at)}</div><div className="whitespace-pre-wrap text-[13.5px] mt-0.5">{c.body}</div></Row>)}</div>
+    <div className="mt-3">{!q.data ? <Loading /> : q.data.length === 0 ? <p className="text-sm text-muted text-center py-6">No comments yet.</p> : q.data.map(c => <Row key={c.id} onDelete={c.user_id === me?.id ? async () => { try { await del(`/api/panel/${entity}/${id}/comments/${c.id}`); void qc.invalidateQueries({ queryKey: ['comments', entity, String(id)] }); refresh() } catch (e: any) { toast.error(e.message || 'Failed to delete comment') } } : undefined}><div className="text-xs text-muted"><b className="text-ink">{c.user_name}</b> · {fmtIsoStamp(c.created_at)}</div><div className="whitespace-pre-wrap text-[13.5px] mt-0.5">{c.body}</div></Row>)}</div>
   </div>)
 }
 
@@ -88,11 +88,11 @@ function FollowUps({ entity, id, title, refresh }: any) {
       <FormAttachmentField compact files={files} onChange={setFiles} label="Attach file" />
       <button className="btn green sm self-end" disabled={!t.trim()} onClick={() => void add()}><Plus /> Add follow-up</button></div>
     <div className="mt-3">{!q.data ? <Loading /> : q.data.rows.length === 0 ? <p className="text-sm text-muted text-center py-6">No follow-ups.</p> : q.data.rows.map(r => (
-      <Row key={r.id}><div className="flex items-start gap-2"><input type="checkbox" className="mt-1 accent-emerald" checked={r.status === 'Done'} onChange={async e => { await put(`/api/e/tasks/${r.id}`, { status: e.target.checked ? 'Done' : 'To do', version: r.version }); inv() }} aria-label="Done" />
+      <Row key={r.id}><div className="flex items-start gap-2"><input type="checkbox" className="mt-1 accent-emerald" checked={r.status === 'Done'} onChange={async e => { try { await put(`/api/e/tasks/${r.id}`, { status: e.target.checked ? 'Done' : 'To do', version: r.version }, { 'x-swk-audit-reason': 'Follow-up completion toggled in side panel' }); inv() } catch (err: any) { toast.error(err.message || 'Could not update follow-up') } }} aria-label="Done" />
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className={cls('font-semibold text-ink', r.status === 'Done' && 'line-through text-muted')}>{r.title}</div>
-            <button type="button" onClick={() => setActiveTask({ id: r.id, title: r.title })} className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#121212] px-2 py-0.5 text-[10px] font-bold text-[#51fec0] cursor-pointer"><MessageSquarePlus size={10} /> Log{r._followup_count > 0 ? ` (${r._followup_count})` : ''}</button>
+            <button type="button" onClick={() => setActiveTask({ id: r.id, title: r.title })} className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#0f2a33] px-2 py-0.5 text-[10px] font-bold text-[#d4a752] hover:bg-[#163a45] cursor-pointer"><MessageSquarePlus size={10} /> Log{r._followup_count > 0 ? ` (${r._followup_count})` : ''}</button>
           </div>
           <div className="text-xs text-muted flex flex-wrap items-center gap-1.5 mt-0.5">
             <span>Due {fmtDate(r.due_date)} · {r._labels.assignee_id}</span>
@@ -117,8 +117,8 @@ export function Attachments({ entity, id, refresh }: any) {
     <label className={cls('block border-2 border-dashed rounded-xl p-5 text-center cursor-pointer text-sm', drag ? 'border-emerald bg-mint' : 'border-line-strong hover:bg-hover')} onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={e => { e.preventDefault(); setDrag(false); void go(e.dataTransfer.files) }}>
       <input type="file" multiple hidden onChange={e => { if (e.target.files) void go(e.target.files); e.target.value = '' }} />{busy ? 'Uploading…' : <><b>Drop files here</b> or click to browse<div className="text-xs text-muted mt-1">Max 25 MB per file · PDF, images, Office files, ZIP…</div></>}</label>
     <div className="mt-3">{!q.data ? <Loading /> : q.data.rows.length === 0 ? <p className="text-sm text-muted text-center py-6">No documents attached.</p> : q.data.rows.map(f => (
-      <Row key={f.id} onDelete={async () => { if (await dlg.confirm({ title: 'Remove document?', message: f.file_name, danger: true, ok: 'Remove' })) { await del(`/api/files/${f.id}`); void qc.invalidateQueries({ queryKey: ['attach', entity, id] }); refresh() } }}>
-        <a className="link flex items-center gap-1.5" href={resolveApiUrl(`/api/files/${f.id}/download`)} onClick={e => { e.preventDefault(); void openAuthFile(`/api/files/${f.id}/download`, f.file_name).catch(err => toast.error(err.message)) }} target="_blank" rel="noreferrer"><Download size={14} />{f.file_name}</a>
+      <Row key={f.id} onDelete={async () => { if (await dlg.confirm({ title: 'Remove document?', message: f.file_name, danger: true, ok: 'Remove' })) { try { await del(`/api/files/${f.id}`); void qc.invalidateQueries({ queryKey: ['attach', entity, id] }); refresh() } catch (e: any) { toast.error(e.message || 'Could not remove file') } } }}>
+        <a className="link flex items-center gap-1.5" href={resolveApiUrl(`/api/files/${f.id}/download`)} onClick={e => { e.preventDefault(); void openAuthFile(`/api/files/${f.id}/download`, f.file_name).catch(err => toast.error(err.message)) }} target="_blank" rel="noopener noreferrer"><Download size={14} />{f.file_name}</a>
         <div className="text-xs text-muted">{f.category} · v{f.doc_version} · {(f.size / 1024).toFixed(0)} KB · {fmtIsoStamp(f.created_at)}{f.expiry_date && <> · <span className={f.expiry_date < todayIso() ? 'text-signal font-bold' : ''}>expires {fmtDate(f.expiry_date)}</span></>}</div></Row>))}</div>
   </div>)
 }
@@ -130,17 +130,17 @@ function Refs({ entity, id, refresh }: any) {
   const add = async () => { try { await post(`/api/panel/${entity}/${id}/refs`, { ref_type: type, ref_value: val, note: note || undefined }); setVal(''); setNote(''); void qc.invalidateQueries({ queryKey: ['refs', entity, String(id)] }); refresh() } catch (e: any) { toast.error(e.message) } }
   return (<div>
     <div className="grid gap-2"><CustomSelect className="select" value={type} onChange={e => setType(e.target.value)}>{types.map(t => <option key={t}>{t}</option>)}</CustomSelect><input className="input" placeholder="Reference number" value={val} onChange={e => setVal(e.target.value)} /><input className="input" placeholder="Note (optional)" value={note} onChange={e => setNote(e.target.value)} /><button className="btn green sm self-end" disabled={!val.trim()} onClick={() => void add()}><Plus /> Add reference</button></div>
-    <div className="mt-3">{!q.data ? <Loading /> : q.data.length === 0 ? <p className="text-sm text-muted text-center py-6">No references.</p> : q.data.map(r => <Row key={r.id} onDelete={async () => { await del(`/api/panel/${entity}/${id}/refs/${r.id}`); void qc.invalidateQueries({ queryKey: ['refs', entity, String(id)] }); refresh() }}><div className="text-xs text-muted">{r.ref_type}</div><div className="font-bold text-ink">{r.ref_value}</div>{r.note && <div className="text-xs">{r.note}</div>}</Row>)}</div>
+    <div className="mt-3">{!q.data ? <Loading /> : q.data.length === 0 ? <p className="text-sm text-muted text-center py-6">No references.</p> : q.data.map(r => <Row key={r.id} onDelete={async () => { try { await del(`/api/panel/${entity}/${id}/refs/${r.id}`); void qc.invalidateQueries({ queryKey: ['refs', entity, String(id)] }); refresh() } catch (e: any) { toast.error(e.message || 'Could not remove reference') } }}><div className="text-xs text-muted">{r.ref_type}</div><div className="font-bold text-ink">{r.ref_value}</div>{r.note && <div className="text-xs">{r.note}</div>}</Row>)}</div>
   </div>)
 }
 
 function Tags({ entity, id, refresh }: any) {
-  const qc = useQueryClient(); const q = useList<string[]>(['tags', entity, String(id)], `/api/panel/${entity}/${id}/tags`); const all = useList<any[]>(['alltags'], '/api/tags')
+  const qc = useQueryClient(); const toast = useToast(); const q = useList<string[]>(['tags', entity, String(id)], `/api/panel/${entity}/${id}/tags`); const all = useList<any[]>(['alltags'], '/api/tags')
   const [t, setT] = useState('')
-  const add = async (tag: string) => { if (!tag.trim()) return; await post(`/api/panel/${entity}/${id}/tags`, { tag }); setT(''); void qc.invalidateQueries({ queryKey: ['tags', entity, String(id)] }); void qc.invalidateQueries({ queryKey: ['alltags'] }); refresh() }
+  const add = async (tag: string) => { if (!tag.trim()) return; try { await post(`/api/panel/${entity}/${id}/tags`, { tag }); setT(''); void qc.invalidateQueries({ queryKey: ['tags', entity, String(id)] }); void qc.invalidateQueries({ queryKey: ['alltags'] }); refresh() } catch (e: any) { toast.error(e.message || 'Could not add tag') } }
   return (<div>
     <div className="flex gap-2"><input className="input" list="taglist" placeholder="Add a tag (e.g. urgent, exclusive, vip)" value={t} onChange={e => setT(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void add(t) }} /><datalist id="taglist">{all.data?.map(x => <option key={x.tag} value={x.tag} />)}</datalist><button className="btn green sm" onClick={() => void add(t)} disabled={!t.trim()}><Plus /></button></div>
-    <div className="flex flex-wrap gap-2 mt-4">{!q.data ? <Loading /> : q.data.length === 0 ? <p className="text-sm text-muted w-full text-center py-6">No tags.</p> : q.data.map(tag => <span key={tag} className="badge teal">{tag}<button className="ml-1 bg-transparent border-0 cursor-pointer text-inherit p-0" aria-label={`Remove ${tag}`} onClick={async () => { await del(`/api/panel/${entity}/${id}/tags/${encodeURIComponent(tag)}`); void qc.invalidateQueries({ queryKey: ['tags', entity, String(id)] }); refresh() }}>×</button></span>)}</div>
+    <div className="flex flex-wrap gap-2 mt-4">{!q.data ? <Loading /> : q.data.length === 0 ? <p className="text-sm text-muted w-full text-center py-6">No tags.</p> : q.data.map(tag => <span key={tag} className="badge teal">{tag}<button className="ml-1 bg-transparent border-0 cursor-pointer text-inherit p-0" aria-label={`Remove ${tag}`} onClick={async () => { try { await del(`/api/panel/${entity}/${id}/tags/${encodeURIComponent(tag)}`); void qc.invalidateQueries({ queryKey: ['tags', entity, String(id)] }); refresh() } catch (e: any) { toast.error(e.message || 'Could not remove tag') } }}>×</button></span>)}</div>
   </div>)
 }
 
@@ -151,13 +151,13 @@ function Links({ entity, id, refresh }: any) {
   return (<div>
     <div className="grid gap-2"><select className="select" value={to} onChange={e => { setTo(e.target.value); setTid(null) }}>{LINKABLE.map(k => <option key={k} value={k}>{def(k).label}</option>)}</select><RefSelect key={to} entity={to} value={tid} onChange={setTid} placeholder={`Search ${def(to).plural.toLowerCase()}…`} />
       <button className="btn green sm self-end" disabled={!tid} onClick={async () => { try { await post(`/api/panel/${entity}/${id}/links`, { to_entity: to, to_id: tid }); setTid(null); void qc.invalidateQueries({ queryKey: ['links', entity, String(id)] }); refresh() } catch (e: any) { toast.error(e.message) } }}><Plus /> Link record</button></div>
-    <div className="mt-3">{!q.data ? <Loading /> : q.data.length === 0 ? <p className="text-sm text-muted text-center py-6">No linked records.</p> : q.data.map(l => <Row key={l.id} onDelete={async () => { await del(`/api/panel/${entity}/${id}/links/${l.id}`); void qc.invalidateQueries({ queryKey: ['links', entity, String(id)] }); refresh() }}><div className="text-xs text-muted">{l.type_label}</div><Link className="link inline-flex items-center gap-1" to={recordPath(l.to_entity, l.to_id)}>{l.label}<ExternalLink size={12} /></Link></Row>)}</div>
+    <div className="mt-3">{!q.data ? <Loading /> : q.data.length === 0 ? <p className="text-sm text-muted text-center py-6">No linked records.</p> : q.data.map(l => <Row key={l.id} onDelete={async () => { try { await del(`/api/panel/${entity}/${id}/links/${l.id}`); void qc.invalidateQueries({ queryKey: ['links', entity, String(id)] }); refresh() } catch (e: any) { toast.error(e.message || 'Could not unlink record') } }}><div className="text-xs text-muted">{l.type_label}</div><Link className="link inline-flex items-center gap-1" to={recordPath(l.to_entity, l.to_id)}>{l.label}<ExternalLink size={12} /></Link></Row>)}</div>
   </div>)
 }
 
 function Likes({ entity, id, liked, refresh }: any) {
-  const qc = useQueryClient(); const q = useList<any[]>(['likes', entity, String(id)], `/api/panel/${entity}/${id}/likes`)
-  return (<div><button className={cls('btn', liked ? 'green' : 'outline')} onClick={async () => { await post(`/api/panel/${entity}/${id}/like`); void qc.invalidateQueries({ queryKey: ['likes', entity, String(id)] }); refresh() }}><ThumbsUp /> {liked ? 'Liked' : 'Like this record'}</button>
+  const qc = useQueryClient(); const toast = useToast(); const q = useList<any[]>(['likes', entity, String(id)], `/api/panel/${entity}/${id}/likes`)
+  return (<div><button className={cls('btn', liked ? 'green' : 'outline')} onClick={async () => { try { await post(`/api/panel/${entity}/${id}/like`); void qc.invalidateQueries({ queryKey: ['likes', entity, String(id)] }); refresh() } catch (e: any) { toast.error(e.message || 'Could not update like') } }}><ThumbsUp /> {liked ? 'Liked' : 'Like this record'}</button>
     <div className="mt-3">{!q.data ? <Loading /> : q.data.length === 0 ? <p className="text-sm text-muted py-4">Nobody has liked this yet.</p> : q.data.map((l, i) => <Row key={i}><b className="text-ink">{l.name}</b> <span className="text-xs text-muted">· {fmtIsoStamp(l.created_at)}</span></Row>)}</div></div>)
 }
 
@@ -181,9 +181,9 @@ function Complaints({ entity, id, refresh }: any) {
 
 function VideoCalls({ entity, id, refresh }: any) {
   const qc = useQueryClient(); const q = useList<any[]>(['video', entity, String(id)], `/api/panel/${entity}/${id}/video`); const toast = useToast()
-  return (<div><button className="btn green" onClick={async () => { try { const r = await post<{ url: string }>(`/api/panel/${entity}/${id}/video`); window.open(r.url, '_blank', 'noopener'); void qc.invalidateQueries({ queryKey: ['video', entity, String(id)] }); refresh() } catch (e: any) { toast.error(e.message) } }}><Video /> Start video call</button>
+  return (<div><button className="btn green" onClick={async () => { try { const r = await post<{ url: string }>(`/api/panel/${entity}/${id}/video`); const safe = safeExternalUrl(r.url); if (safe) window.open(safe, '_blank', 'noopener,noreferrer'); void qc.invalidateQueries({ queryKey: ['video', entity, String(id)] }); refresh() } catch (e: any) { toast.error(e.message) } }}><Video /> Start video call</button>
     <p className="text-xs text-muted mt-2">Creates a private Jitsi Meet room (no account needed) and posts the link as a comment so teammates can join.</p>
-    <div className="mt-3">{!q.data ? <Loading /> : q.data.length === 0 ? <p className="text-sm text-muted text-center py-6">No calls yet.</p> : q.data.map(v => <Row key={v.id}><a className="link" href={v.url} target="_blank" rel="noreferrer">{v.url.replace('https://', '')}</a><div className="text-xs text-muted">{v.user_name} · {fmtIsoStamp(v.created_at)}</div></Row>)}</div></div>)
+    <div className="mt-3">{!q.data ? <Loading /> : q.data.length === 0 ? <p className="text-sm text-muted text-center py-6">No calls yet.</p> : q.data.map(v => { const href = safeExternalUrl(v.url); return <Row key={v.id}>{href ? <a className="link" href={href} target="_blank" rel="noopener noreferrer">{String(v.url).replace(/^https?:\/\//, '')}</a> : <span className="text-muted">Invalid call URL</span>}<div className="text-xs text-muted">{v.user_name} · {fmtIsoStamp(v.created_at)}</div></Row> })}</div></div>)
 }
 
 function HistoryTab({ entity, id }: any) {
@@ -198,4 +198,3 @@ function HistoryTab({ entity, id }: any) {
         {h.changes && <div className="mt-1 text-[12.5px] grid gap-0.5">{Object.entries<any>(h.changes).slice(0, 14).map(([k, v]) => k === '_children' ? <div key={k} className="text-muted">Lines changed: {Object.entries<any>(v).map(([ck, [a, b]]) => `${ck} ${a}→${b}`).join(', ')}</div> : <div key={k}><span className="text-muted">{label(k)}:</span> <s className="text-muted">{show(v[0])}</s> <Check size={11} className="inline text-muted" /> <b>{show(v[1])}</b></div>)}</div>}
       </li>))}</ol>)
 }
-void fmtDateTime

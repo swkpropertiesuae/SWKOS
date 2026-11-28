@@ -37,9 +37,17 @@ const KIND_LABEL: Record<string, string> = {
  */
 export function LiveNotifications() {
   const [items, setItems] = useState<N[]>([])
-  const seen = useRef<number>(-1)
+  const seen = useRef<number>(Number.MAX_SAFE_INTEGER)
+  const dismissTimers = useRef<number[]>([])
   const nav = useNavigate()
   const qc = useQueryClient()
+
+  useEffect(() => {
+    return () => {
+      for (const id of dismissTimers.current) window.clearTimeout(id)
+      dismissTimers.current = []
+    }
+  }, [])
 
   const handle = useCallback(
     (n: N, silent = false) => {
@@ -53,7 +61,11 @@ export function LiveNotifications() {
         chime()
       }
       setItems(a => [n, ...a].slice(0, 4))
-      window.setTimeout(() => setItems(a => a.filter(x => x.id !== n.id)), 9000)
+      const tid = window.setTimeout(() => {
+        dismissTimers.current = dismissTimers.current.filter(x => x !== tid)
+        setItems(a => a.filter(x => x.id !== n.id))
+      }, 9000)
+      dismissTimers.current.push(tid)
       if (document.hidden) {
         void desktopAlert(n.title, n.body || '', `swk-ops-${n.id}`, () => {
           if (n.link) nav(n.link)
@@ -69,13 +81,15 @@ export function LiveNotifications() {
     let timer: number | null = null
     let backoff = 1500
 
-    // Remember current highest ID so only new notifications pop up
+    // Remember current highest ID so only new notifications pop up (never replay historical backlog)
     void get<{ rows: N[] }>('/api/notifications')
       .then(r => {
         const top = Math.max(0, ...r.rows.map(x => x.id))
-        if (seen.current < top) seen.current = top
+        seen.current = seen.current === Number.MAX_SAFE_INTEGER ? top : Math.max(seen.current, top)
       })
-      .catch(() => {})
+      .catch(() => {
+        if (seen.current === Number.MAX_SAFE_INTEGER) seen.current = 0
+      })
 
     const connect = async () => {
       if (stopped || es || typeof EventSource === 'undefined') return

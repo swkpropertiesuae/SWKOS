@@ -1,6 +1,10 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, buildClientHeaders, get, getFetchCredentials, post, resolveApiUrl } from '../../lib/api'
+import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
+import { canAccessCrmVault } from '@shared/swk-staff-access'
+import { ErrorBox, Loading } from '../../ui/kit'
 import { HandoverCustody } from './HandoverCustody'
 import { CustomSelect } from '../../components/CustomSelect'
 import {
@@ -27,8 +31,20 @@ const DEFAULT_POLICY = {
 }
 
 export default function CrmVaultPage() {
+  const { me, loading: metaLoading } = useMeta()
+  const allowed = canAccessCrmVault(me)
   const toast = useToast()
-  const [tab, setTab] = useState<'custody' | 'vault' | 'routes' | 'calls' | 'setup'>(() => (new URLSearchParams(window.location.search).get('tab') === 'custody' ? 'custody' : 'vault'))
+  const [sp, setSp] = useSearchParams()
+  const tabParam = sp.get('tab')
+  const tab: 'custody' | 'vault' | 'routes' | 'calls' | 'setup' =
+    tabParam === 'custody' || tabParam === 'routes' || tabParam === 'calls' || tabParam === 'setup' ? tabParam : 'vault'
+  const setTab = (next: 'custody' | 'vault' | 'routes' | 'calls' | 'setup') => {
+    const n = new URLSearchParams(sp)
+    if (next === 'vault') n.delete('tab')
+    else n.set('tab', next)
+    setSp(n, { replace: true })
+  }
+  const vaultSeqRef = useRef(0)
   const [summary, setSummary] = useState<any>(null)
   const [filters, setFilters] = useState<{ suggested_agents: string[]; divisions: string[]; communities: string[] }>({
     suggested_agents: [], divisions: [], communities: [],
@@ -72,6 +88,7 @@ export default function CrmVaultPage() {
   const [uploading, setUploading] = useState(false)
 
   const loadMeta = useCallback(async () => {
+    if (!allowed) return
     try {
       const [s, f, a] = await Promise.all([
         get('/api/crm-vault/summary'),
@@ -84,9 +101,11 @@ export default function CrmVaultPage() {
     } catch (e: any) {
       toast.error(e.message || 'Could not load CRM Vault summary')
     }
-  }, [toast])
+  }, [allowed, toast])
 
   const loadVault = useCallback(async () => {
+    if (!allowed) return
+    const seq = ++vaultSeqRef.current
     setLoading(true)
     try {
       const res = await get('/api/crm-vault/properties', {
@@ -101,41 +120,46 @@ export default function CrmVaultPage() {
         page,
         pageSize: 50,
       })
+      if (seq !== vaultSeqRef.current) return
       setRows(res.rows || [])
       setTotal(res.total || 0)
     } catch (e: any) {
+      if (seq !== vaultSeqRef.current) return
       toast.error(e.message || 'Could not load vault properties')
     } finally {
-      setLoading(false)
+      if (seq === vaultSeqRef.current) setLoading(false)
     }
-  }, [q, dataset, suggestedAgent, assignedFilter, division, community, statusFilter, hasPhone, page, toast])
+  }, [allowed, q, dataset, suggestedAgent, assignedFilter, division, community, statusFilter, hasPhone, page, toast])
 
   const loadRoutes = useCallback(async () => {
+    if (!allowed) return
     try {
       const res = await get('/api/crm-vault/routes', { captain: routeCaptain })
       setRoutes(res.rows || [])
     } catch (e: any) { toast.error(e.message) }
-  }, [routeCaptain, toast])
+  }, [allowed, routeCaptain, toast])
 
   const loadCalls = useCallback(async () => {
+    if (!allowed) return
     try {
       const res = await get('/api/crm-vault/call-logs')
       setCallLogs(res.rows || [])
     } catch (e: any) { toast.error(e.message) }
-  }, [toast])
+  }, [allowed, toast])
 
   const loadBridge = useCallback(async () => {
+    if (!allowed) return
     try {
       const res = await get('/api/crm-vault/bridge-settings')
       setBridge((b: any) => ({ ...b, ...res, masked_call_twilio_token: '', masked_call_webhook_secret: '' }))
     } catch (e: any) { toast.error(e.message) }
-  }, [toast])
+  }, [allowed, toast])
 
-  useEffect(() => { loadMeta() }, [loadMeta])
-  useEffect(() => { if (tab === 'vault') loadVault() }, [tab, loadVault])
-  useEffect(() => { if (tab === 'routes') loadRoutes() }, [tab, loadRoutes])
-  useEffect(() => { if (tab === 'calls') loadCalls() }, [tab, loadCalls])
-  useEffect(() => { if (tab === 'setup') loadBridge() }, [tab, loadBridge])
+  useEffect(() => { if (allowed) void loadMeta() }, [allowed, loadMeta])
+  useEffect(() => { if (allowed && tab === 'vault') void loadVault() }, [allowed, tab, loadVault])
+  useEffect(() => { if (allowed && tab === 'routes') void loadRoutes() }, [allowed, tab, loadRoutes])
+  useEffect(() => { if (allowed && tab === 'calls') void loadCalls() }, [allowed, tab, loadCalls])
+  useEffect(() => { if (allowed && tab === 'setup') void loadBridge() }, [allowed, tab, loadBridge])
 
   const toggleSelect = (id: number) => {
     setSelected(prev => {
@@ -220,6 +244,13 @@ export default function CrmVaultPage() {
   }
 
   const saveBridge = async () => {
+    if (bridge.masked_call_provider === 'webhook') {
+      const webhookUrl = String(bridge.masked_call_webhook_url || '').trim()
+      if (!/^https:\/\//i.test(webhookUrl)) {
+        toast.error('Bridge webhook URL must use encrypted https://')
+        return
+      }
+    }
     setBusy(true)
     try {
       await post('/api/crm-vault/bridge-settings', bridge)
@@ -242,6 +273,9 @@ export default function CrmVaultPage() {
     } catch (e: any) { toast.error(e.message) }
   }
 
+  if (metaLoading) return <Loading label="Loading CRM Vault…" />
+  if (!allowed) return <ErrorBox error={new Error('CRM Property Vault is restricted to authorized Leadership.')} />
+
   const totals = summary?.totals || {}
   const totalPages = Math.max(1, Math.ceil(total / 50))
 
@@ -251,7 +285,7 @@ export default function CrmVaultPage() {
       <div className="rounded-2xl bg-[#12303a] text-white p-5 border border-[#c8a962]/30 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#d4b672]">
-            <ShieldCheck className="w-4 h-4" /> Leadership Eyes Only · Admin, Shabib &amp; Haseeb
+            <ShieldCheck className="w-4 h-4" /> Leadership Eyes Only · Authorized Management
           </div>
           <h1 className="text-2xl font-bold mt-1" style={{ color: "#fff" }}>SWK Master CRM Property Vault &amp; Hard-Masked Dispatch</h1>
           <p className="text-xs text-emerald-100/80 mt-1">
@@ -492,7 +526,7 @@ export default function CrmVaultPage() {
                   <th className="p-2.5">Corridor &amp; Morning Towers</th>
                   <th className="p-2.5">QR Serials</th>
                   <th className="p-2.5">Target Doors</th>
-                  <th className="p-2.5">Haseeb 5:30 PM Sign-Off</th>
+                  <th className="p-2.5">Manager 5:30 PM Sign-Off</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -572,7 +606,7 @@ export default function CrmVaultPage() {
                 multiple
                 accept=".xlsx,.csv"
                 disabled={uploading}
-                onChange={e => handleUploadFiles(e.target.files)}
+                onChange={e => { void handleUploadFiles(e.target.files); e.target.value = '' }}
                 className="hidden"
               />
               <Upload className="w-6 h-6 text-[#8a621c] dark:text-[#d4a752] mx-auto mb-2" />

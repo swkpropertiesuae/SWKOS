@@ -1,19 +1,25 @@
 import { q } from './db';
-import { fromCents,r2,todayStr,addDays,yearStart,monthStart,daysBetween,bad } from './util';
-import { getSetting } from './settings';
+import { fromCents,r2,todayStr,addDays,yearStart,monthStart,daysBetween,bad,forbidden } from './util';
+import type { SessionUser } from './engine';
+import { canViewEmployeeRecords, isRestrictedStaffUser, RESTRICTED_HR_PII_ENTITIES } from '../shared/swk-staff-access';
 
 export type ColType = 'text' | 'money' | 'number' | 'date' | 'percent' | 'datetime'
 export interface Col { key: string; label: string; type?: ColType; align?: 'left' | 'right' }
 export interface ParamDef { name: string; label: string; type: 'date' | 'ref' | 'select' | 'text' | 'number'; ref?: string; options?: string[]; default?: string }
 export interface ReportResult { title: string; columns: Col[]; rows: Record<string, any>[]; totals?: Record<string, any>; note?: string; layout?: 'table' | 'statement' }
-export interface ReportDef { key: string; label: string; group: string; module: string; description: string; params: ParamDef[]; run: (p: Record<string, any>) => ReportResult }
+export interface ReportDef { key: string; label: string; group: string; module: string; description: string; params: ParamDef[]; hrSensitive?: boolean; run: (p: Record<string, any>, user?: SessionUser | null) => ReportResult }
 
 const D = (name: string, label: string, def?: string): ParamDef => ({ name, label, type: 'date', default: def })
 const FROM_TO = [D('from', 'From', 'monthStart'), D('to', 'To', 'today')]
 const m = fromCents
-const num = (v: any) => (v === null || v === undefined || v === '' ? null : Number(v))
 const sumKeys = (rows: any[], keys: string[]) => Object.fromEntries(keys.map(k => [k, r2(rows.reduce((s, r) => s + (Number(r[k]) || 0), 0))]))
 const range = (p: Record<string, any>) => ({ from: String(p.from || yearStart()), to: String(p.to || todayStr()) })
+const legalEntityClause = (p: Record<string, any>, col: string): { sql: string; args: number[] } => {
+  if (p.legal_entity_id === undefined || p.legal_entity_id === '' || p.legal_entity_id === null) return { sql: '', args: [] }
+  const id = Number(p.legal_entity_id)
+  if (!Number.isInteger(id) || id <= 0) throw bad('Invalid legal entity id')
+  return { sql: ` AND ${col} = ?`, args: [id] }
+}
 
 function filterSql(p: Record<string, any>, map: Record<string, string>): { sql: string; args: any[] } {
   const cl: string[] = [], args: any[] = []
@@ -183,7 +189,8 @@ export const REPORTS: ReportDef[] = [
     key: 'trial_balance', label: 'Trial balance', group: 'Finance', module: 'finance', description: 'Account balances as of a date (base currency).', params: [D('as_of', 'As of', 'today'), { name: 'legal_entity_id', label: 'Legal entity', type: 'ref', ref: 'legal_entities' }],
     run: p => {
       const asOf = String(p.as_of || todayStr())
-      const rows = q.all(`SELECT a.code, a.name, a.type, COALESCE(SUM(l.debit),0) d, COALESCE(SUM(l.credit),0) c FROM accounts a LEFT JOIN journal_lines l ON l.account_id = a.id AND l.deleted_at IS NULL AND l.entry_id IN (SELECT id FROM journal_entries WHERE entry_date <= ? AND deleted_at IS NULL ${p.legal_entity_id ? 'AND legal_entity_id = ' + Number(p.legal_entity_id) : ''}) WHERE a.deleted_at IS NULL GROUP BY a.id HAVING COALESCE(SUM(l.debit),0) <> 0 OR COALESCE(SUM(l.credit),0) <> 0 ORDER BY a.code`, asOf)
+      const le = legalEntityClause(p, 'legal_entity_id')
+      const rows = q.all(`SELECT a.code, a.name, a.type, COALESCE(SUM(l.debit),0) d, COALESCE(SUM(l.credit),0) c FROM accounts a LEFT JOIN journal_lines l ON l.account_id = a.id AND l.deleted_at IS NULL AND l.entry_id IN (SELECT id FROM journal_entries WHERE entry_date <= ? AND deleted_at IS NULL${le.sql}) WHERE a.deleted_at IS NULL GROUP BY a.id HAVING COALESCE(SUM(l.debit),0) <> 0 OR COALESCE(SUM(l.credit),0) <> 0 ORDER BY a.code`, asOf, ...le.args)
         .map(r => { const bal = r.d - r.c; return { code: r.code, name: r.name, type: r.type, debit: m(bal > 0 ? bal : 0), credit: m(bal < 0 ? -bal : 0) } })
       return { title: `Trial balance as of ${asOf}`, columns: [{ key: 'code', label: 'Code' }, { key: 'name', label: 'Account' }, { key: 'type', label: 'Type' }, { key: 'debit', label: 'Debit', type: 'money' }, { key: 'credit', label: 'Credit', type: 'money' }], rows, totals: sumKeys(rows, ['debit', 'credit']) }
     },
@@ -192,11 +199,12 @@ export const REPORTS: ReportDef[] = [
     key: 'profit_loss', label: 'Profit & loss', group: 'Finance', module: 'finance', description: 'Income statement for a period (base currency). Year-end closing entries are excluded.', params: [D('from', 'From', 'yearStart'), D('to', 'To', 'today'), { name: 'legal_entity_id', label: 'Legal entity', type: 'ref', ref: 'legal_entities' }],
     run: p => {
       const { from, to } = range(p)
-      const acc = q.all(`SELECT a.code, a.name, a.type, a.subtype, COALESCE(SUM(l.debit),0) d, COALESCE(SUM(l.credit),0) c FROM accounts a JOIN journal_lines l ON l.account_id = a.id AND l.deleted_at IS NULL JOIN journal_entries e ON e.id = l.entry_id AND e.deleted_at IS NULL WHERE a.deleted_at IS NULL AND a.type IN ('Income','Expense') AND e.entry_date BETWEEN ? AND ? AND e.source_type <> 'Year-end close' ${p.legal_entity_id ? 'AND e.legal_entity_id = ' + Number(p.legal_entity_id) : ''} GROUP BY a.id ORDER BY a.code`, from, to)
+      const le = legalEntityClause(p, 'e.legal_entity_id')
+      const acc = q.all(`SELECT a.code, a.name, a.type, a.subtype, COALESCE(SUM(l.debit),0) d, COALESCE(SUM(l.credit),0) c FROM accounts a JOIN journal_lines l ON l.account_id = a.id AND l.deleted_at IS NULL JOIN journal_entries e ON e.id = l.entry_id AND e.deleted_at IS NULL WHERE a.deleted_at IS NULL AND a.type IN ('Income','Expense') AND e.entry_date BETWEEN ? AND ? AND e.source_type <> 'Year-end close'${le.sql} GROUP BY a.id ORDER BY a.code`, from, to, ...le.args)
       const rows: any[] = []
       const section = (title: string, list: any[], sign: 1 | -1) => {
         rows.push({ kind: 'header', name: title }); let tot = 0
-        for (const a of list) { const v = m((a.c - a.d) * sign * (sign === 1 ? 1 : 1)); const val = sign === 1 ? m(a.c - a.d) : m(a.d - a.c); tot += val; rows.push({ kind: 'line', code: a.code, name: a.name, amount: val }); void v }
+        for (const a of list) { const val = sign === 1 ? m(a.c - a.d) : m(a.d - a.c); tot += val; rows.push({ kind: 'line', code: a.code, name: a.name, amount: val }) }
         rows.push({ kind: 'total', name: `Total ${title.toLowerCase()}`, amount: r2(tot) }); return r2(tot)
       }
       const income = section('Revenue', acc.filter(a => a.type === 'Income'), 1)
@@ -211,7 +219,8 @@ export const REPORTS: ReportDef[] = [
     key: 'balance_sheet', label: 'Balance sheet', group: 'Finance', module: 'finance', description: 'Financial position as of a date (base currency).', params: [D('as_of', 'As of', 'today'), { name: 'legal_entity_id', label: 'Legal entity', type: 'ref', ref: 'legal_entities' }],
     run: p => {
       const asOf = String(p.as_of || todayStr())
-      const acc = q.all(`SELECT a.code, a.name, a.type, COALESCE(SUM(l.debit),0) d, COALESCE(SUM(l.credit),0) c FROM accounts a JOIN journal_lines l ON l.account_id = a.id AND l.deleted_at IS NULL JOIN journal_entries e ON e.id = l.entry_id AND e.deleted_at IS NULL WHERE a.deleted_at IS NULL AND e.entry_date <= ? ${p.legal_entity_id ? 'AND e.legal_entity_id = ' + Number(p.legal_entity_id) : ''} GROUP BY a.id ORDER BY a.code`, asOf)
+      const le = legalEntityClause(p, 'e.legal_entity_id')
+      const acc = q.all(`SELECT a.code, a.name, a.type, COALESCE(SUM(l.debit),0) d, COALESCE(SUM(l.credit),0) c FROM accounts a JOIN journal_lines l ON l.account_id = a.id AND l.deleted_at IS NULL JOIN journal_entries e ON e.id = l.entry_id AND e.deleted_at IS NULL WHERE a.deleted_at IS NULL AND e.entry_date <= ?${le.sql} GROUP BY a.id ORDER BY a.code`, asOf, ...le.args)
       const rows: any[] = []
       const sec = (title: string, type: string, sign: 1 | -1, extra: any[] = []) => {
         rows.push({ kind: 'header', name: title }); let tot = 0
@@ -277,22 +286,28 @@ export const REPORTS: ReportDef[] = [
   // ---------------------------------------------------------------- transport / people / support
   {
     key: 'document_expiries', label: 'Expiring documents', group: 'Compliance', module: 'reports', description: 'Licences, visas, registrations, contracts and uploaded documents expiring soon.', params: [{ name: 'days', label: 'Within (days)', type: 'number', default: '60' }],
-    run: p => {
-      const days = Math.min(Number(p.days) || 60, 730); const today = todayStr(), limit = addDays(today, days)
+    run: (p, user) => {
+      const days = Math.min(Math.max(1, Number(p.days) || 60), 730); const today = todayStr(), limit = addDays(today, days)
+      const includeHr = user === undefined ? true : canViewEmployeeRecords(user)
       const rows: any[] = []
       const push = (type: string, record: string, document: string, date: string | null, link: string) => { if (date && date <= limit) rows.push({ type, record, document, expiry: date, days_left: daysBetween(today, date), link }) }
       for (const c of q.all(`SELECT id, name, type, expiry_date FROM compliance_items WHERE deleted_at IS NULL AND status IN ('Active','Expired') AND expiry_date IS NOT NULL`)) push('Company licence', c.name, c.type, c.expiry_date, `/e/compliance_items/${c.id}`)
-      for (const e of q.all(`SELECT id, name, work_permit_expiry FROM employees WHERE deleted_at IS NULL AND status IN ('Active','On leave','Probation') AND work_permit_expiry IS NOT NULL`)) push('Employee', e.name, 'Work permit / labour contract', e.work_permit_expiry, `/e/employees/${e.id}`)
-      for (const e of q.all(`SELECT id, name, passport_expiry, eid_expiry, visa_expiry, health_card_expiry FROM employees WHERE deleted_at IS NULL AND status IN ('Active','On leave','Probation')`)) { push('Employee', e.name, 'Passport', e.passport_expiry, `/e/employees/${e.id}`); push('Employee', e.name, 'Emirates ID', e.eid_expiry, `/e/employees/${e.id}`); push('Employee', e.name, 'Visa / residence', e.visa_expiry, `/e/employees/${e.id}`); push('Employee', e.name, 'Health insurance', e.health_card_expiry, `/e/employees/${e.id}`) }
+      if (includeHr) {
+        for (const e of q.all(`SELECT id, name, work_permit_expiry FROM employees WHERE deleted_at IS NULL AND status IN ('Active','On leave','Probation') AND work_permit_expiry IS NOT NULL`)) push('Employee', e.name, 'Work permit / labour contract', e.work_permit_expiry, `/e/employees/${e.id}`)
+        for (const e of q.all(`SELECT id, name, passport_expiry, eid_expiry, visa_expiry, health_card_expiry FROM employees WHERE deleted_at IS NULL AND status IN ('Active','On leave','Probation')`)) { push('Employee', e.name, 'Passport', e.passport_expiry, `/e/employees/${e.id}`); push('Employee', e.name, 'Emirates ID', e.eid_expiry, `/e/employees/${e.id}`); push('Employee', e.name, 'Visa / residence', e.visa_expiry, `/e/employees/${e.id}`); push('Employee', e.name, 'Health insurance', e.health_card_expiry, `/e/employees/${e.id}`) }
+      }
       for (const c of q.all(`SELECT id, contract_no, title, end_date FROM contracts WHERE deleted_at IS NULL AND status = 'Active'`)) push('Contract', `${c.contract_no} ${c.title}`, 'Contract end', c.end_date, `/e/contracts/${c.id}`)
       for (const c of q.all(`SELECT id, name, kyc_expiry FROM parties WHERE deleted_at IS NULL AND status = 'Active'`)) push('Customer / party', c.name, 'KYC / licence', c.kyc_expiry, `/e/parties/${c.id}`)
-      for (const a of q.all(`SELECT id, file_name, category, link_label, link_entity, link_id, expiry_date FROM attachments WHERE deleted_at IS NULL AND expiry_date IS NOT NULL`)) push('Document', a.link_label ?? a.file_name, `${a.category}: ${a.file_name}`, a.expiry_date, a.link_entity ? `/e/${a.link_entity}/${a.link_id}` : '/documents')
+      for (const a of q.all(`SELECT id, file_name, category, link_label, link_entity, link_id, expiry_date FROM attachments WHERE deleted_at IS NULL AND expiry_date IS NOT NULL`)) {
+        if (!includeHr && a.link_entity && RESTRICTED_HR_PII_ENTITIES.has(String(a.link_entity))) continue
+        push('Document', a.link_label ?? a.file_name, `${a.category}: ${a.file_name}`, a.expiry_date, a.link_entity ? `/e/${a.link_entity}/${a.link_id}` : '/documents')
+      }
       rows.sort((a, b) => a.expiry.localeCompare(b.expiry))
       return { title: `Documents expiring within ${days} days`, columns: [{ key: 'type', label: 'Type' }, { key: 'record', label: 'Record' }, { key: 'document', label: 'Document' }, { key: 'expiry', label: 'Expiry', type: 'date' }, { key: 'days_left', label: 'Days left', type: 'number' }], rows }
     },
   },
   {
-    key: 'end_of_service', label: 'End-of-service gratuity (accrued)', group: 'Compliance', module: 'hr', description: 'Gratuity accrued per employee under Federal Decree-Law 33 of 2021: 21 days of basic pay per year for the first 5 years and 30 days per year after, pro-rated, capped at two years of total pay. Requires 1 year of service.', params: [D('as_at', 'As at', 'today')],
+    key: 'end_of_service', label: 'End-of-service gratuity (accrued)', group: 'Compliance', module: 'hr', hrSensitive: true, description: 'Gratuity accrued per employee under Federal Decree-Law 33 of 2021: 21 days of basic pay per year for the first 5 years and 30 days per year after, pro-rated, capped at two years of total pay. Requires 1 year of service.', params: [D('as_at', 'As at', 'today')],
     run: p => {
       const at = String(p.as_at || todayStr())
       const rows = q.all(`SELECT emp_no, name, join_date, basic_salary, housing_allowance, transport_allowance, other_allowance, contract_type FROM employees WHERE deleted_at IS NULL AND status IN ('Active','On leave','Probation') ORDER BY emp_no`).map(e => {
@@ -315,7 +330,7 @@ export const REPORTS: ReportDef[] = [
     },
   },
   {
-    key: 'leave_balance', label: 'Leave balances', group: 'People', module: 'hr', description: 'Annual leave entitlement, taken and remaining this year.', params: [],
+    key: 'leave_balance', label: 'Leave balances', group: 'People', module: 'hr', hrSensitive: true, description: 'Annual leave entitlement, taken and remaining this year.', params: [],
     run: () => {
       const y = todayStr().slice(0, 4)
       const rows = q.all(`SELECT e.emp_no, e.name, e.annual_leave_days AS entitlement, COALESCE((SELECT SUM(days) FROM leave_requests l WHERE l.employee_id = e.id AND l.type = 'Annual' AND l.status = 'Approved' AND l.deleted_at IS NULL AND substr(l.from_date,1,4) = ?),0) taken, COALESCE((SELECT SUM(days) FROM leave_requests l WHERE l.employee_id = e.id AND l.type = 'Annual' AND l.status = 'Pending' AND l.deleted_at IS NULL AND substr(l.from_date,1,4) = ?),0) pending FROM employees e WHERE e.deleted_at IS NULL AND e.status IN ('Active','On leave','Probation') ORDER BY e.name`, y, y).map(r => ({ ...r, remaining: (r.entitlement ?? 30) - r.taken }))
@@ -332,18 +347,27 @@ export const REPORTS: ReportDef[] = [
   },
 ]
 
-export function reportCatalog(canSee: (module: string) => boolean) {
-  return REPORTS.filter(r => canSee(r.module)).map(r => ({ key: r.key, label: r.label, group: r.group, description: r.description, params: r.params }))
+export function reportCatalog(canSee: (module: string) => boolean, user?: SessionUser | null) {
+  if (user && (user.party_id || isRestrictedStaffUser(user))) return []
+  return REPORTS.filter(r => {
+    if (r.hrSensitive && user !== undefined && !canViewEmployeeRecords(user)) return false
+    return canSee(r.module)
+  }).map(r => ({ key: r.key, label: r.label, group: r.group, description: r.description, params: r.params }))
 }
-export function runReport(key: string, params: Record<string, any>): ReportResult {
+export function runReport(key: string, params: Record<string, any>, user?: SessionUser | null): ReportResult {
   const r = REPORTS.find(x => x.key === key)
   if (!r) throw bad('Unknown report')
+  if (user && (user.party_id || isRestrictedStaffUser(user))) {
+    throw forbidden('Access restricted: Reports are not available for this account.')
+  }
+  if (r.hrSensitive && user !== undefined && !canViewEmployeeRecords(user)) {
+    throw forbidden('Access restricted: HR and employee payroll reports require HR or executive privileges.')
+  }
   const p = { ...params }
   for (const pd of r.params) {
     if (p[pd.name] === undefined || p[pd.name] === '') {
       if (pd.default === 'today') p[pd.name] = todayStr(); else if (pd.default === 'monthStart') p[pd.name] = monthStart(); else if (pd.default === 'yearStart') p[pd.name] = yearStart(); else if (pd.default) p[pd.name] = pd.default
     }
   }
-  return r.run(p)
+  return r.run(p, user)
 }
-void num; void getSetting

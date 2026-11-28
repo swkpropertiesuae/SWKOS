@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   Building2,
   CheckCircle2,
-  Database,
   Lock,
   MapPin,
   Plus,
@@ -16,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { get, post } from '../../lib/api'
+import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { CORE_MASTER_REGISTRIES } from '@shared/swk-pipeline'
 import { BracketButton, BracketLink, SwissHeroHeader } from '../../components/ui/SwissPrimitives'
@@ -39,6 +39,7 @@ export default function MasterLogPage() {
   const [propExtra, setPropExtra] = useState('')
   const [propReason, setPropReason] = useState('')
   const [busy, setBusy] = useState(false)
+  const { can } = useMeta()
   const toast = useToast()
   const qc = useQueryClient()
 
@@ -80,7 +81,7 @@ export default function MasterLogPage() {
         payload,
         reason: propReason.trim(),
       })
-      toast.ok('Submitted to Owner Shabib for Master Log approval')
+      toast.ok('Submitted to Company Owner for Master Log approval')
       setProposeOpen(false)
       setPropCode(''); setPropName(''); setPropExtra(''); setPropReason('')
       void qc.invalidateQueries({ queryKey: ['core-masters-requests'] })
@@ -109,15 +110,17 @@ export default function MasterLogPage() {
       <SwissHeroHeader
         eyebrow="CORE Headquarters · Single Source of Truth"
         title="Master Log (CORE)"
-        subtitle="All 20 foundational SWK Properties registries. Only Owner Shabib & System Admin edit directly; Office Admin Meenakshi submits additions/edits into the Owner Approval Gate."
+        subtitle="All 20 foundational SWK Properties registries. Only the Company Owner & System Admin edit directly; Office Admin submits additions/edits into the Owner Approval Gate."
         actions={
           <>
             <BracketButton type="button" onClick={() => setProposeOpen(v => !v)} variant="dark" size="sm">
-              <Plus size={13} className="text-[#51fec0]" /> {requiresApproval ? 'Request Master Add (Needs Approval)' : 'Propose Master Change'}
+              <Plus size={13} className="text-[#d4a752]" /> {requiresApproval ? 'Request Master Add (Needs Approval)' : 'Propose Master Change'}
             </BracketButton>
-            <BracketLink to="/e/branches" variant="light" size="sm">
-              <MapPin size={13} className="text-[#0e9f6e]" /> Office Geofence
-            </BracketLink>
+            {can('admin', 'view') && (
+              <BracketLink to="/e/branches" variant="light" size="sm">
+                <MapPin size={13} className="text-[#0e9f6e]" /> Office Geofence
+              </BracketLink>
+            )}
           </>
         }
       >
@@ -126,12 +129,16 @@ export default function MasterLogPage() {
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-black/[0.08] bg-[#f4f7fa]/85 px-4 py-3 text-xs">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#121212]"><Building2 size={14} className="text-[#0e9f6e]" /> {ho.name}</span>
             <span className="text-[#5b6778]">{ho.address}</span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-0.5 text-[#121212]">
-              <Wifi size={12} className="text-[#0e9f6e]" /> Wi-Fi: {ho.wifi_ssid} ({ho.wifi_locked ? 'IP Locked' : 'Setup Pending'})
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-0.5 text-[#121212]">
-              <MapPin size={12} className="text-[#1b6aa7]" /> Geofence: {ho.gps_lat}, {ho.gps_lng} ({ho.geofence_radius_m}m)
-            </span>
+            {can('admin', 'view') && (
+              <>
+                <span className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-0.5 text-[#121212]">
+                  <Wifi size={12} className="text-[#0e9f6e]" /> Wi-Fi: {ho.wifi_ssid} ({ho.wifi_locked ? 'IP Locked' : 'Setup Pending'})
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-0.5 text-[#121212]">
+                  <MapPin size={12} className="text-[#1b6aa7]" /> Geofence: {ho.gps_lat}, {ho.gps_lng} ({ho.geofence_radius_m}m)
+                </span>
+              </>
+            )}
           </div>
         )}
       </SwissHeroHeader>
@@ -155,11 +162,11 @@ export default function MasterLogPage() {
             <input className="input" required placeholder="Name / Title *" value={propName} onChange={e => setPropName(e.target.value)} />
             <input className="input" placeholder={propEntity === 'communities' ? 'Avg AED / sq.ft' : propEntity === 'developers' ? 'RERA Dev ID' : 'Description / Details'} value={propExtra} onChange={e => setPropExtra(e.target.value)} />
           </div>
-          <input className="input" required placeholder="Business reason for Owner Shabib's approval *" value={propReason} onChange={e => setPropReason(e.target.value)} />
+          <input className="input" required placeholder="Business reason for Company Owner approval *" value={propReason} onChange={e => setPropReason(e.target.value)} />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setProposeOpen(false)} className="btn outline">Cancel</button>
             <button disabled={busy} type="submit" className="btn">
-              <Send size={14} className="text-[#51fec0]" /> Send for Owner Sign-Off
+              <Send size={14} className="text-[#d4a752]" /> Send for Owner Sign-Off
             </button>
           </div>
         </form>
@@ -173,7 +180,7 @@ export default function MasterLogPage() {
             type="button"
             onClick={() => setGroup(g)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer transition-colors ${
-              group === g ? 'border-[#0b1f2a] bg-[#121212] text-[#51fec0]' : 'border-line bg-card text-ink hover:border-ink/30'
+              group === g ? 'border-[#0b1f2a] bg-[#0f2a33] text-[#d4a752]' : 'border-line bg-card text-ink hover:border-ink/30'
             }`}
           >
             {g}

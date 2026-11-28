@@ -7,8 +7,17 @@ ClipboardCheck,Clock,DatabaseBackup,Eye,FileCheck2,Layers,MapPinned,
 MessageSquare,Percent,Plane,RefreshCw,ShieldAlert,ShieldCheck,Star,UserCheck,
 } from 'lucide-react'
 import { get,post } from '../../lib/api'
+import { useMeta } from '../../lib/meta'
 import { Card,ModuleHeader,Pill,Reveal,Segmented,StatTile,SWK,aed } from '../../swk/ui'
+import { useDialogs } from '../../ui/kit'
 import { SECONDARY_SALE_EXCEPTIONS } from '@shared/entities/enterprise'
+
+function maskIban(raw?: string | null): string {
+  const s = String(raw || '').replace(/\s+/g, '')
+  if (!s) return 'No IBAN'
+  if (s.length <= 8) return '••••••••'
+  return `${s.slice(0, 4)} •••• •••• ${s.slice(-4)}`
+}
 
 type Row = Record<string, any>
 type ListRes = { rows: Row[]; total: number }
@@ -29,39 +38,44 @@ const TABS = [
 type TabKey = typeof TABS[number]['value']
 
 export default function EnterpriseMasterOsPage() {
+  const { can } = useMeta()
+  const dlg = useDialogs()
   const [tab, setTab] = useState<TabKey>('command')
   const [banner, setBanner] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null)
   const qc = useQueryClient()
 
+  const invalidateEnt = () =>
+    qc.invalidateQueries({ predicate: q => typeof q.queryKey[0] === 'string' && q.queryKey[0].startsWith('ent-') })
+
   const cmdQ = useQuery({ queryKey: ['ent-cmd'], queryFn: () => get<any>('/api/enterprise/command-centre') })
-  const dailyQ = useQuery({ queryKey: ['ent-daily'], queryFn: () => get<ListRes>('/api/e/daily_reports', { pageSize: 50 }) })
-  const invQ = useQuery({ queryKey: ['ent-inv'], queryFn: () => get<ListRes>('/api/e/inventory_submissions', { pageSize: 50 }) })
-  const lmdQ = useQuery({ queryKey: ['ent-lmd'], queryFn: () => get<ListRes>('/api/e/listing_mandates', { pageSize: 50 }) })
-  const nocQ = useQuery({ queryKey: ['ent-noc'], queryFn: () => get<ListRes>('/api/e/developer_requests', { pageSize: 50 }) })
-  const txnQ = useQuery({ queryKey: ['ent-txn'], queryFn: () => get<ListRes>('/api/e/transactions', { pageSize: 50 }) })
-  const cenQ = useQuery({ queryKey: ['ent-cen'], queryFn: () => get<ListRes>('/api/e/commission_entitlements', { pageSize: 50 }) })
-  const proQ = useQuery({ queryKey: ['ent-pro'], queryFn: () => get<ListRes>('/api/e/immigration_cases', { pageSize: 50 }) })
-  const autQ = useQuery({ queryKey: ['ent-aut'], queryFn: () => get<ListRes>('/api/e/agent_authorisations', { pageSize: 50 }) })
-  const comQ = useQuery({ queryKey: ['ent-com'], queryFn: () => get<ListRes>('/api/e/communications', { pageSize: 50 }) })
-  const supLogQ = useQuery({ queryKey: ['ent-suplog'], queryFn: () => get<ListRes>('/api/e/supervisor_access_logs', { pageSize: 30 }) })
-  const fldQ = useQuery({ queryKey: ['ent-fld'], queryFn: () => get<ListRes>('/api/e/field_sessions', { pageSize: 50 }) })
-  const locLogQ = useQuery({ queryKey: ['ent-loclog'], queryFn: () => get<ListRes>('/api/e/location_access_logs', { pageSize: 30 }) })
-  const casQ = useQuery({ queryKey: ['ent-cas'], queryFn: () => get<ListRes>('/api/e/compliance_cases', { pageSize: 50 }) })
-  const qaQ = useQuery({ queryKey: ['ent-qa'], queryFn: () => get<ListRes>('/api/e/qa_reviews', { pageSize: 50 }) })
-  const aprQ = useQuery({ queryKey: ['ent-apr'], queryFn: () => get<ListRes>('/api/e/universal_approvals', { pageSize: 50 }) })
-  const hrlQ = useQuery({ queryKey: ['ent-hrl'], queryFn: () => get<ListRes>('/api/e/hr_lifecycle_cases', { pageSize: 50 }) })
-  const drxQ = useQuery({ queryKey: ['ent-drx'], queryFn: () => get<ListRes>('/api/e/dr_exercises', { pageSize: 50 }) })
-  const audQ = useQuery({ queryKey: ['ent-aud'], queryFn: () => get<ListRes>('/api/e/audit_events', { pageSize: 40 }) })
+  const dailyQ = useQuery({ queryKey: ['ent-daily'], enabled: tab === 'accountability' && can('daily_reports', 'view'), queryFn: () => get<ListRes>('/api/e/daily_reports', { pageSize: 50 }) })
+  const invQ = useQuery({ queryKey: ['ent-inv'], enabled: tab === 'inventory' && can('inventory_submissions', 'view'), queryFn: () => get<ListRes>('/api/e/inventory_submissions', { pageSize: 50 }) })
+  const lmdQ = useQuery({ queryKey: ['ent-lmd'], enabled: tab === 'inventory' && can('listing_mandates', 'view'), queryFn: () => get<ListRes>('/api/e/listing_mandates', { pageSize: 50 }) })
+  const nocQ = useQuery({ queryKey: ['ent-noc'], enabled: tab === 'noc' && can('developer_requests', 'view'), queryFn: () => get<ListRes>('/api/e/developer_requests', { pageSize: 50 }) })
+  const txnQ = useQuery({ queryKey: ['ent-txn'], enabled: tab === 'transactions' && can('transactions', 'view'), queryFn: () => get<ListRes>('/api/e/transactions', { pageSize: 50 }) })
+  const cenQ = useQuery({ queryKey: ['ent-cen'], enabled: tab === 'commissions' && can('commission_entitlements', 'view'), queryFn: () => get<ListRes>('/api/e/commission_entitlements', { pageSize: 50 }) })
+  const proQ = useQuery({ queryKey: ['ent-pro'], enabled: tab === 'hr_pro' && can('immigration_cases', 'view'), queryFn: () => get<ListRes>('/api/e/immigration_cases', { pageSize: 50 }) })
+  const autQ = useQuery({ queryKey: ['ent-aut'], enabled: tab === 'hr_pro' && can('agent_authorisations', 'view'), queryFn: () => get<ListRes>('/api/e/agent_authorisations', { pageSize: 50 }) })
+  const comQ = useQuery({ queryKey: ['ent-com'], enabled: tab === 'supervision' && can('communications', 'view'), queryFn: () => get<ListRes>('/api/e/communications', { pageSize: 50 }) })
+  const supLogQ = useQuery({ queryKey: ['ent-suplog'], enabled: tab === 'supervision' && can('supervisor_access_logs', 'view'), queryFn: () => get<ListRes>('/api/e/supervisor_access_logs', { pageSize: 30 }) })
+  const fldQ = useQuery({ queryKey: ['ent-fld'], enabled: tab === 'supervision' && can('field_sessions', 'view'), queryFn: () => get<ListRes>('/api/e/field_sessions', { pageSize: 50 }) })
+  const locLogQ = useQuery({ queryKey: ['ent-loclog'], enabled: tab === 'supervision' && can('location_access_logs', 'view'), queryFn: () => get<ListRes>('/api/e/location_access_logs', { pageSize: 30 }) })
+  const casQ = useQuery({ queryKey: ['ent-cas'], enabled: tab === 'risk_qa' && can('compliance_cases', 'view'), queryFn: () => get<ListRes>('/api/e/compliance_cases', { pageSize: 50 }) })
+  const qaQ = useQuery({ queryKey: ['ent-qa'], enabled: tab === 'risk_qa' && can('qa_reviews', 'view'), queryFn: () => get<ListRes>('/api/e/qa_reviews', { pageSize: 50 }) })
+  const aprQ = useQuery({ queryKey: ['ent-apr'], enabled: tab === 'governance' && can('universal_approvals', 'view'), queryFn: () => get<ListRes>('/api/e/universal_approvals', { pageSize: 50 }) })
+  const hrlQ = useQuery({ queryKey: ['ent-hrl'], enabled: tab === 'governance' && can('hr_lifecycle_cases', 'view'), queryFn: () => get<ListRes>('/api/e/hr_lifecycle_cases', { pageSize: 50 }) })
+  const drxQ = useQuery({ queryKey: ['ent-drx'], enabled: tab === 'governance' && can('dr_exercises', 'view'), queryFn: () => get<ListRes>('/api/e/dr_exercises', { pageSize: 50 }) })
+  const audQ = useQuery({ queryKey: ['ent-aud'], enabled: tab === 'command' && can('audit_events', 'view'), queryFn: () => get<ListRes>('/api/e/audit_events', { pageSize: 40 }) })
 
   async function runAction(label: string, fn: () => Promise<any>) {
     try {
       setBanner(null)
       await fn()
       setBanner({ tone: 'ok', text: `${label} completed and saved to the activity log.` })
-      await qc.invalidateQueries()
+      await invalidateEnt()
     } catch (e: any) {
       setBanner({ tone: 'err', text: e?.message || String(e) })
-      await qc.invalidateQueries()
+      await invalidateEnt()
     }
   }
 
@@ -84,7 +98,7 @@ export default function EnterpriseMasterOsPage() {
         actions={
           <>
             <Link to="/e/audit_events" className="swk-btn swk-btn-ghost"><Activity size={15} /> Activity Log</Link>
-            <button className="swk-btn swk-btn-primary" onClick={() => qc.invalidateQueries()}><RefreshCw size={15} /> Refresh Data</button>
+            <button className="swk-btn swk-btn-primary" onClick={() => void invalidateEnt()}><RefreshCw size={15} /> Refresh Data</button>
           </>
         }
       />
@@ -305,17 +319,25 @@ export default function EnterpriseMasterOsPage() {
                             Submit Report
                           </button>
                         )}
-                        {r.status === 'Submitted (Frozen)' && (
+                        {r.status === 'Submitted (Frozen)' && can('daily_reports', 'edit') && (
                           <>
                             <button
                               className="swk-btn swk-btn-primary !py-1 !px-2.5 !text-xs"
-                              onClick={() => runAction(`Approve ${r.report_no}`, () => post(`/api/daily-reports/${r.id}/review`, { decision: 'approve', feedback: 'Verified daily summary against activity numbers.' }))}
+                              onClick={async () => {
+                                const feedback = await dlg.prompt({ title: `Approve ${r.report_no}`, label: 'Manager review note', placeholder: 'Enter verification notes…', ok: 'Approve' })
+                                if (!feedback || !feedback.trim()) return
+                                void runAction(`Approve ${r.report_no}`, () => post(`/api/daily-reports/${r.id}/review`, { decision: 'approve', feedback: feedback.trim() }))
+                              }}
                             >
                               Approve
                             </button>
                             <button
                               className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                              onClick={() => runAction(`Return ${r.report_no}`, () => post(`/api/daily-reports/${r.id}/review`, { decision: 'return', feedback: 'Please add details for afternoon viewings.' }))}
+                              onClick={async () => {
+                                const feedback = await dlg.prompt({ title: `Return ${r.report_no}`, label: 'Clarification requested', placeholder: 'Specify missing details…', ok: 'Return Report' })
+                                if (!feedback || !feedback.trim()) return
+                                void runAction(`Return ${r.report_no}`, () => post(`/api/daily-reports/${r.id}/review`, { decision: 'return', feedback: feedback.trim() }))
+                              }}
                             >
                               Ask for Update
                             </button>
@@ -362,7 +384,7 @@ export default function EnterpriseMasterOsPage() {
                         <div className="text-[11px] text-muted">{r.property_type} · {r.purpose} · {aed(r.asking_price || r.asking_rent || 0)}</div>
                       </td>
                       <td className="py-3 pr-3">
-                        <div>{r.owner_name} {r.owner_contact_verified ? '✓' : '⚠️'}</div>
+                        <div>{r.owner_name} <span className={r.owner_contact_verified ? 'text-[11px] font-semibold text-[#166534]' : 'text-[11px] font-semibold text-[#b45309]'}>{r.owner_contact_verified ? 'Verified' : 'Unverified'}</span></div>
                         <div className="text-[11px] text-muted">Permit: {r.trakheesi_permit_no || 'Missing'} (Exp: {r.permit_expiry_date || '—'})</div>
                       </td>
                       <td className="py-3 pr-3">
@@ -373,10 +395,14 @@ export default function EnterpriseMasterOsPage() {
                       <td className="py-3 pr-3"><Pill tone={r.status === 'Published to Stock' ? 'oasis' : 'champ'}>{r.status}</Pill></td>
                       <td className="py-3 pr-3">
                         <div className="flex flex-wrap gap-1.5">
-                          {r.status === 'Duplicate / Conflict Hold' && (
+                          {r.status === 'Duplicate / Conflict Hold' && can('inventory_submissions', 'edit') && (
                             <button
                               className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                              onClick={() => runAction('Merge duplicate unit', () => post(`/api/inventory-submissions/${r.id}/resolve-conflict`, { resolution: 'merge', notes: 'Merged duplicate unit while keeping original agent credit.' }))}
+                              onClick={async () => {
+                                const notes = await dlg.prompt({ title: `Merge duplicate ${r.submission_no}`, label: 'Conflict resolution note', placeholder: 'Confirm attribution & duplicate merge reason…', ok: 'Merge Duplicate' })
+                                if (!notes || !notes.trim()) return
+                                void runAction('Merge duplicate unit', () => post(`/api/inventory-submissions/${r.id}/resolve-conflict`, { resolution: 'merge', notes: notes.trim() }))
+                              }}
                             >
                               Merge & Keep Agent Credit
                             </button>
@@ -481,36 +507,83 @@ export default function EnterpriseMasterOsPage() {
                         {r.closing_stage_unlocked ? 'Ready' : 'Waiting for NOC'}
                       </Pill>
                     </td>
-                    <td className="py-3 pr-3"><Pill tone={r.status.includes('Verified') ? 'oasis' : r.status.includes('Held') ? 'dune' : 'champ'}>{r.status}</Pill></td>
+                    <td className="py-3 pr-3"><Pill tone={String(r.status || '').includes('Verified') ? 'oasis' : String(r.status || '').includes('Held') ? 'dune' : 'champ'}>{r.status || 'Unknown'}</Pill></td>
                     <td className="py-3 pr-3">
                       <div className="flex flex-wrap gap-1.5">
-                        {r.status === 'Draft' && (
+                        {r.status === 'Draft' && can('developer_requests', 'edit') && (
                           <button
                             className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                            onClick={() => runAction('Submit NOC application', () => post(`/api/developer-requests/${r.id}/submit`, { portalRef: r.portal_application_ref || `EMAAR-PORTAL-${r.id}`, senderEmail: 'noc@swkpropertiesuae.com' }))}
+                            onClick={async () => {
+                              const portalRef = await dlg.prompt({
+                                title: `Submit NOC ${r.request_no}`,
+                                label: 'Official Developer Portal Reference',
+                                placeholder: 'Enter the developer portal application reference…',
+                                initial: r.portal_application_ref || '',
+                                ok: 'Submit Application',
+                              })
+                              if (!portalRef || !portalRef.trim()) return
+                              void runAction('Submit NOC application', () => post(`/api/developer-requests/${r.id}/submit`, { portalRef: portalRef.trim(), senderEmail: 'noc@swkpropertiesuae.com' }))
+                            }}
                           >
                             1. Submit to Developer
                           </button>
                         )}
-                        {r.status === 'Submitted to Developer Portal' && (
+                        {r.status === 'Submitted to Developer Portal' && can('developer_requests', 'edit') && (
                           <button
                             className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                            onClick={() => runAction('Attach NOC certificate', () => post(`/api/developer-requests/${r.id}/upload-noc`, { nocNumber: `NOC-CERT-2026-${r.id}`, issueDate: '2026-10-26', expiryDate: '2027-01-26', docRef: 'VAULT-NOC-SIGNED.PDF' }))}
+                            onClick={async () => {
+                              const nocNumber = await dlg.prompt({
+                                title: `Attach NOC for ${r.request_no}`,
+                                label: 'Issued NOC Certificate Number',
+                                placeholder: 'Enter verified certificate number from the developer NOC…',
+                                ok: 'Next',
+                              })
+                              if (!nocNumber || !nocNumber.trim()) return
+                              const docRef = await dlg.prompt({
+                                title: `Document Reference for ${nocNumber.trim()}`,
+                                label: 'Uploaded Vault Document Reference / Filename',
+                                placeholder: 'Enter signed NOC document reference…',
+                                ok: 'Attach NOC',
+                              })
+                              if (!docRef || !docRef.trim()) return
+                              const issueDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date())
+                              const expD = new Date(Date.now() + 90 * 86400_000)
+                              const expiryDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(expD)
+                              void runAction('Attach NOC certificate', () => post(`/api/developer-requests/${r.id}/upload-noc`, { nocNumber: nocNumber.trim(), issueDate, expiryDate, docRef: docRef.trim() }))
+                            }}
                           >
                             2. Attach NOC Certificate
                           </button>
                         )}
-                        {r.status === 'NOC Uploaded – Pending Independent Review' && (
+                        {r.status === 'NOC Uploaded – Pending Independent Review' && can('developer_requests', 'edit') && (
                           <>
                             <button
                               className="swk-btn swk-btn-primary !py-1 !px-2.5 !text-xs"
-                              onClick={() => runAction('Approve NOC certificate', () => post(`/api/developer-requests/${r.id}/verify`, { decision: 'verify', notes: 'Checked developer portal reference, certificate number, and expiry date.' }))}
+                              onClick={async () => {
+                                const notes = await dlg.prompt({
+                                  title: `Approve NOC ${r.request_no}`,
+                                  label: 'Independent verification notes',
+                                  placeholder: 'Confirm portal reference, certificate number, and expiry verified…',
+                                  ok: 'Approve NOC',
+                                })
+                                if (!notes || !notes.trim()) return
+                                void runAction('Approve NOC certificate', () => post(`/api/developer-requests/${r.id}/verify`, { decision: 'verify', notes: notes.trim() }))
+                              }}
                             >
                               3. Approve NOC
                             </button>
                             <button
                               className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                              onClick={() => runAction('Hold NOC for review', () => post(`/api/developer-requests/${r.id}/verify`, { decision: 'flag_fraud', notes: 'Held: Certificate number could not be confirmed on developer portal.' }))}
+                              onClick={async () => {
+                                const notes = await dlg.prompt({
+                                  title: `Hold NOC ${r.request_no}`,
+                                  label: 'Reason for holding NOC',
+                                  placeholder: 'Describe discrepancy found during verification…',
+                                  ok: 'Hold NOC',
+                                })
+                                if (!notes || !notes.trim()) return
+                                void runAction('Hold NOC for review', () => post(`/api/developer-requests/${r.id}/verify`, { decision: 'flag_fraud', notes: notes.trim() }))
+                              }}
                             >
                               Hold for Check
                             </button>
@@ -573,27 +646,60 @@ export default function EnterpriseMasterOsPage() {
                     <td className="py-3 pr-3"><Pill tone={t.stage === 'Closed' ? 'oasis' : 'champ'}>{t.stage}</Pill></td>
                     <td className="py-3 pr-3">
                       <div className="flex flex-wrap gap-1.5">
-                        <button
-                          className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                          onClick={() => runAction('Move to Form F Signed', () => post(`/api/enterprise-transactions/${t.id}/advance`, { targetStage: 'MOU / Form F Signed', payload: { kyc_cleared: true, forms_completed: true } }))}
-                        >
-                          Mark Form F Signed
-                        </button>
-                        {t.exception_state === 'None' ? (
+                        {can('transactions', 'edit') && (
                           <button
                             className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                            onClick={() => runAction('Flag Power of Attorney check', () => post(`/api/enterprise-transactions/${t.id}/raise-exception`, { exceptionType: '3. Deal involves a power of attorney (POA)', notes: 'Seller signing with Power of Attorney; sent to Legal for review.' }))}
+                            onClick={async () => {
+                              const ok = await dlg.confirm({
+                                title: `Mark Form F signed for ${t.transaction_no}?`,
+                                message: 'Confirm that buyer & seller KYC IDs and signed RERA Form F documents are verified and uploaded on this transaction.',
+                                ok: 'Confirm Form F Signed',
+                              })
+                              if (!ok) return
+                              void runAction('Move to Form F Signed', () => post(`/api/enterprise-transactions/${t.id}/advance`, { targetStage: 'MOU / Form F Signed', payload: { kyc_cleared: true, forms_completed: true } }))
+                            }}
+                          >
+                            Mark Form F Signed
+                          </button>
+                        )}
+                        {can('transactions', 'edit') && (t.exception_state === 'None' ? (
+                          <button
+                            className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
+                            onClick={async () => {
+                              const notes = await dlg.prompt({
+                                title: `Flag POA check on ${t.transaction_no}`,
+                                label: 'Exception details for Legal review',
+                                placeholder: 'Enter POA / special case details…',
+                                ok: 'Flag Special Case',
+                              })
+                              if (!notes || !notes.trim()) return
+                              void runAction('Flag Power of Attorney check', () => post(`/api/enterprise-transactions/${t.id}/raise-exception`, { exceptionType: '3. Deal involves a power of attorney (POA)', notes: notes.trim() }))
+                            }}
                           >
                             Flag POA Check
                           </button>
                         ) : !t.exception_resolved && (
                           <button
                             className="swk-btn swk-btn-primary !py-1 !px-2.5 !text-xs"
-                            onClick={() => runAction('Clear special case', () => post(`/api/enterprise-transactions/${t.id}/resolve-exception`, { resolutionNotes: 'Power of Attorney verified by Legal team.', resumeStage: 'KYC & Compliance Cleared', patchFlags: { poa_verified_by_legal: true } }))}
+                            onClick={async () => {
+                              const notes = await dlg.prompt({
+                                title: `Clear special case on ${t.transaction_no}`,
+                                label: `Resolution notes (${t.exception_state})`,
+                                placeholder: 'Enter verified legal/compliance clearance details…',
+                                ok: 'Clear Special Case',
+                              })
+                              if (!notes || !notes.trim()) return
+                              const isPoa = /power of attorney|\bpoa\b/i.test(String(t.exception_state || ''))
+                              void runAction('Clear special case', () => post(`/api/enterprise-transactions/${t.id}/resolve-exception`, {
+                                resolutionNotes: notes.trim(),
+                                resumeStage: 'KYC & Compliance Cleared',
+                                patchFlags: isPoa ? { poa_verified_by_legal: true } : {},
+                              }))
+                            }}
                           >
                             Clear Special Case
                           </button>
-                        )}
+                        ))}
                       </div>
                     </td>
                   </tr>
@@ -630,34 +736,53 @@ export default function EnterpriseMasterOsPage() {
                     <td className="py-3 pr-3 font-semibold"><Link to={`/e/commission_entitlements/${c.id}`} className="underline">{c.entitlement_no}</Link></td>
                     <td className="py-3 pr-3">
                       <div className="font-medium text-ink">{c._labels?.agent_id}</div>
-                      <div className="text-[11px] font-mono text-muted">{c.payee_iban || 'No IBAN'} {c.iban_changed_before_payout ? '🔒 Bank Change Hold' : ''}</div>
+                      <div className="text-[11px] font-mono text-muted">{maskIban(c.payee_iban)} {c.iban_changed_before_payout ? '· Bank Change Hold' : ''}</div>
                     </td>
                     <td className="py-3 pr-3 tabular-nums">
                       <div>Earned: <strong>{aed(c.earned_amount || 0)}</strong> · Collected: <strong>{aed(c.collected_amount || 0)}</strong></div>
                       <div className="text-[11px] text-muted">Ready to Pay: {aed(c.payable_amount || 0)} · Paid: {aed(c.paid_amount || 0)}</div>
                     </td>
-                    <td className="py-3 pr-3"><Pill tone={c.status === 'Paid & Reconciled' ? 'oasis' : c.status.includes('Frozen') ? 'dune' : 'champ'}>{c.status}</Pill></td>
+                    <td className="py-3 pr-3"><Pill tone={c.status === 'Paid & Reconciled' ? 'oasis' : String(c.status || '').includes('Frozen') ? 'dune' : 'champ'}>{c.status || 'Pending'}</Pill></td>
                     <td className="py-3 pr-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        <button
-                          className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                          onClick={() => runAction('Step 1: Request Payout', () => post(`/api/commission-entitlements/${c.id}/initiate`, {}))}
-                        >
-                          1. Request Payout
-                        </button>
-                        <button
-                          className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                          onClick={() => runAction('Step 2: Approve Payout', () => post(`/api/commission-entitlements/${c.id}/approve`, {}))}
-                        >
-                          2. Manager Approve
-                        </button>
-                        <button
-                          className="swk-btn swk-btn-primary !py-1 !px-2.5 !text-xs"
-                          onClick={() => runAction('Step 3: Send Payment', () => post(`/api/commission-entitlements/${c.id}/execute`, { bankRef: `WPS-BATCH-${c.id}` }))}
-                        >
-                          3. Mark Paid
-                        </button>
-                      </div>
+                      {can('commission_entitlements', 'edit') ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
+                            onClick={async () => {
+                              const ok = await dlg.confirm({ title: `Request payout for ${c.entitlement_no}?`, message: `Initiate commission payout workflow for ${c._labels?.agent_id || 'agent'} (${aed(c.payable_amount || 0)}).`, ok: 'Request Payout' })
+                              if (!ok) return
+                              void runAction('Step 1: Request Payout', () => post(`/api/commission-entitlements/${c.id}/initiate`, {}))
+                            }}
+                          >
+                            1. Request Payout
+                          </button>
+                          <button
+                            className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
+                            onClick={async () => {
+                              const ok = await dlg.confirm({ title: `Approve payout for ${c.entitlement_no}?`, message: `Confirm independent manager approval for ${aed(c.payable_amount || 0)}.`, ok: 'Approve Payout' })
+                              if (!ok) return
+                              void runAction('Step 2: Approve Payout', () => post(`/api/commission-entitlements/${c.id}/approve`, {}))
+                            }}
+                          >
+                            2. Manager Approve
+                          </button>
+                          <button
+                            className="swk-btn swk-btn-primary !py-1 !px-2.5 !text-xs"
+                            onClick={async () => {
+                              const bankRef = await dlg.prompt({
+                                title: `Confirm payment for ${c.entitlement_no}`,
+                                label: 'Verified Bank / WPS Transfer Reference',
+                                placeholder: 'Enter official bank or WPS batch reference number…',
+                                ok: 'Confirm Paid',
+                              })
+                              if (!bankRef || !bankRef.trim()) return
+                              void runAction('Step 3: Send Payment', () => post(`/api/commission-entitlements/${c.id}/execute`, { bankRef: bankRef.trim() }))
+                            }}
+                          >
+                            3. Mark Paid
+                          </button>
+                        </div>
+                      ) : <span className="text-xs text-muted">View only</span>}
                     </td>
                   </tr>
                 ))}
@@ -808,18 +933,30 @@ export default function EnterpriseMasterOsPage() {
                       <td className="py-2.5 pr-3"><Pill tone="navy">{c.status}</Pill></td>
                       <td className="py-2.5 pr-3">
                         <div className="flex gap-1.5">
-                          <button
-                            className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                            onClick={() => runAction('Manager Quality Check', () => post(`/api/communications/${c.id}/supervise`, { actionType: 'Supervisor Quality Review', reason: 'Routine service quality check on company WhatsApp line.' }))}
-                          >
-                            Log Quality Check
-                          </button>
-                          <button
-                            className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                            onClick={() => runAction('Queue Retry', () => post(`/api/communications/${c.id}/outage`, { fallbackNote: 'Connection interrupted; queued message retry and followed up by phone.' }))}
-                          >
-                            Retry Message
-                          </button>
+                          {can('communications', 'edit') && (
+                            <>
+                              <button
+                                className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
+                                onClick={async () => {
+                                  const reason = await dlg.prompt({ title: `Quality review on ${c.comm_no}`, label: 'Review reason & notes', placeholder: 'Enter quality review observation…', ok: 'Log Review' })
+                                  if (!reason || !reason.trim()) return
+                                  void runAction('Manager Quality Check', () => post(`/api/communications/${c.id}/supervise`, { actionType: 'Supervisor Quality Review', reason: reason.trim() }))
+                                }}
+                              >
+                                Log Quality Check
+                              </button>
+                              <button
+                                className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
+                                onClick={async () => {
+                                  const fallbackNote = await dlg.prompt({ title: `Retry message for ${c.comm_no}`, label: 'Outage / follow-up note', placeholder: 'Describe retry or phone follow-up…', ok: 'Queue Retry' })
+                                  if (!fallbackNote || !fallbackNote.trim()) return
+                                  void runAction('Queue Retry', () => post(`/api/communications/${c.id}/outage`, { fallbackNote: fallbackNote.trim() }))
+                                }}
+                              >
+                                Retry Message
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -903,20 +1040,32 @@ export default function EnterpriseMasterOsPage() {
                       </td>
                       <td className="py-3 pr-3">
                         <Pill tone={c.severity === 'Critical' || c.severity === 'High' ? 'dune' : 'champ'}>{c.severity}</Pill>
-                        {c.legal_hold ? <span className="ml-1.5 text-[11px] font-semibold text-[#9e3b24]">🔒 Protected Record</span> : null}
+                        {c.legal_hold ? <span className="ml-1.5 text-[11px] font-semibold text-[#9e3b24]">Legal Hold · Protected</span> : null}
                       </td>
-                      <td className="py-3 pr-3"><Pill tone={c.status.includes('Cleared') ? 'oasis' : 'navy'}>{c.status}</Pill></td>
+                      <td className="py-3 pr-3"><Pill tone={String(c.status || '').includes('Cleared') ? 'oasis' : 'navy'}>{c.status || 'Open'}</Pill></td>
                       <td className="py-3 pr-3">
                         <div className="flex flex-wrap gap-1.5">
+                          {can('compliance_cases', 'edit') && (
+                            <button
+                              className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
+                              onClick={async () => {
+                                const findings = await dlg.prompt({ title: `Findings for ${c.case_no}`, label: 'Compliance investigation findings', placeholder: 'Enter verified review findings…', ok: 'Next' })
+                                if (!findings || !findings.trim()) return
+                                const remedyDecision = await dlg.prompt({ title: `Decision for ${c.case_no}`, label: 'Remedy / closure decision', placeholder: 'Enter final compliance decision…', ok: 'Save Decision' })
+                                if (!remedyDecision || !remedyDecision.trim()) return
+                                void runAction('Save review decision', () => post(`/api/compliance-cases/${c.id}/decide`, { findings: findings.trim(), remedyDecision: remedyDecision.trim() }))
+                              }}
+                            >
+                              Save Decision
+                            </button>
+                          )}
                           <button
                             className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                            onClick={() => runAction('Save review decision', () => post(`/api/compliance-cases/${c.id}/decide`, { findings: 'Reviewed call logs, WhatsApp messages, and property documents.', remedyDecision: 'Closed and cleared after independent check.' }))}
-                          >
-                            Save Decision
-                          </button>
-                          <button
-                            className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                            onClick={() => runAction('Submit explanation', () => post(`/api/compliance-cases/${c.id}/appeal`, { appealNotes: 'Client call was completed on approved office phone line.' }))}
+                            onClick={async () => {
+                              const appealNotes = await dlg.prompt({ title: `Appeal / explanation for ${c.case_no}`, label: 'Explanation or appeal details', placeholder: 'Enter factual explanation or appeal basis…', ok: 'Submit Appeal' })
+                              if (!appealNotes || !appealNotes.trim()) return
+                              void runAction('Submit explanation', () => post(`/api/compliance-cases/${c.id}/appeal`, { appealNotes: appealNotes.trim() }))
+                            }}
                           >
                             Add Explanation / Appeal
                           </button>
@@ -956,7 +1105,11 @@ export default function EnterpriseMasterOsPage() {
                         {!q.broker_challenged && (
                           <button
                             className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                            onClick={() => runAction('Request second review', () => post(`/api/qa-reviews/${q.id}/challenge`, { challengeReason: 'Please check follow-up time against client requested callback time.' }))}
+                            onClick={async () => {
+                              const challengeReason = await dlg.prompt({ title: `Re-check request for ${q.qa_no}`, label: 'Reason for second review', placeholder: 'Explain which scoring item should be re-checked…', ok: 'Request Re-Check' })
+                              if (!challengeReason || !challengeReason.trim()) return
+                              void runAction('Request second review', () => post(`/api/qa-reviews/${q.id}/challenge`, { challengeReason: challengeReason.trim() }))
+                            }}
                           >
                             Request Re-Check
                           </button>
@@ -1003,17 +1156,25 @@ export default function EnterpriseMasterOsPage() {
                       <td className="py-2.5 pr-3"><Pill tone="champ">{a.risk_level}</Pill></td>
                       <td className="py-2.5 pr-3"><Pill tone={a.status === 'Approved' ? 'oasis' : 'navy'}>{a.status}</Pill></td>
                       <td className="py-2.5 pr-3">
-                        {a.status !== 'Approved' && a.status !== 'Rejected' && (
+                        {a.status !== 'Approved' && a.status !== 'Rejected' && can('universal_approvals', 'edit') && (
                           <div className="flex gap-1.5">
                             <button
                               className="swk-btn swk-btn-primary !py-1 !px-2.5 !text-xs"
-                              onClick={() => runAction(`Approve ${a.approval_no}`, () => post(`/api/universal-approvals/${a.id}/decide`, { decision: 'approve', comments: 'Checked supporting documents and approved.' }))}
+                              onClick={async () => {
+                                const comments = await dlg.prompt({ title: `Approve ${a.approval_no}`, label: 'Approver comments', placeholder: 'Confirm review of supporting documents…', ok: 'Approve' })
+                                if (!comments || !comments.trim()) return
+                                void runAction(`Approve ${a.approval_no}`, () => post(`/api/universal-approvals/${a.id}/decide`, { decision: 'approve', comments: comments.trim() }))
+                              }}
                             >
                               Approve
                             </button>
                             <button
                               className="swk-btn swk-btn-ghost !py-1 !px-2.5 !text-xs"
-                              onClick={() => runAction(`Return ${a.approval_no}`, () => post(`/api/universal-approvals/${a.id}/decide`, { decision: 'return', comments: 'Please attach updated quote.' }))}
+                              onClick={async () => {
+                                const comments = await dlg.prompt({ title: `Return ${a.approval_no}`, label: 'Details requested from submitter', placeholder: 'Specify missing details or documents…', ok: 'Ask for Details' })
+                                if (!comments || !comments.trim()) return
+                                void runAction(`Return ${a.approval_no}`, () => post(`/api/universal-approvals/${a.id}/decide`, { decision: 'return', comments: comments.trim() }))
+                              }}
                             >
                               Ask for Details
                             </button>
