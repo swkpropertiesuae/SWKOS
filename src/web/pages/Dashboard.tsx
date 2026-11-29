@@ -52,7 +52,7 @@ import { COMMUNITIES } from '../swk/uae'
 import { buildSwkAnalyticsBentoProps } from '../swk/executive-analytics'
 import { canAccessCrmVault, canAccessDocumentTemplates, canAccessSwkAdminLogic, isOwnerSwkUser, isRestrictedStaffUser } from '@shared/swk-staff-access'
 import { BracketLink, LiveStatusDot, SwissCarousel, SwissHeroHeader } from '../components/ui/SwissPrimitives'
-import { PIPE_TONES, TonePanel } from '../components/ui/TonePanel'
+import { PIPE_TONES, ToneHeading, TonePanel } from '../components/ui/TonePanel'
 
 type RoleProfile = 'owner' | 'admin' | 'manager' | 'hr' | 'office_admin' | 'agent'
 type QueueTab = 'leads' | 'offers' | 'closes' | 'renewals'
@@ -598,17 +598,13 @@ export function Dashboard() {
       {/* ============================================================ 4. EXECUTIVE LIVE ANALYTICS BENTO (OWNER / ADMIN / MANAGER) */}
       {isExecRole && (
         <section className="grid gap-3">
-          <div className="swk-tone flex flex-wrap items-end justify-between gap-3 px-1" data-tone="navy">
-            <div className="flex items-start gap-3">
-              <span className="swk-tone-icon grid h-9 w-9 shrink-0 place-items-center rounded-[9px]"><FileBarChart size={17} /></span>
-              <div>
-                <div className="swk-tone-ink text-[10.5px] font-semibold uppercase tracking-[0.1em]">Executive Intelligence</div>
-                <h2 className="m-0 mt-0.5 text-[17px] font-semibold tracking-[-0.02em] text-ink leading-snug">
-                  Live Brokerage Revenue, Divisions &amp; Seasonality
-                </h2>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
+          <ToneHeading
+            tone="navy"
+            icon={<FileBarChart size={17} />}
+            eyebrow="Executive Intelligence"
+            title="Live Brokerage Revenue, Divisions & Seasonality"
+            actions={
+              <>
               {can('reports', 'view') && (
                 <Link to="/reports" className="btn outline sm">
                   <FileBarChart size={14} /> Reports &amp; Statements
@@ -619,8 +615,9 @@ export function Dashboard() {
                   <ShieldCheck size={14} /> Open Vault
                 </Link>
               )}
-            </div>
-          </div>
+              </>
+            }
+          />
           <AnalyticsBento
             {...analyticsProps}
             currency="AED "
