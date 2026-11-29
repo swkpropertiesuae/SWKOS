@@ -3,8 +3,8 @@
  *
  * Reads the transaction and rent (Ejari) files that the Dubai Land Department publishes as open data
  * (dubailand.gov.ae → Open Data, and the Dubai Pulse "dld_transactions-open" / "dld_rent_contracts-open" datasets),
- * as CSV or Excel. Column names differ between those downloads (e.g. "Transaction Number" vs "transaction_id",
- * "Amount" vs "actual_worth"), so columns are matched by alias, and the user can point any required column at the
+ * as CSV or Excel. Column names differ between those downloads (e.g. "Transaction Number" vs "transaction_id" vs the
+ * raw field names the DLD page exports, such as TRANSACTION_NUMBER, AREA_EN and TRANS_VALUE), so columns are matched by alias, and the user can point any required column at the
  * right header when the file uses a name we do not know. Nothing is invented: rows that cannot be read are rejected
  * with the reason, and a transaction already in the OS (same DLD number) is skipped, so re-importing a file is safe.
  */
@@ -24,15 +24,15 @@ export const SQM_TO_SQFT = 10.7639
 export const DLD_COLUMNS = {
   ref: ['Transaction Number', 'transaction_id', 'Transaction ID', 'trans_id', 'Ejari Contract Number', 'contract_id', 'Contract Number', 'ejari_contract_number'],
   date: ['Transaction Date', 'instance_date', 'Date', 'Registration Date', 'contract_reg_date', 'reg_date'],
-  group: ['Transaction Type', 'trans_group_en', 'trans_group', 'Transaction Group'],
-  procedure: ['Transaction sub type', 'Transaction Sub Type', 'procedure_name_en', 'Procedure', 'Procedure Name'],
+  group: ['Transaction Type', 'trans_group_en', 'trans_group', 'Transaction Group', 'GROUP_EN'],
+  procedure: ['Transaction sub type', 'Transaction Sub Type', 'procedure_name_en', 'Procedure', 'Procedure Name', 'PROCEDURE_EN'],
   reg_type: ['Registration type', 'reg_type_en', 'Registration', 'is_offplan_en', 'Is Offplan'],
   freehold: ['Is Free Hold?', 'Is Free Hold', 'is_free_hold_en', 'Freehold'],
-  usage: ['Usage', 'property_usage_en', 'Property Usage'],
-  area: ['Area', 'area_name_en', 'Area Name', 'Community'],
-  property_type: ['Property Type', 'property_type_en', 'ejari_property_type_en'],
-  property_sub_type: ['Property Sub Type', 'property_sub_type_en', 'ejari_property_sub_type_en'],
-  amount: ['Amount', 'actual_worth', 'Transaction Value', 'Value', 'Contract Amount', 'contract_amount', 'Price'],
+  usage: ['Usage', 'property_usage_en', 'Property Usage', 'USAGE_EN'],
+  area: ['Area', 'area_name_en', 'Area Name', 'Community', 'AREA_EN'],
+  property_type: ['Property Type', 'property_type_en', 'ejari_property_type_en', 'PROP_TYPE_EN'],
+  property_sub_type: ['Property Sub Type', 'property_sub_type_en', 'ejari_property_sub_type_en', 'PROP_SB_TYPE_EN'],
+  amount: ['Amount', 'actual_worth', 'Transaction Value', 'Value', 'Contract Amount', 'contract_amount', 'Price', 'TRANS_VALUE'],
   annual_rent: ['Annual Amount', 'annual_amount', 'rent_value', 'Annual Rent'],
   size_sqm: ['Transaction Size (sq.m)', 'procedure_area', 'Property Size (sq.m)', 'actual_area', 'Size (sq.m)', 'Area (sq.m)'],
   size_sqft: ['Size (sq.ft)', 'Size (sqft)', 'area_sqft', 'Area (sq.ft)'],
@@ -42,7 +42,7 @@ export const DLD_COLUMNS = {
   mall: ['Nearest Mall', 'nearest_mall_en'],
   landmark: ['Nearest Landmark', 'nearest_landmark_en'],
   master_project: ['Master Project', 'master_project_en'],
-  project: ['Project', 'project_name_en', 'Project Name'],
+  project: ['Project', 'project_name_en', 'Project Name', 'PROJECT_EN'],
   building: ['Building', 'building_name_en', 'Building Name'],
   start_date: ['Start Date', 'contract_start_date'],
   end_date: ['End Date', 'contract_end_date'],
