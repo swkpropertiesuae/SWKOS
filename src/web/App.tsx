@@ -7,6 +7,9 @@ import { BrandSplashScreen } from './components/BrandSplashScreen'
 import { Login } from './pages/Login'
 import { Launcher } from './pages/Launcher'
 import { Loading,ErrorBox } from './ui/kit'
+import { QrCode, ShieldCheck } from 'lucide-react'
+import { TonePanel } from './components/ui/TonePanel'
+import { BracketLink } from './components/ui/SwissPrimitives'
 
 // Core workspace pages (code-split for instant mobile & Android WebView boot)
 const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })))
@@ -214,25 +217,24 @@ export default function App() {
             <Route
               path="*"
               element={
-                <div className="max-w-2xl mx-auto my-12 p-8 rounded-2xl border border-[#8a621c]/40 bg-[#0f2a33] text-white shadow-xl">
-                  <div className="text-xs font-extrabold uppercase tracking-widest text-[#f8f5ef] mb-2">
-                    Staff Access Policy · SWK Properties OS
-                  </div>
-                  <h2 className="text-xl font-bold mb-2 !text-white">Restricted Module — Attendance, Manual, Market Pulse &amp; General Only</h2>
-                  <p className="text-sm text-slate-300 leading-relaxed mb-6">
-                    Signed in as <b>{me.name}</b> (<code className="text-[#f8f5ef]">{me.email}</code>). Per company security policy, full OS operational modules are restricted exclusively to <b>Company Owner</b>, <b>System Administration</b>, and <b>Operations Management</b>. Your account is authorised for <b>Attendance &amp; QR Check-In</b>, <b>Company Manual</b>, <b>Market Pulse</b>, and <b>General Workspace</b>.
-                  </p>
-                  <div className="flex flex-wrap gap-3">
-                    <Link to="/reception-qr?scan=1" className="px-4 py-2.5 rounded-xl bg-[#8a621c] text-white font-bold text-xs no-underline">
-                      Scan &amp; Check In Attendance
-                    </Link>
-                    <Link to="/market" className="px-4 py-2.5 rounded-xl bg-white/10 text-white font-bold text-xs no-underline border border-white/15">
-                      Market Pulse
-                    </Link>
-                    <Link to="/home" className="px-4 py-2.5 rounded-xl bg-white/10 text-white font-bold text-xs no-underline border border-white/15">
-                      All Apps
-                    </Link>
-                  </div>
+                <div className="max-w-2xl mx-auto my-12">
+                  <TonePanel
+                    tone="gold"
+                    icon={<ShieldCheck size={17} />}
+                    eyebrow="Staff Access Policy · SWK Properties OS"
+                    title="Restricted Module — Attendance, Manual, Market Pulse & General Only"
+                  >
+                    <p className="m-0 mb-5 text-sm text-body leading-relaxed">
+                      Signed in as <b className="text-ink">{me.name}</b> (<code className="text-ink">{me.email}</code>). Per company security policy, full OS operational modules are restricted exclusively to <b className="text-ink">Company Owner</b>, <b className="text-ink">System Administration</b>, and <b className="text-ink">Operations Management</b>. Your account is authorised for <b className="text-ink">Attendance &amp; QR Check-In</b>, <b className="text-ink">Company Manual</b>, <b className="text-ink">Market Pulse</b>, and <b className="text-ink">General Workspace</b>.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <BracketLink to="/reception-qr?scan=1" variant="dark" size="sm">
+                        <QrCode size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Scan &amp; Check In Attendance
+                      </BracketLink>
+                      <Link to="/market" className="btn outline sm no-underline">Market Pulse</Link>
+                      <Link to="/home" className="btn outline sm no-underline">All Apps</Link>
+                    </div>
+                  </TonePanel>
                 </div>
               }
             />
