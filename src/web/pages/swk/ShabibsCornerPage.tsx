@@ -42,6 +42,7 @@ import { ShabibCatalogStudioTab } from '../../components/shabib/ShabibCatalogStu
 import { ShabibLegalFormsTab } from '../../components/shabib/ShabibLegalFormsTab'
 import { ShabibClosingsTab } from '../../components/shabib/ShabibClosingsTab'
 import { ShabibCommissionsTab } from '../../components/shabib/ShabibCommissionsTab'
+import { ownerDecisionSummary } from '@/lib/ownerDecisions'
 
 type Tab =
   | 'team-tasks'
@@ -154,7 +155,7 @@ export default function ShabibsCornerPage() {
       if (ftJobFiles.length > 0 && created?.id) {
         await upload(ftJobFiles, { link_entity: 'privacy_fast_track_jobs', link_id: created.id, category: 'Private Fast-Track' })
       }
-      toast.ok('Privacy Fast-Track deal created (Master Log bypassed)')
+      toast.ok('Private deal created')
       setFtJobFiles([])
       setFtJob({
         client_name: '', client_phone: '', property_label: '', community: '',
@@ -214,7 +215,7 @@ export default function ShabibsCornerPage() {
     setBusy(true)
     try {
       await post(`/api/core-masters/change-requests/${id}/decide`, { decision })
-      toast.ok(decision === 'approve' ? 'Master Log request approved & committed' : 'Master Log request rejected')
+      toast.ok(decision === 'approve' ? 'Change approved and saved to company records' : 'Change rejected')
       refresh()
     } catch (err: any) { toast.error(err.message) } finally { setBusy(false) }
   }
@@ -253,14 +254,14 @@ export default function ShabibsCornerPage() {
     <div className="mx-auto max-w-[1380px] space-y-6 pb-10">
       {/* Pure White + Glossy Floating Black Executive Owner Hero */}
       <SwissHeroHeader
-        eyebrow="Owner Exclusive · Zero-Leak Private Command"
+        eyebrow="Only you can see this"
         badge={
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0a0b0e] border border-[#d4a955]/45 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#ebc97c]">
-            <Crown size={12} /> Owner Vault Lock
+            <Crown size={12} /> Owner only
           </span>
         }
-        title="Shabib's Workspace"
-        subtitle="Simple, all-in-one owner command desk: Team To-Do & Verifiers, GPS Site Visits & Viewings, Project & Brochure Studio, Fillable Legal Forms (Word/JPEG/PDF), Pin-to-Pin Closings, Commissions & Expenses, and 1-Click Master Excel Backup."
+        title="Owner workspace"
+        subtitle="Team to-dos, verified site visits, projects and brochures, legal forms, deal closing files, commissions and expenses, and a full Excel backup."
         actions={
           <>
             <button
@@ -274,7 +275,7 @@ export default function ShabibsCornerPage() {
               <ShieldCheck size={13} /> Daily Backups
             </BracketLink>
             <BracketLink to="/dubai-agency-hub" variant="dark" size="sm">
-              <KanbanSquare size={13} className="text-[#ebc97c]" /> Dubai Agency Hub
+              <KanbanSquare size={13} className="text-[#ebc97c]" /> Portals & matching
             </BracketLink>
           </>
         }
@@ -282,28 +283,28 @@ export default function ShabibsCornerPage() {
         <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
           <GlossyBlackCard accent="crimson" className="p-4">
             <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-[#fda4af]">
-              <span>Immediate Cash Rush</span> <Flame size={14} />
+              <span>Urgent cash to collect</span> <Flame size={14} />
             </div>
             <div className="mt-2 font-mono text-[22px] font-bold tabular-nums text-white">{aed(ft.immediate_cash_aed)}</div>
             <div className="mt-0.5 text-xs text-white/70">{ft.immediate_cash_count} urgent private file(s)</div>
           </GlossyBlackCard>
           <GlossyBlackCard accent="gold" className="p-4">
             <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-[#ebc97c]">
-              <span>Gold-Rush Weighted Cash</span> <Wallet size={14} />
+              <span>Expected commission</span> <Wallet size={14} />
             </div>
             <div className="mt-2 font-mono text-[22px] font-bold tabular-nums text-[#ebc97c]">{aed(pl.totals.weighted_gold_rush_aed)}</div>
             <div className="mt-0.5 text-xs text-white/70">{pl.totals.total_deals} deals across 12 stages</div>
           </GlossyBlackCard>
           <GlossyBlackCard accent="tricolor" className="p-4">
             <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-white/80">
-              <span>Owner Approvals Waiting</span> <ShieldCheck size={14} className="text-[#ebc97c]" />
+              <span>Waiting for your decision</span> <ShieldCheck size={14} className="text-[#ebc97c]" />
             </div>
             <div className="mt-2 font-mono text-[22px] font-bold tabular-nums text-white">{ap.total_pending}</div>
-            <div className="mt-0.5 text-xs text-white/70">{ap.master_requests.length} Master Log · {ap.seal_requests.length} Seals</div>
+            <div className="mt-0.5 text-xs text-white/70">{ownerDecisionSummary(ap.counts)}</div>
           </GlossyBlackCard>
           <GlossyBlackCard accent="emerald" className="p-4">
             <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-[#34d399]">
-              <span>Consolidated Gross + VAT</span> <Lock size={14} />
+              <span>Total invoiced incl. VAT</span> <Lock size={14} />
             </div>
             <div className="mt-2 font-mono text-[22px] font-bold tabular-nums text-[#34d399]">{aed(led.combined_total_aed)}</div>
             <div className="mt-0.5 text-xs text-white/70">VAT 201 Est: {aed(led.combined_vat_aed)}</div>
@@ -314,13 +315,13 @@ export default function ShabibsCornerPage() {
       {/* Grouped Quick-Access Tabs */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted mr-1">Operations &amp; Forensics:</span>
+          <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted mr-1">Work:</span>
           {[
             { id: 'team-tasks', label: 'Team & Daily To-Do', icon: ListChecks },
-            { id: 'forensic-visits', label: 'Forensic Visits & Viewings', icon: MapPin },
+            { id: 'forensic-visits', label: 'Verified site visits', icon: MapPin },
             { id: 'catalog-studio', label: 'Catalog & Brochure Studio', icon: Palette },
             { id: 'legal-forms', label: 'Legal Forms (Word / JPEG)', icon: FileSignature },
-            { id: 'closings', label: 'Pin-to-Pin Closings (5 Tracks)', icon: ClipboardCheck },
+            { id: 'closings', label: 'Deal closing files', icon: ClipboardCheck },
             { id: 'commissions', label: 'Commissions & Expenses', icon: Percent },
           ].map(t => (
             <button
@@ -340,8 +341,8 @@ export default function ShabibsCornerPage() {
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted mr-1">Owner Vault:</span>
           {[
-            { id: 'fast-track', label: `Privacy Fast Track (${ft.jobs.length})`, icon: Lock },
-            { id: 'playbook', label: '12-Stage Playbook & Gold Rush', icon: KanbanSquare },
+            { id: 'fast-track', label: `Private deals (${ft.jobs.length})`, icon: Lock },
+            { id: 'playbook', label: 'Deals by stage', icon: KanbanSquare },
             { id: 'approvals', label: `Owner Approvals (${ap.total_pending})`, icon: ShieldCheck },
             { id: 'bulk-ai', label: 'Bulk AI Upload', icon: Upload },
             { id: 'ledger', label: 'Consolidated Ledger', icon: Receipt },
@@ -379,7 +380,7 @@ export default function ShabibsCornerPage() {
                 <h2 className="m-0 text-[16px] font-bold text-ink flex items-center gap-2">
                   <Flame size={17} className="text-rose-600" /> New Privacy Fast-Track Deal
                 </h2>
-                <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[10.5px] font-bold text-rose-700">Bypasses Master Log</span>
+                <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[10.5px] font-bold text-rose-700">Owner only</span>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <input className="input" required placeholder="VIP Client Name *" value={ftJob.client_name} onChange={e => setFtJob({ ...ftJob, client_name: e.target.value })} />
@@ -455,12 +456,12 @@ export default function ShabibsCornerPage() {
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="m-0 text-[17px] font-bold text-ink">Active Privacy Fast-Track Files ({ft.jobs.length})</h2>
-                  <p className="m-0 text-xs text-muted">100% isolated from Master Log &amp; invisible to Admin, Manager, and Staff.</p>
+                  <p className="m-0 text-xs text-muted">Kept out of company records. Admin, Manager and staff cannot see these.</p>
                 </div>
               </div>
               {ft.jobs.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-muted">
-                  No Privacy Fast-Track files yet. Create a VIP or Immediate Cash deal on the left to bypass Master Log instantly.
+                  No private deals yet. Add an urgent or VIP deal using the form on the left.
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -581,11 +582,11 @@ export default function ShabibsCornerPage() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="m-0 text-[18px] font-bold text-ink">12-Stage Deal Playbook · Gold-Rush Cash Velocity</h2>
+              <h2 className="m-0 text-[18px] font-bold text-ink">Deals by stage and expected commission</h2>
               <p className="m-0 text-xs text-muted">Live deal count, total value, and weighted expected commission at every stage from Inventory to Final Closure.</p>
             </div>
             <Link to="/pipeline" className="btn bg-[#0f2a33] text-[#d4a752] no-underline">
-              Open Interactive 12-Stage Kanban <ArrowUpRight size={14} />
+              Open deals board <ArrowUpRight size={14} />
             </Link>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -618,10 +619,10 @@ export default function ShabibsCornerPage() {
         <div className="space-y-5">
           <div className="rounded-3xl border border-line bg-card p-5 shadow-xs">
             <h2 className="m-0 mb-3 text-[16px] font-bold text-ink flex items-center gap-2">
-              <Database size={17} className="text-[#8a621c]" /> Master Log Change Requests from Office Admin ({ap.master_requests.length})
+              <Database size={17} className="text-[#8a621c]" /> Company record changes waiting for you ({ap.master_requests.length})
             </h2>
             {ap.master_requests.length === 0 ? (
-              <p className="text-sm text-muted m-0">No pending Master Log proposals. When Office Admin proposes a CORE Master addition or edit, it lands here for your sign-off.</p>
+              <p className="text-sm text-muted m-0">No changes waiting. When the Office Admin asks to add or change a company record, it appears here for your sign-off.</p>
             ) : (
               <div className="space-y-3">
                 {ap.master_requests.map((r: any) => (
@@ -657,9 +658,9 @@ export default function ShabibsCornerPage() {
               <div className="mt-2 text-xs font-semibold text-[#2563eb]">Review queue →</div>
             </Link>
             <Link to="/recycle-bin" className="rounded-2xl border border-line bg-card p-5 no-underline hover:border-ink/40">
-              <div className="text-xs font-bold uppercase text-muted">Delete Bin Requests</div>
+              <div className="text-xs font-bold uppercase text-muted">Delete requests</div>
               <div className="mt-1 text-2xl font-bold text-ink">{ap.delete_requests.length}</div>
-              <div className="mt-2 text-xs font-semibold text-[#2563eb]">Open Delete Bin →</div>
+              <div className="mt-2 text-xs font-semibold text-[#2563eb]">Open delete requests →</div>
             </Link>
             <Link to="/dashboard" className="rounded-2xl border border-line bg-card p-5 no-underline hover:border-ink/40">
               <div className="text-xs font-bold uppercase text-muted">Corporate Seal &amp; Signature Requests</div>
@@ -681,7 +682,7 @@ export default function ShabibsCornerPage() {
               <p className="m-0 text-xs text-muted">Paste raw WhatsApp buyer lists, CSV exports, or developer availability lines (`Name, Phone, Community/Property, AED Value`). Auto-detects UAE numbers, emails, and AED budgets.</p>
             </div>
             <select className="select max-w-[260px]" value={bulkTarget} onChange={e => setBulkTarget(e.target.value as any)}>
-              <option value="fast_track">Target: Privacy Fast Track (Owner Only)</option>
+              <option value="fast_track">Add to: Private deals (Owner only)</option>
               <option value="leads">Target: CRM Leads Register</option>
               <option value="properties">Target: Master Properties Inventory</option>
             </select>

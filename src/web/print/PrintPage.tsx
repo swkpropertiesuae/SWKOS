@@ -15,6 +15,7 @@ import { amountInWords } from '@shared/words'
 import { canRequestCompanySeal, canUseCompanySealDirectly } from '@shared/swk-staff-access'
 import { StudioDoc } from '../pages/StudioPage'
 import { SealApprovalPanel, type SealApprovalStatus } from '../components/SealApprovalPanel'
+import { BRAND } from '@/lib/brand'
 
 const S = () => useMeta().meta!.settings
 export function Letterhead() {
@@ -23,8 +24,8 @@ export function Letterhead() {
   return (
     <header className="swk-letterhead">
       <div className="swk-letterhead-brand">
-        <img src="/brand/web/swk-icon-192.webp?v=swk-8k-v2" alt="" className="swk-letterhead-icon" />
-        <img src="/brand/web/swk-logo-light.webp?v=swk-8k-v2" alt={c.name} className="swk-letterhead-word" />
+        <img src={BRAND.icon} alt="" className="swk-letterhead-icon" />
+        <img src={BRAND.logoLight} alt={c.name} className="swk-letterhead-word" />
       </div>
       <div className="swk-letterhead-details">
         <b>{c.name}</b>

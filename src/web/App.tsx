@@ -1,7 +1,7 @@
 import { Navigate,Route,Routes,useLocation,useParams,Link } from 'react-router-dom'
 import { Suspense,lazy,useCallback,useState,type ReactNode } from 'react'
 import { useMeta } from './lib/meta'
-import { canAccessSwkAdminLogic,canAccessMasterLog,canAccessShabibsCorner,canPrintReceptionQr,canAccessCrmVault,canAccessDocumentTemplates,canAccessFieldLiveMap,isRestrictedStaffUser,isAllowedPathForRestrictedStaff } from '@shared/swk-staff-access'
+import { canAccessSwkAdminLogic,canAccessMasterLog,canAccessShabibsCorner,canPrintReceptionQr,canAccessCrmVault,canAccessDocumentTemplates,canAccessFieldLiveMap,isRestrictedStaffUser,isAllowedPathForRestrictedStaff,isOwnerSwkUser } from '@shared/swk-staff-access'
 import { Shell } from './components/Shell'
 import { BrandSplashScreen } from './components/BrandSplashScreen'
 import { Login } from './pages/Login'
@@ -14,6 +14,12 @@ import { BracketLink } from './components/ui/SwissPrimitives'
 // Core workspace pages (code-split for instant mobile & Android WebView boot)
 const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })))
 const EmailPage = lazy(() => import('./pages/EmailPage'))
+const DldImportPage = lazy(() => import('./pages/swk/DldImportPage'))
+const OwnerHome = lazy(() => import('./pages/OwnerHome'))
+const DecisionsPage = lazy(() => import('./pages/DecisionsPage'))
+const SectionsPage = lazy(() => import('./pages/SectionsPage'))
+const CustomListsPage = lazy(() => import('./pages/CustomListsPage').then(m => ({ default: m.CustomListsPage })))
+const CustomListPage = lazy(() => import('./pages/CustomListsPage').then(m => ({ default: m.CustomListPage })))
 const Workspaces = lazy(() => import('./pages/Workspaces').then(m => ({ default: m.Workspaces })))
 const WorkspaceUtilities = lazy(() => import('./pages/Workspaces').then(m => ({ default: m.WorkspaceUtilities })))
 const EntityListPage = lazy(() => import('./pages/EntityPages').then(m => ({ default: m.EntityListPage })))
@@ -140,21 +146,21 @@ function OwnerOnlyGuard({ children }: { children: ReactNode }) {
   if (!me) return <Loading />
   return canAccessShabibsCorner(me)
     ? <>{children}</>
-    : <ErrorBox error={new Error('This executive workspace is restricted exclusively to the Company Owner.')} />
+    : <ErrorBox error={new Error('This page is for the Company Owner only.')} />
 }
 function MasterLogGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
   if (!me) return <Loading />
   return canAccessMasterLog(me)
     ? <>{children}</>
-    : <ErrorBox error={new Error('Master Log (CORE) is restricted exclusively to executive leadership and Office Administration.')} />
+    : <ErrorBox error={new Error('Company records are open to the Owner, Admin, Operations Manager and Office Admin only.')} />
 }
 function CommandCenterGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
   if (!me) return <Loading />
   return canAccessSwkAdminLogic(me) || canPrintReceptionQr(me)
     ? <>{children}</>
-    : <ErrorBox error={new Error('Command Center is restricted to authorized management and operations leadership.')} />
+    : <ErrorBox error={new Error('Team today is open to management and reception only.')} />
 }
 function EmailGuard({ children }: { children: ReactNode }) {
   const { me, can } = useMeta()
@@ -169,7 +175,8 @@ const Statements = () => <ReportsPage fixed={['trial_balance', 'profit_loss', 'b
 export default function App() {
   const { me, loading } = useMeta()
   const loc = useLocation()
-  const defaultLanding = '/home'
+  // The Owner starts on Owner Home (decisions first); everyone else on the app launcher.
+  const defaultLanding = me && isOwnerSwkUser(me) ? '/owner' : '/home'
   const [showSplash, setShowSplash] = useState(() => {
     if (typeof window === 'undefined') return false
     // Native Android/iOS already renders a hardware SplashScreen; skip the secondary web splash for instant boot
@@ -250,6 +257,11 @@ export default function App() {
         <Route element={<Shell />}>
           <Route index element={<Navigate to={defaultLanding} replace />} />
           <Route path="/home" element={<Launcher />} />
+          <Route path="/owner" element={<OwnerOnlyGuard><OwnerHome /></OwnerOnlyGuard>} />
+          <Route path="/decisions" element={<OwnerOnlyGuard><DecisionsPage /></OwnerOnlyGuard>} />
+          <Route path="/admin/sections" element={<Guard module="admin"><SectionsPage /></Guard>} />
+          <Route path="/lists" element={<StaffGuard><CustomListsPage /></StaffGuard>} />
+          <Route path="/lists/:key" element={<StaffGuard><CustomListPage key={loc.pathname} /></StaffGuard>} />
           <Route path="/shabibs-corner" element={<OwnerOnlyGuard><ShabibsCornerPage /></OwnerOnlyGuard>} />
           <Route path="/master-log" element={<MasterLogGuard><MasterLogPage /></MasterLogGuard>} />
           <Route path="/command-center" element={<CommandCenterGuard><CommandCenterPage /></CommandCenterGuard>} />
@@ -281,6 +293,7 @@ export default function App() {
           <Route path="/website" element={<Guard module="website"><WebsiteStudioPage /></Guard>} />
           <Route path="/workspaces" element={<Workspaces />} />
           <Route path="/market" element={<MarketPage />} />
+          <Route path="/dld-import" element={<Guard module="properties"><DldImportPage /></Guard>} />
           <Route path="/toolkit" element={<ToolkitPage />} />
           <Route path="/listings" element={<Guard module="properties"><ListingsStudio /></Guard>} />
           <Route path="/offplan" element={<Guard module="properties"><OffPlanPage /></Guard>} />

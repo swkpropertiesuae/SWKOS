@@ -60,7 +60,8 @@ export function StudioHome() {
       <div className="flex gap-2 flex-wrap items-center mb-3">
         <div className="relative flex-1 min-w-[220px] max-w-[420px]"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input className="input" style={{ paddingLeft: 34 }} value={search} onChange={e => setSearch(e.target.value)} placeholder={`Search ${rows.length || ''} templates`} aria-label="Search templates" /></div>
         <select className="select" style={{ width: 'auto' }} value={kind} onChange={e => setKind(e.target.value)} aria-label="Type">{kinds.map(k => <option key={k} value={k}>{k === 'All' ? 'All types' : k}</option>)}</select>
-        <Link className="btn ghost sm" to="/e/doc_templates">Manage templates</Link>
+        {can('documents', 'create') && <Link className="btn outline sm" to="/e/doc_templates?new=1">New template</Link>}
+        <Link className="btn ghost sm" to="/e/doc_templates">Manage templates</Link> 
       </div>
       <div className="flex gap-2 flex-wrap mb-4" role="group" aria-label="Categories"><button className="studio-chip" aria-pressed={cat === 'All'} onClick={() => setCat('All')}>All ({rows.length})</button>{cats.map(([c, n]) => <button key={c} className="studio-chip" aria-pressed={cat === c} onClick={() => setCat(c)}>{c} ({n})</button>)}</div>
       {tpl.error ? <ErrorBox error={tpl.error} onRetry={() => void tpl.refetch()} /> : !tpl.data ? <Loading /> : shown.length === 0 ? <Empty title="No template matches" hint="Try another word, or start from a blank document." /> :

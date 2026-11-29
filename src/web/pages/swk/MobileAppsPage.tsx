@@ -17,6 +17,7 @@ import { getApiBaseUrl, resolveApiUrl } from '../../lib/api'
 import { SwissHeroHeader } from '../../components/ui/SwissPrimitives'
 import { GlossyBlackCard, ShineButton } from '../../components/ui/PremiumPrimitives'
 import { SWK_COMPANY_NAME, SWK_RERA_ORN } from '@shared/corporate-footer'
+import { BRAND } from '@/lib/brand'
 
 export default function MobileAppsPage() {
   const toast = useToast()
@@ -63,7 +64,7 @@ export default function MobileAppsPage() {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <img
-                  src="/brand/web/swk-icon-192.webp?v=swk-8k-v2"
+                  src={BRAND.icon}
                   alt="SWK OS Android App Icon"
                   className="size-14 rounded-2xl border border-[#d4a955]/50 bg-[#0a0b0e] p-1.5 object-contain shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
                 />
@@ -191,8 +192,8 @@ export default function MobileAppsPage() {
         <div className="grid gap-4 md:grid-cols-3">
           <div className="rounded-2xl border border-black/[0.08] bg-white p-6 flex flex-col items-center justify-center gap-3">
             <div className="flex items-center justify-center gap-3">
-              <img src="/brand/web/swk-icon.png?v=swk-8k-v2" alt="SWK Icon on Pure White" className="size-20 object-contain" />
-              <img src="/brand/web/swk-logo-light.webp?v=swk-8k-v2" alt="SWK Properties Wordmark on Pure White" className="h-14 w-auto object-contain" />
+              <img src={BRAND.iconHd} alt="SWK Icon on Pure White" className="size-20 object-contain" />
+              <img src={BRAND.logoLight} alt="SWK Properties Wordmark on Pure White" className="h-14 w-auto object-contain" />
             </div>
             <div className="text-xs font-bold text-[#0a0b0e]">Pure White Background</div>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1e6b43]"><CheckCircle2 size={12} /> Zero Halo Transparent</span>
@@ -200,8 +201,8 @@ export default function MobileAppsPage() {
 
           <GlossyBlackCard accent="tricolor" className="p-6 flex flex-col items-center justify-center gap-3">
             <div className="flex items-center justify-center gap-3">
-              <img src="/brand/web/swk-icon.png?v=swk-8k-v2" alt="SWK Icon on Glossy Black" className="size-20 object-contain" />
-              <img src="/brand/web/swk-logo-dark.webp?v=swk-8k-v2" alt="SWK Properties Wordmark on Glossy Black" className="h-14 w-auto object-contain" />
+              <img src={BRAND.iconHd} alt="SWK Icon on Glossy Black" className="size-20 object-contain" />
+              <img src={BRAND.logoDark} alt="SWK Properties Wordmark on Glossy Black" className="h-14 w-auto object-contain" />
             </div>
             <div className="text-xs font-bold text-white">Glossy Obsidian Background</div>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#ebc97c]"><ShieldCheck size={12} /> Official Gold · Emerald · Crimson</span>

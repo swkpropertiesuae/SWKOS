@@ -564,11 +564,11 @@ export function notifyEmployeeTargets(mode: 'start' | 'mid' | 'auto' = 'auto', f
   } else if (mode === 'mid') {
     modesToRun.push('mid')
   } else {
-    // 'auto' mode:
-    // 1. Always ensure beginning-of-month ('start') target notification has been issued for the current month (runs on the 1st, or catches up if server started later in the month).
-    modesToRun.push('start')
-    // 2. From the 15th onwards (mid-month), automatically issue the mid-month progress & remaining target notification.
-    if (dayOfMonth >= 15) modesToRun.push('mid')
+    // 'auto' mode (daily job). Each message has a window so a late server start does not send stale news:
+    // 1. Targets issued: 1st–7th of the month (catches up if the server was down on the 1st).
+    if (dayOfMonth <= 7) modesToRun.push('start')
+    // 2. Mid-month progress: 15th–21st. Outside these windows nothing is sent; use the Leaderboard button to send on demand.
+    if (dayOfMonth >= 15 && dayOfMonth <= 21) modesToRun.push('mid')
   }
 
   const suffix = force ? `-${Date.now()}` : ''

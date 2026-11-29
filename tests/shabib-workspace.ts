@@ -524,6 +524,20 @@ try {
     assert.equal(exp.rawPayload.subarray(0, magic.length).toString('latin1'), magic)
   }
   console.log('shabib-workspace [7/7] Agent Commissions & Expenses (Paid/Received/Pending, Cash/BT/Botim, 3rd-Party) & exports: OK')
+  // ---- One "waiting for your decision" number on the Workspace, the Executive Dashboard and the morning brief
+  {
+    const now = new Date().toISOString()
+    const before = (await app.inject({ method: 'GET', url: '/api/owner-corner/overview', headers: ownerH })).json().approvals.total_pending as number
+    q.run(`INSERT INTO approval_requests(entity, record_id, requested_by, requested_at, status, reason) VALUES ('admin_decision', 1, 1, ?, 'Pending', 'count test')`, now)
+    q.run(`INSERT INTO master_change_requests(entity, payload_json, reason, requested_by, requested_by_name, requested_by_email, requested_at, status) VALUES ('developers', '{}', 'count test', 1, 'Admin', 'admin@swk.properties', ?, 'Pending')`, now)
+    q.run(`INSERT INTO recycle_bin_requests(bin_no, entity_key, record_id, record_label, reason, requested_by, status, created_at, updated_at) VALUES ('BIN-COUNT', 'leads', 1, 'Count test', 'count test', 1, 'Pending Owner Approval', ?, ?)`, now, now)
+    const corner = (await app.inject({ method: 'GET', url: '/api/owner-corner/overview', headers: ownerH })).json().approvals
+    const dash = (await app.inject({ method: 'GET', url: '/api/dashboard', headers: ownerH })).json().role_data.governance.owner_decisions
+    assert.equal(corner.total_pending, before + 3, 'Workspace counts the admin decision, Master Log change and delete request')
+    assert.deepEqual(dash, corner.counts, 'Executive Dashboard and Workspace use the same Owner decision counts')
+    assert.equal(dash.total, corner.total_pending)
+    console.log('shabib-workspace [8/8] Owner decision count identical on Workspace and Dashboard: OK')
+  }
   console.log('ALL SHABIB WORKSPACE COMMAND SUITE E2E TESTS PASSED!')
 } finally {
   await app.close()

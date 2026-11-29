@@ -26,22 +26,18 @@ function sanitizeSvg(buf, label) {
   return Buffer.from(cleaned, 'utf8')
 }
 
-const BRAND = ['swk-emblem.svg', 'swk-emblem-charcoal.svg', 'swk-emblem-2048.png', 'swk-emblem-charcoal-1024.png', 'swk-emblem-charcoal-2048.png',
-  'swk-logo-horizontal.svg', 'swk-logo-horizontal-charcoal.svg', 'swk-logo-horizontal-4096.png', 'swk-logo-horizontal-charcoal-4096.png',
-  'swk-logo-stacked.svg', 'swk-logo-stacked-charcoal.svg', 'swk-logo-stacked-4096.png', 'swk-logo-stacked-charcoal-4096.png',
-  'swk-wordmark.svg', 'swk-wordmark-charcoal.svg']
-const FAVICONS = ['favicon.svg', 'favicon-16.svg', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png', 'favicon-96.png', 'favicon-192.png', 'favicon-512.png', 'apple-touch-icon.png', 'favicon.ico']
+// Current asset set published by swkpropertiesuae.com (see that repo's public/brand/ and src/lib/swk.ts).
+// The favicons (public/favicon.ico, public/favicon/*) are owner-supplied and deliberately NOT synced.
+const LOGOS = ['swk-icon.png', 'swk-icon-192.webp', 'swk-logo-light.webp', 'swk-logo-dark.webp']
 const COMMUNITIES = ['business-bay', 'downtown-dubai', 'dubai-creek-harbour', 'dubai-hills-estate', 'dubai-marina', 'jvc', 'palm-jumeirah', 'sheikh-zayed-road']
 
 /** [path on the website, path inside this repo's public/] */
 const MAP = [
-  ...BRAND.map(f => [`brand/${f}`, `brand/site/${f}`]),
-  ...FAVICONS.map(f => [f, `favicon/${f}`]),
-  ['favicon.ico', 'favicon.ico'],
-  ['app-icon-512.png', 'app-icon-512.png'],
+  // swk-logo-light = gold wordmark with dark "PROPERTIES" for light surfaces; swk-logo-dark = for dark surfaces.
+  ...LOGOS.map(f => [`brand/${f}`, `brand/web/${f}`]),
   ['og-default.jpg', 'brand/site/og-default.jpg'],
-  ['img/hero/dubai-skyline-hero.webp', 'media/hero/dubai-skyline-hero.webp'],
-  ...COMMUNITIES.flatMap(c => [`${c}.webp`, `${c}-640.webp`].map(f => [`img/communities/${f}`, `media/communities/${f}`])),
+  ['img/hero/uae-skyline-flagship.webp', 'brand/web/uae-skyline-flagship.webp'],
+  ...COMMUNITIES.map(c => [`img/communities/${c}-hd.webp`, `media/communities/${c}.webp`]),
 ]
 
 const read = async (rel) => {
@@ -69,3 +65,4 @@ for (const [from, to] of MAP) {
 fs.writeFileSync(path.join(root, 'public/brand/site/SOURCE.json'),
   JSON.stringify({ source: isRemote ? SOURCE : 'local checkout of swkpropertiesuae.com', files: manifest }, null, 2) + '\n')
 console.log(`brand:sync ${MAP.length} files from ${SOURCE}`)
+console.log(`Now bump BRAND_VERSION in src/web/lib/brand.ts so browsers drop the old images.`)

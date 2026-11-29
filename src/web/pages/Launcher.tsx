@@ -21,9 +21,11 @@ import {
   Search,
   SlidersHorizontal,
   Star,
+  ShieldCheck,
   Workflow,
   X,
 } from 'lucide-react'
+import { ownerDecisionLink, ownerDecisionSummary, type OwnerDecisionCounts } from '@/lib/ownerDecisions'
 import { useMeta } from '../lib/meta'
 import { get } from '../lib/api'
 import { preloadRoute } from '../lib/prefetch'
@@ -41,6 +43,7 @@ import {
 import { LogoPresenceBadge } from '../components/ui/PremiumPrimitives'
 import { ToneHeading, TonePanel, type Tone } from '../components/ui/TonePanel'
 import type { AppTone } from '../swk/nav'
+import { useNavLayout } from '@/lib/navLayout'
 
 /** Maps launcher app categories onto the shared dashboard tone palette. */
 const APP_TONE: Record<AppTone, Tone> = { navy: 'navy', champ: 'gold', oasis: 'emerald', ocean: 'navy', dune: 'rose', plum: 'violet' }
@@ -68,11 +71,11 @@ const todayLabel = () =>
   new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
 
 const CATEGORY_FILTERS: { id: string; label: string; keys: string[] }[] = [
-  { id: 'all', label: 'All Apps', keys: [] },
-  { id: 'core', label: 'Executive & CORE', keys: ['shabib_corner', 'command', 'dashboard', 'master_log'] },
-  { id: 'deals', label: 'Sales, CRM & Mortgage', keys: ['pipeline', 'clients', 'mortgage_desk', 'sales', 'website'] },
-  { id: 'finance', label: 'Vault, Finance & Legal', keys: ['vault', 'finance', 'compliance', 'admin'] },
-  { id: 'field', label: 'Team, Field & AI', keys: ['team', 'field', 'attendance', 'ai_lab', 'tools', 'market_pulse', 'general'] },
+  { id: 'all', label: 'All', keys: [] },
+  { id: 'core', label: 'Owner & management', keys: ['shabib_corner', 'command', 'dashboard', 'master_log'] },
+  { id: 'deals', label: 'Sales & clients', keys: ['pipeline', 'clients', 'mortgage_desk', 'sales', 'website'] },
+  { id: 'finance', label: 'Money, documents & compliance', keys: ['vault', 'finance', 'compliance', 'admin'] },
+  { id: 'field', label: 'Team & tools', keys: ['team', 'field', 'attendance', 'ai_lab', 'tools', 'market_pulse', 'general'] },
 ]
 
 const CORE_SUITE_META: Record<
@@ -236,7 +239,8 @@ export function Launcher() {
   const isStaff = Boolean(me?.id && !me?.party_id)
   const restricted = isRestrictedStaffUser(me)
 
-  const apps = useMemo(() => launcherApps(can, me), [can, me])
+  const layoutVersion = useNavLayout()
+  const apps = useMemo(() => launcherApps(can, me), [can, me, layoutVersion])
   const coreSuiteApps = useMemo(() => {
     const order = ['messages', 'work', 'phone']
     return order
@@ -322,6 +326,9 @@ export function Launcher() {
 
   const kpis = dashQ.data?.kpis ?? {}
   const leadCount = Number(kpis.leads_today ?? 0)
+  // The Owner lands here after sign-in: surface what is waiting for their decision before anything else.
+  const ownerDecisions: OwnerDecisionCounts | null =
+    dashQ.data?.role_profile === 'owner' ? (dashQ.data?.role_data?.governance?.owner_decisions ?? null) : null
   const viewingCount = Number(kpis.viewings_week ?? 0)
   const offerCount = Number(kpis.offers_pending ?? 0)
   const listings: any[] = propsQ.data?.rows ?? []
@@ -350,7 +357,7 @@ export function Launcher() {
                 {firstName ? `, ${firstName}` : ''}
               </h1>
               <p className="mt-1.5 mb-0 text-[13.5px] text-muted leading-relaxed">
-                Select an operating module, filter workflows, or return directly to your last active screen.
+                Choose a section, search for a screen, or carry on where you left off.
               </p>
             </div>
 
@@ -361,7 +368,7 @@ export function Launcher() {
               </span>
               <div className="min-w-0">
                 <div className="swk-tone-ink text-[10px] font-semibold uppercase tracking-[0.08em]">
-                  {lastVisit ? 'Resume Last Screen' : 'Quick Start'}
+                  {lastVisit ? 'Carry on' : 'Start here'}
                 </div>
                 {lastVisit ? (
                   <Link
@@ -377,7 +384,7 @@ export function Launcher() {
                     onMouseEnter={() => preloadRoute(restricted ? '/my-deals' : '/dashboard')}
                     className="block truncate text-[13px] font-semibold text-ink no-underline hover:text-[#8a621c]"
                   >
-                    {restricted ? 'My Assigned Deals' : 'Executive Dashboard'}
+                    {restricted ? 'My deals' : 'Business dashboard'}
                   </Link>
                 )}
               </div>
@@ -404,7 +411,7 @@ export function Launcher() {
                   value={query}
                   onChange={e => setQuery(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Escape') setQuery('') }}
-                  placeholder="Search apps, workflows, leases, deals or pages…"
+                  placeholder="Search sections and screens…"
                   aria-label="Search apps and features"
                   autoComplete="off"
                   className="h-10 w-full rounded-[7px] border border-line-strong bg-card pl-10 pr-10 text-[13.5px] text-ink outline-none no-focus-outline transition-colors placeholder:text-muted focus:border-[#0f2a33]"
@@ -458,10 +465,10 @@ export function Launcher() {
               <span className="swk-tone-icon grid h-9 w-9 shrink-0 place-items-center rounded-[9px]"><LayoutDashboard size={17} /></span>
               <div>
                 <div className="swk-tone-ink inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.1em]">
-                  <LiveStatusDot /> Live Operations
+                  <LiveStatusDot /> Today
                 </div>
                 <h2 className="m-0 mt-0.5 text-[17px] font-semibold tracking-[-0.02em] text-ink leading-snug">
-                  Daily Brokerage Pulse
+                  Today at SWK
                 </h2>
               </div>
             </div>
@@ -503,6 +510,27 @@ export function Launcher() {
               </>
             )}
           </div>
+
+          {ownerDecisions && (
+            <Link
+              to={ownerDecisionLink(ownerDecisions)}
+              data-testid="owner-decisions"
+              className={`no-underline flex items-center gap-3 rounded-[8px] border px-3 py-2.5 transition-colors ${
+                ownerDecisions.total > 0
+                  ? 'border-[#9f1239]/30 bg-[#9f1239]/[0.06] hover:bg-[#9f1239]/10'
+                  : 'border-line bg-soft hover:border-line-strong'
+              }`}
+            >
+              <ShieldCheck size={18} className={ownerDecisions.total > 0 ? 'text-[#9f1239] shrink-0' : 'text-[#166534] shrink-0'} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[12.5px] font-semibold text-ink">
+                  {ownerDecisions.total > 0 ? `${ownerDecisions.total} waiting for your decision` : 'You are all caught up'}
+                </span>
+                <span className="block truncate text-[11.5px] text-muted">{ownerDecisionSummary(ownerDecisions)}</span>
+              </span>
+              {ownerDecisions.total > 0 && <ArrowRight size={14} className="shrink-0 text-ink" />}
+            </Link>
+          )}
 
           <div className="flex flex-wrap gap-1.5 pt-3 border-t border-line">
             <Link to="/reception-qr" className="btn outline sm no-underline">
@@ -583,12 +611,12 @@ export function Launcher() {
             className="mb-3.5"
             tone="navy"
             icon={<LayoutDashboard size={17} />}
-            eyebrow="Operating Modules"
-            title={cat === 'all' || needle ? 'SWK Workspace Apps' : activeCat.label}
+            eyebrow="Sections"
+            title={cat === 'all' || needle ? 'All sections' : activeCat.label}
             actions={
               <>
                 <span className="hidden md:inline-flex items-center gap-1 text-[11.5px] text-muted">
-                  <GripVertical size={12} /> Drag tiles to reorder · Hover to Pin
+                  <GripVertical size={12} /> Drag to reorder · Pin to keep on top
                 </span>
                 <span className="swk-tone-chip shrink-0 whitespace-nowrap rounded-[6px] px-2.5 py-1 font-mono text-[11px] font-medium">
                   {shownApps.length} {shownApps.length === 1 ? 'module' : 'modules'}

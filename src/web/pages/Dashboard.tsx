@@ -53,6 +53,7 @@ import { buildSwkAnalyticsBentoProps } from '../swk/executive-analytics'
 import { canAccessCrmVault, canAccessDocumentTemplates, canAccessSwkAdminLogic, isOwnerSwkUser, isRestrictedStaffUser } from '@shared/swk-staff-access'
 import { BracketLink, LiveStatusDot, SwissCarousel, SwissHeroHeader } from '../components/ui/SwissPrimitives'
 import { PIPE_TONES, ToneHeading, TonePanel } from '../components/ui/TonePanel'
+import { ownerDecisionLink, ownerDecisionSummary } from '@/lib/ownerDecisions'
 
 type RoleProfile = 'owner' | 'admin' | 'manager' | 'hr' | 'office_admin' | 'agent'
 type QueueTab = 'leads' | 'offers' | 'closes' | 'renewals'
@@ -70,39 +71,39 @@ const STAGE_PROB: Record<string, number> = {
 
 const ROLE_META: Record<RoleProfile, { badge: string; title: string; subtitle: string; accent: string }> = {
   owner: {
-    badge: 'TIER 1 · SUPREME OWNER COMMAND',
-    title: 'Executive Governance & Treasury',
-    subtitle: 'Full company oversight — live AED liquidity, broker performance, seal & signature sign-offs, and RERA compliance.',
+    badge: 'OWNER',
+    title: 'Business dashboard',
+    subtitle: 'Cash, revenue, deals by stage, advisor results, seal requests and compliance.',
     accent: 'bg-[#0f2a33]',
   },
   admin: {
-    badge: 'TIER 2 · SYSTEM & OPERATIONS ADMIN',
-    title: 'Corporate Operations Console',
-    subtitle: 'Real-time brokerage pipeline, inventory health, compliance tracking, and Owner-supervised seal governance.',
+    badge: 'ADMIN',
+    title: 'Operations dashboard',
+    subtitle: 'Deals, listings, compliance and seal requests across the company.',
     accent: 'bg-[#163a45]',
   },
   manager: {
-    badge: 'TIER 3 · OPERATIONS MANAGER DESK',
-    title: 'Brokerage Execution & Field Command',
-    subtitle: 'Deal velocity, CRM Vault dispatch coverage, live broker leaderboard, viewings, and closing milestones.',
+    badge: 'OPERATIONS MANAGER',
+    title: 'Sales and team dashboard',
+    subtitle: 'Deals by stage, leads handed out, advisor results, viewings and closings.',
     accent: 'bg-[#166534]',
   },
   hr: {
-    badge: 'HUMAN RESOURCES & PAYROLL COMMAND',
-    title: 'Workforce, Attendance & Immigration',
-    subtitle: 'Live daily attendance, leave approvals, UAE visa & Emirates ID expiries, payroll readiness, and HR document templates.',
+    badge: 'HR',
+    title: 'People dashboard',
+    subtitle: 'Attendance, leave, visa and Emirates ID expiries, payroll and HR letters.',
     accent: 'bg-[#1e4e68]',
   },
   office_admin: {
-    badge: 'FRONT OFFICE & DOCUMENT OPERATIONS',
-    title: 'Reception, Tickets & Document Desk',
-    subtitle: 'Walk-in enquiry routing, SLA support tickets, office calendar, and company templates with Owner seal workflow.',
+    badge: 'OFFICE ADMIN',
+    title: 'Office dashboard',
+    subtitle: 'Walk-in enquiries, support tickets, office calendar and company letters.',
     accent: 'bg-[#334155]',
   },
   agent: {
-    badge: 'ADVISOR & FIELD EXECUTION DESK',
-    title: 'My Assigned Deals & Daily Operations',
-    subtitle: 'Your dispatched CRM Vault deals, masked SWK Phone outreach, office QR attendance, Field Duty GPS, and Dubai benchmarks.',
+    badge: 'ADVISOR',
+    title: 'My dashboard',
+    subtitle: 'My deals, calls, attendance, field visits and area prices.',
     accent: 'bg-[#0f2a33]',
   },
 }
@@ -299,12 +300,13 @@ export function Dashboard() {
   // Build pinpoint 4-card KPIs per role
   const kpiCards = (() => {
     if (roleProfile === 'owner') {
-      const govTotal = Number(gov.seal_pending ?? 0) + Number(gov.recycle_pending ?? 0) + Number(gov.withdrawals_pending ?? 0)
+      const decisions = gov.owner_decisions
+      const govTotal = Number(decisions?.total ?? 0)
       return [
-        { label: 'Liquid Treasury (Cash)', value: aed(k.cash ?? 0), hint: `AR ${aed(k.ar_outstanding ?? 0)} · AP ${aed(k.ap_outstanding ?? 0)}`, icon: <Landmark size={18} />, tone: 'navy' as const, to: '/finance/statements' },
+        { label: 'Cash in bank', value: aed(k.cash ?? 0), hint: `Owed to us ${aed(k.ar_outstanding ?? 0)} · We owe ${aed(k.ap_outstanding ?? 0)}`, icon: <Landmark size={18} />, tone: 'navy' as const, to: '/finance/statements' },
         { label: 'MTD Revenue & Receipts', value: aed(k.revenue_month ?? 0), hint: `Collected ${aed(k.received_month ?? 0)} · Unbilled ${aed(k.commission_expected ?? 0)}`, icon: <TrendingUp size={18} />, tone: 'emerald' as const, to: '/e/invoices' },
         { label: 'Active Pipeline Volume', value: aed(pipelineTotal), hint: `${activeDealCount} live deals · Weighted ${aed(weightedForecast)}`, icon: <Briefcase size={18} />, tone: 'gold' as const, to: '/pipeline' },
-        { label: 'Owner Approvals Queue', value: num(govTotal), hint: `${gov.seal_pending ?? 0} Seal · ${gov.recycle_pending ?? 0} Delete Bin · ${gov.withdrawals_pending ?? 0} Withdrawals`, icon: <ShieldCheck size={18} />, tone: govTotal > 0 ? 'rose' as const : 'slate' as const, to: gov.seal_pending > 0 ? '#seal-approvals' : '/recycle-bin' },
+        { label: 'Waiting for your decision', value: num(govTotal), hint: ownerDecisionSummary(decisions), icon: <ShieldCheck size={18} />, tone: govTotal > 0 ? 'rose' as const : 'slate' as const, to: ownerDecisionLink(decisions) },
       ]
     }
     if (roleProfile === 'admin') {
@@ -372,7 +374,7 @@ export function Dashboard() {
                   <ShieldCheck size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Shabib&apos;s Corner
                 </BracketLink>
                 <BracketLink to="/master-log" variant="light" size="sm">
-                  <Layers size={14} /> Master Log
+                  <Layers size={14} /> Company records
                 </BracketLink>
                 <button
                   type="button"
@@ -440,7 +442,7 @@ export function Dashboard() {
                   <QrCode size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Generate Reception QR
                 </BracketLink>
                 <BracketLink to="/master-log" variant="light" size="sm">
-                  <Layers size={14} /> Master Log (Request Edit)
+                  <Layers size={14} /> Company records (request a change)
                 </BracketLink>
                 <Link to="/e/leads?new=1" className="btn outline sm no-underline">
                   <UserPlus size={14} /> Log Walk-In Lead
@@ -483,12 +485,12 @@ export function Dashboard() {
           ariaLabel="12-stage pipeline counters"
           tone="navy"
           icon={<Layers size={17} />}
-          eyebrow="12-Stage Pipeline Playbook"
-          title="Live Deal Velocity & Stage Counters"
+          eyebrow="Deals"
+          title="Deals by stage"
           actions={
             <>
-              <Link to="/command-center" className="btn outline sm no-underline">Command Center</Link>
-              <BracketLink to="/pipeline" variant="dark" size="sm">Open 12-Stage Kanban</BracketLink>
+              <Link to="/command-center" className="btn outline sm no-underline">Team today</Link>
+              <BracketLink to="/pipeline" variant="dark" size="sm">Open deals board</BracketLink>
             </>
           }
         >
@@ -526,13 +528,13 @@ export function Dashboard() {
           id="seal-approvals"
           tone="gold"
           icon={<Stamp size={17} />}
-          eyebrow="Governance"
-          title="Owner Sign-Off Desk — Company Seal, Signature & Governance"
+          eyebrow="Owner sign-off"
+          title="Seal and signature requests"
           subtitle="Admin, HR, and Office Admin require your explicit approval before applying the SWK Company Seal or Owner Signature."
           actions={
             <>
               <Link to="/recycle-bin" className="btn outline sm">
-                <Trash2 size={14} /> Delete Bin ({gov.recycle_pending ?? 0})
+                <Trash2 size={14} /> Delete requests ({gov.recycle_pending ?? 0})
               </Link>
               <Link to="/withdrawals" className="btn outline sm">
                 <Scale size={14} /> Withdrawals ({gov.withdrawals_pending ?? 0})
@@ -893,7 +895,7 @@ export function Dashboard() {
         <TonePanel
           tone="gold"
           icon={<Stamp size={17} />}
-          eyebrow="Document Governance"
+          eyebrow="Documents"
           title="Document Templates & Owner Seal Approval Status"
           subtitle="Your role has authorized access to Company Document Templates. Applying the Company Seal or Owner Signature requires the Company Owner’s approval."
           actions={

@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react'
+import { BRAND } from '@/lib/brand'
 
 /**
  * Matte Deep SWK Petrol Executive Feature Card
@@ -95,7 +96,7 @@ export function LogoPresenceBadge({
           : 'border-line bg-soft text-ink'
       }`}
     >
-      <img src="/brand/web/swk-icon-192.webp?v=swk-8k-v2" alt="" className="h-3.5 w-3.5 object-contain" />
+      <img src={BRAND.icon} alt="" className="h-3.5 w-3.5 object-contain" />
       <span>{label}</span>
       {subtitle && <span className={dark ? 'text-white/75 font-medium' : 'text-muted font-medium'}>· {subtitle}</span>}
     </span>

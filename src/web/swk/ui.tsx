@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight,TrendingDown,TrendingUp } from 'lucide-react'
 import { cls } from '../lib/format'
 import { AuthImg } from '../components/AuthMedia'
+import { BRAND } from '@/lib/brand'
 
 export const SWK = {
   navy: '#121212', midnight: '#0c1622', ocean: '#1b6aa7', sky: '#57d2f4', champ: '#0e9f6e', champDeep: '#047857',
@@ -198,7 +199,7 @@ export function Field({ label, value, onChange, suffix, prefix, step = 1, min = 
 
 /** Empty / placeholder state with brand mark. */
 export function EmptyState({ title, hint, action }: { title: string; hint?: ReactNode; action?: ReactNode }) {
-  return <div className="swk-empty"><img src="/brand/web/swk-logo-light.webp?v=swk-8k-v2" alt="" aria-hidden /><b>{title}</b>{hint && <p>{hint}</p>}{action}</div>
+  return <div className="swk-empty"><img src={BRAND.logoLight} alt="" aria-hidden /><b>{title}</b>{hint && <p>{hint}</p>}{action}</div>
 }
 
 /** Parallax-free tilt-on-hover photo card for properties/communities. */

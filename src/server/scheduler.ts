@@ -43,9 +43,11 @@ async function periodic() {
   if (hhmm >= '03:00' && hhmm < '05:00' && once('demo-rebuild', day)) await safe('demo', async () => (await import('./demo/workspace')).rebuildDemoWorkspace())
   if (hhmm >= '02:00' && hhmm < '05:00' && once('voice-retention', day)) await safe('voice-retention', async () => (await import('./integrations/voice')).purgeVoiceData())
   if (hhmm >= '02:00' && hhmm < '05:00' && once('gps-retention', day)) await safe('gps-retention', async () => (await import('./routes/field-gps')).purgeOldGpsBatches())
-  if (hhmm >= '07:30' && once('wa-report', day)) await safe('wa-report', async () => (await import('./integrations/whatsapp')).ownerDailyReport())
-  if (hhmm >= '08:30' && once('swk-morning-brief', day)) await safe('swk-morning-brief', async () => (await import('./routes/swk-ops')).sendOwnerMorningBriefing())
-  if (hhmm >= '10:30' && once('swk-att-1030', day)) await safe('swk-att-1030', async () => (await import('./routes/swk-ops')).sendOwner1030AttendanceReport())
+  // Morning messages are only sent in the morning: if the server starts later in the day they are skipped, not sent at night.
+  const officeClosed = new Date(`${day}T12:00:00Z`).getUTCDay() === 0 // Sunday: office closed (Mon–Fri 10–7, Sat 10–4)
+  if (hhmm >= '07:30' && hhmm < '12:00' && once('wa-report', day)) await safe('wa-report', async () => (await import('./integrations/whatsapp')).ownerDailyReport())
+  if (hhmm >= '08:30' && hhmm < '12:00' && once('swk-morning-brief', day)) await safe('swk-morning-brief', async () => (await import('./routes/swk-ops')).sendOwnerMorningBriefing())
+  if (!officeClosed && hhmm >= '10:30' && hhmm < '13:00' && once('swk-att-1030', day)) await safe('swk-att-1030', async () => (await import('./routes/swk-ops')).sendOwner1030AttendanceReport())
   if (hhmm >= '06:00' && once('swk-dld-daily', day)) await safe('swk-dld-daily', async () => (await import('./routes/swk-ops')).syncDailyDldTransactionsAndNews())
   if (hhmm >= '10:00' && once('wa-overdue', day)) await safe('wa-overdue', async () => (await import('./integrations/whatsapp')).overdueReminders())
   if (process.uptime() >= 60 && hhmm >= '02:30' && hhmm < '05:00' && once('swk-daily-full-backup', day)) await safe('swk-daily-full-backup', async () => {

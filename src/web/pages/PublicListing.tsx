@@ -28,6 +28,7 @@ import { safeExternalUrl } from '../lib/format'
 import { MediaTour3DEmbed } from '../components/AuthMedia'
 import { Property3DViewer } from '../components/brochure/Property3DViewer'
 import { PropertyVideoTour } from '../components/brochure/PropertyVideoTour'
+import { BRAND } from '@/lib/brand'
 
 type SharedAsset = { kind: string; title: string; category?: string; mime?: string; url: string }
 
@@ -363,7 +364,7 @@ export function PublicListing() {
           <div className="flex items-center gap-3 min-w-0">
             <img src="/brand/swk-app-icon-rounded.png?v=swk-8k-v2" alt="SWK Crest" className="size-10 rounded-xl shadow-md border border-[#d4a752]/40 shrink-0" />
             <div className="min-w-0">
-              <img src="/brand/web/swk-logo-dark.webp?v=swk-8k-v2" alt="SWK Properties" className="h-7 object-contain block" />
+              <img src={BRAND.logoDark} alt="SWK Properties" className="h-7 object-contain block" />
               <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#f3d27a] mt-0.5">
                 PRIVATE OFFICE · RERA ORN {data.company.orn}
               </div>
@@ -688,7 +689,7 @@ export function PublicListing() {
         <div className="mx-auto max-w-[1100px] flex flex-col items-center gap-3">
           <div className="flex items-center gap-3">
             <img src="/brand/swk-app-icon-rounded.png?v=swk-8k-v2" alt="SWK Icon" className="h-12 w-12 rounded-xl border border-[#d4a752]/40" />
-            <img src="/brand/web/swk-logo-dark.webp?v=swk-8k-v2" alt="SWK Properties" className="h-10 object-contain" />
+            <img src={BRAND.logoDark} alt="SWK Properties" className="h-10 object-contain" />
           </div>
           <div className="text-xs text-slate-300 leading-relaxed">
             {data.company.name} · RERA ORN {data.company.orn} · DET Licence {data.company.trade_license || '1511391'}<br />

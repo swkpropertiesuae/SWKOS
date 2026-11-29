@@ -48,12 +48,13 @@ export default function MarketPage() {
   const toast = useToast()
   const { can } = useMeta()
   const canProps = can('properties')
-  const canSyncDld = can('properties', 'edit') || can('admin', 'edit')
+  const canSyncDld = can('properties', 'create')
   const { data, isLoading } = useQuery({ queryKey: ['market-props'], enabled: canProps, queryFn: () => get<{ rows: Prop[] }>('/api/e/properties?pageSize=2000') })
   const pulseQ = useQuery({
     queryKey: ['swk-market-pulse'],
     queryFn: () => get<{ areas: any[]; dldTransactions: any[]; news: any[]; mortgageBanks: any[]; lastUpdated: string }>('/api/swk-ops/market-pulse'),
   })
+  const dldStatus = useQuery({ queryKey: ['dld-status'], queryFn: () => get<{ latest_date: string | null; transactions: number }>('/api/dld/status') })
 
   const props = data?.rows ?? []
   const [open, setOpen] = useState<Community | null>(null)
@@ -62,7 +63,6 @@ export default function MarketPage() {
   const [segFilter, setSegFilter] = useState<string>('All')
   const [commQuery, setCommQuery] = useState('')
   const [commVisible, setCommVisible] = useState(24)
-  const [syncingDld, setSyncingDld] = useState(false)
 
   // Quick Mortgage State
   const [mPrice, setMPrice] = useState(2500000)
@@ -96,20 +96,6 @@ export default function MarketPage() {
     )
   }, [emirateFilter, segFilter, commQuery])
 
-  const syncDldNow = async () => {
-    if (!canSyncDld) return
-    setSyncingDld(true)
-    try {
-      const r = await post<{ insertedCount: number; date: string }>('/api/swk-ops/dld-sync', {})
-      toast.ok(`DLD Open Data Synced for ${r.date} (${r.insertedCount} new daily transfers added)`)
-      void qc.invalidateQueries({ queryKey: ['swk-market-pulse'] })
-    } catch (e: any) {
-      toast.error(e.message)
-    } finally {
-      setSyncingDld(false)
-    }
-  }
-
   const kpi = useMemo(() => {
     const tx = COMMUNITIES.reduce((s, c) => s + c.transactionsQ, 0)
     const ppsfNow = avg(COMMUNITIES.map(c => c.ppsf))
@@ -133,15 +119,13 @@ export default function MarketPage() {
   return (
     <div className="space-y-6 pb-10">
       <ModuleHeader
-        eyebrow={`Market Intelligence · ${COMMUNITIES.length} Dubai & Abu Dhabi Communities · Daily DLD Feed · Field Companion`}
+        eyebrow={`Market · ${COMMUNITIES.length} Dubai & Abu Dhabi areas`}
         icon={<Activity size={22} />}
-        title={<>Market <span className="swk-shimmer-text">Pulse</span> & Site-Visit Companion</>}
-        subtitle={`Complete Dubai & Abu Dhabi community intelligence across all ${COMMUNITIES.length} master corridors — live DLD transactions, 15-year future masterplan outlook (2026–2041), field-visit client closing keywords, real estate news alerts, and live UAE mortgage rates.`}
+        title={<>Market <span className="swk-shimmer-text">Pulse</span></>}
+        subtitle={`Area prices, rents and yields for ${COMMUNITIES.length} areas, registered DLD transactions you have imported, area guides for site visits, and mortgage rates.`}
         actions={<>
           {canSyncDld && (
-            <button type="button" className="swk-btn swk-btn-primary" disabled={syncingDld} onClick={() => void syncDldNow()}>
-              <RefreshCw size={15} className={syncingDld ? 'animate-spin' : ''} /> {syncingDld ? 'Syncing DLD…' : 'Sync Daily DLD Feed'}
-            </button>
+            <Link to="/dld-import" className="swk-btn swk-btn-primary"><RefreshCw size={15} /> Import DLD file</Link>
           )}
           <Link to="/e/communities" className="swk-btn swk-btn-ghost"><MapPin size={16} /> All {COMMUNITIES.length} Communities</Link>
           <Link to="/toolkit" className="swk-btn swk-btn-ghost"><Calculator size={16} /> Deal & Mortgage Toolkit</Link>
@@ -321,11 +305,11 @@ export default function MarketPage() {
       <Reveal className="grid gap-4 grid-cols-1 xl:grid-cols-12">
         <div className="xl:col-span-7">
           <Card
-            title={<span className="flex items-center gap-2"><Landmark size={17} /> Daily DLD Transactions Feed (Dubai Land Department Open Data)</span>}
-            subtitle="Live daily sales & Oqood registrations synced from DLD open-data feeds across Dubai."
+            title={<span className="flex items-center gap-2"><Landmark size={17} /> DLD transactions</span>}
+            subtitle={dldStatus.data?.latest_date ? `Registered transactions imported from DLD open data, latest ${new Date(dldStatus.data.latest_date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}.` : 'No DLD file imported yet. Use Import DLD file to add the official transactions.'}
             actions={
               <Link to="/e/dld_market_transactions" className="swk-btn swk-btn-ghost !h-8 !text-xs">
-                Full DLD Log <ArrowUpRight size={13} />
+                All transactions <ArrowUpRight size={13} />
               </Link>
             }
           >
@@ -567,7 +551,7 @@ export default function MarketPage() {
 
       <p className="text-[12px] text-muted flex items-start gap-2 px-1">
         <Gauge size={14} className="flex-none mt-0.5" />
-        Figures compiled from DLD open data & RERA rental index feeds; use the “Sync Daily DLD Feed” button above to pull today’s latest DLD transactions.
+        Area prices, rents and yields are SWK reference figures, not live DLD data. The DLD transactions table shows only transactions imported from the official DLD open-data file.
       </p>
 
       <AnimatePresence>{open && <CommunityDrawer key={open.id} c={open} companion={pulseQ.data?.areas?.find((a: any) => a.code === open.code)} props={props} onClose={() => setOpen(null)} />}</AnimatePresence>
