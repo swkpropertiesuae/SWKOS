@@ -32,9 +32,12 @@ export function findShabibViolations(input: unknown, path = 'root'): string[] {
 export function assertZeroShabibPublicPayload(payload: unknown, label = 'Website payload'): void {
   const hits = findShabibViolations(payload, label)
   if (hits.length > 0) {
-    throw new Error(
+    const err = new Error(
       `HARD LOCK BLOCKED: Public website content cannot mention restricted owner identity (${hits.slice(0, 5).join(', ')}). Remove the reference before publishing.`,
-    )
+    ) as Error & { status?: number; statusCode?: number }
+    err.status = 400
+    err.statusCode = 400
+    throw err
   }
 }
 

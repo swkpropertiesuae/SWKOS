@@ -134,6 +134,12 @@ export function isBlockedHostname(hostname: string): boolean {
   return false
 }
 
+function isLocalTestLoopbackAllowed(host: string): boolean {
+  if (config.isProd || process.env.SWK_ALLOW_LOCAL_TEST_ENDPOINTS !== 'true') return false
+  const h = host.trim().toLowerCase().replace(/\.$/, '')
+  return h === 'localhost' || h === '127.0.0.1' || h === '::1'
+}
+
 export async function assertSafeExternalHost(
   rawHost: string,
   opts: SafeHostOptions = {},
@@ -147,6 +153,10 @@ export async function assertSafeExternalHost(
     if (opts.allowedPorts?.length && !opts.allowedPorts.includes(opts.port)) {
       throw bad(`${label}: port ${opts.port} is not allowed`)
     }
+  }
+  if (isLocalTestLoopbackAllowed(host)) {
+    const addr = host === '::1' ? '::1' : '127.0.0.1'
+    return { host, addresses: [{ address: addr, family: host === '::1' ? 6 : 4 }] }
   }
   if (isBlockedHostname(host)) throw bad(`${label}: private or local host is not allowed`)
   if (opts.allowedHostSuffixes?.length) {
@@ -195,7 +205,7 @@ export async function assertSafeExternalUrl(
   } catch {
     throw bad(`${label}: invalid URL`)
   }
-  const allowHttp = Boolean(opts.allowHttpInDev && !config.isProd)
+  const allowHttp = Boolean((opts.allowHttpInDev && !config.isProd) || isLocalTestLoopbackAllowed(url.hostname))
   if (url.protocol !== 'https:' && !(allowHttp && url.protocol === 'http:')) {
     throw bad(`${label}: must use HTTPS`)
   }

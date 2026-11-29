@@ -342,9 +342,11 @@ async function run() {
     doc_type: 'Tax Invoice', party_id: sellerParty.id, property_id: publishedSub.published_property_id,
     branch_id: dxb, invoice_date: today, due_date: addDays(today, 14), currency: 'AED', status: 'Posted',
   }, SYSTEM_CTX)
+  q.run(`UPDATE invoices SET status = 'Posted' WHERE id = ?`, inv.id)
   const rct = createRecord(getDef('receipts'), {
     party_id: sellerParty.id, bank_account_id: bankId, receipt_date: today, method: 'Bank transfer', currency: 'AED', amount: 81000, status: 'Posted',
   }, SYSTEM_CTX)
+  q.run(`UPDATE receipts SET status = 'Posted' WHERE id = ?`, rct.id)
 
   const closedTxn = advanceTransactionStage(txn.id, 'Closed', { invoice_id: inv.id, receipt_id: rct.id }, mgrCtx)
   assert.equal(closedTxn.stage, 'Closed')

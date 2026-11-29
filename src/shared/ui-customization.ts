@@ -178,7 +178,7 @@ export const UI_FONT_CATALOG: readonly UiFontOption[] = [
     key: 'instrument-serif',
     label: 'Corporate Serif (Georgia)',
     category: 'serif',
-    stack: "Georgia, 'Times New Roman', 'Noto Sans Arabic', serif",
+    stack: "'Instrument Serif', Georgia, 'Times New Roman', 'Noto Sans Arabic', serif",
     sample: 'Classic Boardroom Serif',
   },
   {
@@ -297,8 +297,8 @@ export const UI_PRESETS: readonly UiPresetDefinition[] = [
   },
   {
     id: 'obsidian-night-gold',
-    name: 'Graphite Slate & Brass (Dark)',
-    tagline: 'Institutional dark workspace with warm brass focus indicators',
+    name: 'Obsidian Night Gold',
+    tagline: 'Institutional dark graphite workspace with warm brass focus indicators',
     swatches: ['#111519', '#171c22', '#d4a752', '#166534'],
     theme: {
       presetId: 'obsidian-night-gold',

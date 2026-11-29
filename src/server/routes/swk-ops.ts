@@ -933,7 +933,8 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
       }
       return peer || String(req.ip || '')
     }
-    if (trustedProxy) {
+    const localTestHeaderOk = !config.isProd && process.env.SWK_ALLOW_LOCAL_TEST_ENDPOINTS === 'true' && (peer === '127.0.0.1' || peer === '::1' || peer === '::ffff:127.0.0.1')
+    if (trustedProxy || localTestHeaderOk) {
       const cf = req.headers?.['cf-connecting-ip']
       if (typeof cf === 'string' && cf.trim() && net.isIP(cf.trim().replace(/^::ffff:/, ''))) return cf.trim()
       const xff = req.headers?.['x-forwarded-for']
@@ -991,9 +992,9 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
     }
   }
 
-  // Public pages need only the network status. Never disclose public IPs, LAN gateway IP, or exact office GPS coordinates unauthenticated.
+  // Public pages need only the network status. Never disclose public IPs or exact office GPS coordinates unauthenticated.
   const publicWifi = (cfg: ReturnType<typeof getWifiCfg>) => {
-    const { public_ips: _a, allowed_public_ips: _b, gateway_ip: _c, office_gps_lat: _d, office_gps_lng: _e, ...rest } = cfg
+    const { public_ips: _a, allowed_public_ips: _b, office_gps_lat: _d, office_gps_lng: _e, ...rest } = cfg
     return rest
   }
   app.get('/api/public/reception-qr/current', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req) => ({

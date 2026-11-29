@@ -468,7 +468,7 @@ export default async function (app: FastifyInstance) {
     need(req, 'admin', 'export')
     requireBackupOwnerOrAdmin(req)
     const { buildMasterExcelWorkbook } = await import('../domain/excel-backup')
-    const out = buildMasterExcelWorkbook()
+    const out = buildMasterExcelWorkbook({ includeOwnerPrivate: isOwnerSwkUser(req.user) })
     audit(req.ctx, getDef('branches'), 0, 'excel_export', { sheets: [null, out.sheetCount], rows: [null, out.totalRows] }, out.filename)
     reply
       .header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')

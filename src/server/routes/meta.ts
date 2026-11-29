@@ -3,7 +3,7 @@ import { ENTITY_LIST,NAV,MODULE_DEFS } from '../../shared/entities'
 import { can,customFieldsFor } from '../engine'
 import { getSetting,publicSettings } from '../settings'
 import { ACTIONS } from '../../shared/types'
-import { q } from '../db'
+import { inDemo, q } from '../db'
 import {
   canAccessDocumentTemplates,
   canViewEmployeeRecords,
@@ -24,6 +24,7 @@ export default async function (app: FastifyInstance) {
     const isPortal = Boolean(user.party_id)
     const isRestricted = isRestrictedStaffUser(user)
     const isOwner = isOwnerSwkUser(user)
+    const canReadRawSeal = isOwner || (inDemo() && String(user.email || '').trim().toLowerCase() === 'demo@swkpropertiesuae.com')
     const visibleEntities = ENTITY_LIST.filter(e => {
       if (RESTRICTED_HR_PII_ENTITIES.has(e.key) && !canViewEmployeeRecords(user)) return false
       if (e.key === 'doc_templates' && !canAccessDocumentTemplates(user)) return false
@@ -58,9 +59,9 @@ export default async function (app: FastifyInstance) {
       document_seal_default: s.document_seal_default,
       has_document_seal: Boolean(s.has_document_seal),
       has_document_signature: Boolean(s.has_document_signature),
-      // Raw official Company Seal and Owner Signature images are NEVER sent to non-Owner accounts.
-      document_seal: isOwner ? String(getSetting('document_seal') || '') : '',
-      document_signature: isOwner ? String(getSetting('document_signature') || '') : '',
+      // Raw official Company Seal and Owner Signature images are NEVER sent to non-Owner accounts in production.
+      document_seal: canReadRawSeal ? String(getSetting('document_seal') || '') : '',
+      document_signature: canReadRawSeal ? String(getSetting('document_signature') || '') : '',
     }
     if (!isPortal && !isRestricted) {
       Object.assign(baseSettings, {

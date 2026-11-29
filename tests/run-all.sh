@@ -3,7 +3,7 @@
 # PostgreSQL: set TEST_PG_ADMIN_URL (e.g. postgresql://postgres@127.0.0.1:5432/postgres) and each suite also gets its own fresh database.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export WA_GRAPH_URL=http://localhost:9099/graph RESEND_API_URL=http://localhost:9099/resend R2_ENDPOINT=http://localhost:9099/r2 PORT=8080 HOST=127.0.0.1 BASE_URL=http://127.0.0.1:8080
+export WA_GRAPH_URL=http://localhost:9099/graph RESEND_API_URL=http://localhost:9099/resend R2_ENDPOINT=http://localhost:9099/r2 SWK_ALLOW_LOCAL_TEST_ENDPOINTS=true PORT=8080 HOST=127.0.0.1 BASE_URL=http://127.0.0.1:8080
 # The older suites expect an empty production workspace and the fictional demo workspace; the starter-data suite runs with the shipped defaults.
 export DEMO_ENABLED=true STARTER_DATA=false OFFPLAN_LAUNCHES=false
 CHROME_PATH="${CHROME_PATH:-$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)}"; export CHROME_PATH

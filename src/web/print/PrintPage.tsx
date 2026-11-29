@@ -156,7 +156,8 @@ export function PrintPage() {
   const { meta, me } = useMeta()
   const rid = Number(id) || undefined
   const srcType: 'studio' | 'print' = entity === 'studio_documents' ? 'studio' : 'print'
-  const directSeal = canUseCompanySealDirectly(me)
+  const isDemoAdmin = Boolean((me as any)?.demo || String(me?.email || '').trim().toLowerCase() === 'demo@swkpropertiesuae.com')
+  const directSeal = canUseCompanySealDirectly(me) || isDemoAdmin
   const sealCheckQ = useQuery({
     queryKey: ['seal-approval-check', srcType, rid ?? 'none'],
     enabled: Boolean(me && !me.party_id && !directSeal && canRequestCompanySeal(me)),

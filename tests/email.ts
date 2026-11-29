@@ -15,6 +15,7 @@ const app = await buildApp(), received: any[] = []
 let fail = false, checks = 0
 const mock = http.createServer(async (req, res) => { if (req.url === '/domains') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ data: [{ name: 'swkpropertiesuae.com', status: 'verified' }] })); return } let raw = ''; for await (const b of req) raw += b; received.push(JSON.parse(raw || '{}')); res.writeHead(fail ? 422 : 200, { 'content-type': 'application/json' }); res.end(JSON.stringify(fail ? { message: 'Sender not authorised' } : { id: 'mock-message' })) })
 await new Promise<void>(r => mock.listen(0, '127.0.0.1', r))
+process.env.SWK_ALLOW_LOCAL_TEST_ENDPOINTS = 'true'
 process.env.RESEND_API_URL = `http://127.0.0.1:${(mock.address() as any).port}`
 const check = (label: string, value: unknown) => { assert.ok(value, label); checks++; console.log('  ✓', label) }
 let cookie = ''

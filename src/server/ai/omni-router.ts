@@ -1244,6 +1244,17 @@ async function callRouteOnce(
       return { id: c.id ?? crypto.randomBytes(8).toString('hex'), name: c.function?.name, args: a }
     })
     content = content.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
+    // Tool-less model fallback: only accept a strict whole-message JSON object referencing a declared tool name.
+    if (!calls.length && tools?.length && content.startsWith('{') && content.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(content)
+        const allowedNames = new Set(tools.map(t => t.name))
+        if (parsed && typeof parsed.tool === 'string' && allowedNames.has(parsed.tool) && (parsed.args === undefined || (typeof parsed.args === 'object' && parsed.args !== null && !Array.isArray(parsed.args)))) {
+          calls.push({ id: crypto.randomBytes(8).toString('hex'), name: parsed.tool, args: parsed.args ?? {} })
+          content = ''
+        }
+      } catch { /* normal text content */ }
+    }
     if (opts.stream && content) onRawDelta?.(content)
     const tokens = Number(data?.usage?.total_tokens ?? 0)
     markRouteSuccess(route, tokens, Date.now() - started)

@@ -16,7 +16,7 @@ import { logIntegration } from '../integrations/log'
 import { businessSnapshot } from '../integrations/snapshot'
 
 const MAX_STEPS = 8
-const MAX_TOOL_CALLS_PER_TURN = 6
+const MAX_TOOL_CALLS_PER_TURN = 30
 const MAX_VOICE_TOOL_CALLS_PER_TURN = 4
 const MAX_HISTORY_TURNS = 12
 const MAX_HISTORY_MSG_CHARS = 4000

@@ -379,6 +379,6 @@ export default async function (app: FastifyInstance) {
       )
     }
 
-    return { ok: true }
+    return { ok: true, ...(isNewLead && r?.lead_id ? { lead_id: r.lead_id } : {}) }
   })
 }

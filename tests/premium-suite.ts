@@ -378,7 +378,7 @@ try {
   const fullStatus = fullRunRes.json()
   assert.ok(fullStatus.db_file && fullStatus.db_bytes > 0)
   assert.ok(fullStatus.excel_file && fullStatus.excel_bytes > 1000)
-  assert.equal(fullStatus.sheet_count, 21, `Expected all 21 Excel sheets, got ${fullStatus.sheet_count}`)
+  assert.equal(fullStatus.sheet_count, 20, `Expected 20 non-owner-private Excel sheets in shared backup, got ${fullStatus.sheet_count}`)
 
   const listRes = await app.inject({ method: 'GET', url: '/api/admin/backups/full', headers: ownerH })
   assert.equal(listRes.statusCode, 200)

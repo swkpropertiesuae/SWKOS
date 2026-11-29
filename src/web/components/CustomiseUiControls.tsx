@@ -671,7 +671,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   [
                     ['off', 'Off'],
                     ['subtle', 'Subtle Border'],
-                    ['vivid', 'Tinted Fill'],
+                    ['vivid', 'Vivid Spotlight'],
                   ] as const
                 ).map(([lvl, lbl]) => (
                   <button

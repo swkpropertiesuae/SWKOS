@@ -129,12 +129,12 @@ async function main() {
   await waPost({ contacts: [{ wa_id: '971555000111', profile: { name: 'Hassan Trading' } }], messages: [{ from: '971555000111', id: 'wamid.in1', type: 'text', text: { body: 'Hi, I want to view a 2BR apartment in Dubai Marina' } }] })
   await sleep(500)
   r = await api('GET', '/api/e/leads?q=Hassan'); ok('unknown number becomes a lead', r.data.total === 1 && r.data.rows[0].source === 'WhatsApp', r.data)
-  ok('lead gets an automatic acknowledgement', calls.some(c => c.url.startsWith('/graph/123/messages') && c.body?.to === '971555000111'), calls.map(c => c.url))
+  ok('lead gets an automatic acknowledgement', calls.some(c => c.url.startsWith('/graph/1234567890/messages') && c.body?.to === '971555000111'), calls.map(c => c.url))
   await waPost({ messages: [{ from: '971555000111', id: 'wamid.in1', type: 'text', text: { body: 'duplicate' } }] }); await sleep(200)
   r = await api('GET', '/api/e/leads?q=Hassan'); ok('duplicate webhook delivery is ignored', r.data.total === 1)
   calls.length = 0
   await waPost({ messages: [{ from: '971500000001', id: 'wamid.in2', type: 'text', text: { body: 'report' } }] }); await sleep(500)
-  ok('owner command "report" answers with the business brief', calls.some(c => c.url.startsWith('/graph/123/messages') && /SWK OS brief/.test(c.body?.text?.body ?? '')), calls.map(c => c.body?.text?.body))
+  ok('owner command "report" answers with the business brief', calls.some(c => c.url.startsWith('/graph/1234567890/messages') && /SWK OS brief/.test(c.body?.text?.body ?? '')), calls.map(c => c.body?.text?.body))
   calls.length = 0
   llmScript = [reply('Cash is fine; 2 invoices overdue.')]
   await waPost({ messages: [{ from: '971500000001', id: 'wamid.in3', type: 'text', text: { body: 'how is cash today?' } }] }); await sleep(700)
@@ -174,7 +174,11 @@ async function main() {
   r = await api('GET', '/api/e/payslips?pageSize=100'); for (const p of r.data.rows) await api('PUT', `/api/e/payslips/${p.id}`, { status: 'Approved' })
   r = await api('GET', '/api/hr/wps/2026-09'); ok('WPS preview lists problems for employees without bank details', r.status === 200 && r.data.employee_problems.length > 0 && r.data.employee_problems.every((p: any) => p.problems.length), r.data)
   for (const e of (await api('GET', '/api/e/employees?pageSize=100')).data.rows) if (e.id !== emp) await api('PUT', `/api/e/employees/${e.id}`, { status: 'Resigned' })
+  const savedAdminCookie = cookie
+  await api('POST', '/api/auth/login', { email: 'shabib@swk.properties', password: 'Shabib@swk.properties' })
+  const ownerCookie = cookie
   r = await api('GET', '/api/e/payslips?pageSize=100'); for (const p of r.data.rows) if (p.employee_id !== emp) await api('DELETE', `/api/e/payslips/${p.id}`)
+  cookie = savedAdminCookie
   r = await api('POST', '/api/hr/wps/2026-09/generate', {}); ok('SIF generated for the valid employee', r.status === 200 && r.data.ok && r.data.employees === 1 && r.data.file_name.endsWith('.SIF'), r.data)
   const dl = await api('GET', `/api/hr/wps/batches/${r.data.batch_id}/download`, undefined, true); const sif = await dl.text(); const lines = sif.trim().split(/\r?\n/)
   ok('SIF has EDR row + SCR trailer', lines.length === 2 && lines[0].startsWith('EDR,12345678901234,987654321,AE070331234567890123456,2026-09-01,2026-09-30,30,7000.00,0.00,0') && lines[1].startsWith('SCR,0000012345678,123456789,') && lines[1].includes(',1,7000.00,AED'), sif)
@@ -212,7 +216,9 @@ async function main() {
   const fd = new FormData(); fd.append('link_entity', 'parties'); fd.append('link_id', String(party.id)); fd.append('file', new Blob(['hello r2 world'], { type: 'text/plain' }), 'note.txt')
   let up = await fetch(BASE + '/api/files', { method: 'POST', headers: { cookie, 'x-swk-client': 'web' }, body: fd }); const upj: any = await up.json(); ok('upload stored in R2', up.status === 200 && Object.keys(r2).some(k => k.includes('/uploads/')), upj)
   const down = await fetch(BASE + `/api/files/${upj[0].id}/download`, { headers: { cookie } }); ok('download streams from R2', (await down.text()) === 'hello r2 world')
+  cookie = ownerCookie
   r = await api('POST', '/api/integrations/backup-r2'); ok('backup uploaded to R2', r.status === 200 && Object.keys(r2).some(k => k.includes('/backups/')), r.data)
+  cookie = savedAdminCookie
   r = await api('POST', '/api/integrations/supabase/sync', { full: true }); ok('Supabase sync pushes rows', r.data.ok && r.data.rows > 100 && sbRows['parties'] > 0 && sbRows['invoices'] > 0, r.data)
   ok('secret columns never leave the server', !sbLeak)
   const before = Object.values(sbRows).reduce((a, b) => a + b, 0)
