@@ -92,3 +92,38 @@ export async function submitEinvoice(invoiceId: number): Promise<{ ok: boolean; 
   if (!r.ok) throw bad(`Provider rejected the document (HTTP ${r.status}): ${r.data?.message ?? r.text.slice(0, 160)}`)
   return { ok: true, reference: ref ?? undefined, message: 'E-invoice submitted' }
 }
+
+/**
+ * Where SWK stands on the UAE e-invoicing mandate. Deadlines (Ministry of Finance / FTA, as announced in 2026):
+ * revenue of AED 50m or more: appoint an accredited service provider by 30 Oct 2026, live 1 Jan 2027;
+ * under AED 50m: appoint by 31 Mar 2027, live 1 Jul 2027. Late: AED 5,000 per month.
+ * Set "Annual revenue AED 50m or more" in Settings → Tax so the right dates are used.
+ */
+export function einvoiceReadiness(today = new Date().toISOString().slice(0, 10)) {
+  const over50m = Boolean(getSetting('einv_revenue_over_50m'))
+  const aspDeadline = over50m ? '2026-10-30' : '2027-03-31'
+  const goLive = over50m ? '2027-01-01' : '2027-07-01'
+  const days = (d: string) => Math.round((Date.parse(`${d}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000)
+  const trn = String(getSetting('company_trn') ?? '').replace(/\s/g, '')
+  const testOk = Number(q.val(`SELECT COUNT(*) FROM integration_logs WHERE provider = 'e-invoice' AND action = 'submit' AND ok = 1`) ?? 0) > 0
+  const steps = [
+    { key: 'trn', label: 'Company TRN entered (Settings → Tax)', done: /^\d{15}$/.test(trn) },
+    { key: 'asp', label: 'Accredited service provider appointed and recorded (Integrations → E-invoicing)', done: Boolean(String(getSetting('einv_asp_name') ?? '').trim() && /^\d{4}-\d{2}-\d{2}$/.test(String(getSetting('einv_asp_appointed_on') ?? ''))) },
+    { key: 'endpoint', label: "Provider's submission address and token entered", done: Boolean(String(getSetting('einv_endpoint') ?? '').trim() && String(getSetting('einv_api_key') ?? '').trim()) },
+    { key: 'enabled', label: 'Submission switched on', done: Boolean(getSetting('einv_enabled')) },
+    { key: 'tested', label: 'At least one invoice accepted by the provider', done: testOk },
+  ]
+  const aspDone = steps.find(s => s.key === 'asp')!.done
+  const ready = steps.every(s => s.done)
+  const daysToAsp = days(aspDeadline), daysToGoLive = days(goLive)
+  // Warn the Owner from four months before the appointment deadline, and whenever a deadline has passed unmet.
+  const level: 'ok' | 'info' | 'warn' | 'overdue' = ready ? 'ok'
+    : (!aspDone && daysToAsp < 0) || daysToGoLive < 0 ? 'overdue'
+    : (!aspDone && daysToAsp <= 120) || daysToGoLive <= 90 ? 'warn' : 'info'
+  return {
+    phase: over50m ? 'Revenue AED 50m or more' : 'Revenue under AED 50m',
+    asp_deadline: aspDeadline, go_live: goLive, days_to_asp_deadline: daysToAsp, days_to_go_live: daysToGoLive,
+    penalty: 'AED 5,000 for each month (or part) of delay',
+    steps, ready, level,
+  }
+}

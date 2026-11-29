@@ -9,7 +9,7 @@ import { extractText } from '../ocr'
 import { encryptSecret, getSetting, setSettings } from '../settings'
 import { bad, forbidden, HttpError, notFound, nowIso, safeJson, todayStr } from '../util'
 import { assertSafeExternalUrl } from '../lib/net-guard'
-import { canAccessCrmVault, canOpenEmployeeRecords } from '../../shared/swk-staff-access'
+import { canAccessCrmVault, canOpenEmployeeRecords, isOwnerSwkUser } from '../../shared/swk-staff-access'
 import { buildRbacSystemGuard, isToolAllowedForUser } from '../ai/policy'
 import { TOOLS, type Tool } from '../ai/tools'
 import { getOmniPreset, normalizeLane, OMNI_LANES, OMNI_PRESETS, type OmniLane, type OmniTier } from '../ai/omni-catalog'
@@ -30,6 +30,8 @@ import {
   type OmniRequest,
   type OmniResult,
   type OmniRouteRow,
+  blockedAiProviders,
+  isRouteBlocked,
 } from '../ai/omni-router'
 import { idOf } from './helpers'
 
@@ -154,7 +156,9 @@ function sanitizeRouteRow(r: OmniRouteRow) {
     lanes: [...new Set(lanes)],
     tier: r.tier,
     priority: r.priority,
-    zero_retention: Boolean(r.zero_retention),
+    // Shown as the router actually treats it: DeepSeek is never zero-retention, and blocked providers are never used.
+    zero_retention: Boolean(r.zero_retention) && String(r.provider_key).toLowerCase() !== 'deepseek' && !/deepseek\.com/i.test(String(r.base_url || '')),
+    blocked: isRouteBlocked({ provider_key: r.provider_key, base_url: String(r.base_url || getOmniPreset(r.provider_key)?.baseUrl || '') }),
     rpm_limit: r.rpm_limit,
     rpd_limit: r.rpd_limit,
     enabled: Boolean(r.enabled),
@@ -867,6 +871,7 @@ export default async function omniAiRoutes(app: FastifyInstance) {
         ai_allow_nonvault_vision_free: Boolean(getSetting('ai_allow_nonvault_vision_free')),
         ai_staff_daily_req_limit: Number(getSetting('ai_staff_daily_req_limit') ?? 150),
         ai_staff_rpm_limit: Number(getSetting('ai_staff_rpm_limit') ?? 10),
+        ai_blocked_providers: [...blockedAiProviders()],
       },
     }
   })
@@ -1008,12 +1013,22 @@ export default async function omniAiRoutes(app: FastifyInstance) {
         ai_allow_nonvault_vision_free: z.boolean().optional(),
         ai_staff_daily_req_limit: z.number().int().min(0).max(100_000).optional(),
         ai_staff_rpm_limit: z.number().int().min(0).max(10_000).optional(),
+        ai_blocked_providers: z.array(z.string().max(40)).max(40).optional(),
       })
       .parse(req.body ?? {})
     const patch: Record<string, unknown> = {}
     if (b.ai_allow_nonvault_vision_free !== undefined) patch.ai_allow_nonvault_vision_free = b.ai_allow_nonvault_vision_free
     if (b.ai_staff_daily_req_limit !== undefined) patch.ai_staff_daily_req_limit = b.ai_staff_daily_req_limit
     if (b.ai_staff_rpm_limit !== undefined) patch.ai_staff_rpm_limit = b.ai_staff_rpm_limit
+    if (b.ai_blocked_providers !== undefined) {
+      // Which outside AI companies may receive company and client data is the Owner's decision.
+      const current = [...blockedAiProviders()].sort().join(',')
+      const next = [...new Set(b.ai_blocked_providers.map(k => k.trim().toLowerCase()).filter(k => OMNI_PRESETS.some(p => p.key === k)))].sort()
+      if (next.join(',') !== current) {
+        if (!isOwnerSwkUser(req.user)) throw forbidden('Only the Owner can change which AI providers are blocked.')
+        patch.ai_blocked_providers = next
+      }
+    }
     if (Object.keys(patch).length) {
       setSettings(patch)
       audit(req.ctx, getDef('branches'), 0, 'omni-settings', { settings: [null, JSON.stringify(patch)] }, 'Updated Omni-Route settings')
@@ -1022,6 +1037,7 @@ export default async function omniAiRoutes(app: FastifyInstance) {
       ai_allow_nonvault_vision_free: Boolean(getSetting('ai_allow_nonvault_vision_free')),
       ai_staff_daily_req_limit: Number(getSetting('ai_staff_daily_req_limit') ?? 150),
       ai_staff_rpm_limit: Number(getSetting('ai_staff_rpm_limit') ?? 10),
+      ai_blocked_providers: [...blockedAiProviders()],
     }
   })
 }

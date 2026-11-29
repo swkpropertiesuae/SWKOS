@@ -285,7 +285,8 @@ export const OMNI_PRESETS: readonly OmniPreset[] = [
     ],
     lanes: ['general', 'reasoning', 'fast', 'translate'],
     tier: 'tier1',
-    zeroRetentionDefault: true,
+    // DeepSeek stores API data on servers in China and may use it to improve its service: never treat it as zero-retention.
+    zeroRetentionDefault: false,
     rpmLimitDefault: 60,
     rpdLimitDefault: 5000,
     keyRequired: true,

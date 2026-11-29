@@ -305,6 +305,23 @@ export function loadLegacyEndpoints(modelOverride?: string): { base: string; key
   return out
 }
 
+/** Providers that keep request data whatever a route says (data used for training or stored abroad without safeguards). */
+const NEVER_ZERO_RETENTION = new Set(['deepseek'])
+const isDeepseekUrl = (u: string) => /(^|\.|\/\/)deepseek\.com(\/|:|$)/i.test(u)
+
+/** Providers the Owner has blocked (default: DeepSeek). A route counts as DeepSeek if its provider or its address is DeepSeek's. */
+export function blockedAiProviders(): Set<string> {
+  const raw = getSetting('ai_blocked_providers')
+  const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(',') : []
+  return new Set(list.map(x => String(x).trim().toLowerCase()).filter(Boolean))
+}
+export function isRouteBlocked(r: { provider_key: string; base_url: string }, blocked = blockedAiProviders()): boolean {
+  const key = String(r.provider_key || '').toLowerCase()
+  if (blocked.has(key)) return true
+  return blocked.has('deepseek') && isDeepseekUrl(String(r.base_url || ''))
+}
+const keepsData = (provider: string, baseUrl: string) => NEVER_ZERO_RETENTION.has(String(provider).toLowerCase()) || isDeepseekUrl(baseUrl)
+
 function mapDbRowToResolved(r: OmniRouteRow): ResolvedRoute {
   const preset = getOmniPreset(r.provider_key)
   const lanesRaw = safeJson<string[]>(r.lanes_json, ['general'])
@@ -333,7 +350,7 @@ function mapDbRowToResolved(r: OmniRouteRow): ResolvedRoute {
     lanes: [...new Set(lanes)],
     tier,
     priority: Number.isFinite(Number(r.priority)) ? Number(r.priority) : 100,
-    zero_retention: Boolean(r.zero_retention),
+    zero_retention: Boolean(r.zero_retention) && !keepsData(r.provider_key, String(r.base_url || preset?.baseUrl || '')),
     rpm_limit: Number(r.rpm_limit) || 30,
     rpd_limit: Number(r.rpd_limit) || 1000,
     enabled: Boolean(r.enabled),
@@ -380,7 +397,7 @@ export function loadPoolRoutes(opts: { includeDisabled?: boolean; includeLegacy?
       lanes,
       tier: preset?.tier ?? 'tier1',
       priority: 1000 + idx,
-      zero_retention: preset ? preset.zeroRetentionDefault : (e.provider === 'custom' || e.provider === 'ollama'),
+      zero_retention: !keepsData(e.provider, e.base) && (preset ? preset.zeroRetentionDefault : (e.provider === 'custom' || e.provider === 'ollama')),
       rpm_limit: preset?.rpmLimitDefault ?? 60,
       rpd_limit: preset?.rpdLimitDefault ?? 5000,
       enabled: true,
@@ -634,6 +651,7 @@ function selectCandidates(req: OmniRequest, lane: OmniLane): ResolvedRoute[] {
     const all = loadPoolRoutes({ includeDisabled: Boolean(req.isAdminHealthProbe), includeLegacy: false })
     const hit = all.find(r => r.id === req.routeIdOverride)
     if (!hit) throw new HttpError(404, 'AI route not found')
+    if (isRouteBlocked(hit)) throw new HttpError(403, `${hit.label} is blocked by the Owner's AI policy (Integrations → AI). Unblock the provider to use it.`)
     if (requireZeroRetention && !hit.zero_retention) {
       throw new HttpError(403, 'Selected AI route is not zero-retention and cannot be used in Confidential Mode.')
     }
@@ -662,7 +680,10 @@ function selectCandidates(req: OmniRequest, lane: OmniLane): ResolvedRoute[] {
     throw new HttpError(503, 'AI is not configured. Choose a provider under Integrations → AI.')
   }
 
-  let pool = allRoutes.filter(r => Boolean(r.base_url && r.model_id))
+  // Blocked providers are never used, whatever the route settings say.
+  const blocked = blockedAiProviders()
+  let pool = allRoutes.filter(r => Boolean(r.base_url && r.model_id) && !isRouteBlocked(r, blocked))
+  if (!pool.length && allRoutes.length) throw new HttpError(503, 'All configured AI providers are blocked by the Owner\'s AI policy. Add an allowed provider under Integrations → AI.')
 
   if (requireZeroRetention) {
     pool = pool.filter(r => r.zero_retention)

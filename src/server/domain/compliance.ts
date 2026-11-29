@@ -668,7 +668,7 @@ export function generateCalendar(): { created: number; updated: number } {
 
   // UAE E-Invoicing rollout milestones
   const over50m = !!getSetting('einv_revenue_over_50m')
-  upsert('E-invoicing ASP appointment', over50m ? 'Phase 1 (>=50M)' : 'Phase 2 (<50M)', over50m ? '2026-07-31' : '2027-03-31', 'UAE MoF e-invoicing accredited service provider appointment')
+  upsert('E-invoicing ASP appointment', over50m ? 'Phase 1 (>=50M)' : 'Phase 2 (<50M)', over50m ? '2026-10-30' : '2027-03-31', 'UAE MoF e-invoicing accredited service provider appointment (large-business date extended from 31 Jul to 30 Oct 2026)')
   upsert('E-invoicing go-live', over50m ? 'Phase 1 (>=50M)' : 'Phase 2 (<50M)', over50m ? '2027-01-01' : '2027-07-01', 'UAE MoF mandatory e-invoicing go-live')
 
   // Licences & registrations from register

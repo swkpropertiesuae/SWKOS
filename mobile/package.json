@@ -2,6 +2,8 @@
   "name": "swk-os-mobile",
   "version": "3.8.0",
   "private": true,
+  "license": "UNLICENSED",
+  "author": "SWK Properties LLC",
   "type": "module",
   "description": "SWK Properties OS unified Capacitor 7 Android (APK/AAB) & iOS mobile shell wrapping SWKOS/dist/web",
   "scripts": {

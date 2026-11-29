@@ -11,8 +11,13 @@ import { ErrorBox, Loading } from '../ui/kit'
 import { OwnerDecisionList, type OwnerDecisionItem } from '../components/OwnerDecisionList'
 import { ownerDecisionSummary, type OwnerDecisionCounts } from '../lib/ownerDecisions'
 
+interface EinvoicingAlert {
+  phase: string; asp_deadline: string; go_live: string; days_to_asp_deadline: number; days_to_go_live: number
+  penalty: string; level: 'warn' | 'overdue'; steps: { key: string; label: string; done: boolean }[]
+}
 interface OwnerHomeData {
   decisions: OwnerDecisionItem[]
+  einvoicing: EinvoicingAlert | null
   counts: OwnerDecisionCounts
   today: {
     date: string; staff_total: number; staff_checked_in: number; new_leads_today: number; new_leads_unassigned: number
@@ -50,6 +55,31 @@ function Tile({ label, value, hint, to, icon: Icon, warn }: { label: string; val
   )
 }
 
+const longDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+
+/** UAE e-invoicing: shown only when a deadline is near or missed. */
+function EinvoicingCard({ e }: { e: EinvoicingAlert }) {
+  const overdue = e.level === 'overdue'
+  const aspDone = e.steps.find(s => s.key === 'asp')?.done
+  return (
+    <section className={`rounded-[12px] border p-4 ${overdue ? 'border-[#9f1239]/40 bg-[#9f1239]/[0.05]' : 'border-[#9a7228]/40 bg-[#9a7228]/[0.05]'}`} data-testid="einvoicing-alert">
+      <h2 className="m-0 text-[15px] font-semibold text-ink">
+        {overdue ? 'E-invoicing deadline missed' : 'E-invoicing deadline coming up'}
+      </h2>
+      <p className="m-0 mt-1 text-[13px] text-body">
+        {aspDone
+          ? `E-invoicing must be live by ${longDate(e.go_live)} (${Math.max(0, e.days_to_go_live)} days).`
+          : `Appoint an accredited e-invoicing provider by ${longDate(e.asp_deadline)}${e.days_to_asp_deadline >= 0 ? ` (${e.days_to_asp_deadline} days left)` : ''}; go-live ${longDate(e.go_live)}.`}
+        {' '}Penalty: {e.penalty}. ({e.phase}.)
+      </p>
+      <ul className="m-0 mt-2 list-none space-y-1 p-0 text-[12.5px]">
+        {e.steps.map(s => <li key={s.key} className={s.done ? 'text-[#166534]' : 'text-body'}>{s.done ? '✓' : '○'} {s.label}</li>)}
+      </ul>
+      <Link to="/admin/integrations" className="mt-2 inline-block text-[13px] font-semibold">Open e-invoicing settings</Link>
+    </section>
+  )
+}
+
 export default function OwnerHome() {
   const { me } = useMeta()
   const q = useQuery({ queryKey: ['owner-home'], queryFn: () => get<OwnerHomeData>('/api/owner/home'), refetchInterval: 60_000 })
@@ -81,6 +111,8 @@ export default function OwnerHome() {
         </div>
         <div className="mt-2"><OwnerDecisionList items={d.decisions} limit={5} /></div>
       </section>
+
+      {d.einvoicing && <EinvoicingCard e={d.einvoicing} />}
 
       <section aria-labelledby="today-heading">
         <h2 id="today-heading" className="m-0 mb-2 text-[14px] font-semibold text-ink">Today</h2>

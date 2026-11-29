@@ -57,6 +57,8 @@ export const SETTING_DEFAULTS: Record<string, any> = {
   masked_call_provider: 'none', masked_call_caller_id: '', masked_call_twilio_sid: '', masked_call_twilio_token: '', masked_call_webhook_url: '', masked_call_webhook_secret: '', masked_call_record: true,
   // --- AI
   ai_enabled: false, ai_provider: 'groq', ai_base_url: '', ai_api_key: '', ai_model: '', ai_fallback_provider: '', ai_fallback_base_url: '', ai_fallback_api_key: '', ai_fallback_model: '', ai_fallback2_provider: '', ai_fallback2_base_url: '', ai_fallback2_api_key: '', ai_fallback2_model: '', ai_cloudflare_account_id: '', ai_cloudflare_gateway_token: '', ai_company_context: '',
+  // AI providers nobody's data may be sent to (Owner can change in Integrations → AI). DeepSeek: data stored in China.
+  ai_blocked_providers: ['deepseek'],
   ai_allow_nonvault_vision_free: false, ai_staff_daily_req_limit: 150, ai_staff_rpm_limit: 10,
   // --- Web Search (Utilities Unified Search)
   web_search_provider: 'duckduckgo', web_search_api_key: '', web_search_searxng_url: '',
@@ -88,7 +90,7 @@ export const SETTING_DEFAULTS: Record<string, any> = {
   // --- tracking
   tracking_provider: 'none', tracking_api_key: '', tracking_webhook_secret: '',
   // --- e-invoicing (UAE PINT AE / Peppol)
-  einv_enabled: false, einv_endpoint: '', einv_api_key: '', einv_endpoint_id: '', einv_scheme_id: '0235', einv_auto_submit: false,
+  einv_enabled: false, einv_asp_name: '', einv_asp_appointed_on: '', einv_endpoint: '', einv_api_key: '', einv_endpoint_id: '', einv_scheme_id: '0235', einv_auto_submit: false,
   // --- bank feed
   bank_webhook_secret: '',
   // --- WPS

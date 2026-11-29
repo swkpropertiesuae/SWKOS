@@ -112,6 +112,21 @@ After a sync, bump `BRAND_VERSION` in `src/web/lib/brand.ts` so browsers drop th
 
 ---
 
+## ⚖️ 7a. Legal, privacy and ownership
+
+| Topic | Document |
+| :--- | :--- |
+| Staff privacy and IT policy (to sign) | [docs/legal/STAFF-PRIVACY-AND-IT-POLICY.md](docs/legal/STAFF-PRIVACY-AND-IT-POLICY.md) |
+| Client privacy notice, plus text for the website privacy page | [docs/legal/CLIENT-PRIVACY-NOTICE.md](docs/legal/CLIENT-PRIVACY-NOTICE.md) |
+| Copyright, ownership and the IP assignment template | [docs/legal/COPYRIGHT-AND-OWNERSHIP.md](docs/legal/COPYRIGHT-AND-OWNERSHIP.md) |
+| Third-party licences (generated: `node tools/legal/licence-report.mjs …`) | [docs/legal/THIRD-PARTY-LICENCES.md](docs/legal/THIRD-PARTY-LICENCES.md) |
+
+- **AI providers:** the Owner chooses which AI companies may receive data (Integrations → AI → Blocked AI providers). DeepSeek is blocked by default and is never treated as zero-retention, so personal details are always hidden before anything is sent to it.
+- **E-invoicing:** record your accredited service provider under Integrations → E-invoicing. Owner Home warns from four months before the appointment deadline (30 Oct 2026 for revenue of AED 50m or more, 31 Mar 2027 otherwise) and shows the remaining steps. Readiness: `GET /api/einvoice/readiness`.
+- SWK OS is proprietary software of SWK Properties LLC; see [LICENSE](LICENSE).
+
+---
+
 ## ▶️ 8. Running, Verifying & Deploying
 
 ```bash
