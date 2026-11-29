@@ -9,7 +9,7 @@
  *   Optional WEBSITE_DEPLOY_HOOK_URL is called afterwards for hosts that deploy from a hook instead.
  *
  * Secrets come from the environment only (never the database): WEBSITE_GITHUB_TOKEN (fine-grained token with
- * Contents: read & write on the website repo), WEBSITE_GITHUB_REPO (default swkpropertiesuae/swkproperty.com),
+ * Contents: read & write on the website repo), WEBSITE_GITHUB_REPO (default swkpropertiesuae/swkpropertiesuae.com),
  * WEBSITE_GITHUB_BRANCH (default main), WEBSITE_DEPLOY_HOOK_URL (optional).
  */
 import { config } from './config'
