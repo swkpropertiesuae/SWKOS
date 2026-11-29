@@ -179,11 +179,6 @@
   --color-ring: var(--ring);
 }
 
-/* Scoped surface so nested utility blocks resolve bg-muted cleanly while text-muted stays WCAG slate */
-.swk-shadcn-surface {
-  --muted: var(--muted-surface);
-  --color-muted: var(--muted-surface);
-}
 
 @layer base {
   html {
