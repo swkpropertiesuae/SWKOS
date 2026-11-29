@@ -56,6 +56,8 @@ import { BracketLink, LiveStatusDot, SectionEyebrow, SwissCarousel, SwissHeroHea
 type RoleProfile = 'owner' | 'admin' | 'manager' | 'hr' | 'office_admin' | 'agent'
 type QueueTab = 'leads' | 'offers' | 'closes' | 'renewals'
 
+const PIPE_TONES = ['navy', 'emerald', 'gold', 'violet', 'amber', 'slate'] as const
+
 const STAGE_PROB: Record<string, number> = {
   Inquiry: 0.1,
   Viewing: 0.2,
@@ -369,7 +371,7 @@ export function Dashboard() {
             {roleProfile === 'owner' && (
               <>
                 <BracketLink to="/shabibs-corner" variant="dark" size="sm">
-                  <ShieldCheck size={14} className="text-[#d4a752]" /> Shabib&apos;s Corner
+                  <ShieldCheck size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Shabib&apos;s Corner
                 </BracketLink>
                 <BracketLink to="/master-log" variant="light" size="sm">
                   <Layers size={14} /> Master Log
@@ -398,7 +400,7 @@ export function Dashboard() {
             {roleProfile === 'admin' && (
               <>
                 <BracketLink to="/e/properties" variant="dark" size="sm">
-                  <Building2 size={14} className="text-[#d4a752]" /> Inventory
+                  <Building2 size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Inventory
                 </BracketLink>
                 <BracketLink to="/studio" variant="light" size="sm">
                   <FileCode2 size={14} /> Document Templates
@@ -411,7 +413,7 @@ export function Dashboard() {
             {roleProfile === 'manager' && (
               <>
                 <BracketLink to="/crm-vault" variant="dark" size="sm">
-                  <ShieldCheck size={14} className="text-[#d4a752]" /> Dispatch CRM Vault
+                  <ShieldCheck size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Dispatch CRM Vault
                 </BracketLink>
                 <BracketLink to="/field-live" variant="light" size="sm">
                   <Navigation size={14} /> Live Field Map
@@ -424,7 +426,7 @@ export function Dashboard() {
             {roleProfile === 'hr' && (
               <>
                 <BracketLink to="/e/leave_requests" variant="dark" size="sm">
-                  <Plane size={14} className="text-[#d4a752]" /> Leave Approvals
+                  <Plane size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Leave Approvals
                 </BracketLink>
                 <BracketLink to="/e/attendance" variant="light" size="sm">
                   <Clock3 size={14} /> Attendance Log
@@ -437,7 +439,7 @@ export function Dashboard() {
             {roleProfile === 'office_admin' && (
               <>
                 <BracketLink to="/reception-display" variant="dark" size="sm">
-                  <QrCode size={14} className="text-[#d4a752]" /> Generate Reception QR
+                  <QrCode size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Generate Reception QR
                 </BracketLink>
                 <BracketLink to="/master-log" variant="light" size="sm">
                   <Layers size={14} /> Master Log (Request Edit)
@@ -453,7 +455,7 @@ export function Dashboard() {
             {roleProfile === 'agent' && (
               <>
                 <BracketLink to="/reception-qr?scan=1" variant="dark" size="sm">
-                  <QrCode size={14} className="text-[#d4a752]" /> Scan Office QR
+                  <QrCode size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Scan Office QR
                 </BracketLink>
                 <BracketLink to="/my-deals" variant="light" size="sm">
                   <Briefcase size={14} /> My Deals
@@ -498,10 +500,11 @@ export function Dashboard() {
               <Link
                 key={st.code}
                 to="/pipeline"
-                className="group w-[204px] shrink-0 snap-start rounded-[8px] border border-line bg-card p-3.5 no-underline transition-colors hover:border-line-strong hover:bg-hover/40"
+                className="swk-tone swk-tint-card group w-[204px] shrink-0 snap-start p-3.5 no-underline"
+                data-tone={PIPE_TONES[(Number(st.step) - 1) % PIPE_TONES.length]}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex h-6 px-2 items-center justify-center rounded-[5px] bg-[#0f2a33] font-mono text-[10.5px] font-semibold text-[#d4a752]">
+                  <span className="swk-tone-icon inline-flex h-6 px-2 items-center justify-center rounded-[6px] font-mono text-[10.5px] font-semibold">
                     {String(st.step).padStart(2, '0')}
                   </span>
                   <b className="font-mono text-[20px] font-semibold text-ink tabular-nums leading-none">
@@ -510,7 +513,7 @@ export function Dashboard() {
                 </div>
                 <div className="mt-2.5 truncate text-[13px] font-semibold text-ink">{st.shortLabel}</div>
                 <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-line pt-2">
-                  <span className="font-mono text-[11.5px] font-semibold text-[#166534] dark:text-[#6ee7b7] tabular-nums">{aed(st.deal_value_aed)}</span>
+                  <span className="swk-tone-ink font-mono text-[11.5px] font-semibold tabular-nums">{aed(st.deal_value_aed)}</span>
                   <ArrowUpRight size={13} className="text-muted group-hover:text-ink" />
                 </div>
               </Link>
@@ -624,12 +627,6 @@ export function Dashboard() {
           <AnalyticsBento
             {...analyticsProps}
             currency="AED "
-            colors={{
-              revenue: ['#0f2a33', '#166534'],
-              desktop: ['#1e4e68', '#0f2a33'],
-              mobile: ['#c89b3c', '#166534'],
-              radar: '#166534',
-            }}
             fontFamily="'Switzer', 'Noto Sans Arabic', system-ui, sans-serif"
             monoFamily="'JetBrains Mono Variable', ui-monospace, monospace"
             credit={false}
@@ -665,17 +662,17 @@ export function Dashboard() {
                   { stage: 'DLD Process', count: 0, value: 0 },
                   { stage: 'Handover', count: 0, value: 0 },
                   { stage: 'Closed', count: 0, value: 0 },
-                ]).map((st: any) => {
+                ]).map((st: any, idx: number) => {
                   const pct = pipelineTotal > 0 ? Math.min(100, Math.round(((Number(st.value) || 0) / pipelineTotal) * 100)) : 0
                   return (
-                    <div key={st.stage} className="rounded-2xl border border-line bg-soft/65 p-3.5">
-                      <div className="flex items-center justify-between gap-1 text-[12px] font-bold text-muted uppercase tracking-wider">
-                        <span>{st.stage}</span>
+                    <div key={st.stage} className="swk-tone swk-tint-card p-3.5" data-tone={PIPE_TONES[idx % PIPE_TONES.length]}>
+                      <div className="flex items-center justify-between gap-1 text-[12px] font-bold uppercase tracking-wider">
+                        <span className="swk-tone-ink">{st.stage}</span>
                         <span className="font-mono text-ink">{st.count}</span>
                       </div>
                       <div className="mt-1.5 font-mono text-[16px] font-bold text-ink">{aed(st.value ?? 0)}</div>
                       <div className="mt-2 h-1.5 w-full rounded-full bg-line overflow-hidden">
-                        <div className="h-full rounded-full bg-[#0f2a33] dark:bg-[#d4a752]" style={{ width: `${Math.max(st.count > 0 ? 12 : 0, pct)}%` }} />
+                        <div className="swk-tone-bar h-full rounded-full" style={{ width: `${Math.max(st.count > 0 ? 12 : 0, pct)}%` }} />
                       </div>
                     </div>
                   )
@@ -702,7 +699,7 @@ export function Dashboard() {
                       type="button"
                       onClick={() => setQueueTab(key)}
                       className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium border-0 cursor-pointer transition-colors ${
-                        queueTab === key ? 'bg-[#121212] text-white' : 'bg-transparent text-muted hover:text-ink'
+                        queueTab === key ? 'bg-[#0f2a33] text-white dark:bg-[#d4a752] dark:text-[#0f2a33]' : 'bg-transparent text-muted hover:text-ink'
                       }`}
                     >
                       {label}
@@ -870,7 +867,7 @@ export function Dashboard() {
                     key={wd.key}
                     className={`rounded-xl py-2 text-center border ${
                       wd.isToday
-                        ? 'bg-[#121212] text-white border-[#121212]'
+                        ? 'bg-[#0f2a33] text-white border-[#0f2a33] dark:bg-[#d4a752] dark:text-[#0f2a33] dark:border-[#d4a752]'
                         : 'bg-soft/70 text-ink border-line'
                     }`}
                   >
@@ -1114,7 +1111,7 @@ export function Dashboard() {
         <div className="flex flex-wrap items-end justify-between gap-2 mb-4">
           <div>
             <SectionEyebrow>Dubai Land Department Benchmarks</SectionEyebrow>
-            <h2 className="m-0 mt-1 text-[20px] font-medium tracking-[-0.03em] text-[#121212]">
+            <h2 className="m-0 mt-1 text-[20px] font-medium tracking-[-0.03em] text-ink">
               Prime Dubai Community PSF &amp; Gross Yield Reference
             </h2>
           </div>
@@ -1128,17 +1125,18 @@ export function Dashboard() {
               <Link
                 key={c.name}
                 to="/market"
-                className="group w-[216px] shrink-0 snap-start rounded-[8px] border border-line bg-card p-3.5 no-underline transition-colors hover:border-line-strong hover:bg-hover/40"
+                className="swk-tone swk-tint-card group w-[216px] shrink-0 snap-start p-3.5 no-underline"
+                data-tone="emerald"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[13px] font-semibold text-ink truncate">{c.name}</span>
-                  <MapPin size={13} className="text-[#166534] shrink-0" />
+                  <MapPin size={13} className="swk-tone-ink shrink-0" />
                 </div>
                 <div className="mt-2 font-mono text-[17px] font-semibold text-ink tabular-nums">
                   AED {c.ppsf.toLocaleString('en-US')}<span className="text-[11px] font-normal text-muted">/sf</span>
                 </div>
                 <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-[11.5px]">
-                  <span className="font-semibold text-[#166534]">{c.yieldPct}% yield</span>
+                  <span className="swk-tone-ink font-semibold">{c.yieldPct}% yield</span>
                   <span className="text-muted">{c.segment}</span>
                 </div>
               </Link>
@@ -1164,33 +1162,17 @@ function KpiCard({
   tone: 'navy' | 'emerald' | 'gold' | 'rose' | 'slate' | 'amber'
   to?: string
 }) {
-  const topBorder: Record<string, string> = {
-    navy: 'border-t-[#0f2a33] dark:border-t-[#d4a752]',
-    emerald: 'border-t-[#166534]',
-    gold: 'border-t-[#9a7228]',
-    amber: 'border-t-[#b45309]',
-    rose: 'border-t-[#9f1239]',
-    slate: 'border-t-[#64748b]',
-  }
-  const iconBg: Record<string, string> = {
-    navy: 'bg-[#f0f6fa] text-[#0f2a33] border border-[#c5dce9] dark:bg-[#1e2d36] dark:text-[#d4a752] dark:border-[#2e4654]',
-    emerald: 'bg-[#f0fdf4] text-[#166534] border border-[#bbf7d0] dark:bg-[#10261b] dark:text-[#4ade80] dark:border-[#1e4731]',
-    gold: 'bg-[#fbf8f1] text-[#8a621c] border border-[#e5d5b3] dark:bg-[#262014] dark:text-[#d4a752] dark:border-[#42361f]',
-    amber: 'bg-[#fffbeb] text-[#92400e] border border-[#fde68a] dark:bg-[#291f10] dark:text-[#fbbf24] dark:border-[#473619]',
-    rose: 'bg-[#fff1f2] text-[#9f1239] border border-[#fecdd3] dark:bg-[#2b1216] dark:text-[#fda4af] dark:border-[#4d1e27]',
-    slate: 'bg-soft text-body border border-line',
-  }
   const inner = (
-    <div className={`rounded-[10px] border border-line border-t-2 ${topBorder[tone]} bg-card p-4 h-full flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-colors hover:border-line-strong`}>
+    <div className="swk-tone swk-tint-card p-4 h-full flex flex-col justify-between gap-3" data-tone={tone}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{label}</span>
-        <span className={`grid h-8 w-8 place-items-center rounded-[7px] shrink-0 ${iconBg[tone]}`}>{icon}</span>
+        <span className="swk-tone-ink text-[11px] font-semibold uppercase tracking-[0.07em]">{label}</span>
+        <span className="swk-tone-icon grid h-9 w-9 place-items-center rounded-[9px] shrink-0">{icon}</span>
       </div>
       <div>
         <div className="font-mono text-[22px] sm:text-[24px] font-semibold tracking-[-0.025em] leading-tight tabular-nums text-ink">
           {value}
         </div>
-        <div className="mt-1 text-[12px] text-muted leading-snug">{hint}</div>
+        <div className="mt-1 text-[12px] text-body leading-snug">{hint}</div>
       </div>
     </div>
   )

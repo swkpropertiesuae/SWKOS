@@ -199,7 +199,7 @@ function Segmented({ items, value, onChange, label }: { items: string[]; value: 
     if (b) setThumb({ x: b.offsetLeft, w: b.offsetWidth });
   }, [value, items]);
   return (
-    <div role="tablist" aria-label={label} className="relative inline-grid h-[30px] auto-cols-fr grid-flow-col rounded-[10px] bg-muted p-[2px]">
+    <div role="tablist" aria-label={label} className="relative inline-grid h-[30px] auto-cols-fr grid-flow-col rounded-[10px] bg-soft p-[2px]">
       <div
         className="absolute bottom-[2px] top-[2px] rounded-[8px] bg-background shadow-sm ring-1 ring-border transition-[transform,width] duration-300 [transition-timing-function:cubic-bezier(.2,.9,.25,1)]"
         style={{ width: thumb.w, transform: `translateX(${thumb.x - 2}px)`, left: 2 }}
@@ -253,7 +253,7 @@ function RevenueChart({ series, caption, prefix, colors, mono, tip }: { series: 
   };
 
   return (
-    <div ref={ref} className="relative h-[168px] w-full shrink-0 overflow-hidden rounded-[18px] border border-border bg-muted/40 dark:bg-muted/30">
+    <div ref={ref} className="relative h-[168px] w-full shrink-0 overflow-hidden rounded-[18px] border border-border bg-soft">
       {caption && <div className="pointer-events-none absolute left-3 top-2.5 z-10 text-[11px] tracking-[-0.01em] text-muted-foreground">{caption}</div>}
       {W > 80 && H > 40 && (
         <svg width={W} height={H} className="absolute inset-0 block h-full w-full" role="img" aria-label={`${caption ?? "Revenue"}: from ${prefix}${fmt(vals[0])} to ${prefix}${fmt(vals[vals.length - 1])}`}>
@@ -374,7 +374,7 @@ function SessionsChart({ desktop, mobile, labels, colors, tip }: { desktop: numb
   };
 
   return (
-    <div ref={ref} className="relative h-[168px] sm:h-[208px] w-full flex-1 overflow-hidden rounded-[18px] border border-border bg-muted/40 dark:bg-muted/30">
+    <div ref={ref} className="relative h-[168px] sm:h-[208px] w-full flex-1 overflow-hidden rounded-[18px] border border-border bg-soft">
       {W > 40 && H > 40 && (
         <svg width={W} height={H} className="absolute inset-0 block h-full w-full" role="img" aria-label={`${labels.desktop} and ${labels.mobile} by hour`}>
           <defs>
@@ -597,8 +597,8 @@ export function AnalyticsBento({
 
   const c = {
     revenue: colors.revenue ?? ["var(--ab-rev-a)", "var(--ab-rev-b)"],
-    desktop: colors.desktop ?? ["#1e4e68", "#0f2a33"],
-    mobile: colors.mobile ?? ["#c89b3c", "#166534"],
+    desktop: colors.desktop ?? ["var(--ab-desk-a)", "var(--ab-desk-b)"],
+    mobile: colors.mobile ?? ["var(--ab-mob-a)", "var(--ab-mob-b)"],
     radar: colors.radar ?? "var(--ab-radar)",
   } as const;
   const mono: React.CSSProperties = { fontFamily: monoFamily, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.04em" };
@@ -669,7 +669,7 @@ export function AnalyticsBento({
                 type="button"
                 aria-pressed={i === period}
                 onClick={() => setPeriod(i)}
-                className="rounded-[14px] border border-transparent p-2.5 text-left outline-none transition-colors hover:bg-muted/60 aria-[pressed=true]:border-border aria-[pressed=true]:bg-muted/45 focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-[14px] border border-transparent p-2.5 text-left outline-none transition-colors hover:bg-hover aria-[pressed=true]:border-border aria-[pressed=true]:bg-soft focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="flex items-center gap-1.5 text-[13px] font-semibold tracking-[-0.01em]">
                   <i className={`size-1.5 rounded-full transition-colors ${i === period ? "bg-emerald-500 dark:bg-emerald-400" : "bg-muted-foreground/60"}`} />
@@ -738,8 +738,8 @@ export function AnalyticsBento({
 
       <Tooltip api={tip} mono={monoFamily} />
       <style>{`
-.ab-root{--ab-radar:#166534;--ab-rev-a:#0f2a33;--ab-rev-b:#166534}
-.dark .ab-root,:root[data-theme="dark"] .ab-root{--ab-radar:#d4a752;--ab-rev-a:#d4a752;--ab-rev-b:#4ade80}
+.ab-root{--ab-radar:#166534;--ab-rev-a:#0f2a33;--ab-rev-b:#166534;--ab-desk-a:#1e4e68;--ab-desk-b:#0f2a33;--ab-mob-a:#c89b3c;--ab-mob-b:#166534}
+.dark .ab-root,:root[data-theme="dark"] .ab-root{--ab-radar:#d4a752;--ab-rev-a:#d4a752;--ab-rev-b:#4ade80;--ab-desk-a:#7cc4e4;--ab-desk-b:#3b82a6;--ab-mob-a:#e8c27a;--ab-mob-b:#4ade80}
 `}</style>
     </div>
   );
