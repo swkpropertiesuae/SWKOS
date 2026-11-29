@@ -185,8 +185,9 @@ const Delta = ({ children, className = "" }: { children: React.ReactNode; classN
     {children}
   </span>
 );
-const Card = ({ className = "", children, ...rest }: React.JSX.IntrinsicElements["section"]) => (
-  <section className={`relative min-w-0 overflow-hidden rounded-[10px] border border-border bg-card p-5 text-card-foreground shadow-[0_1px_2px_rgba(15,23,42,0.05)] ${className}`} {...rest}>
+// Uses the shared tinted panel surface (components.css .swk-tint-panel) so the bento matches every dashboard section.
+const Card = ({ className = "", tone = "navy", children, ...rest }: React.JSX.IntrinsicElements["section"] & { tone?: string }) => (
+  <section data-tone={tone} className={`swk-tone swk-tint-panel p-5 text-card-foreground ${className}`} {...rest}>
     {children}
   </section>
 );
@@ -616,7 +617,7 @@ export function AnalyticsBento({
     >
       <div className="grid grid-cols-12 gap-4">
         {/* revenue */}
-        <Card className={`col-span-12 flex flex-col lg:col-span-5 ${enter(0)}`} aria-label={revenue.label}>
+        <Card className={`col-span-12 flex flex-col lg:col-span-5 ${enter(0)}`} aria-label={revenue.label} tone="emerald">
           <div className="flex flex-1 flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
@@ -633,7 +634,7 @@ export function AnalyticsBento({
         </Card>
 
         {/* sessions */}
-        <Card className={`col-span-12 flex flex-col lg:col-span-7 ${enter(1)}`} aria-label={sessions.label}>
+        <Card className={`col-span-12 flex flex-col lg:col-span-7 ${enter(1)}`} aria-label={sessions.label} tone="navy">
           <div className="flex flex-1 flex-col gap-5 sm:flex-row">
             <div className="shrink-0">
               <div className="text-[13px] tracking-[-0.01em] text-muted-foreground">{sessions.label}</div>
@@ -653,7 +654,7 @@ export function AnalyticsBento({
         </Card>
 
         {/* categories */}
-        <Card className={`col-span-12 lg:col-span-7 ${enter(2)}`} aria-label={categories.title}>
+        <Card className={`col-span-12 lg:col-span-7 ${enter(2)}`} aria-label={categories.title} tone="gold">
           <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
             <h2 className="m-0 text-[17px] font-semibold tracking-[-0.02em]">{categories.title}</h2>
             <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-xs tracking-[-0.01em] text-muted-foreground">
@@ -702,7 +703,7 @@ export function AnalyticsBento({
         </Card>
 
         {/* seasonality */}
-        <Card className={`col-span-12 lg:col-span-5 ${enter(3)}`} aria-label={seasonality.title}>
+        <Card className={`col-span-12 lg:col-span-5 ${enter(3)}`} aria-label={seasonality.title} tone="violet">
           <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
             <h2 className="m-0 text-[17px] font-semibold tracking-[-0.02em]">{seasonality.title}</h2>
             <Segmented label="Year" items={seasonality.years.map((y) => y.label)} value={year} onChange={setYear} />

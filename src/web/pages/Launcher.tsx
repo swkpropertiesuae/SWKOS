@@ -35,11 +35,15 @@ import { useSipClient } from '../lib/sipClient'
 import {
   BracketLink,
   LiveStatusDot,
-  SectionEyebrow,
   SWISS_EASE,
   SwissCarousel,
 } from '../components/ui/SwissPrimitives'
 import { LogoPresenceBadge } from '../components/ui/PremiumPrimitives'
+import { ToneHeading, TonePanel, type Tone } from '../components/ui/TonePanel'
+import type { AppTone } from '../swk/nav'
+
+/** Maps launcher app categories onto the shared dashboard tone palette. */
+const APP_TONE: Record<AppTone, Tone> = { navy: 'navy', champ: 'gold', oasis: 'emerald', ocean: 'navy', dune: 'rose', plum: 'violet' }
 
 let entrancePlayed = false
 
@@ -130,7 +134,7 @@ function AppCard({
   onDrop: (e: DragEvent) => void
   onDragEnd: () => void
 }) {
-  const isOwnerApp = app.key === 'shabib_corner'
+  const tone = APP_TONE[app.tone] ?? 'navy'
   return (
     <div
       draggable
@@ -146,25 +150,16 @@ function AppCard({
         title={app.blurb}
         onMouseEnter={() => preloadRoute(app.landing)}
         onFocus={() => preloadRoute(app.landing)}
-        className={
-          isOwnerApp
-            ? `swk-gloss-black relative flex h-full items-center gap-3.5 overflow-hidden rounded-[10px] p-3.5 pr-12 no-underline transition-colors duration-150 ${highlighted ? 'swk-ui-highlighted' : ''}`
-            : `relative flex h-full items-center gap-3.5 overflow-hidden rounded-[10px] border border-line bg-card p-3.5 pr-12 no-underline shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-colors duration-150 hover:border-line-strong hover:bg-hover/45 ${highlighted ? 'swk-ui-highlighted' : ''}`
-        }
+        data-tone={tone}
+        className={`swk-tone swk-tint-card flex h-full items-center gap-3.5 p-3.5 pr-12 no-underline ${highlighted ? 'swk-ui-highlighted' : ''}`}
       >
-        <div
-          className={`relative z-10 flex size-[42px] shrink-0 items-center justify-center rounded-[8px] border transition-colors duration-150 ${
-            isOwnerApp
-              ? 'border-white/15 bg-white/10 text-[#d4a752]'
-              : 'border-line bg-soft text-ink group-hover:border-[#0f2a33] group-hover:bg-[#0f2a33] group-hover:text-[#d4a752]'
-          }`}
-        >
+        <div className="swk-tone-icon relative z-10 flex size-[42px] shrink-0 items-center justify-center rounded-[9px]">
           <app.icon size={19} strokeWidth={1.8} />
         </div>
 
         <span className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-1.5">
-            <span className={`truncate font-display text-[14.5px] font-semibold tracking-[-0.015em] ${isOwnerApp ? 'text-white' : 'text-ink'}`}>
+            <span className="truncate font-display text-[14.5px] font-semibold tracking-[-0.015em] text-ink">
               {app.label}
             </span>
             {highlighted && (
@@ -174,10 +169,10 @@ function AppCard({
             )}
             {badge}
           </span>
-          <span className={`line-clamp-1 text-[12px] ${isOwnerApp ? 'text-white/75' : 'text-muted'}`}>{app.blurb}</span>
+          <span className="line-clamp-1 text-[12px] text-muted">{app.blurb}</span>
           {app.items.length > 1 && (
-            <span className={`mt-0.5 inline-flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] ${isOwnerApp ? 'text-[#d4a752]' : 'text-[#166534]'}`}>
-              <span className={`inline-block size-[4px] rounded-full ${isOwnerApp ? 'bg-[#d4a752]' : 'bg-[#166534]'}`} aria-hidden />
+            <span className="swk-tone-ink mt-0.5 inline-flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em]">
+              <span className="swk-tone-bar inline-block size-[4px] rounded-full" aria-hidden />
               {app.items.length} screens
             </span>
           )}
@@ -194,9 +189,7 @@ function AppCard({
           className={`grid size-6 place-items-center rounded-md border transition-colors cursor-pointer ${
             pinned
               ? 'border-[#c89b3c] bg-[#c89b3c] text-[#0f2a33] opacity-100'
-              : isOwnerApp
-                ? 'border-white/20 bg-white/10 text-white/75 opacity-60 max-md:opacity-90 group-hover:opacity-100 hover:bg-[#c89b3c] hover:text-[#0f2a33]'
-                : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0f2a33] hover:bg-[#0f2a33] hover:text-white'
+              : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0f2a33] hover:bg-[#0f2a33] hover:text-white'
           }`}
         >
           <Pin size={11} />
@@ -208,10 +201,8 @@ function AppCard({
           aria-label={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
           className={`grid size-6 place-items-center rounded-md border transition-colors cursor-pointer ${
             highlighted
-              ? 'border-[#0f2a33] bg-[#0f2a33] text-[#d4a752] opacity-100'
-              : isOwnerApp
-                ? 'border-white/20 bg-white/10 text-white/75 opacity-60 max-md:opacity-90 group-hover:opacity-100 hover:bg-[#c89b3c] hover:text-[#0f2a33]'
-                : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0f2a33] hover:bg-[#0f2a33] hover:text-white'
+              ? 'border-[#0f2a33] bg-[#0f2a33] text-[#d4a752] opacity-100 dark:border-[#d4a752] dark:bg-[#d4a752] dark:text-[#0f2a33]'
+              : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0f2a33] hover:bg-[#0f2a33] hover:text-white'
           }`}
         >
           <Star size={11} className={highlighted ? 'fill-current' : ''} />
@@ -219,9 +210,7 @@ function AppCard({
         <span
           aria-hidden="true"
           title="Drag card to reorder"
-          className={`grid size-5 place-items-center rounded text-[10px] cursor-grab opacity-0 group-hover:opacity-60 ${
-            isOwnerApp ? 'text-white' : 'text-muted'
-          }`}
+          className="grid size-5 place-items-center rounded text-[10px] text-muted cursor-grab opacity-0 group-hover:opacity-60"
         >
           <GripVertical size={12} />
         </span>
@@ -350,7 +339,7 @@ export function Launcher() {
         transition={{ duration: 0.24, ease: SWISS_EASE }}
       >
         {/* Left 8 Cols: Clean Greeting, Search & Category Filter Deck */}
-        <div className="lg:col-span-8 flex flex-col justify-between gap-4 rounded-[10px] border border-line bg-card p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+        <div data-tone="navy" className="swk-tone swk-tint-panel lg:col-span-8 flex flex-col justify-between gap-4 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -366,12 +355,12 @@ export function Launcher() {
             </div>
 
             {/* Resume Last Visited Card */}
-            <div className="flex items-center gap-3 rounded-[8px] border border-line bg-soft px-3.5 py-2.5 shrink-0 max-w-full">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[7px] bg-[#0f2a33] text-[#d4a752]">
+            <div className="swk-tint-row flex items-center gap-3 px-3.5 py-2.5 shrink-0 max-w-full">
+              <span className="swk-tone-icon flex size-9 shrink-0 items-center justify-center rounded-[9px]">
                 {lastVisit ? <lastVisit.icon size={16} /> : <LayoutDashboard size={16} />}
               </span>
               <div className="min-w-0">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted">
+                <div className="swk-tone-ink text-[10px] font-semibold uppercase tracking-[0.08em]">
                   {lastVisit ? 'Resume Last Screen' : 'Quick Start'}
                 </div>
                 {lastVisit ? (
@@ -395,7 +384,7 @@ export function Launcher() {
               <Link
                 to={lastVisit ? lastVisit.to : restricted ? '/my-deals' : '/dashboard'}
                 onMouseEnter={() => preloadRoute(lastVisit ? lastVisit.to : restricted ? '/my-deals' : '/dashboard')}
-                className="inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] bg-[#0f2a33] text-white no-underline transition-colors hover:bg-[#163a45]"
+                className="swk-tone-icon inline-flex size-7 shrink-0 items-center justify-center rounded-[7px] no-underline"
                 aria-label={lastVisit ? `Resume ${lastVisit.label}` : 'Open primary desk'}
               >
                 <ArrowRight size={13} />
@@ -463,74 +452,69 @@ export function Launcher() {
         </div>
 
         {/* Right 4 Cols: Matte Deep Petrol Daily Operations Summary (Real Live Figures Only) */}
-        <div className="lg:col-span-4 rounded-[10px] border border-[#1e424f] bg-[#0f2a33] p-5 text-white flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.08)]">
+        <div data-tone="gold" className="swk-tone swk-tint-panel lg:col-span-4 p-5 flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#d4a752]">
-                <LiveStatusDot onDark /> Live Operations
+            <div className="flex items-start gap-3">
+              <span className="swk-tone-icon grid h-9 w-9 shrink-0 place-items-center rounded-[9px]"><LayoutDashboard size={17} /></span>
+              <div>
+                <div className="swk-tone-ink inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.1em]">
+                  <LiveStatusDot /> Live Operations
+                </div>
+                <h2 className="m-0 mt-0.5 text-[17px] font-semibold tracking-[-0.02em] text-ink leading-snug">
+                  Daily Brokerage Pulse
+                </h2>
               </div>
-              <h2 className="m-0 mt-1 font-display text-[18px] font-semibold tracking-[-0.02em] text-white">
-                Daily Brokerage Pulse
-              </h2>
             </div>
-            <Link
-              to={restricted ? '/reception-qr' : '/dashboard'}
-              onMouseEnter={() => preloadRoute(restricted ? '/reception-qr' : '/dashboard')}
-              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#c89b3c] px-3 py-1.5 text-[11.5px] font-semibold text-[#0f2a33] no-underline transition-colors hover:bg-[#d4a752]"
-            >
+            <BracketLink to={restricted ? '/reception-qr' : '/dashboard'} variant="dark" size="sm">
               {restricted ? 'Check-In' : 'Dashboard'} <ArrowRight size={12} />
-            </Link>
+            </BracketLink>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
             {restricted ? (
               <>
-                <div className="rounded-[7px] border border-white/12 bg-white/[0.05] p-3">
-                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-white/70">Unread</div>
-                  <div className="mt-1 font-mono text-[22px] font-semibold text-[#d4a752] tabular-nums leading-none">{unread}</div>
+                <div className="swk-tint-row p-3">
+                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Unread</div>
+                  <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums leading-none swk-tone-ink">{unread}</div>
                 </div>
-                <div className="rounded-[7px] border border-white/12 bg-white/[0.05] p-3">
-                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-white/70">Apps</div>
-                  <div className="mt-1 font-mono text-[22px] font-semibold text-white tabular-nums leading-none">{apps.length}</div>
+                <div className="swk-tint-row p-3">
+                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Apps</div>
+                  <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums leading-none text-ink">{apps.length}</div>
                 </div>
-                <div className="rounded-[7px] border border-white/12 bg-white/[0.05] p-3">
-                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-white/70">Zone</div>
-                  <div className="mt-1.5 font-mono text-[14px] font-semibold text-white leading-none">GST +4</div>
+                <div className="swk-tint-row p-3">
+                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Zone</div>
+                  <div className="mt-1.5 font-mono text-[14px] font-semibold text-ink leading-none">GST +4</div>
                 </div>
               </>
             ) : (
               <>
-                <div className="rounded-[7px] border border-white/12 bg-white/[0.05] p-3">
-                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-white/70">Leads Today</div>
-                  <div className="mt-1 font-mono text-[22px] font-semibold text-[#d4a752] tabular-nums leading-none">{leadCount}</div>
+                <div className="swk-tint-row p-3">
+                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Leads Today</div>
+                  <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums leading-none swk-tone-ink">{leadCount}</div>
                 </div>
-                <div className="rounded-[7px] border border-white/12 bg-white/[0.05] p-3">
-                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-white/70">Viewings 7d</div>
-                  <div className="mt-1 font-mono text-[22px] font-semibold text-white tabular-nums leading-none">{viewingCount}</div>
+                <div className="swk-tint-row p-3">
+                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Viewings 7d</div>
+                  <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums leading-none text-ink">{viewingCount}</div>
                 </div>
-                <div className="rounded-[7px] border border-white/12 bg-white/[0.05] p-3">
-                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-white/70">Offers</div>
-                  <div className="mt-1 font-mono text-[22px] font-semibold text-white tabular-nums leading-none">{offerCount}</div>
+                <div className="swk-tint-row p-3">
+                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Offers</div>
+                  <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums leading-none text-ink">{offerCount}</div>
                 </div>
               </>
             )}
           </div>
 
-          <div className="flex flex-wrap gap-1.5 pt-3 border-t border-white/12">
-            <Link to="/reception-qr" className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/15 bg-white/[0.07] px-2.5 py-1.5 text-[11.5px] font-medium text-white no-underline transition-colors hover:bg-white/15">
+          <div className="flex flex-wrap gap-1.5 pt-3 border-t border-line">
+            <Link to="/reception-qr" className="btn outline sm no-underline">
               <QrCode size={12} /> QR Check-In
             </Link>
-            <Link to="/chat" className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/15 bg-white/[0.07] px-2.5 py-1.5 text-[11.5px] font-medium text-white no-underline transition-colors hover:bg-white/15">
+            <Link to="/chat" className="btn outline sm no-underline">
               <MessagesSquare size={12} /> Inside {unread > 0 ? `(${unread})` : ''}
             </Link>
-            <Link to="/mobile-apps" onMouseEnter={() => preloadRoute('/mobile-apps')} className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#c89b3c]/40 bg-[#c89b3c]/15 px-2.5 py-1.5 text-[11.5px] font-medium text-[#d4a752] no-underline transition-colors hover:bg-[#c89b3c] hover:text-[#0f2a33]">
+            <Link to="/mobile-apps" onMouseEnter={() => preloadRoute('/mobile-apps')} className="btn outline sm no-underline">
               <Navigation size={12} /> Mobile Apps
             </Link>
-            <button
-              type="button"
-              onClick={uiCustom.openDrawer}
-              className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/15 bg-white/[0.07] px-2.5 py-1.5 text-[11.5px] font-medium text-white cursor-pointer transition-colors hover:bg-white/15"
-            >
+            <button type="button" onClick={uiCustom.openDrawer} className="btn outline sm">
               <Palette size={12} /> Customise UI
             </button>
           </div>
@@ -539,22 +523,19 @@ export function Launcher() {
 
       {/* ============================================================ 2. SEARCH MATCHING WORKFLOW PAGES */}
       {features.length > 0 && (
-        <section aria-label="Matching pages" className="rounded-[10px] border border-line bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
-          <div className="px-2 pt-1 pb-2.5">
-            <SectionEyebrow>Matching Workflow Pages ({features.length})</SectionEyebrow>
-          </div>
+        <TonePanel ariaLabel="Matching pages" tone="navy" icon={<Search size={17} />} eyebrow="Search" title={`Matching Workflow Pages (${features.length})`}>
           <ul className="m-0 list-none p-0 grid gap-1.5 sm:grid-cols-2">
             {features.map(f => (
               <li key={f.to}>
-                <Link to={f.to} className="group flex items-center gap-3 rounded-[8px] border border-transparent px-3 py-2 no-underline hover:border-line hover:bg-hover transition-colors">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[7px] bg-[#0f2a33] text-[#d4a752]">
+                <Link to={f.to} className="swk-tint-row group flex items-center gap-3 px-3 py-2 no-underline">
+                  <span className="swk-tone-icon flex size-9 shrink-0 items-center justify-center rounded-[9px]">
                     <f.icon size={15} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <b className="block text-[13.5px] font-semibold text-ink truncate">{f.label}</b>
                     <small className="block text-[12px] text-muted truncate">{f.desc ?? f.app}</small>
                   </span>
-                  <span className="rounded border border-line bg-soft px-2 py-0.5 text-[10.5px] font-medium text-body shrink-0">
+                  <span className="swk-tone-chip rounded px-2 py-0.5 text-[10.5px] font-medium shrink-0">
                     {f.app}
                   </span>
                   <ArrowUpRight size={14} className="text-muted group-hover:text-ink shrink-0" />
@@ -562,13 +543,13 @@ export function Launcher() {
               </li>
             ))}
           </ul>
-        </section>
+        </TonePanel>
       )}
 
       {/* ============================================================ 2B. PINNED SHORTCUTS STRIP */}
       {!needle && uiCustom.prefs.pinning.pinnedItems.length > 0 && uiCustom.prefs.pinning.dockPosition === 'hidden' && (
-        <section aria-label="Pinned shortcuts" className="rounded-[10px] border border-line bg-card px-4 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8a621c] mr-1">
+        <section aria-label="Pinned shortcuts" data-tone="gold" className="swk-tone swk-tint-panel px-4 py-2.5 flex flex-wrap items-center gap-2">
+          <span className="swk-tone-ink inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] mr-1">
             <Pin size={12} /> Pinned
           </span>
           {uiCustom.prefs.pinning.pinnedItems.map(item => (
@@ -598,22 +579,23 @@ export function Launcher() {
       {/* ============================================================ 3. SWK WORKSPACE APPS DIRECTORY (PRIMARY ODOO/ZOHO LAUNCHPAD) */}
       {shownApps.length > 0 && (
         <div>
-          <div className="flex flex-wrap items-end justify-between gap-2 mb-3.5">
-            <div>
-              <SectionEyebrow>Operating Modules</SectionEyebrow>
-              <h2 className="m-0 mt-1 text-[19px] sm:text-[21px] font-semibold tracking-[-0.02em] text-ink">
-                {cat === 'all' || needle ? 'SWK Workspace Apps' : activeCat.label}
-              </h2>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="hidden md:inline-flex items-center gap-1 text-[11.5px] text-muted">
-                <GripVertical size={12} /> Drag tiles to reorder · Hover to Pin
-              </span>
-              <span className="shrink-0 whitespace-nowrap rounded-[6px] border border-line bg-card px-2.5 py-1 font-mono text-[11px] font-medium text-body">
-                {shownApps.length} {shownApps.length === 1 ? 'module' : 'modules'}
-              </span>
-            </div>
-          </div>
+          <ToneHeading
+            className="mb-3.5"
+            tone="navy"
+            icon={<LayoutDashboard size={17} />}
+            eyebrow="Operating Modules"
+            title={cat === 'all' || needle ? 'SWK Workspace Apps' : activeCat.label}
+            actions={
+              <>
+                <span className="hidden md:inline-flex items-center gap-1 text-[11.5px] text-muted">
+                  <GripVertical size={12} /> Drag tiles to reorder · Hover to Pin
+                </span>
+                <span className="swk-tone-chip shrink-0 whitespace-nowrap rounded-[6px] px-2.5 py-1 font-mono text-[11px] font-medium">
+                  {shownApps.length} {shownApps.length === 1 ? 'module' : 'modules'}
+                </span>
+              </>
+            }
+          />
 
           {/* Exact `section[aria-label="Apps"]` contract preserved for CI */}
           <motion.section
@@ -677,17 +659,18 @@ export function Launcher() {
       {/* ============================================================ 4. FEATURED DUBAI PORTFOLIO */}
       {!needle && listings.length > 0 && (
         <section aria-label="Featured inventory">
-          <div className="flex flex-wrap items-end justify-between gap-3 mb-3.5">
-            <div>
-              <SectionEyebrow>Verified Dubai Portfolio</SectionEyebrow>
-              <h2 className="m-0 mt-1 text-[19px] sm:text-[21px] font-semibold tracking-[-0.02em] text-ink">
-                Featured Inventory <span className="text-muted font-normal">({listings.length})</span>
-              </h2>
-            </div>
-            <BracketLink to="/e/properties" variant="light" size="sm">
-              All Inventory <ArrowRight size={12} />
-            </BracketLink>
-          </div>
+          <ToneHeading
+            className="mb-3.5"
+            tone="emerald"
+            icon={<Building2 size={17} />}
+            eyebrow="Verified Dubai Portfolio"
+            title={<>Featured Inventory <span className="text-muted font-normal">({listings.length})</span></>}
+            actions={
+              <BracketLink to="/e/properties" variant="light" size="sm">
+                All Inventory <ArrowRight size={12} />
+              </BracketLink>
+            }
+          />
 
           <SwissCarousel ariaLabel="Featured inventory carousel" hint="DRAG OR CLICK ARROWS">
             {listings.slice(0, 8).map((p: any) => (
@@ -697,7 +680,8 @@ export function Launcher() {
               >
                 <Link
                   to={`/e/properties/${p.id}`}
-                  className="group relative flex h-[304px] w-full flex-col overflow-hidden rounded-[10px] border border-line bg-card shadow-[0_1px_2px_rgba(15,23,42,0.05)] no-underline transition-colors hover:border-line-strong"
+                  data-tone="emerald"
+                  className="swk-tone swk-tint-card group flex h-[304px] w-full flex-col no-underline"
                 >
                   <div className="relative h-[54%] w-full overflow-hidden bg-soft">
                     <div
@@ -719,7 +703,7 @@ export function Launcher() {
 
                   <div className="flex flex-1 flex-col justify-between p-4">
                     <div>
-                      <div className="flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#166534] truncate">
+                      <div className="swk-tone-ink flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] truncate">
                         <MapPin size={11} className="shrink-0" />
                         <span className="truncate">{p.address || p.property_type || 'Dubai, UAE'}</span>
                       </div>
@@ -734,7 +718,7 @@ export function Launcher() {
                       </div>
                       <span
                         aria-hidden
-                        className="inline-flex size-7 items-center justify-center rounded-[6px] border border-line bg-soft text-ink transition-colors group-hover:border-[#0f2a33] group-hover:bg-[#0f2a33] group-hover:text-white"
+                        className="swk-tone-icon inline-flex size-7 items-center justify-center rounded-[7px]"
                       >
                         <ArrowRight size={13} />
                       </span>
@@ -751,16 +735,17 @@ export function Launcher() {
       {!needle && restricted && (
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           {[
-            { to: '/reception-qr', icon: QrCode, title: 'Office QR Check-In', sub: 'Daily office attendance scan' },
-            { to: '/field-duty', icon: CalendarCheck, title: 'Field Duty GPS', sub: 'Start property viewing tracking' },
-            { to: '/market', icon: LineChart, title: 'Dubai Market Pulse', sub: 'Live PSF prices & rental yields' },
+            { to: '/reception-qr', icon: QrCode, title: 'Office QR Check-In', sub: 'Daily office attendance scan', tone: 'gold' },
+            { to: '/field-duty', icon: CalendarCheck, title: 'Field Duty GPS', sub: 'Start property viewing tracking', tone: 'navy' },
+            { to: '/market', icon: LineChart, title: 'Dubai Market Pulse', sub: 'Live PSF prices & rental yields', tone: 'emerald' },
           ].map(card => (
             <Link
               key={card.to}
               to={card.to}
-              className="group rounded-[10px] border border-line bg-card p-4 no-underline shadow-[0_1px_2px_rgba(15,23,42,0.05)] flex items-center gap-3.5 transition-colors hover:border-line-strong hover:bg-hover/40"
+              data-tone={card.tone}
+              className="swk-tone swk-tint-card group p-4 no-underline flex items-center gap-3.5"
             >
-              <span className="size-10 rounded-[8px] bg-[#0f2a33] text-[#d4a752] grid place-items-center shrink-0">
+              <span className="swk-tone-icon size-10 rounded-[9px] grid place-items-center shrink-0">
                 <card.icon size={18} />
               </span>
               <div className="min-w-0 flex-1">
@@ -775,21 +760,18 @@ export function Launcher() {
 
       {/* ============================================================ 6. SWK CORE SUITE */}
       {shownSuiteApps.length > 0 && (
-        <section
-          aria-label="SWK Core Suite"
-          className="rounded-[10px] border border-line bg-card p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.05)]"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
-            <div>
-              <SectionEyebrow>Communications &amp; Productivity</SectionEyebrow>
-              <h2 className="m-0 mt-1 text-[19px] sm:text-[21px] font-semibold tracking-[-0.02em] text-ink">
-                SWK Inside · SWK Work · SWK Phone
-              </h2>
-            </div>
-            <span className="inline-flex items-center gap-2 rounded-[6px] border border-line bg-soft px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink">
+        <TonePanel
+          ariaLabel="SWK Core Suite"
+          tone="emerald"
+          icon={<MessagesSquare size={17} />}
+          eyebrow="Communications & Productivity"
+          title="SWK Inside · SWK Work · SWK Phone"
+          actions={
+            <span className="swk-tone-chip inline-flex items-center gap-2 rounded-[6px] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em]">
               <LiveStatusDot /> Dedicated SWK Suite
             </span>
-          </div>
+          }
+        >
 
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
             {shownSuiteApps.map(app => {
@@ -813,22 +795,23 @@ export function Launcher() {
                 <Link
                   key={app.key}
                   to={app.landing}
-                  className={`group relative flex flex-col justify-between gap-4 overflow-hidden rounded-[9px] border border-line bg-soft/45 p-4 no-underline transition-colors hover:border-line-strong hover:bg-card ${
+                  data-tone={app.key === 'messages' ? 'emerald' : app.key === 'work' ? 'navy' : 'violet'}
+                  className={`swk-tone swk-tint-card group flex flex-col justify-between gap-4 p-4 no-underline ${
                     suiteHighlighted ? 'swk-ui-highlighted' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-[#0f2a33] text-[#d4a752]">
+                    <span className="swk-tone-icon flex size-10 shrink-0 items-center justify-center rounded-[9px]">
                       <SuiteIcon size={18} strokeWidth={1.75} />
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#bbf7d0] bg-[#f0fdf4] px-2 py-0.5 text-[10.5px] font-semibold text-[#166534]">
-                      {app.key === 'messages' && unread > 0 && <span className="size-1.5 rounded-full bg-[#166534]" />}
+                    <span className="swk-tone-chip inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[10.5px] font-semibold">
+                      {app.key === 'messages' && unread > 0 && <span className="swk-tone-bar size-1.5 rounded-full" />}
                       {statusText}
                     </span>
                   </div>
 
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
+                    <div className="swk-tone-ink text-[10px] font-semibold uppercase tracking-[0.1em]">
                       {meta.eyebrow}
                     </div>
                     <h3 className="m-0 mt-1 text-[16.5px] font-semibold tracking-[-0.02em] text-ink">
@@ -841,7 +824,7 @@ export function Launcher() {
 
                   <div className="pt-2.5 border-t border-line flex items-center justify-between text-[12px] font-semibold text-ink">
                     <span>{meta.ctaLabel}</span>
-                    <span className="inline-flex size-7 items-center justify-center rounded-[6px] border border-line bg-card text-ink transition-colors group-hover:border-[#0f2a33] group-hover:bg-[#0f2a33] group-hover:text-white">
+                    <span className="swk-tone-icon inline-flex size-7 items-center justify-center rounded-[7px]">
                       <ArrowRight size={13} />
                     </span>
                   </div>
@@ -849,13 +832,13 @@ export function Launcher() {
               )
             })}
           </div>
-        </section>
+        </TonePanel>
       )}
 
       {/* ============================================================ 7. EMPTY SEARCH STATE */}
       {needle && !shownApps.length && !shownSuiteApps.length && !features.length && (
-        <div className="rounded-[10px] border border-line bg-card p-9 text-center shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
-          <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-[8px] bg-[#0f2a33] text-[#d4a752]">
+        <div data-tone="slate" className="swk-tone swk-tint-panel p-9 text-center">
+          <div className="swk-tone-icon mx-auto mb-3 flex size-11 items-center justify-center rounded-[9px]">
             <Building2 size={19} />
           </div>
           <b className="text-[15.5px] font-semibold text-ink">No app or page matches “{query.trim()}”</b>

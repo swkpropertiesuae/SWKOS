@@ -51,12 +51,11 @@ import { aed, num } from '../swk/ui'
 import { COMMUNITIES } from '../swk/uae'
 import { buildSwkAnalyticsBentoProps } from '../swk/executive-analytics'
 import { canAccessCrmVault, canAccessDocumentTemplates, canAccessSwkAdminLogic, isOwnerSwkUser, isRestrictedStaffUser } from '@shared/swk-staff-access'
-import { BracketLink, LiveStatusDot, SectionEyebrow, SwissCarousel, SwissHeroHeader } from '../components/ui/SwissPrimitives'
+import { BracketLink, LiveStatusDot, SwissCarousel, SwissHeroHeader } from '../components/ui/SwissPrimitives'
+import { PIPE_TONES, ToneHeading, TonePanel } from '../components/ui/TonePanel'
 
 type RoleProfile = 'owner' | 'admin' | 'manager' | 'hr' | 'office_admin' | 'agent'
 type QueueTab = 'leads' | 'offers' | 'closes' | 'renewals'
-
-const PIPE_TONES = ['navy', 'emerald', 'gold', 'violet', 'amber', 'slate'] as const
 
 const STAGE_PROB: Record<string, number> = {
   Inquiry: 0.1,
@@ -252,8 +251,7 @@ export function Dashboard() {
           <KpiCard label="Completed Handovers" value={num(k.delivered ?? 0)} hint="Title deed / keys delivered" icon={<CheckCircle2 size={18} />} tone="emerald" />
           <KpiCard label="Outstanding Balance" value={aed(k.outstanding ?? 0)} hint="Posted invoices due" icon={<Wallet size={18} />} tone="amber" />
         </div>
-        <div className="card p-5">
-          <h2 className="text-base font-bold text-ink m-0 mb-3">Recent Files</h2>
+        <TonePanel tone="navy" icon={<Briefcase size={17} />} eyebrow="Client Portal" title="Recent Files">
           <div className="table-wrap">
             <table className="grid">
               <thead>
@@ -273,7 +271,7 @@ export function Dashboard() {
               </tbody>
             </table>
           </div>
-        </div>
+        </TonePanel>
       </div>
     )
   }
@@ -481,19 +479,19 @@ export function Dashboard() {
 
       {/* ============================================================ 2B. 12-STAGE LIVE PIPELINE VELOCITY CAROUSEL */}
       {!restricted && (stage12Q.data?.stages?.length ?? 0) > 0 && (
-        <section aria-label="12-stage pipeline counters" className="card p-5 sm:p-6">
-          <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
-            <div>
-              <SectionEyebrow>12-Stage Pipeline Playbook</SectionEyebrow>
-              <h2 className="m-0 mt-1 text-[20px] font-medium tracking-[-0.03em] text-ink">
-                Live Deal Velocity &amp; Stage Counters
-              </h2>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+        <TonePanel
+          ariaLabel="12-stage pipeline counters"
+          tone="navy"
+          icon={<Layers size={17} />}
+          eyebrow="12-Stage Pipeline Playbook"
+          title="Live Deal Velocity & Stage Counters"
+          actions={
+            <>
               <Link to="/command-center" className="btn outline sm no-underline">Command Center</Link>
               <BracketLink to="/pipeline" variant="dark" size="sm">Open 12-Stage Kanban</BracketLink>
-            </div>
-          </div>
+            </>
+          }
+        >
 
           <SwissCarousel ariaLabel="12-stage pipeline carousel" hint="SWIPE ALL 12 STAGES">
             {(stage12Q.data.stages as any[]).map((st: any) => (
@@ -519,25 +517,20 @@ export function Dashboard() {
               </Link>
             ))}
           </SwissCarousel>
-        </section>
+        </TonePanel>
       )}
 
       {/* ============================================================ 3. OWNER SEAL & SIGNATURE GOVERNANCE DESK */}
       {roleProfile === 'owner' && (
-        <section id="seal-approvals" className="card p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 place-items-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
-                <Stamp size={20} />
-              </div>
-              <div>
-                <h2 className="m-0 text-[17px] font-bold text-ink">Owner Sign-Off Desk — Company Seal, Signature &amp; Governance</h2>
-                <p className="m-0 text-[13px] text-muted">
-                  Admin, HR, and Office Admin require your explicit approval before applying the SWK Company Seal or Owner Signature.
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+        <TonePanel
+          id="seal-approvals"
+          tone="gold"
+          icon={<Stamp size={17} />}
+          eyebrow="Governance"
+          title="Owner Sign-Off Desk — Company Seal, Signature & Governance"
+          subtitle="Admin, HR, and Office Admin require your explicit approval before applying the SWK Company Seal or Owner Signature."
+          actions={
+            <>
               <Link to="/recycle-bin" className="btn outline sm">
                 <Trash2 size={14} /> Delete Bin ({gov.recycle_pending ?? 0})
               </Link>
@@ -547,18 +540,19 @@ export function Dashboard() {
               <Link to="/admin/settings" className="btn outline sm">
                 <PenTool size={14} /> Seal &amp; Signature Settings
               </Link>
-            </div>
-          </div>
+            </>
+          }
+        >
 
           {sealApprovals.length === 0 ? (
-            <div className="rounded-2xl border border-line bg-soft/70 px-4 py-4 flex items-center gap-3 text-sm text-muted">
-              <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+            <div className="swk-tint-row px-4 py-4 flex items-center gap-3 text-sm text-muted">
+              <CheckCircle2 size={18} className="swk-tone-ink shrink-0" />
               <span>All clear — no pending Company Seal or Owner Signature approval requests from Admin, HR, or Office Admin.</span>
             </div>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               {sealApprovals.map((reqItem: any) => (
-                <div key={reqItem.id} className="rounded-2xl border border-amber-500/35 bg-amber-500/[0.06] p-4 flex flex-col gap-2.5">
+                <div key={reqItem.id} className="swk-tint-row p-4 flex flex-col gap-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="font-bold text-[15px] text-ink truncate">{reqItem.document_title}</div>
@@ -598,20 +592,19 @@ export function Dashboard() {
               ))}
             </div>
           )}
-        </section>
+        </TonePanel>
       )}
 
       {/* ============================================================ 4. EXECUTIVE LIVE ANALYTICS BENTO (OWNER / ADMIN / MANAGER) */}
       {isExecRole && (
         <section className="grid gap-3">
-          <div className="flex flex-wrap items-end justify-between gap-3 px-1">
-            <div>
-              <div className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-muted">EXECUTIVE INTELLIGENCE</div>
-              <h2 className="m-0 mt-0.5 text-[20px] font-bold tracking-tight text-ink">
-                Live Brokerage Revenue, Divisions &amp; Seasonality
-              </h2>
-            </div>
-            <div className="flex items-center gap-2">
+          <ToneHeading
+            tone="navy"
+            icon={<FileBarChart size={17} />}
+            eyebrow="Executive Intelligence"
+            title="Live Brokerage Revenue, Divisions & Seasonality"
+            actions={
+              <>
               {can('reports', 'view') && (
                 <Link to="/reports" className="btn outline sm">
                   <FileBarChart size={14} /> Reports &amp; Statements
@@ -622,8 +615,9 @@ export function Dashboard() {
                   <ShieldCheck size={14} /> Open Vault
                 </Link>
               )}
-            </div>
-          </div>
+              </>
+            }
+          />
           <AnalyticsBento
             {...analyticsProps}
             currency="AED "
@@ -640,18 +634,18 @@ export function Dashboard() {
           {/* Left 8 cols: Pipeline Funnel + Tabbed Action Queue */}
           <div className="xl:col-span-8 grid gap-5">
             {/* Deal Pipeline Stage Funnel */}
-            <section className="card p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div>
-                  <h2 className="m-0 text-[17px] font-bold text-ink">Deal Stage Funnel &amp; Weighted Forecast</h2>
-                  <p className="m-0 text-[13px] text-muted">
-                    Live RERA transaction stages · Weighted closing forecast <strong className="text-ink font-mono">{aed(weightedForecast)}</strong>
-                  </p>
-                </div>
+            <TonePanel
+              tone="navy"
+              icon={<FileBarChart size={17} />}
+              eyebrow="Pipeline"
+              title="Deal Stage Funnel & Weighted Forecast"
+              subtitle={<>Live RERA transaction stages · Weighted closing forecast <strong className="text-ink font-mono">{aed(weightedForecast)}</strong></>}
+              actions={
                 <Link to="/pipeline" className="btn outline sm">
                   Full Pipeline <ArrowRight size={14} />
                 </Link>
-              </div>
+              }
+            >
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                 {(funnel.length ? funnel : [
                   { stage: 'Inquiry', count: 0, value: 0 },
@@ -678,15 +672,16 @@ export function Dashboard() {
                   )
                 })}
               </div>
-            </section>
+            </TonePanel>
 
             {/* Tabbed Operational Action Queue */}
-            <section className="card p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <div>
-                  <h2 className="m-0 text-[17px] font-bold text-ink">Active Commercial Desk</h2>
-                  <p className="m-0 text-[13px] text-muted">Direct drill-down into open leads, client offers, target closings, and Ejari renewals.</p>
-                </div>
+            <TonePanel
+              tone="emerald"
+              icon={<Briefcase size={17} />}
+              eyebrow="Sales Desk"
+              title="Active Commercial Desk"
+              subtitle="Direct drill-down into open leads, client offers, target closings, and Ejari renewals."
+              actions={
                 <div className="flex flex-wrap items-center gap-1.5 rounded-full bg-soft p-1 border border-line">
                   {([
                     ['leads', `Leads (${leadRows.length})`],
@@ -706,7 +701,8 @@ export function Dashboard() {
                     </button>
                   ))}
                 </div>
-              </div>
+              }
+            >
 
               <div className="table-wrap">
                 {queueTab === 'leads' && (
@@ -781,27 +777,27 @@ export function Dashboard() {
                   </table>
                 )}
               </div>
-            </section>
+            </TonePanel>
           </div>
 
           {/* Right 4 cols: Broker Leaderboard + Priority Alerts + 7-Day Operating Schedule */}
           <div className="xl:col-span-4 grid gap-5">
             {/* Broker Leaderboard */}
-            <section className="card p-5">
-              <div className="flex items-center justify-between gap-2 mb-3.5">
-                <h2 className="m-0 text-[16px] font-bold text-ink flex items-center gap-2">
-                  <Trophy size={17} className="text-amber-500" /> Broker Leaderboard
-                </h2>
-                <Link to="/agents" className="text-xs font-semibold link">All Brokers</Link>
-              </div>
+            <TonePanel
+              tone="gold"
+              icon={<Trophy size={17} />}
+              eyebrow="Performance"
+              title="Broker Leaderboard"
+              actions={<Link to="/agents" className="text-xs font-semibold link">All Brokers</Link>}
+            >
               {leaderboard.length === 0 ? (
                 <p className="text-sm text-muted m-0">No active broker deal activity recorded yet.</p>
               ) : (
                 <div className="grid gap-2.5">
                   {leaderboard.slice(0, 6).map((ag: any, idx: number) => (
-                    <div key={ag.id} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-soft/60 px-3.5 py-2.5">
+                    <div key={ag.id} className="swk-tint-row flex items-center justify-between gap-3 px-3.5 py-2.5">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-[6px] text-xs font-semibold font-mono ${idx === 0 ? 'bg-[#0f2a33] text-[#d4a752]' : 'bg-card border border-line text-ink'}`}>
+                        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-[6px] text-xs font-semibold font-mono ${idx === 0 ? 'swk-tone-icon' : 'bg-card border border-line text-ink'}`}>
                           {idx + 1}
                         </span>
                         <div className="min-w-0">
@@ -814,16 +810,16 @@ export function Dashboard() {
                   ))}
                 </div>
               )}
-            </section>
+            </TonePanel>
 
             {/* Priority Governance & Risk Alerts */}
-            <section className="card p-5">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <h2 className="m-0 text-[16px] font-bold text-ink flex items-center gap-2">
-                  <AlertTriangle size={16} className="text-amber-500" /> Priority Alerts
-                </h2>
-                <span className="font-mono text-xs font-bold text-muted">{alerts.length}</span>
-              </div>
+            <TonePanel
+              tone={alerts.some((al: any) => al.level === 'danger') ? 'rose' : 'amber'}
+              icon={<AlertTriangle size={16} />}
+              eyebrow="Risk & Compliance"
+              title="Priority Alerts"
+              actions={<span className="swk-tone-chip rounded-full px-2.5 py-0.5 font-mono text-xs font-bold">{alerts.length}</span>}
+            >
               {alerts.length === 0 ? (
                 <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 px-3 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                   Zero critical alerts — all compliance, SLA, and billing checks are clean.
@@ -851,25 +847,21 @@ export function Dashboard() {
                   })}
                 </div>
               )}
-            </section>
+            </TonePanel>
 
             {/* Weekly Operating Strip & Agenda */}
-            <section className="card p-5">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <h2 className="m-0 text-[16px] font-bold text-ink flex items-center gap-2">
-                  <CalendarDays size={16} className="text-emerald-600" /> Operating Week
-                </h2>
-                <Link to="/calendar" className="text-xs font-semibold link">Full Calendar</Link>
-              </div>
+            <TonePanel
+              tone="emerald"
+              icon={<CalendarDays size={16} />}
+              eyebrow="Schedule"
+              title="Operating Week"
+              actions={<Link to="/calendar" className="text-xs font-semibold link">Full Calendar</Link>}
+            >
               <div className="grid grid-cols-7 gap-1.5 mb-3.5">
                 {weekDays.map(wd => (
                   <div
                     key={wd.key}
-                    className={`rounded-xl py-2 text-center border ${
-                      wd.isToday
-                        ? 'bg-[#0f2a33] text-white border-[#0f2a33] dark:bg-[#d4a752] dark:text-[#0f2a33] dark:border-[#d4a752]'
-                        : 'bg-soft/70 text-ink border-line'
-                    }`}
+                    className={`py-2 text-center ${wd.isToday ? 'swk-tone-icon rounded-[10px]' : 'swk-tint-row'}`}
                   >
                     <div className="text-[10px] font-semibold uppercase opacity-75">{wd.wk}</div>
                     <div className="text-[13px] font-bold font-mono mt-0.5">{wd.num}</div>
@@ -881,7 +873,7 @@ export function Dashboard() {
               ) : (
                 <div className="grid gap-2">
                   {agenda.map(ev => (
-                    <Link key={ev.id} to={ev.to} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-soft/60 px-3 py-2 no-underline hover:bg-hover transition-colors">
+                    <Link key={ev.id} to={ev.to} className="swk-tint-row flex items-center justify-between gap-2 px-3 py-2 no-underline">
                       <div className="min-w-0">
                         <div className="truncate text-[13px] font-semibold text-ink">{ev.title}</div>
                         <div className="truncate text-[11.5px] text-muted">{ev.kind}{ev.sub ? ` · ${ev.sub}` : ''}</div>
@@ -891,31 +883,28 @@ export function Dashboard() {
                   ))}
                 </div>
               )}
-            </section>
+            </TonePanel>
           </div>
         </div>
       )}
 
       {/* ============================================================ 5B. ADMIN / HR / OFFICE ADMIN SEAL APPROVAL TRACKER */}
       {canDocs && roleProfile !== 'owner' && (
-        <section className="card p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
-            <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
-                <Stamp size={18} />
-              </div>
-              <div>
-                <h2 className="m-0 text-[16.5px] font-bold text-ink">Document Templates &amp; Owner Seal Approval Status</h2>
-                <p className="m-0 text-[13px] text-muted">Your role has authorized access to Company Document Templates. Applying the Company Seal or Owner Signature requires the Company Owner’s approval.</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
+        <TonePanel
+          tone="gold"
+          icon={<Stamp size={17} />}
+          eyebrow="Document Governance"
+          title="Document Templates & Owner Seal Approval Status"
+          subtitle="Your role has authorized access to Company Document Templates. Applying the Company Seal or Owner Signature requires the Company Owner’s approval."
+          actions={
+            <>
               <Link to="/studio" className="btn green sm"><FileCode2 size={14} /> Open Letter Studio</Link>
               <Link to="/utilities/word" className="btn outline sm">Word Studio</Link>
-            </div>
-          </div>
+            </>
+          }
+        >
           {sealApprovals.length === 0 ? (
-            <div className="rounded-xl border border-line bg-soft/60 px-4 py-3 text-sm text-muted">
+            <div className="swk-tint-row px-4 py-3 text-sm text-muted">
               You have no active Company Seal or Signature requests. Request approval from inside any Letter Studio or Word Studio document.
             </div>
           ) : (
@@ -942,17 +931,19 @@ export function Dashboard() {
               </table>
             </div>
           )}
-        </section>
+        </TonePanel>
       )}
 
       {/* ============================================================ 5C. HR PINPOINT WORKSPACE */}
       {roleProfile === 'hr' && (
         <div className="grid gap-5 lg:grid-cols-2">
-          <section className="card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="m-0 text-[16.5px] font-bold text-ink">Pending Leave Approvals</h2>
-              <Link to="/e/leave_requests" className="text-xs font-semibold link">Manage All</Link>
-            </div>
+          <TonePanel
+            tone="violet"
+            icon={<Plane size={17} />}
+            eyebrow="Human Resources"
+            title="Pending Leave Approvals"
+            actions={<Link to="/e/leave_requests" className="text-xs font-semibold link">Manage All</Link>}
+          >
             <div className="table-wrap">
               <table className="grid">
                 <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th className="num">Days</th></tr></thead>
@@ -970,12 +961,14 @@ export function Dashboard() {
                 </tbody>
               </table>
             </div>
-          </section>
-          <section className="card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="m-0 text-[16.5px] font-bold text-ink">Visa &amp; Emirates ID Expiry Watchlist (45d)</h2>
-              <Link to="/e/immigration_cases" className="text-xs font-semibold link">Open Immigration</Link>
-            </div>
+          </TonePanel>
+          <TonePanel
+            tone="rose"
+            icon={<ShieldCheck size={17} />}
+            eyebrow="Immigration"
+            title="Visa & Emirates ID Expiry Watchlist (45d)"
+            actions={<Link to="/e/immigration_cases" className="text-xs font-semibold link">Open Immigration</Link>}
+          >
             <div className="table-wrap">
               <table className="grid">
                 <thead><tr><th>Employee</th><th>Document</th><th>Expiry Date</th><th>Status</th></tr></thead>
@@ -993,18 +986,20 @@ export function Dashboard() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </TonePanel>
         </div>
       )}
 
       {/* ============================================================ 5D. OFFICE ADMIN PINPOINT WORKSPACE */}
       {roleProfile === 'office_admin' && (
         <div className="grid gap-5 lg:grid-cols-2">
-          <section className="card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="m-0 text-[16.5px] font-bold text-ink">Open Support Tickets &amp; Reception Queue</h2>
-              <Link to="/e/tickets" className="text-xs font-semibold link">All Tickets</Link>
-            </div>
+          <TonePanel
+            tone="amber"
+            icon={<ClipboardCheck size={17} />}
+            eyebrow="Front Office"
+            title="Open Support Tickets & Reception Queue"
+            actions={<Link to="/e/tickets" className="text-xs font-semibold link">All Tickets</Link>}
+          >
             <div className="table-wrap">
               <table className="grid">
                 <thead><tr><th>Ref</th><th>Subject</th><th>Priority</th><th>Status</th></tr></thead>
@@ -1022,12 +1017,14 @@ export function Dashboard() {
                 </tbody>
               </table>
             </div>
-          </section>
-          <section className="card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="m-0 text-[16.5px] font-bold text-ink">Recent Company Documents</h2>
-              <Link to="/studio" className="text-xs font-semibold link">Letter Studio</Link>
-            </div>
+          </TonePanel>
+          <TonePanel
+            tone="slate"
+            icon={<FileCode2 size={17} />}
+            eyebrow="Letter Studio"
+            title="Recent Company Documents"
+            actions={<Link to="/studio" className="text-xs font-semibold link">Letter Studio</Link>}
+          >
             <div className="table-wrap">
               <table className="grid">
                 <thead><tr><th>Doc No</th><th>Title</th><th>Category</th><th>Status</th></tr></thead>
@@ -1045,21 +1042,22 @@ export function Dashboard() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </TonePanel>
         </div>
       )}
 
       {/* ============================================================ 5E. AGENT / FIELD ADVISOR PINPOINT WORKSPACE */}
       {roleProfile === 'agent' && (
         <div className="grid gap-5 lg:grid-cols-12">
-          <section className="card p-5 lg:col-span-7">
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <h2 className="m-0 text-[16.5px] font-bold text-ink">My Dispatched Vault Deals</h2>
-                <p className="m-0 text-xs text-muted">Hard-masked owner privacy — place calls directly through SWK Phone.</p>
-              </div>
-              <Link to="/my-deals" className="btn green sm">Open All Deals <ArrowRight size={14} /></Link>
-            </div>
+          <TonePanel
+            tone="navy"
+            icon={<Briefcase size={17} />}
+            eyebrow="CRM Vault"
+            title="My Dispatched Vault Deals"
+            subtitle="Hard-masked owner privacy — place calls directly through SWK Phone."
+            className="lg:col-span-7"
+            actions={<Link to="/my-deals" className="btn green sm">Open All Deals <ArrowRight size={14} /></Link>}
+          >
             <div className="table-wrap">
               <table className="grid">
                 <thead><tr><th>Community / Building</th><th>Unit</th><th>Status</th><th className="num">Asking Price</th></tr></thead>
@@ -1080,15 +1078,18 @@ export function Dashboard() {
                 </tbody>
               </table>
             </div>
-          </section>
-          <section className="card p-5 lg:col-span-5">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="m-0 text-[16.5px] font-bold text-ink">Recent Daily Reports &amp; Attendance</h2>
-              <Link to="/e/daily_reports?new=1" className="btn outline sm">New Report</Link>
-            </div>
+          </TonePanel>
+          <TonePanel
+            tone="emerald"
+            icon={<Clock3 size={17} />}
+            eyebrow="Field Desk"
+            title="Recent Daily Reports & Attendance"
+            className="lg:col-span-5"
+            actions={<Link to="/e/daily_reports?new=1" className="btn outline sm">New Report</Link>}
+          >
             <div className="grid gap-2.5">
               {(ls.my_daily_reports ?? []).slice(0, 4).map((rep: any) => (
-                <Link key={rep.id} to={`/e/daily_reports/${rep.id}`} className="rounded-xl border border-line bg-soft/65 p-3 no-underline hover:bg-hover transition-colors">
+                <Link key={rep.id} to={`/e/daily_reports/${rep.id}`} className="swk-tint-row p-3 no-underline">
                   <div className="flex items-center justify-between text-xs font-mono text-muted">
                     <span>{fmtDate(rep.report_date)}</span>
                     <span className="font-semibold text-ink">{rep.status || 'Submitted'}</span>
@@ -1097,28 +1098,27 @@ export function Dashboard() {
                 </Link>
               ))}
               {(ls.my_daily_reports ?? []).length === 0 && (
-                <div className="rounded-xl border border-line bg-soft/65 p-4 text-sm text-muted">
+                <div className="swk-tint-row p-4 text-sm text-muted">
                   No daily reports submitted yet this month. Submit your end-of-day field summary before 19:00 GST.
                 </div>
               )}
             </div>
-          </section>
+          </TonePanel>
         </div>
       )}
 
       {/* ============================================================ 6. DUBAI DLD MARKET BENCHMARKS CAROUSEL */}
-      <section className="card p-5 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-2 mb-4">
-          <div>
-            <SectionEyebrow>Dubai Land Department Benchmarks</SectionEyebrow>
-            <h2 className="m-0 mt-1 text-[20px] font-medium tracking-[-0.03em] text-ink">
-              Prime Dubai Community PSF &amp; Gross Yield Reference
-            </h2>
-          </div>
+      <TonePanel
+        tone="emerald"
+        icon={<MapPin size={17} />}
+        eyebrow="Dubai Land Department Benchmarks"
+        title="Prime Dubai Community PSF & Gross Yield Reference"
+        actions={
           <BracketLink to="/market" variant="light" size="sm">
             Open Full Market Pulse <ArrowRight size={12} />
           </BracketLink>
-        </div>
+        }
+      >
 
         <SwissCarousel ariaLabel="Dubai community benchmarks carousel" hint="COMPARE DISTRICTS">
           {COMMUNITIES.slice(0, 10).map(c => (
@@ -1142,7 +1142,7 @@ export function Dashboard() {
               </Link>
           ))}
         </SwissCarousel>
-      </section>
+      </TonePanel>
     </div>
   )
 }
