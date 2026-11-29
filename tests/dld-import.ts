@@ -64,6 +64,23 @@ try {
   assert.equal(dld.parseNumber('AED 1,150,000.50'), 1150000.5)
   assert.equal(dld.marketAreaCode('Marsa Dubai', '', ''), 'MARINA')
   assert.equal(dld.marketAreaCode('Some Area', 'Jumeirah Village Circle', 'Binghatti Royale'), 'JVC')
+  // DLD website export with the raw field names its open-data page uses as headers (TRANSACTION_NUMBER, AREA_EN, TRANS_VALUE…).
+  const RAW_HEADERS = ['TRANSACTION_NUMBER', 'INSTANCE_DATE', 'PROPERTY_ID', 'GROUP_EN', 'PROCEDURE_EN', 'IS_OFFPLAN_EN', 'IS_FREE_HOLD_EN', 'USAGE_EN', 'AREA_EN', 'PROP_TYPE_EN', 'PROP_SB_TYPE_EN', 'TRANS_VALUE', 'PROCEDURE_AREA', 'ACTUAL_AREA', 'ROOMS_EN', 'FLOOR', 'PARKING', 'BUILDING_AGE', 'NEAREST_METRO_EN', 'NEAREST_MALL_EN', 'NEAREST_LANDMARK_EN', 'TOTAL_BUYER', 'TOTAL_SELLER', 'MASTER_PROJECT_EN', 'PROJECT_EN']
+  const rawMap = dld.detectColumns(RAW_HEADERS)
+  for (const f of ['ref', 'date', 'group', 'procedure', 'reg_type', 'freehold', 'usage', 'area', 'property_type', 'property_sub_type', 'amount', 'size_sqm', 'rooms', 'parking', 'master_project', 'project'] as const) {
+    assert.notEqual(rawMap[f], undefined, `raw DLD header for ${f} should be recognised`)
+  }
+  assert.equal(RAW_HEADERS[rawMap.area!], 'AREA_EN')
+  assert.equal(RAW_HEADERS[rawMap.amount!], 'TRANS_VALUE')
+  assert.equal(RAW_HEADERS[rawMap.size_sqm!], 'PROCEDURE_AREA')
+  const rawRow = dld.mapDldRow(['1-11-2026-3001', '2026-11-22', '', 'Sales', 'Sell - Pre registration', 'Off-Plan', 'Free Hold', 'Residential', 'Al Barsha South Fourth', 'Unit', 'Flat', '1150000', '72.9', '72.9', '1 B/R', '', '1', '', '', '', '', '1', '0', 'Jumeirah Village Circle', 'Binghatti Royale'], rawMap, false)
+  assert.ok(!('reason' in rawRow), 'raw-header row should map')
+  if (!('reason' in rawRow)) {
+    assert.equal(rawRow.procedure_type, 'Off-Plan Sale (Oqood)')
+    assert.equal(rawRow.property_type, 'Apartment')
+    assert.equal(rawRow.building_or_project, 'Binghatti Royale')
+    assert.equal(rawRow.area_sqft, Math.round(72.9 * dld.SQM_TO_SQFT * 100) / 100)
+  }
   console.log('dld-import [1/6] CSV, dates, amounts and DLD area names: OK')
 
   const ownerH = await loginAs(config.accounts.ownerEmail, config.accounts.ownerPassword)
