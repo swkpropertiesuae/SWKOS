@@ -17,7 +17,8 @@ import { attendanceClock, ensureTeamGroup, postAutomationMessage } from './chat'
 import { checkEmployeeAndDocumentExpiries, computeMonthlyTargetSummaries, notifyEmployeeTargets } from '../domain/compliance'
 import { UAE_COMMUNITIES } from '../../shared/uae-catalog/communities'
 import type { EmirateName } from '../../shared/uae-catalog/types'
-import { ownerDecisionCounts } from '../domain/owner-approvals'
+import { OWNER_WITHDRAWAL_STATUS, ownerDecisionCounts } from '../domain/owner-approvals'
+import { retireSampleDldRows } from '../domain/dld-import'
 
 export function computeDubaiShiftInfo(now = new Date(), clientVariableHours = false) {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -229,8 +230,8 @@ export async function sendOwnerMorningBriefing() {
     `• *Leasing Pipeline*: ${leasingDeals} active deals`,
     `• *Unassigned / New Leads*: ${newLeads}`,
     `• *Site Visits Scheduled Today*: ${todayVisits}`,
-    `• *Awaiting Your Decision (${owner.total})*: ${owner.master_log} Master Log changes | ${owner.seals} Seal/Signature requests | ${owner.deletes} Delete requests | ${owner.admin_decisions} Admin decisions | ${owner.withdrawals} Deal withdrawals${owner.withdrawals_in_review ? ` (+${owner.withdrawals_in_review} still with the Manager)` : ''}`,
-    `• *Next Automated Report*: 10:30 AM Staff Attendance & Contemptor Report (10:05 AM grace cutoff).`,
+    `• *Awaiting Your Decision (${owner.total})*: ${owner.master_log} Company record changes | ${owner.seals} Seal/Signature requests | ${owner.deletes} Delete requests | ${owner.admin_decisions} Manager decisions | ${owner.withdrawals} Deal withdrawals${owner.withdrawals_in_review ? ` (+${owner.withdrawals_in_review} still with the Manager)` : ''}`,
+    `• *Next Automated Report*: 10:30 AM attendance report (late after 10:05 AM).`,
   ].join('\n')
 
   notifyLeadership('SWK Morning Briefing — Owner Summary', text.replace(/\*/g, ''), '/dashboard', 'info', `owner-morning-${today}`)
@@ -298,11 +299,11 @@ export async function sendOwner1030AttendanceReport() {
     `⚠️ *Late Arrivals (>10:05 AM)* (${lateAfter1005.length}): ${lateAfter1005.join(', ') || 'None'}`,
     `❌ *Not Checked In by 10:30 AM* (${absentOrUnaccounted.length}): ${absentOrUnaccounted.join(', ') || 'None'}`,
     ...(continuousContemptors.length
-      ? [`🚨 *CONTINUOUS CONTEMPTORS (≥3 Late in 7 Days)*: ${continuousContemptors.map(c => `${c.name} (${c.lateCount7d}x late)`).join(', ')} — Manager Mohammad Haseeb alerted to take report & guide.`]
-      : ['👏 *Zero Continuous Contemptors* in the rolling 7-day window.']),
+      ? [`🚨 *REPEATEDLY LATE (3 or more times in 7 days)*: ${continuousContemptors.map(c => `${c.name} (${c.lateCount7d}x late)`).join(', ')} — Manager Mohammad Haseeb alerted to take report & guide.`]
+      : ['👏 *Nobody repeatedly late* in the last 7 days.']),
   ].join('\n')
 
-  notifyLeadership('10:30 AM Attendance & Contemptor Report', text.replace(/\*/g, ''), '/e/attendance', lateAfter1005.length || absentOrUnaccounted.length ? 'warn' : 'info', `att-1030-${today}`)
+  notifyLeadership('10:30 AM attendance report: late and absent', text.replace(/\*/g, ''), '/e/attendance', lateAfter1005.length || absentOrUnaccounted.length ? 'warn' : 'info', `att-1030-${today}`)
   for (const n of ownerNumbers()) {
     await sendWhatsApp(n, text, { origin: 'attendance_1030', name: 'Shabib Siraj' })
   }
@@ -324,45 +325,14 @@ export async function sendOwner1030AttendanceReport() {
   }
 }
 
-export function syncDailyDldTransactionsAndNews(ctx: Ctx = SYSTEM_CTX) {
-  const today = todayStr()
-  const existingToday = q.val<number>(`SELECT COUNT(*) FROM dld_market_transactions WHERE txn_date = ? AND deleted_at IS NULL`, today) ?? 0
-  const insertedDld: any[] = []
-  if (existingToday < 5) {
-    const samples = [
-      { community_code: 'PALM', area_name: 'Palm Jumeirah', building_or_project: 'Como Residences', department_division: 'Sales of Off-Plan Projects', procedure_type: 'Off-Plan Sale (Oqood)', property_type: 'Apartment', bedrooms: '3 B/R', area_sqft: 4420, transacted_value_aed: 28500000, price_per_sqft_aed: 6448, buyer_finance_mode: 'Developer Payment Plan' },
-      { community_code: 'DWNT', area_name: 'Downtown Dubai', building_or_project: 'Address Residences Opera', department_division: 'Secondary Projects', procedure_type: 'Secondary Ready Sale (Title Deed)', property_type: 'Apartment', bedrooms: '2 B/R', area_sqft: 1290, transacted_value_aed: 4350000, price_per_sqft_aed: 3372, buyer_finance_mode: 'Cash' },
-      { community_code: 'DHIL', area_name: 'Dubai Hills Estate', building_or_project: 'Park Gate Villas', department_division: 'Secondary Projects', procedure_type: 'Secondary Ready Sale (Title Deed)', property_type: 'Villa', bedrooms: '4 B/R', area_sqft: 5120, transacted_value_aed: 14900000, price_per_sqft_aed: 2910, buyer_finance_mode: 'Mortgaged' },
-      { community_code: 'JVCC', area_name: 'Jumeirah Village Circle', building_or_project: 'Binghatti Royale', department_division: 'Sales of Off-Plan Projects', procedure_type: 'Off-Plan Sale (Oqood)', property_type: 'Apartment', bedrooms: '1 B/R', area_sqft: 785, transacted_value_aed: 1150000, price_per_sqft_aed: 1465, buyer_finance_mode: 'Developer Payment Plan' },
-      { community_code: 'DSOU', area_name: 'Dubai South', building_or_project: 'South Bay Phase 4', department_division: 'Sales of Off-Plan Projects', procedure_type: 'Off-Plan Sale (Oqood)', property_type: 'Townhouse', bedrooms: '3 B/R', area_sqft: 2890, transacted_value_aed: 3650000, price_per_sqft_aed: 1263, buyer_finance_mode: 'Developer Payment Plan' },
-      { community_code: 'DCHB', area_name: 'Dubai Creek Harbour', building_or_project: 'Address Grand Creek', department_division: 'Sales of Off-Plan Projects', procedure_type: 'Off-Plan Sale (Oqood)', property_type: 'Apartment', bedrooms: '2 B/R', area_sqft: 1340, transacted_value_aed: 3420000, price_per_sqft_aed: 2552, buyer_finance_mode: 'Developer Payment Plan' },
-    ]
-    for (const s of samples) {
-      const rec = createRecord(getDef('dld_market_transactions'), {
-        ...s,
-        txn_date: today,
-        source_repo: 'Dubai Pulse / DLD Open Data GitHub Sync',
-      }, ctx)
-      insertedDld.push(rec)
-    }
-  }
-
-  const newsToday = q.val<number>(`SELECT COUNT(*) FROM real_estate_news WHERE substr(published_at, 1, 10) = ? AND deleted_at IS NULL`, today) ?? 0
-  if (newsToday === 0) {
-    createRecord(getDef('real_estate_news'), {
-      headline: `DLD Daily Pulse (${today}): Off-Plan & Secondary Transfers Maintain Record Momentum Across 24 Dubai Corridors`,
-      category: 'DLD & RERA Regulation',
-      area_name: 'Downtown Dubai',
-      published_at: nowIso(),
-      source_name: 'Dubai Land Department / SWK Research Desk',
-      impact_ticker: 'Bullish (+)',
-      urgent_alert: true,
-      summary: 'Daily Dubai Land Department open-data feed confirms sustained absorption in Palm Jumeirah, Dubai Hills, JVC, Creek Harbour, and Dubai South, supported by sub-4% fixed UAE mortgage rates.',
-      client_pitch_takeaway: 'Share today’s live DLD transfer numbers with clients on site visits to prove real-time price discovery and transaction velocity.',
-    }, ctx)
-  }
-
-  return { ok: true, date: today, insertedCount: insertedDld.length, inserted_count: insertedDld.length }
+/**
+ * Daily DLD job. It used to insert six fixed sample transactions and a sample news item every morning, labelled as DLD
+ * open data, so Market Pulse showed invented numbers. Real transactions now come in through the DLD Import page
+ * (routes/dld.ts). This job only hides any sample rows left from before, so nothing invented is shown.
+ */
+export function syncDailyDldTransactionsAndNews(_ctx: Ctx = SYSTEM_CTX) {
+  const retired = retireSampleDldRows()
+  return { ok: true, date: todayStr(), insertedCount: 0, inserted_count: 0, retired_sample_rows: retired, message: 'DLD transactions are added by importing the DLD open-data file on the DLD Import page.' }
 }
 
 export default async function swkOpsRoutes(app: FastifyInstance) {
@@ -584,6 +554,18 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
         : 'Approved by Owner – Ready for Refund'
     if (row.status === 'Approved by Owner – Ready for Refund' && nextStatus === 'Approved by Owner – Ready for Refund') {
       throw new HttpError(400, `Withdrawal ${row.withdrawal_no} is already approved and ready for refund.`)
+    }
+    // The Manager reviews first: the Owner decides only once the withdrawal has reached the Owner stage,
+    // and a refund can be recorded only after the Owner has approved it.
+    if (nextStatus === 'Refund Executed & Reconciled') {
+      if (row.status !== 'Approved by Owner – Ready for Refund' && row.status !== OWNER_WITHDRAWAL_STATUS) {
+        throw new HttpError(400, `Withdrawal ${row.withdrawal_no} is "${row.status}". It must be approved by the Owner before the refund is recorded.`)
+      }
+    } else if (row.status !== OWNER_WITHDRAWAL_STATUS) {
+      throw new HttpError(400, `Withdrawal ${row.withdrawal_no} is "${row.status}". The Operations Manager must review it before the Owner decides.`)
+    }
+    if (nextStatus === 'Rejected' && !String(body.notes || body.owner_approval_notes || '').trim()) {
+      throw new HttpError(400, 'Give a reason when rejecting a withdrawal, so the team and client know why.')
     }
     const paidAed = fromCents(row.amount_paid_by_client || 0)
     if (body.deduction_forfeiture_amount !== undefined) {

@@ -129,7 +129,7 @@ export default function RecycleBinPage() {
     <div className="fade-in space-y-5">
       <PageHeader
         icon={<Trash2 size={20} />}
-        title="Pending Delete Bin & Owner Governance Approvals"
+        title="Delete requests & Manager decisions"
         subtitle="All record deletions & Manager administrative decisions require mandatory reasons, audit logging, and final approval from the Company Owner."
         actions={
           <div className="flex items-center gap-2 flex-wrap">
@@ -171,7 +171,7 @@ export default function RecycleBinPage() {
           className={`btn ${tab === 'bin' ? 'green' : 'outline'}`}
           onClick={() => setTab('bin')}
         >
-          <Trash2 size={15} /> Pending Delete Bin ({items.length})
+          <Trash2 size={15} /> Delete requests ({items.length})
         </button>
         <button
           className={`btn ${tab === 'decisions' ? 'green' : 'outline'}`}
@@ -207,7 +207,7 @@ export default function RecycleBinPage() {
           </div>
           <div className="p-5 grid gap-4 md:grid-cols-2">
             <div className="p-4 rounded-xl bg-soft border border-line space-y-2">
-              <div className="text-xs font-bold uppercase tracking-wider text-muted">Tier 1 — Supreme Company Owner</div>
+              <div className="text-xs font-bold uppercase tracking-wider text-muted">Company Owner</div>
               <div className="text-lg font-display font-extrabold text-ink">{ctrlQ.data?.owner?.name || 'Company Owner'}</div>
               <div className="text-xs font-mono text-ink">Role: Owner (Full Authority)</div>
               <div className="text-xs text-muted leading-relaxed">
@@ -253,7 +253,7 @@ export default function RecycleBinPage() {
         <div className="card overflow-hidden">
           <div className="p-4 border-b border-line flex items-center justify-between flex-wrap gap-2">
             <div>
-              <div className="font-display font-extrabold text-base text-ink">Pending Delete Bin (Recycle Bin)</div>
+              <div className="font-display font-extrabold text-base text-ink">Delete requests</div>
               <div className="text-xs text-muted">
                 When any user deletes a record, they must state a specific reason. Company Management is alerted immediately, and only the Company Owner can approve permanent deletion.
               </div>

@@ -81,7 +81,7 @@ export default function MasterLogPage() {
         payload,
         reason: propReason.trim(),
       })
-      toast.ok('Submitted to Company Owner for Master Log approval')
+      toast.ok('Sent to the Owner for approval')
       setProposeOpen(false)
       setPropCode(''); setPropName(''); setPropExtra(''); setPropReason('')
       void qc.invalidateQueries({ queryKey: ['core-masters-requests'] })
@@ -93,7 +93,7 @@ export default function MasterLogPage() {
     setBusy(true)
     try {
       await post(`/api/core-masters/change-requests/${id}/decide`, { decision })
-      toast.ok(decision === 'approve' ? 'Approved & saved to Master Log' : 'Rejected')
+      toast.ok(decision === 'approve' ? 'Approved and saved' : 'Rejected')
       void qc.invalidateQueries({ queryKey: ['core-masters-requests'] })
       void qc.invalidateQueries({ queryKey: ['core-masters-summary'] })
     } catch (err: any) { toast.error(err.message) } finally { setBusy(false) }
@@ -108,9 +108,9 @@ export default function MasterLogPage() {
     <div className="mx-auto max-w-[1360px] space-y-6 pb-10">
       {/* Swiss Architectural Header */}
       <SwissHeroHeader
-        eyebrow="CORE Headquarters · Single Source of Truth"
-        title="Master Log (CORE)"
-        subtitle="All 20 foundational SWK Properties registries. Only the Company Owner & System Admin edit directly; Office Admin submits additions/edits into the Owner Approval Gate."
+        eyebrow="The core lists the company runs on"
+        title="Company records"
+        subtitle="Developers, areas, projects, branches and other core lists. The Owner and Admin change them directly; the Office Admin asks, and the Owner approves."
         actions={
           <>
             <BracketButton type="button" onClick={() => setProposeOpen(v => !v)} variant="dark" size="sm">
@@ -148,7 +148,7 @@ export default function MasterLogPage() {
         <form onSubmit={submitProposal} className="card p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="m-0 text-[16px] font-semibold text-[#121212] flex items-center gap-2">
-              <Send size={15} className="text-[#0e9f6e]" /> Submit CORE Master Log Request for Owner Approval
+              <Send size={15} className="text-[#0e9f6e]" /> Ask the Owner to add or change a record
             </h2>
             <button type="button" onClick={() => setProposeOpen(false)} className="text-xs underline bg-transparent border-0 cursor-pointer text-muted">Close</button>
           </div>
@@ -225,7 +225,7 @@ export default function MasterLogPage() {
       {requests.length > 0 && (
         <section className="rounded-3xl border border-line bg-card p-5 shadow-xs space-y-3">
           <h2 className="m-0 text-[16px] font-bold text-ink flex items-center gap-2">
-            <ShieldCheck size={17} className="text-[#047857]" /> Master Log Approval Queue ({requests.filter(r => r.status === 'Pending').length} Pending)
+            <ShieldCheck size={17} className="text-[#047857]" /> Changes waiting for the Owner ({requests.filter(r => r.status === 'Pending').length})
           </h2>
           <div className="space-y-2.5">
             {requests.slice(0, 15).map(r => (

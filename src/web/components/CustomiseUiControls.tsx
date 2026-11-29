@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { useMeta } from '../lib/meta'
 import { useUiCustomization } from '../lib/uiCustomization'
-import { findNav, isNavItemVisible, launcherApps, SWK_NAV } from '../swk/nav'
+import { findNav, isNavItemVisible, launcherApps, navSections } from '../swk/nav'
 import {
   UI_FONT_CATALOG,
   UI_PRESETS,
@@ -32,6 +32,7 @@ import {
   type DockPosition,
   type UiColorConfig,
 } from '@shared/ui-customization'
+import { useNavLayout } from '../lib/navLayout'
 
 type TabKey = 'colors' | 'fonts' | 'highlight' | 'pins' | 'save'
 
@@ -145,7 +146,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
   const [quickPick, setQuickPick] = useState('')
   const importInputRef = useRef<HTMLInputElement>(null)
 
-  const permittedApps = useMemo(() => launcherApps(can, me), [can, me])
+  const layoutVersion = useNavLayout()
+  const permittedApps = useMemo(() => launcherApps(can, me), [can, me, layoutVersion])
   const allPinnableOptions = useMemo(() => {
     const out: Array<{ label: string; to: string; group: string }> = []
     const seen = new Set<string>()
@@ -174,7 +176,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
         }
       }
     }
-    for (const sec of SWK_NAV) {
+    for (const sec of navSections()) {
       for (const item of sec.items) {
         if (
           !seen.has(item.to) &&

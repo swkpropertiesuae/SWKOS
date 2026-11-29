@@ -6,17 +6,20 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { CONNECTOR_FIELDS,CONNECTOR_SECRET_KEYS } from './integrations/connectors'
+import { SWK_COMPANY_ADDRESS, SWK_COMPANY_EMAIL, SWK_COMPANY_NAME, SWK_COMPANY_PHONE, SWK_TRADE_LICENSE, corporateFooterDetails } from '../shared/corporate-footer'
 export const SETTING_DEFAULTS: Record<string, any> = {
   ...Object.fromEntries(CONNECTOR_FIELDS.map(f => [f.key, f.type === 'bool' ? false : ''])), lead_sla_minutes: 15, lead_pool_after_minutes: 60,
-  company_name: 'SWK Properties LLC',
+  company_name: SWK_COMPANY_NAME,
   branch_scoped_roles: '', masked_fields: '', unit_hold_hours: 48,
-  company_address: '25th Floor, Al Saqr Building, Sheikh Zayed Road, Dubai, UAE',
-  company_phone: '+971 56 433 0448',
-  company_email: 'info@swkpropertiesuae.com',
-  company_info_email: 'info@swkpropertiesuae.com',
+  company_address: SWK_COMPANY_ADDRESS,
+  company_phone: SWK_COMPANY_PHONE,
+  company_email: SWK_COMPANY_EMAIL,
+  company_info_email: SWK_COMPANY_EMAIL,
   company_website: 'www.swkpropertiesuae.com · www.swk.properties · www.swk.rent',
   company_trn: '',
-  company_trade_license: '1511391',
+  company_trade_license: SWK_TRADE_LICENSE,
+  // Company-wide menu layout: hidden / renamed built-in sections and items, plus the Owner's own sections (routes/layout.ts).
+  nav_layout: {},
   base_currency: config.baseCurrency,
   quote_validity_days: 14,
   min_margin_pct: 8,
@@ -168,4 +171,13 @@ export function decryptSecret(v: string): string {
 }
 export function hmacWithAppSecret(payload: string): string {
   return crypto.createHmac('sha256', secretKey()).update(payload).digest('hex')
+}
+
+/** Company details as currently saved in Settings (falling back to the official defaults), for pages and documents. */
+export function companyDetails() {
+  return corporateFooterDetails({
+    company_name: getSetting('company_name'), company_address: getSetting('company_address'), company_phone: getSetting('company_phone'),
+    company_email: getSetting('company_email'), company_info_email: getSetting('company_info_email'), company_website: getSetting('company_website'),
+    company_trade_license: getSetting('company_trade_license'),
+  })
 }

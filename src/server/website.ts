@@ -23,11 +23,12 @@ import { SWK_TEAM_PROFILES } from '../shared/swk-team-profiles'
 import { assertZeroShabibPublicPayload, findShabibViolations, isRestrictedPublicProfile } from '../shared/zero-shabib-guard'
 import seedListings from './seed/website/listings.json'
 import seedPromotions from './seed/website/promotions.json'
+import { SWK_COMPANY_PHONE } from '../shared/corporate-footer'
 
 const SEED_KEY = 'seed:website_content_v1'
 const LAST_DEPLOY_KEY = 'website:last_deploy'
 const SITE_UPDATES_KEY = 'website:site_updates'
-const COMPANY_PHONE = '+971564330448'
+const COMPANY_PHONE = SWK_COMPANY_PHONE.replace(/\s+/g, '')
 const OFFICE_GEO = { lat: 25.213925, lng: 55.277978 }
 
 export interface WebsiteSiteUpdates {

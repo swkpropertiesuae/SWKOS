@@ -13,16 +13,18 @@ The OS was run from a fresh database and used as the Owner (Shabib Siraj), on de
 | Opening hours | Documents, Studio templates and the sign-in page said "Sun–Thu 9:00 AM – 7:00 PM". The website and the attendance rules say Mon–Fri 10–7, Sat 10–4, Sunday closed. | Corrected in `src/shared/corporate-footer.ts`. |
 | Company details | The OS had no record of the website's Sales desk (+971 55 155 4680), UK desk (+44 7704 302019) or social profiles. | Added as `SWK_DESKS` and `SWK_SOCIALS` in `src/shared/corporate-footer.ts`, ready to use on documents and pages. |
 
-## Recommendations (not changed here)
+## Recommendations — done in the follow-up change
 
-These need a decision from the Owner because they change how people work.
+| # | Recommendation | What was built |
+| --- | --- | --- |
+| 1 | One Owner home | **Owner Home** (`/owner`), the Owner's landing page: decisions first, today's numbers, then the main screens. |
+| 2 | One approvals inbox | **Decisions** (`/decisions`): all five Owner queues in one list with Approve / Reject. |
+| 3 | Plain labels | Menu, launcher, dashboard, Owner workspace, Team today, Company records, Deals board and Delete requests use plain names ("Expected commission", "Private deals", "Deal closing files", "Team today"…). |
+| 4 | Phone layout | Owner Home puts decisions at the top of the first screen on phones. |
+| 5 | Start-up notifications | A fresh install sends none. Morning messages are only sent in the morning, the attendance report is not sent on Sundays, and monthly target messages only in their own week. "Contemptor" wording replaced. |
+| 6 | Shared company details | Settings defaults, shared listing pages and the website sync read the shared constants / saved company settings. |
 
-1. **One Owner home instead of four.** Shabib's Workspace (11 screens), Command Center (5), Executive Dashboard (3) and Master Log (8) all present overlapping "owner overview" content. For example, the 12-stage pipeline counters appear on both the Dashboard and the Command Center. Suggest making Shabib's Workspace the single Owner home, with the launcher as a menu rather than a landing page.
-2. **One approvals inbox.** Owner decisions are spread over five pages: seals on the Dashboard, withdrawals on Withdrawals, Master Log changes on Master Log, and delete requests plus Manager admin decisions on the Delete Bin. Admin decisions are not delete requests, so few people would look for them under "Delete Bin". A single "Decisions" page, with approve and reject on each row, would remove most of the Owner's clicking.
-3. **Plain labels.** Many headings read as internal code names: "Immediate Cash Rush", "Gold-Rush Weighted Cash", "Forensic Visits", "Pin-to-Pin Closings", "Privacy Fast Track", "Zero-leak private command", "Tier 1 · Supreme Owner Command". Staff and new hires have to learn what each means. Suggest names that say what the screen holds ("Urgent cash to collect", "Expected commission", "Site visits", "Deal closing files").
-4. **Phone layout for the Owner.** On a phone the greeting, quick-start tile, search and filter chips fill the first screen. The decision line and live numbers start below the fold. Suggest putting the decision line first for the Owner on mobile.
-5. **Notifications on a fresh install.** The bell shows 6 unread notifications on an empty workspace, which teaches people to ignore it. Review which system notices are sent at start-up.
-6. **Use the shared company details everywhere.** Phone numbers and the address are typed out in many places (the general number appears 58 times in source). Moving them to the constants in `corporate-footer.ts` means a future number change is a single edit.
+Also fixed while doing this: the **Withdrawals** page's Manager Review, Owner Approve and Mark Refund Paid buttons never appeared (wrong status names); the Owner could approve a withdrawal before the Manager reviewed it; and Market Pulse showed invented DLD transactions every day. See the README (sections 6 and 6a) for DLD Import, sections and custom lists.
 
 ## Verification
 

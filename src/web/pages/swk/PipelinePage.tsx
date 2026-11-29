@@ -91,14 +91,14 @@ export default function PipelinePage() {
     <div className="mx-auto max-w-[1600px] space-y-5 pb-10">
       {/* Swiss Architectural Header + Gold-Rush KPI Strip */}
       <SwissHeroHeader
-        eyebrow="12-Stage Pipeline Playbook · Inventory to Final Closure"
-        title="Pipeline Playbook & Gold-Rush Board"
+        eyebrow="Every deal, from listing to handover"
+        title="Deals board"
         subtitle="Drag deals seamlessly across all 12 UAE brokerage & mortgage milestones. Every stage tracks live deal count, AED volume, and expected cash collection velocity."
         actions={
           <>
             {isOwner && (
               <BracketLink to="/shabibs-corner" variant="light" size="sm">
-                <Crown size={13} className="text-[#0e9f6e]" /> Privacy Fast Track
+                <Crown size={13} className="text-[#0e9f6e]" /> Private deals
               </BracketLink>
             )}
             <BracketLink to="/mortgage-desk" variant="light" size="sm">
@@ -113,7 +113,7 @@ export default function PipelinePage() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {[
             ['Active Pipeline Value', aed(totals.pipeline_value_aed), `${totals.total_deals} active deal files`],
-            ['Gold-Rush Weighted Cash', aed(totals.weighted_gold_rush_aed), 'Probability-adjusted commission'],
+            ['Expected commission', aed(totals.weighted_gold_rush_aed), 'Commission weighted by how likely each deal is to close'],
             ['Full Expected Commission', aed(totals.expected_commission_aed), '2% sale / 5% lease est.'],
             ['Open CRM Leads', String(totals.open_leads), 'Stage 03 intake queue'],
             ['Verified Inventory', String(totals.active_inventory), 'Stage 01–02 active listings'],
@@ -154,7 +154,7 @@ export default function PipelinePage() {
       {activeStageGuide && (
         <div className="rounded-2xl border border-black/[0.1] bg-white/92 p-4 flex flex-wrap items-center justify-between gap-3 text-xs shadow-sm">
           <div>
-            <b className="text-sm text-[#121212]">{activeStageGuide.label} Playbook</b>
+            <b className="text-sm text-[#121212]">{activeStageGuide.label}: what to do</b>
             <p className="m-0 mt-0.5 text-[#475569]">{activeStageGuide.playbookHint}</p>
             <p className="m-0 mt-1 text-[#0e9f6e] font-semibold">Exit Gate: {activeStageGuide.exitGate}</p>
           </div>
@@ -183,7 +183,7 @@ export default function PipelinePage() {
         <div className="flex-1" />
         <div className="inline-flex rounded-full border border-line bg-card p-1">
           <button type="button" onClick={() => setView('kanban')} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border-0 cursor-pointer ${view === 'kanban' ? 'bg-[#0f2a33] text-[#d4a752]' : 'bg-transparent text-ink'}`}>
-            <KanbanSquare size={13} /> Kanban
+            <KanbanSquare size={13} /> Board
           </button>
           <button type="button" onClick={() => setView('table')} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border-0 cursor-pointer ${view === 'table' ? 'bg-[#0f2a33] text-[#d4a752]' : 'bg-transparent text-ink'}`}>
             <LayoutList size={13} /> Table
@@ -269,7 +269,7 @@ export default function PipelinePage() {
           <table className="w-full text-xs">
             <thead className="bg-soft text-left">
               <tr>
-                <th className="p-3">Deal No.</th><th className="p-3">Deal &amp; Client</th><th className="p-3">12-Stage Playbook</th>
+                <th className="p-3">Deal No.</th><th className="p-3">Deal &amp; Client</th><th className="p-3">Stage</th>
                 <th className="p-3">Advisor</th><th className="p-3">Value (AED)</th><th className="p-3">Est. Comm.</th><th className="p-3">Action</th>
               </tr>
             </thead>

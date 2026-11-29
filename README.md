@@ -73,12 +73,23 @@ Full detail: [docs/ATTENDANCE.md](docs/ATTENDANCE.md).
 
 ---
 
-## 📈 6. Market Pulse (24 Dubai Areas), Daily DLD Sync, Site-Visit Companion & UAE Mortgage Calculator
+## 📈 6. Market Pulse, DLD Import, Site-Visit Area Guide & UAE Mortgage Calculator
 
 - **24 Dubai Communities with Stock-Style Tickers (`/swk/market`)**: Covers Palm Jumeirah, Downtown Dubai, Dubai Marina, Business Bay, Dubai Hills Estate, Dubai Creek Harbour, JVC, JLT, Emaar Beachfront, MBR City / Sobha Hartland, DIFC, Arabian Ranches, DAMAC Hills & Lagoons, Dubai South & Expo City, Palm Jebel Ali, Al Furjan, City Walk, Bluewaters Island, Dubai Islands, Al Barari, Jumeirah Golf Estates, Arjan, Sheikh Zayed Road, and Motor City / Sports City.
-- **Daily DLD Open-Data Transactions Sync (`dld_market_transactions`) & Real Estate News (`real_estate_news`)**.
+- **DLD Import (`/dld-import`)**: real registered transactions come from the official Dubai Land Department open-data download (dubailand.gov.ae → Open Data → Transactions or Rents, or the Dubai Pulse datasets), as CSV or Excel. The importer recognises the DLD website and Dubai Pulse column names, asks you to pick any column it does not recognise, converts sq m to sq ft, maps DLD area names (e.g. *Marsa Dubai* → Dubai Marina) to Market Pulse areas, skips transactions already imported (same DLD number), explains every rejected row, and records each file as an import that the Owner, Admin or Manager can undo. Code: `src/server/domain/dld-import.ts`, `src/server/routes/dld.ts`, test `tests/dld-import.ts`.
+- The old "daily DLD sync" inserted the same six sample transactions every morning; it no longer adds anything and hides those sample rows. Area prices, rents and yields on Market Pulse are SWK reference figures, and the page says so.
 - **Site-Visit Area Companion**: Provides Sales Advisors on a field visit with the community's stock-style price/sqft & yield ticker, nearby landmarks/metro/schools, ongoing projects, **15-year future outlook (2026–2041)**, and **top closing keywords & pitch phrases** tailored to the client.
 - **UAE Mortgage Calculator**: Interactive calculator with Expat (80% LTV) / UAE National (85% LTV) / Off-Plan rules, DLD 4% fee + trustee/agency fee breakdown, and live UAE bank rates (FAB, Emirates NBD, ADCB, DIB, Mashreq, HSBC UAE).
+
+---
+
+## 👑 6a. Owner Home, Decisions, Sections & Custom Lists
+
+- **Owner Home (`/owner`)** is where the Owner lands after signing in: what is waiting for their decision first (on phones too), then today's numbers (staff in, new leads, viewings, open deals, money collected, late tasks) and the main screens.
+- **Decisions (`/decisions`)**: seal and signature requests, deal withdrawals at the Owner stage, delete requests, Manager decisions and company record changes in one list, oldest first, each with Approve / Reject (a reason is required to reject). The count is defined once in `src/server/domain/owner-approvals.ts` and is the same on Owner Home, the dashboard, the Owner workspace and the morning brief.
+- **Back button** in the header on every screen: the previous screen, or one level up when a page was opened from a link.
+- **Sections & menu (`/admin/sections`)**: the Owner or Admin can hide, rename or bring back any section or screen for the whole company, and add their own sections of shortcuts. Owner Home, Decisions and Settings cannot be hidden.
+- **Custom lists (`/lists`)**: the Owner, Admin or Manager can create a new kind of list with their own columns (text, number, amount, date, yes/no, choice, phone, email, link), place it in any menu section, and share it with all staff or management only. Staff add, edit, delete their own rows and export to Excel/CSV. Branches (`/e/branches`) and document templates (`/e/doc_templates`) are added and deleted on their own screens.
 
 ---
 

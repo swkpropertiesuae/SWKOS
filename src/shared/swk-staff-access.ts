@@ -496,6 +496,8 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/field-duty',
     '/mobile-apps',
     '/customise-ui',
+    // Custom lists the Owner shared with all staff (the server still checks each list's visibility).
+    '/lists',
   ])
   if (exactAllowed.has(clean)) return true
   if (
@@ -507,7 +509,8 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     clean.startsWith('/print/') ||
     clean.startsWith('/utilities/') ||
     clean.startsWith('/phone/') ||
-    clean.startsWith('/field-duty/')
+    clean.startsWith('/field-duty/') ||
+    clean.startsWith('/lists/')
   ) {
     return true
   }

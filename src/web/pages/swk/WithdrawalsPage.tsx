@@ -11,6 +11,11 @@ import { Badge,ErrorBox,Loading,Modal,PageHeader,useDialogs } from '../../ui/kit
 import { useToast } from '../../lib/toast'
 import { fmtMoney } from '../../lib/format'
 
+// Withdrawal stages exactly as the server stores them: Manager review, then Owner decision, then refund.
+const WD_MANAGER = 'Pending Manager Review'
+const WD_OWNER = 'Pending Owner (Shabib Siraj) Approval'
+const WD_APPROVED = 'Approved by Owner – Ready for Refund'
+
 const PAYMENT_MODES = [
   'SWK Company Bank Account (Wire / IBAN)',
   'Developer DLD Escrow Account',
@@ -119,6 +124,7 @@ export default function WithdrawalsPage() {
 
   const ownerDecide = async (id: number, decision: 'approve' | 'refund_paid' | 'reject') => {
     let refundReference: string | undefined
+    let rejectReason: string | undefined
     if (decision === 'refund_paid') {
       const ref = await dlg.prompt({
         title: 'Confirm Refund Paid',
@@ -129,14 +135,15 @@ export default function WithdrawalsPage() {
       })
       if (!ref || !ref.trim()) return
       refundReference = ref.trim()
+    } else if (decision === 'reject') {
+      const why = await dlg.prompt({ title: 'Reject this withdrawal?', label: 'Reason (shared with the team)', required: true, ok: 'Reject' })
+      if (!why || !why.trim()) return
+      rejectReason = why.trim()
     } else {
       const confirmed = await dlg.confirm({
-        title: decision === 'approve' ? 'Approve Deal Withdrawal & Refund?' : 'Reject Deal Withdrawal?',
-        message: decision === 'approve'
-          ? 'This approves the calculated refund settlement and cancels any linked deal.'
-          : 'This rejects the withdrawal settlement request.',
-        danger: decision === 'reject',
-        ok: decision === 'approve' ? 'Approve' : 'Reject',
+        title: 'Approve this withdrawal and refund?',
+        message: 'This approves the refund shown and cancels the linked deal.',
+        ok: 'Approve',
       })
       if (!confirmed) return
     }
@@ -144,6 +151,7 @@ export default function WithdrawalsPage() {
       await post(`/api/swk-ops/withdrawals/${id}/owner-approve`, {
         decision,
         refund_reference: refundReference,
+        notes: rejectReason,
       })
       toast.ok(`Company Owner marked withdrawal as ${decision === 'refund_paid' ? 'Refund Paid' : decision === 'approve' ? 'Owner Approved' : 'Rejected'}`)
       reload()
@@ -246,17 +254,17 @@ export default function WithdrawalsPage() {
                       <td>
                         <Badge
                           value={w.status}
-                          tone={w.status === 'Refund Paid' || w.status === 'Owner Approved' ? 'green' : w.status === 'Rejected' ? 'red' : 'amber'}
+                          tone={w.status === 'Refund Executed & Reconciled' || w.status === WD_APPROVED ? 'green' : w.status === 'Rejected' ? 'red' : 'amber'}
                         />
                       </td>
                       <td>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          {w.status === 'Pending Review' && canReview && (
+                          {w.status === WD_MANAGER && canReview && (
                             <button className="btn outline sm" onClick={() => void managerReview(w.id)}>
                               <CheckCircle2 size={13} /> Manager Review
                             </button>
                           )}
-                          {(w.status === 'Pending Review' || w.status === 'Manager Reviewed - Awaiting Owner') && isOwner && (
+                          {w.status === WD_OWNER && isOwner && (
                             <>
                               <button className="btn green sm" onClick={() => void ownerDecide(w.id, 'approve')}>
                                 <ShieldCheck size={13} /> Owner Approve
@@ -266,7 +274,7 @@ export default function WithdrawalsPage() {
                               </button>
                             </>
                           )}
-                          {w.status === 'Owner Approved' && isOwner && (
+                          {w.status === WD_APPROVED && isOwner && (
                             <button className="btn green sm" onClick={() => void ownerDecide(w.id, 'refund_paid')}>
                               <Banknote size={13} /> Mark Refund Paid
                             </button>

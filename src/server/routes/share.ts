@@ -23,6 +23,7 @@ import { normalizeMediaList, type ProjectMediaKind } from '../../shared/media'
 import { buildCatalogBrochurePdf, buildCatalogDeckPptx, buildPaymentPlanPdf, type CatalogKitEntity } from '../domain/catalog-kit'
 import { assertZeroShabibPublicPayload, findShabibViolations, isRestrictedPublicProfile } from '../../shared/zero-shabib-guard'
 import { UAE_PROJECTS_BY_SLUG } from '../../shared/uae-catalog/projects'
+import { companyDetails } from '../settings'
 
 export const SHAREABLE = ['properties', 'units', 'website_listings', 'developers', 'communities'] as const
 const SHAREABLE_SET = new Set<string>(SHAREABLE)
@@ -737,6 +738,7 @@ export default async function (app: FastifyInstance) {
     const acc = hardcodedAccountFor(u?.email)
     const web = teamProfileByEmail(acc?.email ?? u?.email)
     const rawTitle = web?.title || u?.designation || 'Private Client Advisor'
+    const company = companyDetails()
     const hidePersonalProfile =
       !u ||
       isRestrictedPublicProfile({ email: u.email, name: u.name }) ||
@@ -750,23 +752,23 @@ export default async function (app: FastifyInstance) {
         ? {
             name: 'SWK Private Client Advisory Desk',
             title: 'Senior Real Estate Advisors · Dubai & Abu Dhabi',
-            phone: '+971 56 433 0448',
-            email: 'info@swkpropertiesuae.com',
+            phone: company.phone,
+            email: company.email,
             photo: null,
           }
         : {
             name: u.name,
             title: rawTitle,
-            phone: u.work_phone || '+971 56 433 0448',
+            phone: u.work_phone || company.phone,
             email: u.email,
             photo: web?.photo ?? null,
           },
       company: {
-        name: 'SWK Properties LLC',
-        orn: '51517',
-        trade_license: '1511391',
-        address: '25th Floor, Al Saqr Building, Sheikh Zayed Road, Dubai, UAE',
-        phone: '+971 56 433 0448',
+        name: company.name,
+        orn: company.orn,
+        trade_license: company.tradeLicense,
+        address: company.address,
+        phone: company.phone,
         website: 'https://www.swkpropertiesuae.com',
       },
     }

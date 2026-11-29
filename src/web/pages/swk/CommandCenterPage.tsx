@@ -44,21 +44,21 @@ export default function CommandCenterPage() {
     <div className="mx-auto max-w-[1380px] space-y-6 pb-10">
       {/* Swiss Architectural Header */}
       <SwissHeroHeader
-        eyebrow="Live Operations Cockpit · Al Saqr Building SZR"
+        eyebrow="Today"
         badge={
           <span className="swk-tone swk-tone-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold" data-tone="emerald">
-            <LiveStatusDot /> Live Feed
+            <LiveStatusDot /> Live
           </span>
         }
-        title="Command Center"
-        subtitle="12-stage live deal counts, critical alerts, today's personal & team tasks, assigned clients, office QR attendance & live Field GPS radar."
+        title="Team today"
+        subtitle="Who is in, deals by stage, urgent alerts, today's tasks, assigned clients and staff on field visits."
         actions={
           <>
             <BracketLink to="/reception-qr" variant="light" size="sm">
-              <QrCode size={14} /> Office QR ({att.checked_in}/{att.total})
+              <QrCode size={14} /> Checked in ({att.checked_in}/{att.total})
             </BracketLink>
             <BracketLink to="/field-live" variant="dark" size="sm">
-              <MapPinned size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Live Field GPS ({gps.active_count})
+              <MapPinned size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> On field visits ({gps.active_count})
             </BracketLink>
           </>
         }
@@ -88,10 +88,10 @@ export default function CommandCenterPage() {
         tone="navy"
         icon={<Layers size={17} />}
         eyebrow="Pipeline Velocity"
-        title="12-Stage Pipeline Live Counters"
+        title="Deals by stage"
         actions={
           <BracketLink to="/pipeline" variant="light" size="sm">
-            Open Kanban <ArrowUpRight size={13} />
+            Open deals board <ArrowUpRight size={13} />
           </BracketLink>
         }
       >

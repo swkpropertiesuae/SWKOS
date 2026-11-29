@@ -60,8 +60,9 @@ import { clearFastQueryCache, preloadRoute } from '../lib/prefetch'
 import { clearMobileSession, lockScreenNow, openManageLockPin, registerNativePush, stopNativeFieldDuty, unregisterNativePush } from '../lib/mobileBridge'
 import { sipClient, useSipClient } from '../lib/sipClient'
 import { APP_META, QUICK_CREATE, findNav, isNavItemVisible, launcherApps, rememberVisit } from '../swk/nav'
-import { canAccessFieldLiveMap, canPrintReceptionQr, isAllowedPathForRestrictedStaff, isRestrictedStaffUser } from '@shared/swk-staff-access'
+import { canAccessFieldLiveMap, canPrintReceptionQr, isAllowedPathForRestrictedStaff, isRestrictedStaffUser, isOwnerSwkUser } from '@shared/swk-staff-access'
 import { BRAND } from '@/lib/brand'
+import { useNavLayout } from '../lib/navLayout'
 
 /** Live Dubai time (Gulf Standard Time). */
 function DubaiClock() {
@@ -325,8 +326,36 @@ function WorkflowStepper({ pathname }: { pathname: string }) {
   )
 }
 
+/** One level up from a page opened directly (no in-app history): a record goes to its list, anything else to the start page. */
+export function parentPath(pathname: string, startPage: string): string {
+  const parts = pathname.split('/').filter(Boolean)
+  if (parts[0] === 'e' && parts.length >= 3) return `/e/${parts[1]}`
+  if (['studio', 'inspect', 'team', 'workspace', 'jobs'].includes(parts[0] ?? '') && parts.length >= 2) return `/${parts[0]}`
+  if (parts[0] === 'utilities' && parts.length >= 2) return '/utilities'
+  return startPage
+}
+
+/** Back: the previous screen in SWK OS, or one level up when there is none (e.g. a link opened from WhatsApp). */
+function BackButton({ startPage }: { startPage: string }) {
+  const nav = useNavigate()
+  const loc = useLocation()
+  if (loc.pathname === startPage || loc.pathname === '/home') return null
+  const goBack = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx
+    if (typeof idx === 'number' && idx > 0) nav(-1)
+    else nav(parentPath(loc.pathname, startPage))
+  }
+  return (
+    <button type="button" className="btn outline sm shrink-0" onClick={goBack} aria-label="Back to the previous page" title="Back (Alt + Left arrow)" data-testid="back-button">
+      <ArrowLeft size={15} /> <span className="swk-hide-sm">Back</span>
+    </button>
+  )
+}
+
 export function Shell() {
   const { me, setMe, meta, can } = useMeta()
+  // Company sections and custom lists: loaded here so every menu below uses them.
+  const layoutVersion = useNavLayout()
   const uiCustom = useUiCustomization()
   const qc = useQueryClient()
   const nav = useNavigate()
@@ -369,7 +398,7 @@ export function Shell() {
       refetchInterval: 60000,
     }).data?.unread ?? 0
 
-  const mobileApps = useMemo(() => (isStaff ? launcherApps(can, me) : []), [isStaff, can, me])
+  const mobileApps = useMemo(() => (isStaff ? launcherApps(can, me) : []), [isStaff, can, me, layoutVersion])
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -436,6 +465,8 @@ export function Shell() {
 
   const here = findNav(loc.pathname, loc.search)
   const isHome = loc.pathname === '/home'
+  // The Owner's start page is Owner Home; everyone else starts on the app launcher.
+  const startPage = isOwnerSwkUser(me) ? '/owner' : '/home'
   // Same visibility rule as AppSidebar: it renders nothing when the user can see none of the section's items,
   // so the sidebar grid column must not be reserved either (otherwise the page is squeezed into 248px).
   const showSidebar = !isHome && !!here && here.section.items.length > 1 && here.section.items.some(i => isNavItemVisible(i, can, me))
@@ -467,7 +498,8 @@ export function Shell() {
               <Menu size={18} />
             </button>
           )}
-          <Link to="/home" className="swk-top-brand" aria-label="SWK Properties OS, all apps">
+          <BackButton startPage={startPage} />
+          <Link to={startPage} className="swk-top-brand" aria-label="SWK Properties OS, start page">
             <img className="icon" src={BRAND.icon} alt="" />
             <img
               className="word swk-hide-sm"
@@ -491,7 +523,7 @@ export function Shell() {
 
           <div className="swk-top-title">
             <div className="crumb">
-              <Link to="/home">SWK OS</Link>
+              <Link to={startPage}>SWK OS</Link>
               {here && (
                 <>
                   <ChevronRight size={12} />
@@ -663,7 +695,7 @@ export function Shell() {
         {/* Floating Pill Mobile Bottom Navigation with Raised Center QR/Scan Orb (@siren.uix + Editorial Inspiration) */}
         {isStaff ? (
           <nav className="swk-mobile-bottom-nav no-print" aria-label="Mobile quick navigation">
-            <NavLink to="/home" className={({ isActive }) => cls('swk-mnav-item relative', (isActive || loc.pathname === '/dashboard') && 'active')}>
+            <NavLink to={startPage} className={({ isActive }) => cls('swk-mnav-item relative', (isActive || loc.pathname === '/dashboard') && 'active')}>
               <LayoutGrid size={19} />
               <span>Home</span>
             </NavLink>
@@ -685,7 +717,7 @@ export function Shell() {
 
             <NavLink to={canAi ? '/ai' : '/calendar'} className={({ isActive }) => cls('swk-mnav-item relative', isActive && 'active')}>
               <Sparkles size={19} />
-              <span>{canAi ? 'AI Brain' : 'Schedule'}</span>
+              <span>{canAi ? 'AI' : 'Calendar'}</span>
             </NavLink>
 
             <button

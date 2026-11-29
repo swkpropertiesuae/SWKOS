@@ -6,7 +6,8 @@ import { get } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { iconByName } from '../lib/icons'
 import { cls, safeInternalPath } from '../lib/format'
-import { SWK_NAV,QUICK_CREATE,isNavItemVisible } from '../swk/nav'
+import { navSections,QUICK_CREATE,isNavItemVisible } from '../swk/nav'
+import { useNavLayout } from '../lib/navLayout'
 import { isRestrictedStaffUser,isAllowedPathForRestrictedStaff } from '@shared/swk-staff-access'
 
 type Item = { group: string; label: string; link: string; Icon: LucideIcon; sub: string }
@@ -15,7 +16,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const nav = useNavigate(); const { can, me } = useMeta()
   const [q, setQ] = useState(''); const [remote, setRemote] = useState<any[]>([]); const [hi, setHi] = useState(0)
   const restricted = isRestrictedStaffUser(me)
-  const pages = useMemo<Item[]>(() => SWK_NAV.flatMap(s => s.items.filter(i => isNavItemVisible(i, can, me)).map(i => ({ group: 'Go to', label: i.label, link: i.to, Icon: i.icon, sub: s.label }))), [can, me])
+  const layoutVersion = useNavLayout()
+  const pages = useMemo<Item[]>(() => navSections().flatMap(s => s.items.filter(i => isNavItemVisible(i, can, me)).map(i => ({ group: 'Go to', label: i.label, link: i.to, Icon: i.icon, sub: s.label }))), [can, me, layoutVersion])
   const actions = useMemo<Item[]>(() => QUICK_CREATE.filter(a => !me?.party_id && can(a.module, 'create') && (!restricted || isAllowedPathForRestrictedStaff(a.to.split('?')[0]!))).map(a => ({ group: 'Create', label: a.label, link: a.to, Icon: a.icon, sub: a.desc })), [can, me, restricted])
   useEffect(() => {
     if (q.trim().length < 2) { setRemote([]); return }

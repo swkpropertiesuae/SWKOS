@@ -971,6 +971,35 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     CREATE INDEX IF NOT EXISTS ix_task_followups_task ON task_followups(task_id, id);
     CREATE INDEX IF NOT EXISTS ix_task_followups_next ON task_followups(next_followup_date);
   ` },
+  { id: '021_custom_lists', sql: `
+    CREATE TABLE IF NOT EXISTS custom_lists (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      list_key TEXT NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      section_key TEXT NOT NULL DEFAULT 'tools',
+      visible_to TEXT NOT NULL DEFAULT 'staff',
+      fields_json TEXT NOT NULL,
+      created_by INTEGER,
+      created_by_name TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS ux_custom_lists_key ON custom_lists(list_key);
+    CREATE TABLE IF NOT EXISTS custom_list_rows (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      list_id INTEGER NOT NULL,
+      data_json TEXT NOT NULL,
+      created_by INTEGER,
+      created_by_name TEXT,
+      created_at TEXT NOT NULL,
+      updated_by INTEGER,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS ix_custom_list_rows_list ON custom_list_rows(list_id, deleted_at);
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */
