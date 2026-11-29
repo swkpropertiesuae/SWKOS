@@ -37,6 +37,7 @@ import {
   resolveStage12Code,
 } from '../../shared/swk-pipeline'
 import { assertZeroShabibPublicPayload } from '../../shared/zero-shabib-guard'
+import { ownerDecisionCounts } from '../domain/owner-approvals'
 import { assertSafeHttpUrl, body, escapeLike, idOf, need } from './helpers'
 import { hydrateRecordAttachments, hydrateTasksWithFollowUps } from './task-followups'
 
@@ -495,12 +496,15 @@ export default async function (app: FastifyInstance) {
     const pendingSealReqs = tableExists('document_seal_approvals')
       ? q.all<any>(`SELECT * FROM document_seal_approvals WHERE status = 'Pending' ORDER BY id DESC LIMIT 50`)
       : []
+    // Manager approval requests: shown for visibility only, they are decided by managers (not counted as Owner decisions).
     const pendingUniversal = tableExists('universal_approvals')
-      ? q.all<any>(`SELECT * FROM universal_approvals WHERE deleted_at IS NULL AND status = 'Pending' ORDER BY id DESC LIMIT 50`)
+      ? q.all<any>(`SELECT * FROM universal_approvals WHERE deleted_at IS NULL AND status IN ('Pending Step 1', 'Pending Step 2 (Four-Eyes)', 'Overdue Escalated') ORDER BY id DESC LIMIT 50`)
       : []
     const pendingRecycle = tableExists('recycle_bin_requests')
       ? q.all<any>(`SELECT * FROM recycle_bin_requests WHERE deleted_at IS NULL AND status = 'Pending Owner Approval' ORDER BY id DESC LIMIT 50`)
       : []
+
+    const ownerCounts = ownerDecisionCounts()
 
     // Consolidated P&L / VAT snapshot (Standard + Privacy Fast Track — visible strictly to Shabib!)
     const stdInv = q.get<any>(`SELECT COALESCE(SUM(subtotal),0) AS sub, COALESCE(SUM(vat_total),0) AS vat, COALESCE(SUM(total),0) AS tot FROM invoices WHERE deleted_at IS NULL AND status IN ('Posted','Partially paid','Paid')`) ?? { sub: 0, vat: 0, tot: 0 }
@@ -526,7 +530,9 @@ export default async function (app: FastifyInstance) {
         seal_requests: pendingSealReqs,
         universal_approvals: pendingUniversal,
         delete_requests: pendingRecycle,
-        total_pending: pendingMasterReqs.length + pendingSealReqs.length + pendingUniversal.length + pendingRecycle.length,
+        // One definition shared with the Executive Dashboard and the morning brief.
+        counts: ownerCounts,
+        total_pending: ownerCounts.total,
       },
       consolidated_ledger: {
         standard_subtotal_aed: Number(fromCents(stdInv.sub)) || 0,

@@ -21,9 +21,11 @@ import {
   Search,
   SlidersHorizontal,
   Star,
+  ShieldCheck,
   Workflow,
   X,
 } from 'lucide-react'
+import { ownerDecisionLink, ownerDecisionSummary, type OwnerDecisionCounts } from '@/lib/ownerDecisions'
 import { useMeta } from '../lib/meta'
 import { get } from '../lib/api'
 import { preloadRoute } from '../lib/prefetch'
@@ -322,6 +324,9 @@ export function Launcher() {
 
   const kpis = dashQ.data?.kpis ?? {}
   const leadCount = Number(kpis.leads_today ?? 0)
+  // The Owner lands here after sign-in: surface what is waiting for their decision before anything else.
+  const ownerDecisions: OwnerDecisionCounts | null =
+    dashQ.data?.role_profile === 'owner' ? (dashQ.data?.role_data?.governance?.owner_decisions ?? null) : null
   const viewingCount = Number(kpis.viewings_week ?? 0)
   const offerCount = Number(kpis.offers_pending ?? 0)
   const listings: any[] = propsQ.data?.rows ?? []
@@ -503,6 +508,27 @@ export function Launcher() {
               </>
             )}
           </div>
+
+          {ownerDecisions && (
+            <Link
+              to={ownerDecisionLink(ownerDecisions)}
+              data-testid="owner-decisions"
+              className={`no-underline flex items-center gap-3 rounded-[8px] border px-3 py-2.5 transition-colors ${
+                ownerDecisions.total > 0
+                  ? 'border-[#9f1239]/30 bg-[#9f1239]/[0.06] hover:bg-[#9f1239]/10'
+                  : 'border-line bg-soft hover:border-line-strong'
+              }`}
+            >
+              <ShieldCheck size={18} className={ownerDecisions.total > 0 ? 'text-[#9f1239] shrink-0' : 'text-[#166534] shrink-0'} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[12.5px] font-semibold text-ink">
+                  {ownerDecisions.total > 0 ? `${ownerDecisions.total} waiting for your decision` : 'You are all caught up'}
+                </span>
+                <span className="block truncate text-[11.5px] text-muted">{ownerDecisionSummary(ownerDecisions)}</span>
+              </span>
+              {ownerDecisions.total > 0 && <ArrowRight size={14} className="shrink-0 text-ink" />}
+            </Link>
+          )}
 
           <div className="flex flex-wrap gap-1.5 pt-3 border-t border-line">
             <Link to="/reception-qr" className="btn outline sm no-underline">

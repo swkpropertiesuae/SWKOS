@@ -25,6 +25,7 @@ import {
   RESTRICTED_STAFF_SELF_SCOPED_ENTITIES,
 } from '../../shared/swk-staff-access'
 import { z } from 'zod'
+import { ownerDecisionCounts } from '../domain/owner-approvals'
 
 const SIGN = `CASE WHEN i.doc_type = 'Credit Note' THEN -1 ELSE 1 END`
 const SALES = `i.status IN ('Posted','Partially paid','Paid') AND i.doc_type IN ('Tax Invoice','Debit Note','Credit Note') AND i.deleted_at IS NULL`
@@ -266,6 +267,8 @@ export default async function (app: FastifyInstance) {
         withdrawals_pending: safeVal(`SELECT COUNT(*) FROM deal_withdrawals WHERE status IN ('Pending Manager Review', 'Pending Owner (Shabib Siraj) Approval') AND deleted_at IS NULL`),
         active_field_staff: safeVal(`SELECT COUNT(*) FROM staff_live_locations WHERE updated_at >= ?`, new Date(Date.now() - 4 * 3600_000).toISOString()),
         present_today: safeVal(`SELECT COUNT(DISTINCT employee_id) FROM attendance WHERE att_date = ? AND deleted_at IS NULL`, today),
+        // Same definition as Shabib's Workspace and the morning brief (see domain/owner-approvals.ts).
+        owner_decisions: ownerDecisionCounts(),
       }
       if (canAccessCrmVault(user)) {
         data.role_data.vault = {

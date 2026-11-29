@@ -53,6 +53,7 @@ import { buildSwkAnalyticsBentoProps } from '../swk/executive-analytics'
 import { canAccessCrmVault, canAccessDocumentTemplates, canAccessSwkAdminLogic, isOwnerSwkUser, isRestrictedStaffUser } from '@shared/swk-staff-access'
 import { BracketLink, LiveStatusDot, SwissCarousel, SwissHeroHeader } from '../components/ui/SwissPrimitives'
 import { PIPE_TONES, ToneHeading, TonePanel } from '../components/ui/TonePanel'
+import { ownerDecisionLink, ownerDecisionSummary } from '@/lib/ownerDecisions'
 
 type RoleProfile = 'owner' | 'admin' | 'manager' | 'hr' | 'office_admin' | 'agent'
 type QueueTab = 'leads' | 'offers' | 'closes' | 'renewals'
@@ -299,12 +300,13 @@ export function Dashboard() {
   // Build pinpoint 4-card KPIs per role
   const kpiCards = (() => {
     if (roleProfile === 'owner') {
-      const govTotal = Number(gov.seal_pending ?? 0) + Number(gov.recycle_pending ?? 0) + Number(gov.withdrawals_pending ?? 0)
+      const decisions = gov.owner_decisions
+      const govTotal = Number(decisions?.total ?? 0)
       return [
         { label: 'Liquid Treasury (Cash)', value: aed(k.cash ?? 0), hint: `AR ${aed(k.ar_outstanding ?? 0)} · AP ${aed(k.ap_outstanding ?? 0)}`, icon: <Landmark size={18} />, tone: 'navy' as const, to: '/finance/statements' },
         { label: 'MTD Revenue & Receipts', value: aed(k.revenue_month ?? 0), hint: `Collected ${aed(k.received_month ?? 0)} · Unbilled ${aed(k.commission_expected ?? 0)}`, icon: <TrendingUp size={18} />, tone: 'emerald' as const, to: '/e/invoices' },
         { label: 'Active Pipeline Volume', value: aed(pipelineTotal), hint: `${activeDealCount} live deals · Weighted ${aed(weightedForecast)}`, icon: <Briefcase size={18} />, tone: 'gold' as const, to: '/pipeline' },
-        { label: 'Owner Approvals Queue', value: num(govTotal), hint: `${gov.seal_pending ?? 0} Seal · ${gov.recycle_pending ?? 0} Delete Bin · ${gov.withdrawals_pending ?? 0} Withdrawals`, icon: <ShieldCheck size={18} />, tone: govTotal > 0 ? 'rose' as const : 'slate' as const, to: gov.seal_pending > 0 ? '#seal-approvals' : '/recycle-bin' },
+        { label: 'Waiting for your decision', value: num(govTotal), hint: ownerDecisionSummary(decisions), icon: <ShieldCheck size={18} />, tone: govTotal > 0 ? 'rose' as const : 'slate' as const, to: Number(decisions?.seals ?? 0) > 0 ? '#seal-approvals' : ownerDecisionLink(decisions) },
       ]
     }
     if (roleProfile === 'admin') {

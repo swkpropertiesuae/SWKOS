@@ -84,14 +84,20 @@ Full detail: [docs/ATTENDANCE.md](docs/ATTENDANCE.md).
 
 ## 🎨 7. Brand — single source: swkpropertiesuae.com
 
-Logo, emblem, favicons, PWA icon, OG image and the shared hero/community photos are the **Matte Gold** assets of the company website ([swkpropertiesuae.com](https://www.swkpropertiesuae.com), repo `swkpropertiesuae/swkpropertiesuae.com`). Committed copies live in `public/brand/site/`, `public/favicon/`, `public/media/{hero,communities}`; code reads them via `src/web/lib/brand.ts`.
+The logo, crest, social preview image and shared community/skyline photos come from the company website ([swkpropertiesuae.com](https://www.swkpropertiesuae.com), repo `swkpropertiesuae/swkpropertiesuae.com`, folder `public/brand/`). Committed copies live in `public/brand/web/`, `public/brand/site/og-default.jpg` and `public/media/communities/`. Code reads the logo paths from `src/web/lib/brand.ts` (`BRAND.icon`, `BRAND.iconHd`, `BRAND.logoLight`, `BRAND.logoDark`).
+
+| File | Use on |
+| :--- | :--- |
+| `swk-logo-light.webp` | White or light surfaces (gold SWK, dark "PROPERTIES") |
+| `swk-logo-dark.webp` | Petrol or dark surfaces (gold SWK, light gold "PROPERTIES") |
+| `swk-icon.png`, `swk-icon-192.webp` | The SWK crest on its own |
 
 ```bash
-npm run brand:sync                                              # pull from the live website
-BRAND_SOURCE=../swkpropertiesuae.com/public npm run brand:sync   # or from a local website checkout
+npm run brand:sync                                                           # pull from the live website
+BRAND_SOURCE=../swkpropertiesuae.com/public npm run brand:sync                # or from a local website checkout
 ```
 
-The browser tab icon (`public/favicon.ico`, `public/favicon/favicon-16/32/48/64.png`) is the company favicon supplied by the owner and is not taken from the website: running `brand:sync` would overwrite it, so restore it afterwards. Never edit synced files by hand; update the website, then re-run the sync and commit. Gold artwork is for dark surfaces (navy/onyx plates); use the `-charcoal` variants on light backgrounds.
+After a sync, bump `BRAND_VERSION` in `src/web/lib/brand.ts` so browsers drop the old images. The browser tab icon (`public/favicon.ico`, `public/favicon/*`) was supplied by the owner and is deliberately not synced. Never edit synced files by hand: update the website, re-run the sync and commit.
 
 ---
 
@@ -122,4 +128,5 @@ bash tests/run-all.sh        # All API suites, each on a fresh server (build fir
 | Website enquiries into the CRM | [docs/WEBSITE-LEADS.md](docs/WEBSITE-LEADS.md) |
 | Database (Supabase Postgres) | [docs/POSTGRES.md](docs/POSTGRES.md) |
 | Dashboard and navigation | [docs/DASHBOARD.md](docs/DASHBOARD.md) |
+| Owner review of workflow and ease of use (Nov 2026) | [docs/OWNER-REVIEW.md](docs/OWNER-REVIEW.md) |
 | Owner and Manager handbooks | [docs/OWNER_MASTER_HANDBOOK.md](docs/OWNER_MASTER_HANDBOOK.md), [docs/MANAGER_OPERATIONS_HANDBOOK_HASEEB.md](docs/MANAGER_OPERATIONS_HANDBOOK_HASEEB.md) |

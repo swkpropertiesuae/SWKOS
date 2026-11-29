@@ -8,9 +8,26 @@ export const SWK_COMPANY_NAME = 'SWK Properties LLC'
 export const SWK_COMPANY_ADDRESS = '25th Floor, Al Saqr Building, Sheikh Zayed Road, Dubai, UAE'
 export const SWK_COMPANY_PHONE = '+971 56 433 0448'
 export const SWK_COMPANY_EMAIL = 'info@swkpropertiesuae.com'
-export const SWK_COMPANY_HOURS = 'Sun–Thu 9:00 AM – 7:00 PM · Sat 10:00 AM – 4:00 PM GST'
+// Mirrors swkpropertiesuae.com (src/lib/swk.ts SITE.hours) and the attendance rules in docs/ATTENDANCE.md.
+export const SWK_COMPANY_HOURS = 'Mon–Fri 10:00 AM – 7:00 PM · Sat 10:00 AM – 4:00 PM GST · Sun closed'
 export const SWK_RERA_ORN = '51517'
 export const SWK_TRADE_LICENSE = '1511391'
+
+/** Phone desks as published on swkpropertiesuae.com (SITE.salesPhone / SITE.phone / SITE.ukAdvisoryPhone). */
+export const SWK_DESKS = {
+  sales: { label: 'Sales Desk', scope: 'Off-plan, secondary, handover & mortgages', phone: '+971 55 155 4680', whatsapp: 'https://wa.me/971551554680' },
+  general: { label: 'General & Leasing Desk', scope: 'Rentals, landlords, management & general enquiries', phone: SWK_COMPANY_PHONE, whatsapp: 'https://wa.me/971564330448' },
+  uk: { label: 'UK & International', scope: 'UK & international buyers', phone: '+44 7704 302019', whatsapp: 'https://wa.me/447704302019' },
+} as const
+
+/** Official public profiles, as listed on swkpropertiesuae.com (SITE.socials). */
+export const SWK_SOCIALS = {
+  instagram: 'https://www.instagram.com/swk_properties_dubai/',
+  linkedin: 'https://www.linkedin.com/company/swk-properties-llc/',
+  facebook: 'https://www.facebook.com/p/SWK-Properties-61578332025615/',
+  bayut: 'https://www.bayut.com/companies/s-w-k-properties-109232/',
+  dubizzle: 'https://uae.dubizzle.com/property-agencies/s-w-k-properties-300493/',
+} as const
 
 export const SWK_OFFICIAL_WEBSITES = [
   'www.swkpropertiesuae.com',

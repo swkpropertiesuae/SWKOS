@@ -42,6 +42,7 @@ import { ShabibCatalogStudioTab } from '../../components/shabib/ShabibCatalogStu
 import { ShabibLegalFormsTab } from '../../components/shabib/ShabibLegalFormsTab'
 import { ShabibClosingsTab } from '../../components/shabib/ShabibClosingsTab'
 import { ShabibCommissionsTab } from '../../components/shabib/ShabibCommissionsTab'
+import { ownerDecisionSummary } from '@/lib/ownerDecisions'
 
 type Tab =
   | 'team-tasks'
@@ -296,10 +297,10 @@ export default function ShabibsCornerPage() {
           </GlossyBlackCard>
           <GlossyBlackCard accent="tricolor" className="p-4">
             <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-white/80">
-              <span>Owner Approvals Waiting</span> <ShieldCheck size={14} className="text-[#ebc97c]" />
+              <span>Waiting for your decision</span> <ShieldCheck size={14} className="text-[#ebc97c]" />
             </div>
             <div className="mt-2 font-mono text-[22px] font-bold tabular-nums text-white">{ap.total_pending}</div>
-            <div className="mt-0.5 text-xs text-white/70">{ap.master_requests.length} Master Log · {ap.seal_requests.length} Seals</div>
+            <div className="mt-0.5 text-xs text-white/70">{ownerDecisionSummary(ap.counts)}</div>
           </GlossyBlackCard>
           <GlossyBlackCard accent="emerald" className="p-4">
             <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-[#34d399]">

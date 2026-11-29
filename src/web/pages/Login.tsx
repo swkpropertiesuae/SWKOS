@@ -17,6 +17,7 @@ import { useMeta } from '../lib/meta'
 import { clearMobileSession, getMobileDeviceAuthPayload, isNativeMobile, setMobileSession } from '../lib/mobileBridge'
 import { clearFastQueryCache } from '../lib/prefetch'
 import { BracketButton, LiveStatusDot, SectionEyebrow } from '../components/ui/SwissPrimitives'
+import { BRAND } from '@/lib/brand'
 
 const WEBSITE_TEAM = SWK_TEAM_PROFILES.filter(m => m.onWebsite && m.photo)
 
@@ -96,14 +97,14 @@ export function Login() {
               aria-label="SWK Properties Dubai"
             >
               <img
-                src="/brand/web/swk-icon-192.webp?v=swk-8k-v2"
+                src={BRAND.icon}
                 width={34}
                 height={34}
                 alt="SWK Properties Emblem"
                 className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 object-contain"
               />
               <img
-                src="/brand/web/swk-logo-light.webp?v=swk-8k-v2"
+                src={BRAND.logoLight}
                 width={120}
                 height={52}
                 alt="SWK Properties"
@@ -375,8 +376,8 @@ export function Login() {
         <div className="mx-auto flex max-w-[1260px] flex-wrap items-center justify-between gap-4 px-4 py-3.5 text-[11.5px] text-white/75 sm:px-8">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-2">
-              <img src="/brand/web/swk-icon-192.webp?v=swk-8k-v2" alt="" className="h-6 w-6 object-contain" />
-              <img src="/brand/web/swk-logo-dark.webp?v=swk-8k-v2" alt={SWK_COMPANY_NAME} className="h-6 w-auto object-contain" />
+              <img src={BRAND.icon} alt="" className="h-6 w-6 object-contain" />
+              <img src={BRAND.logoDark} alt={SWK_COMPANY_NAME} className="h-6 w-auto object-contain" />
             </span>
             <span className="hidden text-white/25 sm:inline" aria-hidden>|</span>
             <span>

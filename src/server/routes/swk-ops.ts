@@ -17,6 +17,7 @@ import { attendanceClock, ensureTeamGroup, postAutomationMessage } from './chat'
 import { checkEmployeeAndDocumentExpiries, computeMonthlyTargetSummaries, notifyEmployeeTargets } from '../domain/compliance'
 import { UAE_COMMUNITIES } from '../../shared/uae-catalog/communities'
 import type { EmirateName } from '../../shared/uae-catalog/types'
+import { ownerDecisionCounts } from '../domain/owner-approvals'
 
 export function computeDubaiShiftInfo(now = new Date(), clientVariableHours = false) {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -218,9 +219,7 @@ export async function sendOwnerMorningBriefing() {
   const leasingDeals = q.val<number>(`SELECT COUNT(*) FROM jobs WHERE department_division = 'Leasing' AND job_status NOT IN ('Completed','Cancelled') AND deleted_at IS NULL`) ?? 0
   const newLeads = q.val<number>(`SELECT COUNT(*) FROM leads WHERE status = 'New' AND deleted_at IS NULL`) ?? 0
   const todayVisits = q.val<number>(`SELECT COUNT(*) FROM viewings WHERE substr(scheduled_at, 1, 10) = ? AND status NOT IN ('Cancelled') AND deleted_at IS NULL`, today) ?? 0
-  const pendingRecycle = q.val<number>(`SELECT COUNT(*) FROM recycle_bin_requests WHERE status = 'Pending Owner Approval' AND deleted_at IS NULL`) ?? 0
-  const pendingWithdrawals = q.val<number>(`SELECT COUNT(*) FROM deal_withdrawals WHERE status IN ('Pending Manager Review','Pending Owner (Shabib Siraj) Approval') AND deleted_at IS NULL`) ?? 0
-  const pendingAdminDecisions = q.val<number>(`SELECT COUNT(*) FROM approval_requests WHERE status = 'Pending'`) ?? 0
+  const owner = ownerDecisionCounts()
 
   const text = [
     `🇸🇼🇰 *SWK PROPERTIES — OWNER MORNING BRIEF (${today})*`,
@@ -230,7 +229,7 @@ export async function sendOwnerMorningBriefing() {
     `• *Leasing Pipeline*: ${leasingDeals} active deals`,
     `• *Unassigned / New Leads*: ${newLeads}`,
     `• *Site Visits Scheduled Today*: ${todayVisits}`,
-    `• *Awaiting Your Owner Approval*: ${pendingRecycle} Recycle Bin deletions | ${pendingWithdrawals} Deal Withdrawals | ${pendingAdminDecisions} Manager Admin Decisions`,
+    `• *Awaiting Your Decision (${owner.total})*: ${owner.master_log} Master Log changes | ${owner.seals} Seal/Signature requests | ${owner.deletes} Delete requests | ${owner.admin_decisions} Admin decisions | ${owner.withdrawals} Deal withdrawals${owner.withdrawals_in_review ? ` (+${owner.withdrawals_in_review} still with the Manager)` : ''}`,
     `• *Next Automated Report*: 10:30 AM Staff Attendance & Contemptor Report (10:05 AM grace cutoff).`,
   ].join('\n')
 

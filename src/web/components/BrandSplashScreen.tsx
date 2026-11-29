@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { BRAND } from '@/lib/brand'
 
 /**
  * Zero-Latency Institutional SWK Launch Veil.
@@ -41,7 +42,7 @@ export function BrandSplashScreen({
     >
       <div className="relative z-10 flex w-full max-w-[340px] flex-col items-center rounded-[12px] border border-[#e2e6ec] bg-white px-8 py-8 text-center shadow-[0_6px_24px_-8px_rgba(15,42,51,0.12)]">
         <img
-          src="/brand/web/swk-logo-light.webp?v=swk-8k-v2"
+          src={BRAND.logoLight}
           alt="SWK Properties"
           className="h-16 w-auto object-contain"
         />
