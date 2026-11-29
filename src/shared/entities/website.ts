@@ -82,7 +82,7 @@ export const website: EntityDef[] = [
 ]
 
 export const WEBSITE_URL = 'https://www.swkpropertiesuae.com'
-export const WEBSITE_REPO_DEFAULT = 'swkpropertiesuae/swkproperty.com'
+export const WEBSITE_REPO_DEFAULT = 'swkpropertiesuae/swkpropertiesuae.com'
 export const websiteImage = (p: string | null | undefined) => {
   if (!p) return ''
   const s = p.trim()
