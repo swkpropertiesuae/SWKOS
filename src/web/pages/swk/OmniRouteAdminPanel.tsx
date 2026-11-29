@@ -57,6 +57,8 @@ export interface OmniPreset {
 
 export interface OmniRouteItem {
   id: number
+  /** Provider is on the Owner's blocked list: the router never sends anything to it. */
+  blocked?: boolean
   label: string
   provider_key: string
   base_url: string
@@ -121,6 +123,8 @@ export interface OmniGovernanceSettings {
   ai_allow_nonvault_vision_free: boolean
   ai_staff_daily_req_limit: number
   ai_staff_rpm_limit: number
+  /** Providers no data may be sent to. Only the Owner can change this list. */
+  ai_blocked_providers: string[]
 }
 
 interface RoutesResponse {
@@ -207,6 +211,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
     ai_allow_nonvault_vision_free: false,
     ai_staff_daily_req_limit: 150,
     ai_staff_rpm_limit: 10,
+    ai_blocked_providers: ['deepseek'],
   })
   const [settingsDirty, setSettingsDirty] = useState(false)
   const [savingSettings, setSavingSettings] = useState(false)
@@ -467,6 +472,35 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
           </button>
         </div>
 
+        <div className="mb-3 rounded-xl border border-line bg-soft p-3" data-testid="ai-blocked-providers">
+          <b className="block text-[13px] text-ink">Blocked AI providers</b>
+          <span className="block text-[12px] text-muted">
+            No company or client data is ever sent to a blocked provider. DeepSeek is blocked by default because it stores data in China.
+            {isOwnerSwkUser(me) ? ' Only you (the Owner) can change this list.' : ' Only the Owner can change this list.'}
+          </span>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
+            {presets.map(p => (
+              <label key={p.key} className="flex items-center gap-1.5 text-[12.5px]">
+                <input
+                  type="checkbox"
+                  disabled={!isOwnerSwkUser(me)}
+                  checked={(settingsForm.ai_blocked_providers ?? []).includes(p.key)}
+                  onChange={e => {
+                    setSettingsDirty(true)
+                    setSettingsForm(f => ({
+                      ...f,
+                      ai_blocked_providers: e.target.checked
+                        ? [...new Set([...(f.ai_blocked_providers ?? []), p.key])]
+                        : (f.ai_blocked_providers ?? []).filter(k => k !== p.key),
+                    }))
+                  }}
+                />
+                {p.label}
+              </label>
+            ))}
+          </div>
+        </div>
+
         <div className="grid gap-3 md:grid-cols-3 items-start">
           <label className="flex items-start gap-2.5 p-3 rounded-xl border border-line bg-soft cursor-pointer">
             <input
@@ -675,6 +709,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
                             <Shield size={11} /> PII-Shielded
                           </span>
                         )}
+                        {route.blocked && <Badge value="Blocked by Owner: never used" tone="red" />}
                         <span className="text-[11.5px] font-mono text-muted">P{route.priority}</span>
                         {status === 'cooldown' && (
                           <Badge value={`Cooldown ${formatCountdown(cdRemaining)}`} tone="red" />

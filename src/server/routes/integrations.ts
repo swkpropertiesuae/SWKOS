@@ -32,7 +32,7 @@ import {
   RESTRICTED_HR_PII_ENTITIES,
 } from '../../shared/swk-staff-access'
 import { assertSealOrSignatureAuthorized,hasApprovedSealUsage } from './seal-approvals'
-import { buildEinvoiceXml,submitEinvoice } from '../integrations/einvoice'
+import { buildEinvoiceXml,einvoiceReadiness,submitEinvoice } from '../integrations/einvoice'
 import { buildWps } from '../integrations/wps'
 import { closeYear,reopenYear,yearEndPreview } from '../integrations/yearend'
 import { importLines,autoMatch } from '../integrations/bank'
@@ -257,6 +257,9 @@ export default async function (app: FastifyInstance) {
   app.post('/api/finance/year-end/:id/reopen', async (req) => { need(req, 'finance', 'approve'); return reopenYear(idOf((req.params as any).id), req.ctx) })
 
   app.post('/api/finance/bank/auto-match', async (req) => { need(req, 'finance', 'edit'); return { matched: autoMatch((req.body as any)?.bank_account_id) } })
+
+  // UAE e-invoicing mandate: steps done, deadlines and days left.
+  app.get('/api/einvoice/readiness', async (req) => { need(req, 'finance', 'view'); return einvoiceReadiness() })
 
   app.get('/api/invoices/:id/einvoice.xml', async (req, reply) => {
     const id = idOf((req.params as any).id); getRecord(getDef('invoices'), id, req.ctx, { children: false }); need(req, 'finance', 'export')

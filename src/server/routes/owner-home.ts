@@ -4,6 +4,7 @@ import { getDef } from '../engine'
 import { forbidden, fromCents, todayStr } from '../util'
 import { isOwnerSwkUser } from '../../shared/swk-staff-access'
 import { OWNER_WITHDRAWAL_STATUS, ownerDecisionCounts } from '../domain/owner-approvals'
+import { einvoiceReadiness } from '../integrations/einvoice'
 
 /**
  * Owner Home: everything waiting for the Owner's decision in one list, plus today's numbers.
@@ -86,6 +87,8 @@ export default async function ownerHomeRoutes(app: FastifyInstance) {
     const monthStart = `${today.slice(0, 7)}-01`
     return {
       decisions: ownerDecisionItems(),
+      // Legal deadlines the Owner must act on (shown only when close or missed).
+      einvoicing: (() => { const r = einvoiceReadiness(today); return r.level === 'warn' || r.level === 'overdue' ? r : null })(),
       counts: ownerDecisionCounts(),
       today: {
         date: today,
