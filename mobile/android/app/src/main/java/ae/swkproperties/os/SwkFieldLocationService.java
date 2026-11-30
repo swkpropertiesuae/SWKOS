@@ -554,7 +554,7 @@ public class SwkFieldLocationService extends Service {
             .setContentTitle(getString(R.string.duty_notification_title))
             .setContentText(locationLabel)
             .setSmallIcon(R.drawable.ic_stat_swk)
-            .setColor(ContextCompat.getColor(this, R.color.swk_mint))
+            .setColor(ContextCompat.getColor(this, R.color.swk_brass))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)

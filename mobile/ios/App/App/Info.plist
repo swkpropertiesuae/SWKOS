@@ -31,6 +31,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
@@ -117,6 +119,10 @@
 	<string>Used while an active SWK Field Duty viewing session is running so live route breadcrumbs remain accurate if the screen locks.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Used to verify location for SWK Field Duty sessions and check-ins.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Used when you choose a photo or document from your library to attach to a lead, listing, inspection or deal file.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Used when you save a brochure image, QR code or exported document to your Photos.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Used for two-way voice audio during SWK SIP softphone calls.</string>
 	<key>UIBackgroundModes</key>
@@ -124,7 +130,6 @@
 		<string>audio</string>
 		<string>voip</string>
 		<string>location</string>
-		<string>fetch</string>
 		<string>remote-notification</string>
 	</array>
 	<key>UILaunchStoryboardName</key>
@@ -148,6 +153,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleLightContent</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 </dict>

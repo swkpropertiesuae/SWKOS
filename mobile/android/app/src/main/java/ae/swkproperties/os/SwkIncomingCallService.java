@@ -94,7 +94,7 @@ public final class SwkIncomingCallService {
 
         Notification publicLockScreenVersion = new NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_swk)
-            .setColor(ContextCompat.getColor(context, R.color.swk_mint))
+            .setColor(ContextCompat.getColor(context, R.color.swk_brass))
             .setContentTitle("SWK Incoming Call")
             .setContentText("Unlock device to view caller details")
             .setCategory(NotificationCompat.CATEGORY_CALL)
@@ -104,7 +104,7 @@ public final class SwkIncomingCallService {
         Person callerPerson = new Person.Builder().setName(safeCaller).setImportant(true).build();
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_swk)
-            .setColor(ContextCompat.getColor(context, R.color.swk_mint))
+            .setColor(ContextCompat.getColor(context, R.color.swk_brass))
             .setContentTitle(safeCaller)
             .setContentText(subtitle)
             .setCategory(NotificationCompat.CATEGORY_CALL)

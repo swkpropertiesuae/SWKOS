@@ -381,6 +381,10 @@ function setLockState(patch: Partial<MobileLockSnapshot>) {
   }
 }
 
+export function getMobileLockSnapshot(): MobileLockSnapshot {
+  return lockSnapshot
+}
+
 export function useMobileLockState(): MobileLockSnapshot {
   return useSyncExternalStore(
     listener => {

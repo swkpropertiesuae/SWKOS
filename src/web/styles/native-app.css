@@ -1,0 +1,140 @@
+/* ============================================================================
+   SWK OS phone apps (Android / iOS, Capacitor). Applies only when <html> carries
+   .swk-native-app (set in main.tsx), so the website is unaffected.
+
+   Android 15+/16 and iOS draw the app edge-to-edge under the status bar and the
+   gesture bar. Capacitor exposes the system insets as --safe-area-inset-* (Android)
+   and env(safe-area-inset-*) (iOS); both are read through --swk-safe-*.
+   ========================================================================== */
+@layer components {
+  html.swk-native-app {
+    --swk-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --swk-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
+  }
+
+  /* Brand petrol strip behind the status bar on every screen (sign-in, lock, workspace). */
+  html.swk-native-app body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--swk-safe-top);
+    background: #0f2a33;
+    z-index: 2147483000;
+    pointer-events: none;
+  }
+
+  /* Header sits below the status bar and stays sticky. */
+  html.swk-native-app .swk-top {
+    padding-top: var(--swk-safe-top);
+    height: calc(56px + var(--swk-safe-top));
+  }
+  html.swk-native-app .swk-live-stack {
+    top: calc(66px + var(--swk-safe-top));
+  }
+  html.swk-native-app .overlay {
+    padding-top: calc(clamp(12px, 3vh, 24px) + var(--swk-safe-top));
+    padding-bottom: calc(clamp(12px, 3vh, 24px) + var(--swk-safe-bottom));
+  }
+  html.swk-native-app .toast-stack {
+    bottom: calc(76px + var(--swk-safe-bottom));
+  }
+
+  @media (max-width: 959px) {
+    html.swk-native-app .swk-app-sidebar {
+      padding-top: var(--swk-safe-top);
+      padding-bottom: var(--swk-safe-bottom);
+    }
+  }
+
+  @media (max-width: 768px) {
+    html.swk-native-app .swk-top {
+      height: calc(54px + var(--swk-safe-top));
+    }
+    html.swk-native-app .swk-live-stack {
+      top: calc(62px + var(--swk-safe-top));
+    }
+    html.swk-native-app .overlay {
+      padding: calc(8px + var(--swk-safe-top)) 8px calc(8px + var(--swk-safe-bottom));
+    }
+    html.swk-native-app .modal {
+      max-height: calc(100dvh - 16px - var(--swk-safe-top) - var(--swk-safe-bottom));
+    }
+    html.swk-native-app .swk-mobile-bottom-nav {
+      height: calc(60px + var(--swk-safe-bottom));
+      padding-bottom: var(--swk-safe-bottom);
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+    html.swk-native-app .swk-main {
+      padding-bottom: calc(92px + var(--swk-safe-bottom));
+    }
+    /* 44px minimum touch targets on the dock (Apple HIG / Material). */
+    html.swk-native-app .swk-mnav-item {
+      min-height: 48px;
+    }
+    html.swk-native-app .swk-mnav-item:active {
+      background: rgba(212, 167, 82, 0.24);
+    }
+  }
+
+  /* While typing, the dock would float above the keyboard and hide the field. */
+  html.swk-native-app.swk-kb-open .swk-mobile-bottom-nav {
+    display: none;
+  }
+  html.swk-native-app.swk-kb-open .swk-main {
+    padding-bottom: 16px;
+  }
+
+  /* Short status notices: offline, saved to Downloads, press back again. */
+  .swk-native-notice {
+    position: fixed;
+    left: 50%;
+    top: calc(var(--swk-safe-top, 0px) + 64px);
+    z-index: 2147482000;
+    max-width: calc(100vw - 32px);
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 167, 82, 0.45);
+    background: #0f2a33;
+    color: #ffffff;
+    font: 500 13px/1.35 var(--font-sans, system-ui, sans-serif);
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(15, 42, 51, 0.28);
+    opacity: 0;
+    transform: translate(-50%, -10px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    pointer-events: none;
+  }
+  .swk-native-notice.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .swk-native-notice[data-tone='ok'] {
+    border-color: rgba(22, 101, 52, 0.9);
+    background: #166534;
+  }
+  .swk-native-notice[data-tone='warn'] {
+    border-color: rgba(212, 167, 82, 0.9);
+  }
+  .swk-native-notice[data-tone='error'] {
+    border-color: rgba(159, 18, 57, 0.9);
+    background: #9f1239;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .swk-native-notice {
+      transition: none;
+    }
+  }
+
+  @media print {
+    html.swk-native-app body::before,
+    .swk-native-notice {
+      display: none !important;
+    }
+  }
+}

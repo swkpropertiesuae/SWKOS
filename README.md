@@ -146,6 +146,7 @@ bash tests/run-all.sh        # All API suites, each on a fresh server (build fir
 | Topic | Document |
 | :--- | :--- |
 | Run and update the live server, backups, password reset, troubleshooting | [docs/OPERATIONS-RUNBOOK.md](docs/OPERATIONS-RUNBOOK.md) |
+| Android and iOS apps: features, building, store submission | [docs/MOBILE-APP.md](docs/MOBILE-APP.md) |
 | Production architecture and the AWS setup | [docs/DEPLOY-FREE.md](docs/DEPLOY-FREE.md), [docs/DEPLOY.md](docs/DEPLOY.md) |
 | Accounts, roles, passwords, who sees what | [docs/ACCESS-AND-PASSWORDS.md](docs/ACCESS-AND-PASSWORDS.md) |
 | Attendance, Wi-Fi lock, reception QR | [docs/ATTENDANCE.md](docs/ATTENDANCE.md) |

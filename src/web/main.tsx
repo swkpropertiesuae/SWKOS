@@ -19,6 +19,7 @@ import { DialogProvider } from './ui/kit';
 import { applyLangToDocument,startDomTranslator } from './lib/i18n';
 import { startOfflineSync } from './lib/offlineQueue';
 import { installFastQueryCacheSync, warmCoreRoutesOnIdle } from './lib/prefetch';
+import { installNativeShell } from './lib/nativeShell';
 
 class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null }
@@ -57,6 +58,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error
 }
 
 applyLangToDocument()
+installNativeShell()
 startOfflineSync()
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && !(window as any).Capacitor?.isNativePlatform?.()) {
   void navigator.serviceWorker.register('/sw.js').catch(() => {})

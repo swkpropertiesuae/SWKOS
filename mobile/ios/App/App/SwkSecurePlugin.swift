@@ -46,6 +46,8 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
         CAPPluginMethod(name: "consumeLaunchRoute", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startCallAudioService", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopCallAudioService", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveFile", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "printPage", returnType: CAPPluginReturnPromise),
     ]
 
     private let keychainService = "ae.swkproperties.os.secure"
@@ -782,5 +784,106 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
 
     @objc func stopCallAudioService(_ call: CAPPluginCall) {
         call.resolve()
+    }
+
+    // MARK: - Files & printing
+    // WKWebView ignores <a download> on blob: URLs and window.print(). The web layer
+    // (src/web/lib/nativeShell.ts) routes those through these two methods instead.
+
+    private static let maxSaveBytes = 60 * 1024 * 1024
+
+    static func safeFileName(_ raw: String?) -> String {
+        var name = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if let slash = name.lastIndex(where: { $0 == "/" || $0 == "\\" }) {
+            name = String(name[name.index(after: slash)...])
+        }
+        let banned = CharacterSet(charactersIn: ":*?\"<>|").union(.controlCharacters)
+        name = String(name.unicodeScalars.map { banned.contains($0) ? "_" : Character($0) })
+        while name.hasPrefix(".") { name.removeFirst() }
+        if name.isEmpty { name = "SWK-document" }
+        if name.count > 120 { name = String(name.suffix(120)) }
+        return name
+    }
+
+    private func presentingController() -> UIViewController? {
+        var top = bridge?.viewController
+        while let presented = top?.presentedViewController { top = presented }
+        return top
+    }
+
+    /// Saves a file the web app produced and opens the iOS share sheet
+    /// (Save to Files, AirDrop, Print, Mail, open in Numbers/Excel/Books).
+    @objc func saveFile(_ call: CAPPluginCall) {
+        guard var b64 = call.getString("base64"), !b64.isEmpty else {
+            call.reject("file_empty")
+            return
+        }
+        if b64.hasPrefix("data:"), let comma = b64.firstIndex(of: ",") {
+            b64 = String(b64[b64.index(after: comma)...])
+        }
+        guard let data = Data(base64Encoded: b64, options: .ignoreUnknownCharacters), !data.isEmpty else {
+            call.reject("file_decode_failed")
+            return
+        }
+        if data.count > Self.maxSaveBytes {
+            call.reject("file_too_large")
+            return
+        }
+        let fileName = Self.safeFileName(call.getString("fileName"))
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("swk-share", isDirectory: true)
+        let url = dir.appendingPathComponent(fileName)
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            if FileManager.default.fileExists(atPath: url.path) {
+                try FileManager.default.removeItem(at: url)
+            }
+            try data.write(to: url, options: [.atomic, .completeFileProtection])
+        } catch {
+            call.reject("file_save_failed")
+            return
+        }
+        DispatchQueue.main.async {
+            guard let presenter = self.presentingController() else {
+                call.reject("file_save_failed")
+                return
+            }
+            let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            if let pop = sheet.popoverPresentationController {
+                pop.sourceView = presenter.view
+                pop.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.maxY - 80, width: 1, height: 1)
+                pop.permittedArrowDirections = []
+            }
+            sheet.completionWithItemsHandler = { _, completed, _, _ in
+                // The share sheet has finished with its own copy; do not leave client documents in tmp.
+                try? FileManager.default.removeItem(at: url)
+                _ = completed
+            }
+            presenter.present(sheet, animated: true) {
+                call.resolve(["saved": false, "location": "share", "fileName": fileName, "opened": true])
+            }
+        }
+    }
+
+    /// Prints (or saves as PDF) whatever the WebView is showing, via the system print sheet.
+    @objc func printPage(_ call: CAPPluginCall) {
+        let jobName = Self.safeFileName(call.getString("jobName") ?? "SWK OS document")
+        DispatchQueue.main.async {
+            guard let webView = self.bridge?.webView, UIPrintInteractionController.isPrintingAvailable else {
+                call.reject("print_unavailable")
+                return
+            }
+            let info = UIPrintInfo(dictionary: nil)
+            info.jobName = jobName
+            info.outputType = .general
+            let controller = UIPrintInteractionController.shared
+            controller.printInfo = info
+            controller.printFormatter = webView.viewPrintFormatter()
+            if UIDevice.current.userInterfaceIdiom == .pad, let view = self.bridge?.viewController?.view {
+                controller.present(from: CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1), in: view, animated: true, completionHandler: nil)
+            } else {
+                controller.present(animated: true, completionHandler: nil)
+            }
+            call.resolve()
+        }
     }
 }

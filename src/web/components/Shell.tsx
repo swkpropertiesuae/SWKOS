@@ -418,6 +418,18 @@ export function Shell() {
     rememberVisit(loc.pathname, loc.search)
   }, [loc.pathname, loc.search])
 
+  // In-app navigation requests from notifications, deep links and the phone app's back button
+  // (src/web/lib/nativeShell.ts). Registered for every signed-in user, staff and client portal alike.
+  useEffect(() => {
+    const onNavigate = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ url?: string; replace?: boolean }>)?.detail
+      const target = String(detail?.url || '').trim()
+      if (target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')) nav(target, { replace: detail?.replace === true })
+    }
+    window.addEventListener('swk:navigate', onNavigate)
+    return () => window.removeEventListener('swk:navigate', onNavigate)
+  }, [nav])
+
   useEffect(() => {
     if (!isStaff) return
     let disposed = false
@@ -426,22 +438,16 @@ export function Shell() {
       if (disposed) fn()
       else disposePush = fn
     })
-    const onNavigate = (ev: Event) => {
-      const target = String((ev as CustomEvent<{ url?: string }>)?.detail?.url || '').trim()
-      if (target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')) nav(target)
-    }
     const onSipWake = () => {
       void sipClient.init(true)
     }
     const onSipCallEnded = () => {
       void sipClient.hangup()
     }
-    window.addEventListener('swk:navigate', onNavigate)
     window.addEventListener('swk:sip-wake', onSipWake)
     window.addEventListener('swk:sip-call-ended', onSipCallEnded)
     return () => {
       disposed = true
-      window.removeEventListener('swk:navigate', onNavigate)
       window.removeEventListener('swk:sip-wake', onSipWake)
       window.removeEventListener('swk:sip-call-ended', onSipCallEnded)
       disposePush?.()
