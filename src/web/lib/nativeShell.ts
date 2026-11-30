@@ -522,7 +522,7 @@ function installHaptics() {
   document.addEventListener(
     'click',
     ev => {
-      const el = (ev.target as Element | null)?.closest?.('.swk-mnav-item, [data-haptic]')
+      const el = (ev.target as Element | null)?.closest?.('.swk-tabbar-item, [data-haptic]')
       if (el) void haptics.impact({ style: 'LIGHT' }).catch(() => {})
     },
     { capture: true, passive: true },

@@ -16,7 +16,6 @@ import {
   LifeBuoy,
   Lock,
   LogOut,
-  MapPin,
   MapPinned,
   Menu,
   MessagesSquare,
@@ -54,6 +53,7 @@ import { SwissAtmosphereBackdrop } from './ui/ShaderBackground'
 import { CustomiseUiDrawer } from './CustomiseUiDrawer'
 import { PinnedQuickDock } from './PinnedQuickDock'
 import { FloatingQuickPad } from './FloatingQuickPad'
+import { MobileTabBar } from './MobileTabBar'
 import { clearAllUiPrefsCache, useUiCustomization } from '../lib/uiCustomization'
 import { isColorDark } from '@shared/ui-customization'
 import { clearFastQueryCache, preloadRoute } from '../lib/prefetch'
@@ -346,7 +346,7 @@ function BackButton({ startPage }: { startPage: string }) {
     else nav(parentPath(loc.pathname, startPage))
   }
   return (
-    <button type="button" className="btn outline sm shrink-0" onClick={goBack} aria-label="Back to the previous page" title="Back (Alt + Left arrow)" data-testid="back-button">
+    <button type="button" className="btn outline sm shrink-0 swk-back-btn" onClick={goBack} aria-label="Back to the previous page" title="Back (Alt + Left arrow)" data-testid="back-button">
       <ArrowLeft size={15} /> <span className="swk-hide-sm">Back</span>
     </button>
   )
@@ -518,13 +518,21 @@ export function Shell() {
             />
           </Link>
 
-          {/* Mobile compact location/office pill */}
-          <div className="flex min-w-0 flex-1 flex-col items-center justify-center md:hidden">
-            <span className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted leading-none">SWK Dubai HQ</span>
-            <span className="mt-0.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-ink truncate max-w-[165px]">
-              <MapPin size={12} className="text-[#166534] shrink-0" />
-              <span className="truncate">{isHome ? 'Sheikh Zayed Rd' : pageTitle}</span>
-            </span>
+          {/* Phone title: section eyebrow + page name, animated on each screen change */}
+          <div className="swk-mtitle md:hidden" aria-hidden="true">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.div
+                key={loc.pathname}
+                className="swk-mtitle-inner"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <span className="swk-mtitle-eyebrow">{isHome ? 'SWK Properties' : here?.section.label || 'SWK OS'}</span>
+                <span className="swk-mtitle-text">{isHome ? 'Home' : pageTitle}</span>
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           <div className="swk-top-title">
@@ -551,7 +559,7 @@ export function Shell() {
           {!mustChangePw && (
             <button
               type="button"
-              className="swk-tbtn !w-auto px-2.5 gap-1.5"
+              className="swk-tbtn swk-hide-sm !w-auto px-2.5 gap-1.5"
               onClick={uiCustom.toggleDrawer}
               aria-label="Customise UI (Alt+U)"
               title="Customise UI — Colors, Fonts, Highlights, Pin & Drag (Alt+U)"
@@ -698,59 +706,26 @@ export function Shell() {
           </main>
         </div>
 
-        {/* Floating Pill Mobile Bottom Navigation with Raised Center QR/Scan Orb (@siren.uix + Editorial Inspiration) */}
+        {/* Phone tab bar: floating, animated highlight, hides while scrolling down (components/MobileTabBar.tsx) */}
         {isStaff ? (
-          <nav className="swk-mobile-bottom-nav no-print" aria-label="Mobile quick navigation">
-            <NavLink to={startPage} className={({ isActive }) => cls('swk-mnav-item relative', (isActive || loc.pathname === '/dashboard') && 'active')}>
-              <LayoutGrid size={19} />
-              <span>Home</span>
-            </NavLink>
-            <NavLink to="/chat" className={({ isActive }) => cls('swk-mnav-item relative', isActive && 'active')} aria-label={`Inside messenger${chatUnread > 0 ? `, ${chatUnread} unread` : ''}`}>
-              <MessagesSquare size={19} />
-              {chatUnread > 0 && (
-                <span className="absolute top-1 right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#dc2626] text-white text-[9.5px] font-bold grid place-items-center leading-none border-2 border-white">
-                  {chatUnread > 99 ? '99+' : chatUnread}
-                </span>
-              )}
-              <span>Inside</span>
-            </NavLink>
-
-            <Link to="/reception-qr" className="swk-mnav-orb" aria-label="Office QR Check-In">
-              <span className="swk-mnav-orb-btn">
-                <QrCode size={22} />
-              </span>
-            </Link>
-
-            <NavLink to={canAi ? '/ai' : '/calendar'} className={({ isActive }) => cls('swk-mnav-item relative', isActive && 'active')}>
-              <Sparkles size={19} />
-              <span>{canAi ? 'AI' : 'Calendar'}</span>
-            </NavLink>
-
-            <button
-              type="button"
-              onClick={() => setOpsSheet(o => !o)}
-              aria-expanded={opsSheet}
-              aria-label="Field, Calling and All Company Ops"
-              className={cls('swk-mnav-item relative', (opsSheet || isFieldOrVoicePath) && 'active')}
-            >
-              <Wrench size={19} />
-              {(sipSnap.activeCall || sipSnap.registration === 'registered') && (
-                <span className={cls('absolute top-1.5 right-3 size-2 rounded-full', sipSnap.activeCall ? 'bg-[#166534]' : 'bg-[#d4a752]')} />
-              )}
-              <span>Apps</span>
-            </button>
-          </nav>
+          <MobileTabBar
+            label="Mobile quick navigation"
+            tabs={[
+              { key: 'home', label: 'Home', icon: <LayoutGrid size={20} />, to: startPage, active: !opsSheet && (loc.pathname === startPage || loc.pathname === '/dashboard') },
+              { key: 'inside', label: 'Inside', icon: <MessagesSquare size={20} />, to: '/chat', active: !opsSheet && loc.pathname.startsWith('/chat'), badge: chatUnread, ariaLabel: `Inside messenger${chatUnread > 0 ? `, ${chatUnread} unread` : ''}` },
+              { key: 'checkin', label: 'Check-in', icon: <QrCode size={20} />, to: '/reception-qr', active: !opsSheet && (loc.pathname.startsWith('/reception-qr') || loc.pathname.startsWith('/qr-checkin')), ariaLabel: 'Office QR Check-In' },
+              { key: 'ai', label: canAi ? 'AI' : 'Calendar', icon: <Sparkles size={20} />, to: canAi ? '/ai' : '/calendar', active: !opsSheet && loc.pathname.startsWith(canAi ? '/ai' : '/calendar') },
+              { key: 'apps', label: 'Apps', icon: <Wrench size={20} />, onClick: () => setOpsSheet(o => !o), active: opsSheet || (isFieldOrVoicePath && !loc.pathname.startsWith('/reception-qr')), dot: sipSnap.activeCall ? 'green' : sipSnap.registration === 'registered' ? 'gold' : null, ariaLabel: 'Field, Calling and All Company Ops' },
+            ]}
+          />
         ) : (
-          <nav className="swk-mobile-bottom-nav no-print" aria-label="Portal quick navigation">
-            <NavLink to="/portal" className={({ isActive }) => cls('swk-mnav-item col-span-3', isActive && 'active')}>
-              <LayoutGrid size={19} />
-              <span>Service Portal</span>
-            </NavLink>
-            <button type="button" onClick={() => setPalette(true)} className="swk-mnav-item col-span-2">
-              <Search size={19} />
-              <span>Search</span>
-            </button>
-          </nav>
+          <MobileTabBar
+            label="Portal quick navigation"
+            tabs={[
+              { key: 'portal', label: 'Service Portal', icon: <LayoutGrid size={20} />, to: '/portal', active: loc.pathname.startsWith('/portal') },
+              { key: 'search', label: 'Search', icon: <Search size={20} />, onClick: () => setPalette(true), active: palette },
+            ]}
+          />
         )}
       </div>
 
@@ -770,13 +745,19 @@ export function Shell() {
               role="dialog"
               aria-modal="true"
               aria-label="Field, Calling and Company Operations"
-              initial={{ y: 32, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 32, opacity: 0 }}
-              transition={{ duration: 0.16 }}
-              className="swk-ops-sheet max-h-[84dvh] overflow-y-auto rounded-t-xl border-t border-line bg-card px-5 pt-4 pb-[calc(84px+env(safe-area-inset-bottom,0px))] shadow-xl space-y-4"
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', bounce: 0.12, duration: 0.42 }}
+              drag="y"
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0, bottom: 0.6 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 110 || info.velocity.y > 600) setOpsSheet(false)
+              }}
+              className="swk-ops-sheet max-h-[84dvh] overflow-y-auto rounded-t-[22px] border-t border-line bg-card px-5 pt-3 pb-[calc(96px+var(--swk-safe-bottom,env(safe-area-inset-bottom,0px)))] shadow-xl space-y-4"
             >
-              <div className="mx-auto h-1 w-10 rounded-full bg-line-strong" />
+              <div className="mx-auto h-1.5 w-11 rounded-full bg-line-strong" aria-hidden="true" />
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
