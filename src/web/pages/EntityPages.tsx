@@ -1,4 +1,6 @@
 import { documentNotice,useDocumentSeal } from '@shared/document-presentation'
+import { useIsPhone } from '../lib/useIsPhone'
+import { RecordPhoneHero } from '../components/RecordPhoneHero'
 import { SenderSelect } from './EmailPage'
 import { PdfDownload,DocumentPrinter,SealChoice } from '../components/ui/document-printer'
 import { useEffect,useState } from 'react'
@@ -77,6 +79,7 @@ export function EntityRecordPage() {
   const [deleteReason, setDeleteReason] = useState('')
   const [followUpOpen, setFollowUpOpen] = useState(false)
   const [dialog, setDialog] = useState<{ name: string; props: any } | null>(null)
+  const isPhone = useIsPhone()
   useEffect(() => { setTab('details') }, [entity, id])
   if (entity === 'doc_templates' && !canAccessDocumentTemplates(me)) {
     return <ErrorBox error={new Error('Document Templates are restricted strictly to Owner, Admin, HR, and Office Admin.')} />
@@ -138,10 +141,8 @@ export function EntityRecordPage() {
   }
   const approvalBadge = rec.approval_status && rec.approval_status !== 'Not required' ? <Badge value={`Approval: ${rec.approval_status}`} tone={rec.approval_status === 'Approved' ? 'green' : rec.approval_status === 'Rejected' ? 'red' : 'amber'} /> : null
 
-  return (
-    <div className="fade-in record-page">
-      <PageHeader back={<Link className="btn grey" to={`/e/${entity}`}><ArrowLeft /> Back</Link>} icon={<Icon size={20} />} title={<span className="flex items-center gap-3 flex-wrap">{rec._title}{status && <Badge value={status} />}{approvalBadge}{rec.doc_type && <Badge value={rec.doc_type} tone="blue" />}</span>} subtitle={`${def.label} · last updated ${new Date(rec.updated_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`}
-        actions={<>
+  const updatedLabel = new Date(rec.updated_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  const actionsEl = <>
           {entity === 'tasks' && (
             <button type="button" className="btn bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45]" onClick={() => setFollowUpOpen(true)}>
               <MessageSquarePlus size={15} /> Follow Up{(rec._followup_count ?? 0) > 0 ? ` (${rec._followup_count})` : ''}
@@ -152,12 +153,31 @@ export function EntityRecordPage() {
           {PRINTABLE.has(entity) && <PdfDownload entity={entity} id={rid} />}
           {PRINTABLE.has(entity) && can(def.module, 'edit') && entity !== 'payslips' && <button className="btn outline" onClick={() => setDialog({ name: 'emailPdf', props: {} })}><MailIcon /> E-mail</button>}
           {SHAREABLE_ENTITIES.has(entity) && <button className="btn outline" onClick={() => setSharing(true)}><Share2 /> Share with client</button>}
-          {canDelete && <button className="btn red" onClick={() => void del_()}><Trash2 /> Delete</button>}
-          {canEdit && <button className="btn green" onClick={() => setEditing(true)}><Pencil /> Edit</button>}
+          {canDelete && <button className="btn red" data-danger onClick={() => void del_()}><Trash2 /> Delete</button>}
+          {canEdit && <button className="btn green" data-primary onClick={() => setEditing(true)}><Pencil /> Edit</button>}
           {more.length > 0 && <Dropdown className="btn outline" label={<MoreHorizontal size={16} />} items={more.map(a => ({ label: a.label, onClick: () => void a.run(helpers), danger: a.tone === 'red' }))} />}
-        </>} />
-      {sharing && <ShareWithClient entity={entity} ids={[rid]} label={String(rec._title ?? '')} onClose={() => setSharing(false)} />}
+        </>
+
+  return (
+    <div className="fade-in record-page">
+      {isPhone ? (
+        <RecordPhoneHero
+          icon={<Icon size={18} />}
+          eyebrow={def.label}
+          title={rec._title}
+          badges={(status || approvalBadge || rec.doc_type) ? <>{status && <Badge value={status} />}{approvalBadge}{rec.doc_type && <Badge value={rec.doc_type} tone="blue" />}</> : undefined}
+          updated={updatedLabel}
+          facts={facts.filter(f => f.name !== def.statusField).map(f => ({ key: f.name, label: f.label, value: <CellValue f={f} rec={rec} statusField={def.statusField} /> }))}
+          actions={actionsEl}
+        />
+      ) : (
+        <>
+      <PageHeader back={<Link className="btn grey" to={`/e/${entity}`}><ArrowLeft /> Back</Link>} icon={<Icon size={20} />} title={<span className="flex items-center gap-3 flex-wrap">{rec._title}{status && <Badge value={status} />}{approvalBadge}{rec.doc_type && <Badge value={rec.doc_type} tone="blue" />}</span>} subtitle={`${def.label} · last updated ${updatedLabel}`}
+        actions={actionsEl} />
       {facts.length > 0 && <div className="grid gap-3 mb-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-5">{facts.map(f => <div key={f.name} className="card px-4 py-3"><div className="text-[11.5px] font-semibold text-muted">{f.label}</div><div className="font-display font-extrabold text-[17px] text-ink mt-0.5 break-words"><CellValue f={f} rec={rec} statusField={def.statusField} /></div></div>)}</div>}
+        </>
+      )}
+      {sharing && <ShareWithClient entity={entity} ids={[rid]} label={String(rec._title ?? '')} onClose={() => setSharing(false)} />}
       {entity === 'tasks' && (
         <div className="card p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1">
