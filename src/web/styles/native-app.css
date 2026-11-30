@@ -41,7 +41,7 @@
     padding-bottom: calc(clamp(12px, 3vh, 24px) + var(--swk-safe-bottom));
   }
   html.swk-native-app .toast-stack {
-    bottom: calc(86px + var(--swk-safe-bottom));
+    bottom: calc(74px + var(--swk-safe-bottom));
   }
 
   @media (max-width: 959px) {
@@ -65,7 +65,7 @@
       max-height: calc(100dvh - 16px - var(--swk-safe-top) - var(--swk-safe-bottom));
     }
     html.swk-native-app .swk-main {
-      padding-bottom: calc(96px + var(--swk-safe-bottom));
+      padding-bottom: calc(80px + var(--swk-safe-bottom));
     }
   }
 
