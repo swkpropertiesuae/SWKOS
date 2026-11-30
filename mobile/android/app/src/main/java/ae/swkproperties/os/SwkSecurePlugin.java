@@ -9,7 +9,21 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.ActivityNotFoundException;
+import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.provider.MediaStore;
+import android.webkit.MimeTypeMap;
+import android.webkit.WebView;
+import androidx.core.content.FileProvider;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import android.provider.Settings;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
@@ -635,5 +649,164 @@ public class SwkSecurePlugin extends Plugin {
         } catch (RuntimeException ignored) {
         }
         call.resolve();
+    }
+
+    // ------------------------------------------------------------------ Files & printing
+    // Android WebView ignores <a download>, blob: window.open() and window.print(). The web layer
+    // (src/web/lib/nativeShell.ts) routes those through these two methods instead.
+
+    private static final int MAX_SAVE_BYTES = 60 * 1024 * 1024;
+
+    static String safeFileName(String raw) {
+        String name = raw == null ? "" : raw.trim();
+        int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        if (slash >= 0) name = name.substring(slash + 1);
+        name = name.replaceAll("[\\x00-\\x1f\\x7f:*?\"<>|]", "_").replaceAll("^\\.+", "");
+        if (name.isEmpty()) name = "SWK-document";
+        if (name.length() > 120) {
+            int dot = name.lastIndexOf('.');
+            String ext = dot > 0 && name.length() - dot <= 10 ? name.substring(dot) : "";
+            name = name.substring(0, 120 - ext.length()) + ext;
+        }
+        return name;
+    }
+
+    private static String resolveMime(String mime, String fileName) {
+        String m = mime == null ? "" : mime.trim().toLowerCase(Locale.ROOT);
+        int semi = m.indexOf(';');
+        if (semi >= 0) m = m.substring(0, semi).trim();
+        if (!m.isEmpty() && !"application/octet-stream".equals(m)) return m;
+        int dot = fileName.lastIndexOf('.');
+        if (dot >= 0) {
+            String guess = MimeTypeMap.getSingleton().getMimeTypeFromExtension(fileName.substring(dot + 1).toLowerCase(Locale.ROOT));
+            if (guess != null) return guess;
+        }
+        return "application/octet-stream";
+    }
+
+    /**
+     * Saves a file the web app produced (export, PDF, statement) and offers to open it.
+     * Android 10+: public Downloads/SWK OS via MediaStore (no storage permission needed).
+     * Android 7-9: app cache + share sheet, so nothing needs a storage permission.
+     */
+    @PluginMethod
+    public void saveFile(PluginCall call) {
+        String data = call.getString("base64");
+        if (data == null || data.isEmpty()) {
+            call.reject("file_empty");
+            return;
+        }
+        final String fileName = safeFileName(call.getString("fileName", "SWK-document"));
+        final String mime = resolveMime(call.getString("mimeType", ""), fileName);
+        final boolean open = Boolean.TRUE.equals(call.getBoolean("open", true));
+        final boolean shareOnly = Boolean.TRUE.equals(call.getBoolean("share", false));
+        getBridge().execute(() -> {
+            byte[] bytes;
+            try {
+                int comma = data.indexOf(',');
+                bytes = Base64.decode(data.startsWith("data:") && comma > 0 ? data.substring(comma + 1) : data, Base64.DEFAULT);
+            } catch (IllegalArgumentException e) {
+                call.reject("file_decode_failed");
+                return;
+            }
+            if (bytes.length == 0 || bytes.length > MAX_SAVE_BYTES) {
+                call.reject(bytes.length == 0 ? "file_empty" : "file_too_large");
+                return;
+            }
+            try {
+                Uri uri;
+                String location;
+                if (!shareOnly && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentResolver cr = getContext().getContentResolver();
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SWK OS");
+                    v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                    uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (uri == null) throw new IllegalStateException("insert_failed");
+                    try (OutputStream os = cr.openOutputStream(uri)) {
+                        if (os == null) throw new IllegalStateException("open_failed");
+                        os.write(bytes);
+                    }
+                    ContentValues done = new ContentValues();
+                    done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    cr.update(uri, done, null, null);
+                    location = "Downloads/SWK OS";
+                } else {
+                    File dir = new File(getContext().getCacheDir(), "swk-share");
+                    if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("mkdir_failed");
+                    File out = new File(dir, fileName);
+                    try (FileOutputStream fos = new FileOutputStream(out)) {
+                        fos.write(bytes);
+                    }
+                    uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", out);
+                    location = "share";
+                }
+                final Uri finalUri = uri;
+                final boolean viaShare = "share".equals(location);
+                final String finalLocation = location;
+                getBridge().executeOnMainThread(() -> {
+                    boolean opened = false;
+                    if (open || viaShare) opened = launchFileIntent(finalUri, mime, fileName, viaShare);
+                    JSObject r = new JSObject();
+                    r.put("saved", !viaShare);
+                    r.put("location", finalLocation);
+                    r.put("fileName", fileName);
+                    r.put("opened", opened);
+                    call.resolve(r);
+                });
+            } catch (Exception e) {
+                call.reject("file_save_failed");
+            }
+        });
+    }
+
+    private boolean launchFileIntent(Uri uri, String mime, String fileName, boolean share) {
+        FragmentActivity act = getActivity();
+        if (act == null || act.isFinishing()) return false;
+        Intent target;
+        if (share) {
+            target = new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, fileName);
+        } else {
+            target = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime);
+        }
+        target.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            act.startActivity(Intent.createChooser(target, share ? "Share " + fileName : "Open " + fileName));
+            return true;
+        } catch (ActivityNotFoundException e) {
+            if (share) return false;
+            // No viewer for this type (e.g. no spreadsheet app): fall back to the share sheet.
+            return launchFileIntent(uri, mime, fileName, true);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Prints (or saves as PDF) whatever the WebView is showing, via the system print dialog. */
+    @PluginMethod
+    public void printPage(PluginCall call) {
+        final String jobName = safeFileName(call.getString("jobName", "SWK OS document"));
+        FragmentActivity act = getActivity();
+        if (act == null || act.isFinishing() || getBridge() == null || getBridge().getWebView() == null) {
+            call.reject("print_unavailable");
+            return;
+        }
+        act.runOnUiThread(() -> {
+            try {
+                PrintManager pm = (PrintManager) act.getSystemService(Context.PRINT_SERVICE);
+                WebView wv = getBridge().getWebView();
+                if (pm == null) {
+                    call.reject("print_unavailable");
+                    return;
+                }
+                PrintDocumentAdapter adapter = wv.createPrintDocumentAdapter(jobName);
+                pm.print(jobName, adapter, new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+                call.resolve();
+            } catch (RuntimeException e) {
+                call.reject("print_unavailable");
+            }
+        });
     }
 }

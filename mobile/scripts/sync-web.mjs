@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -37,6 +37,28 @@ function validateApiBase(raw) {
   return clean
 }
 
+function textCorpus(dir) {
+  const parts = []
+  const walk = d => {
+    for (const entry of readdirSync(d, { withFileTypes: true })) {
+      const full = path.join(d, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (/\.(js|mjs|css|html|json|webmanifest|svg|txt)$/i.test(entry.name)) parts.push(readFileSync(full, 'utf8'))
+    }
+  }
+  walk(dir)
+  return parts.join('\n')
+}
+
+function dirBytes(dir) {
+  let total = 0
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    total += entry.isDirectory() ? dirBytes(full) : statSync(full).size
+  }
+  return total
+}
+
 export function syncWeb() {
   const distIndex = path.join(distWebDir, 'index.html')
   if (!existsSync(distIndex)) {
@@ -54,24 +76,45 @@ export function syncWeb() {
     /^app-icon-512\.png$/i,
     /^brand\/swk-app-icon\.png$/i,
     /^brand\/swk-emblem-8k-transparent\.png$/i,
+    /^brand\/swk-wordmark(-light)?-8k-transparent\.png$/i,
     /^brand\/os\/SWK_Emblem_Transparent_1024\.png$/i,
     /^brand\/os\/SWK_OS_Horizontal_Logo_Transparent_2048\.png$/i,
     /^brand\/site\/.*(2048|4096)\.png$/i,
     /^fonts\/(clash-display|general-sans|instrument-sans|plus-jakarta-sans)/i,
   ]
+  // Launch films, decks, brochures and payment plans (tens of MB each) are not packed into the app.
+  // They stay on the live server (public, served from the web root) and the app streams or opens them
+  // on demand: src/web/lib/nativeShell.ts rewrites these exact paths to API_BASE.
+  const REMOTE_EXT = /\.(mp4|m4v|mov|webm|pptx?|key|pdf|zip)$/i
+  const REMOTE_MAX_BYTES = 2 * 1024 * 1024
+  const remoteAssets = []
+  // Brand artwork that the app code never references (print / signage masters) also stays on the server.
+  const corpus = textCorpus(distWebDir)
+  const isUnusedBrandMaster = (rel, size) => rel.startsWith('brand/') && size > 150 * 1024 && !corpus.includes(rel)
+  const isRemoteAsset = (rel, size) =>
+    (rel.startsWith('media/') && (REMOTE_EXT.test(rel) || size > REMOTE_MAX_BYTES)) || isUnusedBrandMaster(rel, size)
+
   cpSync(distWebDir, wwwDir, {
     recursive: true,
     filter(src) {
       const rel = path.relative(distWebDir, src).replace(/\\/g, '/')
       if (!rel) return true
-      return !mobileExclude.some(rx => rx.test(rel))
+      if (mobileExclude.some(rx => rx.test(rel))) return false
+      const st = statSync(src)
+      if (st.isFile() && isRemoteAsset(rel, st.size)) {
+        remoteAssets.push(`/${rel}`)
+        return false
+      }
+      return true
     },
   })
+  remoteAssets.sort()
 
   const runtimeConfig = {
     API_BASE: apiBase,
     MOBILE_SHELL: true,
     BUILD_AT: new Date().toISOString(),
+    REMOTE_ASSETS: remoteAssets,
   }
   writeFileSync(
     path.join(wwwDir, 'swk-runtime-config.js'),
@@ -93,7 +136,11 @@ export function syncWeb() {
     writeFileSync(wwwIndexPath, html, 'utf8')
   }
 
-  console.log(`Synced ${distWebDir} -> ${wwwDir} (API_BASE=${apiBase})`)
+  const bundleBytes = dirBytes(wwwDir)
+  console.log(
+    `Synced ${distWebDir} -> ${wwwDir} (API_BASE=${apiBase}); ${(bundleBytes / 1048576).toFixed(1)} MB packaged, ` +
+      `${remoteAssets.length} large media files served from the live server`,
+  )
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {

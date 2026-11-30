@@ -72,7 +72,7 @@ public class SwkCallForegroundService extends Service {
             .setContentTitle(getString(R.string.call_audio_channel_name))
             .setContentText(label)
             .setSmallIcon(R.drawable.ic_stat_swk)
-            .setColor(ContextCompat.getColor(this, R.color.swk_mint))
+            .setColor(ContextCompat.getColor(this, R.color.swk_brass))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

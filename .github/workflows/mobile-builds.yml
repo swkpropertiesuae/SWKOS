@@ -1,4 +1,5 @@
 name: SWK OS Mobile Builds (Android APK/AAB + iOS Xcode)
+# Capacitor 8: Android compileSdk/targetSdk 36 (Google Play requirement from Aug 2026), iOS 15+.
 
 permissions:
   contents: read
@@ -62,6 +63,10 @@ jobs:
           node mobile/scripts/sync-web.mjs
           grep -q '/swk-runtime-config.js' mobile/www/index.html
           grep -q 'API_BASE' mobile/www/swk-runtime-config.js
+          grep -q 'REMOTE_ASSETS' mobile/www/swk-runtime-config.js
+
+      - name: Phone-app behaviour (back button, files, print, safe areas, offline)
+        run: node tests/mobile-app-ui.mjs
 
   android-apk-aab:
     needs: web-and-mobile-sync
@@ -79,7 +84,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Ensure Android SDK 35 & Build Tools 35.0.0
+      - name: Ensure Android SDK 36 & Build Tools 36.0.0
         run: |
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
@@ -90,7 +95,7 @@ jobs:
           fi
           if [ -n "$SDKMANAGER" ] && [ -x "$SDKMANAGER" ]; then
             yes | "$SDKMANAGER" --licenses >/dev/null || true
-            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+            "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "build-tools;35.0.0" "platform-tools"
           else
             echo "Using preinstalled Android SDK at $SDK"
           fi
@@ -167,8 +172,8 @@ jobs:
           if [ "${HAS_SIGNING:-false}" = "true" ] && [ -f mobile/android/app/build/outputs/apk/release/app-release.apk ]; then
             cp mobile/android/app/build/outputs/apk/release/app-release.apk dist-android/SWK-OS-Android-INSTALL.apk
             cp mobile/android/app/build/outputs/bundle/release/app-release.aab dist-android/SWK-OS-PlayStore.aab
-            APKSIGNER="${ANDROID_HOME}/build-tools/35.0.0/apksigner"
-            AAPT2="${ANDROID_HOME}/build-tools/35.0.0/aapt2"
+            APKSIGNER="${ANDROID_HOME}/build-tools/36.0.0/apksigner"
+            AAPT2="${ANDROID_HOME}/build-tools/36.0.0/aapt2"
             if [ -x "$APKSIGNER" ]; then
               "$APKSIGNER" verify --verbose --print-certs dist-android/SWK-OS-Android-INSTALL.apk
             fi
@@ -178,6 +183,10 @@ jobs:
                 exit 1
               fi
               echo "Verified: Release APK is non-debuggable, R8-optimized, and v2/v3 signed."
+              if ! "$AAPT2" dump badging dist-android/SWK-OS-Android-INSTALL.apk | grep -q "targetSdkVersion:'36'"; then
+                echo "::error::Release APK must target API 36 for Google Play"
+                exit 1
+              fi
             fi
           else
             # No signing secrets: ship the debug build under a name that says so. Debug-key APKs are

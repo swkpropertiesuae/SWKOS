@@ -9,6 +9,7 @@
 @import "./styles/calendar.css";
 @import "./styles/print.css";
 @import "./styles/custom-ui.css";
+@import "./styles/native-app.css";
 
 /* Self-hosted Switzer corporate typeface — SWK Properties institutional identity */
 @font-face { font-family: 'Switzer'; src: url('/fonts/Switzer-300-normal.woff2') format('woff2'); font-weight: 300; font-style: normal; font-display: swap; }
