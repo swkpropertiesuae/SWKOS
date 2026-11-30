@@ -44,6 +44,8 @@ import { LogoPresenceBadge } from '../components/ui/PremiumPrimitives'
 import { ToneHeading, TonePanel, type Tone } from '../components/ui/TonePanel'
 import type { AppTone } from '../swk/nav'
 import { useNavLayout } from '@/lib/navLayout'
+import { useIsPhone } from '../lib/useIsPhone'
+import { PhoneHomeHero } from '../components/PhoneHomeHero'
 
 /** Maps launcher app categories onto the shared dashboard tone palette. */
 const APP_TONE: Record<AppTone, Tone> = { navy: 'navy', champ: 'gold', oasis: 'emerald', ocean: 'navy', dune: 'rose', plum: 'violet' }
@@ -235,6 +237,7 @@ export function Launcher() {
   }, [])
 
   const [query, setQuery] = useState('')
+  const isPhone = useIsPhone()
   const [cat, setCat] = useState('all')
   const isStaff = Boolean(me?.id && !me?.party_id)
   const restricted = isRestrictedStaffUser(me)
@@ -338,7 +341,29 @@ export function Launcher() {
 
   return (
     <div className="mx-auto max-w-[1360px] space-y-6 pb-10">
-      {/* ============================================================ 1. ENTERPRISE WORKSPACE HEADER & LIVE OPERATIONS */}
+      {/* ============================================================ 1. PHONE: greeting, live figures, one-tap actions */}
+      {isPhone ? (
+        <PhoneHomeHero
+          greeting={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
+          dateLabel={todayLabel()}
+          stats={restricted
+            ? [{ label: 'Unread', value: unread }, { label: 'Apps', value: apps.length }, { label: 'Zone', value: 'GST +4' }]
+            : [{ label: 'Leads today', value: leadCount }, { label: 'Viewings 7d', value: viewingCount }, { label: 'Offers', value: offerCount }]}
+          decisions={ownerDecisions ? { total: ownerDecisions.total, summary: ownerDecisionSummary(ownerDecisions), to: ownerDecisionLink(ownerDecisions) } : null}
+          unread={unread}
+          dashboardTo={restricted ? '/my-deals' : '/dashboard'}
+          dashboardLabel={restricted ? 'My deals' : 'Dashboard'}
+          carryOn={lastVisit ? { to: lastVisit.to, label: lastVisit.label, icon: lastVisit.icon } : null}
+          query={query}
+          onQuery={setQuery}
+          onSubmit={openFirst}
+          categories={CATEGORY_FILTERS}
+          activeCategory={cat}
+          onCategory={setCat}
+        />
+      ) : (
+      <>
+      {/* ============================================================ 1. DESKTOP / TABLET: ENTERPRISE WORKSPACE HEADER & LIVE OPERATIONS */}
       <motion.section
         className="grid gap-4 lg:grid-cols-12 items-stretch"
         initial={animate ? { opacity: 0, y: 6 } : false}
@@ -548,6 +573,8 @@ export function Launcher() {
           </div>
         </div>
       </motion.section>
+      </>
+      )}
 
       {/* ============================================================ 2. SEARCH MATCHING WORKFLOW PAGES */}
       {features.length > 0 && (
@@ -628,7 +655,7 @@ export function Launcher() {
           {/* Exact `section[aria-label="Apps"]` contract preserved for CI */}
           <motion.section
             aria-label="Apps"
-            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            className="swk-apps-grid grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
             variants={container}
             initial={animate || needle ? 'hidden' : false}
             animate="show"

@@ -406,3 +406,537 @@
     }
   }
 }
+
+/* ============================================================================
+   Phone Home (components/PhoneHomeHero.tsx) and app tiles
+   ========================================================================== */
+@layer components {
+  .swk-phome {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .swk-phome-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 18px 18px 16px;
+    border-radius: 22px;
+    background: #0f2a33;
+    color: #ffffff;
+    box-shadow: 0 18px 40px -18px rgba(15, 42, 51, 0.55);
+  }
+  .swk-phome-hero-glow {
+    position: absolute;
+    right: -60px;
+    top: -70px;
+    width: 220px;
+    height: 220px;
+    border-radius: 999px;
+    background: radial-gradient(circle, rgba(212, 167, 82, 0.28), rgba(212, 167, 82, 0) 70%);
+    pointer-events: none;
+  }
+  .swk-phome-date {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #d4a752;
+  }
+  .swk-phome-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #22c55e;
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6);
+    animation: swk-live 2.4s ease-out infinite;
+  }
+  @keyframes swk-live {
+    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+    70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+  }
+  .swk-phome-greeting {
+    position: relative;
+    margin: 8px 0 16px;
+    font-size: 26px;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+    color: #ffffff;
+  }
+  .swk-phome-stats {
+    position: relative;
+    display: grid;
+    gap: 8px;
+  }
+  .swk-phome-stat {
+    padding: 11px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .swk-phome-stat-value {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1;
+    color: #ffffff;
+  }
+  .swk-phome-stat-label {
+    margin-top: 6px;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.66);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .swk-phome-decisions {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.95);
+    color: #0f2a33;
+    text-decoration: none;
+  }
+  .swk-phome-decisions svg:first-child {
+    color: #166534;
+    flex: none;
+  }
+  .swk-phome-decisions.urgent svg:first-child {
+    color: #9f1239;
+  }
+  .swk-phome-decisions b {
+    display: block;
+    font-size: 13px;
+  }
+  .swk-phome-decisions small {
+    display: block;
+    font-size: 11.5px;
+    color: #64748b;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .swk-phome-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .swk-phome-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 0;
+    text-decoration: none;
+    color: #0f2a33;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .swk-phome-action-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    background: #ffffff;
+    border: 1px solid var(--line, #e2e6ec);
+    box-shadow: 0 1px 2px rgba(15, 42, 51, 0.05), 0 8px 18px -12px rgba(15, 42, 51, 0.35);
+    color: #0f2a33;
+    transition: transform 0.14s ease, background 0.15s ease;
+  }
+  .swk-phome-action:active .swk-phome-action-icon {
+    transform: scale(0.92);
+    background: #f1f5f9;
+  }
+  .swk-phome-action-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .swk-phome-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: #9f1239;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    border: 2px solid #ffffff;
+  }
+  .swk-phome-carry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    background: #fbf7ee;
+    border: 1px solid rgba(154, 114, 40, 0.22);
+    color: #0f2a33;
+    text-decoration: none;
+  }
+  .swk-phome-carry-icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    border-radius: 12px;
+    background: #0f2a33;
+    color: #d4a752;
+  }
+  .swk-phome-carry small {
+    display: block;
+    font-size: 11px;
+    color: #9a7228;
+    font-weight: 600;
+  }
+  .swk-phome-carry b {
+    display: block;
+    font-size: 14.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .swk-phome-carry-arrow {
+    flex: none;
+    transition: transform 0.2s ease;
+  }
+  .swk-phome-carry:active .swk-phome-carry-arrow {
+    transform: translateX(3px);
+  }
+  .swk-phome-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 50px;
+    padding: 0 14px;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid var(--line, #e2e6ec);
+    color: #64748b;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .swk-phome-search:focus-within {
+    border-color: #0f2a33;
+    box-shadow: 0 0 0 4px rgba(15, 42, 51, 0.08);
+  }
+  .swk-phome-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: 16px;
+    color: #0f2a33;
+  }
+  .swk-phome-search button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #0f2a33;
+    cursor: pointer;
+  }
+  .swk-phome-chips {
+    display: flex;
+    gap: 6px;
+    margin: 0 -16px;
+    padding: 2px 16px 4px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .swk-phome-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .swk-phome-chip {
+    position: relative;
+    flex: none;
+    scroll-snap-align: start;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line, #e2e6ec);
+    background: #ffffff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.18s ease;
+  }
+  .swk-phome-chip.active {
+    color: #ffffff;
+    border-color: #0f2a33;
+  }
+  .swk-phome-chip-pill {
+    position: absolute;
+    inset: -1px;
+    border-radius: 999px;
+    background: #0f2a33;
+  }
+
+  /* App sections on phones: two-up tiles, icon above name. */
+  @media (max-width: 640px) {
+    .swk-apps-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px !important;
+    }
+    .swk-apps-grid .swk-tint-card {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      min-height: 118px;
+      padding: 14px !important;
+      border-radius: 18px;
+      transition: transform 0.14s ease;
+    }
+    .swk-apps-grid .swk-tint-card:active {
+      transform: scale(0.97);
+    }
+    .swk-apps-grid .swk-tint-card > span:last-child {
+      width: 100%;
+    }
+    .swk-apps-grid .swk-tint-card .line-clamp-1 {
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      white-space: normal;
+      font-size: 11.5px;
+      line-height: 1.35;
+    }
+    .swk-apps-grid .swk-tone-icon {
+      align-self: flex-start;
+      margin: 0 !important;
+      border-radius: 13px !important;
+    }
+    /* Pin / highlight stay available, tucked in the corner. */
+    .swk-apps-grid .absolute.right-2.top-1\/2 {
+      top: 10px;
+      right: 8px;
+      transform: none !important;
+      flex-direction: row !important;
+      gap: 4px;
+    }
+    .swk-apps-grid .absolute.right-2.top-1\/2 > span {
+      display: none;
+    }
+  }
+}
+
+/* ============================================================================
+   Phone record page (components/RecordPhoneHero.tsx, RecordView)
+   ========================================================================== */
+@layer components {
+  .swk-rphone {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .swk-rphone-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 16px 18px 15px;
+    border-radius: 22px;
+    background: #0f2a33;
+    color: #ffffff;
+    box-shadow: 0 18px 40px -20px rgba(15, 42, 51, 0.6);
+  }
+  .swk-rphone-hero::after {
+    content: '';
+    position: absolute;
+    right: -50px;
+    top: -60px;
+    width: 180px;
+    height: 180px;
+    border-radius: 999px;
+    background: radial-gradient(circle, rgba(212, 167, 82, 0.24), rgba(212, 167, 82, 0) 70%);
+    pointer-events: none;
+  }
+  .swk-rphone-top {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .swk-rphone-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: rgba(212, 167, 82, 0.16);
+    color: #d4a752;
+  }
+  .swk-rphone-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #d4a752;
+  }
+  .swk-rphone-title {
+    position: relative;
+    z-index: 1;
+    margin: 10px 0 0;
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    color: #ffffff;
+    overflow-wrap: anywhere;
+  }
+  .swk-rphone-badges {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .swk-rphone-updated {
+    position: relative;
+    z-index: 1;
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.6);
+  }
+  .swk-rphone-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .swk-rphone-actions > * {
+    order: 2;
+  }
+  .swk-rphone-actions > [data-primary] {
+    order: 0;
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: 46px;
+    font-size: 15px;
+  }
+  .swk-rphone-actions > [data-danger] {
+    order: 9;
+  }
+  .swk-rphone-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .swk-rphone-fact {
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--card, #ffffff);
+    border: 1px solid var(--line, #e2e6ec);
+    min-width: 0;
+  }
+  .swk-rphone-fact-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+  .swk-rphone-fact-value {
+    margin-top: 4px;
+    font-size: 15px;
+    font-weight: 650;
+    color: #0f2a33;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 640px) {
+    .record-page .record-workspace > .card {
+      border-radius: 18px;
+    }
+    /* Section tabs as a swipeable pill row. */
+    .record-page .subtabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 12px;
+      scrollbar-width: none;
+      border-bottom: 1px solid var(--line, #e2e6ec);
+    }
+    .record-page .subtabs::-webkit-scrollbar {
+      display: none;
+    }
+    .record-page .subtabs > button {
+      flex: none;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line, #e2e6ec);
+      background: #ffffff;
+      white-space: nowrap;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .record-page .subtabs > button.active {
+      background: #0f2a33;
+      border-color: #0f2a33;
+      color: #ffffff;
+    }
+    /* Details as a grouped list: label above value, hairline between rows. */
+    .record-page section > h3 {
+      margin-top: 4px;
+      border-bottom: 0 !important;
+      padding-bottom: 0 !important;
+      color: #9a7228;
+      letter-spacing: 0.1em;
+      font-size: 11px;
+    }
+    .record-page section > dl {
+      display: block !important;
+      border-radius: 14px;
+      background: #f8f9fb;
+      border: 1px solid var(--line, #e2e6ec);
+      overflow: hidden;
+    }
+    .record-page section > dl > div {
+      padding: 11px 14px;
+      border-top: 1px solid var(--line, #e2e6ec);
+    }
+    .record-page section > dl > div:first-child {
+      border-top: 0;
+    }
+    .record-page section > dl dt {
+      font-size: 11px;
+      letter-spacing: 0.02em;
+    }
+    .record-page section > dl dd {
+      margin-top: 3px;
+      font-size: 15px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swk-phome-live {
+    animation: none;
+  }
+}

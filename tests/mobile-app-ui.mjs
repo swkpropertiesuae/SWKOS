@@ -136,6 +136,22 @@ try {
   await page.waitForURL('**/e/leases')
   await page.waitForTimeout(400)
   await page.screenshot({ path: `${out}/list.png` })
+  // Tapping a record card opens the phone record page: hero, Edit first, grouped details.
+  const card = page.locator('.swk-rcard').first()
+  ok('lists show tappable cards on phones', await card.isVisible().catch(() => false))
+  await card.click()
+  await page.waitForURL(/\/e\/leases\/\d+/, { timeout: 5000 }).catch(() => {})
+  await page.locator('.swk-rphone-hero').waitFor({ timeout: 5000 }).catch(() => {})
+  await page.waitForTimeout(700)
+  ok('record page shows the phone hero with Edit as the first action', await page.evaluate(() => {
+    const hero = document.querySelector('.swk-rphone-hero'); const acts = [...document.querySelectorAll('.swk-rphone-actions > *')]
+    const first = acts.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left)[0]
+    return !!hero && (!first || first.hasAttribute('data-primary'))
+  }))
+  ok('record page fits the phone width', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+  await page.screenshot({ path: `${out}/record.png`, fullPage: true })
+  await back()
+  await page.waitForURL('**/e/leases', { timeout: 5000 }).catch(() => {})
   await back()
   await page.waitForURL('**/home', { timeout: 5000 }).catch(() => {})
   ok('back returns to the previous screen', new URL(page.url()).pathname === '/home', page.url())
