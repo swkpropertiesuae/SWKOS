@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { NavLink } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { cls } from '../lib/format'
 
 /**
- * Floating phone tab bar. Pattern from 21st.dev "Animated Tabs" (ibelick): one shared-layout
- * highlight that springs from tab to tab. Slides away while scrolling down a long page and
- * comes back on the first scroll up, so content is never hidden behind it.
+ * Phone tab bar. Pattern from 21st.dev "Animated Tabs" (ibelick): one shared-layout
+ * highlight that springs from tab to tab. Locked to the bottom edge of the screen.
  */
 export type MobileTab = {
   key: string
@@ -22,44 +21,10 @@ export type MobileTab = {
 
 export function MobileTabBar({ tabs, label }: { tabs: MobileTab[]; label: string }) {
   const reduce = useReducedMotion()
-  const loc = useLocation()
-  const [hidden, setHidden] = useState(false)
-  const lastY = useRef(0)
-
-  useEffect(() => {
-    lastY.current = window.scrollY
-    setHidden(false)
-  }, [loc.pathname])
-
-  useEffect(() => {
-    let raf = 0
-    const onScroll = () => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => {
-        const y = window.scrollY
-        const dy = y - lastY.current
-        if (y < 80 || dy < -6) setHidden(false)
-        else if (dy > 10) setHidden(true)
-        if (Math.abs(dy) > 6) lastY.current = y
-      })
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('scroll', onScroll)
-    }
-  }, [])
-
   const spring = reduce ? { duration: 0 } : { type: 'spring' as const, bounce: 0.22, duration: 0.42 }
 
   return (
-    <motion.nav
-      className="swk-tabbar no-print"
-      aria-label={label}
-      initial={false}
-      animate={{ y: hidden ? 'calc(100% + 24px)' : 0, opacity: hidden ? 0 : 1 }}
-      transition={reduce ? { duration: 0 } : { type: 'spring', bounce: 0, duration: 0.32 }}
-    >
+    <nav className="swk-tabbar no-print" aria-label={label}>
       <div className="swk-tabbar-inner" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map(tab => {
           const body = (
@@ -102,6 +67,6 @@ export function MobileTabBar({ tabs, label }: { tabs: MobileTab[]; label: string
           )
         })}
       </div>
-    </motion.nav>
+    </nav>
   )
 }
