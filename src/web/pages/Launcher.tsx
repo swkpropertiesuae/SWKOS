@@ -5,13 +5,11 @@ import { useQuery } from '@tanstack/react-query'
 import {
   ArrowRight,
   ArrowUpRight,
-  BadgeCheck,
   Building2,
   CalendarCheck,
   GripVertical,
   LayoutDashboard,
   LineChart,
-  MapPin,
   MessagesSquare,
   Navigation,
   Palette,
@@ -31,36 +29,23 @@ import { get } from '../lib/api'
 import { preloadRoute } from '../lib/prefetch'
 import { useUiCustomization } from '../lib/uiCustomization'
 import { launcherApps, recentItems, SWK_CORE_SUITE_KEYS, type LauncherApp } from '../swk/nav'
-import { aed, num } from '../swk/ui'
 import { isRestrictedStaffUser } from '@shared/swk-staff-access'
 import { useSipClient } from '../lib/sipClient'
 import {
   BracketLink,
   LiveStatusDot,
   SWISS_EASE,
-  SwissCarousel,
 } from '../components/ui/SwissPrimitives'
 import { LogoPresenceBadge } from '../components/ui/PremiumPrimitives'
-import { ToneHeading, TonePanel, type Tone } from '../components/ui/TonePanel'
-import type { AppTone } from '../swk/nav'
+import { ToneHeading, TonePanel } from '../components/ui/TonePanel'
 import { useNavLayout } from '@/lib/navLayout'
 import { useIsPhone } from '../lib/useIsPhone'
 import { PhoneHomeHero } from '../components/PhoneHomeHero'
 
 /** Maps launcher app categories onto the shared dashboard tone palette. */
-const APP_TONE: Record<AppTone, Tone> = { navy: 'navy', champ: 'gold', oasis: 'emerald', ocean: 'navy', dune: 'rose', plum: 'violet' }
 
 let entrancePlayed = false
 
-const PHOTOS = [
-  'marina-sky-penthouse-1',
-  'palm-garden-homes-1',
-  'hills-estate-golf-mansion-1',
-  'business-bay-executive-tower-2',
-  'creek-harbour-waterside-townhouse-1',
-  'jvc-boulevard-residences-2',
-]
-const photoFor = (id: number) => `/media/properties/${PHOTOS[Math.abs(id) % PHOTOS.length]}.webp`
 
 function dubaiHour() {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', hour12: false }).format(new Date()))
@@ -139,7 +124,6 @@ function AppCard({
   onDrop: (e: DragEvent) => void
   onDragEnd: () => void
 }) {
-  const tone = APP_TONE[app.tone] ?? 'navy'
   return (
     <div
       draggable
@@ -155,8 +139,8 @@ function AppCard({
         title={app.blurb}
         onMouseEnter={() => preloadRoute(app.landing)}
         onFocus={() => preloadRoute(app.landing)}
-        data-tone={tone}
-        className={`swk-tone swk-tint-card flex h-full items-center gap-3.5 p-3.5 pr-12 no-underline ${highlighted ? 'swk-ui-highlighted' : ''}`}
+        data-tone="navy"
+        className={`swk-tone swk-tint-card swk-app-card flex h-full items-center gap-3.5 p-3.5 pr-12 no-underline ${highlighted ? 'swk-ui-highlighted' : ''}`}
       >
         <div className="swk-tone-icon relative z-10 flex size-[42px] shrink-0 items-center justify-center rounded-[9px]">
           <app.icon size={19} strokeWidth={1.8} />
@@ -291,12 +275,6 @@ export function Launcher() {
     queryFn: () => get<any>('/api/dashboard'),
     staleTime: 60000,
   })
-  const propsQ = useQuery({
-    queryKey: ['launcher-props'],
-    enabled: isStaff && !restricted && can('properties', 'view'),
-    queryFn: () => get<any>('/api/e/properties', { pageSize: 8, sort: 'listed_date', dir: 'desc' }),
-    staleTime: 60000,
-  })
 
   const needle = query.trim().toLocaleLowerCase()
   const activeCat = CATEGORY_FILTERS.find(c => c.id === cat) ?? CATEGORY_FILTERS[0]!
@@ -334,7 +312,6 @@ export function Launcher() {
     dashQ.data?.role_profile === 'owner' ? (dashQ.data?.role_data?.governance?.owner_decisions ?? null) : null
   const viewingCount = Number(kpis.viewings_week ?? 0)
   const offerCount = Number(kpis.offers_pending ?? 0)
-  const listings: any[] = propsQ.data?.rows ?? []
 
   const container = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : 0.015, delayChildren: 0.01 } } }
   const rise = { hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 6 }, show: { opacity: 1, y: 0, transition: { duration: 0.2, ease: SWISS_EASE } } }
@@ -709,81 +686,6 @@ export function Launcher() {
             ))}
           </motion.section>
         </div>
-      )}
-
-      {/* ============================================================ 4. FEATURED DUBAI PORTFOLIO */}
-      {!needle && listings.length > 0 && (
-        <section aria-label="Featured inventory">
-          <ToneHeading
-            className="mb-3.5"
-            tone="emerald"
-            icon={<Building2 size={17} />}
-            eyebrow="Verified Dubai Portfolio"
-            title={<>Featured Inventory <span className="text-muted font-normal">({listings.length})</span></>}
-            actions={
-              <BracketLink to="/e/properties" variant="light" size="sm">
-                All Inventory <ArrowRight size={12} />
-              </BracketLink>
-            }
-          />
-
-          <SwissCarousel ariaLabel="Featured inventory carousel" hint="DRAG OR CLICK ARROWS">
-            {listings.slice(0, 8).map((p: any) => (
-              <div
-                key={p.id}
-                className="w-[82vw] max-w-[310px] sm:w-[320px] sm:max-w-none shrink-0 snap-start"
-              >
-                <Link
-                  to={`/e/properties/${p.id}`}
-                  data-tone="emerald"
-                  className="swk-tone swk-tint-card group flex h-[304px] w-full flex-col no-underline"
-                >
-                  <div className="relative h-[54%] w-full overflow-hidden bg-soft">
-                    <div
-                      className="h-full w-full bg-cover bg-center transition-transform duration-500 ease-out group-hover:scale-103"
-                      style={{ backgroundImage: `url(${photoFor(p.id)})` }}
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0f2a33]/50 via-transparent to-transparent" />
-                    <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0f2a33]/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-white">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#d4a752]" aria-hidden />
-                        {p.is_off_plan ? 'Off-Plan' : 'Ready'}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-[5px] bg-white/95 px-2 py-0.5 text-[10.5px] font-medium text-[#0f2a33]">
-                        {p.bedrooms ? `${p.bedrooms} BR` : 'Studio'} · {num(p.area_sqft)} sf
-                        {p.rera_permit_no && <BadgeCheck size={12} className="text-[#166534]" />}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between p-4">
-                    <div>
-                      <div className="swk-tone-ink flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] truncate">
-                        <MapPin size={11} className="shrink-0" />
-                        <span className="truncate">{p.address || p.property_type || 'Dubai, UAE'}</span>
-                      </div>
-                      <h3 className="m-0 mt-1 text-[15px] font-semibold leading-snug tracking-[-0.015em] text-ink line-clamp-1">
-                        {p.title}
-                      </h3>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-line">
-                      <div className="font-mono text-[14.5px] font-semibold text-ink tabular-nums">
-                        {p.price ? aed(p.price, { compact: true }) : p.rent_annual ? `${aed(p.rent_annual, { compact: true })}/yr` : 'On request'}
-                      </div>
-                      <span
-                        aria-hidden
-                        className="swk-tone-icon inline-flex size-7 items-center justify-center rounded-[7px]"
-                      >
-                        <ArrowRight size={13} />
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              </div>
-            ))}
-          </SwissCarousel>
-        </section>
       )}
 
       {/* ============================================================ 5. RESTRICTED STAFF QUICK STRIP */}
