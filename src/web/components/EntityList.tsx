@@ -13,6 +13,8 @@ import { canViewEmployeeRecords } from '@shared/swk-staff-access'
 import { useMeta,type MetaEntity } from '../lib/meta'
 import { buildApiPath, del, get, post, put, downloadAuthFile } from '../lib/api'
 import { CellValue } from './Fields'
+import { MobileRecordList } from './MobileRecordList'
+import { useIsPhone } from '../lib/useIsPhone'
 import { CustomSelect } from './CustomSelect'
 import { EntityFormModal } from './EntityForm'
 import { Badge,Empty,ErrorBox,Modal,PageHeader,Pagination,useDialogs,Loading } from '../ui/kit'
@@ -86,6 +88,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
   const params = { q: param('q'), page: view === 'list' ? page : 1, pageSize: view === 'list' ? size : 500, sort, dir, filters: viewFilters.length ? JSON.stringify(viewFilters) : undefined }
   const query = useQuery({ queryKey: ['list', entity, params], queryFn: () => get<{ rows: any[]; total: number }>(`/api/e/${entity}`, params), placeholderData: p => p })
   const cols = listColumns(def)
+  const isPhone = useIsPhone()
   const Icon = iconByName(def.icon)
   const canDelete = can(def.module, 'delete') && !def.noDelete && !def.readonlyApi
   const deleteOne = async (r: any) => {
@@ -126,11 +129,11 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
       )}
       {entity === 'bank_accounts' && !embedded && !query.error && <AccountCarousel def={def} rows={rows} />}
       <div className="entity-surface card overflow-hidden">
-        <div className="flex items-center gap-2 p-3 flex-wrap border-b border-line">
-          <div className="relative flex-1 min-w-[200px] max-w-[420px]"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input className="input pl-9" placeholder={`Search ${def.plural.toLowerCase()}…`} value={search} onChange={e => setSearch(e.target.value)} aria-label="Search" /></div>
+        <div className="swk-list-toolbar flex items-center gap-2 p-3 flex-wrap border-b border-line">
+          <div className="swk-list-search relative flex-1 min-w-[200px] max-w-[420px]"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input className="input pl-9" placeholder={`Search ${def.plural.toLowerCase()}…`} value={search} onChange={e => setSearch(e.target.value)} aria-label="Search" /></div>
           {statusOpts.length > 0 && <CustomSelect compact className="select" style={{ width: 200 }} value={status} onChange={e => setParam({ status: e.target.value, page: null })} aria-label="Status filter"><option value="">All statuses</option>{statusOpts.map(o => <option key={o}>{o}</option>)}</CustomSelect>}
           <button className={cls('btn outline', filters.length > 0 && 'ring-2 ring-emerald/40')} onClick={() => setShowFilters(s => !s)}><Filter /> Filters{filters.length ? ` (${filters.length})` : ''}</button>
-          {(selectFields.length > 0 || dateFields.length > 0) && <div className="flex gap-1" role="tablist" aria-label="View">
+          {(selectFields.length > 0 || dateFields.length > 0) && <div className="swk-view-seg flex gap-1" role="tablist" aria-label="View">
             <button role="tab" aria-selected={view === 'list'} className={cls('btn sm', view === 'list' ? 'dark' : 'outline')} onClick={() => setView('list')}><Table2 /> Table</button>
             {selectFields.length > 0 && <button role="tab" aria-selected={view === 'kanban'} className={cls('btn sm', view === 'kanban' ? 'dark' : 'outline')} onClick={() => setView('kanban')}><Columns3 /> Board</button>}
             {dateFields.length > 0 && <button role="tab" aria-selected={view === 'calendar'} className={cls('btn sm', view === 'calendar' ? 'dark' : 'outline')} onClick={() => setView('calendar')}><CalendarDays /> Calendar</button>}
@@ -157,6 +160,21 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
           <CalendarView def={def} field={dateField} month={month} rows={rows} onMonth={m => setParam({ month: m })} onOpen={open} onMoved={refresh} onAdd={canCreate ? d => { setNewPresets({ [dateField.name]: dateField.type === 'datetime' ? `${d}T09:00` : d }); setEditing('new') } : undefined} />
         ) : rows.length === 0 ? (
           <Empty title={param('q') || filters.length || status ? 'Nothing matches your search' : `No ${def.plural.toLowerCase()} yet`} hint={param('q') || filters.length ? 'Try clearing the filters or searching for something else.' : def.description} action={canCreate && !param('q') ? <button className="btn green" onClick={() => setEditing('new')}><Plus /> Create the first {def.label.toLowerCase()}</button> : undefined} />
+        ) : isPhone ? (
+          <MobileRecordList
+            rows={rows}
+            cols={cols}
+            statusField={def.statusField}
+            locked={lockedRows}
+            hrefFor={r => recordPath(entity, r.id)}
+            onOpen={open}
+            renderExtra={isTasks ? r => (
+              <button type="button" className="swk-rcard-action" onClick={() => setFollowUpTask({ id: r.id, title: r._title || r.title })}>
+                <MessageSquarePlus size={13} /> Follow up{(r._followup_count ?? 0) > 0 ? ` (${r._followup_count})` : ''}
+                {r._next_followup_date && <span className="font-mono text-[11px] text-[#166534]">{r._next_followup_date}</span>}
+              </button>
+            ) : undefined}
+          />
         ) : (
           <div className="table-wrap" style={{ maxHeight: embedded ? 480 : undefined }}>
             <table className="grid">

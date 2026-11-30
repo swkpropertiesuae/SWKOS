@@ -41,7 +41,7 @@
     padding-bottom: calc(clamp(12px, 3vh, 24px) + var(--swk-safe-bottom));
   }
   html.swk-native-app .toast-stack {
-    bottom: calc(76px + var(--swk-safe-bottom));
+    bottom: calc(86px + var(--swk-safe-bottom));
   }
 
   @media (max-width: 959px) {
@@ -64,26 +64,13 @@
     html.swk-native-app .modal {
       max-height: calc(100dvh - 16px - var(--swk-safe-top) - var(--swk-safe-bottom));
     }
-    html.swk-native-app .swk-mobile-bottom-nav {
-      height: calc(60px + var(--swk-safe-bottom));
-      padding-bottom: var(--swk-safe-bottom);
-      -webkit-touch-callout: none;
-      user-select: none;
-    }
     html.swk-native-app .swk-main {
-      padding-bottom: calc(92px + var(--swk-safe-bottom));
-    }
-    /* 44px minimum touch targets on the dock (Apple HIG / Material). */
-    html.swk-native-app .swk-mnav-item {
-      min-height: 48px;
-    }
-    html.swk-native-app .swk-mnav-item:active {
-      background: rgba(212, 167, 82, 0.24);
+      padding-bottom: calc(96px + var(--swk-safe-bottom));
     }
   }
 
   /* While typing, the dock would float above the keyboard and hide the field. */
-  html.swk-native-app.swk-kb-open .swk-mobile-bottom-nav {
+  html.swk-native-app.swk-kb-open .swk-tabbar {
     display: none;
   }
   html.swk-native-app.swk-kb-open .swk-main {

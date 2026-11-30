@@ -121,12 +121,12 @@ try {
     const strip = getComputedStyle(document.body, '::before')
     const top = document.querySelector('.swk-top').getBoundingClientRect()
     const topPad = parseFloat(getComputedStyle(document.querySelector('.swk-top')).paddingTop)
-    const dock = document.querySelector('.swk-mobile-bottom-nav')
-    return { stripH: parseFloat(strip.height), stripBg: strip.backgroundColor, headerTop: top.top, topPad, dockPadBottom: dock ? parseFloat(getComputedStyle(dock).paddingBottom) : null }
+    const dock = document.querySelector('.swk-tabbar')
+    return { stripH: parseFloat(strip.height), stripBg: strip.backgroundColor, headerTop: top.top, topPad, dockGap: dock ? Math.round(window.innerHeight - dock.getBoundingClientRect().bottom) : null }
   })
   ok('status-bar strip is petrol and as tall as the inset', geo.stripH === SAFE_TOP && geo.stripBg === 'rgb(15, 42, 51)', geo)
   ok('header content starts below the status bar', geo.topPad === SAFE_TOP, geo)
-  ok('bottom dock clears the gesture bar', geo.dockPadBottom === SAFE_BOTTOM, geo)
+  ok('floating tab bar clears the gesture bar', geo.dockGap === SAFE_BOTTOM + 10, geo)
   await page.screenshot({ path: `${out}/home.png` })
 
   // 3. Back button: previous screen, then overlays, then home behaviour.
@@ -157,6 +157,20 @@ try {
     await back()
     await page.waitForTimeout(300)
     ok('back closes an open dialog without leaving the screen', !(await dialog.isVisible().catch(() => false)) && new URL(page.url()).pathname === '/home')
+  }
+
+  // Apps tab opens the bottom sheet; back closes it.
+  const appsTab = page.locator('.swk-tabbar-item', { hasText: 'Apps' })
+  if (await appsTab.isVisible().catch(() => false)) {
+    await appsTab.click()
+    const sheet = page.locator('.swk-ops-sheet')
+    await sheet.waitFor({ timeout: 3000 }).catch(() => {})
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: `${out}/apps-sheet.png` })
+    const shown = await sheet.isVisible().catch(() => false)
+    await back()
+    await page.waitForTimeout(600)
+    ok('Apps tab opens the sheet and back closes it', shown && !(await sheet.isVisible().catch(() => false)))
   }
 
   // Fresh entry on a deep screen (opened from a notification): back goes to the home screen.
@@ -219,7 +233,7 @@ try {
 
   // 7. Keyboard: the dock steps aside while typing.
   await page.evaluate(() => window.__fire('Keyboard.keyboardWillShow', { keyboardHeight: 300 }))
-  ok('dock hides while the keyboard is open', await page.evaluate(() => { const d = document.querySelector('.swk-mobile-bottom-nav'); return !d || getComputedStyle(d).display === 'none' }))
+  ok('dock hides while the keyboard is open', await page.evaluate(() => { const d = document.querySelector('.swk-tabbar'); return !d || getComputedStyle(d).display === 'none' }))
   await page.evaluate(() => window.__fire('Keyboard.keyboardWillHide', {}))
 
   // 8. Same build in a normal browser: nothing native is switched on.
