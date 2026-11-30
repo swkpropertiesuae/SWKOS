@@ -156,4 +156,5 @@ bash tests/run-all.sh        # All API suites, each on a fresh server (build fir
 | Database (Supabase Postgres) | [docs/POSTGRES.md](docs/POSTGRES.md) |
 | Dashboard and navigation | [docs/DASHBOARD.md](docs/DASHBOARD.md) |
 | Owner review of workflow and ease of use (Nov 2026) | [docs/OWNER-REVIEW.md](docs/OWNER-REVIEW.md) |
+| **Owner's Book (screen-by-screen manual, PDF, Nov 2026)** | [docs/owner-manual/SWK-OS-Owners-Book.pdf](docs/owner-manual/SWK-OS-Owners-Book.pdf) |
 | Owner and Manager handbooks | [docs/OWNER_MASTER_HANDBOOK.md](docs/OWNER_MASTER_HANDBOOK.md), [docs/MANAGER_OPERATIONS_HANDBOOK_HASEEB.md](docs/MANAGER_OPERATIONS_HANDBOOK_HASEEB.md) |
