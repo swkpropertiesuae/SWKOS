@@ -101,7 +101,9 @@ copy(k('01_SVG_Vectors', 'SWK_Icon_LightBG_Primary.svg'), os.path.join(B, 'os', 
 copy(k('01_SVG_Vectors', 'SWK_Icon_LightBG_Primary.svg'), os.path.join(B, 'swk-properties-emblem.svg'))
 copy(k('01_SVG_Vectors', 'SWK_Icon_LightBG_Primary.svg'), os.path.join(B, 'swk-mark.svg'))
 png(LIGHT_ICON, os.path.join(B, 'swk-mark.png'), 1024)
-png(LIGHT_ICON, os.path.join(B, 'swk-emblem-8k-transparent.png'), 2048)
+# the 8K emblem (7680 px) is committed already rendered from the vector icon (sharp); only fall back to upscaling when it is missing
+if not os.path.exists(os.path.join(B, 'swk-emblem-8k-transparent.png')):
+    Image.open(LIGHT_ICON).convert('RGBA').resize((7680, 7680), Image.LANCZOS).save(os.path.join(B, 'swk-emblem-8k-transparent.png'))
 png(LIGHT_LOGO, os.path.join(B, 'swk-wordmark-8k-transparent.png'), 4000)
 png(DARK_LOGO, os.path.join(B, 'swk-wordmark-light-8k-transparent.png'), 4000)
 png(LIGHT_LOGO, os.path.join(B, 'swk-logo-gold.png'), 2000)
