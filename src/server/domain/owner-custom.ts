@@ -3,6 +3,10 @@ import { ENTITIES } from '../../shared/entities'
 import { isOwnerSwkUser } from '../../shared/swk-staff-access'
 import { inDemo, q } from '../db'
 import { bad, forbidden, fromCents, r2, todayStr } from '../util'
+import { createRecord, getDef, getRecord, type Ctx } from '../engine'
+import { tx } from '../db'
+import { postInvoice } from './finance'
+import { notify } from '../notify'
 
 /**
  * Owner-only customisation and the record rules for the SWK extras
@@ -59,6 +63,11 @@ export const warningHooks: Hooks = {
     if (isNew) rec.issued_by_name = ctx.user?.name ?? 'Owner'
     if (rec.status === 'Acknowledged by employee' && !rec.acknowledged_at) rec.acknowledged_at = new Date().toISOString().slice(0, 16)
   },
+  afterSave({ rec, isNew }) {
+    if (!isNew || !rec.employee_id) return
+    const uid = q.val<number>(`SELECT COALESCE(e.user_id, u.id) FROM employees e LEFT JOIN users u ON lower(u.email) = lower(e.email) AND u.deleted_at IS NULL WHERE e.id = ?`, rec.employee_id)
+    if (uid) notify(uid, `You have received a ${String(rec.level).toLowerCase()}`, `${rec.warning_no} · ${rec.category}. Open it to read and acknowledge.`, '/my-warnings', 'approval')
+  },
 }
 
 /** Sum of live payments recorded against a commission, in AED. */
@@ -110,7 +119,13 @@ interface InvLine { description?: string; qty?: number | string; rate?: number |
 
 /** Totals are always recomputed on the server from the lines; the browser's figures are never trusted. */
 export const customInvoiceHooks: Hooks = {
-  beforeSave({ rec }) {
+  beforeSave({ rec, old, ctx }) {
+    // once posted to the ledger the invoice is final: only the status may change; corrections go through a credit note
+    if (old?.ledger_invoice_id && !ctx.system) {
+      const same = (k: string) => JSON.stringify(rec[k] ?? null) === JSON.stringify(old[k] ?? null)
+      if (!['doc_type', 'invoice_date', 'supply_date', 'currency', 'ex_rate', 'bill_to_company', 'bill_to_trn', 'data'].every(same)) throw bad('This invoice is posted to the accounts. Issue a credit note to change it.')
+      rec.ledger_invoice_id = old.ledger_invoice_id; rec.party_id = old.party_id
+    } else if (!ctx.system) { rec.ledger_invoice_id = old?.ledger_invoice_id ?? null; rec.party_id = old?.party_id ?? null }
     const data = (rec.data && typeof rec.data === 'object' ? rec.data : {}) as { lines?: InvLine[]; discount?: number | string }
     const lines = Array.isArray(data.lines) ? data.lines.slice(0, 200) : []
     let sub = 0, vat = 0
@@ -132,4 +147,48 @@ export const customInvoiceHooks: Hooks = {
     rec.total_aed = r2(rec.total * fx)
     rec.data = { ...data, lines }
   },
+}
+
+/**
+ * Post an Invoice Designer invoice to the accounts: a standard Tax Invoice / Credit Note with the same number,
+ * the customer (found or created by name), one line per designer line with its UAE VAT code, then the normal
+ * posting (journal, receivables, VAT return). Proforma invoices and quotations are not tax documents and are refused.
+ */
+export function postCustomInvoice(id: number, ctx: Ctx, opts: { credit_reason?: string } = {}) {
+  return tx(() => {
+    const ci = getRecord(getDef('custom_invoices'), id, ctx)
+    if (ci.ledger_invoice_id) throw bad('This invoice is already posted to the accounts')
+    if (['Proforma Invoice', 'Quotation'].includes(ci.doc_type)) throw bad(`A ${ci.doc_type.toLowerCase()} is not a tax document and is not posted. Change it to a Tax Invoice first.`)
+    if (ci.status === 'Cancelled') throw bad('A cancelled invoice cannot be posted')
+    const data = (ci.data ?? {}) as { lines?: { description?: string; unit?: string; qty?: number; rate?: number; vat_pct?: number; vat_exempt?: boolean }[]; discount?: number; notes?: string; terms?: string; reference?: string }
+    const lines = (data.lines ?? []).filter(l => (Number(l.qty) || 0) * (Number(l.rate) || 0) > 0)
+    if (!lines.length) throw bad('Add at least one line with a price before posting')
+    const credit = ci.doc_type === 'Credit Note'
+    if (credit && !String(opts.credit_reason ?? '').trim()) throw bad('A tax credit note must state the reason it is issued')
+
+    // customer
+    const name = String(ci.bill_to_company ?? '').trim()
+    let partyId = q.val<number>(`SELECT id FROM parties WHERE deleted_at IS NULL AND lower(name) = lower(?)`, name)
+    if (!partyId) {
+      const trn = String(ci.bill_to_trn ?? '').replace(/\s/g, '')
+      partyId = createRecord(getDef('parties'), { name, is_customer: true, trn: /^\d{15}$/.test(trn) ? trn : null, email: ci.bill_to_email ?? null, phone: ci.bill_to_phone ?? null, address1: ci.bill_to_address ?? null }, ctx).id
+    }
+    const vatCode = (pct: number, exempt?: boolean) => q.val<number>(`SELECT id FROM vat_codes WHERE code = ? AND deleted_at IS NULL`, exempt ? 'ES' : pct >= 5 ? 'SR' : 'ZR') ?? null
+    const sub = lines.reduce((s, l) => s + r2((Number(l.qty) || 0) * (Number(l.rate) || 0)), 0)
+    const ratio = sub > 0 ? (sub - Math.min(sub, Math.max(0, Number(data.discount) || 0))) / sub : 1
+    const invLines = lines.map(l => {
+      const qty = Number(l.qty) || 0, rate = Number(l.rate) || 0
+      return ratio < 1
+        ? { description: `${l.description ?? ''} (${qty} × ${rate.toFixed(2)}, after discount)`.trim(), unit: l.unit ?? null, qty: 1, rate: r2(qty * rate * ratio), vat_code_id: vatCode(Number(l.vat_pct) || 0, l.vat_exempt) }
+        : { description: l.description ?? '', unit: l.unit ?? null, qty, rate, vat_code_id: vatCode(Number(l.vat_pct) || 0, l.vat_exempt) }
+    })
+    const inv = createRecord(getDef('invoices'), {
+      doc_type: credit ? 'Credit Note' : 'Tax Invoice', party_id: partyId, invoice_date: ci.invoice_date, supply_date: ci.supply_date ?? null, due_date: ci.due_date ?? null,
+      currency: ci.currency, ex_rate: ci.ex_rate, reference: data.reference ?? null, notes: data.notes ?? null, terms: data.terms ?? null,
+      custom_no: ci.invoice_no, credit_reason: credit ? opts.credit_reason : null, children: { lines: invLines },
+    }, ctx)
+    const posted = postInvoice(inv.id, ctx)
+    q.run(`UPDATE custom_invoices SET ledger_invoice_id = ?, party_id = ?, status = CASE WHEN status = 'Draft' THEN 'Issued' ELSE status END, version = version + 1, updated_at = ? WHERE id = ?`, inv.id, partyId, new Date().toISOString(), id)
+    return { invoice_id: inv.id, invoice_no: posted.invoice_no ?? ci.invoice_no, total: posted.total, vat_total: posted.vat_total }
+  })
 }

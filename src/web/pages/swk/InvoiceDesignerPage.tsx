@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, Eye, FilePlus2, Landmark, Plus, Printer, Save, Trash2, UserRound } from 'lucide-react'
+import { BookCheck, Copy, Eye, FilePlus2, Landmark, Plus, Printer, Save, Trash2, UserRound } from 'lucide-react'
 import { get, post, put } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { cls, fmtMoney, todayIso } from '../../lib/format'
 import { BRAND } from '../../lib/brand'
 import { printRoot } from '../../lib/printRoot'
+import { useDialogs } from '../../ui/kit'
 import { amountInWords } from '@shared/words'
 import { corporateFooterDetails, letterheadAddressLines } from '@shared/corporate-footer'
 
@@ -55,7 +56,7 @@ const ifscValid = (s: string) => /^[A-Z]{4}0[A-Z0-9]{6}$/.test(s.replace(/\s+/g,
 
 export default function InvoiceDesignerPage() {
   const { meta, can } = useMeta()
-  const toast = useToast(); const nav = useNavigate(); const qc = useQueryClient()
+  const toast = useToast(); const nav = useNavigate(); const qc = useQueryClient(); const dlg = useDialogs()
   const [sp] = useSearchParams()
   const editId = sp.get('id') ? Number(sp.get('id')) : null
   const s = meta?.settings ?? {}
@@ -124,6 +125,19 @@ export default function InvoiceDesignerPage() {
       toast.ok(`${r.invoice_no} saved`)
       void qc.invalidateQueries({ queryKey: ['custom-invoices'] }); void qc.invalidateQueries({ queryKey: ['custom-invoice'] })
       nav(`/invoice-designer?id=${r.id}`, { replace: true })
+    } catch (e: any) { toast.error(e.message) } finally { setBusy(false) }
+  }
+  /** Book the invoice in the ledger and the VAT return (a standard Tax Invoice / Credit Note with the same number). */
+  const postToAccounts = async () => {
+    if (!editId) return
+    let credit_reason: string | undefined
+    if (d.doc_type === 'Credit Note') { const r = await dlg.prompt({ title: 'Reason for the credit note', label: 'Reason (shown on the credit note)', required: true }); if (!r) return; credit_reason = r }
+    else if (!(await dlg.confirm({ title: 'Post to accounts?', message: 'The invoice is booked in the ledger, receivables and the VAT return, and can no longer be edited. Corrections then need a credit note.', ok: 'Post' }))) return
+    setBusy(true)
+    try {
+      const r = await post<{ invoice_no: string; total: number }>(`/api/finance/custom-invoices/${editId}/post`, { credit_reason })
+      toast.ok(`Posted to accounts as ${r.invoice_no}`)
+      void qc.invalidateQueries({ queryKey: ['custom-invoice'] }); void qc.invalidateQueries({ queryKey: ['custom-invoices'] })
     } catch (e: any) { toast.error(e.message) } finally { setBusy(false) }
   }
   const fillCompanyBank = (id: string) => {
@@ -225,6 +239,9 @@ export default function InvoiceDesignerPage() {
           {editId && <button type="button" className="btn outline" onClick={() => { nav('/invoice-designer'); setD(fresh()) }}><FilePlus2 size={15} /> New</button>}
           {editId && <button type="button" className="btn outline" disabled={busy} onClick={() => void save(true)}><Copy size={15} /> Save as copy</button>}
           <button type="button" className="btn outline" onClick={printRoot}><Printer size={15} /> Print / PDF</button>
+          {editId && existing.data?.ledger_invoice_id
+            ? <Link to={`/e/invoices/${existing.data.ledger_invoice_id}`} className="btn outline no-underline"><BookCheck size={15} /> In accounts: {existing.data._labels?.ledger_invoice_id ?? 'tax invoice'}</Link>
+            : editId && can('finance', 'edit') && !['Proforma Invoice', 'Quotation'].includes(d.doc_type) && <button type="button" className="btn outline" disabled={busy} onClick={() => void postToAccounts()}><BookCheck size={15} /> Post to accounts</button>}
           <button type="button" className="btn" disabled={busy} onClick={() => void save()}><Save size={15} /> {busy ? 'Saving…' : 'Save invoice'}</button>
         </div>
       </header>

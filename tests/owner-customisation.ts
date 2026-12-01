@@ -52,6 +52,7 @@ r = await owner('POST', '/api/e/portal_listings', { portal: 'Bayut', title: '2BR
 ok('listing links agent by name', r.d?.agent_id === ag.d.id, r)
 // custom invoice totals server-side
 r = await owner('POST', '/api/e/custom_invoices', { doc_type: 'Tax Invoice', invoice_date: '2026-12-01', currency: 'USD', ex_rate: 3.6725, bill_to_company: 'Acme LLC', subtotal: 1, total: 1, data: { discount: 100, lines: [{ description: 'Commission', qty: 1, rate: 1000, vat_pct: 5 }, { description: 'Admin', qty: 2, rate: 50, vat_pct: 0 }] } })
+const usdInv = r.d
 ok('invoice totals recomputed (1000+100-100 disc; VAT pro-rata)', r.d?.subtotal === 1000 && Math.abs(r.d.vat_total - 45.45) < 0.01 && Math.abs(r.d.total - 1045.45) < 0.01 && /^SWK-INV-/.test(r.d.invoice_no), r.d)
 r = await owner('POST', '/api/e/custom_invoices', { doc_type: 'Tax Invoice', invoice_date: '2026-12-01', currency: 'EUR', ex_rate: 0, bill_to_company: 'X', data: { lines: [] } }); ok('foreign invoice needs AED rate', r.status === 400, r)
 // tasks + board + notes
@@ -74,5 +75,41 @@ r = await owner('POST', '/api/home/notes', { title: 'x', kind: 'alert' }); ok('a
 r = await owner('GET', '/api/home/insights')
 ok('insights live for the Owner', r.status === 200 && r.d.live === true && r.d.revenue.leasing.cur.length === 12 && r.d.kpi.leasing.closed === 1 && Array.isArray(r.d.deals), r.d?.kpi)
 ok('closed lease commission counted as leasing revenue', r.d.revenue.leasing.cur.reduce((a: number, b: number) => a + b, 0) === 8)
+// Invoice Designer → ledger + VAT
+r = await admin('POST', `/api/finance/custom-invoices/${usdInv.id}/post`, {}); ok('posting is refused without a company TRN or rights', r.status === 400 || r.status === 403, r)
+await owner('PUT', '/api/admin/settings', { company_trn: '100123456700003' })
+r = await owner('POST', `/api/finance/custom-invoices/${usdInv.id}/post`, {})
+ok('custom invoice posted to the ledger', r.status === 200 && r.d.invoice_id, r)
+const led = await owner('GET', `/api/e/invoices/${r.d.invoice_id}`)
+ok('ledger invoice carries the SWK-INV number and is posted', led.d?.custom_no === usdInv.invoice_no && /posted/i.test(String(led.d?.status)), led.d)
+r = await owner('POST', `/api/finance/custom-invoices/${usdInv.id}/post`, {}); ok('cannot post twice', r.status === 400 || r.status === 409, r)
+r = await owner('GET', `/api/e/custom_invoices/${usdInv.id}`)
+const posted = r.d
+r = await owner('PUT', `/api/e/custom_invoices/${usdInv.id}`, { bill_to_company: 'Changed LLC', version: posted.version }); ok('posted invoice locked', r.status === 400, r)
+r = await owner('POST', '/api/e/custom_invoices', { doc_type: 'Proforma Invoice', invoice_date: '2026-12-01', bill_to_company: 'Pro LLC', data: { lines: [{ description: 'Fee', qty: 1, rate: 100, vat_pct: 5 }] } })
+r = await owner('POST', `/api/finance/custom-invoices/${r.d.id}/post`, {}); ok('proforma is not posted', r.status === 400, r)
+// staff acknowledge their own warning
+const emp = await owner('POST', '/api/e/employees', { name: 'Admin Staff', email: 'admin@swk.properties' })
+if (emp.status < 300) {
+  const w = await owner('POST', '/api/e/employee_warnings', { employee_id: emp.d.id, employee_name: 'Admin Staff', level: 'First written warning', category: 'Conduct & behaviour', issue_date: '2026-12-01', description: 'Test letter' })
+  let mw = await admin('GET', '/api/my/warnings'); ok('staff see their own warning', mw.d?.warnings?.some((x: any) => x.id === w.d.id && x.status === 'Issued'), mw)
+  r = await admin('POST', `/api/my/warnings/${w.d.id}/acknowledge`, { response: 'Understood', dispute: false })
+  ok('staff acknowledge', r.status === 200 && r.d.warnings.find((x: any) => x.id === w.d.id)?.status === 'Acknowledged by employee', r)
+  r = await admin('POST', `/api/my/warnings/${w.d.id}/acknowledge`, { response: 'again', dispute: true }); ok('cannot respond twice', r.status >= 400, r)
+  mw = await owner('GET', '/api/my/warnings'); ok('others cannot see the letter', !mw.d?.warnings?.some((x: any) => x.id === w.d.id), mw)
+  const n = await owner('GET', '/api/notifications'); ok('owner told of the acknowledgement', n.d.rows.some((x: any) => /acknowledg/i.test(x.title + x.body)), n.d.rows.slice(0, 3))
+} else ok('employee created for the warning test', false, emp)
+// brokerage targets: Owner setting
+r = await admin('PUT', '/api/brokerage/targets', { perAgent: 3, minimum: 1, sales: null, leasing: null }); ok('admin cannot set targets', r.status === 403, r)
+r = await owner('PUT', '/api/brokerage/targets', { perAgent: 3, minimum: 1, sales: 25, leasing: null }); ok('owner sets targets', r.status === 200, r)
+r = await owner('GET', '/api/home/insights')
+ok('targets follow the setting', r.d.closedTarget.sales === 25 && r.d.closedTarget.leasing === Math.max(1, 3 * r.d.activeAgents.leasing) && r.d.closedTarget.all === r.d.closedTarget.sales + r.d.closedTarget.leasing, [r.d.closedTarget, r.d.activeAgents])
+await owner('PUT', '/api/brokerage/targets', { perAgent: 2, minimum: 2, sales: null, leasing: null })
+// phone push alarms: the server sends a notification for a due alert even with no browser open
+const soon = new Date(Date.now() + 4 * 3600_000).toISOString().slice(0, 16)
+r = await owner('POST', '/api/home/notes', { title: 'Push alarm check', body: 'server side', kind: 'alert', remind_at: soon, repeat: 'none', broadcast: true, color: 'blue' })
+let pushed = false
+for (let i = 0; i < 16 && !pushed; i++) { await new Promise(res => setTimeout(res, 5000)); const n = await admin('GET', '/api/notifications'); pushed = n.d.rows.some((x: any) => x.title.includes('Push alarm check')) }
+ok('alert pushed to staff by the server', pushed, 'no notification within 80 s')
 console.log(fails ? `${fails} FAILED` : 'ALL OWNER CUSTOMISATION & HOME BOARD TESTS PASSED')
 process.exit(fails ? 1 : 0)

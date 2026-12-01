@@ -489,6 +489,7 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/team',
     '/chat',
     '/my-deals',
+    '/my-warnings',
     '/workspace-tools',
     '/handover',
     '/handover-portal',

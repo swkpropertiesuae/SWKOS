@@ -3,7 +3,9 @@ import { z } from 'zod'
 import { q, tableExists } from '../db'
 import { HttpError, forbidden, fromCents, monthStart, nowIso, safeJson, todayStr } from '../util'
 import { notify } from '../notify'
+import { getDef, patchRecord } from '../engine'
 import { canAccessSwkAdminLogic } from '../../shared/swk-staff-access'
+import { dubaiNowFrom, dueOccurrence, minutesBetween } from '../../shared/note-alarms'
 import { isOwnerUser } from '../domain/owner-custom'
 
 /**
@@ -116,7 +118,35 @@ function visibleNote(id: number, uid: number) {
   return r
 }
 
+// ------------------------------------------------------------------ my warnings (staff see and acknowledge only their own)
+function myWarnings(user: any) {
+  if (!tableExists('employee_warnings')) return []
+  return q.all<any>(`SELECT w.id, w.warning_no, w.level, w.category, w.incident_date, w.issue_date, w.description, w.policy_reference, w.expected_improvement,
+      w.consequence, w.review_date, w.status, w.acknowledged_at, w.employee_response, w.issued_by_name, w.employee_name, w.designation, w.department
+    FROM employee_warnings w WHERE w.deleted_at IS NULL AND w.status <> 'Withdrawn'
+      AND w.employee_id IN (SELECT id FROM employees WHERE deleted_at IS NULL AND (user_id = ? OR lower(email) = lower(?)))
+    ORDER BY w.issue_date DESC, w.id DESC`, user.id, String(user.email ?? ''))
+}
+
 export default async function (app: FastifyInstance) {
+  app.get('/api/my/warnings', async req => ({ warnings: myWarnings(staffOnly(req)) }))
+  app.post('/api/my/warnings/:id/acknowledge', async req => {
+    const user = staffOnly(req)
+    const id = Number((req.params as any).id)
+    const b = z.object({ response: z.string().trim().max(4000).default(''), dispute: z.boolean().default(false) }).parse(req.body ?? {})
+    const w = myWarnings(user).find(x => x.id === id)
+    if (!w) throw new HttpError(404, 'Warning not found')
+    if (w.acknowledged_at && !b.dispute) throw new HttpError(400, 'You have already acknowledged this warning')
+    if (b.dispute && b.response.length < 10) throw new HttpError(400, 'Explain why you dispute the warning (at least 10 characters)')
+    const status = b.dispute ? 'Employee disputes' : 'Acknowledged by employee'
+    const at = new Date(Date.now() + 4 * 3600_000).toISOString().slice(0, 16)
+    patchRecord(getDef('employee_warnings'), id, { status, acknowledged_at: at, employee_response: b.response || w.employee_response || null }, { user, system: true, auditReason: `${user.name} ${b.dispute ? 'disputed' : 'acknowledged'} the warning` })
+    for (const o of q.all<{ id: number }>(`SELECT id FROM users WHERE deleted_at IS NULL AND active = 1 AND lower(email) IN ('shabib@swk.properties', 'demo@swkpropertiesuae.com')`)) {
+      notify(o.id, `${user.name} ${b.dispute ? 'disputes' : 'acknowledged'} warning ${w.warning_no}`, b.response.slice(0, 200), '/warnings', 'approval')
+    }
+    return { warnings: myWarnings(user) }
+  })
+
   app.get('/api/home/board', async req => buildBoard(staffOnly(req)))
 
   app.put('/api/home/board/assign', async req => {
@@ -180,4 +210,30 @@ export default async function (app: FastifyInstance) {
     q.run(`UPDATE sticky_notes SET deleted_at = ? WHERE id = ?`, nowIso(), cur.id)
     return { ok: true }
   })
+}
+
+/**
+ * Phone / browser push for sticky-note alerts and alarms, so they ring even when SWK OS is closed.
+ * Runs every minute; each occurrence is sent once per person (notification dedupe key), within 15 minutes of its time.
+ */
+export function stickyAlarmTick(now = new Date()) {
+  if (!tableExists('sticky_notes')) return 0
+  const nowLocal = dubaiNowFrom(now)
+  const notes = q.all<any>(`SELECT * FROM sticky_notes WHERE deleted_at IS NULL AND kind IN ('alert', 'alarm') AND remind_at IS NOT NULL`)
+  let sent = 0
+  let everyone: number[] | null = null
+  for (const n of notes) {
+    const occ = dueOccurrence({ kind: n.kind, remind_at: n.remind_at, repeat: n.repeat }, nowLocal)
+    if (!occ || minutesBetween(occ, nowLocal) > 15) continue
+    const doneBy = new Set(safeJson<number[]>(n.done_by, []) ?? [])
+    everyone ??= q.all<{ id: number }>(`SELECT id FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL`).map(u => u.id)
+    const recipients = n.broadcast ? everyone : [n.for_user_id ?? n.owner_id]
+    for (const uid of recipients) {
+      if (!uid || doneBy.has(uid)) continue
+      const title = `${n.kind === 'alarm' ? '⏰ Alarm' : '🔔 Alert'} · ${occ.slice(11)} — ${n.title || 'Reminder'}`
+      notify(uid, title, n.body || (n.owner_id !== uid ? `From ${n.owner_name}` : ''), '/home', n.kind === 'alarm' ? 'alarm' : 'info', `note:${n.id}:${occ}`, { pushTag: `swk-note-${n.id}` })
+      sent++
+    }
+  }
+  return sent
 }

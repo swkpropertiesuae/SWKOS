@@ -59,6 +59,7 @@ const StudioEditor = lazy(() => import('./pages/StudioPage').then(m => ({ defaul
 const PortalListingsPage = lazy(() => import('./pages/swk/PortalListingsPage'))
 const CommissionsPage = lazy(() => import('./pages/swk/CommissionsPage'))
 const WarningsPage = lazy(() => import('./pages/swk/WarningsPage'))
+const MyWarningsPage = lazy(() => import('./pages/swk/MyWarningsPage'))
 const InvoiceDesignerPage = lazy(() => import('./pages/swk/InvoiceDesignerPage'))
 const CorbelPreviewPage = lazy(() => import('./pages/swk/CorbelPreviewPage'))
 const NewInvoicePage = lazy(() => import('./pages/NewInvoicePage').then(m => ({ default: m.NewInvoicePage })))
@@ -339,6 +340,7 @@ export default function App() {
           <Route path="/commissions" element={<Guard module="finance"><CommissionsPage /></Guard>} />
           <Route path="/portal-listings" element={<Guard module="properties"><PortalListingsPage /></Guard>} />
           <Route path="/warnings" element={<Guard module="hr"><WarningsPage /></Guard>} />
+          <Route path="/my-warnings" element={<StaffGuard><MyWarningsPage /></StaffGuard>} />
           <Route path="/design/corbel" element={<Navigate to="/brokerage" replace />} />
           <Route path="/documents" element={<Guard module="documents"><DocumentsPage /></Guard>} />
           <Route path="/tools" element={<ToolsPage />} />

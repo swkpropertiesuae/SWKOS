@@ -96,6 +96,8 @@ export const swkExtras: EntityDef[] = [
       PH('bill_to_phone', 'Contact number'), E('bill_to_email', 'Email', { search: true }), T('bill_to_trn', 'Client TRN'), TA('bill_to_address', 'Address'),
       M('subtotal', 'Subtotal', { readonly: true, list: true }), M('vat_total', 'VAT', { readonly: true, list: true }), M('total', 'Total', { readonly: true, list: true }), M('total_aed', 'Total (AED)', { readonly: true }),
       S('status', 'Status', ['Draft', 'Issued', 'Sent', 'Part paid', 'Paid', 'Cancelled'], { default: 'Draft', list: true }),
+      R('ledger_invoice_id', 'Posted to accounts as', 'invoices', { readonly: true, list: true, help: 'The tax invoice in the ledger and the VAT return. Set by "Post to accounts".' }),
+      R('party_id', 'Customer in accounts', 'parties', { readonly: true }),
       J('data', 'Invoice layout & lines'),
     ],
     defaultSort: { field: 'invoice_date', dir: 'desc' },

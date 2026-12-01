@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { q, tableExists } from '../db'
-import { HttpError, fromCents, todayStr } from '../util'
+import { HttpError, forbidden, fromCents, nowIso, safeJson, todayStr } from '../util'
+import { z } from 'zod'
 import { canAccessSwkAdminLogic } from '../../shared/swk-staff-access'
 import { isOwnerUser } from '../domain/owner-custom'
 
@@ -27,6 +28,24 @@ const inScope = (scope: Scope, ch: Channel) => scope === 'all' || scope === ch
 /** Dubai local date-time parts of a stored UTC ISO time. */
 const dubai = (iso: string) => { const d = new Date(new Date(iso).getTime() + 4 * 3600_000); return { day: (d.getUTCDay() + 6) % 7, hour: d.getUTCHours(), date: d.toISOString().slice(0, 10) } }
 const minutesAgo = (iso: string | null | undefined) => (iso ? Math.max(1, (Date.now() - new Date(iso).getTime()) / 60000) : 1)
+/** Monthly deals-closed targets, set by the Owner. A fixed number per department wins over "deals per active agent". */
+export const targetSettingsSchema = z.object({
+  perAgent: z.number().min(0).max(100).default(2),
+  minimum: z.number().int().min(0).max(10000).default(2),
+  sales: z.number().int().min(0).max(10000).nullable().default(null),
+  leasing: z.number().int().min(0).max(10000).nullable().default(null),
+}).strict()
+export type TargetSettings = z.infer<typeof targetSettingsSchema>
+export function readTargetSettings(): TargetSettings {
+  const raw = q.val<string>(`SELECT value FROM settings WHERE key = 'brokerage_targets'`)
+  const p = targetSettingsSchema.safeParse(safeJson(raw ?? '{}', {}) ?? {})
+  return p.success ? p.data : targetSettingsSchema.parse({})
+}
+export function brokerageTarget(scope: Scope, activeAgents: Record<Channel, number>, t = readTargetSettings()): number {
+  const one = (ch: Channel) => t[ch] ?? Math.max(t.minimum, Math.round(t.perAgent * activeAgents[ch]))
+  return scope === 'all' ? one('sales') + one('leasing') : one(scope)
+}
+
 const ratioDelta = (now: number, before: number) => (before > 0 ? (now - before) / before : now > 0 ? 1 : 0)
 const hueOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)
 
@@ -89,9 +108,11 @@ export function brokerageInsights() {
     return [scope, { total: now.length, delta: ratioDelta(now.length, before.length), label: scope === 'all' ? 'Leads this month' : scope === 'sales' ? 'Sales leads' : 'Leasing leads', parts }]
   })) as Record<Scope, { total: number; delta: number; label: string; parts: { label: string; value: number }[] }>
 
-  // ---- targets: two closed deals a month for every active agent in the department (at least 2)
+  // ---- targets: the Owner's setting (default two closed deals a month per active agent, at least 2 per department)
   const agents = safeAll<any>('agents', `SELECT department_division FROM agents WHERE deleted_at IS NULL AND status = 'Active'`)
-  const target = (scope: Scope) => Math.max(2, 2 * agents.filter(a => inScope(scope, chOfDept(a.department_division))).length)
+  const active = { sales: agents.filter(a => chOfDept(a.department_division) === 'sales').length, leasing: agents.filter(a => chOfDept(a.department_division) === 'leasing').length }
+  const targetSettings = readTargetSettings()
+  const target = (scope: Scope) => brokerageTarget(scope, active, targetSettings)
 
   const kpi = Object.fromEntries(SCOPES.map(scope => {
     const openDeals = deals.filter(d => d.status !== 'closed' && inScope(scope, d.channel as Channel))
@@ -144,12 +165,19 @@ export function brokerageInsights() {
 
   const leadsToday = leads.filter(l => dubai(l.created_at).date === today).length
   return {
-    live: true, year, month, revenue, kpi, closedTarget: Object.fromEntries(SCOPES.map(s => [s, target(s)])), trend, avgCommission, heat, sources,
+    live: true, year, month, revenue, kpi, closedTarget: Object.fromEntries(SCOPES.map(s => [s, target(s)])), targetSettings, activeAgents: active, trend, avgCommission, heat, sources,
     deals, notices, liveCount: leadsToday, liveLabel: leadsToday === 1 ? 'new lead today' : 'new leads today',
   }
 }
 
 export default async function (app: FastifyInstance) {
+  app.put('/api/brokerage/targets', async req => {
+    if (!isOwnerUser(req.user)) throw forbidden('Only the Owner can set the brokerage targets')
+    const t = targetSettingsSchema.parse(req.body ?? {})
+    q.run(`INSERT INTO settings(key, value, updated_at) VALUES ('brokerage_targets',?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, JSON.stringify(t), nowIso())
+    return { targetSettings: t }
+  })
+
   app.get('/api/home/insights', async req => {
     const u = req.user
     if (!u || u.party_id || !(isOwnerUser(u) || canAccessSwkAdminLogic(u))) throw new HttpError(403, 'The brokerage dashboard is for the Owner and management')

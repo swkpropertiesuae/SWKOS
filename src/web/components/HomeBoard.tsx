@@ -69,13 +69,13 @@ function DepartmentBoard() {
         {b.departments.map((d, i) => (
           <motion.article
             key={d.key}
-            className={cls('relative grid content-start gap-3 rounded-[22px] p-4', d.key === 'UNASSIGNED' && 'md:col-span-3')}
+            data-keep-white className={cls('relative grid content-start gap-3 rounded-[22px] p-4', d.key === 'UNASSIGNED' && 'md:col-span-3')}
             style={{ background: DEPT_TONE[d.key] ?? '#e2e2de', color: '#14202a', boxShadow: '0 18px 36px -26px rgba(0,0,0,.45)', rotate: d.key === 'UNASSIGNED' ? 0 : [-0.6, 0.4, -0.3][i] }}
             initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EXPO, delay: 0.05 + i * 0.07 }}
           >
             <span aria-hidden className="absolute left-1/2 top-[-7px] h-3.5 w-16 -translate-x-1/2 rounded-[3px] bg-white/60 shadow-sm" />
             <header className="flex items-center justify-between gap-2">
-              <h3 className="m-0 text-[15px] font-bold tracking-[-0.01em]">{d.label}</h3>
+              <h3 className="m-0 text-[15px] font-bold tracking-[-0.01em]" style={{ color: "inherit" }}>{d.label}</h3>
               <span className="rounded-full bg-black/10 px-2 py-0.5 text-[11px] font-bold">{d.staff.length} staff</span>
             </header>
             {d.key !== 'UNASSIGNED' && <dl className="m-0 grid grid-cols-3 gap-2 text-center">

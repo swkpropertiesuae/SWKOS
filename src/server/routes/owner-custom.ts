@@ -5,7 +5,8 @@ import { audit, getDef } from '../engine'
 import { bad, forbidden, nowIso, safeJson } from '../util'
 import { ENTITIES } from '../../shared/entities'
 import type { EntityDef } from '../../shared/types'
-import { isOwnerUser } from '../domain/owner-custom'
+import { isOwnerUser, postCustomInvoice } from '../domain/owner-custom'
+import { can } from '../engine'
 
 /**
  * Owner-only screen customisation: rename any field, hide it from forms, choose the list columns and
@@ -80,6 +81,14 @@ export default async function (app: FastifyInstance) {
     q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, KEY, JSON.stringify(all), nowIso())
     audit(req.ctx, getDef(entity), 0, 'owner_customise_screen', { before, after: clean }, `${def.plural} screen layout`)
     return { layout: clean }
+  })
+
+  // Invoice Designer → accounts (journal, receivables, VAT return)
+  app.post('/api/finance/custom-invoices/:id/post', async req => {
+    if (!can(req.user, 'finance', 'edit')) throw forbidden('You need finance edit rights to post invoices')
+    const id = Number((req.params as { id: string }).id)
+    const b = z.object({ credit_reason: z.string().trim().max(500).optional() }).parse(req.body ?? {})
+    return postCustomInvoice(id, req.ctx, b)
   })
 
   app.delete('/api/owner/entity-layouts/:entity', async req => {

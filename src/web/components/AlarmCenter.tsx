@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { AlarmClock, Bell, Check, Clock3, StickyNote, X } from 'lucide-react'
 import { get, put } from '../lib/api'
 import { useMeta } from '../lib/meta'
+import { dueOccurrence as sharedDue } from '@shared/note-alarms'
 
 /**
  * Pop-up alerts and alarms from sticky notes, on every screen.
@@ -18,27 +19,8 @@ export interface HomeNote {
 }
 
 export const dubaiNow = (): string => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Dubai' }).slice(0, 16).replace(' ', 'T')
-const addDays = (date: string, n: number) => { const d = new Date(`${date}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
-const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay()
-
-/** The occurrence of a note that is due now (or null), as "YYYY-MM-DDTHH:mm". */
-export function dueOccurrence(n: HomeNote, now = dubaiNow()): string | null {
-  if (!n.remind_at || n.kind === 'note' || n.done) return null
-  if (n.repeat === 'none') return n.remind_at <= now ? n.remind_at : null
-  const time = n.remind_at.slice(11, 16), start = n.remind_at.slice(0, 10)
-  for (let back = 0; back < 8; back++) {
-    const day = addDays(now.slice(0, 10), -back)
-    if (day < start) return null
-    const occ = `${day}T${time}`
-    if (occ > now) continue
-    const wd = weekday(day)
-    if (n.repeat === 'weekdays' && wd === 0) continue
-    if (n.repeat === 'weekly' && wd !== weekday(start)) continue
-    // a repeating alarm only rings for today's (or a very recent) occurrence
-    return back <= 1 ? occ : null
-  }
-  return null
-}
+/** The occurrence of a note that is due now (or null). The rule is shared with the server push sender. */
+export function dueOccurrence(n: HomeNote, now = dubaiNow()): string | null { return sharedDue(n, now) }
 
 const keyOf = (id: number, occ: string) => `swk.alarm.${id}.${occ}`
 const readState = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }

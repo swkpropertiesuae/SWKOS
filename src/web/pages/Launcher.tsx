@@ -1,4 +1,5 @@
 import { HomeBoard } from '../components/HomeBoard'
+import { MyWarningsBanner } from './swk/MyWarningsPage'
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
@@ -555,6 +556,7 @@ export function Launcher() {
       )}
 
       {/* ============================================================ Today's board: departments, tasks from → to, sticky notes & alarms */}
+      <MyWarningsBanner />
       <HomeBoard />
 
       {/* ============================================================ 2. SEARCH MATCHING WORKFLOW PAGES */}

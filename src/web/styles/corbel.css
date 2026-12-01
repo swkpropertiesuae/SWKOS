@@ -277,3 +277,26 @@ html:not([data-ui-customized='1']) .swk-app::before {
   .swk-top-brand .word { height: 34px !important; width: auto; }
   @media (min-width: 769px) { .swk-top-brand .icon { display: none !important; } }
 }
+
+/* ---------------------------------------------------------------- older screens
+   Screens written before the Corbel look used fixed white boxes (bg-white, slate borders and greys).
+   Inside the workspace they now take the glass pane, rim and ink of the rest of the OS, in light and dark.
+   Unlayered on purpose: it has to win over Tailwind's utilities. Small round bits (switch knobs, dots),
+   documents (print sheets, the studio paper), the Corbel dashboard and anything marked data-keep-white stay as they are. */
+html:not([data-ui-customized='1']) .swk-main :is(.bg-white, .bg-white\/95, .bg-white\/92, .bg-white\/90, .bg-white\/88, .bg-white\/86, .bg-white\/80, .bg-slate-50, .bg-gray-50):not(.rounded-full, [data-keep-white], .print-sheet, .print-sheet *, [data-print-root], [data-print-root] *, img, .studio-paper, .studio-paper *, .cb *, [data-keep-white] *) {
+  background-color: var(--cb-glass-3);
+  border-color: var(--cb-line);
+}
+html:not([data-ui-customized='1']) .swk-main :is(.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-\[18px\], .rounded-\[20px\], .rounded-\[22px\], .rounded-\[24px\]):is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80):not([data-keep-white], [data-print-root], .print-sheet *, .studio-paper *, .cb *) {
+  background-color: var(--cb-glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: inset 0 0 0 1px var(--cb-rim), var(--cb-shadow);
+}
+html:not([data-ui-customized='1']) .swk-main :is(.border-slate-100, .border-slate-200, .border-slate-300, .border-gray-100, .border-gray-200, .border-gray-300):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *) { border-color: var(--cb-line); }
+html:not([data-ui-customized='1']) .swk-main :is(.text-slate-900, .text-slate-800, .text-gray-900, .text-gray-800):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-text); }
+html:not([data-ui-customized='1']) .swk-main :is(.text-slate-700, .text-slate-600, .text-gray-700, .text-gray-600):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-muted); }
+html:not([data-ui-customized='1']) .swk-main :is(.text-slate-500, .text-slate-400, .text-gray-500, .text-gray-400):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-faint); }
+/* in dark mode the old hard-coded navy ink would vanish on the dark panes */
+html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.text-\[\#101823\], .text-\[\#121212\], .text-\[\#0a0b0e\], .text-ink):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-text); }
+html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.text-\[\#5b676e\], .text-\[\#4a4a4a\], .text-\[\#475569\]):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-muted); }
