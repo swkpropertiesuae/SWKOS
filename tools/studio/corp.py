@@ -12,8 +12,19 @@ T("CO-FACTS", "Company particulars", "Form", "Official company particulars sheet
   table(["Name", "Role", "Jurisdiction / Coverage", "Shareholding"], [["Shabib Siraj", "Owner & Managing Director", "Dubai & UAE", "100%"], ["Mohammad Haseeb", "Sales & Operations Manager", "Dubai & UAE", "—"]], "Ownership and management") +
   fields([("Bank", "[Bank name]"), ("Account name", "{{company.name}}"), ("IBAN", "[AE00 0000 0000 0000 0000 000]"), ("SWIFT", "[SWIFT]")], "Banking") +
   company_sig(), "company profile facts licence ORN TRN 1511391 51517"),
-T("CO-LETTER", "Company letterhead", "Letter", "Blank company letter on the official letterhead.",
-  letter("Letter", "[Recipient name]<br>[Company]<br>[Address]", "[Subject]", ["Dear [Recipient],", "[Body of the letter.]", "Should you require any further information, please do not hesitate to contact us."]), "letter blank letterhead"),
+T("CO-LETTER", "Company letterhead", "Letter", "Official SWK Properties LLC corporate letterhead ready for proposals, notices, developer communications, and official correspondence.",
+  letter(
+    "Letter",
+    "[Recipient Full Name]<br>[Designation / Company Name]<br>[Building / District, Dubai, United Arab Emirates]",
+    "[Official Subject Title — e.g., Property Advisory Mandate / Official Confirmation]",
+    [
+      "Dear [Recipient Name],",
+      "We are pleased to submit this official correspondence on behalf of {{company.name}}. All margins, typography, and spacing are calibrated to A4 corporate stationery standards with our official corporate header, regulatory footer, and centered brand watermark.",
+      "[Enter your formal message here.]",
+      "Should you require any further clarification or supporting documentation, please contact our office on Sheikh Zayed Road directly at your convenience.",
+    ],
+    sign_as="[Authorized Signatory Name]<br>Authorized Signatory",
+  ), "letter blank letterhead official stationery"),
 T("CO-REG", "Corporate document register", "Form", "Register of the company's constitutional, licensing and regulatory documents with expiry dates.",
   head("Corporate records", "Corporate document register") +
   table(["Document", "Number", "Issued by", "Issue date", "Expiry", "Owner"], [[d, num, a, "[Date]", "[Date]", "[Name]"] for d, num, a in [

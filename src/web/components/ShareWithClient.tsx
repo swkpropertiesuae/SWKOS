@@ -12,19 +12,27 @@ export function ShareWithClient({ entity, ids, label, onClose }: { entity: strin
   const toast = useToast()
   const [client, setClient] = useState(''), [title, setTitle] = useState(label), [days, setDays] = useState(30)
   const [url, setUrl] = useState(''), [busy, setBusy] = useState(false)
+  const [customMsg, setCustomMsg] = useState('')
+  const noun = entity === 'developers' ? 'developer dossier' : entity === 'communities' ? 'community investment guide' : ids.length > 1 ? `${ids.length} projects` : 'the project'
+  const buildDefaultMsg = (shareUrl: string) =>
+    `${client ? `Dear ${client}, ` : ''}please find ${noun} selected for you by SWK Properties (with Brochure PDF, Payment Plan, PPTX Deck & 3D Tour): ${shareUrl}`
   const create = async () => {
     setBusy(true)
-    try { const r = await post<{ path: string }>('/api/share-links', { entity, ids, title: title || undefined, client_name: client || undefined, expires_days: days }); setUrl(window.location.origin + r.path) } catch (e: any) { toast.error(e.message) } finally { setBusy(false) }
+    try {
+      const r = await post<{ path: string }>('/api/share-links', { entity, ids, title: title || undefined, client_name: client || undefined, expires_days: days })
+      const full = window.location.origin + r.path
+      setUrl(full)
+      setCustomMsg(buildDefaultMsg(full))
+    } catch (e: any) { toast.error(e.message) } finally { setBusy(false) }
   }
-  const noun = entity === 'developers' ? 'developer dossier' : entity === 'communities' ? 'community investment guide' : ids.length > 1 ? `${ids.length} projects` : 'the project'
-  const text = `${client ? `Dear ${client}, ` : ''}please find ${noun} selected for you by SWK Properties (with Brochure PDF, Payment Plan, PPTX Deck & 3D Tour): ${url}`
+  const text = customMsg || buildDefaultMsg(url)
   return (
-    <Modal open onClose={onClose} title="Share with client" width={520}
+    <Modal open onClose={onClose} title="Share with client" width={540}
       footer={url ? <><div className="flex-1" /><button className="btn outline" onClick={onClose}>Done</button></> : <><div className="flex-1" /><button className="btn outline" onClick={onClose}>Cancel</button><button className="web-btn" disabled={busy} onClick={() => void create()}><Share2 size={14} /> Create link</button></>}>
       {!url ? (
         <div className="grid gap-3">
           <p className="m-0 text-[13.5px] text-body leading-relaxed">
-            Generates a world-class SWK luxury client brochure where <strong>every photo is strictly watermarked with the SWK Logo &amp; App Icon</strong>, complete with an interactive <strong>3D architectural model</strong>, <strong>voice-narrated cinema video tour</strong>, and UAE mortgage / DLD calculator. Owner PII, internal notes, and commission never leave the OS.
+            Generates an official SWK Properties client dossier where <strong>every photo is watermarked with the official SWK Logo &amp; Icon</strong>, complete with an interactive <strong>3D architectural model</strong>, <strong>voice-narrated cinema video tour</strong>, and UAE mortgage / DLD calculator. Owner PII, internal notes, and commission never leave the OS.
           </p>
           <label><span className="label">Client name (optional)</span><input className="input" value={client} onChange={e => setClient(e.target.value)} placeholder="e.g. Mr Ahmed" /></label>
           <label><span className="label">Brochure title</span><input className="input" value={title} onChange={e => setTitle(e.target.value)} maxLength={120} /></label>
@@ -33,7 +41,11 @@ export function ShareWithClient({ entity, ids, label, onClose }: { entity: strin
         </div>
       ) : (
         <div className="grid gap-3">
-          <div className="flex items-center gap-2 rounded-2xl border border-[#e6e0d4] bg-[#f8f5ef] p-2 pl-4"><span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{url}</span><button className="btn outline sm" onClick={async () => { try { await navigator.clipboard?.writeText(url); toast.ok('Link copied') } catch { toast.error('Could not copy link') } }}><Copy size={14} /> Copy</button></div>
+          <div className="flex items-center gap-2 rounded-2xl border border-[#d6dee6] bg-[#f4f7fa] p-2 pl-4"><span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{url}</span><button className="btn outline sm" onClick={async () => { try { await navigator.clipboard?.writeText(url); toast.ok('Link copied') } catch { toast.error('Could not copy link') } }}><Copy size={14} /> Copy</button></div>
+          <label className="grid gap-1">
+            <span className="label">Edit client message before sending</span>
+            <textarea className="input min-h-[86px] text-[12.5px] leading-relaxed" value={text} onChange={e => setCustomMsg(e.target.value)} />
+          </label>
           <div className="flex flex-wrap gap-2">
             <a className="web-btn" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
             <a className="web-btn light" href={`mailto:?subject=${encodeURIComponent(title || 'Properties selected for you')}&body=${encodeURIComponent(text)}`}><Mail size={14} /> E-mail</a>

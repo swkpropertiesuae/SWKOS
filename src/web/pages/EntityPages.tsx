@@ -8,6 +8,7 @@ import { Link,useNavigate,useParams,useSearchParams } from 'react-router-dom'
 import { useQuery,useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft,Pencil,Trash2,Printer,MoreHorizontal,Mail as MailIcon,Share2,MessageSquarePlus,CalendarClock,Paperclip } from 'lucide-react'
 import { ShareWithClient,SHAREABLE_ENTITIES } from '../components/ShareWithClient'
+import { DocumentCustomizePanel } from '../components/DocumentCustomizePanel'
 import { AttachmentChips } from '../components/FormAttachmentField'
 import { TaskFollowUpDrawer, followUpStageBadgeClass } from '../components/TaskFollowUpDrawer'
 import { del,get,post } from '../lib/api'
@@ -283,20 +284,148 @@ function PayExpense({ rec, onClose, onDone }: { rec: any; onClose: () => void; o
 }
 
 
-export function EmailPdfDialog({ entity, rec, onClose }: { entity: string; rec: any; onClose: () => void }) {
-  const { meta, me } = useMeta(), [sealChoice, setSealChoice] = useState<string | null>(null)
+export function EmailPdfDialog({
+  entity,
+  rec,
+  customization: initialCustomization,
+  initialSeal,
+  initialSig,
+  onClose,
+}: {
+  entity: string
+  rec: any
+  customization?: import('@shared/document-customization').DocumentCustomization
+  initialSeal?: boolean
+  initialSig?: boolean
+  onClose: () => void
+}) {
+  const { meta, me } = useMeta()
+  const [sealChoice, setSealChoice] = useState<string | null>(initialSeal !== undefined ? (initialSeal ? '1' : '0') : null)
   const canDirectSeal = canUseCompanySealDirectly(me)
   const seal = useDocumentSeal(sealChoice, !!meta?.settings.document_seal_default) && canDirectSeal
-  const toast = useToast(); const partyId = rec.party_id ?? rec.customer_id ?? rec.vendor_id ?? rec.client_id
-  const guess = useQuery({ queryKey: ['mailto', entity, rec.id], enabled: !!partyId, queryFn: async () => { const c = await get<any>('/api/e/contacts', { filters: JSON.stringify([{ field: 'party_id', op: 'eq', value: partyId }]), pageSize: 5 }); const p = await get<any>(`/api/e/parties/${partyId}`); return c.rows.find((x: any) => x.email)?.email ?? p.email ?? '' } })
-  const [from, setFrom] = useState(''); const [to, setTo] = useState(''); const [subject, setSubject] = useState(`${rec._title}`); const [body, setBody] = useState(`Dear customer,\n\nPlease find attached ${rec._title}.${documentNotice(entity, rec) ? `\n\n${documentNotice(entity, rec)}` : ''}\n\nKind regards,\nSWK Properties team`); const [busy, setBusy] = useState(false)
-  useEffect(() => { if (guess.data && !to) setTo(guess.data) }, [guess.data])  // eslint-disable-line
-  const send = async () => { setBusy(true); try { await post(`/api/pdf/${entity}/${rec.id}/email`, { from, to, subject, body, seal }); toast.ok('E-mail with PDF queued'); onClose() } catch (e: any) { toast.error(e.message) } finally { setBusy(false) } }
+  const [sig] = useState(Boolean(initialSig && canDirectSeal))
+  const [showCustomize, setShowCustomize] = useState(false)
+  const [customization, setCustomization] = useState<import('@shared/document-customization').DocumentCustomization>(
+    () => initialCustomization ?? {
+      show: {
+        topBar: true, logo: true, headerDetails: true, headerDivider: true, watermark: true,
+        footerDivider: true, footer: true, footerHq: true, footerContact: true, footerRegulatory: true,
+        bottomBar: true, pageNumbers: true, footerNote: true, recipient: true, titleBlock: true,
+        statusWatermark: true, partyBox: true, metaTable: true, lineItems: true, amountInWords: true,
+        totals: true, paymentDetails: true, termsNotes: true, qrCode: true, timeline: true,
+        signatures: true, issuanceNotice: true, guidanceNotes: false,
+      },
+      letterhead: {},
+      fields: {},
+      hiddenMetaKeys: [],
+      hiddenRowIndexes: [],
+      hiddenBlockIds: [],
+    },
+  )
+  const toast = useToast()
+  const partyId = rec.party_id ?? rec.customer_id ?? rec.vendor_id ?? rec.client_id
+  const guess = useQuery({
+    queryKey: ['mailto', entity, rec.id],
+    enabled: !!partyId,
+    queryFn: async () => {
+      const c = await get<any>('/api/e/contacts', { filters: JSON.stringify([{ field: 'party_id', op: 'eq', value: partyId }]), pageSize: 5 })
+      const p = await get<any>(`/api/e/parties/${partyId}`)
+      return c.rows.find((x: any) => x.email)?.email ?? p.email ?? ''
+    },
+  })
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [subject, setSubject] = useState(`${rec._title || rec.title || `${entity} #${rec.id}`}`)
+  const [body, setBody] = useState(
+    `Dear customer,\n\nPlease find attached ${rec._title || rec.title || 'your document'}.${documentNotice(entity, rec) ? `\n\n${documentNotice(entity, rec)}` : ''}\n\nKind regards,\nSWK Properties team`,
+  )
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { if (guess.data && !to) setTo(guess.data) }, [guess.data]) // eslint-disable-line
+  const send = async () => {
+    setBusy(true)
+    try {
+      await post(`/api/pdf/${entity}/${rec.id}/email`, { from, to, subject, body, seal, sig, customization })
+      toast.ok('E-mail with PDF queued')
+      onClose()
+    } catch (e: any) {
+      toast.error(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
-    <Modal open onClose={onClose} title={`E-mail ${rec._title} as PDF`} width={600} footer={<><button className="btn outline" onClick={onClose}>Cancel</button><div className="flex-1" /><button className="btn green" disabled={busy || !to || !from} onClick={() => void send()}>{busy ? 'Rendering PDF…' : 'Send'}</button></>}>
+    <Modal
+      open
+      onClose={onClose}
+      title={`E-mail ${rec._title || rec.title || 'document'} as PDF`}
+      width={showCustomize ? 820 : 620}
+      footer={
+        <>
+          <button className="btn outline" onClick={onClose}>Cancel</button>
+          <Link
+            className="btn ghost"
+            to={`/print/${encodeURIComponent(entity)}/${encodeURIComponent(String(rec.id))}?customize=1`}
+            onClick={onClose}
+          >
+            Full Visual Review / Edit
+          </Link>
+          <div className="flex-1" />
+          <button className="btn green" disabled={busy || !to || !from} onClick={() => void send()}>
+            {busy ? 'Rendering PDF…' : 'Send to Client'}
+          </button>
+        </>
+      }
+    >
       {busy && <DocumentPrinter label="Rendering PDF…" />}
-      <div className="grid gap-3"><SenderSelect value={from} onChange={setFrom} preferred={entity === 'invoices' ? 'accounts@swkpropertiesuae.com' : 'sales@swkpropertiesuae.com'} /><div><label className="label">To</label><input className="input" value={to} onChange={e => setTo(e.target.value)} placeholder="customer@example.com" /></div><div><label className="label">Subject</label><input className="input" value={subject} onChange={e => setSubject(e.target.value)} /></div><div><label className="label">Message</label><textarea className="textarea" rows={6} value={body} onChange={e => setBody(e.target.value)} /></div>{canDirectSeal && <SealChoice value={seal} onChange={value => setSealChoice(value ? '1' : '0')} disabled={busy} />}<div className="text-xs text-muted">The PDF is generated by the server and attached automatically.</div></div>
+      <div className={`grid gap-4 ${showCustomize ? 'md:grid-cols-[minmax(0,1fr)_310px]' : ''}`}>
+        <div className="grid gap-3 content-start">
+          <SenderSelect value={from} onChange={setFrom} preferred={entity === 'invoices' ? 'accounts@swkpropertiesuae.com' : 'sales@swkpropertiesuae.com'} />
+          <div><label className="label">To</label><input className="input" value={to} onChange={e => setTo(e.target.value)} placeholder="customer@example.com" /></div>
+          <div><label className="label">Subject</label><input className="input" value={subject} onChange={e => setSubject(e.target.value)} /></div>
+          <div><label className="label">Message</label><textarea className="textarea" rows={5} value={body} onChange={e => setBody(e.target.value)} /></div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {canDirectSeal && <SealChoice value={seal} onChange={value => setSealChoice(value ? '1' : '0')} disabled={busy} />}
+            <button
+              type="button"
+              className="btn outline sm"
+              onClick={() => setShowCustomize(v => !v)}
+            >
+              {showCustomize ? 'Hide View / Hide / Edit options' : 'View / Hide / Edit PDF elements'}
+            </button>
+          </div>
+          <div className="text-xs text-muted">
+            The server renders the final Corporate Letterhead PDF with all your View / Hide / Edit settings applied before sending to the client.
+          </div>
+        </div>
+        {showCustomize && (
+          <EmailDocCustomizeBridge entity={entity} customization={customization} onChange={setCustomization} htmlContent={rec.content} />
+        )}
+      </div>
     </Modal>
+  )
+}
+
+function EmailDocCustomizeBridge({
+  entity,
+  customization,
+  onChange,
+  htmlContent,
+}: {
+  entity: string
+  customization: import('@shared/document-customization').DocumentCustomization
+  onChange: (next: import('@shared/document-customization').DocumentCustomization) => void
+  htmlContent?: string
+}) {
+  return (
+    <DocumentCustomizePanel
+      compact
+      entity={entity}
+      customization={customization}
+      onChange={onChange}
+      editMode={false}
+      onToggleEditMode={() => {}}
+      htmlContent={typeof htmlContent === 'string' ? htmlContent : undefined}
+    />
   )
 }
 

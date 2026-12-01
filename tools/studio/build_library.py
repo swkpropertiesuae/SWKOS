@@ -15,7 +15,7 @@ codes = [d["code"] for d in new]
 dupes = {c for c in codes if codes.count(c) > 1}
 assert not dupes, f"duplicate codes: {dupes}"
 old = json.load(open(OUT, encoding="utf-8"))
-keep = [t for t in old if t["code"] not in codes and (t["category"] in ("E-mail templates", "Marketing & Brochures") or t["code"] == "SC-03")]
+keep = [t for t in old if t["code"] not in codes]
 
 CONTACT_STRIP = (
     '<div class="contact-strip">'
@@ -31,7 +31,8 @@ def align_kept(t):
     # Strip any previously injected <span class="ph"> wrapper around company ORN placeholders so clean tokens replace them
     h = re.sub(r'<span class="ph">\[Broker / ORN number\]</span>|\[Broker / ORN number\]', 'RERA ORN {{company.orn}} · DET Licence {{company.trade_license}}', h)
     h = re.sub(r'ORN\s*(?:<span class="ph">\[Number\]</span>|\[Number\])', 'RERA ORN {{company.orn}} · DET Licence {{company.trade_license}}', h)
-    # Align outdated working hours across marketing & e-mail templates to swkpropertiesuae.com official hours
+    # Align outdated working hours and legacy building name across marketing & e-mail templates
+    h = h.replace("Al Saqr Building", "Al Saqr Business Tower")
     h = h.replace("Sun–Thu 09:00–18:00; Saturday viewings by appointment", "{{company.hours}}")
     h = h.replace("Sun–Thu 09:00–18:00 GST; Saturday viewings by appointment", "{{company.hours}}")
     h = h.replace("Sunday–Friday 09:00–18:00 GST (Saturday 11:00–17:00)", "{{company.hours}}")

@@ -330,10 +330,10 @@ export function PublicListing() {
   if (err) {
     return (
       <div className="grid min-h-screen place-items-center p-6 text-center" style={pageBg}>
-        <div className="max-w-md rounded-2xl border border-[#e3d9c6] bg-white p-10 shadow-xl">
-          <img src="/brand/swk-app-icon-rounded.png?v=swk-8k-v2" alt="SWK Properties" className="mx-auto h-16 w-16 rounded-2xl shadow-md mb-4" />
-          <h1 className="m-0 text-2xl font-bold text-[#0b1f2a]">Brochure Link Unavailable</h1>
-          <p className="mt-2 text-sm text-[#475569]">{err}</p>
+        <div className="max-w-md rounded-2xl border border-[#d6dee6] bg-white p-10 shadow-xl">
+          <img src={BRAND.appIcon} alt="SWK Properties" className="mx-auto h-16 w-16 rounded-2xl shadow-md mb-4" />
+          <h1 className="m-0 text-2xl font-bold text-[#101823]">Brochure Link Unavailable</h1>
+          <p className="mt-2 text-sm text-[#4a5568]">{err}</p>
           <a className="btn green mt-5 no-underline" href="https://www.swkpropertiesuae.com">Visit SWK Properties Dubai</a>
         </div>
       </div>
@@ -342,10 +342,10 @@ export function PublicListing() {
 
   if (!data) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#0b1824] text-white">
+      <div className="grid min-h-screen place-items-center bg-[#101823] text-white">
         <div className="text-center">
-          <img src="/brand/swk-app-icon-rounded.png?v=swk-8k-v2" alt="" className="mx-auto h-16 w-16 rounded-2xl shadow-lg mb-4 animate-pulse" />
-          <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#f3d27a]">PREPARING SWK LUXURY BROCHURE…</div>
+          <img src={BRAND.appIcon} alt="" className="mx-auto h-16 w-16 rounded-2xl shadow-lg mb-4 animate-pulse" />
+          <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#7bb5db]">PREPARING SWK LUXURY BROCHURE…</div>
         </div>
       </div>
     )
@@ -357,15 +357,14 @@ export function PublicListing() {
   const totalPortfolioValue = data.items.reduce((s, it) => s + (Number(it.price) || 0), 0)
 
   return (
-    <div className="min-h-screen text-[#0f172a]" style={pageBg}>
+    <div className="min-h-screen text-[#101823]" style={pageBg}>
       {/* Sticky Luxury Concierge Header */}
-      <header className="no-print sticky top-0 z-30 border-b border-[#d4a752]/25 bg-[#0f2a33] text-white">
+      <header className="no-print sticky top-0 z-30 border-b border-[#235576]/40 bg-[#101823] text-white">
         <div className="mx-auto flex h-[74px] max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-8">
           <div className="flex items-center gap-3 min-w-0">
-            <img src="/brand/swk-app-icon-rounded.png?v=swk-8k-v2" alt="SWK Crest" className="size-10 rounded-xl shadow-md border border-[#d4a752]/40 shrink-0" />
             <div className="min-w-0">
-              <img src={BRAND.logoDark} alt="SWK Properties" className="h-7 object-contain block" />
-              <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#f3d27a] mt-0.5">
+              <img src={BRAND.logoDark} alt="SWK Properties" className="h-9 object-contain block" />
+              <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#7bb5db] mt-0.5">
                 PRIVATE OFFICE · RERA ORN {data.company.orn}
               </div>
             </div>
@@ -684,20 +683,17 @@ export function PublicListing() {
         </div>
       </main>
 
-      {/* Luxury Corporate Footer */}
-      <footer className="border-t border-[#d4a752]/30 bg-[#0b1824] py-10 px-4 text-center text-white">
+      {/* SWK Corporate Footer */}
+      <footer className="border-t border-[#235576]/40 bg-[#101823] py-10 px-4 text-center text-white">
         <div className="mx-auto max-w-[1100px] flex flex-col items-center gap-3">
-          <div className="flex items-center gap-3">
-            <img src="/brand/swk-app-icon-rounded.png?v=swk-8k-v2" alt="SWK Icon" className="h-12 w-12 rounded-xl border border-[#d4a752]/40" />
-            <img src={BRAND.logoDark} alt="SWK Properties" className="h-10 object-contain" />
-          </div>
+          <img src={BRAND.logoDark} alt="SWK Properties" className="h-10 object-contain" />
           <div className="text-xs text-slate-300 leading-relaxed">
             {data.company.name} · RERA ORN {data.company.orn} · DET Licence {data.company.trade_license || '1511391'}<br />
             {data.company.address} · {data.company.phone} ·{' '}
             {safeExternalUrl(data.company.website) ? (
-              <a href={safeExternalUrl(data.company.website)!} target="_blank" rel="noopener noreferrer" className="text-[#f3d27a] font-semibold">www.swkpropertiesuae.com</a>
+              <a href={safeExternalUrl(data.company.website)!} target="_blank" rel="noopener noreferrer" className="text-[#7bb5db] font-semibold">www.swkpropertiesuae.com</a>
             ) : (
-              <span className="text-[#f3d27a] font-semibold">www.swkpropertiesuae.com</span>
+              <span className="text-[#7bb5db] font-semibold">www.swkpropertiesuae.com</span>
             )}
           </div>
         </div>

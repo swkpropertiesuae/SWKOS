@@ -1,7 +1,7 @@
 import { useCallback,useEffect,useMemo,useRef,useState } from 'react'
 import { Link,useNavigate,useParams,useSearchParams } from 'react-router-dom'
 import { useQuery,useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft,Copy,Eye,FilePenLine,FileText,Mail,Printer,Save,Search,Sparkles,Wand2,CheckCircle2,ReceiptText,Languages,Scissors,Expand,SpellCheck,Users } from 'lucide-react'
+import { ArrowLeft,Copy,Eye,FilePenLine,FileText,Mail,Printer,Save,Search,SlidersHorizontal,Sparkles,Wand2,CheckCircle2,ReceiptText,Languages,Scissors,Expand,SpellCheck,Users } from 'lucide-react'
 import { get,post,put } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
@@ -10,11 +10,13 @@ import { RefSelect } from '../components/RefSelect'
 import { CustomSelect } from '../components/CustomSelect'
 import { PdfDownload,DocumentPrinter } from '../components/ui/document-printer'
 import { SealApprovalPanel } from '../components/SealApprovalPanel'
+import { DocumentCustomizePanel } from '../components/DocumentCustomizePanel'
 import { EmailPdfDialog } from './EntityPages'
-import { Letterhead } from '../print/PrintPage'
+import { Letterhead,LetterheadBottomBar,LetterheadTopBar,LetterheadWatermark } from '../print/PrintPage'
 import { CorporateFooter } from '../components/CorporateFooter'
 import { RichEditor,type RichEditorHandle } from '../studio/RichEditor'
 import { safeHtml } from '../studio/safe-html'
+import { createDefaultCustomization,filterHtmlBlocks,splitHtmlIntoBlocks,type DocumentCustomization } from '@shared/document-customization'
 import { listPlaceholders,mergeCompanyTokens,presentDocumentHtml } from '@shared/studio-html'
 import { STUDIO_CATEGORIES,STUDIO_STATUS } from '@shared/entities/studio'
 import { cls,fmtDate,todayIso } from '../lib/format'
@@ -83,7 +85,20 @@ function TemplatePreview({ tpl, settings, onClose, onUse }: { tpl: Tpl | null; s
   return (
     <Modal open={!!tpl} onClose={onClose} width={900} title={tpl ? `${tpl.code} · ${tpl.title}` : ''} footer={tpl && <><Link className="btn ghost" to="/e/doc_templates" onClick={onClose}>Manage templates</Link><div className="flex-1" /><button className="btn outline" onClick={onClose}>Close</button>{can('documents', 'create') && <button className="btn green" onClick={() => onUse(tpl)}>Use template</button>}</>}>
       {hint && <div className="mb-3 rounded-xl border border-line bg-hover px-3 py-2 text-sm">{hint.text} <Link to={hint.to} onClick={onClose}>{hint.label}</Link></div>}
-      {full.error ? <ErrorBox error={full.error} onRetry={() => void full.refetch()} /> : !full.data ? <Loading /> : <div className="studio-stage" style={{ maxHeight: '60vh' }}><div className={cls('studio-paper', tpl?.orientation === 'Landscape' && 'landscape')} style={{ zoom: 0.8 }}>{tpl?.letterhead && <Letterhead />}<div className="studio-content" dangerouslySetInnerHTML={{ __html: safeHtml(mergeCompanyTokens(presentDocumentHtml(full.data.content ?? '', full.data.title ?? ''), settings, todayIso())) }} /><CorporateFooter /></div></div>}
+      {full.error ? <ErrorBox error={full.error} onRetry={() => void full.refetch()} /> : !full.data ? <Loading /> : (
+        <div className="studio-stage" style={{ maxHeight: '60vh' }}>
+          <div className={cls('studio-paper', tpl?.orientation === 'Landscape' && 'landscape')} style={{ zoom: 0.78 }}>
+            {tpl?.letterhead && <LetterheadTopBar />}
+            {tpl?.letterhead && <LetterheadWatermark />}
+            <div className="studio-paper-body">
+              {tpl?.letterhead && <Letterhead />}
+              <div className="studio-content" dangerouslySetInnerHTML={{ __html: safeHtml(mergeCompanyTokens(presentDocumentHtml(full.data.content ?? '', full.data.title ?? ''), settings, todayIso())) }} />
+              <CorporateFooter />
+            </div>
+            {tpl?.letterhead && <LetterheadBottomBar />}
+          </div>
+        </div>
+      )}
     </Modal>
   )
 }
@@ -102,10 +117,13 @@ export function StudioEditor() {
   const [f, setF] = useState<any>(null), [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false), [html, setHtml] = useState(''), [selChars, setSelChars] = useState(0)
   const [aiAsk, setAiAsk] = useState(''), [aiLang, setAiLang] = useState('Arabic'), [aiBusy, setAiBusy] = useState<string | null>(null), [aiOut, setAiOut] = useState<{ html: string; scope: 'selection' | 'document'; task: string } | null>(null), [aiErr, setAiErr] = useState('')
   const [email, setEmail] = useState(false), [fillBusy, setFillBusy] = useState(false), [vals, setVals] = useState<Record<string, string>>({})
+  const [customization, setCustomization] = useState<DocumentCustomization>(() => createDefaultCustomization())
+  const [customizeOpen, setCustomizeOpen] = useState(false)
+  const [previewFinal, setPreviewFinal] = useState(false)
   const version = useRef(0), htmlRef = useRef(''), aiUsed = useRef(false), startedAi = useRef(false)
 
   useEffect(() => {
-    setF(null); setDirty(false); setHtml(''); htmlRef.current = ''; setVals({}); setAiOut(null); setAiErr(''); version.current = 0; aiUsed.current = false; startedAi.current = false
+    setF(null); setDirty(false); setHtml(''); htmlRef.current = ''; setVals({}); setAiOut(null); setAiErr(''); setCustomization(createDefaultCustomization()); setCustomizeOpen(false); setPreviewFinal(false); version.current = 0; aiUsed.current = false; startedAi.current = false
   }, [id])
 
   useEffect(() => {
@@ -169,7 +187,15 @@ export function StudioEditor() {
   }
   const fillOne = (ph: string) => { const v = (vals[ph] ?? '').trim(); if (!v) return; editor.current?.fillPlaceholder(ph, v); setVals(x => { const n = { ...x }; delete n[ph]; return n }) }
 
-  const goPrint = async () => { if (await save(true)) nav(`/print/studio_documents/${f.id}`) }
+  const handleEditBlockHtml = (blockIndex: number, nextBlockHtml: string) => {
+    const blocks = splitHtmlIntoBlocks(htmlRef.current || html)
+    if (!blocks[blockIndex]) return
+    const rebuilt = blocks.map((b, i) => (i === blockIndex ? nextBlockHtml : b.html)).join('\n')
+    editor.current?.replaceAll(rebuilt)
+    setDirty(true)
+  }
+
+  const goPrint = async () => { if (await save(true)) nav(`/print/studio_documents/${f.id}?customize=1`) }
   const issue = async () => {
     if (placeholders.length && !(await dlg.confirm({ title: `${placeholders.length} field${placeholders.length === 1 ? ' is' : 's are'} still empty`, message: 'Empty [fields] will print as they are. Issue anyway?', ok: 'Issue anyway' }))) return
     if (!(await dlg.confirm({ title: 'Mark as issued?', message: 'An issued document is locked. To change it later, duplicate it.', ok: 'Mark issued' }))) return
@@ -184,23 +210,79 @@ export function StudioEditor() {
   if (doc.error) return <ErrorBox error={doc.error} onRetry={() => void doc.refetch()} />
   if (!f) return <Loading />
   const hasAi = can('documents', 'create')
+  const exportCustomization: DocumentCustomization = {
+    ...customization,
+    customBodyHtml: htmlRef.current || html,
+  }
+  const previewFilteredHtml = safeHtml(
+    filterHtmlBlocks(
+      mergeCompanyTokens(presentDocumentHtml(html, f.title ?? ''), meta?.settings ?? {}, todayIso()),
+      customization.hiddenBlockIds,
+      { includeGuidance: customization.show.guidanceNotes },
+    ),
+  )
+
   return (
     <div className="fade-in">
       <PageHeader back={<Link className="btn grey" to="/studio"><ArrowLeft /> Studio</Link>} icon={<FileText size={20} />} title={<span className="flex items-center gap-3 flex-wrap">{f.title || 'Untitled'}<Badge value={f.status} />{dirty ? <span className="text-xs text-muted font-normal">Unsaved changes</span> : <span className="text-xs text-muted font-normal inline-flex items-center gap-1"><CheckCircle2 size={13} /> Saved</span>}</span>}
         subtitle={`${f.doc_no}${f._labels?.template_id ? ` · from ${f._labels.template_id}` : ''}`}
         actions={<>
           {canEdit && <button className="btn green" disabled={saving || !dirty} onClick={() => void save()}><Save /> {saving ? 'Saving…' : 'Save'}</button>}
+          <button className={`btn ${customizeOpen ? 'bg-[#101823] text-white' : 'outline'}`} onClick={() => setCustomizeOpen(v => !v)}>
+            <SlidersHorizontal size={15} /> View / Hide / Edit
+          </button>
+          <button className={`btn ${previewFinal ? 'bg-[#235576] text-white' : 'outline'}`} onClick={() => setPreviewFinal(v => !v)}>
+            <Eye size={15} /> {previewFinal ? 'Back to Editor' : 'Final Preview'}
+          </button>
           <button className="btn outline" onClick={() => void goPrint()}><Printer /> Print / preview</button>
-          <PdfDownload entity="studio_documents" id={f.id} />
+          <PdfDownload entity="studio_documents" id={f.id} customization={exportCustomization} hideCustomizeLink />
           {can('documents', 'edit') && <button className="btn outline" onClick={() => void save(true).then(ok => ok && setEmail(true))}><Mail /> E-mail</button>}
         </>} />
       {locked && <div className="mb-3 rounded-xl border border-line bg-hover px-4 py-2.5 text-sm">This document is {f.status.toLowerCase()} and cannot be edited. <button className="btn sm outline ml-2" onClick={async () => { try { const d = await post<any>(`/api/studio/documents/${f.id}/duplicate`); nav(`/studio/${d.id}`) } catch (e: any) { toast.error(e.message) } }}><Copy /> Duplicate to edit</button></div>}
       <div className="studio-shell">
         <div className="min-w-0">
-          <RichEditor ref={editor} value={f.content ?? ''} onChange={onChange} readOnly={!canEdit} landscape={f.orientation === 'Landscape'} onSelection={setSelChars}
-            paperTop={f.letterhead ? <Letterhead /> : undefined} paperBottom={<CorporateFooter note={f.footer_text || undefined} />} />
+          {previewFinal ? (
+            <div className="studio-stage">
+              <div className={cls('studio-paper doc-final-preview', f.orientation === 'Landscape' && 'landscape')}>
+                {f.letterhead && <LetterheadTopBar customization={customization} />}
+                {f.letterhead && <LetterheadWatermark customization={customization} />}
+                <div className="studio-paper-body">
+                  {f.letterhead && <Letterhead customization={customization} />}
+                  <div className="studio-content" dangerouslySetInnerHTML={{ __html: previewFilteredHtml }} />
+                  <CorporateFooter note={f.footer_text || undefined} customization={customization} />
+                </div>
+                {f.letterhead && <LetterheadBottomBar customization={customization} />}
+              </div>
+            </div>
+          ) : (
+            <RichEditor
+              ref={editor}
+              value={f.content ?? ''}
+              onChange={onChange}
+              readOnly={!canEdit}
+              landscape={f.orientation === 'Landscape'}
+              onSelection={setSelChars}
+              paperFrameTop={f.letterhead ? <LetterheadTopBar customization={customization} /> : undefined}
+              paperWatermark={f.letterhead ? <LetterheadWatermark customization={customization} /> : undefined}
+              paperTop={f.letterhead ? <Letterhead customization={customization} /> : undefined}
+              paperBottom={<CorporateFooter note={f.footer_text || undefined} customization={customization} />}
+              paperFrameBottom={f.letterhead ? <LetterheadBottomBar customization={customization} /> : undefined}
+            />
+          )}
         </div>
         <aside className="studio-side" aria-label="Document tools">
+          {customizeOpen && (
+            <DocumentCustomizePanel
+              entity="studio_documents"
+              customization={customization}
+              onChange={setCustomization}
+              editMode={!previewFinal}
+              onToggleEditMode={edit => setPreviewFinal(!edit)}
+              htmlContent={html}
+              onEditBlockHtml={canEdit ? handleEditBlockHtml : undefined}
+              compact
+            />
+          )}
           <section className="card">
             <h3>Details</h3>
             <div className="grid gap-2.5">
@@ -253,25 +335,65 @@ export function StudioEditor() {
           </section>
         </aside>
       </div>
-      {email && <EmailPdfDialog entity="studio_documents" rec={{ ...f, party_id: f.party_id }} onClose={() => setEmail(false)} />}
+      {email && <EmailPdfDialog entity="studio_documents" rec={{ ...f, party_id: f.party_id, content: html }} customization={exportCustomization} onClose={() => setEmail(false)} />}
       {saving && <DocumentPrinter label="Saving…" />}
     </div>
   )
 }
 
 /** The document as printed: used by the print page and the PDF export. */
-export function StudioDoc({ r, seal, sealImage, signature, signatureImage }: { r: any; seal: boolean; sealImage?: string; signature?: boolean; signatureImage?: string }) {
+export function StudioDoc({
+  r,
+  seal,
+  sealImage,
+  signature,
+  signatureImage,
+  customization,
+  editMode,
+  onEditHtml,
+}: {
+  r: any
+  seal: boolean
+  sealImage?: string
+  signature?: boolean
+  signatureImage?: string
+  customization?: DocumentCustomization
+  editMode?: boolean
+  onEditHtml?: (nextHtml: string) => void
+}) {
   const { meta } = useMeta()
-  const body = useMemo(() => safeHtml(mergeCompanyTokens(presentDocumentHtml(r.content ?? '', r.title ?? ''), meta?.settings ?? {}, todayIso())), [r.content, r.title, meta?.settings])
+  const rawHtml = customization?.customBodyHtml !== undefined ? customization.customBodyHtml : (r.content ?? '')
+  const body = useMemo(() => {
+    const merged = mergeCompanyTokens(presentDocumentHtml(rawHtml, r.title ?? ''), meta?.settings ?? {}, todayIso())
+    const filtered = customization
+      ? filterHtmlBlocks(merged, customization.hiddenBlockIds, {
+          includeGuidance: customization.show.guidanceNotes,
+          markHiddenForEdit: Boolean(editMode),
+        })
+      : merged
+    return safeHtml(filtered)
+  }, [rawHtml, r.title, meta?.settings, customization, editMode])
+  const showIssuance = customization?.show?.issuanceNotice !== false
   return <>
     {r.orientation === 'Landscape' && <style>{'@page { size: A4 landscape; }'}</style>}
-    <div className="studio-content" dangerouslySetInnerHTML={{ __html: body }} />
-    {((seal && sealImage) || (signature && signatureImage)) && (
+    <div
+      className="studio-content"
+      data-editable-field={editMode ? 'studioBody' : undefined}
+      contentEditable={Boolean(editMode && onEditHtml)}
+      suppressContentEditableWarning
+      onBlur={e => {
+        if (editMode && onEditHtml) {
+          onEditHtml(e.currentTarget.innerHTML)
+        }
+      }}
+      dangerouslySetInnerHTML={{ __html: body }}
+    />
+    {showIssuance && ((seal && sealImage) || (signature && signatureImage)) && (
       <div className="document-issuance" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-end', gap: 18 }}>
         {signature && signatureImage && <img className="document-signature" src={signatureImage} alt="Owner authorized signature" style={{ maxHeight: 62, maxWidth: 180, objectFit: 'contain' }} />}
         {seal && sealImage && <img className="document-seal" src={sealImage} alt="Company seal" />}
       </div>
     )}
-    <CorporateFooter note={r.footer_text || undefined} />
+    <CorporateFooter note={r.footer_text || undefined} customization={customization} />
   </>
 }
