@@ -201,6 +201,7 @@ export const SWK_NAV: NavSection[] = [
     key: 'pipeline',
     label: 'Deals board',
     items: [
+      { label: 'Brokerage dashboard', to: '/brokerage', icon: LayoutDashboard, module: 'sales', desc: 'Pipeline, commission, deals closed, lead sources and enquiries — live' },
       { label: 'Deals board', to: '/pipeline', icon: KanbanSquare, module: 'sales', desc: 'Every deal by stage, from listing to handover' },
       { label: 'Portals & matching', to: '/dubai-agency-hub', icon: Zap, module: 'properties', desc: 'Portal feeds, lead response times, buyer matching and expiring listings' },
       { label: 'Off-plan launches', to: '/offplan', icon: Rocket, module: 'properties', desc: 'New launches and promotions not yet handed over' },

@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -27,6 +29,12 @@ import {
 } from "motion/react";
 import {
   ArrowRight,
+  ArrowUpRight,
+  Percent,
+  UserPlus,
+  Building2,
+  HandCoins,
+  KeyRound,
   ArrowUp,
   Bell,
   ChartColumn,
@@ -39,42 +47,37 @@ import {
   Info,
   Kanban,
   LayoutGrid,
-  Lock,
   Mail,
   MessageSquare,
-  MessageSquareHeart,
   Moon,
   MoreHorizontal,
-  Package,
-  Plug,
   Plus,
   Search,
   Settings,
-  ShoppingCart,
-  Store,
   Sun,
   TriangleAlert,
   Users,
   X,
-  Zap,
   type LucideIcon,
 } from "lucide-react";
 
 /* =========================================================================
-   Corbel: a sales dashboard for a shop that sells online and in store.
-   Working views in one component: the Dashboard (count-ups, the sales
-   gauge, monthly bars with a travelling lens, a visits heatmap and a donut)
-   and Orders (a status-filtered queue with a fulfilment sheet). Settings
-   works too (profile, appearance,
-   store, notifications, team). Every other page of the template sits in
-   the nav as a preview of what it holds. Light and dark, four palettes.
+   Corbel, SWK edition: the brokerage dashboard for a UAE real estate company.
+   Working views in one component: the Dashboard (pipeline, commission,
+   deals closed and lead conversion, the brokerage score gauge, monthly
+   commission bars with a travelling lens, an enquiries heatmap and a lead
+   source donut) and Deals (a stage-filtered queue with a deal sheet that
+   follows the UAE steps: enquiry, viewing, offer, Form F / SPA / tenancy
+   contract, DLD transfer or Ejari). Settings works too. Every other page
+   links into the matching SWK OS screen. Figures are AED.
+   Pass `data` for live figures; without it the component shows UAE sample data.
    ========================================================================= */
 
 export type CorbelPalette = "mono" | "pastel" | "ocean" | "sage";
 export type CorbelTheme = "light" | "dark";
 
 export interface CorbelDashboardProps {
-  /** Shop name in the top bar. */
+  /** Brokerage name in the top bar. */
   storeName?: string;
   /** The signed-in owner; initials are taken from it. */
   ownerName?: string;
@@ -82,6 +85,12 @@ export interface CorbelDashboardProps {
   palette?: CorbelPalette;
   /** Starting theme; the dock button and Settings switch it afterwards. */
   theme?: CorbelTheme;
+  /** Live figures from SWK OS; without it the dashboard shows UAE sample data, marked as such. */
+  data?: CorbelData;
+  /** Open a screen of SWK OS (e.g. "/e/leads"). Pages that live elsewhere in the OS use it. */
+  onNavigate?: (path: string) => void;
+  /** Move a deal to its next stage in SWK OS (live data only). Resolve to keep the change, reject to undo it. */
+  onAdvanceDeal?: (deal: CorbelDeal, next: DealStatus) => Promise<void>;
   className?: string;
 }
 
@@ -91,10 +100,13 @@ const IN_OUT: [number, number, number, number] = [0.65, 0, 0.35, 1];
 /* calm: no overshoot anywhere */
 const BACK: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-/* ── formatters ─────────────────────────────────────────────────────────── */
-const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
-const money2 = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const moneyK = (n: number) => `$${(n / 1000).toFixed(1)}k`;
+/* ── formatters (UAE dirham) ────────────────────────────────────────────── */
+const grp = (n: number, dp = 0) => n.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+const money = (n: number) => `AED ${grp(Math.round(n))}`;
+const money2 = (n: number) => `AED ${grp(n, 2)}`;
+const moneyK = (n: number) => (Math.abs(n) >= 1e6 ? `AED ${(n / 1e6).toFixed(2)}M` : `AED ${Math.round(n / 1000)}k`);
+/** An axis label from a value in AED thousands. */
+const axisK = (k: number) => (k < 0.05 ? "0" : k >= 1000 ? `${+(k / 1000).toFixed(2)}M` : `${+k.toFixed(k < 10 ? 1 : 0)}k`);
 const num = (n: number) => Math.round(n).toLocaleString("en-US");
 const pct = (n: number, d = 0) => `${(n * 100).toFixed(d)}%`;
 const initialsOf = (name: string) =>
@@ -106,138 +118,148 @@ function relTime(min: number) {
   const d = Math.round(min / 1440);
   return d === 1 ? "yesterday" : `${d} days ago`;
 }
-/* the dashboard is pinned to one day, so every figure and date agrees */
 
-/* ── the numbers behind the dashboard ───────────────────────────────────── */
-type Scope = "all" | "online" | "store";
+/* ── the shape of the figures ───────────────────────────────────────────── */
+type Scope = "all" | "sales" | "leasing";
 const SCOPES: { id: Scope; label: string }[] = [
   { id: "all", label: "Overview" },
-  { id: "online", label: "Online" },
-  { id: "store", label: "In store" },
+  { id: "sales", label: "Sales" },
+  { id: "leasing", label: "Leasing" },
 ];
-const YEAR = 2026;
-const MONTH = 9;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const REV: Record<"online" | "store", Record<"cur" | "prev", number[]>> = {
-  online: {
-    cur: [11.2, 13.4, 16.8, 14.1, 18.9, 25.4, 21.7, 19.6, 23.8, 26.1, 27.5, 31.2],
-    prev: [8.4, 9.9, 12.1, 11.6, 14.2, 18.8, 16.4, 15.1, 17.9, 18.6, 21.3, 26.8],
-  },
-  store: {
-    cur: [7.6, 8.1, 9.4, 9.9, 10.2, 13.1, 12.6, 11.8, 12.9, 13.4, 14.8, 18.6],
-    prev: [6.9, 7.2, 8.8, 8.1, 9.6, 11.4, 10.9, 10.3, 11.2, 11.9, 13.6, 17.4],
-  },
-};
-function revenue(scope: Scope, year: "cur" | "prev"): number[] {
-  if (scope !== "all") return REV[scope][year].slice();
-  return REV.online[year].map((v, i) => +(v + (REV.store[year][i] ?? 0)).toFixed(1));
-}
-function axisMax(s: Scope) {
-  const top = Math.max(...revenue(s, "cur"), ...revenue(s, "prev")) * 1.04;
-  const step = [5, 10, 15, 20, 25, 30].find((st) => st * 4 >= top) ?? 30;
-  return step * 4;
-}
-const AOV: Record<Scope, number> = { all: 71, online: 64, store: 86 };
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const DAYPARTS = ["12 AM – 8 AM", "8 AM – 12 PM", "12 PM – 4 PM", "4 PM – 12 AM"];
 const DAYPART_SHORT = ["12–8a", "8a–12p", "12–4p", "4p–12a"];
-const HEAT: Record<"online" | "store", number[][]> = {
-  online: [
-    [1800, 1650, 1720, 1900, 2100, 2600, 2400],
-    [5200, 4800, 5600, 5100, 4700, 6900, 7400],
-    [6100, 5900, 6400, 7200, 6600, 8800, 9100],
-    [8900, 8200, 9600, 9100, 7700, 6400, 8300],
-  ],
-  store: [
-    [0, 0, 0, 0, 0, 0, 0],
-    [620, 540, 600, 680, 820, 1900, 1500],
-    [980, 910, 1040, 1150, 1380, 2600, 2200],
-    [740, 690, 810, 880, 1240, 1500, 900],
-  ],
-};
-const heat = (s: Scope) => (s !== "all" ? HEAT[s] : HEAT.online.map((r, i) => r.map((v, j) => v + (HEAT.store[i]?.[j] ?? 0))));
-interface Split { label: string; value: number }
-function visitSplit(s: Scope): { total: number; delta: number; label: string; parts: Split[] } {
-  if (s === "store")
-    return { total: 52460, delta: 0.031, label: "Store footfall", parts: [{ label: "Walk-in", value: 37250 }, { label: "Click & collect", value: 11020 }, { label: "Appointments", value: 4190 }] };
-  if (s === "online")
-    return { total: 162400, delta: 0.112, label: "Website visits", parts: [{ label: "Mobile", value: 103940 }, { label: "Desktop", value: 47100 }, { label: "Tablet", value: 11360 }] };
-  return { total: 214860, delta: 0.085, label: "Total visits", parts: [{ label: "Website", value: 162400 }, { label: "In store", value: 41440 }, { label: "Click & collect", value: 11020 }] };
+export interface Split { label: string; value: number }
+export interface CorbelKpi {
+  /** AED value of deals not yet closed. */ pipeline: number; pipelineD: number;
+  /** Deals closed this month. */ closed: number; closedD: number;
+  /** Leads that became a closed deal (last 90 days). */ conv: number; convD: number;
+  /** Brokerage score out of 100 and its change. */ score: number; scoreD: number;
+  note: [string, string];
 }
-const KPI: Record<Scope, { active: number; activeD: number; units: number; unitsD: number; conv: number; convD: number; score: number; scoreD: number; note: [string, string] }> = {
-  all: { active: 48320, activeD: 0.142, units: 3842, unitsD: 0.064, conv: 0.048, convD: -0.002, score: 86, scoreD: 3, note: ["Ahead of plan", "Both channels beat last month. Online did most of the lifting."] },
-  online: { active: 31140, activeD: 0.186, units: 2316, unitsD: 0.098, conv: 0.039, convD: -0.004, score: 91, scoreD: 6, note: ["Online is carrying the quarter", "Mobile checkout is converting better since the new payment page."] },
-  store: { active: 17180, activeD: 0.071, units: 1526, unitsD: 0.022, conv: 0.074, convD: 0.008, score: 74, scoreD: -2, note: ["Shops slightly behind plan", "Weekday footfall dipped at Harbor. Weekends are still strong."] },
-};
-const UNIT_TARGET: Record<Scope, number> = { all: 5000, online: 3000, store: 2000 };
-const EQ: Record<Scope, number[]> = {
-  all: [0.42, 0.55, 0.5, 0.68, 0.61, 0.74, 0.58, 0.82, 0.7, 0.9],
-  online: [0.35, 0.48, 0.44, 0.6, 0.56, 0.66, 0.5, 0.7, 0.62, 0.78],
-  store: [0.6, 0.72, 0.66, 0.8, 0.7, 0.88, 0.76, 0.9, 0.84, 1],
-};
-const fillY = (v: number, max: number) => (1 - Math.min(1, v / max)) * 100;
+export type Channel = "sales" | "leasing";
+export type DealStatus = "lead" | "viewing" | "offer" | "contract" | "closed";
+export interface DealEvent { status: DealStatus; ago: number; by: string }
+export interface CorbelDeal {
+  id: string; client: string; area: string; hue: number; channel: Channel; dept: "Off-Plan" | "Secondary" | "Leasing";
+  /** How the client pays: cash, mortgage, developer plan, cheques. */ payment: string;
+  status: DealStatus; placed: number; property: string; value: number; commissionPct: number; agent: string; history: DealEvent[];
+  /** The SWK OS record behind the deal (opportunity id), for live data. */ recordId?: number; recordVersion?: number;
+}
+export interface CorbelNotice { id: string; kind: "lead" | "viewing" | "offer" | "expiry" | "message"; text: string; ago: number }
+export interface CorbelData {
+  /** true when the figures come from SWK OS. */ live: boolean;
+  year: number; /** 0-based current month */ month: number;
+  /** Commission revenue per month, in AED thousands. */
+  revenue: Record<Channel, Record<"cur" | "prev", number[]>>;
+  kpi: Record<Scope, CorbelKpi>;
+  closedTarget: Record<Scope, number>;
+  /** Ten recent weeks of lead conversion, 0..1, for the small bars. */ trend: Record<Scope, number[]>;
+  /** Average commission per closed deal (AED), for the chart tooltip. */ avgCommission: Record<Scope, number>;
+  /** Enquiries by daypart (4 rows) and weekday (Mon..Sun). */ heat: Record<Channel, number[][]>;
+  sources: Record<Scope, { total: number; delta: number; label: string; parts: Split[] }>;
+  deals: CorbelDeal[];
+  notices: CorbelNotice[];
+  /** The live pill next to the title, e.g. "37 new leads today". */ liveCount: number; liveLabel: string;
+  /** Monthly figures from this month on are forecasts (sample data only). */ forecastFrom?: number;
+}
 
-/* ── orders ─────────────────────────────────────────────────────────────── */
-type Channel = "online" | "store";
-type OrderStatus = "pending" | "paid" | "packed" | "shipped" | "delivered";
-const FLOW: OrderStatus[] = ["pending", "paid", "packed", "shipped", "delivered"];
-const STATUS_LABEL: Record<OrderStatus, string> = { pending: "Pending", paid: "Paid", packed: "Packed", shipped: "Shipped", delivered: "Delivered" };
-const STATUS_DOT: Record<OrderStatus, string> = { pending: "var(--cb-warn)", paid: "var(--cb-primary)", packed: "var(--cb-sea)", shipped: "var(--cb-primary)", delivered: "var(--cb-up)" };
-const STAFF = ["Leo Tanaka", "Jonah Okafor"];
-interface Line { name: string; qty: number; price: number; hue: number }
-interface OrderEvent { status: OrderStatus; ago: number; by: string }
-interface Order {
-  id: string; customer: string; city: string; hue: number; channel: Channel; payment: string;
-  status: OrderStatus; placed: number; lines: Line[]; address: string; history: OrderEvent[];
+/* ── deals: the UAE steps ───────────────────────────────────────────────── */
+const FLOW: DealStatus[] = ["lead", "viewing", "offer", "contract", "closed"];
+const STATUS_LABEL: Record<DealStatus, string> = { lead: "New enquiry", viewing: "Viewing", offer: "Offer", contract: "Contract", closed: "Closed" };
+const STATUS_DOT: Record<DealStatus, string> = { lead: "var(--cb-warn)", viewing: "var(--cb-primary)", offer: "var(--cb-sea)", contract: "var(--cb-primary)", closed: "var(--cb-up)" };
+/** The step's name for this kind of deal (Form F for resale, SPA / Oqood for off-plan, tenancy contract and Ejari for leasing). */
+function stepLabel(d: CorbelDeal, s: DealStatus): string {
+  if (s === "contract") return d.channel === "leasing" ? "Tenancy contract" : d.dept === "Off-Plan" ? "SPA / Oqood" : "Form F (MOU)";
+  if (s === "closed") return d.channel === "leasing" ? "Ejari registered" : d.dept === "Off-Plan" ? "Booking confirmed" : "DLD transfer";
+  return STATUS_LABEL[s];
 }
-const PRODUCTS: Record<string, [number, number]> = {
-  "Stoneware Mug, Fog": [24, 210], "Linen Tea Towels, set of 3": [32, 30], "Oak Serving Board": [58, 35],
-  "Copper Watering Can": [74, 20], "Ceramic Planter, Sand": [38, 40], "Waffle Bath Towel": [42, 190],
-  "Brass Desk Lamp": [129, 45], "Walnut Pen Tray": [36, 25], "Glass Carafe, 1 L": [28, 195],
-  "Wool Throw, Moss": [118, 110], "Beeswax Candles, pair": [22, 48], "Cast Iron Skillet": [64, 230], "Pour-over Kettle": [89, 200],
-};
-const L = (name: string, qty: number): Line => ({ name, qty, price: PRODUCTS[name]?.[0] ?? 0, hue: PRODUCTS[name]?.[1] ?? 200 });
-function seedOrder(id: string, customer: string, city: string, hue: number, placed: number, channel: Channel, payment: string, status: OrderStatus, lines: Line[], street: string): Order {
+const commissionOf = (o: CorbelDeal) => Math.round(o.value * o.commissionPct) / 100;
+const vatOf = (o: CorbelDeal) => Math.round(commissionOf(o) * 5) / 100;
+const isOpen = (o: CorbelDeal) => o.status !== "closed";
+
+/* ── UAE sample figures (shown until live data is passed) ───────────────── */
+const SAMPLE_HISTORY = (status: DealStatus, placed: number, agent: string): DealEvent[] => {
   const reach = FLOW.indexOf(status);
-  const history: OrderEvent[] = FLOW.slice(0, reach + 1).map((s, i) => ({
-    status: s,
-    ago: Math.max(2, placed - i * (placed / (reach + 1.4))),
-    by: i === 0 ? "Checkout" : i === 1 ? "Payment" : STAFF[(id.charCodeAt(id.length - 1) + i) % 2] ?? "Leo Tanaka",
-  }));
-  return { id, customer, city, hue, channel, payment, status, placed, lines, history, address: channel === "store" ? "Collected in store" : `${street}, ${city}` };
-}
-const SEED_ORDERS: Order[] = [
-  seedOrder("#10482", "Sofia Bianchi", "Brooklyn, NY", 181, 22, "online", "Apple Pay", "pending", [L("Oak Serving Board", 1), L("Beeswax Candles, pair", 2)], "412 Willow St"),
-  seedOrder("#10481", "Ravi Kapoor", "Phoenix, AZ", 60, 100, "online", "Card", "pending", [L("Stoneware Mug, Fog", 2)], "88 Cedar St"),
-  seedOrder("#10480", "Hana Sato", "San Diego, CA", 350, 190, "online", "PayPal", "pending", [L("Wool Throw, Moss", 1)], "731 Maple St"),
-  seedOrder("#10479", "Amara Okoye", "Austin, TX", 25, 300, "store", "Card", "paid", [L("Brass Desk Lamp", 1), L("Walnut Pen Tray", 1)], ""),
-  seedOrder("#10478", "Wren & Field Café", "Denver, CO", 150, 420, "online", "Card", "packed", [L("Stoneware Mug, Fog", 24), L("Glass Carafe, 1 L", 12)], "19 Birch St"),
-  seedOrder("#10477", "Theo Lindqvist", "Seattle, WA", 200, 560, "online", "Apple Pay", "paid", [L("Pour-over Kettle", 1)], "506 Alder St"),
-  seedOrder("#10476", "Marcus Hale", "Chicago, IL", 215, 700, "store", "Cash", "delivered", [L("Cast Iron Skillet", 1), L("Linen Tea Towels, set of 3", 1)], ""),
-  seedOrder("#10475", "Elena Marsh", "Portland, OR", 330, 900, "online", "Card", "shipped", [L("Wool Throw, Moss", 1), L("Beeswax Candles, pair", 1)], "240 Willow St"),
-  seedOrder("#10474", "The Linen Room", "Charleston, SC", 209, 1150, "online", "Card", "shipped", [L("Waffle Bath Towel", 18)], "77 Maple St"),
-  seedOrder("#10473", "Oliver Grant", "Boston, MA", 45, 1500, "store", "Card", "delivered", [L("Ceramic Planter, Sand", 2)], ""),
-  seedOrder("#10472", "Kofi Mensah", "Atlanta, GA", 170, 1900, "online", "PayPal", "delivered", [L("Copper Watering Can", 1)], "903 Cedar St"),
-  seedOrder("#10471", "Greta Novak", "Minneapolis, MN", 209, 2400, "store", "Apple Pay", "delivered", [L("Glass Carafe, 1 L", 1), L("Stoneware Mug, Fog", 2)], ""),
-  seedOrder("#10470", "Ines Duarte", "Miami, FL", 10, 2900, "online", "Card", "packed", [L("Linen Tea Towels, set of 3", 1), L("Beeswax Candles, pair", 1)], "15 Alder St"),
-  seedOrder("#10469", "Clara Jensen", "Madison, WI", 190, 3500, "store", "Card", "delivered", [L("Walnut Pen Tray", 1)], ""),
+  return FLOW.slice(0, reach + 1).map((s, i) => ({ status: s, ago: Math.max(2, placed - i * (placed / (reach + 1.4))), by: i === 0 ? "Bayut enquiry" : agent }));
+};
+const sd = (id: string, client: string, area: string, hue: number, placed: number, channel: Channel, dept: CorbelDeal["dept"], payment: string, status: DealStatus, property: string, value: number, commissionPct: number, agent: string): CorbelDeal =>
+  ({ id, client, area, hue, placed, channel, dept, payment, status, property, value, commissionPct, agent, history: SAMPLE_HISTORY(status, placed, agent) });
+export const SAMPLE_DATA: CorbelData = {
+  live: false, year: 2026, month: 9, forecastFrom: 10,
+  revenue: {
+    sales: { cur: [310, 365, 420, 390, 505, 640, 560, 470, 585, 690, 720, 880], prev: [240, 280, 330, 300, 380, 470, 420, 360, 440, 500, 560, 700] },
+    leasing: { cur: [95, 110, 120, 135, 128, 150, 142, 160, 175, 168, 182, 205], prev: [80, 92, 104, 110, 118, 126, 120, 138, 150, 148, 160, 180] },
+  },
+  kpi: {
+    all: { pipeline: 48_600_000, pipelineD: 0.124, closed: 14, closedD: 0.167, conv: 0.062, convD: -0.004, score: 84, scoreD: 3, note: ["Ahead of plan", "Secondary sales and leasing both beat last month. Palm Jumeirah and Dubai Marina did most of the lifting."] },
+    sales: { pipeline: 44_300_000, pipelineD: 0.141, closed: 6, closedD: 0.2, conv: 0.041, convD: -0.006, score: 88, scoreD: 5, note: ["Sales are carrying the quarter", "Two Palm villas reached offer stage and off-plan launches are converting faster."] },
+    leasing: { pipeline: 4_300_000, pipelineD: 0.048, closed: 8, closedD: 0.143, conv: 0.093, convD: 0.006, score: 76, scoreD: -2, note: ["Leasing slightly behind plan", "Fewer JVC and JLT viewings this month. Renewals and Ejari registrations are holding up."] },
+  },
+  closedTarget: { all: 20, sales: 8, leasing: 12 },
+  trend: {
+    all: [0.42, 0.55, 0.5, 0.68, 0.61, 0.74, 0.58, 0.82, 0.7, 0.9],
+    sales: [0.35, 0.48, 0.44, 0.6, 0.56, 0.66, 0.5, 0.7, 0.62, 0.78],
+    leasing: [0.6, 0.72, 0.66, 0.8, 0.7, 0.88, 0.76, 0.9, 0.84, 1],
+  },
+  avgCommission: { all: 52_000, sales: 115_000, leasing: 8_400 },
+  heat: {
+    sales: [[4, 3, 4, 5, 6, 9, 8], [22, 20, 24, 21, 18, 30, 32], [26, 25, 28, 31, 24, 36, 38], [38, 35, 41, 39, 30, 26, 34]],
+    leasing: [[2, 2, 3, 3, 4, 6, 5], [14, 13, 15, 16, 12, 22, 20], [18, 17, 19, 21, 17, 28, 26], [24, 22, 26, 25, 20, 19, 23]],
+  },
+  sources: {
+    all: { total: 1284, delta: 0.085, label: "Leads this month", parts: [{ label: "Bayut", value: 512 }, { label: "Property Finder", value: 438 }, { label: "Referrals & website", value: 334 }] },
+    sales: { total: 742, delta: 0.112, label: "Sales leads", parts: [{ label: "Property Finder", value: 291 }, { label: "Bayut", value: 268 }, { label: "Developer launches", value: 183 }] },
+    leasing: { total: 542, delta: 0.031, label: "Leasing leads", parts: [{ label: "Bayut", value: 244 }, { label: "Dubizzle & walk-ins", value: 151 }, { label: "Property Finder", value: 147 }] },
+  },
+  deals: [],
+  notices: [
+    { id: "n1", kind: "lead", text: "New Bayut lead: 2BR in Dubai Marina, budget AED 2.4M", ago: 12 },
+    { id: "n2", kind: "offer", text: "Offer received on the Frond K villa, Palm Jumeirah", ago: 45 },
+    { id: "n3", kind: "viewing", text: "Viewing confirmed: Maple 2 townhouse, Dubai Hills, 5 PM", ago: 95 },
+    { id: "n4", kind: "expiry", text: "Ejari for Belgravia Heights 1204 expires in 30 days", ago: 300 },
+  ],
+  liveCount: 37, liveLabel: "new leads today",
+};
+SAMPLE_DATA.deals = [
+  sd("SWK-D-1048", "Ahmed Al Mansoori", "Palm Jumeirah", 181, 35, "sales", "Secondary", "Mortgage pre-approved", "offer", "Frond K villa, 5BR", 18_500_000, 2, "Fareed"),
+  sd("SWK-D-1047", "Priya Raman", "Dubai Marina", 60, 90, "leasing", "Leasing", "4 cheques", "viewing", "Marina Gate 2, 2BR, high floor", 185_000, 5, "Shahid"),
+  sd("SWK-D-1046", "Oleg Petrov", "Business Bay", 350, 200, "sales", "Off-Plan", "Developer payment plan 60/40", "contract", "Peninsula Four, 1BR", 1_650_000, 4, "Umar"),
+  sd("SWK-D-1045", "Fatima Khan", "Jumeirah Village Circle", 25, 400, "leasing", "Leasing", "1 cheque", "closed", "Belgravia Heights, studio", 62_000, 5, "Saifullah"),
+  sd("SWK-D-1044", "Hassan Trading LLC", "Business Bay", 150, 560, "leasing", "Leasing", "2 cheques", "offer", "Bay Square office, 1,450 sq ft", 210_000, 5, "Shahid"),
+  sd("SWK-D-1043", "James Whitfield", "Dubai Hills Estate", 200, 700, "sales", "Secondary", "Cash", "viewing", "Maple 2 townhouse, 4BR", 4_300_000, 2, "Fareed"),
+  sd("SWK-D-1042", "Mei Lin", "Downtown Dubai", 215, 900, "sales", "Off-Plan", "Developer payment plan 50/50", "closed", "Emaar Grande, 2BR", 3_100_000, 4, "Sanket Katariya"),
+  sd("SWK-D-1041", "Rashid Al Suwaidi", "Arabian Ranches", 330, 1150, "sales", "Secondary", "Cash", "contract", "Saheel villa, 4BR", 6_750_000, 2, "Umar"),
+  sd("SWK-D-1040", "Anna Kowalski", "Jumeirah Lake Towers", 209, 1500, "leasing", "Leasing", "4 cheques", "lead", "Lake Terrace, 1BR", 98_000, 5, "Saifullah"),
+  sd("SWK-D-1039", "Vikram Mehta", "Dubai Creek Harbour", 45, 1900, "sales", "Off-Plan", "Developer payment plan 80/20", "lead", "Creek Gate, 2BR", 2_250_000, 4, "Sanket Katariya"),
+  sd("SWK-D-1038", "Noura Al Hashimi", "Al Furjan", 170, 2400, "leasing", "Leasing", "2 cheques", "closed", "Murooj townhouse, 3BR", 165_000, 5, "Shahid"),
+  sd("SWK-D-1037", "David Brennan", "Emaar Beachfront", 10, 2900, "sales", "Secondary", "Mortgage in process", "offer", "Beach Isle, 3BR", 7_900_000, 2, "Fareed"),
+  sd("SWK-D-1036", "Sara Haddad", "Business Bay", 190, 3500, "leasing", "Leasing", "1 cheque", "viewing", "Damac Maison, 1BR serviced", 115_000, 5, "Umar"),
 ];
-const subtotal = (o: Order) => o.lines.reduce((s, l) => s + l.qty * l.price, 0);
-const shippingOf = (o: Order) => (o.channel === "store" || subtotal(o) > 75 ? 0 : 6.5);
-const orderTotal = (o: Order) => subtotal(o) + shippingOf(o);
-const itemsOf = (o: Order) => o.lines.reduce((s, l) => s + l.qty, 0);
-const isOpen = (o: Order) => o.status === "pending" || o.status === "paid" || o.status === "packed";
+
+const DataCtx = createContext<CorbelData>(SAMPLE_DATA);
+const NavCtx = createContext<((path: string) => void) | undefined>(undefined);
+const useData = () => useContext(DataCtx);
+
+function revenue(d: CorbelData, scope: Scope, year: "cur" | "prev"): number[] {
+  if (scope !== "all") return d.revenue[scope][year].slice();
+  return d.revenue.sales[year].map((v, i) => +(v + (d.revenue.leasing[year][i] ?? 0)).toFixed(1));
+}
+/** A round axis top in AED thousands, split in four. */
+function axisMax(d: CorbelData, s: Scope) {
+  const top = Math.max(1, ...revenue(d, s, "cur"), ...revenue(d, s, "prev")) * 1.04;
+  const raw = top / 4, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((st) => st >= raw) ?? 10 * mag;
+  return step * 4;
+}
+const heat = (d: CorbelData, s: Scope) => (s !== "all" ? d.heat[s] : d.heat.sales.map((r, i) => r.map((v, j) => v + (d.heat.leasing[i]?.[j] ?? 0))));
+const fillY = (v: number, max: number) => (1 - Math.min(1, v / max)) * 100;
+const isForecast = (d: CorbelData, year: "cur" | "prev", i: number) => year === "cur" && (d.forecastFrom !== undefined ? i >= d.forecastFrom : i > d.month);
 
 interface Member { initials: string; name: string; hue: number }
-
-/* ── notifications ──────────────────────────────────────────────────────── */
-interface Notice { id: string; icon: LucideIcon; text: string; ago: number }
-const NOTICES: Notice[] = [
-  { id: "n1", icon: ShoppingCart, text: "New order #10482 from Sofia Bianchi", ago: 22 },
-  { id: "n2", icon: MessageSquare, text: "Sofia Bianchi sent you a message", ago: 4 },
-  { id: "n3", icon: TriangleAlert, text: "Enamel Colander is out of stock", ago: 180 },
-  { id: "n4", icon: Package, text: "Wren & Field Café order is packed", ago: 300 },
-];
+const NOTICE_ICON: Record<CorbelNotice["kind"], LucideIcon> = { lead: Users, viewing: Clock, offer: HandCoins, expiry: TriangleAlert, message: MessageSquare };
 
 /* =========================================================================
    Styles: tokens per palette and theme, the tiles, a few keyframes.
@@ -340,6 +362,8 @@ const STYLE = `
   --cb-hatch:rgba(150,215,175,.26);--cb-hatch-bg:rgba(150,215,175,.06);
   --cb-heat-0:#151d18;--cb-heat-1:#1d3a2b;--cb-heat-2:#295c43;--cb-heat-3:#3f8d64;--cb-heat-4:#8fd1ad;
 }
+/* headings take the colour of their tile, whatever the host page's base styles say */
+.cb :is(h1,h2,h3,h4,h5,h6){color:inherit;margin:0}
 @layer components{
 .cb *,.cb *::before,.cb *::after{box-sizing:border-box}
 .cb button{cursor:pointer}
@@ -548,7 +572,7 @@ interface PillItem<T extends string> {
   id: T;
   label: string;
   count?: number;
-  /** A page that lives only in the full template: a faint lock after the label. */
+  /** A screen that lives elsewhere in SWK OS: a faint arrow after the label. */
   locked?: boolean;
   /** Something drawn after the label, e.g. the More chevron. */
   trail?: ReactNode;
@@ -606,9 +630,9 @@ function PillTabs<T extends string>({ items, value, onSelect, label, variant }: 
           {it.count ? (
             <span className={`min-w-5 rounded-full px-1.5 text-center text-[11px] font-bold leading-4 ${copy ? (ink ? "bg-white/20 [.cb[data-theme=dark]_&]:bg-black/15" : "cb-well") : "cb-well"}`}>{it.count}</span>
           ) : null}
-          {it.locked ? <Lock size={12} strokeWidth={2.2} aria-hidden="true" className="-ml-0.5 flex-none opacity-55" /> : null}
+          {it.locked ? <ArrowUpRight size={12} strokeWidth={2.2} aria-hidden="true" className="-ml-0.5 flex-none opacity-55" /> : null}
           {it.trail}
-          {!copy && it.locked ? <span className="sr-only">, full template page</span> : null}
+          {!copy && it.locked ? <span className="sr-only">, opens in SWK OS</span> : null}
           {!copy && it.sr ? <span className="sr-only">{it.sr}</span> : null}
         </>
       );
@@ -670,7 +694,7 @@ function RiseTitle({ text }: { text: string }) {
   );
 }
 
-/** Shoppers right now: an odometer, each digit a rolling strip. */
+/** The live count by the title (new leads today): an odometer, each digit a rolling strip. */
 function Odometer({ value }: { value: number }) {
   const s = num(value);
   return (
@@ -771,9 +795,10 @@ function MiniBars({ values, delay }: { values: number[]; delay: number }) {
 
 function Spark({ scope, delay }: { scope: Scope; delay: number }) {
   const id = useId().replace(/:/g, "");
-  const r = revenue(scope, "cur");
-  const pts = Array.from({ length: 8 }, (_, i) => r[(MONTH - 7 + i + 12) % 12] ?? 0);
-  const lo = Math.min(...pts) * 0.9, hi = Math.max(...pts);
+  const d = useData();
+  const r = revenue(d, scope, "cur");
+  const pts = Array.from({ length: 8 }, (_, i) => r[(d.month - 7 + i + 12) % 12] ?? 0);
+  const lo = Math.min(...pts) * 0.9, hi = Math.max(...pts, lo + 1);
   const xy = pts.map((v, i) => [4 + i * (76 / 7), 34 - ((v - lo) / (hi - lo)) * 28] as const);
   const line = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
   const end = xy[xy.length - 1] ?? [80, 20];
@@ -883,6 +908,8 @@ function Gauge({ score, scoreD }: { score: number; scoreD: number }) {
 }
 
 function RevenueChart({ scope }: { scope: Scope }) {
+  const d = useData();
+  const MONTH = d.month, YEAR = d.year;
   const [year, setYear] = useState<"cur" | "prev">("cur");
   const [pinned, setPinned] = useState(MONTH);
   const [shown, setShown] = useState(MONTH);
@@ -893,15 +920,15 @@ function RevenueChart({ scope }: { scope: Scope }) {
   const btns = useRef<(HTMLButtonElement | null)[]>([]);
   const reduce = useReducedMotion();
   useEffect(() => { const t = window.setTimeout(() => setEntered(true), reduce ? 0 : 1500); return () => window.clearTimeout(t); }, [reduce]);
-  const data = revenue(scope, year), prev = revenue(scope, "prev"), cur = revenue(scope, "cur");
-  const max = axisMax(scope);
-  const isFc = (i: number) => year === "cur" && i > MONTH;
-  const done = data.filter((_, i) => !isFc(i));
-  const avg = done.reduce((a, b) => a + b, 0) / done.length;
+  const data = revenue(d, scope, year), prev = revenue(d, scope, "prev"), cur = revenue(d, scope, "cur");
+  const max = axisMax(d, scope);
+  const isFc = (i: number) => isForecast(d, year, i);
+  const done = data.filter((_, i) => !isFc(i) && (year === "prev" || i <= MONTH));
+  const avg = done.reduce((a, b) => a + b, 0) / Math.max(1, done.length);
   const total = done.reduce((a, b) => a + b, 0) * 1000;
   const yr = year === "cur" ? YEAR : YEAR - 1;
   const v = data[shown] ?? 0;
-  const yoy = year === "cur" ? ((cur[shown] ?? 0) - (prev[shown] ?? 1)) / (prev[shown] ?? 1) : null;
+  const yoy = year === "cur" && (prev[shown] ?? 0) > 0 ? ((cur[shown] ?? 0) - (prev[shown] ?? 0)) / (prev[shown] ?? 1) : null;
   const H = plot.h || 238;
   const barTop = (H * fillY(v, max)) / 100;
   const tipY = Math.max(-10, barTop - 96 - 14);
@@ -921,7 +948,7 @@ function RevenueChart({ scope }: { scope: Scope }) {
   return (
     <>
       <header className="mb-3.5 flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1">
-        <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">Revenue <InfoDot text={`Monthly revenue. November and December ${YEAR} are the forecast.`} /></h2>
+        <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">Commission revenue <InfoDot text={d.forecastFrom !== undefined ? `Gross commission per month (AED, excl. VAT). ${MONTHS_LONG[d.forecastFrom] ?? ""} onwards is the forecast.` : "Gross commission per month (AED, excl. VAT), from Agent Commissions."} /></h2>
         <span className="cb-faint text-[12.5px] max-sm:order-3 max-sm:w-full">{money(total)} {year === "cur" ? "so far this year" : `in ${YEAR - 1}`}</span>
         <div className="ml-auto">
           <Segmented small label="Year" items={[{ id: "prev", label: String(YEAR - 1) }, { id: "cur", label: String(YEAR) }]} value={year} onChange={(y) => setYear(y as "cur" | "prev")} />
@@ -935,7 +962,7 @@ function RevenueChart({ scope }: { scope: Scope }) {
               <div key={i} className="relative h-0 pl-11 max-sm:pl-[38px]">
                 <motion.i className="block origin-left border-t border-dashed border-[var(--cb-line-2)]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 1.1, ease: EXPO, delay: 0.55 + i * 0.06 }} />
                 <span className="cb-faint absolute left-0 -top-2 w-9 text-right text-[11px] max-sm:w-8">
-                  <Count value={max * (1 - i / 4)} format={(n) => (n < 0.5 ? "$0" : `$${Math.round(n)}k`)} duration={0.9} />
+                  <Count value={max * (1 - i / 4)} format={axisK} duration={0.9} />
                 </span>
               </div>
             ))}
@@ -953,7 +980,7 @@ function RevenueChart({ scope }: { scope: Scope }) {
           <div
             ref={colsRef}
             role="group"
-            aria-label={`Monthly revenue, ${yr}. Use the arrow keys to read each month.`}
+            aria-label={`Monthly commission, ${yr}. Use the arrow keys to read each month.`}
             className="absolute inset-y-0 left-11 right-0 grid grid-cols-12 max-sm:left-[38px]"
             onPointerMove={(e) => { if (e.pointerType === "mouse") { const i = nearest(e.clientX); if (i !== shown) setShown(i); } }}
             onPointerLeave={(e) => { if (e.pointerType === "mouse") setShown(pinned); }}
@@ -1019,7 +1046,7 @@ function RevenueChart({ scope }: { scope: Scope }) {
               aria-hidden="true"
             >
               <motion.div
-                className="cb-tip absolute left-1/2 top-0 min-w-[164px] rounded-xl px-3 py-2.5 text-xs"
+                className="cb-tip absolute left-1/2 top-0 min-w-[196px] whitespace-nowrap rounded-xl px-3 py-2.5 text-xs"
                 initial={false}
                 animate={{ x: `-${10 + (shown / 11) * 80}%` }}
                 transition={glide}
@@ -1029,8 +1056,8 @@ function RevenueChart({ scope }: { scope: Scope }) {
                   {isFc(shown) && <em className="rounded-[5px] bg-[rgba(142,195,234,.25)] px-1.5 py-px text-[11px] not-italic">Forecast</em>}
                 </p>
                 <dl className="m-0 grid gap-1">
-                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Revenue</dt><dd className="m-0 font-semibold"><Count value={v * 1000} format={money} duration={0.6} /></dd></div>
-                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Orders</dt><dd className="m-0 font-semibold"><Count value={(v * 1000) / AOV[scope]} format={num} duration={0.6} /></dd></div>
+                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Commission</dt><dd className="m-0 font-semibold"><Count value={v * 1000} format={money} duration={0.6} /></dd></div>
+                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Deals (approx.)</dt><dd className="m-0 font-semibold"><Count value={(v * 1000) / Math.max(1, d.avgCommission[scope])} format={num} duration={0.6} /></dd></div>
                   <div className="flex justify-between gap-[18px]">
                     <dt className="opacity-70">vs last year</dt>
                     <dd className={`m-0 font-semibold ${yoy === null ? "" : yoy >= 0 ? "is-up" : "is-down"}`}>{yoy === null ? "—" : `${yoy >= 0 ? "+" : "−"}${Math.abs(yoy * 100).toFixed(1)}%`}</dd>
@@ -1040,15 +1067,16 @@ function RevenueChart({ scope }: { scope: Scope }) {
             </motion.div>
           </div>
         </div>
-        <p className="sr-only" aria-live="polite">{MONTHS[shown]} {yr}: {money(v * 1000)} revenue{isFc(shown) ? " (forecast)" : ""}.</p>
+        <p className="sr-only" aria-live="polite">{MONTHS[shown]} {yr}: {money(v * 1000)} commission{isFc(shown) ? " (forecast)" : ""}.</p>
       </div>
     </>
   );
 }
 
 function Heatmap({ scope }: { scope: Scope }) {
-  const h = heat(scope);
-  const max = Math.max(...h.flat());
+  const d = useData();
+  const h = heat(d, scope);
+  const max = Math.max(1, ...h.flat());
   const level = (v: number) => (v <= 0 ? 0 : Math.max(1, Math.ceil((v / max) * 4)));
   const [hot, setHot] = useState<{ r: number; c: number; x: number; y: number } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -1064,14 +1092,14 @@ function Heatmap({ scope }: { scope: Scope }) {
   return (
     <div ref={cardRef} className="relative">
       <header className="mb-3.5 flex min-h-8 items-center gap-2.5">
-        <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">Visits by time <InfoDot text="When people visit the website and walk into the shops, last 4 weeks." /></h2>
+        <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">Enquiries by time <InfoDot text="When portal, WhatsApp, call and walk-in enquiries arrive (Dubai time), last 4 weeks." /></h2>
         <div className="cb-faint ml-auto flex items-center gap-1 text-[11px]" aria-hidden="true">
           <span className="mx-[3px]">0</span>
           {[0, 1, 2, 3, 4].map((l) => <i key={l} className={`h-3.5 w-3.5 rounded ${l >= 3 ? "max-sm:hidden" : ""}`} style={{ background: `var(--cb-heat-${l})` }} />)}
           <span className="mx-[3px]">{max >= 1000 ? `${Math.round(max / 1000)}k+` : max}</span>
         </div>
       </header>
-      <div className="grid grid-cols-[98px_repeat(7,minmax(0,1fr))] items-center gap-[7px] max-md:grid-cols-[50px_repeat(7,minmax(0,1fr))] max-md:gap-[5px]" role="img" aria-label={busiest ? `Busiest: ${DAYS[busiest.c]} ${DAYPARTS[busiest.r]} with ${num(busiest.v)} visits.` : "Visits by time"} onPointerLeave={() => setHot(null)}>
+      <div className="grid grid-cols-[98px_repeat(7,minmax(0,1fr))] items-center gap-[7px] max-md:grid-cols-[50px_repeat(7,minmax(0,1fr))] max-md:gap-[5px]" role="img" aria-label={busiest ? `Busiest: ${DAYS[busiest.c]} ${DAYPARTS[busiest.r]} with ${num(busiest.v)} enquiries.` : "Enquiries by time"} onPointerLeave={() => setHot(null)}>
         <span />
         {DAYS.map((d) => <span key={d} className="cb-faint text-center text-[11px]">{d}</span>)}
         {h.map((row, r) => (
@@ -1106,7 +1134,7 @@ function Heatmap({ scope }: { scope: Scope }) {
             style={{ translateX: "-50%" }}
             aria-hidden="true"
           >
-            <b className="font-semibold">{num(h[hot.r]?.[hot.c] ?? 0)} visits</b>
+            <b className="font-semibold">{num(h[hot.r]?.[hot.c] ?? 0)} enquiries</b>
             <span className="opacity-70">{DAYS[hot.c]}, {DAYPARTS[hot.r]}</span>
           </motion.div>
         )}
@@ -1117,7 +1145,9 @@ function Heatmap({ scope }: { scope: Scope }) {
 
 const GAP = 1.4;
 function Donut({ scope }: { scope: Scope }) {
-  const v = visitSplit(scope);
+  const d = useData();
+  const raw = d.sources[scope];
+  const v = { ...raw, total: Math.max(1, raw.total), parts: raw.parts.slice(0, 5) };
   const [focus, setFocus] = useState(-1);
   const first = useRef(true);
   useEffect(() => { first.current = false; }, []);
@@ -1128,7 +1158,7 @@ function Donut({ scope }: { scope: Scope }) {
   const p = v.parts[k];
   return (
     <>
-      <header className="mb-3.5 flex min-h-8 items-center"><h2 className="flex items-center gap-1.5 text-[15px] font-semibold">{v.label} <InfoDot text="Visits this month and where they came from." /></h2></header>
+      <header className="mb-3.5 flex min-h-8 items-center"><h2 className="flex items-center gap-1.5 text-[15px] font-semibold">{v.label} <InfoDot text="Leads this month and the portal or channel they came from." /></h2></header>
       <div className="grid grid-cols-[minmax(0,1fr)_168px] items-center gap-[18px] max-sm:grid-cols-1">
         <div className="min-w-0">
           <p className="text-[26px] font-semibold leading-[1.1] tracking-[-0.025em]"><Count value={v.total} format={num} duration={1.3} delay={first.current ? 0.8 : 0.1} /></p>
@@ -1184,39 +1214,42 @@ function Donut({ scope }: { scope: Scope }) {
 }
 
 function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v: View) => void; toast: (t: string) => void }) {
+  const d = useData();
+  const MONTH = d.month, YEAR = d.year;
   const [scope, setScope] = useState<Scope>("all");
   const [exported, setExported] = useState(false);
-  const k = KPI[scope];
-  const r = revenue(scope, "cur");
-  const rev = (r[MONTH] ?? 0) * 1000, prevRev = (r[MONTH - 1] ?? 1) * 1000;
+  const k = d.kpi[scope];
+  const r = revenue(d, scope, "cur");
+  const rev = (r[MONTH] ?? 0) * 1000, prevRev = (MONTH > 0 ? r[MONTH - 1] ?? 0 : revenue(d, scope, "prev")[11] ?? 0) * 1000;
   const last3 = [r[MONTH - 2] ?? 0, r[MONTH - 1] ?? 0, r[MONTH] ?? 0];
   const doExport = () => {
-    const label = { all: "overview", online: "online", store: "in-store" }[scope];
+    const label = { all: "overview", sales: "sales", leasing: "leasing" }[scope];
     const rows: (string | number)[][] = [
-      [storeName, `Dashboard export (${label})`], [],
-      ["Key figure", "Value"], ["Active sales", k.active], ["Revenue", rev], ["Units sold", k.units], ["Conversion rate", pct(k.conv, 1)], ["Sales score", k.score], [],
-      ["Month", `Revenue ${YEAR} (USD)`], ...MONTHS.map((m, i) => [m + (i > MONTH ? " (forecast)" : ""), Math.round((r[i] ?? 0) * 1000)]),
+      [storeName, `Brokerage dashboard export (${label})${d.live ? "" : " — sample figures"}`], [],
+      ["Key figure", "Value"], ["Pipeline value (AED)", k.pipeline], ["Commission this month (AED)", rev], ["Deals closed this month", k.closed], ["Lead conversion", pct(k.conv, 1)], ["Brokerage score", k.score], [],
+      ["Month", `Gross commission ${YEAR} (AED)`], ...MONTHS.map((m, i) => [m + (isForecast(d, "cur", i) ? " (forecast)" : ""), Math.round((r[i] ?? 0) * 1000)]),
     ];
     const csv = rows.map((row) => row.map((c) => (/[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : String(c))).join(",")).join("\n");
     try {
       const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
       const a = document.createElement("a");
-      a.href = url; a.download = `corbel-${label}-${YEAR}.csv`; a.click();
+      a.href = url; a.download = `swk-brokerage-${label}-${YEAR}.csv`; a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch { /* a sandboxed preview may block downloads: the toast still confirms */ }
     setExported(true);
     window.setTimeout(() => setExported(false), 1600);
-    toast(`Exported corbel-${label}-${YEAR}.csv`);
+    toast(`Exported swk-brokerage-${label}-${YEAR}.csv`);
   };
+  const share = Math.min(1, k.closed / Math.max(1, d.closedTarget[scope]));
   return (
     <div className="flex flex-col gap-4">
       <motion.div className="flex flex-wrap items-center justify-between gap-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }}>
         <div className="max-sm:flex-1 max-sm:[&>div]:w-full">
-          <Segmented tabs label="Sales channel" items={SCOPES} value={scope} onChange={setScope} />
+          <Segmented tabs label="Department" items={SCOPES} value={scope} onChange={setScope} />
         </div>
-        <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden"><Clock size={15} aria-hidden="true" />October {YEAR}, month to date</p>
+        <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden"><Clock size={15} aria-hidden="true" />{MONTHS_LONG[MONTH]} {YEAR}, month to date{d.live ? "" : " · sample figures"}</p>
         <div className="flex gap-2 max-sm:w-full">
-          <button type="button" className="cb-btn max-sm:flex-1" onClick={() => onGo("orders")}><ShoppingCart size={16} aria-hidden="true" />Open orders</button>
+          <button type="button" className="cb-btn max-sm:flex-1" onClick={() => onGo("orders")}><HandCoins size={16} aria-hidden="true" />Open deals</button>
           <button type="button" className="cb-btn cb-btn-ink max-sm:flex-1" onClick={doExport}>
             <motion.span key={String(exported)} initial={{ scale: 0.72 }} animate={{ scale: 1 }} transition={{ duration: 0.55, ease: BACK }} className="inline-flex">
               {exported ? <Check size={16} aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
@@ -1229,22 +1262,22 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
       <div className="@container" role="tabpanel" aria-label={SCOPES.find((s) => s.id === scope)?.label}>
         <div className="grid grid-cols-12 gap-4 max-sm:gap-3">
           <section aria-label="Key figures" className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-4">
-            <KpiTile i={0} tone="sky" label="Active sales" tip="Value of orders placed but not yet delivered." value={k.active} format={money} delta={k.activeD} more="See orders" onMore={() => onGo("orders")}>
+            <KpiTile i={0} tone="sky" label="Pipeline value" tip="AED value of open deals: enquiries, viewings, offers and contracts not yet closed." value={k.pipeline} format={moneyK} delta={k.pipelineD} more="See deals" onMore={() => onGo("orders")}>
               <MiniBars values={last3} delay={0.45} />
             </KpiTile>
-            <KpiTile i={1} tone="mint" label="Revenue" tip="Revenue this month across the channels shown." value={rev} format={money} delta={(rev - prevRev) / prevRev} more="See orders" onMore={() => onGo("orders")}>
+            <KpiTile i={1} tone="mint" label="Commission" tip="Gross commission this month (AED, excl. VAT) after any A2A share, from Agent Commissions." value={rev} format={moneyK} delta={prevRev > 0 ? (rev - prevRev) / prevRev : 0} more="See commissions" onMore={() => onGo("analytics")}>
               <Spark scope={scope} delay={0.45} />
             </KpiTile>
-            <KpiTile i={2} tone="lemon" label="Units sold" tip="Items sold this month against the monthly target." value={k.units} format={num} delta={k.unitsD} more="See workspace" onMore={() => onGo("workspace")}>
-              <MiniRing share={Math.min(1, k.units / UNIT_TARGET[scope])} delay={0.45} />
+            <KpiTile i={2} tone="lemon" label="Deals closed" tip={`Deals closed this month against the monthly target of ${d.closedTarget[scope]}.`} value={k.closed} format={num} delta={k.closedD} more="See tasks" onMore={() => onGo("workspace")}>
+              <MiniRing share={share} delay={0.45} />
             </KpiTile>
-            <KpiTile i={3} tone="coral" label="Conversion rate" tip="Share of visits that end in an order." value={k.conv} format={(n) => pct(n, 1)} delta={k.convD} points more="See orders" onMore={() => onGo("orders")}>
-              <Equaliser values={EQ[scope]} delay={0.45} />
+            <KpiTile i={3} tone="coral" label="Lead conversion" tip="Share of leads in the last 90 days that became a closed deal." value={k.conv} format={(n) => pct(n, 1)} delta={k.convD} points more="See leads" onMore={() => onGo("feedback")}>
+              <Equaliser values={d.trend[scope]} delay={0.45} />
             </KpiTile>
           </section>
 
-          <Land i={1} className="cb-ocean col-span-12 flex flex-col p-5 max-sm:p-4 @[700px]:grid @[700px]:grid-cols-2 @[700px]:items-center @[700px]:gap-x-6 @[1100px]:col-span-4 @[1100px]:flex" label="Sales performance">
-            <header className="mb-3.5 flex min-h-8 items-center @[700px]:col-span-2"><h2 className="flex items-center gap-1.5 text-[15px] font-semibold">Sales performance <InfoDot text="A score out of 100 from revenue, orders and conversion against plan." /></h2></header>
+          <Land i={1} className="cb-ocean col-span-12 flex flex-col p-5 max-sm:p-4 @[700px]:grid @[700px]:grid-cols-2 @[700px]:items-center @[700px]:gap-x-6 @[1100px]:col-span-4 @[1100px]:flex" label="Brokerage performance">
+            <header className="mb-3.5 flex min-h-8 items-center @[700px]:col-span-2"><h2 className="flex items-center gap-1.5 text-[15px] font-semibold">Brokerage performance <InfoDot text="A score out of 100 from commission, deals closed and lead conversion against plan." /></h2></header>
             <Gauge score={k.score} scoreD={k.scoreD} />
             <div className="flex flex-col @[1100px]:contents">
               <AnimatePresence mode="wait" initial={false}>
@@ -1253,21 +1286,21 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
                   <p className="cb-muted text-[12.5px]">{k.note[1]}</p>
                 </motion.div>
               </AnimatePresence>
-              <button type="button" onClick={() => onGo("workspace")} className="mt-auto inline-flex items-center gap-1.5 self-start pt-3.5 text-[12.5px] font-semibold underline decoration-[var(--cb-line-2)] underline-offset-[3px] hover:decoration-current">
-                Improve your score <ArrowRight size={14} aria-hidden="true" />
+              <button type="button" onClick={() => onGo("analytics")} className="mt-auto inline-flex items-center gap-1.5 self-start pt-3.5 text-[12.5px] font-semibold underline decoration-[var(--cb-line-2)] underline-offset-[3px] hover:decoration-current">
+                Open commissions <ArrowRight size={14} aria-hidden="true" />
               </button>
             </div>
           </Land>
 
-          <Land i={2} className="cb-pane col-span-12 p-5 max-sm:p-4 @[1100px]:col-span-8" label="Revenue">
+          <Land i={2} className="cb-pane col-span-12 p-5 max-sm:p-4 @[1100px]:col-span-8" label="Commission revenue">
             <RevenueChart scope={scope} />
           </Land>
 
-          <Land i={3} className="cb-pane col-span-12 p-5 max-sm:p-4 @[1100px]:col-span-7" label="Visits by time">
+          <Land i={3} className="cb-pane col-span-12 p-5 max-sm:p-4 @[1100px]:col-span-7" label="Enquiries by time">
             <Heatmap scope={scope} />
           </Land>
 
-          <Land i={4} className="cb-pane col-span-12 p-5 max-sm:p-4 @[1100px]:col-span-5" label="Visits">
+          <Land i={4} className="cb-pane col-span-12 p-5 max-sm:p-4 @[1100px]:col-span-5" label="Lead sources">
             <Donut scope={scope} />
           </Land>
         </div>
@@ -1277,47 +1310,47 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
 }
 
 /* =========================================================================
-   Orders
+   Deals
    ========================================================================= */
-type OrderTab = "all" | OrderStatus;
-const ORDER_TABS: { id: OrderTab; label: string }[] = [
-  { id: "all", label: "All" }, { id: "pending", label: "Pending" }, { id: "paid", label: "Paid" },
-  { id: "packed", label: "Packed" }, { id: "shipped", label: "Shipped" }, { id: "delivered", label: "Delivered" },
+type DealTab = "all" | DealStatus;
+const DEAL_TABS: { id: DealTab; label: string }[] = [
+  { id: "all", label: "All" }, { id: "lead", label: "Enquiry" }, { id: "viewing", label: "Viewing" },
+  { id: "offer", label: "Offer" }, { id: "contract", label: "Contract" }, { id: "closed", label: "Closed" },
 ];
 
-function StatusDot({ s }: { s: OrderStatus }) {
+function StatusDot({ o }: { o: CorbelDeal }) {
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[12.5px] font-medium">
-      <span className="h-2 w-2 rounded-full" style={{ background: STATUS_DOT[s] }} aria-hidden="true" />
-      {STATUS_LABEL[s]}
+      <span className="h-2 w-2 rounded-full" style={{ background: STATUS_DOT[o.status] }} aria-hidden="true" />
+      {stepLabel(o, o.status)}
     </span>
   );
 }
 
-function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) => void }) {
-  const [tab, setTab] = useState<OrderTab>("all");
+function OrdersView({ orders, onOpen }: { orders: CorbelDeal[]; onOpen: (id: string) => void }) {
+  const [tab, setTab] = useState<DealTab>("all");
   const [ch, setCh] = useState<"all" | Channel>("all");
   const [q, setQ] = useState("");
   const counts = useMemo(() => {
-    const c: Partial<Record<OrderTab, number>> = { all: orders.length };
+    const c: Partial<Record<DealTab, number>> = { all: orders.length };
     FLOW.forEach((s) => { c[s] = orders.filter((o) => o.status === s).length; });
     return c;
   }, [orders]);
   const shown = orders.filter((o) =>
     (tab === "all" || o.status === tab) && (ch === "all" || o.channel === ch) &&
-    (!q.trim() || `${o.id} ${o.customer} ${o.city}`.toLowerCase().includes(q.trim().toLowerCase().replace(/^#/, ""))));
+    (!q.trim() || `${o.id} ${o.client} ${o.area} ${o.property} ${o.agent}`.toLowerCase().includes(q.trim().toLowerCase())));
   const open = orders.filter(isOpen);
-  const week = orders.filter((o) => o.placed < 7 * 1440);
-  const weekRev = week.reduce((s, o) => s + orderTotal(o), 0);
+  const closedRecent = orders.filter((o) => o.status === "closed" && o.placed < 30 * 1440);
+  const comm = closedRecent.reduce((s, o) => s + commissionOf(o), 0);
   const stats = [
-    { label: "Open orders", value: open.length, f: num, meta: `${money(open.reduce((s, o) => s + orderTotal(o), 0))} waiting to ship` },
-    { label: "Ready to ship", value: orders.filter((o) => o.status === "packed").length, f: num, meta: "Packed and labelled" },
-    { label: "Sales, last 7 days", value: weekRev, f: money, meta: `${week.length} orders` },
-    { label: "Average order", value: weekRev / Math.max(1, week.length), f: money2, meta: "Online and in store" },
+    { label: "Open deals", value: open.length, f: num, meta: `${moneyK(open.reduce((s, o) => s + o.value, 0))} in the pipeline` },
+    { label: "Offers on the table", value: orders.filter((o) => o.status === "offer").length, f: num, meta: "Waiting for the other side" },
+    { label: "Commission, last 30 days", value: comm, f: moneyK, meta: `${closedRecent.length} deals closed` },
+    { label: "Average deal value", value: orders.reduce((s, o) => s + o.value, 0) / Math.max(1, orders.length), f: moneyK, meta: "Sales and leasing" },
   ];
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label="Order figures" className="grid grid-cols-2 gap-4 max-sm:gap-2.5 xl:grid-cols-4">
+      <section aria-label="Deal figures" className="grid grid-cols-2 gap-4 max-sm:gap-2.5 xl:grid-cols-4">
         {stats.map((s, i) => (
           <motion.div
             key={s.label}
@@ -1336,12 +1369,12 @@ function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) 
       <motion.div className="grid gap-3" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 }}>
         <div className="cb-noscroll -m-[3px] overflow-x-auto p-[3px]">
           <div className="min-w-max">
-            <Segmented tabs label="Order status" items={ORDER_TABS} value={tab} onChange={setTab} counts={counts} />
+            <Segmented tabs label="Deal stage" items={DEAL_TABS} value={tab} onChange={setTab} counts={counts} />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Channel">
-            {([["all", "All channels"], ["online", "Online"], ["store", "In store"]] as const).map(([id, label]) => (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Department">
+            {([["all", "All deals"], ["sales", "Sales"], ["leasing", "Leasing"]] as const).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -1354,25 +1387,25 @@ function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) 
             ))}
           </div>
           <label className="relative ml-auto min-w-0 flex-[1_1_220px] sm:max-w-[320px]">
-            <span className="sr-only">Search orders</span>
+            <span className="sr-only">Search deals</span>
             <Search size={16} className="cb-faint pointer-events-none absolute left-[13px] top-1/2 -translate-y-1/2" aria-hidden="true" />
-            <input className="cb-input rounded-full pl-9 max-md:text-base" placeholder="Order, customer or city" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="cb-input rounded-full pl-9 max-md:text-base" placeholder="Deal, client, area or agent" value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
         </div>
       </motion.div>
 
-      <Land i={4} className="cb-pane overflow-hidden" label="Orders">
+      <Land i={4} className="cb-pane overflow-hidden" label="Deals">
         <div className="cb-scroll overflow-x-auto">
           <table className="w-full border-collapse text-[13.5px]">
             <thead>
               <tr className="cb-muted bg-[var(--cb-surface-2)] text-left text-xs">
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] py-2.5 pl-5 pr-3.5 font-semibold max-sm:pl-4">Order</th>
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 font-semibold">Customer</th>
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 font-semibold max-md:hidden">Placed</th>
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 font-semibold max-lg:hidden">Channel</th>
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 text-right font-semibold max-md:hidden">Items</th>
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 text-right font-semibold">Total</th>
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] py-2.5 pl-3.5 pr-5 font-semibold max-sm:hidden">Status</th>
+                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] py-2.5 pl-5 pr-3.5 font-semibold max-sm:pl-4">Deal</th>
+                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 font-semibold">Client</th>
+                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 font-semibold max-md:hidden">Property</th>
+                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 font-semibold max-lg:hidden">Department</th>
+                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 font-semibold max-lg:hidden">Agent</th>
+                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 text-right font-semibold">Value</th>
+                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] py-2.5 pl-3.5 pr-5 font-semibold max-sm:hidden">Stage</th>
               </tr>
             </thead>
             <tbody key={`${tab}-${ch}`}>
@@ -1380,7 +1413,7 @@ function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) 
                 <motion.tr
                   key={o.id}
                   tabIndex={0}
-                  aria-label={`Order ${o.id}, ${o.customer}, ${STATUS_LABEL[o.status]}`}
+                  aria-label={`Deal ${o.id}, ${o.client}, ${stepLabel(o, o.status)}`}
                   onClick={() => onOpen(o.id)}
                   onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(o.id); } }}
                   className="cb-row cursor-pointer border-b border-[var(--cb-line)] last:border-b-0 focus-visible:outline-offset-[-2px]"
@@ -1391,25 +1424,25 @@ function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) 
                   <td className="h-[52px] whitespace-nowrap py-1.5 pl-5 pr-3.5 font-semibold tracking-[.01em] max-sm:pl-4">{o.id}</td>
                   <td className="whitespace-nowrap px-3.5 py-1.5">
                     <span className="flex items-center gap-2.5 leading-[1.3]">
-                      <Avatar m={{ initials: initialsOf(o.customer), name: o.customer, hue: o.hue }} size={28} />
-                      <span className="min-w-0"><b className="block font-semibold">{o.customer}</b><small className="cb-faint block text-xs">{o.city}</small></span>
+                      <Avatar m={{ initials: initialsOf(o.client), name: o.client, hue: o.hue }} size={28} />
+                      <span className="min-w-0"><b className="block font-semibold">{o.client}</b><small className="cb-faint block text-xs">{o.area}</small></span>
                     </span>
                   </td>
-                  <td className="cb-muted whitespace-nowrap px-3.5 py-1.5 max-md:hidden">{relTime(o.placed)}</td>
+                  <td className="cb-muted max-w-[220px] truncate px-3.5 py-1.5 max-md:hidden">{o.property}</td>
                   <td className="whitespace-nowrap px-3.5 py-1.5 max-lg:hidden">
-                    <span className="cb-muted inline-flex items-center gap-1.5">{o.channel === "online" ? <Globe size={15} aria-hidden="true" /> : <Store size={15} aria-hidden="true" />}{o.channel === "online" ? "Online" : "In store"}</span>
+                    <span className="cb-muted inline-flex items-center gap-1.5">{o.channel === "sales" ? <Building2 size={15} aria-hidden="true" /> : <KeyRound size={15} aria-hidden="true" />}{o.dept}</span>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-1.5 text-right max-md:hidden">{itemsOf(o)}</td>
-                  <td className="whitespace-nowrap px-3.5 py-1.5 text-right font-semibold">{money2(orderTotal(o))}<span className="block text-left sm:hidden"><StatusDot s={o.status} /></span></td>
-                  <td className="whitespace-nowrap py-1.5 pl-3.5 pr-5 max-sm:hidden"><StatusDot s={o.status} /></td>
+                  <td className="cb-muted whitespace-nowrap px-3.5 py-1.5 max-lg:hidden">{o.agent}</td>
+                  <td className="whitespace-nowrap px-3.5 py-1.5 text-right font-semibold">{money(o.value)}{o.channel === "leasing" ? <span className="cb-faint text-xs font-medium"> /yr</span> : null}<span className="block text-left sm:hidden"><StatusDot o={o} /></span></td>
+                  <td className="whitespace-nowrap py-1.5 pl-3.5 pr-5 max-sm:hidden"><StatusDot o={o} /></td>
                 </motion.tr>
               ))}
             </tbody>
           </table>
           {!shown.length && (
             <div className="cb-muted grid place-items-center gap-1.5 px-4 py-14 text-center">
-              <b className="font-semibold text-[var(--cb-text)]">No orders here</b>
-              <span>Try another status or clear the search.</span>
+              <b className="font-semibold text-[var(--cb-text)]">No deals here</b>
+              <span>Try another stage or clear the search.</span>
             </div>
           )}
         </div>
@@ -1458,31 +1491,36 @@ function Sheet({ open, onClose, title, children, footer }: { open: boolean; onCl
   );
 }
 
-function OrderSheet({ order, onClose, onAdvance }: { order: Order | null; onClose: () => void; onAdvance: (id: string) => void }) {
-  const [held, setHeld] = useState<Order | null>(order);
+function OrderSheet({ order, onClose, onAdvance }: { order: CorbelDeal | null; onClose: () => void; onAdvance: (id: string) => void }) {
+  const [held, setHeld] = useState<CorbelDeal | null>(order);
   useEffect(() => { if (order) setHeld(order); }, [order]);
   const o = order ?? held;
   const reach = o ? FLOW.indexOf(o.status) : 0;
   const next = o ? FLOW[reach + 1] : undefined;
+  const nav = useContext(NavCtx);
   return (
     <Sheet
       open={!!order}
       onClose={onClose}
-      title={o ? `Order ${o.id}` : "Order"}
-      footer={o && (next ? (
-        <button type="button" className="cb-btn cb-btn-ink" onClick={() => onAdvance(o.id)}>Mark as {STATUS_LABEL[next].toLowerCase()}</button>
-      ) : (
-        <button type="button" className="cb-btn cb-btn-ink" onClick={onClose}>Done</button>
-      ))}
+      title={o ? `Deal ${o.id}` : "Deal"}
+      footer={o && (<>
+        {nav && o.recordId ? <button type="button" className="cb-btn" onClick={() => nav(`/e/opportunities/${o.recordId}`)}>Open record</button> : null}
+        {next ? (
+          <button type="button" className="cb-btn cb-btn-ink" onClick={() => onAdvance(o.id)}>Move to {stepLabel(o, next)}</button>
+        ) : (
+          <button type="button" className="cb-btn cb-btn-ink" onClick={onClose}>Done</button>
+        )}
+      </>)}
     >
       {o && (
         <>
           <div className="cb-faint flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
-            <StatusDot s={o.status} /><span>Placed {relTime(o.placed)}</span>
-            <span className="inline-flex items-center gap-1.5">{o.channel === "online" ? <Globe size={14} aria-hidden="true" /> : <Store size={14} aria-hidden="true" />}{o.channel === "online" ? "Online" : "In store"}</span>
+            <StatusDot o={o} /><span>Enquiry {relTime(o.placed)}</span>
+            <span className="inline-flex items-center gap-1.5">{o.channel === "sales" ? <Building2 size={14} aria-hidden="true" /> : <KeyRound size={14} aria-hidden="true" />}{o.dept}</span>
+            <span>Agent: {o.agent}</span>
           </div>
-          {/* the stepper: its line grows to the current step */}
-          <ol className="relative m-0 grid list-none grid-cols-5 p-0" aria-label={`Fulfilment: ${STATUS_LABEL[o.status]}`}>
+          {/* the UAE steps: its line grows to the current step */}
+          <ol className="relative m-0 grid list-none grid-cols-5 p-0" aria-label={`Deal stage: ${stepLabel(o, o.status)}`}>
             <span className="cb-well absolute left-[10%] right-[10%] top-[13px] h-[3px] rounded-full" aria-hidden="true">
               <motion.span className="block h-full origin-left rounded-full bg-[var(--cb-primary)]" initial={{ scaleX: 0 }} animate={{ scaleX: reach / 4 }} transition={{ duration: 0.8, ease: EXPO, delay: 0.25 }} />
             </span>
@@ -1498,31 +1536,28 @@ function OrderSheet({ order, onClose, onAdvance }: { order: Order | null; onClos
                   >
                     {done ? <Check size={14} strokeWidth={2.6} aria-hidden="true" /> : i + 1}
                   </motion.span>
-                  <span className={`text-[11px] ${i === reach ? "font-semibold" : "cb-faint"}`}>{STATUS_LABEL[s]}</span>
+                  <span className={`text-[11px] leading-tight ${i === reach ? "font-semibold" : "cb-faint"}`}>{stepLabel(o, s)}</span>
                 </li>
               );
             })}
           </ol>
-          <section className="grid gap-3 border-t border-[var(--cb-line)] pt-[18px]" aria-label="Items">
-            <h3 className="text-[15px] font-semibold">Items</h3>
-            <ul className="m-0 grid list-none gap-3 p-0">
-              {o.lines.map((l) => (
-                <li key={l.name} className="flex items-center gap-3">
-                  <span className="cb-thumb h-10 w-10 rounded-xl text-[13px]" style={{ ["--h" as string]: String(l.hue) } as CSSProperties} aria-hidden="true">{initialsOf(l.name)}</span>
-                  <span className="min-w-0 flex-1"><b className="block truncate font-semibold">{l.name}</b><small className="cb-faint text-xs">{l.qty} × {money2(l.price)}</small></span>
-                  <b className="font-semibold">{money2(l.qty * l.price)}</b>
-                </li>
-              ))}
-            </ul>
+          <section className="grid gap-3 border-t border-[var(--cb-line)] pt-[18px]" aria-label="Property and commission">
+            <h3 className="text-[15px] font-semibold">Property</h3>
+            <div className="flex items-center gap-3">
+              <span className="cb-thumb h-10 w-10 rounded-xl text-[13px]" style={{ ["--h" as string]: String(o.hue) } as CSSProperties} aria-hidden="true">{o.channel === "sales" ? <Building2 size={18} /> : <KeyRound size={18} />}</span>
+              <span className="min-w-0 flex-1"><b className="block truncate font-semibold">{o.property}</b><small className="cb-faint text-xs">{o.area}</small></span>
+              <b className="font-semibold">{money(o.value)}{o.channel === "leasing" ? <span className="cb-faint text-xs font-medium"> /yr</span> : null}</b>
+            </div>
             <dl className="m-0 grid gap-1.5 text-[13.5px]">
-              <div className="cb-muted flex justify-between"><dt>Subtotal</dt><dd className="m-0">{money2(subtotal(o))}</dd></div>
-              <div className="cb-muted flex justify-between"><dt>Shipping</dt><dd className="m-0">{shippingOf(o) ? money2(shippingOf(o)) : "Free"}</dd></div>
-              <div className="flex justify-between border-t border-dashed border-[var(--cb-line-2)] pt-2 text-[15px] font-semibold"><dt>Total</dt><dd className="m-0">{money2(orderTotal(o))}</dd></div>
+              <div className="cb-muted flex justify-between"><dt>{o.channel === "leasing" ? "Annual rent" : "Sale price"}</dt><dd className="m-0">{money(o.value)}</dd></div>
+              <div className="cb-muted flex justify-between"><dt>Commission ({o.commissionPct}%)</dt><dd className="m-0">{money2(commissionOf(o))}</dd></div>
+              <div className="cb-muted flex justify-between"><dt>VAT on commission (5%)</dt><dd className="m-0">{money2(vatOf(o))}</dd></div>
+              <div className="flex justify-between border-t border-dashed border-[var(--cb-line-2)] pt-2 text-[15px] font-semibold"><dt>Commission incl. VAT</dt><dd className="m-0">{money2(commissionOf(o) + vatOf(o))}</dd></div>
             </dl>
           </section>
-          <section className="grid grid-cols-2 gap-3" aria-label="Delivery and payment">
-            <div className="cb-well rounded-[14px] p-3.5"><h3 className="cb-faint mb-1 text-xs font-semibold">{o.channel === "store" ? "Pickup" : "Ship to"}</h3><p className="text-[13px]">{o.customer}<br />{o.address}</p></div>
-            <div className="cb-well rounded-[14px] p-3.5"><h3 className="cb-faint mb-1 text-xs font-semibold">Payment</h3><p className="text-[13px]">{o.payment}<br /><span className="cb-muted">{o.status === "pending" ? "Authorised, not captured" : "Captured"}</span></p></div>
+          <section className="grid grid-cols-2 gap-3" aria-label="Client and payment">
+            <div className="cb-well rounded-[14px] p-3.5"><h3 className="cb-faint mb-1 text-xs font-semibold">Client</h3><p className="text-[13px]">{o.client}<br /><span className="cb-muted">{o.channel === "leasing" ? "Tenant" : o.dept === "Off-Plan" ? "Buyer (off-plan)" : "Buyer"}</span></p></div>
+            <div className="cb-well rounded-[14px] p-3.5"><h3 className="cb-faint mb-1 text-xs font-semibold">Payment</h3><p className="text-[13px]">{o.payment}<br /><span className="cb-muted">{o.channel === "leasing" ? "Rent and deposit to the landlord" : o.dept === "Off-Plan" ? "Into the developer's escrow account" : "Manager's cheque at DLD trustee"}</span></p></div>
           </section>
           <section className="grid gap-3 border-t border-[var(--cb-line)] pt-[18px]" aria-label="Activity">
             <h3 className="text-[15px] font-semibold">Activity</h3>
@@ -1531,7 +1566,7 @@ function OrderSheet({ order, onClose, onAdvance }: { order: Order | null; onClos
                 {[...o.history].reverse().map((h) => (
                   <motion.li key={h.status} layout className="flex gap-3" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
                     <span className="mt-1.5 h-2 w-2 flex-none rounded-full" style={{ background: STATUS_DOT[h.status] }} aria-hidden="true" />
-                    <span className="grid"><b className="text-[13.5px] font-semibold">{h.status === "pending" ? "Order placed" : `Marked as ${STATUS_LABEL[h.status].toLowerCase()}`}</b><small className="cb-faint text-xs">{relTime(h.ago)} · {h.by}</small></span>
+                    <span className="grid"><b className="text-[13.5px] font-semibold">{h.status === "lead" ? "Enquiry received" : `Moved to ${stepLabel(o, h.status).toLowerCase()}`}</b><small className="cb-faint text-xs">{relTime(h.ago)} · {h.by}</small></span>
                   </motion.li>
                 ))}
               </AnimatePresence>
@@ -1545,31 +1580,32 @@ function OrderSheet({ order, onClose, onAdvance }: { order: Order | null; onClos
 
 /* =========================================================================
    Settings: the template's own page. Profile with Appearance (theme and the
-   four palettes, applied at once), Store, Notifications and Team. Profile,
-   Store and Notifications edit a draft; a save bar rises with Save and
+   four palettes, applied at once), Company, Notifications and Team. Profile,
+   Company and Notifications edit a draft; a save bar rises with Save and
    Discard. Appearance and Team act straight away.
    ========================================================================= */
 type SetTab = "profile" | "store" | "notifications" | "team";
 const SET_TABS: { id: SetTab; label: string }[] = [
   { id: "profile", label: "Profile" },
-  { id: "store", label: "Store" },
+  { id: "store", label: "Company" },
   { id: "notifications", label: "Notifications" },
   { id: "team", label: "Team" },
 ];
 type NotifyKey = "orders" | "stock" | "messages" | "weekly" | "marketing";
+/* keys kept short; the labels are the brokerage's */
 const NOTIFY: { id: NotifyKey; label: string; desc: string }[] = [
-  { id: "orders", label: "New orders", desc: "A ping for every order, online or in the shops." },
-  { id: "stock", label: "Low stock", desc: "When a product falls below its reorder point." },
-  { id: "messages", label: "Customer messages", desc: "New chats, emails and Instagram messages." },
-  { id: "weekly", label: "Weekly report", desc: "Sales, top products and visits, every Monday at 8 AM." },
-  { id: "marketing", label: "Product news", desc: "New Corbel features and tips, about once a month." },
+  { id: "orders", label: "New portal leads", desc: "Every new lead from Bayut, Property Finder, Dubizzle or the website." },
+  { id: "stock", label: "Expiring documents", desc: "Ejari, Form A mandates, RERA cards, visas and trade licence nearing expiry." },
+  { id: "messages", label: "Client messages", desc: "New WhatsApp chats, emails and call-backs." },
+  { id: "weekly", label: "Weekly report", desc: "Deals, commission, viewings and leads, every Monday at 9 AM (Dubai time)." },
+  { id: "marketing", label: "Market updates", desc: "DLD transactions and new off-plan launches in your areas." },
 ];
 const ZONES: [string, string][] = [
-  ["America/Los_Angeles", "Pacific time, Los Angeles"], ["America/Denver", "Mountain time, Denver"],
-  ["America/Chicago", "Central time, Chicago"], ["America/New_York", "Eastern time, New York"],
-  ["Europe/London", "United Kingdom, London"], ["Europe/Berlin", "Central Europe, Berlin"],
+  ["Asia/Dubai", "Gulf Standard Time, Dubai (UTC+4)"], ["Asia/Riyadh", "Arabia Standard Time, Riyadh (UTC+3)"],
+  ["Asia/Kolkata", "India Standard Time (UTC+5:30)"], ["Asia/Karachi", "Pakistan Standard Time (UTC+5)"],
+  ["Europe/London", "United Kingdom, London"],
 ];
-const ROLES = ["Admin", "Store manager", "Marketing", "Fulfilment", "Support", "Viewer"];
+const ROLES = ["Admin", "Operations Manager", "Sales Advisor", "Leasing Agent", "Accounts", "HR", "Viewer"];
 /** The palettes on offer; each swatch shows its four tile colours. */
 const PALETTE_OPTS: { id: CorbelPalette; label: string; sw: string[] }[] = [
   { id: "mono", label: "Mono", sw: ["#121212", "#ffffff", "#e2e2de", "#a6a6a1"] },
@@ -1715,11 +1751,11 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
 }) {
   const [tab, setTab] = useState<SetTab>("profile");
   const seed = useCallback((): SetDraft => ({
-    name: owner, email: "mara@corbelsupply.co", store, currency: "USD", timezone: "America/New_York",
+    name: owner, email: "shabib@swk.properties", store, currency: "AED", timezone: "Asia/Dubai",
     notify: { orders: true, stock: true, messages: true, weekly: true, marketing: false },
     shops: {
-      main: { street: "118 Main Street", city: "Beacon, NY 12508", hours: "Mon–Sat, 10 AM – 6 PM" },
-      harbor: { street: "4 Harbor Walk", city: "Cold Spring, NY 10516", hours: "Wed–Sun, 11 AM – 7 PM" },
+      main: { street: "25th Floor, Al Saqr Business Tower, Sheikh Zayed Road", city: "Dubai, United Arab Emirates", hours: "Mon–Fri 10 AM – 7 PM, Sat 10 AM – 4 PM" },
+      harbor: { street: "Site office / show apartment", city: "Dubai, United Arab Emirates", hours: "By appointment" },
     },
   }), [owner, store]);
   const [saved, setSaved] = useState<SetDraft>(seed);
@@ -1736,8 +1772,8 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
 
   const save = () => {
     const e: { email?: string; store?: string } = {};
-    if (!EMAIL_RE.test(draft.email.trim())) e.email = "Enter an email like name@shop.com";
-    if (!draft.store.trim()) e.store = "Your store needs a name";
+    if (!EMAIL_RE.test(draft.email.trim())) e.email = "Enter an email like name@swk.properties";
+    if (!draft.store.trim()) e.store = "The company needs a name";
     setErrs(e);
     if (e.email || e.store) {
       const go = e.email ? "profile" : "store";
@@ -1756,8 +1792,8 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
 
   /* team: acts at once */
   const [mates, setMates] = useState<Mate[]>(() => [
-    { name: owner, email: "mara@corbelsupply.co", role: "Owner", hue: 206 },
-    ...team.slice(1).map((m, i) => ({ name: m.name, email: `${m.name.split(" ")[0]?.toLowerCase() ?? "team"}@corbelsupply.co`, role: ROLES[[1, 2, 3, 4][i] ?? 5] ?? "Viewer", hue: m.hue })),
+    { name: owner, email: "shabib@swk.properties", role: "Owner", hue: 206 },
+    ...team.slice(1).map((m, i) => ({ name: m.name, email: `${m.name.split(" ")[0]?.toLowerCase() ?? "team"}@swk.properties`, role: ROLES[[1, 2, 2, 3][i] ?? 6] ?? "Viewer", hue: m.hue })),
   ]);
   useEffect(() => { setMates((ms) => ms.map((m, i) => (i === 0 ? { ...m, name: owner } : m))); }, [owner]);
   const [invite, setInvite] = useState({ email: "", role: "Support" });
@@ -1766,7 +1802,7 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
   const sendInvite = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const v = invite.email.trim().toLowerCase();
-    const msg = !EMAIL_RE.test(v) ? "Enter an email like name@shop.com" : mates.some((m) => m.email.toLowerCase() === v) ? "That person is already on the team" : mates.length >= SEATS ? `Your plan has ${SEATS} seats` : null;
+    const msg = !EMAIL_RE.test(v) ? "Enter an email like name@swk.properties" : mates.some((m) => m.email.toLowerCase() === v) ? "That person is already on the team" : mates.length >= SEATS ? `Your plan has ${SEATS} seats` : null;
     setInvErr(msg);
     if (msg) return;
     setMates((ms) => [...ms, { name: v, email: v, role: invite.role, hue: 40 + ms.length * 47, pending: true }]);
@@ -1827,15 +1863,15 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
 
           {tab === "store" && (
             <>
-              <SetCard i={0} title="Store details" sub="Shown on receipts, invoices and the top bar.">
+              <SetCard i={0} title="Company details" sub="Shown on tax invoices, receipts and the top bar.">
                 <div className="grid gap-3.5 sm:grid-cols-2">
-                  <Field label="Store name" err={errs.store} wide>
+                  <Field label="Company name" err={errs.store} wide>
                     <input id="cb-set-store" className={INPUT} value={draft.store} maxLength={40} aria-invalid={!!errs.store}
                       onChange={(e) => { set("store", e.target.value); if (errs.store && e.target.value.trim()) setErrs((x) => ({ ...x, store: undefined })); }} />
                   </Field>
                   <Field label="Currency">
                     <select className={INPUT} value={draft.currency} onChange={(e) => set("currency", e.target.value)}>
-                      <option value="USD">US dollar (USD)</option><option value="EUR">Euro (EUR)</option><option value="GBP">British pound (GBP)</option>
+                      <option value="AED">UAE dirham (AED)</option><option value="USD">US dollar (USD)</option><option value="EUR">Euro (EUR)</option><option value="GBP">British pound (GBP)</option>
                     </select>
                   </Field>
                   <Field label="Time zone">
@@ -1845,15 +1881,15 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
                   </Field>
                 </div>
               </SetCard>
-              <SetCard i={1} title="Shops" sub="Where customers collect orders and walk in.">
+              <SetCard i={1} title="Offices" sub="Where clients meet the team and sign contracts.">
                 <div className="grid gap-4 md:grid-cols-2">
-                  {([["main", "Main St shop"], ["harbor", "Harbor shop"]] as const).map(([k, name]) => (
+                  {([["main", "Head office"], ["harbor", "Second location"]] as const).map(([k, name]) => (
                     <fieldset key={k} className="grid min-w-0 gap-3 rounded-[16px] bg-[var(--cb-glass-2)] p-3.5 shadow-[inset_0_0_0_1px_var(--cb-line)]">
                       <legend className="sr-only">{name}</legend>
-                      <b className="flex items-center gap-2 text-[14px] font-semibold"><Store size={16} aria-hidden="true" className="cb-muted" />{name}</b>
+                      <b className="flex items-center gap-2 text-[14px] font-semibold"><Building2 size={16} aria-hidden="true" className="cb-muted" />{name}</b>
                       <Field label="Street address"><input className={INPUT} value={draft.shops[k].street} onChange={(e) => setShop(k, "street", e.target.value)} /></Field>
-                      <Field label="Town and ZIP"><input className={INPUT} value={draft.shops[k].city} onChange={(e) => setShop(k, "city", e.target.value)} /></Field>
-                      <Field label="Opening hours"><input className={INPUT} value={draft.shops[k].hours} onChange={(e) => setShop(k, "hours", e.target.value)} /></Field>
+                      <Field label="City and country"><input className={INPUT} value={draft.shops[k].city} onChange={(e) => setShop(k, "city", e.target.value)} /></Field>
+                      <Field label="Office hours"><input className={INPUT} value={draft.shops[k].hours} onChange={(e) => setShop(k, "hours", e.target.value)} /></Field>
                     </fieldset>
                   ))}
                 </div>
@@ -1882,7 +1918,7 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
               </div>
               <form onSubmit={sendInvite} noValidate className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,180px)_auto] sm:items-start">
                 <Field label="Invite by email" err={invErr}>
-                  <input className={INPUT} type="email" placeholder="name@corbelsupply.co" value={invite.email} aria-invalid={!!invErr} autoComplete="off" onChange={(e) => { setInvite((x) => ({ ...x, email: e.target.value })); if (invErr) setInvErr(null); }} />
+                  <input className={INPUT} type="email" placeholder="name@swk.properties" value={invite.email} aria-invalid={!!invErr} autoComplete="off" onChange={(e) => { setInvite((x) => ({ ...x, email: e.target.value })); if (invErr) setInvErr(null); }} />
                 </Field>
                 <Field label="Role">
                   <select className={INPUT} value={invite.role} onChange={(e) => setInvite((x) => ({ ...x, role: e.target.value }))}>
@@ -1960,7 +1996,8 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
 }
 
 /* =========================================================================
-   The nav: every page the full template has, in its order
+   The nav: the brokerage's screens. Dashboard, Deals and Settings work here;
+   the rest open the matching SWK OS screen (PATH).
    ========================================================================= */
 type View =
   | "dashboard" | "orders" | "products" | "customers" | "feedback" | "messages" | "email"
@@ -1968,21 +2005,26 @@ type View =
 type FullView = Exclude<View, "dashboard" | "orders" | "settings">;
 
 interface NavItem { id: View; label: string; icon: LucideIcon; full?: boolean }
-/** Labels and icons as the template names them. */
+/** The brokerage's screens. View ids are internal; the labels are what people read. */
 const PAGES: Record<View, NavItem> = {
   dashboard: { id: "dashboard", label: "Dashboard", icon: LayoutGrid },
-  orders: { id: "orders", label: "Orders", icon: ShoppingCart },
-  products: { id: "products", label: "Products", icon: Package, full: true },
-  customers: { id: "customers", label: "Customers", icon: Users, full: true },
-  feedback: { id: "feedback", label: "Feedback", icon: MessageSquareHeart, full: true },
-  messages: { id: "messages", label: "Messages", icon: MessageSquare, full: true },
+  orders: { id: "orders", label: "Deals", icon: HandCoins },
+  products: { id: "products", label: "Properties", icon: Building2, full: true },
+  customers: { id: "customers", label: "Clients", icon: Users, full: true },
+  feedback: { id: "feedback", label: "Leads", icon: UserPlus, full: true },
+  messages: { id: "messages", label: "WhatsApp", icon: MessageSquare, full: true },
   email: { id: "email", label: "Email", icon: Mail, full: true },
-  analytics: { id: "analytics", label: "Analytics", icon: ChartColumn, full: true },
-  automations: { id: "automations", label: "Automations", icon: Zap, full: true },
-  integrations: { id: "integrations", label: "Integrations", icon: Plug, full: true },
-  workspace: { id: "workspace", label: "Workspace", icon: Kanban, full: true },
+  analytics: { id: "analytics", label: "Commissions", icon: Percent, full: true },
+  automations: { id: "automations", label: "Bayut & PF", icon: Globe, full: true },
+  integrations: { id: "integrations", label: "Market Pulse", icon: ChartColumn, full: true },
+  workspace: { id: "workspace", label: "Tasks", icon: Kanban, full: true },
   settings: { id: "settings", label: "Settings", icon: Settings },
-  help: { id: "help", label: "Help center", icon: CircleHelp, full: true },
+  help: { id: "help", label: "Company manual", icon: CircleHelp, full: true },
+};
+/** Where each screen lives in SWK OS. */
+const PATH: Record<FullView, string> = {
+  products: "/e/properties", customers: "/e/parties", feedback: "/e/leads", messages: "/whatsapp", email: "/email",
+  analytics: "/commissions", automations: "/portal-listings", integrations: "/market", workspace: "/e/tasks", help: "/toolkit",
 };
 const isFull = (v: View): v is FullView => PAGES[v].full === true;
 const TITLES: Record<View, string> = Object.fromEntries(Object.values(PAGES).map((p) => [p.id, p.label])) as Record<View, string>;
@@ -1992,9 +2034,9 @@ type TabId = "dashboard" | "orders" | "products" | "customers" | "messages" | "a
 const TABS: TabId[] = ["dashboard", "orders", "products", "customers", "messages", "analytics", "automations"];
 /** Three tabs hold a group of pages: the tab stays lit for each, and a glass row of them opens by the title. */
 const SUBS: Partial<Record<TabId, { id: View; label: string }[]>> = {
-  customers: [{ id: "customers", label: "Customers" }, { id: "feedback", label: "Feedback" }],
-  messages: [{ id: "messages", label: "Inbox" }, { id: "email", label: "Email" }],
-  automations: [{ id: "automations", label: "Automations" }, { id: "integrations", label: "Integrations" }],
+  customers: [{ id: "customers", label: "Clients" }, { id: "feedback", label: "Leads" }],
+  messages: [{ id: "messages", label: "WhatsApp" }, { id: "email", label: "Email" }],
+  automations: [{ id: "automations", label: "Bayut & PF" }, { id: "integrations", label: "Market Pulse" }],
 };
 const GROUP_OF: Partial<Record<View, TabId>> = { feedback: "customers", email: "messages", integrations: "automations" };
 const tabOf = (v: View): TabId | null => GROUP_OF[v] ?? (TABS.includes(v as TabId) ? (v as TabId) : null);
@@ -2027,69 +2069,69 @@ function useMedia(query: string) {
 }
 
 /* =========================================================================
-   Full-template pages: what each holds, and a skeleton of its layout
+   SWK OS screens: what each holds, and a sketch of its layout
    ========================================================================= */
 /** Taken from the template's own pages (src/pages/*.ts). */
 const FULL: Record<FullView, string[]> = {
   products: [
-    "A strip of catalogue figures: stock value at cost, low stock, out of stock and average margin.",
-    "Every product as a card or a table row, with search by name or SKU, category and status filters and five sorts.",
-    "A product opens a side sheet with its numbers, a stock stepper, a 30-day sales line and its status.",
-    "Stock meters show how many days of cover are left at the last 30 days' pace.",
+    "Every property and unit SWK manages or lists: community, building, unit number, type, size, view and permit.",
+    "Owner (landlord or seller) and the signed Form A mandate, with its expiry date.",
+    "Sale price or annual rent, service charges, and whether it is ready or off-plan.",
+    "Photos, brochure, and the Bayut / Property Finder adverts that promote it.",
   ],
   customers: [
-    "A segment row, All, VIP, Wholesale, New and Subscribers, that also drives the four figures above the table.",
-    "Customers, new this month, repeat rate and average lifetime value for the chosen segment.",
-    "A table with search by name, email or city, ten sorts, CSV export and Add customer.",
-    "A profile for each customer: about, monthly spend, order history, a private note and their conversations.",
+    "Buyers, tenants, landlords, sellers and companies, with Emirates ID / passport and KYC status.",
+    "Each client's deals, viewings, offers, leases, invoices and receipts in one place.",
+    "AML / goAML screening and PDPL marketing consent recorded per client.",
+    "Search by name, phone, email or company and export to Excel.",
   ],
   feedback: [
-    "A form with Idea, Problem or Praise, a 1–5 star rating, the area, a message with a live count and an optional screenshot.",
-    "Send wakes up once a rating, an area and ten characters are in, then a thank-you check draws itself.",
-    "Your feedback lists each note you sent as In review, Planned or Shipped.",
-    "Top requests from other shops, which you can upvote.",
+    "Every lead from Bayut, Property Finder, Dubizzle, the website, WhatsApp, calls and referrals.",
+    "Department (Off-Plan, Secondary, Leasing), budget, target community and finance status (cash, mortgage, payment plan).",
+    "Assigned agent, follow-ups and the reason when a lead does not convert.",
+    "Masked dispatch keeps the client's number private from staff who are not on the deal.",
   ],
   messages: [
-    "Three panes on a wide screen: the inbox, the conversation and the customer.",
-    "Threads from website chat, email and Instagram, filtered by all, unread or done.",
-    "Quick replies, stars, tags and mark as unread, and the customer types back after you send.",
-    "The customer pane shows their contact details, a note and their recent orders.",
+    "WhatsApp Business chats with clients, landlords and developers.",
+    "Templates for viewing confirmations, offers and Ejari reminders.",
+    "Each chat linked to the lead or client it belongs to.",
+    "Conversations stay in the company account, not on personal phones.",
   ],
   email: [
-    "Subscribers, average open rate, average click rate and email revenue over 30 days.",
-    "Newsletter campaigns filtered by Sent, Scheduled and Drafts, with search and New campaign.",
-    "A campaign opens a sheet with a rendered preview of the email and its results as two rings.",
-    "Drafts can be edited, scheduled, sent or deleted, and any campaign duplicated or test-sent.",
+    "Company mailboxes: Sales, Accounts, Info and Support.",
+    "Send offers, Form F, tenancy contracts and invoices straight from the OS.",
+    "Outbox history and retries for every message sent.",
+    "Replies are filed against the right client and deal.",
   ],
   analytics: [
-    "Revenue, orders, average order value, conversion and returning customers against the period before.",
-    "Ranges of 7, 30 and 90 days or 12 months, for all channels, online or in store.",
-    "Revenue over time, online vs in store, the conversion funnel and traffic sources.",
-    "When people buy, by weekday and hour, and the top products.",
+    "What each agent earned on every deal, split 50/50 after the 3rd-party (A2A) share.",
+    "Payment records: bank transfer to the agent's IBAN or company cheque only.",
+    "Paid, still to pay and held back, per agent and per month.",
+    "Paying the agent share in full closes the commission automatically.",
   ],
   automations: [
-    "Active automations, runs in 30 days, revenue influenced and conversions at a glance.",
-    "A card per automation with an on/off switch, a mini flow preview, runs, conversion and when it was edited.",
-    "A builder for each flow: a node graph of triggers, waits, emails, conditions, tags and tasks, edited in place.",
-    "Templates to start from, such as Post-purchase thank-you and Win-back after 90 days.",
+    "Every advert on Bayut, Property Finder and Dubizzle, grouped by agent.",
+    "Portal reference, permit number, price, status, views and leads per advert.",
+    "Links to the live advert and to the property in SWK OS.",
+    "Import the portal export file to keep it up to date.",
   ],
   integrations: [
-    "A header that counts the connected apps, with a meter and a row of their tiles.",
-    "Twelve apps for payments, point of sale, shipping, accounting, marketing and support, with category chips and search.",
-    "Connect lists the permissions an app needs, syncs it and flips its card to Connected.",
-    "Manage syncs an app now or disconnects it.",
+    "Price per sq ft, rents and yields for 24 Dubai communities.",
+    "Registered DLD transactions imported from Dubai Land Department open data.",
+    "Area guide for site visits: landmarks, metro, schools and ongoing projects.",
+    "UAE mortgage calculator with DLD 4% fee and bank rates.",
   ],
   workspace: [
-    "A board per project, such as Spring Launch and Retail Plan, with its brief, due date and a ring for the share of cards done.",
-    "Four columns, To do, In progress, Review and Done: drag cards between them, or move them from a card's menu with the keyboard.",
-    "Each card shows its tag, assignee, checklist progress, comments and a due date that turns amber when close and red when late.",
-    "Show one teammate's cards, add a card to any column, and open a card to tick off its checklist.",
+    "Every task with who assigned it and to whom, its due date and priority.",
+    "Follow-ups for viewings, offers, document chases and Ejari renewals.",
+    "Board, list and calendar views, filtered by person.",
+    "Late tasks show on the Owner's home screen.",
   ],
   help: [
-    "One search box filters the articles and the FAQ as you type, with the matches marked.",
-    "Six topic cards, from Getting started to Integrations, and a frequently asked questions accordion.",
-    "Contact support and the system status with 90-day uptime bars.",
-    "Each article is a readable page with steps, a tip, Was this helpful? and related articles.",
+    "The company manual and standard operating procedures.",
+    "RERA, DLD and Ejari steps for sales and leasing.",
+    "Legal UAE payment channels and the 50/50 commission rules.",
+    "Templates for Form A, Form F, tenancy contracts and letters.",
   ],
 };
 
@@ -2608,24 +2650,26 @@ const SKETCH: Record<FullView, () => ReactNode> = {
 };
 
 function LockedView({ id }: { id: FullView }) {
+  const nav = useContext(NavCtx);
   const page = PAGES[id];
   const Icon = page.icon;
   const Sketch = SKETCH[id];
   return (
     <div className="cb-locked">
-      <Land i={0} className="cb-pane flex flex-col p-3 sm:p-4" label={`${page.label} in the full template`}>
+      <Land i={0} className="cb-pane flex flex-col p-3 sm:p-4" label={`${page.label} in SWK OS`}>
         <div className="cb-callout relative overflow-hidden rounded-[18px] p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="grid h-10 w-10 flex-none place-items-center rounded-[12px] bg-white/15">
               <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[12.5px] font-semibold tracking-[0.01em]">
-              <Lock size={14} strokeWidth={2.2} aria-hidden="true" />
-              Included in the full Corbel template
+              <ArrowUpRight size={14} strokeWidth={2.2} aria-hidden="true" />
+              A screen of SWK OS
             </span>
           </div>
-          <h2 className="mt-4 text-[26px] font-semibold leading-[1.12] tracking-[-0.03em] sm:text-[30px]">What this page holds in the full template</h2>
-          <p className="mt-2 text-[15px] leading-[1.45] text-white/80">{page.label} is one of the pages in the complete Corbel app. Here is what it does:</p>
+          <h2 className="mt-4 text-[26px] font-semibold leading-[1.12] tracking-[-0.03em] sm:text-[30px]">What {page.label} holds</h2>
+          <p className="mt-2 text-[15px] leading-[1.45] text-white/80">{page.label} is a screen of SWK OS. Here is what it does:</p>
+          {nav ? <button type="button" className="cb-btn mt-4 bg-white text-[#14202a] hover:bg-white/90" onClick={() => nav(PATH[id])}>Open {page.label} <ArrowUpRight size={15} aria-hidden="true" /></button> : null}
         </div>
         <ul className="m-0 mt-5 grid list-none gap-3.5 px-1.5 pb-1.5">
           {FULL[id].map((pt, i) => (
@@ -2691,7 +2735,7 @@ function MoreMenu({ items, view, onGo, onClose, triggerRef }: { items: TabId[]; 
               >
                 <p.icon size={18} aria-hidden="true" className={on ? "" : "cb-muted"} />
                 {p.label}
-                {p.full ? <><Lock size={13} strokeWidth={2.2} aria-hidden="true" className="ml-auto opacity-55" /><span className="sr-only">, full template page</span></> : null}
+                {p.full ? <><ArrowUpRight size={13} strokeWidth={2.2} aria-hidden="true" className="ml-auto opacity-55" /><span className="sr-only">, opens in SWK OS</span></> : null}
               </button>
             </li>
           );
@@ -2771,7 +2815,7 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
                     >
                       <p.icon size={sub ? 16 : 18} aria-hidden="true" className={on ? "" : "cb-muted"} />
                       {p.label}
-                      {p.full ? <><Lock size={13} strokeWidth={2.2} aria-hidden="true" className="ml-auto opacity-55" /><span className="sr-only">, full template page</span></> : null}
+                      {p.full ? <><ArrowUpRight size={13} strokeWidth={2.2} aria-hidden="true" className="ml-auto opacity-55" /><span className="sr-only">, opens in SWK OS</span></> : null}
                     </button>
                   </li>
                 );
@@ -2789,8 +2833,11 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
    ========================================================================= */
 
 export default function CorbelDashboard({
-  storeName: storeProp = "Corbel Supply Co.",
-  ownerName: ownerProp = "Mara Reyes",
+  storeName: storeProp = "SWK Properties L.L.C.",
+  ownerName: ownerProp = "Shabib Siraj",
+  data: dataProp,
+  onNavigate,
+  onAdvanceDeal,
   palette: paletteProp = "mono",
   theme: themeProp = "light",
   className = "",
@@ -2808,12 +2855,15 @@ export default function CorbelDashboard({
   const [storeName, setStoreName] = useState(storeProp);
   useEffect(() => { setStoreName(storeProp); }, [storeProp]);
   const [view, setView] = useState<View>("dashboard");
-  const [orders, setOrders] = useState<Order[]>(SEED_ORDERS);
+  const data = dataProp ?? SAMPLE_DATA;
+  const [orders, setOrders] = useState<CorbelDeal[]>(data.deals);
+  useEffect(() => { setOrders(data.deals); }, [data.deals]);
   const [openOrder, setOpenOrder] = useState<string | null>(null);
   const [bell, setBell] = useState(false);
-  const [unread, setUnread] = useState<Set<string>>(() => new Set(["n1", "n2", "n3"]));
+  const [unread, setUnread] = useState<Set<string>>(() => new Set(data.notices.slice(0, 3).map((n) => n.id)));
+  useEffect(() => { setUnread(new Set(data.notices.slice(0, 3).map((n) => n.id))); }, [data.notices]);
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
-  const [live, setLive] = useState(1284);
+  const live = data.liveCount;
   const [moreMenu, setMoreMenu] = useState(false);
   const [moreSheet, setMoreSheet] = useState(false);
   const tabsWrap = useRef<HTMLDivElement>(null);
@@ -2825,20 +2875,12 @@ export default function CorbelDashboard({
   useEffect(() => { if (wideTabs) setMoreMenu(false); }, [wideTabs]);
 
   const team: Member[] = useMemo(() => [
-    { initials: initialsOf(ownerName) || "MR", name: ownerName, hue: 206 },
-    { initials: "JO", name: "Jonah Okafor", hue: 162 },
-    { initials: "AP", name: "Ana Petrova", hue: 12 },
-    { initials: "LT", name: "Leo Tanaka", hue: 181 },
-    { initials: "PS", name: "Priya Shah", hue: 330 },
+    { initials: initialsOf(ownerName) || "SS", name: ownerName, hue: 206 },
+    { initials: "MH", name: "Mohammad Haseeb", hue: 162 },
+    { initials: "TS", name: "Talha Shabbir", hue: 12 },
+    { initials: "FA", name: "Fareed", hue: 181 },
+    { initials: "SK", name: "Sanket Katariya", hue: 330 },
   ], [ownerName]);
-
-  /* live shoppers drift a little every few seconds */
-  useEffect(() => {
-    let seed = 172;
-    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    const t = window.setInterval(() => setLive((n) => Math.max(1110, Math.min(1490, n + Math.round((rand() - 0.46) * 42)))), 2600);
-    return () => window.clearInterval(t);
-  }, []);
 
   const toast = useCallback((text: string) => {
     const id = Date.now() + Math.random();
@@ -2847,6 +2889,9 @@ export default function CorbelDashboard({
   }, []);
 
   const go = useCallback((v: View) => {
+    /* screens that live elsewhere in SWK OS open there */
+    if (onNavigate && isFull(v)) { onNavigate(PATH[v]); return; }
+    if (onNavigate && v === "settings") { onNavigate("/admin/settings"); return; }
     setView(v);
     setBell(false);
     setMoreMenu(false);
@@ -2855,7 +2900,7 @@ export default function CorbelDashboard({
       const top = rootRef.current?.getBoundingClientRect().top ?? 0;
       if (top < 0) window.scrollBy({ top, behavior: reduce ? "auto" : "smooth" });
     }
-  }, [reduce]);
+  }, [reduce, onNavigate]);
 
   const toggleTheme = (btn: HTMLElement | null) => setThemeTo(theme === "dark" ? "light" : "dark", btn);
   const setThemeTo = (next: CorbelTheme, btn?: HTMLElement | null) => {
@@ -2875,15 +2920,17 @@ export default function CorbelDashboard({
   };
 
   const advance = (id: string) => {
-    let label = "";
-    setOrders((os) => os.map((o) => {
-      if (o.id !== id) return o;
-      const next = FLOW[FLOW.indexOf(o.status) + 1];
-      if (!next) return o;
-      label = STATUS_LABEL[next].toLowerCase();
-      return { ...o, status: next, history: [...o.history, { status: next, ago: 0, by: ownerName }] };
-    }));
-    window.setTimeout(() => { if (label) toast(`Order ${id} marked as ${label}`); }, 0);
+    const deal = orders.find((o) => o.id === id);
+    const next = deal ? FLOW[FLOW.indexOf(deal.status) + 1] : undefined;
+    if (!deal || !next) return;
+    const before = orders;
+    setOrders((os) => os.map((o) => (o.id === id ? { ...o, status: next, history: [...o.history, { status: next, ago: 0, by: ownerName }] } : o)));
+    const label = stepLabel(deal, next);
+    if (data.live && onAdvanceDeal) {
+      onAdvanceDeal(deal, next).then(() => toast(`${id} moved to ${label}`)).catch((e: unknown) => { setOrders(before); toast(e instanceof Error ? e.message : "Could not update the deal"); });
+    } else {
+      toast(`${id} moved to ${label}${data.live ? "" : " (sample)"}`);
+    }
   };
 
   /* close the bell on Esc or an outside click */
@@ -2925,15 +2972,16 @@ export default function CorbelDashboard({
   /* phones: the pages that are not on the dock live behind More */
   const inSheet = isFull(view) || view === "settings";
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
-    { id: "workspace", label: "Workspace", icon: Kanban, onClick: () => go("workspace"), current: view === "workspace", locked: true, className: "max-lg:hidden" },
+    { id: "workspace", label: "Tasks", icon: Kanban, onClick: () => go("workspace"), current: view === "workspace", locked: true, className: "max-lg:hidden" },
     { id: "settings", label: "Settings", icon: Settings, onClick: () => go("settings"), current: view === "settings", className: "max-lg:hidden" },
-    { id: "help", label: "Help center", icon: CircleHelp, onClick: () => go("help"), current: view === "help", locked: true, className: "max-lg:hidden" },
+    { id: "help", label: "Company manual", icon: CircleHelp, onClick: () => go("help"), current: view === "help", locked: true, className: "max-lg:hidden" },
     { id: "more", label: "More pages", icon: MoreHorizontal, onClick: () => { setBell(false); setMoreSheet((o) => !o); }, expanded: moreSheet, className: "lg:hidden" },
     { id: "bell", label: "Notifications", icon: Bell, onClick: () => setBell((b) => !b), expanded: bell, bell: true },
     { id: "theme", label: theme === "dark" ? "Switch to light theme" : "Switch to dark theme", icon: theme === "dark" ? Sun : Moon, onClick: (el) => toggleTheme(el) },
   ];
 
   return (
+    <DataCtx.Provider value={data}><NavCtx.Provider value={onNavigate}>
     <MotionConfig reducedMotion="user">
       <div
         ref={rootRef}
@@ -2956,8 +3004,8 @@ export default function CorbelDashboard({
               transition={{ duration: 0.7, ease: EXPO, delay: 0.1 }}
             >
               <button type="button" onClick={() => go("dashboard")} aria-current={view === "dashboard" ? "page" : undefined} aria-label="Dashboard" className="cb-dock-btn lg:hidden"><Logo className="h-[18px] w-[18px]" /></button>
-              <button type="button" onClick={() => go("orders")} aria-current={view === "orders" ? "page" : undefined} aria-label={`Orders, ${openOrders} open`} className="cb-dock-btn lg:hidden">
-                <ShoppingCart size={18} aria-hidden="true" />
+              <button type="button" onClick={() => go("orders")} aria-current={view === "orders" ? "page" : undefined} aria-label={`Deals, ${openOrders} open`} className="cb-dock-btn lg:hidden">
+                <HandCoins size={18} aria-hidden="true" />
                 <span className="absolute right-px top-0.5 h-[18px] min-w-[18px] rounded-full bg-[var(--cb-coral)] px-[5px] text-center text-[11px] font-bold leading-[18px] text-[#14202a]">{openOrders}</span>
               </button>
               <span className="mx-1 my-2.5 w-px bg-white/15 lg:hidden" aria-hidden="true" />
@@ -2968,7 +3016,7 @@ export default function CorbelDashboard({
                     type="button"
                     ref={b.id === "more" ? sheetBtnRef : undefined}
                     onClick={(e) => b.onClick(e.currentTarget)}
-                    aria-label={b.count ? `${b.label}, ${b.count} open cards` : b.locked ? `${b.label}, full template page` : b.id === "more" && inSheet ? `${b.label}, showing ${PAGES[view].label}` : b.label}
+                    aria-label={b.count ? `${b.label}, ${b.count} open cards` : b.locked ? `${b.label}, opens in SWK OS` : b.id === "more" && inSheet ? `${b.label}, showing ${PAGES[view].label}` : b.label}
                     aria-current={b.current ? "page" : undefined}
                     aria-expanded={b.bell || b.id === "more" ? b.expanded : undefined}
                     aria-haspopup={b.bell || b.id === "more" ? "dialog" : undefined}
@@ -2981,7 +3029,7 @@ export default function CorbelDashboard({
                     </motion.span>
                     {b.count ? <span className="absolute right-px top-0.5 h-[18px] min-w-[18px] rounded-full bg-[var(--cb-coral)] px-[5px] text-center text-[11px] font-bold leading-[18px] text-[#14202a]">{b.count}</span> : null}
                     {b.bell && unreadN > 0 && <span className="absolute right-[11px] top-[10px] h-2 w-2 rounded-full bg-[var(--cb-down)] shadow-[0_0_0_2px_var(--cb-dock)]" aria-hidden="true" />}
-                    {b.locked && <Lock size={9} strokeWidth={2.6} aria-hidden="true" className="absolute bottom-[8px] right-[8px] opacity-60" />}
+                    {b.locked && <ArrowUpRight size={9} strokeWidth={2.6} aria-hidden="true" className="absolute bottom-[8px] right-[8px] opacity-60" />}
                     <span className="cb-tipr">{b.id === "theme" ? "Theme" : b.label}</span>
                   </button>
                 </div>
@@ -3005,11 +3053,13 @@ export default function CorbelDashboard({
                         <button type="button" className="text-[12.5px] font-semibold text-[var(--cb-primary-ink)] hover:underline" onClick={() => setUnread(new Set())}>Mark all read</button>
                       </div>
                       <ul className="m-0 list-none p-0">
-                        {NOTICES.map((n, i) => {
+                        {data.notices.length === 0 && <li className="cb-faint px-4 py-6 text-center text-[13px]">Nothing new.</li>}
+                        {data.notices.map((n, i) => {
                           const on = unread.has(n.id);
+                          const NIcon = NOTICE_ICON[n.kind];
                           return (
                             <motion.li key={n.id} className={`flex gap-[11px] border-b border-[var(--cb-line)] px-4 py-3 transition-colors last:border-b-0 ${on ? "bg-[color-mix(in_srgb,var(--cb-primary-soft)_55%,transparent)]" : ""}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.04, duration: 0.4 }}>
-                              <span className="cb-well grid h-8 w-8 flex-none place-items-center rounded-full text-[var(--cb-primary)]"><n.icon size={16} aria-hidden="true" /></span>
+                              <span className="cb-well grid h-8 w-8 flex-none place-items-center rounded-full text-[var(--cb-primary)]"><NIcon size={16} aria-hidden="true" /></span>
                               <span className="min-w-0"><p className="text-[13.5px]">{n.text}</p><small className="cb-faint text-xs">{relTime(n.ago)}{on ? " · new" : ""}</small></span>
                             </motion.li>
                           );
@@ -3033,10 +3083,10 @@ export default function CorbelDashboard({
               <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"><Logo className="h-5 w-5" /></span>
               <span className="grid min-w-0 leading-[1.2]">
                 <b className="truncate text-[17px] font-bold tracking-[-0.02em] max-md:text-[15px]">{storeName}</b>
-                <small className="cb-muted whitespace-nowrap text-xs max-xl:hidden">Online and two shops</small>
+                <small className="cb-muted whitespace-nowrap text-xs max-xl:hidden">RERA ORN 51517 · Dubai{data.live ? "" : " · sample figures"}</small>
               </span>
             </button>
-            <div ref={tabsWrap} className="relative hidden min-w-0 justify-self-center lg:block">
+            <div ref={tabsWrap} className="relative hidden min-w-0 justify-self-stretch lg:flex lg:justify-center">
               <PillTabs<TabId | "more">
                 variant="ink"
                 label="Primary"
@@ -3053,7 +3103,7 @@ export default function CorbelDashboard({
               </AnimatePresence>
             </div>
             <div className="flex items-center gap-2.5 justify-self-end">
-              <div className="flex px-1 max-xl:hidden" aria-label="Team online: 4 people" role="img">
+              <div className="flex px-1 max-xl:hidden" aria-label="Team: 5 people" role="img">
                 {team.slice(0, 3).map((m, i) => <span key={m.initials} className="relative -ml-1.5 first:ml-0" style={{ zIndex: 4 - i }}><Avatar m={m} size={28} ring /></span>)}
                 <span className="relative -ml-1.5 grid h-7 w-7 place-items-center rounded-full bg-[var(--cb-glass-3)] text-[11px] font-bold shadow-[0_0_0_2px_var(--cb-bg)] cb-muted">+2</span>
               </div>
@@ -3062,7 +3112,7 @@ export default function CorbelDashboard({
           </motion.header>
 
           <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked ? "lg:flex lg:flex-col" : ""}`}>
-            {/* page head: the title, the glass row of sub-pages, live shoppers */}
+            {/* page head: the title, the glass row of sub-pages, today's new leads */}
             <div className="mb-5 flex min-h-12 flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
               <RiseTitle key={view} text={TITLES[view]} />
               {subs && (
@@ -3076,11 +3126,11 @@ export default function CorbelDashboard({
                   />
                 </motion.div>
               )}
-              <div className="ml-auto inline-flex h-[34px] items-center gap-[7px] rounded-full bg-[var(--cb-mint)] pl-3 pr-[13px] text-[13.5px] font-semibold text-[#14202a] [.cb[data-palette=mono][data-theme=dark]_&]:bg-[var(--cb-glass-2)] [.cb[data-palette=mono][data-theme=dark]_&]:text-[var(--cb-text)] [.cb[data-palette=mono]:not([data-theme=dark])_&]:shadow-[inset_0_0_0_1px_var(--cb-line)]" title="Shoppers on the website and in the two stores right now">
+              <div className="ml-auto inline-flex h-[34px] items-center gap-[7px] rounded-full bg-[var(--cb-mint)] pl-3 pr-[13px] text-[13.5px] font-semibold text-[#14202a] [.cb[data-palette=mono][data-theme=dark]_&]:bg-[var(--cb-glass-2)] [.cb[data-palette=mono][data-theme=dark]_&]:text-[var(--cb-text)] [.cb[data-palette=mono]:not([data-theme=dark])_&]:shadow-[inset_0_0_0_1px_var(--cb-line)]" title={`${data.liveLabel} (Bayut, Property Finder, Dubizzle, website, WhatsApp and calls)`}>
                 <span className="cb-ping relative h-[7px] w-[7px] rounded-full bg-current" aria-hidden="true" />
                 <Odometer value={live} />
-                <span className="sr-only">{num(live)} shoppers live now</span>
-                <span className="font-medium max-md:hidden">live now</span>
+                <span className="sr-only">{num(live)} {data.liveLabel}</span>
+                <span className="font-medium max-md:hidden">{data.liveLabel}</span>
               </div>
             </div>
 
@@ -3134,5 +3184,6 @@ export default function CorbelDashboard({
         </div>
       </div>
     </MotionConfig>
+    </NavCtx.Provider></DataCtx.Provider>
   );
 }

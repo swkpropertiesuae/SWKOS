@@ -70,5 +70,9 @@ r = await admin('PUT', `/api/home/notes/${nid}`, { title: 'hacked' }); ok('only 
 r = await admin('PUT', `/api/home/notes/${nid}`, { done: true }); ok('recipient ticks done for self', r.d.done === true)
 r = await owner('GET', '/api/home/notes'); ok('done is per person', r.d.notes.find((n: any) => n.id === nid).done === false)
 r = await owner('POST', '/api/home/notes', { title: 'x', kind: 'alert' }); ok('alert needs a time', r.status === 400)
+// brokerage dashboard (Corbel UI) live figures
+r = await owner('GET', '/api/home/insights')
+ok('insights live for the Owner', r.status === 200 && r.d.live === true && r.d.revenue.leasing.cur.length === 12 && r.d.kpi.leasing.closed === 1 && Array.isArray(r.d.deals), r.d?.kpi)
+ok('closed lease commission counted as leasing revenue', r.d.revenue.leasing.cur.reduce((a: number, b: number) => a + b, 0) === 8)
 console.log(fails ? `${fails} FAILED` : 'ALL OWNER CUSTOMISATION & HOME BOARD TESTS PASSED')
 process.exit(fails ? 1 : 0)
