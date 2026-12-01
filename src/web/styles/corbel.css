@@ -100,7 +100,7 @@ html.dark:not([data-ui-customized='1']) {
   --cb-up: #6fd3b0; --cb-up-soft: rgba(111, 211, 176, .13);
   --cb-down: #f2937c; --cb-down-soft: rgba(242, 147, 124, .13);
   --cb-warn: #e8bd62; --cb-warn-soft: rgba(232, 189, 98, .13);
-  --soft: rgba(255, 255, 255, .04);
+  --soft: #161616;
   --section-tint: rgba(255, 255, 255, .04);
   --body: #d6d6d2;
 }

@@ -6,12 +6,12 @@ import { CustomiseUiControls } from '../../components/CustomiseUiControls'
 import { GlossyBlackCard, LogoPresenceBadge } from '../../components/ui/PremiumPrimitives'
 
 export default function CustomiseUiPage() {
-  const { me } = useMeta()
+  const { me, meta } = useMeta()
   const ui = useUiCustomization()
   const backTarget = me?.party_id ? '/portal' : '/home'
   const backLabel = me?.party_id ? 'Back to Portal' : 'Back to Home'
 
-  if (!ui.isOwner) {
+  if (!meta?.canCustomise) {
     return (
       <div className="mx-auto grid max-w-[720px] gap-4 py-10">
         <div className="cbx-pane grid gap-3 p-6">
