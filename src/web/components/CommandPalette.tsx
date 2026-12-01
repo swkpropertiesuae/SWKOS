@@ -43,7 +43,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             const head = it.group !== lastGroup; lastGroup = it.group
             return (<div key={i}>{head && <div className="px-3 pt-3 pb-1 text-[10.5px] font-semibold uppercase tracking-[.18em] text-muted">{it.group}</div>}
               <button className={cls('w-full text-start flex items-center gap-3 px-3 py-2.5 border-0 cursor-pointer text-[14px] rounded-xl transition-colors', i === hi ? 'bg-[#f7efdc] text-ink' : 'bg-transparent text-ink')} onMouseEnter={() => setHi(i)} onClick={() => go(it.link)}>
-                <span className="w-8 h-8 rounded-lg grid place-items-center flex-none bg-[#f4f0e8] text-[#0f2a33]"><it.Icon size={16} /></span><span className="flex-1 truncate font-medium">{it.label}</span>{it.sub && <span className="text-xs text-muted truncate max-w-[45%]">{it.sub}</span>}{i === hi && <CornerDownLeft size={14} className="text-[#16363f]" />}</button></div>)
+                <span className="w-8 h-8 rounded-lg grid place-items-center flex-none bg-[#eef3f8] text-[#101823]"><it.Icon size={16} /></span><span className="flex-1 truncate font-medium">{it.label}</span>{it.sub && <span className="text-xs text-muted truncate max-w-[45%]">{it.sub}</span>}{i === hi && <CornerDownLeft size={14} className="text-[#16363f]" />}</button></div>)
           })}
         </div>
       </motion.div>

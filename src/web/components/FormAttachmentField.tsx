@@ -27,7 +27,7 @@ export function AttachmentKindIcon({ name, mime }: { name: string; mime?: string
   if (lower.includes('sheet') || lower.includes('excel') || /\.(xlsx?|csv)$/.test(lower)) {
     return <FileSpreadsheet size={13} className="text-[#0e9f6e] shrink-0" />
   }
-  return <FileText size={13} className="text-[#8a621c] shrink-0" />
+  return <FileText size={13} className="text-[#235576] shrink-0" />
 }
 
 export function AttachmentChips({
@@ -218,12 +218,12 @@ export function FormAttachmentField({
             type="button"
             disabled={uploading}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 h-8 rounded-full border border-dashed border-line-strong bg-card px-3 text-[11.5px] font-semibold text-ink hover:border-[#0f2a33] hover:text-[#0f2a33] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-8 rounded-full border border-dashed border-line-strong bg-card px-3 text-[11.5px] font-semibold text-ink hover:border-[#101823] hover:text-[#101823] transition cursor-pointer"
           >
             {uploading ? <Loader2 size={12} className="animate-spin text-[#166534]" /> : <Paperclip size={12} className="text-[#166534]" />}
             <span>{uploading ? 'Uploading…' : label}</span>
             {files.length > 0 && (
-              <span className="rounded-full bg-[#0f2a33] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#d4a752]">
+              <span className="rounded-full bg-[#101823] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#8ec0e2]">
                 {files.length}
               </span>
             )}
@@ -280,7 +280,7 @@ export function FormAttachmentField({
           'flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-dashed px-3.5 py-3 transition cursor-pointer',
           dragging
             ? 'border-[#166534] bg-[#f0fdf4]'
-            : 'border-line-strong bg-soft/60 hover:border-[#0f2a33] hover:bg-soft',
+            : 'border-line-strong bg-soft/60 hover:border-[#101823] hover:bg-soft',
         )}
       >
         <input
@@ -296,7 +296,7 @@ export function FormAttachmentField({
           }}
         />
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#0f2a33] text-[#d4a752]">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#101823] text-[#8ec0e2]">
             {uploading ? <Loader2 size={14} className="animate-spin" /> : <Paperclip size={14} />}
           </span>
           <div className="min-w-0">

@@ -275,7 +275,7 @@ function Spotlight({ items, now, onOpen }: { items: Project[]; now: Date; onOpen
         <AnimatePresence mode="wait">
           <motion.div key={p.id} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: .5, ease: [0.16, 1, 0.3, 1] }} className="max-w-[620px] text-white flex flex-col gap-3 mt-auto">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="swk-pill" style={{ background: 'rgba(138,98,28,.2)', color: '#f8f5ef' }}>Featured launch</span>
+              <span className="swk-pill" style={{ background: 'rgba(35, 85, 118,.2)', color: '#f8f5ef' }}>Featured launch</span>
               <span className="swk-pill" style={{ background: 'rgba(255,255,255,.12)', color: '#fff' }}>{p.handoverQ} handover</span>
               {p.promoterName && <span className="swk-pill" style={{ background: 'rgba(200,162,83,.28)', color: '#fde7b2' }}><UserCheck size={12} /> CRM Promoter: {p.promoterName}</span>}
               {logo && <span className="h-7 px-2 rounded-lg bg-white/95 grid place-items-center"><img src={logo} alt={p.developer} className="h-5 object-contain" /></span>}
@@ -504,7 +504,7 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
       {p.promoterName && (
         <div className="rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3" style={{ background: 'linear-gradient(135deg, #fdf8ee 0%, #f7efe0 100%)', border: '1px solid #e1cb99' }}>
           <div className="min-w-0 flex-1">
-            <div className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider" style={{ color: '#8a621c' }}>
+            <div className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider" style={{ color: '#235576' }}>
               <Megaphone size={12} /> Internal CRM Lead Promoter
             </div>
             <div className="font-display text-[17px] font-semibold text-ink mt-0.5 flex items-center gap-2 flex-wrap">

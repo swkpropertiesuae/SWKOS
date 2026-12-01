@@ -388,7 +388,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#0f2a33] text-[#d4a752] border border-[#0e9f6e]/40">
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#101823] text-[#8ec0e2] border border-[#0e9f6e]/40">
               <Layers size={16} />
             </span>
             <h2 className="m-0 text-[18px] font-display font-extrabold text-ink">
@@ -701,7 +701,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
                         <Badge value={route.provider_key} tone="grey" />
                         <Badge value={route.tier} tone={tierBadgeTone(route.tier)} />
                         {route.zero_retention ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0f2a33] text-[#d4a752] border border-[#0e9f6e]/40">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#101823] text-[#8ec0e2] border border-[#0e9f6e]/40">
                             <ShieldCheck size={11} /> Zero-Retention
                           </span>
                         ) : (
@@ -1163,7 +1163,7 @@ function RouteEditorModal({
                     className={cls(
                       'px-2 py-0.5 rounded-md text-[11px] border cursor-pointer',
                       modelId === m.id
-                        ? 'bg-[#0f2a33] text-[#d4a752] border-[#0e9f6e]'
+                        ? 'bg-[#101823] text-[#8ec0e2] border-[#0e9f6e]'
                         : 'bg-soft text-body border-line hover:bg-hover',
                     )}
                     title={m.notes}
@@ -1277,7 +1277,7 @@ function RouteEditorModal({
                   className={cls(
                     'px-3 py-1.5 rounded-lg text-[12.5px] font-semibold border cursor-pointer transition-colors',
                     active
-                      ? 'bg-[#0f2a33] text-[#d4a752] border-[#0e9f6e]'
+                      ? 'bg-[#101823] text-[#8ec0e2] border-[#0e9f6e]'
                       : 'bg-soft text-body border-line hover:bg-hover',
                   )}
                 >

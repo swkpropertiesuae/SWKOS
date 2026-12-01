@@ -405,7 +405,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
           </div>
 
           <div dir={lang === 'arabic' ? 'rtl' : 'ltr'} className="rounded-xl border border-line bg-[#faf8f4] p-4 flex flex-col gap-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#8a621c]">{activeDraft.label}</div>
+            <div className="text-xs font-bold uppercase tracking-wider text-[#235576]">{activeDraft.label}</div>
             <div className="text-sm font-bold text-ink">{activeVariant.headline}</div>
             <pre className="m-0 whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-body">{activeVariant.body}</pre>
             <div className="text-xs font-semibold text-emerald-800 pt-1">CTA: {activeVariant.cta}</div>

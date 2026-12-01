@@ -270,3 +270,10 @@ html:not([data-ui-customized='1']) .swk-app::before {
   body.swk-printing [data-print-root] { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; margin: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
   body.swk-printing .overlay { background: transparent !important; }
 }
+
+/* ---------------------------------------------------------------- 2026 logo: the horizontal lockup already carries the emblem,
+   so the separate emblem shows only where the lockup is hidden (small phones) */
+@layer components {
+  .swk-top-brand .word { height: 34px !important; width: auto; }
+  @media (min-width: 769px) { .swk-top-brand .icon { display: none !important; } }
+}

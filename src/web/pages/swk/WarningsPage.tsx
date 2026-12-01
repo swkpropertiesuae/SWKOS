@@ -10,6 +10,8 @@ import { EntityFormModal } from '../../components/EntityForm'
 import { ErrorBox, Modal } from '../../ui/kit'
 import { WARNING_LEVELS } from '@shared/entities/swk-extras'
 import { printRoot } from '../../lib/printRoot'
+import { Letterhead } from '../../print/PrintPage'
+import { CorporateFooter } from '../../components/CorporateFooter'
 
 /**
  * Warning register: warnings the Owner issues to staff, each with its reason, what must change and the consequence.
@@ -123,12 +125,9 @@ function WarningLetter({ w, onClose }: { w: Warning; onClose: () => void }) {
   const { meta } = useMeta()
   const s = meta?.settings ?? {}
   return (
-    <Modal open onClose={onClose} title={`${w.warning_no} · ${w.level}`} width={760} footer={<><Link to={`/e/employee_warnings/${w.id}`} className="btn outline no-underline">Open record</Link><button type="button" className="btn" onClick={printRoot}><Printer size={14} /> Print / save PDF</button></>}>
-      <article data-print-root className="grid gap-3 rounded-[16px] bg-white p-6 text-[13.5px] leading-relaxed text-[#121212] shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]">
-        <header className="flex items-start justify-between gap-4 border-b border-black/10 pb-3">
-          <div><b className="block text-[16px]">{s.company_name ?? 'SWK Properties L.L.C.'}</b><span className="block text-[12px] opacity-70">{s.company_address}</span></div>
-          <div className="text-right text-[12px]"><b className="block">{w.warning_no}</b>Date: {w.issue_date}</div>
-        </header>
+    <Modal open onClose={onClose} title={`${w.warning_no} · ${w.level}`} width={880} footer={<><Link to={`/e/employee_warnings/${w.id}`} className="btn outline no-underline">Open record</Link><button type="button" className="btn" onClick={printRoot}><Printer size={14} /> Print / save PDF</button></>}>
+      <div className="overflow-x-auto"><article data-print-root className="print-sheet print-document relative mx-auto grid content-start gap-3 bg-white text-[13px] leading-relaxed text-[#101823]" style={{ minHeight: '297mm' }}>
+        <Letterhead refNo={`SWK/DXB/${w.issue_date.slice(0, 4)}/${w.warning_no}`} date={w.issue_date} />
         <h2 className="m-0 text-center text-[17px] font-bold uppercase tracking-[0.06em]">{w.level}</h2>
         <p className="m-0">To: <b>{w.employee_name}</b>{w.designation ? `, ${w.designation}` : ''}{w.department ? ` (${w.department})` : ''}</p>
         <p className="m-0">Subject: <b>{w.category}</b>{w.incident_date ? ` — incident on ${w.incident_date}` : ''}</p>
@@ -143,7 +142,7 @@ function WarningLetter({ w, onClose }: { w: Warning; onClose: () => void }) {
           <div className="border-t border-black/30 pt-1.5">Received by employee: <b>{w.employee_name}</b><br />{w.acknowledged_at ? `Acknowledged ${w.acknowledged_at.replace('T', ' ')}` : 'Signature & date'}</div>
         </footer>
         {w.employee_response && <section className="rounded-[12px] bg-black/[0.04] p-3"><b>Employee response</b><p className="m-0 whitespace-pre-wrap">{w.employee_response}</p></section>}
-      </article>
+      <CorporateFooter /></article></div>
     </Modal>
   )
 }

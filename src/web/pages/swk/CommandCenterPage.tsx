@@ -58,7 +58,7 @@ export default function CommandCenterPage() {
               <QrCode size={14} /> Checked in ({att.checked_in}/{att.total})
             </BracketLink>
             <BracketLink to="/field-live" variant="dark" size="sm">
-              <MapPinned size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> On field visits ({gps.active_count})
+              <MapPinned size={14} className="text-[#8ec0e2] dark:text-[#101823]" /> On field visits ({gps.active_count})
             </BracketLink>
           </>
         }

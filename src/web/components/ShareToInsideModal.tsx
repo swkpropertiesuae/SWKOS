@@ -147,10 +147,10 @@ export function ShareToInsideModal({
                     type="button"
                     onClick={() => setSelectedId(t.id)}
                     className={`w-full flex items-center gap-3 px-3.5 py-2.5 text-left border-0 cursor-pointer transition-colors ${
-                      picked ? 'bg-[#f0fdf4] text-[#0f2a33]' : 'bg-card hover:bg-hover text-ink'
+                      picked ? 'bg-[#f0fdf4] text-[#101823]' : 'bg-card hover:bg-hover text-ink'
                     }`}
                   >
-                    <span className="flex size-8 items-center justify-center rounded-full bg-[#0f2a33] text-[#d4a752] shrink-0">
+                    <span className="flex size-8 items-center justify-center rounded-full bg-[#101823] text-[#8ec0e2] shrink-0">
                       {t.kind === 'group' ? <Users size={15} /> : <MessagesSquare size={15} />}
                     </span>
                     <span className="flex-1 min-w-0">

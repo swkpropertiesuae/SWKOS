@@ -60,7 +60,7 @@ export function HandoverCustody({ onChanged }: { onChanged?: () => void }) {
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-line bg-card p-4 text-xs text-body leading-relaxed">
-        <div className="flex items-center gap-2 font-bold text-[13px] text-ink mb-1.5"><ShieldCheck className="w-4 h-4 text-[#8a621c] dark:text-[#d4a752]" /> Chain of custody</div>
+        <div className="flex items-center gap-2 font-bold text-[13px] text-ink mb-1.5"><ShieldCheck className="w-4 h-4 text-[#235576] dark:text-[#8ec0e2]" /> Chain of custody</div>
         <ol className="m-0 pl-4 space-y-0.5">
           <li><b>Admin Custody</b> – Admin reviews the received leads and documents. Nobody else can see them.</li>
           <li><b>With Operations Manager</b> – Admin releases a desk (or everything) to the Operations Manager.</li>
@@ -93,7 +93,7 @@ export function HandoverCustody({ onChanged }: { onChanged?: () => void }) {
 
       {top && (
         <div className="rounded-xl border border-line bg-card p-4 text-xs space-y-2.5">
-          <div className="font-bold text-[13px] text-ink flex items-center gap-2"><Upload className="w-4 h-4 text-[#8a621c] dark:text-[#d4a752]" /> Upload documents into Admin Custody</div>
+          <div className="font-bold text-[13px] text-ink flex items-center gap-2"><Upload className="w-4 h-4 text-[#235576] dark:text-[#8ec0e2]" /> Upload documents into Admin Custody</div>
           <p className="m-0 text-muted">SWK file names (playbooks, field guides, calling booklets, roster index) are recognised automatically. Dialer workbooks are not stored: their leads are already in the Master Vault. For any other file, choose its type and staff member first. Files are stored in Cloudflare storage; uploading a file with the same name replaces it.</p>
           <div className="flex flex-wrap items-center gap-2">
             <CustomSelect compact value={kind} onChange={e => setKind(e.target.value)} className="px-2.5 py-2 rounded-lg border border-line bg-soft text-ink max-w-[230px]" aria-label="Document type"><option value="">Type: detect from name</option>{KINDS.map(k => <option key={k}>{k}</option>)}</CustomSelect>
@@ -141,7 +141,7 @@ export function MyHandoverDocs() {
   const block = (e: { preventDefault: () => void }) => e.preventDefault()
   return (
     <div className="rounded-xl border border-line bg-card p-4">
-      <div className="font-bold text-[13px] text-ink mb-2 flex items-center gap-2"><FileText className="w-4 h-4 text-[#8a621c] dark:text-[#d4a752]" /> My documents</div>
+      <div className="font-bold text-[13px] text-ink mb-2 flex items-center gap-2"><FileText className="w-4 h-4 text-[#235576] dark:text-[#8ec0e2]" /> My documents</div>
       <ul className="m-0 p-0 list-none divide-y divide-line text-xs">
         {docs.map(d => <li key={d.id} className="py-2 flex items-center justify-between gap-3"><span className="text-ink"><b>{d.title}</b><span className="text-muted"> · {d.kind}</span></span><button onClick={() => open(d.id)} className="px-2.5 py-1.5 rounded-lg bg-soft hover:bg-hover text-ink font-bold">View</button></li>)}
       </ul>

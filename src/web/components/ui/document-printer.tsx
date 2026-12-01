@@ -9,15 +9,16 @@ import { useToast } from '../../lib/toast'
 export function DocumentPrinter({ label = 'Loading…' }: { label?: string }) {
   return <div className="document-loading no-print" role="status" aria-live="polite"><div className="printer-scene" aria-hidden="true"><div className="printer-paper"><i /><i /><i /><i /></div><div className="printer-body"><div className="printer-slot" /><span className="printer-led" /></div><div className="printer-tray" /></div><span>{label}</span></div>
 }
-export function PdfDownload({ entity, id }: { entity: string; id: number }) {
+export function PdfDownload({ entity, id, sealChoice = true, seal: sealOverride, sig }: { entity: string; id: number; sealChoice?: boolean; seal?: boolean; sig?: boolean }) {
   const [busy, setBusy] = useState(false), toast = useToast()
   const { meta, me } = useMeta(), [choice, setChoice] = useState<string | null>(null)
   const canSealDirect = canUseCompanySealDirectly(me)
-  const seal = canSealDirect && useDocumentSeal(choice, !!meta?.settings.document_seal_default)
+  const sealDefault = useDocumentSeal(choice, !!meta?.settings.document_seal_default)
+  const seal = sealOverride ?? (canSealDirect && sealDefault)
   const download = async () => {
     setBusy(true)
     try {
-      const res = await fetch(resolveApiUrl(`/api/pdf/${encodeURIComponent(entity)}/${encodeURIComponent(String(id))}?download=1&seal=${seal ? '1' : '0'}`), {
+      const res = await fetch(resolveApiUrl(`/api/pdf/${encodeURIComponent(entity)}/${encodeURIComponent(String(id))}?download=1&seal=${seal ? '1' : '0'}${sig !== undefined ? `&sig=${sig ? '1' : '0'}` : ''}`), {
         credentials: getFetchCredentials(),
         headers: buildClientHeaders(),
       })
@@ -27,7 +28,7 @@ export function PdfDownload({ entity, id }: { entity: string; id: number }) {
       document.body.append(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 60000)
     } catch (e: any) { toast.error(e.message) } finally { setBusy(false) }
   }
-  return <>{canSealDirect && <SealChoice value={seal} onChange={value => setChoice(value ? '1' : '0')} disabled={busy} />}<Button className="outline" disabled={busy} aria-busy={busy} onClick={() => void download()} title="Download a PDF generated on the server"><FileDown /> PDF</Button>{busy && <div className="pdf-progress"><DocumentPrinter label="Rendering PDF…" /></div>}</>
+  return <>{canSealDirect && sealChoice && <SealChoice value={seal} onChange={value => setChoice(value ? '1' : '0')} disabled={busy} />}<Button className="outline" disabled={busy} aria-busy={busy} onClick={() => void download()} title="Download a PDF generated on the server"><FileDown /> PDF</Button>{busy && <div className="pdf-progress"><DocumentPrinter label="Rendering PDF…" /></div>}</>
 }
 
 export function SealChoice({ value, onChange, disabled }: { value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {

@@ -108,7 +108,15 @@ Full detail: [docs/ATTENDANCE.md](docs/ATTENDANCE.md).
 
 ---
 
-## 🎨 7. Brand — single source: swkpropertiesuae.com
+## 🖋️ 6c. 2026 Brand, Corporate Letterhead & Review Before Sending
+
+- **Brand**: new logo, emblem, favicons and app icons from the official brand kit (Midnight Navy `#101823`, Brand Blue `#235576`, Steel `#295673`), installed into `public/brand/swk2/` by `python3 tools/brand/install-brand-v2.py <brand-kit-dir> <letterhead-docx-dir>`. The OS colours were moved from petrol/brass to navy/blue by `tools/brand/recolor-v2.py`.
+- **Letterhead on every document**: invoices, quotations, receipts, payment vouchers, statements, deal reports, payslips, purchase orders, all Document Studio templates, the Invoice designer, warning letters, Word (.docx) and PDF exports and dossiers follow `SWK_Properties_Corporate_Letterhead.docx`: top band, logo and company block, rule, emblem watermark, Headquarters / Direct contact / Regulatory footer (DED licence, RERA ORN) and bottom band. Server PDFs repeat the band and footer on every page with page numbers.
+- **Review before sending or downloading** (print page of any record): show or hide parts (letterhead, watermark, reference line, recipient, title, details, payment details, terms, amount in words, signature lines, notice/seal, footer), hide any single row/paragraph/box ("Hide blocks"), and type over any text ("Edit text"). The review is saved with the record (`document_reviews`, API `/api/document-review/:entity/:id`), so the PDF download and the PDF e-mailed to the client are the reviewed version. "Undo all changes" resets it. The Invoice designer has its own "Show on the invoice" switches.
+
+---
+
+## 🎨 7. Brand — single source: swkpropertiesuae.com (superseded by the 2026 kit in section 6c: do not run `brand:sync` until the website has the new artwork, or it will bring back the old logo)
 
 The logo, crest, social preview image and shared community/skyline photos come from the company website ([swkpropertiesuae.com](https://www.swkpropertiesuae.com), repo `swkpropertiesuae/swkpropertiesuae.com`, folder `public/brand/`). Committed copies live in `public/brand/web/`, `public/brand/site/og-default.jpg` and `public/media/communities/`. Code reads the logo paths from `src/web/lib/brand.ts` (`BRAND.icon`, `BRAND.iconHd`, `BRAND.logoLight`, `BRAND.logoDark`).
 

@@ -63,7 +63,7 @@ function EinvoicingCard({ e }: { e: EinvoicingAlert }) {
   const overdue = e.level === 'overdue'
   const aspDone = e.steps.find(s => s.key === 'asp')?.done
   return (
-    <section className={`rounded-[12px] border p-4 ${overdue ? 'border-[#9f1239]/40 bg-[#9f1239]/[0.05]' : 'border-[#9a7228]/40 bg-[#9a7228]/[0.05]'}`} data-testid="einvoicing-alert">
+    <section className={`rounded-[12px] border p-4 ${overdue ? 'border-[#9f1239]/40 bg-[#9f1239]/[0.05]' : 'border-[#235576]/40 bg-[#235576]/[0.05]'}`} data-testid="einvoicing-alert">
       <h2 className="m-0 text-[15px] font-semibold text-ink">
         {overdue ? 'E-invoicing deadline missed' : 'E-invoicing deadline coming up'}
       </h2>
@@ -134,7 +134,7 @@ export default function OwnerHome() {
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {GO_TO.map(g => (
             <Link key={g.to} to={g.to} className="no-underline flex items-start gap-2.5 rounded-[10px] border border-line bg-white p-3 hover:border-line-strong">
-              <g.icon size={17} className="mt-0.5 shrink-0 text-[#9a7228]" />
+              <g.icon size={17} className="mt-0.5 shrink-0 text-[#235576]" />
               <span className="min-w-0"><span className="block text-[13.5px] font-semibold text-ink">{g.label}</span><span className="block text-[11.5px] text-muted">{g.hint}</span></span>
             </Link>
           ))}

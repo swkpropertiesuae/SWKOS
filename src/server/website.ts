@@ -45,7 +45,7 @@ const DEFAULT_SITE_UPDATES: WebsiteSiteUpdates = {
   announcement: '18+ Years UAE Experience · Direct Master Developer Access · Nakheel, Emaar, Binghatti, DAMAC, Azizi, Tarrad & More Across the UAE',
   hero_offer_badge: '0% Primary Buyer Fee',
   hero_offer_title: 'Direct Dubai Off-Plan & Verified Ready Allocations',
-  hero_offer_subtitle: 'Updated directly from SWK Properties OS · RERA ORN 51517 · 25th Floor, Al Saqr Building, Sheikh Zayed Road',
+  hero_offer_subtitle: 'Updated directly from SWK Properties OS · RERA ORN 51517 · 25th Floor, Al Saqr Business Tower, Sheikh Zayed Road',
   hero_offer_cta_label: 'Explore Featured Deals',
   hero_offer_cta_href: '/off-plan',
   updated_at: '2026-11-26T00:00:00.000Z',

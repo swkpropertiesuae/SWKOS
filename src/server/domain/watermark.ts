@@ -244,7 +244,7 @@ export async function watermarkPropertyImage(
     grad.addColorStop(1, '#0d1b26')
     ctx.fillStyle = grad
     ctx.fillRect(0, 0, w, h)
-    ctx.strokeStyle = 'rgba(212,167,82,0.22)'
+    ctx.strokeStyle = 'rgba(142, 192, 226,0.22)'
     ctx.lineWidth = 2
     ctx.strokeRect(26, 26, w - 52, h - 52)
     ctx.fillStyle = '#f3d27a'
@@ -307,7 +307,7 @@ export async function watermarkPropertyImage(
   drawRoundedRect(ctx, margin, margin, tagW, tagH, tagH / 2)
   ctx.fillStyle = 'rgba(11, 22, 34, 0.72)'
   ctx.fill()
-  ctx.strokeStyle = 'rgba(212, 167, 82, 0.65)'
+  ctx.strokeStyle = 'rgba(142, 192, 226, 0.65)'
   ctx.lineWidth = 1.25
   ctx.stroke()
   ctx.fillStyle = '#f3d27a'
@@ -339,7 +339,7 @@ export async function watermarkPropertyImage(
   drawRoundedRect(ctx, bx, by, badgeW, badgeH, 16)
   ctx.fillStyle = 'rgba(11, 20, 30, 0.86)'
   ctx.fill()
-  ctx.strokeStyle = 'rgba(212, 167, 82, 0.82)'
+  ctx.strokeStyle = 'rgba(142, 192, 226, 0.82)'
   ctx.lineWidth = 1.6
   ctx.stroke()
 
@@ -350,13 +350,13 @@ export async function watermarkPropertyImage(
     ctx.drawImage(brand.icon, iconX, iconY, iconSize, iconSize)
   } else {
     drawRoundedRect(ctx, iconX, iconY, iconSize, iconSize, 10)
-    ctx.fillStyle = '#d4a752'
+    ctx.fillStyle = '#8ec0e2'
     ctx.fill()
   }
 
   // Gold hairline divider
   const divX = iconX + iconSize + gap
-  ctx.strokeStyle = 'rgba(212, 167, 82, 0.48)'
+  ctx.strokeStyle = 'rgba(142, 192, 226, 0.48)'
   ctx.lineWidth = 1.2
   ctx.beginPath()
   ctx.moveTo(divX, by + badgePadY + 4)

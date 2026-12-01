@@ -17,7 +17,8 @@ import mammoth from 'mammoth'
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
 import sanitizeHtml from 'sanitize-html'
 import { z } from 'zod'
-import { corporateFooterDetails } from '../../shared/corporate-footer'
+import { corporateFooterDetails, letterheadAddressLines } from '../../shared/corporate-footer'
+import { LETTERHEAD_PAGE, LETTERHEAD_STYLES, embedLetterheadArt, letterheadFooter, letterheadHeader } from '../domain/letterhead-docx'
 import { ENTITIES } from '../../shared/entities'
 import { looksLikeHtml, markdownToHtml } from '../../shared/studio-html'
 import { canAccessCrmVault, canAccessDocumentTemplates, canUseCompanySealDirectly } from '../../shared/swk-staff-access'
@@ -307,49 +308,15 @@ async function buildDocxBuffer(opts: {
     )
   }
 
-  const company = corporateFooterDetails(publicSettings())
-  const headers = opts.include_letterhead
-    ? {
-        default: new Header({
-          children: [
-            new Paragraph({
-              alignment: opts.rtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
-              border: { bottom: { color: 'C9A96E', space: 4, style: BorderStyle.SINGLE, size: 12 } },
-              children: [
-                new TextRun({ text: `${company.name}  `, bold: true, size: 20, color: '112D23' }),
-                new TextRun({ text: `|  ${company.address}  |  ${company.website}`, size: 16, color: '5F5549' }),
-              ],
-            }),
-          ],
-        }),
-      }
-    : undefined
-
-  const footers = opts.include_letterhead
-    ? {
-        default: new Footer({
-          children: [
-            new Paragraph({
-              alignment: AlignmentType.CENTER,
-              border: { top: { color: 'C9A96E', space: 4, style: BorderStyle.SINGLE, size: 6 } },
-              children: [
-                new TextRun({
-                  text: `${company.name} · ${company.phone} · ${company.email} · ${company.website}`,
-                  size: 16,
-                  color: '5F5549',
-                }),
-              ],
-            }),
-          ],
-        }),
-      }
-    : undefined
+  const headers = opts.include_letterhead ? { default: letterheadHeader(publicSettings(), { rtl: opts.rtl }) } : undefined
+  const footers = opts.include_letterhead ? { default: letterheadFooter(publicSettings()) } : undefined
 
   const doc = new Document({
     title: opts.title || 'SWK Document',
+    styles: opts.include_letterhead ? LETTERHEAD_STYLES : undefined,
     sections: [
       {
-        properties: {},
+        properties: opts.include_letterhead ? { page: LETTERHEAD_PAGE } : {},
         headers,
         footers,
         children,
@@ -468,34 +435,40 @@ async function renderDocumentToPdfBuffer(opts: {
   const pageHeight = 841.89
   const marginX = 50
   const contentWidth = pageWidth - marginX * 2
-  const topStart = opts.include_letterhead ? pageHeight - 92 : pageHeight - 54
-  const bottomLimit = opts.include_letterhead ? 64 : 46
+  const topStart = opts.include_letterhead ? pageHeight - 128 : pageHeight - 54
+  const bottomLimit = opts.include_letterhead ? 96 : 46
 
+  // the corporate letterhead artwork (bands, logo, rules, watermark), embedded once
+  const lhArt = opts.include_letterhead ? await embedLetterheadArt(pdfDoc) : null
+  const [addr1, addr2] = letterheadAddressLines(company.address)
+  const NAVY = rgb(16 / 255, 24 / 255, 35 / 255), BLUE = rgb(35 / 255, 85 / 255, 118 / 255), GREY = rgb(76 / 255, 90 / 255, 101 / 255)
+  const txt = (page: any, t: string, x: number, y: number, size: number, font: any, color: any, align: 'left' | 'center' | 'right' = 'left') => {
+    if (!t || !canEncodeWinAnsi(font, t)) return
+    const w = font.widthOfTextAtSize(t, size)
+    page.drawText(t, { x: align === 'left' ? x : align === 'center' ? x - w / 2 : x - w, y, size, font, color })
+  }
   const drawChrome = (page: any) => {
-    if (!opts.include_letterhead) return
-    const hdrText = `${company.name}  |  ${company.address}`
-    if (canEncodeWinAnsi(fontBold, company.name)) {
-      page.drawText(company.name, { x: marginX, y: pageHeight - 36, size: 11, font: fontBold, color: rgb(0.07, 0.18, 0.14) })
-    }
-    if (canEncodeWinAnsi(fontRegular, hdrText)) {
-      page.drawText(`${company.address}  ·  ${company.website}`, { x: marginX, y: pageHeight - 50, size: 8, font: fontRegular, color: rgb(0.37, 0.33, 0.29) })
-    }
-    page.drawLine({
-      start: { x: marginX, y: pageHeight - 58 },
-      end: { x: pageWidth - marginX, y: pageHeight - 58 },
-      thickness: 1.5,
-      color: rgb(0.79, 0.66, 0.43),
-    })
-    page.drawLine({
-      start: { x: marginX, y: 48 },
-      end: { x: pageWidth - marginX, y: 48 },
-      thickness: 0.75,
-      color: rgb(0.79, 0.66, 0.43),
-    })
-    const ftrText = `${company.name} · ${company.phone} · ${company.email} · ${company.website}`
-    if (canEncodeWinAnsi(fontRegular, ftrText)) {
-      page.drawText(ftrText, { x: marginX, y: 34, size: 8, font: fontRegular, color: rgb(0.37, 0.33, 0.29) })
-    }
+    if (!opts.include_letterhead || !lhArt) return
+    const { top, bottom, rule, frule, logo, wm } = lhArt
+    if (wm) { const w = 230, h = w * wm.height / wm.width; page.drawImage(wm, { x: (pageWidth - w) / 2, y: (pageHeight - h) / 2, width: w, height: h }) }
+    if (top) page.drawImage(top, { x: 0, y: pageHeight - 15, width: pageWidth, height: 15 })
+    if (logo) { const h = 44, w = h * logo.width / logo.height; page.drawImage(logo, { x: marginX, y: pageHeight - 78, width: w, height: h }) }
+    const rx = pageWidth - marginX
+    txt(page, company.name.toUpperCase(), rx, pageHeight - 42, 9.5, fontBold, NAVY, 'right')
+    txt(page, addr1, rx, pageHeight - 54, 7.5, fontRegular, GREY, 'right')
+    txt(page, addr2, rx, pageHeight - 64, 7.5, fontRegular, GREY, 'right')
+    txt(page, company.websites[0] ?? company.website, rx, pageHeight - 75, 7.5, fontBold, BLUE, 'right')
+    if (rule) page.drawImage(rule, { x: marginX, y: pageHeight - 94, width: contentWidth, height: 3 })
+    if (frule) page.drawImage(frule, { x: marginX, y: 74, width: contentWidth, height: 7 })
+    txt(page, 'HEADQUARTERS', marginX, 62, 6.2, fontBold, NAVY)
+    txt(page, addr1, marginX, 52, 6.6, fontRegular, GREY); txt(page, addr2, marginX, 43, 6.6, fontRegular, GREY)
+    txt(page, 'DIRECT CONTACT', pageWidth / 2, 62, 6.2, fontBold, NAVY, 'center')
+    txt(page, [company.phone, company.email].filter(Boolean).join('  |  '), pageWidth / 2, 52, 6.6, fontRegular, GREY, 'center')
+    txt(page, company.websites[0] ?? company.website, pageWidth / 2, 43, 6.6, fontBold, BLUE, 'center')
+    txt(page, 'REGULATORY', rx, 62, 6.2, fontBold, NAVY, 'right')
+    txt(page, `DED License: ${company.tradeLicense}`, rx, 52, 6.6, fontRegular, GREY, 'right')
+    txt(page, `RERA ORN: ${company.orn}  |  Dubai, UAE`, rx, 43, 6.6, fontRegular, GREY, 'right')
+    if (bottom) page.drawImage(bottom, { x: 0, y: 0, width: pageWidth, height: 12 })
   }
 
   let page = pdfDoc.addPage([pageWidth, pageHeight])

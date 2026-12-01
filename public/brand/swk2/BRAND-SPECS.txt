@@ -1,0 +1,46 @@
+SWK PROPERTIES — BRAND IDENTITY SPECIFICATIONS
+==================================================
+
+1. BRAND COLOR PALETTE
+--------------------------------------------------
+Primary Midnight Navy (Dark Surfaces & Light-Mode Primary)
+  HEX:  #101823
+  RGB:  16, 24, 35
+  CMYK: 87, 73, 55, 72
+
+Brand Architectural Blue (Feature Surfaces & Banners)
+  HEX:  #235576
+  RGB:  35, 85, 118
+  CMYK: 89, 55, 31, 18
+
+Steel Blue Accent (K-Glyph, Inner Chevron & Diamond Gem)
+  HEX:  #295673
+  RGB:  41, 86, 115
+  CMYK: 86, 54, 33, 18
+
+Pure White (Dark-Mode Primary & Knockout)
+  HEX:  #FFFFFF
+  RGB:  255, 255, 255
+  CMYK: 0, 0, 0, 0
+
+2. TYPOGRAPHY
+--------------------------------------------------
+Primary Wordmark ("SWK"):
+  Noto Serif SemiBold / Cinzel / Georgia SemiBold
+  Tracking: +40 to +60 units
+
+Secondary Descriptor ("PROPERTIES"):
+  Lato SemiBold / Montserrat SemiBold (ALL CAPS)
+  Tracking: +300 to +350 units (wide architectural spacing)
+
+Separator:
+  Vertical Hairline Rule (1:40 stroke ratio, 88% opacity)
+
+3. LOGO USAGE & CLEAR SPACE
+--------------------------------------------------
+- Minimum Clear Space: Maintain at least 1x the height of the "S" glyph around all sides.
+- Minimum Digital Width: 140px for Horizontal Lockup; 24px for Standalone Icon.
+- Dark Backgrounds (#101823 or darker): Use DarkBG_Primary (White + Steel Blue) or AllWhite.
+- Brand Blue Backgrounds (#235576): Use AllWhite lockup exclusively for maximum contrast.
+- Light / Print Backgrounds (#FFFFFF): Use LightBG_Primary (Midnight Navy + Steel Blue).
+- Single-Color Print / Embossing / Foil: Use AllBlack or AllWhite vector SVGs.

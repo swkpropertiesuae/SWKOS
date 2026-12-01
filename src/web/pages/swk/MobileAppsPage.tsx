@@ -43,7 +43,7 @@ export default function MobileAppsPage() {
       <SwissHeroHeader
         eyebrow="Native Android · Native iOS · Instant Mobile Web App"
         badge={
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0a0b0e] border border-[#d4a955]/45 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#ebc97c]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0a0b0e] border border-[#8ec0e2]/45 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#b9d8ee]">
             <Smartphone size={12} /> Capacitor Native Ready
           </span>
         }
@@ -66,7 +66,7 @@ export default function MobileAppsPage() {
                 <img
                   src={BRAND.icon}
                   alt="SWK OS Android App Icon"
-                  className="size-14 rounded-2xl border border-[#d4a955]/50 bg-[#0a0b0e] p-1.5 object-contain shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
+                  className="size-14 rounded-2xl border border-[#8ec0e2]/50 bg-[#0a0b0e] p-1.5 object-contain shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
                 />
                 <div>
                   <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#34d399]">Android App (APK &amp; Play Store AAB)</div>
@@ -88,7 +88,7 @@ export default function MobileAppsPage() {
                 [Fingerprint, 'Biometric & PIN Lock'],
               ].map(([Icon, txt]: any) => (
                 <div key={txt} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2">
-                  <Icon size={14} className="text-[#ebc97c] shrink-0" />
+                  <Icon size={14} className="text-[#b9d8ee] shrink-0" />
                   <span>{txt}</span>
                 </div>
               ))}
@@ -103,7 +103,7 @@ export default function MobileAppsPage() {
                 onClick={() => void copyLink()}
                 className="inline-flex items-center gap-2 rounded-full bg-[#1e6b43] px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer hover:bg-[#15803d]"
               >
-                <Sparkles size={13} className="text-[#ebc97c]" /> Copy Chrome Install Link
+                <Sparkles size={13} className="text-[#b9d8ee]" /> Copy Chrome Install Link
               </button>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-[11px] text-white/80">
                 Direct APK distributed via IT Administration
@@ -120,14 +120,14 @@ export default function MobileAppsPage() {
                 <img
                   src="/apple-touch-icon.png?v=swk-8k-v2"
                   alt="SWK OS iOS App Icon"
-                  className="size-14 rounded-2xl border border-[#d4a955]/55 object-cover shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
+                  className="size-14 rounded-2xl border border-[#8ec0e2]/55 object-cover shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
                 />
                 <div>
-                  <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#ebc97c]">iOS App (iPhone &amp; iPad)</div>
+                  <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#b9d8ee]">iOS App (iPhone &amp; iPad)</div>
                   <h2 className="m-0 font-display text-xl font-bold text-white">SWK OS for iOS</h2>
                 </div>
               </div>
-              <span className="rounded-full bg-[#d4a955] px-3 py-1 text-[10.5px] font-bold text-[#0a0b0e]">App Store / PWA</span>
+              <span className="rounded-full bg-[#8ec0e2] px-3 py-1 text-[10.5px] font-bold text-[#0a0b0e]">App Store / PWA</span>
             </div>
 
             <p className="m-0 text-xs text-white/75 leading-relaxed">
@@ -135,9 +135,9 @@ export default function MobileAppsPage() {
             </p>
 
             <div className="rounded-2xl border border-white/12 bg-white/[0.06] p-4 space-y-2 text-xs text-white/85">
-              <div className="font-bold text-[#ebc97c]">Instant iPhone Install (10 Seconds, No App Store Wait):</div>
+              <div className="font-bold text-[#b9d8ee]">Instant iPhone Install (10 Seconds, No App Store Wait):</div>
               <ol className="m-0 pl-4 space-y-1 text-white/80">
-                <li>Open <code className="text-[#ebc97c]">{appUrl}</code> in <b>Safari</b> on iPhone or iPad.</li>
+                <li>Open <code className="text-[#b9d8ee]">{appUrl}</code> in <b>Safari</b> on iPhone or iPad.</li>
                 <li>Tap the <b>Share</b> icon (square with arrow) at the bottom of Safari.</li>
                 <li>Tap <b>Add to Home Screen</b> → <b>Add</b>. The glossy SWK icon appears immediately.</li>
               </ol>
@@ -148,7 +148,7 @@ export default function MobileAppsPage() {
             <button
               type="button"
               onClick={() => void copyLink()}
-              className="inline-flex items-center gap-2 rounded-full bg-[#d4a955] px-4 py-2 text-xs font-bold text-[#0a0b0e] border-0 cursor-pointer hover:bg-[#ebc97c]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#8ec0e2] px-4 py-2 text-xs font-bold text-[#0a0b0e] border-0 cursor-pointer hover:bg-[#b9d8ee]"
             >
               <Copy size={13} /> Copy Safari Install URL
             </button>
@@ -205,7 +205,7 @@ export default function MobileAppsPage() {
               <img src={BRAND.logoDark} alt="SWK Properties Wordmark on Glossy Black" className="h-14 w-auto object-contain" />
             </div>
             <div className="text-xs font-bold text-white">Glossy Obsidian Background</div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#ebc97c]"><ShieldCheck size={12} /> Official Gold · Emerald · Crimson</span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#b9d8ee]"><ShieldCheck size={12} /> Official Gold · Emerald · Crimson</span>
           </GlossyBlackCard>
 
           <div className="rounded-2xl border border-black/[0.08] bg-[#faf8f4] p-6 flex flex-col items-center justify-center gap-4">

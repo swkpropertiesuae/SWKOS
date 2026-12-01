@@ -21,6 +21,7 @@ import {
   TextRun,
   WidthType,
 } from 'docx'
+import { LETTERHEAD_PAGE, letterheadFooter, letterheadHeader } from './letterhead-docx'
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import {
   SWK_COMPANY_ADDRESS,
@@ -108,26 +109,26 @@ function wrapPdf(text: string, font: PDFFont, size: number, maxWidth: number): s
 
 function drawPdfFooter(page: PDFPage, font: PDFFont, bold: PDFFont, pageNo: number, total: number) {
   const { width } = page.getSize()
-  page.drawRectangle({ x: 36, y: 42, width: width - 72, height: 1, color: rgb(0.78, 0.63, 0.32) })
+  page.drawRectangle({ x: 36, y: 42, width: width - 72, height: 1, color: rgb(35 / 255, 85 / 255, 118 / 255) })
   page.drawText(
     toPdfSafeText(`${SWK_COMPANY_NAME} | RERA ORN ${SWK_RERA_ORN} | DET Licence ${SWK_TRADE_LICENSE}`),
-    { x: 36, y: 28, size: 7.5, font: bold, color: rgb(0.055, 0.227, 0.184) },
+    { x: 36, y: 28, size: 7.5, font: bold, color: rgb(16 / 255, 24 / 255, 35 / 255) },
   )
   page.drawText(
     toPdfSafeText(`${SWK_COMPANY_ADDRESS} | ${SWK_COMPANY_PHONE} | ${SWK_COMPANY_EMAIL}`),
-    { x: 36, y: 16, size: 7, font, color: rgb(0.32, 0.38, 0.36) },
+    { x: 36, y: 16, size: 7, font, color: rgb(76 / 255, 90 / 255, 101 / 255) },
   )
   const right = toPdfSafeText(`${SWK_OFFICIAL_WEBSITES_TEXT}  |  Page ${pageNo} of ${total}`)
   const rw = font.widthOfTextAtSize(right, 7)
-  page.drawText(right, { x: width - 36 - rw, y: 28, size: 7, font, color: rgb(0.32, 0.38, 0.36) })
+  page.drawText(right, { x: width - 36 - rw, y: 28, size: 7, font, color: rgb(76 / 255, 90 / 255, 101 / 255) })
 }
 
 export async function buildStructuredForensicPdf(doc: StructuredForensicDoc): Promise<Buffer> {
   const pdf = await PDFDocument.create()
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
-  const primary = rgb(0.055, 0.227, 0.184)
-  const accent = rgb(0.784, 0.635, 0.325)
+  const primary = rgb(16 / 255, 24 / 255, 35 / 255) // Midnight Navy #101823
+  const accent = rgb(142 / 255, 192 / 255, 226 / 255) // light brand blue on navy
   const ink = rgb(0.11, 0.15, 0.15)
   const muted = rgb(0.36, 0.42, 0.42)
   const soft = rgb(0.96, 0.96, 0.95)
@@ -390,32 +391,9 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
   const document = new Document({
     sections: [
       {
-        headers: {
-          default: new Header({
-            children: [
-              new Paragraph({
-                alignment: AlignmentType.RIGHT,
-                children: [new TextRun({ text: `${SWK_COMPANY_NAME}  |  RERA ORN ${SWK_RERA_ORN}`, size: 16, color: '64748B' })],
-              }),
-            ],
-          }),
-        },
-        footers: {
-          default: new Footer({
-            children: [
-              new Paragraph({
-                alignment: AlignmentType.CENTER,
-                children: [
-                  new TextRun({
-                    text: `${footerMeta.name} | ${footerMeta.address} | ${footerMeta.phone} | ${footerMeta.website}`,
-                    size: 15,
-                    color: '64748B',
-                  }),
-                ],
-              }),
-            ],
-          }),
-        },
+        properties: { page: LETTERHEAD_PAGE },
+        headers: { default: letterheadHeader(publicSettings()) },
+        footers: { default: letterheadFooter(publicSettings(), { note: `${doc.refNo} — ${footerMeta.name}` }) },
         children,
       },
     ],

@@ -51,7 +51,7 @@ export function BrandSplashScreen({
           <span>Dubai Real Estate Operating System</span>
         </div>
         <div className="mt-5 h-[2px] w-full overflow-hidden rounded-full bg-[#e2e6ec]">
-          <div className="h-full w-full bg-[#0f2a33]" />
+          <div className="h-full w-full bg-[#101823]" />
         </div>
       </div>
     </div>

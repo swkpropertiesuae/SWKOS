@@ -506,10 +506,10 @@ function drawFooter(
     toPdfSafeText(`${SWK_COMPANY_NAME} | RERA ORN ${SWK_RERA_ORN} | DET Licence ${SWK_TRADE_LICENSE}${theme.footerNote ? ` | ${theme.footerNote}` : ''}`).slice(0, 105),
     { x: 36, y: 30, size: 7.5, font: bold, color: rgb(pr, pg, pb) },
   )
-  page.drawText(toPdfSafeText(`${SWK_COMPANY_ADDRESS} | ${SWK_COMPANY_PHONE} | ${SWK_COMPANY_EMAIL}`), { x: 36, y: 18, size: 7.5, font, color: rgb(0.32, 0.38, 0.36) })
+  page.drawText(toPdfSafeText(`${SWK_COMPANY_ADDRESS} | ${SWK_COMPANY_PHONE} | ${SWK_COMPANY_EMAIL}`), { x: 36, y: 18, size: 7.5, font, color: rgb(76 / 255, 90 / 255, 101 / 255) })
   const rightTxt = toPdfSafeText(`${SWK_OFFICIAL_WEBSITES_TEXT}   |   Page ${pageNo} of ${totalPages}`)
   const rw = font.widthOfTextAtSize(rightTxt, 7.5)
-  page.drawText(rightTxt, { x: width - 36 - rw, y: 30, size: 7.5, font, color: rgb(0.32, 0.38, 0.36) })
+  page.drawText(rightTxt, { x: width - 36 - rw, y: 30, size: 7.5, font, color: rgb(76 / 255, 90 / 255, 101 / 255) })
 }
 
 export async function buildCatalogBrochurePdf(
@@ -554,7 +554,7 @@ export async function buildCatalogBrochurePdf(
   const gold = rgb(ar, ag, ab)
   const ivory = rgb(sr, sg, sb)
   const ink = rgb(ir, ig, ib)
-  const muted = rgb(0.35, 0.42, 0.40)
+  const muted = rgb(76 / 255, 90 / 255, 101 / 255)
 
   // Page 1 — Luxury Executive Cover (respects coverLayout + custom brand theme)
   const p1 = pdf.addPage([595.28, 841.89])
@@ -581,7 +581,7 @@ export async function buildCatalogBrochurePdf(
     y -= 34
   }
   for (const l of wrapText(ctx.subtitle, font, 12.5, 520).slice(0, 2)) {
-    p1.drawText(l, { x: 36, y, size: 12.5, font, color: rgb(0.89, 0.84, 0.71) })
+    p1.drawText(l, { x: 36, y, size: 12.5, font, color: rgb(0.84, 0.89, 0.94) })
     y -= 18
   }
 
@@ -773,7 +773,7 @@ export async function buildPaymentPlanPdf(
   const gold = rgb(ar, ag, ab)
   const ivory = rgb(sr, sg, sb)
   const ink = rgb(ir, ig, ib)
-  const muted = rgb(0.35, 0.42, 0.40)
+  const muted = rgb(76 / 255, 90 / 255, 101 / 255)
 
   const page = pdf.addPage([595.28, 841.89])
   page.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: ivory })
@@ -782,7 +782,7 @@ export async function buildPaymentPlanPdf(
 
   page.drawText('OFFICIAL PAYMENT PLAN & UAE CLOSING FEE SCHEDULE', { x: 36, y: 814, size: 9.5, font: bold, color: gold })
   page.drawText(toPdfSafeText(ctx.title).slice(0, 56), { x: 36, y: 785, size: 20, font: bold, color: rgb(1, 1, 1) })
-  page.drawText(toPdfSafeText(`${ctx.subtitle}  |  ${ctx.unitMix}`), { x: 36, y: 762, size: 10, font, color: rgb(0.89, 0.84, 0.71) })
+  page.drawText(toPdfSafeText(`${ctx.subtitle}  |  ${ctx.unitMix}`), { x: 36, y: 762, size: 10, font, color: rgb(0.84, 0.89, 0.94) })
 
   // Summary KPIs
   let y = 708
@@ -795,7 +795,7 @@ export async function buildPaymentPlanPdf(
   boxes.forEach(([k, v], i) => {
     const bx = 36 + i * 132
     page.drawRectangle({ x: bx, y: y - 34, width: 124, height: 52, color: rgb(1, 1, 1), borderColor: gold, borderWidth: 0.8 })
-    page.drawText(toPdfSafeText(k), { x: bx + 8, y: y + 2, size: 7.5, font: bold, color: rgb(0.54, 0.38, 0.11) })
+    page.drawText(toPdfSafeText(k), { x: bx + 8, y: y + 2, size: 7.5, font: bold, color: rgb(35 / 255, 85 / 255, 118 / 255) })
     page.drawText(toPdfSafeText(v).slice(0, 18), { x: bx + 8, y: y - 18, size: 10.5, font: bold, color: forest })
   })
 
@@ -812,7 +812,7 @@ export async function buildPaymentPlanPdf(
   y -= 26
 
   ctx.payment.rows.forEach((row, idx) => {
-    if (idx % 2 === 1) page.drawRectangle({ x: 36, y: y - 6, width: 523, height: 22, color: rgb(0.94, 0.92, 0.88) })
+    if (idx % 2 === 1) page.drawRectangle({ x: 36, y: y - 6, width: 523, height: 22, color: rgb(0.94, 0.96, 0.98) })
     page.drawText(String(idx + 1), { x: 44, y, size: 9, font: bold, color: forest })
     page.drawText(toPdfSafeText(row.stage).slice(0, 40), { x: 64, y, size: 9, font, color: ink })
     page.drawText(toPdfSafeText(row.timing).slice(0, 22), { x: 300, y, size: 9, font, color: muted })
@@ -822,7 +822,7 @@ export async function buildPaymentPlanPdf(
   })
 
   // Total row
-  page.drawRectangle({ x: 36, y: y - 8, width: 523, height: 24, color: rgb(0.9, 0.86, 0.76) })
+  page.drawRectangle({ x: 36, y: y - 8, width: 523, height: 24, color: rgb(0.86, 0.91, 0.95) })
   page.drawText('TOTAL PURCHASE PRICE (100%)', { x: 64, y, size: 9.5, font: bold, color: forest })
   page.drawText(toPdfSafeText(aed(ctx.price)), { x: 472, y, size: 10, font: bold, color: forest })
   y -= 42

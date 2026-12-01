@@ -204,7 +204,7 @@ export default function MyAssignedDealsPage() {
                         <button
                           disabled={busyId === r.id}
                           onClick={() => triggerMaskedCall(r.id)}
-                          className="px-3 py-1.5 rounded-lg bg-[#8a621c] hover:bg-[#0a4638] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-lg bg-[#235576] hover:bg-[#0a4638] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
                         >
                           <PhoneCall className="w-3.5 h-3.5" /> Call Owner (Masked)
                         </button>
@@ -240,7 +240,7 @@ export default function MyAssignedDealsPage() {
                     />
                     <div className="flex justify-end gap-2">
                       <button onClick={() => setWaOpenId(null)} className="px-3 py-1.5 rounded-lg text-xs border border-line bg-card text-ink">Cancel</button>
-                      <button disabled={busyId === r.id} onClick={() => sendMaskedWa(r.id)} className="px-3 py-1.5 rounded-lg bg-[#8a621c] text-white text-xs font-bold">Send Masked WhatsApp</button>
+                      <button disabled={busyId === r.id} onClick={() => sendMaskedWa(r.id)} className="px-3 py-1.5 rounded-lg bg-[#235576] text-white text-xs font-bold">Send Masked WhatsApp</button>
                     </div>
                   </div>
                 )}

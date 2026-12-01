@@ -1,7 +1,21 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { chromium,type Browser } from 'playwright-core'
-import { corporatePdfFooter } from '../../shared/corporate-footer'
+import { corporatePdfFooter, corporatePdfHeader, type LetterheadArt } from '../../shared/corporate-footer'
+
+/** The letterhead artwork as data: URIs (Chromium header/footer templates cannot load files). Read once. */
+let artCache: LetterheadArt | null = null
+export function letterheadArt(): LetterheadArt {
+  if (artCache) return artCache
+  const read = (name: string) => {
+    for (const base of ['dist/web', 'public']) {
+      try { return `data:image/png;base64,${fs.readFileSync(path.resolve(base, 'brand/swk2/letterhead', name)).toString('base64')}` } catch { /* try the next folder */ }
+    }
+    return undefined
+  }
+  artCache = { topBand: read('top-band.png'), bottomBand: read('bottom-band.png'), footerRule: read('footer-rule.png') }
+  return artCache
+}
 import { publicSettings } from '../settings'
 import { config } from '../config'
 import { bad } from '../util'
@@ -118,9 +132,11 @@ export async function renderPrintPdf(printPath: string, cookie: { name: string; 
     await page.waitForTimeout(250)
     // Use Chromium's repeated footer area; reserve space on every page.
     await page.evaluate(() => document.documentElement.classList.add('pdf-export'))
-    await page.addStyleTag({ content: '@page { margin-bottom: 27mm !important; } .print-sheet { min-height: 0 !important; padding-bottom: 0 !important; }' })
-    const footerTemplate = corporatePdfFooter(publicSettings(), opts)
-    return Buffer.from(await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true, landscape: opts.landscape, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate, margin: { top: '10mm', bottom: '27mm', left: '10mm', right: '10mm' } }))
+    await page.addStyleTag({ content: '@page { margin: 12mm 0 30mm 0 !important; } .print-sheet { min-height: 0 !important; padding: 4mm 14mm 0 !important; width: 210mm !important; } .print-preview { padding: 0 !important; }' })
+    const art = letterheadArt()
+    const footerTemplate = corporatePdfFooter(publicSettings(), { ...opts, art })
+    const headerTemplate = corporatePdfHeader(art)
+    return Buffer.from(await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true, landscape: opts.landscape, displayHeaderFooter: true, headerTemplate, footerTemplate, margin: { top: '12mm', bottom: '30mm', left: '0mm', right: '0mm' } }))
   } finally {
     await ctx?.close().catch(() => {})
     releaseRenderSlot()

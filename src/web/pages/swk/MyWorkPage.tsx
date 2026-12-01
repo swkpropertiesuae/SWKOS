@@ -45,7 +45,7 @@ const addDays = (d: string, n: number) => {
   t.setUTCDate(t.getUTCDate() + n)
   return t.toISOString().slice(0, 10)
 }
-const PRIORITY: Record<string, string> = { Urgent: '#a3263a', High: '#b45309', Medium: '#8a621c', Low: '#5b676e' }
+const PRIORITY: Record<string, string> = { Urgent: '#a3263a', High: '#b45309', Medium: '#235576', Low: '#5b676e' }
 
 /** monday-style "My work": everything assigned to me, bucketed by due date, with attachments and one-click follow-up drawer. */
 export default function MyWorkPage() {
@@ -188,7 +188,7 @@ export default function MyWorkPage() {
           <section key={k} className="mb-6">
             <div className={`mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] ${k === 'Overdue' ? 'text-[#a3263a]' : 'text-[#5b676e]'}`}>
               {k}
-              <span className="rounded-full bg-[#f4f0e8] px-2 py-0.5 text-[#3d4a51]">{list.length}</span>
+              <span className="rounded-full bg-[#eef3f8] px-2 py-0.5 text-[#3d4a51]">{list.length}</span>
             </div>
             <div className="web-card divide-y divide-[#e6e0d4]">
               {list.map(t => (
@@ -197,14 +197,14 @@ export default function MyWorkPage() {
                     <button
                       type="button"
                       aria-label={`Mark ${t.title} done`}
-                      className="flex size-6 shrink-0 items-center justify-center rounded-full border-0 bg-transparent text-[#cfc6b4] hover:text-[#8a621c] cursor-pointer"
+                      className="flex size-6 shrink-0 items-center justify-center rounded-full border-0 bg-transparent text-[#cfc6b4] hover:text-[#235576] cursor-pointer"
                       onClick={() => void done(t)}
                     >
                       <Circle size={20} className="group-hover:hidden" />
                       <Check size={20} className="hidden group-hover:block" />
                     </button>
                     <Link to={`/e/tasks/${t.id}`} className="min-w-0 flex-1 no-underline">
-                      <span className="block truncate text-[14.5px] font-medium text-[#0f2a33]">{t.title}</span>
+                      <span className="block truncate text-[14.5px] font-medium text-[#101823]">{t.title}</span>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-[#5b676e]">
                         {[t.kind !== 'Task' && t.kind, t.link_label, t._labels?.project_id].filter(Boolean).length > 0 && (
                           <span>{[t.kind !== 'Task' && t.kind, t.link_label, t._labels?.project_id].filter(Boolean).join(' · ')}</span>
@@ -231,7 +231,7 @@ export default function MyWorkPage() {
                     <button
                       type="button"
                       onClick={() => setActiveTask({ id: t.id, title: t.title })}
-                      className="inline-flex items-center gap-1.5 rounded-full border-0 bg-[#0f2a33] px-3 py-1.5 text-[11px] font-bold text-[#d4a752] hover:bg-[#1f2937] cursor-pointer transition"
+                      className="inline-flex items-center gap-1.5 rounded-full border-0 bg-[#101823] px-3 py-1.5 text-[11px] font-bold text-[#8ec0e2] hover:bg-[#1f2937] cursor-pointer transition"
                     >
                       <MessageSquarePlus size={12} />
                       <span>Follow Up{(t._followup_count ?? 0) > 0 ? ` (${t._followup_count})` : ''}</span>
@@ -258,7 +258,7 @@ export default function MyWorkPage() {
 
                   {t._last_followup && (
                     <div className="pl-9 text-[11.5px] text-[#5b676e] truncate">
-                      <strong className="text-[#0f2a33]">Latest ({t._last_followup.channel}):</strong> {t._last_followup.outcome} — {t._last_followup.note}
+                      <strong className="text-[#101823]">Latest ({t._last_followup.channel}):</strong> {t._last_followup.outcome} — {t._last_followup.note}
                     </div>
                   )}
 

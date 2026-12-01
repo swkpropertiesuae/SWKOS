@@ -43,12 +43,12 @@ export interface BrochurePresetDefinition {
 export const BROCHURE_PRESETS: readonly BrochurePresetDefinition[] = [
   {
     key: 'emerald_gold',
-    label: 'SWK Emerald & Gold (Classic)',
-    description: 'Deep Dubai architectural emerald with brushed champagne gold accents.',
-    primaryHex: '#0E3A2F',
-    accentHex: '#C8A253',
-    surfaceHex: '#F8F6F1',
-    inkHex: '#1C2926',
+    label: 'SWK Corporate — Midnight Navy & Brand Blue',
+    description: 'The 2026 corporate identity: Midnight Navy #101823 with Brand Blue accents, as on the letterhead.',
+    primaryHex: '#101823',
+    accentHex: '#8EC0E2',
+    surfaceHex: '#F5F7FA',
+    inkHex: '#101823',
     coverLayout: 'executive_band',
   },
   {
@@ -95,10 +95,10 @@ export const BROCHURE_PRESETS: readonly BrochurePresetDefinition[] = [
 
 export const DEFAULT_BROCHURE_THEME: BrochureThemeConfig = {
   preset: 'emerald_gold',
-  primaryHex: '#0E3A2F',
-  accentHex: '#C8A253',
-  surfaceHex: '#F8F6F1',
-  inkHex: '#1C2926',
+  primaryHex: '#101823',
+  accentHex: '#8EC0E2',
+  surfaceHex: '#F5F7FA',
+  inkHex: '#101823',
   coverLayout: 'executive_band',
   headerTagline: 'SWK PROPERTIES PRIVATE CLIENT EDITION',
   footerNote: '',

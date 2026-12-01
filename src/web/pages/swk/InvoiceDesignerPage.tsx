@@ -9,6 +9,7 @@ import { cls, fmtMoney, todayIso } from '../../lib/format'
 import { BRAND } from '../../lib/brand'
 import { printRoot } from '../../lib/printRoot'
 import { amountInWords } from '@shared/words'
+import { corporateFooterDetails, letterheadAddressLines } from '@shared/corporate-footer'
 
 /**
  * Invoice designer: a free-form UAE tax invoice with live preview.
@@ -26,11 +27,14 @@ interface Draft {
   bill_to_company: string; bill_to_contact: string; bill_to_phone: string; bill_to_email: string; bill_to_trn: string; bill_to_address: string; bill_to_country: string
   our_bank: Bank; client_bank: Bank; show_client_bank: boolean
   lines: Line[]; discount: string; notes: string; terms: string; status: string; accent: string
+  /** sections hidden on the invoice (letterhead, watermark, words, vat_summary, our_bank, notes, terms, signatory, legal, arabic) */
+  hide: string[]
 }
 const VAT_OPTS = [{ v: '5', l: '5% standard' }, { v: '0', l: '0% zero-rated' }, { v: 'exempt', l: 'Exempt' }]
 const DOC_TYPES = ['Tax Invoice', 'Commission Tax Invoice', 'Proforma Invoice', 'Simplified Tax Invoice', 'Credit Note', 'Quotation']
 const CURRENCIES = ['AED', 'USD', 'EUR', 'GBP', 'INR', 'SAR', 'PKR', 'CNY']
-const ACCENTS = ['#121212', '#0f2a33', '#9a7228', '#2a6f9a', '#2f6b4f', '#8f3220']
+const ACCENTS = ['#101823', '#235576', '#295673', '#121212', '#2f6b4f', '#8f3220']
+const SECTIONS: [string, string][] = [['letterhead', 'Letterhead'], ['watermark', 'Watermark'], ['arabic', 'Arabic title'], ['words', 'Amount in words'], ['vat_summary', 'VAT summary'], ['our_bank', 'Our bank details'], ['notes', 'Notes'], ['terms', 'Terms'], ['signatory', 'Signatory & stamp'], ['legal', 'VAT law line'], ['footer', 'Footer']]
 const blankBank = (currency = 'AED', country = 'United Arab Emirates'): Bank => ({ bank_name: '', account_name: '', account_no: '', iban: '', swift: '', ifsc: '', branch: '', currency, country })
 const blankLine = (): Line => ({ description: '', unit: 'Service', qty: '1', rate: '', vat_pct: '5' })
 const r2 = (n: number) => Math.round((n + (n < 0 ? -1e-9 : 1e-9)) * 100) / 100
@@ -61,10 +65,10 @@ export default function InvoiceDesignerPage() {
 
   const fresh = (): Draft => ({
     doc_type: 'Tax Invoice', invoice_date: todayIso(), supply_date: todayIso(), due_date: '', currency: 'AED', ex_rate: '1', reference: '', po_no: '',
-    from_name: s.company_name ?? 'SWK Properties L.L.C.', from_address: s.company_address ?? '', from_trn: s.company_trn ?? '', from_phone: s.company_phone ?? '', from_email: s.company_email ?? '', from_licence: s.company_trade_license ?? '',
+    from_name: s.company_name ?? 'SWK Properties L.L.C.', from_address: corporateFooterDetails(s).address, from_trn: s.company_trn ?? '', from_phone: s.company_phone ?? '', from_email: s.company_email ?? '', from_licence: s.company_trade_license ?? '',
     bill_to_company: '', bill_to_contact: '', bill_to_phone: '', bill_to_email: '', bill_to_trn: '', bill_to_address: '', bill_to_country: 'United Arab Emirates',
     our_bank: blankBank(), client_bank: blankBank(), show_client_bank: false,
-    lines: [blankLine()], discount: '', notes: '', terms: s.invoice_terms ?? 'Payment by bank transfer to the account below. Please quote the invoice number as the payment reference.', status: 'Draft', accent: '#121212',
+    lines: [blankLine()], discount: '', notes: '', terms: s.invoice_terms ?? 'Payment by bank transfer to the account below. Please quote the invoice number as the payment reference.', status: 'Draft', accent: '#101823', hide: [],
   })
   const [d, setD] = useState<Draft>(fresh)
   const [busy, setBusy] = useState(false)
@@ -76,7 +80,7 @@ export default function InvoiceDesignerPage() {
     setD(x => ({ ...x, ...data, doc_type: r.doc_type, invoice_date: r.invoice_date, supply_date: r.supply_date ?? '', due_date: r.due_date ?? '', currency: r.currency, ex_rate: String(r.ex_rate ?? 1),
       bill_to_company: r.bill_to_company ?? '', bill_to_contact: r.bill_to_contact ?? '', bill_to_phone: r.bill_to_phone ?? '', bill_to_email: r.bill_to_email ?? '', bill_to_trn: r.bill_to_trn ?? '', bill_to_address: r.bill_to_address ?? '', status: r.status,
       lines: (data.lines ?? []).map((l: any) => ({ description: l.description ?? '', unit: l.unit ?? '', qty: String(l.qty ?? 1), rate: String(l.rate ?? ''), vat_pct: l.vat_exempt ? 'exempt' : String(l.vat_pct ?? 0) })),
-      discount: data.discount ? String(data.discount) : '' }))
+      discount: data.discount ? String(data.discount) : '', hide: Array.isArray(data.hide) ? data.hide : [] }))
   }, [existing.data])
 
   const set = (p: Partial<Draft>) => setD(x => ({ ...x, ...p }))
@@ -108,7 +112,7 @@ export default function InvoiceDesignerPage() {
     bill_to_company: d.bill_to_company, bill_to_contact: d.bill_to_contact || null, bill_to_phone: d.bill_to_phone || null, bill_to_email: d.bill_to_email || null, bill_to_trn: d.bill_to_trn || null, bill_to_address: d.bill_to_address || null, status: d.status,
     data: {
       reference: d.reference, po_no: d.po_no, from_name: d.from_name, from_address: d.from_address, from_trn: d.from_trn, from_phone: d.from_phone, from_email: d.from_email, from_licence: d.from_licence,
-      bill_to_country: d.bill_to_country, our_bank: d.our_bank, client_bank: d.client_bank, show_client_bank: d.show_client_bank, discount: Number(d.discount) || 0, notes: d.notes, terms: d.terms, accent: d.accent,
+      bill_to_country: d.bill_to_country, our_bank: d.our_bank, client_bank: d.client_bank, show_client_bank: d.show_client_bank, discount: Number(d.discount) || 0, notes: d.notes, terms: d.terms, accent: d.accent, hide: d.hide,
       lines: d.lines.filter(l => l.description.trim() || Number(l.rate)).map(l => ({ description: l.description, unit: l.unit, qty: Number(l.qty) || 0, rate: Number(l.rate) || 0, vat_pct: vatNum(l.vat_pct), vat_exempt: l.vat_pct === 'exempt' })),
     },
   })
@@ -195,6 +199,10 @@ export default function InvoiceDesignerPage() {
         <label className="flex items-center gap-2 text-[13px] font-semibold"><input type="checkbox" checked={d.show_client_bank} onChange={e => set({ show_client_bank: e.target.checked })} /> Show the client's own bank account on the invoice (refund, payout or remittance)</label>
         {d.show_client_bank && <div className="mt-2"><BankFields b={d.client_bank} onChange={p => setBank('client_bank', p)} /></div>}
       </Card>
+      <Card title="Show on the invoice">
+        <p className="cbx-faint m-0 mb-2 text-[12.5px]">Hide any part before you save, print, download or send. The preview updates as you click.</p>
+        <div className="flex flex-wrap gap-1.5">{SECTIONS.map(([k, l]) => { const on = !d.hide.includes(k); return <button key={k} type="button" aria-pressed={on} onClick={() => set({ hide: on ? [...d.hide, k] : d.hide.filter(x => x !== k) })} className={cls('h-7 rounded-full px-2.5 text-[12px] font-semibold', on ? 'bg-[var(--cb-pill)] text-[var(--cb-on-pill)]' : 'bg-[var(--cb-well)] text-[var(--cb-faint)] line-through')}>{l}</button> })}</div>
+      </Card>
       <Card title="Notes & terms">
         <Grid>
           <Area label="Notes (shown on the invoice)" value={d.notes} onChange={v => set({ notes: v })} />
@@ -248,33 +256,40 @@ function InvoicePreview({ d, calc, invoiceNo }: { d: Draft; calc: any; invoiceNo
   const ccy = d.currency
   const money = (n: number) => fmtMoney(n)
   const isTax = d.doc_type.includes('Tax Invoice') || d.doc_type === 'Credit Note'
+  const show = (k: string) => !d.hide.includes(k)
   const bankRows = (b: Bank) => ([['Bank', b.bank_name], ['Account name', b.account_name], ['Account no.', b.account_no], ['IBAN', b.iban], ['SWIFT / BIC', b.swift], ['IFSC (India)', b.ifsc], ['Branch', b.branch], ['Currency', b.currency], ['Country', b.country]] as const).filter(([, v]) => v)
   return (
-    <article data-print-root className="mx-auto w-[794px] min-w-[794px] bg-white p-[44px] text-[12px] leading-[1.45] text-[#121212] shadow-[0_0_0_1px_rgba(0,0,0,.08),0_24px_60px_-24px_rgba(0,0,0,.35)]" style={{ fontFamily: "'Urbanist','Avenir Next','Segoe UI',Arial,sans-serif" }}>
-      <header className="flex items-start justify-between gap-6 border-b-2 pb-4" style={{ borderColor: d.accent }}>
-        <div className="grid gap-1">
-          <img src={BRAND.logoLight} alt="SWK Properties" className="h-11 w-auto object-contain object-left" />
-          <b className="text-[13px]">{d.from_name}</b>
-          <span className="whitespace-pre-wrap opacity-75">{d.from_address}</span>
-          <span className="opacity-75">{[d.from_phone, d.from_email].filter(Boolean).join(' · ')}</span>
-          {d.from_licence && <span className="opacity-75">Trade licence {d.from_licence}</span>}
-          {d.from_trn && <span><b>TRN:</b> {d.from_trn}</span>}
+    <article data-print-root className="relative mx-auto flex min-h-[1123px] w-[794px] min-w-[794px] flex-col overflow-hidden bg-white px-[53px] pb-0 pt-0 text-[12px] leading-[1.45] text-[#101823] shadow-[0_0_0_1px_rgba(0,0,0,.08),0_24px_60px_-24px_rgba(0,0,0,.35)]" style={{ fontFamily: "Inter,'Segoe UI',Arial,sans-serif", WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+      {show('watermark') && <img src={BRAND.letterhead.watermark} alt="" className="pointer-events-none absolute left-1/2 top-1/2 w-[340px] -translate-x-1/2 -translate-y-[46%] opacity-50" />}
+      {show('letterhead') && <>
+        <img src={BRAND.letterhead.topBand} alt="" className="-mx-[53px] block h-[20px] w-[794px] max-w-none" />
+        <header className="relative mt-[26px] flex items-center justify-between gap-6">
+          <img src={BRAND.logoPrint} alt={d.from_name} className="h-[64px] w-auto object-contain object-left" />
+          <div className="flex flex-col items-end text-right text-[10px] leading-[1.55] text-[#4c5a65]">
+            <b className="mb-0.5 text-[12.5px] font-extrabold uppercase tracking-[0.16em] text-[#101823]">{d.from_name}</b>
+            {d.from_address.split('\n').map((x, i) => <span key={i}>{x}</span>)}
+            <span>{[d.from_phone, d.from_email].filter(Boolean).join('  |  ')}</span>
+            {d.from_trn && <span><b className="text-[#235576]">TRN</b> {d.from_trn}</span>}
+          </div>
+        </header>
+        <img src={BRAND.letterhead.headerRule} alt="" className="mt-[14px] block h-[4px] w-full" />
+      </>}
+      <div className="relative mt-5 flex items-start justify-between gap-6">
+        <div>
+          <h1 className="m-0 text-[24px] font-extrabold uppercase tracking-[0.08em]" style={{ color: d.accent }}>{d.doc_type}</h1>
+          {isTax && show('arabic') && <p className="m-0 text-[11px] opacity-70" dir="rtl">{d.doc_type === 'Credit Note' ? 'إشعار دائن ضريبي' : 'فاتورة ضريبية'}</p>}
         </div>
-        <div className="text-right">
-          <h1 className="m-0 text-[26px] font-bold uppercase tracking-[0.04em]" style={{ color: d.accent }}>{d.doc_type}</h1>
-          {isTax && <p className="m-0 text-[11px] opacity-70" dir="rtl">{d.doc_type === 'Credit Note' ? 'إشعار دائن ضريبي' : 'فاتورة ضريبية'}</p>}
-          <dl className="m-0 mt-2 grid grid-cols-[auto_auto] justify-end gap-x-3 gap-y-0.5 text-[11.5px]">
-            <dt className="opacity-60">No.</dt><dd className="m-0 font-bold">{invoiceNo ?? 'Assigned on save'}</dd>
-            <dt className="opacity-60">Date</dt><dd className="m-0">{d.invoice_date}</dd>
-            {d.supply_date && <><dt className="opacity-60">Date of supply</dt><dd className="m-0">{d.supply_date}</dd></>}
-            {d.due_date && <><dt className="opacity-60">Due</dt><dd className="m-0">{d.due_date}</dd></>}
-            {d.reference && <><dt className="opacity-60">Reference</dt><dd className="m-0">{d.reference}</dd></>}
-            {d.po_no && <><dt className="opacity-60">Client PO</dt><dd className="m-0">{d.po_no}</dd></>}
-          </dl>
-        </div>
-      </header>
+        <dl className="m-0 grid grid-cols-[auto_auto] justify-end gap-x-3 gap-y-0.5 text-[11px]">
+          <dt className="font-extrabold tracking-[0.04em] text-[#235576]">REF:</dt><dd className="m-0 font-bold">{invoiceNo ?? 'Assigned on save'}</dd>
+          <dt className="font-extrabold tracking-[0.04em] text-[#235576]">DATE:</dt><dd className="m-0">{d.invoice_date}</dd>
+          {d.supply_date && <><dt className="opacity-60">Date of supply</dt><dd className="m-0">{d.supply_date}</dd></>}
+          {d.due_date && <><dt className="opacity-60">Due</dt><dd className="m-0">{d.due_date}</dd></>}
+          {d.reference && <><dt className="opacity-60">Reference</dt><dd className="m-0">{d.reference}</dd></>}
+          {d.po_no && <><dt className="opacity-60">Client PO</dt><dd className="m-0">{d.po_no}</dd></>}
+        </dl>
+      </div>
 
-      <section className="mt-4 grid grid-cols-2 gap-6">
+      <section className="relative mt-4 grid grid-cols-2 gap-6">
         <div>
           <p className="m-0 mb-1 text-[10.5px] font-bold uppercase tracking-[0.08em] opacity-55">Bill to</p>
           <b className="block text-[13.5px]">{d.bill_to_company || 'Client company / party'}</b>
@@ -311,8 +326,8 @@ function InvoicePreview({ d, calc, invoiceNo }: { d: Draft; calc: any; invoiceNo
 
       <section className="mt-3 grid grid-cols-[1fr_300px] gap-6">
         <div className="grid content-start gap-2">
-          <p className="m-0"><b>Amount in words:</b> {amountInWords(calc.total, ccy)}</p>
-          {[...calc.byRate.entries()].length > 1 && (
+          {show('words') && <p className="m-0"><b>Amount in words:</b> {amountInWords(calc.total, ccy)}</p>}
+          {show('vat_summary') && [...calc.byRate.entries()].length > 1 && (
             <table className="w-full border-collapse text-[11px]"><thead><tr className="text-left opacity-60"><th className="py-1">VAT summary</th><th className="py-1 text-right">Taxable</th><th className="py-1 text-right">VAT</th></tr></thead>
               <tbody>{[...calc.byRate.entries()].map(([k, v]: [string, any]) => <tr key={k} className="border-t border-black/10"><td className="py-1">{k === 'exempt' ? 'Exempt' : `${k}%`}</td><td className="py-1 text-right tabular-nums">{money(v.taxable)}</td><td className="py-1 text-right tabular-nums">{money(v.vat)}</td></tr>)}</tbody></table>
           )}
@@ -328,21 +343,43 @@ function InvoicePreview({ d, calc, invoiceNo }: { d: Draft; calc: any; invoiceNo
       </section>
 
       <section className={cls('mt-5 grid gap-4', d.show_client_bank ? 'grid-cols-2' : 'grid-cols-1')}>
-        {bankRows(d.our_bank).length > 0 && <BankBox title="Pay to (our bank account)" rows={bankRows(d.our_bank)} accent={d.accent} />}
+        {show('our_bank') && bankRows(d.our_bank).length > 0 && <BankBox title="Pay to (our bank account)" rows={bankRows(d.our_bank)} accent={d.accent} />}
         {d.show_client_bank && bankRows(d.client_bank).length > 0 && <BankBox title="Client / party account details" rows={bankRows(d.client_bank)} accent={d.accent} />}
       </section>
 
-      {(d.notes || d.terms) && (
-        <section className="mt-4 grid gap-2 text-[11px]">
-          {d.notes && <p className="m-0 whitespace-pre-wrap"><b>Notes:</b> {d.notes}</p>}
-          {d.terms && <p className="m-0 whitespace-pre-wrap opacity-80"><b>Terms:</b> {d.terms}</p>}
+      {((d.notes && show('notes')) || (d.terms && show('terms'))) && (
+        <section className="relative mt-4 grid gap-2 text-[11px]">
+          {d.notes && show('notes') && <p className="m-0 whitespace-pre-wrap"><b>Notes:</b> {d.notes}</p>}
+          {d.terms && show('terms') && <p className="m-0 whitespace-pre-wrap opacity-80"><b>Terms:</b> {d.terms}</p>}
         </section>
       )}
-      <footer className="mt-8 flex items-end justify-between gap-6 border-t border-black/10 pt-3 text-[10.5px] opacity-70">
-        <span>{isTax ? 'This is a tax invoice issued under UAE Federal Decree-Law No. 8 of 2017 on VAT.' : 'This document is not a tax invoice.'} System-generated by SWK OS.</span>
-        <span className="min-w-[180px] border-t border-black/40 pt-1 text-center">Authorised signatory &amp; stamp</span>
-      </footer>
+      <div className="relative mt-auto pt-8">
+        {(show('legal') || show('signatory')) && <div className="flex items-end justify-between gap-6 text-[10.5px]">
+          <span className="opacity-70">{show('legal') ? <>{isTax ? 'This is a tax invoice issued under UAE Federal Decree-Law No. 8 of 2017 on VAT.' : 'This document is not a tax invoice.'} System-generated by SWK OS.</> : null}</span>
+          {show('signatory') && <span className="min-w-[200px] border-t border-[#101823]/40 pt-1 text-center"><b className="block text-[11px]">Authorized Signatory</b><span className="text-[#235576]">{d.from_name}</span></span>}
+        </div>}
+        {show('footer') && <LetterFooter d={d} />}
+      </div>
     </article>
+  )
+}
+
+/** The letterhead footer: diamond rule, Headquarters / Direct contact / Regulatory, bottom band. */
+function LetterFooter({ d }: { d: Draft }) {
+  const { meta } = useMeta()
+  const c = corporateFooterDetails(meta?.settings ?? {})
+  const [a1, a2] = letterheadAddressLines(c.address)
+  const head = 'mb-0.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-[#101823]'
+  return (
+    <footer className="mt-6 text-[8.5px] leading-[1.55] text-[#4c5a65]">
+      <img src={BRAND.letterhead.footerRule} alt="" className="mb-1.5 block h-[9px] w-full" />
+      <div className="grid grid-cols-3 gap-3">
+        <div><p className={head}>Headquarters</p><p className="m-0">{a1}</p><p className="m-0">{a2}</p></div>
+        <div className="text-center"><p className={head}>Direct contact</p><p className="m-0">{[d.from_phone || c.phone, d.from_email || c.email].filter(Boolean).join('  |  ')}</p><p className="m-0 font-bold text-[#235576]">{c.websites[0]}</p></div>
+        <div className="text-right"><p className={head}>Regulatory</p><p className="m-0">DED License: {d.from_licence || c.tradeLicense}</p><p className="m-0">RERA ORN: {c.orn}  |  Dubai, UAE</p></div>
+      </div>
+      <img src={BRAND.letterhead.bottomBand} alt="" className="-mx-[53px] mt-3 block h-[16px] w-[794px] max-w-none" />
+    </footer>
   )
 }
 

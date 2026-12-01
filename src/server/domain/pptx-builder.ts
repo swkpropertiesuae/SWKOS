@@ -348,9 +348,9 @@ export function buildPptxBuffer(slides: PptxSlideSpec[], palette?: PptxThemePale
       <a:dk1><a:srgbClr val="${primary}"/></a:dk1><a:lt1><a:srgbClr val="${surface}"/></a:lt1>
       <a:dk2><a:srgbClr val="1C2B27"/></a:dk2><a:lt2><a:srgbClr val="EFECE4"/></a:lt2>
       <a:accent1><a:srgbClr val="${accent}"/></a:accent1><a:accent2><a:srgbClr val="${primary}"/></a:accent2>
-      <a:accent3><a:srgbClr val="2D6A5B"/></a:accent3><a:accent4><a:srgbClr val="8A621C"/></a:accent4>
+      <a:accent3><a:srgbClr val="2D6A5B"/></a:accent3><a:accent4><a:srgbClr val="235576"/></a:accent4>
       <a:accent5><a:srgbClr val="4A5A54"/></a:accent5><a:accent6><a:srgbClr val="DDD4C2"/></a:accent6>
-      <a:hlink><a:srgbClr val="${primary}"/></a:hlink><a:folHlink><a:srgbClr val="8A621C"/></a:folHlink>
+      <a:hlink><a:srgbClr val="${primary}"/></a:hlink><a:folHlink><a:srgbClr val="235576"/></a:folHlink>
     </a:clrScheme>
     <a:fontScheme name="SWK"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>
     <a:fmtScheme name="SWK">

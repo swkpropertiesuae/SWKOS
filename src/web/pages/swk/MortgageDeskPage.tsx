@@ -106,7 +106,7 @@ export default function MortgageDeskPage() {
         actions={
           <>
             <BracketLink to="/e/mortgage_cases?new=1" variant="dark" size="sm">
-              <Plus size={13} className="text-[#d4a752]" /> New Mortgage Case
+              <Plus size={13} className="text-[#8ec0e2]" /> New Mortgage Case
             </BracketLink>
             <BracketLink to="/client-vault" variant="light" size="sm">
               <ShieldCheck size={13} className="text-[#0e9f6e]" /> 13-Doc Client Vault
@@ -134,7 +134,7 @@ export default function MortgageDeskPage() {
         {/* Book Valuation / Deadline / RM Follow-up */}
         <form onSubmit={createEvent} className="lg:col-span-5 rounded-3xl border border-line bg-card p-5 space-y-3 shadow-xs">
           <h2 className="m-0 text-[16px] font-bold text-ink flex items-center gap-2">
-            <CalendarClock size={17} className="text-[#8a621c]" /> Book Valuation / Deadline / RM Follow-Up
+            <CalendarClock size={17} className="text-[#235576]" /> Book Valuation / Deadline / RM Follow-Up
           </h2>
           <div className="grid grid-cols-2 gap-2.5">
             <input className="input col-span-2" required placeholder="Client Name *" value={ev.client_name} onChange={e => setEv({ ...ev, client_name: e.target.value })} />
@@ -153,7 +153,7 @@ export default function MortgageDeskPage() {
           </div>
           <textarea className="input min-h-[60px]" placeholder="Schedule notes, access contact, trustee timing…" value={ev.notes} onChange={e => setEv({ ...ev, notes: e.target.value })} />
           <FormAttachmentField compact files={evFiles} onChange={setEvFiles} label="Attach FOL / Pre-Approval / Valuation PDF" />
-          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0f2a33] text-[#d4a752]">
+          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#101823] text-[#8ec0e2]">
             <Plus size={14} /> Schedule &amp; Track Follow-Up
           </button>
         </form>
@@ -173,7 +173,7 @@ export default function MortgageDeskPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full bg-[#0b1f2a] px-2.5 py-0.5 text-[10.5px] font-bold text-[#f3d27a]">{item.event_type}</span>
                       <b className="text-[13.5px] text-ink">{item.client_name}</b>
-                      <span className="text-xs font-semibold text-[#8a621c]">{item.bank_name}</span>
+                      <span className="text-xs font-semibold text-[#235576]">{item.bank_name}</span>
                     </div>
                     <div className="mt-1 text-xs text-muted flex flex-wrap gap-3">
                       <span>Due: <b className="text-ink">{item.due_date}</b></span>
@@ -222,7 +222,7 @@ export default function MortgageDeskPage() {
             <label className="block"><span className="text-muted">Monthly Income (AED)</span><input className="input mt-1" type="number" min={0} value={monthlyIncome} onChange={e => setMonthlyIncome(Math.max(0, Number(e.target.value) || 0))} /></label>
             <label className="block"><span className="text-muted">Existing Liabilities / 5% CC</span><input className="input mt-1" type="number" min={0} value={existingEmi} onChange={e => setExistingEmi(Math.max(0, Number(e.target.value) || 0))} /></label>
           </div>
-          <div className="rounded-2xl bg-[#0f2a33] text-white p-4 space-y-2 text-xs">
+          <div className="rounded-2xl bg-[#101823] text-white p-4 space-y-2 text-xs">
             <div className="flex justify-between"><span>Loan Amount ({ltvPct}%)</span><b className="text-[#f3d27a]">{aed(calc.loan)}</b></div>
             <div className="flex justify-between"><span>Monthly EMI (@ {ratePct}%)</span><b>{aed(calc.emi)} / mo</b></div>
             <div className="flex justify-between"><span>CBUAE +2% Stress EMI</span><b>{aed(calc.stressEmi)} / mo</b></div>
@@ -232,14 +232,14 @@ export default function MortgageDeskPage() {
             </div>
             <div className="pt-2 border-t border-white/15 flex justify-between text-sm">
               <span>Total Cash-to-Close (incl. DLD 4% + Fees)</span>
-              <b className="text-[#d4a752]">{aed(calc.cashToClose)}</b>
+              <b className="text-[#8ec0e2]">{aed(calc.cashToClose)}</b>
             </div>
           </div>
         </div>
 
         <div className="lg:col-span-7 rounded-3xl border border-line bg-card p-5 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="m-0 text-[15px] font-bold text-ink flex items-center gap-2"><Building2 size={16} className="text-[#8a621c]" /> UAE Partner Bank Benchmarks</h3>
+            <h3 className="m-0 text-[15px] font-bold text-ink flex items-center gap-2"><Building2 size={16} className="text-[#235576]" /> UAE Partner Bank Benchmarks</h3>
             <Link to="/e/mortgage_cases" className="text-xs font-bold text-[#2563eb] no-underline">All Cases ({cases.length}) →</Link>
           </div>
           <div className="overflow-x-auto">

@@ -272,7 +272,7 @@ export function ShabibCatalogStudioTab() {
               type="button"
               onClick={() => { setEntity(item.id as CatalogEntity); setSelectedRecordId('') }}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
-                entity === item.id ? 'border-[#0f2a33] bg-[#0f2a33] text-[#d4a752]' : 'border-line bg-white text-ink'
+                entity === item.id ? 'border-[#101823] bg-[#101823] text-[#8ec0e2]' : 'border-line bg-white text-ink'
               }`}
             >
               <item.icon size={13} /> {item.label}
@@ -377,7 +377,7 @@ export function ShabibCatalogStudioTab() {
             <input className="input" placeholder="Custom PPTX Deck URL (optional)" value={f.ppt_url} onChange={e => setF({ ...f, ppt_url: e.target.value })} />
           </div>
 
-          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45]">
+          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#101823] text-[#8ec0e2] hover:bg-[#1c2a3a]">
             <Sparkles size={15} /> Create {entity.slice(0, -1)} + Apply Custom Brochure Theme
           </button>
         </form>
@@ -386,7 +386,7 @@ export function ShabibCatalogStudioTab() {
         <div className="lg:col-span-5 rounded-xl border border-line bg-card p-5 space-y-4 shadow-xs">
           <div className="flex items-center justify-between">
             <h3 className="m-0 text-[15px] font-bold text-ink flex items-center gap-2">
-              <Palette size={16} className="text-[#9a7228]" /> Brochure Look &amp; Template Customizer
+              <Palette size={16} className="text-[#235576]" /> Brochure Look &amp; Template Customizer
             </h3>
             {defaultThemeQ.data?.theme && (
               <button
@@ -432,7 +432,7 @@ export function ShabibCatalogStudioTab() {
                   type="button"
                   onClick={() => applyPreset(p.key)}
                   className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs cursor-pointer transition-all ${
-                    theme.preset === p.key ? 'border-[#0f2a33] bg-soft font-bold' : 'border-line bg-white hover:bg-soft/40'
+                    theme.preset === p.key ? 'border-[#101823] bg-soft font-bold' : 'border-line bg-white hover:bg-soft/40'
                   }`}
                 >
                   <span>{p.label}</span>

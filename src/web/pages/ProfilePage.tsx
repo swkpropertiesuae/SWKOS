@@ -76,7 +76,7 @@ function MyProfileCard() {
   return (
     <form onSubmit={save} className="web-card mb-4 grid gap-6 p-6 md:grid-cols-[180px_1fr]">
       <div className="flex flex-col items-center gap-3">
-        <span className="flex size-36 items-center justify-center overflow-hidden rounded-full bg-[#0f2a33] text-3xl font-semibold text-[#d4a752] ring-4 ring-white shadow-[0_10px_28px_rgba(15,42,51,0.14)]">
+        <span className="flex size-36 items-center justify-center overflow-hidden rounded-full bg-[#101823] text-3xl font-semibold text-[#8ec0e2] ring-4 ring-white shadow-[0_10px_28px_rgba(15,42,51,0.14)]">
           {photo ? <img src={photo} alt="Your profile photo" className="size-full object-cover object-top" /> : p.name.split(' ').map(x => x[0]).slice(0, 2).join('')}
         </span>
         <label className="web-btn light cursor-pointer" style={{ height: 38 }}><Camera size={14} /> {p.has_photo ? 'Change photo' : 'Upload photo'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={e => { void choose(e.target.files?.[0]); e.target.value = '' }} /></label>

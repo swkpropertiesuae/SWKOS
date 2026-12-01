@@ -107,7 +107,7 @@
     border-color: var(--line) !important;
     color: var(--ink) !important;
   }
-  html[data-ui-customized='1'][data-theme='dark'] .swk-ops-sheet :where(.text-\[\#0f2a33\], .text-\[\#121212\], .text-ink) {
+  html[data-ui-customized='1'][data-theme='dark'] .swk-ops-sheet :where(.text-\[\#101823\], .text-\[\#121212\], .text-ink) {
     color: var(--ink) !important;
   }
   html[data-ui-customized='1'][data-theme='dark'] .swk-ops-sheet :where(.text-\[\#475569\], .text-muted) {
@@ -115,7 +115,7 @@
   }
 
   /* Text ink override inside workspace */
-  html[data-ui-customized='1'] .swk-main :where(.text-\[\#0f2a33\], .text-\[\#0a0b0e\], .text-\[\#121212\], .text-ink):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
+  html[data-ui-customized='1'] .swk-main :where(.text-\[\#101823\], .text-\[\#0a0b0e\], .text-\[\#121212\], .text-ink):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
     color: var(--ink) !important;
   }
   html[data-ui-customized='1'] .swk-main :where(.text-\[\#4b5262\], .text-\[\#5b616e\], .text-\[\#5b6778\], .text-\[\#475569\], .text-\[\#64748b\], .text-muted):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
@@ -124,8 +124,8 @@
 
   /* Dark Executive Feature Cards (matte flat custom color, crisp white ink) */
   html[data-ui-customized='1'] .swk-gloss-black {
-    background: var(--swk-ui-gloss-bg, #0f2a33) !important;
-    border-color: color-mix(in srgb, var(--swk-ui-accent, #9a7228) 45%, transparent) !important;
+    background: var(--swk-ui-gloss-bg, #101823) !important;
+    border-color: color-mix(in srgb, var(--swk-ui-accent, #235576) 45%, transparent) !important;
     border-radius: var(--radius) !important;
   }
   html[data-ui-customized='1'] .swk-gloss-black :where(h1, h2, h3, h4, .text-white) {
@@ -152,9 +152,9 @@
 
   /* Primary Buttons (clean flat fill) */
   html[data-ui-customized='1'] :where(.btn:not(.outline):not(.ghost):not(.red):not(.emerald):not(.grey), .swk-btn:not(.swk-btn-outline):not(.swk-btn-ghost), .swk-create):not(.swk-customise-studio-panel *) {
-    background: var(--swk-ui-btn-bg, #0f2a33) !important;
+    background: var(--swk-ui-btn-bg, #101823) !important;
     color: var(--swk-ui-btn-text, #ffffff) !important;
-    border-color: var(--swk-ui-btn-bg, #0f2a33) !important;
+    border-color: var(--swk-ui-btn-bg, #101823) !important;
   }
   html[data-ui-customized='1'] :where(.btn.outline, .swk-btn-outline):not(.swk-customise-studio-panel *) {
     background: var(--card) !important;
@@ -187,25 +187,25 @@
   font-weight: 400 !important;
   letter-spacing: -0.006em !important;
   background-color: #ffffff !important;
-  color: #0f2a33 !important;
+  color: #101823 !important;
   border-color: #e2e6ec !important;
 }
 .swk-customise-studio-panel input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
 .swk-customise-studio-panel select {
   background-color: #ffffff !important;
-  color: #0f2a33 !important;
+  color: #101823 !important;
   border-color: #cbd5e1 !important;
 }
 
 /* ---------------- 2. HIGHLIGHT FEATURE SYSTEM ---------------- */
 .swk-ui-highlighted {
   position: relative;
-  border-color: var(--swk-ui-highlight, #9a7228) !important;
-  box-shadow: 0 0 0 1px var(--swk-ui-highlight, #9a7228) !important;
+  border-color: var(--swk-ui-highlight, #235576) !important;
+  box-shadow: 0 0 0 1px var(--swk-ui-highlight, #235576) !important;
 }
 html[data-ui-highlight='vivid'] .swk-ui-highlighted:not(.swk-gloss-black) {
-  background-color: var(--swk-ui-highlight-bg, #fbf8f1) !important;
-  box-shadow: 0 0 0 2px var(--swk-ui-highlight, #9a7228) !important;
+  background-color: var(--swk-ui-highlight-bg, #eef4f9) !important;
+  box-shadow: 0 0 0 2px var(--swk-ui-highlight, #235576) !important;
 }
 html[data-ui-highlight='off'] .swk-ui-highlighted {
   box-shadow: none !important;
@@ -213,7 +213,7 @@ html[data-ui-highlight='off'] .swk-ui-highlighted {
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-main a:hover,
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .card:hover,
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
-  border-color: color-mix(in srgb, var(--swk-ui-highlight, #9a7228) 65%, transparent);
+  border-color: color-mix(in srgb, var(--swk-ui-highlight, #235576) 65%, transparent);
 }
 
 /* ---------------- 3. DOCKABLE PINNED QUICK-LAUNCH BAR ---------------- */
@@ -224,7 +224,7 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
   gap: 6px;
   background: var(--swk-ui-header-bg, var(--card));
   border-color: var(--line, #e2e6ec);
-  color: var(--ink, #0f2a33);
+  color: var(--ink, #101823);
 }
 .swk-pin-dock--top {
   width: 100%;
@@ -303,7 +303,7 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
   border-radius: 6px;
   border: 1px solid var(--line, #e2e6ec);
   background: var(--card, #ffffff);
-  color: var(--ink, #0f2a33);
+  color: var(--ink, #101823);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -312,7 +312,7 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
 }
 .swk-pin-pill:hover {
   background: var(--hover, #f1f5f9);
-  border-color: var(--swk-ui-highlight, #9a7228);
+  border-color: var(--swk-ui-highlight, #235576);
 }
 .swk-pin-pill.is-dragging {
   opacity: 0.5;

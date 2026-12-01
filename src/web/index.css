@@ -28,20 +28,20 @@
   --font-display: 'Switzer', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-obsidian: #0f2a33;
-  --color-navy: #0f2a33;
-  --color-midnight: #163a45;
+  --color-obsidian: #101823;
+  --color-navy: #101823;
+  --color-midnight: #1c2a3a;
   --color-graphite: #1e293b;
   --color-emerald: #166534;
   --color-mint-live: #15803d;
-  --color-fold: #0f2a33;
+  --color-fold: #101823;
   --color-signal: #9f1239;
-  --color-champ: #9a7228;
+  --color-champ: #235576;
   --color-oasis: #166534;
   --color-dune: #9f1239;
-  --color-ocean: #1e4e68;
+  --color-ocean: #235576;
   --color-teal: #0f6266;
-  --color-copper: #9a7228;
+  --color-copper: #235576;
   --color-violet: #334155;
   --color-pearl: #ffffff;
   --color-champagne: #faf8f4;
@@ -50,7 +50,7 @@
   --color-sand: #f4f1ea;
   --color-lilac: #f8f9fb;
   --color-blush: #fff1f2;
-  --color-gold: #c89b3c;
+  --color-gold: #2f6d96;
 }
 
 @theme inline {

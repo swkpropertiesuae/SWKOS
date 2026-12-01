@@ -171,7 +171,7 @@ export default function MarketPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               {/* Left 5 cols: Stock Ticker Card + 15-Year Forecast */}
               <div className="lg:col-span-5 space-y-4">
-                <div className="rounded-2xl p-4 text-white border border-[#8a621c]/25" style={{ background: 'linear-gradient(135deg, #0f2a33 0%, #0f2a33 100%)' }}>
+                <div className="rounded-2xl p-4 text-white border border-[#235576]/25" style={{ background: 'linear-gradient(135deg, #101823 0%, #101823 100%)' }}>
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="text-[11px] uppercase tracking-widest text-[#f8f5ef] font-bold">{companionArea.ticker} · {companionArea.segment} Index</div>
@@ -198,7 +198,7 @@ export default function MarketPage() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-[#f4f0e8] bg-[#ffffff] p-4">
+                <div className="rounded-2xl border border-[#eef3f8] bg-[#ffffff] p-4">
                   <div className="flex items-center justify-between mb-2">
                     <div className="text-xs font-extrabold uppercase tracking-wider text-ink flex items-center gap-1.5">
                       <TrendingUp size={14} className="text-[#16363f]" /> 15-Year Future Trajectory (2026 → 2041)
@@ -208,8 +208,8 @@ export default function MarketPage() {
                   <p className="text-xs text-muted mb-3">{companionArea.future15YearOutlook}</p>
                   <div className="space-y-2">
                     {(companionArea.forecast15Y ?? []).map((f: any) => (
-                      <div key={f.year} className="flex items-center justify-between gap-2 text-xs p-2 rounded-xl bg-white border border-[#f4f0e8]">
-                        <span className="font-mono font-extrabold text-[#0f2a33] bg-[#f8f5ef]/40 px-2 py-0.5 rounded">{f.year}</span>
+                      <div key={f.year} className="flex items-center justify-between gap-2 text-xs p-2 rounded-xl bg-white border border-[#eef3f8]">
+                        <span className="font-mono font-extrabold text-[#101823] bg-[#f8f5ef]/40 px-2 py-0.5 rounded">{f.year}</span>
                         <span className="flex-1 text-muted truncate" title={f.catalyst}>{f.catalyst}</span>
                         <span className="font-mono font-extrabold text-[#16363f]">AED {num(f.projectedPpsf)}/sqft</span>
                       </div>
@@ -240,7 +240,7 @@ export default function MarketPage() {
                             toast.error('Clipboard unavailable')
                           }
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#0f2a33] text-[#f8f5ef] hover:opacity-90 transition"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#101823] text-[#f8f5ef] hover:opacity-90 transition"
                       >
                         <Sparkles size={11} /> {kw} <Copy size={10} />
                       </button>
@@ -249,7 +249,7 @@ export default function MarketPage() {
                   <div className="space-y-2 mt-2">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Verbatim Site-Visit Pitch Lines (What to Tell the Client):</div>
                     {(companionArea.fieldVisitPitchScript ?? []).map((line: string, idx: number) => (
-                      <div key={idx} className="p-2.5 rounded-xl bg-white border border-[#f4f0e8] text-xs font-medium text-ink flex items-start justify-between gap-2">
+                      <div key={idx} className="p-2.5 rounded-xl bg-white border border-[#eef3f8] text-xs font-medium text-ink flex items-start justify-between gap-2">
                         <span><strong className="text-[#7E3039]">#{idx + 1}:</strong> “{line}”</span>
                         <button
                           type="button"
@@ -272,7 +272,7 @@ export default function MarketPage() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="rounded-2xl border border-[#f4f0e8] bg-white p-3.5 text-xs space-y-2">
+                  <div className="rounded-2xl border border-[#eef3f8] bg-white p-3.5 text-xs space-y-2">
                     <div className="font-extrabold uppercase tracking-wider text-ink flex items-center gap-1.5">
                       <MapPin size={14} className="text-[#16363f]" /> What’s Nearby ({companionArea.name})
                     </div>
@@ -281,7 +281,7 @@ export default function MarketPage() {
                     <div className="flex items-start gap-1.5"><GraduationCap size={13} className="text-muted flex-none mt-0.5" /> <span><strong>Schools:</strong> {(companionArea.nearby?.schools ?? []).join(' · ')}</span></div>
                     <div className="flex items-start gap-1.5"><Hospital size={13} className="text-muted flex-none mt-0.5" /> <span><strong>Hospitals:</strong> {(companionArea.nearby?.hospitals ?? []).join(' · ')}</span></div>
                   </div>
-                  <div className="rounded-2xl border border-[#f4f0e8] bg-white p-3.5 text-xs space-y-2">
+                  <div className="rounded-2xl border border-[#eef3f8] bg-white p-3.5 text-xs space-y-2">
                     <div className="font-extrabold uppercase tracking-wider text-ink flex items-center gap-1.5">
                       <Building2 size={14} className="text-[#16363f]" /> Ongoing Flagship Projects & Catalysts
                     </div>
@@ -363,7 +363,7 @@ export default function MarketPage() {
           >
             <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
               {(pulseQ.data?.news ?? []).map((n: any) => (
-                <div key={n.id} className="p-3 rounded-2xl border border-[#f4f0e8] bg-[#ffffff] space-y-1.5">
+                <div key={n.id} className="p-3 rounded-2xl border border-[#eef3f8] bg-[#ffffff] space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <Pill tone={n.impact_level?.includes('High') ? 'champ' : 'navy'}>{n.category}</Pill>
                     <span className="text-[11px] text-muted">{n.published_date} · {n.source_name}</span>
@@ -371,7 +371,7 @@ export default function MarketPage() {
                   <div className="font-bold text-sm text-ink">{n.headline}</div>
                   <p className="text-xs text-muted">{n.summary}</p>
                   {n.client_pitch_talking_point && (
-                    <div className="p-2 rounded-xl bg-white border border-[#f4f0e8] text-xs text-[#16363f] font-semibold">
+                    <div className="p-2 rounded-xl bg-white border border-[#eef3f8] text-xs text-[#16363f] font-semibold">
                       <strong>Client talking point:</strong> {n.client_pitch_talking_point}
                     </div>
                   )}
@@ -390,7 +390,7 @@ export default function MarketPage() {
           actions={<Link to="/toolkit" className="swk-btn swk-btn-ghost !h-8 !text-xs">Open Full Toolkit <ArrowUpRight size={13} /></Link>}
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-5 space-y-3 p-4 rounded-2xl bg-[#ffffff] border border-[#f4f0e8]">
+            <div className="lg:col-span-5 space-y-3 p-4 rounded-2xl bg-[#ffffff] border border-[#eef3f8]">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="label">Property Price (AED)</label>
@@ -416,16 +416,16 @@ export default function MarketPage() {
                   <input className="input" type="number" step="5000" value={mIncome} onChange={e => setMIncome(Number(e.target.value))} />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#f4f0e8] text-center">
-                <div className="p-2.5 rounded-xl bg-white border border-[#f4f0e8]">
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#eef3f8] text-center">
+                <div className="p-2.5 rounded-xl bg-white border border-[#eef3f8]">
                   <div className="text-[11px] text-muted">Max Loan ({Math.round(mPlan.appliedLtv * 100)}% LTV)</div>
                   <div className="font-display font-bold text-sm text-ink">{aed(mPlan.loan, { compact: true })}</div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white border border-[#f4f0e8]">
+                <div className="p-2.5 rounded-xl bg-white border border-[#eef3f8]">
                   <div className="text-[11px] text-muted">Monthly EMI</div>
                   <div className="font-display font-extrabold text-sm text-[#16363f]">{aed(mPlan.emi)}/mo</div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white border border-[#f4f0e8]">
+                <div className="p-2.5 rounded-xl bg-white border border-[#eef3f8]">
                   <div className="text-[11px] text-muted">CBUAE DBR Ratio</div>
                   <div className={`font-display font-bold text-sm ${mPlan.dbrOk ? 'text-[#16363f]' : 'text-[#7E3039]'}`}>
                     {pct(mPlan.dbr * 100, 1)} {mPlan.dbrOk ? 'Within limit' : 'Above 50%'}
@@ -489,7 +489,7 @@ export default function MarketPage() {
                 key={em}
                 type="button"
                 onClick={() => { setEmirateFilter(em); setCommVisible(24) }}
-                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${emirateFilter === em ? 'bg-[#8a621c] text-white border-[#8a621c]' : 'bg-white text-ink border-[#f4f0e8]'}`}
+                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${emirateFilter === em ? 'bg-[#235576] text-white border-[#235576]' : 'bg-white text-ink border-[#eef3f8]'}`}
               >
                 {em}
               </button>
@@ -499,7 +499,7 @@ export default function MarketPage() {
                 key={seg}
                 type="button"
                 onClick={() => { setSegFilter(seg); setCommVisible(24) }}
-                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${segFilter === seg ? 'bg-[#0f2a33] text-white border-[#0f2a33]' : 'bg-white text-ink border-[#f4f0e8]'}`}
+                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${segFilter === seg ? 'bg-[#101823] text-white border-[#101823]' : 'bg-white text-ink border-[#eef3f8]'}`}
               >
                 {seg}
               </button>
@@ -511,7 +511,7 @@ export default function MarketPage() {
             const ours = props.filter(p => matchCommunity(p)?.id === c.id).length
             return (
               <motion.button key={c.id} type="button" onClick={() => { setOpen(c); if (c.code) setCompanionCode(c.code) }} whileTap={{ scale: 0.98 }}
-                className="text-left block w-full rounded-[20px] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#8a621c]/50"
+                className="text-left block w-full rounded-[20px] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#235576]/50"
                 aria-label={`Open ${c.name} market detail`}>
                 <PhotoCard src={c.image} title={`${c.name} (${c.ticker ?? c.code})`}
                   subtitle={`${c.emirate} · ${aed(c.ppsf)}/sq ft · ${pct(c.yieldPct)} gross · SC AED ${c.serviceCharge}/sq ft`}
@@ -537,7 +537,7 @@ export default function MarketPage() {
             {[...COMMUNITIES].sort((a, b) => b.yieldPct - a.yieldPct).slice(0, 12).map((c, i) => (
               <div key={c.id} className="grid grid-cols-[minmax(0,155px)_1fr_auto] items-center gap-3">
                 <button type="button" onClick={() => { setOpen(c); if (c.code) setCompanionCode(c.code) }} className="text-[13px] font-semibold text-ink truncate text-left hover:underline">{c.name}</button>
-                <div className="h-2.5 rounded-full overflow-hidden" style={{ background: '#f4f0e8' }}>
+                <div className="h-2.5 rounded-full overflow-hidden" style={{ background: '#eef3f8' }}>
                   <motion.div className="h-full rounded-full" style={{ background: i < 3 ? SWK.oasis : SWK.navy }} initial={{ width: 0 }} whileInView={{ width: `${(c.yieldPct / 8.5) * 100}%` }} viewport={{ once: true }} transition={{ duration: 1, delay: i * 0.04, ease: [0.16, 1, 0.3, 1] }} />
                 </div>
                 <span className="text-[13px] font-semibold tabular-nums text-ink">{pct(c.yieldPct)}</span>
@@ -577,7 +577,7 @@ function Ticker({ onPick }: { onPick: (c: Community) => void }) {
           <div className="swk-ticker" aria-label="Community price ticker">
             {items.map((c, i) => (
               <button key={`${c.id}-${i}`} type="button" onClick={() => onPick(c)} tabIndex={i >= base.length ? -1 : 0} aria-hidden={i >= base.length || undefined}
-                className="flex items-center gap-2.5 px-5 py-3 whitespace-nowrap border-r border-[#f4f0e8] hover:bg-[#ffffff] transition-colors">
+                className="flex items-center gap-2.5 px-5 py-3 whitespace-nowrap border-r border-[#eef3f8] hover:bg-[#ffffff] transition-colors">
                 <span className="font-mono text-[11px] font-bold text-[#16363f]">{c.ticker}</span>
                 <span className="text-[13px] font-semibold text-ink">{c.name}</span>
                 <span className="text-[13px] tabular-nums text-muted">AED {num(c.ppsf)}/sqft</span>
@@ -618,7 +618,7 @@ function TrendCard() {
             const on = sel.includes(c.id)
             return (
               <motion.button key={c.id} type="button" layout onClick={() => toggle(c.id)} aria-pressed={on} whileTap={{ scale: 0.95 }}
-                className={cls('inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11.5px] font-semibold border transition-colors', on ? 'text-white' : 'text-ink bg-white border-[#e6e0d4] hover:border-[#8a621c]')}
+                className={cls('inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11.5px] font-semibold border transition-colors', on ? 'text-white' : 'text-ink bg-white border-[#e6e0d4] hover:border-[#235576]')}
                 style={on ? { background: colorOf(c.id), borderColor: colorOf(c.id) } : undefined}>
                 {on ? <Check size={12} /> : <span className="w-2 h-2 rounded-full" style={{ background: colorOf(c.id) }} />}{c.name}
               </motion.button>
@@ -635,7 +635,7 @@ function TrendCard() {
                   </linearGradient>
                 ))}
               </defs>
-              <CartesianGrid stroke="#f4f0e8" vertical={false} />
+              <CartesianGrid stroke="#eef3f8" vertical={false} />
               <XAxis dataKey="q" tick={{ fontSize: 11, fill: SWK.muted }} axisLine={false} tickLine={false} />
               <YAxis tickFormatter={m.axis} tick={{ fontSize: 11, fill: SWK.muted }} axisLine={false} tickLine={false} width={48} domain={['auto', 'auto']} />
               <Tooltip contentStyle={{ borderRadius: 12, border: `1px solid ${SWK.line}`, fontSize: 12 }} formatter={(v: any, k: any) => [m.fmt(Number(v)), COMMUNITIES.find(c => c.id === k)?.name ?? k]} />
@@ -670,7 +670,7 @@ function ScatterCard({ onPick }: { onPick: (c: Community) => void }) {
         <div className="absolute right-3 bottom-10 text-[11px] font-semibold uppercase tracking-wider pointer-events-none" style={{ color: SWK.champDeep }}>Prime · capital growth</div>
         <ResponsiveContainer width="100%" height="100%">
           <ScatterChart margin={{ top: 22, right: 20, bottom: 8, left: 0 }}>
-            <CartesianGrid stroke="#f4f0e8" />
+            <CartesianGrid stroke="#eef3f8" />
             <XAxis type="number" dataKey="x" name="Price/sqft" tickFormatter={v => `${(v / 1000).toFixed(1)}k`} tick={{ fontSize: 11, fill: SWK.muted }} domain={[minX, maxX]} />
             <YAxis type="number" dataKey="y" name="Yield" tickFormatter={v => `${v}%`} tick={{ fontSize: 11, fill: SWK.muted }} domain={[minY, maxY]} width={44} />
             <ZAxis type="number" dataKey="z" range={[120, 900]} />
@@ -713,7 +713,7 @@ function PortfolioCard({ props, loading }: { props: Prop[]; loading: boolean }) 
               {(['Below market', 'At market', 'Premium'] as const).map(k => {
                 const n = tracked.filter(r => verdict(r.diff!).t === k).length
                 return (
-                  <div key={k} className="rounded-2xl border border-[#f4f0e8] bg-[#ffffff] p-3">
+                  <div key={k} className="rounded-2xl border border-[#eef3f8] bg-[#ffffff] p-3">
                     <div className="text-[11px] uppercase tracking-wider font-semibold text-muted">{k}</div>
                     <div className="font-display text-[24px] font-semibold text-ink"><AnimatedNumber value={n} /></div>
                   </div>
@@ -755,7 +755,7 @@ function PositionBar({ diff }: { diff: number }) {
   const clamp = Math.max(-50, Math.min(50, diff))
   const color = diff < -5 ? SWK.oasis : diff > 5 ? SWK.champDeep : SWK.navy
   return (
-    <div className="relative h-2.5 rounded-full" style={{ background: '#f4f0e8' }} aria-label={`${diff.toFixed(1)}% vs market`}>
+    <div className="relative h-2.5 rounded-full" style={{ background: '#eef3f8' }} aria-label={`${diff.toFixed(1)}% vs market`}>
       <div className="absolute top-[-3px] bottom-[-3px] w-px left-1/2" style={{ background: SWK.muted }} />
       <motion.div className="absolute top-0 bottom-0 rounded-full" style={{ background: color, [clamp < 0 ? 'right' : 'left']: '50%' }}
         initial={{ width: 0 }} whileInView={{ width: `${Math.abs(clamp)}%` }} viewport={{ once: true }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} />
@@ -773,7 +773,7 @@ function CommunityDrawer({ c, companion, props, onClose }: { c: Community; compa
   const rent = [{ k: 'Studio', v: c.rentStudio }, { k: '1 BR', v: c.rent1 }, { k: '2 BR', v: c.rent2 }, { k: '3 BR', v: c.rent3 }]
   return (
     <>
-      <motion.div className="fixed inset-0 z-[80] bg-[#0f2a33]/45 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+      <motion.div className="fixed inset-0 z-[80] bg-[#101823]/45 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
       <motion.aside role="dialog" aria-modal="true" aria-label={`${c.name} market detail`}
         className="fixed right-0 top-0 bottom-0 z-[81] w-full sm:w-[560px] bg-[#f8f5ef] shadow-2xl overflow-y-auto"
         initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', stiffness: 260, damping: 32 }}>
@@ -798,7 +798,7 @@ function CommunityDrawer({ c, companion, props, onClose }: { c: Community; compa
               { l: 'Gross yield', v: <AnimatedNumber value={c.yieldPct} format={v => pct(v, 1)} />, s: <span className="text-[11px] text-muted">index rents</span> },
               { l: 'Service charge', v: <AnimatedNumber value={c.serviceCharge} format={v => `AED ${v.toFixed(0)}`} />, s: <span className="text-[11px] text-muted">per sq ft / yr</span> },
             ].map(x => (
-              <div key={x.l} className="rounded-2xl bg-white border border-[#f4f0e8] p-3">
+              <div key={x.l} className="rounded-2xl bg-white border border-[#eef3f8] p-3">
                 <div className="text-[10.5px] uppercase tracking-wider font-semibold text-muted">{x.l}</div>
                 <div className="font-display text-[20px] font-semibold text-ink">{x.v}</div>
                 <div className="mt-1">{x.s}</div>
@@ -807,19 +807,19 @@ function CommunityDrawer({ c, companion, props, onClose }: { c: Community; compa
           </motion.div>
 
           {companion && (
-            <motion.div variants={drawerItem} className="rounded-2xl bg-white border border-[#f4f0e8] p-4 space-y-2.5">
+            <motion.div variants={drawerItem} className="rounded-2xl bg-white border border-[#eef3f8] p-4 space-y-2.5">
               <div className="font-bold text-sm text-ink flex items-center gap-1.5">
                 <Flame size={15} className="text-[#7E3039]" /> Site-Visit Closing Keywords & 15-Year Outlook
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {(companion.closingKeywords ?? []).map((kw: string) => (
-                  <span key={kw} className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0f2a33] text-[#f8f5ef]">{kw}</span>
+                  <span key={kw} className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#101823] text-[#f8f5ef]">{kw}</span>
                 ))}
               </div>
               <p className="text-xs text-muted">{companion.future15YearOutlook}</p>
               <div className="space-y-1.5 pt-1">
                 {(companion.fieldVisitPitchScript ?? []).map((line: string, i: number) => (
-                  <div key={i} className="p-2 rounded-xl bg-[#ffffff] border border-[#f4f0e8] text-xs font-medium text-ink">
+                  <div key={i} className="p-2 rounded-xl bg-[#ffffff] border border-[#eef3f8] text-xs font-medium text-ink">
                     “{line}”
                   </div>
                 ))}
@@ -827,13 +827,13 @@ function CommunityDrawer({ c, companion, props, onClose }: { c: Community; compa
             </motion.div>
           )}
 
-          <motion.div variants={drawerItem} className="rounded-2xl bg-white border border-[#f4f0e8] p-4">
+          <motion.div variants={drawerItem} className="rounded-2xl bg-white border border-[#eef3f8] p-4">
             <div className="flex items-center justify-between mb-2"><b className="text-[14px] text-ink">RERA rent index (annual)</b><Pill tone="navy">Indicative</Pill></div>
             <div className="h-[190px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={rent} margin={{ top: 18, right: 4, left: 0, bottom: 0 }}>
                   <defs><linearGradient id="mk-rent" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={SWK.navy} /><stop offset="100%" stopColor={SWK.ocean} /></linearGradient></defs>
-                  <CartesianGrid stroke="#f4f0e8" vertical={false} />
+                  <CartesianGrid stroke="#eef3f8" vertical={false} />
                   <XAxis dataKey="k" tick={{ fontSize: 11, fill: SWK.muted }} axisLine={false} tickLine={false} />
                   <YAxis hide />
                   <Tooltip cursor={{ fill: '#f8f5ef' }} formatter={(v: any) => [aed(Number(v)), 'Avg rent']} contentStyle={{ borderRadius: 12, fontSize: 12 }} />
@@ -845,7 +845,7 @@ function CommunityDrawer({ c, companion, props, onClose }: { c: Community; compa
             </div>
           </motion.div>
 
-          <motion.div variants={drawerItem} className="rounded-2xl bg-white border border-[#f4f0e8] p-4 flex items-center gap-4">
+          <motion.div variants={drawerItem} className="rounded-2xl bg-white border border-[#eef3f8] p-4 flex items-center gap-4">
             <ProgressRing value={c.offPlanShare} size={96} color={SWK.champ} sub="off-plan" />
             <div className="min-w-0 flex-1 text-[13px]">
               <div className="swk-kv"><span>Quarterly transactions</span><b>{num(c.transactionsQ)}</b></div>
@@ -854,7 +854,7 @@ function CommunityDrawer({ c, companion, props, onClose }: { c: Community; compa
             </div>
           </motion.div>
 
-          <motion.div variants={drawerItem} className="rounded-2xl bg-white border border-[#f4f0e8] p-4">
+          <motion.div variants={drawerItem} className="rounded-2xl bg-white border border-[#eef3f8] p-4">
             <div className="flex items-center justify-between mb-1"><b className="text-[14px] text-ink">SWK listings in {c.name}</b><Pill tone={ours.length ? 'oasis' : 'grey'}>{ours.length}</Pill></div>
             {ours.length === 0 ? <p className="text-[12.5px] text-muted py-3">No SWK inventory matched yet — a mandate opportunity. Raise a Form A or source a 3rd-party A2A partner in this community.</p> : ours.map(p => {
               const pr = Number(p.price) || Number(p.list_price) || 0
