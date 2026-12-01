@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Matches the legacy launcher PNGs and the iOS app icon. -->
-    <color name="ic_launcher_background">#141417</color>
+    <!-- Matches SWK Primary Midnight Navy (#101823) brand app icon. -->
+    <color name="ic_launcher_background">#101823</color>
 </resources>

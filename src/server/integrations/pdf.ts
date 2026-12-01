@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { chromium,type Browser } from 'playwright-core'
 import { corporatePdfFooter } from '../../shared/corporate-footer'
+import type { DocumentCustomization } from '../../shared/document-customization'
 import { publicSettings } from '../settings'
 import { config } from '../config'
 import { bad } from '../util'
@@ -79,7 +80,16 @@ async function getBrowser(): Promise<Browser> {
 }
 
 /** Render one of the app's own print pages to a PDF, authenticated with the requester's session cookie. */
-export async function renderPrintPdf(printPath: string, cookie: { name: string; value: string }, opts: { landscape?: boolean; pageNumbers?: boolean; footerText?: string } = {}): Promise<Buffer> {
+export async function renderPrintPdf(
+  printPath: string,
+  cookie: { name: string; value: string },
+  opts: {
+    landscape?: boolean
+    pageNumbers?: boolean
+    footerText?: string
+    customization?: DocumentCustomization
+  } = {},
+): Promise<Buffer> {
   if (!/^\/print\/[\w-]+\/[\w,-]+(\?[\w=&,%-]*)?$/.test(printPath)) throw bad('Invalid print path')
   await acquireRenderSlot()
   let ctx: Awaited<ReturnType<Browser['newContext']>> | null = null
@@ -106,6 +116,11 @@ export async function renderPrintPdf(printPath: string, cookie: { name: string; 
     })
     await ctx.addCookies([{ name: cookie.name, value: cookie.value, domain: '127.0.0.1', path: '/', httpOnly: true, secure: false }])
     const page = await ctx.newPage()
+    if (opts.customization) {
+      await page.addInitScript((custom) => {
+        ;(window as any).__SWK_DOC_CUSTOMIZATION__ = custom
+      }, opts.customization)
+    }
     await page.goto(`${allowedOrigin}${printPath}`, { waitUntil: 'load', timeout: 30000 })
     await page.waitForSelector('.print-sheet[data-print-ready="true"]', { timeout: 25000 }).catch(async () => {
       const message = await page.locator('.print-sheet [role=alert]').first().textContent().catch(() => '')
@@ -118,9 +133,37 @@ export async function renderPrintPdf(printPath: string, cookie: { name: string; 
     await page.waitForTimeout(250)
     // Use Chromium's repeated footer area; reserve space on every page.
     await page.evaluate(() => document.documentElement.classList.add('pdf-export'))
-    await page.addStyleTag({ content: '@page { margin-bottom: 27mm !important; } .print-sheet { min-height: 0 !important; padding-bottom: 0 !important; }' })
-    const footerTemplate = corporatePdfFooter(publicSettings(), opts)
-    return Buffer.from(await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true, landscape: opts.landscape, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate, margin: { top: '10mm', bottom: '27mm', left: '10mm', right: '10mm' } }))
+    await page.addStyleTag({ content: '@page { margin-top: 0 !important; margin-left: 0 !important; margin-right: 0 !important; margin-bottom: 28mm !important; } .print-sheet { min-height: 0 !important; padding-bottom: 0 !important; box-shadow: none !important; } .print-document { min-height: 0 !important; }' })
+    const cust = opts.customization
+    const show = cust?.show
+    const effectivePageNumbers = show?.pageNumbers !== undefined ? show.pageNumbers : opts.pageNumbers
+    const effectiveFooterText = show?.footerNote === false
+      ? ''
+      : (cust?.letterhead?.footerNote !== undefined ? cust.letterhead.footerNote : opts.footerText)
+    const footerTemplate = corporatePdfFooter(publicSettings(), {
+      pageNumbers: effectivePageNumbers,
+      footerText: effectiveFooterText,
+      showFooter: show?.footer,
+      showFooterDivider: show?.footerDivider,
+      showFooterHq: show?.footerHq,
+      showFooterContact: show?.footerContact,
+      showFooterRegulatory: show?.footerRegulatory,
+      showBottomBar: show?.bottomBar,
+      overrides: cust?.letterhead,
+    })
+    const hasFooter = show?.footer !== false || show?.bottomBar !== false || effectivePageNumbers !== false
+    return Buffer.from(
+      await page.pdf({
+        format: 'A4',
+        printBackground: true,
+        preferCSSPageSize: true,
+        landscape: opts.landscape,
+        displayHeaderFooter: hasFooter,
+        headerTemplate: '<span></span>',
+        footerTemplate,
+        margin: { top: '0mm', bottom: hasFooter ? '28mm' : '10mm', left: '0mm', right: '0mm' },
+      }),
+    )
   } finally {
     await ctx?.close().catch(() => {})
     releaseRenderSlot()

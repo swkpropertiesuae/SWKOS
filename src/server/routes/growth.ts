@@ -2,15 +2,102 @@ import type { FastifyInstance } from 'fastify'
 import crypto from 'node:crypto'
 import { q } from '../db'
 import { bad,nowIso,fromCents } from '../util'
-import { getSetting } from '../settings'
+import { publicSettings } from '../settings'
 import { z } from 'zod'
 import { createRecord,getDef,patchRecord,SYSTEM_CTX } from '../engine'
 import { idOf,isSafeHttpUrl,need,safePublicBaseUrl } from './helpers'
 import { sendDraft,hashToken } from '../domain/followups'
+import { corporateFooterDetails } from '../../shared/corporate-footer'
 
 const esc = (v: any) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 const money = (cents: number) => 'AED ' + Math.round(fromCents(cents)).toLocaleString('en-US')
-const page = (title: string, inner: string) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 16px;color:#1c1c1c}h1{font-size:24px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}pre{white-space:pre-wrap;background:#f5f5f2;padding:16px;border-radius:12px}button{background:#ff5b1f;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:16px;cursor:pointer}input{padding:10px;border:1px solid #bbb;border-radius:8px;width:100%;box-sizing:border-box;margin:8px 0 14px}.ghost{background:#eee;color:#1c1c1c}</style>${inner}`
+
+const page = (title: string, inner: string, opts?: { toolbar?: string }) => {
+  const c = corporateFooterDetails(publicSettings())
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=swk-brand-v4">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=swk-brand-v4">
+<title>${esc(title)} — ${esc(c.name)}</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px 16px 40px; background: #edf1f5; color: #1a202c; font: 14px/1.55 'Lato', 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  .toolbar { max-width: 820px; margin: 0 auto 14px; background: #101823; color: #fff; border-radius: 12px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+  .toolbar button, .toolbar label { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22); border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer; font-weight: 600; }
+  .toolbar button.primary { background: #235576; border-color: #4f88b1; }
+  .sheet { position: relative; max-width: 820px; min-height: 1080px; margin: 0 auto; background: #fff; box-shadow: 0 12px 36px rgba(16,24,35,0.12); display: flex; flex-direction: column; overflow: hidden; }
+  .wm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 0; }
+  .wm img { width: 320px; opacity: 1; }
+  .bar-top, .bar-bot { width: 100%; display: block; position: relative; z-index: 2; }
+  .lh-head { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 42px 10px; }
+  .lh-logo { height: 48px; width: auto; object-fit: contain; }
+  .lh-hq { text-align: right; font-size: 11px; line-height: 1.4; color: #4a5568; }
+  .lh-hq strong { display: block; font-size: 12.5px; color: #101823; letter-spacing: 0.04em; }
+  .lh-hq .web { color: #235576; font-weight: 700; }
+  .lh-div { width: calc(100% - 84px); margin: 0 42px; display: block; position: relative; z-index: 2; }
+  .content { position: relative; z-index: 2; flex: 1; padding: 20px 42px 24px; }
+  h1 { font-size: 20px; margin: 0 0 8px; color: #101823; letter-spacing: 0.01em; }
+  .subject { border-left: 3.5px solid #235576; background: #f4f7fa; padding: 9px 14px; margin: 10px 0 16px; font-size: 13px; color: #101823; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12.5px; }
+  th { background: #101823; color: #fff; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 10.5px; padding: 8px 10px; text-align: left; }
+  td { padding: 9px 10px; border-bottom: 1px solid #d6dee6; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  a { color: #235576; font-weight: 600; }
+  pre { white-space: pre-wrap; background: #f4f7fa; border-left: 3px solid #235576; padding: 14px 16px; border-radius: 4px; font-family: inherit; }
+  form button { background: #101823; color: #fff; border: 0; border-radius: 8px; padding: 11px 18px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  form button.ghost { background: #edf1f5; color: #101823; margin-left: 8px; }
+  input[type=text], input:not([type=checkbox]) { padding: 10px; border: 1px solid #b4c0cc; border-radius: 8px; width: 100%; margin: 6px 0 14px; font-size: 14px; }
+  .lh-foot { position: relative; z-index: 2; padding: 0 42px 12px; }
+  .lh-fdiv { width: 100%; display: block; margin-bottom: 8px; }
+  .lh-fgrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; font-size: 9.5px; line-height: 1.4; color: #4a5568; }
+  .lh-fgrid strong { display: block; font-size: 8.5px; letter-spacing: 0.06em; color: #101823; margin-bottom: 2px; }
+  .lh-fgrid .c { text-align: center; }
+  .lh-fgrid .r { text-align: right; }
+  .lh-fgrid .web { color: #235576; font-weight: 700; }
+  .row-toggle { font-size: 11px; padding: 2px 7px; border-radius: 6px; border: 1px solid #d6dee6; background: #fff; color: #235576; cursor: pointer; }
+  .is-hidden { display: none !important; }
+  body.edit-mode [data-editable] { outline: 1px dashed rgba(35,85,118,0.45); outline-offset: 2px; border-radius: 3px; }
+  body.final-preview .edit-only { display: none !important; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .toolbar, .edit-only { display: none !important; }
+    .sheet { box-shadow: none; max-width: none; min-height: 297mm; }
+  }
+</style>
+</head>
+<body>
+${opts?.toolbar ?? ''}
+<div class="sheet">
+  <div class="wm" data-part="watermark"><img src="/brand/letterhead/watermark.png?v=swk-brand-v4" alt=""></div>
+  <img class="bar-top" data-part="topbar" src="/brand/letterhead/top-bar.png?v=swk-brand-v4" alt="">
+  <header class="lh-head" data-part="header">
+    <img class="lh-logo" src="/brand/letterhead/logo-cropped.png?v=swk-brand-v4" alt="${esc(c.name)}">
+    <div class="lh-hq" data-editable>
+      <strong>${esc(c.name.toUpperCase())}</strong>
+      <div>${esc(c.addressLine1)}</div>
+      ${c.addressLine2 ? `<div>${esc(c.addressLine2)}</div>` : ''}
+      <div class="web">${esc(c.primaryWebsite)}</div>
+    </div>
+  </header>
+  <img class="lh-div" data-part="header" src="/brand/letterhead/header-divider.png?v=swk-brand-v4" alt="">
+  <main class="content">${inner}</main>
+  <footer class="lh-foot" data-part="footer">
+    <img class="lh-fdiv" src="/brand/letterhead/footer-divider.png?v=swk-brand-v4" alt="">
+    <div class="lh-fgrid">
+      <div><strong>HEADQUARTERS</strong>${esc(c.addressLine1)}${c.addressLine2 ? `<br>${esc(c.addressLine2)}` : ''}</div>
+      <div class="c"><strong>DIRECT CONTACT</strong>${esc(c.phone)} | ${esc(c.email)}<br><span class="web">${esc(c.primaryWebsite)}</span></div>
+      <div class="r"><strong>REGULATORY</strong>DED License: ${esc(c.tradeLicense)}<br>RERA ORN: ${esc(c.orn)} | Dubai, UAE</div>
+    </div>
+  </footer>
+  <img class="bar-bot" data-part="footer" src="/brand/letterhead/bottom-bar.png?v=swk-brand-v4" alt="">
+</div>
+</body>
+</html>`
+}
 
 /** Reads phrases like "2 bed marina under 2.5m" into filters. */
 export function parseAsk(text: string) {
@@ -94,20 +181,47 @@ export default async function (app: FastifyInstance) {
     return { understood: f, results: hits }
   })
 
-  // Printable branded shortlist for a buyer.
+  // Printable branded shortlist for a buyer on Official SWK Corporate Letterhead with View / Hide / Edit controls.
   app.get('/api/growth/presentation', async (req, reply) => {
     need(req, 'properties', 'view')
     const ids = String((req.query as any).units ?? '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 30)
     if (!ids.length) throw bad('Choose at least one unit')
     const client = esc(String((req.query as any).client ?? '').slice(0, 80))
     const units = q.all(`SELECT u.*, p.title, p.sub_community, p.building_name FROM units u JOIN properties p ON p.id = u.property_id WHERE u.deleted_at IS NULL AND u.id IN (${ids.map(() => '?').join(',')})`, ...ids)
-    const rows = units.map(u => {
+    const rows = units.map((u, idx) => {
       const floorLink = isSafeHttpUrl(u.floor_plan_url) ? `<a href="${esc(u.floor_plan_url)}" rel="noopener noreferrer">Floor plan</a> ` : ''
       const tourLink = isSafeHttpUrl(u.virtual_tour_url) ? `<a href="${esc(u.virtual_tour_url)}" rel="noopener noreferrer">Virtual tour</a>` : ''
-      return `<tr><td><b>${esc(u.title)}</b><br>${esc(u.unit_no)} · ${esc(u.sub_community ?? u.building_name ?? '')}</td><td>${esc(u.bedrooms ?? '')} bed</td><td>${esc(u.area_sqft ?? '')} sq ft</td><td>${u.sale_price ? money(u.sale_price) : u.rent_annual ? money(u.rent_annual) + ' / yr' : ''}</td><td>${floorLink}${tourLink}</td></tr>`
+      return `<tr data-row="${idx}"><td data-editable><b>${esc(u.title)}</b><br>${esc(u.unit_no)} · ${esc(u.sub_community ?? u.building_name ?? '')}</td><td data-editable>${esc(u.bedrooms ?? '')} bed</td><td data-editable>${esc(u.area_sqft ?? '')} sq ft</td><td data-editable>${u.sale_price ? money(u.sale_price) : u.rent_annual ? money(u.rent_annual) + ' / yr' : ''}</td><td data-part="links">${floorLink}${tourLink}</td><td class="edit-only"><button type="button" class="row-toggle" onclick="this.closest('tr').classList.add('is-hidden')">Hide</button></td></tr>`
     }).join('')
+    const today = new Date().toISOString().slice(0, 10)
+    const toolbar = `<div class="toolbar">
+      <strong>View / Hide / Edit Shortlist</strong>
+      <label><input type="checkbox" checked onchange="document.querySelectorAll('[data-part=header],[data-part=topbar]').forEach(el=>el.classList.toggle('is-hidden',!this.checked))"> Header</label>
+      <label><input type="checkbox" checked onchange="document.querySelectorAll('[data-part=watermark]').forEach(el=>el.classList.toggle('is-hidden',!this.checked))"> Watermark</label>
+      <label><input type="checkbox" checked onchange="document.querySelectorAll('[data-part=footer]').forEach(el=>el.classList.toggle('is-hidden',!this.checked))"> Footer</label>
+      <label><input type="checkbox" checked onchange="document.querySelectorAll('[data-part=links]').forEach(el=>el.classList.toggle('is-hidden',!this.checked))"> Links</label>
+      <label><input type="checkbox" checked onchange="document.querySelectorAll('[data-part=disclaimer]').forEach(el=>el.classList.toggle('is-hidden',!this.checked))"> Disclaimer</label>
+      <button type="button" onclick="var b=document.body;var on=b.classList.toggle('edit-mode');b.classList.remove('final-preview');document.querySelectorAll('[data-editable]').forEach(el=>el.contentEditable=on?'true':'false');this.textContent=on?'Done Editing':'Edit Text on Page'">Edit Text on Page</button>
+      <button type="button" onclick="document.querySelectorAll('tr.is-hidden').forEach(el=>el.classList.remove('is-hidden'))">Show All Rows</button>
+      <button type="button" onclick="var b=document.body;b.classList.remove('edit-mode');document.querySelectorAll('[data-editable]').forEach(el=>el.contentEditable='false');var p=b.classList.toggle('final-preview');this.textContent=p?'Exit Final Preview':'Final Preview'">Final Preview</button>
+      <button type="button" class="primary" onclick="window.print()">Print / Save PDF</button>
+    </div>`
     reply.header('x-content-type-options', 'nosniff')
-    return reply.type('text/html; charset=utf-8').send(page('Property shortlist', `<h1>${esc(getSetting('company_name') || 'SWK Properties')}</h1><p>${client ? `Prepared for ${client}. ` : ''}${new Date().toISOString().slice(0, 10)}</p><table><tr><th>Property</th><th>Beds</th><th>Size</th><th>Price</th><th></th></tr>${rows}</table><p><small>Prices and availability are subject to change and do not form an offer. Use your browser Print / Save as PDF menu (Ctrl/Cmd+P) to export.</small></p>`))
+    return reply.type('text/html; charset=utf-8').send(page(
+      'Property Shortlist',
+      `<div style="display:flex;justify-content:space-between;font-size:12px;color:#4a5568;margin-bottom:8px;">
+        <div><strong style="color:#235576;">REF:</strong> <span data-editable>SWK/SHL/${today.replace(/-/g, '')}</span></div>
+        <div><strong style="color:#235576;">DATE:</strong> <span data-editable>${today}</span></div>
+      </div>
+      <h1 data-editable>Curated Property Shortlist</h1>
+      <div class="subject" data-editable>${client ? `Prepared exclusively for ${client}` : 'Exclusive Property Selection — SWK Properties LLC'}</div>
+      <table>
+        <thead><tr><th>Property</th><th>Beds</th><th>Size</th><th>Price</th><th data-part="links">Media</th><th class="edit-only">Row</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p data-part="disclaimer" data-editable style="margin-top:18px;font-size:11.5px;color:#4a5568;">Prices and availability are subject to change and do not form a binding offer. Use Print / Save as PDF above to export the final client version.</p>`,
+      { toolbar },
+    ))
   })
 
   // ---- e-sign

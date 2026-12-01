@@ -97,22 +97,15 @@ export function Login() {
               aria-label="SWK Properties Dubai"
             >
               <img
-                src={BRAND.icon}
-                width={34}
-                height={34}
-                alt="SWK Properties Emblem"
-                className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 object-contain"
-              />
-              <img
                 src={BRAND.logoLight}
-                width={120}
+                width={184}
                 height={52}
                 alt="SWK Properties"
-                className="h-7 sm:h-8 w-auto object-contain"
+                className="h-8 sm:h-9 w-auto object-contain"
               />
             </a>
-            <span className="hidden h-5 w-px bg-[#e2e6ec] sm:inline-block" aria-hidden />
-            <span className="hidden rounded-[5px] border border-[#0f2a33]/15 bg-[#0f2a33] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#d4a752] sm:inline-flex">
+            <span className="hidden h-5 w-px bg-[#d6dee6] sm:inline-block" aria-hidden />
+            <span className="hidden rounded-[5px] border border-[#101823]/15 bg-[#101823] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white sm:inline-flex">
               OS Workspace
             </span>
           </div>
@@ -324,9 +317,9 @@ export function Login() {
                 style={{ background: 'linear-gradient(180deg, rgba(15,42,51,0.22) 0%, rgba(15,42,51,0.1) 45%, rgba(15,42,51,0.92) 100%)' }}
               />
 
-              <div className="absolute left-3.5 top-3.5 inline-flex items-center gap-2 rounded-[6px] border border-white/15 bg-[#0f2a33]/90 px-3 py-1 text-[10.5px] font-medium text-white">
-                <MapPin size={12} className="text-[#d4a752]" aria-hidden />
-                <span>25th Floor · Al Saqr Building · Sheikh Zayed Road</span>
+              <div className="absolute left-3.5 top-3.5 inline-flex items-center gap-2 rounded-[6px] border border-white/15 bg-[#101823]/90 px-3 py-1 text-[10.5px] font-medium text-white">
+                <MapPin size={12} className="text-[#7bb5db]" aria-hidden />
+                <span>25th Floor · Al Saqr Business Tower · Sheikh Zayed Road</span>
               </div>
 
               <div className="absolute inset-x-3.5 bottom-3.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -336,8 +329,8 @@ export function Login() {
                   { v: SWK_TRADE_LICENSE, l: 'DET Trade Licence' },
                   { v: '5', l: 'UAE Emirates' },
                 ].map(s => (
-                  <div key={s.l} className="rounded-[7px] border border-white/15 bg-[#0f2a33]/92 px-3 py-2 text-white">
-                    <div className="font-mono text-[16px] font-semibold leading-none tracking-[-0.02em] text-[#d4a752] tabular-nums">{s.v}</div>
+                  <div key={s.l} className="rounded-[7px] border border-white/15 bg-[#101823]/92 px-3 py-2 text-white">
+                    <div className="font-mono text-[16px] font-semibold leading-none tracking-[-0.02em] text-[#7bb5db] tabular-nums">{s.v}</div>
                     <div className="mt-1 text-[10px] font-medium text-white/75">{s.l}</div>
                   </div>
                 ))}
@@ -360,7 +353,7 @@ export function Login() {
                 </div>
                 <div>
                   <SectionEyebrow accent="emerald">Our Dubai Team</SectionEyebrow>
-                  <p className="m-0 mt-0.5 text-[12.5px] font-semibold text-[#0f2a33]">
+                  <p className="m-0 mt-0.5 text-[12.5px] font-semibold text-[#101823]">
                     Leads · Listings · Leasing · Mortgage · Document Studio
                   </p>
                 </div>
@@ -371,24 +364,21 @@ export function Login() {
         </div>
       </main>
 
-      {/* Matte Deep SWK Petrol Corporate Footer Band */}
-      <footer className="relative z-10 mt-auto border-t border-[#1e424f] bg-[#0f2a33] text-white">
+      {/* SWK Midnight Navy Corporate Footer Band */}
+      <footer className="relative z-10 mt-auto border-t border-[#235576]/40 bg-[#101823] text-white">
         <div className="mx-auto flex max-w-[1260px] flex-wrap items-center justify-between gap-4 px-4 py-3.5 text-[11.5px] text-white/75 sm:px-8">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-2">
-              <img src={BRAND.icon} alt="" className="h-6 w-6 object-contain" />
-              <img src={BRAND.logoDark} alt={SWK_COMPANY_NAME} className="h-6 w-auto object-contain" />
-            </span>
+            <img src={BRAND.logoDark} alt={SWK_COMPANY_NAME} className="h-7 w-auto object-contain" />
             <span className="hidden text-white/25 sm:inline" aria-hidden>|</span>
             <span>
-              © {new Date().getFullYear()} {SWK_COMPANY_NAME} · RERA ORN <strong className="text-[#d4a752]">{SWK_RERA_ORN}</strong> · DET Licence <strong className="text-white">{SWK_TRADE_LICENSE}</strong>
+              © {new Date().getFullYear()} {SWK_COMPANY_NAME} · RERA ORN <strong className="text-[#7bb5db]">{SWK_RERA_ORN}</strong> · DET Licence <strong className="text-white">{SWK_TRADE_LICENSE}</strong>
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-white/70">
             <span>{SWK_COMPANY_ADDRESS}</span>
-            <a href={`tel:${SWK_COMPANY_PHONE.replace(/\s+/g, '')}`} className="text-white/85 no-underline hover:text-[#d4a752]">{SWK_COMPANY_PHONE}</a>
-            <a href={`mailto:${SWK_COMPANY_EMAIL}`} className="text-white/85 no-underline hover:text-[#d4a752]">{SWK_COMPANY_EMAIL}</a>
-            <a href="https://www.swkpropertiesuae.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#d4a752] no-underline hover:underline">
+            <a href={`tel:${SWK_COMPANY_PHONE.replace(/\s+/g, '')}`} className="text-white/85 no-underline hover:text-[#7bb5db]">{SWK_COMPANY_PHONE}</a>
+            <a href={`mailto:${SWK_COMPANY_EMAIL}`} className="text-white/85 no-underline hover:text-[#7bb5db]">{SWK_COMPANY_EMAIL}</a>
+            <a href="https://www.swkpropertiesuae.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#7bb5db] no-underline hover:underline">
               www.swkpropertiesuae.com
             </a>
           </div>

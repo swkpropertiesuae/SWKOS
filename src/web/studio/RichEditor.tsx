@@ -30,7 +30,7 @@ function cellOf(): HTMLTableCellElement | null {
   return (el?.closest('td,th') as HTMLTableCellElement | null) ?? null
 }
 
-export const RichEditor = forwardRef<RichEditorHandle, { value: string; onChange: (html: string) => void; readOnly?: boolean; landscape?: boolean; label?: string; paperTop?: React.ReactNode; paperBottom?: React.ReactNode; onSelection?: (chars: number) => void }>(function RichEditor({ value, onChange, readOnly, landscape, label = 'Document text', paperTop, paperBottom, onSelection }, ref) {
+export const RichEditor = forwardRef<RichEditorHandle, { value: string; onChange: (html: string) => void; readOnly?: boolean; landscape?: boolean; label?: string; paperFrameTop?: React.ReactNode; paperWatermark?: React.ReactNode; paperTop?: React.ReactNode; paperBottom?: React.ReactNode; paperFrameBottom?: React.ReactNode; onSelection?: (chars: number) => void }>(function RichEditor({ value, onChange, readOnly, landscape, label = 'Document text', paperFrameTop, paperWatermark, paperTop, paperBottom, paperFrameBottom, onSelection }, ref) {
   const box = useRef<HTMLDivElement>(null), last = useRef<string>(''), saved = useRef<Range | null>(null)
   const [inTable, setInTable] = useState(false), [block, setBlock] = useState('p'), [fmt, setFmt] = useState({ b: false, i: false, u: false })
 
@@ -137,9 +137,18 @@ export const RichEditor = forwardRef<RichEditorHandle, { value: string; onChange
         <T title="Clear formatting" onClick={() => cmd('removeFormat')}><Eraser size={16} /></T>
         {inTable && <><span className="tsep" /><T title="Add row below" onClick={() => tableOp('row+')}><Plus size={14} />Row</T><T title="Add column after" onClick={() => tableOp('col+')}><Plus size={14} />Col</T><T title="Delete row" onClick={() => tableOp('row-')}><Trash2 size={14} />Row</T><T title="Delete column" onClick={() => tableOp('col-')}><Trash2 size={14} />Col</T><T title="Delete table" onClick={() => tableOp('del')}><Trash2 size={14} />Table</T></>}
       </div>
-      <div className="studio-stage" style={{ marginTop: 8 }}><div className={`studio-paper${landscape ? ' landscape' : ''}`}>{paperTop}
-        <div ref={box} className="studio-content studio-editable" contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={label} spellCheck onInput={emit} onPaste={onPaste} onClick={onClick} onBlur={refresh} onKeyUp={refresh} />
-        {paperBottom}</div></div>
+      <div className="studio-stage" style={{ marginTop: 8 }}>
+        <div className={`studio-paper${landscape ? ' landscape' : ''}`}>
+          {paperFrameTop}
+          {paperWatermark}
+          <div className="studio-paper-body">
+            {paperTop}
+            <div ref={box} className="studio-content studio-editable" contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={label} spellCheck onInput={emit} onPaste={onPaste} onClick={onClick} onBlur={refresh} onKeyUp={refresh} />
+            {paperBottom}
+          </div>
+          {paperFrameBottom}
+        </div>
+      </div>
     </div>
   )
 })

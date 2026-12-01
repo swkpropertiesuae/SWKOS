@@ -18,6 +18,7 @@ import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
 import sanitizeHtml from 'sanitize-html'
 import { z } from 'zod'
 import { corporateFooterDetails } from '../../shared/corporate-footer'
+import { filterHtmlBlocks, mergeDocCustomization, type DocumentCustomization } from '../../shared/document-customization'
 import { ENTITIES } from '../../shared/entities'
 import { looksLikeHtml, markdownToHtml } from '../../shared/studio-html'
 import { canAccessCrmVault, canAccessDocumentTemplates, canUseCompanySealDirectly } from '../../shared/swk-staff-access'
@@ -26,6 +27,7 @@ import { getUserQuotaStatus, omniChat, omniConfigured, recordUserUsage } from '.
 import { scrubSensitivePii } from '../ai/pii-shield'
 import { inDemo, q } from '../db'
 import { getDef, getRecord, type Ctx, type SessionUser } from '../engine'
+import { buildLetterheadDocxChrome, drawLetterheadPdfChrome, embedPdfLetterheadImages } from '../lib/letterhead-assets'
 import { extractText } from '../ocr'
 import { getSetting, publicSettings } from '../settings'
 import { htmlToText, STUDIO_CLASSES } from '../studio/sanitize'
@@ -254,10 +256,16 @@ async function buildDocxBuffer(opts: {
   include_letterhead: boolean
   include_seal: boolean
   include_signature?: boolean
+  customization?: DocumentCustomization
 }): Promise<Buffer> {
   const sanitized = cleanWordHtml(opts.html_content)
-  const normalizedHtml = sanitized
-    ? (looksLikeHtml(sanitized) ? sanitized : plainTextToHtml(sanitized))
+  const filtered = opts.customization
+    ? filterHtmlBlocks(sanitized, opts.customization.hiddenBlockIds, {
+        includeGuidance: opts.customization.show.guidanceNotes,
+      })
+    : sanitized
+  const normalizedHtml = filtered
+    ? (looksLikeHtml(filtered) ? filtered : plainTextToHtml(filtered))
     : `<p>${escapeHtml(opts.title || 'SWK Document')}</p>`
 
   const wrappedHtml = opts.rtl ? `<div dir="rtl">${normalizedHtml}</div>` : normalizedHtml
@@ -297,7 +305,7 @@ async function buildDocxBuffer(opts: {
       )
     }
   }
-  if (stampRuns.length) {
+  if (stampRuns.length && opts.customization?.show?.issuanceNotice !== false) {
     children.push(
       new Paragraph({
         spacing: { before: 320 },
@@ -307,49 +315,20 @@ async function buildDocxBuffer(opts: {
     )
   }
 
-  const company = corporateFooterDetails(publicSettings())
-  const headers = opts.include_letterhead
-    ? {
-        default: new Header({
-          children: [
-            new Paragraph({
-              alignment: opts.rtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
-              border: { bottom: { color: 'C9A96E', space: 4, style: BorderStyle.SINGLE, size: 12 } },
-              children: [
-                new TextRun({ text: `${company.name}  `, bold: true, size: 20, color: '112D23' }),
-                new TextRun({ text: `|  ${company.address}  |  ${company.website}`, size: 16, color: '5F5549' }),
-              ],
-            }),
-          ],
-        }),
-      }
-    : undefined
-
-  const footers = opts.include_letterhead
-    ? {
-        default: new Footer({
-          children: [
-            new Paragraph({
-              alignment: AlignmentType.CENTER,
-              border: { top: { color: 'C9A96E', space: 4, style: BorderStyle.SINGLE, size: 6 } },
-              children: [
-                new TextRun({
-                  text: `${company.name} · ${company.phone} · ${company.email} · ${company.website}`,
-                  size: 16,
-                  color: '5F5549',
-                }),
-              ],
-            }),
-          ],
-        }),
-      }
-    : undefined
+  const { headers, footers } = buildLetterheadDocxChrome({
+    includeLetterhead: opts.include_letterhead,
+    customization: opts.customization,
+  })
 
   const doc = new Document({
     title: opts.title || 'SWK Document',
     sections: [
       {
-        properties: {},
+        properties: {
+          page: {
+            margin: { top: 1800, right: 1134, bottom: 1600, left: 1134, header: 420, footer: 380 },
+          },
+        },
         headers,
         footers,
         children,
@@ -458,48 +437,25 @@ async function renderDocumentToPdfBuffer(opts: {
   include_letterhead: boolean
   include_seal: boolean
   include_signature?: boolean
+  customization?: DocumentCustomization
 }): Promise<Buffer> {
   const pdfDoc = await PDFDocument.create()
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica)
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
-  const company = corporateFooterDetails(publicSettings())
+  const lhImgs = opts.include_letterhead ? await embedPdfLetterheadImages(pdfDoc) : null
 
   const pageWidth = 595.28
   const pageHeight = 841.89
-  const marginX = 50
+  const marginX = 46
   const contentWidth = pageWidth - marginX * 2
-  const topStart = opts.include_letterhead ? pageHeight - 92 : pageHeight - 54
-  const bottomLimit = opts.include_letterhead ? 64 : 46
+  const topStart = opts.include_letterhead ? pageHeight - 108 : pageHeight - 54
+  const bottomLimit = opts.include_letterhead ? 78 : 46
 
-  const drawChrome = (page: any) => {
-    if (!opts.include_letterhead) return
-    const hdrText = `${company.name}  |  ${company.address}`
-    if (canEncodeWinAnsi(fontBold, company.name)) {
-      page.drawText(company.name, { x: marginX, y: pageHeight - 36, size: 11, font: fontBold, color: rgb(0.07, 0.18, 0.14) })
-    }
-    if (canEncodeWinAnsi(fontRegular, hdrText)) {
-      page.drawText(`${company.address}  ·  ${company.website}`, { x: marginX, y: pageHeight - 50, size: 8, font: fontRegular, color: rgb(0.37, 0.33, 0.29) })
-    }
-    page.drawLine({
-      start: { x: marginX, y: pageHeight - 58 },
-      end: { x: pageWidth - marginX, y: pageHeight - 58 },
-      thickness: 1.5,
-      color: rgb(0.79, 0.66, 0.43),
-    })
-    page.drawLine({
-      start: { x: marginX, y: 48 },
-      end: { x: pageWidth - marginX, y: 48 },
-      thickness: 0.75,
-      color: rgb(0.79, 0.66, 0.43),
-    })
-    const ftrText = `${company.name} · ${company.phone} · ${company.email} · ${company.website}`
-    if (canEncodeWinAnsi(fontRegular, ftrText)) {
-      page.drawText(ftrText, { x: marginX, y: 34, size: 8, font: fontRegular, color: rgb(0.37, 0.33, 0.29) })
-    }
-  }
+  const NAVY = rgb(16 / 255, 24 / 255, 35 / 255)
+  const BLUE = rgb(35 / 255, 85 / 255, 118 / 255)
+  const INK = rgb(26 / 255, 32 / 255, 44 / 255)
 
   let page = pdfDoc.addPage([pageWidth, pageHeight])
-  drawChrome(page)
   let y = topStart
   let pageCount = 1
   let renderedLines = 0
@@ -512,12 +468,16 @@ async function renderDocumentToPdfBuffer(opts: {
       }
       page = pdfDoc.addPage([pageWidth, pageHeight])
       pageCount++
-      drawChrome(page)
       y = topStart
     }
   }
 
-  const blocks = htmlToPdfBlocks(opts.html_content)
+  const filteredHtml = opts.customization
+    ? filterHtmlBlocks(opts.html_content, opts.customization.hiddenBlockIds, {
+        includeGuidance: opts.customization.show.guidanceNotes,
+      })
+    : opts.html_content
+  const blocks = htmlToPdfBlocks(filteredHtml)
   if (!blocks.length && opts.title) blocks.push({ kind: 'h1', text: opts.title })
 
   for (const b of blocks) {
@@ -526,15 +486,16 @@ async function renderDocumentToPdfBuffer(opts: {
       page.drawLine({
         start: { x: marginX, y: y - 4 },
         end: { x: pageWidth - marginX, y: y - 4 },
-        thickness: 0.5,
-        color: rgb(0.75, 0.75, 0.75),
+        thickness: 0.75,
+        color: rgb(214 / 255, 222 / 255, 230 / 255),
       })
       y -= 14
       continue
     }
-    const fontSize = b.kind === 'h1' ? 16 : b.kind === 'h2' ? 13 : b.kind === 'h3' ? 11.5 : 10.5
+    const fontSize = b.kind === 'h1' ? 15.5 : b.kind === 'h2' ? 12.5 : b.kind === 'h3' ? 11.2 : 10.2
     const bold = b.kind === 'h1' || b.kind === 'h2' || b.kind === 'h3'
     const font = bold ? fontBold : fontRegular
+    const textColor = b.kind === 'h1' || b.kind === 'h2' ? NAVY : b.kind === 'h3' ? BLUE : INK
     const lineHeight = fontSize * 1.48
     const maxChars = Math.max(24, Math.floor((contentWidth / (fontSize * 0.52))))
     const hasRtlChars = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(b.text)
@@ -550,7 +511,7 @@ async function renderDocumentToPdfBuffer(opts: {
       if (canEncodeWinAnsi(font, line) && !hasRtlChars) {
         const w = font.widthOfTextAtSize(line, fontSize)
         const x = isRtl ? Math.max(marginX, pageWidth - marginX - w) : marginX + (b.kind === 'li' ? 10 : 0)
-        page.drawText(line, { x, y: y - fontSize, size: fontSize, font, color: rgb(0.12, 0.16, 0.22) })
+        page.drawText(line, { x, y: y - fontSize, size: fontSize, font, color: textColor })
       } else {
         if (unicodePngLines >= MAX_UNICODE_PNG_LINES) {
           throw bad(`Document exceeds maximum complex-script PDF render budget (${MAX_UNICODE_PNG_LINES} lines)`)
@@ -563,7 +524,7 @@ async function renderDocumentToPdfBuffer(opts: {
           page.drawImage(img, { x: marginX, y: y - hPt + 2, width: contentWidth, height: hPt })
         } catch {
           const safe = line.replace(/[^\x20-\x7E\xA0-\xFF]/g, '?')
-          page.drawText(safe, { x: marginX, y: y - fontSize, size: fontSize, font, color: rgb(0.12, 0.16, 0.22) })
+          page.drawText(safe, { x: marginX, y: y - fontSize, size: fontSize, font, color: textColor })
         }
       }
       y -= lineHeight
@@ -571,7 +532,7 @@ async function renderDocumentToPdfBuffer(opts: {
     y -= b.kind === 'h1' ? 8 : b.kind === 'h2' ? 6 : 4
   }
 
-  if (opts.include_seal || opts.include_signature) {
+  if ((opts.include_seal || opts.include_signature) && opts.customization?.show?.issuanceNotice !== false) {
     const seal = opts.include_seal ? parseSealImage() : null
     const sig = opts.include_signature ? parseSignatureImage() : null
     if (seal || sig) {
@@ -593,6 +554,18 @@ async function renderDocumentToPdfBuffer(opts: {
         }
       }
     }
+  }
+
+  if (opts.include_letterhead && lhImgs) {
+    const allPages = pdfDoc.getPages()
+    allPages.forEach((pg, idx) => {
+      drawLetterheadPdfChrome(pg, { regular: fontRegular, bold: fontBold }, lhImgs, {
+        customization: opts.customization,
+        pageNo: idx + 1,
+        totalPages: allPages.length,
+        marginX,
+      })
+    })
   }
 
   return Buffer.from(await pdfDoc.save())
@@ -1041,6 +1014,7 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
     include_letterhead: z.boolean().optional(),
     include_seal: z.boolean().optional(),
     include_signature: z.boolean().optional(),
+    customization: z.record(z.string(), z.unknown()).optional(),
   })
 
   function resolveExportPayload(user: SessionUser, rawBody: unknown) {
@@ -1096,6 +1070,7 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
         : saved
           ? Boolean(saved.include_letterhead)
           : true
+    const customization = b.customization ? mergeDocCustomization(b.customization as any) : undefined
     return {
       title,
       html_content: htmlContent,
@@ -1103,6 +1078,7 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
       include_letterhead: includeLetterhead,
       include_seal: includeSeal,
       include_signature: includeSignature,
+      customization,
     }
   }
 

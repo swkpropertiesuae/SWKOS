@@ -75,7 +75,7 @@ function textShape(opts: {
 }
 
 function rectShape(id: number, name: string, x: number, y: number, cx: number, cy: number, fill: string): string {
-  const fillHex = safeHex(fill, '0E3A2F')
+  const fillHex = safeHex(fill, '101823')
   return `<p:sp>
   <p:nvSpPr><p:cNvPr id="${id}" name="${xmlEsc(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
   <p:spPr>
@@ -108,31 +108,32 @@ function mixHex(baseHex: string, targetHex: string, ratio: number): string {
 
 // 16:9 widescreen slide canvas: 12192000 x 6858000 EMU (13.333 in x 7.5 in)
 function buildSlideXml(slide: PptxSlideSpec, index: number, total: number, pal?: PptxThemePalette): string {
-  const primary = safeHex(pal?.primary, '0E3A2F')
-  const accent = safeHex(pal?.accent, 'C8A253')
-  const surface = safeHex(pal?.surface, 'F8F6F1')
-  const ink = safeHex(pal?.ink, '22302C')
+  const primary = safeHex(pal?.primary, '101823')
+  const accent = safeHex(pal?.accent, '235576')
+  const surface = safeHex(pal?.surface, 'F4F7FA')
+  const ink = safeHex(pal?.ink, '1A202C')
   const dark = Boolean(slide.dark)
   const bgColor = dark ? primary : surface
   const titleColor = dark ? 'FFFFFF' : primary
-  const subColor = dark ? mixHex(accent, 'FFFFFF', 0.45) : mixHex(ink, 'FFFFFF', 0.25)
-  const bodyColor = dark ? 'F0EFEA' : ink
-  const gold = accent
+  const subColor = dark ? mixHex(accent, 'FFFFFF', 0.55) : mixHex(ink, 'FFFFFF', 0.28)
+  const bodyColor = dark ? 'EBF1F6' : ink
+  const gold = dark ? mixHex(accent, 'FFFFFF', 0.45) : accent
   const darkCardFill = mixHex(primary, 'FFFFFF', 0.08)
   const darkPanelFill = mixHex(primary, 'FFFFFF', 0.05)
   const darkBorder = mixHex(primary, 'FFFFFF', 0.22)
   const lightBorder = mixHex(surface, ink, 0.14)
-  const darkHeading = mixHex(accent, 'FFFFFF', 0.4)
+  const darkHeading = mixHex(accent, 'FFFFFF', 0.5)
   const footerRule = dark ? accent : mixHex(surface, ink, 0.18)
 
   const shapes: string[] = []
   let sid = 2
 
-  // Top accent strip
-  shapes.push(rectShape(sid++, 'TopGoldBar', 0, 0, 12192000, 95000, gold))
+  // Architectural two-tone top letterhead bar (left 70% Midnight Navy / Primary, right 30% Architectural Blue / Accent)
+  shapes.push(rectShape(sid++, 'TopArchLeft', 0, 0, 8450000, 110000, dark ? accent : primary))
+  shapes.push(rectShape(sid++, 'TopArchRight', 8520000, 0, 3672000, 110000, dark ? mixHex(accent, 'FFFFFF', 0.35) : accent))
   // Left brand spine bar on dark slides
   if (dark) {
-    shapes.push(rectShape(sid++, 'SidePanel', 0, 95000, 220000, 6763000, primary))
+    shapes.push(rectShape(sid++, 'SidePanel', 0, 110000, 180000, 6748000, accent))
   }
 
   // Eyebrow + Title + Subtitle
@@ -272,14 +273,14 @@ function buildSlideXml(slide: PptxSlideSpec, index: number, total: number, pal?:
 
 /** Build a valid 16:9 OOXML PowerPoint (.pptx) file from slide specs. */
 export function buildPptxBuffer(slides: PptxSlideSpec[], palette?: PptxThemePalette): Buffer {
-  const primary = safeHex(palette?.primary, '0E3A2F')
-  const accent = safeHex(palette?.accent, 'C8A253')
-  const surface = safeHex(palette?.surface, 'F8F6F1')
+  const primary = safeHex(palette?.primary, '101823')
+  const accent = safeHex(palette?.accent, '235576')
+  const surface = safeHex(palette?.surface, 'F4F7FA')
   const safePalette: PptxThemePalette = {
     primary,
     accent,
     surface,
-    ink: safeHex(palette?.ink, '22302C'),
+    ink: safeHex(palette?.ink, '1A202C'),
   }
   const safeSlides = slides.length ? slides : [{ eyebrow: 'SWK Properties', title: 'Presentation', footer: 'SWK Properties LLC' }]
   const n = safeSlides.length
@@ -342,15 +343,15 @@ export function buildPptxBuffer(slides: PptxSlideSpec[], palette?: PptxThemePale
 </Relationships>`
 
   const themeXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="SWK Luxury">
+<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="SWK Corporate">
   <a:themeElements>
     <a:clrScheme name="SWK">
       <a:dk1><a:srgbClr val="${primary}"/></a:dk1><a:lt1><a:srgbClr val="${surface}"/></a:lt1>
-      <a:dk2><a:srgbClr val="1C2B27"/></a:dk2><a:lt2><a:srgbClr val="EFECE4"/></a:lt2>
+      <a:dk2><a:srgbClr val="1A202C"/></a:dk2><a:lt2><a:srgbClr val="EBF1F6"/></a:lt2>
       <a:accent1><a:srgbClr val="${accent}"/></a:accent1><a:accent2><a:srgbClr val="${primary}"/></a:accent2>
-      <a:accent3><a:srgbClr val="2D6A5B"/></a:accent3><a:accent4><a:srgbClr val="8A621C"/></a:accent4>
-      <a:accent5><a:srgbClr val="4A5A54"/></a:accent5><a:accent6><a:srgbClr val="DDD4C2"/></a:accent6>
-      <a:hlink><a:srgbClr val="${primary}"/></a:hlink><a:folHlink><a:srgbClr val="8A621C"/></a:folHlink>
+      <a:accent3><a:srgbClr val="295673"/></a:accent3><a:accent4><a:srgbClr val="4A5568"/></a:accent4>
+      <a:accent5><a:srgbClr val="B4C0CC"/></a:accent5><a:accent6><a:srgbClr val="D6DEE6"/></a:accent6>
+      <a:hlink><a:srgbClr val="${accent}"/></a:hlink><a:folHlink><a:srgbClr val="295673"/></a:folHlink>
     </a:clrScheme>
     <a:fontScheme name="SWK"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>
     <a:fmtScheme name="SWK">

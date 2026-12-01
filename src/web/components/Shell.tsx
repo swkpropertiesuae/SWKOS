@@ -506,7 +506,7 @@ export function Shell() {
           )}
           <BackButton startPage={startPage} />
           <Link to={startPage} className="swk-top-brand" aria-label="SWK Properties OS, start page">
-            <img className="icon" src={BRAND.icon} alt="" />
+            <img className="icon md:hidden" src={uiCustom.isCustomDomActive && isColorDark(uiCustom.prefs.colors.headerBg) ? BRAND.iconDark : BRAND.icon} alt="SWK Properties" />
             <img
               className="word swk-hide-sm"
               src={
