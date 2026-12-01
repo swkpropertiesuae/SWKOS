@@ -66,8 +66,9 @@ export function customFieldsFor(entity: string): FieldDef[] {
     cfCache = {}
     cfCaches.set(currentDb(), cfCache)
     for (const r of q.all(`SELECT * FROM custom_fields WHERE deleted_at IS NULL ORDER BY sort, id`)) {
-      const type = r.type === 'number' ? 'number' : r.type === 'bool' ? 'bool' : r.type === 'date' ? 'date' : r.type === 'select' ? 'select' : r.type === 'textarea' ? 'textarea' : 'text'
-      const f: FieldDef = { name: r.name, label: r.label, type, required: !!r.required, section: 'Custom fields' }
+      const allowed = ['number', 'money', 'percent', 'bool', 'date', 'datetime', 'select', 'textarea', 'phone', 'email', 'url']
+      const type = (allowed.includes(r.type) ? r.type : 'text') as FieldDef['type']
+      const f: FieldDef = { name: r.name, label: r.label, type, required: !!r.required, section: String(r.section || '').trim() || 'Custom fields', list: !!r.show_in_list, help: r.help || undefined }
       if (type === 'select') f.options = String(r.options ?? '').split(',').map((s: string) => s.trim()).filter(Boolean)
       ;(cfCache[r.entity] ??= []).push(f)
     }

@@ -1,3 +1,4 @@
+import { HomeBoard } from '../components/HomeBoard'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import {
@@ -113,6 +114,8 @@ export default function OwnerHome() {
       </section>
 
       {d.einvoicing && <EinvoicingCard e={d.einvoicing} />}
+
+      <HomeBoard />
 
       <section aria-labelledby="today-heading">
         <h2 id="today-heading" className="m-0 mb-2 text-[14px] font-semibold text-ink">Today</h2>

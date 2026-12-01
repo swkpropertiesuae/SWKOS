@@ -55,6 +55,11 @@ const WpsPage = lazy(() => import('./pages/FinanceExtras').then(m => ({ default:
 const PrintPage = lazy(() => import('./print/PrintPage').then(m => ({ default: m.PrintPage })))
 const StudioHome = lazy(() => import('./pages/StudioPage').then(m => ({ default: m.StudioHome })))
 const StudioEditor = lazy(() => import('./pages/StudioPage').then(m => ({ default: m.StudioEditor })))
+const PortalListingsPage = lazy(() => import('./pages/swk/PortalListingsPage'))
+const CommissionsPage = lazy(() => import('./pages/swk/CommissionsPage'))
+const WarningsPage = lazy(() => import('./pages/swk/WarningsPage'))
+const InvoiceDesignerPage = lazy(() => import('./pages/swk/InvoiceDesignerPage'))
+const CorbelPreviewPage = lazy(() => import('./pages/swk/CorbelPreviewPage'))
 const NewInvoicePage = lazy(() => import('./pages/NewInvoicePage').then(m => ({ default: m.NewInvoicePage })))
 
 // SWK real-estate modules (code-split)
@@ -321,6 +326,11 @@ export default function App() {
           <Route path="/studio" element={<DocTemplateGuard><Guard module="documents"><StudioHome /></Guard></DocTemplateGuard>} />
           <Route path="/studio/:id" element={<DocTemplateGuard><Guard module="documents"><StudioEditor key={loc.pathname} /></Guard></DocTemplateGuard>} />
           <Route path="/finance/new-invoice" element={<Guard module="finance"><NewInvoicePage /></Guard>} />
+          <Route path="/invoice-designer" element={<Guard module="finance"><InvoiceDesignerPage /></Guard>} />
+          <Route path="/commissions" element={<Guard module="finance"><CommissionsPage /></Guard>} />
+          <Route path="/portal-listings" element={<Guard module="properties"><PortalListingsPage /></Guard>} />
+          <Route path="/warnings" element={<Guard module="hr"><WarningsPage /></Guard>} />
+          <Route path="/design/corbel" element={<StaffGuard><CorbelPreviewPage /></StaffGuard>} />
           <Route path="/documents" element={<Guard module="documents"><DocumentsPage /></Guard>} />
           <Route path="/tools" element={<ToolsPage />} />
           <Route path="/profile" element={<ProfilePage />} />

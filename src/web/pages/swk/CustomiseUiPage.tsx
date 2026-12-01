@@ -11,6 +11,19 @@ export default function CustomiseUiPage() {
   const backTarget = me?.party_id ? '/portal' : '/home'
   const backLabel = me?.party_id ? 'Back to Portal' : 'Back to Home'
 
+  if (!ui.isOwner) {
+    return (
+      <div className="mx-auto grid max-w-[720px] gap-4 py-10">
+        <div className="cbx-pane grid gap-3 p-6">
+          <span className="cbx-chip w-max"><Crown size={13} /> Owner only</span>
+          <h1 className="cbx-title">Customising SWK OS is reserved for the Owner</h1>
+          <p className="cbx-muted m-0 text-[14px]">The Owner sets the look, the menus, the fields, the columns and the sections for everyone. Your screens follow the Owner's company layout. Ask the Owner if something should be added or changed.</p>
+          <Link to={backTarget} className="btn w-max no-underline"><ArrowLeft size={14} /> {backLabel}</Link>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto max-w-[1360px] space-y-6 pb-12">
       {/* Header Banner */}

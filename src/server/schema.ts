@@ -1000,6 +1000,28 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     );
     CREATE INDEX IF NOT EXISTS ix_custom_list_rows_list ON custom_list_rows(list_id, deleted_at);
   ` },
+  { id: '022_sticky_notes', sql: `
+    CREATE TABLE IF NOT EXISTS sticky_notes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      owner_id INTEGER NOT NULL,
+      owner_name TEXT,
+      for_user_id INTEGER,
+      broadcast INTEGER NOT NULL DEFAULT 0,
+      title TEXT NOT NULL DEFAULT '',
+      body TEXT NOT NULL DEFAULT '',
+      color TEXT NOT NULL DEFAULT 'yellow',
+      kind TEXT NOT NULL DEFAULT 'note',
+      remind_at TEXT,
+      repeat TEXT NOT NULL DEFAULT 'none',
+      pinned INTEGER NOT NULL DEFAULT 0,
+      done_by TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS ix_sticky_notes_owner ON sticky_notes(owner_id, deleted_at);
+    CREATE INDEX IF NOT EXISTS ix_sticky_notes_for ON sticky_notes(for_user_id, deleted_at);
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */

@@ -616,6 +616,8 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
 
   const mutateTheme = useCallback(
     (updater: (cur: UiThemeConfig) => UiThemeConfig) => {
+      // Owner-only customisation: other accounts follow the company layout and cannot change it.
+      if (!isOwnerRef.current) { toast.error('Only the Owner can customise SWK OS'); return }
       const prevPersonal = personalThemeRef.current
       const currentEffective = resolveUiCustomization(companyDefaultRef.current, prevPersonal, pinningRef.current)
       const base = themeFromPrefs(currentEffective)
@@ -634,6 +636,7 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
 
   const mutatePinning = useCallback(
     (updater: (cur: UiPinningPrefs) => UiPinningPrefs) => {
+      if (!isOwnerRef.current) { toast.error('Only the Owner can customise SWK OS'); return }
       const cur = pinningRef.current
       const next = sanitizeUiPinning(updater(cur), cur)
       pinningRef.current = next

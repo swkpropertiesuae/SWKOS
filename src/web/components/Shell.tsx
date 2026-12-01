@@ -44,6 +44,7 @@ import { Modal, useClickOutside } from '../ui/kit'
 import { CommandPalette } from './CommandPalette'
 import { clearRefCache } from './RefSelect'
 import { LiveNotifications } from './LiveNotifications'
+import { AlarmCenter } from './AlarmCenter'
 import { ChatNotifier } from './ChatNotifier'
 import { SipSoftphoneDock } from './SipSoftphoneDock'
 import { BiometricLockOverlay } from './BiometricLockOverlay'
@@ -854,6 +855,7 @@ export function Shell() {
 
       {isStaff && <BiometricLockOverlay onLogout={logout} />}
       {!mustChangePw && <LiveNotifications />}
+      {!mustChangePw && <AlarmCenter />}
       {!mustChangePw && <FloatingQuickPad />}
       {!mustChangePw && <CustomiseUiDrawer />}
       {palette && <CommandPalette onClose={() => setPalette(false)} />}

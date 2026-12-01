@@ -20,6 +20,7 @@ import { jobs } from './jobs'
 import { job_charges } from './job_charges'
 import { job_events } from './job_events'
 import { website } from './website'
+import { swkExtras } from './swk-extras'
 
 export { MODULE_DEFS } from './platform'
 export * from './ops'
@@ -47,7 +48,11 @@ export const ENTITY_LIST: EntityDef[] = [
   ...enterprise,
   ...studio,
   ...website,
+  ...swkExtras,
 ]
+
+// Every main record type accepts Owner-defined fields, columns and sections (Owner-only customisation).
+for (const e of ENTITY_LIST) if (e.customFields === undefined && !e.child && e.key !== 'custom_fields') e.customFields = true
 
 export const ENTITIES: Record<string, EntityDef> = Object.fromEntries(ENTITY_LIST.map(e => [e.key, e]))
 
@@ -87,6 +92,7 @@ export const NAV: NavGroup[] = [
   { label: 'Properties', icon: 'Building2', items: [
     { label: 'Properties', to: '/e/properties', icon: 'Building2', module: 'properties' },
     { label: 'Units', to: '/e/units', icon: 'Home', module: 'properties' },
+    { label: 'Bayut & PF Listings', to: '/portal-listings', icon: 'Globe', module: 'properties' },
     { label: 'Communities', to: '/e/communities', icon: 'Map', module: 'masters' },
     { label: 'Developers', to: '/e/developers', icon: 'Building', module: 'masters' },
   ] },
@@ -118,7 +124,8 @@ export const NAV: NavGroup[] = [
     { label: 'Bank Accounts', to: '/e/bank_accounts', icon: 'Landmark', module: 'finance' },
     { label: 'Bank Reconciliation', to: '/e/bank_transactions', icon: 'Scale', module: 'finance' },
     { label: 'Owner Statements', to: '/e/owner_statements', icon: 'FileBarChart', module: 'finance' },
-    { label: 'Agent Commissions', to: '/e/agent_commissions', icon: 'Percent', module: 'finance' },
+    { label: 'Agent Commissions', to: '/commissions', icon: 'Percent', module: 'finance' },
+    { label: 'Invoice Designer', to: '/invoice-designer', icon: 'ReceiptText', module: 'finance' },
   ] },
   { label: 'AML & KYC', icon: 'ShieldCheck', items: [
     { label: 'KYC Checks', to: '/e/kyc_checks', icon: 'ShieldCheck', module: 'compliance' },
@@ -130,6 +137,7 @@ export const NAV: NavGroup[] = [
     { label: 'Attendance', to: '/e/attendance', icon: 'CalendarCheck', module: 'hr' },
     { label: 'Leave', to: '/e/leave_requests', icon: 'Plane', module: 'hr' },
     { label: 'Payroll', to: '/e/payslips', icon: 'Banknote', module: 'hr' },
+    { label: 'Warning Register', to: '/warnings', icon: 'TriangleAlert', module: 'hr' },
   ] },
   { label: 'Support', icon: 'Headphones', items: [
     { label: 'Tickets', to: '/e/tickets', icon: 'Ticket', module: 'support' },

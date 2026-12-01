@@ -1,0 +1,74 @@
+// Owner-only customisation, home board, sticky notes, commission payments, warnings, portal listings, custom invoices.
+import { signInReady } from './login-ready'
+const BASE = process.env.BASE_URL ?? 'http://localhost:8080'
+const H = { 'content-type': 'application/json', 'x-swk-client': 'web' }
+async function login(email: string, password: string) {
+  await signInReady(BASE, { email, password })
+  const r = await signInReady(BASE, { email, password })
+  const cookie = r.headers.get('set-cookie')?.split(';')[0]
+  if (!r.ok) throw new Error('login ' + email + ' ' + await r.text())
+  return async (method: string, path: string, body?: unknown): Promise<{ status: number; d: any }> => { const res = await fetch(BASE + path, { method, headers: { ...H, cookie: cookie ?? '' }, body: body === undefined ? undefined : JSON.stringify(body) }); let d: any; try { d = await res.json() } catch { d = null } return { status: res.status, d } }
+}
+let fails = 0; const ok = (n: string, c: unknown, x?: unknown) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x).slice(0, 300))); if (!c) fails++ }
+const owner = await login('shabib@swk.properties', process.env.OWNER_PASSWORD || 'Shabib@swk.properties')
+const admin = await login('admin@swk.properties', process.env.ADMIN_PASSWORD || 'Admin@swk.properties')
+
+let m = await owner('GET', '/api/meta'); ok('owner meta canCustomise', m.d.canCustomise === true)
+m = await admin('GET', '/api/meta'); ok('admin meta canCustomise false', m.d.canCustomise === false)
+// custom fields owner-only
+let r = await admin('POST', '/api/e/custom_fields', { entity: 'leads', name: 'x_field', label: 'X', type: 'text' }); ok('admin cannot add custom field', r.status === 403, r)
+r = await owner('POST', '/api/e/custom_fields', { entity: 'leads', name: 'Budget Band', label: 'Budget band', type: 'select', options: 'Under 1M, 1-3M, 3M+', section: 'Qualification extras', show_in_list: true })
+ok('owner adds custom field to new section', r.status === 200 || r.status === 201, r)
+r = await owner('POST', '/api/e/custom_fields', { entity: 'leads', name: 'company', label: 'dup', type: 'text' }); ok('builtin name collision rejected', r.status === 400, r)
+m = await owner('GET', '/api/meta'); const leads = m.d.entities.find((e: any) => e.key === 'leads')
+ok('custom field in meta with section+list', leads.customFieldDefs.some((f: any) => f.name === 'budget_band' && f.section === 'Qualification extras' && f.list), leads.customFieldDefs)
+ok('every entity supports custom fields', m.d.entities.filter((e: any) => !e.child).every((e: any) => e.customFields || e.key === 'custom_fields'))
+// layout override
+r = await admin('PUT', '/api/owner/entity-layouts/leads', { labels: { name: 'Client' } }); ok('admin cannot change screen layout', r.status === 403, r)
+const firstNonReq = leads.fields.find((f: any) => !f.required && !f.hidden && f.list)
+r = await owner('PUT', '/api/owner/entity-layouts/leads', { labels: { [leads.fields[0].name]: 'Renamed field' }, hideForm: [], hideList: [firstNonReq.name], showList: [], sections: {} })
+ok('owner saves layout', r.status === 200, r)
+m = await admin('GET', '/api/meta'); const leads2 = m.d.entities.find((e: any) => e.key === 'leads')
+ok('layout applies to everyone', leads2.fields[0].label === 'Renamed field' && leads2.fields.find((f: any) => f.name === firstNonReq.name).list === false)
+// lists & sections owner only
+r = await admin('POST', '/api/lists', { name: 'Admin list', fields: [{ key: 'a', label: 'A', type: 'text' }] }); ok('admin cannot define a list', r.status === 403, r)
+// ui theme owner only
+r = await admin('PUT', '/api/auth/ui-preferences', { pinning: { dockPosition: 'left' } }); ok('admin cannot customise UI', r.status === 403, r)
+// warnings
+r = await admin('POST', '/api/e/employee_warnings', { employee_name: 'Test Person', level: 'First written warning', category: 'Attendance & punctuality', issue_date: '2026-12-01', description: 'Late 3 times' }); ok('admin cannot issue warning', r.status === 403, r)
+r = await owner('POST', '/api/e/employee_warnings', { employee_name: 'Test Person', level: 'First written warning', category: 'Attendance & punctuality', issue_date: '2026-12-01', description: 'Late 3 times' })
+ok('owner issues warning, numbered', (r.status === 200 || r.status === 201) && /^WRN-/.test(r.d.warning_no) && r.d.issued_by_name, r)
+// commissions & payments
+let ag = await owner('POST', '/api/e/agents', { name: 'Fareed Test', dld_broker_id: 'BRN-99001', department_division: 'Leasing', email: 'fareed@swk.rent' })
+ok('agent created', ag.status === 200 || ag.status === 201, ag)
+let c = await owner('POST', '/api/e/agent_commissions', { agent_id: ag.d.id, source_type: 'Lease', gross_commission: 10000, third_party_a2a_share: 2000, transaction_date: '2026-12-01', status: 'Approved' })
+ok('commission created 50/50 of net pool', c.d.agent_share === 4000 && c.d.brokerage_share === 4000, c.d)
+r = await owner('POST', '/api/e/commission_payments', { commission_id: c.d.id, amount: 5000, payment_date: '2026-12-01', method: 'Bank transfer to agent IBAN' }); ok('overpayment rejected', r.status === 400, r)
+r = await owner('POST', '/api/e/commission_payments', { commission_id: c.d.id, amount: 1500, payment_date: '2026-12-01', method: 'Bank transfer to agent IBAN' }); ok('part payment ok', r.d?.payment_no?.startsWith('CPY-') && r.d.agent_id === ag.d.id, r)
+r = await owner('POST', '/api/e/commission_payments', { commission_id: c.d.id, amount: 2500, payment_date: '2026-12-02', method: 'Company cheque' })
+let c2 = await owner('GET', `/api/e/agent_commissions/${c.d.id}`); ok('full payment marks commission Paid', c2.d.status === 'Paid' && c2.d.paid_date === '2026-12-02', c2.d)
+// portal listing with agent name auto-link
+r = await owner('POST', '/api/e/portal_listings', { portal: 'Bayut', title: '2BR Marina view', agent_name: 'Fareed Test', price: 1850000, community: 'Dubai Marina', status: 'Live', leads: 4 })
+ok('listing links agent by name', r.d?.agent_id === ag.d.id, r)
+// custom invoice totals server-side
+r = await owner('POST', '/api/e/custom_invoices', { doc_type: 'Tax Invoice', invoice_date: '2026-12-01', currency: 'USD', ex_rate: 3.6725, bill_to_company: 'Acme LLC', subtotal: 1, total: 1, data: { discount: 100, lines: [{ description: 'Commission', qty: 1, rate: 1000, vat_pct: 5 }, { description: 'Admin', qty: 2, rate: 50, vat_pct: 0 }] } })
+ok('invoice totals recomputed (1000+100-100 disc; VAT pro-rata)', r.d?.subtotal === 1000 && Math.abs(r.d.vat_total - 45.45) < 0.01 && Math.abs(r.d.total - 1045.45) < 0.01 && /^SWK-INV-/.test(r.d.invoice_no), r.d)
+r = await owner('POST', '/api/e/custom_invoices', { doc_type: 'Tax Invoice', invoice_date: '2026-12-01', currency: 'EUR', ex_rate: 0, bill_to_company: 'X', data: { lines: [] } }); ok('foreign invoice needs AED rate', r.status === 400, r)
+// tasks + board + notes
+const users = (await owner('GET', '/api/e/users?pageSize=50')).d.rows
+const fareed = users.find((u: any) => /fareed/i.test(u.email))
+r = await owner('POST', '/api/e/tasks', { title: 'Call landlord', assignee_id: fareed.id, due_date: '2026-12-01', status: 'To do' }); ok('task assigned', r.status < 300, r)
+r = await owner('GET', '/api/home/tasks'); ok('task feed has from→to', r.d.tasks.some((t: any) => t.from_name === 'Shabib Siraj' && t.to_id === fareed.id), r.d.tasks?.[0])
+r = await owner('GET', '/api/home/board'); const leasing = r.d.departments.find((d: any) => d.key === 'LEASING')
+ok('board places Fareed in Leasing via agent record', leasing?.staff.some((s: any) => s.user_id === fareed.id && s.closings_mtd === 1), r.d.departments.map((d: any) => [d.key, d.staff.map((s: any) => s.name)]))
+r = await admin('PUT', '/api/home/board/assign', { user_id: fareed.id, dept: 'OFFPLAN' }); ok('admin cannot move departments', r.status === 403)
+r = await owner('PUT', '/api/home/board/assign', { user_id: fareed.id, dept: 'OFFPLAN' }); ok('owner moves staff', r.d.departments.find((d: any) => d.key === 'OFFPLAN').staff.some((s: any) => s.user_id === fareed.id))
+r = await owner('POST', '/api/home/notes', { title: 'Team meeting', body: '10:30 in the board room', kind: 'alarm', remind_at: '2026-12-01T10:30', repeat: 'weekdays', broadcast: true, color: 'pink' }); ok('owner broadcasts alarm', r.status === 201 && r.d.broadcast, r)
+const nid = r.d.id
+r = await admin('GET', '/api/home/notes'); ok('admin sees broadcast', r.d.notes.some((n: any) => n.id === nid))
+r = await admin('PUT', `/api/home/notes/${nid}`, { title: 'hacked' }); ok('only author edits', r.status === 403)
+r = await admin('PUT', `/api/home/notes/${nid}`, { done: true }); ok('recipient ticks done for self', r.d.done === true)
+r = await owner('GET', '/api/home/notes'); ok('done is per person', r.d.notes.find((n: any) => n.id === nid).done === false)
+r = await owner('POST', '/api/home/notes', { title: 'x', kind: 'alert' }); ok('alert needs a time', r.status === 400)
+console.log(fails ? `${fails} FAILED` : 'ALL OWNER CUSTOMISATION & HOME BOARD TESTS PASSED')
+process.exit(fails ? 1 : 0)

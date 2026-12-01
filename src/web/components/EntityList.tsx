@@ -1,3 +1,4 @@
+import { OwnerCustomiseButton } from './OwnerCustomise'
 import { AccountCarousel } from './ui/account-card'
 import { useMemo,useState,useEffect,type ReactNode } from 'react'
 import { useNavigate,useSearchParams,Link } from 'react-router-dom'
@@ -66,7 +67,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
     try { localStorage.setItem(`swk.view.${entity}`, JSON.stringify({ view: v, group: extra.group ?? groupField?.name, date: extra.date ?? dateField?.name })) } catch { /* private mode */ }
     setParam({ view: v === 'list' ? null : v, page: null, ...extra })
   }
-  const [editing, setEditing] = useState<number | 'new' | null>(null)
+  const [editing, setEditing] = useState<number | 'new' | null>(() => (!embedded && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('new') === '1' ? 'new' : null))
   const [newPresets, setNewPresets] = useState<Record<string, any> | null>(null)
   const [sharing, setSharing] = useState<number[] | null>(null)
   const [smart, setSmart] = useState(false)
@@ -87,7 +88,10 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
   const viewFilters = [...allFilters, ...calFilters]
   const params = { q: param('q'), page: view === 'list' ? page : 1, pageSize: view === 'list' ? size : 500, sort, dir, filters: viewFilters.length ? JSON.stringify(viewFilters) : undefined }
   const query = useQuery({ queryKey: ['list', entity, params], queryFn: () => get<{ rows: any[]; total: number }>(`/api/e/${entity}`, params), placeholderData: p => p })
-  const cols = listColumns(def)
+  // built-in columns plus the Owner's own fields marked "show as a column" (values live in record.custom)
+  const cols: FieldDef[] = [...listColumns(def), ...(def.customFieldDefs ?? []).filter(f => f.list).map(f => ({ ...f, name: `custom.${f.name}`, customKey: f.name } as FieldDef))]
+  const isCustomCol = (f: FieldDef) => f.name.startsWith('custom.')
+  const cellRec = (r: any, f: FieldDef) => (isCustomCol(f) ? { ...r, [f.name]: r.custom?.[(f as any).customKey] } : r)
   const isPhone = useIsPhone()
   const Icon = iconByName(def.icon)
   const canDelete = can(def.module, 'delete') && !def.noDelete && !def.readonlyApi
@@ -120,6 +124,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
       {!embedded && (
         <PageHeader icon={<Icon size={20} />} title={title ?? def.plural} subtitle={def.description ?? `${(query.data?.total ?? 0).toLocaleString()} records`} actions={<>
           {headerExtra}
+          <OwnerCustomiseButton entity={entity} />
           {can(def.module, 'export') && <button type="button" className="btn outline" onClick={() => void downloadAuthFile(buildApiPath(`/api/e/${entity}/export.csv`, { q: param('q'), filters: allFilters.length ? JSON.stringify(allFilters) : undefined, sort, dir }), `${entity}.csv`).catch(e => toast.error(e.message))}><Download /> Export</button>}
           {canCreate && entity === 'properties' && <button type="button" className="btn outline" onClick={() => setShowBulkInventory(true)}><Upload /> Bulk Upload Inventory</button>}
           {canCreate && entity !== 'properties' && !def.children?.length && <button className="btn outline" onClick={() => setShowImport(true)}><Upload /> Import</button>}
@@ -180,7 +185,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
             <table className="grid">
               <thead><tr>
                 <th style={{ width: 34 }}><input type="checkbox" aria-label="Select all" checked={allSel} onChange={e => setSelected(e.target.checked ? new Set(rows.map(r => r.id)) : new Set())} /></th>
-                {cols.map(f => <th key={f.name} className={cls('sortable', ['money', 'number', 'int', 'percent'].includes(f.type) && 'num')} onClick={() => setParam({ sort: f.name, dir: sort === f.name && dir === 'asc' ? 'desc' : 'asc', page: null })} aria-sort={sort === f.name ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}>{f.label}<SortIcon f={f} /></th>)}
+                {cols.map(f => isCustomCol(f) ? <th key={f.name} className={cls(['money', 'number', 'int', 'percent'].includes(f.type) && 'num')}>{f.label}</th> : <th key={f.name} className={cls('sortable', ['money', 'number', 'int', 'percent'].includes(f.type) && 'num')} onClick={() => setParam({ sort: f.name, dir: sort === f.name && dir === 'asc' ? 'desc' : 'asc', page: null })} aria-sort={sort === f.name ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}>{f.label}<SortIcon f={f} /></th>)}
                 {isTasks && <th>Follow-Up</th>}
                 {canDelete && <th>Actions</th>}
               </tr></thead>
@@ -188,7 +193,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
                 {rows.map(r => (
                   <tr key={r.id} className={lockedRows ? undefined : 'clickable'} onClick={() => open(r)}>
                     <td onClick={e => e.stopPropagation()}><input type="checkbox" aria-label="Select row" checked={selected.has(r.id)} onChange={e => setSelected(s => { const n = new Set(s); e.target.checked ? n.add(r.id) : n.delete(r.id); return n })} /></td>
-                    {cols.map((f, i) => <td key={f.name} className={['money', 'number', 'int', 'percent'].includes(f.type) ? 'num' : ''}>{i === 0 ? (lockedRows ? <CellValue f={f} rec={r} statusField={def.statusField} /> : <Link to={recordPath(entity, r.id)} className="link" onClick={e => e.stopPropagation()}><CellValue f={f} rec={r} statusField={def.statusField} /></Link>) : canInline(f) && can(def.module, 'edit') && !def.readonlyApi && !lockedRows ? <InlineCell entity={entity} f={f} rec={r} statusField={def.statusField} onSaved={refresh} /> : <CellValue f={f} rec={r} statusField={def.statusField} />}</td>)}
+                    {cols.map((f, i) => isCustomCol(f) ? <td key={f.name} className={['money', 'number', 'int', 'percent'].includes(f.type) ? 'num' : ''}><CellValue f={f} rec={cellRec(r, f)} /></td> : <td key={f.name} className={['money', 'number', 'int', 'percent'].includes(f.type) ? 'num' : ''}>{i === 0 ? (lockedRows ? <CellValue f={f} rec={r} statusField={def.statusField} /> : <Link to={recordPath(entity, r.id)} className="link" onClick={e => e.stopPropagation()}><CellValue f={f} rec={r} statusField={def.statusField} /></Link>) : canInline(f) && can(def.module, 'edit') && !def.readonlyApi && !lockedRows ? <InlineCell entity={entity} f={f} rec={r} statusField={def.statusField} onSaved={refresh} /> : <CellValue f={f} rec={r} statusField={def.statusField} />}</td>)}
                     {isTasks && (
                       <td onClick={e => e.stopPropagation()}>
                         <div className="flex items-center gap-1.5">

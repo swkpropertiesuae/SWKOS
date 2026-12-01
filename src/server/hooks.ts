@@ -20,6 +20,7 @@ import { quoteHooks,partyHooks,leadHooks,opportunityHooks,contractHooks } from '
 import { invoiceHooks,billHooks,receiptHooks,paymentHooks,journalHooks,expenseHooks,bankTxnHooks } from './domain/finance'
 import { leaseHooks,salesContractHooks,agentCommissionHooks,dealWithdrawalHooks,dldFilingHooks,kycCheckHooks,amlReportHooks } from './domain/uae'
 import { withCompliance,COMPLIANCE_KEYS } from './domain/compliance'
+import { customFieldOwnerHooks,warningHooks,commissionPaymentHooks,portalListingHooks,customInvoiceHooks } from './domain/owner-custom'
 import { userHooks,roleHooks,branchHooks,taskHooks,ticketHooks,leaveHooks,attendanceHooks,payslipHooks,poHooks,currencyHooks,activityHooks,apiKeyHooks,attachmentHooks,employeeHooks } from './domain/misc'
 
 export interface HookArgs { def: EntityDef; rec: Rec; old: Rec | null; children: Record<string, Rec[]>; isNew: boolean; ctx: Ctx }
@@ -61,6 +62,8 @@ const registry: Record<string, () => Hooks> = {
   attendance: () => attendanceHooks, payslips: () => payslipHooks, purchase_orders: () => poHooks, currencies: () => currencyHooks, activities: () => activityHooks,
   leases: () => leaseHooks, sales_contracts: () => salesContractHooks, agent_commissions: () => mergeHooks(agentCommissionHooks, holdbackHooks), deal_withdrawals: () => dealWithdrawalHooks,
   dld_filings: () => dldFilingHooks, kyc_checks: () => kycCheckHooks, aml_reports: () => amlReportHooks,
+  custom_fields: () => customFieldOwnerHooks, employee_warnings: () => warningHooks, commission_payments: () => commissionPaymentHooks,
+  portal_listings: () => portalListingHooks, custom_invoices: () => customInvoiceHooks,
   api_keys: () => apiKeyHooks, attachments: () => attachmentHooks, employees: () => employeeHooks,
   webhooks: () => ({
     beforeSave({ rec }) {

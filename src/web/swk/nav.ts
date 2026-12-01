@@ -1,5 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  Globe2,
+  TriangleAlert,
   LayoutDashboard,
   LineChart,
   KanbanSquare,
@@ -203,6 +205,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Portals & matching', to: '/dubai-agency-hub', icon: Zap, module: 'properties', desc: 'Portal feeds, lead response times, buyer matching and expiring listings' },
       { label: 'Off-plan launches', to: '/offplan', icon: Rocket, module: 'properties', desc: 'New launches and promotions not yet handed over' },
       { label: 'Listing studio', to: '/listings', icon: Megaphone, module: 'properties', desc: 'Brochures, slides, social posts and portal listings' },
+      { label: 'Bayut & PF listings', to: '/portal-listings', icon: Globe2, module: 'properties', desc: 'Every Bayut, Property Finder and Dubizzle advert, by agent' },
       { label: 'Find a property', to: '/smart-search', icon: Search, module: 'properties', desc: 'Describe what the buyer wants and get a shortlist' },
     ],
   },
@@ -261,8 +264,9 @@ export const SWK_NAV: NavSection[] = [
     label: 'Accounts',
     items: [
       { label: 'Tax Invoices', to: '/e/invoices', icon: Receipt, module: 'finance', desc: 'Client VAT invoices & PINT AE' },
+      { label: 'Invoice designer', to: '/invoice-designer', icon: ReceiptText, module: 'finance', desc: 'Custom UAE tax invoice with VAT, IBAN, SWIFT and IFSC — preview & save' },
       { label: 'Receipts', to: '/e/receipts', icon: HandCoins, module: 'finance', desc: 'Confirmed bank receipts' },
-      { label: 'Commissions (50/50)', to: '/e/agent_commissions', icon: Percent, module: 'finance', desc: 'Broker commission splits & payouts' },
+      { label: 'Agent commissions', to: '/commissions', icon: Percent, module: 'finance', desc: 'What each agent earned, payment records and what is still to pay' },
       { label: 'Supplier Bills', to: '/e/bills', icon: FileInput, module: 'finance', desc: 'Incoming vendor bills' },
       { label: 'Payments', to: '/e/payments', icon: Banknote, module: 'finance', desc: 'Outgoing corporate transfers' },
       { label: 'Bank Matching', to: '/e/bank_transactions', icon: Scale, module: 'finance', desc: 'Statement reconciliation' },
@@ -301,6 +305,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Leave Requests', to: '/e/leave_requests', icon: Plane, module: 'hr', desc: 'Annual & sick leave approvals' },
       { label: 'Visas & Emirates IDs', to: '/e/immigration_cases', icon: ScrollText, module: 'hr', desc: 'Visa & EID expiry tracking' },
       { label: 'Payroll (WPS)', to: '/e/payslips', icon: Banknote, module: 'hr', desc: 'MOHRE WPS salary slips' },
+      { label: 'Warning register', to: '/warnings', icon: TriangleAlert, module: 'hr', desc: 'Warnings issued by the Owner to staff' },
       { label: 'Top advisors', to: '/agents', icon: Trophy, module: 'sales', desc: 'Advisors ranked by deals and viewings' },
     ],
   },

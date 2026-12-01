@@ -119,8 +119,11 @@ export const platform: EntityDef[] = [
     fields: [
       T('entity', 'Record type (entity key)', { required: true, list: true, help: 'e.g. jobs, parties, quotations', section: 'Field' }),
       T('name', 'Field key', { required: true, list: true, help: 'lowercase, letters/digits/underscore' }), T('label', 'Label', { required: true, list: true }),
-      S('type', 'Type', ['text', 'textarea', 'number', 'date', 'select', 'bool'], { required: true, list: true }),
+      S('type', 'Type', ['text', 'textarea', 'number', 'money', 'percent', 'date', 'datetime', 'select', 'bool', 'phone', 'email', 'url'], { required: true, list: true }),
       T('options', 'Options (for select)', { help: 'Comma separated', span: 2 }), B('required', 'Required'), N('sort', 'Order', { default: 100 }),
+      T('section', 'Form section', { list: true, help: 'Existing section name, or a new name to create a new section on the form. Blank = "Custom fields".' }),
+      B('show_in_list', 'Show as a column in the list', { list: true }),
+      T('help', 'Help text', { span: 2 }),
     ],
   },
   {

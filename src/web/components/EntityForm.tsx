@@ -10,6 +10,7 @@ import { Modal,Loading,Badge } from '../ui/kit'
 import { useToast } from '../lib/toast'
 import { cls,fmtMoney,nowIsoLocal,todayIso } from '../lib/format'
 import { canQueue,enqueue } from '../lib/offlineQueue'
+import { OwnerCustomiseButton } from './OwnerCustomise'
 
 
 function initial(def: MetaEntity, record: Row | null, presets: Row | undefined, meId: number | undefined): Row {
@@ -117,6 +118,12 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
   }
 
   const customDefs = def.customFieldDefs ?? []
+  // Owner-defined fields join a built-in section when it has the same name, otherwise they form their own section.
+  const builtInSections = new Set(sections.map(x => x.name))
+  const customGroups = customDefs.filter(f => !builtInSections.has(f.section || 'Custom fields')).reduce((m, f) => { const k = f.section || 'Custom fields'; (m[k] ??= []).push(f); return m }, {} as Record<string, FieldDef[]>)
+  const renderCustom = (f: FieldDef) => (
+    <div key={`cf-${f.name}`} className={cls('swk-form-field', f.type === 'textarea' && 'span-3')}><label className="label">{f.label}{f.required && <span className="req">*</span>}</label><div className="swk-control-wrap"><FieldInput writingModule={def.module} f={f} value={custom[f.name]} invalid={errors['cf:' + f.name]} onChange={v => setCustom(c => ({ ...c, [f.name]: v }))} /></div><div className="swk-field-foot">{f.help && <div className="help">{f.help}</div>}</div></div>
+  )
   const locked = (f: FieldDef) => edit && (lockedOnEdit.includes(f.name) || false)
 
   return (
@@ -141,17 +148,16 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
                 </div>
               )
             })}
+            {customDefs.filter(f => (f.section || 'Custom fields') === s.name).map(renderCustom)}
           </div>
         </div>
       ))}
-      {customDefs.length > 0 && (
-        <div className="swk-form-section mt-6">
-          <div className="swk-form-section-title">Custom fields</div>
-          <div className="swk-form-grid">
-            {customDefs.map(f => <div key={f.name} className="swk-form-field"><label className="label">{f.label}{f.required && <span className="req">*</span>}</label><div className="swk-control-wrap"><FieldInput writingModule={def.module} f={f} value={custom[f.name]} invalid={errors['cf:' + f.name]} onChange={v => setCustom(c => ({ ...c, [f.name]: v }))} /></div><div className="swk-field-foot" /></div>)}
-          </div>
+      {Object.entries(customGroups).map(([name, list]) => (
+        <div key={`cfs-${name}`} className="swk-form-section mt-6">
+          <div className="swk-form-section-title">{name}</div>
+          <div className="swk-form-grid">{list.map(renderCustom)}</div>
         </div>
-      )}
+      ))}
       {kidDefs.map(c => (
         <div key={c.key} className="mt-6">
           <div className="flex items-center justify-between mb-2">
@@ -228,7 +234,7 @@ export function EntityFormModal({ entity, id, presets, onClose, onSaved, lockedO
   const [err, setErr] = useState('')
   useEffect(() => { if (id) get<Row>(`/api/e/${entity}/${id}`).then(setRec).catch(e => setErr(e.message)) }, [id, entity])
   return (
-    <Modal open onClose={onClose} persistent title={title ?? (id ? `Edit ${d.label}` : `New ${d.label}`)} width={width ?? (d.fields.filter(f => !f.hidden).length > 10 || (d.children?.length ?? 0) > 0 ? 960 : 720)}>
+    <Modal open onClose={onClose} persistent title={<span className="inline-flex flex-wrap items-center gap-2">{title ?? (id ? `Edit ${d.label}` : `New ${d.label}`)}<OwnerCustomiseButton entity={entity} compact /></span>} width={width ?? (d.fields.filter(f => !f.hidden).length > 10 || (d.children?.length ?? 0) > 0 ? 960 : 720)}>
       {err ? <div className="text-signal">{err}</div> : id && !rec ? <Loading /> : <EntityForm def={d} record={rec} presets={presets} onCancel={onClose} onSaved={onSaved} lockedOnEdit={lockedOnEdit} childKeys={childKeys} />}
     </Modal>
   )

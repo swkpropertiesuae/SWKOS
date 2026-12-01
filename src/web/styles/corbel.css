@@ -1,0 +1,272 @@
+/* =====================================================================================
+   SWK OS — Corbel design language, applied across the whole OS.
+   Source: src/web/components/ui/corbel-sales-dashboard.tsx (mono palette, light & dark).
+   - Mono canvas with a slow drifting mesh, glass panes with a white rim, 22px radii.
+   - Ink pills for primary actions, glass pills for secondary, 14px rounded fields.
+   - Status colours keep their meaning (green / amber / red).
+   The Owner's "Customise UI" company theme (html[data-ui-customized='1']) still wins over
+   every colour here, so the Owner stays in full control of the look.
+   ===================================================================================== */
+
+html:not([data-ui-customized='1']) {
+  --font-sans: 'Urbanist', 'Avenir Next', 'Avenir', 'Segoe UI Variable Display', 'Switzer', 'Segoe UI', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --cb-bg: #efefed;
+  --cb-mesh-a: #e1e1de;
+  --cb-mesh-b: #f9f9f7;
+  --cb-mesh-c: #e6e6e3;
+  --cb-glass: rgba(255, 255, 255, .64);
+  --cb-glass-2: rgba(255, 255, 255, .78);
+  --cb-glass-3: rgba(255, 255, 255, .94);
+  --cb-rim: rgba(255, 255, 255, .92);
+  --cb-float: #fcfcfb;
+  --cb-well: rgba(17, 17, 17, .06);
+  --cb-line: rgba(17, 17, 17, .09);
+  --cb-line-2: rgba(17, 17, 17, .17);
+  --cb-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 22px 44px -30px rgba(0, 0, 0, .22);
+  --cb-shadow-pop: 0 24px 60px -18px rgba(20, 40, 56, .34), 0 2px 6px rgba(20, 40, 56, .08);
+  --cb-text: #121212;
+  --cb-muted: #4f4f4c;
+  --cb-faint: #636360;
+  --cb-pill: #121212;
+  --cb-on-pill: #f6f6f4;
+  --cb-up: #22735c; --cb-up-soft: #d5eee4;
+  --cb-down: #b1412a; --cb-down-soft: #f8e1da;
+  --cb-warn: #85580a; --cb-warn-soft: #f5ead2;
+}
+
+/* the existing SWK tokens, re-pointed (repeated for dark so it outranks :root[data-theme='dark']) */
+html:not([data-ui-customized='1']),
+html[data-theme='dark']:not([data-ui-customized='1']),
+html.dark:not([data-ui-customized='1']) {
+  --bg: var(--cb-bg);
+  --workspace-ground: var(--cb-bg);
+  --background: var(--cb-bg);
+  --card: var(--cb-float);
+  --card-glass: var(--cb-glass);
+  --popover: var(--cb-float);
+  --soft: rgba(255, 255, 255, .55);
+  --hover: var(--cb-well);
+  --line: var(--cb-line);
+  --line-strong: var(--cb-line-2);
+  --glass-border: var(--cb-line);
+  --border: var(--cb-line);
+  --input: var(--cb-line-2);
+  --ink: var(--cb-text);
+  --ink-primary: var(--cb-text);
+  --foreground: var(--cb-text);
+  --card-foreground: var(--cb-text);
+  --body: #2c2c2a;
+  --ink-secondary: var(--cb-muted);
+  --muted: var(--cb-faint);
+  --ink-muted: var(--cb-faint);
+  --muted-foreground: var(--cb-faint);
+  --primary: var(--cb-pill);
+  --primary-foreground: var(--cb-on-pill);
+  --ring: var(--cb-text);
+  --focus: var(--cb-text);
+  --navy: var(--cb-pill);
+  --fold: var(--cb-text);
+  --section-tint: rgba(255, 255, 255, .55);
+  --section-ink: var(--cb-text);
+  --radius: 22px;
+  --radius-lg: 24px;
+  --surface-raised: var(--cb-shadow);
+  --surface-floating: var(--cb-shadow-pop);
+  --elevation: 0 1px 2px rgba(20, 32, 42, .05), 0 14px 30px -16px rgba(28, 60, 82, .3);
+}
+
+html[data-theme='dark']:not([data-ui-customized='1']),
+html.dark:not([data-ui-customized='1']) {
+  --cb-bg: #0b0b0b;
+  --cb-mesh-a: rgba(255, 255, 255, .05);
+  --cb-mesh-b: rgba(255, 255, 255, .025);
+  --cb-mesh-c: rgba(255, 255, 255, .035);
+  --cb-glass: rgba(255, 255, 255, .045);
+  --cb-glass-2: rgba(255, 255, 255, .08);
+  --cb-glass-3: #202020;
+  --cb-rim: rgba(255, 255, 255, .075);
+  --cb-float: #1a1a1a;
+  --cb-well: rgba(255, 255, 255, .065);
+  --cb-line: rgba(255, 255, 255, .085);
+  --cb-line-2: rgba(255, 255, 255, .16);
+  --cb-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 24px 48px -30px rgba(0, 0, 0, .8);
+  --cb-shadow-pop: 0 24px 60px -18px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .08);
+  --cb-text: #ededeb;
+  --cb-muted: #a9a9a5;
+  --cb-faint: #8e8e8a;
+  --cb-pill: #ededeb;
+  --cb-on-pill: #111111;
+  --cb-up: #6fd3b0; --cb-up-soft: rgba(111, 211, 176, .13);
+  --cb-down: #f2937c; --cb-down-soft: rgba(242, 147, 124, .13);
+  --cb-warn: #e8bd62; --cb-warn-soft: rgba(232, 189, 98, .13);
+  --soft: rgba(255, 255, 255, .04);
+  --section-tint: rgba(255, 255, 255, .04);
+  --body: #d6d6d2;
+}
+
+html:not([data-ui-customized='1']) body {
+  background: var(--cb-bg);
+  color: var(--cb-text);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The drifting mesh behind every screen (static when the user prefers less motion). */
+html:not([data-ui-customized='1']) .swk-app::before {
+  content: '';
+  position: fixed;
+  inset: -20vmax;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(31vmax 31vmax at 18% 8%, var(--cb-mesh-a), transparent 70%),
+    radial-gradient(35vmax 35vmax at 88% 92%, var(--cb-mesh-b), transparent 70%),
+    radial-gradient(23vmax 23vmax at 78% 4%, var(--cb-mesh-c), transparent 70%);
+  filter: blur(30px);
+  animation: swk-cb-drift 30s ease-in-out infinite alternate;
+}
+@keyframes swk-cb-drift { to { transform: translate3d(3vmax, 2vmax, 0) scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { html .swk-app::before { animation: none; } }
+
+@layer components {
+  /* ---------------------------------------------------------------- panes */
+  html:not([data-ui-customized='1']) :where(.card, .panel, .swk-card, .web-card) {
+    background: var(--cb-glass);
+    border: 0;
+    border-radius: 22px;
+    box-shadow: inset 0 0 0 1px var(--cb-rim), var(--cb-shadow);
+  }
+  html[data-theme='dark']:not([data-ui-customized='1']) :where(.card, .panel, .swk-card, .web-card) {
+    box-shadow: inset 0 0 0 1px var(--cb-rim), var(--cb-shadow);
+  }
+  html:not([data-ui-customized='1']) :where(.modal, .swk-menu, .swk-sheet) {
+    background: var(--cb-float);
+    border-radius: 24px;
+    box-shadow: var(--cb-shadow-pop), inset 0 0 0 1px var(--cb-line);
+    border: 0;
+  }
+
+  /* ---------------------------------------------------------------- buttons */
+  html:not([data-ui-customized='1']) :where(.btn, .swk-btn) {
+    border-radius: 999px;
+    min-height: 36px;
+    padding-inline: 15px;
+    font-weight: 600;
+  }
+  html:not([data-ui-customized='1']) :where(.btn.sm) { min-height: 30px; padding-inline: 12px; }
+  html:not([data-ui-customized='1']) :where(.btn.icon) { padding-inline: 0; }
+  html:not([data-ui-customized='1']) .btn:not(.outline):not(.ghost):not(.red):not(.emerald):not(.grey),
+  html:not([data-ui-customized='1']) .swk-btn-primary,
+  html:not([data-ui-customized='1']) .btn.dark,
+  html:not([data-ui-customized='1']) .btn.green {
+    background: var(--cb-pill);
+    border-color: var(--cb-pill);
+    color: var(--cb-on-pill);
+  }
+  html:not([data-ui-customized='1']) .btn:not(.outline):not(.ghost):not(.red):not(.emerald):not(.grey):hover:not(:disabled),
+  html:not([data-ui-customized='1']) .btn.dark:hover:not(:disabled),
+  html:not([data-ui-customized='1']) .btn.green:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--cb-pill) 84%, #6c6c68);
+    border-color: transparent;
+    color: var(--cb-on-pill);
+  }
+  html:not([data-ui-customized='1']) :where(.btn.outline, .swk-btn-outline, .swk-btn-ghost) {
+    background: var(--cb-glass-2);
+    border-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--cb-line-2);
+    color: var(--cb-text);
+  }
+  html:not([data-ui-customized='1']) :where(.btn.outline, .swk-btn-outline, .swk-btn-ghost):hover:not(:disabled) {
+    background: var(--cb-glass-3);
+  }
+  html:not([data-ui-customized='1']) :where(.btn.ghost) { background: transparent; color: var(--cb-muted); border-color: transparent; }
+  html:not([data-ui-customized='1']) :where(.btn.ghost):hover:not(:disabled) { background: var(--cb-well); color: var(--cb-text); }
+
+  /* ---------------------------------------------------------------- fields */
+  html:not([data-ui-customized='1']) :where(.input, .select, .textarea) {
+    border-radius: 14px;
+    border-color: transparent;
+    background-color: var(--cb-glass-2);
+    box-shadow: inset 0 0 0 1px var(--cb-line-2);
+    min-height: 38px;
+  }
+  html:not([data-ui-customized='1']) :where(.input, .select, .textarea):focus {
+    outline: none;
+    box-shadow: inset 0 0 0 1.5px var(--cb-text);
+  }
+  html:not([data-ui-customized='1']) :where(.label) { color: var(--cb-muted); font-weight: 600; }
+
+  /* ---------------------------------------------------------------- tables */
+  html:not([data-ui-customized='1']) :where(table.grid th, .swk-table th) {
+    background: rgba(255, 255, 255, .55);
+    color: var(--cb-muted);
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 12px;
+  }
+  html[data-theme='dark']:not([data-ui-customized='1']) :where(table.grid th, .swk-table th) { background: rgba(255, 255, 255, .05); }
+  html:not([data-ui-customized='1']) :where(table.grid tbody tr:hover td) { background: rgba(255, 255, 255, .55); }
+  html[data-theme='dark']:not([data-ui-customized='1']) :where(table.grid tbody tr:hover td) { background: rgba(255, 255, 255, .05); }
+
+  /* ---------------------------------------------------------------- shell */
+  html:not([data-ui-customized='1']) .swk-app { background: transparent; }
+  html:not([data-ui-customized='1']) .swk-top {
+    background: color-mix(in srgb, var(--cb-bg) 72%, transparent);
+    backdrop-filter: saturate(1.2) blur(14px);
+    -webkit-backdrop-filter: saturate(1.2) blur(14px);
+    border-bottom: 1px solid var(--cb-line);
+    box-shadow: none;
+  }
+  html:not([data-ui-customized='1']) .swk-app-sidebar {
+    background: transparent;
+    border-inline-end: 0;
+  }
+  html:not([data-ui-customized='1']) .swk-sidebar-nav {
+    background: var(--cb-glass);
+    border-radius: 22px;
+    box-shadow: inset 0 0 0 1px var(--cb-rim), var(--cb-shadow);
+    margin: 10px 0 10px 10px;
+  }
+  html:not([data-ui-customized='1']) .swk-sidebar-link { border-radius: 999px; }
+  html:not([data-ui-customized='1']) .swk-sidebar-link.active {
+    background: var(--cb-pill);
+    color: var(--cb-on-pill);
+  }
+  html:not([data-ui-customized='1']) .swk-sidebar-link.active svg { color: var(--cb-on-pill); }
+  html:not([data-ui-customized='1']) :where(.swk-wf-pill) { border-radius: 999px; }
+  html:not([data-ui-customized='1']) .swk-wf-pill.active { background: var(--cb-pill); color: var(--cb-on-pill); border-color: transparent; }
+  html:not([data-ui-customized='1']) :where(.swk-workflow-bar) { background: transparent; border-bottom: 0; }
+  html:not([data-ui-customized='1']) :where(.swk-create) { border-radius: 999px; background: var(--cb-pill); color: var(--cb-on-pill); }
+  html:not([data-ui-customized='1']) :where(.swk-search-pill, .swk-chip, .swk-tbtn) { border-radius: 999px; background: var(--cb-glass-2); box-shadow: inset 0 0 0 1px var(--cb-line); border-color: transparent; }
+}
+
+/* ---------------------------------------------------------------- shared Corbel helpers for new screens */
+@layer components {
+  .cbx-pane { position: relative; min-width: 0; border-radius: 22px; background: var(--cb-glass, #fff); box-shadow: inset 0 0 0 1px var(--cb-rim, #eee), var(--cb-shadow, none); }
+  .cbx-float { background: var(--cb-float, #fff); box-shadow: var(--cb-shadow-pop), inset 0 0 0 1px var(--cb-line); }
+  .cbx-well { background: var(--cb-well, rgba(0,0,0,.05)); }
+  .cbx-muted { color: var(--cb-muted, #555); }
+  .cbx-faint { color: var(--cb-faint, #666); }
+  .cbx-ink { background: var(--cb-pill, #121212); color: var(--cb-on-pill, #fff); }
+  .cbx-tile { border-radius: 22px; color: #14202a; }
+  .cbx-tile.sky { background: #a9d2f1; } .cbx-tile.mint { background: #a7e1ca; } .cbx-tile.lemon { background: #f1e08f; } .cbx-tile.coral { background: #f6b4a3; }
+  .cbx-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--cb-well, rgba(0,0,0,.06)); }
+  .cbx-seg > button { height: 30px; padding: 0 13px; border: 0; border-radius: 999px; background: transparent; color: var(--cb-muted); font: inherit; font-weight: 600; font-size: 12.5px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .cbx-seg > button[aria-pressed='true'], .cbx-seg > button[aria-selected='true'] { background: var(--cb-glass-3, #fff); color: var(--cb-text); box-shadow: 0 2px 8px rgba(20, 40, 56, .1); }
+  .cbx-chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--cb-well); color: var(--cb-text); white-space: nowrap; }
+  .cbx-chip.up { background: var(--cb-up-soft); color: var(--cb-up); }
+  .cbx-chip.down { background: var(--cb-down-soft); color: var(--cb-down); }
+  .cbx-chip.warn { background: var(--cb-warn-soft); color: var(--cb-warn); }
+  .cbx-title { font-size: clamp(24px, 2.4vw, 34px); font-weight: 650; letter-spacing: -0.025em; line-height: 1.05; margin: 0; }
+  .cbx-h2 { font-size: 15px; font-weight: 650; margin: 0; }
+  .cbx-num { font-size: 26px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.1; }
+}
+
+/* ---------------------------------------------------------------- print just one element (invoice, warning letter) */
+@media print {
+  body.swk-printing * { visibility: hidden !important; }
+  body.swk-printing [data-print-root], body.swk-printing [data-print-root] * { visibility: visible !important; }
+  body.swk-printing [data-print-root] { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; margin: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+  body.swk-printing .overlay { background: transparent !important; }
+}

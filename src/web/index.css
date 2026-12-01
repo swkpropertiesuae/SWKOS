@@ -11,6 +11,7 @@
 @import "./styles/custom-ui.css";
 @import "./styles/native-app.css";
 @import "./styles/mobile-ui.css";
+@import "./styles/corbel.css";
 
 /* Self-hosted Switzer corporate typeface — SWK Properties institutional identity */
 @font-face { font-family: 'Switzer'; src: url('/fonts/Switzer-300-normal.woff2') format('woff2'); font-weight: 300; font-style: normal; font-display: swap; }

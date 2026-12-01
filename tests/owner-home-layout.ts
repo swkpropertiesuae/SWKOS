@@ -87,8 +87,9 @@ try {
     { key: 'status', label: 'Status', type: 'choice', options: ['Pending', 'Done'] },
   ] }
   assert.equal((await call('POST', '/api/lists', staffH, listBody)).statusCode, 403, 'staff cannot create lists')
-  assert.equal((await call('POST', '/api/lists', managerH, { ...listBody, fields: [{ key: 'a', label: 'A', type: 'choice', options: [] }] })).statusCode, 400, 'choice needs options')
-  const created = await call('POST', '/api/lists', managerH, listBody)
+  assert.equal((await call('POST', '/api/lists', managerH, listBody)).statusCode, 403, 'only the Owner defines lists')
+  assert.equal((await call('POST', '/api/lists', ownerH, { ...listBody, fields: [{ key: 'a', label: 'A', type: 'choice', options: [] }] })).statusCode, 400, 'choice needs options')
+  const created = await call('POST', '/api/lists', ownerH, listBody)
   assert.equal(created.statusCode, 201, created.body)
   const key = created.json().key
   assert.equal(key, 'key-handovers')
@@ -108,10 +109,11 @@ try {
   const mgmt = (await call('POST', '/api/lists', ownerH, { ...listBody, name: 'Salary reviews', visible_to: 'management' })).json().key
   assert.equal((await call('GET', `/api/lists/${mgmt}`, staffH)).statusCode, 403, 'management lists stay private')
   assert.ok(!(await call('GET', '/api/layout', staffH)).json().lists.some((l: any) => l.key === mgmt))
-  assert.equal((await call('DELETE', `/api/lists/${key}`, managerH)).statusCode, 403, 'only Owner or Admin delete a list')
-  assert.equal((await call('DELETE', `/api/lists/${key}`, adminH)).statusCode, 200)
+  assert.equal((await call('DELETE', `/api/lists/${key}`, managerH)).statusCode, 403, 'only the Owner deletes a list')
+  assert.equal((await call('DELETE', `/api/lists/${key}`, adminH)).statusCode, 403, 'only the Owner deletes a list')
+  assert.equal((await call('DELETE', `/api/lists/${key}`, ownerH)).statusCode, 200)
   assert.equal((await call('GET', `/api/lists/${key}`, ownerH)).statusCode, 404)
-  assert.equal((await call('POST', '/api/lists', managerH, listBody)).json().key, 'key-handovers', 'the name can be reused after deleting')
+  assert.equal((await call('POST', '/api/lists', ownerH, listBody)).json().key, 'key-handovers', 'the name can be reused after deleting')
   console.log('owner-home [5/5] Deleting a list: OK')
   console.log('ALL OWNER HOME & LAYOUT TESTS PASSED')
 } finally {
