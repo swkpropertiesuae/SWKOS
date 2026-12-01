@@ -21,7 +21,7 @@ import java.security.SecureRandom;
 import java.util.regex.Pattern;
 
 /**
- * Hardened Capacitor 7 BridgeActivity:
+ * Hardened Capacitor 8 BridgeActivity:
  * - FLAG_SECURE blocks screenshots, screen recording and Android Recents previews.
  * - Creates notification channels (swk_messages, swk_ops_alerts, swk_calls_sos, swk_field_duty, swk_call_audio).
  * - Verifies a per-boot in-process nonce before honoring lock-screen wake or internal launch routes.

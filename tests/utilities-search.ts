@@ -505,8 +505,12 @@ async function run() {
       'Marina Ticket Photo.png', 'test/tkt.png', 900, 'image/png', 'Photo', 'tickets', ticketRec.id, ticketRec.ticket_no, 'Support ticket attachment', now, now,
     )
     q.insert(
-      `INSERT INTO attachments(file_name, stored_name, size, mime, category, link_entity, link_id, link_label, note, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-      'Marina General Brochure.pdf', 'test/gen.pdf', 1800, 'application/pdf', 'General', null, null, null, 'Public reception brochure', now, now,
+      `INSERT INTO attachments(file_name, stored_name, size, mime, category, link_entity, link_id, link_label, note, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      'Marina General Brochure.pdf', 'test/gen.pdf', 1800, 'application/pdf', 'General', null, null, null, 'Public reception brochure', officeAdminId, now, now,
+    )
+    q.insert(
+      `INSERT INTO attachments(file_name, stored_name, size, mime, category, link_entity, link_id, link_label, note, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      'Marina Owner Private Unlinked.pdf', 'test/owner-unlinked.pdf', 1800, 'application/pdf', 'General', null, null, null, 'Private owner unlinked file', ownerRow.id, now, now,
     )
 
     createRecord(getDef('leads'), {
@@ -617,7 +621,8 @@ async function run() {
     const officeHits = (officeSearchRes.json() as any).results as any[]
     assert.ok(officeHits.some(h => h.entity === 'leads'), 'Office Admin must see leads')
     assert.ok(officeHits.some(h => h.entity === 'attachments' && h.title === 'Marina Ticket Photo.png'), 'Office Admin must see tickets-linked attachments')
-    assert.ok(officeHits.some(h => h.entity === 'attachments' && h.title === 'Marina General Brochure.pdf'), 'Office Admin must see unlinked general attachments')
+    assert.ok(officeHits.some(h => h.entity === 'attachments' && h.title === 'Marina General Brochure.pdf'), 'Office Admin must see own unlinked general attachments')
+    assert.ok(!officeSearchRes.body.includes('Marina Owner Private Unlinked.pdf'), 'Office Admin must NEVER see another user unlinked attachment')
     assert.ok(!officeSearchRes.body.includes('Marina Employee Salary.pdf'), 'Office Admin must NEVER see employees-linked attachments')
     assert.ok(!officeSearchRes.body.includes('Marina Commission Invoice.pdf'), 'Office Admin must NEVER see invoices-linked attachments')
     assert.equal(officeHits.filter(h => h.entity === 'employees').length, 0, 'Office Admin must get ZERO employees')
@@ -882,7 +887,7 @@ async function run() {
     assert.ok(multiRes.json().chunks >= 3, `Expected >=3 chunks, got ${multiRes.json().chunks}`)
     assert.equal(llmCalls.length, multiRes.json().chunks)
     const agentBUsage = q.val<number>(`SELECT req_count FROM ai_usage_daily WHERE user_id = ?`, agentBId)
-    assert.equal(agentBUsage, 1, `Multi-chunk translate-document must charge only 1 quota request, got ${agentBUsage}`)
+    assert.equal(agentBUsage, multiRes.json().chunks, `Multi-chunk translate-document must record daily quota for all ${multiRes.json().chunks} chunks, got ${agentBUsage}`)
     setSettings({ ai_staff_rpm_limit: 10 })
 
     // Unified search with synthesize: true (Field Agent sends ONLY public snippets, NEVER internal hits)

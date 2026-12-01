@@ -89,6 +89,8 @@ export class PgConn {
   activeSchema = ''
   depth = 0
   txSchema = ''
+  txEpoch = 0
+  get currentEpoch(): number { return this.lastEpoch }
   get isClosed(): boolean { return this.closed }
   constructor(url: string, private timeoutMs = 120_000) {
     const sab = new SharedArrayBuffer(4)
@@ -122,6 +124,12 @@ export class PgConn {
     }
     if (typeof r.epoch === 'number' && this.lastEpoch && r.epoch !== this.lastEpoch) {
       this.activeSchema = ''
+      if (this.depth > 0 && this.txEpoch && r.epoch !== this.txEpoch) {
+        this.lastEpoch = r.epoch
+        const e: any = new Error('Database connection reset during an active transaction; transaction aborted')
+        e.code = '57P01'
+        throw e
+      }
     }
     if (typeof r.epoch === 'number') this.lastEpoch = r.epoch
     return r

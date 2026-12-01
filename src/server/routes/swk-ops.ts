@@ -1327,10 +1327,12 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
     if (act === 'suspend') {
       q.run(`UPDATE users SET active = 0, updated_at = ? WHERE id = ?`, nowIso(), adminUser.id)
       destroyUserSessions(adminUser.id)
+      q.run(`UPDATE api_keys SET active = 0 WHERE user_id = ?`, adminUser.id)
     } else if (act === 'activate') {
       q.run(`UPDATE users SET active = 1, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?`, nowIso(), adminUser.id)
     } else if (act === 'force_signout') {
       destroyUserSessions(adminUser.id)
+      q.run(`UPDATE api_keys SET active = 0 WHERE user_id = ?`, adminUser.id)
     } else if (act === 'unlock') {
       q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?`, nowIso(), adminUser.id)
     } else if (act === 'reset_password') {
@@ -1346,6 +1348,7 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
         adminUser.id,
       )
       destroyUserSessions(adminUser.id)
+      q.run(`UPDATE api_keys SET active = 0 WHERE user_id = ?`, adminUser.id)
     }
 
     const actor = actorLabel(req)

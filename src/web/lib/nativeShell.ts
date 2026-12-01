@@ -105,11 +105,21 @@ const FILE_ERRORS: Record<string, string> = {
   file_empty: 'The file was empty, so nothing was saved.',
 }
 
+const MAX_NATIVE_SAVE_BYTES = 25 * 1024 * 1024
+
 /** Saves a Blob on the phone and offers to open or share it. Returns false outside the native app. */
 export async function saveBlobNative(blob: Blob, fileName?: string | null): Promise<boolean> {
   const swk = plugin('SwkSecure')
   if (!isNativeMobile() || !swk || typeof swk.saveFile !== 'function') return false
   const name = (fileName || '').trim() || defaultFileName(blob.type)
+  if (blob.size === 0) {
+    showNativeNotice(FILE_ERRORS.file_empty, { tone: 'error', ms: 4200 })
+    return true
+  }
+  if (blob.size > MAX_NATIVE_SAVE_BYTES) {
+    showNativeNotice(FILE_ERRORS.file_too_large, { tone: 'error', ms: 4200 })
+    return true
+  }
   showNativeNotice(`Preparing ${name}…`, { sticky: true })
   try {
     const base64 = await blobToBase64(blob)
@@ -558,9 +568,10 @@ function hideSplashWhenPainted() {
 function installAppResume() {
   const app = plugin('App')
   if (!app || typeof app.addListener !== 'function') return
-  // Fresh numbers after the phone was in a pocket: React Query refetches on window focus events.
+  // Fresh numbers after the phone was in a pocket: main.tsx listens for swk:app-resume to refetch active queries.
   void Promise.resolve(
     app.addListener('resume', () => {
+      window.dispatchEvent(new Event('swk:app-resume'))
       window.dispatchEvent(new Event('focus'))
       if (navigator.onLine !== false) window.dispatchEvent(new Event('online'))
     }),

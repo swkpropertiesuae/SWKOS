@@ -182,14 +182,6 @@ export async function secureSet(key: string, value: string): Promise<void> {
   if (isNativeMobile() || key === 'session_token') {
     return
   }
-  if (SENSITIVE_SECURE_KEYS.has(key)) {
-    try {
-      localStorage.setItem(`swk.secure.${key}`, value)
-    } catch {
-      /* ignore */
-    }
-    return
-  }
   try {
     localStorage.setItem(`swk.secure.${key}`, value)
   } catch {
@@ -568,6 +560,17 @@ export async function unlockWithLocalPin(pin: string): Promise<boolean> {
   writePinFailCount(fails)
   if (fails >= MAX_PIN_ATTEMPTS) {
     setLockState({ lastError: 'Too many failed PIN attempts. Signing out for security.' })
+    try {
+      const base = getApiBaseUrl()
+      const headers: Record<string, string> = { 'X-SWK-Client': isNativeMobile() ? 'mobile' : 'web' }
+      const mobTok = getMobileSessionToken()
+      if (isNativeMobile() && mobTok) headers['X-SWK-Session'] = mobTok
+      await fetch(`${base}/api/auth/logout`, {
+        method: 'POST',
+        credentials: base ? 'omit' : 'same-origin',
+        headers,
+      })
+    } catch { /* best-effort server session revocation */ }
     await clearMobileSession()
     await clearLocalUnlockPin({ forceAfterLogout: true })
     if (typeof window !== 'undefined') {

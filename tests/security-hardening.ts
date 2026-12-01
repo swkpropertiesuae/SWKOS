@@ -137,6 +137,17 @@ try {
   check('API key returned exactly once at creation', apiKey.length >= 20)
   const totpViaKey = await app.inject({ method: 'POST', url: '/api/auth/totp/setup', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' }, payload: { password: 'x' } })
   check('API key cannot start TOTP setup (403)', totpViaKey.statusCode === 403)
+  check('API key blocked from /api/swk-ops/recycle-bin (403)', (await app.inject({ method: 'GET', url: '/api/swk-ops/recycle-bin', headers: { authorization: `Bearer ${apiKey}` } })).statusCode === 403)
+  check('API key blocked from /api/swk-ops/withdrawals (403)', (await app.inject({ method: 'GET', url: '/api/swk-ops/withdrawals', headers: { authorization: `Bearer ${apiKey}` } })).statusCode === 403)
+  check('API key blocked from /api/seal-approvals (403)', (await app.inject({ method: 'GET', url: '/api/seal-approvals', headers: { authorization: `Bearer ${apiKey}` } })).statusCode === 403)
+  check('API key blocked from /api/admin/settings (403)', (await app.inject({ method: 'GET', url: '/api/admin/settings', headers: { authorization: `Bearer ${apiKey}` } })).statusCode === 403)
+  check('API key blocked from /api/owner/home (403)', (await app.inject({ method: 'GET', url: '/api/owner/home', headers: { authorization: `Bearer ${apiKey}` } })).statusCode === 403)
+  const beforeForceOut = await app.inject({ method: 'GET', url: '/api/auth/me', headers: { authorization: `Bearer ${apiKey}` } })
+  check('API key works on /api/auth/me before force_signout', beforeForceOut.statusCode === 200)
+  const forceOut = await app.inject({ method: 'POST', url: '/api/swk-ops/owner-admin-control/action', headers: { ...ownerH, 'content-type': 'application/json' }, payload: { action: 'force_signout', notes: 'Security regression test' } })
+  check('Owner force_signout on Admin succeeds', forceOut.statusCode === 200)
+  const afterForceOut = await app.inject({ method: 'GET', url: '/api/auth/me', headers: { authorization: `Bearer ${apiKey}` } })
+  check('Admin API key revoked after Owner force_signout (401)', afterForceOut.statusCode === 401)
 
   // 10. Restricted staff isolation
   check('restricted staff blocked from /api/e/employees', (await app.inject({ method: 'GET', url: '/api/e/employees', headers: staffH })).statusCode === 403)

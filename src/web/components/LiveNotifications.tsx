@@ -138,7 +138,7 @@ export function LiveNotifications() {
     window.addEventListener('online', onOnline)
 
     const poll = window.setInterval(() => {
-      if (stopped || document.hidden) return
+      if (stopped || document.hidden || (es && es.readyState === EventSource.OPEN)) return
       void get<{ rows: N[] }>('/api/notifications')
         .then(r => [...r.rows].sort((a, b) => a.id - b.id).forEach(n => handle(n)))
         .catch(() => {})

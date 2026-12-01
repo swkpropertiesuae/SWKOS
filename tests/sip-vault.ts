@@ -10,6 +10,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'swk-sip-vault-'))
 process.env.DATA_DIR = tmpDir
 process.env.DATABASE_URL = ''
 process.env.APP_SECRET = 'test-sip-vault-app-secret-0123456789abcdef'
+process.env.PUBLIC_URL = process.env.PUBLIC_URL || 'https://os.swk.properties'
 
 async function run() {
   const { mainDb, q } = await import('../src/server/db')
@@ -626,6 +627,7 @@ async function run() {
       setSettings({
         masked_call_provider: 'webhook',
         masked_call_webhook_url: `http://127.0.0.1:${addr.port}/bridge`,
+        masked_call_webhook_secret: encryptSecret('test-masked-bridge-hmac-secret-2026'),
         masked_call_caller_id: '+97144001234',
       })
       const bridgeOk = await app.inject({

@@ -44,9 +44,21 @@ ${pins.map(p => `            <pin digest="SHA-256">${p}</pin>`).join('\n')}
 `
 }
 
+export function updateIosInfoPlistPins(plistXml, { domain, pins }) {
+  const cleanDomain = String(domain || '').trim().toLowerCase()
+  const blockRe = /(<key>NSPinnedDomains<\/key>\s*<dict>)[\s\S]*?(<\/dict>\s*<\/dict>\s*<key>NSCameraUsageDescription<\/key>)/
+  if (!blockRe.test(plistXml)) return plistXml
+  const identities = pins.map(p => `\t\t\t\t\t<dict>\n\t\t\t\t\t\t<key>SPKI-SHA256-BASE64</key>\n\t\t\t\t\t\t<string>${p}</string>\n\t\t\t\t\t</dict>`).join('\n')
+  const inner = pins.length
+    ? `\n\t\t\t<key>${cleanDomain}</key>\n\t\t\t<dict>\n\t\t\t\t<key>NSIncludesSubdomains</key>\n\t\t\t\t<false/>\n\t\t\t\t<key>NSPinnedCAIdentities</key>\n\t\t\t\t<array>\n${identities}\n\t\t\t\t</array>\n\t\t\t</dict>\n\t\t`
+    : '\n\t\t'
+  return plistXml.replace(blockRe, `$1${inner}$2`)
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
   const pinsPath = path.join(mobileDir, 'android', 'pins.json')
   const outPath = path.join(mobileDir, 'android', 'app', 'src', 'main', 'res', 'xml', 'network_security_config.xml')
+  const iosPlistPath = path.join(mobileDir, 'ios', 'App', 'App', 'Info.plist')
   const f = JSON.parse(readFileSync(pinsPath, 'utf8'))
   const env = process.env.SWK_SPKI_PINS
   const cfg = {
@@ -56,5 +68,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToP
   }
   mkdirSync(path.dirname(outPath), { recursive: true })
   writeFileSync(outPath, buildNsc(cfg), 'utf8')
+  try {
+    const plist = readFileSync(iosPlistPath, 'utf8')
+    const updated = updateIosInfoPlistPins(plist, cfg)
+    if (updated !== plist) writeFileSync(iosPlistPath, updated, 'utf8')
+  } catch { /* iOS directory absent in Android-only contexts */ }
   console.log(cfg.pins.length ? `pinned ${cfg.domain} with ${cfg.pins.length} pins (expires ${cfg.expiration})` : 'no pins (system CA trust only)')
 }
