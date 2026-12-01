@@ -131,10 +131,10 @@ export function buildSwkAnalyticsBentoProps(
     categories: {
       title: 'Brokerage Volume by Division',
       groups: [
-        { id: 'offplan', name: 'Off-Plan', color: '#1e4e68', ink: 'light' },
+        { id: 'offplan', name: 'Off-Plan', color: '#235576', ink: 'light' },
         { id: 'secondary', name: 'Secondary', color: '#166534', ink: 'light' },
         { id: 'leasing', name: 'Leasing & Ejari', color: '#0e7490', ink: 'light' },
-        { id: 'management', name: 'Portfolio Mgmt', color: '#9a7228', ink: 'light' },
+        { id: 'management', name: 'Portfolio Mgmt', color: '#235576', ink: 'light' },
         { id: 'compliance', name: 'Conveyancing', color: '#64748b', ink: 'light' },
       ],
       periods: [

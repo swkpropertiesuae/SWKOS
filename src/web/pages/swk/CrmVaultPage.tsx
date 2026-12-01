@@ -357,7 +357,7 @@ export default function CrmVaultPage() {
                 value={q}
                 onChange={e => { setQ(e.target.value); setPage(1) }}
                 placeholder="Search building, unit, community, owner, deal ID..."
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-line bg-soft text-ink focus:outline-none focus:border-[#8a621c]"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-line bg-soft text-ink focus:outline-none focus:border-[#235576]"
               />
             </div>
             <select value={dataset} onChange={e => { setDataset(e.target.value); setPage(1) }} className="px-2.5 py-2 text-xs rounded-lg border border-line bg-soft text-ink">
@@ -395,7 +395,7 @@ export default function CrmVaultPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 bg-soft border border-line rounded-xl px-3.5 py-2.5">
             <div className="flex items-center gap-3 text-xs">
               <button onClick={toggleSelectPage} className="font-semibold text-ink hover:opacity-80 flex items-center gap-1.5">
-                {rows.length > 0 && rows.every(r => selected.has(r.id)) ? <CheckSquare className="w-4 h-4 text-[#8a621c]" /> : <Square className="w-4 h-4" />}
+                {rows.length > 0 && rows.every(r => selected.has(r.id)) ? <CheckSquare className="w-4 h-4 text-[#235576]" /> : <Square className="w-4 h-4" />}
                 Select Page ({rows.length})
               </button>
               <span className="text-muted">Showing <b>{rows.length}</b> of <b>{total.toLocaleString()}</b> properties · Selected: <b>{selected.size}</b></span>
@@ -404,7 +404,7 @@ export default function CrmVaultPage() {
               <button
                 disabled={!selected.size}
                 onClick={() => setAssignOpen(true)}
-                className="px-3.5 py-1.5 rounded-lg bg-[#8a621c] text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
+                className="px-3.5 py-1.5 rounded-lg bg-[#235576] text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
               >
                 <Users className="w-3.5 h-3.5" /> Assign Selected to Agent ({selected.size})
               </button>
@@ -468,7 +468,7 @@ export default function CrmVaultPage() {
                     <td className="p-2.5 align-top max-w-[240px]">
                       <div className="font-semibold text-ink">{r.owner_name || r.owner_entity_type || '—'}</div>
                       {r.direct_mobile ? (
-                        <div className="font-mono text-[11px] font-bold text-[#8a621c] dark:text-[#d4a752] mt-0.5">{r.direct_mobile}</div>
+                        <div className="font-mono text-[11px] font-bold text-[#235576] dark:text-[#8ec0e2] mt-0.5">{r.direct_mobile}</div>
                       ) : (
                         <div className="text-[11px] text-muted">No direct mobile</div>
                       )}
@@ -595,12 +595,12 @@ export default function CrmVaultPage() {
           {/* Import Excel / CSV */}
           <div className="rounded-2xl border border-line bg-card p-5 space-y-4">
             <div className="flex items-center gap-2 font-bold text-ink">
-              <Upload className="w-4 h-4 text-[#8a621c] dark:text-[#d4a752]" /> Import CRM Excel / CSV Workbooks
+              <Upload className="w-4 h-4 text-[#235576] dark:text-[#8ec0e2]" /> Import CRM Excel / CSV Workbooks
             </div>
             <p className="text-xs text-muted leading-relaxed">
               Upload <code>SWK_6_Agents_1920_Cluster_Closing_Deals_Master.xlsx</code>, <code>SWK_6_Agents_Master_Closing_Territories_Nov2026.xlsx</code>, individual <code>Agent_*_320_Closing_Deals.xlsx</code> workbooks, or <code>swk_6agent_daily_route_and_audit_tracker.csv</code>. Existing deal IDs are updated idempotently, and all phone numbers &amp; emails are AES-256-GCM encrypted in the database.
             </p>
-            <label className="block border-2 border-dashed border-line hover:border-[#8a621c] rounded-xl p-6 text-center cursor-pointer transition">
+            <label className="block border-2 border-dashed border-line hover:border-[#235576] rounded-xl p-6 text-center cursor-pointer transition">
               <input
                 type="file"
                 multiple
@@ -609,7 +609,7 @@ export default function CrmVaultPage() {
                 onChange={e => { void handleUploadFiles(e.target.files); e.target.value = '' }}
                 className="hidden"
               />
-              <Upload className="w-6 h-6 text-[#8a621c] dark:text-[#d4a752] mx-auto mb-2" />
+              <Upload className="w-6 h-6 text-[#235576] dark:text-[#8ec0e2] mx-auto mb-2" />
               <div className="text-xs font-bold text-ink">{uploading ? 'Importing & Encrypting…' : 'Click to Select .xlsx / .csv Files'}</div>
               <div className="text-[11px] text-muted mt-1">Supports multi-file upload · Max 12 MB per upload</div>
             </label>
@@ -618,7 +618,7 @@ export default function CrmVaultPage() {
           {/* Hard-Masked Bridge Calling Configuration */}
           <div className="rounded-2xl border border-line bg-card p-5 space-y-3.5">
             <div className="flex items-center gap-2 font-bold text-ink">
-              <PhoneCall className="w-4 h-4 text-[#8a621c] dark:text-[#d4a752]" /> Hard-Masked Bridge Calling (Zero Phone History Leak)
+              <PhoneCall className="w-4 h-4 text-[#235576] dark:text-[#8ec0e2]" /> Hard-Masked Bridge Calling (Zero Phone History Leak)
             </div>
             <p className="text-xs text-muted leading-relaxed">
               When an agent clicks <b>Call Owner (Masked)</b>, SWKOS initiates a two-leg bridge call from SWK&apos;s official company number to the agent, then connects to the owner server-side. <b>The owner&apos;s real phone number never reaches the agent&apos;s screen, browser, app, SIM, or native call history.</b>
@@ -673,7 +673,7 @@ export default function CrmVaultPage() {
                 <input type="checkbox" checked={!!bridge.masked_call_record} onChange={e => setBridge({ ...bridge, masked_call_record: e.target.checked })} />
                 <span>Record bridged calls for leadership QA compliance</span>
               </label>
-              <button disabled={busy} onClick={saveBridge} className="w-full py-2.5 rounded-xl bg-[#8a621c] text-white font-bold">
+              <button disabled={busy} onClick={saveBridge} className="w-full py-2.5 rounded-xl bg-[#235576] text-white font-bold">
                 Save Masked Bridge Configuration
               </button>
             </div>
@@ -699,7 +699,7 @@ export default function CrmVaultPage() {
               </CustomSelect>
             </div>
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-950 flex items-start gap-2">
-              <Lock className="w-4 h-4 text-[#8a621c] shrink-0 mt-0.5" />
+              <Lock className="w-4 h-4 text-[#235576] shrink-0 mt-0.5" />
               <div>
                 <b>Phone Number Hard-Masking (Permanent):</b> The owner&apos;s direct mobile and email are NEVER sent to the agent&apos;s device or phone call log. Agents only interact via server-side Masked Bridge Call or Masked WhatsApp Relay.
               </div>
@@ -731,7 +731,7 @@ export default function CrmVaultPage() {
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button onClick={() => setAssignOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold">Cancel</button>
-              <button disabled={busy || !targetAgentId} onClick={handleAssign} className="px-4 py-2 rounded-xl bg-[#8a621c] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-40">
+              <button disabled={busy || !targetAgentId} onClick={handleAssign} className="px-4 py-2 rounded-xl bg-[#235576] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-40">
                 <Send className="w-3.5 h-3.5" /> Confirm Dispatch
               </button>
             </div>

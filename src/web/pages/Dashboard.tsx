@@ -74,13 +74,13 @@ const ROLE_META: Record<RoleProfile, { badge: string; title: string; subtitle: s
     badge: 'OWNER',
     title: 'Business dashboard',
     subtitle: 'Cash, revenue, deals by stage, advisor results, seal requests and compliance.',
-    accent: 'bg-[#0f2a33]',
+    accent: 'bg-[#101823]',
   },
   admin: {
     badge: 'ADMIN',
     title: 'Operations dashboard',
     subtitle: 'Deals, listings, compliance and seal requests across the company.',
-    accent: 'bg-[#163a45]',
+    accent: 'bg-[#1c2a3a]',
   },
   manager: {
     badge: 'OPERATIONS MANAGER',
@@ -92,7 +92,7 @@ const ROLE_META: Record<RoleProfile, { badge: string; title: string; subtitle: s
     badge: 'HR',
     title: 'People dashboard',
     subtitle: 'Attendance, leave, visa and Emirates ID expiries, payroll and HR letters.',
-    accent: 'bg-[#1e4e68]',
+    accent: 'bg-[#235576]',
   },
   office_admin: {
     badge: 'OFFICE ADMIN',
@@ -104,7 +104,7 @@ const ROLE_META: Record<RoleProfile, { badge: string; title: string; subtitle: s
     badge: 'ADVISOR',
     title: 'My dashboard',
     subtitle: 'My deals, calls, attendance, field visits and area prices.',
-    accent: 'bg-[#0f2a33]',
+    accent: 'bg-[#101823]',
   },
 }
 
@@ -371,7 +371,7 @@ export function Dashboard() {
             {roleProfile === 'owner' && (
               <>
                 <BracketLink to="/shabibs-corner" variant="dark" size="sm">
-                  <ShieldCheck size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Shabib&apos;s Corner
+                  <ShieldCheck size={14} className="text-[#8ec0e2] dark:text-[#101823]" /> Shabib&apos;s Corner
                 </BracketLink>
                 <BracketLink to="/master-log" variant="light" size="sm">
                   <Layers size={14} /> Company records
@@ -400,7 +400,7 @@ export function Dashboard() {
             {roleProfile === 'admin' && (
               <>
                 <BracketLink to="/e/properties" variant="dark" size="sm">
-                  <Building2 size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Inventory
+                  <Building2 size={14} className="text-[#8ec0e2] dark:text-[#101823]" /> Inventory
                 </BracketLink>
                 <BracketLink to="/studio" variant="light" size="sm">
                   <FileCode2 size={14} /> Document Templates
@@ -413,7 +413,7 @@ export function Dashboard() {
             {roleProfile === 'manager' && (
               <>
                 <BracketLink to="/crm-vault" variant="dark" size="sm">
-                  <ShieldCheck size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Dispatch CRM Vault
+                  <ShieldCheck size={14} className="text-[#8ec0e2] dark:text-[#101823]" /> Dispatch CRM Vault
                 </BracketLink>
                 <BracketLink to="/field-live" variant="light" size="sm">
                   <Navigation size={14} /> Live Field Map
@@ -426,7 +426,7 @@ export function Dashboard() {
             {roleProfile === 'hr' && (
               <>
                 <BracketLink to="/e/leave_requests" variant="dark" size="sm">
-                  <Plane size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Leave Approvals
+                  <Plane size={14} className="text-[#8ec0e2] dark:text-[#101823]" /> Leave Approvals
                 </BracketLink>
                 <BracketLink to="/e/attendance" variant="light" size="sm">
                   <Clock3 size={14} /> Attendance Log
@@ -439,7 +439,7 @@ export function Dashboard() {
             {roleProfile === 'office_admin' && (
               <>
                 <BracketLink to="/reception-display" variant="dark" size="sm">
-                  <QrCode size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Generate Reception QR
+                  <QrCode size={14} className="text-[#8ec0e2] dark:text-[#101823]" /> Generate Reception QR
                 </BracketLink>
                 <BracketLink to="/master-log" variant="light" size="sm">
                   <Layers size={14} /> Company records (request a change)
@@ -455,7 +455,7 @@ export function Dashboard() {
             {roleProfile === 'agent' && (
               <>
                 <BracketLink to="/reception-qr?scan=1" variant="dark" size="sm">
-                  <QrCode size={14} className="text-[#d4a752] dark:text-[#0f2a33]" /> Scan Office QR
+                  <QrCode size={14} className="text-[#8ec0e2] dark:text-[#101823]" /> Scan Office QR
                 </BracketLink>
                 <BracketLink to="/my-deals" variant="light" size="sm">
                   <Briefcase size={14} /> My Deals
@@ -696,7 +696,7 @@ export function Dashboard() {
                       type="button"
                       onClick={() => setQueueTab(key)}
                       className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium border-0 cursor-pointer transition-colors ${
-                        queueTab === key ? 'bg-[#0f2a33] text-white dark:bg-[#d4a752] dark:text-[#0f2a33]' : 'bg-transparent text-muted hover:text-ink'
+                        queueTab === key ? 'bg-[#101823] text-white dark:bg-[#8ec0e2] dark:text-[#101823]' : 'bg-transparent text-muted hover:text-ink'
                       }`}
                     >
                       {label}

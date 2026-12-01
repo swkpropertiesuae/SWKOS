@@ -282,8 +282,8 @@ export default function Owner360() {
                     onClick={() => setSelectedId(p.id)}
                     className="text-start p-4 rounded-2xl border transition-all cursor-pointer"
                     style={{
-                      background: active ? 'linear-gradient(145deg,#0f2a33,#0f2a33)' : '#fff',
-                      borderColor: active ? '#8a621c' : 'var(--line)',
+                      background: active ? 'linear-gradient(145deg,#101823,#101823)' : '#fff',
+                      borderColor: active ? '#235576' : 'var(--line)',
                       color: active ? '#fff' : 'var(--ink)',
                     }}
                   >

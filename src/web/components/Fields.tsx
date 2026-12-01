@@ -52,7 +52,7 @@ export function CellValue({ f, rec, statusField }: { f: FieldDef; rec: Record<st
     case 'date': return <span>{fmtDate(v)}</span>
     case 'datetime': return <span>{fmtDateTime(v)}</span>
     case 'bool': return v ? <Check size={16} className="text-emerald" aria-label="Yes" /> : <span className="text-muted">No</span>
-    case 'select': return (f.name === statusField || /status|stage|priority|condition|kind/i.test(f.name)) ? <Badge value={String(v)} /> : <span>{String(v)}</span>
+    case 'select': { const o = (f.options ?? []).find(x => optValue(x) === String(v)); const shown = o ? optLabel(o) : String(v); return (f.name === statusField || /status|stage|priority|condition|kind/i.test(f.name)) ? <Badge value={shown} /> : <span>{shown}</span> }
     case 'email': {
       const href = safeExternalUrl(`mailto:${String(v).trim()}`)
       return href ? <a className="link" href={href} onClick={e => e.stopPropagation()}>{v}</a> : <span>{String(v)}</span>

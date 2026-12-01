@@ -116,7 +116,7 @@ try {
     assert.equal(r.statusCode, 403, `${label} must NOT be allowed to set Company Default`)
   }
 
-  // 3. Restricted staff pins ONLY permitted routes — unauthorized routes MUST be stripped server-side
+  // 3. Only the Owner customises SWK OS: a non-owner account cannot save pins or a theme at all
   const restrictedPinRes = await app.inject({
     method: 'PUT',
     url: '/api/auth/ui-preferences',
@@ -136,15 +136,7 @@ try {
       },
     },
   })
-  assert.equal(restrictedPinRes.statusCode, 200, restrictedPinRes.body)
-  const restrictedPinBody = restrictedPinRes.json()
-  assert.equal(restrictedPinBody.hasPersonalTheme, false, 'Pinning MUST NOT freeze personal theme!')
-  assert.equal(restrictedPinBody.strippedCount, 5, 'Must strip 3 forbidden routes + 2 forbidden app keys')
-  assert.deepEqual(
-    restrictedPinBody.pinning.pinnedItems.map((p: any) => p.to),
-    ['/market', '/field-duty'],
-  )
-  assert.deepEqual(restrictedPinBody.pinning.highlightedAppKeys, ['market_pulse'])
+  assert.equal(restrictedPinRes.statusCode, 403, 'Only the Owner can customise SWK OS (pins)')
 
   // 4. Owner sets Company Default + Owner stars Owner-only app keys personally -> ZERO leak of Owner app keys into Company Default!
   const ownerPersonalPin = await app.inject({
@@ -183,8 +175,7 @@ try {
   assert.equal(staffBody.hasCompanyDefault, true)
   assert.equal(staffBody.effectivePrefs.presetId, 'dubai-royal-emerald')
   assert.equal(staffBody.effectivePrefs.typography.fontSizePx, 16)
-  assert.equal(staffBody.pinning.pinnedItems.length, 2, 'Staff pins must stay intact')
-  assert.equal(staffBody.pinning.floatingPad.xPct, 75)
+  assert.equal(staffBody.pinning.pinnedItems.length, 0, 'Staff could not save pins')
   assert.equal('highlightedAppKeys' in (staffBody.companyDefault || {}), false, 'Company default must never carry app keys')
   assert.equal('pinning' in (staffBody.companyDefault || {}), false, 'Company default must never carry pinning')
 
@@ -201,10 +192,7 @@ try {
     headers: { ...restrictedH, 'content-type': 'application/json' },
     payload: { theme: customTheme },
   })
-  assert.equal(staffThemeSave.statusCode, 200)
-  assert.equal(staffThemeSave.json().hasPersonalTheme, true)
-  assert.equal(staffThemeSave.json().effectivePrefs.colors.background, '#101828')
-  assert.equal(staffThemeSave.json().effectivePrefs.typography.fontStyle, 'italic')
+  assert.equal(staffThemeSave.statusCode, 403, 'Only the Owner can customise SWK OS (theme)')
 
   const resetThemeOnly = await app.inject({
     method: 'DELETE',
@@ -215,8 +203,6 @@ try {
   const resetThemeBody = resetThemeOnly.json()
   assert.equal(resetThemeBody.hasPersonalTheme, false)
   assert.equal(resetThemeBody.effectivePrefs.presetId, 'dubai-royal-emerald', 'Falls back to Company Default')
-  assert.equal(resetThemeBody.pinning.pinnedItems.length, 2, 'Reset Theme MUST preserve pins')
-  assert.equal(resetThemeBody.pinning.floatingPad.enabled, true, 'Reset Theme MUST preserve floating pad')
 
   // Full reset (`scope=all`) clears pins too
   const resetAll = await app.inject({
@@ -245,12 +231,7 @@ try {
       },
     },
   })
-  assert.equal(portalRes.statusCode, 200, portalRes.body)
-  assert.deepEqual(
-    portalRes.json().pinning.pinnedItems.map((p: any) => p.to),
-    ['/portal', '/e/invoices'],
-  )
-  assert.equal(portalRes.json().strippedCount, 2)
+  assert.equal(portalRes.statusCode, 403, 'Portal accounts cannot customise SWK OS')
 
   // 8. Injection & malformed input rejection (strict 400)
   const badHex = await app.inject({
@@ -310,9 +291,7 @@ try {
       },
     },
   })
-  assert.equal(meenakshiPin.statusCode, 200)
-  assert.deepEqual(meenakshiPin.json().pinning.pinnedItems.map((p: any) => p.to), ['/e/attendance'])
-  assert.deepEqual(meenakshiPin.json().pinning.highlightedAppKeys, ['clients'])
+  assert.equal(meenakshiPin.statusCode, 403, 'Office Admin cannot customise SWK OS')
 
   const haseebDocTpl = await app.inject({
     method: 'PUT',
@@ -328,8 +307,7 @@ try {
       },
     },
   })
-  assert.equal(haseebDocTpl.statusCode, 200)
-  assert.deepEqual(haseebDocTpl.json().pinning.pinnedItems.map((p: any) => p.to), ['/documents'])
+  assert.equal(haseebDocTpl.statusCode, 403, 'Manager cannot customise SWK OS')
 
   const hrAppKeys = await app.inject({
     method: 'PUT',
@@ -342,9 +320,7 @@ try {
       },
     },
   })
-  assert.equal(hrAppKeys.statusCode, 200)
-  assert.deepEqual(hrAppKeys.json().pinning.pinnedItems.map((p: any) => p.to), ['/e/employees'])
-  assert.deepEqual(hrAppKeys.json().pinning.highlightedAppKeys, ['team'])
+  assert.equal(hrAppKeys.statusCode, 403, 'HR cannot customise SWK OS')
 
   // 9. Owner clears Company Default & verify audit log captured company default actions
   const clearCoDef = await app.inject({

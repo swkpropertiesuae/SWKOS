@@ -397,6 +397,7 @@ export const RESTRICTED_STAFF_SELF_SCOPED_ENTITIES = new Set<string>([
 /** Sensitive HR, payroll, WPS, immigration/visa, and lifecycle entities gated strictly behind canViewEmployeeRecords(). */
 export const RESTRICTED_HR_PII_ENTITIES = new Set<string>([
   'employees',
+  'employee_warnings',
   'payslips',
   'wps_batches',
   'immigration_cases',
@@ -488,6 +489,7 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/team',
     '/chat',
     '/my-deals',
+    '/my-warnings',
     '/workspace-tools',
     '/handover',
     '/handover-portal',

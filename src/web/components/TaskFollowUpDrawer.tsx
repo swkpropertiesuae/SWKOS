@@ -63,9 +63,9 @@ export function followUpStageBadgeClass(stage?: string): string {
     case 'Waiting Owner':
       return 'bg-orange-50 text-orange-800 border-orange-200'
     case 'Waiting Bank / Dev':
-      return 'bg-[#f0f6fa] text-[#1e4e68] border-[#c5dce9]'
+      return 'bg-[#f0f6fa] text-[#235576] border-[#c5dce9]'
     case 'In progress':
-      return 'bg-[#0f2a33] text-[#d4a752] border-[#0f2a33]'
+      return 'bg-[#101823] text-[#8ec0e2] border-[#101823]'
     default:
       return 'bg-soft text-muted border-line'
   }
@@ -258,13 +258,13 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
       aria-modal="true"
       aria-label="Task Follow-Up & Attachments"
     >
-      <div className="flex-1 bg-[#0f2a33]/50 backdrop-blur-xs" onClick={onClose} />
+      <div className="flex-1 bg-[#101823]/50 backdrop-blur-xs" onClick={onClose} />
 
       <aside className="flex h-full w-full max-w-[560px] flex-col overflow-hidden border-l border-line bg-card shadow-2xl fade-in">
         {/* SWK Petrol Executive Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/10 bg-[#0f2a33] px-5 py-4 text-white">
+        <div className="flex items-start justify-between gap-3 border-b border-white/10 bg-[#101823] px-5 py-4 text-white">
           <div className="min-w-0 space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#d4a752]">
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#8ec0e2]">
               <CalendarClock size={12} /> Task Follow-Up &amp; Attachment Desk
             </div>
             <h2 className="m-0 text-[16px] font-bold leading-snug text-white">
@@ -273,7 +273,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/75">
               {task?.assignee_name && (
                 <span className="inline-flex items-center gap-1">
-                  <UserCheck size={11} className="text-[#d4a752]" /> {task.assignee_name}
+                  <UserCheck size={11} className="text-[#8ec0e2]" /> {task.assignee_name}
                 </span>
               )}
               {task?.due_date && (
@@ -290,7 +290,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
               <Link
                 to={`/e/tasks/${taskId}`}
                 onClick={onClose}
-                className="inline-flex items-center gap-1 text-[#d4a752] hover:underline no-underline"
+                className="inline-flex items-center gap-1 text-[#8ec0e2] hover:underline no-underline"
               >
                 Full Record <ExternalLink size={10} />
               </Link>
@@ -313,7 +313,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
             onClick={() => setTab('followup')}
             className={cls(
               'inline-flex items-center justify-center gap-1.5 rounded-lg border-0 px-3 py-2 cursor-pointer transition',
-              tab === 'followup' ? 'bg-[#0f2a33] text-[#d4a752]' : 'bg-transparent text-ink hover:bg-card',
+              tab === 'followup' ? 'bg-[#101823] text-[#8ec0e2]' : 'bg-transparent text-ink hover:bg-card',
             )}
           >
             <History size={13} /> Follow-Up &amp; Timeline ({followups.length})
@@ -323,7 +323,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
             onClick={() => setTab('files')}
             className={cls(
               'inline-flex items-center justify-center gap-1.5 rounded-lg border-0 px-3 py-2 cursor-pointer transition',
-              tab === 'files' ? 'bg-[#0f2a33] text-[#d4a752]' : 'bg-transparent text-ink hover:bg-card',
+              tab === 'files' ? 'bg-[#101823] text-[#8ec0e2]' : 'bg-transparent text-ink hover:bg-card',
             )}
           >
             <Paperclip size={13} /> Attachments ({attachments.length})
@@ -359,7 +359,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
 
               {summary?.next_followup_date && summary.stage !== 'Done' && (
                 <div className="flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-amber-950">
-                  <Clock size={15} className="shrink-0 text-[#8a621c]" />
+                  <Clock size={15} className="shrink-0 text-[#235576]" />
                   <div className="min-w-0">
                     <div className="font-bold">
                       Next Follow-Up:{' '}
@@ -377,7 +377,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
               <form onSubmit={submitFollowUp} className="space-y-3.5 rounded-xl border border-line-strong bg-card p-4 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 font-bold text-ink">
-                    <Sparkles size={13} className="text-[#9a7228]" /> Log Follow-Up (3 Quick Steps)
+                    <Sparkles size={13} className="text-[#235576]" /> Log Follow-Up (3 Quick Steps)
                   </div>
                   <span className="text-[10.5px] font-semibold text-[#166534]">Auto-saved with Dubai GST timestamp</span>
                 </div>
@@ -389,7 +389,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
                       key={tpl.label}
                       type="button"
                       onClick={() => applyTemplate(tpl)}
-                      className="rounded-full border border-line bg-soft px-2.5 py-1 text-[10.5px] font-semibold text-ink hover:border-[#0f2a33] hover:bg-[#0f2a33] hover:text-white transition cursor-pointer"
+                      className="rounded-full border border-line bg-soft px-2.5 py-1 text-[10.5px] font-semibold text-ink hover:border-[#101823] hover:bg-[#101823] hover:text-white transition cursor-pointer"
                     >
                       {tpl.label}
                     </button>
@@ -411,8 +411,8 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
                           className={cls(
                             'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer',
                             active
-                              ? 'border-[#0f2a33] bg-[#0f2a33] text-[#d4a752]'
-                              : 'border-line bg-soft text-ink hover:border-[#0f2a33]',
+                              ? 'border-[#101823] bg-[#101823] text-[#8ec0e2]'
+                              : 'border-line bg-soft text-ink hover:border-[#101823]',
                           )}
                         >
                           <Icon size={12} /> {ch}
@@ -440,8 +440,8 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
                                 ? 'border-[#166534] bg-[#166534] text-white'
                                 : st === 'Blocked'
                                   ? 'border-[#9f1239] bg-[#9f1239] text-white'
-                                  : 'border-[#0f2a33] bg-[#0f2a33] text-white'
-                              : 'border-line bg-soft text-ink hover:border-[#0f2a33]',
+                                  : 'border-[#101823] bg-[#101823] text-white'
+                              : 'border-line bg-soft text-ink hover:border-[#101823]',
                           )}
                         >
                           {st}
@@ -523,7 +523,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
                               setNextDate(d)
                               setNextTime(t)
                             }}
-                            className="rounded-full border border-line bg-soft px-2 py-0.5 font-bold text-ink hover:bg-[#0f2a33] hover:text-white cursor-pointer transition"
+                            className="rounded-full border border-line bg-soft px-2 py-0.5 font-bold text-ink hover:bg-[#101823] hover:text-white cursor-pointer transition"
                           >
                             {lbl}
                           </button>
@@ -581,7 +581,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
                 <button
                   type="submit"
                   disabled={saving}
-                  className="btn w-full justify-center bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45]"
+                  className="btn w-full justify-center bg-[#101823] text-[#8ec0e2] hover:bg-[#1c2a3a]"
                 >
                   {saving ? (
                     <>
@@ -652,7 +652,7 @@ export function TaskFollowUpDrawer({ taskId, initialTitle, onClose, onUpdated }:
                         )}
 
                         {(fu.next_action || fu.next_followup_date) && (
-                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#8a621c]">
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#235576]">
                             {fu.next_action && <span>Next: {fu.next_action}</span>}
                             {fu.next_followup_date && (
                               <span className="font-mono">

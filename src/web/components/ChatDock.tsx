@@ -20,7 +20,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: 
 function Avatar({ name, email, online, size = 32 }: { name: string; email?: string; online?: boolean; size?: number }) {
   return (
     <span className="relative shrink-0" style={{ width: size, height: size }}>
-      <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#0f2a33] text-[11px] font-semibold text-[#d4a752]">
+      <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#101823] text-[11px] font-semibold text-[#8ec0e2]">
         <StaffPhoto email={email} className="size-full object-cover object-top" fallback={initials(name)} />
       </span>
       {online && <span className="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-white bg-[#2f9e6b]" aria-label="online" />}
@@ -95,9 +95,9 @@ export function ChatDock({ docked = false }: { docked?: boolean } = {}) {
   if (!state.open) return (
     <button type="button" onClick={() => save({ open: true, min: false })} aria-label={`Open messages, ${unread} unread`}
       className={docked
-        ? 'no-print flex h-11 items-center gap-2 rounded-full border border-white/15 bg-[#0f2a33] pl-4 pr-5 text-[13px] font-semibold text-white shadow-[0_12px_30px_rgba(15,42,51,0.28)] transition-all hover:-translate-y-0.5 hover:bg-[#163a45] cursor-pointer'
-        : 'no-print fixed bottom-5 right-5 z-[65] hidden items-center gap-2 rounded-full border border-white/15 bg-[#0f2a33] py-2.5 pl-4 pr-5 text-[13px] font-semibold text-white shadow-[0_14px_34px_rgba(15,42,51,0.28)] hover:bg-[#163a45] md:flex cursor-pointer'}>
-      <MessageCircleMore size={17} className="text-[#d4a752]" /> Inside
+        ? 'no-print flex h-11 items-center gap-2 rounded-full border border-white/15 bg-[#101823] pl-4 pr-5 text-[13px] font-semibold text-white shadow-[0_12px_30px_rgba(15,42,51,0.28)] transition-all hover:-translate-y-0.5 hover:bg-[#1c2a3a] cursor-pointer'
+        : 'no-print fixed bottom-5 right-5 z-[65] hidden items-center gap-2 rounded-full border border-white/15 bg-[#101823] py-2.5 pl-4 pr-5 text-[13px] font-semibold text-white shadow-[0_14px_34px_rgba(15,42,51,0.28)] hover:bg-[#1c2a3a] md:flex cursor-pointer'}>
+      <MessageCircleMore size={17} className="text-[#8ec0e2]" /> Inside
       {unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#9f1239] px-1.5 text-[10.5px] font-bold">{unread > 99 ? '99+' : unread}</span>}
     </button>
   )
@@ -106,7 +106,7 @@ export function ChatDock({ docked = false }: { docked?: boolean } = {}) {
     <section aria-label="Messages" className={docked
       ? 'no-print flex w-[360px] flex-col overflow-hidden rounded-xl border border-line bg-white shadow-[0_22px_54px_rgba(15,42,51,0.2)]'
       : 'no-print fixed bottom-4 right-5 z-[65] hidden w-[360px] flex-col overflow-hidden rounded-xl border border-line bg-white shadow-[0_22px_54px_rgba(15,42,51,0.2)] md:flex'} style={{ height: state.min ? 46 : 492 }}>
-      <header className="flex h-[46px] shrink-0 cursor-pointer items-center gap-1 bg-[#0f2a33] pl-3.5 pr-1.5 text-white" onClick={() => save({ ...state, min: !state.min })}>
+      <header className="flex h-[46px] shrink-0 cursor-pointer items-center gap-1 bg-[#101823] pl-3.5 pr-1.5 text-white" onClick={() => save({ ...state, min: !state.min })}>
         {view.kind !== 'list' && !state.min && <button type="button" aria-label="Back" className="dock-btn" onClick={e => { e.stopPropagation(); setView({ kind: 'list' }) }}><ArrowLeft size={15} /></button>}
         <b className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{title}</b>
         {unread > 0 && state.min && <span className="mr-1 rounded-full bg-[#a3263a] px-1.5 text-[10.5px] font-semibold">{unread}</span>}
@@ -117,14 +117,14 @@ export function ChatDock({ docked = false }: { docked?: boolean } = {}) {
 
       {!state.min && view.kind === 'list' && (
         <div className="flex min-h-0 flex-1 flex-col">
-          <button type="button" onClick={() => setView({ kind: 'new' })} className="m-3 flex items-center gap-2 self-start rounded-2xl border-0 bg-[#f4f0e8] px-4 py-2.5 text-[13px] font-semibold text-[#0f2a33] hover:bg-[#ece6da]"><PenSquare size={15} /> New message</button>
+          <button type="button" onClick={() => setView({ kind: 'new' })} className="m-3 flex items-center gap-2 self-start rounded-2xl border-0 bg-[#eef3f8] px-4 py-2.5 text-[13px] font-semibold text-[#101823] hover:bg-[#ece6da]"><PenSquare size={15} /> New message</button>
           <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0">
             {(threads.data ?? []).map(t => (
               <li key={t.id}><button type="button" onClick={() => setView({ kind: 'chat', id: t.id, title: t.title, email: t.peer?.email })} className="flex w-full items-center gap-3 border-0 bg-transparent px-3 py-2.5 text-left hover:bg-[#f8f5ef]">
                 <Avatar name={t.title} email={t.peer?.email} online={t.peer?.online} />
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2"><b className={`truncate text-[13.5px] ${t.unread ? 'font-semibold' : 'font-medium'} text-[#0f2a33]`}>{t.title}</b>{t.last && <span className="ml-auto shrink-0 text-[10.5px] text-[#5b676e]">{time(t.last.created_at)}</span>}</span>
-                  <span className="flex items-center gap-2"><span className={`truncate text-[12.5px] ${t.unread ? 'text-[#0f2a33]' : 'text-[#5b676e]'}`}>{t.last ? previewOf(t.last) : 'No messages yet'}</span>{t.unread > 0 && <span className="ml-auto flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-[#8a621c] px-1 text-[10px] font-semibold text-white">{t.unread}</span>}</span>
+                  <span className="flex items-center gap-2"><b className={`truncate text-[13.5px] ${t.unread ? 'font-semibold' : 'font-medium'} text-[#101823]`}>{t.title}</b>{t.last && <span className="ml-auto shrink-0 text-[10.5px] text-[#5b676e]">{time(t.last.created_at)}</span>}</span>
+                  <span className="flex items-center gap-2"><span className={`truncate text-[12.5px] ${t.unread ? 'text-[#101823]' : 'text-[#5b676e]'}`}>{t.last ? previewOf(t.last) : 'No messages yet'}</span>{t.unread > 0 && <span className="ml-auto flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-[#235576] px-1 text-[10px] font-semibold text-white">{t.unread}</span>}</span>
                 </span>
               </button></li>
             ))}
@@ -136,14 +136,14 @@ export function ChatDock({ docked = false }: { docked?: boolean } = {}) {
       {!state.min && view.kind === 'new' && (
         <div className="flex min-h-0 flex-1 flex-col">
           <label className="flex items-center gap-2 border-b border-[#e6e0d4] px-3 py-2.5 text-[13px] text-[#5b676e]">To
-            <input autoFocus value={to} onChange={e => setTo(e.target.value)} placeholder="Name or email" aria-label="Recipient" className="min-w-0 flex-1 border-0 bg-transparent text-[13.5px] text-[#0f2a33] outline-none no-focus-outline" />
+            <input autoFocus value={to} onChange={e => setTo(e.target.value)} placeholder="Name or email" aria-label="Recipient" className="min-w-0 flex-1 border-0 bg-transparent text-[13.5px] text-[#101823] outline-none no-focus-outline" />
             <Search size={14} aria-hidden />
           </label>
           <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0">
             {matches.map(p => (
               <li key={p.id}><button type="button" onClick={() => void openWith(p)} className="flex w-full items-center gap-3 border-0 bg-transparent px-3 py-2.5 text-left hover:bg-[#f8f5ef]">
                 <Avatar name={p.name} email={p.email} online={p.online} />
-                <span className="min-w-0"><b className="block truncate text-[13.5px] font-medium text-[#0f2a33]">{p.name}</b><span className="block truncate text-[12px] text-[#5b676e]">{p.designation || p.email}</span></span>
+                <span className="min-w-0"><b className="block truncate text-[13.5px] font-medium text-[#101823]">{p.name}</b><span className="block truncate text-[12px] text-[#5b676e]">{p.designation || p.email}</span></span>
               </button></li>
             ))}
             {people.data && !matches.length && <li className="px-4 py-6 text-center text-[13px] text-[#5b676e]">Nobody matches “{to.trim()}”.</li>}
@@ -158,8 +158,8 @@ export function ChatDock({ docked = false }: { docked?: boolean } = {}) {
               ? <div key={m.id} className="my-2 text-center text-[11px] text-[#5b676e]">{m.body}</div>
               : (
                 <div key={m.id} className={`mb-1.5 flex ${m.user_id === me?.id ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-[13px] leading-snug ${m.user_id === me?.id ? 'rounded-br-md bg-[#0f2a33] text-white' : 'rounded-bl-md border border-[#e6e0d4] bg-white text-[#0f2a33]'}`}>
-                    {m.user_id !== me?.id && view.email === undefined && <b className="block text-[11px] font-semibold text-[#8a621c]">{m.name}</b>}
+                  <div className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-[13px] leading-snug ${m.user_id === me?.id ? 'rounded-br-md bg-[#101823] text-white' : 'rounded-bl-md border border-[#e6e0d4] bg-white text-[#101823]'}`}>
+                    {m.user_id !== me?.id && view.email === undefined && <b className="block text-[11px] font-semibold text-[#235576]">{m.name}</b>}
                     <span className="whitespace-pre-wrap break-words">{m.kind === 'text' ? m.body : previewOf(m)}</span>
                     <span className={`ml-2 align-bottom text-[10px] ${m.user_id === me?.id ? 'text-white/60' : 'text-[#5b676e]'}`}>{time(m.created_at)}</span>
                   </div>
@@ -170,8 +170,8 @@ export function ChatDock({ docked = false }: { docked?: boolean } = {}) {
           <form className="flex items-end gap-2 border-t border-[#e6e0d4] bg-white p-2" onSubmit={e => { e.preventDefault(); void send() }}>
             <textarea value={text} onChange={e => setText(e.target.value)} rows={1} placeholder="Type a message" aria-label="Message"
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }}
-              className="max-h-28 min-h-[38px] flex-1 resize-none rounded-2xl border border-[#e6e0d4] bg-[#faf8f2] px-3 py-2 text-[13.5px] text-[#0f2a33] outline-none no-focus-outline focus:border-[#0f2a33] focus:ring-2 focus:ring-[#d4a752]/40" />
-            <button type="submit" aria-label="Send" disabled={!text.trim() || sending} className="flex size-[38px] shrink-0 items-center justify-center rounded-full border-0 bg-[#0f2a33] text-[#d4a752] disabled:opacity-40"><Send size={16} /></button>
+              className="max-h-28 min-h-[38px] flex-1 resize-none rounded-2xl border border-[#e6e0d4] bg-[#faf8f2] px-3 py-2 text-[13.5px] text-[#101823] outline-none no-focus-outline focus:border-[#101823] focus:ring-2 focus:ring-[#8ec0e2]/40" />
+            <button type="submit" aria-label="Send" disabled={!text.trim() || sending} className="flex size-[38px] shrink-0 items-center justify-center rounded-full border-0 bg-[#101823] text-[#8ec0e2] disabled:opacity-40"><Send size={16} /></button>
           </form>
         </div>
       )}

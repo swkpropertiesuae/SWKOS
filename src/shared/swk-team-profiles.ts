@@ -381,7 +381,7 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
     "email": "meenakshi@swk.properties",
     "name": "Meenakshi",
     "title": "Office Admin",
-    "bio": "Runs the 25th Floor Al Saqr Building front office: reception QR attendance console, walk-in enquiries, visitor and viewing calendar, company documents and support tickets."
+    "bio": "Runs the 25th Floor Al Saqr Business Tower front office: reception QR attendance console, walk-in enquiries, visitor and viewing calendar, company documents and support tickets."
   }
 ]
 

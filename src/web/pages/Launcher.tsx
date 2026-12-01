@@ -1,3 +1,5 @@
+import { HomeBoard } from '../components/HomeBoard'
+import { MyWarningsBanner } from './swk/MyWarningsPage'
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
@@ -152,7 +154,7 @@ function AppCard({
               {app.label}
             </span>
             {highlighted && (
-              <span className="inline-flex items-center gap-0.5 rounded bg-[#c89b3c] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-[#0f2a33]">
+              <span className="inline-flex items-center gap-0.5 rounded bg-[#2f6d96] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-[#101823]">
                 <Star size={9} className="fill-current" /> Pin
               </span>
             )}
@@ -177,8 +179,8 @@ function AppCard({
           aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
           className={`grid size-6 place-items-center rounded-md border transition-colors cursor-pointer ${
             pinned
-              ? 'border-[#c89b3c] bg-[#c89b3c] text-[#0f2a33] opacity-100'
-              : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0f2a33] hover:bg-[#0f2a33] hover:text-white'
+              ? 'border-[#2f6d96] bg-[#2f6d96] text-[#101823] opacity-100'
+              : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#101823] hover:bg-[#101823] hover:text-white'
           }`}
         >
           <Pin size={11} />
@@ -190,8 +192,8 @@ function AppCard({
           aria-label={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
           className={`grid size-6 place-items-center rounded-md border transition-colors cursor-pointer ${
             highlighted
-              ? 'border-[#0f2a33] bg-[#0f2a33] text-[#d4a752] opacity-100 dark:border-[#d4a752] dark:bg-[#d4a752] dark:text-[#0f2a33]'
-              : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0f2a33] hover:bg-[#0f2a33] hover:text-white'
+              ? 'border-[#101823] bg-[#101823] text-[#8ec0e2] opacity-100 dark:border-[#8ec0e2] dark:bg-[#8ec0e2] dark:text-[#101823]'
+              : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#101823] hover:bg-[#101823] hover:text-white'
           }`}
         >
           <Star size={11} className={highlighted ? 'fill-current' : ''} />
@@ -376,7 +378,7 @@ export function Launcher() {
                   <Link
                     to={lastVisit.to}
                     onMouseEnter={() => preloadRoute(lastVisit.to)}
-                    className="block truncate text-[13px] font-semibold text-ink no-underline hover:text-[#8a621c] max-w-[180px]"
+                    className="block truncate text-[13px] font-semibold text-ink no-underline hover:text-[#235576] max-w-[180px]"
                   >
                     {lastVisit.label}
                   </Link>
@@ -384,7 +386,7 @@ export function Launcher() {
                   <Link
                     to={restricted ? '/my-deals' : '/dashboard'}
                     onMouseEnter={() => preloadRoute(restricted ? '/my-deals' : '/dashboard')}
-                    className="block truncate text-[13px] font-semibold text-ink no-underline hover:text-[#8a621c]"
+                    className="block truncate text-[13px] font-semibold text-ink no-underline hover:text-[#235576]"
                   >
                     {restricted ? 'My deals' : 'Business dashboard'}
                   </Link>
@@ -416,14 +418,14 @@ export function Launcher() {
                   placeholder="Search sections and screens…"
                   aria-label="Search apps and features"
                   autoComplete="off"
-                  className="h-10 w-full rounded-[7px] border border-line-strong bg-card pl-10 pr-10 text-[13.5px] text-ink outline-none no-focus-outline transition-colors placeholder:text-muted focus:border-[#0f2a33]"
+                  className="h-10 w-full rounded-[7px] border border-line-strong bg-card pl-10 pr-10 text-[13.5px] text-ink outline-none no-focus-outline transition-colors placeholder:text-muted focus:border-[#101823]"
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => setQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded bg-soft text-ink hover:bg-[#0f2a33] hover:text-white cursor-pointer border-0"
+                    className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded bg-soft text-ink hover:bg-[#101823] hover:text-white cursor-pointer border-0"
                   >
                     <X size={13} />
                   </button>
@@ -432,7 +434,7 @@ export function Launcher() {
               <Link
                 to="/utilities/search"
                 title="Advanced Unified Search"
-                className="flex size-10 shrink-0 items-center justify-center rounded-[7px] border border-line-strong bg-card text-ink no-underline transition-colors hover:border-[#0f2a33] hover:bg-[#0f2a33] hover:text-white"
+                className="flex size-10 shrink-0 items-center justify-center rounded-[7px] border border-line-strong bg-card text-ink no-underline transition-colors hover:border-[#101823] hover:bg-[#101823] hover:text-white"
               >
                 <SlidersHorizontal size={16} />
               </Link>
@@ -448,7 +450,7 @@ export function Launcher() {
                     onClick={() => { setQuery(''); setCat(c.id) }}
                     className={`inline-flex shrink-0 items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-[12px] font-semibold border cursor-pointer transition-colors ${
                       active
-                        ? 'border-[#0f2a33] bg-[#0f2a33] text-white'
+                        ? 'border-[#101823] bg-[#101823] text-white'
                         : 'border-line bg-soft text-body hover:border-line-strong hover:text-ink'
                     }`}
                   >
@@ -553,6 +555,10 @@ export function Launcher() {
       </>
       )}
 
+      {/* ============================================================ Today's board: departments, tasks from → to, sticky notes & alarms */}
+      <MyWarningsBanner />
+      <HomeBoard />
+
       {/* ============================================================ 2. SEARCH MATCHING WORKFLOW PAGES */}
       {features.length > 0 && (
         <TonePanel ariaLabel="Matching pages" tone="navy" icon={<Search size={17} />} eyebrow="Search" title={`Matching Workflow Pages (${features.length})`}>
@@ -590,11 +596,11 @@ export function Launcher() {
               to={item.to}
               onMouseEnter={() => preloadRoute(item.to)}
               style={item.accentColor ? { borderColor: item.accentColor } : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-[6px] border border-line bg-soft px-2.5 py-1 text-xs font-medium text-ink no-underline hover:border-[#0f2a33] ${
+              className={`inline-flex items-center gap-1.5 rounded-[6px] border border-line bg-soft px-2.5 py-1 text-xs font-medium text-ink no-underline hover:border-[#101823] ${
                 item.highlighted ? 'swk-ui-highlighted' : ''
               }`}
             >
-              {item.highlighted && <Star size={11} className="fill-[#c89b3c] text-[#c89b3c]" />}
+              {item.highlighted && <Star size={11} className="fill-[#2f6d96] text-[#2f6d96]" />}
               {item.label}
             </Link>
           ))}
@@ -669,7 +675,7 @@ export function Launcher() {
                   onDragEnd={() => setDragAppKey(null)}
                   badge={
                     a.key === 'shabib_corner' ? (
-                      <span className="rounded bg-[#c89b3c] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#0f2a33]">
+                      <span className="rounded bg-[#2f6d96] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#101823]">
                         Owner
                       </span>
                     ) : a.key === 'messages' && unread > 0 ? (

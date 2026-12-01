@@ -52,7 +52,7 @@ function isPublicPreAuthPath(p: string): boolean {
 
 export interface MetaEntity extends EntityDef { customFieldDefs: FieldDef[] }
 export interface Me { demo?: boolean; id: number; name: string; email: string; role: string; permissions: '*' | Record<string, string[]>; branch_id: number | null; party_id: number | null; totp: boolean; mustChangePassword: boolean; defaultPassword: boolean; lastLogin?: string }
-export interface Meta { entities: MetaEntity[]; nav: NavGroup[]; modules: { key: string; label: string }[]; perms: Record<string, string[]>; settings: Record<string, any> }
+export interface Meta { canCustomise?: boolean; entities: MetaEntity[]; nav: NavGroup[]; modules: { key: string; label: string }[]; perms: Record<string, string[]>; settings: Record<string, any> }
 interface Ctx { me: Me | null; meta: Meta | null; loading: boolean; def: (k: string) => MetaEntity; can: (module: string, a?: Action) => boolean; reload: () => Promise<void>; setMe: (m: Me | null) => void }
 const C = createContext<Ctx>(null as any)
 export const useMeta = () => useContext(C)

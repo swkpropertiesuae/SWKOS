@@ -13,6 +13,8 @@ import {
   RESTRICTED_STAFF_ALLOWED_ENTITIES,
 } from '../../shared/swk-staff-access'
 import { canLookup } from './crud'
+import { applyEntityLayout, readEntityLayouts } from './owner-custom'
+import { isOwnerUser } from '../domain/owner-custom'
 
 export default async function (app: FastifyInstance) {
   app.get('/api/meta', async (req) => {
@@ -32,7 +34,8 @@ export default async function (app: FastifyInstance) {
       if (isRestricted) return RESTRICTED_STAFF_ALLOWED_ENTITIES.has(e.key)
       return canLookup(user, e)
     })
-    const entities = visibleEntities.map(e => ({ ...e, customFieldDefs: e.customFields ? customFieldsFor(e.key) : [], fields: e.fields.filter(f => !f.secret) }))
+    const layouts = readEntityLayouts()
+    const entities = visibleEntities.map(e => applyEntityLayout(e, layouts[e.key])).map(e => ({ ...e, customFieldDefs: e.customFields ? customFieldsFor(e.key) : [], fields: e.fields.filter(f => !f.secret) }))
     const nav = NAV.map(g => ({ ...g, items: g.items.filter(i => !i.module || can(user, i.module, 'view')) })).filter(g => g.items.length)
     const perms: Record<string, string[]> = {}
     for (const [m] of MODULE_DEFS) perms[m] = ACTIONS.filter(a => can(user, m, a))
@@ -82,6 +85,7 @@ export default async function (app: FastifyInstance) {
     }
     return {
       entities,
+      canCustomise: isOwnerUser(user),
       nav,
       modules: MODULE_DEFS.map(([key, label]) => ({ key, label })),
       perms,

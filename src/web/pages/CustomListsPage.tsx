@@ -41,7 +41,7 @@ export function CustomListsPage() {
         <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
           {lists.map(l => (
             <li key={l.key} className="flex items-start gap-3 rounded-[10px] border border-line bg-white p-3">
-              <Table2 size={18} className="mt-0.5 text-[#9a7228]" />
+              <Table2 size={18} className="mt-0.5 text-[#235576]" />
               <div className="min-w-0 flex-1">
                 <Link to={`/lists/${l.key}`} className="font-semibold">{l.name}</Link>
                 <div className="text-xs text-muted">{l.fields.length} columns · {l.visible_to === 'management' ? 'Management only' : 'All staff'}</div>
@@ -134,7 +134,7 @@ export function CustomListPage() {
   const toast = useToast()
   const dlg = useDialogs()
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['custom-list', key], queryFn: () => get<{ list: CustomList; rows: { id: number; data: Record<string, any>; created_by_name: string; created_at: string }[]; can_manage: boolean }>(`/api/lists/${key}`) })
+  const q = useQuery({ queryKey: ['custom-list', key], queryFn: () => get<{ list: CustomList; rows: { id: number; data: Record<string, any>; created_by_name: string; created_at: string }[]; can_manage: boolean; can_define?: boolean }>(`/api/lists/${key}`) })
   const [search, setSearch] = useState('')
   const [row, setRow] = useState<{ id?: number; data: Record<string, any> } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -166,7 +166,7 @@ export function CustomListPage() {
     <div className="space-y-4">
       <PageHeader icon={<Table2 size={20} />} title={list.name} subtitle={list.description || (section ? `Custom list in ${section}` : 'Custom list')}
         actions={<div className="flex flex-wrap gap-2">
-          {q.data!.can_manage && <button type="button" className="btn outline sm" onClick={() => nav('/lists')}><Pencil size={13} /> Change columns</button>}
+          {q.data!.can_define && <button type="button" className="btn outline sm" onClick={() => nav('/lists')}><Pencil size={13} /> Change columns</button>}
           <button type="button" className="btn outline sm" onClick={() => void downloadAuthFile(`/api/lists/${key}/export.csv`, `${key}.csv`)}><Download size={13} /> Export (Excel / CSV)</button>
           <button type="button" className="btn primary sm" onClick={() => setRow({ data: {} })} data-testid="add-row"><Plus size={13} /> Add</button>
         </div>} />

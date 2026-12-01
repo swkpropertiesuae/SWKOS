@@ -269,7 +269,7 @@ export default function PdcVault() {
             <div style={{ height: 210 }}>
               <ResponsiveContainer>
                 <BarChart data={bankData} layout="vertical" margin={{ left: 12, right: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f4f0e8" horizontal={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#eef3f8" horizontal={false} />
                   <XAxis type="number" tickFormatter={v => aed(v, { compact: true }).replace('AED ', '')} />
                   <YAxis type="category" dataKey="bank" width={115} />
                   <Tooltip formatter={(v: any) => aed(Number(v))} />

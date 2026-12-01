@@ -133,7 +133,7 @@ export default function DldImportPage() {
             </div>
 
             {(preview.missing.length > 0 || preview.format === 'Other / custom columns') && (
-              <div className="rounded-lg border border-[#9a7228]/40 bg-[#9a7228]/5 p-3 space-y-2">
+              <div className="rounded-lg border border-[#235576]/40 bg-[#235576]/5 p-3 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-medium"><AlertTriangle size={15} /> {preview.missing.length ? 'Some columns were not recognised. Choose which column holds each item, then check again.' : 'Check the columns below are right.'}</div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {preview.fields.filter(f => f.required || mapping[f.key] !== undefined || preview.missing.length).map(f => (

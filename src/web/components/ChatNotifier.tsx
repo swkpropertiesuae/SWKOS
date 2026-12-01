@@ -176,7 +176,7 @@ export function ChatNotifier() {
       <Link to="/chat" className="swk-tbtn relative !hidden md:!grid" aria-label={`Inside messenger, ${unread} unread`} title="Inside messenger">
         <MessagesSquare size={17} />
         {unread > 0 && (
-          <span className="count" style={{ background: '#8a621c' }}>
+          <span className="count" style={{ background: '#235576' }}>
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -203,7 +203,7 @@ export function ChatNotifier() {
                     nav(`/chat?t=${b.thread_id}`)
                   }}
                 >
-                  <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0f2a33] text-[13px] font-semibold text-[#d4a752]">
+                  <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#101823] text-[13px] font-semibold text-[#8ec0e2]">
                     <StaffPhoto
                       email={people?.find(p => p.id === b.user_id)?.email}
                       className="size-full object-cover object-top"
@@ -216,11 +216,11 @@ export function ChatNotifier() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
-                      <b className="truncate text-[14px] font-semibold text-[#0f2a33]">{b.group ? b.title : b.sender}</b>
-                      <span className="ml-auto shrink-0 text-[10.5px] font-medium text-[#8a621c]">now</span>
+                      <b className="truncate text-[14px] font-semibold text-[#101823]">{b.group ? b.title : b.sender}</b>
+                      <span className="ml-auto shrink-0 text-[10.5px] font-medium text-[#235576]">now</span>
                     </span>
                     <span className="line-clamp-2 text-[13px] text-[#3d4a51]">
-                      {b.group && <b className="font-medium text-[#0f2a33]">{b.sender}: </b>}
+                      {b.group && <b className="font-medium text-[#101823]">{b.sender}: </b>}
                       {b.text}
                     </span>
                     <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.14em] text-[#5b676e]">
@@ -231,7 +231,7 @@ export function ChatNotifier() {
                 <button
                   type="button"
                   aria-label="Dismiss"
-                  className="flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-[#5b676e] hover:bg-[#f4f0e8]"
+                  className="flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-[#5b676e] hover:bg-[#eef3f8]"
                   onClick={() => setBanners(a => a.filter(x => x.thread_id !== b.thread_id))}
                 >
                   <X size={14} />
@@ -252,13 +252,13 @@ export function ChatNotifier() {
                   onBlur={() => setFocusedThreadId(k => (k === b.thread_id ? null : k))}
                   placeholder="Quick reply…"
                   aria-label={`Quick reply to ${b.group ? b.title : b.sender}`}
-                  className="h-8 min-w-0 flex-1 rounded-full border border-black/10 bg-[#f8f5ef] px-3 text-[12.5px] text-[#0f2a33] outline-none focus:border-[#8a621c] focus:bg-white"
+                  className="h-8 min-w-0 flex-1 rounded-full border border-black/10 bg-[#f8f5ef] px-3 text-[12.5px] text-[#101823] outline-none focus:border-[#235576] focus:bg-white"
                 />
                 <button
                   type="submit"
                   disabled={!(drafts[b.thread_id] ?? '').trim() || sendingThreadId === b.thread_id}
                   aria-label="Send quick reply"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-[#8a621c] text-white transition-transform active:scale-95 disabled:opacity-40"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-[#235576] text-white transition-transform active:scale-95 disabled:opacity-40"
                 >
                   <Send size={13} />
                 </button>

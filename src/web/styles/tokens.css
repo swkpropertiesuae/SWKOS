@@ -1,8 +1,8 @@
 /* =====================================================================================
    SWK OS — Institutional Enterprise Design System (Odoo / Zoho Precision)
    Anchored in Official SWK Properties Brand Identity:
-     • Deep SWK Petrol (#0F2A33 / #163A45) — authoritative primary navigation & actions
-     • Burnished Crest Brass (#9A7228 / #C89B3C) — restrained executive accent
+     • Deep SWK Petrol (#101823 / #1C2A3A) — authoritative primary navigation & actions
+     • Burnished Crest Brass (#235576 / #2F6D96) — restrained executive accent
      • UAE Institutional Emerald (#166534) & Deep Crimson (#9F1239) — semantic status only
      • Recessed Neutral Workspace (#F5F6F8) with Crisp White (#FFFFFF) Hairline Surfaces
    ===================================================================================== */
@@ -18,19 +18,19 @@
   --bg-offwhite: #f8f9fb;
   --bg-cta-light: #f1f4f7;
   --bg-subtle: #eef1f5;
-  --bg-obsidian: #0f2a33;
-  --bg-obsidian-card: #163a45;
-  --gloss-black: #0f2a33;
+  --bg-obsidian: #101823;
+  --bg-obsidian-card: #1c2a3a;
+  --gloss-black: #101823;
   --gloss-black-shadow: 0 1px 3px rgba(15, 42, 51, 0.14), 0 4px 12px -4px rgba(15, 42, 51, 0.12);
 
   /* Official SWK Brand Palette */
-  --logo-gold: #c89b3c;
-  --logo-gold-bright: #d4a752;
-  --logo-gold-deep: #8a621c;
+  --logo-gold: #2f6d96;
+  --logo-gold-bright: #8ec0e2;
+  --logo-gold-deep: #235576;
   --logo-emerald: #166534;
   --logo-emerald-bright: #15803d;
   --logo-crimson: #9f1239;
-  --logo-tricolor: #0f2a33;
+  --logo-tricolor: #101823;
 
   --card: #ffffff;
   --card-glass: #ffffff;
@@ -41,31 +41,31 @@
   --line-strong: #cbd5e1;
 
   /* Crisp Institutional Ink Hierarchy (>= 11:1 primary on white) */
-  --ink: #0f2a33;
-  --ink-primary: #0f2a33;
+  --ink: #101823;
+  --ink-primary: #101823;
   --body: #334155;
   --ink-secondary: #475569;
   --muted: #64748b;
   --ink-muted: #64748b;
   --ink-subtle: #64748b;
-  --eyebrow: #8a621c;
-  --lime-accent: #c89b3c;
+  --eyebrow: #235576;
+  --lime-accent: #2f6d96;
 
   /* Semantic & Module Accents */
-  --navy: #0f2a33;
-  --midnight: #163a45;
+  --navy: #101823;
+  --midnight: #1c2a3a;
   --graphite: #1e293b;
-  --fold: #0f2a33;
+  --fold: #101823;
   --emerald: #166534;
   --emerald-deep: #14532d;
   --emerald-soft: #f0fdf4;
   --mint-live: #15803d;
-  --sapphire: #1e4e68;
+  --sapphire: #235576;
   --sapphire-soft: #f0f6fa;
-  --champ: #9a7228;
-  --champ-bright: #c89b3c;
-  --champ-deep: #7a5518;
-  --champ-soft: #fbf8f1;
+  --champ: #235576;
+  --champ-bright: #2f6d96;
+  --champ-deep: #1d4a68;
+  --champ-soft: #eef4f9;
   --oasis: #166534;
   --dune: #9f1239;
   --signal: #9f1239;
@@ -75,12 +75,12 @@
   --violet: #334155;
   --violet-soft: #f1f5f9;
 
-  --accent-mint: #9a7228;
+  --accent-mint: #235576;
   --accent-mint-deep: #166534;
-  --focus: #0f2a33;
-  --ember: #c89b3c;
+  --focus: #101823;
+  --ember: #2f6d96;
   --section-tint: #f8f9fb;
-  --section-ink: #0f2a33;
+  --section-ink: #101823;
 
   /* Disciplined Motion & Subtle Hairline Elevation */
   --ease: cubic-bezier(0.2, 0, 0, 1);
@@ -95,21 +95,21 @@
 
   /* Semantic Tokens (Tailwind / Component Surface Contract) */
   --background: #f5f6f8;
-  --foreground: #0f2a33;
-  --card-foreground: #0f2a33;
+  --foreground: #101823;
+  --card-foreground: #101823;
   --popover: #ffffff;
-  --popover-foreground: #0f2a33;
-  --primary: #0f2a33;
+  --popover-foreground: #101823;
+  --primary: #101823;
   --primary-foreground: #ffffff;
   --secondary: #f8f9fb;
-  --secondary-foreground: #0f2a33;
-  --accent: #fbf8f1;
-  --accent-foreground: #0f2a33;
+  --secondary-foreground: #101823;
+  --accent: #eef4f9;
+  --accent-foreground: #101823;
   --destructive: #9f1239;
   --destructive-foreground: #ffffff;
   --border: #e2e6ec;
   --input: #cbd5e1;
-  --ring: #0f2a33;
+  --ring: #101823;
   --muted-foreground: #64748b;
   --muted-surface: #f1f5f9;
   --color-background: var(--background);
@@ -141,10 +141,10 @@
   --muted: #94a3b8;
   --ink-muted: #94a3b8;
   --ink-subtle: #94a3b8;
-  --eyebrow: #d4a752;
-  --lime-accent: #d4a752;
-  --focus: #d4a752;
-  --champ-soft: rgba(212, 167, 82, 0.14);
+  --eyebrow: #8ec0e2;
+  --lime-accent: #8ec0e2;
+  --focus: #8ec0e2;
+  --champ-soft: rgba(142, 192, 226, 0.14);
   --section-tint: #1d242c;
   --section-ink: #f1f5f9;
   --surface-raised: 0 1px 2px rgba(0, 0, 0, 0.28);
@@ -155,8 +155,8 @@
   --card-foreground: #f1f5f9;
   --popover: #1a2027;
   --popover-foreground: #f1f5f9;
-  --primary: #d4a752;
-  --primary-foreground: #0f2a33;
+  --primary: #8ec0e2;
+  --primary-foreground: #101823;
   --secondary: #1d242c;
   --secondary-foreground: #f1f5f9;
   --accent: #242d37;
@@ -165,7 +165,7 @@
   --destructive-foreground: #ffffff;
   --border: #28313b;
   --input: #374351;
-  --ring: #d4a752;
+  --ring: #8ec0e2;
   --muted-foreground: #94a3b8;
   --muted-surface: #1d242c;
   --color-background: var(--background);
@@ -248,7 +248,7 @@
     border-radius: 5px;
   }
   ::selection {
-    background: #0f2a33;
+    background: #101823;
     color: #f8fafc;
   }
   * {

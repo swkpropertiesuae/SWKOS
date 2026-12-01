@@ -42,7 +42,7 @@ export function ReceptionDisplayPage() {
       width: 520,
       margin: 2,
       errorCorrectionLevel: 'M',
-      color: { dark: '#0f2a33', light: '#ffffff' },
+      color: { dark: '#101823', light: '#ffffff' },
     })
     if (stopRef.current) return
     setImg(data)

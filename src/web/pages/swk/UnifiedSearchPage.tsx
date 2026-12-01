@@ -387,7 +387,7 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
                 return (
                   <div key={c.index} className="rounded-xl border border-line bg-soft p-2.5 text-xs">
                     <div className="flex items-center gap-1.5 font-semibold text-ink">
-                      <span className="rounded bg-[#0f2a33] px-1.5 py-0.5 text-[10.5px] text-[#d4a752]">[{c.index}]</span>
+                      <span className="rounded bg-[#101823] px-1.5 py-0.5 text-[10.5px] text-[#8ec0e2]">[{c.index}]</span>
                       <span className="truncate">{c.title}</span>
                     </div>
                     {c.snippet && <div className="mt-1 text-muted line-clamp-2">{c.snippet}</div>}

@@ -119,7 +119,7 @@ export function MediaVideoPlayer({
             href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#d4a752] px-4 py-2 text-xs font-bold text-[#0b1824] no-underline"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#8ec0e2] px-4 py-2 text-xs font-bold text-[#0b1824] no-underline"
           >
             <ExternalLink size={13} /> Watch on {classified.provider}
           </a>
@@ -183,8 +183,8 @@ export function MediaTour3DEmbed({
   }
 
   return (
-    <div className={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#d4a752]/35 bg-[#0b1824] p-7 text-center text-white ${className}`}>
-      <span className="grid size-12 place-items-center rounded-2xl bg-[#d4a752]/20 text-[#f3d27a] border border-[#d4a752]/40">
+    <div className={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#8ec0e2]/35 bg-[#0b1824] p-7 text-center text-white ${className}`}>
+      <span className="grid size-12 place-items-center rounded-2xl bg-[#8ec0e2]/20 text-[#f3d27a] border border-[#8ec0e2]/40">
         <Box size={22} />
       </span>
       <div>
@@ -197,7 +197,7 @@ export function MediaTour3DEmbed({
         <button
           type="button"
           onClick={() => void openAuthFile(url, `${title}.glb`)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#d4a752] px-4 py-2 text-xs font-extrabold text-[#0b1824] border-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#8ec0e2] px-4 py-2 text-xs font-extrabold text-[#0b1824] border-0 cursor-pointer"
         >
           <ExternalLink size={13} /> Open / Download 3D Asset
         </button>
@@ -206,7 +206,7 @@ export function MediaTour3DEmbed({
           href={safeUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#d4a752] px-4 py-2 text-xs font-extrabold text-[#0b1824] no-underline"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#8ec0e2] px-4 py-2 text-xs font-extrabold text-[#0b1824] no-underline"
         >
           <ExternalLink size={13} /> Launch 3D Experience ({classified?.provider || 'External'})
         </a>

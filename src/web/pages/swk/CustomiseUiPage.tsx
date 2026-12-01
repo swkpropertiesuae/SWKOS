@@ -6,10 +6,23 @@ import { CustomiseUiControls } from '../../components/CustomiseUiControls'
 import { GlossyBlackCard, LogoPresenceBadge } from '../../components/ui/PremiumPrimitives'
 
 export default function CustomiseUiPage() {
-  const { me } = useMeta()
+  const { me, meta } = useMeta()
   const ui = useUiCustomization()
   const backTarget = me?.party_id ? '/portal' : '/home'
   const backLabel = me?.party_id ? 'Back to Portal' : 'Back to Home'
+
+  if (!meta?.canCustomise) {
+    return (
+      <div className="mx-auto grid max-w-[720px] gap-4 py-10">
+        <div className="cbx-pane grid gap-3 p-6">
+          <span className="cbx-chip w-max"><Crown size={13} /> Owner only</span>
+          <h1 className="cbx-title">Customising SWK OS is reserved for the Owner</h1>
+          <p className="cbx-muted m-0 text-[14px]">The Owner sets the look, the menus, the fields, the columns and the sections for everyone. Your screens follow the Owner's company layout. Ask the Owner if something should be added or changed.</p>
+          <Link to={backTarget} className="btn w-max no-underline"><ArrowLeft size={14} /> {backLabel}</Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="mx-auto max-w-[1360px] space-y-6 pb-12">
@@ -27,13 +40,13 @@ export default function CustomiseUiPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {ui.isOwner && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d4a955]/50 bg-[#d4a955]/15 px-3 py-1.5 text-xs font-bold text-[#ebc97c]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8ec0e2]/50 bg-[#8ec0e2]/15 px-3 py-1.5 text-xs font-bold text-[#b9d8ee]">
                 <Crown size={13} /> Owner · Can Set Company Default
               </span>
             )}
             <Link
               to={backTarget}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white no-underline hover:bg-[#d4a955] hover:text-[#0a0b0e]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white no-underline hover:bg-[#8ec0e2] hover:text-[#0a0b0e]"
             >
               <ArrowLeft size={14} /> {backLabel}
             </Link>
@@ -79,7 +92,7 @@ export default function CustomiseUiPage() {
               </div>
 
               <div className="swk-gloss-black rounded-2xl p-3.5 text-white">
-                <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#ebc97c]">
+                <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b9d8ee]">
                   Glossy Dark Card
                 </div>
                 <div className="mt-1.5 font-mono text-lg font-bold text-white">12 Active Deals</div>

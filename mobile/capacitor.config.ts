@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
-// Brand petrol (DESIGN.md): used for the splash, the status-bar strip and the bottom dock.
-const PETROL = '#0f2a33'
+// Brand Midnight Navy (2026 identity): used for the splash, the status-bar strip and the bottom dock.
+const PETROL = '#101823'
 
 const config: CapacitorConfig = {
   appId: 'ae.swkproperties.os',

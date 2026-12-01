@@ -297,7 +297,7 @@ export default function AgentsPage() {
                     <ProgressRing value={a.earned ? (a.paid / a.earned) * 100 : 0} size={50} stroke={6} color={SWK.oasis} sub={undefined} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2"><b className="text-[13px] truncate" style={{ color: INK }}>{a.name}</b><span className="text-[11px]" style={{ color: MUTED }}>{a.split}% split</span></div>
-                      <div className="flex h-2 rounded-full overflow-hidden mt-1.5" style={{ background: '#f4f0e8' }}>
+                      <div className="flex h-2 rounded-full overflow-hidden mt-1.5" style={{ background: '#eef3f8' }}>
                         <motion.div style={{ background: SWK.oasis }} initial={{ width: 0 }} whileInView={{ width: `${a.earned ? (a.paid / a.earned) * 100 : 0}%` }} viewport={{ once: true }} transition={{ duration: 1, delay: i * 0.06 }} />
                         <motion.div style={{ background: SWK.champ }} initial={{ width: 0 }} whileInView={{ width: `${a.earned ? (a.pending / a.earned) * 100 : 0}%` }} viewport={{ once: true }} transition={{ duration: 1, delay: 0.2 + i * 0.06 }} />
                       </div>
@@ -328,7 +328,7 @@ export default function AgentsPage() {
                   const v = heat[di][hi], a = v / heatMax
                   return <motion.span key={`${d}${h}`} title={`${d} ${h}:00 — ${v} activities`} role="cell" aria-label={`${d} ${h}:00, ${v} activities`}
                     initial={{ opacity: 0, scale: 0.4 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: (di * HOURS.length + hi) * 0.004 }}
-                    className="rounded-md h-7" style={{ background: v === 0 ? '#f4f0e8' : `rgba(15,42,51,${0.18 + a * 0.82})` }} />
+                    className="rounded-md h-7" style={{ background: v === 0 ? '#eef3f8' : `rgba(15,42,51,${0.18 + a * 0.82})` }} />
                 }),
               ])}
             </div>

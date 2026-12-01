@@ -33,7 +33,7 @@ import {
 
 const COMPANY_DEFAULT_KEY = 'ui:company_default_json'
 
-const hex6 = z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, 'Color must be a 6-digit hex value like #d4a955')
+const hex6 = z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, 'Color must be a 6-digit hex value like #8ec0e2')
 const fontKeys = UI_FONT_CATALOG.map(f => f.key) as [string, ...string[]]
 
 const themeSchema = z
@@ -232,6 +232,10 @@ export default async function uiPreferencesRoutes(app: FastifyInstance) {
     const existing = readUserRow(u.id)
     const canFn = (mod: string, act: 'view' = 'view') => can(u, mod, act)
 
+    // Only the Owner customises the look of the OS. Everyone else follows the Owner's company theme.
+    if ((parsed.theme !== undefined || parsed.pinning !== undefined) && !canManageCompanyDefault(u)) {
+      throw forbidden('Only the Owner can customise SWK OS. Your screens follow the Owner\'s company layout.')
+    }
     let nextTheme = existing.theme
     if (parsed.theme === null) {
       nextTheme = null

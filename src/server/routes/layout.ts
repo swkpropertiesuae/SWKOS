@@ -10,7 +10,8 @@ import { z } from 'zod'
 import { q, tx } from '../db'
 import { HttpError, nowIso, toCsv } from '../util'
 import { getSetting, setSettings } from '../settings'
-import { canAccessSwkAdminLogic, isAdminSwkUser, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { canAccessSwkAdminLogic } from '../../shared/swk-staff-access'
+import { isOwnerUser } from '../domain/owner-custom'
 
 /** Sections and pages that can never be hidden, so nobody can lock the Owner out of the controls. */
 export const LOCKED_SECTIONS = ['shabib_corner', 'admin']
@@ -36,8 +37,10 @@ export function readLayout(): NavLayout {
   return parsed.success ? parsed.data : layoutSchema.parse({})
 }
 
-const canEditLayout = (u: any) => isOwnerSwkUser(u) || isAdminSwkUser(u)
+// Customising the OS (sections, menus, list definitions) is for the Owner only.
+const canEditLayout = (u: any) => isOwnerUser(u)
 const canManageLists = (u: any) => canAccessSwkAdminLogic(u)
+const canDefineLists = (u: any) => isOwnerUser(u)
 const staffOnly = (req: FastifyRequest) => {
   if (!req.user || req.user.party_id) throw new HttpError(403, 'Staff only')
   return req.user
@@ -126,7 +129,7 @@ export default async function layoutRoutes(app: FastifyInstance) {
     const user = staffOnly(req)
     const lists = q.all<any>(`SELECT * FROM custom_lists WHERE deleted_at IS NULL ORDER BY name`).map(listRow)
       .filter(l => l.visible_to !== 'management' || canManageLists(user))
-    return { layout: readLayout(), lists, can_edit_layout: canEditLayout(user), can_manage_lists: canManageLists(user), locked_sections: LOCKED_SECTIONS, locked_items: LOCKED_ITEMS }
+    return { layout: readLayout(), lists, can_edit_layout: canEditLayout(user), can_manage_lists: canDefineLists(user), locked_sections: LOCKED_SECTIONS, locked_items: LOCKED_ITEMS }
   })
 
   app.put('/api/layout', async (req) => {
@@ -145,7 +148,7 @@ export default async function layoutRoutes(app: FastifyInstance) {
   // ---- custom lists
   app.post('/api/lists', async (req, reply) => {
     const user = staffOnly(req)
-    if (!canManageLists(user)) throw new HttpError(403, 'Only the Owner, Admin or Operations Manager can create a new list.')
+    if (!canDefineLists(user)) throw new HttpError(403, 'Only the Owner can create a new list.')
     const b = listSchema.parse(req.body ?? {})
     let key = slug(b.name)
     for (let n = 2; q.get(`SELECT id FROM custom_lists WHERE list_key = ?`, key); n++) key = `${slug(b.name).slice(0, 36)}-${n}`
@@ -159,7 +162,7 @@ export default async function layoutRoutes(app: FastifyInstance) {
 
   app.put('/api/lists/:key', async (req) => {
     const user = staffOnly(req)
-    if (!canManageLists(user)) throw new HttpError(403, 'Only the Owner, Admin or Operations Manager can change a list.')
+    if (!canDefineLists(user)) throw new HttpError(403, 'Only the Owner can change a list.')
     const cur = visibleList(req, (req.params as { key: string }).key)
     const b = listSchema.parse(req.body ?? {})
     q.run(`UPDATE custom_lists SET name = ?, description = ?, section_key = ?, visible_to = ?, fields_json = ?, updated_at = ? WHERE id = ?`,
@@ -171,7 +174,7 @@ export default async function layoutRoutes(app: FastifyInstance) {
   // Deleting a list hides it and its rows (kept in the database, recoverable). Owner or Admin only.
   app.delete('/api/lists/:key', async (req) => {
     const user = staffOnly(req)
-    if (!canEditLayout(user)) throw new HttpError(403, 'Only the Owner or Admin can delete a list.')
+    if (!canEditLayout(user)) throw new HttpError(403, 'Only the Owner can delete a list.')
     const cur = visibleList(req, (req.params as { key: string }).key)
     const now = nowIso()
     tx(() => {
@@ -186,7 +189,7 @@ export default async function layoutRoutes(app: FastifyInstance) {
     const list = visibleList(req, (req.params as { key: string }).key)
     const rows = q.all<any>(`SELECT * FROM custom_list_rows WHERE list_id = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT 5000`, list.id)
       .map(r => ({ id: r.id, data: (() => { try { return JSON.parse(r.data_json) } catch { return {} } })(), created_by_name: r.created_by_name, created_at: r.created_at, updated_at: r.updated_at }))
-    return { list, rows, can_manage: canManageLists(req.user) }
+    return { list, rows, can_manage: canManageLists(req.user), can_define: canDefineLists(req.user) }
   })
 
   app.get('/api/lists/:key/export.csv', async (req, reply) => {

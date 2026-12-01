@@ -1,8 +1,11 @@
 ---
 name: SWK OS
-description: SWK Properties LLC Institutional Enterprise Operating System — Odoo/Zoho-grade precision grounded in official SWK Deep Petrol (#0F2A33), Burnished Brass (#9A7228), Switzer typography, JetBrains Mono tabular figures, and crisp hairline surfaces.
+description: SWK Properties LLC operating system — 2026 corporate identity (Midnight Navy #101823, Brand Blue #235576, Steel #295673) with the Corbel interface language and the official corporate letterhead on every document.
 colors:
-  petrol: "#0f2a33"
+  navy: "#101823"
+  brand-blue: "#235576"
+  steel: "#295673"
+  petrol: "#101823"
   petrol-hover: "#163a45"
   canvas: "#f5f6f8"
   surface: "#ffffff"
@@ -42,3 +45,10 @@ SWK OS pairs **Odoo 18 / Zoho One operational ergonomics** (dense, scannable tab
 - **Light Mode**: `#F5F6F8` recessed canvas, `#FFFFFF` cards/tables/modals, `#F8F9FB` sidebar & table headers, `1px solid #E2E6EC` hairline dividers, `#0F2A33` primary petrol, `#9A7228` brass accents.
 - **Dark Mode**: `#111519` graphite-slate canvas, `#171C22` card surfaces, `#1D242C` elevated bars, `#28313B` crisp hairline borders, `#F1F5F9` primary ink, `#D4A752` warm brass focus & active highlights.
 - **Data Tables & KPIs**: Compact 38–42px table rows, sticky 11px uppercase headers, right-aligned `tabular-nums` currency columns, and clean white hairline KPI tiles with subtle `2px` top semantic accent rules.
+
+
+## 2026 identity & documents
+- Brand kit: `public/brand/` (web logos, icons, favicons) and `public/brand/letterhead/` (letterhead art); constants in `src/web/lib/brand.ts`.
+- Colours: Midnight Navy `#101823`, Brand Blue `#235576`, Steel `#295673`, White.
+- Every document (print, server PDF, e-mailed PDF, Studio templates, Word export, invoice designer, warning letters) uses the corporate letterhead from `SWK_Properties_Corporate_Letterhead.docx`: navy/blue top band, horizontal logo + company block, blue→grey rule, emblem watermark, diamond rule, Headquarters / Direct contact / Regulatory footer, bottom band.
+- Before a document is printed, downloaded or e-mailed, the print page's View / Hide / Edit panel (`DocumentCustomization`) lets you show or hide parts and edit text; the PDF and the e-mail use the edited version.

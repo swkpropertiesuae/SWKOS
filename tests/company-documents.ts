@@ -49,7 +49,7 @@ assert.ok(presentDocumentHtml('<p>Bur Dubai, Dubai, UAE</p>', 'Letter').includes
 console.log('English presentation passed: no Arabic, Supplier TRN restricted to tax documents, Trade Licence preserved, address normalised to Sheikh Zayed Road HQ.')
 
 const footer = corporatePdfFooter({ company_name: 'SWK <Properties>', company_address: SWK_COMPANY_ADDRESS, company_phone: SWK_COMPANY_PHONE, company_info_email: 'info@swkpropertiesuae.com', company_website: 'https://www.swkpropertiesuae.com' })
-assert.ok(footer.includes('SWK &lt;Properties&gt;') && footer.includes(SWK_COMPANY_ADDRESS) && footer.includes(SWK_RERA_ORN) && footer.includes(SWK_TRADE_LICENSE))
+assert.ok(footer.includes('SWK &lt;Properties&gt;') && footer.includes('Al Saqr Business Tower') && footer.includes('Sheikh Zayed Road, Dubai, UAE') && footer.includes(SWK_RERA_ORN) && footer.includes(SWK_TRADE_LICENSE))
 assert.ok(footer.includes('www.swkpropertiesuae.com') && footer.includes('pageNumber') && footer.includes('totalPages'))
 assert.ok(!corporatePdfFooter({}, { pageNumbers: false }).includes('pageNumber'))
 assert.ok(corporatePdfFooter({}, { footerText: '<script>bad()</script>' }).includes('&lt;script&gt;'))

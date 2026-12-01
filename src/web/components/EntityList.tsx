@@ -1,3 +1,4 @@
+import { OwnerCustomiseButton } from './OwnerCustomise'
 import { AccountCarousel } from './ui/account-card'
 import { useMemo,useState,useEffect,type ReactNode } from 'react'
 import { useNavigate,useSearchParams,Link } from 'react-router-dom'
@@ -66,7 +67,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
     try { localStorage.setItem(`swk.view.${entity}`, JSON.stringify({ view: v, group: extra.group ?? groupField?.name, date: extra.date ?? dateField?.name })) } catch { /* private mode */ }
     setParam({ view: v === 'list' ? null : v, page: null, ...extra })
   }
-  const [editing, setEditing] = useState<number | 'new' | null>(null)
+  const [editing, setEditing] = useState<number | 'new' | null>(() => (!embedded && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('new') === '1' ? 'new' : null))
   const [newPresets, setNewPresets] = useState<Record<string, any> | null>(null)
   const [sharing, setSharing] = useState<number[] | null>(null)
   const [smart, setSmart] = useState(false)
@@ -87,7 +88,10 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
   const viewFilters = [...allFilters, ...calFilters]
   const params = { q: param('q'), page: view === 'list' ? page : 1, pageSize: view === 'list' ? size : 500, sort, dir, filters: viewFilters.length ? JSON.stringify(viewFilters) : undefined }
   const query = useQuery({ queryKey: ['list', entity, params], queryFn: () => get<{ rows: any[]; total: number }>(`/api/e/${entity}`, params), placeholderData: p => p })
-  const cols = listColumns(def)
+  // built-in columns plus the Owner's own fields marked "show as a column" (values live in record.custom)
+  const cols: FieldDef[] = [...listColumns(def), ...(def.customFieldDefs ?? []).filter(f => f.list).map(f => ({ ...f, name: `custom.${f.name}`, customKey: f.name } as FieldDef))]
+  const isCustomCol = (f: FieldDef) => f.name.startsWith('custom.')
+  const cellRec = (r: any, f: FieldDef) => (isCustomCol(f) ? { ...r, [f.name]: r.custom?.[(f as any).customKey] } : r)
   const isPhone = useIsPhone()
   const Icon = iconByName(def.icon)
   const canDelete = can(def.module, 'delete') && !def.noDelete && !def.readonlyApi
@@ -120,6 +124,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
       {!embedded && (
         <PageHeader icon={<Icon size={20} />} title={title ?? def.plural} subtitle={def.description ?? `${(query.data?.total ?? 0).toLocaleString()} records`} actions={<>
           {headerExtra}
+          <OwnerCustomiseButton entity={entity} />
           {can(def.module, 'export') && <button type="button" className="btn outline" onClick={() => void downloadAuthFile(buildApiPath(`/api/e/${entity}/export.csv`, { q: param('q'), filters: allFilters.length ? JSON.stringify(allFilters) : undefined, sort, dir }), `${entity}.csv`).catch(e => toast.error(e.message))}><Download /> Export</button>}
           {canCreate && entity === 'properties' && <button type="button" className="btn outline" onClick={() => setShowBulkInventory(true)}><Upload /> Bulk Upload Inventory</button>}
           {canCreate && entity !== 'properties' && !def.children?.length && <button className="btn outline" onClick={() => setShowImport(true)}><Upload /> Import</button>}
@@ -180,7 +185,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
             <table className="grid">
               <thead><tr>
                 <th style={{ width: 34 }}><input type="checkbox" aria-label="Select all" checked={allSel} onChange={e => setSelected(e.target.checked ? new Set(rows.map(r => r.id)) : new Set())} /></th>
-                {cols.map(f => <th key={f.name} className={cls('sortable', ['money', 'number', 'int', 'percent'].includes(f.type) && 'num')} onClick={() => setParam({ sort: f.name, dir: sort === f.name && dir === 'asc' ? 'desc' : 'asc', page: null })} aria-sort={sort === f.name ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}>{f.label}<SortIcon f={f} /></th>)}
+                {cols.map(f => isCustomCol(f) ? <th key={f.name} className={cls(['money', 'number', 'int', 'percent'].includes(f.type) && 'num')}>{f.label}</th> : <th key={f.name} className={cls('sortable', ['money', 'number', 'int', 'percent'].includes(f.type) && 'num')} onClick={() => setParam({ sort: f.name, dir: sort === f.name && dir === 'asc' ? 'desc' : 'asc', page: null })} aria-sort={sort === f.name ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}>{f.label}<SortIcon f={f} /></th>)}
                 {isTasks && <th>Follow-Up</th>}
                 {canDelete && <th>Actions</th>}
               </tr></thead>
@@ -188,14 +193,14 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
                 {rows.map(r => (
                   <tr key={r.id} className={lockedRows ? undefined : 'clickable'} onClick={() => open(r)}>
                     <td onClick={e => e.stopPropagation()}><input type="checkbox" aria-label="Select row" checked={selected.has(r.id)} onChange={e => setSelected(s => { const n = new Set(s); e.target.checked ? n.add(r.id) : n.delete(r.id); return n })} /></td>
-                    {cols.map((f, i) => <td key={f.name} className={['money', 'number', 'int', 'percent'].includes(f.type) ? 'num' : ''}>{i === 0 ? (lockedRows ? <CellValue f={f} rec={r} statusField={def.statusField} /> : <Link to={recordPath(entity, r.id)} className="link" onClick={e => e.stopPropagation()}><CellValue f={f} rec={r} statusField={def.statusField} /></Link>) : canInline(f) && can(def.module, 'edit') && !def.readonlyApi && !lockedRows ? <InlineCell entity={entity} f={f} rec={r} statusField={def.statusField} onSaved={refresh} /> : <CellValue f={f} rec={r} statusField={def.statusField} />}</td>)}
+                    {cols.map((f, i) => isCustomCol(f) ? <td key={f.name} className={['money', 'number', 'int', 'percent'].includes(f.type) ? 'num' : ''}><CellValue f={f} rec={cellRec(r, f)} /></td> : <td key={f.name} className={['money', 'number', 'int', 'percent'].includes(f.type) ? 'num' : ''}>{i === 0 ? (lockedRows ? <CellValue f={f} rec={r} statusField={def.statusField} /> : <Link to={recordPath(entity, r.id)} className="link" onClick={e => e.stopPropagation()}><CellValue f={f} rec={r} statusField={def.statusField} /></Link>) : canInline(f) && can(def.module, 'edit') && !def.readonlyApi && !lockedRows ? <InlineCell entity={entity} f={f} rec={r} statusField={def.statusField} onSaved={refresh} /> : <CellValue f={f} rec={r} statusField={def.statusField} />}</td>)}
                     {isTasks && (
                       <td onClick={e => e.stopPropagation()}>
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setFollowUpTask({ id: r.id, title: r._title || r.title })}
-                            className="inline-flex items-center gap-1 rounded-full border-0 bg-[#0f2a33] px-2.5 py-1 text-[11px] font-bold text-[#d4a752] hover:bg-[#163a45] cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1 rounded-full border-0 bg-[#101823] px-2.5 py-1 text-[11px] font-bold text-[#8ec0e2] hover:bg-[#1c2a3a] cursor-pointer whitespace-nowrap"
                           >
                             <MessageSquarePlus size={11} />
                             <span>Follow Up{(r._followup_count ?? 0) > 0 ? ` (${r._followup_count})` : ''}</span>
@@ -298,7 +303,7 @@ function Kanban({ def, field, rows, onOpen, onMoved, onAdd, onFollowUp }: { def:
                       <button
                         type="button"
                         onClick={() => onFollowUp(r)}
-                        className="inline-flex items-center gap-1 rounded-full border-0 bg-[#0f2a33] px-2.5 py-0.5 text-[10.5px] font-bold text-[#d4a752] hover:bg-[#163a45] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-full border-0 bg-[#101823] px-2.5 py-0.5 text-[10.5px] font-bold text-[#8ec0e2] hover:bg-[#1c2a3a] cursor-pointer"
                       >
                         <MessageSquarePlus size={10} /> Follow Up{(r._followup_count ?? 0) > 0 ? ` (${r._followup_count})` : ''}
                         {(r._attachment_count ?? 0) > 0 && <span className="text-white inline-flex items-center gap-0.5"><Paperclip size={9} />{r._attachment_count}</span>}
@@ -394,7 +399,7 @@ function CalendarView({ def, field, month, rows, onMonth, onOpen, onMoved, onAdd
     try { await put(`/api/e/${def.key}/${id}`, { [field.name]: v, version: r.version }, { 'x-swk-audit-reason': `Calendar rescheduled ${field.label} to ${v}` }); onMoved() } catch (e: any) { toast.error(e.message) }
   }
   const statusOpts = def.statusField ? (def.fields.find(f => f.name === def.statusField)?.options ?? []).map(optValue) : []
-  const tone = (r: any) => { const i = statusOpts.indexOf(r[def.statusField ?? '']); return ['#0f2a33', '#166534', '#9a7228', '#1e4e68', '#b45309', '#5b676e', '#9f1239'][i < 0 ? 0 : i % 7] }
+  const tone = (r: any) => { const i = statusOpts.indexOf(r[def.statusField ?? '']); return ['#101823', '#166534', '#235576', '#235576', '#b45309', '#5b676e', '#9f1239'][i < 0 ? 0 : i % 7] }
   const unscheduled = rows.filter(r => !r[field.name]).length
   return (
     <div className="p-3">
@@ -414,7 +419,7 @@ function CalendarView({ def, field, month, rows, onMonth, onOpen, onMoved, onAdd
             <div key={d} className={cls('group min-h-[112px] border-b border-r border-line p-1.5', !inMonth && 'bg-soft/60', over === d && 'ring-2 ring-inset ring-emerald')}
               onDragOver={e => { e.preventDefault(); setOver(d) }} onDragLeave={() => setOver(null)} onDrop={e => { e.preventDefault(); setOver(null); void move(Number(e.dataTransfer.getData('text/plain')), d) }}>
               <div className="mb-1 flex items-center">
-                <span className={cls('flex size-6 items-center justify-center rounded-full text-[12px]', d === today ? 'bg-[#0f2a33] font-semibold text-[#d4a752]' : inMonth ? 'text-ink' : 'text-muted')}>{Number(d.slice(8))}</span>
+                <span className={cls('flex size-6 items-center justify-center rounded-full text-[12px]', d === today ? 'bg-[#101823] font-semibold text-[#8ec0e2]' : inMonth ? 'text-ink' : 'text-muted')}>{Number(d.slice(8))}</span>
                 {onAdd && <button type="button" aria-label={`Add on ${d}`} className="ml-auto flex size-6 items-center justify-center rounded-full border-0 bg-transparent text-muted opacity-0 hover:bg-hover group-hover:opacity-100 focus-visible:opacity-100" onClick={() => onAdd(d)}><Plus size={13} /></button>}
               </div>
               <div className="flex flex-col gap-1">

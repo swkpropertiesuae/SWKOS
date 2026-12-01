@@ -47,12 +47,12 @@ export function CustomiseUiDrawer() {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-            className="swk-customise-drawer swk-customise-studio-panel no-print fixed right-0 top-0 bottom-0 z-[95] flex w-full max-w-[432px] flex-col border-l border-[#e2e6ec] bg-white text-[#0f2a33] shadow-[-12px_0_40px_rgba(15,23,42,0.16)]"
+            className="swk-customise-drawer swk-customise-studio-panel no-print fixed right-0 top-0 bottom-0 z-[95] flex w-full max-w-[432px] flex-col border-l border-[#e2e6ec] bg-white text-[#101823] shadow-[-12px_0_40px_rgba(15,23,42,0.16)]"
           >
             {/* Header */}
-            <div className="flex items-center justify-between gap-2 border-b border-[#1e424f] bg-[#0f2a33] px-4 py-3 text-white shrink-0">
+            <div className="flex items-center justify-between gap-2 border-b border-[#1e424f] bg-[#101823] px-4 py-3 text-white shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="grid size-8 place-items-center rounded-md bg-white/10 text-[#d4a752] border border-white/15 shrink-0">
+                <span className="grid size-8 place-items-center rounded-md bg-white/10 text-[#8ec0e2] border border-white/15 shrink-0">
                   <Palette size={16} />
                 </span>
                 <div className="min-w-0">
@@ -66,7 +66,7 @@ export function CustomiseUiDrawer() {
                   onClick={ui.closeDrawer}
                   title="Open Full Customise UI Studio"
                   aria-label="Open Full Customise UI Studio"
-                  className="grid size-8 place-items-center rounded-md border border-white/15 bg-white/10 text-white no-underline hover:bg-[#d4a752] hover:text-[#0f2a33]"
+                  className="grid size-8 place-items-center rounded-md border border-white/15 bg-white/10 text-white no-underline hover:bg-[#8ec0e2] hover:text-[#101823]"
                 >
                   <Maximize2 size={14} />
                 </Link>
@@ -94,14 +94,14 @@ export function CustomiseUiDrawer() {
                 type="button"
                 disabled={!ui.canUndo}
                 onClick={ui.undoTheme}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-semibold text-[#0f2a33] cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-semibold text-[#101823] cursor-pointer disabled:opacity-40"
               >
                 <Undo2 size={13} /> Undo
               </button>
               <button
                 type="button"
                 onClick={() => void ui.saveNow()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#0f2a33] px-4 py-1.5 text-xs font-semibold text-white border border-[#0f2a33] cursor-pointer hover:bg-[#163a45]"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#101823] px-4 py-1.5 text-xs font-semibold text-white border border-[#101823] cursor-pointer hover:bg-[#1c2a3a]"
               >
                 <Save size={13} /> {ui.saving ? 'Saving…' : 'Save & Sync'}
               </button>

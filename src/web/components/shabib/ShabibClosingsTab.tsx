@@ -212,7 +212,7 @@ export function ShabibClosingsTab() {
             Every milestone from lead/viewing through KYC, agreements, cheque-by-cheque ledger, NOC/Ejari/DLD transfer &amp; key handover across Off-Plan, Secondary, Handover, Leasing, and Property Management.
           </p>
         </div>
-        <button type="button" onClick={() => setShowCreate(s => !s)} className="btn bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45]">
+        <button type="button" onClick={() => setShowCreate(s => !s)} className="btn bg-[#101823] text-[#8ec0e2] hover:bg-[#1c2a3a]">
           <Plus size={15} /> {showCreate ? 'Close Creator' : 'New Closing Dossier'}
         </button>
       </div>
@@ -225,7 +225,7 @@ export function ShabibClosingsTab() {
             type="button"
             onClick={() => setTrackFilter(t)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
-              trackFilter === t ? 'border-[#0f2a33] bg-[#0f2a33] text-[#d4a752]' : 'border-line bg-white text-ink hover:bg-soft'
+              trackFilter === t ? 'border-[#101823] bg-[#101823] text-[#8ec0e2]' : 'border-line bg-white text-ink hover:bg-soft'
             }`}
           >
             {t === 'all' ? `All 5 Tracks (${dossiers.length})` : t}
@@ -234,7 +234,7 @@ export function ShabibClosingsTab() {
       </div>
 
       {showCreate && (
-        <form onSubmit={createDossier} className="rounded-xl border border-[#0f2a33]/20 bg-card p-5 space-y-4 shadow-sm">
+        <form onSubmit={createDossier} className="rounded-xl border border-[#101823]/20 bg-card p-5 space-y-4 shadow-sm">
           <h3 className="m-0 text-[15px] font-bold text-ink">Create Pin-to-Pin Closing Dossier (Scratch or Import from Live Deal / Lease)</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <CustomSelect className="select" value={form.track} onChange={e => setForm({ ...form, track: e.target.value as ClosingTrack })}>
@@ -296,11 +296,11 @@ export function ShabibClosingsTab() {
                 type="button"
                 onClick={() => setSelectedId(d.id)}
                 className={`w-full text-left rounded-xl border p-4 cursor-pointer transition-all ${
-                  active?.id === d.id ? 'border-[#0f2a33] bg-[#0f2a33] text-white shadow-sm' : 'border-line bg-card text-ink hover:border-[#0f2a33]/40'
+                  active?.id === d.id ? 'border-[#101823] bg-[#101823] text-white shadow-sm' : 'border-line bg-card text-ink hover:border-[#101823]/40'
                 }`}
               >
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className={`font-mono font-bold ${active?.id === d.id ? 'text-[#d4a752]' : 'text-[#9a7228]'}`}>{d.dossier_no}</span>
+                  <span className={`font-mono font-bold ${active?.id === d.id ? 'text-[#8ec0e2]' : 'text-[#235576]'}`}>{d.dossier_no}</span>
                   <span className="rounded-full bg-white/15 px-2 py-0.5 font-semibold">{d.track}</span>
                 </div>
                 <div className="mt-1 font-bold text-sm truncate">{d.title}</div>
@@ -322,8 +322,8 @@ export function ShabibClosingsTab() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#9a7228]">{active.dossier_no}</span>
-                    <span className="rounded-full bg-[#0f2a33] px-2.5 py-0.5 text-[10.5px] font-bold text-[#d4a752]">{active.track}</span>
+                    <span className="font-mono text-xs font-bold text-[#235576]">{active.dossier_no}</span>
+                    <span className="rounded-full bg-[#101823] px-2.5 py-0.5 text-[10.5px] font-bold text-[#8ec0e2]">{active.track}</span>
                     <CustomSelect
                       compact
                       className="select !h-7 !text-xs !w-auto"

@@ -42,7 +42,7 @@ export function IntegrationsPage() {
                 onClick={() => setOpen(open === 'omni-route' ? null : 'omni-route')}
                 aria-expanded={open === 'omni-route'}
               >
-                <div className="w-10 h-10 rounded-xl bg-[#0f2a33] text-[#d4a752] grid place-items-center flex-none">
+                <div className="w-10 h-10 rounded-xl bg-[#101823] text-[#8ec0e2] grid place-items-center flex-none">
                   <Layers size={20} />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -113,7 +113,7 @@ function SectionCard({ s, open, onToggle, ready, presets, pdf, isOmniAdmin, onOp
         <div className="border-t border-line p-4 md:p-5 grid gap-4">
           {s.setup && <div className="text-[13px] bg-soft border border-line rounded-xl p-3 leading-relaxed"><b>Setup:</b> {s.setup}</div>}
           {s.key === 'ai' && isOmniAdmin && (
-            <div className="text-[13px] bg-[#f0fdf4] border border-[#bbf7d0] rounded-xl p-3 flex items-center justify-between gap-3 flex-wrap text-[#0f2a33]">
+            <div className="text-[13px] bg-[#f0fdf4] border border-[#bbf7d0] rounded-xl p-3 flex items-center justify-between gap-3 flex-wrap text-[#101823]">
               <span>
                 <b>Multi-Key Failover &amp; 15 Provider Presets:</b> Manage multiple API keys, lane routing, and staff fair-share quotas in the Omni-Route Pool panel above.
               </span>

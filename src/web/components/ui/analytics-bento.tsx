@@ -739,8 +739,8 @@ export function AnalyticsBento({
 
       <Tooltip api={tip} mono={monoFamily} />
       <style>{`
-.ab-root{--ab-radar:#166534;--ab-rev-a:#0f2a33;--ab-rev-b:#166534;--ab-desk-a:#1e4e68;--ab-desk-b:#0f2a33;--ab-mob-a:#c89b3c;--ab-mob-b:#166534}
-.dark .ab-root,:root[data-theme="dark"] .ab-root{--ab-radar:#d4a752;--ab-rev-a:#d4a752;--ab-rev-b:#4ade80;--ab-desk-a:#7cc4e4;--ab-desk-b:#3b82a6;--ab-mob-a:#e8c27a;--ab-mob-b:#4ade80}
+.ab-root{--ab-radar:#166534;--ab-rev-a:#101823;--ab-rev-b:#166534;--ab-desk-a:#235576;--ab-desk-b:#101823;--ab-mob-a:#2f6d96;--ab-mob-b:#166534}
+.dark .ab-root,:root[data-theme="dark"] .ab-root{--ab-radar:#8ec0e2;--ab-rev-a:#8ec0e2;--ab-rev-b:#4ade80;--ab-desk-a:#7cc4e4;--ab-desk-b:#3b82a6;--ab-mob-a:#e8c27a;--ab-mob-b:#4ade80}
 `}</style>
     </div>
   );

@@ -259,8 +259,8 @@
     height: 34px;
     padding: 0 13px;
     border-radius: 7px;
-    border: 1px solid #0f2a33;
-    background: #0f2a33;
+    border: 1px solid #101823;
+    background: #101823;
     color: #ffffff;
     font-size: 12.5px;
     font-weight: 600;
@@ -271,17 +271,17 @@
     transition: background 0.14s var(--ease), border-color 0.14s var(--ease);
   }
   .swk-create:hover {
-    background: #163a45;
-    border-color: #163a45;
+    background: #1c2a3a;
+    border-color: #1c2a3a;
   }
   :root[data-theme='dark'] .swk-create {
-    background: #d4a752;
-    border-color: #d4a752;
-    color: #0f2a33;
+    background: #8ec0e2;
+    border-color: #8ec0e2;
+    color: #101823;
   }
   :root[data-theme='dark'] .swk-create:hover {
-    background: #e0b868;
-    border-color: #e0b868;
+    background: #a9cfe9;
+    border-color: #a9cfe9;
   }
 
   .swk-avatar {
@@ -294,7 +294,7 @@
     font-weight: 600;
     font-size: 12px;
     color: #ffffff;
-    background: #0f2a33;
+    background: #101823;
     border: 1px solid var(--line-strong);
     overflow: hidden;
     padding: 0;
@@ -354,13 +354,13 @@
   }
   .swk-menu a:hover .ic,
   .swk-menu button.item:hover .ic {
-    background: #0f2a33;
+    background: #101823;
     color: #ffffff;
   }
   :root[data-theme='dark'] .swk-menu a:hover .ic,
   :root[data-theme='dark'] .swk-menu button.item:hover .ic {
-    background: #d4a752;
-    color: #0f2a33;
+    background: #8ec0e2;
+    color: #101823;
   }
   .swk-menu small {
     display: block;
@@ -416,9 +416,9 @@
     transition: background 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
   }
   .swk-sidebar-back:hover {
-    background: #0f2a33;
+    background: #101823;
     color: #ffffff;
-    border-color: #0f2a33;
+    border-color: #101823;
   }
   .swk-sidebar-collapse-btn {
     width: 28px;
@@ -483,18 +483,18 @@
     color: var(--ink);
   }
   .swk-sidebar-link.active {
-    background: #0f2a33;
+    background: #101823;
     color: #ffffff;
-    border-color: #0f2a33;
+    border-color: #101823;
     font-weight: 600;
   }
   .swk-sidebar-link.active svg {
-    color: #d4a752;
+    color: #8ec0e2;
   }
   :root[data-theme='dark'] .swk-sidebar-link.active {
-    background: rgba(212, 167, 82, 0.16);
+    background: rgba(142, 192, 226, 0.16);
     color: #f8fafc;
-    border-color: rgba(212, 167, 82, 0.45);
+    border-color: rgba(142, 192, 226, 0.45);
   }
   .swk-sidebar-link-tx {
     white-space: nowrap;
@@ -575,15 +575,15 @@
     color: var(--ink);
   }
   .swk-wf-pill.active {
-    background: #0f2a33;
+    background: #101823;
     color: #ffffff;
-    border-color: #0f2a33;
+    border-color: #101823;
     font-weight: 600;
   }
   :root[data-theme='dark'] .swk-wf-pill.active {
-    background: #d4a752;
-    color: #0f2a33;
-    border-color: #d4a752;
+    background: #8ec0e2;
+    color: #101823;
+    border-color: #8ec0e2;
   }
   .swk-wf-num {
     display: inline-grid;
@@ -603,7 +603,7 @@
   }
   :root[data-theme='dark'] .swk-wf-pill.active .swk-wf-num {
     background: rgba(15, 42, 51, 0.2);
-    color: #0f2a33;
+    color: #101823;
   }
   .swk-wf-nav {
     display: inline-flex;
@@ -652,7 +652,7 @@
     display: flex;
     background: var(--card);
     border: 1px solid var(--line);
-    border-left: 3px solid #0f2a33;
+    border-left: 3px solid #101823;
     border-radius: 8px;
     box-shadow: var(--surface-floating);
     overflow: hidden;
@@ -676,8 +676,8 @@
     border-radius: 7px;
     display: grid;
     place-items: center;
-    background: #0f2a33;
-    color: #d4a752;
+    background: #101823;
+    color: #8ec0e2;
   }
   .swk-live-tx {
     display: grid;
@@ -831,7 +831,7 @@
       align-items: center;
       height: calc(60px + env(safe-area-inset-bottom, 0px));
       padding: 4px 8px env(safe-area-inset-bottom, 0px);
-      background: #0f2a33;
+      background: #101823;
       border-top: 1px solid #1d4350;
     }
     .swk-mnav-item {
@@ -855,11 +855,11 @@
       color: #ffffff;
     }
     .swk-mnav-item.active {
-      background: rgba(212, 167, 82, 0.18);
+      background: rgba(142, 192, 226, 0.18);
       color: #ffffff;
     }
     .swk-mnav-item.active svg {
-      color: #d4a752;
+      color: #8ec0e2;
     }
     .swk-mnav-orb {
       display: flex;
@@ -878,8 +878,8 @@
       border-radius: 12px;
       display: grid;
       place-items: center;
-      background: #d4a752;
-      color: #0f2a33;
+      background: #8ec0e2;
+      color: #101823;
       border: 3px solid var(--card);
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
       transition: transform 0.14s var(--ease);

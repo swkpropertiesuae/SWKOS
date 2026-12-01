@@ -39,7 +39,7 @@ const sanitizeFilenameBase = (raw: string, fallback: string) =>
 function ToolCard({ icon: I, title, blurb, children }: { icon: typeof ScanText; title: string; blurb: string; children: React.ReactNode }) {
   return (
     <section className="web-card flex flex-col gap-3 p-6">
-      <span className="flex size-11 items-center justify-center rounded-full bg-[#0f2a33] text-[#d4a752]"><I size={19} /></span>
+      <span className="flex size-11 items-center justify-center rounded-full bg-[#101823] text-[#8ec0e2]"><I size={19} /></span>
       <div>
         <h2 className="m-0 text-[17px] font-medium tracking-[-0.02em]">{title}</h2>
         <p className="m-0 mt-1 text-[13px] text-[#5b676e]">{blurb}</p>
@@ -582,7 +582,7 @@ export default function DocumentToolsPage({ embedded = false }: { embedded?: boo
             <div className="relative overflow-hidden rounded-2xl bg-black aspect-[4/3] border border-line">
               <video ref={videoRef} muted playsInline className="w-full h-full object-cover" />
               <canvas ref={canvasRef} className="hidden" />
-              <div className="absolute inset-4 border-2 border-dashed border-[#d4a752]/60 rounded-xl pointer-events-none" />
+              <div className="absolute inset-4 border-2 border-dashed border-[#8ec0e2]/60 rounded-xl pointer-events-none" />
               <div className="absolute bottom-3 inset-x-0 flex justify-center">
                 <button
                   type="button"
