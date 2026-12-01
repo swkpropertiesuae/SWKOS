@@ -1,8 +1,8 @@
 /* =====================================================================================
    SWK OS — Institutional Enterprise Design System (Odoo / Zoho Precision)
    Anchored in Official SWK Properties Brand Identity:
-     • Deep SWK Petrol (#101823 / #1C2A3A) — authoritative primary navigation & actions
-     • Burnished Crest Brass (#235576 / #2F6D96) — restrained executive accent
+     • Deep SWK Petrol (#0A192F / #12284A) — authoritative primary navigation & actions
+     • Burnished Crest Brass (#144272 / #2F6D96) — restrained executive accent
      • UAE Institutional Emerald (#166534) & Deep Crimson (#9F1239) — semantic status only
      • Recessed Neutral Workspace (#F5F6F8) with Crisp White (#FFFFFF) Hairline Surfaces
    ===================================================================================== */
@@ -18,19 +18,19 @@
   --bg-offwhite: #f8f9fb;
   --bg-cta-light: #f1f4f7;
   --bg-subtle: #eef1f5;
-  --bg-obsidian: #101823;
-  --bg-obsidian-card: #1c2a3a;
-  --gloss-black: #101823;
+  --bg-obsidian: #0A192F;
+  --bg-obsidian-card: #12284a;
+  --gloss-black: #0A192F;
   --gloss-black-shadow: 0 1px 3px rgba(15, 42, 51, 0.14), 0 4px 12px -4px rgba(15, 42, 51, 0.12);
 
   /* Official SWK Brand Palette */
   --logo-gold: #2f6d96;
-  --logo-gold-bright: #8ec0e2;
-  --logo-gold-deep: #235576;
+  --logo-gold-bright: #72bfe8;
+  --logo-gold-deep: #144272;
   --logo-emerald: #166534;
   --logo-emerald-bright: #15803d;
   --logo-crimson: #9f1239;
-  --logo-tricolor: #101823;
+  --logo-tricolor: #0A192F;
 
   --card: #ffffff;
   --card-glass: #ffffff;
@@ -41,28 +41,28 @@
   --line-strong: #cbd5e1;
 
   /* Crisp Institutional Ink Hierarchy (>= 11:1 primary on white) */
-  --ink: #101823;
-  --ink-primary: #101823;
+  --ink: #0A192F;
+  --ink-primary: #0A192F;
   --body: #334155;
   --ink-secondary: #475569;
   --muted: #64748b;
   --ink-muted: #64748b;
   --ink-subtle: #64748b;
-  --eyebrow: #235576;
+  --eyebrow: #144272;
   --lime-accent: #2f6d96;
 
   /* Semantic & Module Accents */
-  --navy: #101823;
-  --midnight: #1c2a3a;
+  --navy: #0A192F;
+  --midnight: #12284a;
   --graphite: #1e293b;
-  --fold: #101823;
+  --fold: #0A192F;
   --emerald: #166534;
   --emerald-deep: #14532d;
   --emerald-soft: #f0fdf4;
   --mint-live: #15803d;
-  --sapphire: #235576;
+  --sapphire: #144272;
   --sapphire-soft: #f0f6fa;
-  --champ: #235576;
+  --champ: #144272;
   --champ-bright: #2f6d96;
   --champ-deep: #1d4a68;
   --champ-soft: #eef4f9;
@@ -75,12 +75,12 @@
   --violet: #334155;
   --violet-soft: #f1f5f9;
 
-  --accent-mint: #235576;
+  --accent-mint: #144272;
   --accent-mint-deep: #166534;
-  --focus: #101823;
+  --focus: #0A192F;
   --ember: #2f6d96;
   --section-tint: #f8f9fb;
-  --section-ink: #101823;
+  --section-ink: #0A192F;
 
   /* Disciplined Motion & Subtle Hairline Elevation */
   --ease: cubic-bezier(0.2, 0, 0, 1);
@@ -95,21 +95,21 @@
 
   /* Semantic Tokens (Tailwind / Component Surface Contract) */
   --background: #f5f6f8;
-  --foreground: #101823;
-  --card-foreground: #101823;
+  --foreground: #0A192F;
+  --card-foreground: #0A192F;
   --popover: #ffffff;
-  --popover-foreground: #101823;
-  --primary: #101823;
+  --popover-foreground: #0A192F;
+  --primary: #0A192F;
   --primary-foreground: #ffffff;
   --secondary: #f8f9fb;
-  --secondary-foreground: #101823;
+  --secondary-foreground: #0A192F;
   --accent: #eef4f9;
-  --accent-foreground: #101823;
+  --accent-foreground: #0A192F;
   --destructive: #9f1239;
   --destructive-foreground: #ffffff;
   --border: #e2e6ec;
   --input: #cbd5e1;
-  --ring: #101823;
+  --ring: #0A192F;
   --muted-foreground: #64748b;
   --muted-surface: #f1f5f9;
   --color-background: var(--background);
@@ -141,10 +141,10 @@
   --muted: #94a3b8;
   --ink-muted: #94a3b8;
   --ink-subtle: #94a3b8;
-  --eyebrow: #8ec0e2;
-  --lime-accent: #8ec0e2;
-  --focus: #8ec0e2;
-  --champ-soft: rgba(142, 192, 226, 0.14);
+  --eyebrow: #72bfe8;
+  --lime-accent: #72bfe8;
+  --focus: #72bfe8;
+  --champ-soft: rgba(114, 191, 232, 0.14);
   --section-tint: #1d242c;
   --section-ink: #f1f5f9;
   --surface-raised: 0 1px 2px rgba(0, 0, 0, 0.28);
@@ -155,8 +155,8 @@
   --card-foreground: #f1f5f9;
   --popover: #1a2027;
   --popover-foreground: #f1f5f9;
-  --primary: #8ec0e2;
-  --primary-foreground: #101823;
+  --primary: #72bfe8;
+  --primary-foreground: #0A192F;
   --secondary: #1d242c;
   --secondary-foreground: #f1f5f9;
   --accent: #242d37;
@@ -165,7 +165,7 @@
   --destructive-foreground: #ffffff;
   --border: #28313b;
   --input: #374351;
-  --ring: #8ec0e2;
+  --ring: #72bfe8;
   --muted-foreground: #94a3b8;
   --muted-surface: #1d242c;
   --color-background: var(--background);
@@ -248,7 +248,7 @@
     border-radius: 5px;
   }
   ::selection {
-    background: #101823;
+    background: #0A192F;
     color: #f8fafc;
   }
   * {

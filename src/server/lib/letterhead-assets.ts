@@ -170,7 +170,7 @@ export function buildLetterheadDocxChrome(opts: {
                             }),
                           ]
                         : showLogo
-                          ? [new TextRun({ text: 'SWK | PROPERTIES', bold: true, size: 28, color: '101823', font: 'Lato' })]
+                          ? [new TextRun({ text: 'SWK | PROPERTIES', bold: true, size: 28, color: '0A192F', font: 'Lato' })]
                           : [],
                   }),
                 ],
@@ -185,12 +185,12 @@ export function buildLetterheadDocxChrome(opts: {
                         spacing: { before: 0, after: 20 },
                         alignment: AlignmentType.RIGHT,
                         children: [
-                          new TextRun({ text: c.name.toUpperCase(), bold: true, size: 19, color: '101823', font: 'Lato' }),
+                          new TextRun({ text: c.name.toUpperCase(), bold: true, size: 19, color: '0A192F', font: 'Lato' }),
                           new TextRun({ text: c.addressLine1, size: 16, color: '4A5568', font: 'Lato', break: 1 }),
                           ...(c.addressLine2
                             ? [new TextRun({ text: c.addressLine2, size: 16, color: '4A5568', font: 'Lato', break: 1 })]
                             : []),
-                          new TextRun({ text: c.website, bold: true, size: 16, color: '235576', font: 'Lato', break: 1 }),
+                          new TextRun({ text: c.website, bold: true, size: 16, color: '144272', font: 'Lato', break: 1 }),
                         ],
                       }),
                     ]
@@ -255,7 +255,7 @@ export function buildLetterheadDocxChrome(opts: {
                           spacing: { before: 0, after: 0 },
                           alignment: AlignmentType.LEFT,
                           children: [
-                            new TextRun({ text: 'HEADQUARTERS', bold: true, size: 13, color: '101823', font: 'Lato' }),
+                            new TextRun({ text: 'HEADQUARTERS', bold: true, size: 13, color: '0A192F', font: 'Lato' }),
                             new TextRun({ text: c.addressLine1, size: 14, color: '4A5568', font: 'Lato', break: 1 }),
                             ...(c.addressLine2
                               ? [new TextRun({ text: c.addressLine2, size: 14, color: '4A5568', font: 'Lato', break: 1 })]
@@ -275,9 +275,9 @@ export function buildLetterheadDocxChrome(opts: {
                           spacing: { before: 0, after: 0 },
                           alignment: AlignmentType.CENTER,
                           children: [
-                            new TextRun({ text: 'DIRECT CONTACT', bold: true, size: 13, color: '101823', font: 'Lato' }),
+                            new TextRun({ text: 'DIRECT CONTACT', bold: true, size: 13, color: '0A192F', font: 'Lato' }),
                             new TextRun({ text: `${c.phone}  |  ${c.email}`, size: 14, color: '4A5568', font: 'Lato', break: 1 }),
-                            new TextRun({ text: c.website, bold: true, size: 14, color: '235576', font: 'Lato', break: 1 }),
+                            new TextRun({ text: c.website, bold: true, size: 14, color: '144272', font: 'Lato', break: 1 }),
                           ],
                         }),
                       ]
@@ -293,7 +293,7 @@ export function buildLetterheadDocxChrome(opts: {
                           spacing: { before: 0, after: 0 },
                           alignment: AlignmentType.RIGHT,
                           children: [
-                            new TextRun({ text: 'REGULATORY', bold: true, size: 13, color: '101823', font: 'Lato' }),
+                            new TextRun({ text: 'REGULATORY', bold: true, size: 13, color: '0A192F', font: 'Lato' }),
                             new TextRun({ text: `DED License: ${c.tradeLicense}`, size: 14, color: '4A5568', font: 'Lato', break: 1 }),
                             new TextRun({ text: `RERA ORN: ${c.orn}  |  Dubai, UAE`, size: 14, color: '4A5568', font: 'Lato', break: 1 }),
                           ],
@@ -390,8 +390,8 @@ export function drawLetterheadPdfChrome(
   const c = resolveLetterheadMeta(opts.customization)
   const show = opts.customization?.show
 
-  const NAVY = rgb(16 / 255, 24 / 255, 35 / 255)
-  const BLUE = rgb(35 / 255, 85 / 255, 118 / 255)
+  const NAVY = rgb(10 / 255, 25 / 255, 47 / 255)
+  const BLUE = rgb(20 / 255, 66 / 255, 114 / 255)
   const SLATE = rgb(74 / 255, 85 / 255, 104 / 255)
   const RULE = rgb(214 / 255, 222 / 255, 230 / 255)
 
@@ -538,9 +538,9 @@ export function drawLetterheadCanvasChrome(
       const barH = Math.round(W * (imgs.topBar.height / Math.max(1, imgs.topBar.width)))
       ctx.drawImage(imgs.topBar, 0, topY, W, barH)
     } else {
-      ctx.fillStyle = '#101823'
+      ctx.fillStyle = '#0A192F'
       ctx.fillRect(0, topY, W * 0.695, 24)
-      ctx.fillStyle = '#235576'
+      ctx.fillStyle = '#144272'
       ctx.fillRect(W * 0.702, topY, W * 0.298, 24)
     }
   }
@@ -555,14 +555,14 @@ export function drawLetterheadCanvasChrome(
   if (show?.headerDetails !== false) {
     ctx.save()
     ctx.textAlign = 'right'
-    ctx.fillStyle = '#101823'
+    ctx.fillStyle = '#0A192F'
     ctx.font = 'bold 20px sans-serif'
     ctx.fillText(c.name.toUpperCase(), W - PAD, topY + 80)
     ctx.fillStyle = '#4A5568'
     ctx.font = '16px sans-serif'
     ctx.fillText(c.addressLine1, W - PAD, topY + 106)
     if (c.addressLine2) ctx.fillText(c.addressLine2, W - PAD, topY + 128)
-    ctx.fillStyle = '#235576'
+    ctx.fillStyle = '#144272'
     ctx.font = 'bold 16px sans-serif'
     ctx.fillText(c.website, W - PAD, topY + 152)
     ctx.restore()
@@ -573,9 +573,9 @@ export function drawLetterheadCanvasChrome(
     if (imgs.headerDivider) {
       ctx.drawImage(imgs.headerDivider, PAD, topY + 174, W - PAD * 2, 8)
     } else {
-      ctx.fillStyle = '#235576'
+      ctx.fillStyle = '#144272'
       ctx.fillRect(PAD, topY + 175, (W - PAD * 2) * 0.17, 5)
-      ctx.fillStyle = '#D6DEE6'
+      ctx.fillStyle = '#D5E3EE'
       ctx.fillRect(PAD + (W - PAD * 2) * 0.17, topY + 177, (W - PAD * 2) * 0.83, 2)
     }
   }
@@ -586,7 +586,7 @@ export function drawLetterheadCanvasChrome(
     if (imgs.footerDivider) {
       ctx.drawImage(imgs.footerDivider, PAD, topY + H - 146, W - PAD * 2, 16)
     } else {
-      ctx.fillStyle = '#D6DEE6'
+      ctx.fillStyle = '#D5E3EE'
       ctx.fillRect(PAD, topY + H - 138, W - PAD * 2, 2)
     }
   }
@@ -596,7 +596,7 @@ export function drawLetterheadCanvasChrome(
     const fy = topY + H - 108
     if (show?.footerHq !== false) {
       ctx.textAlign = 'left'
-      ctx.fillStyle = '#101823'
+      ctx.fillStyle = '#0A192F'
       ctx.font = 'bold 14px sans-serif'
       ctx.fillText('HEADQUARTERS', PAD, fy)
       ctx.fillStyle = '#4A5568'
@@ -606,19 +606,19 @@ export function drawLetterheadCanvasChrome(
     }
     if (show?.footerContact !== false) {
       ctx.textAlign = 'center'
-      ctx.fillStyle = '#101823'
+      ctx.fillStyle = '#0A192F'
       ctx.font = 'bold 14px sans-serif'
       ctx.fillText('DIRECT CONTACT', W / 2, fy)
       ctx.fillStyle = '#4A5568'
       ctx.font = '14px sans-serif'
       ctx.fillText(`${c.phone}  |  ${c.email}`, W / 2, fy + 21)
-      ctx.fillStyle = '#235576'
+      ctx.fillStyle = '#144272'
       ctx.font = 'bold 14px sans-serif'
       ctx.fillText(c.website, W / 2, fy + 40)
     }
     if (show?.footerRegulatory !== false) {
       ctx.textAlign = 'right'
-      ctx.fillStyle = '#101823'
+      ctx.fillStyle = '#0A192F'
       ctx.font = 'bold 14px sans-serif'
       ctx.fillText('REGULATORY', W - PAD, fy)
       ctx.fillStyle = '#4A5568'
@@ -638,9 +638,9 @@ export function drawLetterheadCanvasChrome(
       const barH = Math.round(W * (imgs.bottomBar.height / Math.max(1, imgs.bottomBar.width)))
       ctx.drawImage(imgs.bottomBar, 0, topY + H - barH, W, barH)
     } else {
-      ctx.fillStyle = '#235576'
+      ctx.fillStyle = '#144272'
       ctx.fillRect(0, topY + H - 22, W * 0.33, 22)
-      ctx.fillStyle = '#101823'
+      ctx.fillStyle = '#0A192F'
       ctx.fillRect(W * 0.337, topY + H - 22, W * 0.663, 22)
     }
   }

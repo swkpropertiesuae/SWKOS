@@ -1,15 +1,17 @@
 /**
  * Official SWK Properties brand artwork & corporate letterhead assets.
- * Brand palette:
- *  - Primary Midnight Navy:    #101823
- *  - Brand Architectural Blue: #235576
- *  - Steel Blue Accent:        #295673
- *  - Pure White:               #FFFFFF
+ * Brand palette (SWK_Properties_Complete_Brand_Kit):
+ *  - Deep Abyssal Midnight:  #071324  (app icon / splash background)
+ *  - Deep Navy Ink:          #0A192F  (primary ink, buttons)
+ *  - Royal Sapphire:         #144272  (brand accent, links)
+ *  - Architectural Cerulean: #2C74B3  (letterhead bars, highlights)
+ *  - Frosted Glacier Sky:    #72BFE8  (accent on dark surfaces)
+ *  - Pure White:             #FFFFFF
  *
- * Horizontal lockups (logoLight, logoDark, logoWhite) include the SWK emblem + "SWK | PROPERTIES".
+ * Horizontal lockups (logoLight, logoDark, logoWhite) include the 3D ribbon SWK emblem + "SWK | PROPERTIES".
  * Standalone icons (icon, iconDark, iconHd) are used in compact slots (mobile navbar, badges, app tiles).
  */
-export const BRAND_VERSION = 'swk-brand-v4'
+export const BRAND_VERSION = 'swk-brand-v5'
 
 const v = (path: string) => `${path}?v=${BRAND_VERSION}`
 

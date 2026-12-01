@@ -71,7 +71,7 @@ export function PinnedQuickDock() {
       className={`swk-pin-dock swk-pin-dock--${pos} no-print`}
     >
       <span className="inline-flex items-center gap-1.5 px-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted shrink-0">
-        <Pin size={11} className="text-[#8ec0e2]" />
+        <Pin size={11} className="text-[#72bfe8]" />
         {!isVertical && <span>Pinned</span>}
       </span>
 
@@ -87,7 +87,7 @@ export function PinnedQuickDock() {
             onDragEnd={() => setDragIdx(null)}
             style={item.accentColor ? { borderColor: item.accentColor } : undefined}
             className={`swk-pin-pill group ${item.highlighted ? 'swk-ui-highlighted' : ''} ${
-              active ? 'ring-1 ring-[#8ec0e2]' : ''
+              active ? 'ring-1 ring-[#72bfe8]' : ''
             } ${dragIdx === idx ? 'is-dragging' : ''} ${isVertical ? 'lg:w-full lg:justify-between' : ''}`}
           >
             <GripVertical size={11} className="opacity-40 shrink-0" aria-hidden />
@@ -104,9 +104,9 @@ export function PinnedQuickDock() {
               onClick={() => ui.togglePinHighlight(item.id)}
               title={item.highlighted ? 'Remove highlight' : 'Highlight shortcut'}
               aria-label={`Highlight ${item.label}`}
-              className="grid size-4 place-items-center rounded-full border-0 bg-transparent text-muted hover:text-[#8ec0e2] cursor-pointer shrink-0 p-0"
+              className="grid size-4 place-items-center rounded-full border-0 bg-transparent text-muted hover:text-[#72bfe8] cursor-pointer shrink-0 p-0"
             >
-              <Star size={10} className={item.highlighted ? 'fill-[#8ec0e2] text-[#8ec0e2]' : 'opacity-45'} />
+              <Star size={10} className={item.highlighted ? 'fill-[#72bfe8] text-[#72bfe8]' : 'opacity-45'} />
             </button>
             <button
               type="button"
@@ -131,7 +131,7 @@ export function PinnedQuickDock() {
               highlighted: false,
             })
           }
-          className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#8ec0e2]/70 bg-transparent px-2.5 py-1 text-[11px] font-bold text-ink hover:bg-[#0a0b0e] hover:text-[#b9d8ee] cursor-pointer shrink-0"
+          className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#72bfe8]/70 bg-transparent px-2.5 py-1 text-[11px] font-bold text-ink hover:bg-[#0a0b0e] hover:text-[#b3dcf4] cursor-pointer shrink-0"
           title={`Pin ${currentLabel}`}
         >
           <Plus size={11} /> Pin page
@@ -143,7 +143,7 @@ export function PinnedQuickDock() {
         onClick={ui.openDrawer}
         title="Customise pinned bar & UI"
         aria-label="Customise pinned bar"
-        className="ml-auto inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-1 text-[10.5px] font-bold text-ink hover:border-[#8ec0e2] cursor-pointer shrink-0"
+        className="ml-auto inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-1 text-[10.5px] font-bold text-ink hover:border-[#72bfe8] cursor-pointer shrink-0"
       >
         <Palette size={11} />
         {!isVertical && <span>Customise</span>}

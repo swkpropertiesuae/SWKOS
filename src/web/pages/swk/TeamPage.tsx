@@ -60,8 +60,8 @@ function Section({ icon: Icon, title, items }: { icon: typeof Star; title: strin
   if (!items.length) return null
   return (
     <section className="web-card p-6">
-      <div className="mb-4 flex items-center gap-2"><Icon size={16} className="text-[#235576]" /><h2 className="m-0 text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b676e]">{title}</h2></div>
-      <ul className="m-0 flex list-none flex-wrap gap-2 p-0">{items.map(i => <li key={i} className="rounded-full bg-[#f8f5ef] px-3.5 py-1.5 text-[13px] text-[#101823]">{i}</li>)}</ul>
+      <div className="mb-4 flex items-center gap-2"><Icon size={16} className="text-[#144272]" /><h2 className="m-0 text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b676e]">{title}</h2></div>
+      <ul className="m-0 flex list-none flex-wrap gap-2 p-0">{items.map(i => <li key={i} className="rounded-full bg-[#f4f8fc] px-3.5 py-1.5 text-[13px] text-[#0A192F]">{i}</li>)}</ul>
     </section>
   )
 }
@@ -80,7 +80,7 @@ export function TeamProfilePage() {
   ]
   return (
     <div className="mx-auto max-w-[1260px]">
-      <Link to="/team" className="mb-6 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[#3d4a51] no-underline hover:text-[#235576]"><ArrowLeft size={14} /> All team</Link>
+      <Link to="/team" className="mb-6 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[#3d4a51] no-underline hover:text-[#144272]"><ArrowLeft size={14} /> All team</Link>
       <div className="grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
         <div className="lg:sticky lg:top-6 lg:self-start">
           <ProfileCard
@@ -100,15 +100,15 @@ export function TeamProfilePage() {
             <ProfileAvatar name={p.name} src={p.photo || undefined} size="md" />
             <div className="min-w-0 flex-1">
               <div className="web-eyebrow">SWK OS account</div>
-              <div className="mt-1 text-[15px] font-medium text-[#101823]">{acc ? `${acc.designation}${showContact ? ` · ${acc.empNo}` : ''}` : 'Website profile only (no OS sign-in yet)'}</div>
+              <div className="mt-1 text-[15px] font-medium text-[#0A192F]">{acc ? `${acc.designation}${showContact ? ` · ${acc.empNo}` : ''}` : 'Website profile only (no OS sign-in yet)'}</div>
               {showContact && acc && <div className="mt-1 text-[13px] text-[#3d4a51]">{acc.displayEmail} · {acc.phone}</div>}
             </div>
             {p.experience && <div className="text-right"><div className="web-stat">{p.experience.split(' ')[0]}</div><div className="mt-1 text-[11px] text-[#5b676e]">{p.experience.split(' ').slice(1).join(' ')}</div></div>}
           </section>
           {access.length > 0 && (
             <section className="web-card p-6">
-              <div className="mb-4 flex items-center gap-2"><ShieldCheck size={16} className="text-[#235576]" /><h2 className="m-0 text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b676e]">Role access · {acc!.roleName}</h2></div>
-              <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">{access.map(a => <li key={a} className="rounded-xl border border-[#e6e0d4] px-4 py-3 text-[13.5px] text-[#101823]">{a}</li>)}</ul>
+              <div className="mb-4 flex items-center gap-2"><ShieldCheck size={16} className="text-[#144272]" /><h2 className="m-0 text-[11px] font-medium uppercase tracking-[0.18em] text-[#5b676e]">Role access · {acc!.roleName}</h2></div>
+              <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">{access.map(a => <li key={a} className="rounded-xl border border-[#dce6f0] px-4 py-3 text-[13.5px] text-[#0A192F]">{a}</li>)}</ul>
             </section>
           )}
           <Section icon={Star} title="Specialties" items={p.specialties} />

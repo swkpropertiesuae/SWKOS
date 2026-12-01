@@ -35,7 +35,7 @@ export function ProfilePage() {
   return (
     <div className="fade-in max-w-5xl">
       <PageHeader icon={<KeyRound size={20} />} title="Profile & security" subtitle={`${me?.name} · ${me?.email} · ${me?.role}`} />
-      {me?.mustChangePassword && <div className="mb-4 p-4 rounded-xl border border-[#f8f5ef] bg-[#f8f5ef] text-[14px]"><b>Set your own password to continue.</b> The account was created with a temporary password. Choose a new one (at least 10 characters with upper-case, lower-case and a digit) – the rest of the application unlocks right after.</div>}
+      {me?.mustChangePassword && <div className="mb-4 p-4 rounded-xl border border-[#f4f8fc] bg-[#f4f8fc] text-[14px]"><b>Set your own password to continue.</b> The account was created with a temporary password. Choose a new one (at least 10 characters with upper-case, lower-case and a digit) – the rest of the application unlocks right after.</div>}
       {!me?.mustChangePassword && <MyProfileCard />}
       <div className="grid gap-4 lg:grid-cols-2">
         <form onSubmit={changePw} className="card p-5 grid gap-3 content-start"><h3 className="m-0 text-[16px]">Change password</h3>
@@ -76,7 +76,7 @@ function MyProfileCard() {
   return (
     <form onSubmit={save} className="web-card mb-4 grid gap-6 p-6 md:grid-cols-[180px_1fr]">
       <div className="flex flex-col items-center gap-3">
-        <span className="flex size-36 items-center justify-center overflow-hidden rounded-full bg-[#101823] text-3xl font-semibold text-[#8ec0e2] ring-4 ring-white shadow-[0_10px_28px_rgba(15,42,51,0.14)]">
+        <span className="flex size-36 items-center justify-center overflow-hidden rounded-full bg-[#0A192F] text-3xl font-semibold text-[#72bfe8] ring-4 ring-white shadow-[0_10px_28px_rgba(15,42,51,0.14)]">
           {photo ? <img src={photo} alt="Your profile photo" className="size-full object-cover object-top" /> : p.name.split(' ').map(x => x[0]).slice(0, 2).join('')}
         </span>
         <label className="web-btn light cursor-pointer" style={{ height: 38 }}><Camera size={14} /> {p.has_photo ? 'Change photo' : 'Upload photo'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={e => { void choose(e.target.files?.[0]); e.target.value = '' }} /></label>

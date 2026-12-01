@@ -256,7 +256,7 @@ export default function ShabibsCornerPage() {
       <SwissHeroHeader
         eyebrow="Only you can see this"
         badge={
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0a0b0e] border border-[#8ec0e2]/45 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#b9d8ee]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0a0b0e] border border-[#72bfe8]/45 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#b3dcf4]">
             <Crown size={12} /> Owner only
           </span>
         }
@@ -275,7 +275,7 @@ export default function ShabibsCornerPage() {
               <ShieldCheck size={13} /> Daily Backups
             </BracketLink>
             <BracketLink to="/dubai-agency-hub" variant="dark" size="sm">
-              <KanbanSquare size={13} className="text-[#b9d8ee]" /> Portals & matching
+              <KanbanSquare size={13} className="text-[#b3dcf4]" /> Portals & matching
             </BracketLink>
           </>
         }
@@ -289,15 +289,15 @@ export default function ShabibsCornerPage() {
             <div className="mt-0.5 text-xs text-white/70">{ft.immediate_cash_count} urgent private file(s)</div>
           </GlossyBlackCard>
           <GlossyBlackCard accent="gold" className="p-4">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-[#b9d8ee]">
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-[#b3dcf4]">
               <span>Expected commission</span> <Wallet size={14} />
             </div>
-            <div className="mt-2 font-mono text-[22px] font-bold tabular-nums text-[#b9d8ee]">{aed(pl.totals.weighted_gold_rush_aed)}</div>
+            <div className="mt-2 font-mono text-[22px] font-bold tabular-nums text-[#b3dcf4]">{aed(pl.totals.weighted_gold_rush_aed)}</div>
             <div className="mt-0.5 text-xs text-white/70">{pl.totals.total_deals} deals across 12 stages</div>
           </GlossyBlackCard>
           <GlossyBlackCard accent="tricolor" className="p-4">
             <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-white/80">
-              <span>Waiting for your decision</span> <ShieldCheck size={14} className="text-[#b9d8ee]" />
+              <span>Waiting for your decision</span> <ShieldCheck size={14} className="text-[#b3dcf4]" />
             </div>
             <div className="mt-2 font-mono text-[22px] font-bold tabular-nums text-white">{ap.total_pending}</div>
             <div className="mt-0.5 text-xs text-white/70">{ownerDecisionSummary(ap.counts)}</div>
@@ -330,11 +330,11 @@ export default function ShabibsCornerPage() {
               onClick={() => switchTab(t.id as Tab)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12px] font-semibold cursor-pointer transition-all ${
                 tab === t.id
-                  ? 'border-[#121212] bg-[#101823] text-white shadow-sm'
+                  ? 'border-[#121212] bg-[#0A192F] text-white shadow-sm'
                   : 'border-white/88 bg-white/90 text-[#121212] hover:border-[#121212]/35'
               }`}
             >
-              <t.icon size={13.5} className={tab === t.id ? 'text-[#8ec0e2]' : 'text-[#0e9f6e]'} /> {t.label}
+              <t.icon size={13.5} className={tab === t.id ? 'text-[#72bfe8]' : 'text-[#0e9f6e]'} /> {t.label}
             </button>
           ))}
         </div>
@@ -353,11 +353,11 @@ export default function ShabibsCornerPage() {
               onClick={() => switchTab(t.id as Tab)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11.5px] font-medium cursor-pointer transition-all ${
                 tab === t.id
-                  ? 'border-[#121212] bg-[#101823] text-white shadow-sm'
+                  ? 'border-[#121212] bg-[#0A192F] text-white shadow-sm'
                   : 'border-white/88 bg-white/80 text-[#121212] hover:border-[#121212]/30'
               }`}
             >
-              <t.icon size={13} className={tab === t.id ? 'text-[#8ec0e2]' : 'text-[#5b6778]'} /> {t.label}
+              <t.icon size={13} className={tab === t.id ? 'text-[#72bfe8]' : 'text-[#5b6778]'} /> {t.label}
             </button>
           ))}
         </div>
@@ -401,7 +401,7 @@ export default function ShabibsCornerPage() {
               </div>
               <textarea className="input min-h-[68px]" placeholder="Confidential instructions / cash arrangement notes…" value={ftJob.notes} onChange={e => setFtJob({ ...ftJob, notes: e.target.value })} />
               <FormAttachmentField compact files={ftJobFiles} onChange={setFtJobFiles} label="Attach confidential file / PDF" />
-              <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#101823] text-[#8ec0e2]">
+              <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0A192F] text-[#72bfe8]">
                 <Plus size={15} /> Create Private Fast-Track File
               </button>
             </form>
@@ -409,7 +409,7 @@ export default function ShabibsCornerPage() {
             {/* Custom Private UAE VAT Invoice */}
             <form onSubmit={createFastInvoice} className="rounded-3xl border border-line bg-card p-5 space-y-3 shadow-xs">
               <h3 className="m-0 text-[15px] font-bold text-ink flex items-center gap-2">
-                <Receipt size={16} className="text-[#235576]" /> Issue Custom Private UAE VAT Invoice
+                <Receipt size={16} className="text-[#144272]" /> Issue Custom Private UAE VAT Invoice
               </h3>
               <div className="grid grid-cols-2 gap-2.5">
                 <CustomSelect className="select col-span-2" value={ftInv.job_id} onChange={e => {
@@ -434,7 +434,7 @@ export default function ShabibsCornerPage() {
             {/* Quick Private Executive Document */}
             <form onSubmit={createFastDoc} className="rounded-3xl border border-line bg-card p-5 space-y-3 shadow-xs">
               <h3 className="m-0 text-[15px] font-bold text-ink flex items-center gap-2">
-                <FileText size={16} className="text-[#0b1f2a]" /> Create Private Document / Mandate
+                <FileText size={16} className="text-[#071324]" /> Create Private Document / Mandate
               </h3>
               <div className="grid grid-cols-2 gap-2.5">
                 <input className="input" required placeholder="Document Title *" value={ftDoc.title} onChange={e => setFtDoc({ ...ftDoc, title: e.target.value })} />
@@ -470,9 +470,9 @@ export default function ShabibsCornerPage() {
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-[#235576]">{j.ref_code}</span>
+                            <span className="font-mono text-xs font-bold text-[#144272]">{j.ref_code}</span>
                             <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
-                              j.urgency === 'CASH_IMMEDIATE' ? 'bg-rose-600 text-white' : 'bg-[#101823] text-[#8ec0e2]'
+                              j.urgency === 'CASH_IMMEDIATE' ? 'bg-rose-600 text-white' : 'bg-[#0A192F] text-[#72bfe8]'
                             }`}>
                               {j.urgency === 'CASH_IMMEDIATE' ? 'CASH NEEDED IMMEDIATELY' : j.urgency.replace('_', ' ')}
                             </span>
@@ -541,7 +541,7 @@ export default function ShabibsCornerPage() {
                   {ft.invoices.length === 0 ? <p className="text-xs text-muted">No private invoices issued yet.</p> : ft.invoices.map((inv: any) => (
                     <div key={inv.id} className="rounded-xl border border-line p-3 text-xs">
                       <div className="flex justify-between font-bold text-ink">
-                        <span className="font-mono text-[#235576]">{inv.invoice_no}</span>
+                        <span className="font-mono text-[#144272]">{inv.invoice_no}</span>
                         <span>{aed(inv.total_aed)}</span>
                       </div>
                       <div className="mt-0.5 text-ink">{inv.client_name} · {inv.description}</div>
@@ -565,7 +565,7 @@ export default function ShabibsCornerPage() {
                     <div key={d.id} className="rounded-xl border border-line p-3 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <b className="text-ink truncate">{d.title}</b>
-                        <span className="rounded-full bg-soft px-2 py-0.5 text-[10px] font-bold text-[#0b1f2a]">{d.doc_type}</span>
+                        <span className="rounded-full bg-soft px-2 py-0.5 text-[10px] font-bold text-[#071324]">{d.doc_type}</span>
                       </div>
                       <p className="mt-1 mb-0 text-muted line-clamp-2">{d.content_text}</p>
                     </div>
@@ -585,7 +585,7 @@ export default function ShabibsCornerPage() {
               <h2 className="m-0 text-[18px] font-bold text-ink">Deals by stage and expected commission</h2>
               <p className="m-0 text-xs text-muted">Live deal count, total value, and weighted expected commission at every stage from Inventory to Final Closure.</p>
             </div>
-            <Link to="/pipeline" className="btn bg-[#101823] text-[#8ec0e2] no-underline">
+            <Link to="/pipeline" className="btn bg-[#0A192F] text-[#72bfe8] no-underline">
               Open deals board <ArrowUpRight size={14} />
             </Link>
           </div>
@@ -619,7 +619,7 @@ export default function ShabibsCornerPage() {
         <div className="space-y-5">
           <div className="rounded-3xl border border-line bg-card p-5 shadow-xs">
             <h2 className="m-0 mb-3 text-[16px] font-bold text-ink flex items-center gap-2">
-              <Database size={17} className="text-[#235576]" /> Company record changes waiting for you ({ap.master_requests.length})
+              <Database size={17} className="text-[#144272]" /> Company record changes waiting for you ({ap.master_requests.length})
             </h2>
             {ap.master_requests.length === 0 ? (
               <p className="text-sm text-muted m-0">No changes waiting. When the Office Admin asks to add or change a company record, it appears here for your sign-off.</p>
@@ -629,7 +629,7 @@ export default function ShabibsCornerPage() {
                   <div key={r.id} className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-[#0b1f2a] px-2.5 py-0.5 text-[11px] font-bold text-[#f3d27a] uppercase">{r.entity}</span>
+                        <span className="rounded-full bg-[#071324] px-2.5 py-0.5 text-[11px] font-bold text-[#b3dcf4] uppercase">{r.entity}</span>
                         <span className="text-xs font-bold uppercase text-amber-800">{r.action}</span>
                         <span className="text-xs text-muted">by {r.requested_by_name} ({r.requested_by_email})</span>
                       </div>
@@ -677,7 +677,7 @@ export default function ShabibsCornerPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="m-0 text-[17px] font-bold text-ink flex items-center gap-2">
-                <Sparkles size={18} className="text-[#235576]" /> Bulk AI Ingestion Engine (Owner Exclusive)
+                <Sparkles size={18} className="text-[#144272]" /> Bulk AI Ingestion Engine (Owner Exclusive)
               </h2>
               <p className="m-0 text-xs text-muted">Paste raw WhatsApp buyer lists, CSV exports, or developer availability lines (`Name, Phone, Community/Property, AED Value`). Auto-detects UAE numbers, emails, and AED budgets.</p>
             </div>
@@ -697,7 +697,7 @@ export default function ShabibsCornerPage() {
             <button disabled={busy || !bulkText.trim()} type="button" onClick={() => void runBulkAi(true)} className="btn outline">
               Preview Parsed Rows
             </button>
-            <button disabled={busy || !bulkText.trim()} type="button" onClick={() => void runBulkAi(false)} className="btn bg-[#101823] text-[#8ec0e2]">
+            <button disabled={busy || !bulkText.trim()} type="button" onClick={() => void runBulkAi(false)} className="btn bg-[#0A192F] text-[#72bfe8]">
               <Upload size={14} /> Commit Bulk Import Now
             </button>
           </div>
@@ -735,10 +735,10 @@ export default function ShabibsCornerPage() {
               <div className="mt-2 text-xl font-bold text-ink">{aed(led.standard_total_aed)}</div>
               <div className="text-xs text-muted mt-1">VAT: {aed(led.standard_vat_aed)}</div>
             </div>
-            <div className="rounded-2xl border border-[#8ec0e2]/50 p-4 bg-[#fef7e6]/50">
-              <div className="text-xs font-bold uppercase text-[#235576]">Privacy Fast-Track Ledger</div>
-              <div className="mt-2 text-xl font-bold text-[#0b1f2a]">{aed(led.fast_track_total_aed)}</div>
-              <div className="text-xs text-[#235576] mt-1">VAT: {aed(led.fast_track_vat_aed)}</div>
+            <div className="rounded-2xl border border-[#72bfe8]/50 p-4 bg-[#fef7e6]/50">
+              <div className="text-xs font-bold uppercase text-[#144272]">Privacy Fast-Track Ledger</div>
+              <div className="mt-2 text-xl font-bold text-[#071324]">{aed(led.fast_track_total_aed)}</div>
+              <div className="text-xs text-[#144272] mt-1">VAT: {aed(led.fast_track_vat_aed)}</div>
             </div>
             <div className="rounded-2xl border border-emerald-300 p-4 bg-emerald-50/50">
               <div className="text-xs font-bold uppercase text-emerald-800">Consolidated Total (FTA VAT 201)</div>

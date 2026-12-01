@@ -53,7 +53,7 @@ export function LetterheadWatermark({ customization }: { customization?: Documen
  * Official SWK Properties Corporate Letterhead matching SWK_Properties_Corporate_Letterhead.docx:
  *  - Left: Single official horizontal SWK | PROPERTIES lockup (LightBG Primary)
  *  - Right: SWK PROPERTIES LLC, 25th Floor Al Saqr Business Tower, Sheikh Zayed Road Dubai UAE, www.swkpropertiesuae.com
- *  - Bottom: 17% Brand Architectural Blue (#235576) accent bar transitioning into full #D6DEE6 hairline
+ *  - Bottom: 17% Brand Architectural Blue (#144272) accent bar transitioning into full #D5E3EE hairline
  */
 export function Letterhead({ customization }: { customization?: DocumentCustomization }) {
   const s = S()
@@ -386,7 +386,7 @@ function InvoiceDoc({ r }: { r: any }) {
         watermark={r.status === 'Draft' ? 'DRAFT' : r.status === 'Void' ? 'VOID' : undefined}
         sub={
           <>
-            <div style={{ fontSize: 15, fontWeight: 800, color: '#101823' }}>
+            <div style={{ fontSize: 15, fontWeight: 800, color: '#0A192F' }}>
               <EditableText fieldKey="docNo" value={String(r.invoice_no ?? '')} />
             </div>
             <div style={{ color: '#4a5568' }}>
@@ -486,7 +486,7 @@ function InvoiceDoc({ r }: { r: any }) {
         <div style={{ flex: 1, fontSize: 11 }}>
           <SectionWrap flag="amountInWords">
             <div className="lbl">Amount in words</div>
-            <EditableText fieldKey="amountInWords" value={amountInWords(r.total, r.currency)} as="div" style={{ fontWeight: 600, marginTop: 2, color: '#101823' }} />
+            <EditableText fieldKey="amountInWords" value={amountInWords(r.total, r.currency)} as="div" style={{ fontWeight: 600, marginTop: 2, color: '#0A192F' }} />
           </SectionWrap>
         </div>
         <div style={{ width: '46%' }}>
@@ -534,7 +534,7 @@ function QuoteDoc({ r }: { r: any }) {
         watermark={r.status === 'Draft' ? 'DRAFT' : undefined}
         sub={
           <>
-            <div style={{ fontSize: 15, fontWeight: 800, color: '#101823' }}>
+            <div style={{ fontSize: 15, fontWeight: 800, color: '#0A192F' }}>
               <EditableText fieldKey="docNo" value={String(r.quote_no ?? '')} />
             </div>
             <div style={{ color: '#4a5568' }}>Revision {r.revision}</div>
@@ -611,7 +611,7 @@ function VoucherDoc({ r, kind }: { r: any; kind: 'receipt' | 'payment' }) {
   return (
     <>
       <Title
-        sub={<div style={{ fontSize: 15, fontWeight: 800, color: '#101823' }}><EditableText fieldKey="docNo" value={String(isR ? r.receipt_no : r.payment_no)} /></div>}
+        sub={<div style={{ fontSize: 15, fontWeight: 800, color: '#0A192F' }}><EditableText fieldKey="docNo" value={String(isR ? r.receipt_no : r.payment_no)} /></div>}
         watermark={r.status !== 'Posted' ? r.status.toUpperCase() : undefined}
       >
         {isR ? 'RECEIPT VOUCHER' : 'PAYMENT VOUCHER'}
@@ -625,9 +625,9 @@ function VoucherDoc({ r, kind }: { r: any; kind: 'receipt' | 'payment' }) {
         </SectionWrap>
       </Grid>
       <SectionWrap flag="totals">
-        <div className="box" style={{ textAlign: 'center', padding: 16, marginBottom: 10, background: '#f4f7fa', borderColor: '#235576' }}>
+        <div className="box" style={{ textAlign: 'center', padding: 16, marginBottom: 10, background: '#f4f7fa', borderColor: '#144272' }}>
           <div className="lbl">Amount</div>
-          <div style={{ fontSize: 26, fontWeight: 800, color: '#101823' }}>
+          <div style={{ fontSize: 26, fontWeight: 800, color: '#0A192F' }}>
             <EditableText fieldKey="voucherAmount" value={`${r.currency} ${fmtMoney(r.amount)}`} />
           </div>
         </div>
@@ -666,7 +666,7 @@ function GenericDoc({ r, title, items, lines, cols }: { r: any; title: string; i
   const hiddenRows = new Set(customization.hiddenRowIndexes)
   return (
     <>
-      <Title sub={<div style={{ fontSize: 15, fontWeight: 800, color: '#101823' }}><EditableText fieldKey="docNo" value={String(r._title ?? '')} /></div>}>{title}</Title>
+      <Title sub={<div style={{ fontSize: 15, fontWeight: 800, color: '#0A192F' }}><EditableText fieldKey="docNo" value={String(r._title ?? '')} /></div>}>{title}</Title>
       <SectionWrap flag="metaTable"><Kv items={items} /></SectionWrap>
       {lines && cols && (
         <SectionWrap flag="lineItems">
@@ -702,7 +702,7 @@ function DealDoc({ j }: { j: any }) {
       <Title
         sub={
           <>
-            <div style={{ fontSize: 16, fontWeight: 800, color: '#101823' }}><EditableText fieldKey="docNo" value={String(j.job_no ?? '')} /></div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: '#0A192F' }}><EditableText fieldKey="docNo" value={String(j.job_no ?? '')} /></div>
             <div style={{ color: '#4a5568' }}>{j.job_status} · {fmtDate(j.deal_date)}</div>
           </>
         }
@@ -1132,13 +1132,13 @@ export function PrintPage() {
       <div className="no-print flex gap-2 mb-4 items-center flex-wrap">
         <button className="btn grey" onClick={() => nav(-1)}><ArrowLeft /> Back</button>
         <button
-          className={`btn ${panelOpen ? 'bg-[#101823] text-white' : 'outline'}`}
+          className={`btn ${panelOpen ? 'bg-[#0A192F] text-white' : 'outline'}`}
           onClick={() => setPanelOpen(v => !v)}
         >
           <SlidersHorizontal size={15} /> {panelOpen ? 'Hide View / Hide / Edit' : 'View / Hide / Edit'}
         </button>
         <button
-          className={`btn ${editMode ? 'bg-[#235576] text-white' : 'outline'}`}
+          className={`btn ${editMode ? 'bg-[#144272] text-white' : 'outline'}`}
           onClick={() => setEditMode(v => !v)}
         >
           {editMode ? <><Eye size={15} /> Final Preview</> : <><FileEdit size={15} /> Edit on Page</>}

@@ -220,7 +220,7 @@ export default function App() {
     loc.pathname.startsWith('/qr-reception/')
   if (isStandaloneReceptionQr) {
     return (
-      <Suspense fallback={<div className="h-full grid place-items-center bg-[#101823] text-white"><Loading label="Starting Standalone Reception QR Terminal…" /></div>}>
+      <Suspense fallback={<div className="h-full grid place-items-center bg-[#0A192F] text-white"><Loading label="Starting Standalone Reception QR Terminal…" /></div>}>
         <ReceptionQrPage />
       </Suspense>
     )
@@ -249,7 +249,7 @@ export default function App() {
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <BracketLink to="/reception-qr?scan=1" variant="dark" size="sm">
-                        <QrCode size={14} className="text-[#8ec0e2] dark:text-[#101823]" /> Scan &amp; Check In Attendance
+                        <QrCode size={14} className="text-[#72bfe8] dark:text-[#0A192F]" /> Scan &amp; Check In Attendance
                       </BracketLink>
                       <Link to="/market" className="btn outline sm no-underline">Market Pulse</Link>
                       <Link to="/home" className="btn outline sm no-underline">All Apps</Link>

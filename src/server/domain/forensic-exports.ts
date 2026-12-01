@@ -119,8 +119,8 @@ export async function buildStructuredForensicPdf(doc: StructuredForensicDoc): Pr
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
   const lhImgs = await embedPdfLetterheadImages(pdf)
-  const primary = rgb(16 / 255, 24 / 255, 35 / 255)      // #101823 Midnight Navy
-  const accent = rgb(35 / 255, 85 / 255, 118 / 255)      // #235576 Brand Architectural Blue
+  const primary = rgb(10 / 255, 25 / 255, 47 / 255)      // #0A192F Midnight Navy
+  const accent = rgb(20 / 255, 66 / 255, 114 / 255)      // #144272 Brand Architectural Blue
   const ink = rgb(26 / 255, 32 / 255, 44 / 255)          // #1A202C
   const muted = rgb(74 / 255, 85 / 255, 104 / 255)       // #4A5568
   const soft = rgb(244 / 255, 247 / 255, 250 / 255)      // #F4F7FA
@@ -289,14 +289,14 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
     new Paragraph({
       spacing: { after: 60 },
       children: [
-        new TextRun({ text: cleanDocxText(doc.eyebrow).toUpperCase(), bold: true, size: 18, color: '235576', font: 'Lato' }),
+        new TextRun({ text: cleanDocxText(doc.eyebrow).toUpperCase(), bold: true, size: 18, color: '144272', font: 'Lato' }),
         new TextRun({ text: cleanDocxText(`   |   REF: ${doc.refNo}   |   ${doc.generatedAt || fmtDateNow()}`), size: 18, color: '4A5568', font: 'Lato' }),
       ],
     }),
     new Paragraph({
       spacing: { after: 80 },
-      border: { left: { color: '235576', size: 18, style: BorderStyle.SINGLE, space: 8 } },
-      children: [new TextRun({ text: cleanDocxText(doc.title), bold: true, size: 30, color: '101823', font: 'Lato' })],
+      border: { left: { color: '144272', size: 18, style: BorderStyle.SINGLE, space: 8 } },
+      children: [new TextRun({ text: cleanDocxText(doc.title), bold: true, size: 30, color: '0A192F', font: 'Lato' })],
     }),
   ]
   if (doc.subtitle) {
@@ -311,7 +311,7 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
     children.push(
       new Paragraph({
         spacing: { after: 140 },
-        children: [new TextRun({ text: cleanDocxText(doc.badges.join('  •  ')), bold: true, size: 18, color: '235576', font: 'Lato' })],
+        children: [new TextRun({ text: cleanDocxText(doc.badges.join('  •  ')), bold: true, size: 18, color: '144272', font: 'Lato' })],
       }),
     )
   }
@@ -320,8 +320,8 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
     children.push(
       new Paragraph({
         spacing: { before: 180, after: 80 },
-        border: { bottom: { color: '235576', size: 8, style: BorderStyle.SINGLE, space: 4 } },
-        children: [new TextRun({ text: cleanDocxText(sec.title).toUpperCase(), bold: true, size: 22, color: '101823', font: 'Lato' })],
+        border: { bottom: { color: '144272', size: 8, style: BorderStyle.SINGLE, space: 4 } },
+        children: [new TextRun({ text: cleanDocxText(sec.title).toUpperCase(), bold: true, size: 22, color: '0A192F', font: 'Lato' })],
       }),
     )
 
@@ -332,7 +332,7 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
             children: [
               new TableCell({
                 width: { size: 32, type: WidthType.PERCENTAGE },
-                children: [new Paragraph({ children: [new TextRun({ text: cleanDocxText(k), bold: true, size: 18, color: '235576', font: 'Lato' })] })],
+                children: [new Paragraph({ children: [new TextRun({ text: cleanDocxText(k), bold: true, size: 18, color: '144272', font: 'Lato' })] })],
               }),
               new TableCell({
                 width: { size: 68, type: WidthType.PERCENTAGE },
@@ -350,7 +350,7 @@ export async function buildStructuredForensicDocx(doc: StructuredForensicDoc): P
         children: sec.table.headers.map(
           h =>
             new TableCell({
-              children: [new Paragraph({ children: [new TextRun({ text: cleanDocxText(h), bold: true, size: 17, color: '101823', font: 'Lato' })] })],
+              children: [new Paragraph({ children: [new TextRun({ text: cleanDocxText(h), bold: true, size: 17, color: '0A192F', font: 'Lato' })] })],
             }),
         ),
       })
@@ -504,7 +504,7 @@ async function buildStructuredForensicJpegInner(doc: StructuredForensicDoc): Pro
 
   // REF / DATE row
   let y = contentTopY + 12
-  ctx.fillStyle = '#235576'
+  ctx.fillStyle = '#144272'
   ctx.font = 'bold 18px sans-serif'
   ctx.fillText(`REF: ${doc.refNo}`, PAD, y)
   const refDateTxt = `DATE: ${doc.generatedAt || fmtDateNow()}`
@@ -512,18 +512,18 @@ async function buildStructuredForensicJpegInner(doc: StructuredForensicDoc): Pro
   y += 34
 
   // Eyebrow + left-bordered Title callout
-  ctx.fillStyle = '#235576'
+  ctx.fillStyle = '#144272'
   ctx.font = 'bold 16px sans-serif'
   ctx.fillText(doc.eyebrow.toUpperCase(), PAD, y)
   y += 34
 
-  ctx.fillStyle = '#101823'
+  ctx.fillStyle = '#0A192F'
   ctx.font = 'bold 34px sans-serif'
   const titleLines = wrapCanvasLines(ctx, doc.title, W - PAD * 2 - 22).slice(0, 2)
   const titleBlockH = titleLines.length * 42 + (doc.subtitle ? 26 : 6)
-  ctx.fillStyle = '#235576'
+  ctx.fillStyle = '#144272'
   ctx.fillRect(PAD, y - 30, 6, titleBlockH)
-  ctx.fillStyle = '#101823'
+  ctx.fillStyle = '#0A192F'
   for (const tl of titleLines) {
     ctx.fillText(tl, PAD + 20, y)
     y += 42
@@ -538,7 +538,7 @@ async function buildStructuredForensicJpegInner(doc: StructuredForensicDoc): Pro
 
   if (doc.badges?.length) {
     ctx.font = 'bold 17px sans-serif'
-    ctx.fillStyle = '#235576'
+    ctx.fillStyle = '#144272'
     ctx.fillText(doc.badges.join('   •   ').slice(0, 110), PAD, y)
     y += 38
   }
@@ -547,9 +547,9 @@ async function buildStructuredForensicJpegInner(doc: StructuredForensicDoc): Pro
     if (y > contentBottomY - 20) break
     if (item.kind === 'sec') {
       y += 10
-      ctx.fillStyle = '#101823'
+      ctx.fillStyle = '#0A192F'
       ctx.fillRect(PAD, y - 26, W - PAD * 2, 38)
-      ctx.fillStyle = '#235576'
+      ctx.fillStyle = '#144272'
       ctx.fillRect(PAD, y - 26, 8, 38)
       ctx.fillStyle = '#FFFFFF'
       ctx.font = 'bold 19px sans-serif'
@@ -559,7 +559,7 @@ async function buildStructuredForensicJpegInner(doc: StructuredForensicDoc): Pro
       const boxH = Math.max(34, item.valLines.length * 26 + 10)
       ctx.fillStyle = '#F4F7FA'
       ctx.fillRect(PAD, y - 22, W - PAD * 2, boxH)
-      ctx.fillStyle = '#235576'
+      ctx.fillStyle = '#144272'
       ctx.font = 'bold 17px sans-serif'
       ctx.fillText(`${item.label}:`, PAD + 12, y)
       ctx.fillStyle = '#1A202C'
@@ -571,7 +571,7 @@ async function buildStructuredForensicJpegInner(doc: StructuredForensicDoc): Pro
     } else if (item.kind === 'row') {
       ctx.fillStyle = '#E8F0F7'
       ctx.fillRect(PAD, y - 22, W - PAD * 2, 32)
-      ctx.fillStyle = '#101823'
+      ctx.fillStyle = '#0A192F'
       ctx.font = 'bold 16px sans-serif'
       ctx.fillText(item.text.slice(0, 115), PAD + 10, y)
       y += 34
@@ -829,7 +829,7 @@ async function renderWordHtmlToJpegBufferInner(opts: {
   for (let p = 0; p < totalPages; p++) {
     const topY = p * PAGE_H
     if (p > 0) {
-      ctx.fillStyle = '#D6DEE6'
+      ctx.fillStyle = '#D5E3EE'
       ctx.fillRect(0, topY, W, 2)
     }
 
@@ -848,9 +848,9 @@ async function renderWordHtmlToJpegBufferInner(opts: {
     }
 
     if (p === 0) {
-      ctx.fillStyle = '#235576'
+      ctx.fillStyle = '#144272'
       ctx.fillRect(PAD, y - 24, 5, titleLines.length * 38 + 6)
-      ctx.fillStyle = '#101823'
+      ctx.fillStyle = '#0A192F'
       ctx.font = 'bold 28px sans-serif'
       for (const tl of titleLines) {
         ctx.fillText(tl, PAD + 18, y)
@@ -863,12 +863,12 @@ async function renderWordHtmlToJpegBufferInner(opts: {
       if (op.kind === 'spacer') {
         y += op.height
       } else if (op.kind === 'rule') {
-        ctx.fillStyle = '#D6DEE6'
+        ctx.fillStyle = '#D5E3EE'
         ctx.fillRect(PAD, y - 8, CONTENT_W, 2)
         y += op.height
       } else if (op.kind === 'heading') {
         y += op.topGap
-        ctx.fillStyle = '#101823'
+        ctx.fillStyle = '#0A192F'
         ctx.font = op.font
         if (opts.rtl) {
           const tw = ctx.measureText(op.text).width
@@ -880,9 +880,9 @@ async function renderWordHtmlToJpegBufferInner(opts: {
       } else if (op.kind === 'table_row') {
         const colCount = op.linesPerCell.length
         const colW = Math.floor(CONTENT_W / colCount)
-        ctx.fillStyle = op.header ? '#101823' : '#F4F7FA'
+        ctx.fillStyle = op.header ? '#0A192F' : '#F4F7FA'
         ctx.fillRect(PAD, y - 20, CONTENT_W, op.height)
-        ctx.strokeStyle = '#D6DEE6'
+        ctx.strokeStyle = '#D5E3EE'
         ctx.lineWidth = 1
         ctx.strokeRect(PAD, y - 20, CONTENT_W, op.height)
         ctx.font = op.header ? 'bold 18px sans-serif' : '18px sans-serif'

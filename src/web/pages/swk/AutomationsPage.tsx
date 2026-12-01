@@ -194,7 +194,7 @@ export default function AutomationsPage() {
       {/* Top Studio Header */}
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-line bg-card/95 px-5 py-4 shadow-[0_10px_28px_-18px_rgba(15,23,42,0.12)]">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-[#0f172a] dark:bg-[#142a38] text-[#8ec0e2] shrink-0">
+          <span className="flex size-10 items-center justify-center rounded-2xl bg-[#0f172a] dark:bg-[#142a38] text-[#72bfe8] shrink-0">
             <Workflow size={18} />
           </span>
           <div className="min-w-0">
@@ -245,7 +245,7 @@ export default function AutomationsPage() {
                     onClick={() => setSelectedKey(`rule:${r.id}`)}
                     className={`w-full flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
                       isSel
-                        ? 'border-[#6d28d9]/40 bg-[#f5f3ff] text-[#0f172a] dark:border-[#8ec0e2]/40 dark:bg-soft dark:text-ink'
+                        ? 'border-[#6d28d9]/40 bg-[#f5f3ff] text-[#0f172a] dark:border-[#72bfe8]/40 dark:bg-soft dark:text-ink'
                         : 'border-transparent bg-transparent text-body hover:bg-hover'
                     }`}
                   >
@@ -278,7 +278,7 @@ export default function AutomationsPage() {
                         : 'border-line bg-soft text-ink hover:border-ink/35'
                     }`}
                   >
-                    <Zap size={13} className={isSel ? 'text-[#8ec0e2] dark:text-[#0b1f2a] shrink-0' : 'text-[var(--eyebrow)] shrink-0'} />
+                    <Zap size={13} className={isSel ? 'text-[#72bfe8] dark:text-[#071324] shrink-0' : 'text-[var(--eyebrow)] shrink-0'} />
                     <span className="truncate text-[12px] font-semibold">{t.title}</span>
                   </button>
                 )
@@ -353,7 +353,7 @@ export default function AutomationsPage() {
                 type="button"
                 onClick={() => { setSelectedNode('condition'); setInspectorTab('conditions') }}
                 className={`w-full max-w-[340px] flex items-center gap-3 rounded-[20px] border bg-card p-3.5 text-left shadow-sm transition-all cursor-pointer ${
-                  selectedNode === 'condition' ? 'border-[#6d28d9] dark:border-[#8ec0e2] ring-2 ring-[#6d28d9]/20' : 'border-line hover:border-ink/40'
+                  selectedNode === 'condition' ? 'border-[#6d28d9] dark:border-[#72bfe8] ring-2 ring-[#6d28d9]/20' : 'border-line hover:border-ink/40'
                 }`}
               >
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f5f3ff] text-[#6d28d9]">
@@ -386,15 +386,15 @@ export default function AutomationsPage() {
                   onClick={() => { setSelectedNode('action'); setInspectorTab('setup') }}
                   className={`flex items-center gap-3 rounded-[20px] border p-3.5 text-left shadow-md transition-all cursor-pointer ${
                     selectedNode === 'action'
-                      ? 'border-[#0f172a] dark:border-[#8ec0e2]/50 bg-[#0f172a] dark:bg-[#142a38] text-white'
+                      ? 'border-[#0f172a] dark:border-[#72bfe8]/50 bg-[#0f172a] dark:bg-[#142a38] text-white'
                       : 'border-[#0f172a]/80 dark:border-line bg-[#0f172a]/92 dark:bg-[#142a38]/90 text-white hover:bg-[#0f172a]'
                   }`}
                 >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#8ec0e2]">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#72bfe8]">
                     <Play size={16} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#8ec0e2]">Action</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#72bfe8]">Action</div>
                     <div className="truncate text-[13px] font-bold text-white">{activeRule.action}</div>
                   </div>
                 </button>
@@ -455,7 +455,7 @@ export default function AutomationsPage() {
               )}
               <Link
                 to="/ai"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#f5f3ff] dark:bg-soft px-3 py-1.5 text-[12px] font-semibold text-[#6d28d9] dark:text-[#8ec0e2] no-underline hover:bg-[#ede9fe] dark:hover:bg-hover transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#f5f3ff] dark:bg-soft px-3 py-1.5 text-[12px] font-semibold text-[#6d28d9] dark:text-[#72bfe8] no-underline hover:bg-[#ede9fe] dark:hover:bg-hover transition-colors"
               >
                 <Sparkles size={13} /> AI Assistant
               </Link>

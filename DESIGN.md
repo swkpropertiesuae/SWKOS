@@ -1,23 +1,25 @@
 ---
 name: SWK OS
-description: SWK Properties LLC operating system — 2026 corporate identity (Midnight Navy #101823, Brand Blue #235576, Steel #295673) with the Corbel interface language and the official corporate letterhead on every document.
+description: SWK Properties LLC operating system — brand kit identity (3D ribbon SWK emblem; Deep Abyssal Midnight #071324, Deep Navy Ink #0A192F, Royal Sapphire #144272, Architectural Cerulean #2C74B3, Frosted Glacier Sky #72BFE8) with the Corbel interface language and the official corporate letterhead on every document.
 colors:
-  navy: "#101823"
-  brand-blue: "#235576"
-  steel: "#295673"
-  petrol: "#101823"
+  midnight: "#071324"
+  navy: "#0A192F"
+  brand-blue: "#144272"
+  steel: "#2C74B3"
+  glacier: "#72BFE8"
+  petrol: "#0A192F"
   petrol-hover: "#163a45"
   canvas: "#f5f6f8"
   surface: "#ffffff"
   soft: "#f8f9fb"
   hover: "#f1f5f9"
-  ink: "#0f2a33"
+  ink: "#0A192F"
   body: "#334155"
   muted: "#64748b"
   line: "#e2e6ec"
   line-strong: "#cbd5e1"
-  brass: "#9a7228"
-  gold-dark: "#d4a752"
+  brass: "#2C74B3"
+  gold-dark: "#72BFE8"
   emerald: "#166534"
   crimson: "#9f1239"
   slate-blue: "#1e4e68"
@@ -48,7 +50,7 @@ SWK OS pairs **Odoo 18 / Zoho One operational ergonomics** (dense, scannable tab
 
 
 ## 2026 identity & documents
-- Brand kit: `public/brand/` (web logos, icons, favicons) and `public/brand/letterhead/` (letterhead art); constants in `src/web/lib/brand.ts`.
-- Colours: Midnight Navy `#101823`, Brand Blue `#235576`, Steel `#295673`, White.
+- Brand kit: `SWK_Properties_Complete_Brand_Kit.zip`, installed by `python3 tools/brand/install-brand-kit.py <unzipped kit>` into `public/brand/` (logos, icons), `public/favicon*` (favicons, as supplied), `public/brand/letterhead/` (letterhead art) and the Android / iOS app images; constants in `src/web/lib/brand.ts`.
+- Colours: Deep Abyssal Midnight `#071324` (icon and splash ground), Deep Navy Ink `#0A192F` (ink, buttons), Royal Sapphire `#144272` (accent, links), Architectural Cerulean `#2C74B3` (letterhead bars), Frosted Glacier Sky `#72BFE8` (accent on dark), White. `python3 tools/brand/recolor-palette.py` moves code colours onto the kit.
 - Every document (print, server PDF, e-mailed PDF, Studio templates, Word export, invoice designer, warning letters) uses the corporate letterhead from `SWK_Properties_Corporate_Letterhead.docx`: navy/blue top band, horizontal logo + company block, blue→grey rule, emblem watermark, diamond rule, Headquarters / Direct contact / Regulatory footer, bottom band.
 - Before a document is printed, downloaded or e-mailed, the print page's View / Hide / Edit panel (`DocumentCustomization`) lets you show or hide parts and edit text; the PDF and the e-mail use the edited version.

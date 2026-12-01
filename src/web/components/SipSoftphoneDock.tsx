@@ -143,7 +143,7 @@ export function SipSoftphoneDock({ docked = false }: { docked?: boolean } = {}) 
       ? 'relative no-print flex flex-col items-end gap-2'
       : 'fixed bottom-4 right-4 z-[65] hidden md:flex no-print flex-col items-end gap-2'}>
       {open && (
-        <div className="w-[320px] rounded-xl border border-white/15 bg-[#101823] text-white shadow-[0_20px_54px_rgba(15,42,51,0.42)] overflow-hidden">
+        <div className="w-[320px] rounded-xl border border-white/15 bg-[#0A192F] text-white shadow-[0_20px_54px_rgba(15,42,51,0.42)] overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-[#0a1d24]">
             <div className="flex items-center gap-2 min-w-0">
@@ -166,7 +166,7 @@ export function SipSoftphoneDock({ docked = false }: { docked?: boolean } = {}) 
             <div className="flex items-center gap-1">
               <Link
                 to="/phone"
-                className="px-2 py-1 rounded-lg text-[10.5px] font-semibold bg-white/10 hover:bg-white/15 text-[#8ec0e2] no-underline"
+                className="px-2 py-1 rounded-lg text-[10.5px] font-semibold bg-white/10 hover:bg-white/15 text-[#72bfe8] no-underline"
               >
                 Full Phone
               </Link>
@@ -185,7 +185,7 @@ export function SipSoftphoneDock({ docked = false }: { docked?: boolean } = {}) 
           {call ? (
             <div className="p-4 space-y-4">
               <div className="rounded-xl bg-white/5 border border-white/10 p-3.5 text-center space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-widest text-[#8ec0e2]">
+                <div className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-widest text-[#72bfe8]">
                   {call.isMaskedVault ? (
                     <>
                       <Lock size={12} /> Masked Vault Line
@@ -263,7 +263,7 @@ export function SipSoftphoneDock({ docked = false }: { docked?: boolean } = {}) 
                         setShowTransfer(false)
                       }}
                       className={`py-2.5 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-1 border-0 cursor-pointer ${
-                        showDtmf ? 'bg-[#8ec0e2]/20 text-[#8ec0e2]' : 'bg-white/10 text-white hover:bg-white/15'
+                        showDtmf ? 'bg-[#72bfe8]/20 text-[#72bfe8]' : 'bg-white/10 text-white hover:bg-white/15'
                       }`}
                     >
                       <Grid3X3 size={15} />
@@ -277,7 +277,7 @@ export function SipSoftphoneDock({ docked = false }: { docked?: boolean } = {}) 
                         setShowDtmf(false)
                       }}
                       className={`py-2.5 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-1 border-0 cursor-pointer disabled:opacity-40 ${
-                        showTransfer ? 'bg-[#8ec0e2]/20 text-[#8ec0e2]' : 'bg-white/10 text-white hover:bg-white/15'
+                        showTransfer ? 'bg-[#72bfe8]/20 text-[#72bfe8]' : 'bg-white/10 text-white hover:bg-white/15'
                       }`}
                     >
                       <PhoneForwarded size={15} />
@@ -330,7 +330,7 @@ export function SipSoftphoneDock({ docked = false }: { docked?: boolean } = {}) 
                             <span className="truncate font-semibold">
                               Consult: {consult.remoteDisplay}
                             </span>
-                            <span className="font-mono text-[#8ec0e2] shrink-0">
+                            <span className="font-mono text-[#72bfe8] shrink-0">
                               {consult.state === 'connected' ? fmtDuration(consult.durationSec) : 'Ringing…'}
                             </span>
                           </div>
@@ -359,7 +359,7 @@ export function SipSoftphoneDock({ docked = false }: { docked?: boolean } = {}) 
                             value={transferTarget}
                             onChange={(e) => setTransferTarget(e.target.value)}
                             placeholder="Ext (e.g. 102) or SIP URI"
-                            className="flex-1 min-w-0 px-2.5 py-2 rounded-lg bg-[#091c22] border border-white/15 text-xs text-white outline-none focus:border-[#8ec0e2]"
+                            className="flex-1 min-w-0 px-2.5 py-2 rounded-lg bg-[#091c22] border border-white/15 text-xs text-white outline-none focus:border-[#72bfe8]"
                           />
                           <button
                             type="button"
@@ -388,7 +388,7 @@ export function SipSoftphoneDock({ docked = false }: { docked?: boolean } = {}) 
             /* Not Configured State */
             <div className="p-4 space-y-3 text-xs">
               <div className="rounded-xl bg-white/5 border border-white/10 p-3 text-white/75 leading-relaxed">
-                <div className="font-bold text-[#8ec0e2] mb-1">Softphone Not Configured</div>
+                <div className="font-bold text-[#72bfe8] mb-1">Softphone Not Configured</div>
                 {snap.reason || 'Your SIP trunk or personal extension has not been configured yet.'}
               </div>
               {snap.lastWake && (
@@ -423,7 +423,7 @@ export function SipSoftphoneDock({ docked = false }: { docked?: boolean } = {}) 
                     if (e.key === 'Enter') void handleDial()
                   }}
                   placeholder={snap.allowDirectDial ? 'Ext or +97150...' : 'Internal Ext (e.g. 102)'}
-                  className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#091c22] border border-white/15 text-sm font-mono text-white outline-none focus:border-[#8ec0e2]"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#091c22] border border-white/15 text-sm font-mono text-white outline-none focus:border-[#72bfe8]"
                 />
                 {dialInput && (
                   <button
@@ -474,13 +474,13 @@ export function SipSoftphoneDock({ docked = false }: { docked?: boolean } = {}) 
           call?.state === 'ringing_in'
             ? 'bg-[#166534] border-white/30 text-white animate-pulse'
             : call
-              ? 'bg-[#101823] border-[#166534] text-white'
+              ? 'bg-[#0A192F] border-[#166534] text-white'
               : 'bg-card border-line text-ink hover:border-ink'
         }`}
         aria-label="Toggle SWK Softphone"
       >
         <span className={`size-2 rounded-full ${statusColor}`} />
-        <Phone size={14} className={call ? 'text-[#8ec0e2]' : 'text-ink'} />
+        <Phone size={14} className={call ? 'text-[#72bfe8]' : 'text-ink'} />
         {call ? (
           <span className="font-mono">
             {call.isMaskedVault ? 'Vault Call' : call.remoteDisplay} · {call.state === 'connected' ? fmtDuration(call.durationSec) : 'Ringing'}

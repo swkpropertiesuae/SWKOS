@@ -1,10 +1,10 @@
 /* =====================================================================================
    SWK OS — Official Corporate Letterhead, Print, Document Studio & PDF Export Styles
    Faithfully mirrors SWK_Properties_Corporate_Letterhead.docx & SWK Brand Asset Specs:
-     - Midnight Navy:            #101823
-     - Brand Architectural Blue: #235576
-     - Steel Blue Accent:        #295673
-     - Body Ink / Slate / Rule:  #1A202C / #4A5568 / #D6DEE6 / #F4F7FA
+     - Midnight Navy:            #0A192F
+     - Brand Architectural Blue: #144272
+     - Steel Blue Accent:        #2C74B3
+     - Body Ink / Slate / Rule:  #1A202C / #4A5568 / #D5E3EE / #F4F7FA
    ===================================================================================== */
 
 @layer components {
@@ -25,7 +25,7 @@
     padding: 0;
     font-size: 11.2px;
     line-height: 1.5;
-    box-shadow: 0 0 0 1px var(--line), 0 20px 50px -20px rgba(16, 24, 35, 0.22);
+    box-shadow: 0 0 0 1px var(--line), 0 20px 50px -20px rgba(10, 25, 47, 0.22);
     font-family: 'Lato', 'Instrument Sans', 'Helvetica Neue', Arial, sans-serif;
     direction: ltr;
     box-sizing: border-box;
@@ -68,7 +68,7 @@
     flex-direction: column;
   }
 
-  /* ---- Full-bleed Top Architectural Bar (matches top_bar.png: #101823 70% / 45deg cut / #235576 30% + hairline) ---- */
+  /* ---- Full-bleed Top Architectural Bar (matches top_bar.png: #0A192F 70% / 45deg cut / #144272 30% + hairline) ---- */
   .swk-lh-top-bar {
     width: 100%;
     flex: none;
@@ -81,12 +81,12 @@
     height: 14px;
     background: linear-gradient(
       135deg,
-      #101823 0%,
-      #101823 69.2%,
+      #0A192F 0%,
+      #0A192F 69.2%,
       #ffffff 69.2%,
       #ffffff 69.8%,
-      #235576 69.8%,
-      #235576 100%
+      #144272 69.8%,
+      #144272 100%
     );
   }
 
@@ -94,10 +94,10 @@
     width: 100%;
     height: 1.5px;
     margin-top: 2px;
-    background: rgba(41, 86, 115, 0.55);
+    background: rgba(44, 116, 179, 0.55);
   }
 
-  /* ---- Full-bleed Reversed Bottom Architectural Bar (matches bottom_bar.png: #235576 33% / 45deg cut / #101823 67%) ---- */
+  /* ---- Full-bleed Reversed Bottom Architectural Bar (matches bottom_bar.png: #144272 33% / 45deg cut / #0A192F 67%) ---- */
   .swk-lh-bottom-bar {
     width: 100%;
     height: 12px;
@@ -105,12 +105,12 @@
     margin-top: auto;
     background: linear-gradient(
       135deg,
-      #235576 0%,
-      #235576 32.8%,
+      #144272 0%,
+      #144272 32.8%,
       #ffffff 32.8%,
       #ffffff 33.4%,
-      #101823 33.4%,
-      #101823 100%
+      #0A192F 33.4%,
+      #0A192F 100%
     );
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -178,19 +178,19 @@
   .swk-letterhead-details b {
     font-size: 10.2px;
     font-weight: 700;
-    color: #101823;
+    color: #0A192F;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     margin-bottom: 1px;
   }
 
   .swk-letterhead-web {
-    color: #235576;
+    color: #144272;
     font-weight: 700;
     letter-spacing: 0.03em;
   }
 
-  /* ---- Header Divider (matches header_divider.png: left 17% thick #235576 + full #D6DEE6 hairline) ---- */
+  /* ---- Header Divider (matches header_divider.png: left 17% thick #144272 + full #D5E3EE hairline) ---- */
   .swk-lh-header-divider {
     display: flex;
     align-items: center;
@@ -201,17 +201,17 @@
   .swk-lh-header-divider-accent {
     width: 17%;
     height: 3px;
-    background: #235576;
+    background: #144272;
     flex: none;
   }
 
   .swk-lh-header-divider-rule {
     flex: 1;
     height: 1px;
-    background: #d6dee6;
+    background: #d5e3ee;
   }
 
-  /* ---- Footer Divider (matches footer_divider.png: #D6DEE6 line + centered hollow #235576 diamond) ---- */
+  /* ---- Footer Divider (matches footer_divider.png: #D5E3EE line + centered hollow #144272 diamond) ---- */
   .swk-lh-footer-divider {
     display: flex;
     align-items: center;
@@ -222,13 +222,13 @@
   .swk-lh-footer-divider-line {
     flex: 1;
     height: 1px;
-    background: #d6dee6;
+    background: #d5e3ee;
   }
 
   .swk-lh-footer-diamond {
     width: 8px;
     height: 8px;
-    border: 1.5px solid #235576;
+    border: 1.5px solid #144272;
     background: #ffffff;
     transform: rotate(45deg);
     margin: 0 9px;
@@ -275,7 +275,7 @@
   }
 
   .corporate-footer-heading {
-    color: #101823;
+    color: #0A192F;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -284,7 +284,7 @@
   }
 
   .corporate-footer-web {
-    color: #235576;
+    color: #144272;
     font-weight: 700;
   }
 
@@ -306,7 +306,7 @@
   .print-sheet h1 {
     font-size: 20px;
     font-weight: 700;
-    color: #101823;
+    color: #0A192F;
     letter-spacing: -0.01em;
     margin: 0;
   }
@@ -317,7 +317,7 @@
   }
 
   .print-sheet th {
-    background: #101823;
+    background: #0A192F;
     color: #ffffff;
     text-align: start;
     padding: 6px 8px;
@@ -329,13 +329,13 @@
 
   .print-sheet td {
     padding: 6px 8px;
-    border-bottom: 1px solid #d6dee6;
+    border-bottom: 1px solid #d5e3ee;
     vertical-align: top;
     color: #1a202c;
   }
 
   .print-sheet .box {
-    border: 1px solid #d6dee6;
+    border: 1px solid #d5e3ee;
     border-radius: 4px;
     padding: 8px 10px;
     background: #ffffff;
@@ -345,7 +345,7 @@
     font-size: 9px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: #235576;
+    color: #144272;
     font-weight: 700;
     margin-bottom: 2px;
   }
@@ -354,18 +354,18 @@
     font-weight: 800;
     font-size: 12.5px;
     background: #f4f7fa;
-    color: #101823;
+    color: #0A192F;
   }
 
   .print-sheet .total-highlight td {
-    border-top: 1.5px solid #235576;
-    border-bottom: 1.5px solid #101823;
+    border-top: 1.5px solid #144272;
+    border-bottom: 1.5px solid #0A192F;
   }
 
   .document-recipient {
     margin: 0 0 12px;
     padding: 0 0 8px;
-    border-bottom: 1px solid #d6dee6;
+    border-bottom: 1px solid #d5e3ee;
   }
 
   .document-recipient > span {
@@ -378,7 +378,7 @@
   .document-recipient > strong {
     display: block;
     font-size: 14px;
-    color: #101823;
+    color: #0A192F;
   }
 
   .document-footer {
@@ -395,12 +395,12 @@
     justify-content: space-between;
     gap: 20px;
     padding-top: 10px;
-    border-top: 1px solid #d6dee6;
+    border-top: 1px solid #d5e3ee;
     margin-top: 8px;
   }
 
   .document-issuance strong {
-    color: #101823;
+    color: #0A192F;
     font-weight: 600;
   }
 
@@ -461,7 +461,7 @@
   }
 
   .studio-content table.lh-ref-row td strong {
-    color: #235576;
+    color: #144272;
     letter-spacing: 0.04em;
   }
 
@@ -480,22 +480,22 @@
   }
 
   .studio-content .lh-recipient strong {
-    color: #101823;
+    color: #0A192F;
   }
 
-  /* Letterhead Subject Callout (matches #235576 2.25pt left border in letterhead docx) */
+  /* Letterhead Subject Callout (matches #144272 2.25pt left border in letterhead docx) */
   .studio-content .lh-subject {
     margin: 4px 0 16px;
     padding: 4px 0 4px 12px;
-    border-inline-start: 3px solid #235576;
+    border-inline-start: 3px solid #144272;
     font-size: 11.4px;
     font-weight: 700;
-    color: #101823;
+    color: #0A192F;
     line-height: 1.45;
   }
 
   .studio-content .lh-subject strong {
-    color: #235576;
+    color: #144272;
     letter-spacing: 0.06em;
     margin-inline-end: 6px;
   }
@@ -514,7 +514,7 @@
   }
 
   .studio-content .lh-accent-box {
-    color: #235576;
+    color: #144272;
     font-weight: 700;
   }
 
@@ -523,7 +523,7 @@
     font-weight: 700;
     letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: #235576;
+    color: #144272;
     margin: 2px 0 4px;
   }
 
@@ -532,24 +532,24 @@
     font-size: 22px;
     font-weight: 700;
     line-height: 1.18;
-    color: #101823;
+    color: #0A192F;
     margin: 0 0 12px;
   }
 
   .studio-content h2 {
     font-size: 11.8px;
     font-weight: 700;
-    color: #101823;
+    color: #0A192F;
     margin: 16px 0 7px;
     padding: 0 0 4px;
-    border-bottom: 1px solid #d6dee6;
+    border-bottom: 1px solid #d5e3ee;
     break-after: avoid;
   }
 
   .studio-content h3 {
     font-size: 11.2px;
     font-weight: 700;
-    color: #235576;
+    color: #144272;
   }
 
   .studio-content p {
@@ -580,7 +580,7 @@
 
   .studio-content th,
   .studio-content td {
-    border: 1px solid #d6dee6;
+    border: 1px solid #d5e3ee;
     padding: 6px 8px;
     vertical-align: top;
     text-align: start;
@@ -589,13 +589,13 @@
 
   .studio-content thead th,
   .studio-content th {
-    background: #101823;
+    background: #0A192F;
     color: #ffffff;
     font-size: 8.6px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    border-color: #101823;
+    border-color: #0A192F;
   }
 
   .studio-content tbody tr:nth-child(even) td {
@@ -606,16 +606,16 @@
   .studio-content table.totals th {
     width: 30%;
     background: #f4f7fa;
-    color: #235576;
+    color: #144272;
     text-transform: none;
     letter-spacing: 0;
-    border-color: #d6dee6;
+    border-color: #d5e3ee;
     font-weight: 700;
   }
 
   .studio-content table.fields td {
     background: #ffffff;
-    color: #101823;
+    color: #0A192F;
   }
 
   .studio-content table.totals {
@@ -636,14 +636,14 @@
   .studio-content table.doc-meta th,
   .studio-content table.doc-meta td {
     border: 0;
-    border-bottom: 1px solid #d6dee6;
+    border-bottom: 1px solid #d5e3ee;
     padding: 3px 14px 3px 0;
     background: transparent;
     font-size: 9.4px;
   }
 
   .studio-content table.doc-meta th {
-    color: #235576;
+    color: #144272;
   }
 
   .studio-content table.sig td {
@@ -673,7 +673,7 @@
 
   .studio-content .ph {
     background: #e6f0f7;
-    color: #101823;
+    color: #0A192F;
     border-radius: 3px;
     padding: 0 3px;
   }
@@ -681,21 +681,21 @@
   .studio-content .note,
   .studio-content .guidance {
     border: 1px solid #c5d6e5;
-    border-inline-start: 3px solid #235576;
+    border-inline-start: 3px solid #144272;
     border-radius: 6px;
     background: #f4f7fa;
-    color: #101823;
+    color: #0A192F;
     padding: 7px 10px;
     font-size: 9.6px;
     margin: 10px 0;
   }
 
   .studio-content .cover {
-    background: #101823;
+    background: #0A192F;
     color: #ffffff;
     padding: 26px;
     border-radius: 8px 8px 0 0;
-    border-bottom: 3px solid #235576;
+    border-bottom: 3px solid #144272;
     margin-bottom: 16px;
   }
 
@@ -709,7 +709,7 @@
   }
 
   .studio-content .cover-sub {
-    color: #d6dee6;
+    color: #d5e3ee;
   }
 
   .studio-content .cols-2,
@@ -726,14 +726,14 @@
 
   .studio-content .band-light {
     background: #f4f7fa;
-    border: 1px solid #d6dee6;
+    border: 1px solid #d5e3ee;
     border-radius: 8px;
     padding: 12px 16px;
     margin: 10px 0;
   }
 
   .studio-content .band-dark {
-    background: #101823;
+    background: #0A192F;
     color: #ffffff;
     border-radius: 8px;
     padding: 12px 16px;
@@ -741,7 +741,7 @@
   }
 
   .studio-content .steps .step {
-    border-inline-start: 3px solid #235576;
+    border-inline-start: 3px solid #144272;
     background: #f4f7fa;
     padding: 6px 12px;
     margin: 6px 0;
@@ -749,8 +749,8 @@
   }
 
   .studio-content .cta {
-    border: 1px solid #101823;
-    border-inline-start: 4px solid #235576;
+    border: 1px solid #0A192F;
+    border-inline-start: 4px solid #144272;
     background: #f4f7fa;
     border-radius: 6px;
     padding: 12px 14px;
@@ -759,9 +759,9 @@
   }
 
   .studio-content .contact-strip {
-    background: #101823;
-    color: #d6dee6;
-    border-top: 3px solid #235576;
+    background: #0A192F;
+    color: #d5e3ee;
+    border-top: 3px solid #144272;
     padding: 10px 14px;
     border-radius: 6px;
     font-size: 10.5px;
@@ -793,7 +793,7 @@
 
   /* ---- Interactive Pre-Send / Pre-Download Edit & Hide Indicators (screen only) ---- */
   .doc-edit-active [data-editable-field] {
-    outline: 1.5px dashed rgba(35, 85, 118, 0.45);
+    outline: 1.5px dashed rgba(20, 66, 114, 0.45);
     outline-offset: 2px;
     border-radius: 3px;
     cursor: text;
@@ -801,13 +801,13 @@
   }
 
   .doc-edit-active [data-editable-field]:hover {
-    background: rgba(35, 85, 118, 0.06);
-    outline-color: #235576;
+    background: rgba(20, 66, 114, 0.06);
+    outline-color: #144272;
   }
 
   .doc-edit-active [data-editable-field]:focus {
-    background: rgba(35, 85, 118, 0.09);
-    outline: 2px solid #235576;
+    background: rgba(20, 66, 114, 0.09);
+    outline: 2px solid #144272;
   }
 
   .lh-hidden,
@@ -843,7 +843,7 @@
     min-height: 297mm;
     margin: 0 auto;
     padding: 0;
-    box-shadow: 0 0 0 1px var(--line), 0 20px 50px -20px rgba(16, 24, 35, 0.2);
+    box-shadow: 0 0 0 1px var(--line), 0 20px 50px -20px rgba(10, 25, 47, 0.2);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;

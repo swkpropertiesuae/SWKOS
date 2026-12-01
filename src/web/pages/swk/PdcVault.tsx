@@ -214,7 +214,7 @@ export default function PdcVault() {
                     <tr key={c.id}>
                       <td className="font-semibold">
                         <span className="inline-flex items-center gap-1.5">
-                          <CreditCard size={14} className="text-[#16363f]" />
+                          <CreditCard size={14} className="text-[#144272]" />
                           {c.chequeNo}
                         </span>
                       </td>
@@ -288,7 +288,7 @@ export default function PdcVault() {
                 ['2. 7-day replacement window', 'Issue formal cure notice before escalating; log partial payment or replacement cheque in SWK Vault.'],
                 ['3. Writ of Execution / RDC filing', 'Under UAE Federal Decree-Law 14/2020, a dishonoured cheque constitutes an executive instrument directly enforceable at Dubai Rental Dispute Centre (RDC).'],
               ].map(([t, s]) => (
-                <li key={t} className="p-3 rounded-xl bg-white border border-[#e6e0d4]">
+                <li key={t} className="p-3 rounded-xl bg-white border border-[#dce6f0]">
                   <div className="font-semibold text-ink">{t}</div>
                   <div className="text-xs text-muted mt-0.5">{s}</div>
                 </li>

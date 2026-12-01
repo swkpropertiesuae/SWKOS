@@ -1,7 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
-// Brand Midnight Navy (2026 identity): used for the splash, the status-bar strip and the bottom dock.
-const PETROL = '#101823'
+// Brand kit: Deep Navy Ink for the app chrome, Deep Abyssal Midnight (the app icon's background) for the splash.
+const PETROL = '#0A192F'
+const SPLASH = '#071324'
 
 const config: CapacitorConfig = {
   appId: 'ae.swkproperties.os',
@@ -49,7 +50,7 @@ const config: CapacitorConfig = {
       launchShowDuration: 4000,
       launchAutoHide: true,
       launchFadeOutDuration: 200,
-      backgroundColor: PETROL,
+      backgroundColor: SPLASH,
       showSpinner: false,
       androidScaleType: 'CENTER_INSIDE',
       splashFullScreen: false,

@@ -1,9 +1,9 @@
 /**
  * World-Class Public CRM Promoter Launch Showcase (`/p/:slug`)
  *
- * Authentic Binghatti Arts District gallery aesthetic — Warm Gallery Linen (#FAF4EE),
+ * Authentic Binghatti Arts District gallery aesthetic — Warm Gallery Linen (#F5F9FD),
  * Desert Silk (#F3E2D2), Binghatti Vermilion (#C82315), Deep Burgundy (#5E1818),
- * Champagne Gold (#D9B56D), and Velvet Obsidian (#120D0E) — featuring official Binghatti
+ * Champagne Gold (#8ACBEE), and Velvet Obsidian (#120D0E) — featuring official Binghatti
  * wordmarks & sunburst emblems, Official Narrated Veo 3.1 Cinema Film, 2D -> 3D Floor Plan
  * Explorer, Live 60/40 Payment Plan & DLD Calculator, 12-Image 4K Lightbox, Brand Kit
  * Downloads, and Direct VIP Priority Allocation Desk for the assigned CRM Promoter.
@@ -182,18 +182,18 @@ export function PromoterShowcasePage() {
 
   if (q.isLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#120D0E] text-[#FAF4EE] gap-4 px-6">
-        <div className="w-11 h-11 rounded-full border-2 border-[#D9B56D]/30 border-t-[#C82315] animate-spin" />
-        <div className="text-xs uppercase tracking-[0.26em] text-[#D9B56D] font-semibold">Loading Private Launch Showcase…</div>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#120D0E] text-[#F5F9FD] gap-4 px-6">
+        <div className="w-11 h-11 rounded-full border-2 border-[#8ACBEE]/30 border-t-[#C82315] animate-spin" />
+        <div className="text-xs uppercase tracking-[0.26em] text-[#8ACBEE] font-semibold">Loading Private Launch Showcase…</div>
       </div>
     )
   }
 
   if (q.isError || !data || !project || !promoter) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#120D0E] text-[#FAF4EE] px-6 text-center">
-        <div className="max-w-md rounded-2xl border border-[#D9B56D]/30 bg-[#1B1314] p-8">
-          <div className="text-xs uppercase tracking-[0.22em] text-[#D9B56D] font-bold">Private Launch Showcase</div>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#120D0E] text-[#F5F9FD] px-6 text-center">
+        <div className="max-w-md rounded-2xl border border-[#8ACBEE]/30 bg-[#1B1314] p-8">
+          <div className="text-xs uppercase tracking-[0.22em] text-[#8ACBEE] font-bold">Private Launch Showcase</div>
           <h1 className="mt-3 text-2xl font-serif text-white">Showcase Link Unavailable</h1>
           <p className="mt-2 text-sm text-[#D8CBC0]">This promotional launch link is no longer active. Please contact your advisor for an updated priority showcase link.</p>
         </div>
@@ -254,34 +254,34 @@ export function PromoterShowcasePage() {
   const heroBg = project.photos[1]?.url || project.photos[0]?.url || '/media/launches/the-arts-district-by-binghatti-1.webp'
 
   return (
-    <div className="min-h-screen bg-[#FAF4EE] text-[#2F1713] selection:bg-[#C82315] selection:text-white pb-24">
+    <div className="min-h-screen bg-[#F5F9FD] text-[#2F1713] selection:bg-[#C82315] selection:text-white pb-24">
       {/* 1. LUXURY STICKY NAVIGATION BAR */}
-      <header className="sticky top-0 z-40 border-b border-[#D9B56D]/20 bg-[#120D0E] text-[#FAF4EE]">
+      <header className="sticky top-0 z-40 border-b border-[#8ACBEE]/20 bg-[#120D0E] text-[#F5F9FD]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <a href="#top" className="flex items-center gap-3 no-underline shrink-0">
             {brand?.sunburstOrange && (
               <img src={brand.sunburstOrange} alt="Binghatti Sunburst" className="w-8 h-8 rounded-lg shadow-sm" />
             )}
             <div className="leading-tight">
-              <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F3D289]">{project.title}</div>
+              <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#B3DCF4]">{project.title}</div>
               <div className="text-[10.5px] text-[#D7C8BC] hidden sm:block">Presented by {promoter.name} · {promoter.phone}</div>
             </div>
           </a>
 
           <nav className="hidden lg:flex items-center gap-6 text-[12px] font-semibold tracking-wide text-[#E7DAD0]">
-            {project.videoUrl && <a href="#film" className="hover:text-[#F3D289] no-underline text-inherit transition-colors">Cinema Film</a>}
-            {typologies.length > 0 && <a href="#floorplans" className="hover:text-[#F3D289] no-underline text-inherit transition-colors">2D → 3D Plans</a>}
-            <a href="#payment-plan" className="hover:text-[#F3D289] no-underline text-inherit transition-colors">60/40 &amp; Pricing</a>
-            <a href="#gallery" className="hover:text-[#F3D289] no-underline text-inherit transition-colors">4K Gallery</a>
-            <a href="#downloads" className="hover:text-[#F3D289] no-underline text-inherit transition-colors">Brand Kit</a>
-            <a href="#reserve" className="hover:text-[#F3D289] no-underline text-inherit transition-colors">Reserve EOI</a>
+            {project.videoUrl && <a href="#film" className="hover:text-[#B3DCF4] no-underline text-inherit transition-colors">Cinema Film</a>}
+            {typologies.length > 0 && <a href="#floorplans" className="hover:text-[#B3DCF4] no-underline text-inherit transition-colors">2D → 3D Plans</a>}
+            <a href="#payment-plan" className="hover:text-[#B3DCF4] no-underline text-inherit transition-colors">60/40 &amp; Pricing</a>
+            <a href="#gallery" className="hover:text-[#B3DCF4] no-underline text-inherit transition-colors">4K Gallery</a>
+            <a href="#downloads" className="hover:text-[#B3DCF4] no-underline text-inherit transition-colors">Brand Kit</a>
+            <a href="#reserve" className="hover:text-[#B3DCF4] no-underline text-inherit transition-colors">Reserve EOI</a>
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => void copyShareUrl()}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#D9B56D]/40 bg-white/5 hover:bg-white/10 px-3 py-1.5 text-[11.5px] font-semibold text-[#F3D289] cursor-pointer transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#8ACBEE]/40 bg-white/5 hover:bg-white/10 px-3 py-1.5 text-[11.5px] font-semibold text-[#B3DCF4] cursor-pointer transition-colors"
             >
               {copiedLink ? <Check size={13} /> : <Share2 size={13} />}
               {copiedLink ? 'Link Copied' : 'Share'}
@@ -290,7 +290,7 @@ export function PromoterShowcasePage() {
               href={`tel:${promoter.phone.replace(/\s+/g, '')}`}
               className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/8 hover:bg-white/15 px-3.5 py-1.5 text-[12px] font-bold text-white no-underline transition-colors"
             >
-              <Phone size={13} className="text-[#F3D289]" /> {promoter.phone}
+              <Phone size={13} className="text-[#B3DCF4]" /> {promoter.phone}
             </a>
             <a
               href={waDirect()}
@@ -329,7 +329,7 @@ export function PromoterShowcasePage() {
                 {brand?.sunburstOrange && (
                   <img src={brand.sunburstOrange} alt="Official Emblem" className="w-9 h-9 rounded-xl shadow-md" />
                 )}
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C82315] border border-[#F3D289]/55 px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-white shadow-lg">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C82315] border border-[#B3DCF4]/55 px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-white shadow-lg">
                   <Sparkles size={12} /> {project.promoBadge}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/20 px-3.5 py-1.5 text-[11px] font-semibold text-[#F4D58F]">
@@ -360,7 +360,7 @@ export function PromoterShowcasePage() {
                 ].map(card => (
                   <div
                     key={card.tier}
-                    className="rounded-2xl bg-[#FAF4EE]/96 text-[#2F1713] p-4 border border-[#D9B56D]/70 shadow-[0_14px_34px_rgba(0,0,0,0.35)]"
+                    className="rounded-2xl bg-[#F5F9FD]/96 text-[#2F1713] p-4 border border-[#8ACBEE]/70 shadow-[0_14px_34px_rgba(0,0,0,0.35)]"
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-[#7C3E1B]">{card.tier}</span>
@@ -385,9 +385,9 @@ export function PromoterShowcasePage() {
                 {project.videoUrl && (
                   <a
                     href="#film"
-                    className="inline-flex items-center gap-2 rounded-full border border-[#D9B56D]/60 bg-[#120D0E]/80 hover:bg-[#120D0E] px-5 py-3.5 text-sm font-bold text-[#FAF4EE] no-underline transition-all"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#8ACBEE]/60 bg-[#120D0E]/80 hover:bg-[#120D0E] px-5 py-3.5 text-sm font-bold text-[#F5F9FD] no-underline transition-all"
                   >
-                    <Play size={16} className="fill-[#F3D289] text-[#F3D289]" /> Watch Official Film
+                    <Play size={16} className="fill-[#B3DCF4] text-[#B3DCF4]" /> Watch Official Film
                   </a>
                 )}
                 {safeBrochureUrl && (
@@ -397,16 +397,16 @@ export function PromoterShowcasePage() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#120D0E]/80 hover:bg-[#120D0E] px-5 py-3.5 text-sm font-semibold text-white no-underline transition-all"
                   >
-                    <FileText size={16} className="text-[#F3D289]" /> Brand Brochure PDF
+                    <FileText size={16} className="text-[#B3DCF4]" /> Brand Brochure PDF
                   </a>
                 )}
               </div>
             </div>
 
             {/* Right VIP Promoter Concierge Card — SHABIB SIRAJ */}
-            <div className="rounded-2xl border border-[#D9B56D]/45 bg-[#171011] p-6 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
-              <div className="flex items-center gap-3.5 pb-4 border-b border-[#D9B56D]/25">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#C82315] via-[#8F1A14] to-[#5E1818] border border-[#F3D289]/60 flex items-center justify-center font-serif text-xl font-bold text-[#FAF4EE] shadow-lg shrink-0">
+            <div className="rounded-2xl border border-[#8ACBEE]/45 bg-[#171011] p-6 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
+              <div className="flex items-center gap-3.5 pb-4 border-b border-[#8ACBEE]/25">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#C82315] via-[#8F1A14] to-[#5E1818] border border-[#B3DCF4]/60 flex items-center justify-center font-serif text-xl font-bold text-[#F5F9FD] shadow-lg shrink-0">
                   {promoter.name
                     .split(' ')
                     .map(w => w[0])
@@ -415,7 +415,7 @@ export function PromoterShowcasePage() {
                     .toUpperCase()}
                 </div>
                 <div className="min-w-0">
-                  <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#F3D289]">
+                  <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#B3DCF4]">
                     <Award size={12} /> Official Launch Promoter
                   </div>
                   <div className="font-serif text-2xl font-bold text-white leading-tight mt-0.5">{promoter.name}</div>
@@ -426,7 +426,7 @@ export function PromoterShowcasePage() {
               <div className="mt-4 space-y-2.5 text-[12.5px] text-[#E9DDD2]">
                 <div className="flex items-center justify-between py-1.5 border-b border-white/10">
                   <span className="text-[#BEA999]">Direct VIP Line</span>
-                  <a href={`tel:${promoter.phone.replace(/\s+/g, '')}`} className="font-mono text-[14px] font-bold text-[#F3D289] no-underline hover:underline">
+                  <a href={`tel:${promoter.phone.replace(/\s+/g, '')}`} className="font-mono text-[14px] font-bold text-[#B3DCF4] no-underline hover:underline">
                     {promoter.phone}
                   </a>
                 </div>
@@ -455,7 +455,7 @@ export function PromoterShowcasePage() {
                 </a>
                 <a
                   href={`tel:${promoter.phone.replace(/\s+/g, '')}`}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F3D289] hover:bg-[#E7C272] px-4 py-3 text-[12.5px] font-extrabold text-[#1C1110] no-underline shadow-md transition-all"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#B3DCF4] hover:bg-[#E7C272] px-4 py-3 text-[12.5px] font-extrabold text-[#1C1110] no-underline shadow-md transition-all"
                 >
                   <Phone size={15} /> Direct Call
                 </a>
@@ -463,7 +463,7 @@ export function PromoterShowcasePage() {
 
               <a
                 href="#reserve"
-                className="mt-2.5 w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#D9B56D]/45 bg-white/5 hover:bg-white/12 px-4 py-2.5 text-[12px] font-bold text-[#FAF4EE] no-underline transition-all"
+                className="mt-2.5 w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#8ACBEE]/45 bg-white/5 hover:bg-white/12 px-4 py-2.5 text-[12px] font-bold text-[#F5F9FD] no-underline transition-all"
               >
                 Lock Floor &amp; Corner Terrace Allocation <ArrowRight size={14} />
               </a>
@@ -474,10 +474,10 @@ export function PromoterShowcasePage() {
 
       {/* 3. VERIFIED DLD PROOF STRIP */}
       {data.dldProof.length > 0 && (
-        <section className="bg-[#5E1818] text-[#FAF4EE] border-y border-[#D9B56D]/35">
+        <section className="bg-[#5E1818] text-[#F5F9FD] border-y border-[#8ACBEE]/35">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 py-7 grid grid-cols-2 lg:grid-cols-4 gap-5">
             {data.dldProof.map(item => (
-              <div key={item.label} className="border-l-2 border-[#D9B56D] pl-4">
+              <div key={item.label} className="border-l-2 border-[#8ACBEE] pl-4">
                 <div className="font-serif text-2xl sm:text-3xl font-bold text-[#F5D892]">{item.metric}</div>
                 <div className="text-[12.5px] font-bold text-white mt-0.5">{item.label}</div>
                 <div className="text-[11px] text-[#E6D3C4] mt-0.5">{item.sub}</div>
@@ -489,11 +489,11 @@ export function PromoterShowcasePage() {
 
       {/* 4. OFFICIAL NARRATED VEO 3.1 CINEMA LAUNCH FILM */}
       {safeVideoUrl && (
-        <section id="film" className="bg-[#151010] text-[#FAF4EE] py-16">
+        <section id="film" className="bg-[#151010] text-[#F5F9FD] py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
               <div>
-                <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#F3D289]">
+                <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#B3DCF4]">
                   <Film size={14} /> Official Narrated Cinema Launch Film
                 </div>
                 <h2 className="font-serif text-3xl sm:text-4xl font-bold text-white mt-2 m-0">
@@ -506,13 +506,13 @@ export function PromoterShowcasePage() {
               <a
                 href={safeVideoUrl}
                 download
-                className="inline-flex items-center gap-2 rounded-full border border-[#D9B56D]/50 bg-white/5 hover:bg-white/12 px-4 py-2 text-xs font-bold text-[#F3D289] no-underline transition-colors"
+                className="inline-flex items-center gap-2 rounded-full border border-[#8ACBEE]/50 bg-white/5 hover:bg-white/12 px-4 py-2 text-xs font-bold text-[#B3DCF4] no-underline transition-colors"
               >
                 <Download size={14} /> Download HD Film (.MP4)
               </a>
             </div>
 
-            <div className="rounded-3xl overflow-hidden border border-[#D9B56D]/45 bg-black shadow-[0_28px_80px_rgba(0,0,0,0.65)]">
+            <div className="rounded-3xl overflow-hidden border border-[#8ACBEE]/45 bg-black shadow-[0_28px_80px_rgba(0,0,0,0.65)]">
               <video
                 src={safeVideoUrl}
                 poster={project.photos[0]?.url}
@@ -582,7 +582,7 @@ export function PromoterShowcasePage() {
                   <button
                     type="button"
                     onClick={() => setLightboxImg({ url: activeTypo.floorPlanUrl, title: `${activeTypo.label} — 2D & 3D Architectural Plan` })}
-                    className="inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 px-3 py-1 text-[11px] font-semibold text-[#F3D289] border-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 px-3 py-1 text-[11px] font-semibold text-[#B3DCF4] border-0 cursor-pointer"
                   >
                     <Maximize2 size={12} /> Full-Screen Zoom
                   </button>
@@ -607,20 +607,20 @@ export function PromoterShowcasePage() {
                   <p className="text-[13px] text-[#6B483B] mt-1.5 leading-relaxed">{activeTypo.subtitle}</p>
 
                   <div className="mt-5 grid grid-cols-2 gap-3">
-                    <div className="rounded-2xl bg-[#FAF4EE] border border-[#E7D8C9] p-3.5">
+                    <div className="rounded-2xl bg-[#F5F9FD] border border-[#E7D8C9] p-3.5">
                       <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7C3E1B]">Launch Price</div>
                       <div className="font-serif text-xl font-bold text-[#C82315] mt-1">{aed(activeTypo.priceAed)}</div>
                     </div>
-                    <div className="rounded-2xl bg-[#FAF4EE] border border-[#E7D8C9] p-3.5">
+                    <div className="rounded-2xl bg-[#F5F9FD] border border-[#E7D8C9] p-3.5">
                       <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7C3E1B]">Monthly (60/40)</div>
                       <div className="font-serif text-xl font-bold text-[#4F1713] mt-1">{aed(activeTypo.monthlyAed)}</div>
                     </div>
-                    <div className="rounded-2xl bg-[#FAF4EE] border border-[#E7D8C9] p-3.5">
+                    <div className="rounded-2xl bg-[#F5F9FD] border border-[#E7D8C9] p-3.5">
                       <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7C3E1B]">DSO DLD Arbitrage</div>
                       <div className="text-[15px] font-extrabold text-[#146B43] mt-1">{activeTypo.discountPct} vs Median</div>
                       <div className="text-[10.5px] text-[#6F4D3F]">DLD: {aed(activeTypo.dldMedianAed)}</div>
                     </div>
-                    <div className="rounded-2xl bg-[#FAF4EE] border border-[#E7D8C9] p-3.5">
+                    <div className="rounded-2xl bg-[#F5F9FD] border border-[#E7D8C9] p-3.5">
                       <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7C3E1B]">Est. Ejari Yield</div>
                       <div className="text-[15px] font-extrabold text-[#C82315] mt-1">{activeTypo.grossYieldRange}</div>
                       <div className="text-[10.5px] text-[#6F4D3F]">{activeTypo.ejariRentRange}</div>
@@ -642,7 +642,7 @@ export function PromoterShowcasePage() {
                       href={safePaymentPlanUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#D8BFA9] bg-[#FAF4EE] hover:bg-[#F3E6D8] px-4 py-2.5 text-[12.5px] font-bold text-[#5E1818] no-underline transition-all"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#D8BFA9] bg-[#F5F9FD] hover:bg-[#F3E6D8] px-4 py-2.5 text-[12.5px] font-bold text-[#5E1818] no-underline transition-all"
                     >
                       <FileSpreadsheet size={15} /> Download Full 60/40 Schedule PDF
                     </a>
@@ -761,9 +761,9 @@ export function PromoterShowcasePage() {
 
             {/* Official Milestone Schedule Table */}
             <div className="rounded-2xl bg-white border border-[#DFC7B2] overflow-hidden shadow-[0_14px_36px_rgba(70,22,14,0.1)]">
-              <div className="px-5 py-4 bg-[#5E1818] text-[#FAF4EE] flex items-center justify-between gap-3">
+              <div className="px-5 py-4 bg-[#5E1818] text-[#F5F9FD] flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#F3D289]">Exact Milestone Schedule</div>
+                  <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#B3DCF4]">Exact Milestone Schedule</div>
                   <div className="font-serif text-lg font-bold text-white">
                     {goldenVisaMode ? '1-Bedroom + 2BR Corner Combined (60/40)' : `${activeTypo?.label} — Official 60/40`}
                   </div>
@@ -773,7 +773,7 @@ export function PromoterShowcasePage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-[12.5px]">
                   <thead>
-                    <tr className="bg-[#FAF4EE] border-b border-[#E7D6C6] text-[#7C3E1B] text-[11px] uppercase tracking-wider">
+                    <tr className="bg-[#F5F9FD] border-b border-[#E7D6C6] text-[#7C3E1B] text-[11px] uppercase tracking-wider">
                       <th className="py-3 px-4 font-extrabold">Schedule / Milestone</th>
                       <th className="py-3 px-4 font-extrabold text-right">Installment %</th>
                       <th className="py-3 px-4 font-extrabold text-right">Amount (AED)</th>
@@ -806,11 +806,11 @@ export function PromoterShowcasePage() {
       </section>
 
       {/* 7. 12-IMAGE 4K ARCHITECTURAL & CULTURAL GALLERY */}
-      <section id="gallery" className="py-16 bg-[#140F10] text-[#FAF4EE]">
+      <section id="gallery" className="py-16 bg-[#140F10] text-[#F5F9FD]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
             <div>
-              <div className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#F3D289]">
+              <div className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#B3DCF4]">
                 Curated 4K Architectural &amp; Lifestyle Gallery
               </div>
               <h2 className="font-serif text-3xl sm:text-4xl font-bold text-white mt-2 m-0">
@@ -826,7 +826,7 @@ export function PromoterShowcasePage() {
                 key={ph.url}
                 type="button"
                 onClick={() => setLightboxImg({ url: ph.url, title: ph.title, idx })}
-                className="group relative aspect-[16/10] rounded-2xl overflow-hidden border border-[#D9B56D]/25 bg-[#1D1516] p-0 cursor-pointer text-left"
+                className="group relative aspect-[16/10] rounded-2xl overflow-hidden border border-[#8ACBEE]/25 bg-[#1D1516] p-0 cursor-pointer text-left"
               >
                 <img
                   src={ph.url}
@@ -835,12 +835,12 @@ export function PromoterShowcasePage() {
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-85 group-hover:opacity-95 transition-opacity" />
-                <div className="absolute top-3 left-3 rounded-full bg-[#120D0E]/85 border border-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F3D289]">
+                <div className="absolute top-3 left-3 rounded-full bg-[#120D0E]/85 border border-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#B3DCF4]">
                   {ph.category}
                 </div>
                 <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2">
                   <span className="text-[12.5px] font-semibold text-white truncate">{ph.title}</span>
-                  <Maximize2 size={14} className="text-[#F3D289] shrink-0 opacity-80 group-hover:opacity-100" />
+                  <Maximize2 size={14} className="text-[#B3DCF4] shrink-0 opacity-80 group-hover:opacity-100" />
                 </div>
               </button>
             ))}
@@ -849,7 +849,7 @@ export function PromoterShowcasePage() {
       </section>
 
       {/* 8. CONNECTIVITY, DRIVE TIMES & AMENITIES */}
-      <section className="py-16 bg-[#FAF4EE]">
+      <section className="py-16 bg-[#F5F9FD]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="grid lg:grid-cols-2 gap-8 items-start">
             <div>
@@ -880,7 +880,7 @@ export function PromoterShowcasePage() {
             <div className="flex flex-col gap-5">
               {tourEmbed?.mode === 'iframe' && tourEmbed.embedUrl && (
                 <div className="rounded-3xl overflow-hidden border border-[#DFC7B2] bg-white shadow-md">
-                  <div className="px-4 py-2.5 bg-[#5E1818] text-xs font-bold uppercase tracking-wider text-[#F3D289] flex items-center gap-2">
+                  <div className="px-4 py-2.5 bg-[#5E1818] text-xs font-bold uppercase tracking-wider text-[#B3DCF4] flex items-center gap-2">
                     <Building2 size={14} /> Live Satellite Masterplan Location
                   </div>
                   <iframe
@@ -900,7 +900,7 @@ export function PromoterShowcasePage() {
                 </div>
                 <div className="grid sm:grid-cols-2 gap-2.5">
                   {project.amenities.map(am => (
-                    <div key={am} className="flex items-center gap-2 rounded-xl bg-[#FAF4EE] border border-[#EBDCCB] px-3 py-2 text-xs font-semibold text-[#3F1C16]">
+                    <div key={am} className="flex items-center gap-2 rounded-xl bg-[#F5F9FD] border border-[#EBDCCB] px-3 py-2 text-xs font-semibold text-[#3F1C16]">
                       <CheckCircle2 size={14} className="text-[#C82315] shrink-0" />
                       <span>{am}</span>
                     </div>
@@ -913,10 +913,10 @@ export function PromoterShowcasePage() {
       </section>
 
       {/* 9. OFFICIAL BRAND KIT DOWNLOADS */}
-      <section id="downloads" className="py-14 bg-[#201415] text-[#FAF4EE] border-y border-[#D9B56D]/30">
+      <section id="downloads" className="py-14 bg-[#201415] text-[#F5F9FD] border-y border-[#8ACBEE]/30">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-8">
-            <div className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#F3D289]">
+            <div className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#B3DCF4]">
               Instant Official Brand Dossiers · Prepared by {promoter.name}
             </div>
             <h2 className="font-serif text-3xl font-bold text-white mt-2 m-0">
@@ -972,19 +972,19 @@ export function PromoterShowcasePage() {
                     href={card.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group rounded-2xl border border-[#D9B56D]/30 bg-white/[0.04] hover:bg-white/[0.09] hover:border-[#F3D289] p-5 flex flex-col justify-between no-underline transition-all"
+                    className="group rounded-2xl border border-[#8ACBEE]/30 bg-white/[0.04] hover:bg-white/[0.09] hover:border-[#B3DCF4] p-5 flex flex-col justify-between no-underline transition-all"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="w-10 h-10 rounded-xl bg-[#C82315]/20 border border-[#C82315]/50 flex items-center justify-center text-[#F3D289]">
+                        <span className="w-10 h-10 rounded-xl bg-[#C82315]/20 border border-[#C82315]/50 flex items-center justify-center text-[#B3DCF4]">
                           <Icon size={18} />
                         </span>
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D9B56D]">{card.tag}</span>
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8ACBEE]">{card.tag}</span>
                       </div>
                       <div className="font-serif text-lg font-bold text-white mt-4">{card.title}</div>
                       <p className="text-xs text-[#CFC0B4] mt-1.5 leading-relaxed">{card.desc}</p>
                     </div>
-                    <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#F3D289] group-hover:translate-x-0.5 transition-transform">
+                    <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#B3DCF4] group-hover:translate-x-0.5 transition-transform">
                       <Download size={13} /> {card.cta}
                     </div>
                   </a>
@@ -995,11 +995,11 @@ export function PromoterShowcasePage() {
       </section>
 
       {/* 10. DIRECT VIP PRIORITY ALLOCATION FORM -> AUTO-ASSIGNED TO SHABIB SIRAJ IN CRM */}
-      <section id="reserve" className="py-16 bg-gradient-to-b from-[#FAF4EE] to-[#EFE2D5]">
+      <section id="reserve" className="py-16 bg-gradient-to-b from-[#F5F9FD] to-[#EFE2D5]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid lg:grid-cols-[0.95fr_1.05fr] gap-8 items-stretch">
             {/* Left Direct Contact Card */}
-            <div className="rounded-3xl bg-[#140F10] text-[#FAF4EE] p-7 sm:p-8 border border-[#D9B56D]/45 flex flex-col justify-between shadow-[0_24px_60px_rgba(32,12,10,0.22)]">
+            <div className="rounded-3xl bg-[#140F10] text-[#F5F9FD] p-7 sm:p-8 border border-[#8ACBEE]/45 flex flex-col justify-between shadow-[0_24px_60px_rgba(32,12,10,0.22)]">
               <div>
                 {brand?.logoWhite && <img src={brand.logoWhite} alt={project.title} className="h-24 w-auto mb-5" />}
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-[#C82315] px-3.5 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-white">
@@ -1012,13 +1012,13 @@ export function PromoterShowcasePage() {
                   Secure preferred floor height, corner wrap-around terrace inventory, or 10-Year UAE Golden Visa multi-unit structuring directly at launch pricing.
                 </p>
 
-                <div className="mt-6 rounded-2xl bg-white/[0.06] border border-[#D9B56D]/35 p-5">
-                  <div className="text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-[#F3D289]">
+                <div className="mt-6 rounded-2xl bg-white/[0.06] border border-[#8ACBEE]/35 p-5">
+                  <div className="text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-[#B3DCF4]">
                     Direct WhatsApp &amp; Voice Concierge
                   </div>
                   <a
                     href={`tel:${promoter.phone.replace(/\s+/g, '')}`}
-                    className="block font-serif text-3xl font-bold text-white mt-1 no-underline hover:text-[#F3D289]"
+                    className="block font-serif text-3xl font-bold text-white mt-1 no-underline hover:text-[#B3DCF4]"
                   >
                     {promoter.phone}
                   </a>
@@ -1041,7 +1041,7 @@ export function PromoterShowcasePage() {
                 </a>
                 <a
                   href={`tel:${promoter.phone.replace(/\s+/g, '')}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D9B56D]/50 bg-white/8 hover:bg-white/15 px-5 py-3.5 text-sm font-bold text-white no-underline"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#8ACBEE]/50 bg-white/8 hover:bg-white/15 px-5 py-3.5 text-sm font-bold text-white no-underline"
                 >
                   <Phone size={16} /> Call
                 </a>
@@ -1155,10 +1155,10 @@ export function PromoterShowcasePage() {
       </section>
 
       {/* FOOTER */}
-      <footer className="bg-[#120D0E] text-[#BEA999] py-8 text-xs border-t border-[#D9B56D]/20">
+      <footer className="bg-[#120D0E] text-[#BEA999] py-8 text-xs border-t border-[#8ACBEE]/20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <strong className="text-[#F3D289]">{project.title}</strong> · Promoted by <strong className="text-white">{promoter.name}</strong> ({promoter.phone})
+            <strong className="text-[#B3DCF4]">{project.title}</strong> · Promoted by <strong className="text-white">{promoter.name}</strong> ({promoter.phone})
           </div>
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1"><Clock size={12} /> 60/40 Official Launch Plan · Handover {project.handover}</span>
@@ -1168,13 +1168,13 @@ export function PromoterShowcasePage() {
 
       {/* FLOATING BOTTOM CONCIERGE BAR (MOBILE + DESKTOP) */}
       <div className="fixed bottom-3 inset-x-3 z-40 pointer-events-none">
-        <div className="pointer-events-auto mx-auto max-w-3xl rounded-xl border border-[#D9B56D]/50 bg-[#140E0F] px-4 py-2.5 shadow-[0_16px_45px_rgba(0,0,0,0.45)] flex flex-wrap items-center justify-between gap-2.5 text-white">
+        <div className="pointer-events-auto mx-auto max-w-3xl rounded-xl border border-[#8ACBEE]/50 bg-[#140E0F] px-4 py-2.5 shadow-[0_16px_45px_rgba(0,0,0,0.45)] flex flex-wrap items-center justify-between gap-2.5 text-white">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-2.5 h-2.5 rounded-full bg-[#25D366] animate-pulse shrink-0" />
             <div className="truncate">
               <span className="font-bold text-xs sm:text-sm text-white">{promoter.name}</span>
-              <span className="mx-1.5 text-[#D9B56D]">·</span>
-              <span className="font-mono text-xs text-[#F3D289] font-semibold">{promoter.phone}</span>
+              <span className="mx-1.5 text-[#8ACBEE]">·</span>
+              <span className="font-mono text-xs text-[#B3DCF4] font-semibold">{promoter.phone}</span>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -1187,7 +1187,7 @@ export function PromoterShowcasePage() {
             </button>
             <a
               href={`tel:${promoter.phone.replace(/\s+/g, '')}`}
-              className="inline-flex items-center gap-1 rounded-xl bg-[#F3D289] hover:bg-[#E5BF70] px-3.5 py-2 text-[11.5px] font-extrabold text-[#190F0F] no-underline"
+              className="inline-flex items-center gap-1 rounded-xl bg-[#B3DCF4] hover:bg-[#E5BF70] px-3.5 py-2 text-[11.5px] font-extrabold text-[#190F0F] no-underline"
             >
               <Phone size={13} /> Call
             </a>
@@ -1251,7 +1251,7 @@ export function PromoterShowcasePage() {
             onClick={e => e.stopPropagation()}
             className="max-w-full max-h-[84vh] object-contain rounded-2xl shadow-2xl"
           />
-          <div className="mt-3 text-sm font-semibold text-[#F3D289]">{lightboxImg.title}</div>
+          <div className="mt-3 text-sm font-semibold text-[#B3DCF4]">{lightboxImg.title}</div>
         </div>
       )}
     </div>

@@ -34,7 +34,7 @@ interface Draft {
 const VAT_OPTS = [{ v: '5', l: '5% standard' }, { v: '0', l: '0% zero-rated' }, { v: 'exempt', l: 'Exempt' }]
 const DOC_TYPES = ['Tax Invoice', 'Commission Tax Invoice', 'Proforma Invoice', 'Simplified Tax Invoice', 'Credit Note', 'Quotation']
 const CURRENCIES = ['AED', 'USD', 'EUR', 'GBP', 'INR', 'SAR', 'PKR', 'CNY']
-const ACCENTS = ['#101823', '#235576', '#295673', '#121212', '#2f6b4f', '#8f3220']
+const ACCENTS = ['#0A192F', '#144272', '#2C74B3', '#121212', '#2f6b4f', '#8f3220']
 const SECTIONS: [string, string][] = [['letterhead', 'Letterhead'], ['watermark', 'Watermark'], ['arabic', 'Arabic title'], ['words', 'Amount in words'], ['vat_summary', 'VAT summary'], ['our_bank', 'Our bank details'], ['notes', 'Notes'], ['terms', 'Terms'], ['signatory', 'Signatory & stamp'], ['legal', 'VAT law line'], ['footer', 'Footer']]
 const blankBank = (currency = 'AED', country = 'United Arab Emirates'): Bank => ({ bank_name: '', account_name: '', account_no: '', iban: '', swift: '', ifsc: '', branch: '', currency, country })
 const blankLine = (): Line => ({ description: '', unit: 'Service', qty: '1', rate: '', vat_pct: '5' })
@@ -69,7 +69,7 @@ export default function InvoiceDesignerPage() {
     from_name: s.company_name ?? 'SWK Properties L.L.C.', from_address: corporateFooterDetails(s).address, from_trn: s.company_trn ?? '', from_phone: s.company_phone ?? '', from_email: s.company_email ?? '', from_licence: s.company_trade_license ?? '',
     bill_to_company: '', bill_to_contact: '', bill_to_phone: '', bill_to_email: '', bill_to_trn: '', bill_to_address: '', bill_to_country: 'United Arab Emirates',
     our_bank: blankBank(), client_bank: blankBank(), show_client_bank: false,
-    lines: [blankLine()], discount: '', notes: '', terms: s.invoice_terms ?? 'Payment by bank transfer to the account below. Please quote the invoice number as the payment reference.', status: 'Draft', accent: '#101823', hide: [],
+    lines: [blankLine()], discount: '', notes: '', terms: s.invoice_terms ?? 'Payment by bank transfer to the account below. Please quote the invoice number as the payment reference.', status: 'Draft', accent: '#0A192F', hide: [],
   })
   const [d, setD] = useState<Draft>(fresh)
   const [busy, setBusy] = useState(false)
@@ -276,17 +276,17 @@ function InvoicePreview({ d, calc, invoiceNo }: { d: Draft; calc: any; invoiceNo
   const show = (k: string) => !d.hide.includes(k)
   const bankRows = (b: Bank) => ([['Bank', b.bank_name], ['Account name', b.account_name], ['Account no.', b.account_no], ['IBAN', b.iban], ['SWIFT / BIC', b.swift], ['IFSC (India)', b.ifsc], ['Branch', b.branch], ['Currency', b.currency], ['Country', b.country]] as const).filter(([, v]) => v)
   return (
-    <article data-print-root className="relative mx-auto flex min-h-[1123px] w-[794px] min-w-[794px] flex-col overflow-hidden bg-white px-[53px] pb-0 pt-0 text-[12px] leading-[1.45] text-[#101823] shadow-[0_0_0_1px_rgba(0,0,0,.08),0_24px_60px_-24px_rgba(0,0,0,.35)]" style={{ fontFamily: "Inter,'Segoe UI',Arial,sans-serif", WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+    <article data-print-root className="relative mx-auto flex min-h-[1123px] w-[794px] min-w-[794px] flex-col overflow-hidden bg-white px-[53px] pb-0 pt-0 text-[12px] leading-[1.45] text-[#0A192F] shadow-[0_0_0_1px_rgba(0,0,0,.08),0_24px_60px_-24px_rgba(0,0,0,.35)]" style={{ fontFamily: "Inter,'Segoe UI',Arial,sans-serif", WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
       {show('watermark') && <img src={BRAND.watermark} alt="" className="pointer-events-none absolute left-1/2 top-1/2 w-[340px] -translate-x-1/2 -translate-y-[46%] opacity-50" />}
       {show('letterhead') && <>
         <img src={BRAND.letterheadTopBar} alt="" className="-mx-[53px] block h-[20px] w-[794px] max-w-none" />
         <header className="relative mt-[26px] flex items-center justify-between gap-6">
           <img src={BRAND.letterheadLogo} alt={d.from_name} className="h-[64px] w-auto object-contain object-left" />
           <div className="flex flex-col items-end text-right text-[10px] leading-[1.55] text-[#4c5a65]">
-            <b className="mb-0.5 text-[12.5px] font-extrabold uppercase tracking-[0.16em] text-[#101823]">{d.from_name}</b>
+            <b className="mb-0.5 text-[12.5px] font-extrabold uppercase tracking-[0.16em] text-[#0A192F]">{d.from_name}</b>
             {d.from_address.split('\n').map((x, i) => <span key={i}>{x}</span>)}
             <span>{[d.from_phone, d.from_email].filter(Boolean).join('  |  ')}</span>
-            {d.from_trn && <span><b className="text-[#235576]">TRN</b> {d.from_trn}</span>}
+            {d.from_trn && <span><b className="text-[#144272]">TRN</b> {d.from_trn}</span>}
           </div>
         </header>
         <img src={BRAND.letterheadHeaderDivider} alt="" className="mt-[14px] block h-[4px] w-full" />
@@ -297,8 +297,8 @@ function InvoicePreview({ d, calc, invoiceNo }: { d: Draft; calc: any; invoiceNo
           {isTax && show('arabic') && <p className="m-0 text-[11px] opacity-70" dir="rtl">{d.doc_type === 'Credit Note' ? 'إشعار دائن ضريبي' : 'فاتورة ضريبية'}</p>}
         </div>
         <dl className="m-0 grid grid-cols-[auto_auto] justify-end gap-x-3 gap-y-0.5 text-[11px]">
-          <dt className="font-extrabold tracking-[0.04em] text-[#235576]">REF:</dt><dd className="m-0 font-bold">{invoiceNo ?? 'Assigned on save'}</dd>
-          <dt className="font-extrabold tracking-[0.04em] text-[#235576]">DATE:</dt><dd className="m-0">{d.invoice_date}</dd>
+          <dt className="font-extrabold tracking-[0.04em] text-[#144272]">REF:</dt><dd className="m-0 font-bold">{invoiceNo ?? 'Assigned on save'}</dd>
+          <dt className="font-extrabold tracking-[0.04em] text-[#144272]">DATE:</dt><dd className="m-0">{d.invoice_date}</dd>
           {d.supply_date && <><dt className="opacity-60">Date of supply</dt><dd className="m-0">{d.supply_date}</dd></>}
           {d.due_date && <><dt className="opacity-60">Due</dt><dd className="m-0">{d.due_date}</dd></>}
           {d.reference && <><dt className="opacity-60">Reference</dt><dd className="m-0">{d.reference}</dd></>}
@@ -373,7 +373,7 @@ function InvoicePreview({ d, calc, invoiceNo }: { d: Draft; calc: any; invoiceNo
       <div className="relative mt-auto pt-8">
         {(show('legal') || show('signatory')) && <div className="flex items-end justify-between gap-6 text-[10.5px]">
           <span className="opacity-70">{show('legal') ? <>{isTax ? 'This is a tax invoice issued under UAE Federal Decree-Law No. 8 of 2017 on VAT.' : 'This document is not a tax invoice.'} System-generated by SWK OS.</> : null}</span>
-          {show('signatory') && <span className="min-w-[200px] border-t border-[#101823]/40 pt-1 text-center"><b className="block text-[11px]">Authorized Signatory</b><span className="text-[#235576]">{d.from_name}</span></span>}
+          {show('signatory') && <span className="min-w-[200px] border-t border-[#0A192F]/40 pt-1 text-center"><b className="block text-[11px]">Authorized Signatory</b><span className="text-[#144272]">{d.from_name}</span></span>}
         </div>}
         {show('footer') && <LetterFooter d={d} />}
       </div>
@@ -386,13 +386,13 @@ function LetterFooter({ d }: { d: Draft }) {
   const { meta } = useMeta()
   const c = corporateFooterDetails(meta?.settings ?? {})
   const a1 = c.addressLine1, a2 = c.addressLine2
-  const head = 'mb-0.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-[#101823]'
+  const head = 'mb-0.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-[#0A192F]'
   return (
     <footer className="mt-6 text-[8.5px] leading-[1.55] text-[#4c5a65]">
       <img src={BRAND.letterheadFooterDivider} alt="" className="mb-1.5 block h-[9px] w-full" />
       <div className="grid grid-cols-3 gap-3">
         <div><p className={head}>Headquarters</p><p className="m-0">{a1}</p><p className="m-0">{a2}</p></div>
-        <div className="text-center"><p className={head}>Direct contact</p><p className="m-0">{[d.from_phone || c.phone, d.from_email || c.email].filter(Boolean).join('  |  ')}</p><p className="m-0 font-bold text-[#235576]">{c.websites[0]}</p></div>
+        <div className="text-center"><p className={head}>Direct contact</p><p className="m-0">{[d.from_phone || c.phone, d.from_email || c.email].filter(Boolean).join('  |  ')}</p><p className="m-0 font-bold text-[#144272]">{c.websites[0]}</p></div>
         <div className="text-right"><p className={head}>Regulatory</p><p className="m-0">DED License: {d.from_licence || c.tradeLicense}</p><p className="m-0">RERA ORN: {c.orn}  |  Dubai, UAE</p></div>
       </div>
       <img src={BRAND.letterheadBottomBar} alt="" className="-mx-[53px] mt-3 block h-[16px] w-[794px] max-w-none" />

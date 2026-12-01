@@ -41,7 +41,7 @@ export function CustomListsPage() {
         <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
           {lists.map(l => (
             <li key={l.key} className="flex items-start gap-3 rounded-[10px] border border-line bg-white p-3">
-              <Table2 size={18} className="mt-0.5 text-[#235576]" />
+              <Table2 size={18} className="mt-0.5 text-[#144272]" />
               <div className="min-w-0 flex-1">
                 <Link to={`/lists/${l.key}`} className="font-semibold">{l.name}</Link>
                 <div className="text-xs text-muted">{l.fields.length} columns · {l.visible_to === 'management' ? 'Management only' : 'All staff'}</div>

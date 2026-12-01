@@ -191,14 +191,14 @@ export function PropertyVideoTour({
     : 'scale-110 -translate-x-3'
 
   return (
-    <div className="rounded-3xl overflow-hidden border border-[#8ec0e2]/30 bg-[#0b1824] shadow-xl">
+    <div className="rounded-3xl overflow-hidden border border-[#72bfe8]/30 bg-[#071324] shadow-xl">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-white/10 bg-[#0d1d2b] text-white">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="grid h-8 w-8 place-items-center rounded-xl bg-rose-500/20 text-rose-300 border border-rose-400/35">
             <Film size={16} />
           </span>
           <div className="min-w-0">
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#f3d27a]">
+            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#b3dcf4]">
               {sourceMode === 'video' && videoUrl ? 'OFFICIAL NARRATED LAUNCH FILM · HD CINEMA' : 'GUIDED CINEMA VIDEO & VOICE NARRATION'}
             </div>
             <div className="text-[13.5px] font-semibold truncate">
@@ -211,14 +211,14 @@ export function PropertyVideoTour({
             <button
               type="button"
               onClick={() => { setSourceMode('video'); setPlaying(false) }}
-              className={`rounded-full px-3 py-1 text-xs font-bold border-0 cursor-pointer ${sourceMode === 'video' ? 'bg-[#8ec0e2] text-[#0b1824]' : 'bg-white/10 text-white'}`}
+              className={`rounded-full px-3 py-1 text-xs font-bold border-0 cursor-pointer ${sourceMode === 'video' ? 'bg-[#72bfe8] text-[#071324]' : 'bg-white/10 text-white'}`}
             >
               Official Narrated Film
             </button>
             <button
               type="button"
               onClick={() => { setSourceMode('narrated'); setPlaying(false) }}
-              className={`rounded-full px-3 py-1 text-xs font-bold border-0 cursor-pointer ${sourceMode === 'narrated' ? 'bg-[#8ec0e2] text-[#0b1824]' : 'bg-white/10 text-white'}`}
+              className={`rounded-full px-3 py-1 text-xs font-bold border-0 cursor-pointer ${sourceMode === 'narrated' ? 'bg-[#72bfe8] text-[#071324]' : 'bg-white/10 text-white'}`}
             >
               Interactive Slideshow
             </button>
@@ -254,7 +254,7 @@ export function PropertyVideoTour({
             <button
               type="button"
               onClick={() => { if (chapterIdx === chapters.length - 1 && progress >= 99) setChapterIdx(0); setPlaying(true) }}
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-3 rounded-full bg-[#8ec0e2] px-6 py-3.5 text-sm font-extrabold text-[#0b1824] border-0 shadow-[0_16px_40px_rgba(0,0,0,0.55)] cursor-pointer hover:bg-[#e7c06e] transition-transform hover:scale-105"
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-3 rounded-full bg-[#72bfe8] px-6 py-3.5 text-sm font-extrabold text-[#071324] border-0 shadow-[0_16px_40px_rgba(0,0,0,0.55)] cursor-pointer hover:bg-[#e7c06e] transition-transform hover:scale-105"
             >
               <Play size={18} fill="currentColor" /> Play Narrated Video Tour
             </button>
@@ -262,7 +262,7 @@ export function PropertyVideoTour({
 
           {/* Live Luxury Lower-Third Subtitle Bar */}
           <div className="absolute bottom-0 inset-x-0 p-4 sm:p-6 text-white">
-            <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#f3d27a]">{ch.eyebrow}</div>
+            <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#b3dcf4]">{ch.eyebrow}</div>
             <div className="mt-1 text-lg sm:text-xl font-bold tracking-tight">{ch.headline}</div>
             <p className="mt-1.5 mb-3 max-w-3xl text-[13px] sm:text-[14px] leading-relaxed text-white/90">
               “{ch.narration}”
@@ -279,7 +279,7 @@ export function PropertyVideoTour({
                   className="h-1.5 rounded-full bg-white/25 overflow-hidden border-0 p-0 cursor-pointer"
                 >
                   <div
-                    className="h-full bg-[#f3d27a] transition-all duration-100"
+                    className="h-full bg-[#b3dcf4] transition-all duration-100"
                     style={{ width: idx < chapterIdx ? '100%' : idx === chapterIdx ? `${progress}%` : '0%' }}
                   />
                 </button>

@@ -239,7 +239,7 @@ export async function watermarkPropertyImage(
     ctx.drawImage(img, 0, 0, w, h)
   } else {
     const grad = ctx.createLinearGradient(0, 0, w, h)
-    grad.addColorStop(0, '#0b1824')
+    grad.addColorStop(0, '#071324')
     grad.addColorStop(0.55, '#132a3c')
     grad.addColorStop(1, '#0d1b26')
     ctx.fillStyle = grad
@@ -247,7 +247,7 @@ export async function watermarkPropertyImage(
     ctx.strokeStyle = 'rgba(212,167,82,0.22)'
     ctx.lineWidth = 2
     ctx.strokeRect(26, 26, w - 52, h - 52)
-    ctx.fillStyle = '#f3d27a'
+    ctx.fillStyle = '#b3dcf4'
     ctx.font = `700 ${Math.round(w * 0.03)}px sans-serif`
     ctx.textAlign = 'center'
     ctx.fillText(opts?.title || 'SWK PROPERTIES · EXCLUSIVE DUBAI PORTFOLIO', w / 2, h / 2 - 12)
@@ -305,9 +305,9 @@ export async function watermarkPropertyImage(
   const tagH = Math.max(28, Math.round(tagFont * 2.15))
   ctx.save()
   drawRoundedRect(ctx, margin, margin, tagW, tagH, tagH / 2)
-  ctx.fillStyle = 'rgba(16, 24, 35, 0.80)'
+  ctx.fillStyle = 'rgba(10, 25, 47, 0.80)'
   ctx.fill()
-  ctx.strokeStyle = 'rgba(41, 86, 115, 0.85)'
+  ctx.strokeStyle = 'rgba(44, 116, 179, 0.85)'
   ctx.lineWidth = 1.25
   ctx.stroke()
   ctx.fillStyle = '#FFFFFF'
@@ -337,9 +337,9 @@ export async function watermarkPropertyImage(
 
   ctx.save()
   drawRoundedRect(ctx, bx, by, badgeW, badgeH, 16)
-  ctx.fillStyle = 'rgba(16, 24, 35, 0.88)'
+  ctx.fillStyle = 'rgba(10, 25, 47, 0.88)'
   ctx.fill()
-  ctx.strokeStyle = 'rgba(35, 85, 118, 0.90)'
+  ctx.strokeStyle = 'rgba(20, 66, 114, 0.90)'
   ctx.lineWidth = 1.6
   ctx.stroke()
 
@@ -350,13 +350,13 @@ export async function watermarkPropertyImage(
     ctx.drawImage(brand.icon, iconX, iconY, iconSize, iconSize)
   } else {
     drawRoundedRect(ctx, iconX, iconY, iconSize, iconSize, 10)
-    ctx.fillStyle = '#235576'
+    ctx.fillStyle = '#144272'
     ctx.fill()
   }
 
   // Architectural Blue hairline divider
   const divX = iconX + iconSize + gap
-  ctx.strokeStyle = 'rgba(41, 86, 115, 0.75)'
+  ctx.strokeStyle = 'rgba(44, 116, 179, 0.75)'
   ctx.lineWidth = 1.2
   ctx.beginPath()
   ctx.moveTo(divX, by + badgePadY + 4)
@@ -380,7 +380,7 @@ export async function watermarkPropertyImage(
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('SWK PROPERTIES', colX + rightColW / 2, by + badgeH / 2 - 7)
-    ctx.fillStyle = '#D6DEE6'
+    ctx.fillStyle = '#D5E3EE'
     ctx.font = `600 ${ornFontPx}px sans-serif`
     ctx.fillText(ornLabel, colX + rightColW / 2, by + badgeH / 2 + 10)
   }

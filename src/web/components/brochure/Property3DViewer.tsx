@@ -21,22 +21,22 @@ const LIGHT_PALETTES: Record<LightMode, {
   roof: string; glass: string; gold: string; pool: string; floorBg: string; label: string;
 }> = {
   golden: {
-    skyTop: '#0d1b2a', skyBot: '#2d2438', grid: 'rgba(142, 192, 226,0.16)',
+    skyTop: '#0d1b2a', skyBot: '#2d2438', grid: 'rgba(114, 191, 232,0.16)',
     wallLight: '#f3ede2', wallDark: '#cbbca6', roof: '#1e2c3a',
-    glass: 'rgba(243, 210, 122, 0.52)', gold: '#8ec0e2', pool: '#1aa6b7',
+    glass: 'rgba(243, 210, 122, 0.52)', gold: '#72bfe8', pool: '#1aa6b7',
     floorBg: '#1c2a38', label: '#fff7e6',
   },
   night: {
     skyTop: '#060c14', skyBot: '#102236', grid: 'rgba(114,236,241,0.14)',
     wallLight: '#33485c', wallDark: '#1b2b3a', roof: '#0e1925',
-    glass: 'rgba(245, 206, 114, 0.68)', gold: '#f3d27a', pool: '#0ea5e9',
+    glass: 'rgba(245, 206, 114, 0.68)', gold: '#b3dcf4', pool: '#0ea5e9',
     floorBg: '#0f1e2e', label: '#f8fafc',
   },
   day: {
     skyTop: '#e8eff6', skyBot: '#f7f3ea', grid: 'rgba(15,42,51,0.11)',
     wallLight: '#ffffff', wallDark: '#d8d2c6', roof: '#2a3d4c',
-    glass: 'rgba(56, 132, 180, 0.48)', gold: '#b78328', pool: '#06b6d4',
-    floorBg: '#f3efe6', label: '#0b1f2a',
+    glass: 'rgba(56, 132, 180, 0.48)', gold: '#2c74b3', pool: '#06b6d4',
+    floorBg: '#f3efe6', label: '#071324',
   },
 }
 
@@ -159,11 +159,11 @@ export function Property3DViewer({ title, type, beds, baths, area, floorNo, loca
       if (mode === 'exterior') {
         if (isVilla) {
           // Landscaped podium
-          drawBox(W, H, 0, 0.08, 0, 5.4, 0.16, 4.4, { top: '#243a31', left: '#1a2c25', right: '#15241e', stroke: 'rgba(142, 192, 226,0.3)' }, polys)
+          drawBox(W, H, 0, 0.08, 0, 5.4, 0.16, 4.4, { top: '#243a31', left: '#1a2c25', right: '#15241e', stroke: 'rgba(114, 191, 232,0.3)' }, polys)
           // Infinity pool
           drawBox(W, H, 1.35, 0.14, 1.35, 2.2, 0.08, 1.25, { top: pal.pool, left: '#0c7c92', right: '#096678', stroke: 'rgba(255,255,255,0.4)' }, polys)
           // Ground floor main mass
-          drawBox(W, H, -0.5, 0.72, -0.35, 3.6, 1.15, 2.6, { top: pal.roof, left: pal.wallLight, right: pal.wallDark, stroke: 'rgba(142, 192, 226,0.35)' }, polys)
+          drawBox(W, H, -0.5, 0.72, -0.35, 3.6, 1.15, 2.6, { top: pal.roof, left: pal.wallLight, right: pal.wallDark, stroke: 'rgba(114, 191, 232,0.35)' }, polys)
           // Floor-to-ceiling living glass facade
           drawBox(W, H, -0.4, 0.7, 0.98, 2.9, 0.92, 0.08, { top: pal.gold, left: pal.glass, right: pal.glass, stroke: pal.gold }, polys)
           // Cantilevered upper master wing
@@ -178,7 +178,7 @@ export function Property3DViewer({ title, type, beds, baths, area, floorNo, loca
           )
         } else {
           // Luxury Dubai Tower Podium + Sky Residence Massing
-          drawBox(W, H, 0, 0.16, 0, 4.6, 0.32, 4.0, { top: '#1d2d3b', left: '#13202c', right: '#0e1922', stroke: 'rgba(142, 192, 226,0.35)' }, polys)
+          drawBox(W, H, 0, 0.16, 0, 4.6, 0.32, 4.0, { top: '#1d2d3b', left: '#13202c', right: '#0e1922', stroke: 'rgba(114, 191, 232,0.35)' }, polys)
           // Podium resort pool
           drawBox(W, H, 1.35, 0.34, 1.25, 1.45, 0.06, 0.95, { top: pal.pool, left: '#0c7c92', right: '#0a6578' }, polys)
           const tiers = Math.min(7, Math.max(4, bedCount + 3))
@@ -198,8 +198,8 @@ export function Property3DViewer({ title, type, beds, baths, area, floorNo, loca
               {
                 top: isHighlightedFloor ? pal.gold : pal.roof,
                 left: isHighlightedFloor ? 'rgba(243, 210, 122, 0.78)' : pal.glass,
-                right: isHighlightedFloor ? 'rgba(142, 192, 226, 0.62)' : pal.wallDark,
-                stroke: isHighlightedFloor ? '#fff4d1' : 'rgba(142, 192, 226,0.45)',
+                right: isHighlightedFloor ? 'rgba(114, 191, 232, 0.62)' : pal.wallDark,
+                stroke: isHighlightedFloor ? '#fff4d1' : 'rgba(114, 191, 232,0.45)',
               },
               polys,
             )
@@ -228,7 +228,7 @@ export function Property3DViewer({ title, type, beds, baths, area, floorNo, loca
         // 3D Cutaway Spatial Floorplan Mode
         drawBox(W, H, 0, 0.08, 0, 5.6, 0.16, 4.2, { top: pal.floorBg, left: '#1a2733', right: '#121c26', stroke: pal.gold }, polys)
         // Living & Dining Salon
-        drawBox(W, H, -1.2, 0.46, 0.45, 2.6, 0.62, 2.3, { top: 'rgba(142, 192, 226,0.22)', left: pal.wallLight, right: pal.wallDark, stroke: pal.gold }, polys)
+        drawBox(W, H, -1.2, 0.46, 0.45, 2.6, 0.62, 2.3, { top: 'rgba(114, 191, 232,0.22)', left: pal.wallLight, right: pal.wallDark, stroke: pal.gold }, polys)
         labels.push({ pos: { x: -1.2, y: 0.95, z: 0.45 }, text: 'Living & Dining', sub: `${Math.round(sqft * 0.34).toLocaleString()} ft²` })
         // Show Kitchen
         drawBox(W, H, -1.5, 0.44, -1.25, 2.0, 0.58, 1.15, { top: 'rgba(16,185,129,0.26)', left: '#e5e7eb', right: '#cbd5e1', stroke: '#10b981' }, polys)
@@ -242,7 +242,7 @@ export function Property3DViewer({ title, type, beds, baths, area, floorNo, loca
           labels.push({ pos: { x: 1.45, y: 0.92, z: 0.95 }, text: `${bedCount - 1} Guest Suite${bedCount - 1 > 1 ? 's' : ''}` })
         }
         // Panoramic Terrace / Pool Deck
-        drawBox(W, H, -0.2, 0.2, 1.85, 4.4, 0.14, 0.65, { top: isVilla ? pal.pool : 'rgba(142, 192, 226,0.4)', left: pal.gold, right: '#235576', stroke: pal.gold }, polys)
+        drawBox(W, H, -0.2, 0.2, 1.85, 4.4, 0.14, 0.65, { top: isVilla ? pal.pool : 'rgba(114, 191, 232,0.4)', left: pal.gold, right: '#144272', stroke: pal.gold }, polys)
         labels.push({ pos: { x: -0.2, y: 0.48, z: 1.85 }, text: isVilla ? 'Pool & Garden Deck' : 'Panoramic Balcony' })
       }
 
@@ -271,7 +271,7 @@ export function Property3DViewer({ title, type, beds, baths, area, floorNo, loca
         const th = 22
         ctx.save()
         ctx.fillStyle = light === 'day' ? 'rgba(11,31,42,0.86)' : 'rgba(11,20,30,0.82)'
-        ctx.strokeStyle = 'rgba(142, 192, 226,0.75)'
+        ctx.strokeStyle = 'rgba(114, 191, 232,0.75)'
         ctx.lineWidth = 1
         ctx.beginPath()
         ctx.roundRect(pt.x - tw / 2, pt.y - th / 2, tw, th, 11)
@@ -309,14 +309,14 @@ export function Property3DViewer({ title, type, beds, baths, area, floorNo, loca
   }
 
   return (
-    <div className="rounded-3xl overflow-hidden border border-[#8ec0e2]/30 bg-[#0b1824] shadow-xl">
+    <div className="rounded-3xl overflow-hidden border border-[#72bfe8]/30 bg-[#071324] shadow-xl">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-white/10 bg-[#0d1d2b] text-white">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#8ec0e2]/20 text-[#f3d27a] border border-[#8ec0e2]/40">
+          <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#72bfe8]/20 text-[#b3dcf4] border border-[#72bfe8]/40">
             <Box size={16} />
           </span>
           <div className="min-w-0">
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#f3d27a]">INTERACTIVE 3D ARCHITECTURAL MODEL</div>
+            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#b3dcf4]">INTERACTIVE 3D ARCHITECTURAL MODEL</div>
             <div className="text-[13.5px] font-semibold truncate">{title} · {location || 'Dubai, UAE'}</div>
           </div>
         </div>
@@ -324,14 +324,14 @@ export function Property3DViewer({ title, type, beds, baths, area, floorNo, loca
           <button
             type="button"
             onClick={() => setMode('exterior')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border-0 cursor-pointer ${mode === 'exterior' ? 'bg-[#8ec0e2] text-[#0b1824]' : 'bg-white/10 text-white hover:bg-white/20'}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border-0 cursor-pointer ${mode === 'exterior' ? 'bg-[#72bfe8] text-[#071324]' : 'bg-white/10 text-white hover:bg-white/20'}`}
           >
             <Box size={13} /> 3D Massing
           </button>
           <button
             type="button"
             onClick={() => setMode('cutaway')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border-0 cursor-pointer ${mode === 'cutaway' ? 'bg-[#8ec0e2] text-[#0b1824]' : 'bg-white/10 text-white hover:bg-white/20'}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border-0 cursor-pointer ${mode === 'cutaway' ? 'bg-[#72bfe8] text-[#071324]' : 'bg-white/10 text-white hover:bg-white/20'}`}
           >
             <Layers size={13} /> 3D Floor Cutaway
           </button>
@@ -351,17 +351,17 @@ export function Property3DViewer({ title, type, beds, baths, area, floorNo, loca
 
         {/* Top-left spec HUD */}
         <div className="pointer-events-none absolute left-3.5 top-3.5 flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-[#0b1824]/80 border border-[#8ec0e2]/40 px-2.5 py-1 text-[11px] font-semibold text-[#f3d27a] backdrop-blur-md">
+          <span className="rounded-full bg-[#071324]/80 border border-[#72bfe8]/40 px-2.5 py-1 text-[11px] font-semibold text-[#b3dcf4] backdrop-blur-md">
             Drag to Rotate 360°
           </span>
-          <span className="rounded-full bg-[#0b1824]/80 border border-white/15 px-2.5 py-1 text-[11px] font-mono text-white/90 backdrop-blur-md">
+          <span className="rounded-full bg-[#071324]/80 border border-white/15 px-2.5 py-1 text-[11px] font-mono text-white/90 backdrop-blur-md">
             {sqft.toLocaleString('en-US')} sq ft · {bedCount === 0 ? 'Studio' : `${bedCount} BR`} · {baths ?? Math.max(1, bedCount)} BA
           </span>
         </div>
 
         {/* Bottom lighting & camera controls */}
         <div className="absolute bottom-3.5 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1 rounded-full bg-[#0b1824]/85 border border-white/15 p-1 backdrop-blur-md">
+          <div className="flex items-center gap-1 rounded-full bg-[#071324]/85 border border-white/15 p-1 backdrop-blur-md">
             {([
               ['golden', 'Golden Hour', Sunset],
               ['night', 'Skyline Night', Moon],
@@ -371,13 +371,13 @@ export function Property3DViewer({ title, type, beds, baths, area, floorNo, loca
                 key={key}
                 type="button"
                 onClick={() => setLight(key)}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border-0 cursor-pointer ${light === key ? 'bg-[#8ec0e2] text-[#0b1824]' : 'bg-transparent text-white/80 hover:text-white'}`}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border-0 cursor-pointer ${light === key ? 'bg-[#72bfe8] text-[#071324]' : 'bg-transparent text-white/80 hover:text-white'}`}
               >
                 <Icon size={12} /> <span className="hidden sm:inline">{lbl}</span>
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-1 rounded-full bg-[#0b1824]/85 border border-white/15 p-1 backdrop-blur-md">
+          <div className="flex items-center gap-1 rounded-full bg-[#071324]/85 border border-white/15 p-1 backdrop-blur-md">
             <button type="button" aria-label="Toggle auto orbit" onClick={() => setAutoRotate(a => !a)} className="grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white border-0 cursor-pointer hover:bg-white/20">
               {autoRotate ? <Pause size={12} /> : <Play size={12} />}
             </button>

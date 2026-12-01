@@ -28,20 +28,20 @@
   --font-display: 'Switzer', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-obsidian: #101823;
-  --color-navy: #101823;
-  --color-midnight: #1c2a3a;
+  --color-obsidian: #0A192F;
+  --color-navy: #0A192F;
+  --color-midnight: #12284a;
   --color-graphite: #1e293b;
   --color-emerald: #166534;
   --color-mint-live: #15803d;
-  --color-fold: #101823;
+  --color-fold: #0A192F;
   --color-signal: #9f1239;
-  --color-champ: #235576;
+  --color-champ: #144272;
   --color-oasis: #166534;
   --color-dune: #9f1239;
-  --color-ocean: #235576;
+  --color-ocean: #144272;
   --color-teal: #0f6266;
-  --color-copper: #235576;
+  --color-copper: #144272;
   --color-violet: #334155;
   --color-pearl: #ffffff;
   --color-champagne: #faf8f4;

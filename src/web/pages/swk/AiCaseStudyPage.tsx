@@ -72,7 +72,7 @@ export default function AiCaseStudyPage() {
           <>
             {canTrain && (
               <BracketButton type="button" onClick={() => setFormOpen(v => !v)} variant="dark" size="sm">
-                <Plus size={13} className="text-[#8ec0e2]" /> Train New Case Study
+                <Plus size={13} className="text-[#72bfe8]" /> Train New Case Study
               </BracketButton>
             )}
             <BracketLink to="/ai" variant="light" size="sm">
@@ -95,7 +95,7 @@ export default function AiCaseStudyPage() {
             onChange={e => setScenario(e.target.value)}
           />
           <button disabled={busy} type="submit" className="btn">
-            <Sparkles size={14} className="text-[#8ec0e2]" /> Match Winning Playbook
+            <Sparkles size={14} className="text-[#72bfe8]" /> Match Winning Playbook
           </button>
         </div>
         {matches && (
@@ -134,7 +134,7 @@ export default function AiCaseStudyPage() {
           <textarea className="input min-h-[60px]" placeholder="Reusable AI Rule / Lesson Learned for future deals" value={form.lessons_learned} onChange={e => setForm({ ...form, lessons_learned: e.target.value })} />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setFormOpen(false)} className="btn outline">Cancel</button>
-            <button disabled={busy} type="submit" className="btn bg-[#101823] text-[#8ec0e2]">Save &amp; Train AI</button>
+            <button disabled={busy} type="submit" className="btn bg-[#0A192F] text-[#72bfe8]">Save &amp; Train AI</button>
           </div>
         </form>
       )}
@@ -147,7 +147,7 @@ export default function AiCaseStudyPage() {
             type="button"
             onClick={() => setCat(c)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
-              cat === c ? 'border-[#0b1f2a] bg-[#101823] text-[#8ec0e2]' : 'border-line bg-card text-ink'
+              cat === c ? 'border-[#071324] bg-[#0A192F] text-[#72bfe8]' : 'border-line bg-card text-ink'
             }`}
           >
             {c}
@@ -160,18 +160,18 @@ export default function AiCaseStudyPage() {
         {rows.map(cs => (
           <article key={cs.id} className="rounded-3xl border border-line bg-card p-5 shadow-xs space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="rounded-full bg-[#0b1f2a] px-2.5 py-0.5 text-[10.5px] font-bold text-[#f3d27a]">{cs.category}</span>
+              <span className="rounded-full bg-[#071324] px-2.5 py-0.5 text-[10.5px] font-bold text-[#b3dcf4]">{cs.category}</span>
               <span className="font-mono text-[11px] text-muted">{cs.code} · {cs.trained_by_name || 'SWK'}</span>
             </div>
             <h3 className="m-0 text-[16px] font-bold text-ink flex items-start gap-2">
-              <BookOpen size={16} className="text-[#235576] shrink-0 mt-0.5" /> {cs.title}
+              <BookOpen size={16} className="text-[#144272] shrink-0 mt-0.5" /> {cs.title}
             </h3>
             <div className="text-xs text-muted">{cs.client_profile} · <b>{cs.property_context}</b></div>
             <div className="rounded-2xl bg-soft/60 p-3 text-xs space-y-1.5">
               <div><b className="text-rose-700">Challenge:</b> {cs.challenge}</div>
               <div><b className="text-ink">Strategy:</b> {cs.strategy_applied}</div>
               <div><b className="text-emerald-700">Outcome:</b> {cs.winning_outcome}</div>
-              <div><b className="text-[#235576]">AI Rule:</b> {cs.lessons_learned}</div>
+              <div><b className="text-[#144272]">AI Rule:</b> {cs.lessons_learned}</div>
             </div>
           </article>
         ))}

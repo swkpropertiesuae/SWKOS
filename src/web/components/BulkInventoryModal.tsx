@@ -166,7 +166,7 @@ export function BulkInventoryModal({ onClose, onDone }: { onClose: () => void; o
             onClick={() => fileRef.current?.click()}
             onDragOver={e => e.preventDefault()}
             onDrop={e => { e.preventDefault(); void handleFile(e.dataTransfer.files?.[0]) }}
-            className="md:col-span-5 rounded-2xl border-2 border-dashed border-line-strong bg-soft/70 p-5 flex flex-col items-center justify-center text-center cursor-pointer hover:border-[#b78328] hover:bg-hover transition-colors"
+            className="md:col-span-5 rounded-2xl border-2 border-dashed border-line-strong bg-soft/70 p-5 flex flex-col items-center justify-center text-center cursor-pointer hover:border-[#2c74b3] hover:bg-hover transition-colors"
           >
             <FileSpreadsheet size={28} className="text-[#0e9f6e] mb-2" />
             <div className="text-sm font-bold text-ink">{fileName || 'Drop Excel (.xlsx) or CSV Inventory File'}</div>

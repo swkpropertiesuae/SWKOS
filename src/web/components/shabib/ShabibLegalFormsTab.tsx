@@ -220,12 +220,12 @@ export function ShabibLegalFormsTab() {
             onClick={() => void loadTemplate(item)}
             className={`text-left rounded-xl border p-3.5 cursor-pointer transition-all ${
               sourceTemplateId && sourceTemplateId === item.template_id
-                ? 'border-[#101823] bg-[#101823] text-white shadow-sm'
-                : 'border-line bg-card text-ink hover:border-[#101823]/40'
+                ? 'border-[#0A192F] bg-[#0A192F] text-white shadow-sm'
+                : 'border-line bg-card text-ink hover:border-[#0A192F]/40'
             }`}
           >
             <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider">
-              <span className={sourceTemplateId === item.template_id ? 'text-[#8ec0e2]' : 'text-[#235576]'}>{item.code}</span>
+              <span className={sourceTemplateId === item.template_id ? 'text-[#72bfe8]' : 'text-[#144272]'}>{item.code}</span>
               <span className="rounded-full bg-black/10 px-2 py-0.5">{item.badge}</span>
             </div>
             <div className="mt-1.5 text-xs font-bold leading-snug">{item.short}</div>
@@ -260,14 +260,14 @@ export function ShabibLegalFormsTab() {
               <button
                 type="button"
                 onClick={switchToFormMode}
-                className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mode === 'form' ? 'bg-[#101823] text-[#8ec0e2] border-[#101823]' : 'bg-white text-ink border-line'}`}
+                className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mode === 'form' ? 'bg-[#0A192F] text-[#72bfe8] border-[#0A192F]' : 'bg-white text-ink border-line'}`}
               >
                 <Sparkles size={12} className="inline mr-1" /> Fillable Form ({placeholders.length})
               </button>
               <button
                 type="button"
                 onClick={switchToEditMode}
-                className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mode === 'edit' ? 'bg-[#101823] text-[#8ec0e2] border-[#101823]' : 'bg-white text-ink border-line'}`}
+                className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mode === 'edit' ? 'bg-[#0A192F] text-[#72bfe8] border-[#0A192F]' : 'bg-white text-ink border-line'}`}
               >
                 <FileCode2 size={12} className="inline mr-1" /> Edit Template
               </button>
@@ -309,7 +309,7 @@ export function ShabibLegalFormsTab() {
 
           {/* Export Buttons */}
           <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
-            <button disabled={!!exporting} type="button" onClick={() => void doExport('docx')} className="btn bg-[#101823] text-[#8ec0e2] hover:bg-[#1c2a3a] justify-center text-xs">
+            <button disabled={!!exporting} type="button" onClick={() => void doExport('docx')} className="btn bg-[#0A192F] text-[#72bfe8] hover:bg-[#12284a] justify-center text-xs">
               <FileText size={13} /> {exporting === 'docx' ? 'Exporting…' : 'Word (.docx)'}
             </button>
             <button disabled={!!exporting} type="button" onClick={() => void doExport('jpeg')} className="btn green justify-center text-xs">
@@ -326,9 +326,9 @@ export function ShabibLegalFormsTab() {
 
         {/* Live Document Sheet Preview */}
         <div className="lg:col-span-7 rounded-xl border border-line bg-white p-6 shadow-xs overflow-auto max-h-[680px]">
-          <div className="border-b-2 border-[#235576] pb-3 mb-4 flex items-center justify-between">
+          <div className="border-b-2 border-[#144272] pb-3 mb-4 flex items-center justify-between">
             <div>
-              <div className="text-xs font-extrabold uppercase tracking-widest text-[#101823]">SWK PROPERTIES L.L.C.</div>
+              <div className="text-xs font-extrabold uppercase tracking-widest text-[#0A192F]">SWK PROPERTIES L.L.C.</div>
               <div className="text-[11px] text-muted">RERA ORN 51517 · DET Licence 1511391 · Live Editable Document Preview</div>
             </div>
             <span className="rounded-full bg-[#f0fdf4] px-2.5 py-0.5 text-[10.5px] font-bold text-[#166534]">Word · JPEG · PDF Ready</span>

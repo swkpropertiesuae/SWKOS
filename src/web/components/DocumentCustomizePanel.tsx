@@ -209,7 +209,7 @@ export function DocumentCustomizePanel({
     <aside className="no-print rounded-2xl border border-line bg-card p-3.5 grid gap-3" aria-label="View, Hide and Edit Document Controls">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <SlidersHorizontal size={16} className="text-[#235576] shrink-0" />
+          <SlidersHorizontal size={16} className="text-[#144272] shrink-0" />
           <div className="min-w-0">
             <div className="text-[13.5px] font-bold text-ink truncate">View · Hide · Edit</div>
             <div className="text-[11px] text-muted">
@@ -233,7 +233,7 @@ export function DocumentCustomizePanel({
         <button
           type="button"
           className={`flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold border-0 cursor-pointer transition-colors ${
-            editMode ? 'bg-[#101823] text-white shadow-xs' : 'bg-transparent text-muted hover:text-ink'
+            editMode ? 'bg-[#0A192F] text-white shadow-xs' : 'bg-transparent text-muted hover:text-ink'
           }`}
           onClick={() => onToggleEditMode(true)}
         >
@@ -242,7 +242,7 @@ export function DocumentCustomizePanel({
         <button
           type="button"
           className={`flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold border-0 cursor-pointer transition-colors ${
-            !editMode ? 'bg-[#235576] text-white shadow-xs' : 'bg-transparent text-muted hover:text-ink'
+            !editMode ? 'bg-[#144272] text-white shadow-xs' : 'bg-transparent text-muted hover:text-ink'
           }`}
           onClick={() => onToggleEditMode(false)}
         >
@@ -251,7 +251,7 @@ export function DocumentCustomizePanel({
       </div>
 
       {editMode && (
-        <div className="rounded-xl border border-[#235576]/30 bg-[#f4f7fa] px-3 py-2 text-[11.5px] text-[#101823]">
+        <div className="rounded-xl border border-[#144272]/30 bg-[#f4f7fa] px-3 py-2 text-[11.5px] text-[#0A192F]">
           Click any dashed field on the document to edit its text directly. Switch to <b>Final Preview</b> to inspect the exact client copy before downloading or sending.
         </div>
       )}
@@ -261,7 +261,7 @@ export function DocumentCustomizePanel({
         <button
           type="button"
           className={`flex-1 flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-semibold border cursor-pointer ${
-            tab === 'sections' ? 'bg-[#101823] text-white border-[#101823]' : 'bg-card text-muted border-line hover:text-ink'
+            tab === 'sections' ? 'bg-[#0A192F] text-white border-[#0A192F]' : 'bg-card text-muted border-line hover:text-ink'
           }`}
           onClick={() => setTab('sections')}
         >
@@ -271,7 +271,7 @@ export function DocumentCustomizePanel({
           <button
             type="button"
             className={`flex-1 flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-semibold border cursor-pointer ${
-              tab === 'blocks' ? 'bg-[#101823] text-white border-[#101823]' : 'bg-card text-muted border-line hover:text-ink'
+              tab === 'blocks' ? 'bg-[#0A192F] text-white border-[#0A192F]' : 'bg-card text-muted border-line hover:text-ink'
             }`}
             onClick={() => setTab('blocks')}
           >
@@ -281,7 +281,7 @@ export function DocumentCustomizePanel({
         <button
           type="button"
           className={`flex-1 flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-semibold border cursor-pointer ${
-            tab === 'letterhead' ? 'bg-[#101823] text-white border-[#101823]' : 'bg-card text-muted border-line hover:text-ink'
+            tab === 'letterhead' ? 'bg-[#0A192F] text-white border-[#0A192F]' : 'bg-card text-muted border-line hover:text-ink'
           }`}
           onClick={() => setTab('letterhead')}
         >
@@ -295,9 +295,9 @@ export function DocumentCustomizePanel({
           {/* Document Sections */}
           <div className="grid gap-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#235576]">Document sections</span>
+              <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#144272]">Document sections</span>
               <div className="flex gap-1.5 text-[10.5px]">
-                <button type="button" className="text-[#235576] hover:underline bg-transparent border-0 p-0 cursor-pointer" onClick={() => setShowMany(entitySections.map(s => s.key), true)}>Show all</button>
+                <button type="button" className="text-[#144272] hover:underline bg-transparent border-0 p-0 cursor-pointer" onClick={() => setShowMany(entitySections.map(s => s.key), true)}>Show all</button>
                 <span className="text-muted">·</span>
                 <button type="button" className="text-muted hover:underline bg-transparent border-0 p-0 cursor-pointer" onClick={() => setShowMany(entitySections.map(s => s.key), false)}>Hide all</button>
               </div>
@@ -314,7 +314,7 @@ export function DocumentCustomizePanel({
                   }`}
                 >
                   <span className="truncate">{s.label}</span>
-                  {on ? <Eye size={13} className="text-[#235576] shrink-0" /> : <EyeOff size={13} className="text-muted shrink-0" />}
+                  {on ? <Eye size={13} className="text-[#144272] shrink-0" /> : <EyeOff size={13} className="text-muted shrink-0" />}
                 </button>
               )
             })}
@@ -323,7 +323,7 @@ export function DocumentCustomizePanel({
           {/* Individual Metadata Rows */}
           {metaKeys.length > 0 && (
             <div className="grid gap-1.5 border-t border-line pt-2.5">
-              <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#235576]">Metadata fields</span>
+              <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#144272]">Metadata fields</span>
               {metaKeys.map(k => {
                 const hidden = customization.hiddenMetaKeys.includes(k)
                 return (
@@ -336,7 +336,7 @@ export function DocumentCustomizePanel({
                     }`}
                   >
                     <span className="truncate">{k}</span>
-                    {!hidden ? <Eye size={12} className="text-[#235576] shrink-0" /> : <EyeOff size={12} className="text-muted shrink-0" />}
+                    {!hidden ? <Eye size={12} className="text-[#144272] shrink-0" /> : <EyeOff size={12} className="text-muted shrink-0" />}
                   </button>
                 )
               })}
@@ -346,7 +346,7 @@ export function DocumentCustomizePanel({
           {/* Individual Line-Item Rows */}
           {rowLabels.length > 0 && (
             <div className="grid gap-1.5 border-t border-line pt-2.5">
-              <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#235576]">Line items ({rowLabels.length})</span>
+              <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#144272]">Line items ({rowLabels.length})</span>
               {rowLabels.map((lbl, idx) => {
                 const hidden = customization.hiddenRowIndexes.includes(idx)
                 return (
@@ -359,7 +359,7 @@ export function DocumentCustomizePanel({
                     }`}
                   >
                     <span className="truncate">{idx + 1}. {lbl}</span>
-                    {!hidden ? <Eye size={12} className="text-[#235576] shrink-0" /> : <EyeOff size={12} className="text-muted shrink-0" />}
+                    {!hidden ? <Eye size={12} className="text-[#144272] shrink-0" /> : <EyeOff size={12} className="text-muted shrink-0" />}
                   </button>
                 )
               })}
@@ -369,9 +369,9 @@ export function DocumentCustomizePanel({
           {/* Letterhead & Footer Chrome Toggles */}
           <div className="grid gap-1.5 border-t border-line pt-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#235576]">Letterhead &amp; footer</span>
+              <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#144272]">Letterhead &amp; footer</span>
               <div className="flex gap-1.5 text-[10.5px]">
-                <button type="button" className="text-[#235576] hover:underline bg-transparent border-0 p-0 cursor-pointer" onClick={() => setShowMany(CHROME_TOGGLES.map(c => c.key), true)}>All</button>
+                <button type="button" className="text-[#144272] hover:underline bg-transparent border-0 p-0 cursor-pointer" onClick={() => setShowMany(CHROME_TOGGLES.map(c => c.key), true)}>All</button>
                 <span className="text-muted">·</span>
                 <button type="button" className="text-muted hover:underline bg-transparent border-0 p-0 cursor-pointer" onClick={() => setShowMany(CHROME_TOGGLES.map(c => c.key), false)}>None</button>
               </div>
@@ -388,7 +388,7 @@ export function DocumentCustomizePanel({
                   }`}
                 >
                   <span className="truncate">{c.label}</span>
-                  {on ? <Eye size={13} className="text-[#235576] shrink-0" /> : <EyeOff size={13} className="text-muted shrink-0" />}
+                  {on ? <Eye size={13} className="text-[#144272] shrink-0" /> : <EyeOff size={13} className="text-muted shrink-0" />}
                 </button>
               )
             })}
@@ -400,13 +400,13 @@ export function DocumentCustomizePanel({
       {tab === 'blocks' && hasBlocks && (
         <div className={`grid gap-1.5 overflow-auto pr-0.5 ${compact ? 'max-h-[340px]' : 'max-h-[64vh]'}`}>
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#235576]">
+            <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#144272]">
               Document blocks ({htmlBlocks.length})
             </span>
             <div className="flex gap-1.5 text-[10.5px]">
               <button
                 type="button"
-                className="text-[#235576] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                className="text-[#144272] hover:underline bg-transparent border-0 p-0 cursor-pointer"
                 onClick={() => onChange({ ...customization, hiddenBlockIds: [] })}
               >
                 Show all
@@ -443,7 +443,7 @@ export function DocumentCustomizePanel({
                       <button
                         type="button"
                         title="Edit block HTML/text"
-                        className="rounded p-1 bg-transparent border border-line text-muted hover:text-[#235576] cursor-pointer"
+                        className="rounded p-1 bg-transparent border border-line text-muted hover:text-[#144272] cursor-pointer"
                         onClick={() => {
                           if (isEditing) {
                             setEditingBlockIdx(null)
@@ -462,7 +462,7 @@ export function DocumentCustomizePanel({
                       className="rounded p-1 bg-transparent border border-line cursor-pointer"
                       onClick={() => toggleBlock(blk.id)}
                     >
-                      {hidden ? <EyeOff size={12} className="text-muted" /> : <Eye size={12} className="text-[#235576]" />}
+                      {hidden ? <EyeOff size={12} className="text-muted" /> : <Eye size={12} className="text-[#144272]" />}
                     </button>
                   </div>
                 </div>

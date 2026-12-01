@@ -40,7 +40,7 @@ type Promo = { id: number; version: number; title: string; eyebrow?: string; tab
 type Status = { config: { repo: string; branch: string; tokenSet: boolean; hookSet: boolean }; last: Record<string, any> | null; published: number; hot: number; promotions: number; siteUpdates?: any; problems: string[] }
 
 const aed = (n: number) => 'AED ' + Math.round(n || 0).toLocaleString('en-US')
-const statusDot = (l: Listing) => (l.purpose === 'off-plan' ? '#8ec0e2' : l.status === 'sold' || l.status === 'rented' ? '#dc2626' : l.status === 'reserved' ? '#f59e0b' : '#62c584')
+const statusDot = (l: Listing) => (l.purpose === 'off-plan' ? '#72bfe8' : l.status === 'sold' || l.status === 'rented' ? '#dc2626' : l.status === 'reserved' ? '#f59e0b' : '#62c584')
 const statusText = (l: Listing) => (l.purpose === 'off-plan' ? 'Off-Plan Launch' : l.purpose === 'rent' ? 'For Rent' : l.status === 'available' ? 'For Sale · Ready' : l.status)
 const beds = (l: Listing) => (l.property_type === 'Office' ? 'Commercial' : !l.bedrooms ? 'Studio' : `${l.bedrooms} ${l.bedrooms === 1 ? 'Bed' : 'Beds'}`)
 
@@ -57,24 +57,24 @@ function ListingCard({ l, canEdit, onToggle, onShare }: { l: Listing; canEdit: b
           />
         ) : <div className="grid size-full place-items-center text-[12px] text-[#5b6778]">No image yet</div>}
         <div className="pointer-events-none absolute left-3.5 top-3.5 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#101823]/82 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white backdrop-blur-md"><span className="size-1.5 rounded-[2px]" style={{ background: statusDot(l) }} aria-hidden="true" />{statusText(l)}</span>
-          {l.hot_offer && <span className="inline-flex items-center gap-1 rounded-full bg-[#101823] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8ec0e2]"><Flame size={11} /> Hot offer</span>}
-          {l.video_url && <span className="inline-flex items-center gap-1 rounded-full bg-[#101823]/85 px-2.5 py-1 text-[10px] font-semibold text-white"><Film size={10} /> Video</span>}
-          {(l.virtual_tour_url || l.model_3d_url) && <span className="inline-flex items-center gap-1 rounded-full bg-[#101823]/85 px-2.5 py-1 text-[10px] font-semibold text-[#8ec0e2]"><Box size={10} /> 3D</span>}
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#0A192F]/82 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white backdrop-blur-md"><span className="size-1.5 rounded-[2px]" style={{ background: statusDot(l) }} aria-hidden="true" />{statusText(l)}</span>
+          {l.hot_offer && <span className="inline-flex items-center gap-1 rounded-full bg-[#0A192F] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#72bfe8]"><Flame size={11} /> Hot offer</span>}
+          {l.video_url && <span className="inline-flex items-center gap-1 rounded-full bg-[#0A192F]/85 px-2.5 py-1 text-[10px] font-semibold text-white"><Film size={10} /> Video</span>}
+          {(l.virtual_tour_url || l.model_3d_url) && <span className="inline-flex items-center gap-1 rounded-full bg-[#0A192F]/85 px-2.5 py-1 text-[10px] font-semibold text-[#72bfe8]"><Box size={10} /> 3D</span>}
           {!l.published && <span className="rounded-full bg-white/92 px-2.5 py-1 text-[10px] font-medium text-[#121212]">Hidden</span>}
         </div>
         <div className="absolute right-3.5 top-3.5 flex items-center gap-1.5">
           {canEdit && (
             <button type="button" onClick={() => onToggle('hot_offer')} aria-pressed={l.hot_offer} aria-label={l.hot_offer ? 'Remove hot offer' : 'Promote as hot offer'} title={l.hot_offer ? 'Remove hot offer' : 'Promote as hot offer'}
-              className={`flex size-8 cursor-pointer items-center justify-center rounded-full border-0 backdrop-blur-md transition-colors ${l.hot_offer ? 'bg-[#101823] text-[#8ec0e2]' : 'bg-white/92 text-[#121212] hover:bg-[#101823] hover:text-[#8ec0e2]'}`}><Flame size={14} /></button>
+              className={`flex size-8 cursor-pointer items-center justify-center rounded-full border-0 backdrop-blur-md transition-colors ${l.hot_offer ? 'bg-[#0A192F] text-[#72bfe8]' : 'bg-white/92 text-[#121212] hover:bg-[#0A192F] hover:text-[#72bfe8]'}`}><Flame size={14} /></button>
           )}
-          <button type="button" onClick={onShare} aria-label="Share with client" title="Share with client" className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/92 text-[#121212] backdrop-blur-md transition-colors hover:bg-[#101823] hover:text-[#8ec0e2]"><Share2 size={14} /></button>
+          <button type="button" onClick={onShare} aria-label="Share with client" title="Share with client" className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/92 text-[#121212] backdrop-blur-md transition-colors hover:bg-[#0A192F] hover:text-[#72bfe8]"><Share2 size={14} /></button>
           {canEdit && (
             <button type="button" onClick={() => onToggle('published')} aria-pressed={l.published} aria-label={l.published ? 'Hide from website' : 'Show on website'} title={l.published ? 'Hide from website' : 'Show on website'}
-              className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/92 text-[#121212] backdrop-blur-md transition-colors hover:bg-[#101823] hover:text-[#8ec0e2]">{l.published ? <Eye size={14} /> : <EyeOff size={14} />}</button>
+              className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/92 text-[#121212] backdrop-blur-md transition-colors hover:bg-[#0A192F] hover:text-[#72bfe8]">{l.published ? <Eye size={14} /> : <EyeOff size={14} />}</button>
           )}
         </div>
-        {canEdit && <Link to={`/e/website_listings/${l.id}`} aria-label={`Edit ${l.title}`} className="absolute bottom-3.5 right-3.5 flex size-11 translate-y-2 items-center justify-center rounded-full bg-white text-[#121212] opacity-0 shadow-lg transition-all duration-300 hover:bg-[#101823] hover:text-[#8ec0e2] group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100"><Pencil size={15} /></Link>}
+        {canEdit && <Link to={`/e/website_listings/${l.id}`} aria-label={`Edit ${l.title}`} className="absolute bottom-3.5 right-3.5 flex size-11 translate-y-2 items-center justify-center rounded-full bg-white text-[#121212] opacity-0 shadow-lg transition-all duration-300 hover:bg-[#0A192F] hover:text-[#72bfe8] group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100"><Pencil size={15} /></Link>}
       </div>
       <div className="flex flex-1 flex-col justify-between p-5">
         <div>
@@ -103,7 +103,7 @@ function PromoCard({ p, canEdit, onToggle }: { p: Promo; canEdit: boolean; onTog
       <div className="relative w-40 shrink-0 bg-[#efe9dd] sm:w-52">{p.image && <img src={websiteImage(p.image)} alt="" loading="lazy" className="size-full object-cover" />}</div>
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-5">
         <div className="web-eyebrow truncate">{p.eyebrow || p.tab}</div>
-        <Link to={`/e/website_promotions/${p.id}`} className="text-[17px] font-medium leading-tight tracking-[-0.025em] text-[#101823] no-underline hover:text-[#235576]">{p.title}</Link>
+        <Link to={`/e/website_promotions/${p.id}`} className="text-[17px] font-medium leading-tight tracking-[-0.025em] text-[#0A192F] no-underline hover:text-[#144272]">{p.title}</Link>
         <div className="text-[13px] text-[#3d4a51]">{[p.price_guide, p.plan_highlight].filter(Boolean).join(' · ')}</div>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
           <span className={`web-pill ${p.active ? 'mint' : ''}`}>{p.active ? 'Live' : 'Paused'}</span>
@@ -249,14 +249,14 @@ export default function WebsiteStudioPage() {
       </section>
 
       <section className="web-card mb-8 flex flex-wrap items-center gap-4 p-5" aria-live="polite">
-        {st?.config.tokenSet ? <CheckCircle2 size={20} className="text-[#235576]" /> : <AlertTriangle size={20} className="text-[#b45309]" />}
+        {st?.config.tokenSet ? <CheckCircle2 size={20} className="text-[#144272]" /> : <AlertTriangle size={20} className="text-[#b45309]" />}
         <div className="min-w-0 flex-1 text-[13.5px] text-[#3d4a51]">
           {st?.config.tokenSet
-            ? <>Connected to live deployment pipeline · branch <b className="text-[#101823]">{st.config.branch}</b>. Publishing commits listings, promotions &amp; live site updates automatically.</>
+            ? <>Connected to live deployment pipeline · branch <b className="text-[#0A192F]">{st.config.branch}</b>. Publishing commits listings, promotions &amp; live site updates automatically.</>
             : <>Website auto-deploy credentials are not configured yet; live CMS feed is active and changes sync once deployment is enabled by an administrator.</>}
           {st?.problems.length ? <div className="mt-1 text-[#b45309]">Needs attention: {st.problems.slice(0, 3).join(' · ')}</div> : null}
         </div>
-        {st?.last && <div className="flex items-center gap-2 text-[12px] text-[#5b676e]"><GitCommitHorizontal size={15} />Last: {st.last.status} {new Date(st.last.at).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', dateStyle: 'medium', timeStyle: 'short' })}{st.last.by ? ` · ${st.last.by}` : ''}{safeLastUrl && <a href={safeLastUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center text-[#101823] hover:text-[#235576]">commit <ArrowUpRight size={12} /></a>}</div>}
+        {st?.last && <div className="flex items-center gap-2 text-[12px] text-[#5b676e]"><GitCommitHorizontal size={15} />Last: {st.last.status} {new Date(st.last.at).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', dateStyle: 'medium', timeStyle: 'short' })}{st.last.by ? ` · ${st.last.by}` : ''}{safeLastUrl && <a href={safeLastUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center text-[#0A192F] hover:text-[#144272]">commit <ArrowUpRight size={12} /></a>}</div>}
       </section>
 
       <div className="mb-6 flex flex-wrap items-center gap-2" role="tablist" aria-label="Website content">
@@ -303,32 +303,32 @@ export default function WebsiteStudioPage() {
       {tab === 'updates' && (
         <form onSubmit={saveUpdates} className="web-card p-6 space-y-4">
           <div>
-            <h2 className="m-0 text-lg font-bold text-[#101823]">Live Website Announcement Bar &amp; Offer Updates</h2>
+            <h2 className="m-0 text-lg font-bold text-[#0A192F]">Live Website Announcement Bar &amp; Offer Updates</h2>
             <p className="m-0 mt-1 text-xs text-[#5b676e]">Updates live site banners on <b>swkpropertiesuae.com</b> on deploy and publishes immediately to the website CMS feed.</p>
           </div>
-          <label className="block text-xs font-bold text-[#101823]">
+          <label className="block text-xs font-bold text-[#0A192F]">
             Top Announcement Bar Text
             <input className="input mt-1" value={siteForm.announcement} onChange={e => setSiteForm({ ...siteForm, announcement: e.target.value })} />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-bold text-[#101823]">
+            <label className="block text-xs font-bold text-[#0A192F]">
               Offer Badge
               <input className="input mt-1" value={siteForm.hero_offer_badge} onChange={e => setSiteForm({ ...siteForm, hero_offer_badge: e.target.value })} />
             </label>
-            <label className="block text-xs font-bold text-[#101823]">
+            <label className="block text-xs font-bold text-[#0A192F]">
               Offer Headline
               <input className="input mt-1" value={siteForm.hero_offer_title} onChange={e => setSiteForm({ ...siteForm, hero_offer_title: e.target.value })} />
             </label>
-            <label className="block text-xs font-bold text-[#101823]">
+            <label className="block text-xs font-bold text-[#0A192F]">
               CTA Button Label
               <input className="input mt-1" value={siteForm.hero_offer_cta_label} onChange={e => setSiteForm({ ...siteForm, hero_offer_cta_label: e.target.value })} />
             </label>
-            <label className="block text-xs font-bold text-[#101823]">
+            <label className="block text-xs font-bold text-[#0A192F]">
               CTA Target Path
               <input className="input mt-1" value={siteForm.hero_offer_cta_href} onChange={e => setSiteForm({ ...siteForm, hero_offer_cta_href: e.target.value })} />
             </label>
           </div>
-          <label className="block text-xs font-bold text-[#101823]">
+          <label className="block text-xs font-bold text-[#0A192F]">
             Offer Subtitle / Details
             <textarea className="input mt-1 min-h-[70px]" value={siteForm.hero_offer_subtitle} onChange={e => setSiteForm({ ...siteForm, hero_offer_subtitle: e.target.value })} />
           </label>
@@ -344,7 +344,7 @@ export default function WebsiteStudioPage() {
         <div className="grid gap-6 lg:grid-cols-12">
           {canEdit && (
             <form onSubmit={createCampaign} className="lg:col-span-5 web-card p-5 space-y-3">
-              <h2 className="m-0 text-base font-bold text-[#101823] flex items-center gap-2"><Megaphone size={16} /> Schedule Social Media Post / Campaign</h2>
+              <h2 className="m-0 text-base font-bold text-[#0A192F] flex items-center gap-2"><Megaphone size={16} /> Schedule Social Media Post / Campaign</h2>
               <input className="input" required placeholder="Campaign Title *" value={socialForm.title} onChange={e => setSocialForm({ ...socialForm, title: e.target.value })} />
               <div className="grid grid-cols-2 gap-2.5">
                 <CustomSelect className="select" value={socialForm.channel} onChange={e => setSocialForm({ ...socialForm, channel: e.target.value })}>
@@ -366,10 +366,10 @@ export default function WebsiteStudioPage() {
               return (
                 <div key={c.id} className="web-card p-4 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <b className="text-sm text-[#101823]">{c.title}</b>
+                    <b className="text-sm text-[#0A192F]">{c.title}</b>
                     <span className="web-pill mint">{c.channel} · {c.status}</span>
                   </div>
-                  {c.offer_highlight && <div className="font-semibold text-[#235576]">{c.offer_highlight}</div>}
+                  {c.offer_highlight && <div className="font-semibold text-[#144272]">{c.offer_highlight}</div>}
                   <p className="m-0 text-[#3d4a51] whitespace-pre-wrap">{c.caption}</p>
                   <div className="text-[#5b676e] pt-1">
                     Publish: {c.publish_date}

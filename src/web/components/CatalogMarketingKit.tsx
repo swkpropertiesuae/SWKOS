@@ -293,7 +293,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
   return (
     <div className="flex flex-col gap-5">
       {/* Corporate SWK Header + Instant Document Downloads */}
-      <div className="rounded-2xl p-5 text-white shadow-md" style={{ background: 'linear-gradient(135deg, #101823 0%, #1d3951 62%, #235576 100%)', border: '1px solid rgba(123,181,219,0.35)' }}>
+      <div className="rounded-2xl p-5 text-white shadow-md" style={{ background: 'linear-gradient(135deg, #0A192F 0%, #1d3951 62%, #144272 100%)', border: '1px solid rgba(123,181,219,0.35)' }}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider" style={{ background: 'rgba(255,255,255,0.12)', color: '#cfe6f7' }}>
@@ -312,7 +312,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer border"
               style={{
                 background: showCustomize || hasCustomOverrides ? '#ffffff' : 'rgba(255,255,255,0.14)',
-                color: showCustomize || hasCustomOverrides ? '#101823' : '#ffffff',
+                color: showCustomize || hasCustomOverrides ? '#0A192F' : '#ffffff',
                 borderColor: 'rgba(255,255,255,0.3)',
               }}
             >
@@ -323,7 +323,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               disabled={busyAction === 'brochure'}
               onClick={() => void runDownload('brochure', buildDownloadUrl(kit.brochureUrl, kit.generatedBrochureUrl), `${slug}-brochure.pdf`, true)}
               className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer border-0"
-              style={{ background: '#ffffff', color: '#101823' }}
+              style={{ background: '#ffffff', color: '#0A192F' }}
             >
               <FileText size={14} /> {busyAction === 'brochure' ? 'Building PDF…' : 'Brochure PDF'}
             </button>
@@ -361,10 +361,10 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
 
       {/* Collapsible View / Hide / Edit Customizer for Brochure PDF, Payment Plan PDF & PPTX */}
       {showCustomize && (
-        <div className="rounded-2xl border border-[#d6dee6] bg-[#f4f7fa] p-4 space-y-4">
+        <div className="rounded-2xl border border-[#d5e3ee] bg-[#f4f7fa] p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-extrabold uppercase tracking-wider text-[#101823]">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-[#0A192F]">
                 Customize Brochure, Payment Plan &amp; Deck Before Download
               </div>
               <div className="text-[11.5px] text-[#4a5568]">
@@ -374,7 +374,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
             <button
               type="button"
               onClick={() => setCustom(DEFAULT_KIT_CUSTOM)}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#d6dee6] bg-white px-2.5 py-1 text-xs font-semibold text-[#101823] cursor-pointer hover:bg-[#eef3f8]"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#d5e3ee] bg-white px-2.5 py-1 text-xs font-semibold text-[#0A192F] cursor-pointer hover:bg-[#eef3f8]"
             >
               <RotateCcw size={12} /> Reset
             </button>
@@ -390,8 +390,8 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
                   onClick={() => setCustom(c => ({ ...c, [key]: !c[key] }))}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border cursor-pointer transition-colors ${
                     on
-                      ? 'bg-[#101823] text-white border-[#101823]'
-                      : 'bg-white text-[#4a5568] border-[#d6dee6] line-through opacity-75'
+                      ? 'bg-[#0A192F] text-white border-[#0A192F]'
+                      : 'bg-white text-[#4a5568] border-[#d5e3ee] line-through opacity-75'
                   }`}
                 >
                   {on ? <Eye size={12} /> : <EyeOff size={12} />} {label}
@@ -402,7 +402,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-bold text-[#101823]">Prepared For (Client Name)</span>
+              <span className="font-bold text-[#0A192F]">Prepared For (Client Name)</span>
               <input
                 className="input bg-white"
                 value={custom.clientName}
@@ -412,7 +412,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               />
             </label>
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-bold text-[#101823]">Custom Brochure / Deck Title</span>
+              <span className="font-bold text-[#0A192F]">Custom Brochure / Deck Title</span>
               <input
                 className="input bg-white"
                 value={custom.customTitle}
@@ -422,7 +422,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               />
             </label>
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-bold text-[#101823]">Custom Subtitle</span>
+              <span className="font-bold text-[#0A192F]">Custom Subtitle</span>
               <input
                 className="input bg-white"
                 value={custom.customSubtitle}
@@ -432,7 +432,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               />
             </label>
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-bold text-[#101823]">Header Tagline</span>
+              <span className="font-bold text-[#0A192F]">Header Tagline</span>
               <input
                 className="input bg-white"
                 value={custom.headerTagline}
@@ -442,7 +442,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               />
             </label>
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-bold text-[#101823]">Promo Headline Override</span>
+              <span className="font-bold text-[#0A192F]">Promo Headline Override</span>
               <input
                 className="input bg-white"
                 value={custom.customPromoHeadline}
@@ -452,7 +452,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               />
             </label>
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-bold text-[#101823]">Footer Note Override</span>
+              <span className="font-bold text-[#0A192F]">Footer Note Override</span>
               <input
                 className="input bg-white"
                 value={custom.footerNote}
@@ -462,7 +462,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               />
             </label>
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-bold text-[#101823]">Color Theme Preset</span>
+              <span className="font-bold text-[#0A192F]">Color Theme Preset</span>
               <select
                 className="select bg-white"
                 value={custom.preset}
@@ -475,7 +475,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               </select>
             </label>
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-bold text-[#101823]">Cover Layout</span>
+              <span className="font-bold text-[#0A192F]">Cover Layout</span>
               <select
                 className="select bg-white"
                 value={custom.layout}
@@ -507,7 +507,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               type="button"
               onClick={() => setSection(t.k)}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold border cursor-pointer transition-colors ${
-                active ? 'bg-[#101823] text-white border-[#101823]' : 'bg-white text-ink border-line hover:bg-soft'
+                active ? 'bg-[#0A192F] text-white border-[#0A192F]' : 'bg-white text-ink border-line hover:bg-soft'
               }`}
             >
               <Icon size={13} /> {t.label}
@@ -527,7 +527,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
             <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 ${!custom.showAmenities ? 'opacity-45' : ''}`}>
               {kit.amenities.map((a, i) => (
                 <div key={i} className="flex items-center gap-2 rounded-xl bg-soft border border-line/60 px-3 py-2 text-xs font-medium text-ink">
-                  <CheckCircle2 size={14} className="text-[#235576] shrink-0" />
+                  <CheckCircle2 size={14} className="text-[#144272] shrink-0" />
                   <span>{a}</span>
                 </div>
               ))}
@@ -541,7 +541,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
                 <ul className={`m-0 p-0 list-none flex flex-col gap-1.5 ${!custom.showPromo ? 'opacity-45' : ''}`}>
                   {kit.promo.benefits.map((b, i) => (
                     <li key={i} className="text-xs text-body flex items-start gap-2">
-                      <span className="text-[#235576] font-bold">▸</span>
+                      <span className="text-[#144272] font-bold">▸</span>
                       <span>{b}</span>
                     </li>
                   ))}
@@ -555,7 +555,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               <div className="text-xs font-extrabold uppercase tracking-wider text-muted">
                 {kit.emirate} Government Fees &amp; Payment Milestones
               </div>
-              <span className="rounded-full bg-[#f4f7fa] border border-[#d6dee6] px-2.5 py-0.5 text-[11px] font-bold text-[#101823]">
+              <span className="rounded-full bg-[#f4f7fa] border border-[#d5e3ee] px-2.5 py-0.5 text-[11px] font-bold text-[#0A192F]">
                 {kit.emirateFeeSummary.registrationFeePct}% {kit.emirate === 'Abu Dhabi' ? 'ADM' : 'DLD'}
               </span>
             </div>
@@ -591,7 +591,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               </div>
               <div className="rounded-xl bg-soft p-2.5">
                 <div className="text-[10.5px] uppercase text-muted font-bold">UAE Golden Visa</div>
-                <div className="font-bold text-[#235576] mt-0.5">{kit.emirateFeeSummary.goldenVisaEligible ? '10-Year Visa Eligible' : 'AED 2M+ Portfolio Eligible'}</div>
+                <div className="font-bold text-[#144272] mt-0.5">{kit.emirateFeeSummary.goldenVisaEligible ? '10-Year Visa Eligible' : 'AED 2M+ Portfolio Eligible'}</div>
               </div>
             </div>
           </div>
@@ -639,7 +639,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
                   type="button"
                   onClick={() => setPlatformIdx(idx)}
                   className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${
-                    idx === platformIdx ? 'bg-[#101823] text-white border-[#101823]' : 'bg-soft text-ink border-line hover:bg-white'
+                    idx === platformIdx ? 'bg-[#0A192F] text-white border-[#0A192F]' : 'bg-soft text-ink border-line hover:bg-white'
                   }`}
                 >
                   {p.channel}
@@ -650,35 +650,35 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               <button
                 type="button"
                 onClick={() => setLang('english')}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold border cursor-pointer ${lang === 'english' ? 'bg-[#235576] text-white border-[#235576]' : 'bg-white text-ink border-line'}`}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold border cursor-pointer ${lang === 'english' ? 'bg-[#144272] text-white border-[#144272]' : 'bg-white text-ink border-line'}`}
               >
                 English
               </button>
               <button
                 type="button"
                 onClick={() => setLang('arabic')}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold border cursor-pointer ${lang === 'arabic' ? 'bg-[#235576] text-white border-[#235576]' : 'bg-white text-ink border-line'}`}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold border cursor-pointer ${lang === 'arabic' ? 'bg-[#144272] text-white border-[#144272]' : 'bg-white text-ink border-line'}`}
               >
                 العربية
               </button>
             </div>
           </div>
 
-          <div dir={lang === 'arabic' ? 'rtl' : 'ltr'} className="rounded-xl border border-[#d6dee6] bg-[#f4f7fa] p-4 flex flex-col gap-2">
+          <div dir={lang === 'arabic' ? 'rtl' : 'ltr'} className="rounded-xl border border-[#d5e3ee] bg-[#f4f7fa] p-4 flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#235576]">{activeDraft.label}</div>
+              <div className="text-xs font-bold uppercase tracking-wider text-[#144272]">{activeDraft.label}</div>
               {draftEdits[draftKey] && (
                 <button
                   type="button"
                   onClick={() => setDraftEdits(prev => { const next = { ...prev }; delete next[draftKey]; return next })}
-                  className="text-[11px] font-semibold text-[#235576] underline bg-transparent border-0 cursor-pointer"
+                  className="text-[11px] font-semibold text-[#144272] underline bg-transparent border-0 cursor-pointer"
                 >
                   Reset draft
                 </button>
               )}
             </div>
             <input
-              className="input bg-white text-sm font-bold text-[#101823]"
+              className="input bg-white text-sm font-bold text-[#0A192F]"
               value={editedHeadline}
               onChange={e => setDraftEdits(prev => ({ ...prev, [draftKey]: { headline: e.target.value, body: editedBody } }))}
               aria-label="Draft headline"
@@ -689,7 +689,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               onChange={e => setDraftEdits(prev => ({ ...prev, [draftKey]: { headline: editedHeadline, body: e.target.value } }))}
               aria-label="Draft body"
             />
-            <div className="text-xs font-semibold text-[#235576] pt-1">CTA: {activeVariant.cta}</div>
+            <div className="text-xs font-semibold text-[#144272] pt-1">CTA: {activeVariant.cta}</div>
           </div>
 
           <div className="flex flex-wrap gap-2">

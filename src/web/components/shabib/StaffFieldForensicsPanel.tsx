@@ -185,7 +185,7 @@ export function StaffFieldForensicsPanel() {
             <p className="m-0 text-xs text-muted">Tasks assigned to you by Owner / Leadership — tick off as you complete each task today.</p>
           </div>
           {isVerifier && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#101823] px-3 py-1 text-[11px] font-bold text-[#8ec0e2]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#0A192F] px-3 py-1 text-[11px] font-bold text-[#72bfe8]">
               <ShieldCheck size={12} /> Designated Site-Visit Verification Authority
             </span>
           )}
@@ -223,7 +223,7 @@ export function StaffFieldForensicsPanel() {
                   <button
                     type="button"
                     onClick={() => setActiveTask({ id: t.id, title: t.title })}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#101823] px-2.5 py-1 text-[10.5px] font-bold text-[#8ec0e2] hover:bg-[#1c2a3a] cursor-pointer"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#0A192F] px-2.5 py-1 text-[10.5px] font-bold text-[#72bfe8] hover:bg-[#12284a] cursor-pointer"
                   >
                     <MessageSquarePlus size={11} />
                     <span>Follow Up{t._followup_count > 0 ? ` (${t._followup_count})` : ''}</span>
@@ -256,7 +256,7 @@ export function StaffFieldForensicsPanel() {
               Pin your live GPS location, attach unit photos, log whom you met, owner/3rd-party full details, asking/final price, cheques &amp; closing outcome.
             </p>
           </div>
-          <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#101823] text-[#8ec0e2] hover:bg-[#1c2a3a] text-xs">
+          <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#0A192F] text-[#72bfe8] hover:bg-[#12284a] text-xs">
             <Plus size={14} /> {showForm ? 'Close Form' : 'Submit Forensic Visit / Viewing'}
           </button>
         </div>
@@ -321,7 +321,7 @@ export function StaffFieldForensicsPanel() {
             <div key={r.id} className="rounded-2xl border border-line bg-white p-3.5 text-xs space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-mono font-bold text-[#235576] mr-2">{r.report_no}</span>
+                  <span className="font-mono font-bold text-[#144272] mr-2">{r.report_no}</span>
                   <b className="text-ink">{r.building_or_project || r.community}{r.unit_no ? ` · Unit ${r.unit_no}` : ''}</b>
                   <span className="ml-2 text-muted">({r.report_type} · {r.outcome} · {r.verification_status})</span>
                 </div>

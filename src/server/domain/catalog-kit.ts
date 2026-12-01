@@ -1140,8 +1140,8 @@ export function buildCatalogDeckPptx(
 
   assertCatalogPublicSafe(slides, `PPTX Deck (${effTitle})`)
   return buildPptxBuffer(slides, {
-    primary: hexNoHash(theme.primaryHex, '101823'),
-    accent: hexNoHash(theme.accentHex, '235576'),
+    primary: hexNoHash(theme.primaryHex, '0A192F'),
+    accent: hexNoHash(theme.accentHex, '144272'),
     surface: hexNoHash(theme.surfaceHex, 'F4F7FA'),
     ink: hexNoHash(theme.inkHex, '1A202C'),
   })

@@ -4,7 +4,7 @@ import { useMeta } from '../lib/meta'
 
 /**
  * Official 3-column SWK Corporate Letterhead Footer matching SWK_Properties_Corporate_Letterhead.docx:
- *   - Horizontal #D6DEE6 divider with centered hollow #235576 diamond
+ *   - Horizontal #D5E3EE divider with centered hollow #144272 diamond
  *   - 3 Columns: HEADQUARTERS | DIRECT CONTACT | REGULATORY
  *   - Optional custom note + Full-bleed reversed bottom architectural bar
  * Supports granular View / Hide / Edit overrides via `customization`.

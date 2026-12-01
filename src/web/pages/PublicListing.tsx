@@ -98,7 +98,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
 
   if (!resolved.length) {
     return (
-      <div className="grid aspect-[16/10] place-items-center rounded-2xl bg-[#0f2a33] text-sm text-[#d4a752]">
+      <div className="grid aspect-[16/10] place-items-center rounded-2xl bg-[#0a192f] text-sm text-[#72bfe8]">
         SWK Private Portfolio Photography Available Upon Request
       </div>
     )
@@ -106,7 +106,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
 
   return (
     <div className="grid gap-3">
-      <div className="relative overflow-hidden rounded-2xl bg-[#0f2a33] border border-[#d4a752]/25 shadow-lg group">
+      <div className="relative overflow-hidden rounded-2xl bg-[#0a192f] border border-[#72bfe8]/25 shadow-lg group">
         <img
           src={resolved[i]}
           alt={`${title} — watermarked photo ${i + 1} of ${resolved.length}`}
@@ -114,14 +114,14 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
           onClick={() => setLightbox(true)}
           onContextMenu={e => e.preventDefault()}
         />
-        <div className="pointer-events-none absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#0f2a33]/92 border border-[#d4a752]/45 px-3 py-1 text-[11px] font-bold text-[#d4a752]">
+        <div className="pointer-events-none absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#0a192f]/92 border border-[#72bfe8]/45 px-3 py-1 text-[11px] font-bold text-[#72bfe8]">
           <ShieldCheck size={13} /> SWK Logo &amp; Crest Watermarked
         </div>
         <button
           type="button"
           aria-label="Open fullscreen gallery"
           onClick={() => setLightbox(true)}
-          className="absolute bottom-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#0b1824]/85 border border-white/20 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer hover:bg-[#d4a752] hover:text-[#0b1824] transition-colors"
+          className="absolute bottom-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#071324]/85 border border-white/20 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer hover:bg-[#72bfe8] hover:text-[#071324] transition-colors"
         >
           <Maximize2 size={13} /> Fullscreen ({i + 1}/{resolved.length})
         </button>
@@ -131,7 +131,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
               type="button"
               aria-label="Previous photo"
               onClick={() => setI((i - 1 + resolved.length) % resolved.length)}
-              className="absolute left-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#0b1824]/80 text-white shadow-lg cursor-pointer hover:bg-[#d4a752] hover:text-[#0b1824] transition-colors"
+              className="absolute left-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#071324]/80 text-white shadow-lg cursor-pointer hover:bg-[#72bfe8] hover:text-[#071324] transition-colors"
             >
               <ChevronLeft size={20} />
             </button>
@@ -139,7 +139,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
               type="button"
               aria-label="Next photo"
               onClick={() => setI((i + 1) % resolved.length)}
-              className="absolute right-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#0b1824]/80 text-white shadow-lg cursor-pointer hover:bg-[#d4a752] hover:text-[#0b1824] transition-colors"
+              className="absolute right-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#071324]/80 text-white shadow-lg cursor-pointer hover:bg-[#72bfe8] hover:text-[#071324] transition-colors"
             >
               <ChevronRight size={20} />
             </button>
@@ -155,7 +155,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
               type="button"
               onClick={() => setI(idx)}
               className={`relative overflow-hidden rounded-xl border-2 p-0 cursor-pointer bg-transparent transition-all ${
-                idx === i ? 'border-[#d4a752] ring-2 ring-[#d4a752]/30' : 'border-transparent opacity-70 hover:opacity-100'
+                idx === i ? 'border-[#72bfe8] ring-2 ring-[#72bfe8]/30' : 'border-transparent opacity-70 hover:opacity-100'
               }`}
             >
               <img src={src} alt={`Thumbnail ${idx + 1}`} className="aspect-[16/10] w-full object-cover block" />
@@ -165,7 +165,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
       )}
 
       {lightbox && (
-        <div className="fixed inset-0 z-50 bg-[#0f2a33]/96 backdrop-blur-xs flex flex-col items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#0a192f]/96 backdrop-blur-xs flex flex-col items-center justify-center p-4">
           <button
             type="button"
             aria-label="Close fullscreen gallery"
@@ -177,11 +177,11 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
           <img
             src={resolved[i]}
             alt={title}
-            className="max-h-[82vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl border border-[#d4a752]/30"
+            className="max-h-[82vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl border border-[#72bfe8]/30"
           />
           <div className="mt-4 flex items-center gap-4 text-white">
             <button type="button" onClick={() => setI((i - 1 + resolved.length) % resolved.length)} className="rounded-full bg-white/10 px-4 py-2 text-xs font-bold text-white border border-white/20 cursor-pointer">Previous</button>
-            <span className="font-mono text-xs text-[#f3d27a]">{i + 1} / {resolved.length} · SWK Watermarked</span>
+            <span className="font-mono text-xs text-[#b3dcf4]">{i + 1} / {resolved.length} · SWK Watermarked</span>
             <button type="button" onClick={() => setI((i + 1) % resolved.length)} className="rounded-full bg-white/10 px-4 py-2 text-xs font-bold text-white border border-white/20 cursor-pointer">Next</button>
           </div>
         </div>
@@ -215,12 +215,12 @@ function DubaiInvestmentCalculator({ price, purpose, roiPercent, emirate }: { pr
     <div className="rounded-2xl border border-[#e3d9c6] bg-white p-5 sm:p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#0b1f2a] text-[#f3d27a]">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#071324] text-[#b3dcf4]">
             <Calculator size={17} />
           </span>
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#8a621c]">{isAbuDhabi ? 'ABU DHABI' : 'DUBAI'} FINANCIAL ADVISORY</div>
-            <h3 className="m-0 text-[17px] font-bold text-[#0b1f2a]">UAE Mortgage, {isAbuDhabi ? 'ADM 2%' : 'DLD 4%'} Fee &amp; Yield Estimator</h3>
+            <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#144272]">{isAbuDhabi ? 'ABU DHABI' : 'DUBAI'} FINANCIAL ADVISORY</div>
+            <h3 className="m-0 text-[17px] font-bold text-[#071324]">UAE Mortgage, {isAbuDhabi ? 'ADM 2%' : 'DLD 4%'} Fee &amp; Yield Estimator</h3>
           </div>
         </div>
         {goldenVisa && (
@@ -235,41 +235,41 @@ function DubaiInvestmentCalculator({ price, purpose, roiPercent, emirate }: { pr
           <div className="flex justify-between text-xs font-semibold text-[#334155] mb-1">
             <span>Down Payment</span><span className="font-mono">{downPct}% ({fmtAed(downPayment)})</span>
           </div>
-          <input type="range" min={15} max={80} step={5} value={downPct} onChange={e => setDownPct(Number(e.target.value))} className="w-full accent-[#0b1f2a]" />
+          <input type="range" min={15} max={80} step={5} value={downPct} onChange={e => setDownPct(Number(e.target.value))} className="w-full accent-[#071324]" />
         </div>
         <div>
           <div className="flex justify-between text-xs font-semibold text-[#334155] mb-1">
             <span>Interest Rate</span><span className="font-mono">{ratePct.toFixed(2)}% p.a.</span>
           </div>
-          <input type="range" min={3.25} max={7.5} step={0.25} value={ratePct} onChange={e => setRatePct(Number(e.target.value))} className="w-full accent-[#0b1f2a]" />
+          <input type="range" min={3.25} max={7.5} step={0.25} value={ratePct} onChange={e => setRatePct(Number(e.target.value))} className="w-full accent-[#071324]" />
         </div>
         <div>
           <div className="flex justify-between text-xs font-semibold text-[#334155] mb-1">
             <span>Mortgage Tenure</span><span className="font-mono">{years} Years</span>
           </div>
-          <input type="range" min={5} max={25} step={5} value={years} onChange={e => setYears(Number(e.target.value))} className="w-full accent-[#0b1f2a]" />
+          <input type="range" min={5} max={25} step={5} value={years} onChange={e => setYears(Number(e.target.value))} className="w-full accent-[#071324]" />
         </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl bg-[#0b1f2a] p-4 text-white">
+        <div className="rounded-2xl bg-[#071324] p-4 text-white">
           <div className="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">Est. Monthly Payment</div>
-          <div className="mt-1 font-mono text-xl font-bold text-[#f3d27a]">{fmtAed(monthly)}</div>
+          <div className="mt-1 font-mono text-xl font-bold text-[#b3dcf4]">{fmtAed(monthly)}</div>
           <div className="text-[11px] text-slate-300 mt-0.5">Loan {fmtAed(loan)}</div>
         </div>
-        <div className="rounded-2xl bg-[#f8f5ef] border border-[#e6e0d4] p-4">
+        <div className="rounded-2xl bg-[#f4f8fc] border border-[#dce6f0] p-4">
           <div className="text-[11px] uppercase tracking-wider text-[#64748b] font-semibold">{isAbuDhabi ? 'ADM Registration (2%)' : 'DLD Transfer (4%)'}</div>
-          <div className="mt-1 font-mono text-lg font-bold text-[#0b1f2a]">{fmtAed(dldFee)}</div>
+          <div className="mt-1 font-mono text-lg font-bold text-[#071324]">{fmtAed(dldFee)}</div>
           <div className="text-[11px] text-[#64748b] mt-0.5">{isAbuDhabi ? 'Abu Dhabi DMT / ADM Fee' : `+ Trustee fee ${fmtAed(trusteeFee)}`}</div>
         </div>
-        <div className="rounded-2xl bg-[#f8f5ef] border border-[#e6e0d4] p-4">
+        <div className="rounded-2xl bg-[#f4f8fc] border border-[#dce6f0] p-4">
           <div className="text-[11px] uppercase tracking-wider text-[#64748b] font-semibold">Est. Gross Rental Yield</div>
           <div className="mt-1 font-mono text-lg font-bold text-emerald-700">{estYield.toFixed(1)}% / yr</div>
           <div className="text-[11px] text-[#64748b] mt-0.5">~{fmtAed(estAnnualRent)} annual rent</div>
         </div>
-        <div className="rounded-2xl bg-[#f8f5ef] border border-[#e6e0d4] p-4">
+        <div className="rounded-2xl bg-[#f4f8fc] border border-[#dce6f0] p-4">
           <div className="text-[11px] uppercase tracking-wider text-[#64748b] font-semibold">Total Upfront Cash</div>
-          <div className="mt-1 font-mono text-lg font-bold text-[#0b1f2a]">{fmtAed(downPayment + dldFee + trusteeFee)}</div>
+          <div className="mt-1 font-mono text-lg font-bold text-[#071324]">{fmtAed(downPayment + dldFee + trusteeFee)}</div>
           <div className="text-[11px] text-[#64748b] mt-0.5">Down payment + DLD + Trustee</div>
         </div>
       </div>
@@ -330,9 +330,9 @@ export function PublicListing() {
   if (err) {
     return (
       <div className="grid min-h-screen place-items-center p-6 text-center" style={pageBg}>
-        <div className="max-w-md rounded-2xl border border-[#d6dee6] bg-white p-10 shadow-xl">
+        <div className="max-w-md rounded-2xl border border-[#d5e3ee] bg-white p-10 shadow-xl">
           <img src={BRAND.appIcon} alt="SWK Properties" className="mx-auto h-16 w-16 rounded-2xl shadow-md mb-4" />
-          <h1 className="m-0 text-2xl font-bold text-[#101823]">Brochure Link Unavailable</h1>
+          <h1 className="m-0 text-2xl font-bold text-[#0A192F]">Brochure Link Unavailable</h1>
           <p className="mt-2 text-sm text-[#4a5568]">{err}</p>
           <a className="btn green mt-5 no-underline" href="https://www.swkpropertiesuae.com">Visit SWK Properties Dubai</a>
         </div>
@@ -342,7 +342,7 @@ export function PublicListing() {
 
   if (!data) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#101823] text-white">
+      <div className="grid min-h-screen place-items-center bg-[#0A192F] text-white">
         <div className="text-center">
           <img src={BRAND.appIcon} alt="" className="mx-auto h-16 w-16 rounded-2xl shadow-lg mb-4 animate-pulse" />
           <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#7bb5db]">PREPARING SWK LUXURY BROCHURE…</div>
@@ -357,9 +357,9 @@ export function PublicListing() {
   const totalPortfolioValue = data.items.reduce((s, it) => s + (Number(it.price) || 0), 0)
 
   return (
-    <div className="min-h-screen text-[#101823]" style={pageBg}>
+    <div className="min-h-screen text-[#0A192F]" style={pageBg}>
       {/* Sticky Luxury Concierge Header */}
-      <header className="no-print sticky top-0 z-30 border-b border-[#235576]/40 bg-[#101823] text-white">
+      <header className="no-print sticky top-0 z-30 border-b border-[#144272]/40 bg-[#0A192F] text-white">
         <div className="mx-auto flex h-[74px] max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <div className="min-w-0">
@@ -390,7 +390,7 @@ export function PublicListing() {
                 href={wa(a.phone, `Hello ${a.name}, I am reviewing the SWK Private Brochure (${data.title || 'Selected Properties'}).`)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#d4a752] px-4 py-2 text-xs font-extrabold text-[#0b1824] no-underline hover:bg-[#e5be6d]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#72bfe8] px-4 py-2 text-xs font-extrabold text-[#071324] no-underline hover:bg-[#e5be6d]"
               >
                 WhatsApp {a.name.split(' ')[0]}
               </a>
@@ -400,7 +400,7 @@ export function PublicListing() {
       </header>
 
       {/* Full-Bleed Architectural Cover Hero */}
-      <section className="relative overflow-hidden bg-[#0b1824] text-white">
+      <section className="relative overflow-hidden bg-[#071324] text-white">
         <img src={heroBg} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-40 scale-[1.02]" />
         <div
           aria-hidden="true"
@@ -408,7 +408,7 @@ export function PublicListing() {
           style={{ background: 'linear-gradient(180deg, rgba(11,24,36,0.72) 0%, rgba(11,24,36,0.62) 45%, rgba(11,24,36,0.96) 100%)' }}
         />
         <div className="relative z-10 mx-auto max-w-[1320px] px-4 sm:px-8 py-14 sm:py-20">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#d4a752]/50 bg-[#d4a752]/15 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#f3d27a]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#72bfe8]/50 bg-[#72bfe8]/15 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#b3dcf4]">
             <Sparkles size={13} />
             {data.client_name ? `PRIVATELY CURATED FOR ${data.client_name.toUpperCase()}` : 'SWK PRIVATE CLIENT BROCHURE'}
           </div>
@@ -420,18 +420,18 @@ export function PublicListing() {
           </p>
 
           <div className="mt-8 grid gap-3 sm:grid-cols-3 max-w-2xl">
-            <div className="rounded-xl border border-white/15 bg-[#0f2a33]/85 px-4 py-3">
-              <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#d4a752] font-bold">Curated Residences</div>
+            <div className="rounded-xl border border-white/15 bg-[#0a192f]/85 px-4 py-3">
+              <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#72bfe8] font-bold">Curated Residences</div>
               <div className="mt-1 font-mono text-2xl font-bold">{data.items.length} {data.items.length === 1 ? 'Property' : 'Properties'}</div>
             </div>
             {totalPortfolioValue > 0 && (
-              <div className="rounded-xl border border-white/15 bg-[#0f2a33]/85 px-4 py-3">
-                <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#d4a752] font-bold">Portfolio Value</div>
+              <div className="rounded-xl border border-white/15 bg-[#0a192f]/85 px-4 py-3">
+                <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#72bfe8] font-bold">Portfolio Value</div>
                 <div className="mt-1 font-mono text-2xl font-bold">{fmtAed(totalPortfolioValue)}</div>
               </div>
             )}
-            <div className="rounded-xl border border-white/15 bg-[#0f2a33]/85 px-4 py-3">
-              <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#d4a752] font-bold">Brokerage Assurance</div>
+            <div className="rounded-xl border border-white/15 bg-[#0a192f]/85 px-4 py-3">
+              <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#72bfe8] font-bold">Brokerage Assurance</div>
               <div className="mt-1 font-mono text-lg font-bold">RERA ORN {data.company.orn}</div>
             </div>
           </div>
@@ -450,22 +450,22 @@ export function PublicListing() {
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#ece5d8] pb-5">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-[#0b1f2a] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#f3d27a]">{it.purpose}</span>
-                        {it.type && <span className="rounded-full bg-[#f4efe4] border border-[#e3d9c6] px-3 py-1 text-[11px] font-bold text-[#0b1f2a]">{it.type}</span>}
-                        {it.reference && <span className="rounded-full bg-[#f8f5ef] border border-[#e3d9c6] px-3 py-1 font-mono text-[11px] font-semibold text-[#475569]">REF {it.reference}</span>}
+                        <span className="rounded-full bg-[#071324] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#b3dcf4]">{it.purpose}</span>
+                        {it.type && <span className="rounded-full bg-[#f4efe4] border border-[#e3d9c6] px-3 py-1 text-[11px] font-bold text-[#071324]">{it.type}</span>}
+                        {it.reference && <span className="rounded-full bg-[#f4f8fc] border border-[#e3d9c6] px-3 py-1 font-mono text-[11px] font-semibold text-[#475569]">REF {it.reference}</span>}
                         {it.rera_permit_no && <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 font-mono text-[11px] font-semibold text-emerald-800">Trakheesi {it.rera_permit_no}</span>}
                       </div>
-                      <h2 className="m-0 mt-3 text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#0b1f2a]">{it.title}</h2>
+                      <h2 className="m-0 mt-3 text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#071324]">{it.title}</h2>
                       {it.location && (
                         <p className="m-0 mt-1.5 flex items-center gap-1.5 text-[14.5px] text-[#475569]">
-                          <MapPin size={15} className="text-[#b78328] shrink-0" />
+                          <MapPin size={15} className="text-[#2c74b3] shrink-0" />
                           <span>{it.location}{it.developer ? ` · Developed by ${it.developer}` : ''}</span>
                         </p>
                       )}
                     </div>
                     {it.price_label && (
-                      <div className="rounded-2xl border border-[#d4a752]/40 bg-gradient-to-br from-[#0b1f2a] to-[#143040] px-5 py-3 text-right text-white shadow-md">
-                        <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#f3d27a]">Asking Price</div>
+                      <div className="rounded-2xl border border-[#72bfe8]/40 bg-gradient-to-br from-[#071324] to-[#143040] px-5 py-3 text-right text-white shadow-md">
+                        <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#b3dcf4]">Asking Price</div>
                         <div className="font-mono text-2xl font-bold tracking-tight mt-0.5">{it.price_label}</div>
                         {it.price_per_sqft && (
                           <div className="font-mono text-[11.5px] text-slate-300 mt-0.5">AED {it.price_per_sqft.toLocaleString('en-US')} / sq ft</div>
@@ -503,7 +503,7 @@ export function PublicListing() {
                     <div className="grid gap-6 md:grid-cols-12">
                       {it.description.length > 0 && (
                         <div className={it.features.length > 0 ? 'md:col-span-7' : 'md:col-span-12'}>
-                          <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8a621c] mb-2">RESIDENCE NARRATIVE</div>
+                          <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#144272] mb-2">RESIDENCE NARRATIVE</div>
                           <div className="space-y-3 text-[15px] leading-[1.7] text-[#334155]">
                             {it.description.map((para, k) => <p key={k} className="m-0">{para}</p>)}
                           </div>
@@ -511,10 +511,10 @@ export function PublicListing() {
                       )}
                       {it.features.length > 0 && (
                         <div className={it.description.length > 0 ? 'md:col-span-5' : 'md:col-span-12'}>
-                          <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8a621c] mb-2.5">SIGNATURE AMENITIES &amp; HIGHLIGHTS</div>
+                          <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#144272] mb-2.5">SIGNATURE AMENITIES &amp; HIGHLIGHTS</div>
                           <ul className="m-0 p-0 list-none grid gap-2">
                             {it.features.map(f => (
-                              <li key={f} className="flex items-center gap-2.5 rounded-xl bg-[#f8f5ef] border border-[#ebe3d3] px-3 py-2 text-[13.5px] font-medium text-[#0b1f2a]">
+                              <li key={f} className="flex items-center gap-2.5 rounded-xl bg-[#f4f8fc] border border-[#ebe3d3] px-3 py-2 text-[13.5px] font-medium text-[#071324]">
                                 <CheckCircle2 size={15} className="text-[#0e9f6e] shrink-0" />
                                 <span>{f}</span>
                               </li>
@@ -528,10 +528,10 @@ export function PublicListing() {
                   {/* 4. Interactive 3D & 360° Experience (Live Developer 3D Tour + SWK Architectural Cutaway) */}
                   <div id={`model-3d-${idx}`} className="flex flex-col gap-4">
                     {(it.tour || it.model_3d_url) && (
-                      <div className="rounded-2xl overflow-hidden border border-[#d4a752]/35 bg-[#0f2a33] p-3 shadow-lg">
+                      <div className="rounded-2xl overflow-hidden border border-[#72bfe8]/35 bg-[#0a192f] p-3 shadow-lg">
                         <div className="px-2 pb-2.5 flex items-center justify-between gap-2 text-white">
                           <div>
-                            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#f3d27a]">INTERACTIVE 360° / 3D PROJECT TOUR</div>
+                            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#b3dcf4]">INTERACTIVE 360° / 3D PROJECT TOUR</div>
                             <div className="text-sm font-semibold">{it.title}</div>
                           </div>
                         </div>
@@ -623,11 +623,11 @@ export function PublicListing() {
           {/* Sticky Private Client Advisor Concierge Sidebar */}
           <aside className="no-print flex flex-col gap-6 lg:sticky lg:top-24">
             {a && (
-              <div className="rounded-2xl border border-[#d4a752]/35 bg-[#0f2a33] p-6 text-center text-white shadow-lg">
-                <div className="mx-auto flex size-24 items-center justify-center overflow-hidden rounded-full border-2 border-[#d4a752] bg-[#132a3c] text-2xl font-bold text-[#f3d27a] shadow-lg">
+              <div className="rounded-2xl border border-[#72bfe8]/35 bg-[#0a192f] p-6 text-center text-white shadow-lg">
+                <div className="mx-auto flex size-24 items-center justify-center overflow-hidden rounded-full border-2 border-[#72bfe8] bg-[#132a3c] text-2xl font-bold text-[#b3dcf4] shadow-lg">
                   {a.photo ? <img src={a.photo} alt={a.name} className="size-full object-cover object-top" /> : a.name.split(' ').map(x => x[0]).slice(0, 2).join('')}
                 </div>
-                <div className="mt-3 text-[11px] font-bold uppercase tracking-[0.18em] text-[#f3d27a]">DEDICATED PRIVATE ADVISOR</div>
+                <div className="mt-3 text-[11px] font-bold uppercase tracking-[0.18em] text-[#b3dcf4]">DEDICATED PRIVATE ADVISOR</div>
                 <div className="mt-1 text-xl font-bold text-white">{a.name}</div>
                 <div className="text-xs text-slate-300 mt-0.5">{a.title}</div>
                 <div className="mt-5 grid gap-2.5">
@@ -635,7 +635,7 @@ export function PublicListing() {
                     href={wa(a.phone, `Hello ${a.name}, I would like to arrange a private viewing for ${data.title || 'the SWK portfolio'}.`)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#d4a752] px-4 py-2.5 text-sm font-extrabold text-[#0b1824] no-underline hover:bg-[#e5be6d]"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#72bfe8] px-4 py-2.5 text-sm font-extrabold text-[#071324] no-underline hover:bg-[#e5be6d]"
                   >
                     WhatsApp Direct
                   </a>
@@ -651,8 +651,8 @@ export function PublicListing() {
 
             <form id="enquire" onSubmit={e => void enquire(e)} className="rounded-2xl border border-[#e3d9c6] bg-white p-6 shadow-md grid gap-3.5">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a621c]">PRIVATE CONCIERGE</div>
-                <h3 className="m-0 mt-1 text-lg font-bold text-[#0b1f2a]">Request Private Viewing or Offer Pack</h3>
+                <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#144272]">PRIVATE CONCIERGE</div>
+                <h3 className="m-0 mt-1 text-lg font-bold text-[#071324]">Request Private Viewing or Offer Pack</h3>
               </div>
               {sent ? (
                 <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-sm font-medium text-emerald-900">
@@ -664,7 +664,7 @@ export function PublicListing() {
                   <input className="input" required type="tel" placeholder="Mobile / WhatsApp (+971 ...)" aria-label="Phone" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
                   <input className="input" type="email" placeholder="Email Address (optional)" aria-label="E-mail" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
                   {form.item && (
-                    <div className="rounded-xl bg-[#f8f5ef] px-3 py-2 text-xs text-[#334155]">
+                    <div className="rounded-xl bg-[#f4f8fc] px-3 py-2 text-xs text-[#334155]">
                       Selected Residence: <strong>{form.item}</strong>
                     </div>
                   )}
@@ -684,7 +684,7 @@ export function PublicListing() {
       </main>
 
       {/* SWK Corporate Footer */}
-      <footer className="border-t border-[#235576]/40 bg-[#101823] py-10 px-4 text-center text-white">
+      <footer className="border-t border-[#144272]/40 bg-[#0A192F] py-10 px-4 text-center text-white">
         <div className="mx-auto max-w-[1100px] flex flex-col items-center gap-3">
           <img src={BRAND.logoDark} alt="SWK Properties" className="h-10 object-contain" />
           <div className="text-xs text-slate-300 leading-relaxed">
@@ -706,10 +706,10 @@ function SpecBox({ icon, label, value }: { icon: React.ReactNode; label: string;
   return (
     <div className="rounded-2xl border border-[#ebe3d3] bg-[#faf7f1] px-4 py-3">
       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748b]">
-        <span className="text-[#8a621c]">{icon}</span>
+        <span className="text-[#144272]">{icon}</span>
         <span>{label}</span>
       </div>
-      <div className="mt-1.5 text-[14.5px] font-bold text-[#0b1f2a]">{value}</div>
+      <div className="mt-1.5 text-[14.5px] font-bold text-[#071324]">{value}</div>
     </div>
   )
 }

@@ -200,7 +200,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
                           <button
                             type="button"
                             onClick={() => setFollowUpTask({ id: r.id, title: r._title || r.title })}
-                            className="inline-flex items-center gap-1 rounded-full border-0 bg-[#101823] px-2.5 py-1 text-[11px] font-bold text-[#8ec0e2] hover:bg-[#1c2a3a] cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1 rounded-full border-0 bg-[#0A192F] px-2.5 py-1 text-[11px] font-bold text-[#72bfe8] hover:bg-[#12284a] cursor-pointer whitespace-nowrap"
                           >
                             <MessageSquarePlus size={11} />
                             <span>Follow Up{(r._followup_count ?? 0) > 0 ? ` (${r._followup_count})` : ''}</span>
@@ -303,7 +303,7 @@ function Kanban({ def, field, rows, onOpen, onMoved, onAdd, onFollowUp }: { def:
                       <button
                         type="button"
                         onClick={() => onFollowUp(r)}
-                        className="inline-flex items-center gap-1 rounded-full border-0 bg-[#101823] px-2.5 py-0.5 text-[10.5px] font-bold text-[#8ec0e2] hover:bg-[#1c2a3a] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-full border-0 bg-[#0A192F] px-2.5 py-0.5 text-[10.5px] font-bold text-[#72bfe8] hover:bg-[#12284a] cursor-pointer"
                       >
                         <MessageSquarePlus size={10} /> Follow Up{(r._followup_count ?? 0) > 0 ? ` (${r._followup_count})` : ''}
                         {(r._attachment_count ?? 0) > 0 && <span className="text-white inline-flex items-center gap-0.5"><Paperclip size={9} />{r._attachment_count}</span>}
@@ -399,7 +399,7 @@ function CalendarView({ def, field, month, rows, onMonth, onOpen, onMoved, onAdd
     try { await put(`/api/e/${def.key}/${id}`, { [field.name]: v, version: r.version }, { 'x-swk-audit-reason': `Calendar rescheduled ${field.label} to ${v}` }); onMoved() } catch (e: any) { toast.error(e.message) }
   }
   const statusOpts = def.statusField ? (def.fields.find(f => f.name === def.statusField)?.options ?? []).map(optValue) : []
-  const tone = (r: any) => { const i = statusOpts.indexOf(r[def.statusField ?? '']); return ['#101823', '#166534', '#235576', '#235576', '#b45309', '#5b676e', '#9f1239'][i < 0 ? 0 : i % 7] }
+  const tone = (r: any) => { const i = statusOpts.indexOf(r[def.statusField ?? '']); return ['#0A192F', '#166534', '#144272', '#144272', '#b45309', '#5b676e', '#9f1239'][i < 0 ? 0 : i % 7] }
   const unscheduled = rows.filter(r => !r[field.name]).length
   return (
     <div className="p-3">
@@ -419,7 +419,7 @@ function CalendarView({ def, field, month, rows, onMonth, onOpen, onMoved, onAdd
             <div key={d} className={cls('group min-h-[112px] border-b border-r border-line p-1.5', !inMonth && 'bg-soft/60', over === d && 'ring-2 ring-inset ring-emerald')}
               onDragOver={e => { e.preventDefault(); setOver(d) }} onDragLeave={() => setOver(null)} onDrop={e => { e.preventDefault(); setOver(null); void move(Number(e.dataTransfer.getData('text/plain')), d) }}>
               <div className="mb-1 flex items-center">
-                <span className={cls('flex size-6 items-center justify-center rounded-full text-[12px]', d === today ? 'bg-[#101823] font-semibold text-[#8ec0e2]' : inMonth ? 'text-ink' : 'text-muted')}>{Number(d.slice(8))}</span>
+                <span className={cls('flex size-6 items-center justify-center rounded-full text-[12px]', d === today ? 'bg-[#0A192F] font-semibold text-[#72bfe8]' : inMonth ? 'text-ink' : 'text-muted')}>{Number(d.slice(8))}</span>
                 {onAdd && <button type="button" aria-label={`Add on ${d}`} className="ml-auto flex size-6 items-center justify-center rounded-full border-0 bg-transparent text-muted opacity-0 hover:bg-hover group-hover:opacity-100 focus-visible:opacity-100" onClick={() => onAdd(d)}><Plus size={13} /></button>}
               </div>
               <div className="flex flex-col gap-1">

@@ -32,7 +32,7 @@ const initialsOf = (name: string) => name.replace(/\(.*?\)/g, '').split(/\s+/).f
 export function ProfileAvatar({ name, src, size = 'md', className }: { name: string; src?: string; size?: 'md' | 'lg' | 'xl'; className?: string }) {
   const px = size === 'xl' ? 'size-32 text-3xl' : size === 'lg' ? 'size-24 text-2xl' : 'size-12 text-sm'
   return (
-    <span className={cls('relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#101823] font-semibold tracking-[-0.02em] text-[#8ec0e2]', px, className)}>
+    <span className={cls('relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0A192F] font-semibold tracking-[-0.02em] text-[#72bfe8]', px, className)}>
       {src ? <img src={src} alt="" loading="lazy" className="size-full object-cover object-top" /> : <span aria-hidden="true">{initialsOf(name)}</span>}
     </span>
   )
@@ -53,7 +53,7 @@ export function ProfileCard({ name, role, avatarSrc, coverSrc, bio, stats, links
         return (
           <li key={link.href}>
             <a href={safeHref} target={/^https?:/i.test(safeHref) ? '_blank' : undefined} rel="noopener noreferrer" aria-label={Icon ? link.label : undefined} title={Icon ? link.label : undefined}
-              className={cls('inline-flex items-center justify-center rounded-full text-[#3d4a51] transition-colors hover:bg-[#eef3f8] hover:text-[#235576]', Icon ? 'size-9' : 'h-8 px-3 text-[12px] font-semibold')}>
+              className={cls('inline-flex items-center justify-center rounded-full text-[#3d4a51] transition-colors hover:bg-[#eef3f8] hover:text-[#144272]', Icon ? 'size-9' : 'h-8 px-3 text-[12px] font-semibold')}>
               {Icon ? <Icon size={16} strokeWidth={2} aria-hidden="true" /> : link.label}
             </a>
           </li>
@@ -67,7 +67,7 @@ export function ProfileCard({ name, role, avatarSrc, coverSrc, bio, stats, links
       <div className={cls('web-card flex items-center gap-3 p-4', className)}>
         <ProfileAvatar name={name} src={avatarSrc} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <Heading className="m-0 truncate text-[15px] font-medium text-[#101823]">{name}</Heading>
+          <Heading className="m-0 truncate text-[15px] font-medium text-[#0A192F]">{name}</Heading>
           {role && <span className="truncate text-[12px] text-[#5b676e]">{role}</span>}
         </div>
         {badge}
@@ -87,16 +87,16 @@ export function ProfileCard({ name, role, avatarSrc, coverSrc, bio, stats, links
       <div className="flex flex-col items-center gap-4 px-6 pb-6 text-center">
         <ProfileAvatar name={name} src={avatarSrc} size="lg" className="-mt-12 ring-4 ring-white shadow-[0_10px_28px_rgba(15,42,51,0.14)]" />
         <div className="flex flex-col items-center gap-1.5">
-          <Heading className="m-0 text-[22px] font-medium tracking-[-0.035em] text-[#101823]">{name}</Heading>
+          <Heading className="m-0 text-[22px] font-medium tracking-[-0.035em] text-[#0A192F]">{name}</Heading>
           {role && <span className="text-[10.5px] font-medium uppercase tracking-[0.16em] text-[#5b676e]">{role}</span>}
         </div>
         {bio && <p className="m-0 max-w-[44ch] text-[14px] leading-relaxed text-[#3d4a51]">{bio}</p>}
         {stats && stats.length > 0 && (
-          <dl className="m-0 grid w-full auto-cols-fr grid-flow-col divide-x divide-[#e6e0d4] rounded-2xl border border-[#e6e0d4] py-3">
+          <dl className="m-0 grid w-full auto-cols-fr grid-flow-col divide-x divide-[#dce6f0] rounded-2xl border border-[#dce6f0] py-3">
             {stats.map(stat => (
               <div key={stat.label} className="flex flex-col-reverse items-center gap-1 px-2">
                 <dt className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#5b676e]">{stat.label}</dt>
-                <dd className="m-0 text-[17px] font-medium tabular-nums tracking-[-0.02em] text-[#101823]">{stat.value}</dd>
+                <dd className="m-0 text-[17px] font-medium tabular-nums tracking-[-0.02em] text-[#0A192F]">{stat.value}</dd>
               </div>
             ))}
           </dl>

@@ -298,5 +298,5 @@ html:not([data-ui-customized='1']) .swk-main :is(.text-slate-900, .text-slate-80
 html:not([data-ui-customized='1']) .swk-main :is(.text-slate-700, .text-slate-600, .text-gray-700, .text-gray-600):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-muted); }
 html:not([data-ui-customized='1']) .swk-main :is(.text-slate-500, .text-slate-400, .text-gray-500, .text-gray-400):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-faint); }
 /* in dark mode the old hard-coded navy ink would vanish on the dark panes */
-html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.text-\[\#101823\], .text-\[\#121212\], .text-\[\#0a0b0e\], .text-ink):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-text); }
+html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.text-\[\#0A192F\], .text-\[\#121212\], .text-\[\#0a0b0e\], .text-ink):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-text); }
 html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.text-\[\#5b676e\], .text-\[\#4a4a4a\], .text-\[\#475569\]):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-muted); }
