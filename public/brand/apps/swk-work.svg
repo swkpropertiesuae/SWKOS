@@ -8,7 +8,7 @@
     <linearGradient id="gold-wk" x1="18" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#fff1c2"/>
       <stop offset="50%" stop-color="#e5be67"/>
-      <stop offset="100%" stop-color="#b78328"/>
+      <stop offset="100%" stop-color="#2c74b3"/>
     </linearGradient>
   </defs>
   <rect width="128" height="128" rx="30" fill="url(#bg-wk)"/>

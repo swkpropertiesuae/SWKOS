@@ -15,8 +15,8 @@ type BracketSize = 'sm' | 'md' | 'lg'
 
 const BUTTON_STYLES: Record<BracketVariant, string> = {
   light: 'bg-card text-ink border border-line-strong hover:bg-hover hover:border-ink',
-  dark: 'bg-[#101823] text-white border border-[#101823] hover:bg-[#1c2a3a] hover:border-[#1c2a3a] dark:bg-[#8ec0e2] dark:text-[#101823] dark:border-[#8ec0e2] dark:hover:bg-[#a9cfe9]',
-  white: 'bg-white text-[#101823] border border-[#cbd5e1] hover:bg-[#f8f9fb]',
+  dark: 'bg-[#0A192F] text-white border border-[#0A192F] hover:bg-[#12284a] hover:border-[#12284a] dark:bg-[#72bfe8] dark:text-[#0A192F] dark:border-[#72bfe8] dark:hover:bg-[#a9cfe9]',
+  white: 'bg-white text-[#0A192F] border border-[#cbd5e1] hover:bg-[#f8f9fb]',
 }
 
 const BUTTON_SIZES: Record<BracketSize, string> = {
@@ -103,8 +103,8 @@ export function SectionEyebrow({
     accent === 'emerald'
       ? 'bg-[#166534]'
       : accent === 'mint' || accent === 'gold'
-        ? 'bg-[#235576]'
-        : 'bg-[#101823] dark:bg-[#8ec0e2]'
+        ? 'bg-[#144272]'
+        : 'bg-[#0A192F] dark:bg-[#72bfe8]'
   return (
     <div
       className={cls(
@@ -126,7 +126,7 @@ export function LiveStatusDot({
   onDark?: boolean
   className?: string
 }) {
-  const color = onDark ? 'bg-[#8ec0e2]' : 'bg-[#166534]'
+  const color = onDark ? 'bg-[#72bfe8]' : 'bg-[#166534]'
   return (
     <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full', color, className)} aria-hidden="true" />
   )
@@ -273,7 +273,7 @@ export function SwissCarousel({
           <div className="hidden sm:flex items-center gap-2.5 flex-1 max-w-[220px]">
             <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-line">
               <div
-                className="h-full rounded-full bg-[#101823] dark:bg-[#8ec0e2] transition-all duration-200"
+                className="h-full rounded-full bg-[#0A192F] dark:bg-[#72bfe8] transition-all duration-200"
                 style={{ width: `${Math.max(22, Math.round(progress * 100))}%` }}
               />
             </div>
@@ -290,7 +290,7 @@ export function SwissCarousel({
             onClick={() => scrollByStep(-1)}
             disabled={!canPrev}
             aria-label={`Previous ${ariaLabel}`}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[7px] border border-line bg-card text-ink transition-colors hover:border-ink hover:bg-[#101823] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[7px] border border-line bg-card text-ink transition-colors hover:border-ink hover:bg-[#0A192F] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -299,7 +299,7 @@ export function SwissCarousel({
             onClick={() => scrollByStep(1)}
             disabled={!canNext}
             aria-label={`Next ${ariaLabel}`}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[7px] border border-line bg-card text-ink transition-colors hover:border-ink hover:bg-[#101823] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[7px] border border-line bg-card text-ink transition-colors hover:border-ink hover:bg-[#0A192F] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

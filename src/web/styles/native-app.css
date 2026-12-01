@@ -23,7 +23,7 @@
     left: 0;
     right: 0;
     height: var(--swk-safe-top);
-    background: #101823;
+    background: #0A192F;
     z-index: 2147483000;
     pointer-events: none;
   }
@@ -86,8 +86,8 @@
     max-width: calc(100vw - 32px);
     padding: 9px 16px;
     border-radius: 999px;
-    border: 1px solid rgba(142, 192, 226, 0.45);
-    background: #101823;
+    border: 1px solid rgba(114, 191, 232, 0.45);
+    background: #0A192F;
     color: #ffffff;
     font: 500 13px/1.35 var(--font-sans, system-ui, sans-serif);
     text-align: center;
@@ -106,7 +106,7 @@
     background: #166534;
   }
   .swk-native-notice[data-tone='warn'] {
-    border-color: rgba(142, 192, 226, 0.9);
+    border-color: rgba(114, 191, 232, 0.9);
   }
   .swk-native-notice[data-tone='error'] {
     border-color: rgba(159, 18, 57, 0.9);

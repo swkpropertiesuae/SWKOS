@@ -171,14 +171,14 @@ export default function MarketPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               {/* Left 5 cols: Stock Ticker Card + 15-Year Forecast */}
               <div className="lg:col-span-5 space-y-4">
-                <div className="rounded-2xl p-4 text-white border border-[#235576]/25" style={{ background: 'linear-gradient(135deg, #101823 0%, #101823 100%)' }}>
+                <div className="rounded-2xl p-4 text-white border border-[#144272]/25" style={{ background: 'linear-gradient(135deg, #0A192F 0%, #0A192F 100%)' }}>
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="text-[11px] uppercase tracking-widest text-[#f8f5ef] font-bold">{companionArea.ticker} · {companionArea.segment} Index</div>
+                      <div className="text-[11px] uppercase tracking-widest text-[#f4f8fc] font-bold">{companionArea.ticker} · {companionArea.segment} Index</div>
                       <div className="font-display text-2xl font-bold mt-0.5">{companionArea.name}</div>
                     </div>
                     <div className="text-right">
-                      <div className="font-mono text-2xl font-extrabold text-[#f8f5ef]">AED {num(companionArea.ppsf)}<span className="text-xs font-normal">/sqft</span></div>
+                      <div className="font-mono text-2xl font-extrabold text-[#f4f8fc]">AED {num(companionArea.ppsf)}<span className="text-xs font-normal">/sqft</span></div>
                       <div className="text-xs font-bold text-emerald-300">▲ +{companionArea.yoyPct}% YoY · Yield {companionArea.yieldPct}%</div>
                     </div>
                   </div>
@@ -201,7 +201,7 @@ export default function MarketPage() {
                 <div className="rounded-2xl border border-[#eef3f8] bg-[#ffffff] p-4">
                   <div className="flex items-center justify-between mb-2">
                     <div className="text-xs font-extrabold uppercase tracking-wider text-ink flex items-center gap-1.5">
-                      <TrendingUp size={14} className="text-[#16363f]" /> 15-Year Future Trajectory (2026 → 2041)
+                      <TrendingUp size={14} className="text-[#144272]" /> 15-Year Future Trajectory (2026 → 2041)
                     </div>
                     <Pill tone="oasis">{companionArea.emirate === 'Abu Dhabi' ? 'Abu Dhabi Vision 2030/2040' : 'Dubai 2040 Aligned'}</Pill>
                   </div>
@@ -209,9 +209,9 @@ export default function MarketPage() {
                   <div className="space-y-2">
                     {(companionArea.forecast15Y ?? []).map((f: any) => (
                       <div key={f.year} className="flex items-center justify-between gap-2 text-xs p-2 rounded-xl bg-white border border-[#eef3f8]">
-                        <span className="font-mono font-extrabold text-[#101823] bg-[#f8f5ef]/40 px-2 py-0.5 rounded">{f.year}</span>
+                        <span className="font-mono font-extrabold text-[#0A192F] bg-[#f4f8fc]/40 px-2 py-0.5 rounded">{f.year}</span>
                         <span className="flex-1 text-muted truncate" title={f.catalyst}>{f.catalyst}</span>
-                        <span className="font-mono font-extrabold text-[#16363f]">AED {num(f.projectedPpsf)}/sqft</span>
+                        <span className="font-mono font-extrabold text-[#144272]">AED {num(f.projectedPpsf)}/sqft</span>
                       </div>
                     ))}
                   </div>
@@ -220,7 +220,7 @@ export default function MarketPage() {
 
               {/* Right 7 cols: Top Closing Keywords, Pitch Script, Nearby & Ongoing Projects */}
               <div className="lg:col-span-7 space-y-4">
-                <div className="rounded-2xl border-2 border-[#16363f]/50 bg-[#16363f]/10 p-4">
+                <div className="rounded-2xl border-2 border-[#144272]/50 bg-[#144272]/10 p-4">
                   <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
                     <div className="text-xs font-extrabold uppercase tracking-wider text-ink flex items-center gap-1.5">
                       <Flame size={15} className="text-[#7E3039]" /> Top Closing Keywords to Say on Field Visit
@@ -240,7 +240,7 @@ export default function MarketPage() {
                             toast.error('Clipboard unavailable')
                           }
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#101823] text-[#f8f5ef] hover:opacity-90 transition"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#0A192F] text-[#f4f8fc] hover:opacity-90 transition"
                       >
                         <Sparkles size={11} /> {kw} <Copy size={10} />
                       </button>
@@ -274,7 +274,7 @@ export default function MarketPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="rounded-2xl border border-[#eef3f8] bg-white p-3.5 text-xs space-y-2">
                     <div className="font-extrabold uppercase tracking-wider text-ink flex items-center gap-1.5">
-                      <MapPin size={14} className="text-[#16363f]" /> What’s Nearby ({companionArea.name})
+                      <MapPin size={14} className="text-[#144272]" /> What’s Nearby ({companionArea.name})
                     </div>
                     <div className="flex items-start gap-1.5"><Train size={13} className="text-muted flex-none mt-0.5" /> <span><strong>Metro / Transit:</strong> {companionArea.nearby?.metro}</span></div>
                     <div className="flex items-start gap-1.5"><Landmark size={13} className="text-muted flex-none mt-0.5" /> <span><strong>Landmarks:</strong> {(companionArea.nearby?.landmarks ?? []).join(' · ')}</span></div>
@@ -283,7 +283,7 @@ export default function MarketPage() {
                   </div>
                   <div className="rounded-2xl border border-[#eef3f8] bg-white p-3.5 text-xs space-y-2">
                     <div className="font-extrabold uppercase tracking-wider text-ink flex items-center gap-1.5">
-                      <Building2 size={14} className="text-[#16363f]" /> Ongoing Flagship Projects & Catalysts
+                      <Building2 size={14} className="text-[#144272]" /> Ongoing Flagship Projects & Catalysts
                     </div>
                     <ul className="list-disc pl-4 space-y-1 text-ink font-medium">
                       {(companionArea.ongoingProjects ?? []).map((proj: string) => (
@@ -342,7 +342,7 @@ export default function MarketPage() {
                       </td>
                       <td className="num font-mono text-xs">{num(t.area_sqft)}</td>
                       <td className="num font-bold text-ink">{aed(t.actual_worth, { compact: true })}</td>
-                      <td className="num font-mono font-bold text-[#16363f]">AED {num(t.price_per_sqft)}</td>
+                      <td className="num font-mono font-bold text-[#144272]">AED {num(t.price_per_sqft)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -371,7 +371,7 @@ export default function MarketPage() {
                   <div className="font-bold text-sm text-ink">{n.headline}</div>
                   <p className="text-xs text-muted">{n.summary}</p>
                   {n.client_pitch_talking_point && (
-                    <div className="p-2 rounded-xl bg-white border border-[#eef3f8] text-xs text-[#16363f] font-semibold">
+                    <div className="p-2 rounded-xl bg-white border border-[#eef3f8] text-xs text-[#144272] font-semibold">
                       <strong>Client talking point:</strong> {n.client_pitch_talking_point}
                     </div>
                   )}
@@ -423,11 +423,11 @@ export default function MarketPage() {
                 </div>
                 <div className="p-2.5 rounded-xl bg-white border border-[#eef3f8]">
                   <div className="text-[11px] text-muted">Monthly EMI</div>
-                  <div className="font-display font-extrabold text-sm text-[#16363f]">{aed(mPlan.emi)}/mo</div>
+                  <div className="font-display font-extrabold text-sm text-[#144272]">{aed(mPlan.emi)}/mo</div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white border border-[#eef3f8]">
                   <div className="text-[11px] text-muted">CBUAE DBR Ratio</div>
-                  <div className={`font-display font-bold text-sm ${mPlan.dbrOk ? 'text-[#16363f]' : 'text-[#7E3039]'}`}>
+                  <div className={`font-display font-bold text-sm ${mPlan.dbrOk ? 'text-[#144272]' : 'text-[#7E3039]'}`}>
                     {pct(mPlan.dbr * 100, 1)} {mPlan.dbrOk ? 'Within limit' : 'Above 50%'}
                   </div>
                 </div>
@@ -450,7 +450,7 @@ export default function MarketPage() {
                   {(pulseQ.data?.mortgageBanks ?? []).map((b: any) => (
                     <tr key={b.bank}>
                       <td className="font-bold text-ink">{b.bank}</td>
-                      <td className="num font-mono font-bold text-[#16363f]">{b.fixedRate3Y}%</td>
+                      <td className="num font-mono font-bold text-[#144272]">{b.fixedRate3Y}%</td>
                       <td className="num font-mono">{b.fixedRate5Y}%</td>
                       <td className="num text-xs">{b.preApprovalDays} days</td>
                       <td className="text-xs text-muted max-w-[240px]">{b.highlight}</td>
@@ -489,7 +489,7 @@ export default function MarketPage() {
                 key={em}
                 type="button"
                 onClick={() => { setEmirateFilter(em); setCommVisible(24) }}
-                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${emirateFilter === em ? 'bg-[#235576] text-white border-[#235576]' : 'bg-white text-ink border-[#eef3f8]'}`}
+                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${emirateFilter === em ? 'bg-[#144272] text-white border-[#144272]' : 'bg-white text-ink border-[#eef3f8]'}`}
               >
                 {em}
               </button>
@@ -499,7 +499,7 @@ export default function MarketPage() {
                 key={seg}
                 type="button"
                 onClick={() => { setSegFilter(seg); setCommVisible(24) }}
-                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${segFilter === seg ? 'bg-[#101823] text-white border-[#101823]' : 'bg-white text-ink border-[#eef3f8]'}`}
+                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${segFilter === seg ? 'bg-[#0A192F] text-white border-[#0A192F]' : 'bg-white text-ink border-[#eef3f8]'}`}
               >
                 {seg}
               </button>
@@ -511,7 +511,7 @@ export default function MarketPage() {
             const ours = props.filter(p => matchCommunity(p)?.id === c.id).length
             return (
               <motion.button key={c.id} type="button" onClick={() => { setOpen(c); if (c.code) setCompanionCode(c.code) }} whileTap={{ scale: 0.98 }}
-                className="text-left block w-full rounded-[20px] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#235576]/50"
+                className="text-left block w-full rounded-[20px] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#144272]/50"
                 aria-label={`Open ${c.name} market detail`}>
                 <PhotoCard src={c.image} title={`${c.name} (${c.ticker ?? c.code})`}
                   subtitle={`${c.emirate} · ${aed(c.ppsf)}/sq ft · ${pct(c.yieldPct)} gross · SC AED ${c.serviceCharge}/sq ft`}
@@ -578,7 +578,7 @@ function Ticker({ onPick }: { onPick: (c: Community) => void }) {
             {items.map((c, i) => (
               <button key={`${c.id}-${i}`} type="button" onClick={() => onPick(c)} tabIndex={i >= base.length ? -1 : 0} aria-hidden={i >= base.length || undefined}
                 className="flex items-center gap-2.5 px-5 py-3 whitespace-nowrap border-r border-[#eef3f8] hover:bg-[#ffffff] transition-colors">
-                <span className="font-mono text-[11px] font-bold text-[#16363f]">{c.ticker}</span>
+                <span className="font-mono text-[11px] font-bold text-[#144272]">{c.ticker}</span>
                 <span className="text-[13px] font-semibold text-ink">{c.name}</span>
                 <span className="text-[13px] tabular-nums text-muted">AED {num(c.ppsf)}/sqft</span>
                 <DeltaChip value={yoy(c)} />
@@ -618,7 +618,7 @@ function TrendCard() {
             const on = sel.includes(c.id)
             return (
               <motion.button key={c.id} type="button" layout onClick={() => toggle(c.id)} aria-pressed={on} whileTap={{ scale: 0.95 }}
-                className={cls('inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11.5px] font-semibold border transition-colors', on ? 'text-white' : 'text-ink bg-white border-[#e6e0d4] hover:border-[#235576]')}
+                className={cls('inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11.5px] font-semibold border transition-colors', on ? 'text-white' : 'text-ink bg-white border-[#dce6f0] hover:border-[#144272]')}
                 style={on ? { background: colorOf(c.id), borderColor: colorOf(c.id) } : undefined}>
                 {on ? <Check size={12} /> : <span className="w-2 h-2 rounded-full" style={{ background: colorOf(c.id) }} />}{c.name}
               </motion.button>
@@ -678,7 +678,7 @@ function ScatterCard({ onPick }: { onPick: (c: Community) => void }) {
             <ReferenceLine y={ay} stroke={SWK.champ} strokeDasharray="4 4" />
             <Tooltip cursor={{ strokeDasharray: '3 3' }} content={({ payload }: any) => {
               const p = payload?.[0]?.payload; if (!p) return null
-              return <div className="rounded-xl border border-[#e6e0d4] bg-white px-3 py-2 text-[12px] shadow-lg"><b className="text-ink">{p.name}</b><div className="text-muted">AED {num(p.x)}/sqft · {pct(p.y)} · {num(p.z)} deals</div></div>
+              return <div className="rounded-xl border border-[#dce6f0] bg-white px-3 py-2 text-[12px] shadow-lg"><b className="text-ink">{p.name}</b><div className="text-muted">AED {num(p.x)}/sqft · {pct(p.y)} · {num(p.z)} deals</div></div>
             }} />
             <Scatter data={pts} onClick={(d: any) => { const c = COMMUNITIES.find(x => x.id === (d?.id ?? d?.payload?.id)); if (c) onPick(c) }} animationDuration={900} style={{ cursor: 'pointer' }}>
               {pts.map(p => <Cell key={p.id} fill={p.color} fillOpacity={0.78} stroke="#fff" strokeWidth={2} />)}
@@ -773,9 +773,9 @@ function CommunityDrawer({ c, companion, props, onClose }: { c: Community; compa
   const rent = [{ k: 'Studio', v: c.rentStudio }, { k: '1 BR', v: c.rent1 }, { k: '2 BR', v: c.rent2 }, { k: '3 BR', v: c.rent3 }]
   return (
     <>
-      <motion.div className="fixed inset-0 z-[80] bg-[#101823]/45 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+      <motion.div className="fixed inset-0 z-[80] bg-[#0A192F]/45 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
       <motion.aside role="dialog" aria-modal="true" aria-label={`${c.name} market detail`}
-        className="fixed right-0 top-0 bottom-0 z-[81] w-full sm:w-[560px] bg-[#f8f5ef] shadow-2xl overflow-y-auto"
+        className="fixed right-0 top-0 bottom-0 z-[81] w-full sm:w-[560px] bg-[#f4f8fc] shadow-2xl overflow-y-auto"
         initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', stiffness: 260, damping: 32 }}>
         <div className="relative h-[220px]">
           <motion.div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${c.image})` }} initial={{ scale: 1.12 }} animate={{ scale: 1 }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />
@@ -813,7 +813,7 @@ function CommunityDrawer({ c, companion, props, onClose }: { c: Community; compa
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {(companion.closingKeywords ?? []).map((kw: string) => (
-                  <span key={kw} className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#101823] text-[#f8f5ef]">{kw}</span>
+                  <span key={kw} className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0A192F] text-[#f4f8fc]">{kw}</span>
                 ))}
               </div>
               <p className="text-xs text-muted">{companion.future15YearOutlook}</p>
@@ -836,7 +836,7 @@ function CommunityDrawer({ c, companion, props, onClose }: { c: Community; compa
                   <CartesianGrid stroke="#eef3f8" vertical={false} />
                   <XAxis dataKey="k" tick={{ fontSize: 11, fill: SWK.muted }} axisLine={false} tickLine={false} />
                   <YAxis hide />
-                  <Tooltip cursor={{ fill: '#f8f5ef' }} formatter={(v: any) => [aed(Number(v)), 'Avg rent']} contentStyle={{ borderRadius: 12, fontSize: 12 }} />
+                  <Tooltip cursor={{ fill: '#f4f8fc' }} formatter={(v: any) => [aed(Number(v)), 'Avg rent']} contentStyle={{ borderRadius: 12, fontSize: 12 }} />
                   <RBar dataKey="v" fill="url(#mk-rent)" radius={[8, 8, 0, 0]} animationDuration={900}>
                     <LabelList dataKey="v" position="top" formatter={(v: any) => `${Math.round(Number(v) / 1000)}k`} style={{ fontSize: 11, fill: SWK.ink, fontWeight: 600 }} />
                   </RBar>

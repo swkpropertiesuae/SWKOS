@@ -451,8 +451,8 @@ async function renderDocumentToPdfBuffer(opts: {
   const topStart = opts.include_letterhead ? pageHeight - 108 : pageHeight - 54
   const bottomLimit = opts.include_letterhead ? 78 : 46
 
-  const NAVY = rgb(16 / 255, 24 / 255, 35 / 255)
-  const BLUE = rgb(35 / 255, 85 / 255, 118 / 255)
+  const NAVY = rgb(10 / 255, 25 / 255, 47 / 255)
+  const BLUE = rgb(20 / 255, 66 / 255, 114 / 255)
   const INK = rgb(26 / 255, 32 / 255, 44 / 255)
 
   let page = pdfDoc.addPage([pageWidth, pageHeight])

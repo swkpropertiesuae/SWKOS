@@ -116,7 +116,7 @@ try {
   ok('splash hidden once the first screen painted', (await calls()).includes('SplashScreen.hide'))
   ok('back button listener registered', await page.evaluate(() => (window.__listeners['App.backButton'] || []).length === 1))
 
-  // 2. Safe areas: petrol strip behind the status bar, header below it, dock above the gesture bar.
+  // 2. Safe areas: brand navy strip behind the status bar, header below it, dock above the gesture bar.
   const geo = await page.evaluate(() => {
     const strip = getComputedStyle(document.body, '::before')
     const top = document.querySelector('.swk-top').getBoundingClientRect()
@@ -124,7 +124,7 @@ try {
     const dock = document.querySelector('.swk-tabbar')
     return { stripH: parseFloat(strip.height), stripBg: strip.backgroundColor, headerTop: top.top, topPad, dockGap: dock ? Math.round(window.innerHeight - dock.getBoundingClientRect().bottom) : null, dockPad: dock ? parseFloat(getComputedStyle(dock).paddingBottom) : null, iconsAbove: dock ? Math.round(window.innerHeight - dock.querySelector('.swk-tabbar-inner').getBoundingClientRect().bottom) : null }
   })
-  ok('status-bar strip is brand navy and as tall as the inset', geo.stripH === SAFE_TOP && geo.stripBg === 'rgb(16, 24, 35)', geo)
+  ok('status-bar strip is brand navy and as tall as the inset', geo.stripH === SAFE_TOP && geo.stripBg === 'rgb(10, 25, 47)', geo)
   ok('header content starts below the status bar', geo.topPad === SAFE_TOP, geo)
   ok('tab bar is locked to the bottom edge and its buttons clear the gesture bar', geo.dockGap === 0 && geo.dockPad === SAFE_BOTTOM && geo.iconsAbove === SAFE_BOTTOM, geo)
   await page.screenshot({ path: `${out}/home.png` })

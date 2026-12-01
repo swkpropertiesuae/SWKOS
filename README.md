@@ -110,7 +110,7 @@ Full detail: [docs/ATTENDANCE.md](docs/ATTENDANCE.md).
 
 ## 🖋️ 6c. 2026 Brand, Corporate Letterhead & View / Hide / Edit
 
-- **Brand**: new logo, emblem, favicons and app icons from the official brand kit (Midnight Navy `#101823`, Brand Blue `#235576`, Steel `#295673`), in `public/brand/` and `public/brand/letterhead/`.
+- **Brand**: the 3D ribbon SWK logo, emblem, favicons and app icons from `SWK_Properties_Complete_Brand_Kit.zip` (Deep Navy Ink `#0A192F`, Royal Sapphire `#144272`, Architectural Cerulean `#2C74B3`, Frosted Glacier Sky `#72BFE8`; installer `tools/brand/install-brand-kit.py`, colours `tools/brand/recolor-palette.py`), in `public/brand/` and `public/brand/letterhead/`.
 - **Letterhead on every document**: invoices, quotations, receipts, payment vouchers, statements, deal reports, payslips, purchase orders, all Document Studio templates, the Invoice designer, warning letters, Word (.docx) and PDF exports and dossiers follow `SWK_Properties_Corporate_Letterhead.docx`: top band, logo and company block, rule, emblem watermark, Headquarters / Direct contact / Regulatory footer (DED licence, RERA ORN) and bottom band. Server PDFs repeat the band and footer on every page with page numbers.
 - **View / Hide / Edit before sending or downloading**: the print page of any record, Document Studio, Word Studio, the e-mail dialog and the brochure kit let you show or hide parts and edit text before the PDF is made or sent.
 

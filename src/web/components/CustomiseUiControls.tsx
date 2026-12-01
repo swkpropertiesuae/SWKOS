@@ -73,12 +73,12 @@ const COLOR_GROUPS: Array<{
 ]
 
 const HIGHLIGHT_SWATCHES = [
-  { name: 'Burnished Brass', color: '#235576', bg: '#eef4f9', darkBg: '#232018' },
+  { name: 'Burnished Brass', color: '#144272', bg: '#eef4f9', darkBg: '#232018' },
   { name: 'UAE Emerald', color: '#166534', bg: '#f0fdf4', darkBg: '#10261b' },
   { name: 'UAE Crimson', color: '#9f1239', bg: '#fff1f2', darkBg: '#2b1216' },
-  { name: 'Corporate Slate', color: '#235576', bg: '#f0f6fa', darkBg: '#121d2b' },
+  { name: 'Corporate Slate', color: '#144272', bg: '#f0f6fa', darkBg: '#121d2b' },
   { name: 'Amber Accent', color: '#b45309', bg: '#fffbeb', darkBg: '#291f10' },
-  { name: 'Deep Petrol', color: '#101823', bg: '#f1f5f9', darkBg: '#122229' },
+  { name: 'Deep Petrol', color: '#0A192F', bg: '#f1f5f9', darkBg: '#122229' },
 ]
 
 const PIN_DRAG_MIME = 'application/x-swk-pin-idx'
@@ -270,7 +270,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
               onClick={() => setTab(t.id)}
               className={`inline-flex flex-1 min-w-[78px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11.5px] font-bold transition-all cursor-pointer border-0 ${
                 active
-                  ? 'bg-[#0a0b0e] text-[#b9d8ee] shadow-sm'
+                  ? 'bg-[#0a0b0e] text-[#b3dcf4] shadow-sm'
                   : 'bg-transparent text-[#3f4450] hover:bg-white hover:text-[#0a0b0e]'
               }`}
             >
@@ -294,7 +294,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.setMode(m)}
                   className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] border cursor-pointer ${
                     ui.prefs.mode === m
-                      ? 'bg-[#0a0b0e] text-[#b9d8ee] border-[#8ec0e2]'
+                      ? 'bg-[#0a0b0e] text-[#b3dcf4] border-[#72bfe8]'
                       : 'bg-white text-[#3f4450] border-black/10 hover:border-black/30'
                   }`}
                 >
@@ -305,7 +305,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
             <button
               type="button"
               onClick={ui.autoFixContrast}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#8ec0e2]/60 bg-[#fbf6ea] px-3 py-1 text-[11px] font-bold text-[#7c5615] cursor-pointer hover:bg-[#8ec0e2] hover:text-[#0a0b0e]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#72bfe8]/60 bg-[#fbf6ea] px-3 py-1 text-[11px] font-bold text-[#7c5615] cursor-pointer hover:bg-[#72bfe8] hover:text-[#0a0b0e]"
             >
               <Wand2 size={12} /> Auto-Fix Text Contrast
             </button>
@@ -326,8 +326,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.applyPreset(p.id)}
                     className={`flex items-center justify-between gap-3 rounded-2xl border p-3 text-left transition-all cursor-pointer ${
                       selected
-                        ? 'border-[#8ec0e2] bg-[#fbf6ea] ring-2 ring-[#8ec0e2]/40'
-                        : 'border-black/10 bg-white hover:border-[#8ec0e2]/60'
+                        ? 'border-[#72bfe8] bg-[#fbf6ea] ring-2 ring-[#72bfe8]/40'
+                        : 'border-black/10 bg-white hover:border-[#72bfe8]/60'
                     }`}
                   >
                     <div className="min-w-0">
@@ -371,7 +371,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.updateColors({ bgStyle: val })}
                   className={`rounded-xl border px-2 py-2 text-[11.5px] font-bold cursor-pointer ${
                     ui.prefs.colors.bgStyle === val
-                      ? 'bg-[#0a0b0e] text-[#b9d8ee] border-[#8ec0e2]'
+                      ? 'bg-[#0a0b0e] text-[#b3dcf4] border-[#72bfe8]'
                       : 'bg-white text-[#3f4450] border-black/10'
                   }`}
                 >
@@ -449,7 +449,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 aria-label="Base Font Size"
                 value={ui.prefs.typography.fontSizePx}
                 onChange={e => ui.updateTypography({ fontSizePx: Number(e.target.value) })}
-                className="mt-1.5 w-full accent-[#8ec0e2]"
+                className="mt-1.5 w-full accent-[#72bfe8]"
               />
               <div className="mt-1.5 flex gap-1.5">
                 {[
@@ -464,7 +464,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.updateTypography({ fontSizePx: Number(px) })}
                     className={`flex-1 rounded-lg border py-1 text-[11px] font-bold cursor-pointer ${
                       ui.prefs.typography.fontSizePx === px
-                        ? 'bg-[#0a0b0e] text-[#b9d8ee] border-[#8ec0e2]'
+                        ? 'bg-[#0a0b0e] text-[#b3dcf4] border-[#72bfe8]'
                         : 'bg-[#faf9f6] text-[#3f4450] border-black/10'
                     }`}
                   >
@@ -489,7 +489,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 aria-label="Heading Size Scale"
                 value={Math.round(ui.prefs.typography.headingScale * 100)}
                 onChange={e => ui.updateTypography({ headingScale: Number(e.target.value) / 100 })}
-                className="mt-1.5 w-full accent-[#8ec0e2]"
+                className="mt-1.5 w-full accent-[#72bfe8]"
               />
             </div>
           </div>
@@ -513,7 +513,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.updateTypography({ fontWeight: w })}
                     className={`rounded-xl border py-1.5 text-[11px] font-bold cursor-pointer ${
                       ui.prefs.typography.fontWeight === w
-                        ? 'bg-[#0a0b0e] text-[#b9d8ee] border-[#8ec0e2]'
+                        ? 'bg-[#0a0b0e] text-[#b3dcf4] border-[#72bfe8]'
                         : 'bg-white text-[#3f4450] border-black/10'
                     }`}
                   >
@@ -536,7 +536,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                         st === 'italic' ? 'italic' : ''
                       } ${
                         ui.prefs.typography.fontStyle === st
-                          ? 'bg-[#0a0b0e] text-[#b9d8ee] border-[#8ec0e2]'
+                          ? 'bg-[#0a0b0e] text-[#b3dcf4] border-[#72bfe8]'
                           : 'bg-white text-[#3f4450] border-black/10'
                       }`}
                     >
@@ -555,7 +555,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                       onClick={() => ui.updateTypography({ letterSpacing: sp })}
                       className={`rounded-xl border py-1.5 text-[10.5px] font-bold capitalize cursor-pointer ${
                         ui.prefs.typography.letterSpacing === sp
-                          ? 'bg-[#0a0b0e] text-[#b9d8ee] border-[#8ec0e2]'
+                          ? 'bg-[#0a0b0e] text-[#b3dcf4] border-[#72bfe8]'
                           : 'bg-white text-[#3f4450] border-black/10'
                       }`}
                     >
@@ -572,7 +572,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 type="checkbox"
                 checked={ui.prefs.typography.uppercaseHeadings}
                 onChange={e => ui.updateTypography({ uppercaseHeadings: e.target.checked })}
-                className="size-4 accent-[#8ec0e2]"
+                className="size-4 accent-[#72bfe8]"
               />
             </label>
           </div>
@@ -592,7 +592,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.updateLayout({ density: d })}
                     className={`rounded-xl border py-1.5 text-[11.5px] font-bold capitalize cursor-pointer ${
                       ui.prefs.layout.density === d
-                        ? 'bg-[#0a0b0e] text-[#b9d8ee] border-[#8ec0e2]'
+                        ? 'bg-[#0a0b0e] text-[#b3dcf4] border-[#72bfe8]'
                         : 'bg-[#faf9f6] text-[#3f4450] border-black/10'
                     }`}
                   >
@@ -614,7 +614,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 aria-label="Card Corner Roundness"
                 value={ui.prefs.layout.cardRadiusPx}
                 onChange={e => ui.updateLayout({ cardRadiusPx: Number(e.target.value) })}
-                className="mt-1.5 w-full accent-[#8ec0e2]"
+                className="mt-1.5 w-full accent-[#72bfe8]"
               />
             </div>
             <div className="grid grid-cols-3 gap-1.5">
@@ -631,7 +631,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.updateLayout({ shadowStrength: sh })}
                   className={`rounded-xl border py-1.5 text-[11px] font-bold cursor-pointer ${
                     ui.prefs.layout.shadowStrength === sh
-                      ? 'bg-[#0a0b0e] text-[#b9d8ee] border-[#8ec0e2]'
+                      ? 'bg-[#0a0b0e] text-[#b3dcf4] border-[#72bfe8]'
                       : 'bg-[#faf9f6] text-[#3f4450] border-black/10'
                   }`}
                 >
@@ -645,7 +645,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 type="checkbox"
                 checked={ui.prefs.layout.showWatermark}
                 onChange={e => ui.updateLayout({ showWatermark: e.target.checked })}
-                className="size-4 accent-[#8ec0e2]"
+                className="size-4 accent-[#72bfe8]"
               />
             </label>
           </div>
@@ -662,7 +662,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 type="checkbox"
                 checked={ui.prefs.highlight.enabled}
                 onChange={e => ui.updateHighlight({ enabled: e.target.checked })}
-                className="size-4 accent-[#8ec0e2]"
+                className="size-4 accent-[#72bfe8]"
               />
             </label>
 
@@ -682,7 +682,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.updateHighlight({ enabled: lvl !== 'off', intensity: lvl })}
                     className={`rounded-xl border py-2 text-[11px] font-bold cursor-pointer ${
                       ui.prefs.highlight.intensity === lvl
-                        ? 'bg-[#0a0b0e] text-[#b9d8ee] border-[#8ec0e2]'
+                        ? 'bg-[#0a0b0e] text-[#b3dcf4] border-[#72bfe8]'
                         : 'bg-white text-[#3f4450] border-black/10'
                     }`}
                   >
@@ -735,7 +735,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 type="checkbox"
                 checked={ui.prefs.highlight.buttonShimmer}
                 onChange={e => ui.updateHighlight({ buttonShimmer: e.target.checked })}
-                className="size-4 accent-[#8ec0e2]"
+                className="size-4 accent-[#72bfe8]"
               />
             </label>
             <label className="flex items-center justify-between gap-2 rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-semibold cursor-pointer">
@@ -744,7 +744,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 type="checkbox"
                 checked={ui.prefs.highlight.focusRingGlow}
                 onChange={e => ui.updateHighlight({ focusRingGlow: e.target.checked })}
-                className="size-4 accent-[#8ec0e2]"
+                className="size-4 accent-[#72bfe8]"
               />
             </label>
           </div>
@@ -773,14 +773,14 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                       onClick={() => ui.toggleAppHighlight(app.key)}
                       className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold cursor-pointer transition-all ${
                         starred
-                          ? 'border-[#8ec0e2] bg-[#fbf6ea] text-[#0a0b0e]'
+                          ? 'border-[#72bfe8] bg-[#fbf6ea] text-[#0a0b0e]'
                           : 'border-black/10 bg-white text-[#3f4450] hover:border-black/25'
                       }`}
                     >
                       <span className="truncate">{app.label}</span>
                       <Star
                         size={14}
-                        className={starred ? 'fill-[#8ec0e2] text-[#8ec0e2] shrink-0' : 'text-[#94a3b8] shrink-0'}
+                        className={starred ? 'fill-[#72bfe8] text-[#72bfe8] shrink-0' : 'text-[#94a3b8] shrink-0'}
                       />
                     </button>
                   )
@@ -807,7 +807,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.setDockPosition(opt.value)}
                   className={`rounded-xl border px-2.5 py-2 text-left cursor-pointer transition-all ${
                     ui.prefs.pinning.dockPosition === opt.value
-                      ? 'bg-[#0a0b0e] text-[#b9d8ee] border-[#8ec0e2]'
+                      ? 'bg-[#0a0b0e] text-[#b3dcf4] border-[#72bfe8]'
                       : 'bg-white text-[#2d3139] border-black/10 hover:border-black/30'
                   }`}
                 >
@@ -836,7 +836,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 aria-label="Enable Draggable Floating Quick-Pad"
                 checked={ui.prefs.pinning.floatingPad.enabled}
                 onChange={e => ui.updateFloatingPad({ enabled: e.target.checked, collapsed: false })}
-                className="size-4 accent-[#8ec0e2] cursor-pointer"
+                className="size-4 accent-[#72bfe8] cursor-pointer"
               />
             </div>
             {ui.prefs.pinning.floatingPad.enabled && (
@@ -875,7 +875,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     highlighted: false,
                   })
                 }
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#0a0b0e] px-3 py-2.5 text-xs font-bold text-[#b9d8ee] border border-[#8ec0e2]/60 cursor-pointer hover:opacity-95"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#0a0b0e] px-3 py-2.5 text-xs font-bold text-[#b3dcf4] border border-[#72bfe8]/60 cursor-pointer hover:opacity-95"
               >
                 <Pin size={14} />
                 {currentAlreadyPinned ? `Unpin "${currentRouteLabel}"` : `+ Pin Current Page (${currentRouteLabel})`}
@@ -943,7 +943,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onDrop={e => onPinDrop(idx, e)}
                     onDragEnd={() => setDragIdx(null)}
                     className={`flex items-center gap-2 rounded-xl border bg-white px-2.5 py-2 text-xs transition-all ${
-                      item.highlighted ? 'border-[#8ec0e2] bg-[#fbf6ea]' : 'border-black/10'
+                      item.highlighted ? 'border-[#72bfe8] bg-[#fbf6ea]' : 'border-black/10'
                     } ${dragIdx === idx ? 'opacity-50' : ''}`}
                   >
                     <GripVertical size={14} className="text-[#94a3b8] cursor-grab shrink-0" />
@@ -966,7 +966,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                       onClick={() => ui.togglePinHighlight(item.id)}
                       className="grid size-7 place-items-center rounded-lg border border-black/10 bg-white cursor-pointer"
                     >
-                      <Star size={13} className={item.highlighted ? 'fill-[#8ec0e2] text-[#8ec0e2]' : 'text-[#94a3b8]'} />
+                      <Star size={13} className={item.highlighted ? 'fill-[#72bfe8] text-[#72bfe8]' : 'text-[#94a3b8]'} />
                     </button>
                     <button
                       type="button"
@@ -1014,7 +1014,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     ? 'Using your personal custom theme (auto-synced across web & mobile)'
                     : ui.hasCompanyDefault
                       ? 'Inheriting SWK Company Default set by Company Owner'
-                      : 'Using SWK Institutional Petrol & Brass default'}
+                      : 'Using SWK Sapphire Signature default'}
                 </div>
               </div>
               {ui.saving && <span className="font-mono text-[10.5px] font-bold text-[#8f6720]">Saving…</span>}
@@ -1024,7 +1024,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
               <button
                 type="button"
                 onClick={() => void ui.saveNow()}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0a0b0e] px-3.5 py-2.5 text-xs font-bold text-[#b9d8ee] border border-[#8ec0e2]/60 cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0a0b0e] px-3.5 py-2.5 text-xs font-bold text-[#b3dcf4] border border-[#72bfe8]/60 cursor-pointer"
               >
                 <Save size={14} /> Save &amp; Sync Now
               </button>
@@ -1080,8 +1080,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
 
           {/* Owner Company Default Controls */}
           {ui.isOwner && (
-            <div className="rounded-2xl border border-[#8ec0e2]/60 bg-[#0a0b0e] p-4 text-white space-y-3">
-              <div className="flex items-center gap-2 text-[#b9d8ee]">
+            <div className="rounded-2xl border border-[#72bfe8]/60 bg-[#0a0b0e] p-4 text-white space-y-3">
+              <div className="flex items-center gap-2 text-[#b3dcf4]">
                 <Crown size={16} />
                 <span className="text-xs font-bold uppercase tracking-[0.12em]">Owner Control · Company Default</span>
               </div>
@@ -1092,7 +1092,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 <button
                   type="button"
                   onClick={() => void ui.applyAsCompanyDefault()}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#8ec0e2] px-3.5 py-2.5 text-xs font-bold text-[#0a0b0e] border-0 cursor-pointer hover:bg-[#b9d8ee]"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#72bfe8] px-3.5 py-2.5 text-xs font-bold text-[#0a0b0e] border-0 cursor-pointer hover:bg-[#b3dcf4]"
                 >
                   <Crown size={14} /> Apply as Company Default
                 </button>

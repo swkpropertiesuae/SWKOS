@@ -268,7 +268,7 @@ export default function AgentsPage() {
           <Reveal className="grid gap-4 lg:grid-cols-2">
             <Card title="BRN licence tracker" subtitle="RERA broker cards — an expired BRN means the broker's listings must be paused (no Trakheesi advertising)">
               {(expired.length > 0 || expiring.length > 0) && (
-                <div className="mb-3 rounded-xl p-3 flex gap-2 text-[12.5px]" style={{ background: '#f8f5ef', color: '#a33a22' }}>
+                <div className="mb-3 rounded-xl p-3 flex gap-2 text-[12.5px]" style={{ background: '#f4f8fc', color: '#a33a22' }}>
                   <AlertTriangle size={16} className="flex-none mt-0.5" />
                   <span>{expired.length} expired, {expiring.length} expiring within 60 days. Book DREI renewal and pause portal listings of expired brokers.</span>
                 </div>

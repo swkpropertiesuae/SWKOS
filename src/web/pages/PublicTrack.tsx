@@ -16,7 +16,7 @@ export function PublicTrack() {
   const pct = stages.length ? Math.round(((idx + 1) / stages.length) * 100) : 0
   return (
     <div className="min-h-full bg-pearl">
-      <header className="bg-[#101823] border-b border-[#235576]/40 text-white"><div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3"><img src={BRAND.logoDark} alt="SWK Properties" className="h-9 w-auto object-contain" /><div className="flex-1" /><span className="text-sm text-white/90 font-semibold">Deal status · SWK Properties LLC</span></div></header>
+      <header className="bg-[#0A192F] border-b border-[#144272]/40 text-white"><div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3"><img src={BRAND.logoDark} alt="SWK Properties" className="h-9 w-auto object-contain" /><div className="flex-1" /><span className="text-sm text-white/90 font-semibold">Deal status · SWK Properties LLC</span></div></header>
       <main className="max-w-3xl mx-auto px-4 py-6">
         {q.isLoading ? <Loading /> : (q.error || !d) ? <div className="card p-8 text-center"><h1 className="text-[22px] m-0">Status link not found</h1><p className="text-muted">This link is invalid or has been switched off. Please contact your SWK Properties representative.</p></div> : (
           <div className="grid gap-4 fade-in">

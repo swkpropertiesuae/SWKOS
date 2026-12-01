@@ -41,7 +41,7 @@ export function ShareWithClient({ entity, ids, label, onClose }: { entity: strin
         </div>
       ) : (
         <div className="grid gap-3">
-          <div className="flex items-center gap-2 rounded-2xl border border-[#d6dee6] bg-[#f4f7fa] p-2 pl-4"><span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{url}</span><button className="btn outline sm" onClick={async () => { try { await navigator.clipboard?.writeText(url); toast.ok('Link copied') } catch { toast.error('Could not copy link') } }}><Copy size={14} /> Copy</button></div>
+          <div className="flex items-center gap-2 rounded-2xl border border-[#d5e3ee] bg-[#f4f7fa] p-2 pl-4"><span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{url}</span><button className="btn outline sm" onClick={async () => { try { await navigator.clipboard?.writeText(url); toast.ok('Link copied') } catch { toast.error('Could not copy link') } }}><Copy size={14} /> Copy</button></div>
           <label className="grid gap-1">
             <span className="label">Edit client message before sending</span>
             <textarea className="input min-h-[86px] text-[12.5px] leading-relaxed" value={text} onChange={e => setCustomMsg(e.target.value)} />

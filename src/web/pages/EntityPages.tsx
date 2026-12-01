@@ -146,7 +146,7 @@ export function EntityRecordPage() {
   const updatedLabel = new Date(rec.updated_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
   const actionsEl = <>
           {entity === 'tasks' && (
-            <button type="button" className="btn bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45]" onClick={() => setFollowUpOpen(true)}>
+            <button type="button" className="btn bg-[#0a192f] text-[#72bfe8] hover:bg-[#163a45]" onClick={() => setFollowUpOpen(true)}>
               <MessageSquarePlus size={15} /> Follow Up{(rec._followup_count ?? 0) > 0 ? ` (${rec._followup_count})` : ''}
             </button>
           )}
@@ -206,7 +206,7 @@ export function EntityRecordPage() {
               <AttachmentChips attachments={rec._attachments} compact />
             )}
           </div>
-          <button type="button" className="btn bg-[#0f2a33] text-[#d4a752] hover:bg-[#163a45] sm" onClick={() => setFollowUpOpen(true)}>
+          <button type="button" className="btn bg-[#0a192f] text-[#72bfe8] hover:bg-[#163a45] sm" onClick={() => setFollowUpOpen(true)}>
             <MessageSquarePlus size={14} /> Open Follow-Up &amp; Attachments
           </button>
         </div>

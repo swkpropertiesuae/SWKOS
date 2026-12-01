@@ -10,7 +10,7 @@ import { CustomSelect } from '../../../components/CustomSelect';
 
 /** Clearly labels indicative / sample data so it is never faked silently. */
 export function SamplePill({ title = 'Indicative sample data — not stored in SWK OS', label = 'Sample' }: { title?: string; label?: string }) {
-  return <span title={title} className="inline-flex items-center gap-1 h-[20px] px-2 rounded-full text-[10.5px] font-semibold uppercase tracking-wider" style={{ background: '#f8f5ef', color: '#16363f', border: '1px dashed #235576' }}>{label}</span>
+  return <span title={title} className="inline-flex items-center gap-1 h-[20px] px-2 rounded-full text-[10.5px] font-semibold uppercase tracking-wider" style={{ background: '#f4f8fc', color: '#144272', border: '1px dashed #144272' }}>{label}</span>
 }
 
 /** Right-hand side sheet with focus handling + Esc to close. */

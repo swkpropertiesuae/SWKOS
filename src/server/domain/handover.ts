@@ -292,7 +292,7 @@ async function renderWatermarkedPage(rawBuf: Buffer, watermarkText: string): Pro
   const barH = Math.max(22, Math.round(h * 0.025))
   ctx.fillStyle = 'rgba(15, 42, 51, 0.78)'
   ctx.fillRect(0, h - barH, w, barH)
-  ctx.fillStyle = '#f3d27a'
+  ctx.fillStyle = '#b3dcf4'
   ctx.font = `600 ${Math.max(10, Math.round(barH * 0.5))}px sans-serif`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'

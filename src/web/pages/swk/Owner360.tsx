@@ -282,13 +282,13 @@ export default function Owner360() {
                     onClick={() => setSelectedId(p.id)}
                     className="text-start p-4 rounded-2xl border transition-all cursor-pointer"
                     style={{
-                      background: active ? 'linear-gradient(145deg,#101823,#101823)' : '#fff',
-                      borderColor: active ? '#235576' : 'var(--line)',
+                      background: active ? 'linear-gradient(145deg,#0A192F,#0A192F)' : '#fff',
+                      borderColor: active ? '#144272' : 'var(--line)',
                       color: active ? '#fff' : 'var(--ink)',
                     }}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] uppercase tracking-wider" style={{ color: active ? '#f8f5ef' : 'var(--muted)' }}>{p.nationality} · {p.units.length} units</span>
+                      <span className="text-[11px] uppercase tracking-wider" style={{ color: active ? '#f4f8fc' : 'var(--muted)' }}>{p.nationality} · {p.units.length} units</span>
                       <Pill tone={active ? 'champ' : 'navy'}>{aed(val, { compact: true })}</Pill>
                     </div>
                     <div className="font-display text-[17px] font-semibold mt-1">{p.name}</div>
@@ -373,7 +373,7 @@ export default function Owner360() {
                 ) : (
                   <div className="grid gap-2.5">
                     {owner.pendingMaintenance.map(m => (
-                      <div key={m.id} className="p-3.5 rounded-xl bg-white border border-[#e6e0d4]">
+                      <div key={m.id} className="p-3.5 rounded-xl bg-white border border-[#dce6f0]">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-[13.5px] text-ink">{m.unit}</span>
                           <b className="text-ink">{aed(m.quoteAed)}</b>

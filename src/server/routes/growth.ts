@@ -19,48 +19,48 @@ const page = (title: string, inner: string, opts?: { toolbar?: string }) => {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=swk-brand-v4">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=swk-brand-v4">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=swk-brand-v5">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=swk-brand-v5">
 <title>${esc(title)} — ${esc(c.name)}</title>
 <style>
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 20px 16px 40px; background: #edf1f5; color: #1a202c; font: 14px/1.55 'Lato', 'Segoe UI', system-ui, -apple-system, sans-serif; }
-  .toolbar { max-width: 820px; margin: 0 auto 14px; background: #101823; color: #fff; border-radius: 12px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+  .toolbar { max-width: 820px; margin: 0 auto 14px; background: #0A192F; color: #fff; border-radius: 12px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
   .toolbar button, .toolbar label { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22); border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer; font-weight: 600; }
-  .toolbar button.primary { background: #235576; border-color: #4f88b1; }
-  .sheet { position: relative; max-width: 820px; min-height: 1080px; margin: 0 auto; background: #fff; box-shadow: 0 12px 36px rgba(16,24,35,0.12); display: flex; flex-direction: column; overflow: hidden; }
+  .toolbar button.primary { background: #144272; border-color: #4f88b1; }
+  .sheet { position: relative; max-width: 820px; min-height: 1080px; margin: 0 auto; background: #fff; box-shadow: 0 12px 36px rgba(10, 25, 47,0.12); display: flex; flex-direction: column; overflow: hidden; }
   .wm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 0; }
   .wm img { width: 320px; opacity: 1; }
   .bar-top, .bar-bot { width: 100%; display: block; position: relative; z-index: 2; }
   .lh-head { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 42px 10px; }
   .lh-logo { height: 48px; width: auto; object-fit: contain; }
   .lh-hq { text-align: right; font-size: 11px; line-height: 1.4; color: #4a5568; }
-  .lh-hq strong { display: block; font-size: 12.5px; color: #101823; letter-spacing: 0.04em; }
-  .lh-hq .web { color: #235576; font-weight: 700; }
+  .lh-hq strong { display: block; font-size: 12.5px; color: #0A192F; letter-spacing: 0.04em; }
+  .lh-hq .web { color: #144272; font-weight: 700; }
   .lh-div { width: calc(100% - 84px); margin: 0 42px; display: block; position: relative; z-index: 2; }
   .content { position: relative; z-index: 2; flex: 1; padding: 20px 42px 24px; }
-  h1 { font-size: 20px; margin: 0 0 8px; color: #101823; letter-spacing: 0.01em; }
-  .subject { border-left: 3.5px solid #235576; background: #f4f7fa; padding: 9px 14px; margin: 10px 0 16px; font-size: 13px; color: #101823; font-weight: 600; }
+  h1 { font-size: 20px; margin: 0 0 8px; color: #0A192F; letter-spacing: 0.01em; }
+  .subject { border-left: 3.5px solid #144272; background: #f4f7fa; padding: 9px 14px; margin: 10px 0 16px; font-size: 13px; color: #0A192F; font-weight: 600; }
   table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12.5px; }
-  th { background: #101823; color: #fff; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 10.5px; padding: 8px 10px; text-align: left; }
-  td { padding: 9px 10px; border-bottom: 1px solid #d6dee6; vertical-align: top; }
+  th { background: #0A192F; color: #fff; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 10.5px; padding: 8px 10px; text-align: left; }
+  td { padding: 9px 10px; border-bottom: 1px solid #d5e3ee; vertical-align: top; }
   tr:nth-child(even) td { background: #f8fafc; }
-  a { color: #235576; font-weight: 600; }
-  pre { white-space: pre-wrap; background: #f4f7fa; border-left: 3px solid #235576; padding: 14px 16px; border-radius: 4px; font-family: inherit; }
-  form button { background: #101823; color: #fff; border: 0; border-radius: 8px; padding: 11px 18px; font-size: 14px; font-weight: 700; cursor: pointer; }
-  form button.ghost { background: #edf1f5; color: #101823; margin-left: 8px; }
+  a { color: #144272; font-weight: 600; }
+  pre { white-space: pre-wrap; background: #f4f7fa; border-left: 3px solid #144272; padding: 14px 16px; border-radius: 4px; font-family: inherit; }
+  form button { background: #0A192F; color: #fff; border: 0; border-radius: 8px; padding: 11px 18px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  form button.ghost { background: #edf1f5; color: #0A192F; margin-left: 8px; }
   input[type=text], input:not([type=checkbox]) { padding: 10px; border: 1px solid #b4c0cc; border-radius: 8px; width: 100%; margin: 6px 0 14px; font-size: 14px; }
   .lh-foot { position: relative; z-index: 2; padding: 0 42px 12px; }
   .lh-fdiv { width: 100%; display: block; margin-bottom: 8px; }
   .lh-fgrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; font-size: 9.5px; line-height: 1.4; color: #4a5568; }
-  .lh-fgrid strong { display: block; font-size: 8.5px; letter-spacing: 0.06em; color: #101823; margin-bottom: 2px; }
+  .lh-fgrid strong { display: block; font-size: 8.5px; letter-spacing: 0.06em; color: #0A192F; margin-bottom: 2px; }
   .lh-fgrid .c { text-align: center; }
   .lh-fgrid .r { text-align: right; }
-  .lh-fgrid .web { color: #235576; font-weight: 700; }
-  .row-toggle { font-size: 11px; padding: 2px 7px; border-radius: 6px; border: 1px solid #d6dee6; background: #fff; color: #235576; cursor: pointer; }
+  .lh-fgrid .web { color: #144272; font-weight: 700; }
+  .row-toggle { font-size: 11px; padding: 2px 7px; border-radius: 6px; border: 1px solid #d5e3ee; background: #fff; color: #144272; cursor: pointer; }
   .is-hidden { display: none !important; }
-  body.edit-mode [data-editable] { outline: 1px dashed rgba(35,85,118,0.45); outline-offset: 2px; border-radius: 3px; }
+  body.edit-mode [data-editable] { outline: 1px dashed rgba(20, 66, 114,0.45); outline-offset: 2px; border-radius: 3px; }
   body.final-preview .edit-only { display: none !important; }
   @media print {
     body { background: #fff; padding: 0; }
@@ -72,10 +72,10 @@ const page = (title: string, inner: string, opts?: { toolbar?: string }) => {
 <body>
 ${opts?.toolbar ?? ''}
 <div class="sheet">
-  <div class="wm" data-part="watermark"><img src="/brand/letterhead/watermark.png?v=swk-brand-v4" alt=""></div>
-  <img class="bar-top" data-part="topbar" src="/brand/letterhead/top-bar.png?v=swk-brand-v4" alt="">
+  <div class="wm" data-part="watermark"><img src="/brand/letterhead/watermark.png?v=swk-brand-v5" alt=""></div>
+  <img class="bar-top" data-part="topbar" src="/brand/letterhead/top-bar.png?v=swk-brand-v5" alt="">
   <header class="lh-head" data-part="header">
-    <img class="lh-logo" src="/brand/letterhead/logo-cropped.png?v=swk-brand-v4" alt="${esc(c.name)}">
+    <img class="lh-logo" src="/brand/letterhead/logo-cropped.png?v=swk-brand-v5" alt="${esc(c.name)}">
     <div class="lh-hq" data-editable>
       <strong>${esc(c.name.toUpperCase())}</strong>
       <div>${esc(c.addressLine1)}</div>
@@ -83,17 +83,17 @@ ${opts?.toolbar ?? ''}
       <div class="web">${esc(c.primaryWebsite)}</div>
     </div>
   </header>
-  <img class="lh-div" data-part="header" src="/brand/letterhead/header-divider.png?v=swk-brand-v4" alt="">
+  <img class="lh-div" data-part="header" src="/brand/letterhead/header-divider.png?v=swk-brand-v5" alt="">
   <main class="content">${inner}</main>
   <footer class="lh-foot" data-part="footer">
-    <img class="lh-fdiv" src="/brand/letterhead/footer-divider.png?v=swk-brand-v4" alt="">
+    <img class="lh-fdiv" src="/brand/letterhead/footer-divider.png?v=swk-brand-v5" alt="">
     <div class="lh-fgrid">
       <div><strong>HEADQUARTERS</strong>${esc(c.addressLine1)}${c.addressLine2 ? `<br>${esc(c.addressLine2)}` : ''}</div>
       <div class="c"><strong>DIRECT CONTACT</strong>${esc(c.phone)} | ${esc(c.email)}<br><span class="web">${esc(c.primaryWebsite)}</span></div>
       <div class="r"><strong>REGULATORY</strong>DED License: ${esc(c.tradeLicense)}<br>RERA ORN: ${esc(c.orn)} | Dubai, UAE</div>
     </div>
   </footer>
-  <img class="bar-bot" data-part="footer" src="/brand/letterhead/bottom-bar.png?v=swk-brand-v4" alt="">
+  <img class="bar-bot" data-part="footer" src="/brand/letterhead/bottom-bar.png?v=swk-brand-v5" alt="">
 </div>
 </body>
 </html>`
@@ -210,8 +210,8 @@ export default async function (app: FastifyInstance) {
     return reply.type('text/html; charset=utf-8').send(page(
       'Property Shortlist',
       `<div style="display:flex;justify-content:space-between;font-size:12px;color:#4a5568;margin-bottom:8px;">
-        <div><strong style="color:#235576;">REF:</strong> <span data-editable>SWK/SHL/${today.replace(/-/g, '')}</span></div>
-        <div><strong style="color:#235576;">DATE:</strong> <span data-editable>${today}</span></div>
+        <div><strong style="color:#144272;">REF:</strong> <span data-editable>SWK/SHL/${today.replace(/-/g, '')}</span></div>
+        <div><strong style="color:#144272;">DATE:</strong> <span data-editable>${today}</span></div>
       </div>
       <h1 data-editable>Curated Property Shortlist</h1>
       <div class="subject" data-editable>${client ? `Prepared exclusively for ${client}` : 'Exclusive Property Selection — SWK Properties LLC'}</div>

@@ -107,7 +107,7 @@ export default function EnterpriseMasterOsPage() {
           role="alert"
           className="px-4 py-3 rounded-2xl text-[13px] font-semibold flex items-center justify-between gap-3"
           style={{
-            background: banner.tone === 'ok' ? '#ece6da' : '#f8f5ef',
+            background: banner.tone === 'ok' ? '#ece6da' : '#f4f8fc',
             color: banner.tone === 'ok' ? SWK.oasis : SWK.dune,
             border: `1px solid ${banner.tone === 'ok' ? '#cabbaa' : '#f3b8a6'}`,
           }}
@@ -207,7 +207,7 @@ export default function EnterpriseMasterOsPage() {
                 <Link
                   key={m.code}
                   to={`/e/${m.entity}`}
-                  className="p-3 rounded-2xl border border-[#e6e0d4] bg-white hover:border-[#c8a96b] transition flex flex-col justify-between gap-2"
+                  className="p-3 rounded-2xl border border-[#dce6f0] bg-white hover:border-[#c8a96b] transition flex flex-col justify-between gap-2"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#f7efdc] text-[#6e521c]">Module {m.code}</span>
@@ -227,7 +227,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e6e0d4] text-muted">
+                  <tr className="border-b border-[#dce6f0] text-muted">
                     <th className="py-2 pr-3">Time</th>
                     <th className="py-2 pr-3">Area</th>
                     <th className="py-2 pr-3">Action</th>
@@ -272,7 +272,7 @@ export default function EnterpriseMasterOsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
               <thead>
-                <tr className="border-b border-[#e6e0d4] text-muted">
+                <tr className="border-b border-[#dce6f0] text-muted">
                   <th className="py-2 pr-3">Report No.</th>
                   <th className="py-2 pr-3">Staff Member</th>
                   <th className="py-2 pr-3">Date</th>
@@ -365,7 +365,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e6e0d4] text-muted">
+                  <tr className="border-b border-[#dce6f0] text-muted">
                     <th className="py-2 pr-3">Ref No.</th>
                     <th className="py-2 pr-3">Building & Unit</th>
                     <th className="py-2 pr-3">Owner & Permit</th>
@@ -443,7 +443,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e6e0d4] text-muted">
+                  <tr className="border-b border-[#dce6f0] text-muted">
                     <th className="py-2 pr-3">Agreement No.</th>
                     <th className="py-2 pr-3">Property</th>
                     <th className="py-2 pr-3">Form A & Permit</th>
@@ -480,7 +480,7 @@ export default function EnterpriseMasterOsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
               <thead>
-                <tr className="border-b border-[#e6e0d4] text-muted">
+                <tr className="border-b border-[#dce6f0] text-muted">
                   <th className="py-2 pr-3">Request No.</th>
                   <th className="py-2 pr-3">Developer & Property</th>
                   <th className="py-2 pr-3">Application & Certificate</th>
@@ -613,7 +613,7 @@ export default function EnterpriseMasterOsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
               <thead>
-                <tr className="border-b border-[#e6e0d4] text-muted">
+                <tr className="border-b border-[#dce6f0] text-muted">
                   <th className="py-2 pr-3">Sale No.</th>
                   <th className="py-2 pr-3">Property & Value</th>
                   <th className="py-2 pr-3">Completed Checks</th>
@@ -721,7 +721,7 @@ export default function EnterpriseMasterOsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
               <thead>
-                <tr className="border-b border-[#e6e0d4] text-muted">
+                <tr className="border-b border-[#dce6f0] text-muted">
                   <th className="py-2 pr-3">Ref No.</th>
                   <th className="py-2 pr-3">Agent & Bank IBAN</th>
                   <th className="py-2 pr-3">Amounts (Earned / Collected / Paid)</th>
@@ -804,7 +804,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e6e0d4] text-muted">
+                  <tr className="border-b border-[#dce6f0] text-muted">
                     <th className="py-2 pr-3">Ref No.</th>
                     <th className="py-2 pr-3">Agent & BRN</th>
                     <th className="py-2 pr-3">Card Expiry</th>
@@ -862,7 +862,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e6e0d4] text-muted">
+                  <tr className="border-b border-[#dce6f0] text-muted">
                     <th className="py-2 pr-3">Case No.</th>
                     <th className="py-2 pr-3">Staff Member & Type</th>
                     <th className="py-2 pr-3">Application No.</th>
@@ -911,7 +911,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e6e0d4] text-muted">
+                  <tr className="border-b border-[#dce6f0] text-muted">
                     <th className="py-2 pr-3">Ref No.</th>
                     <th className="py-2 pr-3">Client & Channel</th>
                     <th className="py-2 pr-3">Assigned Agent</th>
@@ -973,7 +973,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e6e0d4] text-muted">
+                  <tr className="border-b border-[#dce6f0] text-muted">
                     <th className="py-2 pr-3">Visit No.</th>
                     <th className="py-2 pr-3">Staff Member & Location</th>
                     <th className="py-2 pr-3">Scheduled Time</th>
@@ -1021,7 +1021,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e6e0d4] text-muted">
+                  <tr className="border-b border-[#dce6f0] text-muted">
                     <th className="py-2 pr-3">Case No.</th>
                     <th className="py-2 pr-3">Summary & Type</th>
                     <th className="py-2 pr-3">Priority</th>
@@ -1085,7 +1085,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e6e0d4] text-muted">
+                  <tr className="border-b border-[#dce6f0] text-muted">
                     <th className="py-2 pr-3">Review No.</th>
                     <th className="py-2 pr-3">Agent & Channel</th>
                     <th className="py-2 pr-3">Scores (Accuracy / Service / Overall)</th>
@@ -1136,7 +1136,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e6e0d4] text-muted">
+                  <tr className="border-b border-[#dce6f0] text-muted">
                     <th className="py-2 pr-3">Request No.</th>
                     <th className="py-2 pr-3">Request & Category</th>
                     <th className="py-2 pr-3">Priority</th>

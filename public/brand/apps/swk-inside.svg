@@ -8,7 +8,7 @@
     <linearGradient id="gold-in" x1="20" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#fff0bc"/>
       <stop offset="48%" stop-color="#e5be67"/>
-      <stop offset="100%" stop-color="#b78328"/>
+      <stop offset="100%" stop-color="#2c74b3"/>
     </linearGradient>
     <linearGradient id="accent-in" x1="24" y1="24" x2="104" y2="104" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#34d399"/>

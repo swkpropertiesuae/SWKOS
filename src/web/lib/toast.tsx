@@ -12,7 +12,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="toast-stack" role="status" aria-live="polite">
         {items.map(i => (
           <div key={i.id} className={`toast ${i.kind === 'error' ? 'error' : ''}`}>
-            <span className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full ${i.kind === 'error' ? 'bg-[#fff1f2] text-[#9f1239]' : 'bg-[#101823] text-[#8ec0e2]'}`}>
+            <span className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full ${i.kind === 'error' ? 'bg-[#fff1f2] text-[#9f1239]' : 'bg-[#0A192F] text-[#72bfe8]'}`}>
               {i.kind === 'error' ? <XCircle size={15} /> : <CheckCircle2 size={15} />}
             </span>
             <span className="leading-snug">{i.text}</span>

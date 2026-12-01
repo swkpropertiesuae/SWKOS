@@ -236,7 +236,7 @@ export default function ListingsStudio() {
             <div className="flex flex-col">
               {noPermit.slice(0, 4).map(l => (
                 <Link key={l.p.id} to={`/e/properties/${l.p.id}`} className="swk-row">
-                  <span className="swk-row-ic" style={{ background: '#f8f5ef', color: SWK.dune }}><XCircle size={17} /></span>
+                  <span className="swk-row-ic" style={{ background: '#f4f8fc', color: SWK.dune }}><XCircle size={17} /></span>
                   <span className="min-w-0 flex-1"><span className="swk-row-t block">{l.p.title}</span><span className="swk-row-s block">{l.permitState === 'Expired' ? 'Blocked from portals — Trakheesi permit expired' : 'Blocked from portals — Trakheesi permit required'}</span></span>
                 </Link>
               ))}
@@ -357,7 +357,7 @@ function ListingCard({ l, i, onQuality, onCopy, onShare }: { l: Listing; i: numb
       </div>
       <div className="p-4 flex flex-col gap-3 flex-1">
         <div>
-          <Link to={`/e/properties/${p.id}`} className="font-display text-[16px] font-semibold text-ink leading-snug hover:underline decoration-[#235576] underline-offset-4">{p.title}</Link>
+          <Link to={`/e/properties/${p.id}`} className="font-display text-[16px] font-semibold text-ink leading-snug hover:underline decoration-[#144272] underline-offset-4">{p.title}</Link>
           <div className="text-[12.5px] text-muted mt-0.5">{l.community?.name ?? p.address ?? 'Dubai'} · {p.property_type}{l.units.length ? ` · ${l.units.length} unit${l.units.length > 1 ? 's' : ''}` : ''}</div>
         </div>
         <div className="flex items-center gap-4 text-[12.5px] text-ink">
@@ -369,7 +369,7 @@ function ListingCard({ l, i, onQuality, onCopy, onShare }: { l: Listing; i: numb
         {l.permit ? (
           <div className="flex items-center gap-2 text-[11.5px] text-muted"><QrCode size={14} style={{ color: l.permitState === 'Valid' ? SWK.oasis : SWK.dune }} /> Trakheesi <b className="text-ink font-semibold">{p.rera_permit_no}</b>{l.permitState === 'Expiring' && <span> · expires {String(p.permit_expiry).slice(0, 10)}</span>}{l.permitState === 'No expiry' && <span> · add expiry date</span>}</div>
         ) : (
-          <div className="flex items-start gap-2 rounded-xl px-3 py-2 text-[12px] font-medium" style={{ background: '#f8f5ef', color: '#a33a22' }}><AlertTriangle size={15} className="flex-none mt-px" /> {l.permitState === 'Expired' ? 'Blocked from portals — Trakheesi permit expired' : 'Blocked from portals — Trakheesi permit required'}</div>
+          <div className="flex items-start gap-2 rounded-xl px-3 py-2 text-[12px] font-medium" style={{ background: '#f4f8fc', color: '#a33a22' }}><AlertTriangle size={15} className="flex-none mt-px" /> {l.permitState === 'Expired' ? 'Blocked from portals — Trakheesi permit expired' : 'Blocked from portals — Trakheesi permit required'}</div>
         )}
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-2 text-[10.5px] uppercase tracking-wider text-muted font-semibold">Syndication <Pill tone="grey" className="!h-[18px] !text-[10px]">Trakheesi & Form A</Pill></div>
@@ -425,7 +425,7 @@ function QualityPanel({ l }: { l: Listing }) {
         <div className="flex-1 min-w-0">
           <div className="font-display text-[18px] font-semibold text-ink">{l.grade === 'Excellent' ? 'Portal-ready' : l.grade === 'Good' ? 'Almost there' : 'Needs work before publishing'}</div>
           <p className="text-[12.5px] text-muted mt-1">{missing.length ? `Fix ${missing.length} item${missing.length > 1 ? 's' : ''} to gain up to ${missing.reduce((s, c) => s + c.weight - c.earned, 0)} points.` : 'Every quality check passes.'}</p>
-          {!l.permit && <div className="mt-3 flex items-start gap-2 rounded-xl px-3 py-2 text-[12px] font-medium" style={{ background: '#f8f5ef', color: '#a33a22' }}><AlertTriangle size={15} className="flex-none mt-px" /> {l.permitState === 'Expired' ? 'Blocked from portals — Trakheesi permit expired' : 'Blocked from portals — Trakheesi permit required'}</div>}
+          {!l.permit && <div className="mt-3 flex items-start gap-2 rounded-xl px-3 py-2 text-[12px] font-medium" style={{ background: '#f4f8fc', color: '#a33a22' }}><AlertTriangle size={15} className="flex-none mt-px" /> {l.permitState === 'Expired' ? 'Blocked from portals — Trakheesi permit expired' : 'Blocked from portals — Trakheesi permit required'}</div>}
         </div>
       </div></div>
       <div className="flex flex-col gap-2">
@@ -434,7 +434,7 @@ function QualityPanel({ l }: { l: Listing }) {
           const Icon = c.icon
           return (
             <motion.div key={c.key} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * .04 }} className="rounded-2xl bg-white px-4 py-3 flex items-start gap-3" style={{ border: `1px solid ${SWK.line}` }}>
-              <span className="swk-row-ic !w-9 !h-9" style={{ background: ok ? '#ece6da' : '#f8f5ef', color: ok ? SWK.oasis : part ? SWK.champDeep : SWK.dune }}><Icon size={16} /></span>
+              <span className="swk-row-ic !w-9 !h-9" style={{ background: ok ? '#ece6da' : '#f4f8fc', color: ok ? SWK.oasis : part ? SWK.champDeep : SWK.dune }}><Icon size={16} /></span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2"><span className="text-[13.5px] font-semibold text-ink">{c.label}</span><span className="text-[12px] tabular-nums font-semibold" style={{ color: ok ? SWK.oasis : part ? SWK.champDeep : SWK.dune }}>{c.earned}/{c.weight}</span></div>
                 {!ok && <div className="text-[12px] text-muted mt-0.5">{c.fix}</div>}
@@ -495,7 +495,7 @@ function CopyPanel({ l, onCopied }: { l: Listing; onCopied: (m: string) => void 
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-2xl bg-[#101823] text-white p-4 border border-[#235576]/40 flex flex-col gap-3">
+      <div className="rounded-2xl bg-[#0A192F] text-white p-4 border border-[#144272]/40 flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <MessageCircle size={17} className="text-[#4fd39a]" />
@@ -518,7 +518,7 @@ function CopyPanel({ l, onCopied }: { l: Listing; onCopied: (m: string) => void 
             value={waPhone}
             onChange={e => setWaPhone(e.target.value)}
             placeholder="Recipient WhatsApp (e.g. 0501234567 or +971501234567)"
-            className="flex-1 min-w-[210px] h-10 rounded-xl px-3.5 text-[13px] bg-white/10 border border-white/20 text-white placeholder:text-white/50 focus:outline-none focus:border-[#235576]"
+            className="flex-1 min-w-[210px] h-10 rounded-xl px-3.5 text-[13px] bg-white/10 border border-white/20 text-white placeholder:text-white/50 focus:outline-none focus:border-[#144272]"
           />
           <button
             type="button"
@@ -585,7 +585,7 @@ function PortalPerformance({ listings, leads }: { listings: Listing[]; leads: Ro
             <CartesianGrid vertical={false} stroke="#eef3f8" />
             <XAxis dataKey="portal" tick={{ fontSize: 10.5, fill: SWK.muted }} axisLine={false} tickLine={false} interval={0} tickFormatter={(v: string) => v.split(' ')[0]} />
             <YAxis tick={{ fontSize: 10, fill: SWK.muted }} axisLine={false} tickLine={false} allowDecimals={false} />
-            <Tooltip cursor={{ fill: 'rgba(35, 85, 118,.08)' }} contentStyle={{ borderRadius: 12, border: `1px solid ${SWK.line}`, fontSize: 12 }} formatter={(v: any) => num(Number(v))} />
+            <Tooltip cursor={{ fill: 'rgba(20, 66, 114,.08)' }} contentStyle={{ borderRadius: 12, border: `1px solid ${SWK.line}`, fontSize: 12 }} formatter={(v: any) => num(Number(v))} />
             <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
             <RBar dataKey="syndicated" name="Live Listings" fill={CHART[0]} radius={[6, 6, 0, 0]} animationDuration={1100} />
             <RBar dataKey="leads" name="Leads" fill={CHART[1]} radius={[6, 6, 0, 0]} animationDuration={1300} />

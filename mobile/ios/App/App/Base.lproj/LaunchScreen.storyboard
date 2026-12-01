@@ -8,7 +8,7 @@
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
-        <!-- SWK emblem centred on Midnight Navy (#101823), matching the Android splash. -->
+        <!-- SWK emblem centred on Deep Abyssal Midnight (#071324), matching the Android splash. -->
         <scene sceneID="EHf-IW-A2E">
             <objects>
                 <viewController id="01J-lp-oVM" sceneMemberID="viewController">
@@ -24,7 +24,7 @@
                             </imageView>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="Bcu-3y-fUS"/>
-                        <color key="backgroundColor" red="0.062745098039215685" green="0.094117647058823528" blue="0.13725490196078433" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <color key="backgroundColor" red="0.027450980392156862" green="0.074509803921568626" blue="0.14117647058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="SWK-em-blm" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="SWK-em-cx"/>
                             <constraint firstItem="SWK-em-blm" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" id="SWK-em-cy"/>

@@ -92,7 +92,7 @@ function FollowUps({ entity, id, title, refresh }: any) {
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className={cls('font-semibold text-ink', r.status === 'Done' && 'line-through text-muted')}>{r.title}</div>
-            <button type="button" onClick={() => setActiveTask({ id: r.id, title: r.title })} className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#101823] px-2 py-0.5 text-[10px] font-bold text-[#8ec0e2] hover:bg-[#1c2a3a] cursor-pointer"><MessageSquarePlus size={10} /> Log{r._followup_count > 0 ? ` (${r._followup_count})` : ''}</button>
+            <button type="button" onClick={() => setActiveTask({ id: r.id, title: r.title })} className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#0A192F] px-2 py-0.5 text-[10px] font-bold text-[#72bfe8] hover:bg-[#12284a] cursor-pointer"><MessageSquarePlus size={10} /> Log{r._followup_count > 0 ? ` (${r._followup_count})` : ''}</button>
           </div>
           <div className="text-xs text-muted flex flex-wrap items-center gap-1.5 mt-0.5">
             <span>Due {fmtDate(r.due_date)} · {r._labels.assignee_id}</span>

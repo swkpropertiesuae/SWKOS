@@ -19,13 +19,15 @@ export const SWK_TRADE_LICENSE = '1511391'
 
 /** Official SWK Properties Corporate Letterhead & Brand Identity Palette. */
 export const SWK_BRAND_COLORS = {
-  navy: '#101823',
-  blue: '#235576',
-  steel: '#295673',
+  midnight: '#071324',
+  navy: '#0A192F',
+  blue: '#144272',
+  steel: '#2C74B3',
+  glacier: '#72BFE8',
   white: '#FFFFFF',
   ink: '#1A202C',
   slate: '#4A5568',
-  rule: '#D6DEE6',
+  rule: '#D5E3EE',
   sigRule: '#B4C0CC',
   softBg: '#F4F7FA',
 } as const
@@ -129,10 +131,10 @@ export interface CorporatePdfFooterOptions {
 
 /**
  * Chromium PDF repeated footer template styled identically to SWK_Properties_Corporate_Letterhead.docx:
- *  - Horizontal #D6DEE6 divider with centered hollow #235576 architectural diamond
+ *  - Horizontal #D5E3EE divider with centered hollow #144272 architectural diamond
  *  - 3-column structured footer: HEADQUARTERS | DIRECT CONTACT | REGULATORY
  *  - Optional note + Page X of Y
- *  - Full-bleed reversed architectural bottom bar (#235576 33% / diagonal cut / #101823 67%)
+ *  - Full-bleed reversed architectural bottom bar (#144272 33% / diagonal cut / #0A192F 67%)
  */
 export function corporatePdfFooter(s: FooterCompany, opts: CorporatePdfFooterOptions = {}) {
   if (opts.showFooter === false && opts.showBottomBar === false && opts.pageNumbers === false) {
@@ -159,23 +161,23 @@ export function corporatePdfFooter(s: FooterCompany, opts: CorporatePdfFooterOpt
   const showPageNumbers = opts.pageNumbers !== false
 
   const dividerHtml = showDivider
-    ? `<div style="display:flex;align-items:center;margin-bottom:6px"><div style="flex:1;height:1px;background:#D6DEE6"></div><div style="width:7px;height:7px;border:1.5px solid #235576;transform:rotate(45deg);margin:0 8px;background:#FFFFFF;box-sizing:border-box"></div><div style="flex:1;height:1px;background:#D6DEE6"></div></div>`
+    ? `<div style="display:flex;align-items:center;margin-bottom:6px"><div style="flex:1;height:1px;background:#D5E3EE"></div><div style="width:7px;height:7px;border:1.5px solid #144272;transform:rotate(45deg);margin:0 8px;background:#FFFFFF;box-sizing:border-box"></div><div style="flex:1;height:1px;background:#D5E3EE"></div></div>`
     : ''
 
   const colsHtml = showFooter
     ? `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
         ${showHq ? `<div style="flex:1.5;text-align:left">
-          <div style="font-size:6.2px;font-weight:700;letter-spacing:0.9px;color:#101823;text-transform:uppercase;margin-bottom:1.5px">HEADQUARTERS</div>
+          <div style="font-size:6.2px;font-weight:700;letter-spacing:0.9px;color:#0A192F;text-transform:uppercase;margin-bottom:1.5px">HEADQUARTERS</div>
           <div style="font-size:6.5px;color:#4A5568;white-space:nowrap">${esc(addr1)}${addr2 ? `, ${esc(addr2)}` : ''}</div>
           <div style="font-size:6.3px;color:#64748B">United Arab Emirates</div>
         </div>` : '<div style="flex:1.5"></div>'}
         ${showContact ? `<div style="flex:1.15;text-align:center">
-          <div style="font-size:6.2px;font-weight:700;letter-spacing:0.9px;color:#101823;text-transform:uppercase;margin-bottom:1.5px">DIRECT CONTACT</div>
+          <div style="font-size:6.2px;font-weight:700;letter-spacing:0.9px;color:#0A192F;text-transform:uppercase;margin-bottom:1.5px">DIRECT CONTACT</div>
           <div style="font-size:6.5px;color:#4A5568;white-space:nowrap">${esc([phone, email].filter(Boolean).join('  |  '))}</div>
-          <div style="font-size:6.5px;font-weight:700;color:#235576">${esc(website)}</div>
+          <div style="font-size:6.5px;font-weight:700;color:#144272">${esc(website)}</div>
         </div>` : '<div style="flex:1.15"></div>'}
         ${showReg ? `<div style="flex:1.15;text-align:right">
-          <div style="font-size:6.2px;font-weight:700;letter-spacing:0.9px;color:#101823;text-transform:uppercase;margin-bottom:1.5px">REGULATORY</div>
+          <div style="font-size:6.2px;font-weight:700;letter-spacing:0.9px;color:#0A192F;text-transform:uppercase;margin-bottom:1.5px">REGULATORY</div>
           <div style="font-size:6.5px;color:#4A5568;white-space:nowrap">${esc(name)} · DED License: ${esc(tradeLicense)}</div>
           <div style="font-size:6.5px;color:#4A5568">RERA ORN: ${esc(orn)}  |  Dubai, UAE</div>
         </div>` : '<div style="flex:1.15"></div>'}
@@ -187,7 +189,7 @@ export function corporatePdfFooter(s: FooterCompany, opts: CorporatePdfFooterOpt
     : ''
 
   const bottomBarHtml = showBottomBar
-    ? `<div style="width:100%;height:11px;margin-top:5px;background:linear-gradient(135deg,#235576 0%,#235576 32.8%,#FFFFFF 32.8%,#FFFFFF 33.4%,#101823 33.4%,#101823 100%);-webkit-print-color-adjust:exact;print-color-adjust:exact"></div>`
+    ? `<div style="width:100%;height:11px;margin-top:5px;background:linear-gradient(135deg,#144272 0%,#144272 32.8%,#FFFFFF 32.8%,#FFFFFF 33.4%,#0A192F 33.4%,#0A192F 100%);-webkit-print-color-adjust:exact;print-color-adjust:exact"></div>`
     : ''
 
   return `<div style="width:100%;box-sizing:border-box;font-family:Lato,'Helvetica Neue',Arial,sans-serif;line-height:1.38;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="padding:0 14mm">${dividerHtml}${colsHtml}${metaLineHtml}</div>${bottomBarHtml}</div>`

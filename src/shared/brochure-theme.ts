@@ -54,9 +54,9 @@ export const BROCHURE_PRESETS: readonly BrochurePresetDefinition[] = [
   {
     key: 'swk_corporate',
     label: 'SWK Corporate Navy & Blue (Official)',
-    description: 'Official SWK Properties Midnight Navy (#101823) paired with Brand Architectural Blue (#235576).',
-    primaryHex: '#101823',
-    accentHex: '#235576',
+    description: 'Official SWK Properties Midnight Navy (#0A192F) paired with Brand Architectural Blue (#144272).',
+    primaryHex: '#0A192F',
+    accentHex: '#144272',
     surfaceHex: '#F4F7FA',
     inkHex: '#1A202C',
     coverLayout: 'executive_band',
@@ -115,8 +115,8 @@ export const BROCHURE_PRESETS: readonly BrochurePresetDefinition[] = [
 
 export const DEFAULT_BROCHURE_THEME: BrochureThemeConfig = {
   preset: 'swk_corporate',
-  primaryHex: '#101823',
-  accentHex: '#235576',
+  primaryHex: '#0A192F',
+  accentHex: '#144272',
   surfaceHex: '#F4F7FA',
   inkHex: '#1A202C',
   coverLayout: 'executive_band',
@@ -139,7 +139,7 @@ export function sanitizeHexColor(raw: unknown, fallback: string): string {
 }
 
 export function hexToRgbUnit(hex: string): [number, number, number] {
-  const clean = sanitizeHexColor(hex, '#101823').slice(1)
+  const clean = sanitizeHexColor(hex, '#0A192F').slice(1)
   return [
     parseInt(clean.slice(0, 2), 16) / 255,
     parseInt(clean.slice(2, 4), 16) / 255,
@@ -147,7 +147,7 @@ export function hexToRgbUnit(hex: string): [number, number, number] {
   ]
 }
 
-export function hexNoHash(hex: string, fallback = '101823'): string {
+export function hexNoHash(hex: string, fallback = '0A192F'): string {
   return sanitizeHexColor(hex, `#${fallback}`).slice(1)
 }
 

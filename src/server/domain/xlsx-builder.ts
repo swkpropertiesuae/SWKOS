@@ -5,7 +5,7 @@
  * Microsoft Excel, Apple Numbers, LibreOffice Calc, and Google Sheets.
  *
  * Features:
- *  - Glossy SWK Obsidian Black (#0A0B0E) header row with Imperial Gold (#B9D8EE) bold text
+ *  - Glossy SWK Obsidian Black (#0A0B0E) header row with Imperial Gold (#B3DCF4) bold text
  *  - Alternating crisp pearl data rows (#FAF9F6) with hairline borders
  *  - Frozen top header row + AutoFilter on every worksheet
  *  - Auto-fitted column widths

@@ -114,7 +114,7 @@ export default function MasterLogPage() {
         actions={
           <>
             <BracketButton type="button" onClick={() => setProposeOpen(v => !v)} variant="dark" size="sm">
-              <Plus size={13} className="text-[#8ec0e2]" /> {requiresApproval ? 'Request Master Add (Needs Approval)' : 'Propose Master Change'}
+              <Plus size={13} className="text-[#72bfe8]" /> {requiresApproval ? 'Request Master Add (Needs Approval)' : 'Propose Master Change'}
             </BracketButton>
             {can('admin', 'view') && (
               <BracketLink to="/e/branches" variant="light" size="sm">
@@ -166,7 +166,7 @@ export default function MasterLogPage() {
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setProposeOpen(false)} className="btn outline">Cancel</button>
             <button disabled={busy} type="submit" className="btn">
-              <Send size={14} className="text-[#8ec0e2]" /> Send for Owner Sign-Off
+              <Send size={14} className="text-[#72bfe8]" /> Send for Owner Sign-Off
             </button>
           </div>
         </form>
@@ -180,7 +180,7 @@ export default function MasterLogPage() {
             type="button"
             onClick={() => setGroup(g)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer transition-colors ${
-              group === g ? 'border-[#0b1f2a] bg-[#101823] text-[#8ec0e2]' : 'border-line bg-card text-ink hover:border-ink/30'
+              group === g ? 'border-[#071324] bg-[#0A192F] text-[#72bfe8]' : 'border-line bg-card text-ink hover:border-ink/30'
             }`}
           >
             {g}
@@ -201,11 +201,11 @@ export default function MasterLogPage() {
           <Link
             key={card.key}
             to={card.route}
-            className="group rounded-[22px] border border-line bg-card p-5 no-underline shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#0b1f2a]/40 hover:shadow-md flex flex-col justify-between gap-3"
+            className="group rounded-[22px] border border-line bg-card p-5 no-underline shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#071324]/40 hover:shadow-md flex flex-col justify-between gap-3"
           >
             <div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#235576]">{card.group}</span>
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#144272]">{card.group}</span>
                 <span className="rounded-full bg-soft px-2.5 py-0.5 text-xs font-extrabold text-ink tabular-nums">{card.count}</span>
               </div>
               <h3 className="m-0 mt-2 text-[16px] font-bold text-ink group-hover:text-[#1d4ed8]">{card.title}</h3>
@@ -213,7 +213,7 @@ export default function MasterLogPage() {
             </div>
             <div className="pt-2.5 border-t border-line flex items-center justify-between text-xs">
               <span className="font-mono text-[11px] text-muted">{card.key}</span>
-              <span className="inline-flex items-center gap-1 font-bold text-[#0b1f2a] dark:text-[#f3d27a]">
+              <span className="inline-flex items-center gap-1 font-bold text-[#071324] dark:text-[#b3dcf4]">
                 {card.ownerOnlyDirect && <Lock size={11} />} Open Master <ArrowUpRight size={13} />
               </span>
             </div>
@@ -231,7 +231,7 @@ export default function MasterLogPage() {
             {requests.slice(0, 15).map(r => (
               <div key={r.id} className="rounded-2xl border border-line p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div>
-                  <span className="font-mono font-bold uppercase text-[#235576] mr-2">{r.entity}</span>
+                  <span className="font-mono font-bold uppercase text-[#144272] mr-2">{r.entity}</span>
                   <b className="text-ink">{r.record_label}</b>
                   <span className="ml-2 text-muted">· {r.requested_by_name} · {r.reason}</span>
                 </div>

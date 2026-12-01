@@ -8,7 +8,7 @@
     flex-wrap: wrap;
     gap: 12px 24px;
     padding: 14px 18px;
-    background: #101823;
+    background: #0A192F;
     color: #ffffff;
     border-radius: var(--radius);
     margin-bottom: 16px;
@@ -91,11 +91,11 @@
   }
   .calendar-views button.active {
     color: #ffffff;
-    background: #101823;
+    background: #0A192F;
   }
   :root[data-theme='dark'] .calendar-views button.active {
-    background: #8ec0e2;
-    color: #101823;
+    background: #72bfe8;
+    color: #0A192F;
   }
 
   .calendar-search {
@@ -129,7 +129,7 @@
     gap: 7px;
   }
   .calendar-options input {
-    accent-color: #0b1f2a;
+    accent-color: #071324;
     width: 16px;
     height: 16px;
   }
@@ -154,7 +154,7 @@
     cursor: pointer;
   }
   .calendar-legend button[aria-pressed='true'] {
-    outline: 2px solid #0b1f2a;
+    outline: 2px solid #071324;
     outline-offset: 1px;
   }
   .calendar-dot {
@@ -212,10 +212,10 @@
     background: var(--soft);
   }
   .calendar-cell.selected {
-    box-shadow: inset 0 0 0 2px #101823;
+    box-shadow: inset 0 0 0 2px #0A192F;
   }
   :root[data-theme='dark'] .calendar-cell.selected {
-    box-shadow: inset 0 0 0 2px #8ec0e2;
+    box-shadow: inset 0 0 0 2px #72bfe8;
   }
   .calendar-day-number {
     display: flex;
@@ -234,10 +234,10 @@
   .calendar-day-number small {
     font-size: 10px;
     font-weight: 700;
-    color: #101823;
+    color: #0A192F;
   }
   .calendar-cell.is-today .calendar-day-number > span {
-    background: #101823;
+    background: #0A192F;
     color: #ffffff;
     border-radius: 6px;
     width: 24px;
@@ -246,8 +246,8 @@
     place-items: center;
   }
   :root[data-theme='dark'] .calendar-cell.is-today .calendar-day-number > span {
-    background: #8ec0e2;
-    color: #101823;
+    background: #72bfe8;
+    color: #0A192F;
   }
 
   .calendar-cell-events {
@@ -382,7 +382,7 @@
     color: var(--muted);
   }
   .calendar-event-title:hover {
-    color: #235576;
+    color: #144272;
   }
   .calendar-event-facts {
     display: grid;
@@ -446,7 +446,7 @@
     gap: 10px;
   }
   .calendar-agenda h3 > span {
-    color: #0b1f2a;
+    color: #071324;
     font-size: 12px;
   }
   .calendar-footnote {

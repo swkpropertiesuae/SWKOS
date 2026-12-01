@@ -75,7 +75,7 @@ function textShape(opts: {
 }
 
 function rectShape(id: number, name: string, x: number, y: number, cx: number, cy: number, fill: string): string {
-  const fillHex = safeHex(fill, '101823')
+  const fillHex = safeHex(fill, '0A192F')
   return `<p:sp>
   <p:nvSpPr><p:cNvPr id="${id}" name="${xmlEsc(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
   <p:spPr>
@@ -108,8 +108,8 @@ function mixHex(baseHex: string, targetHex: string, ratio: number): string {
 
 // 16:9 widescreen slide canvas: 12192000 x 6858000 EMU (13.333 in x 7.5 in)
 function buildSlideXml(slide: PptxSlideSpec, index: number, total: number, pal?: PptxThemePalette): string {
-  const primary = safeHex(pal?.primary, '101823')
-  const accent = safeHex(pal?.accent, '235576')
+  const primary = safeHex(pal?.primary, '0A192F')
+  const accent = safeHex(pal?.accent, '144272')
   const surface = safeHex(pal?.surface, 'F4F7FA')
   const ink = safeHex(pal?.ink, '1A202C')
   const dark = Boolean(slide.dark)
@@ -273,8 +273,8 @@ function buildSlideXml(slide: PptxSlideSpec, index: number, total: number, pal?:
 
 /** Build a valid 16:9 OOXML PowerPoint (.pptx) file from slide specs. */
 export function buildPptxBuffer(slides: PptxSlideSpec[], palette?: PptxThemePalette): Buffer {
-  const primary = safeHex(palette?.primary, '101823')
-  const accent = safeHex(palette?.accent, '235576')
+  const primary = safeHex(palette?.primary, '0A192F')
+  const accent = safeHex(palette?.accent, '144272')
   const surface = safeHex(palette?.surface, 'F4F7FA')
   const safePalette: PptxThemePalette = {
     primary,
@@ -349,9 +349,9 @@ export function buildPptxBuffer(slides: PptxSlideSpec[], palette?: PptxThemePale
       <a:dk1><a:srgbClr val="${primary}"/></a:dk1><a:lt1><a:srgbClr val="${surface}"/></a:lt1>
       <a:dk2><a:srgbClr val="1A202C"/></a:dk2><a:lt2><a:srgbClr val="EBF1F6"/></a:lt2>
       <a:accent1><a:srgbClr val="${accent}"/></a:accent1><a:accent2><a:srgbClr val="${primary}"/></a:accent2>
-      <a:accent3><a:srgbClr val="295673"/></a:accent3><a:accent4><a:srgbClr val="4A5568"/></a:accent4>
-      <a:accent5><a:srgbClr val="B4C0CC"/></a:accent5><a:accent6><a:srgbClr val="D6DEE6"/></a:accent6>
-      <a:hlink><a:srgbClr val="${accent}"/></a:hlink><a:folHlink><a:srgbClr val="295673"/></a:folHlink>
+      <a:accent3><a:srgbClr val="2C74B3"/></a:accent3><a:accent4><a:srgbClr val="4A5568"/></a:accent4>
+      <a:accent5><a:srgbClr val="B4C0CC"/></a:accent5><a:accent6><a:srgbClr val="D5E3EE"/></a:accent6>
+      <a:hlink><a:srgbClr val="${accent}"/></a:hlink><a:folHlink><a:srgbClr val="2C74B3"/></a:folHlink>
     </a:clrScheme>
     <a:fontScheme name="SWK"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>
     <a:fmtScheme name="SWK">
