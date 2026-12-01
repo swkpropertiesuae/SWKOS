@@ -48,7 +48,7 @@ SWK OS pairs **Odoo 18 / Zoho One operational ergonomics** (dense, scannable tab
 
 
 ## 2026 identity & documents
-- Brand kit: `public/brand/swk2/` (installed by `tools/brand/install-brand-v2.py`); constants in `src/web/lib/brand.ts`.
-- Colours: Midnight Navy `#101823`, Brand Blue `#235576`, Steel `#295673`, White. Old petrol/brass values were re-pointed by `tools/brand/recolor-v2.py`.
+- Brand kit: `public/brand/` (web logos, icons, favicons) and `public/brand/letterhead/` (letterhead art); constants in `src/web/lib/brand.ts`.
+- Colours: Midnight Navy `#101823`, Brand Blue `#235576`, Steel `#295673`, White.
 - Every document (print, server PDF, e-mailed PDF, Studio templates, Word export, invoice designer, warning letters) uses the corporate letterhead from `SWK_Properties_Corporate_Letterhead.docx`: navy/blue top band, horizontal logo + company block, blue→grey rule, emblem watermark, diamond rule, Headquarters / Direct contact / Regulatory footer, bottom band.
-- Before a document is printed, downloaded or e-mailed, the print page offers a review: show/hide parts, hide any block, edit any text. Stored per record (`document_reviews`), so the PDF and the e-mail use the reviewed version.
+- Before a document is printed, downloaded or e-mailed, the print page's View / Hide / Edit panel (`DocumentCustomization`) lets you show or hide parts and edit text; the PDF and the e-mail use the edited version.

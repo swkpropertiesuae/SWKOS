@@ -646,9 +646,9 @@ export async function parseAndImportVaultBuffer(buf: Buffer, filename: string): 
 }
 
 /** Auto-loads encrypted CRM Vault seed bundle (`data-seed/crm-vault.enc.bin`) when SWK_CRM_VAULT_KEY is configured. */
-export function loadEncryptedVaultSeedIfConfigured(): { loaded: boolean; properties: number; routes: number; reason?: string } {
+export function loadEncryptedVaultSeedIfConfigured(seedPathOverride?: string): { loaded: boolean; properties: number; routes: number; reason?: string } {
   const keyHex = String(process.env.SWK_CRM_VAULT_KEY || '').trim()
-  const seedPath = path.resolve(process.cwd(), 'data-seed', 'crm-vault.enc.bin')
+  const seedPath = seedPathOverride ? path.resolve(seedPathOverride) : path.resolve(process.cwd(), 'data-seed', 'crm-vault.enc.bin')
   if (!keyHex) return { loaded: false, properties: 0, routes: 0, reason: 'SWK_CRM_VAULT_KEY not set' }
   if (!fs.existsSync(seedPath)) return { loaded: false, properties: 0, routes: 0, reason: 'seed file not present' }
   const existingCount = q.val<number>(`SELECT COUNT(*) FROM crm_vault_properties`) ?? 0

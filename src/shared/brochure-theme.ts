@@ -6,6 +6,7 @@
 import { assertZeroShabibPublicPayload } from './zero-shabib-guard'
 
 export type BrochurePresetKey =
+  | 'swk_corporate'
   | 'emerald_gold'
   | 'navy_platinum'
   | 'swiss_mono'
@@ -27,6 +28,15 @@ export interface BrochureThemeConfig {
   showPaymentPlan: boolean
   showAmenities: boolean
   showQrCode: boolean
+  showOverview?: boolean
+  showSpecs?: boolean
+  showPromo?: boolean
+  showFees?: boolean
+  showMortgage?: boolean
+  customTitle?: string
+  customSubtitle?: string
+  customPromoHeadline?: string
+  clientName?: string
 }
 
 export interface BrochurePresetDefinition {
@@ -42,13 +52,23 @@ export interface BrochurePresetDefinition {
 
 export const BROCHURE_PRESETS: readonly BrochurePresetDefinition[] = [
   {
-    key: 'emerald_gold',
-    label: 'SWK Corporate — Midnight Navy & Brand Blue',
-    description: 'The 2026 corporate identity: Midnight Navy #101823 with Brand Blue accents, as on the letterhead.',
+    key: 'swk_corporate',
+    label: 'SWK Corporate Navy & Blue (Official)',
+    description: 'Official SWK Properties Midnight Navy (#101823) paired with Brand Architectural Blue (#235576).',
     primaryHex: '#101823',
-    accentHex: '#8EC0E2',
-    surfaceHex: '#F5F7FA',
-    inkHex: '#101823',
+    accentHex: '#235576',
+    surfaceHex: '#F4F7FA',
+    inkHex: '#1A202C',
+    coverLayout: 'executive_band',
+  },
+  {
+    key: 'emerald_gold',
+    label: 'SWK Emerald & Gold (Classic)',
+    description: 'Deep Dubai architectural emerald with brushed champagne gold accents.',
+    primaryHex: '#0E3A2F',
+    accentHex: '#C8A253',
+    surfaceHex: '#F8F6F1',
+    inkHex: '#1C2926',
     coverLayout: 'executive_band',
   },
   {
@@ -94,17 +114,22 @@ export const BROCHURE_PRESETS: readonly BrochurePresetDefinition[] = [
 ] as const
 
 export const DEFAULT_BROCHURE_THEME: BrochureThemeConfig = {
-  preset: 'emerald_gold',
+  preset: 'swk_corporate',
   primaryHex: '#101823',
-  accentHex: '#8EC0E2',
-  surfaceHex: '#F5F7FA',
-  inkHex: '#101823',
+  accentHex: '#235576',
+  surfaceHex: '#F4F7FA',
+  inkHex: '#1A202C',
   coverLayout: 'executive_band',
   headerTagline: 'SWK PROPERTIES PRIVATE CLIENT EDITION',
   footerNote: '',
   showPaymentPlan: true,
   showAmenities: true,
   showQrCode: true,
+  showOverview: true,
+  showSpecs: true,
+  showPromo: true,
+  showFees: true,
+  showMortgage: true,
 }
 
 export function sanitizeHexColor(raw: unknown, fallback: string): string {
@@ -114,7 +139,7 @@ export function sanitizeHexColor(raw: unknown, fallback: string): string {
 }
 
 export function hexToRgbUnit(hex: string): [number, number, number] {
-  const clean = sanitizeHexColor(hex, '#0E3A2F').slice(1)
+  const clean = sanitizeHexColor(hex, '#101823').slice(1)
   return [
     parseInt(clean.slice(0, 2), 16) / 255,
     parseInt(clean.slice(2, 4), 16) / 255,
@@ -122,7 +147,7 @@ export function hexToRgbUnit(hex: string): [number, number, number] {
   ]
 }
 
-export function hexNoHash(hex: string, fallback = '0E3A2F'): string {
+export function hexNoHash(hex: string, fallback = '101823'): string {
   return sanitizeHexColor(hex, `#${fallback}`).slice(1)
 }
 
@@ -149,6 +174,12 @@ export function normalizeBrochureTheme(
       ? layoutRaw
       : seed.coverLayout
 
+  const optBool = (v: unknown, fb: boolean | undefined) => (v !== undefined ? Boolean(v) : (fb ?? true))
+  const optStr = (v: unknown, max: number) => {
+    const s = String(v ?? '').trim().slice(0, max)
+    return s || undefined
+  }
+
   const theme: BrochureThemeConfig = {
     preset: effectivePreset,
     primaryHex: sanitizeHexColor(obj.primaryHex ?? (matchedPreset ? matchedPreset.primaryHex : base.primaryHex), seed.primaryHex),
@@ -161,6 +192,15 @@ export function normalizeBrochureTheme(
     showPaymentPlan: obj.showPaymentPlan !== undefined ? Boolean(obj.showPaymentPlan) : base.showPaymentPlan,
     showAmenities: obj.showAmenities !== undefined ? Boolean(obj.showAmenities) : base.showAmenities,
     showQrCode: obj.showQrCode !== undefined ? Boolean(obj.showQrCode) : base.showQrCode,
+    showOverview: optBool(obj.showOverview, base.showOverview),
+    showSpecs: optBool(obj.showSpecs, base.showSpecs),
+    showPromo: optBool(obj.showPromo, base.showPromo),
+    showFees: optBool(obj.showFees, base.showFees),
+    showMortgage: optBool(obj.showMortgage, base.showMortgage),
+    customTitle: optStr(obj.customTitle ?? base.customTitle, 140),
+    customSubtitle: optStr(obj.customSubtitle ?? base.customSubtitle, 200),
+    customPromoHeadline: optStr(obj.customPromoHeadline ?? base.customPromoHeadline, 220),
+    clientName: optStr(obj.clientName ?? base.clientName, 100),
   }
 
   assertZeroShabibPublicPayload(theme, 'Brochure Theme Config')

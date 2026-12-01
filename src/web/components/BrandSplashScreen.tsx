@@ -40,17 +40,17 @@ export function BrandSplashScreen({
       }`}
       style={{ background: '#f5f6f8' }}
     >
-      <div className="relative z-10 flex w-full max-w-[340px] flex-col items-center rounded-[12px] border border-[#e2e6ec] bg-white px-8 py-8 text-center shadow-[0_6px_24px_-8px_rgba(15,42,51,0.12)]">
+      <div className="relative z-10 flex w-full max-w-[360px] flex-col items-center rounded-[12px] border border-[#d6dee6] bg-white px-8 py-8 text-center shadow-[0_6px_24px_-8px_rgba(16,24,35,0.14)]">
         <img
           src={BRAND.logoLight}
           alt="SWK Properties"
-          className="h-16 w-auto object-contain"
+          className="h-14 w-auto object-contain"
         />
-        <div className="mt-4 inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#64748b]">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#166534]" />
+        <div className="mt-4 inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#4a5568]">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#235576]" />
           <span>Dubai Real Estate Operating System</span>
         </div>
-        <div className="mt-5 h-[2px] w-full overflow-hidden rounded-full bg-[#e2e6ec]">
+        <div className="mt-5 h-[2px] w-full overflow-hidden rounded-full bg-[#d6dee6]">
           <div className="h-full w-full bg-[#101823]" />
         </div>
       </div>

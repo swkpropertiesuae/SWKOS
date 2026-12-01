@@ -19,7 +19,7 @@ services:
     volumes: [swkos-data:/data]
 
   cloudflared:
-    image: cloudflare/cloudflared:2025.2.0
+    image: cloudflare/cloudflared:latest
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     logging: *logging
@@ -28,7 +28,8 @@ services:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
     depends_on: [swkos]
 
-  # Daily consistent SQLite online backup + uploads archive to BACKUP_DIR (excludes .secret key file).
+  # Daily archive of /data uploads + consistent SQLite snapshot (if running on SQLite) to BACKUP_DIR (excludes .secret).
+  # Note: when running on Supabase PostgreSQL (DATABASE_URL set), logical DB snapshots are pushed to Cloudflare R2 by SWK OS's scheduler.
   # Archives older than 14 days are pruned inside this container only.
   backup:
     image: alpine:3.20

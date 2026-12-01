@@ -6,6 +6,7 @@ import {
   BookTemplate,
   Check,
   Download,
+  Eye,
   FileCode2,
   FilePlus2,
   FileText,
@@ -16,12 +17,20 @@ import {
   Save,
   Search,
   Shield,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Wand2,
 } from 'lucide-react'
 import { canAccessCrmVault, canAccessDocumentTemplates, canRequestCompanySeal } from '@shared/swk-staff-access'
+import {
+  createDefaultCustomization,
+  filterHtmlBlocks,
+  splitHtmlIntoBlocks,
+  type DocumentCustomization,
+} from '@shared/document-customization'
 import { AuthImg } from '../../components/AuthMedia'
+import { DocumentCustomizePanel } from '../../components/DocumentCustomizePanel'
 import { SealApprovalPanel } from '../../components/SealApprovalPanel'
 import { looksLikeHtml, markPlaceholders, markdownToHtml, mergeCompanyTokens, presentDocumentHtml } from '@shared/studio-html'
 import { del, get, post, put, upload } from '../../lib/api'
@@ -31,7 +40,7 @@ import { useToast } from '../../lib/toast'
 import { postForDownload, saveClientBlob } from '../../lib/utilities'
 import { CorporateFooter } from '../../components/CorporateFooter'
 import { ShareToInsideModal } from '../../components/ShareToInsideModal'
-import { Letterhead } from '../../print/PrintPage'
+import { Letterhead, LetterheadBottomBar, LetterheadTopBar, LetterheadWatermark } from '../../print/PrintPage'
 import { RichEditor, type RichEditorHandle } from '../../studio/RichEditor'
 import { safeHtml } from '../../studio/safe-html'
 import { ModuleHeader, Pill } from '../../swk/ui'
@@ -143,6 +152,9 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
 
   const [shareOpen, setShareOpen] = useState(false)
   const [shareMsg, setShareMsg] = useState('')
+  const [customization, setCustomization] = useState<DocumentCustomization>(() => createDefaultCustomization())
+  const [customizeOpen, setCustomizeOpen] = useState(false)
+  const [previewFinal, setPreviewFinal] = useState(false)
 
   const docsQ = useQuery({
     queryKey: ['word-docs'],
@@ -461,8 +473,13 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
 
   const exportFile = async (format: 'docx' | 'pdf' | 'jpeg' | 'txt') => {
     const baseName = (title.trim() || 'swk-document').replace(/[^\w.\- ]+/g, '_')
+    const filteredHtml = safeHtml(
+      filterHtmlBlocks(htmlRef.current, customization.hiddenBlockIds, {
+        includeGuidance: customization.show.guidanceNotes,
+      }),
+    )
     if (format === 'txt') {
-      saveClientBlob(htmlToPlainText(htmlRef.current), `${baseName}.txt`, 'text/plain;charset=utf-8')
+      saveClientBlob(htmlToPlainText(filteredHtml), `${baseName}.txt`, 'text/plain;charset=utf-8')
       toast.ok('Downloaded .txt')
       return
     }
@@ -480,11 +497,12 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
         {
           id: docId ?? undefined,
           title: title.trim() || 'SWK Document',
-          html_content: safeHtml(htmlRef.current),
+          html_content: filteredHtml,
           rtl,
           include_letterhead: includeLetterhead,
           include_seal: canSeal ? includeSeal : false,
           include_signature: canSeal ? includeSignature : false,
+          customization,
         },
         `${baseName}.${ext}`,
       )
@@ -566,10 +584,21 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
     setShareOpen(true)
   }
 
-  const paperTop = includeLetterhead && meta?.settings ? <Letterhead /> : undefined
+  const handleEditBlockHtml = (blockIndex: number, nextBlockHtml: string) => {
+    const blocks = splitHtmlIntoBlocks(htmlRef.current || html)
+    if (!blocks[blockIndex]) return
+    const rebuilt = blocks.map((b, i) => (i === blockIndex ? nextBlockHtml : b.html)).join('\n')
+    editorRef.current?.replaceAll(rebuilt)
+    setDirty(true)
+  }
+
+  const paperFrameTop = includeLetterhead && meta?.settings ? <LetterheadTopBar customization={customization} /> : undefined
+  const paperWatermark = includeLetterhead && meta?.settings ? <LetterheadWatermark customization={customization} /> : undefined
+  const paperFrameBottom = includeLetterhead && meta?.settings ? <LetterheadBottomBar customization={customization} /> : undefined
+  const paperTop = includeLetterhead && meta?.settings ? <Letterhead customization={customization} /> : undefined
   const paperBottom = includeLetterhead || (canSeal && (includeSeal || includeSignature)) ? (
     <div>
-      {canSeal && (includeSeal || includeSignature) && (
+      {canSeal && customization.show.issuanceNotice !== false && (includeSeal || includeSignature) && (
         <div className={`mt-6 flex items-end gap-4 ${rtl ? 'justify-start' : 'justify-end'}`}>
           {includeSignature && (
             isSafeStampSrc(meta?.settings?.document_signature) ? (
@@ -584,16 +613,22 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
             isSafeStampSrc(meta?.settings?.document_seal) ? (
               <AuthImg src={meta!.settings!.document_seal} alt="SWK Company Seal" className="h-20 w-20 object-contain" />
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#0e9f6e]/40 bg-[#e8fff6] px-3 py-1.5 text-xs font-semibold text-[#121212]">
-                <Shield size={14} className="text-[#0e9f6e]" /> SWK Seal attached on export
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#235576]/40 bg-[#f4f7fa] px-3 py-1.5 text-xs font-semibold text-[#101823]">
+                <Shield size={14} className="text-[#235576]" /> SWK Seal attached on export
               </span>
             )
           )}
         </div>
       )}
-      {includeLetterhead && meta?.settings && <CorporateFooter />}
+      {includeLetterhead && meta?.settings && <CorporateFooter customization={customization} />}
     </div>
   ) : undefined
+
+  const finalPreviewHtml = safeHtml(
+    filterHtmlBlocks(html, customization.hiddenBlockIds, {
+      includeGuidance: customization.show.guidanceNotes,
+    }),
+  )
 
   return (
     <div className="mx-auto max-w-[1620px] grid gap-4">
@@ -601,7 +636,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
         <ModuleHeader
           eyebrow="PRIVATE WORD STUDIO · DOCX · PDF · RTL"
           title="SWK Word Studio"
-          subtitle="Draft private bilingual contracts, RERA notices, NOC letters, and client memos with official SWK letterhead, inline AI Assist, and instant .docx / .pdf export."
+          subtitle="Draft private bilingual contracts, RERA notices, NOC letters, and client memos with official SWK letterhead, View/Hide/Edit review, inline AI Assist, and instant .docx / .pdf / .jpeg export."
           icon={<FileCode2 size={24} />}
           actions={
             <div className="flex flex-wrap items-center gap-2">
@@ -615,6 +650,20 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
               )}
               <button type="button" className="btn outline sm" onClick={() => setFillOpen(v => !v)}>
                 <Sparkles size={15} /> Fill Form ({detectedPlaceholders.length})
+              </button>
+              <button
+                type="button"
+                className={`btn sm ${customizeOpen ? 'bg-[#101823] text-white' : 'outline'}`}
+                onClick={() => setCustomizeOpen(v => !v)}
+              >
+                <SlidersHorizontal size={15} /> View / Hide / Edit
+              </button>
+              <button
+                type="button"
+                className={`btn sm ${previewFinal ? 'bg-[#235576] text-white' : 'outline'}`}
+                onClick={() => setPreviewFinal(v => !v)}
+              >
+                <Eye size={15} /> {previewFinal ? 'Back to Editor' : 'Final Preview'}
               </button>
               <button
                 type="button"
@@ -668,6 +717,8 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
             <button type="button" className="btn outline sm" onClick={() => void newBlank()}><FilePlus2 size={14} /> Blank</button>
             {canViewTemplates && <button type="button" className="btn outline sm" onClick={() => setTplOpen(true)}><BookTemplate size={14} /> Templates</button>}
             <button type="button" className="btn outline sm" onClick={() => setFillOpen(v => !v)}><Sparkles size={14} /> Fill Form ({detectedPlaceholders.length})</button>
+            <button type="button" className={`btn sm ${customizeOpen ? 'bg-[#101823] text-white' : 'outline'}`} onClick={() => setCustomizeOpen(v => !v)}><SlidersHorizontal size={14} /> View / Hide / Edit</button>
+            <button type="button" className={`btn sm ${previewFinal ? 'bg-[#235576] text-white' : 'outline'}`} onClick={() => setPreviewFinal(v => !v)}><Eye size={14} /> {previewFinal ? 'Edit' : 'Final Preview'}</button>
             <button type="button" className="btn outline sm" disabled={importing} onClick={() => importInputRef.current?.click()}>
               {importing ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />} Open .docx
             </button>
@@ -687,7 +738,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
       )}
 
       {fillOpen && (
-        <div className="rounded-2xl border border-[#0e9f6e]/30 bg-card p-4 space-y-3 shadow-xs">
+        <div className="rounded-2xl border border-[#235576]/30 bg-card p-4 space-y-3 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <b className="text-sm text-ink">Fillable Form Mode ({detectedPlaceholders.length} detected field{detectedPlaceholders.length === 1 ? '' : 's'})</b>
@@ -718,7 +769,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)_310px] items-start">
+      <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)_320px] items-start">
         {/* Left sidebar: My Private Word Docs */}
         <aside className="rounded-2xl border border-line bg-card p-3.5 grid gap-3">
           <div className="flex items-center justify-between">
@@ -749,7 +800,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
                   <div
                     key={d.id}
                     className={`group flex items-start gap-2 rounded-xl border p-2.5 transition-colors ${
-                      active ? 'border-[#0e9f6e] bg-[#e8fff6]/70' : 'border-line bg-card hover:bg-hover'
+                      active ? 'border-[#235576] bg-[#f4f7fa]' : 'border-line bg-card hover:bg-hover'
                     }`}
                   >
                     <button
@@ -778,7 +829,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
           </div>
         </aside>
 
-        {/* Center: Document Controls + RichEditor */}
+        {/* Center: Document Controls + RichEditor / Final Preview */}
         <section className="min-w-0 grid gap-3">
           <div className="rounded-2xl border border-line bg-card p-3.5 flex flex-wrap items-center gap-3">
             <input
@@ -813,19 +864,50 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
           </div>
 
           <div dir={rtl ? 'rtl' : 'ltr'} className="min-w-0">
-            <RichEditor
-              ref={editorRef}
-              value={html}
-              onChange={onEditorChange}
-              label="Word Studio Document"
-              paperTop={paperTop}
-              paperBottom={paperBottom}
-            />
+            {previewFinal ? (
+              <div className="studio-stage">
+                <div className="studio-paper doc-final-preview">
+                  {paperFrameTop}
+                  {paperWatermark}
+                  <div className="studio-paper-body">
+                    {paperTop}
+                    <div className="studio-content" dangerouslySetInnerHTML={{ __html: finalPreviewHtml }} />
+                    {paperBottom}
+                  </div>
+                  {paperFrameBottom}
+                </div>
+              </div>
+            ) : (
+              <RichEditor
+                ref={editorRef}
+                value={html}
+                onChange={onEditorChange}
+                label="Word Studio Document"
+                paperFrameTop={paperFrameTop}
+                paperWatermark={paperWatermark}
+                paperTop={paperTop}
+                paperBottom={paperBottom}
+                paperFrameBottom={paperFrameBottom}
+              />
+            )}
           </div>
         </section>
 
-        {/* Right sidebar: Inline AI Assist */}
-        <aside className="rounded-2xl border border-line bg-card p-3.5 grid gap-3">
+        {/* Right sidebar: View/Hide/Edit Customizer + Inline AI Assist */}
+        <div className="grid gap-3">
+          {customizeOpen && (
+            <DocumentCustomizePanel
+              entity="word_documents"
+              customization={customization}
+              onChange={setCustomization}
+              editMode={!previewFinal}
+              onToggleEditMode={edit => setPreviewFinal(!edit)}
+              htmlContent={html}
+              onEditBlockHtml={handleEditBlockHtml}
+              compact
+            />
+          )}
+          <aside className="rounded-2xl border border-line bg-card p-3.5 grid gap-3">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink">
               <Sparkles size={15} className="text-[#0e9f6e]" /> Inline AI Assist
@@ -939,6 +1021,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
             </>
           )}
         </aside>
+        </div>
       </div>
 
       {/* Template Picker Modal */}

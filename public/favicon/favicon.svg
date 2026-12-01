@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260"><rect width="260" height="260" rx="44" fill="#101823"/><g transform="translate(26 26) scale(0.8)">
-  
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="512" height="512">
+  <title>SWK Properties</title>
+  <rect width="320" height="320" rx="56" fill="#101823"/>
+  <g transform="translate(30, 30)">
   <g id="swk-icon-primary" fill="#FFFFFF">
     <polygon points="130.0,7.0 132.2,35.0 134.2,43.0 134.2,67.0 136.5,73.0 136.5,167.0 123.5,167.0 123.5,73.0 125.8,67.0 125.8,43.0 127.8,35.0"/>
     <polygon points="100.0,63.0 113.0,63.0 113.0,121.0 100.0,121.0"/>
@@ -14,4 +17,5 @@
     <polygon points="130.0,179.0 169.0,216.0 154.0,216.0 130.0,193.0 106.0,216.0 91.0,216.0"/>
     <polygon points="130.0,207.0 138.5,216.0 130.0,225.0 121.5,216.0"/>
   </g>
-</g></svg>
+</g>
+</svg>

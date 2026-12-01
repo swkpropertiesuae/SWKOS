@@ -753,6 +753,7 @@ function AiBrainWorkbench({
       })
 
       if (!res.ok) {
+        if (res.status === 401) window.dispatchEvent(new Event('swk:unauthorized'))
         const errBody = await res.json().catch(() => ({}))
         throw new Error(errBody?.error || res.statusText || `HTTP ${res.status}`)
       }

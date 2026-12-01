@@ -1,36 +1,33 @@
 /**
- * SWK Properties brand artwork (2026 identity: Midnight Navy #101823, Brand Blue #235576, Steel #295673).
- * Installed from the official brand kit by tools/brand/install-brand-v2.py into public/brand/swk2/.
- * Use these constants instead of hard-coding paths, and bump BRAND_VERSION when the artwork changes.
+ * Official SWK Properties brand artwork & corporate letterhead assets.
+ * Brand palette:
+ *  - Primary Midnight Navy:    #101823
+ *  - Brand Architectural Blue: #235576
+ *  - Steel Blue Accent:        #295673
+ *  - Pure White:               #FFFFFF
  *
- * - logoLight: navy "SWK | PROPERTIES" with the steel-blue emblem, for white / light surfaces.
- * - logoDark:  white lockup with steel-blue accents, for navy / dark surfaces.
- * - icon / iconHd: the emblem alone (transparent), small and large.
- * - letterhead: the corporate letterhead artwork (top and bottom bands, rules, watermark).
+ * Horizontal lockups (logoLight, logoDark, logoWhite) include the SWK emblem + "SWK | PROPERTIES".
+ * Standalone icons (icon, iconDark, iconHd) are used in compact slots (mobile navbar, badges, app tiles).
  */
-export const BRAND_VERSION = 'swk-brand-2026'
+export const BRAND_VERSION = 'swk-brand-v4'
 
 const v = (path: string) => `${path}?v=${BRAND_VERSION}`
 
 export const BRAND = {
-  icon: v('/brand/swk2/icon-light-192.webp'),
-  iconHd: v('/brand/swk2/icon-light.png'),
-  iconDark: v('/brand/swk2/icon-dark.png'),
-  iconSvg: v('/brand/swk2/icon-light.svg'),
-  logoLight: v('/brand/swk2/logo-light.webp'),
-  logoDark: v('/brand/swk2/logo-dark.webp'),
-  logoPrint: v('/brand/swk2/logo-light.png'),
-  logoWhite: v('/brand/swk2/logo-white.png'),
-  stackedLight: v('/brand/swk2/stacked-light.png'),
-  stackedDark: v('/brand/swk2/stacked-dark.png'),
-  letterhead: {
-    topBand: v('/brand/swk2/letterhead/top-band.png'),
-    bottomBand: v('/brand/swk2/letterhead/bottom-band.png'),
-    headerRule: v('/brand/swk2/letterhead/header-rule.png'),
-    footerRule: v('/brand/swk2/letterhead/footer-rule.png'),
-    watermark: v('/brand/swk2/letterhead/watermark.png'),
-  },
+  icon: v('/brand/web/swk-icon-192.webp'),
+  iconDark: v('/brand/web/swk-icon-dark-192.webp'),
+  iconHd: v('/brand/web/swk-icon.png'),
+  iconDarkHd: v('/brand/web/swk-icon-dark.png'),
+  appIcon: v('/brand/swk-app-icon-rounded.png'),
+  logoLight: v('/brand/web/swk-logo-light.webp'),
+  logoDark: v('/brand/web/swk-logo-dark.webp'),
+  logoWhite: v('/brand/web/swk-logo-white.webp'),
+  stackedLight: v('/brand/web/swk-logo-stacked-light.webp'),
+  stackedDark: v('/brand/web/swk-logo-stacked-dark.webp'),
+  watermark: v('/brand/letterhead/watermark.png'),
+  letterheadLogo: v('/brand/letterhead/logo-cropped.png'),
+  letterheadTopBar: v('/brand/letterhead/top-bar.png'),
+  letterheadBottomBar: v('/brand/letterhead/bottom-bar.png'),
+  letterheadHeaderDivider: v('/brand/letterhead/header-divider.png'),
+  letterheadFooterDivider: v('/brand/letterhead/footer-divider.png'),
 } as const
-
-/** The official palette. */
-export const BRAND_COLORS = { navy: '#101823', blue: '#235576', steel: '#295673', white: '#FFFFFF' } as const

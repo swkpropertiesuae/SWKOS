@@ -1022,18 +1022,6 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     CREATE INDEX IF NOT EXISTS ix_sticky_notes_owner ON sticky_notes(owner_id, deleted_at);
     CREATE INDEX IF NOT EXISTS ix_sticky_notes_for ON sticky_notes(for_user_id, deleted_at);
   ` },
-  { id: '023_document_reviews', sql: `
-    CREATE TABLE IF NOT EXISTS document_reviews (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      entity TEXT NOT NULL,
-      record_id INTEGER NOT NULL,
-      data_json TEXT NOT NULL,
-      updated_by INTEGER,
-      updated_by_name TEXT,
-      updated_at TEXT NOT NULL
-    );
-    CREATE UNIQUE INDEX IF NOT EXISTS ux_document_reviews ON document_reviews(entity, record_id);
-  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */

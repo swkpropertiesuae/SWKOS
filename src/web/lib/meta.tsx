@@ -20,7 +20,14 @@ export function clearClientSessionCaches() {
     const toRemove: string[] = []
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)
-      if (k && k.startsWith('swk.field_gps.queue.')) toRemove.push(k)
+      if (
+        k && (
+          k.startsWith('swk.field_gps.queue.') ||
+          k.startsWith('swk.view.') ||
+          k === 'swk.lock.pin_hash' ||
+          k === 'swk.chat.dock'
+        )
+      ) toRemove.push(k)
     }
     for (const k of toRemove) localStorage.removeItem(k)
   } catch { /* ignore */ }
@@ -99,5 +106,6 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     if (me.permissions === '*') return true
     const p = me.permissions[module]; return !!p && (p.includes('*') || p.includes(a))
   }, [me])
-  return <C.Provider value={{ me, meta, loading, def, can, reload, setMe }}>{children}</C.Provider>
+  const value = useMemo(() => ({ me, meta, loading, def, can, reload, setMe }), [me, meta, loading, def, can, reload])
+  return <C.Provider value={value}>{children}</C.Provider>
 }

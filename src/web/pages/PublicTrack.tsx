@@ -4,6 +4,7 @@ import { Building2,MapPin,CircleCheck } from 'lucide-react'
 import { get } from '../lib/api'
 import { fmtDate,fmtDateTime } from '../lib/format'
 import { Badge,Loading } from '../ui/kit'
+import { BRAND } from '../lib/brand'
 
 // Client-facing deal status behind a share token: stage progress and customer-visible updates only.
 export function PublicTrack() {
@@ -15,7 +16,7 @@ export function PublicTrack() {
   const pct = stages.length ? Math.round(((idx + 1) / stages.length) * 100) : 0
   return (
     <div className="min-h-full bg-pearl">
-      <header className="bg-[#101823] border-b border-[#235576]/30 text-[#f8f5ef]"><div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3"><img src="/brand/os/SWK_Emblem_Transparent.svg?v=swk-8k-v2" alt="" className="h-9 w-9 object-contain" /><img src="/brand/os/SWK_OS_Wordmark_Logo_Transparent.svg?v=swk-8k-v2" alt="SWK OS" className="h-8 w-auto object-contain" /><div className="flex-1" /><span className="text-sm text-[#f8f5ef] font-semibold">Deal status · SWK Properties LLC</span></div></header>
+      <header className="bg-[#101823] border-b border-[#235576]/40 text-white"><div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3"><img src={BRAND.logoDark} alt="SWK Properties" className="h-9 w-auto object-contain" /><div className="flex-1" /><span className="text-sm text-white/90 font-semibold">Deal status · SWK Properties LLC</span></div></header>
       <main className="max-w-3xl mx-auto px-4 py-6">
         {q.isLoading ? <Loading /> : (q.error || !d) ? <div className="card p-8 text-center"><h1 className="text-[22px] m-0">Status link not found</h1><p className="text-muted">This link is invalid or has been switched off. Please contact your SWK Properties representative.</p></div> : (
           <div className="grid gap-4 fade-in">

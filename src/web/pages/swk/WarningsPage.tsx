@@ -127,7 +127,8 @@ function WarningLetter({ w, onClose }: { w: Warning; onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title={`${w.warning_no} · ${w.level}`} width={880} footer={<><Link to={`/e/employee_warnings/${w.id}`} className="btn outline no-underline">Open record</Link><button type="button" className="btn" onClick={printRoot}><Printer size={14} /> Print / save PDF</button></>}>
       <div className="overflow-x-auto"><article data-print-root className="print-sheet print-document relative mx-auto grid content-start gap-3 bg-white text-[13px] leading-relaxed text-[#101823]" style={{ minHeight: '297mm' }}>
-        <Letterhead refNo={`SWK/DXB/${w.issue_date.slice(0, 4)}/${w.warning_no}`} date={w.issue_date} />
+        <Letterhead />
+        <p className="m-0 flex justify-between text-[12px] font-semibold"><span>Ref: SWK/DXB/{w.issue_date.slice(0, 4)}/{w.warning_no}</span><span>Date: {w.issue_date}</span></p>
         <h2 className="m-0 text-center text-[17px] font-bold uppercase tracking-[0.06em]">{w.level}</h2>
         <p className="m-0">To: <b>{w.employee_name}</b>{w.designation ? `, ${w.designation}` : ''}{w.department ? ` (${w.department})` : ''}</p>
         <p className="m-0">Subject: <b>{w.category}</b>{w.incident_date ? ` — incident on ${w.incident_date}` : ''}</p>

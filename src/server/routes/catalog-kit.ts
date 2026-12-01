@@ -74,6 +74,14 @@ function runThemeCheck<T>(fn: () => T): T {
   }
 }
 
+function parseBoolParam(v: unknown): boolean | undefined {
+  if (v === undefined || v === null || v === '') return undefined
+  const s = String(v).trim().toLowerCase()
+  if (s === '0' || s === 'false' || s === 'no' || s === 'off') return false
+  if (s === '1' || s === 'true' || s === 'yes' || s === 'on') return true
+  return undefined
+}
+
 function parseQueryThemeOverride(query: any): Partial<BrochureThemeConfig> | null {
   if (!query || typeof query !== 'object') return null
   const out: Partial<BrochureThemeConfig> = {}
@@ -85,6 +93,26 @@ function parseQueryThemeOverride(query: any): Partial<BrochureThemeConfig> | nul
   if (query.layout) out.coverLayout = String(query.layout) as any
   if (query.tagline) out.headerTagline = String(query.tagline)
   if (query.footerNote !== undefined) out.footerNote = String(query.footerNote)
+  const sp = parseBoolParam(query.showPaymentPlan)
+  if (sp !== undefined) out.showPaymentPlan = sp
+  const sa = parseBoolParam(query.showAmenities)
+  if (sa !== undefined) out.showAmenities = sa
+  const sq = parseBoolParam(query.showQrCode)
+  if (sq !== undefined) out.showQrCode = sq
+  const so = parseBoolParam(query.showOverview)
+  if (so !== undefined) out.showOverview = so
+  const ss = parseBoolParam(query.showSpecs)
+  if (ss !== undefined) out.showSpecs = ss
+  const spr = parseBoolParam(query.showPromo)
+  if (spr !== undefined) out.showPromo = spr
+  const sf = parseBoolParam(query.showFees)
+  if (sf !== undefined) out.showFees = sf
+  const sm = parseBoolParam(query.showMortgage)
+  if (sm !== undefined) out.showMortgage = sm
+  if (query.title) out.customTitle = String(query.title).slice(0, 140)
+  if (query.subtitle) out.customSubtitle = String(query.subtitle).slice(0, 200)
+  if (query.promoHeadline) out.customPromoHeadline = String(query.promoHeadline).slice(0, 220)
+  if (query.clientName) out.clientName = String(query.clientName).slice(0, 100)
   if (!Object.keys(out).length) return null
   runThemeCheck(() => assertZeroShabibPublicPayload(out, 'Brochure Theme Query Override'))
   return out

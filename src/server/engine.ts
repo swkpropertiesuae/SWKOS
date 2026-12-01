@@ -458,7 +458,7 @@ function redactHandover(r:Rec,ctx:Ctx){
  r.snapshot.hidden_items=(snap.items??[]).length-items.length
 }
 
-export function getRecord(def: EntityDef, id: number, ctx: Ctx, opts: { children?: boolean | Record<string, boolean | object>; includeDeleted?: boolean } = {}): Rec {
+export function getRecord(def: EntityDef, id: number, ctx: Ctx, opts: { children?: boolean | Record<string, boolean | object>; includeDeleted?: boolean; unmask?: boolean } = {}): Rec {
   assertSpecialEntityAccess(def, ctx)
   if (!ctx.system && ctx.user && !ctx.user.party_id && isRestrictedStaffUser(ctx.user)) {
     if (!RESTRICTED_STAFF_ALLOWED_ENTITIES.has(def.key)) {
@@ -502,7 +502,7 @@ export function getRecord(def: EntityDef, id: number, ctx: Ctx, opts: { children
   if(def.key==='shift_handovers'&&!ctx.system)redactHandover(rec,ctx)
   if(['bills','payments','quotations','purchase_orders'].includes(def.key)) rec._approval=q.get(`SELECT r.*,u.name requested_by_name FROM approval_requests r LEFT JOIN users u ON u.id=r.requested_by WHERE r.entity=? AND r.record_id=? AND r.status='Pending'`,def.key,id) ?? null
   if (opts.children !== false && def.children?.length) rec.children = loadChildren(def, id)
-  if (!ctx.system) maskRecs(def, [rec], ctx)
+  if (!ctx.system && !opts.unmask) maskRecs(def, [rec], ctx)
   return rec
 }
 
@@ -546,12 +546,16 @@ function assertUnique(def: EntityDef, rec: Rec, id: number | null) {
 /** Apply client payload to a record, honouring field flags. */
 function applyPayload(def: EntityDef, base: Rec, payload: Rec, isNew: boolean, ctx: Ctx) {
   const out: Rec = { ...base }
+  const masked = new Set(isNew ? [] : maskedFieldsFor(def, ctx))
   for (const f of def.fields) {
     if (f.secret) continue
     const writable = !f.readonly && !f.computed && !f.virtual
     if (f.virtual) { if (payload[f.name] !== undefined) out[f.name] = payload[f.name]; continue }
     if (!writable && !ctx.system) continue
-    if (payload[f.name] !== undefined) out[f.name] = coerceIn(f, payload[f.name], def.key)
+    if (payload[f.name] !== undefined) {
+      if (masked.has(f.name) && payload[f.name] === MASK) continue
+      out[f.name] = coerceIn(f, payload[f.name], def.key)
+    }
   }
   if (isNew) for (const f of def.fields) if (out[f.name] === undefined || (out[f.name] === null && !f.computed && f.default !== undefined && payload[f.name] === undefined)) {
     const d = defaultValue(f, ctx)
@@ -732,7 +736,7 @@ export function createRecord(def: EntityDef, payload: Rec, ctx: Ctx): Rec {
     after.push(() => emitChange(def.key, def.module, id, 'create'))
     syncWorkQueues(def.key,fresh)
     runAutomations(def.key, 'created', fresh, null)
-    return fresh
+    return ctx.system ? fresh : maskRecs(def, [{ ...fresh }], c2)[0]
   })
   after.forEach(fn => { try { fn() } catch { /* post-commit side effects must not fail the request */ } })
   return result
@@ -749,7 +753,7 @@ export function updateRecord(def: EntityDef, id: number, payload: Rec, ctx: Ctx)
   const after: (() => void)[] = []
   const c2: Ctx = { ...ctx, after }
   const result = tx(() => {
-    const oldFull = getRecord(def, id, ctx.system ? ctx : ctx, { children: true })
+    const oldFull = getRecord(def, id, ctx, { children: true, unmask: true })
     const old = { ...oldFull }
     if (payload.version !== undefined && Number(payload.version) !== old.version && !ctx.system) throw conflict('This record was changed by someone else. Reload and try again.')
     const rec = applyPayload(def, old, payload, false, c2)
@@ -812,7 +816,7 @@ export function updateRecord(def: EntityDef, id: number, payload: Rec, ctx: Ctx)
     after.push(() => emitChange(def.key, def.module, id, 'update'))
     syncWorkQueues(def.key,fresh)
     if (Object.keys(changes).length) runAutomations(def.key, 'updated', fresh, old, d)
-    return fresh
+    return ctx.system ? fresh : maskRecs(def, [{ ...fresh }], c2)[0]
   })
   after.forEach(fn => { try { fn() } catch { /* ignore */ } })
   return result

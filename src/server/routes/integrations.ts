@@ -37,6 +37,8 @@ import { buildWps } from '../integrations/wps'
 import { closeYear,reopenYear,yearEndPreview } from '../integrations/yearend'
 import { importLines,autoMatch } from '../integrations/bank'
 import { renderPrintPdf,pdfAvailable } from '../integrations/pdf'
+import { mergeDocCustomization,type DocumentCustomization } from '../../shared/document-customization'
+import { cleanStudioHtml } from '../studio/sanitize'
 import { logIntegration } from '../integrations/log'
 import { LEAD_SOURCES,MODES } from '../../shared/entities/crm'
 import { leadByPhone } from '../ai/tools'
@@ -304,8 +306,24 @@ export default async function (app: FastifyInstance) {
       throw forbidden('Employee and HR records are restricted to Owner, Admin, Operations Manager, and HR.')
     }
   }
+  function sanitizeCustomization(raw: unknown, allowCustomBody: boolean): DocumentCustomization | undefined {
+    if (!raw || typeof raw !== 'object') return undefined
+    const norm = mergeDocCustomization(raw as any)
+    if (norm.customBodyHtml !== undefined) {
+      norm.customBodyHtml = allowCustomBody ? cleanStudioHtml(norm.customBodyHtml) : undefined
+    }
+    return norm
+  }
+
   /** Render one record's print view to PDF with the caller's own session; studio documents carry their own page settings. */
-  const renderRecordPdf = async (req: any, def: ReturnType<typeof getDef>, rec: any, rawSeal?: unknown, rawSig?: unknown) => {
+  const renderRecordPdf = async (
+    req: any,
+    def: ReturnType<typeof getDef>,
+    rec: any,
+    rawSeal?: unknown,
+    rawSig?: unknown,
+    extra?: { customization?: unknown; from?: string; to?: string },
+  ) => {
     const rawCookie = req.cookies?.[COOKIE]
     const clientHeader = String(req.headers['x-swk-client'] || '').trim().toLowerCase()
     const mobileSession =
@@ -342,12 +360,19 @@ export default async function (app: FastifyInstance) {
       effectiveSeal = allowedDefaultSeal
     }
 
+    const canMutateSealedBody = !(effectiveSeal || effectiveSig) || canUseCompanySealDirectly(req.user) || inDemo()
+    const customization = sanitizeCustomization(extra?.customization, canMutateSealedBody)
+
     const params = new URLSearchParams()
     params.set('seal', effectiveSeal ? '1' : '0')
     params.set('sig', effectiveSig ? '1' : '0')
+    if (extra?.from && /^\d{4}-\d{2}-\d{2}$/.test(extra.from)) params.set('from', extra.from)
+    if (extra?.to && /^\d{4}-\d{2}-\d{2}$/.test(extra.to)) params.set('to', extra.to)
     const qStr = `?${params.toString()}`
     // Studio documents choose their own page orientation, footer line and page numbering.
-    const opts = def.key === 'studio_documents' ? { landscape: rec.orientation === 'Landscape', pageNumbers: rec.page_numbers !== false && rec.page_numbers !== 0, footerText: String(rec.footer_text ?? '') } : {}
+    const opts = def.key === 'studio_documents'
+      ? { landscape: rec.orientation === 'Landscape', pageNumbers: rec.page_numbers !== false && rec.page_numbers !== 0, footerText: String(rec.footer_text ?? ''), customization }
+      : { customization }
     return withPdfSlot(() => renderPrintPdf(`/print/${def.key}/${rec.id}${qStr}`, { name: COOKIE, value: sid }, opts))
   }
   app.get('/api/pdf/:entity/:id', pdfLimit, async (req, reply) => {
@@ -361,8 +386,34 @@ export default async function (app: FastifyInstance) {
       rec,
       qs.seal !== undefined ? String(qs.seal) : undefined,
       qs.sig !== undefined ? String(qs.sig) : undefined,
+      { from: typeof qs.from === 'string' ? qs.from : undefined, to: typeof qs.to === 'string' ? qs.to : undefined },
     )
     const disp = qs.download === '1' ? 'attachment' : 'inline'
+    reply
+      .header('content-type', 'application/pdf')
+      .header('x-content-type-options', 'nosniff')
+      .header('content-disposition', `${disp}; filename="${def.key}-${rec.id}.pdf"`)
+    return buf
+  })
+  app.post('/api/pdf/:entity/:id', pdfLimit, async (req, reply) => {
+    const p = req.params as any
+    const def = getDef(p.entity)
+    assertPdfEntityAccess(req, def)
+    const rec = getRecord(def, idOf(p.id), req.ctx, { children: false })
+    const b = z.object({
+      seal: z.union([z.boolean(), z.string()]).optional(),
+      sig: z.union([z.boolean(), z.string()]).optional(),
+      download: z.union([z.boolean(), z.string()]).optional(),
+      from: z.string().max(20).optional(),
+      to: z.string().max(20).optional(),
+      customization: z.record(z.string(), z.unknown()).optional(),
+    }).parse(req.body ?? {})
+    const buf = await renderRecordPdf(req, def, rec, b.seal, b.sig, {
+      customization: b.customization,
+      from: b.from,
+      to: b.to,
+    })
+    const disp = b.download === false || b.download === '0' ? 'inline' : 'attachment'
     reply
       .header('content-type', 'application/pdf')
       .header('x-content-type-options', 'nosniff')
@@ -388,12 +439,19 @@ export default async function (app: FastifyInstance) {
       body: z.string().max(20000),
       seal: z.union([z.boolean(), z.string()]).optional(),
       sig: z.union([z.boolean(), z.string()]).optional(),
+      from_date: z.string().max(20).optional(),
+      to_date: z.string().max(20).optional(),
+      customization: z.record(z.string(), z.unknown()).optional(),
     }).parse(req.body ?? {})
     const to = validateEmailRecipients(b.to, 10, 'to')
     const cc = b.cc?.trim() ? validateEmailRecipients(b.cc, 10, 'cc') : undefined
     const subject = assertNoHeaderInjection(b.subject, 'subject')
     const from = b.from?.trim() ? assertNoHeaderInjection(b.from, 'from') : undefined
-    const buf = await renderRecordPdf(req, def, rec, b.seal, b.sig)
+    const buf = await renderRecordPdf(req, def, rec, b.seal, b.sig, {
+      customization: b.customization,
+      from: b.from_date,
+      to: b.to_date,
+    })
     const id = queueEmail({
       from,
       to,

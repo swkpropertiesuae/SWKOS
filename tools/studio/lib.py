@@ -5,11 +5,23 @@ import html as _h
 def esc(s): return _h.escape(s, quote=False)
 
 def head(kicker, title, meta=None, lead=None):
-    meta = meta if meta is not None else [("Reference", "[Reference no.]"), ("Date", "{{today}}")]
-    rows = "".join(f"<tr><th>{esc(k)}</th><td>{v}</td></tr>" for k, v in meta)
-    out = f'<p class="kicker">{esc(kicker)}</p><h1>{esc(title)}</h1>'
-    if meta: out += f'<table class="fields doc-meta"><tbody>{rows}</tbody></table>'
-    if lead: out += f'<p class="lead">{lead}</p>'
+    meta = meta if meta is not None else [("Reference", "[SWK/DXB/2026/001]"), ("Date", "{{today}}")]
+    out = ""
+    if len(meta) == 2 and meta[0][0].lower() in ("reference", "ref", "ref.") and meta[1][0].lower() == "date":
+        out += (
+            f'<table class="lh-ref-row"><tbody><tr>'
+            f'<td><strong>REF:</strong> {meta[0][1]}</td>'
+            f'<td class="right"><strong>DATE:</strong> {meta[1][1]}</td>'
+            f'</tr></tbody></table>'
+        )
+        out += f'<p class="kicker">{esc(kicker)}</p><h1>{esc(title)}</h1>'
+    else:
+        rows = "".join(f"<tr><th>{esc(k)}</th><td>{v}</td></tr>" for k, v in meta)
+        out += f'<p class="kicker">{esc(kicker)}</p><h1>{esc(title)}</h1>'
+        if meta:
+            out += f'<table class="fields doc-meta"><tbody>{rows}</tbody></table>'
+    if lead:
+        out += f'<p class="lead">{lead}</p>'
     return out
 
 def fields(rows, title=None):
@@ -41,7 +53,6 @@ def bullets(items, title=None):
     return t + "<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
 
 def sig(parties, title="Signatures"):
-    cells = "".join(f'<td><div class="sig-line"></div><b>{esc(p)}</b><br><span class="small muted">Name: [Name] &nbsp;·&nbsp; Date: [Date]</span></td>' for p in parties)
     rows, per = [], 2
     names = parties
     for i in range(0, len(names), per):
@@ -55,15 +66,23 @@ def company_sig(extra=None):
 
 def note(text): return f'<p class="note guidance">{text}</p>'
 
-def letter(title, to, subject, body_paras, sign_as="[Name]<br>[Designation]", cc=None, ref=True):
-    meta = [("Reference", "[Reference no.]"), ("Date", "{{today}}")] if ref else [("Date", "{{today}}")]
-    rows = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in meta)
-    out = f'<table class="fields doc-meta"><tbody>{rows}</tbody></table>'
-    out += f'<p class="small muted">To</p><p><b>{to}</b></p>'
-    out += f'<p><b>Subject: {esc(subject)}</b></p>'
+def letter(title, to, subject, body_paras, sign_as="[Signatory Name]<br>Authorized Signatory", cc=None, ref=True):
+    ref_cell = '<td><strong>REF:</strong> [SWK/DXB/2026/001]</td>' if ref else '<td></td>'
+    out = f'<table class="lh-ref-row"><tbody><tr>{ref_cell}<td class="right"><strong>DATE:</strong> {{{{today}}}}</td></tr></tbody></table>'
+    out += f'<div class="lh-recipient"><p class="small muted">To,</p><p><strong>{to}</strong></p></div>'
+    out += f'<div class="lh-subject"><strong>SUBJECT:</strong> {esc(subject)}</div>'
     out += "".join(f"<p>{p}</p>" for p in body_paras)
-    out += f'<p>Yours sincerely,</p><div class="sig-line" style="width:45%"></div><p><b>{sign_as}</b><br>{{{{company.name}}}}</p>'
-    if cc: out += f'<p class="small muted">cc: {cc}</p>'
+    out += (
+        f'<div class="lh-signatory keep">'
+        f'<p class="muted">Yours sincerely,</p>'
+        f'<div class="sig-line"></div>'
+        f'<p><strong>{sign_as}</strong><br>'
+        f'<span class="lh-accent-box">{{{{company.name}}}}</span><br>'
+        f'<span class="small muted">{{{{company.address}}}}</span></p>'
+        f'</div>'
+    )
+    if cc:
+        out += f'<p class="small muted">cc: {cc}</p>'
     return out
 
 PARTY_IND = ["Full name (as per passport)", "Nationality", "Passport no.", "Emirates ID no.", "Mobile", "E-mail", "Address"]

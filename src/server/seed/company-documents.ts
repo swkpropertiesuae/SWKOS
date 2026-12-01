@@ -17,7 +17,7 @@ export function seedCompanyDocuments() {
     patch.company_name = SWK_COMPANY_NAME
   }
   const currentAddr = String(getSetting('company_address') || '').trim()
-  if (!currentAddr || /^(?:Bur Dubai,\s*Dubai,\s*(?:UAE|United Arab Emirates)|Dubai,\s*United Arab Emirates)$/i.test(currentAddr)) {
+  if (!currentAddr || /^(?:Bur Dubai,\s*Dubai,\s*(?:UAE|United Arab Emirates)|Dubai,\s*United Arab Emirates|25th Floor,\s*Al Saqr Building,\s*Sheikh Zayed Road,\s*Dubai,\s*UAE)$/i.test(currentAddr)) {
     patch.company_address = SWK_COMPANY_ADDRESS
   }
   const currentPhone = String(getSetting('company_phone') || '').trim()

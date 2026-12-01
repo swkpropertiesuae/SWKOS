@@ -295,7 +295,7 @@ public class SwkSecurePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
     // MARK: - Device Info, Integrity & Biometrics
     @objc func deviceInfo(_ call: CAPPluginCall) {
         let vendorId = UIDevice.current.identifierForVendor?.uuidString ?? "UNKNOWN"
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.1.0"
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "5.0.0"
         call.resolve([
             "device_id": "SWK-IOS-" + vendorId,
             "device_name": "Apple " + UIDevice.current.model,

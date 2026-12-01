@@ -75,7 +75,6 @@ export default function EnterpriseMasterOsPage() {
       await invalidateEnt()
     } catch (e: any) {
       setBanner({ tone: 'err', text: e?.message || String(e) })
-      await invalidateEnt()
     }
   }
 

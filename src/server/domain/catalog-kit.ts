@@ -1,7 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import { q } from '../db'
 import { fromCents, nowIso } from '../util'
-import { SWK_COMPANY_ADDRESS, SWK_COMPANY_EMAIL, SWK_COMPANY_NAME, SWK_COMPANY_PHONE, SWK_OFFICIAL_WEBSITES_TEXT, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
+import { SWK_COMPANY_ADDRESS, SWK_COMPANY_EMAIL, SWK_COMPANY_NAME, SWK_COMPANY_PHONE, SWK_OFFICIAL_WEBSITES_TEXT, SWK_COMPANY_PRIMARY_WEBSITE, SWK_RERA_ORN, SWK_TRADE_LICENSE, splitAddressLines } from '../../shared/corporate-footer'
 import { normalizeMediaList } from '../../shared/media'
 import { generateSocialMediaKit, type SocialKitBundle } from '../../shared/social-templates'
 import { UAE_COMMUNITIES } from '../../shared/uae-catalog/communities'
@@ -16,6 +16,7 @@ import {
   type BrochureThemeConfig,
 } from '../../shared/brochure-theme'
 import { buildPptxBuffer, type PptxSlideSpec } from './pptx-builder'
+import { embedPdfLetterheadImages, type EmbeddedPdfLetterhead } from '../lib/letterhead-assets'
 
 export type CatalogKitEntity = 'properties' | 'developers' | 'communities' | 'units'
 
@@ -497,19 +498,122 @@ function drawFooter(
   pageNo: number,
   totalPages: number,
   theme: BrochureThemeConfig,
+  lhImgs?: EmbeddedPdfLetterhead | null,
 ) {
   const { width } = page.getSize()
   const [pr, pg, pb] = hexToRgbUnit(theme.primaryHex)
   const [ar, ag, ab] = hexToRgbUnit(theme.accentHex)
-  page.drawRectangle({ x: 36, y: 44, width: width - 72, height: 1, color: rgb(ar, ag, ab) })
-  page.drawText(
-    toPdfSafeText(`${SWK_COMPANY_NAME} | RERA ORN ${SWK_RERA_ORN} | DET Licence ${SWK_TRADE_LICENSE}${theme.footerNote ? ` | ${theme.footerNote}` : ''}`).slice(0, 105),
-    { x: 36, y: 30, size: 7.5, font: bold, color: rgb(pr, pg, pb) },
-  )
-  page.drawText(toPdfSafeText(`${SWK_COMPANY_ADDRESS} | ${SWK_COMPANY_PHONE} | ${SWK_COMPANY_EMAIL}`), { x: 36, y: 18, size: 7.5, font, color: rgb(76 / 255, 90 / 255, 101 / 255) })
-  const rightTxt = toPdfSafeText(`${SWK_OFFICIAL_WEBSITES_TEXT}   |   Page ${pageNo} of ${totalPages}`)
-  const rw = font.widthOfTextAtSize(rightTxt, 7.5)
-  page.drawText(rightTxt, { x: width - 36 - rw, y: 30, size: 7.5, font, color: rgb(76 / 255, 90 / 255, 101 / 255) })
+  const primaryCol = rgb(pr, pg, pb)
+  const accentCol = rgb(ar, ag, ab)
+  const slateCol = rgb(74 / 255, 85 / 255, 104 / 255)
+  const M = 36
+
+  // Diamond letterhead footer divider
+  if (lhImgs?.footerDivider) {
+    page.drawImage(lhImgs.footerDivider, { x: M, y: 52, width: width - M * 2, height: 7 })
+  } else {
+    page.drawRectangle({ x: M, y: 55, width: width - M * 2, height: 0.9, color: accentCol })
+  }
+
+  const [addr1, addr2] = splitAddressLines(SWK_COMPANY_ADDRESS)
+  // Col 1: HEADQUARTERS
+  page.drawText('HEADQUARTERS', { x: M, y: 42, size: 6.5, font: bold, color: primaryCol })
+  page.drawText(toPdfSafeText(addr1), { x: M, y: 32, size: 6.8, font, color: slateCol })
+  if (addr2) page.drawText(toPdfSafeText(addr2), { x: M, y: 23, size: 6.8, font, color: slateCol })
+
+  // Col 2: DIRECT CONTACT (centered)
+  const drawCenter = (txt: string, y: number, size: number, f: PDFFont, col: any) => {
+    const safe = toPdfSafeText(txt)
+    if (!safe) return
+    const tw = f.widthOfTextAtSize(safe, size)
+    page.drawText(safe, { x: (width - tw) / 2, y, size, font: f, color: col })
+  }
+  drawCenter('DIRECT CONTACT', 42, 6.5, bold, primaryCol)
+  drawCenter(`${SWK_COMPANY_PHONE}  |  ${SWK_COMPANY_EMAIL}`, 32, 6.8, font, slateCol)
+  drawCenter(theme.footerNote ? `${SWK_COMPANY_PRIMARY_WEBSITE}  |  ${theme.footerNote}`.slice(0, 62) : SWK_COMPANY_PRIMARY_WEBSITE, 23, 6.8, bold, accentCol)
+
+  // Col 3: REGULATORY (right-aligned)
+  const drawRight = (txt: string, y: number, size: number, f: PDFFont, col: any) => {
+    const safe = toPdfSafeText(txt)
+    if (!safe) return
+    const tw = f.widthOfTextAtSize(safe, size)
+    page.drawText(safe, { x: width - M - tw, y, size, font: f, color: col })
+  }
+  drawRight('REGULATORY', 42, 6.5, bold, primaryCol)
+  drawRight(`DED License: ${SWK_TRADE_LICENSE}`, 32, 6.8, font, slateCol)
+  drawRight(`RERA ORN: ${SWK_RERA_ORN} | Page ${pageNo}/${totalPages}`, 23, 6.8, font, slateCol)
+
+  // Reversed bottom architectural bar
+  if (lhImgs?.bottomBar) {
+    const bh = width * (lhImgs.bottomBar.height / Math.max(1, lhImgs.bottomBar.width))
+    page.drawImage(lhImgs.bottomBar, { x: 0, y: 0, width, height: bh })
+  } else {
+    page.drawRectangle({ x: 0, y: 0, width: width * 0.33, height: 10, color: accentCol })
+    page.drawRectangle({ x: width * 0.34, y: 0, width: width * 0.66, height: 10, color: primaryCol })
+  }
+}
+
+function drawInteriorLetterheadHeader(
+  page: PDFPage,
+  font: PDFFont,
+  bold: PDFFont,
+  title: string,
+  eyebrow: string,
+  theme: BrochureThemeConfig,
+  lhImgs: EmbeddedPdfLetterhead,
+) {
+  const { width: W, height: H } = page.getSize()
+  const [pr, pg, pb] = hexToRgbUnit(theme.primaryHex)
+  const [ar, ag, ab] = hexToRgbUnit(theme.accentHex)
+  const primaryCol = rgb(pr, pg, pb)
+  const accentCol = rgb(ar, ag, ab)
+  const slateCol = rgb(74 / 255, 85 / 255, 104 / 255)
+  const M = 36
+
+  // Centered subtle brand watermark
+  if (lhImgs.watermark) {
+    const wmW = 230
+    const wmH = wmW * (lhImgs.watermark.height / Math.max(1, lhImgs.watermark.width))
+    page.drawImage(lhImgs.watermark, { x: (W - wmW) / 2, y: (H - wmH) / 2, width: wmW, height: wmH })
+  }
+
+  // Top full-bleed architectural bar
+  if (lhImgs.topBar) {
+    const barH = W * (lhImgs.topBar.height / Math.max(1, lhImgs.topBar.width))
+    page.drawImage(lhImgs.topBar, { x: 0, y: H - barH, width: W, height: barH })
+  } else {
+    page.drawRectangle({ x: 0, y: H - 14, width: W * 0.7, height: 14, color: primaryCol })
+    page.drawRectangle({ x: W * 0.708, y: H - 14, width: W * 0.292, height: 14, color: accentCol })
+  }
+
+  // Logo left + Document title/eyebrow right
+  if (lhImgs.logo) {
+    const logoW = 148
+    const logoH = logoW * (lhImgs.logo.height / Math.max(1, lhImgs.logo.width))
+    page.drawImage(lhImgs.logo, { x: M, y: H - 24 - logoH, width: logoW, height: logoH })
+  } else {
+    page.drawText(toPdfSafeText(SWK_COMPANY_NAME.toUpperCase()), { x: M, y: H - 46, size: 11, font: bold, color: primaryCol })
+  }
+
+  const drawRight = (txt: string, y: number, size: number, f: PDFFont, col: any) => {
+    const safe = toPdfSafeText(txt)
+    if (!safe) return
+    const tw = f.widthOfTextAtSize(safe, size)
+    page.drawText(safe, { x: W - M - tw, y, size, font: f, color: col })
+  }
+  drawRight(title.slice(0, 56), H - 38, 11.5, bold, primaryCol)
+  drawRight(eyebrow.slice(0, 74), H - 52, 7.6, bold, accentCol)
+  if (theme.clientName) {
+    drawRight(`Prepared for: ${theme.clientName}`, H - 64, 7.6, font, slateCol)
+  }
+
+  // Letterhead header divider
+  if (lhImgs.headerDivider) {
+    page.drawImage(lhImgs.headerDivider, { x: M, y: H - 76, width: W - M * 2, height: 3.5 })
+  } else {
+    page.drawRectangle({ x: M, y: H - 75, width: (W - M * 2) * 0.17, height: 2.2, color: accentCol })
+    page.drawRectangle({ x: M + (W - M * 2) * 0.17, y: H - 74.5, width: (W - M * 2) * 0.83, height: 0.8, color: rgb(214 / 255, 222 / 255, 230 / 255) })
+  }
 }
 
 export async function buildCatalogBrochurePdf(
@@ -519,10 +623,13 @@ export async function buildCatalogBrochurePdf(
 ): Promise<Buffer> {
   const ctx = resolveEnrichedContext(entity, rec)
   const theme = resolveEffectiveBrochureTheme(rec, themeOverride)
+  const effTitle = theme.customTitle || ctx.title
+  const effSubtitle = theme.customSubtitle || ctx.subtitle
+  const effPromoHeadline = theme.customPromoHeadline || ctx.promoHeadline
   assertCatalogPublicSafe(
     {
-      title: ctx.title,
-      subtitle: ctx.subtitle,
+      title: effTitle,
+      subtitle: effSubtitle,
       projectName: ctx.projectName,
       developerName: ctx.developerName,
       communityName: ctx.communityName,
@@ -531,7 +638,7 @@ export async function buildCatalogBrochurePdf(
       handover: ctx.handover,
       unitMix: ctx.unitMix,
       description: ctx.description,
-      promoHeadline: ctx.promoHeadline,
+      promoHeadline: effPromoHeadline,
       promoBadge: ctx.promoBadge,
       promoBenefits: ctx.promoBenefits,
       amenities: ctx.amenities,
@@ -540,11 +647,12 @@ export async function buildCatalogBrochurePdf(
       relatedProjects: ctx.relatedProjects.map(rp => rp.title),
       theme,
     },
-    `Brochure PDF (${ctx.title})`,
+    `Brochure PDF (${effTitle})`,
   )
   const pdf = await PDFDocument.create()
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const lhImgs = await embedPdfLetterheadImages(pdf)
 
   const [pr, pg, pb] = hexToRgbUnit(theme.primaryHex)
   const [ar, ag, ab] = hexToRgbUnit(theme.accentHex)
@@ -554,40 +662,57 @@ export async function buildCatalogBrochurePdf(
   const gold = rgb(ar, ag, ab)
   const ivory = rgb(sr, sg, sb)
   const ink = rgb(ir, ig, ib)
-  const muted = rgb(76 / 255, 90 / 255, 101 / 255)
+  const muted = rgb(74 / 255, 85 / 255, 104 / 255)
+  const lightAccent = rgb(Math.min(1, ar + 0.35), Math.min(1, ag + 0.35), Math.min(1, ab + 0.35))
 
-  // Page 1 — Luxury Executive Cover (respects coverLayout + custom brand theme)
+  // Page 1 — Executive Corporate Cover aligned to SWK Letterhead
   const p1 = pdf.addPage([595.28, 841.89])
   if (theme.coverLayout === 'minimal_frame') {
-    p1.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: ivory })
-    p1.drawRectangle({ x: 24, y: 24, width: 547.28, height: 793.89, borderColor: forest, borderWidth: 2, color: ivory })
-    p1.drawRectangle({ x: 24, y: 620, width: 547.28, height: 197.89, color: forest })
-    p1.drawRectangle({ x: 24, y: 614, width: 547.28, height: 6, color: gold })
+    p1.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: rgb(1, 1, 1) })
+    p1.drawRectangle({ x: 24, y: 24, width: 547.28, height: 793.89, borderColor: forest, borderWidth: 1.5, color: ivory })
+    p1.drawRectangle({ x: 24, y: 610, width: 547.28, height: 207.89, color: forest })
+    p1.drawRectangle({ x: 24, y: 604, width: 547.28, height: 6, color: gold })
   } else if (theme.coverLayout === 'editorial_split') {
     p1.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: forest })
-    p1.drawRectangle({ x: 0, y: 0, width: 18, height: 841.89, color: gold })
-    p1.drawRectangle({ x: 18, y: 0, width: 577.28, height: 320, color: ivory })
+    p1.drawRectangle({ x: 0, y: 0, width: 16, height: 841.89, color: gold })
+    p1.drawRectangle({ x: 16, y: 0, width: 579.28, height: 320, color: rgb(1, 1, 1) })
   } else {
     p1.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: forest })
-    p1.drawRectangle({ x: 0, y: 822, width: 595.28, height: 20, color: gold })
-    p1.drawRectangle({ x: 36, y: 748, width: 120, height: 2.5, color: gold })
+    if (lhImgs.topBar) {
+      const barH = 595.28 * (lhImgs.topBar.height / Math.max(1, lhImgs.topBar.width))
+      p1.drawImage(lhImgs.topBar, { x: 0, y: 841.89 - barH, width: 595.28, height: barH })
+    } else {
+      p1.drawRectangle({ x: 0, y: 824, width: 595.28, height: 18, color: gold })
+    }
+    p1.drawRectangle({ x: 36, y: 744, width: 120, height: 2.5, color: lightAccent })
+  }
+
+  // White header badge strip for official logo on cover
+  if (lhImgs.logo) {
+    const logoW = 144
+    const logoH = logoW * (lhImgs.logo.height / Math.max(1, lhImgs.logo.width))
+    p1.drawRectangle({ x: 36, y: 766, width: logoW + 18, height: logoH + 12, color: rgb(1, 1, 1) })
+    p1.drawImage(lhImgs.logo, { x: 45, y: 772, width: logoW, height: logoH })
   }
 
   const kindLbl = entity === 'developers' ? 'DEVELOPER' : entity === 'communities' ? 'COMMUNITY' : entity === 'units' ? 'UNIT' : 'PROJECT'
-  p1.drawText(toPdfSafeText(`${theme.headerTagline} · ${kindLbl} BROCHURE`).slice(0, 72), { x: 36, y: 762, size: 9.5, font: bold, color: gold })
-  let y = 708
-  for (const l of wrapText(ctx.title, bold, 26, 520).slice(0, 2)) {
-    p1.drawText(l, { x: 36, y, size: 26, font: bold, color: rgb(1, 1, 1) })
-    y -= 34
+  p1.drawText(toPdfSafeText(`${theme.headerTagline} · ${kindLbl} BROCHURE`).slice(0, 72), { x: 36, y: 726, size: 9.2, font: bold, color: lightAccent })
+  let y = 684
+  for (const l of wrapText(effTitle, bold, 25, 520).slice(0, 2)) {
+    p1.drawText(l, { x: 36, y, size: 25, font: bold, color: rgb(1, 1, 1) })
+    y -= 32
   }
-  for (const l of wrapText(ctx.subtitle, font, 12.5, 520).slice(0, 2)) {
-    p1.drawText(l, { x: 36, y, size: 12.5, font, color: rgb(0.84, 0.89, 0.94) })
-    y -= 18
+  for (const l of wrapText(effSubtitle, font, 12, 520).slice(0, 2)) {
+    p1.drawText(l, { x: 36, y, size: 12, font, color: rgb(0.84, 0.90, 0.96) })
+    y -= 17
+  }
+  if (theme.clientName) {
+    p1.drawText(toPdfSafeText(`Prepared exclusively for: ${theme.clientName}`), { x: 36, y: y - 4, size: 10.5, font: bold, color: lightAccent })
   }
 
   // Highlight KPI band
-  const kpiFill = theme.coverLayout === 'minimal_frame' ? forest : rgb(Math.min(1, pr + 0.04), Math.min(1, pg + 0.05), Math.min(1, pb + 0.05))
-  p1.drawRectangle({ x: 36, y: 465, width: 523, height: 118, color: kpiFill, borderColor: gold, borderWidth: 1 })
+  const kpiFill = theme.coverLayout === 'minimal_frame' ? forest : rgb(Math.min(1, pr + 0.05), Math.min(1, pg + 0.07), Math.min(1, pb + 0.10))
+  p1.drawRectangle({ x: 36, y: 455, width: 523, height: 118, color: kpiFill, borderColor: lightAccent, borderWidth: 1 })
   const kpis = [
     ['PRICE / GUIDE', ctx.priceLabel],
     ['EMIRATE', ctx.emirate],
@@ -598,141 +723,180 @@ export async function buildCatalogBrochurePdf(
     const col = i % 2
     const row = Math.floor(i / 2)
     const kx = 54 + col * 255
-    const ky = 555 - row * 52
-    p1.drawText(toPdfSafeText(lbl), { x: kx, y: ky, size: 8.5, font: bold, color: gold })
+    const ky = 545 - row * 52
+    p1.drawText(toPdfSafeText(lbl), { x: kx, y: ky, size: 8.5, font: bold, color: lightAccent })
     p1.drawText(toPdfSafeText(val).slice(0, 32), { x: kx, y: ky - 18, size: 13, font: bold, color: rgb(1, 1, 1) })
   })
 
-  // Promo Banner
-  p1.drawRectangle({ x: 36, y: 340, width: 523, height: 96, color: ivory, borderColor: gold, borderWidth: 0.7 })
-  p1.drawText(toPdfSafeText(ctx.promoBadge || 'SWK PROPERTIES EXCLUSIVE ALLOCATION'), { x: 52, y: 412, size: 9, font: bold, color: forest })
-  let py = 392
-  for (const l of wrapText(ctx.promoHeadline || ctx.description, bold, 11.5, 490).slice(0, 3)) {
-    p1.drawText(l, { x: 52, y: py, size: 11.5, font: bold, color: ink })
-    py -= 16
+  // Promo Banner (optional)
+  if (theme.showPromo !== false) {
+    p1.drawRectangle({ x: 36, y: 332, width: 523, height: 96, color: rgb(1, 1, 1), borderColor: gold, borderWidth: 0.9 })
+    p1.drawRectangle({ x: 36, y: 332, width: 4, height: 96, color: gold })
+    p1.drawText(toPdfSafeText(ctx.promoBadge || 'SWK PROPERTIES EXCLUSIVE ALLOCATION'), { x: 52, y: 404, size: 9, font: bold, color: gold })
+    let py = 384
+    for (const l of wrapText(effPromoHeadline || ctx.description, bold, 11.5, 490).slice(0, 3)) {
+      p1.drawText(l, { x: 52, y: py, size: 11.5, font: bold, color: ink })
+      py -= 16
+    }
   }
 
   // Cover advisory box
   const advLightBg = theme.coverLayout === 'minimal_frame' || theme.coverLayout === 'editorial_split'
-  const advTextCol = advLightBg ? ink : rgb(0.9, 0.9, 0.9)
-  const advHeadCol = advLightBg ? forest : gold
-  p1.drawText(toPdfSafeText(`Prepared exclusively by ${SWK_COMPANY_NAME}`), { x: 36, y: 135, size: 11, font: bold, color: advHeadCol })
-  p1.drawText(toPdfSafeText(`RERA ORN ${SWK_RERA_ORN} | DET Licence ${SWK_TRADE_LICENSE} | ${SWK_COMPANY_PHONE}`), { x: 36, y: 116, size: 9.5, font, color: advTextCol })
-  p1.drawText(toPdfSafeText(`${SWK_COMPANY_ADDRESS}`), { x: 36, y: 100, size: 9, font, color: advTextCol })
-  p1.drawText(toPdfSafeText(SWK_OFFICIAL_WEBSITES_TEXT), { x: 36, y: 82, size: 9.5, font: bold, color: advHeadCol })
+  const advTextCol = advLightBg ? ink : rgb(0.88, 0.92, 0.96)
+  const advHeadCol = advLightBg ? forest : lightAccent
+  p1.drawText(toPdfSafeText(`Prepared exclusively by ${SWK_COMPANY_NAME}`), { x: 36, y: 122, size: 11, font: bold, color: advHeadCol })
+  p1.drawText(toPdfSafeText(`DED License: ${SWK_TRADE_LICENSE} | RERA ORN: ${SWK_RERA_ORN} | ${SWK_COMPANY_PHONE}`), { x: 36, y: 103, size: 9.2, font, color: advTextCol })
+  p1.drawText(toPdfSafeText(`${SWK_COMPANY_ADDRESS}`), { x: 36, y: 87, size: 9, font, color: advTextCol })
+  p1.drawText(toPdfSafeText(SWK_OFFICIAL_WEBSITES_TEXT), { x: 36, y: 69, size: 9.2, font: bold, color: advHeadCol })
 
-  // Page 2 — Overview, Amenities, Location & Highlights
-  const p2 = pdf.addPage([595.28, 841.89])
-  p2.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: ivory })
-  p2.drawRectangle({ x: 0, y: 780, width: 595.28, height: 62, color: forest })
-  p2.drawText(toPdfSafeText(ctx.title), { x: 36, y: 808, size: 16, font: bold, color: rgb(1, 1, 1) })
-  p2.drawText(toPdfSafeText('EXECUTIVE OVERVIEW, AMENITIES & INVESTMENT HIGHLIGHTS'), { x: 36, y: 790, size: 8.5, font: bold, color: gold })
-
-  let cy = 750
-  p2.drawText('PROJECT & PORTFOLIO OVERVIEW', { x: 36, y: cy, size: 11, font: bold, color: forest })
-  cy -= 18
-  for (const l of wrapText(ctx.description, font, 10, 520).slice(0, 10)) {
-    p2.drawText(l, { x: 36, y: cy, size: 10, font, color: ink })
-    cy -= 14.5
+  if (lhImgs.bottomBar) {
+    const bh = 595.28 * (lhImgs.bottomBar.height / Math.max(1, lhImgs.bottomBar.width))
+    p1.drawImage(lhImgs.bottomBar, { x: 0, y: 0, width: 595.28, height: bh })
   }
 
-  if (theme.showAmenities && ctx.amenities.length > 0) {
-    cy -= 14
-    p2.drawText('SIGNATURE AMENITIES & LIFESTYLE', { x: 36, y: cy, size: 11, font: bold, color: forest })
-    cy -= 18
-    ctx.amenities.slice(0, 10).forEach((am, idx) => {
-      const col = idx % 2
-      const row = Math.floor(idx / 2)
-      p2.drawText(toPdfSafeText(`* ${am}`).slice(0, 44), { x: 36 + col * 265, y: cy - row * 16, size: 9.5, font, color: ink })
-    })
-    cy -= Math.ceil(Math.min(10, ctx.amenities.length) / 2) * 16 + 18
-  } else {
-    cy -= 14
-  }
+  // Page 2 — Overview, Amenities, Location & Highlights (on Official SWK Corporate Letterhead)
+  const hasPage2 =
+    theme.showOverview !== false ||
+    (theme.showAmenities && ctx.amenities.length > 0) ||
+    theme.showSpecs !== false ||
+    (theme.showPromo !== false && ctx.promoBenefits.length > 0)
 
-  p2.drawText('KEY SPECIFICATIONS & CONNECTIVITY', { x: 36, y: cy, size: 11, font: bold, color: forest })
-  cy -= 18
-  for (const feat of ctx.features.slice(0, 8)) {
-    for (const l of wrapText(`- ${feat}`, font, 9.5, 520).slice(0, 2)) {
-      if (cy < 200) break
-      p2.drawText(l, { x: 36, y: cy, size: 9.5, font, color: muted })
-      cy -= 14
+  if (hasPage2) {
+    const p2 = pdf.addPage([595.28, 841.89])
+    p2.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: rgb(1, 1, 1) })
+    drawInteriorLetterheadHeader(p2, font, bold, effTitle, 'EXECUTIVE OVERVIEW, AMENITIES & INVESTMENT HIGHLIGHTS', theme, lhImgs)
+
+    let cy = 742
+    if (theme.showOverview !== false) {
+      p2.drawText('PROJECT & PORTFOLIO OVERVIEW', { x: 36, y: cy, size: 10.5, font: bold, color: forest })
+      cy -= 17
+      for (const l of wrapText(ctx.description, font, 9.8, 520).slice(0, 10)) {
+        p2.drawText(l, { x: 36, y: cy, size: 9.8, font, color: ink })
+        cy -= 14.5
+      }
+      cy -= 12
     }
-  }
 
-  cy -= 10
-  if (cy > 160) {
-    p2.drawText('PROMOTION & INVESTOR ADVANTAGES', { x: 36, y: cy, size: 11, font: bold, color: forest })
-    cy -= 18
-    for (const b of ctx.promoBenefits.slice(0, 6)) {
-      for (const l of wrapText(`+ ${b}`, font, 9.5, 520).slice(0, 2)) {
-        if (cy < 80) break
-        p2.drawText(l, { x: 36, y: cy, size: 9.5, font, color: ink })
-        cy -= 14
+    if (theme.showAmenities && ctx.amenities.length > 0) {
+      p2.drawText('SIGNATURE AMENITIES & LIFESTYLE', { x: 36, y: cy, size: 10.5, font: bold, color: forest })
+      cy -= 17
+      ctx.amenities.slice(0, 10).forEach((am, idx) => {
+        const col = idx % 2
+        const row = Math.floor(idx / 2)
+        p2.drawText(toPdfSafeText(`* ${am}`).slice(0, 44), { x: 36 + col * 265, y: cy - row * 16, size: 9.5, font, color: ink })
+      })
+      cy -= Math.ceil(Math.min(10, ctx.amenities.length) / 2) * 16 + 18
+    }
+
+    if (theme.showSpecs !== false && ctx.features.length > 0 && cy > 150) {
+      p2.drawText('KEY SPECIFICATIONS & CONNECTIVITY', { x: 36, y: cy, size: 10.5, font: bold, color: forest })
+      cy -= 17
+      for (const feat of ctx.features.slice(0, 8)) {
+        for (const l of wrapText(`- ${feat}`, font, 9.5, 520).slice(0, 2)) {
+          if (cy < 150) break
+          p2.drawText(l, { x: 36, y: cy, size: 9.5, font, color: muted })
+          cy -= 14
+        }
+      }
+      cy -= 10
+    }
+
+    if (theme.showPromo !== false && ctx.promoBenefits.length > 0 && cy > 140) {
+      p2.drawText('PROMOTION & INVESTOR ADVANTAGES', { x: 36, y: cy, size: 10.5, font: bold, color: forest })
+      cy -= 17
+      for (const b of ctx.promoBenefits.slice(0, 6)) {
+        for (const l of wrapText(`+ ${b}`, font, 9.5, 520).slice(0, 2)) {
+          if (cy < 78) break
+          p2.drawText(l, { x: 36, y: cy, size: 9.5, font, color: ink })
+          cy -= 14
+        }
       }
     }
   }
 
-  // Page 3 — Payment Plan / Related Portfolio & UAE Fee Summary
-  const p3 = pdf.addPage([595.28, 841.89])
-  p3.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: ivory })
-  p3.drawRectangle({ x: 0, y: 780, width: 595.28, height: 62, color: forest })
-  p3.drawText(toPdfSafeText(`${ctx.title} — FINANCIAL & PORTFOLIO SUMMARY`), { x: 36, y: 808, size: 14, font: bold, color: rgb(1, 1, 1) })
-  p3.drawText(toPdfSafeText(`${ctx.fees.authority} | ZERO TAX RENTAL INCOME & CAPITAL GAINS`), { x: 36, y: 790, size: 8.5, font: bold, color: gold })
+  // Page 3 — Payment Plan / Related Portfolio & UAE Fee Summary (on Official SWK Corporate Letterhead)
+  const hasFinancialPage =
+    (theme.showPaymentPlan && ctx.payment.rows.length > 0) ||
+    ctx.relatedProjects.length > 0 ||
+    theme.showFees !== false
 
-  let y3 = 745
-  if (theme.showPaymentPlan && ctx.payment.rows.length > 0) {
-    p3.drawText(toPdfSafeText(`PAYMENT SCHEDULE: ${ctx.payment.planLabel}`), { x: 36, y: y3, size: 10.5, font: bold, color: forest })
-    y3 -= 22
-    p3.drawRectangle({ x: 36, y: y3 - 4, width: 523, height: 20, color: forest })
-    p3.drawText('MILESTONE', { x: 44, y: y3 + 2, size: 8.5, font: bold, color: gold })
-    p3.drawText('TIMING', { x: 270, y: y3 + 2, size: 8.5, font: bold, color: gold })
-    p3.drawText('%', { x: 415, y: y3 + 2, size: 8.5, font: bold, color: gold })
-    p3.drawText('AMOUNT (AED)', { x: 455, y: y3 + 2, size: 8.5, font: bold, color: gold })
-    y3 -= 24
-    for (const row of ctx.payment.rows) {
-      if (y3 < 86) break
-      p3.drawText(toPdfSafeText(row.stage).slice(0, 38), { x: 44, y: y3, size: 9, font, color: ink })
-      p3.drawText(toPdfSafeText(row.timing).slice(0, 24), { x: 270, y: y3, size: 9, font, color: muted })
-      p3.drawText(`${row.pct}%`, { x: 415, y: y3, size: 9, font: bold, color: forest })
-      p3.drawText(toPdfSafeText(aed(row.amountAed)), { x: 455, y: y3, size: 9, font: bold, color: ink })
-      y3 -= 20
-    }
-    y3 -= 16
-  } else if (ctx.relatedProjects.length > 0) {
-    p3.drawText(toPdfSafeText(`FEATURED PROJECTS (${ctx.relatedProjects.length} LINKED IN SWK OS)`), { x: 36, y: y3, size: 10.5, font: bold, color: forest })
-    y3 -= 22
-    for (const rp of ctx.relatedProjects.slice(0, 12)) {
-      const rpPrice = fromCents(rp.price)
-      p3.drawText(toPdfSafeText(`* ${rp.title} — ${aed(rpPrice)} (${rp.handover_quarter || (rp.is_off_plan ? 'Off-Plan' : 'Ready')})`).slice(0, 88), { x: 40, y: y3, size: 9.5, font, color: ink })
-      y3 -= 17
-    }
-    y3 -= 16
-  }
+  if (hasFinancialPage) {
+    const p3 = pdf.addPage([595.28, 841.89])
+    p3.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: rgb(1, 1, 1) })
+    drawInteriorLetterheadHeader(
+      p3,
+      font,
+      bold,
+      `${effTitle} — FINANCIAL SUMMARY`,
+      `${ctx.fees.authority} | ZERO TAX RENTAL INCOME & CAPITAL GAINS`,
+      theme,
+      lhImgs,
+    )
 
-  // Government Registration & Visa Summary Box — spill to a clean 4th page if >6 payment rows leave insufficient space
-  let regPage = p3
-  let boxBottom = y3 - 150
-  if (boxBottom < 76) {
-    regPage = pdf.addPage([595.28, 841.89])
-    regPage.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: ivory })
-    regPage.drawRectangle({ x: 0, y: 780, width: 595.28, height: 62, color: forest })
-    regPage.drawText(toPdfSafeText(`${ctx.title} — REGISTRATION & ADVISORY GUIDE`), { x: 36, y: 808, size: 14, font: bold, color: rgb(1, 1, 1) })
-    regPage.drawText(toPdfSafeText(`${ctx.fees.authority} | ZERO TAX RENTAL INCOME & CAPITAL GAINS`), { x: 36, y: 790, size: 8.5, font: bold, color: gold })
-    boxBottom = 600
+    let y3 = 740
+    if (theme.showPaymentPlan && ctx.payment.rows.length > 0) {
+      p3.drawText(toPdfSafeText(`PAYMENT SCHEDULE: ${ctx.payment.planLabel}`), { x: 36, y: y3, size: 10.5, font: bold, color: forest })
+      y3 -= 22
+      p3.drawRectangle({ x: 36, y: y3 - 4, width: 523, height: 20, color: forest })
+      p3.drawText('MILESTONE', { x: 44, y: y3 + 2, size: 8.5, font: bold, color: rgb(1, 1, 1) })
+      p3.drawText('TIMING', { x: 270, y: y3 + 2, size: 8.5, font: bold, color: rgb(1, 1, 1) })
+      p3.drawText('%', { x: 415, y: y3 + 2, size: 8.5, font: bold, color: rgb(1, 1, 1) })
+      p3.drawText('AMOUNT (AED)', { x: 455, y: y3 + 2, size: 8.5, font: bold, color: rgb(1, 1, 1) })
+      y3 -= 24
+      ctx.payment.rows.forEach((row, rIdx) => {
+        if (y3 < 86) return
+        if (rIdx % 2 === 1) p3.drawRectangle({ x: 36, y: y3 - 5, width: 523, height: 19, color: ivory })
+        p3.drawText(toPdfSafeText(row.stage).slice(0, 38), { x: 44, y: y3, size: 9, font, color: ink })
+        p3.drawText(toPdfSafeText(row.timing).slice(0, 24), { x: 270, y: y3, size: 9, font, color: muted })
+        p3.drawText(`${row.pct}%`, { x: 415, y: y3, size: 9, font: bold, color: gold })
+        p3.drawText(toPdfSafeText(aed(row.amountAed)), { x: 455, y: y3, size: 9, font: bold, color: ink })
+        y3 -= 20
+      })
+      y3 -= 16
+    } else if (ctx.relatedProjects.length > 0) {
+      p3.drawText(toPdfSafeText(`FEATURED PROJECTS (${ctx.relatedProjects.length} LINKED IN SWK OS)`), { x: 36, y: y3, size: 10.5, font: bold, color: forest })
+      y3 -= 22
+      for (const rp of ctx.relatedProjects.slice(0, 12)) {
+        const rpPrice = fromCents(rp.price)
+        p3.drawText(toPdfSafeText(`* ${rp.title} — ${aed(rpPrice)} (${rp.handover_quarter || (rp.is_off_plan ? 'Off-Plan' : 'Ready')})`).slice(0, 88), { x: 40, y: y3, size: 9.5, font, color: ink })
+        y3 -= 17
+      }
+      y3 -= 16
+    }
+
+    // Government Registration & Visa Summary Box — spill to a clean 4th page if needed
+    if (theme.showFees !== false) {
+      let regPage = p3
+      let boxBottom = y3 - 150
+      if (boxBottom < 76) {
+        regPage = pdf.addPage([595.28, 841.89])
+        regPage.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: rgb(1, 1, 1) })
+        drawInteriorLetterheadHeader(
+          regPage,
+          font,
+          bold,
+          `${effTitle} — REGISTRATION GUIDE`,
+          `${ctx.fees.authority} | ZERO TAX RENTAL INCOME & CAPITAL GAINS`,
+          theme,
+          lhImgs,
+        )
+        boxBottom = 590
+      }
+      regPage.drawRectangle({ x: 36, y: boxBottom, width: 523, height: 145, color: ivory, borderColor: rgb(214 / 255, 222 / 255, 230 / 255), borderWidth: 1 })
+      regPage.drawRectangle({ x: 36, y: boxBottom, width: 4, height: 145, color: gold })
+      const boxTop = boxBottom + 122
+      regPage.drawText(toPdfSafeText(`${ctx.emirate.toUpperCase()} GOVERNMENT REGISTRATION & GOLDEN VISA GUIDE`), { x: 48, y: boxTop, size: 10, font: bold, color: forest })
+      regPage.drawText(toPdfSafeText(`Authority: ${ctx.fees.authority}`), { x: 48, y: boxTop - 20, size: 9.5, font, color: ink })
+      regPage.drawText(toPdfSafeText(`Transfer / Oqood Registration Fee (${ctx.fees.registrationFeePct}%): ${aed(ctx.fees.registrationFeeAed)}`), { x: 48, y: boxTop - 38, size: 9.5, font: bold, color: ink })
+      regPage.drawText(toPdfSafeText(`Admin & Trustee Estimate: ${aed(ctx.fees.adminFeeAed + ctx.fees.trusteeFeeAed)}   |   Total Closing Fees: ${aed(ctx.fees.totalClosingFeesAed)}`), { x: 48, y: boxTop - 56, size: 9.5, font, color: muted })
+      regPage.drawText(toPdfSafeText(`10-Year UAE Golden Visa (AED 2M+): ${ctx.fees.goldenVisaEligible ? 'ELIGIBLE' : 'Combine with portfolio to reach AED 2M'}`), { x: 48, y: boxTop - 76, size: 9.5, font: bold, color: gold })
+      regPage.drawText(toPdfSafeText(`Advisory Desk: ${SWK_COMPANY_NAME} · ${SWK_COMPANY_PHONE} · ${SWK_COMPANY_EMAIL}`), { x: 48, y: boxTop - 98, size: 9, font, color: muted })
+    }
   }
-  regPage.drawRectangle({ x: 36, y: boxBottom, width: 523, height: 145, color: rgb(1, 1, 1), borderColor: gold, borderWidth: 1 })
-  const boxTop = boxBottom + 122
-  regPage.drawText(toPdfSafeText(`${ctx.emirate.toUpperCase()} GOVERNMENT REGISTRATION & GOLDEN VISA GUIDE`), { x: 48, y: boxTop, size: 10, font: bold, color: forest })
-  regPage.drawText(toPdfSafeText(`Authority: ${ctx.fees.authority}`), { x: 48, y: boxTop - 20, size: 9.5, font, color: ink })
-  regPage.drawText(toPdfSafeText(`Transfer / Oqood Registration Fee (${ctx.fees.registrationFeePct}%): ${aed(ctx.fees.registrationFeeAed)}`), { x: 48, y: boxTop - 38, size: 9.5, font: bold, color: ink })
-  regPage.drawText(toPdfSafeText(`Admin & Trustee Estimate: ${aed(ctx.fees.adminFeeAed + ctx.fees.trusteeFeeAed)}   |   Total Closing Fees: ${aed(ctx.fees.totalClosingFeesAed)}`), { x: 48, y: boxTop - 56, size: 9.5, font, color: muted })
-  regPage.drawText(toPdfSafeText(`10-Year UAE Golden Visa (AED 2M+): ${ctx.fees.goldenVisaEligible ? 'ELIGIBLE' : 'Combine with portfolio to reach AED 2M'}`), { x: 48, y: boxTop - 76, size: 9.5, font: bold, color: forest })
-  regPage.drawText(toPdfSafeText(`Advisory Desk: ${SWK_COMPANY_NAME} · ${SWK_COMPANY_PHONE} · ${SWK_COMPANY_EMAIL}`), { x: 48, y: boxTop - 98, size: 9, font, color: muted })
 
   const allPages = pdf.getPages()
   for (let idx = 1; idx < allPages.length; idx++) {
-    drawFooter(allPages[idx]!, font, bold, idx + 1, allPages.length, theme)
+    drawFooter(allPages[idx]!, font, bold, idx + 1, allPages.length, theme, lhImgs)
   }
 
   return Buffer.from(await pdf.save())
@@ -745,10 +909,12 @@ export async function buildPaymentPlanPdf(
 ): Promise<Buffer> {
   const ctx = resolveEnrichedContext(entity, rec)
   const theme = resolveEffectiveBrochureTheme(rec, themeOverride)
+  const effTitle = theme.customTitle || ctx.title
+  const effSubtitle = theme.customSubtitle || ctx.subtitle
   assertCatalogPublicSafe(
     {
-      title: ctx.title,
-      subtitle: ctx.subtitle,
+      title: effTitle,
+      subtitle: effSubtitle,
       projectName: ctx.projectName,
       developerName: ctx.developerName,
       communityName: ctx.communityName,
@@ -759,11 +925,12 @@ export async function buildPaymentPlanPdf(
       payment: ctx.payment,
       theme,
     },
-    `Payment Plan PDF (${ctx.title})`,
+    `Payment Plan PDF (${effTitle})`,
   )
   const pdf = await PDFDocument.create()
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const lhImgs = await embedPdfLetterheadImages(pdf)
 
   const [pr, pg, pb] = hexToRgbUnit(theme.primaryHex)
   const [ar, ag, ab] = hexToRgbUnit(theme.accentHex)
@@ -773,19 +940,27 @@ export async function buildPaymentPlanPdf(
   const gold = rgb(ar, ag, ab)
   const ivory = rgb(sr, sg, sb)
   const ink = rgb(ir, ig, ib)
-  const muted = rgb(76 / 255, 90 / 255, 101 / 255)
+  const muted = rgb(74 / 255, 85 / 255, 104 / 255)
 
   const page = pdf.addPage([595.28, 841.89])
-  page.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: ivory })
-  page.drawRectangle({ x: 0, y: 745, width: 595.28, height: 97, color: forest })
-  page.drawRectangle({ x: 0, y: 740, width: 595.28, height: 5, color: gold })
+  page.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: rgb(1, 1, 1) })
+  drawInteriorLetterheadHeader(
+    page,
+    font,
+    bold,
+    effTitle,
+    'OFFICIAL PAYMENT PLAN & UAE CLOSING FEE SCHEDULE',
+    theme,
+    lhImgs,
+  )
 
-  page.drawText('OFFICIAL PAYMENT PLAN & UAE CLOSING FEE SCHEDULE', { x: 36, y: 814, size: 9.5, font: bold, color: gold })
-  page.drawText(toPdfSafeText(ctx.title).slice(0, 56), { x: 36, y: 785, size: 20, font: bold, color: rgb(1, 1, 1) })
-  page.drawText(toPdfSafeText(`${ctx.subtitle}  |  ${ctx.unitMix}`), { x: 36, y: 762, size: 10, font, color: rgb(0.84, 0.89, 0.94) })
+  // Subject bar matching SWK letterhead
+  page.drawRectangle({ x: 36, y: 722, width: 523, height: 30, color: ivory })
+  page.drawRectangle({ x: 36, y: 722, width: 3.5, height: 30, color: gold })
+  page.drawText(toPdfSafeText(`${effSubtitle}  |  ${ctx.unitMix}`).slice(0, 92), { x: 46, y: 733, size: 9.2, font: bold, color: forest })
 
   // Summary KPIs
-  let y = 708
+  let y = 696
   const boxes = [
     ['STARTING PRICE', ctx.priceLabel],
     ['PAYMENT PLAN', ctx.payment.planLabel.split('(')[0].trim()],
@@ -794,66 +969,72 @@ export async function buildPaymentPlanPdf(
   ]
   boxes.forEach(([k, v], i) => {
     const bx = 36 + i * 132
-    page.drawRectangle({ x: bx, y: y - 34, width: 124, height: 52, color: rgb(1, 1, 1), borderColor: gold, borderWidth: 0.8 })
-    page.drawText(toPdfSafeText(k), { x: bx + 8, y: y + 2, size: 7.5, font: bold, color: rgb(35 / 255, 85 / 255, 118 / 255) })
-    page.drawText(toPdfSafeText(v).slice(0, 18), { x: bx + 8, y: y - 18, size: 10.5, font: bold, color: forest })
+    page.drawRectangle({ x: bx, y: y - 34, width: 124, height: 50, color: ivory, borderColor: rgb(214 / 255, 222 / 255, 230 / 255), borderWidth: 0.8 })
+    page.drawRectangle({ x: bx, y: y + 13, width: 124, height: 3, color: gold })
+    page.drawText(toPdfSafeText(k), { x: bx + 8, y: y - 1, size: 7.2, font: bold, color: gold })
+    page.drawText(toPdfSafeText(v).slice(0, 18), { x: bx + 8, y: y - 20, size: 10.2, font: bold, color: forest })
   })
 
   // Milestone Table
-  y = 640
-  page.drawText('INSTALLMENT & MILESTONE BREAKDOWN', { x: 36, y, size: 11, font: bold, color: forest })
+  y = 634
+  page.drawText('INSTALLMENT & MILESTONE BREAKDOWN', { x: 36, y, size: 10.5, font: bold, color: forest })
   y -= 22
   page.drawRectangle({ x: 36, y: y - 6, width: 523, height: 22, color: forest })
-  page.drawText('#', { x: 44, y: y + 1, size: 8.5, font: bold, color: gold })
-  page.drawText('PAYMENT MILESTONE', { x: 64, y: y + 1, size: 8.5, font: bold, color: gold })
-  page.drawText('TIMING', { x: 300, y: y + 1, size: 8.5, font: bold, color: gold })
-  page.drawText('SHARE', { x: 425, y: y + 1, size: 8.5, font: bold, color: gold })
-  page.drawText('AMOUNT (AED)', { x: 472, y: y + 1, size: 8.5, font: bold, color: gold })
+  page.drawText('#', { x: 44, y: y + 1, size: 8.5, font: bold, color: rgb(1, 1, 1) })
+  page.drawText('PAYMENT MILESTONE', { x: 64, y: y + 1, size: 8.5, font: bold, color: rgb(1, 1, 1) })
+  page.drawText('TIMING', { x: 300, y: y + 1, size: 8.5, font: bold, color: rgb(1, 1, 1) })
+  page.drawText('SHARE', { x: 425, y: y + 1, size: 8.5, font: bold, color: rgb(1, 1, 1) })
+  page.drawText('AMOUNT (AED)', { x: 472, y: y + 1, size: 8.5, font: bold, color: rgb(1, 1, 1) })
   y -= 26
 
   ctx.payment.rows.forEach((row, idx) => {
-    if (idx % 2 === 1) page.drawRectangle({ x: 36, y: y - 6, width: 523, height: 22, color: rgb(0.94, 0.96, 0.98) })
-    page.drawText(String(idx + 1), { x: 44, y, size: 9, font: bold, color: forest })
+    if (idx % 2 === 1) page.drawRectangle({ x: 36, y: y - 6, width: 523, height: 22, color: ivory })
+    page.drawText(String(idx + 1), { x: 44, y, size: 9, font: bold, color: gold })
     page.drawText(toPdfSafeText(row.stage).slice(0, 40), { x: 64, y, size: 9, font, color: ink })
     page.drawText(toPdfSafeText(row.timing).slice(0, 22), { x: 300, y, size: 9, font, color: muted })
-    page.drawText(`${row.pct}%`, { x: 425, y, size: 9, font: bold, color: forest })
+    page.drawText(`${row.pct}%`, { x: 425, y, size: 9, font: bold, color: gold })
     page.drawText(toPdfSafeText(aed(row.amountAed)), { x: 472, y, size: 9, font: bold, color: ink })
     y -= 23
   })
 
   // Total row
-  page.drawRectangle({ x: 36, y: y - 8, width: 523, height: 24, color: rgb(0.86, 0.91, 0.95) })
+  page.drawRectangle({ x: 36, y: y - 8, width: 523, height: 24, color: rgb(235 / 255, 241 / 255, 246 / 255) })
   page.drawText('TOTAL PURCHASE PRICE (100%)', { x: 64, y, size: 9.5, font: bold, color: forest })
   page.drawText(toPdfSafeText(aed(ctx.price)), { x: 472, y, size: 10, font: bold, color: forest })
-  y -= 42
+  y -= 40
 
-  // Government Closing Fees + Mortgage Guide
-  page.drawText(toPdfSafeText(`${ctx.emirate.toUpperCase()} CLOSING COSTS (${ctx.fees.authority})`), { x: 36, y, size: 11, font: bold, color: forest })
-  y -= 20
-  const feeLines = [
-    [`${ctx.emirate === 'Abu Dhabi' ? 'ADM' : 'DLD'} Registration Fee (${ctx.fees.registrationFeePct}%)`, aed(ctx.fees.registrationFeeAed)],
-    ['Title Deed / Oqood Administration Fee', aed(ctx.fees.adminFeeAed)],
-    ...(ctx.fees.trusteeFeeAed > 0 ? [['Registration Trustee Office Fee (incl. VAT)', aed(ctx.fees.trusteeFeeAed)]] : []),
-    ['Total Estimated Government Closing Costs', aed(ctx.fees.totalClosingFeesAed)],
-    ['Grand Total Acquisition Outlay (Price + Closing Fees)', aed(ctx.price + ctx.fees.totalClosingFeesAed)],
-  ]
-  for (const [label, val] of feeLines) {
-    page.drawText(toPdfSafeText(label), { x: 44, y, size: 9.5, font, color: ink })
-    page.drawText(toPdfSafeText(val), { x: 430, y, size: 9.5, font: bold, color: forest })
-    y -= 18
+  // Government Closing Fees
+  if (theme.showFees !== false) {
+    page.drawText(toPdfSafeText(`${ctx.emirate.toUpperCase()} CLOSING COSTS (${ctx.fees.authority})`), { x: 36, y, size: 10.5, font: bold, color: forest })
+    y -= 20
+    const feeLines = [
+      [`${ctx.emirate === 'Abu Dhabi' ? 'ADM' : 'DLD'} Registration Fee (${ctx.fees.registrationFeePct}%)`, aed(ctx.fees.registrationFeeAed)],
+      ['Title Deed / Oqood Administration Fee', aed(ctx.fees.adminFeeAed)],
+      ...(ctx.fees.trusteeFeeAed > 0 ? [['Registration Trustee Office Fee (incl. VAT)', aed(ctx.fees.trusteeFeeAed)]] : []),
+      ['Total Estimated Government Closing Costs', aed(ctx.fees.totalClosingFeesAed)],
+      ['Grand Total Acquisition Outlay (Price + Closing Fees)', aed(ctx.price + ctx.fees.totalClosingFeesAed)],
+    ]
+    for (const [label, val] of feeLines) {
+      page.drawText(toPdfSafeText(label), { x: 44, y, size: 9.5, font, color: ink })
+      page.drawText(toPdfSafeText(val), { x: 430, y, size: 9.5, font: bold, color: forest })
+      y -= 18
+    }
+    y -= 16
   }
 
-  y -= 18
-  page.drawText('INDICATIVE UAE BANK MORTGAGE BENCHMARK (25-YEAR TENURE @ 3.99% FIXED)', { x: 36, y, size: 10, font: bold, color: forest })
-  y -= 18
-  const loan = Math.round(ctx.price * 0.8)
-  const r = 0.0399 / 12
-  const monthly = loan > 0 ? Math.round((loan * r * Math.pow(1 + r, 300)) / (Math.pow(1 + r, 300) - 1)) : 0
-  page.drawText(toPdfSafeText(`80% LTV Financing: ${aed(loan)}   |   20% Equity: ${aed(Math.round(ctx.price * 0.2))}   |   Est. Monthly: ${aed(monthly)}/mo`), { x: 44, y, size: 9.5, font, color: ink })
-  y -= 18
-  page.drawText(toPdfSafeText(`Golden Visa Eligibility: ${ctx.fees.goldenVisaEligible ? 'YES — Qualifies for 10-Year UAE Golden Visa' : ctx.fees.investorVisaEligible ? 'Qualifies for 2-Year Investor Visa (AED 750K+)' : 'Standard Freehold Ownership'}`), { x: 44, y, size: 9.5, font: bold, color: forest })
+  // Mortgage Guide
+  if (theme.showMortgage !== false && y > 100) {
+    page.drawText('INDICATIVE UAE BANK MORTGAGE BENCHMARK (25-YEAR TENURE @ 3.99% FIXED)', { x: 36, y, size: 10, font: bold, color: forest })
+    y -= 18
+    const loan = Math.round(ctx.price * 0.8)
+    const r = 0.0399 / 12
+    const monthly = loan > 0 ? Math.round((loan * r * Math.pow(1 + r, 300)) / (Math.pow(1 + r, 300) - 1)) : 0
+    page.drawText(toPdfSafeText(`80% LTV Financing: ${aed(loan)}   |   20% Equity: ${aed(Math.round(ctx.price * 0.2))}   |   Est. Monthly: ${aed(monthly)}/mo`), { x: 44, y, size: 9.5, font, color: ink })
+    y -= 18
+    page.drawText(toPdfSafeText(`Golden Visa Eligibility: ${ctx.fees.goldenVisaEligible ? 'YES — Qualifies for 10-Year UAE Golden Visa' : ctx.fees.investorVisaEligible ? 'Qualifies for 2-Year Investor Visa (AED 750K+)' : 'Standard Freehold Ownership'}`), { x: 44, y, size: 9.5, font: bold, color: gold })
+  }
 
-  drawFooter(page, font, bold, 1, 1, theme)
+  drawFooter(page, font, bold, 1, 1, theme, lhImgs)
   return Buffer.from(await pdf.save())
 }
 
@@ -864,14 +1045,17 @@ export function buildCatalogDeckPptx(
 ): Buffer {
   const ctx = resolveEnrichedContext(entity, rec)
   const theme = resolveEffectiveBrochureTheme(rec, themeOverride)
+  const effTitle = theme.customTitle || ctx.title
+  const effSubtitle = theme.customSubtitle || ctx.subtitle
+  const effPromoHeadline = theme.customPromoHeadline || ctx.promoHeadline
   const footer = `${theme.footerNote ? `${theme.footerNote} · ` : ''}${SWK_COMPANY_NAME} · RERA ORN ${SWK_RERA_ORN} · ${SWK_COMPANY_PHONE} · ${SWK_OFFICIAL_WEBSITES_TEXT}`
 
   const slides: PptxSlideSpec[] = [
     {
       dark: true,
       eyebrow: `${theme.headerTagline.toUpperCase()} · ${ctx.emirate.toUpperCase()} REAL ESTATE`,
-      title: ctx.title,
-      subtitle: ctx.subtitle,
+      title: effTitle,
+      subtitle: theme.clientName ? `${effSubtitle} · Prepared for ${theme.clientName}` : effSubtitle,
       metrics: [
         { label: 'Starting / Guide', value: ctx.priceLabel },
         { label: 'Emirate', value: ctx.emirate },
@@ -880,17 +1064,21 @@ export function buildCatalogDeckPptx(
       ],
       footer,
     },
-    {
-      eyebrow: '01 · EXECUTIVE OVERVIEW',
-      title: `Why ${ctx.title}`,
-      subtitle: ctx.promoHeadline || ctx.subtitle,
-      bullets: [
-        ctx.description.slice(0, 260),
-        `Unit Mix & Positioning: ${ctx.unitMix}`,
-        ...ctx.features.slice(0, 5),
-      ],
-      footer,
-    },
+    ...(theme.showOverview !== false
+      ? [
+          {
+            eyebrow: '01 · EXECUTIVE OVERVIEW',
+            title: `Why ${effTitle}`,
+            subtitle: effPromoHeadline || effSubtitle,
+            bullets: [
+              ctx.description.slice(0, 260),
+              `Unit Mix & Positioning: ${ctx.unitMix}`,
+              ...(theme.showSpecs !== false ? ctx.features.slice(0, 5) : []),
+            ],
+            footer,
+          },
+        ]
+      : []),
     ...(theme.showPaymentPlan
       ? [
           {
@@ -923,13 +1111,17 @@ export function buildCatalogDeckPptx(
           },
         ]
       : []),
-    {
-      eyebrow: '04 · OFF-PLAN LAUNCH & PROMOTION',
-      title: ctx.promoBadge || 'Direct Developer Priority Allocation',
-      subtitle: 'Zero Buyer Commission · DLD / ADM Escrow Protected · Full Documentation Pack',
-      bullets: ctx.promoBenefits,
-      footer,
-    },
+    ...(theme.showPromo !== false
+      ? [
+          {
+            eyebrow: '04 · OFF-PLAN LAUNCH & PROMOTION',
+            title: ctx.promoBadge || 'Direct Developer Priority Allocation',
+            subtitle: 'Zero Buyer Commission · DLD / ADM Escrow Protected · Full Documentation Pack',
+            bullets: ctx.promoBenefits,
+            footer,
+          },
+        ]
+      : []),
     {
       dark: true,
       eyebrow: '05 · PRIVATE CLIENT ADVISORY DESK',
@@ -939,19 +1131,19 @@ export function buildCatalogDeckPptx(
         `Direct Advisory Line & WhatsApp: ${SWK_COMPANY_PHONE}`,
         `Official Email: ${SWK_COMPANY_EMAIL}`,
         `Head Office: ${SWK_COMPANY_ADDRESS}`,
-        `RERA ORN: ${SWK_RERA_ORN} | DET Trade Licence: ${SWK_TRADE_LICENSE}`,
+        `RERA ORN: ${SWK_RERA_ORN} | DED License: ${SWK_TRADE_LICENSE}`,
         `Websites: ${SWK_OFFICIAL_WEBSITES_TEXT}`,
       ],
       footer,
     },
   ]
 
-  assertCatalogPublicSafe(slides, `PPTX Deck (${ctx.title})`)
+  assertCatalogPublicSafe(slides, `PPTX Deck (${effTitle})`)
   return buildPptxBuffer(slides, {
-    primary: hexNoHash(theme.primaryHex, '0E3A2F'),
-    accent: hexNoHash(theme.accentHex, 'C8A253'),
-    surface: hexNoHash(theme.surfaceHex, 'F8F6F1'),
-    ink: hexNoHash(theme.inkHex, '22302C'),
+    primary: hexNoHash(theme.primaryHex, '101823'),
+    accent: hexNoHash(theme.accentHex, '235576'),
+    surface: hexNoHash(theme.surfaceHex, 'F4F7FA'),
+    ink: hexNoHash(theme.inkHex, '1A202C'),
   })
 }
 

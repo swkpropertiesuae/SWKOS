@@ -36,6 +36,16 @@ export const salesContractHooks: Hooks = {
     if (/personal\s*(bank|account|iban)|agent\s*personal|advisor\s*personal/i.test(`${rec.payment_method ?? ''} ${rec.payment_schedule ?? ''} ${rec.special_conditions ?? ''} ${rec.notes ?? ''}`)) {
       throw bad('UAE Compliance Violation: Client payments cannot be received into a Sales Advisor personal account.')
     }
+    const salePrice = Number(rec.sale_price) || 0
+    if (salePrice > 0) {
+      const dldPct = Number(rec.dld_fee_pct ?? 4)
+      const agPct = Number(rec.agency_fee_pct ?? 2)
+      const dldFee = Math.round(salePrice * (dldPct / 100) * 100) / 100
+      const agencyFee = Math.round(salePrice * (agPct / 100) * 100) / 100
+      rec.dld_fee_amount = dldFee
+      rec.agency_fee_amount = agencyFee
+      rec.seller_net = Math.max(0, Math.round((salePrice - agencyFee) * 100) / 100)
+    }
   },
 }
 
@@ -70,6 +80,9 @@ const OWNER_APPROVED_WITHDRAWAL_STATUSES = new Set([
 
 export const dealWithdrawalHooks: Hooks = {
   beforeSave({ rec, old, isNew, ctx }) {
+    if (/personal\s*(bank|account|iban)|agent\s*personal|advisor\s*personal/i.test(`${rec.refund_payment_mode ?? ''} ${rec.payment_mode ?? ''} ${rec.notes ?? ''} ${rec.owner_notes ?? ''}`)) {
+      throw bad('UAE Compliance Violation: Client refunds and payments cannot pass through a Sales Advisor personal account.')
+    }
     const paid = Number(rec.total_paid_amount ?? rec.amount_paid_by_client) || 0
     const retained = Number(rec.forfeited_or_retained_amount ?? rec.forfeited_or_deducted_amount) || 0
     if (rec.approved_refund_amount === undefined || rec.approved_refund_amount === null) {

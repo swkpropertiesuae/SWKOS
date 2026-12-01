@@ -688,6 +688,16 @@ const EXCEPTION_PATCH_ALLOWLIST = new Set([
 
 export const transactionHooks: Hooks = {
   beforeSave({ rec, old, ctx }) {
+    if (/personal\s*(bank|account|iban)|agent\s*personal|advisor\s*personal/i.test(`${rec.legal_payment_mode ?? ''} ${rec.notes ?? ''}`)) {
+      throw bad('UAE Compliance Violation: Client payments cannot be received into a Sales Advisor personal account.')
+    }
+    const gross = Number(rec.expected_commission ?? rec.gross_commission ?? 0) || 0
+    if (gross > 0) {
+      const a2a = rec.is_third_party_agent ? (Number(rec.a2a_commission_amount) || 0) : 0
+      const netPool = Math.max(0, Math.round((gross - a2a) * 100) / 100)
+      rec.company_50_share = Math.round(netPool * 50) / 100
+      rec.advisor_50_share = Math.round((netPool - rec.company_50_share) * 100) / 100
+    }
     if (!old) {
       rec.stage = ctx.system ? (rec.stage || 'Lead Qualified') : 'Lead Qualified'
       rec.exception_state ??= 'None'
@@ -1222,6 +1232,7 @@ export const commissionEntitlementHooks: Hooks = {
     const split = Number(rec.split_pct ?? 50)
     const base = Math.round(netPool * (split / 100) * 100) / 100
     rec.company_50_share = Math.round((netPool - base) * 100) / 100
+    rec.advisor_50_share = base
     if (!old) {
       rec.entitlement_amount ??= base
       rec.earned_amount ??= base

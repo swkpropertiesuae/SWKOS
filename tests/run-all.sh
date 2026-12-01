@@ -9,29 +9,41 @@ export DEMO_ENABLED=true STARTER_DATA=false OFFPLAN_LAUNCHES=false
 CHROME_PATH="${CHROME_PATH:-$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)}"; export CHROME_PATH
 fail=0
 free_port() { (command -v fuser >/dev/null && fuser -k 8080/tcp >/dev/null 2>&1) || true; sleep 1; if curl -sf localhost:8080/api/health >/dev/null; then echo "port 8080 is busy; stop the other server first" >&2; exit 2; fi; }
-for suite in ${TEST_SUITES:-uae-rules uae-regulatory company-documents demo-dates pgbridge auth-security auth-login-recovery executive-os-restructure email calendar realtime smoke phase2 compliance sweep enterprise-controls workflow-api work-api enterprise-module-api enterprise-master-spec ai-controls ai-connection ai-failover-stress sip-turn-hardening qr-attendance-lockdown voice workflow-controls invoice-engine studio starter-data access-control growth project-launch-media offplan-launches uae-projects-catalog shabib-workspace premium-suite customise-ui task-followups dld-import owner-home-layout legal-controls owner-customisation}; do
+for suite in ${TEST_SUITES:-uae-rules uae-regulatory company-documents demo-dates pgbridge auth-security auth-login-recovery security-hardening rbac-zero-leak crm-vault.test schema-017 ocr field-gps sip-vault omni-router mobile-auth-sse push-chat-live utilities-search zero-leak-superapp executive-os-restructure email calendar realtime smoke phase2 compliance sweep field-sync-import enterprise-controls workflow-api work-api enterprise-module-api enterprise-master-spec ai-controls ai-connection ai-failover-stress sip-turn-hardening qr-attendance-lockdown voice workflow-controls invoice-engine studio starter-data access-control growth project-launch-media offplan-launches uae-projects-catalog shabib-workspace premium-suite customise-ui task-followups dld-import owner-home-layout legal-controls owner-customisation}; do
   free_port
   dir="$(mktemp -d)"; export DATA_DIR="$dir"
   if [ -n "${TEST_PG_ADMIN_URL:-}" ]; then
-    db="swk_test_${suite//-/_}"; psql "$TEST_PG_ADMIN_URL" -qc "drop database if exists $db" -c "create database $db"
+    db="swk_test_${suite//[-.]/_}"; psql "$TEST_PG_ADMIN_URL" -qc "drop database if exists $db" -c "create database $db"
     export DATABASE_URL="${TEST_PG_ADMIN_URL%/*}/$db"
   fi
   case "$suite" in
-    company-documents|demo-dates|pgbridge|auth-security|auth-login-recovery|executive-os-restructure|email|enterprise-master-spec|ai-controls|ai-connection|ai-failover-stress|sip-turn-hardening|qr-attendance-lockdown|voice|workflow-controls|project-launch-media|offplan-launches|uae-projects-catalog|shabib-workspace|premium-suite|customise-ui|task-followups|dld-import|owner-home-layout|legal-controls)
+    security-hardening)
+      echo "=== $suite (domain) ==="
+      if ! env -u SWK_ALLOW_LOCAL_TEST_ENDPOINTS node --import tsx "tests/$suite.ts"; then fail=1; fi
+      rm -rf "$dir"
+      continue
+      ;;
+    company-documents|demo-dates|pgbridge|auth-security|auth-login-recovery|rbac-zero-leak|crm-vault.test|schema-017|ocr|field-gps|sip-vault|omni-router|mobile-auth-sse|push-chat-live|utilities-search|zero-leak-superapp|executive-os-restructure|email|enterprise-master-spec|ai-controls|ai-connection|ai-failover-stress|sip-turn-hardening|qr-attendance-lockdown|voice|workflow-controls|project-launch-media|offplan-launches|uae-projects-catalog|shabib-workspace|premium-suite|customise-ui|task-followups|dld-import|owner-home-layout|legal-controls)
       echo "=== $suite (domain) ==="
       if ! node --import tsx "tests/$suite.ts"; then fail=1;
       elif [ "$suite" = workflow-controls ]; then
         # Reopen the same fixture in a separate process to prove persistence.
         if ! node --import tsx tests/workflow-controls.ts resume; then fail=1; fi
       fi
+      rm -rf "$dir"
       continue
       ;;
   esac
   if [ "$suite" = starter-data ]; then export DEMO_ENABLED=false STARTER_DATA=true; else export DEMO_ENABLED=true STARTER_DATA=false; fi
   node dist/server/index.mjs > "$dir/server.log" 2>&1 & pid=$!
-  for i in $(seq 1 60); do curl -sf localhost:8080/api/health >/dev/null && break; sleep 1; done
+  for i in $(seq 1 60); do
+    if ! kill -0 "$pid" 2>/dev/null; then echo "server exited early for $suite" >&2; tail -40 "$dir/server.log"; break; fi
+    curl -sf localhost:8080/api/health >/dev/null && break
+    sleep 1
+  done
   echo "=== $suite ==="
   if ! node --import tsx "tests/$suite.ts"; then fail=1; tail -40 "$dir/server.log"; fi
   kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true
+  rm -rf "$dir"
 done
 exit $fail

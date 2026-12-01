@@ -73,6 +73,9 @@ export async function upload(files: File[], fields: Record<string, string | numb
     credentials: getFetchCredentials(),
   })
   const data = await res.json().catch(() => ({}))
+  if (res.status === 401 && !path.startsWith('/api/auth/')) {
+    window.dispatchEvent(new Event('swk:unauthorized'))
+  }
   if (!res.ok) throw new ApiError(res.status, data.error || 'Upload failed')
   return data
 }

@@ -244,7 +244,7 @@ export async function watermarkPropertyImage(
     grad.addColorStop(1, '#0d1b26')
     ctx.fillStyle = grad
     ctx.fillRect(0, 0, w, h)
-    ctx.strokeStyle = 'rgba(142, 192, 226,0.22)'
+    ctx.strokeStyle = 'rgba(212,167,82,0.22)'
     ctx.lineWidth = 2
     ctx.strokeRect(26, 26, w - 52, h - 52)
     ctx.fillStyle = '#f3d27a'
@@ -305,18 +305,18 @@ export async function watermarkPropertyImage(
   const tagH = Math.max(28, Math.round(tagFont * 2.15))
   ctx.save()
   drawRoundedRect(ctx, margin, margin, tagW, tagH, tagH / 2)
-  ctx.fillStyle = 'rgba(11, 22, 34, 0.72)'
+  ctx.fillStyle = 'rgba(16, 24, 35, 0.80)'
   ctx.fill()
-  ctx.strokeStyle = 'rgba(142, 192, 226, 0.65)'
+  ctx.strokeStyle = 'rgba(41, 86, 115, 0.85)'
   ctx.lineWidth = 1.25
   ctx.stroke()
-  ctx.fillStyle = '#f3d27a'
+  ctx.fillStyle = '#FFFFFF'
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
   ctx.fillText(tagText, margin + 16, margin + tagH / 2 + 0.5)
   ctx.restore()
 
-  // 5. Bottom-right signature luxury badge featuring BOTH SWK App Icon + SWK Logo
+  // 5. Bottom-right signature brand badge featuring SWK App Icon + SWK Horizontal Lockup
   const iconSize = Math.max(42, Math.round(Math.min(w, h) * 0.075))
   const badgePadX = Math.round(iconSize * 0.34)
   const badgePadY = Math.round(iconSize * 0.22)
@@ -337,9 +337,9 @@ export async function watermarkPropertyImage(
 
   ctx.save()
   drawRoundedRect(ctx, bx, by, badgeW, badgeH, 16)
-  ctx.fillStyle = 'rgba(11, 20, 30, 0.86)'
+  ctx.fillStyle = 'rgba(16, 24, 35, 0.88)'
   ctx.fill()
-  ctx.strokeStyle = 'rgba(142, 192, 226, 0.82)'
+  ctx.strokeStyle = 'rgba(35, 85, 118, 0.90)'
   ctx.lineWidth = 1.6
   ctx.stroke()
 
@@ -350,13 +350,13 @@ export async function watermarkPropertyImage(
     ctx.drawImage(brand.icon, iconX, iconY, iconSize, iconSize)
   } else {
     drawRoundedRect(ctx, iconX, iconY, iconSize, iconSize, 10)
-    ctx.fillStyle = '#8ec0e2'
+    ctx.fillStyle = '#235576'
     ctx.fill()
   }
 
-  // Gold hairline divider
+  // Architectural Blue hairline divider
   const divX = iconX + iconSize + gap
-  ctx.strokeStyle = 'rgba(142, 192, 226, 0.48)'
+  ctx.strokeStyle = 'rgba(41, 86, 115, 0.75)'
   ctx.lineWidth = 1.2
   ctx.beginPath()
   ctx.moveTo(divX, by + badgePadY + 4)
@@ -369,7 +369,7 @@ export async function watermarkPropertyImage(
     const logoDrawX = colX + Math.round((rightColW - rawLogoW) / 2)
     const logoY = by + badgePadY + Math.max(0, Math.round((iconSize - logoH - ornFontPx - 4) / 2))
     ctx.drawImage(brand.logo, logoDrawX, logoY, rawLogoW, logoH)
-    ctx.fillStyle = 'rgba(243, 210, 122, 0.96)'
+    ctx.fillStyle = 'rgba(214, 222, 230, 0.96)'
     ctx.font = `700 ${ornFontPx}px sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'bottom'
@@ -380,7 +380,7 @@ export async function watermarkPropertyImage(
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('SWK PROPERTIES', colX + rightColW / 2, by + badgeH / 2 - 7)
-    ctx.fillStyle = '#f3d27a'
+    ctx.fillStyle = '#D6DEE6'
     ctx.font = `600 ${ornFontPx}px sans-serif`
     ctx.fillText(ornLabel, colX + rightColW / 2, by + badgeH / 2 + 10)
   }

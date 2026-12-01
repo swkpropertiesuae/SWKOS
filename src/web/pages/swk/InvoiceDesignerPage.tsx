@@ -10,7 +10,7 @@ import { BRAND } from '../../lib/brand'
 import { printRoot } from '../../lib/printRoot'
 import { useDialogs } from '../../ui/kit'
 import { amountInWords } from '@shared/words'
-import { corporateFooterDetails, letterheadAddressLines } from '@shared/corporate-footer'
+import { corporateFooterDetails } from '@shared/corporate-footer'
 
 /**
  * Invoice designer: a free-form UAE tax invoice with live preview.
@@ -277,11 +277,11 @@ function InvoicePreview({ d, calc, invoiceNo }: { d: Draft; calc: any; invoiceNo
   const bankRows = (b: Bank) => ([['Bank', b.bank_name], ['Account name', b.account_name], ['Account no.', b.account_no], ['IBAN', b.iban], ['SWIFT / BIC', b.swift], ['IFSC (India)', b.ifsc], ['Branch', b.branch], ['Currency', b.currency], ['Country', b.country]] as const).filter(([, v]) => v)
   return (
     <article data-print-root className="relative mx-auto flex min-h-[1123px] w-[794px] min-w-[794px] flex-col overflow-hidden bg-white px-[53px] pb-0 pt-0 text-[12px] leading-[1.45] text-[#101823] shadow-[0_0_0_1px_rgba(0,0,0,.08),0_24px_60px_-24px_rgba(0,0,0,.35)]" style={{ fontFamily: "Inter,'Segoe UI',Arial,sans-serif", WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
-      {show('watermark') && <img src={BRAND.letterhead.watermark} alt="" className="pointer-events-none absolute left-1/2 top-1/2 w-[340px] -translate-x-1/2 -translate-y-[46%] opacity-50" />}
+      {show('watermark') && <img src={BRAND.watermark} alt="" className="pointer-events-none absolute left-1/2 top-1/2 w-[340px] -translate-x-1/2 -translate-y-[46%] opacity-50" />}
       {show('letterhead') && <>
-        <img src={BRAND.letterhead.topBand} alt="" className="-mx-[53px] block h-[20px] w-[794px] max-w-none" />
+        <img src={BRAND.letterheadTopBar} alt="" className="-mx-[53px] block h-[20px] w-[794px] max-w-none" />
         <header className="relative mt-[26px] flex items-center justify-between gap-6">
-          <img src={BRAND.logoPrint} alt={d.from_name} className="h-[64px] w-auto object-contain object-left" />
+          <img src={BRAND.letterheadLogo} alt={d.from_name} className="h-[64px] w-auto object-contain object-left" />
           <div className="flex flex-col items-end text-right text-[10px] leading-[1.55] text-[#4c5a65]">
             <b className="mb-0.5 text-[12.5px] font-extrabold uppercase tracking-[0.16em] text-[#101823]">{d.from_name}</b>
             {d.from_address.split('\n').map((x, i) => <span key={i}>{x}</span>)}
@@ -289,7 +289,7 @@ function InvoicePreview({ d, calc, invoiceNo }: { d: Draft; calc: any; invoiceNo
             {d.from_trn && <span><b className="text-[#235576]">TRN</b> {d.from_trn}</span>}
           </div>
         </header>
-        <img src={BRAND.letterhead.headerRule} alt="" className="mt-[14px] block h-[4px] w-full" />
+        <img src={BRAND.letterheadHeaderDivider} alt="" className="mt-[14px] block h-[4px] w-full" />
       </>}
       <div className="relative mt-5 flex items-start justify-between gap-6">
         <div>
@@ -385,17 +385,17 @@ function InvoicePreview({ d, calc, invoiceNo }: { d: Draft; calc: any; invoiceNo
 function LetterFooter({ d }: { d: Draft }) {
   const { meta } = useMeta()
   const c = corporateFooterDetails(meta?.settings ?? {})
-  const [a1, a2] = letterheadAddressLines(c.address)
+  const a1 = c.addressLine1, a2 = c.addressLine2
   const head = 'mb-0.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-[#101823]'
   return (
     <footer className="mt-6 text-[8.5px] leading-[1.55] text-[#4c5a65]">
-      <img src={BRAND.letterhead.footerRule} alt="" className="mb-1.5 block h-[9px] w-full" />
+      <img src={BRAND.letterheadFooterDivider} alt="" className="mb-1.5 block h-[9px] w-full" />
       <div className="grid grid-cols-3 gap-3">
         <div><p className={head}>Headquarters</p><p className="m-0">{a1}</p><p className="m-0">{a2}</p></div>
         <div className="text-center"><p className={head}>Direct contact</p><p className="m-0">{[d.from_phone || c.phone, d.from_email || c.email].filter(Boolean).join('  |  ')}</p><p className="m-0 font-bold text-[#235576]">{c.websites[0]}</p></div>
         <div className="text-right"><p className={head}>Regulatory</p><p className="m-0">DED License: {d.from_licence || c.tradeLicense}</p><p className="m-0">RERA ORN: {c.orn}  |  Dubai, UAE</p></div>
       </div>
-      <img src={BRAND.letterhead.bottomBand} alt="" className="-mx-[53px] mt-3 block h-[16px] w-[794px] max-w-none" />
+      <img src={BRAND.letterheadBottomBar} alt="" className="-mx-[53px] mt-3 block h-[16px] w-[794px] max-w-none" />
     </footer>
   )
 }

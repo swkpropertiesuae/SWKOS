@@ -12,7 +12,7 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { q, qi, tableExists, tx } from '../db'
-import { can, createRecord, getDef, getRecord, updateRecord } from '../engine'
+import { can, createRecord, getDef, getRecord, listRecords, updateRecord } from '../engine'
 import { notify } from '../notify'
 import { getSetting } from '../settings'
 import { bad, forbidden, fromCents, notFound, nowIso, todayStr } from '../util'
@@ -818,13 +818,25 @@ export default async function (app: FastifyInstance) {
         : []
 
     // Tasks Today + Team & Individual Monitor
+    const isLeadership = canAccessSwkAdminLogic(req.user)
     const rawOpenTasks = tableExists('tasks')
       ? q.all<any>(
-          `SELECT t.id, t.title, t.status, t.priority, t.due_date, t.assignee_id, t.description, u.name AS assignee_name
+          `SELECT t.id, t.title, t.status, t.priority, t.due_date, t.assignee_id, t.created_by, t.link_entity, t.description, u.name AS assignee_name
            FROM tasks t LEFT JOIN users u ON u.id = t.assignee_id
            WHERE t.deleted_at IS NULL AND COALESCE(t.status, '') NOT IN ('Done', 'Completed', 'Cancelled')
            ORDER BY COALESCE(t.due_date, '9999-12-31') ASC, t.id DESC LIMIT 120`,
-        )
+        ).filter(t => {
+          if (isLeadership) return true
+          if (Number(t.assignee_id) === req.user!.id || Number(t.created_by) === req.user!.id) return true
+          const le = String(t.link_entity || '').trim()
+          if (!le) return false
+          try {
+            const def = getDef(le)
+            return can(req.user, def.module, 'view')
+          } catch {
+            return false
+          }
+        })
       : []
     const allOpenTasks = hydrateTasksWithFollowUps(rawOpenTasks)
     const myTasksToday = allOpenTasks.filter(t => t.assignee_id === req.user!.id)
@@ -899,11 +911,21 @@ export default async function (app: FastifyInstance) {
   app.get('/api/client-vault', async (req) => {
     if (req.user?.party_id || isRestrictedStaffUser(req.user)) throw forbidden('Client Document Vault access denied.')
     need(req, 'crm', 'view')
-    const clients = q.all<any>(
-      `SELECT id, code, name, contact_person, phone, email, kyc_status, status, created_at
-       FROM parties WHERE deleted_at IS NULL AND (is_customer = 1 OR is_landlord = 1 OR is_tenant = 1)
-       ORDER BY id DESC LIMIT 150`,
-    )
+    const partiesDef = getDef('parties')
+    const listed = listRecords(partiesDef, { page: 1, pageSize: 150 }, req.ctx).rows
+    const clients = listed
+      .filter((cl: any) => Boolean(cl.is_customer || cl.is_landlord || cl.is_tenant))
+      .map((cl: any) => ({
+        id: cl.id,
+        code: cl.code,
+        name: cl.name,
+        contact_person: cl.contact_person,
+        phone: cl.phone,
+        email: cl.email,
+        kyc_status: cl.kyc_status,
+        status: cl.status,
+        created_at: cl.created_at,
+      }))
     const checks = q.all<any>(`SELECT party_id, doc_key, status, expiry_date FROM client_vault_checklists`)
     const byParty = new Map<number, any[]>()
     for (const c of checks) {
