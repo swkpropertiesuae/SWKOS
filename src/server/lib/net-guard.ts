@@ -1,5 +1,8 @@
 import dns from 'node:dns/promises'
+import http from 'node:http'
+import https from 'node:https'
 import net from 'node:net'
+import { Readable } from 'node:stream'
 import { config } from '../config'
 import { bad } from '../util'
 
@@ -263,6 +266,79 @@ export interface SafeFetchOptions extends Omit<RequestInit, 'redirect'> {
   label?: string
 }
 
+async function pinnedFetch(
+  url: URL,
+  pinned: { address: string; family: number },
+  init: { method?: string; headers: Headers; body?: RequestInit['body']; signal?: AbortSignal },
+): Promise<Response> {
+  const isHttps = url.protocol === 'https:'
+  const mod = isHttps ? https : http
+  const hdrs: Record<string, string> = {}
+  init.headers.forEach((v, k) => { hdrs[k] = v })
+  let bodyBuf: Buffer | null = null
+  if (init.body !== undefined && init.body !== null) {
+    if (typeof init.body === 'string') bodyBuf = Buffer.from(init.body, 'utf8')
+    else if (Buffer.isBuffer(init.body)) bodyBuf = init.body
+    else if (init.body instanceof Uint8Array) bodyBuf = Buffer.from(init.body.buffer, init.body.byteOffset, init.body.byteLength)
+    else if (init.body instanceof ArrayBuffer) bodyBuf = Buffer.from(init.body)
+    else if (init.body instanceof URLSearchParams) bodyBuf = Buffer.from(init.body.toString(), 'utf8')
+    else {
+      const ab = await new Response(init.body).arrayBuffer()
+      bodyBuf = Buffer.from(ab)
+    }
+    if (bodyBuf && !hdrs['content-length'] && !hdrs['transfer-encoding']) {
+      hdrs['content-length'] = String(bodyBuf.byteLength)
+    }
+  }
+  const pinnedLookup = (_host: string, opts: any, cb?: any) => {
+    const fn = typeof opts === 'function' ? opts : cb
+    const all = typeof opts === 'object' && opts?.all
+    if (all) fn(null, [{ address: pinned.address, family: pinned.family }])
+    else fn(null, pinned.address, pinned.family)
+  }
+  return await new Promise<Response>((resolve, reject) => {
+    const reqOpts: https.RequestOptions = {
+      protocol: url.protocol,
+      hostname: url.hostname,
+      port: url.port ? Number(url.port) : (isHttps ? 443 : 80),
+      path: `${url.pathname}${url.search}`,
+      method: (init.method || 'GET').toUpperCase(),
+      headers: hdrs,
+      lookup: pinnedLookup as any,
+      ...(isHttps ? { servername: net.isIP(url.hostname) ? undefined : url.hostname } : {}),
+    }
+    const req = mod.request(reqOpts, (res) => {
+      const resHeaders = new Headers()
+      for (const [k, v] of Object.entries(res.headers)) {
+        if (v === undefined) continue
+        if (Array.isArray(v)) for (const item of v) resHeaders.append(k, item)
+        else resHeaders.set(k, v)
+      }
+      const status = res.statusCode ?? 200
+      const noBody = status === 204 || status === 205 || status === 304 || reqOpts.method === 'HEAD'
+      const body = noBody ? null : (Readable.toWeb(res) as unknown as ReadableStream)
+      resolve(new Response(body, { status, statusText: res.statusMessage || '', headers: resHeaders }))
+    })
+    const onAbort = () => {
+      const err = init.signal?.reason ?? new DOMException('The operation was aborted', 'AbortError')
+      req.destroy(err instanceof Error ? err : new Error(String(err)))
+    }
+    if (init.signal) {
+      if (init.signal.aborted) { onAbort(); return }
+      init.signal.addEventListener('abort', onAbort, { once: true })
+    }
+    req.on('error', (err) => {
+      init.signal?.removeEventListener('abort', onAbort)
+      reject(err)
+    })
+    req.on('close', () => {
+      init.signal?.removeEventListener('abort', onAbort)
+    })
+    if (bodyBuf && bodyBuf.byteLength > 0) req.end(bodyBuf)
+    else req.end()
+  })
+}
+
 export async function safeFetch(rawUrl: string, opts: SafeFetchOptions = {}): Promise<Response> {
   const {
     timeoutMs = 15_000,
@@ -280,18 +356,20 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions = {}): Pr
   const headers = new Headers(initHeaders as HeadersInit | undefined)
 
   for (;;) {
-    const { url } = await assertSafeExternalUrl(currentUrl, {
+    const { url, addresses } = await assertSafeExternalUrl(currentUrl, {
       allowHttpInDev,
       allowedPorts,
       allowedHostSuffixes,
       label,
     })
+    const pinned = addresses[0]
+    if (!pinned) throw bad(`${label || 'External request'}: no safe network address resolved`)
     const timeoutSig = AbortSignal.timeout(timeoutMs)
     const signal = externalSignal ? AbortSignal.any([externalSignal, timeoutSig]) : timeoutSig
-    const res = await fetch(url.toString(), {
-      ...rest,
+    const res = await pinnedFetch(url, pinned, {
+      method: rest.method,
       headers,
-      redirect: 'manual',
+      body: rest.body,
       signal,
     })
     if (res.status >= 300 && res.status < 400) {

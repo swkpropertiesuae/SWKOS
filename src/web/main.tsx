@@ -75,6 +75,11 @@ const qc = new QueryClient({
   },
 })
 installFastQueryCacheSync(qc)
+if (typeof window !== 'undefined') {
+  window.addEventListener('swk:app-resume', () => {
+    void qc.invalidateQueries({ refetchType: 'active' })
+  })
+}
 warmCoreRoutesOnIdle()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

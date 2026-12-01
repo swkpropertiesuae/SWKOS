@@ -107,7 +107,7 @@ export default async function (app: FastifyInstance) {
       return `<tr><td><b>${esc(u.title)}</b><br>${esc(u.unit_no)} · ${esc(u.sub_community ?? u.building_name ?? '')}</td><td>${esc(u.bedrooms ?? '')} bed</td><td>${esc(u.area_sqft ?? '')} sq ft</td><td>${u.sale_price ? money(u.sale_price) : u.rent_annual ? money(u.rent_annual) + ' / yr' : ''}</td><td>${floorLink}${tourLink}</td></tr>`
     }).join('')
     reply.header('x-content-type-options', 'nosniff')
-    return reply.type('text/html; charset=utf-8').send(page('Property shortlist', `<h1>${esc(getSetting('company_name') || 'SWK Properties')}</h1><p>${client ? `Prepared for ${client}. ` : ''}${new Date().toISOString().slice(0, 10)}</p><table><tr><th>Property</th><th>Beds</th><th>Size</th><th>Price</th><th></th></tr>${rows}</table><p><small>Prices and availability are subject to change and do not form an offer.</small></p><p><button onclick="print()">Print / save PDF</button></p>`))
+    return reply.type('text/html; charset=utf-8').send(page('Property shortlist', `<h1>${esc(getSetting('company_name') || 'SWK Properties')}</h1><p>${client ? `Prepared for ${client}. ` : ''}${new Date().toISOString().slice(0, 10)}</p><table><tr><th>Property</th><th>Beds</th><th>Size</th><th>Price</th><th></th></tr>${rows}</table><p><small>Prices and availability are subject to change and do not form an offer. Use your browser Print / Save as PDF menu (Ctrl/Cmd+P) to export.</small></p>`))
   })
 
   // ---- e-sign

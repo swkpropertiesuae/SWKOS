@@ -27,6 +27,7 @@ export function toPg(sql: string): string {
   const plain = (seg: string) => seg
     .replace(/\bIS\s+NOT\s+\?/gi, 'IS DISTINCT FROM ?').replace(/\bIS\s+\?/gi, 'IS NOT DISTINCT FROM ?')
     .replace(/\bLIKE\b/gi, 'ILIKE')
+    .replace(/\bgroup_concat\(\s*([^,()]+?)\s*,\s*([^()]+?)\s*\)/gi, 'string_agg(CAST($1 AS TEXT), $2)')
     .replace(/\bgroup_concat\(\s*([^,()]+?)\s*\)/gi, "string_agg(CAST($1 AS TEXT), ',')")
     .replace(/\bgroup_concat\(/gi, 'string_agg(')
     .replace(/\?/g, () => '$' + ++n)
@@ -83,11 +84,25 @@ export class PgDatabase {
     const self = this
     return ((...args: any[]) => {
       const c = conn()
-      if (c.depth > 0) return fn(...args)
-      self.enter(c); c.call('BEGIN', [], true); c.depth++; c.txSchema = self.schema
+      if (c.depth > 0) {
+        const sp = `swk_sp_${c.depth}`
+        c.call(`SAVEPOINT ${sp}`, [], true)
+        c.depth++
+        try {
+          const r = fn(...args)
+          c.call(`RELEASE SAVEPOINT ${sp}`, [], true)
+          return r
+        } catch (e) {
+          try { c.call(`ROLLBACK TO SAVEPOINT ${sp}`, [], true) } catch { /* connection already gone */ }
+          throw e
+        } finally {
+          c.depth--
+        }
+      }
+      self.enter(c); c.call('BEGIN', [], true); c.depth++; c.txSchema = self.schema; c.txEpoch = c.currentEpoch
       try { const r = fn(...args); c.call('COMMIT', [], true); return r }
       catch (e) { try { c.call('ROLLBACK', [], true) } catch { /* connection already gone */ } throw e }
-      finally { c.depth--; c.txSchema = '' }
+      finally { c.depth--; c.txSchema = ''; c.txEpoch = 0 }
     }) as T
   }
   /** Logical snapshot (gzip-compressed NDJSON of every table) – there is no database file to copy. */

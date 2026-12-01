@@ -453,7 +453,9 @@ async function run() {
 
     // [Important #5]: offline_sync_queue_log must NOT store raw lat/lng in payload_json
     const queueRow = q.get<{ payload_json: string }>(
-      `SELECT payload_json FROM offline_sync_queue_log WHERE idempotency_key = 'valid-ping-key-001'`,
+      `SELECT payload_json FROM offline_sync_queue_log WHERE user_id = ? AND idempotency_key = ?`,
+      agent1User.id,
+      `fgps:${agent1User.id}:valid-ping-key-001`,
     )
     assert.ok(queueRow, 'Expected offline_sync_queue_log entry for valid-ping-key-001')
     const queuePayload = JSON.parse(queueRow.payload_json)

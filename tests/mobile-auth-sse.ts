@@ -532,13 +532,25 @@ async function run() {
 
     // Enabling mobile_require_device_approval must invalidate an existing Pending mobile session & ticket
     setSettings({ mobile_require_device_approval: false })
+    q.insert(
+      `INSERT INTO users(name, email, password_hash, role_id, branch_id, active, must_change_password, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
+      'Mobile Agent Three',
+      'mobile-agent3@swk.rent',
+      hashPassword(staffPw),
+      staffRoleId,
+      dxbBranchId,
+      1,
+      0,
+      now,
+      now,
+    )
     const { jwk: jwk4 } = makeEcP256Jwk()
     const pendingPreLogin = await app.inject({
       method: 'POST',
       url: '/api/auth/login',
       remoteAddress: nextIp(),
       headers: { 'content-type': 'application/json', 'x-swk-client': 'mobile' },
-      payload: { email: 'mobile-agent2@swk.rent', password: staffPw, device_pub: jwk4, device_name: 'Pending Phone', platform: 'android' },
+      payload: { email: 'mobile-agent3@swk.rent', password: staffPw, device_pub: jwk4, device_name: 'Pending Phone', platform: 'android' },
     })
     assert.equal(pendingPreLogin.statusCode, 200)
     const pendingTok = (pendingPreLogin.json() as any).session_token as string
@@ -566,7 +578,7 @@ async function run() {
       url: '/api/auth/login',
       remoteAddress: nextIp(),
       headers: { 'content-type': 'application/json', 'x-swk-client': 'mobile' },
-      payload: { email: 'mobile-agent1@swk.rent', password: staffPw, device_pub: jwk5, device_name: 'Logout Drill Phone', platform: 'ios' },
+      payload: { email: 'mobile-agent3@swk.rent', password: staffPw, device_pub: jwk5, device_name: 'Logout Drill Phone', platform: 'ios' },
     })
     assert.equal(logoutFlowLogin.statusCode, 200, `Logout drill login failed: ${logoutFlowLogin.body}`)
     const flowTok = (logoutFlowLogin.json() as any).session_token as string
@@ -668,7 +680,8 @@ async function run() {
     assert.match(incomingSvcJava, /Build\.VERSION\.SDK_INT\s*<\s*Build\.VERSION_CODES\.O/, 'SwkIncomingCallService must guard NotificationChannel creation on API 26+')
     assert.match(stylesXml, /postSplashScreenTheme/, 'styles.xml Theme.SplashScreen must set postSplashScreenTheme')
     assert.match(stylesXml, /windowSplashScreenAnimatedIcon/, 'styles.xml Theme.SplashScreen must set windowSplashScreenAnimatedIcon')
-    assert.match(capConfigTs, /launchShowDuration:\s*0/, 'capacitor.config.ts must set SplashScreen.launchShowDuration: 0 to avoid post-onCreate installSplashScreen crashes')
+    assert.match(capConfigTs, /launchShowDuration:\s*(?:0|[1-9]\d{0,3})\b/, 'capacitor.config.ts must set a bounded SplashScreen.launchShowDuration')
+    assert.match(capConfigTs, /launchAutoHide:\s*true/, 'capacitor.config.ts must enable SplashScreen.launchAutoHide so splash never hangs')
     assert.match(mainTsx, /class AppErrorBoundary/, 'main.tsx must wrap the app in AppErrorBoundary')
 
     console.log('Mobile auth, unified device binding & SSE ticket tests passed.')

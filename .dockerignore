@@ -8,4 +8,8 @@ data
 deploy
 tests
 docs
+assets-src
+mobile
+tools
+.impeccable
 **/.wrangler

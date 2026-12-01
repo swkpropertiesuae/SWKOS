@@ -146,11 +146,23 @@ export function publicSettings(includeSecrets = false) {
 
 // ---- secret encryption (AES-256-GCM). Key: APP_SECRET env var, or an auto-generated key file in the data directory.
 let key: Buffer | null = null
+let warnedMissingAppSecret = false
 function secretKey(): Buffer {
   if (key) return key
-  const env = process.env.APP_SECRET
-  if (env) key = crypto.createHash('sha256').update(env).digest()
-  else {
+  const env = (process.env.APP_SECRET || '').trim()
+  if (env) {
+    if (config.isProd && env.length < 32 && process.env.REQUIRE_APP_SECRET === 'true') {
+      throw new Error('APP_SECRET must be at least 32 characters when REQUIRE_APP_SECRET=true in production')
+    }
+    key = crypto.createHash('sha256').update(env).digest()
+  } else {
+    if (config.isProd && process.env.REQUIRE_APP_SECRET === 'true') {
+      throw new Error('APP_SECRET is required in production when REQUIRE_APP_SECRET=true')
+    }
+    if (config.isProd && !warnedMissingAppSecret) {
+      warnedMissingAppSecret = true
+      console.warn('[security] APP_SECRET is not set in production; falling back to data/.secret. Set a 32+ char APP_SECRET env var so encrypted secrets survive volume resets.')
+    }
     const f = path.join(dirs.data, '.secret')
     if (!fs.existsSync(f)) fs.writeFileSync(f, crypto.randomBytes(32).toString('hex'), { mode: 0o600 })
     key = Buffer.from(fs.readFileSync(f, 'utf8').trim(), 'hex')
@@ -169,7 +181,10 @@ export function decryptSecret(v: string): string {
     const b = Buffer.from(v.slice(7), 'base64'), d = crypto.createDecipheriv('aes-256-gcm', secretKey(), b.subarray(0, 12))
     d.setAuthTag(b.subarray(12, 28))
     return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8')
-  } catch { return '' }
+  } catch {
+    console.error('[security] Failed to decrypt enc:v1 secret — check that APP_SECRET / data/.secret matches the key that encrypted it.')
+    return ''
+  }
 }
 export function hmacWithAppSecret(payload: string): string {
   return crypto.createHmac('sha256', secretKey()).update(payload).digest('hex')

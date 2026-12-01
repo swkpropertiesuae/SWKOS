@@ -6,7 +6,7 @@ import { config } from '../config'
 import type { FastifyInstance } from 'fastify'
 import { currentDb, q, runInDb } from '../db'
 import { ENTITIES } from '../../shared/entities'
-import { can,labelsFor } from '../engine'
+import { can,labelsFor,listRecords } from '../engine'
 import { addDays,bad,daysBetween,forbidden,fromCents,HttpError,monthStart,r2,todayStr,toCsv,nowIso } from '../util'
 import { need,safePublicBaseUrl } from './helpers'
 import { reportCatalog,runReport,REPORTS } from '../reports'
@@ -366,21 +366,20 @@ export default async function (app: FastifyInstance) {
     if (term.length < 2) return []
     const user = req.user!
     if (user.party_id) return []
-    const pat = `%${term.replace(/[\\%_]/g, c => '\\' + c)}%`
-    const specs: { entity: string; cols: string[]; module: string; group: string }[] = [
-      { entity: 'jobs', cols: ['job_no', 'deal_name'], module: 'sales', group: 'Deals' },
-      { entity: 'parties', cols: ['name', 'code', 'trn', 'email'], module: 'crm', group: 'Customers & parties' },
-      { entity: 'contacts', cols: ['name', 'email', 'phone', 'mobile'], module: 'crm', group: 'Contacts' },
-      { entity: 'leads', cols: ['company', 'lead_no', 'contact_name', 'email'], module: 'crm', group: 'Leads' },
-      { entity: 'opportunities', cols: ['title', 'opp_no'], module: 'crm', group: 'Opportunities' },
-      { entity: 'quotations', cols: ['quote_no'], module: 'sales', group: 'Quotations' },
-      { entity: 'invoices', cols: ['invoice_no', 'reference'], module: 'finance', group: 'Invoices' },
-      { entity: 'bills', cols: ['bill_no', 'vendor_invoice_no'], module: 'finance', group: 'Vendor bills' },
-      { entity: 'properties', cols: ['title', 'property_no'], module: 'properties', group: 'Properties' },
-      { entity: 'mandates', cols: ['mandate_no'], module: 'mandates', group: 'Mandates' },
-      { entity: 'tickets', cols: ['ticket_no', 'subject'], module: 'support', group: 'Tickets' },
-      { entity: 'employees', cols: ['name', 'emp_no'], module: 'hr', group: 'Employees' },
-      { entity: 'announcements', cols: ['title'], module: 'documents', group: 'Blog' },
+    const specs: { entity: string; module: string; group: string }[] = [
+      { entity: 'jobs', module: 'sales', group: 'Deals' },
+      { entity: 'parties', module: 'crm', group: 'Customers & parties' },
+      { entity: 'contacts', module: 'crm', group: 'Contacts' },
+      { entity: 'leads', module: 'crm', group: 'Leads' },
+      { entity: 'opportunities', module: 'crm', group: 'Opportunities' },
+      { entity: 'quotations', module: 'sales', group: 'Quotations' },
+      { entity: 'invoices', module: 'finance', group: 'Invoices' },
+      { entity: 'bills', module: 'finance', group: 'Vendor bills' },
+      { entity: 'properties', module: 'properties', group: 'Properties' },
+      { entity: 'mandates', module: 'mandates', group: 'Mandates' },
+      { entity: 'tickets', module: 'support', group: 'Tickets' },
+      { entity: 'employees', module: 'hr', group: 'Employees' },
+      { entity: 'announcements', module: 'documents', group: 'Blog' },
     ]
     const restricted = isRestrictedStaffUser(user)
     const out: any[] = []
@@ -389,10 +388,13 @@ export default async function (app: FastifyInstance) {
       if (restricted && !RESTRICTED_STAFF_ALLOWED_ENTITIES.has(s.entity)) continue
       if (!can(user, s.module, 'view')) continue
       const def = ENTITIES[s.entity]
-      const rows = q.all(`SELECT id FROM "${s.entity}" WHERE deleted_at IS NULL AND (${s.cols.map(c => `"${c}" LIKE ? ESCAPE '\\'`).join(' OR ')}) ORDER BY id DESC LIMIT 5`, ...s.cols.map(() => pat))
-      if (!rows.length) continue
-      const labels = labelsFor(s.entity, rows.map(r => r.id))
-      for (const r of rows) out.push({ group: s.group, id: r.id, entity: s.entity, label: labels.get(r.id) ?? `#${r.id}`, link: `/e/${s.entity}/${r.id}`, icon: def.icon })
+      if (!def) continue
+      const res = listRecords(def, { q: term, page: 1, pageSize: 5 }, req.ctx)
+      if (!res.rows.length) continue
+      const labels = labelsFor(s.entity, res.rows.map((r: any) => r.id))
+      for (const r of res.rows) {
+        out.push({ group: s.group, id: r.id, entity: s.entity, label: labels.get(r.id) ?? `#${r.id}`, link: `/e/${s.entity}/${r.id}`, icon: def.icon })
+      }
     }
     return out
   })

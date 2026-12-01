@@ -40,16 +40,21 @@ const PORTAL_OK_READ = [
 ]
 const PORTAL_OK_WRITE = [
   /^\/api\/auth\//, /^\/api\/notifications\/read$/, /^\/api\/e\/[a-z_]+(\/\d+)?$/,
+  /^\/api\/jobs\/\d+\/tracking-token$/,
   /^\/api\/portal\/maintenance(\/\d+\/(vendor-update|landlord-decision|feedback))?$/,
 ]
 const API_KEY_BLOCKED_PREFIXES = [
-  '/api/owner-corner/',
-  '/api/privacy-fast-track/',
-  '/api/seal-approvals/',
-  '/api/core-masters/change-requests/',
-  '/api/swk/recycle-bin/',
-  '/api/swk/withdrawals/',
-  '/api/swk/owner-admin-control/',
+  '/api/owner-corner',
+  '/api/privacy-fast-track',
+  '/api/seal-approvals',
+  '/api/core-masters/change-requests',
+  '/api/swk-ops/recycle-bin',
+  '/api/swk-ops/withdrawals',
+  '/api/swk-ops/owner-admin-control',
+  '/api/swk-ops/admin-decisions',
+  '/api/shabib-workspace',
+  '/api/owner',
+  '/api/admin',
 ]
 const PASSWORD_SETUP = new Set(['/api/auth/me', '/api/meta', '/api/auth/change-password', '/api/auth/verify-password', '/api/auth/logout', '/api/auth/sessions', '/api/auth/login-history'])
 
@@ -135,16 +140,18 @@ export async function buildApp(): Promise<FastifyInstance> {
   // Demo sessions (cookie/mobile prefix "demo.") and demo tracking links run against the isolated demo database.
   app.addHook('onRequest', (req: FastifyRequest, reply, done) => {
     const origin = req.headers.origin
-    const isTrustedOrigin = !!origin && (
-      (!config.isProd && /^https?:\/\/localhost(:\d+)?$/i.test(origin)) ||
-      /^(?:capacitor|https):\/\/localhost(:\d+)?$/i.test(origin) ||
-      (config.isProd
-        ? /^https:\/\/([a-z0-9-]+\.)?(swkpropertiesuae\.com|swk\.properties|swk\.property)$/i.test(origin)
-        : /^https?:\/\/([a-z0-9-]+\.)?(swkpropertiesuae\.com|swk\.properties|swk\.property)$/i.test(origin))
-    )
+    const isSwkDomainOrigin = !!origin && (config.isProd
+      ? /^https:\/\/([a-z0-9-]+\.)?(swkpropertiesuae\.com|swk\.properties|swk\.property)$/i.test(origin)
+      : /^https?:\/\/([a-z0-9-]+\.)?(swkpropertiesuae\.com|swk\.properties|swk\.property)$/i.test(origin))
+    const isDevLocalhost = !!origin && !config.isProd && /^https?:\/\/localhost(:\d+)?$/i.test(origin)
+    const isNativeWebViewOrigin = !!origin && /^(?:capacitor|https):\/\/localhost(:\d+)?$/i.test(origin)
+    const isTrustedOrigin = isSwkDomainOrigin || isDevLocalhost || isNativeWebViewOrigin
     if (isTrustedOrigin && origin) {
       reply.header('Access-Control-Allow-Origin', origin)
-      reply.header('Access-Control-Allow-Credentials', 'true')
+      // Native Capacitor clients authenticate via X-SWK-Session with credentials:'omit'; do not grant cookie credentials to https://localhost in production.
+      if (isSwkDomainOrigin || isDevLocalhost || /^capacitor:\/\/localhost(:\d+)?$/i.test(origin)) {
+        reply.header('Access-Control-Allow-Credentials', 'true')
+      }
       reply.header('Access-Control-Allow-Methods', 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS')
       reply.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-SWK-Client, X-SWK-Session, X-SWK-Audit-Reason, X-SWK-Recycle')
       reply.header('Access-Control-Expose-Headers', 'Content-Disposition')
@@ -248,7 +255,11 @@ export async function buildApp(): Promise<FastifyInstance> {
     }
     // Account security & Owner governance endpoints require an interactive browser session, not an integration API key.
     if (req.user.apiKey) {
-      if ((url.startsWith('/api/auth/') && url !== '/api/auth/me') || API_KEY_BLOCKED_PREFIXES.some(p => url.startsWith(p))) {
+      const normalizedUrl = url.length > 1 && url.endsWith('/') ? url.slice(0, -1) : url
+      if (
+        (normalizedUrl.startsWith('/api/auth/') && normalizedUrl !== '/api/auth/me')
+        || API_KEY_BLOCKED_PREFIXES.some(p => normalizedUrl === p || normalizedUrl.startsWith(p + '/'))
+      ) {
         throw new HttpError(403, 'Use your signed-in browser to manage account security and executive governance')
       }
     }

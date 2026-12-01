@@ -10,7 +10,7 @@ import { COOKIE,DEMO_PREFIX,rateLimitKey } from '../app'
 import { runInDb,inDemo } from '../db'
 import { getDemoDb } from '../demo/workspace'
 import { config } from '../config'
-import { attemptLogin,createSession,destroyDeviceSessions,destroySessionByHash,destroyUserSessions,hashPassword,issueStreamTicket,loadUser,newTotpSecret,validatePasswordStrength,verifyPassword,verifyTotp } from '../auth'
+import { attemptLogin,createSession,destroyDeviceSessions,destroySessionByHash,destroyUserSessions,hashPassword,issueStreamTicket,loadUser,newTotpSecret,validatePasswordStrength,verifyPassword,verifyTotp,verifyTotpStep } from '../auth'
 import { bad,HttpError,nowIso } from '../util'
 import { audit,getDef } from '../engine'
 import { getSetting,encryptSecret,decryptSecret } from '../settings'
@@ -238,36 +238,42 @@ export default async function (app: FastifyInstance) {
       logVerify(false, 'verify_locked')
       throw new HttpError(423, 'Account temporarily locked after repeated failures. Try again in 15 minutes.')
     }
-    const priorFails = row?.locked_until && row.locked_until <= nowMin ? 0 : (row?.failed_logins ?? 0)
+    const recordFailure = (uid: number) => {
+      const lockUntil = new Date(Date.now() + 15 * 60_000).toISOString().slice(0, 16)
+      q.run(
+        `UPDATE users
+         SET failed_logins = CASE WHEN locked_until IS NOT NULL AND locked_until <= ? THEN 1 ELSE COALESCE(failed_logins, 0) + 1 END,
+             locked_until = CASE WHEN (CASE WHEN locked_until IS NOT NULL AND locked_until <= ? THEN 1 ELSE COALESCE(failed_logins, 0) + 1 END) >= 5 THEN ? ELSE NULL END
+         WHERE id = ?`,
+        nowMin,
+        nowMin,
+        lockUntil,
+        uid,
+      )
+    }
     const ok = verifyPassword(b.password, row?.password_hash)
     if (!row || !ok || !row.active) {
-      if (row) {
-        const fails = priorFails + 1
-        q.run(
-          `UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?`,
-          fails,
-          fails >= 5 ? new Date(Date.now() + 15 * 60_000).toISOString().slice(0, 16) : null,
-          row.id,
-        )
-      }
+      if (row) recordFailure(row.id)
       logVerify(false, !row ? 'verify_unknown' : !row.active ? 'verify_inactive' : 'verify_bad_password')
       throw new HttpError(401, 'Incorrect password')
     }
+    let matchedTotpStep: number | null = null
     if (row.totp_secret) {
       if (!b.totp) return { ok: false, needsTotp: true }
-      if (!verifyTotp(decryptSecret(row.totp_secret), b.totp)) {
-        const fails = priorFails + 1
-        q.run(
-          `UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?`,
-          fails,
-          fails >= 5 ? new Date(Date.now() + 15 * 60_000).toISOString().slice(0, 16) : null,
-          row.id,
-        )
+      const step = verifyTotpStep(decryptSecret(row.totp_secret), b.totp)
+      const prevStep = q.val<number | null>(`SELECT last_totp_step FROM users WHERE id = ?`, row.id)
+      if (step === null || (prevStep !== null && prevStep !== undefined && step <= prevStep)) {
+        recordFailure(row.id)
         logVerify(false, 'verify_bad_totp')
         throw new HttpError(401, 'Invalid authenticator code')
       }
+      matchedTotpStep = step
     }
-    q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?`, row.id)
+    if (matchedTotpStep !== null) {
+      q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL, last_totp_step = ? WHERE id = ?`, matchedTotpStep, row.id)
+    } else {
+      q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?`, row.id)
+    }
     logVerify(true, 'verify_ok')
     return { ok: true }
   })
