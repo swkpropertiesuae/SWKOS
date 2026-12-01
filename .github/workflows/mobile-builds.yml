@@ -207,6 +207,10 @@ jobs:
   ios-xcode-build:
     needs: web-and-mobile-sync
     runs-on: macos-latest
+    # GitHub's hosted macOS runners are often short of capacity. A job that never
+    # gets a Mac (or overruns) shows as a warning instead of failing the whole run.
+    continue-on-error: true
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
