@@ -174,8 +174,8 @@ export default function MobileAppsPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={resolveApiUrl('/brand/swk-emblem-8k-transparent.png?v=swk-brand-v4')} download="SWK-Icon-Transparent-2048px.png" target="_blank" rel="noopener noreferrer" className="btn green sm no-underline">
-              <Download size={13} /> Icon PNG (2048px)
+            <a href={resolveApiUrl('/brand/swk-emblem-8k-transparent.png?v=swk-brand-v4')} download="SWK-Icon-8K-Transparent.png" target="_blank" rel="noopener noreferrer" className="btn green sm no-underline">
+              <Download size={13} /> 8K Icon PNG (7680px)
             </a>
             <a href={resolveApiUrl('/brand/swk-wordmark-8k-transparent.png?v=swk-brand-v4')} download="SWK-Logo-Horizontal-4K.png" target="_blank" rel="noopener noreferrer" className="btn outline sm no-underline">
               <Download size={13} /> 4K Horizontal Logo PNG
