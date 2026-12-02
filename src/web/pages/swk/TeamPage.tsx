@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { useMeta } from '../../lib/meta'
 import { ProfileCard, ProfileAvatar } from '../../components/ui/profile-card'
-import { SWK_TEAM_PROFILES, teamProfileBySlug, type SwkTeamProfile } from '@shared/swk-team-profiles'
+import { SWK_OS_TEAM_PROFILES, teamProfileBySlug, type SwkTeamProfile } from '@shared/swk-team-profiles'
 import { SWK_STAFF_ACCOUNTS, canViewEmployeeRecords } from '@shared/swk-staff-access'
 
 const WEBSITE = 'https://www.swkpropertiesuae.com'
@@ -39,11 +39,11 @@ const websiteSlugOf = (p: SwkTeamProfile) => (p.slug === 'mohammed-islam-rex' ? 
 export function TeamDirectoryPage() {
   const [filter, setFilter] = useState<'all' | 'website' | 'office'>('all')
   const [term, setTerm] = useState('')
-  const websiteCount = useMemo(() => SWK_TEAM_PROFILES.filter(p => p.onWebsite).length, [])
-  const officeCount = useMemo(() => SWK_TEAM_PROFILES.filter(p => !p.onWebsite).length, [])
+  const websiteCount = useMemo(() => SWK_OS_TEAM_PROFILES.filter(p => p.onWebsite).length, [])
+  const officeCount = useMemo(() => SWK_OS_TEAM_PROFILES.filter(p => !p.onWebsite).length, [])
   const rows = useMemo(() => {
     const q = term.trim().toLowerCase()
-    return SWK_TEAM_PROFILES.filter(p => {
+    return SWK_OS_TEAM_PROFILES.filter(p => {
       if (filter === 'website' && !p.onWebsite) return false
       if (filter === 'office' && p.onWebsite) return false
       if (!q) return true
@@ -89,7 +89,7 @@ export function TeamDirectoryPage() {
           </label>
           <div className="inline-flex flex-wrap gap-1.5 rounded-full border border-line bg-soft p-1" role="tablist" aria-label="Filter team">
             {([
-              ['all', `All (${SWK_TEAM_PROFILES.length})`],
+              ['all', `All (${SWK_OS_TEAM_PROFILES.length})`],
               ['website', `Website Team (${websiteCount})`],
               ['office', `Office & Management (${officeCount})`],
             ] as const).map(([k, l]) => (
@@ -186,7 +186,8 @@ function Section({ icon: Icon, title, items }: { icon: typeof Star; title: strin
 export function TeamProfilePage() {
   const { slug = '' } = useParams()
   const { me } = useMeta()
-  const p = teamProfileBySlug(slug)
+  const raw = teamProfileBySlug(slug)
+  const p = raw && !raw.websiteOnly ? raw : undefined
   if (!p) {
     return (
       <div className="web-card mx-auto max-w-xl p-10 text-center">

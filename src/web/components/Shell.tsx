@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
 import {
@@ -203,13 +203,14 @@ function QuickCreate() {
   )
 }
 
-/** High-contrast collapsible sidebar for the active workspace section. */
-function AppSidebar({ pathname, collapsed, onToggle, onCloseMobile }: { pathname: string; collapsed: boolean; onToggle: () => void; onCloseMobile: () => void }) {
+/** High-contrast collapsible sidebar for the active workspace section, with optional sub-section dividers. */
+function AppSidebar({ pathname, search, collapsed, onToggle, onCloseMobile }: { pathname: string; search: string; collapsed: boolean; onToggle: () => void; onCloseMobile: () => void }) {
   const { me, can } = useMeta()
-  const here = findNav(pathname)
+  const here = findNav(pathname, search)
   const items = useMemo(() => (here?.section.items ?? []).filter(i => isNavItemVisible(i, can, me)), [here, can, me])
   if (!here || items.length < 1 || here.section.items.length < 2) return null
   const meta = APP_META[here.section.key]
+  const hasGroups = items.some(i => Boolean(i.group))
   return (
     <aside className={cls('swk-app-sidebar no-print', collapsed && 'is-collapsed')}>
       <nav className="swk-sidebar-nav" aria-label={`${here.section.label} pages`}>
@@ -243,21 +244,29 @@ function AppSidebar({ pathname, collapsed, onToggle, onCloseMobile }: { pathname
           </div>
           {items.map((i, idx) => {
             const isActive = here.item.to === i.to
+            const prevGroup = idx > 0 ? items[idx - 1]?.group : undefined
+            const showGroupHeader = hasGroups && i.group && i.group !== prevGroup
             return (
-              <NavLink
-                key={i.to}
-                to={i.to}
-                onClick={onCloseMobile}
-                onMouseEnter={() => preloadRoute(i.to)}
-                onFocus={() => preloadRoute(i.to)}
-                title={i.desc ? `${i.label} — ${i.desc}` : i.label}
-                className={cls('swk-sidebar-link', isActive && 'active')}
-                aria-current={isActive ? 'page' : undefined}
-              >
-                <i.icon size={16} strokeWidth={1.9} />
-                <span className="swk-sidebar-link-tx">{i.label}</span>
-                {items.length >= 3 && <span className="swk-sidebar-step-badge">{String(idx + 1).padStart(2, '0')}</span>}
-              </NavLink>
+              <Fragment key={i.to}>
+                {showGroupHeader && (
+                  <div className={cls('swk-sidebar-subhead', idx === 0 && 'first')}>
+                    <span>{i.group}</span>
+                  </div>
+                )}
+                <Link
+                  to={i.to}
+                  onClick={onCloseMobile}
+                  onMouseEnter={() => preloadRoute(i.to)}
+                  onFocus={() => preloadRoute(i.to)}
+                  title={i.desc ? `${i.label} — ${i.desc}` : i.label}
+                  className={cls('swk-sidebar-link', isActive && 'active')}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <i.icon size={16} strokeWidth={1.9} />
+                  <span className="swk-sidebar-link-tx">{i.label}</span>
+                  {!hasGroups && items.length >= 3 && <span className="swk-sidebar-step-badge">{String(idx + 1).padStart(2, '0')}</span>}
+                </Link>
+              </Fragment>
             )
           })}
         </div>
@@ -269,20 +278,21 @@ function AppSidebar({ pathname, collapsed, onToggle, onCloseMobile }: { pathname
 /**
  * Inline Sequential Workflow Stepper (Eliminates Sidebar Hopping):
  * Renders the active section's workflow steps cleanly one after another with Previous / Next controls.
+ * Hidden inside Owner (`shabib_corner`) so all Owner navigation lives strictly inside the single detailed sidebar.
  */
-function WorkflowStepper({ pathname }: { pathname: string }) {
+function WorkflowStepper({ pathname, search }: { pathname: string; search: string }) {
   const { me, can } = useMeta()
   const nav = useNavigate()
   const activeRef = useRef<HTMLAnchorElement | null>(null)
-  const here = findNav(pathname)
+  const here = findNav(pathname, search)
   const items = useMemo(() => (here?.section.items ?? []).filter(i => isNavItemVisible(i, can, me)), [here, can, me])
   const currentIdx = items.findIndex(i => i.to === here?.item.to)
 
   useEffect(() => {
     activeRef.current?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' })
-  }, [pathname])
+  }, [pathname, search])
 
-  if (!here || items.length < 2 || pathname.startsWith('/chat') || pathname === '/dashboard') return null
+  if (!here || here.section.key === 'shabib_corner' || items.length < 2 || pathname.startsWith('/chat') || pathname === '/dashboard') return null
   const prev = currentIdx > 0 ? items[currentIdx - 1] : null
   const next = currentIdx >= 0 && currentIdx < items.length - 1 ? items[currentIdx + 1] : null
 
@@ -763,9 +773,9 @@ export function Shell() {
 
         <div className={cls('swk-body', drawer && 'sb-open', showSidebar && 'has-sidebar', showSidebar && collapsed && 'is-collapsed')}>
           {drawer && <div className="swk-sb-scrim" onClick={() => setDrawer(false)} />}
-          {!isHome && <AppSidebar pathname={loc.pathname} collapsed={collapsed} onToggle={toggleSidebar} onCloseMobile={() => setDrawer(false)} />}
+          {!isHome && <AppSidebar pathname={loc.pathname} search={loc.search} collapsed={collapsed} onToggle={toggleSidebar} onCloseMobile={() => setDrawer(false)} />}
           <main className="swk-main" id="main">
-            {!isHome && <WorkflowStepper pathname={loc.pathname} />}
+            {!isHome && <WorkflowStepper pathname={loc.pathname} search={loc.search} />}
             <div className="w-full max-w-[1360px] mx-auto">
               <motion.div key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
                 <PageSectionEditor>

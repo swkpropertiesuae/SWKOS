@@ -330,7 +330,7 @@
     box-shadow: 0 0 0 2px var(--logo-gold), 0 6px 14px -4px rgba(10, 25, 47, 0.3);
   }
 
-  /* Frosted Glass Popover Menus (20px) */
+  /* Solid Crisp Popover Menus (20px, zero bleed-through transparency) */
   .swk-menu {
     position: absolute;
     right: 0;
@@ -339,10 +339,8 @@
     max-width: min(390px, calc(100vw - 24px));
     padding: 6px;
     border-radius: 20px;
-    background: var(--glass-popover);
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
-    border: 1px solid var(--line);
+    background: var(--card);
+    border: 1px solid var(--line-strong);
     z-index: 80;
     box-shadow: var(--surface-floating);
   }
@@ -484,6 +482,27 @@
     text-transform: uppercase;
     color: var(--muted);
     padding: 8px 10px 5px;
+  }
+  .swk-sidebar-subhead {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--eyebrow);
+    padding: 12px 10px 4px;
+    margin-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  .swk-sidebar-subhead.first {
+    margin-top: 0;
+    padding-top: 4px;
+    border-top: 0;
+  }
+  .swk-body.is-collapsed .swk-sidebar-subhead {
+    display: none;
   }
   .swk-sidebar-link {
     position: relative;

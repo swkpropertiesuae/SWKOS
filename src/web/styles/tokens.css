@@ -32,10 +32,10 @@
   --swk-glass-btn-bg: rgba(255, 255, 255, 0.82);
   --swk-cta-shadow: 0 10px 22px -10px rgba(10, 25, 47, 0.52);
 
-  --glass-nav: rgba(255, 255, 255, 0.78);
-  --glass-sidebar: rgba(255, 255, 255, 0.74);
-  --glass-popover: rgba(255, 255, 255, 0.94);
-  --glass-pill: rgba(255, 255, 255, 0.82);
+  --glass-nav: rgba(255, 255, 255, 0.88);
+  --glass-sidebar: rgba(255, 255, 255, 0.92);
+  --glass-popover: #ffffff;
+  --glass-pill: rgba(255, 255, 255, 0.90);
   --glass-rim: rgba(255, 255, 255, 0.92);
   --glass-border-subtle: rgba(10, 25, 47, 0.08);
   --glass-blur: saturate(170%) blur(18px);
@@ -156,10 +156,10 @@ html.dark {
   --swk-glass-btn-bg: rgba(255, 255, 255, 0.07);
   --swk-cta-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.65);
 
-  --glass-nav: rgba(13, 21, 35, 0.82);
-  --glass-sidebar: rgba(13, 21, 35, 0.78);
-  --glass-popover: rgba(18, 28, 45, 0.95);
-  --glass-pill: rgba(255, 255, 255, 0.07);
+  --glass-nav: rgba(13, 21, 35, 0.90);
+  --glass-sidebar: rgba(13, 21, 35, 0.94);
+  --glass-popover: #131e30;
+  --glass-pill: rgba(255, 255, 255, 0.08);
   --glass-rim: rgba(255, 255, 255, 0.09);
   --glass-border-subtle: rgba(255, 255, 255, 0.09);
 

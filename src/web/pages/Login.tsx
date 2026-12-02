@@ -18,7 +18,7 @@ import {
   ShieldCheck,
   TrendingUp,
 } from 'lucide-react'
-import { SWK_TEAM_PROFILES } from '@shared/swk-team-profiles'
+import { SWK_OS_TEAM_PROFILES } from '@shared/swk-team-profiles'
 import {
   SWK_COMPANY_ADDRESS,
   SWK_COMPANY_EMAIL,
@@ -35,7 +35,7 @@ import { clearFastQueryCache } from '../lib/prefetch'
 import { SwissAtmosphereBackdrop } from '../components/ui/ShaderBackground'
 import { BRAND } from '@/lib/brand'
 
-const WEBSITE_TEAM = SWK_TEAM_PROFILES.filter(m => m.onWebsite && m.photo)
+const WEBSITE_TEAM = SWK_OS_TEAM_PROFILES.filter(m => m.onWebsite && m.photo)
 
 const DUBAI_MARKET_TICKER = [
   { label: 'RERA ORN', value: SWK_RERA_ORN, tag: 'DLD LICENSED' },

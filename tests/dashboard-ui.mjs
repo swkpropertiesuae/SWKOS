@@ -36,7 +36,7 @@ try {
   await page.getByLabel('Search apps and features').press('Enter')
   await page.waitForURL('**/e/leases')
   // The app's pages replace the sidebar as a strip under the top bar.
-  const sub = page.getByRole('navigation', { name: /Sales & leasing pages/ })
+  const sub = page.getByRole('navigation', { name: /Sales & leasing pages/i })
   await sub.waitFor()
   await sub.getByRole('link', { name: 'Rent Schedules' }).click()
   await page.waitForURL('**/e/rent_schedules')
@@ -45,7 +45,7 @@ try {
   await page.getByRole('link', { name: 'All apps', exact: true }).first().click()
   await page.waitForURL('**/home')
   await page.getByRole('link', { name: 'Rent Schedules' }).first().waitFor()
-  await tiles.filter({ hasText: 'Sales & leasing' }).click()
+  await tiles.filter({ hasText: /Sales & leasing/i }).click()
   await page.waitForURL(/\/e\/(jobs|properties|mandates|esign_requests)/)
   // Mobile: tiles fit the viewport and the app strip stays reachable.
   await page.setViewportSize({ width: 390, height: 844 }); await page.goto(base + '/home')
@@ -53,7 +53,7 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'mobile launcher fits viewport')
   await capture('launcher-mobile')
   // the brokerage dashboard (Deals board) is full screen by design; open an app that keeps the page strip
-  await tiles.filter({ hasText: 'Clients' }).first().click()
+  await tiles.filter({ hasText: 'CRM' }).first().click()
   await page.getByRole('navigation', { name: /pages$/ }).waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'mobile app page fits viewport')
   assert.deepEqual(errors.filter(e => !/401/.test(e)), [])

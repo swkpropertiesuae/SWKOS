@@ -393,7 +393,7 @@ async function run() {
     const normalUserId = Number((createNormalRes.json() as any).id)
     const server = app!
 
-    for (const protectedAlias of ['rahaba@swk.property', 'meenakshi@swk.property', 'shabib@swk.property', 'admin@swkpropertiesuae.com']) {
+    for (const protectedAlias of ['rahaba@swk.property', 'haseeb@swk.property', 'shabib@swk.property', 'admin@swkpropertiesuae.com']) {
       const renameRes = await server.inject({
         method: 'PUT',
         url: `/api/e/users/${normalUserId}`,

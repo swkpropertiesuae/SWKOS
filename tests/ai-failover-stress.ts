@@ -230,7 +230,20 @@ async function main() {
 
     const ownerUser = loadByEmail('shabib@swk.properties')
     const hrUser = loadByEmail('rahaba@swk.properties')
-    const officeAdminUser = loadByEmail('meenakshi@swk.properties')
+    const { signRoleGrant } = await import('../src/server/auth')
+    const oaRoleId = q.val<number>(`SELECT id FROM roles WHERE name = 'Office Admin'`)!
+    const oaNow = new Date().toISOString()
+    const oaId = q.insert(
+      `INSERT INTO users (name, email, password_hash, role_id, branch_id, active, must_change_password, created_at, updated_at) VALUES (?,?,?,?,1,1,0,?,?)`,
+      'Office Admin Fixture',
+      'office-admin-ai-test@swk.properties',
+      'unused-hash',
+      oaRoleId,
+      oaNow,
+      oaNow,
+    )
+    q.run(`UPDATE users SET role_grant_sig = ? WHERE id = ?`, signRoleGrant(oaId, 'office-admin-ai-test@swk.properties', 'Office Admin'), oaId)
+    const officeAdminUser = loadUser(oaId)!
     const restrictedAgent = loadByEmail('talha@swk.properties')
 
     // Ensure Cloudflare AI Gateway header injection works

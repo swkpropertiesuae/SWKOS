@@ -18,6 +18,7 @@ const { ensureDirs, config } = await import('../src/server/config')
 const { syncSchema } = await import('../src/server/schema')
 const { seedReference, syncSwkStaffRoster } = await import('../src/server/seed')
 const { syncStudioLibrary } = await import('../src/server/studio/library')
+const { hashPassword, signRoleGrant } = await import('../src/server/auth')
 const { q, db } = await import('../src/server/db')
 const { buildApp } = await import('../src/server/app')
 const { publicSettings } = await import('../src/server/settings')
@@ -30,6 +31,18 @@ syncStudioLibrary()
 
 // Clear must_change_password on test staff accounts so HTTP logins proceed cleanly in test fixture
 q.run(`UPDATE users SET must_change_password = 0 WHERE deleted_at IS NULL`)
+const oaRoleId = q.val<number>(`SELECT id FROM roles WHERE name = 'Office Admin'`) ?? 1
+const oaTs = new Date().toISOString()
+const oaUid = q.insert(
+  `INSERT INTO users (name, email, password_hash, role_id, branch_id, active, must_change_password, created_at, updated_at) VALUES (?,?,?,?,1,1,0,?,?)`,
+  'Office Admin Fixture',
+  'office-admin-ws-test@swk.properties',
+  hashPassword(config.accounts.bdmPassword),
+  oaRoleId,
+  oaTs,
+  oaTs,
+)
+q.run(`UPDATE users SET role_grant_sig = ? WHERE id = ?`, signRoleGrant(oaUid, 'office-admin-ws-test@swk.properties', 'Office Admin'), oaUid)
 
 const app = await buildApp()
 
@@ -57,7 +70,7 @@ try {
   const umarH = await loginAs('umar@swk.rent', config.accounts.bdmPassword)
   const talhaH = await loginAs('talha@swk.properties', config.accounts.bdmPassword)
   const fareedH = await loginAs('fareed@swk.rent', config.accounts.bdmPassword)
-  const meenakshiH = await loginAs('meenakshi@swk.properties', config.accounts.bdmPassword)
+  const meenakshiH = await loginAs('office-admin-ws-test@swk.properties', config.accounts.bdmPassword)
 
   // 1. STRICT OWNER-ONLY RBAC ON /api/shabib-workspace/*
   for (const [label, hdr] of [['Admin', adminH], ['Manager', managerH], ['Restricted Staff', umarH], ['Office Admin', meenakshiH]] as const) {

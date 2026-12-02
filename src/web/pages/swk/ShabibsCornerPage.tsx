@@ -6,18 +6,12 @@ import {
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
-  ClipboardCheck,
   Crown,
   Database,
-  FileSignature,
   FileText,
   Flame,
   KanbanSquare,
-  ListChecks,
   Lock,
-  MapPin,
-  Palette,
-  Percent,
   Plus,
   Receipt,
   ShieldCheck,
@@ -27,14 +21,14 @@ import {
   Wallet,
   XCircle,
 } from 'lucide-react'
-import { del, downloadAuthFile, get, post, put, upload } from '../../lib/api'
+import { del, get, post, put, upload } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { ErrorBox, Loading, useDialogs } from '../../ui/kit'
 import { canAccessShabibsCorner } from '@shared/swk-staff-access'
 import { FormAttachmentField } from '../../components/FormAttachmentField'
 import { PIPELINE_12_STAGES } from '@shared/swk-pipeline'
-import { BracketLink, SwissHeroHeader } from '../../components/ui/SwissPrimitives'
+import { SwissHeroHeader } from '../../components/ui/SwissPrimitives'
 import { GlossyBlackCard } from '../../components/ui/PremiumPrimitives'
 import { ShabibTeamTasksTab } from '../../components/shabib/ShabibTeamTasksTab'
 import { ShabibForensicVisitsTab } from '../../components/shabib/ShabibForensicVisitsTab'
@@ -250,35 +244,33 @@ export default function ShabibsCornerPage() {
   const pl = data?.pipeline ?? { stages: [], totals: { total_deals: 0, weighted_gold_rush_aed: 0, pipeline_value_aed: 0, expected_commission_aed: 0 } }
   const led = data?.consolidated_ledger ?? { standard_total_aed: 0, fast_track_total_aed: 0, combined_total_aed: 0, combined_vat_aed: 0 }
 
+  const SECTION_META: Record<Tab, { group: string; title: string; subtitle: string }> = {
+    'fast-track': { group: 'Owner’s Vault & APL', title: 'Private Deals Vault', subtitle: 'Confidential urgent deals, private UAE VAT invoices, and executive documents visible only to the Owner.' },
+    playbook: { group: 'Owner’s Vault & APL', title: 'Deals by Stage', subtitle: 'Company-wide 12-stage real estate pipeline and expected brokerage commission overview.' },
+    approvals: { group: 'Owner’s Vault & APL', title: 'Owner Approvals (APL)', subtitle: 'Review and approve company record updates, official seal requests, deletions, and staff approvals.' },
+    'legal-forms': { group: 'Documents & Legal', title: 'Legal Forms (Word / PDF)', subtitle: 'Generate, edit, and export A2A, LOI, tenancy, Ejari, and developer NOC forms.' },
+    closings: { group: 'Documents & Legal', title: 'Deal Closing Files', subtitle: 'Step-by-step closing checklists for off-plan, secondary resale, handover, leasing, and management.' },
+    'catalog-studio': { group: 'Documents & Legal', title: 'Projects & Brochures', subtitle: 'Manage developers, areas, projects, units, and branded marketing brochures.' },
+    'team-tasks': { group: 'Team & Site Visits', title: 'Team Daily To-Do', subtitle: 'Track daily tasks, assignments, and completions for every team member.' },
+    'forensic-visits': { group: 'Team & Site Visits', title: 'Verified Site Visits', subtitle: 'GPS-verified field visits, client viewings, timestamps, and site photos.' },
+    commissions: { group: 'Finance & Bank Rates', title: 'Commissions & Expenses', subtitle: 'Monitor earned, paid, and pending agent commissions alongside company expenses.' },
+    ledger: { group: 'Finance & Bank Rates', title: 'Combined Accounts & VAT', subtitle: 'Consolidated invoiced revenue, private ledger totals, and UAE VAT 201 estimates.' },
+    'bulk-ai': { group: 'Data & Backups', title: 'Bulk Upload (CSV / AI)', subtitle: 'Paste CSV or WhatsApp lists to parse and import leads, properties, or private deals cleanly.' },
+  }
+  const activeMeta = SECTION_META[tab] ?? SECTION_META['fast-track']
+
   return (
-    <div className="mx-auto max-w-[1380px] space-y-6 pb-10">
-      {/* Pure White + Glossy Floating Black Executive Owner Hero */}
+    <div className="mx-auto max-w-[1360px] space-y-6 pb-10">
+      {/* Clean Single-Section Owner Header — all navigation lives exclusively in the left Owner Sidebar */}
       <SwissHeroHeader
-        eyebrow="Only you can see this"
+        eyebrow={`${activeMeta.group} · Owner Only`}
         badge={
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0a0b0e] border border-[#72bfe8]/45 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#b3dcf4]">
-            <Crown size={12} /> Owner only
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0A192F] border border-[#72bfe8]/45 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#b3dcf4]">
+            <Crown size={12} /> Owner Shelter
           </span>
         }
-        title="Owner workspace"
-        subtitle="Team to-dos, verified site visits, projects and brochures, legal forms, deal closing files, commissions and expenses, and a full Excel backup."
-        actions={
-          <>
-            <button
-              type="button"
-              onClick={() => void downloadAuthFile('/api/admin/excel/master.xlsx', `SWK-OS-Master-Data-${new Date().toISOString().slice(0, 10)}.xlsx`).catch((e: any) => toast.error(e.message))}
-              className="btn green sm"
-            >
-              <Database size={13} /> Download All Data (Excel)
-            </button>
-            <BracketLink to="/admin/backup" variant="light" size="sm">
-              <ShieldCheck size={13} /> Daily Backups
-            </BracketLink>
-            <BracketLink to="/dubai-agency-hub" variant="dark" size="sm">
-              <KanbanSquare size={13} className="text-[#b3dcf4]" /> Portals & matching
-            </BracketLink>
-          </>
-        }
+        title={activeMeta.title}
+        subtitle={activeMeta.subtitle}
       >
         <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
           <GlossyBlackCard accent="crimson" className="p-4">
@@ -312,58 +304,7 @@ export default function ShabibsCornerPage() {
         </div>
       </SwissHeroHeader>
 
-      {/* Grouped Quick-Access Tabs */}
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted mr-1">Work:</span>
-          {[
-            { id: 'team-tasks', label: 'Team & Daily To-Do', icon: ListChecks },
-            { id: 'forensic-visits', label: 'Verified site visits', icon: MapPin },
-            { id: 'catalog-studio', label: 'Catalog & Brochure Studio', icon: Palette },
-            { id: 'legal-forms', label: 'Legal Forms (Word / JPEG)', icon: FileSignature },
-            { id: 'closings', label: 'Deal closing files', icon: ClipboardCheck },
-            { id: 'commissions', label: 'Commissions & Expenses', icon: Percent },
-          ].map(t => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => switchTab(t.id as Tab)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12px] font-semibold cursor-pointer transition-all ${
-                tab === t.id
-                  ? 'border-[#121212] bg-[#0A192F] text-white shadow-sm'
-                  : 'border-white/88 bg-white/90 text-[#121212] hover:border-[#121212]/35'
-              }`}
-            >
-              <t.icon size={13.5} className={tab === t.id ? 'text-[#72bfe8]' : 'text-[#0e9f6e]'} /> {t.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted mr-1">Owner Vault:</span>
-          {[
-            { id: 'fast-track', label: `Private deals (${ft.jobs.length})`, icon: Lock },
-            { id: 'playbook', label: 'Deals by stage', icon: KanbanSquare },
-            { id: 'approvals', label: `Owner Approvals (${ap.total_pending})`, icon: ShieldCheck },
-            { id: 'bulk-ai', label: 'Bulk AI Upload', icon: Upload },
-            { id: 'ledger', label: 'Consolidated Ledger', icon: Receipt },
-          ].map(t => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => switchTab(t.id as Tab)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11.5px] font-medium cursor-pointer transition-all ${
-                tab === t.id
-                  ? 'border-[#121212] bg-[#0A192F] text-white shadow-sm'
-                  : 'border-white/88 bg-white/80 text-[#121212] hover:border-[#121212]/30'
-              }`}
-            >
-              <t.icon size={13} className={tab === t.id ? 'text-[#72bfe8]' : 'text-[#5b6778]'} /> {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* NEW SHABIB WORKSPACE EXECUTIVE TABS */}
+      {/* ACTIVE OWNER SECTION CONTENT (selected cleanly from the single Owner Sidebar) */}
       {tab === 'team-tasks' && <ShabibTeamTasksTab />}
       {tab === 'forensic-visits' && <ShabibForensicVisitsTab />}
       {tab === 'catalog-studio' && <ShabibCatalogStudioTab />}
