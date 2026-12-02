@@ -7,6 +7,7 @@ import { del, get, post, put } from '../lib/api'
 import { useToast } from '../lib/toast'
 import { cls, fmtMoney } from '../lib/format'
 import { ensureAlarmPermission, type HomeNote } from './AlarmCenter'
+import { StaffPhoto } from './ui/staff-photo'
 
 const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1]
 
@@ -90,7 +91,9 @@ function DepartmentBoard() {
               <ul className={cls('m-0 grid list-none gap-1 p-0', d.key === 'UNASSIGNED' && 'sm:grid-cols-2 lg:grid-cols-3')}>
                 {d.staff.map(s => (
                   <li key={s.user_id} className="flex items-center gap-2 rounded-[12px] bg-white/35 px-2 py-1.5">
-                    <span aria-hidden className="grid h-7 w-7 flex-none place-items-center rounded-full bg-black/80 text-[10.5px] font-bold text-white">{initials(s.name)}</span>
+                    <span aria-hidden className="grid h-8 w-8 flex-none place-items-center overflow-hidden rounded-full bg-[#0A192F] text-[10.5px] font-bold text-[#72bfe8] ring-2 ring-white/70">
+                      <StaffPhoto name={s.name} className="size-full object-cover object-top" fallback={initials(s.name)} />
+                    </span>
                     <span className="min-w-0 flex-1">
                       <b className="block truncate text-[13px]">{s.name}</b>
                       <small className="block truncate text-[11px] opacity-75">{s.due_today} due today{s.overdue ? ` · ${s.overdue} late` : ''}</small>

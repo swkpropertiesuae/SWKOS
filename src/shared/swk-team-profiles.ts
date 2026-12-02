@@ -1,7 +1,7 @@
 /**
- * SWK Properties team profiles shown in SWK OS (Team directory and profile pages).
- * Website staff (bio, photo, track record, developers, projects, languages) are copied from
- * swkpropertiesuae.com: src/data/team.json + agent languages in src/data/listings-expanded.json.
+ * SWK Properties team profiles shown in SWK OS (Team directory, Agents leaderboard, Profile & Website Studio).
+ * Website staff (bio, photo, track record, developers, projects, languages, BRN, Bayut) stay synced with
+ * swkpropertiesuae.com: src/data/team.json + src/lib/swk.ts TEAM_LANGUAGES.
  * Photos live in /public/img/team (same files as the website). `email` links a profile to its OS login.
  */
 export interface SwkTeamProfile {
@@ -21,6 +21,12 @@ export interface SwkTeamProfile {
   languages: string[]
   /** Listed on the public Team page of swkpropertiesuae.com. */
   onWebsite: boolean
+  brn?: string
+  bayutUrl?: string
+  phone?: string
+  phoneDisplay?: string
+  whatsappUrl?: string
+  nationality?: string
 }
 
 export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
@@ -73,6 +79,7 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
       "Hindi",
       "Punjabi"
     ],
+    "brn": "",
     "onWebsite": true
   },
   {
@@ -81,6 +88,9 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
     "name": "Mohammed Islam (Rex)",
     "title": "Assistant Director · UK & Dubai Advisory",
     "photo": "/img/team/mohammed-islam-2026.webp",
+    "phone": "+447704302019",
+    "phoneDisplay": "+44 7704 302019",
+    "whatsappUrl": "https://wa.me/447704302019",
     "bio": "Brings over a decade of international real estate experience across the United Kingdom and Dubai, with a proven track record in sales, investment advisory, and client relationships. With extensive market knowledge and a client-focused approach, he is committed to delivering trusted advice, personalised service, and exceptional results.",
     "deals": "165+ Verified Transactions",
     "experience": "14+ Years (UK & Dubai)",
@@ -105,10 +115,12 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
     ],
     "languages": [
       "English",
-      "Arabic",
-      "Urdu",
-      "Hindi"
+      "Bengali",
+      "Hindi",
+      "Urdu"
     ],
+    "brn": "75215",
+    "bayutUrl": "https://www.bayut.com/brokers/mohammed-islam-2754250.html",
     "onWebsite": true
   },
   {
@@ -144,6 +156,81 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
       "Urdu",
       "Punjabi"
     ],
+    "brn": "",
+    "onWebsite": true
+  },
+  {
+    "slug": "hamza-tariq",
+    "email": "hamza@swk.properties",
+    "name": "Hamza Tariq",
+    "title": "Senior Investment Advisor · Off-Plan & Waterfront",
+    "photo": "/img/team/hamza-tariq-2026.webp",
+    "bio": "Advises private investors, overseas Pakistani families, and GCC buyers on high-conviction waterfront and branded residences across Dubai and Abu Dhabi. Known for disciplined DLD escrow due diligence, transparent net-yield modelling, and priority launch-day allocation execution.",
+    "deals": "125+ Verified Transactions",
+    "experience": "9+ Years in Dubai & Lahore Real Estate",
+    "developers": [
+      "Emaar",
+      "Sobha Realty",
+      "Ellington Properties",
+      "Meraas",
+      "Aldar"
+    ],
+    "projects": [
+      "Emaar Beachfront",
+      "Sobha Hartland II",
+      "Dubai Creek Harbour",
+      "Emaar The Oasis",
+      "Yas Acres"
+    ],
+    "specialties": [
+      "Waterfront & Branded Residences",
+      "Pakistani & GCC Diaspora Portfolios",
+      "Off-Plan Capital Appreciation Strategy"
+    ],
+    "languages": [
+      "English",
+      "Urdu",
+      "Punjabi"
+    ],
+    "nationality": "Pakistani",
+    "brn": "",
+    "onWebsite": true
+  },
+  {
+    "slug": "areeba-mansoor",
+    "email": "areeba@swk.properties",
+    "name": "Areeba Mansoor",
+    "title": "Luxury Property Consultant · Prime Villas & Golden Visa",
+    "photo": "/img/team/areeba-mansoor-2026.webp",
+    "bio": "Guides discerning end-user families and international investors through prime villa communities, golf-course estates, and AED 2M+ UAE Golden Visa acquisitions. Combines sharp floor-plate evaluation with end-to-end conveyancing, school-district insights, and long-term resale positioning.",
+    "deals": "90+ Verified Transactions",
+    "experience": "7+ Years in UAE Luxury Advisory",
+    "developers": [
+      "Emaar",
+      "Nakheel",
+      "DAMAC",
+      "Ellington Properties",
+      "Omniyat"
+    ],
+    "projects": [
+      "Dubai Hills Estate",
+      "Palm Jumeirah Residences",
+      "Tilal Al Ghaf",
+      "DAMAC Lagoons",
+      "Downtown Dubai"
+    ],
+    "specialties": [
+      "AED 2M+ Golden Visa Acquisitions",
+      "Prime Family Villas & Golf Estates",
+      "Relocation & Wealth Preservation Advisory"
+    ],
+    "languages": [
+      "English",
+      "Urdu",
+      "Hindi"
+    ],
+    "nationality": "Pakistani",
+    "brn": "",
     "onWebsite": true
   },
   {
@@ -178,6 +265,7 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
       "Urdu",
       "Hindi"
     ],
+    "brn": "",
     "onWebsite": true
   },
   {
@@ -211,8 +299,12 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
     "languages": [
       "English",
       "French",
-      "Arabic"
+      "Arabic",
+      "Dutch",
+      "Turkish"
     ],
+    "brn": "97226",
+    "bayutUrl": "https://www.bayut.com/brokers/issaadi-chahrazed-2766645.html",
     "onWebsite": true
   },
   {
@@ -249,6 +341,7 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
       "Hindi",
       "Pashto"
     ],
+    "brn": "",
     "onWebsite": true
   },
   {
@@ -283,6 +376,7 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
       "Urdu",
       "Hindi"
     ],
+    "brn": "",
     "onWebsite": true
   },
   {
@@ -318,6 +412,7 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
       "Hindi",
       "Marathi"
     ],
+    "brn": "",
     "onWebsite": true
   },
   {
@@ -349,8 +444,12 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
     "languages": [
       "English",
       "Hindi",
-      "Urdu"
+      "Urdu",
+      "Malayalam",
+      "Arabic"
     ],
+    "brn": "99313",
+    "bayutUrl": "https://www.bayut.com/brokers/mohd-shahid-khan-2820417.html",
     "onWebsite": true
   },
   {
@@ -388,5 +487,34 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
 export const teamProfileBySlug = (slug: string) => SWK_TEAM_PROFILES.find(p => p.slug === slug)
 export const teamProfileByEmail = (email: string | null | undefined) => {
   const e = String(email || '').trim().toLowerCase()
-  return e ? SWK_TEAM_PROFILES.find(p => p.email === e) : undefined
+  if (!e) return undefined
+  const exact = SWK_TEAM_PROFILES.find(p => p.email?.toLowerCase() === e)
+  if (exact) return exact
+  const local = e.split('@')[0] || ''
+  if (!local) return undefined
+  return SWK_TEAM_PROFILES.find(p => p.email && p.email.toLowerCase().split('@')[0] === local)
 }
+export const teamProfileByName = (name: string | null | undefined) => {
+  const strip = (s: string) => s.toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
+  const clean = strip(String(name || ''))
+  if (!clean) return undefined
+  const exact = SWK_TEAM_PROFILES.find(p => p.name.toLowerCase() === String(name || '').trim().toLowerCase() || strip(p.name) === clean)
+  if (exact) return exact
+  const parts = clean.split(' ')
+  if (parts.length >= 2) {
+    // Require both first and last name tokens to match when a full name is given
+    const first = parts[0]!
+    const last = parts[parts.length - 1]!
+    return SWK_TEAM_PROFILES.find(p => {
+      const pParts = strip(p.name).split(' ')
+      return pParts.includes(first) && pParts.includes(last)
+    })
+  }
+  // Single-word lookup: only match if unambiguous (unique match across the roster)
+  const token = parts[0]!
+  if (token.length < 4) return undefined
+  const matches = SWK_TEAM_PROFILES.filter(p => strip(p.name).split(' ').includes(token) || p.slug.toLowerCase() === token)
+  return matches.length === 1 ? matches[0] : undefined
+}
+export const teamProfileFor = (person?: { email?: string | null; name?: string | null } | null) =>
+  teamProfileByEmail(person?.email) ?? teamProfileByName(person?.name)

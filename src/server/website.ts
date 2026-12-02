@@ -12,14 +12,16 @@
  * Contents: read & write on the website repo), WEBSITE_GITHUB_REPO (default swkpropertiesuae/swkpropertiesuae.com),
  * WEBSITE_GITHUB_BRANCH (default main), WEBSITE_DEPLOY_HOOK_URL (optional).
  */
+import fs from 'node:fs'
+import path from 'node:path'
 import { config } from './config'
 import { q, inDemo } from './db'
-import { createRecord,getDef,SYSTEM_CTX } from './engine'
-import { HttpError,fromCents,nowIso } from './util'
+import { createRecord, getDef, patchRecord, SYSTEM_CTX } from './engine'
+import { HttpError, fromCents, nowIso } from './util'
 import { assertSafeExternalUrl } from './lib/net-guard'
-import { WEBSITE_REPO_DEFAULT } from '../shared/entities/website'
+import { WEBSITE_REPO_DEFAULT, WEBSITE_URL } from '../shared/entities/website'
 import { normalizeMediaList } from '../shared/media'
-import { SWK_TEAM_PROFILES } from '../shared/swk-team-profiles'
+import { SWK_TEAM_PROFILES, type SwkTeamProfile } from '../shared/swk-team-profiles'
 import { assertZeroShabibPublicPayload, findShabibViolations, isRestrictedPublicProfile } from '../shared/zero-shabib-guard'
 import seedListings from './seed/website/listings.json'
 import seedPromotions from './seed/website/promotions.json'
@@ -27,6 +29,7 @@ import { SWK_COMPANY_PHONE } from '../shared/corporate-footer'
 
 const SEED_KEY = 'seed:website_content_v1'
 const LAST_DEPLOY_KEY = 'website:last_deploy'
+const LAST_PULL_KEY = 'website:last_pull'
 const SITE_UPDATES_KEY = 'website:site_updates'
 const COMPANY_PHONE = SWK_COMPANY_PHONE.replace(/\s+/g, '')
 const OFFICE_GEO = { lat: 25.213925, lng: 55.277978 }
@@ -48,7 +51,7 @@ const DEFAULT_SITE_UPDATES: WebsiteSiteUpdates = {
   hero_offer_subtitle: 'Updated directly from SWK Properties OS · RERA ORN 51517 · 25th Floor, Al Saqr Business Tower, Sheikh Zayed Road',
   hero_offer_cta_label: 'Explore Featured Deals',
   hero_offer_cta_href: '/off-plan',
-  updated_at: '2026-11-26T00:00:00.000Z',
+  updated_at: '2026-12-01T00:00:00.000Z',
 }
 
 function enforceZeroShabib(payload: unknown, label: string) {
@@ -79,7 +82,6 @@ export function getWebsiteSiteUpdates(): WebsiteSiteUpdates {
     hero_offer_cta_href: String(parsed.hero_offer_cta_href || DEFAULT_SITE_UPDATES.hero_offer_cta_href),
     updated_at: String(parsed.updated_at || DEFAULT_SITE_UPDATES.updated_at),
   }
-  // If previously corrupted data violates the privacy lock, fall back cleanly so administrators can overwrite it.
   if (findShabibViolations(merged, 'website_site_updates').length) {
     return { ...DEFAULT_SITE_UPDATES }
   }
@@ -137,7 +139,6 @@ export function seedWebsiteContent() {
       }, SYSTEM_CTX)
     })
   }
-  // One-time import: keep the activity feed readable (one line instead of 60 "System created …" entries).
   q.run(`DELETE FROM audit_log WHERE user_id IS NULL AND action = 'create' AND entity IN ('website_listings','website_promotions')`)
   q.run(`INSERT INTO audit_log(at, user_id, user_name, entity, record_id, record_label, action, changes, ip) VALUES (?,?,?,?,?,?,?,?,?)`, nowIso(), null, 'System', 'website_listings', 0, 'Imported live website inventory & spotlight', 'import', null, null)
   q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, SEED_KEY, nowIso())
@@ -145,7 +146,35 @@ export function seedWebsiteContent() {
 
 const fmtAed = (n: number) => (n >= 1_000_000 ? `AED ${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 0).replace(/\.?0+$/, '')}M` : `AED ${Math.round(n).toLocaleString('en-US')}`)
 
-/** Rows -> the website's PropertyListing[] and TrendingDeal[] (see the website's src/lib/listings.ts and trending-project-popups.tsx). */
+/** Convert OS SwkTeamProfile rows into swkpropertiesuae.com's exact src/data/team.json shape. */
+export function toWebsiteTeamJson(profiles: readonly SwkTeamProfile[]) {
+  return profiles
+    .filter(p => p.onWebsite && !isRestrictedPublicProfile(p))
+    .map(p => {
+      const photo = p.photo.replace(/^\/?img\//, '')
+      const entry: Record<string, any> = {
+        name: p.name,
+        role: p.title,
+        photo,
+      }
+      if (p.phone) entry.phone = p.phone
+      if (p.phoneDisplay) entry.phoneDisplay = p.phoneDisplay
+      if (p.whatsappUrl) entry.whatsappUrl = p.whatsappUrl
+      entry.languages = p.languages
+      entry.addonLanguages = []
+      entry.bio = p.bio
+      entry.dealsCount = p.deals
+      entry.experienceYears = p.experience
+      entry.topDevelopers = p.developers
+      entry.keyProjects = p.projects
+      entry.specialties = p.specialties
+      entry.brn = p.brn ?? ''
+      if (p.bayutUrl) entry.bayutUrl = p.bayutUrl
+      return entry
+    })
+}
+
+/** Rows -> the website's PropertyListing[], TrendingDeal[], and TeamMember[] shapes. */
 export function buildWebsiteExport() {
   const today = nowIso().slice(0, 10)
   const rows = q.all<Record<string, any>>(`SELECT * FROM website_listings WHERE deleted_at IS NULL AND published = 1`)
@@ -173,7 +202,6 @@ export function buildWebsiteExport() {
     if (!r.slug) problems.push(`${r.reference}: add a URL slug`)
     const images = [...new Set([image, ...mediaPhotos.map(cleanPublic), ...((base.images ?? []) as string[]).map(cleanPublic)].filter(Boolean) as string[])]
     const out: Record<string, any> = {
-      // defaults for listings created in the OS (an imported listing keeps its own values from `base`)
       views: [], amenities: [], accessibility: [], petPolicy: 'Subject to landlord approval', nearMetro: false, isRender: false,
       agentLanguages: agent.languages, lat: OFFICE_GEO.lat, lng: OFFICE_GEO.lng, mapZone: 'central', parkingSpaces: 1,
       floorPlan: { label: `${r.property_type} Floor Plate · ${area.toLocaleString('en-US')} sq ft`, totalAreaSqFt: area, internalSqFt: area, balconySqFt: 0, rooms: [] },
@@ -207,8 +235,8 @@ export function buildWebsiteExport() {
     const pubBrochures = mediaBrochures.filter(b => cleanPublic(b.url))
     if (pubBrochures.length) out.brochures = pubBrochures
     if (r.badge) out.badge = r.badge; else delete out.badge
-    if (r.payment_plan) out.paymentPlan = r.payment_plan; else delete out.paymentPlan
-    if (r.down_payment_pct != null && r.down_payment_pct !== '') out.downPaymentPct = Number(r.down_payment_pct); else delete out.downPaymentPct
+    if (r.payment_plan) out.paymentPlan = r.payment_plan; else delete out.payment_plan
+    if (r.down_payment_pct != null && r.down_payment_pct !== '') out.downPaymentPct = Number(r.down_payment_pct); else delete out.down_payment_pct
     return { out, hot: !!r.hot_offer, row: r }
   })
 
@@ -226,6 +254,7 @@ export function buildWebsiteExport() {
     .filter(p => (!p.starts_on || p.starts_on <= today) && (!p.ends_on || p.ends_on >= today))
     .map(p => ({ id: slugify(p.title), tab: p.tab, eyebrow: p.eyebrow ?? '', title: p.title, shortTitle: p.short_title || String(p.title).split(/\s+/).slice(0, 3).join(' '), developer: p.developer ?? '', community: p.community ?? '', priceGuide: p.price_guide ?? '', planHighlight: p.plan_highlight ?? '', image: p.image ?? '', href: p.href ?? '/off-plan', benefits: lines(p.benefits) }))
   const publicTeam = SWK_TEAM_PROFILES.filter(p => p.onWebsite && !isRestrictedPublicProfile(p))
+  const websiteTeam = toWebsiteTeamJson(publicTeam)
   const siteUpdates = getWebsiteSiteUpdates()
   const exportListings = listings.map(l => l.out)
   const exportPromotions = [...hotDeals, ...promos]
@@ -233,12 +262,12 @@ export function buildWebsiteExport() {
     ...findShabibViolations(exportListings, 'listings'),
     ...findShabibViolations(exportPromotions, 'promotions'),
     ...findShabibViolations(siteUpdates, 'siteUpdates'),
-    ...findShabibViolations(publicTeam, 'team'),
+    ...findShabibViolations(websiteTeam, 'team'),
   ]
   for (const hit of shabibHits.slice(0, 5)) {
     problems.push(`HARD LOCK VIOLATION: Remove restricted owner name from ${hit}`)
   }
-  return { listings: exportListings, promotions: exportPromotions, siteUpdates, publicTeam, problems }
+  return { listings: exportListings, promotions: exportPromotions, siteUpdates, publicTeam, websiteTeam, problems }
 }
 
 export function websiteDeployConfig() {
@@ -247,6 +276,8 @@ export function websiteDeployConfig() {
     branch: process.env.WEBSITE_GITHUB_BRANCH?.trim() || 'main',
     tokenSet: Boolean(process.env.WEBSITE_GITHUB_TOKEN?.trim()),
     hookSet: Boolean(process.env.WEBSITE_DEPLOY_HOOK_URL?.trim()),
+    siteUrl: WEBSITE_URL,
+    cmsFeedPath: '/api/public/website/cms',
   }
 }
 
@@ -255,36 +286,287 @@ export function lastWebsiteDeploy(): Record<string, any> | null {
   return v ? asJson(v) : null
 }
 
-async function gh(path: string, init: RequestInit = {}) {
-  const res = await fetch(`https://api.github.com${path}`, {
-    ...init,
-    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${process.env.WEBSITE_GITHUB_TOKEN!.trim()}`, 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'swk-os', 'Content-Type': 'application/json', ...(init.headers ?? {}) },
-  })
+export function lastWebsitePull(): Record<string, any> | null {
+  const v = q.val<string>(`SELECT value FROM settings WHERE key = ?`, LAST_PULL_KEY)
+  return v ? asJson(v) : null
+}
+
+async function gh(apiPath: string, init: RequestInit = {}) {
+  const token = process.env.WEBSITE_GITHUB_TOKEN?.trim()
+  const headers: Record<string, string> = {
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'swk-os',
+    'Content-Type': 'application/json',
+    ...((init.headers ?? {}) as Record<string, string>),
+  }
+  if (token) headers.Authorization = `Bearer ${token}`
+  const res = await fetch(`https://api.github.com${apiPath}`, { ...init, headers, signal: init.signal ?? AbortSignal.timeout(12_000) })
   const data = await res.json().catch(() => ({})) as any
   if (!res.ok) throw new HttpError(502, `GitHub ${res.status}: ${data?.message ?? 'request failed'}`)
   return data
 }
 
-/** One commit with both data files on the website branch. Returns the commit URL. */
+async function fetchRawWebsiteJson<T>(repo: string, branch: string, relPath: string): Promise<T> {
+  const url = `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(branch)}/${relPath}`
+  const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'swk-os' }, signal: AbortSignal.timeout(10_000) })
+  if (!res.ok) throw new HttpError(502, `Could not fetch ${relPath} from ${repo} (HTTP ${res.status})`)
+  return (await res.json()) as T
+}
+
+/** Check live swkpropertiesuae.com repository & live CMS endpoint health directly from SWK OS. */
+export async function inspectLiveWebsite() {
+  const cfg = websiteDeployConfig()
+  const local = buildWebsiteExport()
+  let repoReachable = false
+  let latestCommit: { sha: string; message: string; date: string; url: string } | null = null
+  let remoteCounts: { listings: number; promotions: number; team: number } | null = null
+  let liveCms: { reachable: boolean; source?: string; updatedAt?: string } = { reachable: false }
+  const errors: string[] = []
+
+  try {
+    const [commit, rListings, rPromos, rTeam] = await Promise.all([
+      gh(`/repos/${cfg.repo}/commits/${encodeURIComponent(cfg.branch)}`).catch(() => null),
+      fetchRawWebsiteJson<any[]>(cfg.repo, cfg.branch, 'src/data/listings-expanded.json'),
+      fetchRawWebsiteJson<any[]>(cfg.repo, cfg.branch, 'src/data/promotions.json'),
+      fetchRawWebsiteJson<any[]>(cfg.repo, cfg.branch, 'src/data/team.json'),
+    ])
+    repoReachable = true
+    if (commit?.sha) {
+      latestCommit = {
+        sha: String(commit.sha).slice(0, 7),
+        message: String(commit.commit?.message ?? '').split('\n')[0] || '',
+        date: String(commit.commit?.author?.date ?? ''),
+        url: String(commit.html_url ?? `https://github.com/${cfg.repo}/commit/${commit.sha}`),
+      }
+    }
+    remoteCounts = {
+      listings: Array.isArray(rListings) ? rListings.length : 0,
+      promotions: Array.isArray(rPromos) ? rPromos.length : 0,
+      team: Array.isArray(rTeam) ? rTeam.length : 0,
+    }
+  } catch (e: any) {
+    errors.push(e?.message || 'Could not reach swkpropertiesuae.com GitHub repository')
+  }
+
+  try {
+    const r = await fetch(`${WEBSITE_URL}/api/cms/live`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(6_000) })
+    if (r.ok) {
+      const j = (await r.json().catch(() => ({}))) as any
+      liveCms = { reachable: true, source: String(j.source || 'live'), updatedAt: j.updatedAt || j.siteUpdates?.updated_at }
+    }
+  } catch {
+    liveCms = { reachable: false }
+  }
+
+  return {
+    checkedAt: nowIso(),
+    repo: cfg.repo,
+    branch: cfg.branch,
+    siteUrl: WEBSITE_URL,
+    repoReachable,
+    latestCommit,
+    remoteCounts,
+    localCounts: {
+      listings: local.listings.length,
+      promotions: local.promotions.length,
+      team: local.websiteTeam.length,
+    },
+    inSync:
+      Boolean(remoteCounts) &&
+      remoteCounts!.listings === local.listings.length &&
+      remoteCounts!.team === local.websiteTeam.length,
+    liveCms,
+    lastDeploy: lastWebsiteDeploy(),
+    lastPull: lastWebsitePull(),
+    errors,
+  }
+}
+
+/** Pull latest live listings, promotions & site updates from swkpropertiesuae/swkpropertiesuae.com into SWK OS. */
+export async function pullSyncFromWebsite(by: { name?: string | null; email?: string | null } | null) {
+  if (inDemo()) throw new HttpError(403, 'Live website pull sync is disabled in the demo workspace')
+  const cfg = websiteDeployConfig()
+  const [rListings, rPromos, rUpdates] = await Promise.all([
+    fetchRawWebsiteJson<Record<string, any>[]>(cfg.repo, cfg.branch, 'src/data/listings-expanded.json'),
+    fetchRawWebsiteJson<Record<string, any>[]>(cfg.repo, cfg.branch, 'src/data/promotions.json'),
+    fetchRawWebsiteJson<Record<string, any>>(cfg.repo, cfg.branch, 'src/data/site-updates.json').catch(() => null),
+  ])
+  enforceZeroShabib({ rListings, rPromos, rUpdates }, 'Website Pull Sync')
+
+  let listingsCreated = 0
+  let listingsUpdated = 0
+  const listingDef = getDef('website_listings')
+  for (let i = 0; i < (rListings ?? []).length; i++) {
+    const l = rListings[i]!
+    const slug = String(l.slug || '').trim()
+    if (!slug) continue
+    const existing = q.get<{ id: number }>(`SELECT id FROM website_listings WHERE slug = ? AND deleted_at IS NULL LIMIT 1`, slug)
+    const patch = {
+      reference: l.reference || `SWK-${i + 1}`,
+      slug,
+      title: l.title || slug,
+      subtitle: l.subtitle ?? '',
+      purpose: l.purpose || 'buy',
+      status: l.status || 'available',
+      property_type: l.propertyType || 'Apartment',
+      published: true,
+      badge: l.badge ?? null,
+      sort_order: (i + 1) * 10,
+      community: l.community || 'Dubai',
+      community_slug: l.communitySlug || slugify(String(l.community || 'dubai')),
+      building: l.building ?? '',
+      developer: l.developer ?? '',
+      developer_slug: l.developerSlug || slugify(String(l.developer || '')),
+      price_aed: Number(l.priceAed) || 0,
+      bedrooms: Number(l.bedrooms) || 0,
+      bathrooms: Number(l.bathrooms) || 0,
+      area_sqft: Number(l.areaSqFt) || 0,
+      furnished: l.furnished || 'Unfurnished',
+      completion: l.completion || 'Ready',
+      handover: l.handover ?? '',
+      payment_plan: l.paymentPlan ?? null,
+      down_payment_pct: l.downPaymentPct ?? null,
+      service_charge_per_sqft: Number(l.serviceChargePerSqFt) || 0,
+      agent_slug: l.agentSlug || 'mohammad-haseeb',
+      image_url: l.images?.[0] ?? '',
+      description: Array.isArray(l.description) ? l.description.join('\n') : String(l.description ?? ''),
+      features: Array.isArray(l.features) ? l.features.join('\n') : String(l.features ?? ''),
+      listed_at: l.listedAt || nowIso().slice(0, 10),
+      payload: l,
+    }
+    if (existing) {
+      patchRecord(listingDef, existing.id, patch, SYSTEM_CTX)
+      listingsUpdated++
+    } else {
+      createRecord(listingDef, { ...patch, hot_offer: false }, SYSTEM_CTX)
+      listingsCreated++
+    }
+  }
+
+  let promosCreated = 0
+  let promosUpdated = 0
+  const promoDef = getDef('website_promotions')
+  for (let i = 0; i < (rPromos ?? []).length; i++) {
+    const p = rPromos[i]!
+    const title = String(p.title || '').trim()
+    if (!title) continue
+    const existing = q.get<{ id: number }>(`SELECT id FROM website_promotions WHERE lower(title) = lower(?) AND deleted_at IS NULL LIMIT 1`, title)
+    const patch = {
+      title,
+      short_title: p.shortTitle ?? null,
+      eyebrow: p.eyebrow ?? '',
+      tab: p.tab || 'off-plan',
+      active: true,
+      sort_order: (i + 1) * 10,
+      developer: p.developer ?? '',
+      community: p.community ?? '',
+      price_guide: p.priceGuide ?? '',
+      plan_highlight: p.planHighlight ?? '',
+      image: p.image ?? '',
+      href: p.href ?? '/off-plan',
+      benefits: Array.isArray(p.benefits) ? p.benefits.join('\n') : String(p.benefits ?? ''),
+    }
+    if (existing) {
+      patchRecord(promoDef, existing.id, patch, SYSTEM_CTX)
+      promosUpdated++
+    } else {
+      createRecord(promoDef, patch, SYSTEM_CTX)
+      promosCreated++
+    }
+  }
+
+  if (rUpdates && typeof rUpdates === 'object') {
+    saveWebsiteSiteUpdates({
+      announcement: rUpdates.announcement,
+      hero_offer_badge: rUpdates.hero_offer_badge,
+      hero_offer_title: rUpdates.hero_offer_title,
+      hero_offer_subtitle: rUpdates.hero_offer_subtitle,
+      hero_offer_cta_label: rUpdates.hero_offer_cta_label,
+      hero_offer_cta_href: rUpdates.hero_offer_cta_href,
+    })
+  }
+
+  const summary = {
+    status: 'synced',
+    repo: cfg.repo,
+    branch: cfg.branch,
+    listingsCreated,
+    listingsUpdated,
+    promosCreated,
+    promosUpdated,
+    by: by?.name ?? null,
+    at: nowIso(),
+  }
+  q.run(
+    `INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    LAST_PULL_KEY,
+    JSON.stringify(summary),
+    summary.at,
+  )
+  return summary
+}
+
+/** One atomic commit with listings, promotions, site-updates, team.json & any new staff portraits on the website branch. */
 export async function deployWebsite(by: { name?: string | null; email?: string | null } | null) {
   if (inDemo()) throw new HttpError(403, 'Website deploys are disabled in the demo workspace')
   const cfg = websiteDeployConfig()
   if (!cfg.tokenSet) throw new HttpError(400, 'Website deploy is not connected yet. Set WEBSITE_GITHUB_TOKEN on the server (a GitHub token with Contents read & write on ' + cfg.repo + ').')
-  const { listings, promotions, siteUpdates, publicTeam, problems } = buildWebsiteExport()
-  enforceZeroShabib({ listings, promotions, siteUpdates, publicTeam }, 'Website Deploy Export')
+  const { listings, promotions, siteUpdates, publicTeam, websiteTeam, problems } = buildWebsiteExport()
+  enforceZeroShabib({ listings, promotions, siteUpdates, websiteTeam }, 'Website Deploy Export')
   if (problems.length) throw new HttpError(400, `Fix before deploying: ${problems.slice(0, 5).join('; ')}${problems.length > 5 ? ` (+${problems.length - 5} more)` : ''}`)
   if (!listings.length) throw new HttpError(400, 'No published listings: the website would be empty.')
   const ref = await gh(`/repos/${cfg.repo}/git/ref/heads/${encodeURIComponent(cfg.branch)}`)
   const parent = await gh(`/repos/${cfg.repo}/git/commits/${ref.object.sha}`)
-  const files = [
+  const textFiles = [
     { path: 'src/data/listings-expanded.json', content: JSON.stringify(listings, null, 2) + '\n' },
     { path: 'src/data/promotions.json', content: JSON.stringify(promotions, null, 2) + '\n' },
-    { path: 'src/data/site-updates.json', content: JSON.stringify({ ...siteUpdates, published_team_count: publicTeam.length }, null, 2) + '\n' },
+    { path: 'src/data/site-updates.json', content: JSON.stringify({ ...siteUpdates, published_team_count: websiteTeam.length }, null, 2) + '\n' },
+    { path: 'src/data/team.json', content: JSON.stringify(websiteTeam, null, 2) + '\n' },
   ]
-  const tree = await gh(`/repos/${cfg.repo}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: parent.tree.sha, tree: files.map(f => ({ path: f.path, mode: '100644', type: 'blob', content: f.content })) }) })
-  if (tree.sha === parent.tree.sha) return record({ status: 'unchanged', listings: listings.length, promotions: promotions.length, by: by?.name ?? null, at: nowIso() })
+  const treeEntries: Array<{ path: string; mode: '100644'; type: 'blob'; content?: string; sha?: string }> = textFiles.map(f => ({
+    path: f.path,
+    mode: '100644',
+    type: 'blob',
+    content: f.content,
+  }))
+  // Sync local team portrait assets into public/img/team/ on the website repo
+  for (const member of publicTeam) {
+    if (!member.photo || !member.photo.startsWith('/img/team/')) continue
+    const localAbs = path.resolve('public', member.photo.replace(/^\//, ''))
+    if (!fs.existsSync(localAbs)) continue
+    try {
+      const b64 = fs.readFileSync(localAbs).toString('base64')
+      const blob = await gh(`/repos/${cfg.repo}/git/blobs`, {
+        method: 'POST',
+        body: JSON.stringify({ content: b64, encoding: 'base64' }),
+      })
+      if (blob?.sha) {
+        treeEntries.push({
+          path: `public${member.photo}`,
+          mode: '100644',
+          type: 'blob',
+          sha: blob.sha,
+        })
+      }
+    } catch {
+      /* continue deploying JSON even if single image blob upload fails */
+    }
+  }
+  const tree = await gh(`/repos/${cfg.repo}/git/trees`, {
+    method: 'POST',
+    body: JSON.stringify({ base_tree: parent.tree.sha, tree: treeEntries }),
+  })
+  if (tree.sha === parent.tree.sha) return record({ status: 'unchanged', listings: listings.length, promotions: promotions.length, team: websiteTeam.length, by: by?.name ?? null, at: nowIso() })
   const who = by?.name ? ` by ${by.name}` : ''
-  const commit = await gh(`/repos/${cfg.repo}/git/commits`, { method: 'POST', body: JSON.stringify({ message: `Website inventory update from SWK OS${who}\n\n${listings.length} listings, ${promotions.length} promotions.`, tree: tree.sha, parents: [parent.sha] }) })
+  const commit = await gh(`/repos/${cfg.repo}/git/commits`, {
+    method: 'POST',
+    body: JSON.stringify({
+      message: `Website sync from SWK OS${who}\n\n${listings.length} listings, ${promotions.length} promotions, ${websiteTeam.length} team profiles.`,
+      tree: tree.sha,
+      parents: [parent.sha],
+    }),
+  })
   await gh(`/repos/${cfg.repo}/git/refs/heads/${encodeURIComponent(cfg.branch)}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha, force: false }) })
   let hook: string | null = null
   if (cfg.hookSet) {
@@ -297,7 +579,7 @@ export async function deployWebsite(by: { name?: string | null; email?: string |
       hook = 'blocked'
     }
   }
-  return record({ status: 'deployed', commit: commit.sha, url: commit.html_url ?? `https://github.com/${cfg.repo}/commit/${commit.sha}`, listings: listings.length, promotions: promotions.length, hook, by: by?.name ?? null, at: nowIso() })
+  return record({ status: 'deployed', commit: commit.sha, url: commit.html_url ?? `https://github.com/${cfg.repo}/commit/${commit.sha}`, listings: listings.length, promotions: promotions.length, team: websiteTeam.length, hook, by: by?.name ?? null, at: nowIso() })
 }
 
 function record(r: Record<string, any>) {

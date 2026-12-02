@@ -36,7 +36,7 @@ function Avatar({ name, email, group, size = 48, online }: { name: string; email
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
       <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#0A192F] font-semibold text-[#72bfe8]" style={{ fontSize: size * 0.32 }}>
-        {group ? <Users size={size * 0.44} /> : <StaffPhoto email={email} className="size-full object-cover object-top" fallback={name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0]!.toUpperCase()).join('')} />}
+        {group ? <Users size={size * 0.44} /> : <StaffPhoto email={email} name={name} className="size-full object-cover object-top" fallback={name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0]!.toUpperCase()).join('')} />}
       </span>
       {online && <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-white bg-[#22c55e]" aria-label="online" />}
     </span>

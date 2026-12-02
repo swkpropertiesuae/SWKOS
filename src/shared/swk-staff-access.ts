@@ -186,6 +186,32 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     fullAccess: false,
     controlledBy: 'shabib@swk.properties',
   },
+  {
+    email: 'hamza@swk.properties',
+    displayEmail: 'hamza@swk.properties',
+    aliases: ['hamza@swk.property', 'hamza@swkpropertiesuae.com'],
+    name: 'Hamza Tariq',
+    empNo: 'EMP-HAMZA',
+    roleName: 'Staff (Attendance & General)',
+    departmentCode: 'SAL',
+    designation: 'Senior Investment Advisor · Off-Plan & Waterfront',
+    phone: '+971 50 100 0012',
+    fullAccess: false,
+    controlledBy: 'shabib@swk.properties',
+  },
+  {
+    email: 'areeba@swk.properties',
+    displayEmail: 'areeba@swk.properties',
+    aliases: ['areeba@swk.property', 'areeba@swkpropertiesuae.com'],
+    name: 'Areeba Mansoor',
+    empNo: 'EMP-AREEBA',
+    roleName: 'Staff (Attendance & General)',
+    departmentCode: 'SAL',
+    designation: 'Luxury Property Consultant · Prime Villas & Golden Visa',
+    phone: '+971 50 100 0013',
+    fullAccess: false,
+    controlledBy: 'shabib@swk.properties',
+  },
 ] as const
 
 export const OWNER_EMAILS = new Set<string>([
@@ -362,6 +388,12 @@ const RESTRICTED_STAFF_EMAILS = new Set<string>([
   'sanketh@swk.properties',
   'sanketh@swkpropertiesuae.com',
   'sanketh@swk.rent',
+  'hamza@swk.property',
+  'hamza@swk.properties',
+  'hamza@swkpropertiesuae.com',
+  'areeba@swk.property',
+  'areeba@swk.properties',
+  'areeba@swkpropertiesuae.com',
 ])
 
 export const RESTRICTED_STAFF_PERMISSIONS: Record<string, string[]> = {

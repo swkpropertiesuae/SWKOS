@@ -5,7 +5,10 @@ import {
   buildWebsiteExport,
   deployWebsite,
   getWebsiteSiteUpdates,
+  inspectLiveWebsite,
   lastWebsiteDeploy,
+  lastWebsitePull,
+  pullSyncFromWebsite,
   saveWebsiteSiteUpdates,
   websiteDeployConfig,
 } from '../website'
@@ -38,21 +41,35 @@ async function validateSiteCtaHref(href: string | undefined): Promise<string | u
   throw bad('CTA link must be a safe relative path (/...) or an HTTPS URL')
 }
 
-/** Website inventory, promotions, live site updates and deploy. Module 'website' is held only by '*' roles: Owner and Admin. */
+/** Website inventory, promotions, team, live site updates, pull-sync and deploy. Module 'website' is held only by '*' roles: Owner and Admin. */
 export default async function (app: FastifyInstance) {
   app.get('/api/website/status', async (req) => {
     need(req, 'website', 'view')
-    const { listings, promotions, siteUpdates, problems } = buildWebsiteExport()
+    const { listings, promotions, siteUpdates, publicTeam, websiteTeam, problems } = buildWebsiteExport()
     return {
       config: websiteDeployConfig(),
       last: lastWebsiteDeploy(),
+      lastPull: lastWebsitePull(),
       published: listings.length,
       hot: promotions.filter(p => String(p.id).startsWith('hot-')).length,
       promotions: promotions.length,
+      teamCount: websiteTeam.length,
+      team: publicTeam,
       siteUpdates,
       zeroShabibGuard: true,
       problems,
     }
+  })
+
+  app.get('/api/website/live-check', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {
+    need(req, 'website', 'view')
+    return inspectLiveWebsite()
+  })
+
+  app.post('/api/website/pull-sync', { config: { rateLimit: { max: 6, timeWindow: '5 minutes' } } }, async (req) => {
+    need(req, 'website', 'edit')
+    cmsCache.delete(liveScope())
+    return pullSyncFromWebsite(req.user ?? null)
   })
 
   app.get('/api/website/site-updates', async (req) => {
@@ -72,10 +89,10 @@ export default async function (app: FastifyInstance) {
 
   app.get('/api/website/export.json', async (req, reply) => {
     need(req, 'website', 'export')
-    const { listings, promotions, siteUpdates, publicTeam } = buildWebsiteExport()
-    assertZeroShabibPublicPayload({ listings, promotions, siteUpdates, publicTeam }, 'Website Export JSON')
+    const { listings, promotions, siteUpdates, websiteTeam } = buildWebsiteExport()
+    assertZeroShabibPublicPayload({ listings, promotions, siteUpdates, team: websiteTeam }, 'Website Export JSON')
     reply.header('Content-Disposition', 'attachment; filename="swk-website-data.json"')
-    return { listings, promotions, siteUpdates, team: publicTeam }
+    return { listings, promotions, siteUpdates, team: websiteTeam }
   })
 
   app.post('/api/website/deploy', { config: { rateLimit: { max: 6, timeWindow: '10 minutes' } } }, async (req) => {
@@ -92,15 +109,17 @@ export default async function (app: FastifyInstance) {
       reply.header('cache-control', 'public, max-age=60, s-maxage=120')
       return cached.payload
     }
-    const { listings, promotions, siteUpdates, publicTeam } = buildWebsiteExport()
+    const { listings, promotions, siteUpdates, websiteTeam } = buildWebsiteExport()
     const payload = {
       company: 'SWK Properties LLC',
       orn: '51517',
+      repo: 'swkpropertiesuae/swkpropertiesuae.com',
       updatedAt: siteUpdates.updated_at,
       siteUpdates,
       promotions,
       featuredListings: listings.slice(0, 24),
-      teamCount: publicTeam.length,
+      team: websiteTeam,
+      teamCount: websiteTeam.length,
     }
     assertZeroShabibPublicPayload(payload, 'Public Website CMS')
     cmsCache.set(scope, { payload, expiresAt: Date.now() + CMS_CACHE_TTL_MS })

@@ -1,28 +1,27 @@
 /**
- * SWK OS Enterprise UI Primitives (Odoo / Zoho Precision).
- * Clean flat buttons, hairline bordered panels, authoritative section headers,
- * and keyboard-accessible horizontal data decks — zero glossy gradients or corner gimmicks.
+ * SWK OS — Apple iOS 26 / iPadOS / macOS Liquid Glass UI Primitives.
+ * Continuous pill controls, elevated glass panels, and refined Apple typography.
  */
 import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cls, safeExternalUrl } from '../../lib/format'
 
-export const SWISS_EASE = [0.2, 0, 0, 1] as const
+export const SWISS_EASE = [0.22, 1, 0.36, 1] as const
 
 type BracketVariant = 'light' | 'dark' | 'white'
 type BracketSize = 'sm' | 'md' | 'lg'
 
 const BUTTON_STYLES: Record<BracketVariant, string> = {
-  light: 'bg-card text-ink border border-line-strong hover:bg-hover hover:border-ink',
-  dark: 'bg-[#0A192F] text-white border border-[#0A192F] hover:bg-[#12284a] hover:border-[#12284a] dark:bg-[#72bfe8] dark:text-[#0A192F] dark:border-[#72bfe8] dark:hover:bg-[#a9cfe9]',
-  white: 'bg-white text-[#0A192F] border border-[#cbd5e1] hover:bg-[#f8f9fb]',
+  light: 'bg-card text-ink border border-line-strong shadow-[0_1px_2px_rgba(10,25,47,0.04)] hover:bg-hover hover:border-ink/40',
+  dark: 'bg-gradient-to-b from-[#132d52] to-[#0A192F] text-white border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_12px_-4px_rgba(10,25,47,0.45)] hover:brightness-110 dark:from-[#87ccf0] dark:to-[#5bb2e0] dark:text-[#0A192F] dark:border-white/20',
+  white: 'bg-white/95 text-[#0A192F] border border-[#cbd5e1] shadow-sm hover:bg-[#f8f9fb]',
 }
 
 const BUTTON_SIZES: Record<BracketSize, string> = {
-  sm: 'h-[32px] px-3 text-[12px]',
-  md: 'h-[36px] px-4 text-[13px]',
-  lg: 'h-[42px] px-5 text-[13.5px]',
+  sm: 'h-[34px] px-3.5 text-[12px]',
+  md: 'h-[38px] px-4.5 text-[13px]',
+  lg: 'h-[44px] px-6 text-[14px]',
 }
 
 export function BracketLink({
@@ -41,7 +40,7 @@ export function BracketLink({
   external?: boolean
 }) {
   const classes = cls(
-    'inline-flex items-center justify-center gap-1.5 font-semibold leading-none whitespace-nowrap rounded-[7px] transition-colors duration-150 no-underline cursor-pointer',
+    'inline-flex items-center justify-center gap-1.5 font-semibold leading-none whitespace-nowrap rounded-full transition-all duration-150 active:scale-[0.97] no-underline cursor-pointer',
     BUTTON_STYLES[variant],
     BUTTON_SIZES[size],
     className,
@@ -78,7 +77,7 @@ export function BracketButton({
       type={type}
       {...rest}
       className={cls(
-        'inline-flex items-center justify-center gap-1.5 font-semibold leading-none whitespace-nowrap rounded-[7px] transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-1.5 font-semibold leading-none whitespace-nowrap rounded-full transition-all duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
         BUTTON_STYLES[variant],
         BUTTON_SIZES[size],
         className,
@@ -89,7 +88,7 @@ export function BracketButton({
   )
 }
 
-/** Disciplined enterprise section eyebrow */
+/** Refined iOS section eyebrow */
 export function SectionEyebrow({
   children,
   className,
@@ -101,24 +100,24 @@ export function SectionEyebrow({
 }) {
   const dot =
     accent === 'emerald'
-      ? 'bg-[#166534]'
+      ? 'bg-[#16a34a]'
       : accent === 'mint' || accent === 'gold'
-        ? 'bg-[#144272]'
+        ? 'bg-[#2f6d96]'
         : 'bg-[#0A192F] dark:bg-[#72bfe8]'
   return (
     <div
       className={cls(
-        'inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted',
+        'inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted',
         className,
       )}
     >
-      <span className={cls('inline-block h-[5px] w-[5px] rounded-[1px] shrink-0', dot)} aria-hidden="true" />
+      <span className={cls('inline-block h-[6px] w-[6px] rounded-full shrink-0', dot)} aria-hidden="true" />
       <span>{children}</span>
     </div>
   )
 }
 
-/** Static, non-distracting status indicator dot */
+/** Live status dot */
 export function LiveStatusDot({
   onDark = false,
   className,
@@ -126,13 +125,13 @@ export function LiveStatusDot({
   onDark?: boolean
   className?: string
 }) {
-  const color = onDark ? 'bg-[#72bfe8]' : 'bg-[#166534]'
+  const color = onDark ? 'bg-[#72bfe8]' : 'bg-[#16a34a]'
   return (
-    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full', color, className)} aria-hidden="true" />
+    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_rgba(22,163,74,0.18)]', color, className)} aria-hidden="true" />
   )
 }
 
-/** Flat hairline enterprise panel */
+/** Elevated iOS grouped panel */
 export function GlassPanel({
   children,
   className,
@@ -146,7 +145,7 @@ export function GlassPanel({
     <section
       id={id}
       className={cls(
-        'relative rounded-[10px] border border-line bg-card shadow-[0_1px_2px_rgba(15,23,42,0.05)]',
+        'relative rounded-[22px] border border-line bg-card shadow-[var(--surface-raised)]',
         className,
       )}
     >

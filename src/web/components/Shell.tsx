@@ -560,7 +560,7 @@ export function Shell() {
           {!mustChangePw && (
             <button
               type="button"
-              className="swk-tbtn swk-hide-sm !w-auto px-2.5 gap-1.5"
+              className="swk-tbtn swk-hide-sm !inline-flex items-center !w-auto px-3 gap-1.5"
               onClick={uiCustom.toggleDrawer}
               aria-label="Customise UI (Alt+U)"
               title="Customise UI — Colors, Fonts, Highlights, Pin & Drag (Alt+U)"
@@ -576,7 +576,7 @@ export function Shell() {
           </span>
           <div className="relative" ref={userRef}>
             <button type="button" className="swk-avatar cursor-pointer" onClick={() => setUserMenu(o => !o)} aria-label="Account menu" aria-expanded={userMenu}>
-              <StaffPhoto email={me?.email} className="size-full object-cover object-top" fallback={initials} />
+              <StaffPhoto email={me?.email} name={me?.name} className="size-full object-cover object-top" fallback={initials} />
             </button>
             <AnimatePresence>
               {userMenu && (

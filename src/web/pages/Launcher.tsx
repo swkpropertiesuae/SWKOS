@@ -100,7 +100,7 @@ const CORE_SUITE_META: Record<
   },
 }
 
-/** Odoo / Zoho Enterprise App Tile with instant hover preload, Pin, Highlight Star & Drag-to-Reorder */
+/** Apple iOS 26 / macOS SpringBoard App Tile with instant hover preload, Pin, Highlight Star & Drag-to-Reorder */
 function AppCard({
   app,
   badge,
@@ -133,7 +133,7 @@ function AppCard({
       onDragOver={onDragOver}
       onDrop={onDrop}
       onDragEnd={onDragEnd}
-      className={`group relative h-full rounded-[10px] transition-opacity ${dragging ? 'opacity-45' : ''}`}
+      className={`group relative h-full rounded-[20px] transition-opacity ${dragging ? 'opacity-45' : ''}`}
     >
       <Link
         to={app.landing}
@@ -142,19 +142,19 @@ function AppCard({
         onMouseEnter={() => preloadRoute(app.landing)}
         onFocus={() => preloadRoute(app.landing)}
         data-tone="navy"
-        className={`swk-tone swk-tint-card swk-app-card flex h-full items-center gap-3.5 p-3.5 pr-12 no-underline ${highlighted ? 'swk-ui-highlighted' : ''}`}
+        className={`swk-tone swk-tint-card swk-app-card flex h-full items-center gap-3.5 p-4 pr-12 no-underline ${highlighted ? 'swk-ui-highlighted' : ''}`}
       >
-        <div className="swk-tone-icon relative z-10 flex size-[42px] shrink-0 items-center justify-center rounded-[9px]">
-          <app.icon size={19} strokeWidth={1.8} />
+        <div className="swk-tone-icon relative z-10 flex size-[46px] shrink-0 items-center justify-center rounded-[14px] transition-colors duration-200">
+          <app.icon size={20} strokeWidth={1.85} />
         </div>
 
         <span className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-1.5">
-            <span className="truncate font-display text-[14.5px] font-semibold tracking-[-0.015em] text-ink">
+            <span className="truncate font-display text-[15px] font-semibold tracking-[-0.02em] text-ink">
               {app.label}
             </span>
             {highlighted && (
-              <span className="inline-flex items-center gap-0.5 rounded bg-[#2f6d96] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-[#0A192F]">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#2f6d96] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-white">
                 <Star size={9} className="fill-current" /> Pin
               </span>
             )}
@@ -171,15 +171,15 @@ function AppCard({
       </Link>
 
       {/* Sibling Pin / Star / Drag Handle Controls (outside <a> for valid accessible HTML) */}
-      <div className="absolute right-2 top-1/2 z-20 -translate-y-1/2 flex flex-col items-center gap-1">
+      <div className="absolute right-2.5 top-1/2 z-20 -translate-y-1/2 flex flex-col items-center gap-1">
         <button
           type="button"
           onClick={onTogglePin}
           title={pinned ? `Unpin ${app.label}` : `Pin ${app.label} to Quick-Launch Bar`}
           aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
-          className={`grid size-6 place-items-center rounded-md border transition-colors cursor-pointer ${
+          className={`grid size-6 place-items-center rounded-full border transition-colors cursor-pointer ${
             pinned
-              ? 'border-[#2f6d96] bg-[#2f6d96] text-[#0A192F] opacity-100'
+              ? 'border-[#2f6d96] bg-[#2f6d96] text-white opacity-100'
               : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0A192F] hover:bg-[#0A192F] hover:text-white'
           }`}
         >
@@ -190,7 +190,7 @@ function AppCard({
           onClick={onToggleHighlight}
           title={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
           aria-label={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
-          className={`grid size-6 place-items-center rounded-md border transition-colors cursor-pointer ${
+          className={`grid size-6 place-items-center rounded-full border transition-colors cursor-pointer ${
             highlighted
               ? 'border-[#0A192F] bg-[#0A192F] text-[#72bfe8] opacity-100 dark:border-[#72bfe8] dark:bg-[#72bfe8] dark:text-[#0A192F]'
               : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0A192F] hover:bg-[#0A192F] hover:text-white'
@@ -201,7 +201,7 @@ function AppCard({
         <span
           aria-hidden="true"
           title="Drag card to reorder"
-          className="grid size-5 place-items-center rounded text-[10px] text-muted cursor-grab opacity-0 group-hover:opacity-60"
+          className="grid size-5 place-items-center rounded-full text-[10px] text-muted cursor-grab opacity-0 group-hover:opacity-60"
         >
           <GripVertical size={12} />
         </span>
@@ -403,11 +403,11 @@ export function Launcher() {
             </div>
           </div>
 
-          {/* Search Bar & Category Filter Tabs */}
+          {/* Apple Spotlight Search Capsule & Pill Category Filters */}
           <div className="space-y-3 pt-1">
             <form className="relative flex items-center gap-2" role="search" onSubmit={e => { e.preventDefault(); openFirst() }}>
               <div className="relative flex-1 min-w-0">
-                <Search size={16} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+                <Search size={16} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
                 <input
                   type="text"
                   inputMode="search"
@@ -418,14 +418,14 @@ export function Launcher() {
                   placeholder="Search sections and screens…"
                   aria-label="Search apps and features"
                   autoComplete="off"
-                  className="h-10 w-full rounded-[7px] border border-line-strong bg-card pl-10 pr-10 text-[13.5px] text-ink outline-none no-focus-outline transition-colors placeholder:text-muted focus:border-[#0A192F]"
+                  className="h-11 w-full rounded-full border border-line-strong bg-soft/80 pl-11 pr-11 text-[14px] text-ink outline-none no-focus-outline transition-all placeholder:text-muted focus:border-[#144272] focus:bg-card focus:ring-4 focus:ring-[#144272]/12"
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => setQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded bg-soft text-ink hover:bg-[#0A192F] hover:text-white cursor-pointer border-0"
+                    className="absolute right-2.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full bg-hover text-ink hover:bg-[#0A192F] hover:text-white cursor-pointer border-0"
                   >
                     <X size={13} />
                   </button>
@@ -434,7 +434,7 @@ export function Launcher() {
               <Link
                 to="/utilities/search"
                 title="Advanced Unified Search"
-                className="flex size-10 shrink-0 items-center justify-center rounded-[7px] border border-line-strong bg-card text-ink no-underline transition-colors hover:border-[#0A192F] hover:bg-[#0A192F] hover:text-white"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong bg-card text-ink no-underline transition-all hover:border-[#0A192F] hover:bg-[#0A192F] hover:text-white"
               >
                 <SlidersHorizontal size={16} />
               </Link>
@@ -448,9 +448,9 @@ export function Launcher() {
                     key={c.id}
                     type="button"
                     onClick={() => { setQuery(''); setCat(c.id) }}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-[12px] font-semibold border cursor-pointer transition-colors ${
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold border cursor-pointer transition-all active:scale-[0.97] ${
                       active
-                        ? 'border-[#0A192F] bg-[#0A192F] text-white'
+                        ? 'border-[#0A192F] bg-[#0A192F] text-white shadow-[0_4px_10px_-4px_rgba(10,25,47,0.45)]'
                         : 'border-line bg-soft text-body hover:border-line-strong hover:text-ink'
                     }`}
                   >

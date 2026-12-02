@@ -21,7 +21,7 @@ function Avatar({ name, email, online, size = 32 }: { name: string; email?: stri
   return (
     <span className="relative shrink-0" style={{ width: size, height: size }}>
       <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#0A192F] text-[11px] font-semibold text-[#72bfe8]">
-        <StaffPhoto email={email} className="size-full object-cover object-top" fallback={initials(name)} />
+        <StaffPhoto email={email} name={name} className="size-full object-cover object-top" fallback={initials(name)} />
       </span>
       {online && <span className="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-white bg-[#2f9e6b]" aria-label="online" />}
     </span>
