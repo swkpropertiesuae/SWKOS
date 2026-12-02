@@ -107,7 +107,7 @@ try {
   await dialog.getByRole('tab', { name: 'Highlight' }).click()
   await dialog.getByRole('button', { name: 'Vivid Spotlight', exact: true }).click()
   assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-ui-highlight')), 'vivid')
-  await dialog.getByRole('button', { name: /Deals board/ }).click()
+  await dialog.getByRole('button', { name: /Deals board/i }).click()
 
   // 5. Pins & Drag tab: Pin Current Page + Enable Floating Quick-Pad + Top Bar
   await dialog.getByRole('tab', { name: 'Pins & Drag' }).click()

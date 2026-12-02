@@ -13,7 +13,7 @@ async function run() {
   const { mainDb, q } = await import('../src/server/db')
   const { syncSchema } = await import('../src/server/schema')
   const { seedReference, syncSwkStaffRoster } = await import('../src/server/seed')
-  const { hashPassword } = await import('../src/server/auth')
+  const { hashPassword, signRoleGrant } = await import('../src/server/auth')
   const { buildApp } = await import('../src/server/app')
 
   syncSchema()
@@ -29,10 +29,24 @@ async function run() {
   const ownerId = setPw('shabib@swk.properties')
   const adminId = setPw('admin@swk.properties')
   const haseebId = setPw('haseeb@swk.properties')
-  const meenakshiId = setPw('meenakshi@swk.properties')
   const sanketId = setPw('sanketh@swk.rent')
   const saifullahId = setPw('saifullah@swk.properties')
-  assert.ok(ownerId && adminId && haseebId && meenakshiId && sanketId && saifullahId)
+  // Create a synthetic Office Admin role test fixture (Meenakshi account has been permanently deleted)
+  const officeAdminRoleId = q.val<number>(`SELECT id FROM roles WHERE name = 'Office Admin'`)!
+  const dxbBranchId = q.val<number>(`SELECT id FROM branches WHERE code = 'DXB'`) ?? 1
+  const nowStr = new Date().toISOString()
+  const officeAdminId = q.insert(
+    `INSERT INTO users (name, email, password_hash, role_id, branch_id, active, must_change_password, created_at, updated_at) VALUES (?,?,?,?,?,1,0,?,?)`,
+    'Office Admin Fixture',
+    'office-admin-test@swk.properties',
+    hashPassword(pw),
+    officeAdminRoleId,
+    dxbBranchId,
+    nowStr,
+    nowStr,
+  )
+  q.run(`UPDATE users SET role_grant_sig = ? WHERE id = ?`, signRoleGrant(officeAdminId, 'office-admin-test@swk.properties', 'Office Admin'), officeAdminId)
+  assert.ok(ownerId && adminId && haseebId && officeAdminId && sanketId && saifullahId)
 
   const app = await buildApp()
   let ipSeq = 10
@@ -50,11 +64,13 @@ async function run() {
   const hdr = (cookie: string) => ({ cookie, 'x-swk-client': 'web', 'content-type': 'application/json' })
 
   try {
-    // 1. Staff roster: Samarth deleted, Sanket Katariya renamed (keeping sanketh@swk.rent login!)
-    const samarthUser = q.get(`SELECT id FROM users WHERE lower(email) LIKE 'samarth@%' AND deleted_at IS NULL`)
-    const samarthEmp = q.get(`SELECT id FROM employees WHERE (emp_no = 'EMP-SAMARTH' OR lower(name) = 'samarth') AND deleted_at IS NULL`)
-    assert.equal(samarthUser, undefined, 'Samarth user must be deleted')
-    assert.equal(samarthEmp, undefined, 'Samarth employee must be deleted')
+    // 1. Staff roster: Samarth, Meenakshi deleted; Hamza Tariq & Areeba Mansoor hidden from OS/CRM (website-only)
+    for (const removedPrefix of ['samarth@%', 'meenakshi@%', 'hamza@%', 'areeba@%']) {
+      const removedUser = q.get(`SELECT id FROM users WHERE lower(email) LIKE ? AND deleted_at IS NULL`, removedPrefix)
+      assert.equal(removedUser, undefined, `${removedPrefix} user must not exist in OS`)
+    }
+    const removedEmp = q.get(`SELECT id FROM employees WHERE emp_no IN ('EMP-SAMARTH', 'EMP-MEENAKSHI', 'EMP-HAMZA', 'EMP-AREEBA') AND deleted_at IS NULL`)
+    assert.equal(removedEmp, undefined, 'Retired/website-only employees must not exist in OS')
     const sanketRow = q.get<any>(`SELECT name, email FROM users WHERE lower(email) = 'sanketh@swk.rent' AND deleted_at IS NULL`)
     assert.equal(sanketRow?.name, 'Sanket Katariya', 'Sanketh must be renamed to Sanket Katariya')
     assert.equal(sanketRow?.email, 'sanketh@swk.rent', 'Sanket login email must stay untouched')
@@ -62,17 +78,19 @@ async function run() {
     const cOwner = await login('shabib@swk.properties')
     const cAdmin = await login('admin@swk.properties')
     const cHaseeb = await login('haseeb@swk.properties')
-    const cMeenakshi = await login('meenakshi@swk.properties')
+    const cMeenakshi = await login('office-admin-test@swk.properties')
     const cAgent = await login('saifullah@swk.properties')
 
-    // 2. Meenakshi Reception QR access (allowed) vs Admin/Vault/FieldLive/Shabib's Corner (denied)
+    // 2. Reception QR access: Manager Haseeb allowed (200); Office Admin & regular agent blocked (403)
+    const qrHaseeb = await app.inject({ method: 'GET', url: '/api/swk-ops/reception-token', headers: hdr(cHaseeb) })
+    assert.equal(qrHaseeb.statusCode, 200, `Manager Haseeb must generate Reception QR: ${qrHaseeb.body}`)
+    assert.ok(qrHaseeb.json().token, 'Reception QR token returned to Manager Haseeb')
     const qrMeenakshi = await app.inject({ method: 'GET', url: '/api/swk-ops/reception-token', headers: hdr(cMeenakshi) })
-    assert.equal(qrMeenakshi.statusCode, 200, `Meenakshi must generate Reception QR: ${qrMeenakshi.body}`)
-    assert.ok(qrMeenakshi.json().token, 'Reception QR token returned to Meenakshi')
+    assert.equal(qrMeenakshi.statusCode, 403, 'Generic Office Admin cannot generate Reception QR')
     const qrAgent = await app.inject({ method: 'GET', url: '/api/swk-ops/reception-token', headers: hdr(cAgent) })
     assert.equal(qrAgent.statusCode, 403, 'Regular agent cannot generate Reception QR')
     const ctrlMeenakshi = await app.inject({ method: 'GET', url: '/api/swk-ops/attendance-control', headers: hdr(cMeenakshi) })
-    assert.equal(ctrlMeenakshi.statusCode, 403, 'Meenakshi cannot access elevated attendance-control device approvals')
+    assert.equal(ctrlMeenakshi.statusCode, 403, 'Office Admin cannot access elevated attendance-control device approvals')
 
     // 3. Shabib's Corner & Privacy Fast Track: STRICT Owner-only isolation
     for (const [who, ck] of [['Admin', cAdmin], ['Haseeb', cHaseeb], ['Meenakshi', cMeenakshi], ['Agent', cAgent]] as const) {
@@ -288,6 +306,26 @@ async function run() {
     })
     assert.equal(customFt.statusCode, 201, customFt.body)
     assert.equal(customFt.json().urgency, 'SAME_DAY_ESCROW')
+
+    // Live editable UAE Bank Rates persistence check
+    const rateUpd = await app.inject({
+      method: 'PUT',
+      url: '/api/mortgage-desk/bank-rates',
+      headers: hdr(cOwner),
+      payload: {
+        eibor_1m: '4.25%',
+        eibor_3m: '4.18%',
+        eibor_6m: '4.10%',
+        banks: [
+          { bank: 'Emirates NBD', type: 'Conventional / Islamic', fixed_2y: '3.79%', fixed_3y: '3.89%', fixed_5y: '4.19%', follow_on: '3M EIBOR + 1.45%', max_ltv_res: '80%', max_ltv_nonres: '60%', valuation_fee: 'AED 2,625 + VAT', sla_days: 6 },
+        ],
+      },
+    })
+    assert.equal(rateUpd.statusCode, 200, rateUpd.body)
+    const rateCheck = await app.inject({ method: 'GET', url: '/api/mortgage-desk/overview', headers: hdr(cOwner) })
+    assert.equal(rateCheck.statusCode, 200, rateCheck.body)
+    assert.equal(rateCheck.json().bank_rates_meta.eibor_3m, '4.18%')
+    assert.equal(rateCheck.json().uae_banks[0].fixed_3y, '3.89%')
     assert.equal(customFt.json().stage_12, 'Custom Closing Lane')
 
     console.log('ALL SWK OS v4 RESTRUCTURE E2E TESTS PASSED!')

@@ -1015,24 +1015,24 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
     return { ...getWifiCfg(clientIp), public_ips: String(getSetting('office_wifi_public_ips') || ''), office_gps: officeGps() }
   }
   app.post('/api/swk-ops/attendance-setup', saveWifiConfig)
-  // ---- rotating QR for the reception screen: Owner, Admin, Manager Haseeb, and Office Admin Meenakshi (only from the office network once it is locked)
+  // ---- rotating QR for the reception screen: Owner, Admin, Manager Haseeb, and Office Admin (only from the office network once it is locked)
   app.get('/api/swk-ops/reception-token', async (req, reply) => {
     reply.header('cache-control', 'no-store')
-    if (!canPrintReceptionQr(req.user)) throw new HttpError(403, 'Only the Owner, Admin, Manager Haseeb, or Office Admin Meenakshi can open the reception code screen.')
+    if (!canPrintReceptionQr(req.user)) throw new HttpError(403, 'Only the Owner, Admin, Manager Haseeb, or Office Admin can open the reception code screen.')
     const cfg = getWifiCfg(resolveClientIp(req))
     if (cfg.office_ip_locked && !cfg.ip_matches_office) throw new HttpError(403, `Open the reception screen on the office network (${cfg.ssid}).`)
     return currentQrToken()
   })
-  // Owner/Admin/Manager/Office Admin Meenakshi: regenerate fixed code or switch between fixed and 20-second rotating code
+  // Owner/Admin/Manager/Office Admin: regenerate fixed code or switch between fixed and 20-second rotating code
   app.post('/api/swk-ops/reception-token/regenerate', async (req, reply) => {
     reply.header('cache-control', 'no-store')
-    if (!canPrintReceptionQr(req.user)) throw new HttpError(403, 'Only the Owner, Admin, Manager, or Office Admin Meenakshi can change the reception code.')
+    if (!canPrintReceptionQr(req.user)) throw new HttpError(403, 'Only the Owner, Admin, Manager, or Office Admin can change the reception code.')
     regenerateFixedQr()
     return currentQrToken()
   })
   app.post('/api/swk-ops/reception-token/mode', async (req, reply) => {
     reply.header('cache-control', 'no-store')
-    if (!canPrintReceptionQr(req.user)) throw new HttpError(403, 'Only the Owner, Admin, Manager, or Office Admin Meenakshi can change the reception code.')
+    if (!canPrintReceptionQr(req.user)) throw new HttpError(403, 'Only the Owner, Admin, Manager, or Office Admin can change the reception code.')
     const mode = String((req.body as any)?.mode || '')
     if (mode !== 'fixed' && mode !== 'rotating') throw new HttpError(400, 'mode must be fixed or rotating')
     setQrMode(mode)
@@ -1092,7 +1092,7 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
     return attendanceControl()
   })
   app.get('/api/swk-ops/attendance-setup', async (req) => {
-    if (!canPrintReceptionQr(req.user)) throw new HttpError(403, 'Only the Owner, Admin, Manager, or Office Admin Meenakshi can view attendance setup.')
+    if (!canPrintReceptionQr(req.user)) throw new HttpError(403, 'Only the Owner, Admin, Manager, or Office Admin can view attendance setup.')
     return { ...getWifiCfg(resolveClientIp(req)), office_gps: officeGps() }
   })
 

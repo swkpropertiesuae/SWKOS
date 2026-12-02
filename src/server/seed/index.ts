@@ -397,8 +397,22 @@ export function retireDeletedSwkStaff() {
       q.run(`UPDATE users SET active = 0, deleted_at = ?, updated_at = ? WHERE id = ?`, ts, ts, u.id)
     }
     q.run(`UPDATE employees SET status = 'Terminated', deleted_at = ?, updated_at = ? WHERE lower(email) = ? AND deleted_at IS NULL`, ts, ts, email.toLowerCase())
+    try {
+      q.run(`UPDATE agents SET deleted_at = ?, updated_at = ? WHERE lower(email) = ? AND deleted_at IS NULL`, ts, ts, email.toLowerCase())
+    } catch { /* agents table optional in minimal tests */ }
   }
-  q.run(`UPDATE employees SET status = 'Terminated', deleted_at = ?, updated_at = ? WHERE emp_no = 'EMP-SAMARTH' AND deleted_at IS NULL`, ts, ts)
+  q.run(
+    `UPDATE employees SET status = 'Terminated', deleted_at = ?, updated_at = ? WHERE emp_no IN ('EMP-SAMARTH', 'EMP-MEENAKSHI', 'EMP-HAMZA', 'EMP-AREEBA') AND deleted_at IS NULL`,
+    ts,
+    ts,
+  )
+  try {
+    q.run(
+      `UPDATE agents SET deleted_at = ?, updated_at = ? WHERE lower(name) IN ('meenakshi', 'hamza tariq', 'areeba mansoor') AND deleted_at IS NULL`,
+      ts,
+      ts,
+    )
+  } catch { /* agents table optional */ }
 }
 
 /**
@@ -505,7 +519,7 @@ export function ensureHardcodedSwkStaffAccounts() {
 
   const managerRoleId = idOf('roles', 'name', 'Manager') ?? adminRoleId
 
-  // HR (Rahaba Azeez) and Office Admin (Meenakshi) get their own roles; permissions are kept in sync on every start.
+  // HR (Rahaba Azeez) and Office Admin get their own roles; permissions are kept in sync on every start.
   const upsertRole = (name: string, description: string, permissions: Record<string, string[]>) => {
     const id = idOf('roles', 'name', name)
     if (!id) return mk('roles', { name, description, is_system: true, permissions }).id as number
@@ -513,7 +527,7 @@ export function ensureHardcodedSwkStaffAccounts() {
     return id
   }
   const hrRoleId = upsertRole('HR', 'HR (Rahaba Azeez) – Employees, leave, attendance, payroll and HR documents with approvals', HR_ROLE_PERMISSIONS)
-  const officeAdminRoleId = upsertRole('Office Admin', 'Office Admin (Meenakshi) – Reception, documents, calendar, support tickets and walk-in enquiries', OFFICE_ADMIN_PERMISSIONS)
+  const officeAdminRoleId = upsertRole('Office Admin', 'Office Admin – Reception, documents, calendar, support tickets and walk-in enquiries', OFFICE_ADMIN_PERMISSIONS)
   const officeRoleDone = Boolean(q.val(`SELECT 1 FROM settings WHERE key = 'seed:swk_hr_office_admin_roles_v1'`))
 
   // Convert legacy Shabib@swk.property Admin account into admin@swk.properties (preserving existing password & active state)

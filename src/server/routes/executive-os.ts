@@ -1042,8 +1042,70 @@ export default async function (app: FastifyInstance) {
   })
 
   // =========================================================================
-  // 5. MORTGAGE EXCLUSIVE BUSINESS DESK
+  // 5. MORTGAGE EXCLUSIVE BUSINESS DESK + LIVE EDITABLE UAE BANK RATES
   // =========================================================================
+  const BANK_RATES_KEY = 'swk_uae_bank_rates_v1'
+  type UaeBankRateRow = {
+    bank: string
+    type: string
+    fixed_2y: string
+    fixed_3y: string
+    fixed_5y: string
+    follow_on: string
+    max_ltv_res: string
+    max_ltv_nonres: string
+    valuation_fee: string
+    sla_days: number
+    notes?: string
+  }
+  type UaeBankRatesStore = {
+    eibor_1m: string
+    eibor_3m: string
+    eibor_6m: string
+    updated_at: string
+    updated_by: string
+    banks: UaeBankRateRow[]
+  }
+  const DEFAULT_BANK_RATES: UaeBankRatesStore = {
+    eibor_1m: '4.32%',
+    eibor_3m: '4.28%',
+    eibor_6m: '4.19%',
+    updated_at: todayStr(),
+    updated_by: 'SWK Mortgage Desk',
+    banks: [
+      { bank: 'Emirates NBD', type: 'Conventional / Islamic', fixed_2y: '3.89%', fixed_3y: '3.99%', fixed_5y: '4.24%', follow_on: '3M EIBOR + 1.49%', max_ltv_res: '80%', max_ltv_nonres: '60%', valuation_fee: 'AED 2,625 + VAT', sla_days: 7, notes: 'Salaried, Self-Employed & Non-Resident' },
+      { bank: 'First Abu Dhabi Bank (FAB)', type: 'Conventional / Islamic', fixed_2y: '3.85%', fixed_3y: '3.95%', fixed_5y: '4.19%', follow_on: '3M EIBOR + 1.45%', max_ltv_res: '80%', max_ltv_nonres: '60%', valuation_fee: 'AED 3,150', sla_days: 7, notes: 'Strong buyout & Golden Visa terms' },
+      { bank: 'Abu Dhabi Commercial Bank (ADCB)', type: 'Conventional / Islamic', fixed_2y: '3.99%', fixed_3y: '4.09%', fixed_5y: '4.29%', follow_on: '3M EIBOR + 1.59%', max_ltv_res: '80%', max_ltv_nonres: '50%', valuation_fee: 'AED 2,625', sla_days: 6, notes: 'Fast pre-approval for salaried' },
+      { bank: 'Mashreq Bank', type: 'Conventional / Al Islami', fixed_2y: '3.95%', fixed_3y: '4.05%', fixed_5y: '4.25%', follow_on: '3M EIBOR + 1.50%', max_ltv_res: '80%', max_ltv_nonres: '60%', valuation_fee: 'AED 2,999', sla_days: 5, notes: 'Flexible CTO & Self-Employed desk' },
+      { bank: 'Dubai Islamic Bank (DIB)', type: 'Islamic', fixed_2y: '4.05%', fixed_3y: '4.15%', fixed_5y: '4.35%', follow_on: '3M EIBOR + 1.65%', max_ltv_res: '80%', max_ltv_nonres: '50%', valuation_fee: 'AED 3,150', sla_days: 8, notes: 'Sharia-compliant Ijara & buyouts' },
+      { bank: 'Commercial Bank of Dubai (CBD)', type: 'Conventional / Islamic', fixed_2y: '3.89%', fixed_3y: '3.99%', fixed_5y: '4.24%', follow_on: '3M EIBOR + 1.55%', max_ltv_res: '80%', max_ltv_nonres: '60%', valuation_fee: 'AED 2,625', sla_days: 6, notes: 'Competitive Low-Doc & Non-Resident' },
+      { bank: 'HSBC UAE', type: 'Conventional', fixed_2y: '4.09%', fixed_3y: '4.19%', fixed_5y: '4.39%', follow_on: '3M EIBOR + 1.60%', max_ltv_res: '80%', max_ltv_nonres: '60%', valuation_fee: 'AED 2,625', sla_days: 9, notes: 'Premier & international income' },
+      { bank: 'RAKBANK', type: 'Conventional / Amal', fixed_2y: '4.14%', fixed_3y: '4.24%', fixed_5y: '4.49%', follow_on: '3M EIBOR + 1.75%', max_ltv_res: '80%', max_ltv_nonres: '50%', valuation_fee: 'AED 3,150', sla_days: 6, notes: 'SME & Self-Employed CTO friendly' },
+      { bank: 'Ajman Bank', type: 'Islamic', fixed_2y: '4.19%', fixed_3y: '4.29%', fixed_5y: '4.49%', follow_on: '3M EIBOR + 1.80%', max_ltv_res: '80%', max_ltv_nonres: '50%', valuation_fee: 'AED 3,150', sla_days: 7, notes: 'Self-Employed & Non-Resident options' },
+      { bank: 'Sharjah Islamic Bank (SIB)', type: 'Islamic', fixed_2y: '4.15%', fixed_3y: '4.25%', fixed_5y: '4.45%', follow_on: '3M EIBOR + 1.75%', max_ltv_res: '80%', max_ltv_nonres: '50%', valuation_fee: 'AED 3,150', sla_days: 7, notes: 'Islamic financing across all Emirates' },
+    ],
+  }
+
+  const readBankRatesStore = (): UaeBankRatesStore => {
+    try {
+      const raw = q.val<string>(`SELECT value FROM settings WHERE key = ?`, BANK_RATES_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<UaeBankRatesStore>
+        if (parsed && Array.isArray(parsed.banks) && parsed.banks.length > 0) {
+          return {
+            eibor_1m: String(parsed.eibor_1m || DEFAULT_BANK_RATES.eibor_1m),
+            eibor_3m: String(parsed.eibor_3m || DEFAULT_BANK_RATES.eibor_3m),
+            eibor_6m: String(parsed.eibor_6m || DEFAULT_BANK_RATES.eibor_6m),
+            updated_at: String(parsed.updated_at || DEFAULT_BANK_RATES.updated_at),
+            updated_by: String(parsed.updated_by || DEFAULT_BANK_RATES.updated_by),
+            banks: parsed.banks,
+          }
+        }
+      }
+    } catch { /* fall back to defaults */ }
+    return DEFAULT_BANK_RATES
+  }
+
   app.get('/api/mortgage-desk/overview', async (req) => {
     if (req.user?.party_id || isRestrictedStaffUser(req.user)) throw forbidden('Mortgage Desk requires advisory or leadership access.')
     need(req, 'sales', 'view')
@@ -1055,6 +1117,7 @@ export default async function (app: FastifyInstance) {
     const today = todayStr()
     const totalLoanAed = cases.reduce((s, c) => s + (Number(fromCents(c.loan_amount)) || 0), 0)
     const totalRefCommAed = cases.reduce((s, c) => s + (Number(fromCents(c.referral_commission)) || 0), 0)
+    const ratesStore = readBankRatesStore()
     return {
       summary: {
         total_cases: cases.length,
@@ -1071,17 +1134,69 @@ export default async function (app: FastifyInstance) {
         referral_commission_aed: Number(fromCents(c.referral_commission)) || 0,
       })),
       events,
-      uae_banks: [
-        { bank: 'Emirates NBD', type: 'Conventional / Islamic', fixed_3y: '3.99%', max_ltv_res: '80%', max_ltv_nonres: '60%', valuation_fee: 'AED 2,625 + VAT', sla_days: 7 },
-        { bank: 'First Abu Dhabi Bank (FAB)', type: 'Conventional / Islamic', fixed_3y: '3.95%', max_ltv_res: '80%', max_ltv_nonres: '60%', valuation_fee: 'AED 3,150', sla_days: 7 },
-        { bank: 'Abu Dhabi Commercial Bank (ADCB)', type: 'Conventional / Islamic', fixed_3y: '4.09%', max_ltv_res: '80%', max_ltv_nonres: '50%', valuation_fee: 'AED 2,625', sla_days: 6 },
-        { bank: 'Mashreq Bank', type: 'Conventional / Al Islami', fixed_3y: '4.05%', max_ltv_res: '80%', max_ltv_nonres: '60%', valuation_fee: 'AED 2,999', sla_days: 5 },
-        { bank: 'Dubai Islamic Bank (DIB)', type: 'Islamic', fixed_3y: '4.15%', max_ltv_res: '80%', max_ltv_nonres: '50%', valuation_fee: 'AED 3,150', sla_days: 8 },
-        { bank: 'Commercial Bank of Dubai (CBD)', type: 'Conventional / Islamic', fixed_3y: '3.99%', max_ltv_res: '80%', max_ltv_nonres: '60%', valuation_fee: 'AED 2,625', sla_days: 6 },
-        { bank: 'HSBC UAE', type: 'Conventional', fixed_3y: '4.19%', max_ltv_res: '80%', max_ltv_nonres: '60%', valuation_fee: 'AED 2,625', sla_days: 9 },
-        { bank: 'RAKBANK', type: 'Conventional / Amal', fixed_3y: '4.24%', max_ltv_res: '80%', max_ltv_nonres: '50%', valuation_fee: 'AED 3,150', sla_days: 6 },
-      ],
+      uae_banks: ratesStore.banks,
+      bank_rates_meta: {
+        eibor_1m: ratesStore.eibor_1m,
+        eibor_3m: ratesStore.eibor_3m,
+        eibor_6m: ratesStore.eibor_6m,
+        updated_at: ratesStore.updated_at,
+        updated_by: ratesStore.updated_by,
+      },
     }
+  })
+
+  app.put('/api/mortgage-desk/bank-rates', async (req) => {
+    if (req.user?.party_id || isRestrictedStaffUser(req.user)) throw forbidden('Access denied')
+    need(req, 'sales', 'edit')
+    const b = body<Record<string, any>>(req)
+    if (!Array.isArray(b.banks) || b.banks.length === 0 || b.banks.length > 40) {
+      throw bad('banks must be a non-empty list (max 40 banks)')
+    }
+    const cleanBanks: UaeBankRateRow[] = b.banks.map((r: any, i: number) => {
+      const bank = String(r?.bank || '').trim().slice(0, 120)
+      if (!bank) throw bad(`Bank row #${i + 1} is missing a bank name`)
+      return {
+        bank,
+        type: String(r?.type || 'Conventional / Islamic').trim().slice(0, 60),
+        fixed_2y: String(r?.fixed_2y || '3.99%').trim().slice(0, 24),
+        fixed_3y: String(r?.fixed_3y || '4.09%').trim().slice(0, 24),
+        fixed_5y: String(r?.fixed_5y || '4.29%').trim().slice(0, 24),
+        follow_on: String(r?.follow_on || '3M EIBOR + 1.50%').trim().slice(0, 48),
+        max_ltv_res: String(r?.max_ltv_res || '80%').trim().slice(0, 16),
+        max_ltv_nonres: String(r?.max_ltv_nonres || '60%').trim().slice(0, 16),
+        valuation_fee: String(r?.valuation_fee || 'AED 2,625 + VAT').trim().slice(0, 40),
+        sla_days: Math.max(1, Math.min(60, Math.round(Number(r?.sla_days) || 7))),
+        notes: String(r?.notes || '').trim().slice(0, 180),
+      }
+    })
+    const ts = nowIso()
+    const nextStore: UaeBankRatesStore = {
+      eibor_1m: String(b.eibor_1m || DEFAULT_BANK_RATES.eibor_1m).trim().slice(0, 24),
+      eibor_3m: String(b.eibor_3m || DEFAULT_BANK_RATES.eibor_3m).trim().slice(0, 24),
+      eibor_6m: String(b.eibor_6m || DEFAULT_BANK_RATES.eibor_6m).trim().slice(0, 24),
+      updated_at: ts,
+      updated_by: req.user!.name || req.user!.email || 'SWK Advisory',
+      banks: cleanBanks,
+    }
+    q.run(
+      `INSERT INTO settings(key, value, updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      BANK_RATES_KEY,
+      JSON.stringify(nextStore),
+      ts,
+    )
+    q.run(
+      `INSERT INTO audit_log(at, user_id, user_name, entity, record_id, record_label, action, changes, ip) VALUES (?,?,?,?,?,?,?,?,?)`,
+      ts,
+      req.user!.id,
+      req.user!.name || req.user!.email || 'SWK Advisory',
+      'settings',
+      0,
+      'UAE Mortgage Bank Rates',
+      'mortgage_bank_rates_update',
+      JSON.stringify({ bank_count: cleanBanks.length, eibor_3m: nextStore.eibor_3m }),
+      req.ip ?? null,
+    )
+    return { ok: true, uae_banks: nextStore.banks, bank_rates_meta: { eibor_1m: nextStore.eibor_1m, eibor_3m: nextStore.eibor_3m, eibor_6m: nextStore.eibor_6m, updated_at: nextStore.updated_at, updated_by: nextStore.updated_by } }
   })
 
   app.post('/api/mortgage-desk/events', async (req, reply) => {

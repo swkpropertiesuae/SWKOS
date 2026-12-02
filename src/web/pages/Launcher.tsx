@@ -73,10 +73,11 @@ const todayLabel = () =>
 
 const CATEGORY_FILTERS: { id: string; label: string; keys: string[] }[] = [
   { id: 'all', label: 'All', keys: [] },
-  { id: 'core', label: 'Owner & management', keys: ['shabib_corner', 'command', 'dashboard', 'master_log'] },
-  { id: 'deals', label: 'Sales & clients', keys: ['pipeline', 'clients', 'mortgage_desk', 'sales', 'website'] },
-  { id: 'finance', label: 'Money, documents & compliance', keys: ['vault', 'finance', 'compliance', 'admin'] },
-  { id: 'field', label: 'Team & tools', keys: ['team', 'field', 'attendance', 'ai_lab', 'tools', 'market_pulse', 'general'] },
+  { id: 'core', label: 'Dashboard & Owner', keys: ['shabib_corner', 'dashboard', 'command'] },
+  { id: 'deals', label: 'CRM & Sales', keys: ['clients', 'pipeline', 'sales', 'mortgage_desk'] },
+  { id: 'finance', label: 'ERP & Finance', keys: ['finance', 'master_log', 'vault', 'compliance'] },
+  { id: 'hrm', label: 'HRM & Social', keys: ['team', 'field', 'attendance', 'website'] },
+  { id: 'tools', label: 'Utility Tools & Settings', keys: ['tools', 'ai_lab', 'admin', 'market_pulse', 'general'] },
 ]
 
 const CORE_SUITE_META: Record<

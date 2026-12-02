@@ -106,15 +106,15 @@ import {
   isRestrictedStaffUser,
 } from '@shared/swk-staff-access'
 
-export type NavItem = { label: string; to: string; icon: LucideIcon; module?: string; isNew?: boolean; desc?: string }
+export type NavItem = { label: string; to: string; icon: LucideIcon; module?: string; isNew?: boolean; desc?: string; group?: string }
 export type NavSection = { key: string; label: string; items: NavItem[] }
 
 /**
- * Restructured SWK OS v4 — Clean App-Icon Architecture with simple names:
- * Shabib's Corner, Command Center, Dashboard, Master Log, Pipeline Playbook,
- * CRM, Mortgage Desk, Sales & Services, Documents Vault, Accounts, Compliance,
- * Website & Social, Employees, Field GPS Services, AI Case-Study Lab,
- * Utilities & Documents, Settings + SWK Core Suite (Inside, Work, Phone).
+ * Restructured SWK OS — Clean Business-Suite Architecture:
+ * Owner (Unified Shelter), Internal Dashboard, Team Today, CRM, Deals Board, Sales & Leasing,
+ * Mortgage & Bank Desk, ERP (Accounts, Company Records, Documents, Compliance),
+ * HRM (Team & Payroll, Field Visits), Social Media & Website, Utility Tools, AI Assistant, Settings
+ * + SWK Core Suite (Inside, Work, Phone).
  */
 export const SWK_CORE_SUITE_KEYS = new Set(['messages', 'work', 'phone'])
 
@@ -148,23 +148,44 @@ export const SWK_NAV: NavSection[] = [
     key: 'shabib_corner',
     label: 'Owner',
     items: [
-      { label: 'Owner Home', to: '/owner', icon: Home, isNew: true, desc: 'Decisions waiting for you and today’s numbers' },
-      { label: 'Decisions', to: '/decisions', icon: CheckCheck, isNew: true, desc: 'Approve or reject every request in one list' },
-      { label: 'Owner workspace', to: '/shabibs-corner', icon: Crown, desc: 'Team to-dos, site visits, closings and commissions' },
-      { label: 'Team to-dos', to: '/shabibs-corner?tab=team-tasks', icon: ListChecks, desc: 'What each person has to do and has done today' },
-      { label: 'Verified site visits', to: '/shabibs-corner?tab=forensic-visits', icon: MapPinned, desc: 'Site visits and viewings with location and photos' },
-      { label: 'Projects & brochures', to: '/shabibs-corner?tab=catalog-studio', icon: Building2, desc: 'Add areas, developers, projects and units; make brochures' },
-      { label: 'Legal forms', to: '/shabibs-corner?tab=legal-forms', icon: FileSignature, desc: 'A2A, LOI, tenancy, Ejari and NOC forms (Word, JPEG, PDF)' },
-      { label: 'Deal closing files', to: '/shabibs-corner?tab=closings', icon: ClipboardCheck, desc: 'Step-by-step files for off-plan, resale, handover, leasing and management' },
-      { label: 'Commissions & expenses', to: '/shabibs-corner?tab=commissions', icon: Percent, desc: 'Commissions paid, received and pending; expenses' },
-      { label: 'Private deals', to: '/shabibs-corner?tab=fast-track', icon: Flame, desc: 'Urgent and VIP deals only the Owner sees' },
-      { label: 'Bulk upload', to: '/shabibs-corner?tab=bulk-ai', icon: Sparkles, desc: 'Import a CSV or WhatsApp export into leads or private deals' },
-      { label: 'Combined accounts', to: '/shabibs-corner?tab=ledger', icon: Wallet, desc: 'Profit, loss and VAT including private deals' },
+      // Section 1: Overview
+      { group: 'Overview', label: 'Owner Home', to: '/owner', icon: Home, desc: 'Today’s summary and pending items' },
+      { group: 'Overview', label: 'All Decisions', to: '/decisions', icon: CheckCheck, desc: 'Approve or reject every waiting request in one list' },
+      // Section 2: Owner's Vault & Approvals (APL)
+      { group: 'Owner’s Vault & APL', label: 'Private Deals Vault', to: '/shabibs-corner?tab=fast-track', icon: Flame, desc: 'Urgent and VIP deals only the Owner sees' },
+      { group: 'Owner’s Vault & APL', label: 'Deals by Stage', to: '/shabibs-corner?tab=playbook', icon: KanbanSquare, desc: 'Every company deal across all 12 stages' },
+      { group: 'Owner’s Vault & APL', label: 'Owner Approvals (APL)', to: '/shabibs-corner?tab=approvals', icon: ShieldCheck, desc: 'Record changes, seals, deletions and approvals' },
+      // Section 3: Documents & Legal
+      { group: 'Documents & Legal', label: 'Legal Forms (Word / PDF)', to: '/shabibs-corner?tab=legal-forms', icon: FileSignature, desc: 'A2A, LOI, tenancy, Ejari and NOC forms' },
+      { group: 'Documents & Legal', label: 'Deal Closing Files', to: '/shabibs-corner?tab=closings', icon: ClipboardCheck, desc: 'Step-by-step off-plan, resale, handover and lease files' },
+      { group: 'Documents & Legal', label: 'Client Document Vault', to: '/client-vault?from=owner', icon: FolderLock, desc: 'Passports, Emirates IDs, visas, contracts and deeds' },
+      { group: 'Documents & Legal', label: 'All Company Files', to: '/documents?from=owner', icon: FileStack, desc: 'Every uploaded company document with expiry tracking' },
+      { group: 'Documents & Legal', label: 'Projects & Brochures', to: '/shabibs-corner?tab=catalog-studio', icon: Building2, desc: 'Developers, areas, projects, units and brochures' },
+      // Section 4: Team & Field
+      { group: 'Team & Site Visits', label: 'Team Daily To-Do', to: '/shabibs-corner?tab=team-tasks', icon: ListChecks, desc: 'What each staff member has to do today' },
+      { group: 'Team & Site Visits', label: 'Verified Site Visits', to: '/shabibs-corner?tab=forensic-visits', icon: MapPinned, desc: 'Site visits and viewings with GPS location and photos' },
+      // Section 5: Finance & Bank Rates
+      { group: 'Finance & Bank Rates', label: 'Commissions & Expenses', to: '/shabibs-corner?tab=commissions', icon: Percent, desc: 'Commissions paid, received and pending; expenses' },
+      { group: 'Finance & Bank Rates', label: 'Combined Accounts & VAT', to: '/shabibs-corner?tab=ledger', icon: Wallet, desc: 'Profit, loss and VAT including private deals' },
+      { group: 'Finance & Bank Rates', label: 'Mortgage & Bank Rates', to: '/mortgage-desk?from=owner', icon: DevIcon, desc: 'Salaried & self-employed info, CTO, avg balance & bank rates' },
+      // Section 6: Data & Backups
+      { group: 'Data & Backups', label: 'Bulk Upload (CSV / AI)', to: '/shabibs-corner?tab=bulk-ai', icon: Sparkles, desc: 'Import CSV or WhatsApp lists into leads or private deals' },
+      { group: 'Data & Backups', label: 'Master Excel & Backups', to: '/admin/backup?from=owner', icon: DatabaseBackup, desc: 'Download all company data as Excel and daily backups' },
+    ],
+  },
+  {
+    key: 'dashboard',
+    label: 'Internal Dashboard',
+    items: [
+      { label: 'Business dashboard', to: '/dashboard', icon: LayoutDashboard, module: 'dashboard', desc: 'Cash, revenue, deals by stage, tasks and alerts' },
+      { label: 'Market Pulse', to: '/market', icon: LineChart, desc: 'Area prices, rents, yields and DLD transactions' },
+      { label: 'DLD Import', to: '/dld-import', icon: FileSpreadsheet, module: 'properties', desc: 'Add transactions from the DLD open-data file' },
+      { label: 'Reports', to: '/reports', icon: BarChart3, module: 'reports', desc: 'Sales, finance and team reports to view or export' },
     ],
   },
   {
     key: 'command',
-    label: 'Team today',
+    label: 'Team Today',
     items: [
       { label: 'Team today', to: '/command-center', icon: Radio, desc: 'Who is in, deals by stage, tasks, alerts and field visits' },
       { label: 'Operations records', to: '/enterprise/master-os', icon: ShieldCheck, module: 'admin', desc: 'Daily reports, NOCs, commissions and controls' },
@@ -174,45 +195,8 @@ export const SWK_NAV: NavSection[] = [
     ],
   },
   {
-    key: 'dashboard',
-    label: 'Dashboard',
-    items: [
-      { label: 'Business dashboard', to: '/dashboard', icon: LayoutDashboard, module: 'dashboard', desc: 'Cash, revenue, deals by stage, tasks and alerts' },
-      { label: 'Market Pulse', to: '/market', icon: LineChart, desc: 'Area prices, rents, yields and DLD transactions' },
-      { label: 'DLD Import', to: '/dld-import', icon: FileSpreadsheet, module: 'properties', desc: 'Add transactions from the DLD open-data file' },
-      { label: 'Reports', to: '/reports', icon: BarChart3, module: 'reports', desc: 'Sales, finance and team reports to view or export' },
-    ],
-  },
-  {
-    key: 'master_log',
-    label: 'Company records',
-    items: [
-      { label: 'Company records', to: '/master-log', icon: Database, desc: 'Core lists of the company; changes need Owner approval' },
-      { label: 'Communities', to: '/e/communities', icon: Map, module: 'masters', desc: 'All Dubai & Abu Dhabi communities, yields & masterplans' },
-      { label: 'Developers', to: '/e/developers', icon: DevIcon, module: 'masters', desc: '80+ Dubai & Abu Dhabi master developers & RERA/DMT IDs' },
-      { label: 'Branches', to: '/e/branches', icon: Building, module: 'admin', desc: 'Offices, their Wi-Fi and location area for check-in' },
-      { label: 'Departments', to: '/e/departments', icon: Users, module: 'admin', desc: 'Management, BDM, HR, Accounts, Sales & Ops' },
-      { label: 'Projects', to: '/e/properties', icon: Building2, module: 'properties', desc: 'Dubai and Abu Dhabi projects and listings' },
-      { label: 'Project Units', to: '/e/units', icon: Home, module: 'properties', desc: 'Individual residences, villas, townhouses & offices' },
-      { label: 'Payment Plans', to: '/e/payment_plan_templates', icon: Rocket, module: 'properties', desc: 'Off-plan developer instalment plans' },
-    ],
-  },
-  {
-    key: 'pipeline',
-    label: 'Deals board',
-    items: [
-      { label: 'Brokerage dashboard', to: '/brokerage', icon: LayoutDashboard, module: 'sales', desc: 'Pipeline, commission, deals closed, lead sources and enquiries — live' },
-      { label: 'Deals board', to: '/pipeline', icon: KanbanSquare, module: 'sales', desc: 'Every deal by stage, from listing to handover' },
-      { label: 'Portals & matching', to: '/dubai-agency-hub', icon: Zap, module: 'properties', desc: 'Portal feeds, lead response times, buyer matching and expiring listings' },
-      { label: 'Off-plan launches', to: '/offplan', icon: Rocket, module: 'properties', desc: 'New launches and promotions not yet handed over' },
-      { label: 'Listing studio', to: '/listings', icon: Megaphone, module: 'properties', desc: 'Brochures, slides, social posts and portal listings' },
-      { label: 'Bayut & PF listings', to: '/portal-listings', icon: Globe2, module: 'properties', desc: 'Every Bayut, Property Finder and Dubizzle advert, by agent' },
-      { label: 'Find a property', to: '/smart-search', icon: Search, module: 'properties', desc: 'Describe what the buyer wants and get a shortlist' },
-    ],
-  },
-  {
     key: 'clients',
-    label: 'Clients',
+    label: 'CRM',
     items: [
       { label: 'Leads & Enquiries', to: '/e/leads', icon: UserPlus, module: 'crm', desc: 'Daily enquiries, routing & assigned clients' },
       { label: 'Contacts & Clients', to: '/e/parties', icon: Users, module: 'crm', desc: 'Buyers, sellers, landlords & tenants' },
@@ -226,16 +210,21 @@ export const SWK_NAV: NavSection[] = [
     ],
   },
   {
-    key: 'mortgage_desk',
-    label: 'Mortgage Desk',
+    key: 'pipeline',
+    label: 'Deals Board',
     items: [
-      { label: 'Mortgage desk', to: '/mortgage-desk', icon: DevIcon, module: 'crm', desc: 'Deadlines, valuations, bank follow-ups and calculator' },
-      { label: 'Mortgage Cases', to: '/e/mortgage_cases', icon: Briefcase, module: 'crm', desc: 'All active bank referrals & LTV/FOL milestones' },
+      { label: 'Brokerage dashboard', to: '/brokerage', icon: LayoutDashboard, module: 'sales', desc: 'Pipeline, commission, deals closed, lead sources and enquiries — live' },
+      { label: 'Deals board', to: '/pipeline', icon: KanbanSquare, module: 'sales', desc: 'Every deal by stage, from listing to handover' },
+      { label: 'Portals & matching', to: '/dubai-agency-hub', icon: Zap, module: 'properties', desc: 'Portal feeds, lead response times, buyer matching and expiring listings' },
+      { label: 'Off-plan launches', to: '/offplan', icon: Rocket, module: 'properties', desc: 'New launches and promotions not yet handed over' },
+      { label: 'Listing studio', to: '/listings', icon: Megaphone, module: 'properties', desc: 'Brochures, slides, social posts and portal listings' },
+      { label: 'Bayut & PF listings', to: '/portal-listings', icon: Globe2, module: 'properties', desc: 'Every Bayut, Property Finder and Dubizzle advert, by agent' },
+      { label: 'Find a property', to: '/smart-search', icon: Search, module: 'properties', desc: 'Describe what the buyer wants and get a shortlist' },
     ],
   },
   {
     key: 'sales',
-    label: 'Sales & leasing',
+    label: 'Sales & Leasing',
     items: [
       { label: 'Deal files', to: '/e/jobs', icon: FileSignature, module: 'sales', desc: 'One file per deal, with the 50/50 commission split' },
       { label: 'Seller Form A', to: '/e/mandates', icon: FilePen, module: 'mandates', desc: 'Seller listing mandates' },
@@ -252,17 +241,16 @@ export const SWK_NAV: NavSection[] = [
     ],
   },
   {
-    key: 'vault',
-    label: 'Documents',
+    key: 'mortgage_desk',
+    label: 'Mortgage & Bank Desk',
     items: [
-      { label: 'Client documents', to: '/client-vault', icon: FolderLock, module: 'documents', desc: 'Each client’s passport, Emirates ID, visa, contracts and deeds' },
-      { label: 'All files', to: '/documents', icon: FileStack, module: 'documents', desc: 'Every uploaded file, with expiry dates' },
-      { label: 'E-Signatures', to: '/e/esign_requests', icon: FilePen, module: 'documents', desc: 'Send client agreements to sign' },
+      { label: 'Mortgage & Bank Desk', to: '/mortgage-desk', icon: DevIcon, module: 'crm', desc: 'Salaried & self-employed requirements, CTO, avg balance, live bank rates & valuations' },
+      { label: 'Mortgage Cases', to: '/e/mortgage_cases', icon: Briefcase, module: 'crm', desc: 'All active bank referrals & LTV/FOL milestones' },
     ],
   },
   {
     key: 'finance',
-    label: 'Accounts',
+    label: 'ERP · Accounts',
     items: [
       { label: 'Tax Invoices', to: '/e/invoices', icon: Receipt, module: 'finance', desc: 'Client VAT invoices & PINT AE' },
       { label: 'Invoice designer', to: '/invoice-designer', icon: ReceiptText, module: 'finance', desc: 'Custom UAE tax invoice with VAT, IBAN, SWIFT and IFSC — preview & save' },
@@ -275,8 +263,31 @@ export const SWK_NAV: NavSection[] = [
     ],
   },
   {
+    key: 'master_log',
+    label: 'ERP · Company Records',
+    items: [
+      { label: 'Company records', to: '/master-log', icon: Database, desc: 'Core lists of the company; changes need Owner approval' },
+      { label: 'Communities', to: '/e/communities', icon: Map, module: 'masters', desc: 'All Dubai & Abu Dhabi communities, yields & masterplans' },
+      { label: 'Developers', to: '/e/developers', icon: DevIcon, module: 'masters', desc: '80+ Dubai & Abu Dhabi master developers & RERA/DMT IDs' },
+      { label: 'Branches', to: '/e/branches', icon: Building, module: 'admin', desc: 'Offices, their Wi-Fi and location area for check-in' },
+      { label: 'Departments', to: '/e/departments', icon: Users, module: 'admin', desc: 'Management, BDM, HR, Accounts, Sales & Ops' },
+      { label: 'Projects', to: '/e/properties', icon: Building2, module: 'properties', desc: 'Dubai and Abu Dhabi projects and listings' },
+      { label: 'Project Units', to: '/e/units', icon: Home, module: 'properties', desc: 'Individual residences, villas, townhouses & offices' },
+      { label: 'Payment Plans', to: '/e/payment_plan_templates', icon: Rocket, module: 'properties', desc: 'Off-plan developer instalment plans' },
+    ],
+  },
+  {
+    key: 'vault',
+    label: 'ERP · Documents',
+    items: [
+      { label: 'Client documents', to: '/client-vault', icon: FolderLock, module: 'documents', desc: 'Each client’s passport, Emirates ID, visa, contracts and deeds' },
+      { label: 'All files', to: '/documents', icon: FileStack, module: 'documents', desc: 'Every uploaded file, with expiry dates' },
+      { label: 'E-Signatures', to: '/e/esign_requests', icon: FilePen, module: 'documents', desc: 'Send client agreements to sign' },
+    ],
+  },
+  {
     key: 'compliance',
-    label: 'Compliance',
+    label: 'ERP · Compliance',
     items: [
       { label: 'KYC Checks', to: '/e/kyc_checks', icon: ShieldCheck, module: 'compliance', desc: 'Client ID, PEP & source of funds' },
       { label: 'RERA Centre', to: '/rera', icon: Gavel, module: 'compliance', desc: 'Trakheesi permits & RERA forms' },
@@ -287,17 +298,8 @@ export const SWK_NAV: NavSection[] = [
     ],
   },
   {
-    key: 'website',
-    label: 'Website & Social',
-    items: [
-      { label: 'Website studio', to: '/website', icon: Globe, module: 'website', desc: 'Listings, offers and updates on swkpropertiesuae.com' },
-      { label: 'Website Listings', to: '/e/website_listings', icon: Building2, module: 'website', desc: 'All listings on swkpropertiesuae.com' },
-      { label: 'Offers & Promotions', to: '/e/website_promotions', icon: Flame, module: 'website', desc: 'Trending spotlight & hot offers' },
-    ],
-  },
-  {
     key: 'team',
-    label: 'Team',
+    label: 'HRM · Team & Payroll',
     items: [
       { label: 'Team Directory', to: '/team', icon: Contact, desc: 'Profiles, bios & role access' },
       { label: 'Staff & HR Records', to: '/e/employees', icon: Users, module: 'hr', desc: 'Employee master directory' },
@@ -312,7 +314,7 @@ export const SWK_NAV: NavSection[] = [
   },
   {
     key: 'field',
-    label: 'Field visits',
+    label: 'HRM · Field Visits',
     items: [
       { label: 'Start a field visit', to: '/field-duty', icon: Navigation, desc: 'Share location during a viewing; SOS button' },
       { label: 'Team on the map', to: '/field-live', icon: MapPinned, module: 'admin', desc: 'Where field staff are right now' },
@@ -322,16 +324,17 @@ export const SWK_NAV: NavSection[] = [
     ],
   },
   {
-    key: 'ai_lab',
-    label: 'AI assistant',
+    key: 'website',
+    label: 'Social Media & Website',
     items: [
-      { label: 'AI assistant', to: '/ai', icon: Sparkles, module: 'ai', desc: 'Ask questions about deals, clients and the market' },
-      { label: 'AI training examples', to: '/ai-training', icon: Brain, module: 'ai', desc: 'Past Dubai deal and mortgage cases the assistant learns from' },
+      { label: 'Website studio', to: '/website', icon: Globe, module: 'website', desc: 'Listings, offers and updates on swkpropertiesuae.com' },
+      { label: 'Website Listings', to: '/e/website_listings', icon: Building2, module: 'website', desc: 'All listings on swkpropertiesuae.com' },
+      { label: 'Offers & Promotions', to: '/e/website_promotions', icon: Flame, module: 'website', desc: 'Trending spotlight & hot offers' },
     ],
   },
   {
     key: 'tools',
-    label: 'Tools',
+    label: 'Utility Tools',
     items: [
       { label: 'All tools', to: '/utilities', icon: Wrench, desc: 'Word editor, PDF tools, translator and search' },
       { label: 'Word editor', to: '/utilities/word', icon: FileCode2, desc: 'Letters on letterhead, saved as Word or PDF' },
@@ -342,6 +345,14 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Search everything', to: '/utilities/search', icon: Search, desc: 'Search SWK OS, the website and the market' },
       { label: 'Mobile apps', to: '/mobile-apps', icon: QrCode, desc: 'Install on Android or iPhone; download the logo' },
       { label: 'Customise look & sections', to: '/customise-ui', icon: Palette, desc: 'Colours, text size, and which sections and shortcuts you see' },
+    ],
+  },
+  {
+    key: 'ai_lab',
+    label: 'AI Assistant',
+    items: [
+      { label: 'AI assistant', to: '/ai', icon: Sparkles, module: 'ai', desc: 'Ask questions about deals, clients and the market' },
+      { label: 'AI training examples', to: '/ai-training', icon: Brain, module: 'ai', desc: 'Past Dubai deal and mortgage cases the assistant learns from' },
     ],
   },
   {
@@ -425,8 +436,11 @@ export function findNav(pathname: string, search = '') {
   let bestExactQuery = false
   for (const section of navSections())
     for (const item of section.items) {
-      if (item.to.includes('?') && full === item.to) {
-        return { section, item }
+      if (item.to.includes('?')) {
+        if (full === item.to) return { section, item }
+        // Cross-links that live inside Owner with `?from=owner` should ONLY match when `?from=owner` is present,
+        // so opening /documents or /mortgage-desk from the main launcher stays in its own module cleanly.
+        if (item.to.includes('from=owner')) continue
       }
       const p = item.to.split('?')[0]
       if (pathname === p || pathname.startsWith(p + '/')) {
@@ -577,7 +591,7 @@ export function isNavItemVisible(
 ): boolean {
   if (!user || user.party_id) return false
   const clean = item.to.split('?')[0] || ''
-  if (clean === '/shabibs-corner' || clean === '/owner' || clean === '/decisions') return canAccessShabibsCorner(user)
+  if (clean === '/shabibs-corner' || clean === '/owner' || clean === '/decisions' || item.to.includes('from=owner')) return canAccessShabibsCorner(user)
   if (clean === '/master-log') return canAccessMasterLog(user)
   if (clean === '/command-center') return canAccessSwkAdminLogic(user) || canPrintReceptionQr(user)
   if (clean === '/crm-vault' && !canAccessCrmVault(user)) return false

@@ -18,6 +18,7 @@ process.env.NODE_ENV = 'test'
 const { ensureDirs, config } = await import('../src/server/config')
 const { syncSchema } = await import('../src/server/schema')
 const { seedReference, syncSwkStaffRoster } = await import('../src/server/seed')
+const { hashPassword, signRoleGrant } = await import('../src/server/auth')
 const { q, db } = await import('../src/server/db')
 const { buildApp } = await import('../src/server/app')
 const { watermarkPropertyImage } = await import('../src/server/domain/watermark')
@@ -27,6 +28,18 @@ syncSchema()
 await seedReference()
 syncSwkStaffRoster()
 q.run(`UPDATE users SET must_change_password = 0 WHERE deleted_at IS NULL`)
+const oaRoleId = q.val<number>(`SELECT id FROM roles WHERE name = 'Office Admin'`) ?? 1
+const oaTs = new Date().toISOString()
+const oaUid = q.insert(
+  `INSERT INTO users (name, email, password_hash, role_id, branch_id, active, must_change_password, created_at, updated_at) VALUES (?,?,?,?,1,1,0,?,?)`,
+  'Office Admin Fixture',
+  'office-admin-prem-test@swk.properties',
+  hashPassword(config.accounts.bdmPassword),
+  oaRoleId,
+  oaTs,
+  oaTs,
+)
+q.run(`UPDATE users SET role_grant_sig = ? WHERE id = ?`, signRoleGrant(oaUid, 'office-admin-prem-test@swk.properties', 'Office Admin'), oaUid)
 
 const app = await buildApp()
 
@@ -105,7 +118,7 @@ try {
   const ownerH = await loginAs(config.accounts.ownerEmail, config.accounts.ownerPassword)
   const adminH = await loginAs(config.accounts.adminSwkEmail, config.accounts.adminSwkPassword)
   const managerH = await loginAs('haseeb@swk.properties', config.accounts.managerPassword)
-  const officeAdminH = await loginAs('meenakshi@swk.properties', config.accounts.bdmPassword)
+  const officeAdminH = await loginAs('office-admin-prem-test@swk.properties', config.accounts.bdmPassword)
   const restrictedH = await loginAs('umar@swk.rent', config.accounts.bdmPassword)
 
   // 3. Seed realistic Dubai + Abu Dhabi projects & a buyer lead

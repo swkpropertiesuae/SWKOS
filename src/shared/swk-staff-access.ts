@@ -161,19 +161,6 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     controlledBy: 'shabib@swk.properties',
   },
   {
-    email: 'meenakshi@swk.properties',
-    displayEmail: 'meenakshi@swk.properties',
-    aliases: ['meenakshi@swk.property', 'meenakshi@swkpropertiesuae.com'],
-    name: 'Meenakshi',
-    empNo: 'EMP-MEENAKSHI',
-    roleName: 'Office Admin',
-    departmentCode: 'OPS',
-    designation: 'Office Admin (Reception QR & Front Desk)',
-    phone: '+971 50 100 0010',
-    fullAccess: false,
-    controlledBy: 'shabib@swk.properties',
-  },
-  {
     email: 'rahaba@swk.properties',
     displayEmail: 'rahaba@swk.properties',
     aliases: ['rahaba@swk.property', 'rahaba@swkpropertiesuae.com'],
@@ -183,32 +170,6 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     departmentCode: 'HR',
     designation: 'HR Executive',
     phone: '+971 50 100 0011',
-    fullAccess: false,
-    controlledBy: 'shabib@swk.properties',
-  },
-  {
-    email: 'hamza@swk.properties',
-    displayEmail: 'hamza@swk.properties',
-    aliases: ['hamza@swk.property', 'hamza@swkpropertiesuae.com'],
-    name: 'Hamza Tariq',
-    empNo: 'EMP-HAMZA',
-    roleName: 'Staff (Attendance & General)',
-    departmentCode: 'SAL',
-    designation: 'Senior Investment Advisor · Off-Plan & Waterfront',
-    phone: '+971 50 100 0012',
-    fullAccess: false,
-    controlledBy: 'shabib@swk.properties',
-  },
-  {
-    email: 'areeba@swk.properties',
-    displayEmail: 'areeba@swk.properties',
-    aliases: ['areeba@swk.property', 'areeba@swkpropertiesuae.com'],
-    name: 'Areeba Mansoor',
-    empNo: 'EMP-AREEBA',
-    roleName: 'Staff (Attendance & General)',
-    departmentCode: 'SAL',
-    designation: 'Luxury Property Consultant · Prime Villas & Golden Visa',
-    phone: '+971 50 100 0013',
     fullAccess: false,
     controlledBy: 'shabib@swk.properties',
   },
@@ -266,31 +227,37 @@ export function hasWildcardPermission(perms: unknown): boolean {
   return Object.values(perms as Record<string, unknown>).some(acts => Array.isArray(acts) && acts.includes('*'))
 }
 
-/** Accounts explicitly removed from the SWK Properties roster (purged on boot). */
+/** Accounts explicitly removed from the SWK OS / CRM roster (purged on boot; Hamza & Areeba remain website-only on swkpropertiesuae.com). */
 export const RETIRED_STAFF_EMAILS: readonly string[] = [
   'samarth@swk.properties',
   'samarth@swk.property',
   'samarth@swkpropertiesuae.com',
-]
-
-export const OFFICE_ADMIN_QR_EMAILS: ReadonlySet<string> = new Set([
   'meenakshi@swk.properties',
   'meenakshi@swk.property',
   'meenakshi@swkpropertiesuae.com',
-])
+  'hamza@swk.properties',
+  'hamza@swk.property',
+  'hamza@swkpropertiesuae.com',
+  'areeba@swk.properties',
+  'areeba@swk.property',
+  'areeba@swkpropertiesuae.com',
+]
 
-export function isOfficeAdminMeenakshi(
+export const OFFICE_ADMIN_QR_EMAILS: ReadonlySet<string> = new Set([])
+
+export function isOfficeAdminUser(
   user: { email?: string | null; role?: string | null; role_name?: string | null; party_id?: number | null } | null | undefined,
 ): boolean {
   if (!user || user.party_id) return false
-  const email = String(user.email || '').trim().toLowerCase()
-  if (!OFFICE_ADMIN_QR_EMAILS.has(email)) return false
   const role = String(user.role_name || user.role || '').trim().toLowerCase()
-  return !role || role === 'office admin'
+  return role === 'office admin'
 }
 
+/** Backwards-compatible alias for generic Office Admin role checks (Meenakshi account has been deleted). */
+export const isOfficeAdminMeenakshi = isOfficeAdminUser
+
 /**
- * HARD RULE: ONLY Owner Shabib, Admin, Manager Haseeb, and Office Admin Meenakshi (reception desk)
+ * HARD RULE: ONLY Owner Shabib, Admin, and Manager Haseeb
  * can view, generate, print or rotate the Office Attendance QR code.
  * Everyone else only scans it with the camera inside the check-in page.
  */
@@ -298,15 +265,15 @@ export function canPrintReceptionQr(
   user: { email?: string | null; role?: string | null; role_name?: string | null; name?: string | null; party_id?: number | null } | null | undefined,
 ): boolean {
   if (!user || user.party_id) return false
-  return isElevatedCanonicalEmail(user.email) || isOfficeAdminMeenakshi(user)
+  return isElevatedCanonicalEmail(user.email)
 }
 
-/** Master Log (CORE) access: Owner & Admin (full direct) + Office Admin Meenakshi (read & submit approval proposals). */
+/** Master Log (CORE) access: Owner & Admin (full direct) + Office Admin role (read & submit approval proposals). */
 export function canAccessMasterLog(
   user: { email?: string | null; role?: string | null; role_name?: string | null; name?: string | null; party_id?: number | null } | null | undefined,
 ): boolean {
   if (!user || user.party_id) return false
-  return isOwnerSwkUser(user) || isAdminSwkUser(user) || isOfficeAdminMeenakshi(user)
+  return isOwnerSwkUser(user) || isAdminSwkUser(user) || isOfficeAdminUser(user)
 }
 
 /** Shabib's Corner & Privacy Fast Track: STRICTLY locked to Supreme Owner Shabib Siraj only. */
@@ -388,12 +355,6 @@ const RESTRICTED_STAFF_EMAILS = new Set<string>([
   'sanketh@swk.properties',
   'sanketh@swkpropertiesuae.com',
   'sanketh@swk.rent',
-  'hamza@swk.property',
-  'hamza@swk.properties',
-  'hamza@swkpropertiesuae.com',
-  'areeba@swk.property',
-  'areeba@swk.properties',
-  'areeba@swkpropertiesuae.com',
 ])
 
 export const RESTRICTED_STAFF_PERMISSIONS: Record<string, string[]> = {

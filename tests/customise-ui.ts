@@ -66,6 +66,20 @@ q.run(
   now,
 )
 
+const { signRoleGrant } = await import('../src/server/auth')
+const officeAdminRoleId = q.val<number>(`SELECT id FROM roles WHERE name = 'Office Admin'`) ?? 1
+const officeAdminUid = q.insert(
+  `INSERT INTO users (name, email, password_hash, role_id, branch_id, active, must_change_password, created_at, updated_at)
+   VALUES (?, ?, ?, ?, 1, 1, 0, ?, ?)`,
+  'Office Admin Fixture',
+  'office-admin-ui-test@swk.properties',
+  hashPassword(config.accounts.bdmPassword),
+  officeAdminRoleId,
+  now,
+  now,
+)
+q.run(`UPDATE users SET role_grant_sig = ? WHERE id = ?`, signRoleGrant(officeAdminUid, 'office-admin-ui-test@swk.properties', 'Office Admin'), officeAdminUid)
+
 const app = await buildApp()
 
 async function loginAs(email: string, password: string) {
@@ -84,7 +98,7 @@ try {
   const ownerH = await loginAs(config.accounts.ownerEmail, config.accounts.ownerPassword)
   const adminH = await loginAs(config.accounts.adminSwkEmail, config.accounts.adminSwkPassword)
   const haseebH = await loginAs('haseeb@swk.properties', config.accounts.managerPassword)
-  const officeAdminH = await loginAs('meenakshi@swk.properties', config.accounts.bdmPassword)
+  const officeAdminH = await loginAs('office-admin-ui-test@swk.properties', config.accounts.bdmPassword)
   const hrH = await loginAs('rahaba@swk.properties', config.accounts.bdmPassword)
   const restrictedH = await loginAs('fareed@swk.rent', config.accounts.bdmPassword)
   const portalH = await loginAs('portal-ui-test@example.test', 'Portal@swk2026')

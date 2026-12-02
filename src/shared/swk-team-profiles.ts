@@ -21,6 +21,8 @@ export interface SwkTeamProfile {
   languages: string[]
   /** Listed on the public Team page of swkpropertiesuae.com. */
   onWebsite: boolean
+  /** Public website showcase profile only — hidden from internal OS, CRM, Team Directory & HR. */
+  websiteOnly?: boolean
   brn?: string
   bayutUrl?: string
   phone?: string
@@ -161,7 +163,7 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
   },
   {
     "slug": "hamza-tariq",
-    "email": "hamza@swk.properties",
+    "email": null,
     "name": "Hamza Tariq",
     "title": "Senior Investment Advisor · Off-Plan & Waterfront",
     "photo": "/img/team/hamza-tariq-2026.webp",
@@ -194,11 +196,12 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
     ],
     "nationality": "Pakistani",
     "brn": "",
-    "onWebsite": true
+    "onWebsite": true,
+    "websiteOnly": true
   },
   {
     "slug": "areeba-mansoor",
-    "email": "areeba@swk.properties",
+    "email": null,
     "name": "Areeba Mansoor",
     "title": "Luxury Property Consultant · Prime Villas & Golden Visa",
     "photo": "/img/team/areeba-mansoor-2026.webp",
@@ -231,7 +234,8 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
     ],
     "nationality": "Pakistani",
     "brn": "",
-    "onWebsite": true
+    "onWebsite": true,
+    "websiteOnly": true
   },
   {
     "slug": "fareed-choudhary",
@@ -466,23 +470,13 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
     "name": "Rahaba Azeez",
     "title": "HR Executive",
     "bio": "Runs human resources for SWK Properties: employee records, onboarding, leave and attendance approvals, payroll preparation and HR documentation."
-  },
-  {
-    "photo": "",
-    "deals": "",
-    "experience": "",
-    "developers": [],
-    "projects": [],
-    "specialties": [],
-    "languages": [],
-    "onWebsite": false,
-    "slug": "meenakshi",
-    "email": "meenakshi@swk.properties",
-    "name": "Meenakshi",
-    "title": "Office Admin",
-    "bio": "Runs the 25th Floor Al Saqr Business Tower front office: reception QR attendance console, walk-in enquiries, visitor and viewing calendar, company documents and support tickets."
   }
 ]
+
+/** Profiles visible inside SWK OS (excludes website-only showcase advisors like Hamza Tariq & Areeba Mansoor). */
+export const SWK_OS_TEAM_PROFILES: readonly SwkTeamProfile[] = SWK_TEAM_PROFILES.filter(p => !p.websiteOnly)
+/** Profiles published on swkpropertiesuae.com (includes website-only advisors). */
+export const SWK_WEBSITE_TEAM_PROFILES: readonly SwkTeamProfile[] = SWK_TEAM_PROFILES.filter(p => p.onWebsite)
 
 export const teamProfileBySlug = (slug: string) => SWK_TEAM_PROFILES.find(p => p.slug === slug)
 export const teamProfileByEmail = (email: string | null | undefined) => {
