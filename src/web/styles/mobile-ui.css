@@ -19,7 +19,7 @@
       display: none !important;
     }
 
-    /* Locked to the bottom edge; the white bar continues under the gesture bar. */
+    /* Locked to the bottom edge; Liquid Glass bar continues seamlessly under the home indicator. */
     .swk-tabbar {
       display: block;
       position: fixed;
@@ -28,9 +28,11 @@
       bottom: 0;
       z-index: 55;
       padding: 0 8px var(--swk-sb);
-      background: #ffffff;
-      border-top: 1px solid rgba(15, 42, 51, 0.08);
-      box-shadow: 0 -6px 20px -12px rgba(15, 42, 51, 0.22);
+      background: var(--glass-nav, rgba(248, 249, 252, 0.84));
+      -webkit-backdrop-filter: var(--glass-blur, saturate(190%) blur(24px));
+      backdrop-filter: var(--glass-blur, saturate(190%) blur(24px));
+      border-top: 1px solid var(--glass-border-subtle, rgba(10, 25, 47, 0.08));
+      box-shadow: inset 0 1px 0 var(--glass-rim, rgba(255, 255, 255, 0.85)), 0 -8px 24px -14px rgba(10, 25, 47, 0.24);
     }
     .swk-tabbar-inner {
       pointer-events: auto;
@@ -52,20 +54,20 @@
       height: 52px;
       min-width: 0;
       border: 0;
-      border-radius: 17px;
+      border-radius: 18px;
       background: transparent;
-      color: #64748b;
-      font: 500 10.5px/1 var(--font-sans, system-ui, sans-serif);
-      letter-spacing: 0.01em;
+      color: var(--muted, #64748b);
+      font: 550 10.5px/1 var(--font-sans, -apple-system, system-ui, sans-serif);
+      letter-spacing: 0.005em;
       text-decoration: none;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       -webkit-touch-callout: none;
       user-select: none;
-      transition: color 0.18s var(--swk-spring), transform 0.12s ease;
+      transition: color 0.18s var(--swk-spring), transform 0.14s ease;
     }
     .swk-tabbar-item:active {
-      transform: scale(0.94);
+      transform: scale(0.92);
     }
     .swk-tabbar-item.active {
       color: #ffffff;
@@ -74,9 +76,13 @@
       position: absolute;
       inset: 0;
       z-index: 0;
-      border-radius: 17px;
-      background: #0A192F;
-      box-shadow: inset 0 -2px 0 #72bfe8;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #132d52 0%, #0A192F 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 0 #72bfe8, 0 6px 14px -6px rgba(10, 25, 47, 0.45);
+    }
+    :root[data-theme='dark'] .swk-tabbar-pill {
+      background: linear-gradient(180deg, rgba(114, 191, 232, 0.24) 0%, rgba(20, 66, 114, 0.36) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -2px 0 #72bfe8;
     }
     .swk-tabbar-icon {
       position: relative;
@@ -98,7 +104,7 @@
       padding: 0 2px;
     }
     .swk-tabbar-item.active .swk-tabbar-label {
-      font-weight: 600;
+      font-weight: 650;
     }
     .swk-tabbar-badge {
       position: absolute;
@@ -110,12 +116,12 @@
       border-radius: 999px;
       display: grid;
       place-items: center;
-      background: #9f1239;
+      background: #e11d48;
       color: #ffffff;
       font-size: 9.5px;
       font-weight: 700;
       line-height: 1;
-      border: 2px solid #ffffff;
+      border: 2px solid var(--card, #ffffff);
     }
     .swk-tabbar-dot {
       position: absolute;
@@ -124,10 +130,10 @@
       width: 8px;
       height: 8px;
       border-radius: 999px;
-      border: 2px solid #ffffff;
+      border: 2px solid var(--card, #ffffff);
     }
     .swk-tabbar-dot.green {
-      background: #166534;
+      background: #16a34a;
     }
     .swk-tabbar-dot.gold {
       background: #72bfe8;
@@ -141,11 +147,11 @@
       bottom: calc(74px + var(--swk-sb));
     }
 
-    /* ------------------------------------------------ Header */
+    /* ------------------------------------------------ Frosted iOS Mobile Header */
     .swk-top {
       gap: 6px;
-      border-bottom-color: transparent;
-      box-shadow: 0 1px 0 rgba(15, 42, 51, 0.06);
+      border-bottom-color: var(--glass-border-subtle, rgba(10, 25, 47, 0.08));
+      box-shadow: 0 1px 0 rgba(10, 25, 47, 0.05);
     }
     .swk-top .swk-tbtn,
     .swk-top .swk-menu-btn,
@@ -153,19 +159,19 @@
       width: 38px;
       height: 38px;
       min-width: 38px;
-      border-radius: 12px;
+      border-radius: 9999px;
       border-color: transparent;
-      background: transparent;
-      color: #0A192F;
+      background: var(--glass-pill, rgba(255, 255, 255, 0.72));
+      color: var(--ink, #0A192F);
     }
     .swk-top .swk-tbtn:active,
     .swk-top .swk-menu-btn:active,
     .swk-top .swk-search-pill:active {
-      background: #f1f5f9;
-      transform: scale(0.94);
+      background: var(--hover, #ebeff5);
+      transform: scale(0.92);
     }
     .swk-top .swk-avatar {
-      border-radius: 12px;
+      border-radius: 9999px;
     }
     .swk-mtitle {
       position: relative;
@@ -185,51 +191,51 @@
     }
     .swk-mtitle-eyebrow {
       font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.12em;
+      font-weight: 650;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: #144272;
+      color: var(--eyebrow, #144272);
       line-height: 1.2;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .swk-mtitle-text {
-      font-size: 16px;
-      font-weight: 650;
-      letter-spacing: -0.015em;
-      color: #0A192F;
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink, #0A192F);
       line-height: 1.25;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    /* ------------------------------------------------ Surfaces and touch */
+    /* ------------------------------------------------ iOS Surfaces & Touch Targets */
     .card {
-      border-radius: 16px;
+      border-radius: 20px;
     }
     .btn {
-      min-height: 40px;
-      border-radius: 12px;
+      min-height: 42px;
+      border-radius: 14px;
       transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
     }
     .btn.sm {
-      min-height: 34px;
-      border-radius: 10px;
+      min-height: 35px;
+      border-radius: 11px;
     }
     .btn:active:not(:disabled) {
-      transform: scale(0.97);
+      transform: scale(0.96);
     }
     .input,
     .select,
     textarea.input {
-      min-height: 42px;
-      border-radius: 12px;
+      min-height: 44px;
+      border-radius: 13px;
       font-size: 16px; /* stops iOS zooming into fields */
     }
     .modal {
-      border-radius: 20px;
+      border-radius: 24px;
     }
   }
 
@@ -417,20 +423,21 @@
   .swk-phome-hero {
     position: relative;
     overflow: hidden;
-    padding: 18px 18px 16px;
-    border-radius: 22px;
-    background: #0A192F;
+    padding: 20px 20px 18px;
+    border-radius: 26px;
+    background: linear-gradient(145deg, #132d52 0%, #0A192F 60%, #071224 100%);
+    border: 1px solid rgba(114, 191, 232, 0.24);
     color: #ffffff;
-    box-shadow: 0 18px 40px -18px rgba(15, 42, 51, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 20px 44px -18px rgba(10, 25, 47, 0.58);
   }
   .swk-phome-hero-glow {
     position: absolute;
     right: -60px;
     top: -70px;
-    width: 220px;
-    height: 220px;
+    width: 240px;
+    height: 240px;
     border-radius: 999px;
-    background: radial-gradient(circle, rgba(114, 191, 232, 0.28), rgba(114, 191, 232, 0) 70%);
+    background: radial-gradient(circle, rgba(114, 191, 232, 0.34), rgba(114, 191, 232, 0) 70%);
     pointer-events: none;
   }
   .swk-phome-date {
@@ -439,8 +446,8 @@
     align-items: center;
     gap: 7px;
     font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
+    font-weight: 650;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #72bfe8;
   }
@@ -460,10 +467,10 @@
   .swk-phome-greeting {
     position: relative;
     margin: 8px 0 16px;
-    font-size: 26px;
-    font-weight: 650;
-    letter-spacing: -0.03em;
-    line-height: 1.12;
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -0.032em;
+    line-height: 1.1;
     color: #ffffff;
   }
   .swk-phome-stats {
@@ -472,15 +479,18 @@
     gap: 8px;
   }
   .swk-phome-stat {
-    padding: 11px 12px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 12px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.09);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
   .swk-phome-stat-value {
     font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 24px;
-    font-weight: 600;
+    font-size: 23px;
+    font-weight: 650;
     line-height: 1;
     color: #ffffff;
   }
@@ -489,7 +499,7 @@
     font-size: 10.5px;
     font-weight: 500;
     letter-spacing: 0.04em;
-    color: rgba(255, 255, 255, 0.66);
+    color: rgba(255, 255, 255, 0.72);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -500,11 +510,12 @@
     align-items: center;
     gap: 10px;
     margin-top: 12px;
-    padding: 11px 12px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.95);
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.94);
     color: #0A192F;
     text-decoration: none;
+    box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.35);
   }
   .swk-phome-decisions svg:first-child {
     color: #166534;
@@ -520,7 +531,7 @@
   .swk-phome-decisions small {
     display: block;
     font-size: 11.5px;
-    color: #64748b;
+    color: #475569;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -537,25 +548,25 @@
     gap: 7px;
     padding: 4px 0;
     text-decoration: none;
-    color: #0A192F;
+    color: var(--ink, #0A192F);
     -webkit-tap-highlight-color: transparent;
   }
   .swk-phome-action-icon {
     position: relative;
     display: grid;
     place-items: center;
-    width: 56px;
-    height: 56px;
-    border-radius: 18px;
-    background: #ffffff;
-    border: 1px solid var(--line, #e2e6ec);
-    box-shadow: 0 1px 2px rgba(15, 42, 51, 0.05), 0 8px 18px -12px rgba(15, 42, 51, 0.35);
-    color: #0A192F;
+    width: 58px;
+    height: 58px;
+    border-radius: 20px;
+    background: var(--card, #ffffff);
+    border: 1px solid var(--line, rgba(10, 25, 47, 0.09));
+    box-shadow: var(--surface-raised, 0 4px 14px -6px rgba(10, 25, 47, 0.2));
+    color: var(--ink, #0A192F);
     transition: transform 0.14s ease, background 0.15s ease;
   }
   .swk-phome-action:active .swk-phome-action-icon {
-    transform: scale(0.92);
-    background: #f1f5f9;
+    transform: scale(0.9);
+    background: var(--hover, #ebeff5);
   }
   .swk-phome-action-label {
     font-size: 11.5px;
@@ -575,38 +586,39 @@
     border-radius: 999px;
     display: grid;
     place-items: center;
-    background: #9f1239;
+    background: #e11d48;
     color: #ffffff;
     font-size: 10px;
     font-weight: 700;
-    border: 2px solid #ffffff;
+    border: 2px solid var(--card, #ffffff);
   }
   .swk-phome-carry {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 14px;
-    border-radius: 18px;
-    background: #fbf7ee;
-    border: 1px solid rgba(20, 66, 114, 0.22);
-    color: #0A192F;
+    padding: 12px 15px;
+    border-radius: 20px;
+    background: var(--card, #ffffff);
+    border: 1px solid var(--line, rgba(10, 25, 47, 0.1));
+    box-shadow: var(--surface-raised);
+    color: var(--ink, #0A192F);
     text-decoration: none;
   }
   .swk-phome-carry-icon {
     display: grid;
     place-items: center;
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     flex: none;
-    border-radius: 12px;
-    background: #0A192F;
+    border-radius: 13px;
+    background: linear-gradient(145deg, #144272, #0A192F);
     color: #72bfe8;
   }
   .swk-phome-carry small {
     display: block;
     font-size: 11px;
-    color: #144272;
-    font-weight: 600;
+    color: var(--eyebrow, #144272);
+    font-weight: 650;
   }
   .swk-phome-carry b {
     display: block;
@@ -628,16 +640,17 @@
     align-items: center;
     gap: 10px;
     height: 50px;
-    padding: 0 14px;
-    border-radius: 16px;
-    background: #ffffff;
-    border: 1px solid var(--line, #e2e6ec);
-    color: #64748b;
+    padding: 0 16px;
+    border-radius: 9999px;
+    background: var(--card, #ffffff);
+    border: 1px solid var(--line, rgba(10, 25, 47, 0.09));
+    box-shadow: var(--surface-raised);
+    color: var(--muted, #64748b);
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .swk-phome-search:focus-within {
-    border-color: #0A192F;
-    box-shadow: 0 0 0 4px rgba(15, 42, 51, 0.08);
+    border-color: var(--focus, #144272);
+    box-shadow: 0 0 0 4px rgba(20, 66, 114, 0.14);
   }
   .swk-phome-search input {
     flex: 1;
@@ -647,7 +660,7 @@
     outline: 0;
     background: transparent;
     font-size: 16px;
-    color: #0A192F;
+    color: var(--ink, #0A192F);
   }
   .swk-phome-search button {
     display: grid;
@@ -656,13 +669,13 @@
     height: 28px;
     border: 0;
     border-radius: 999px;
-    background: #f1f5f9;
-    color: #0A192F;
+    background: var(--soft, #f1f5f9);
+    color: var(--ink, #0A192F);
     cursor: pointer;
   }
   .swk-phome-chips {
     display: flex;
-    gap: 6px;
+    gap: 7px;
     margin: 0 -16px;
     padding: 2px 16px 4px;
     overflow-x: auto;
@@ -677,11 +690,11 @@
     flex: none;
     scroll-snap-align: start;
     height: 36px;
-    padding: 0 14px;
+    padding: 0 15px;
     border-radius: 999px;
-    border: 1px solid var(--line, #e2e6ec);
-    background: #ffffff;
-    color: #334155;
+    border: 1px solid var(--line, rgba(10, 25, 47, 0.09));
+    background: var(--card, #ffffff);
+    color: var(--body, #334155);
     font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
@@ -696,10 +709,10 @@
     position: absolute;
     inset: -1px;
     border-radius: 999px;
-    background: #0A192F;
+    background: linear-gradient(180deg, #132d52 0%, #0A192F 100%);
   }
 
-  /* App sections on phones: two-up tiles, icon above name. */
+  /* App sections on phones: two-up iOS SpringBoard tiles, icon above name. */
   @media (max-width: 640px) {
     .swk-apps-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -709,13 +722,13 @@
       flex-direction: column;
       align-items: flex-start;
       gap: 10px;
-      min-height: 118px;
-      padding: 14px !important;
-      border-radius: 18px;
+      min-height: 122px;
+      padding: 15px !important;
+      border-radius: 22px;
       transition: transform 0.14s ease;
     }
     .swk-apps-grid .swk-tint-card:active {
-      transform: scale(0.97);
+      transform: scale(0.96);
     }
     .swk-apps-grid .swk-tint-card > span:last-child {
       width: 100%;
@@ -730,7 +743,7 @@
     .swk-apps-grid .swk-tone-icon {
       align-self: flex-start;
       margin: 0 !important;
-      border-radius: 13px !important;
+      border-radius: 15px !important;
     }
     /* Pin / highlight stay available, tucked in the corner. */
     .swk-apps-grid .absolute.right-2.top-1\/2 {

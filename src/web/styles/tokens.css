@@ -1,27 +1,37 @@
 /* =====================================================================================
-   SWK OS — Institutional Enterprise Design System (Odoo / Zoho Precision)
+   SWK OS — Apple iOS 26 / iPadOS / macOS Liquid Glass Design System
+   Universal Multi-Device Kit (iPhone · Android · iPad/Tablet · Mac/Desktop)
    Anchored in Official SWK Properties Brand Identity:
-     • Deep SWK Petrol (#0A192F / #12284A) — authoritative primary navigation & actions
-     • Burnished Crest Brass (#144272 / #2F6D96) — restrained executive accent
-     • UAE Institutional Emerald (#166534) & Deep Crimson (#9F1239) — semantic status only
-     • Recessed Neutral Workspace (#F5F6F8) with Crisp White (#FFFFFF) Hairline Surfaces
+     • Deep SWK Navy (#0A192F / #12284A) — authoritative primary navigation & controls
+     • Architectural Blue (#144272 / #2F6D96 / #72BFE8) — refined executive accents
+     • iOS Grouped System Canvas (#F2F2F7 Light / #090D16 Dark) & Pure Elevated Cards
+     • Translucent Liquid Glass Chrome with Specular Rim Lighting & Continuous Radii
    ===================================================================================== */
 
 :root {
-  --font-sans: 'Switzer', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Switzer', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Switzer', 'Noto Sans Arabic', system-ui, 'Segoe UI', sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Switzer', 'Noto Sans Arabic', system-ui, 'Segoe UI', sans-serif;
+  --font-mono: 'SF Mono', 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Recessed Enterprise Canvas & Crisp Flat Surfaces */
-  --bg: #f5f6f8;
+  /* iOS 26 Grouped System Canvas & Elevated Surfaces */
+  --bg: #f2f2f7;
   --bg-white: #ffffff;
-  --bg-offwhite: #f8f9fb;
-  --bg-cta-light: #f1f4f7;
-  --bg-subtle: #eef1f5;
+  --bg-offwhite: #f7f7fb;
+  --bg-cta-light: #eef2f7;
+  --bg-subtle: #e9ecf2;
   --bg-obsidian: #0A192F;
   --bg-obsidian-card: #12284a;
   --gloss-black: #0A192F;
-  --gloss-black-shadow: 0 1px 3px rgba(15, 42, 51, 0.14), 0 4px 12px -4px rgba(15, 42, 51, 0.12);
+  --gloss-black-shadow: 0 4px 14px -4px rgba(10, 25, 47, 0.22), 0 12px 32px -12px rgba(10, 25, 47, 0.28);
+
+  /* Liquid Glass Translucent Chrome Materials */
+  --glass-nav: rgba(248, 249, 252, 0.78);
+  --glass-sidebar: rgba(246, 247, 251, 0.76);
+  --glass-popover: rgba(255, 255, 255, 0.88);
+  --glass-pill: rgba(255, 255, 255, 0.72);
+  --glass-rim: rgba(255, 255, 255, 0.85);
+  --glass-border-subtle: rgba(10, 25, 47, 0.08);
+  --glass-blur: saturate(190%) blur(24px);
 
   /* Official SWK Brand Palette */
   --logo-gold: #2f6d96;
@@ -34,16 +44,16 @@
 
   --card: #ffffff;
   --card-glass: #ffffff;
-  --glass-border: #e2e6ec;
-  --soft: #f8f9fb;
-  --hover: #f1f5f9;
-  --line: #e2e6ec;
-  --line-strong: #cbd5e1;
+  --glass-border: rgba(10, 25, 47, 0.08);
+  --soft: #f5f6fa;
+  --hover: #ebeff5;
+  --line: rgba(10, 25, 47, 0.09);
+  --line-strong: rgba(10, 25, 47, 0.16);
 
-  /* Crisp Institutional Ink Hierarchy (>= 11:1 primary on white) */
+  /* Crisp Apple Ink Hierarchy (>= 11:1 primary on white) */
   --ink: #0A192F;
   --ink-primary: #0A192F;
-  --body: #334155;
+  --body: #2c3a4f;
   --ink-secondary: #475569;
   --muted: #64748b;
   --ink-muted: #64748b;
@@ -58,14 +68,14 @@
   --fold: #0A192F;
   --emerald: #166534;
   --emerald-deep: #14532d;
-  --emerald-soft: #f0fdf4;
+  --emerald-soft: #ecfdf5;
   --mint-live: #15803d;
   --sapphire: #144272;
-  --sapphire-soft: #f0f6fa;
+  --sapphire-soft: #eef5fb;
   --champ: #144272;
   --champ-bright: #2f6d96;
   --champ-deep: #1d4a68;
-  --champ-soft: #eef4f9;
+  --champ-soft: #edf4fb;
   --oasis: #166534;
   --dune: #9f1239;
   --signal: #9f1239;
@@ -77,41 +87,45 @@
 
   --accent-mint: #144272;
   --accent-mint-deep: #166534;
-  --focus: #0A192F;
+  --focus: #144272;
   --ember: #2f6d96;
-  --section-tint: #f8f9fb;
+  --section-tint: #f5f6fa;
   --section-ink: #0A192F;
 
-  /* Disciplined Motion & Subtle Hairline Elevation */
-  --ease: cubic-bezier(0.2, 0, 0, 1);
-  --ease-swiss: cubic-bezier(0.2, 0, 0, 1);
-  --motion-fast: 120ms;
-  --radius: 10px;
-  --radius-lg: 12px;
-  --surface-raised: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
-  --surface-floating: 0 10px 28px -8px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05);
-  --elevation: 0 6px 18px -6px rgba(15, 23, 42, 0.1);
-  --workspace-ground: #f5f6f8;
+  /* Apple Spring Motion & Concentric Continuous Radii */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-swiss: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.15);
+  --motion-fast: 140ms;
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-pill: 9999px;
+  --surface-raised: 0 1px 2px rgba(10, 25, 47, 0.04), 0 6px 20px -10px rgba(10, 25, 47, 0.1);
+  --surface-floating: 0 18px 46px -12px rgba(10, 25, 47, 0.2), 0 4px 12px -2px rgba(10, 25, 47, 0.08);
+  --elevation: 0 10px 28px -10px rgba(10, 25, 47, 0.14), 0 2px 6px rgba(10, 25, 47, 0.05);
+  --workspace-ground: #f2f2f7;
 
   /* Semantic Tokens (Tailwind / Component Surface Contract) */
-  --background: #f5f6f8;
+  --background: #f2f2f7;
   --foreground: #0A192F;
   --card-foreground: #0A192F;
   --popover: #ffffff;
   --popover-foreground: #0A192F;
   --primary: #0A192F;
   --primary-foreground: #ffffff;
-  --secondary: #f8f9fb;
+  --secondary: #f5f6fa;
   --secondary-foreground: #0A192F;
-  --accent: #eef4f9;
+  --accent: #edf4fb;
   --accent-foreground: #0A192F;
   --destructive: #9f1239;
   --destructive-foreground: #ffffff;
-  --border: #e2e6ec;
-  --input: #cbd5e1;
-  --ring: #0A192F;
+  --border: rgba(10, 25, 47, 0.09);
+  --input: rgba(10, 25, 47, 0.16);
+  --ring: #144272;
   --muted-foreground: #64748b;
-  --muted-surface: #f1f5f9;
+  --muted-surface: #ebeff5;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -125,18 +139,25 @@
 
 :root[data-theme='dark'],
 .dark {
-  --bg: #111519;
-  --workspace-ground: #111519;
-  --card: #171c22;
-  --card-glass: #171c22;
-  --glass-border: #28313b;
-  --soft: #1d242c;
-  --hover: #242d37;
-  --line: #28313b;
-  --line-strong: #374351;
-  --ink: #f1f5f9;
-  --ink-primary: #f1f5f9;
-  --body: #cbd5e1;
+  --bg: #090d16;
+  --workspace-ground: #090d16;
+  --glass-nav: rgba(16, 22, 34, 0.78);
+  --glass-sidebar: rgba(15, 21, 33, 0.76);
+  --glass-popover: rgba(22, 29, 43, 0.9);
+  --glass-pill: rgba(255, 255, 255, 0.07);
+  --glass-rim: rgba(255, 255, 255, 0.1);
+  --glass-border-subtle: rgba(255, 255, 255, 0.09);
+
+  --card: #141a26;
+  --card-glass: #141a26;
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --soft: #1b2333;
+  --hover: #232d40;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --ink: #f8fafc;
+  --ink-primary: #f8fafc;
+  --body: #d5deea;
   --ink-secondary: #cbd5e1;
   --muted: #94a3b8;
   --ink-muted: #94a3b8;
@@ -145,29 +166,29 @@
   --lime-accent: #72bfe8;
   --focus: #72bfe8;
   --champ-soft: rgba(114, 191, 232, 0.14);
-  --section-tint: #1d242c;
-  --section-ink: #f1f5f9;
-  --surface-raised: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --surface-floating: 0 14px 36px -8px rgba(0, 0, 0, 0.55);
+  --section-tint: #1b2333;
+  --section-ink: #f8fafc;
+  --surface-raised: 0 2px 6px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --surface-floating: 0 20px 48px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 
-  --background: #111519;
-  --foreground: #f1f5f9;
-  --card-foreground: #f1f5f9;
-  --popover: #1a2027;
-  --popover-foreground: #f1f5f9;
+  --background: #090d16;
+  --foreground: #f8fafc;
+  --card-foreground: #f8fafc;
+  --popover: #182030;
+  --popover-foreground: #f8fafc;
   --primary: #72bfe8;
   --primary-foreground: #0A192F;
-  --secondary: #1d242c;
-  --secondary-foreground: #f1f5f9;
-  --accent: #242d37;
-  --accent-foreground: #f1f5f9;
+  --secondary: #1b2333;
+  --secondary-foreground: #f8fafc;
+  --accent: #232d40;
+  --accent-foreground: #f8fafc;
   --destructive: #e11d48;
   --destructive-foreground: #ffffff;
-  --border: #28313b;
-  --input: #374351;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.18);
   --ring: #72bfe8;
   --muted-foreground: #94a3b8;
-  --muted-surface: #1d242c;
+  --muted-surface: #1b2333;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -198,20 +219,25 @@
     font-family: var(--font-sans);
     font-size: 14.5px;
     font-weight: 400;
-    line-height: 1.5;
+    line-height: 1.48;
     color: var(--body);
     background-color: var(--bg);
-    background-image: none;
+    background-image:
+      radial-gradient(920px 420px at 8% -10%, rgba(114, 191, 232, 0.11), transparent 62%),
+      radial-gradient(760px 360px at 94% 0%, rgba(20, 66, 114, 0.06), transparent 60%);
+    background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.006em;
+    letter-spacing: -0.011em;
     caret-color: var(--focus);
   }
   :root[data-theme='dark'] body {
     background-color: var(--bg);
-    background-image: none;
+    background-image:
+      radial-gradient(900px 420px at 12% -10%, rgba(114, 191, 232, 0.09), transparent 60%),
+      radial-gradient(740px 380px at 92% 0%, rgba(20, 66, 114, 0.14), transparent 58%);
   }
   h1,
   h2,
@@ -219,14 +245,14 @@
   h4 {
     font-family: var(--font-display);
     color: var(--ink);
-    font-weight: 600;
-    letter-spacing: -0.022em;
-    line-height: 1.18;
+    font-weight: 650;
+    letter-spacing: -0.028em;
+    line-height: 1.15;
   }
   .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.022em;
-    line-height: 1.18;
+    letter-spacing: -0.028em;
+    line-height: 1.15;
   }
   a {
     color: inherit;
@@ -243,9 +269,9 @@
     -webkit-tap-highlight-color: transparent;
   }
   :focus-visible {
-    outline: 2px solid var(--focus);
+    outline: 2.5px solid var(--focus);
     outline-offset: 2px;
-    border-radius: 5px;
+    border-radius: 10px;
   }
   ::selection {
     background: #0A192F;
@@ -253,7 +279,7 @@
   }
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(15, 42, 51, 0.2) transparent;
+    scrollbar-color: rgba(10, 25, 47, 0.2) transparent;
   }
   .num {
     font-variant-numeric: tabular-nums;

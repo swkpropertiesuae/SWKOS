@@ -38,14 +38,14 @@ export function ProfileAvatar({ name, src, size = 'md', className }: { name: str
   )
 }
 
-const DEFAULT_COVER = 'linear-gradient(135deg, #fbf9f4 0%, #f3eee3 48%, #faf8f2 100%)'
+const DEFAULT_COVER = 'linear-gradient(135deg, #0A192F 0%, #144272 58%, #2f6d96 100%)'
 
 export function ProfileCard({ name, role, avatarSrc, coverSrc, bio, stats, links, primaryAction, secondaryAction, badge, variant = 'full', headingLevel: Heading = 'h3', className }: ProfileCardProps) {
   const actions = (primaryAction || secondaryAction) && (
     <div className={cls('flex items-center gap-2', variant === 'full' && 'w-full [&>*]:flex-1')}>{secondaryAction}{primaryAction}</div>
   )
   const linkRow = links && links.length > 0 && (
-    <ul className="m-0 flex list-none flex-wrap items-center justify-center gap-1 p-0">
+    <ul className="m-0 flex list-none flex-wrap items-center justify-center gap-1.5 p-0">
       {links.map(link => {
         const safeHref = safeExternalUrl(link.href)
         if (!safeHref) return null
@@ -53,7 +53,7 @@ export function ProfileCard({ name, role, avatarSrc, coverSrc, bio, stats, links
         return (
           <li key={link.href}>
             <a href={safeHref} target={/^https?:/i.test(safeHref) ? '_blank' : undefined} rel="noopener noreferrer" aria-label={Icon ? link.label : undefined} title={Icon ? link.label : undefined}
-              className={cls('inline-flex items-center justify-center rounded-full text-[#3d4a51] transition-colors hover:bg-[#eef3f8] hover:text-[#144272]', Icon ? 'size-9' : 'h-8 px-3 text-[12px] font-semibold')}>
+              className={cls('inline-flex items-center justify-center rounded-full border border-line bg-soft text-ink transition-all hover:bg-[#0A192F] hover:text-white hover:border-[#0A192F]', Icon ? 'size-10' : 'h-9 px-3.5 text-[12px] font-semibold')}>
               {Icon ? <Icon size={16} strokeWidth={2} aria-hidden="true" /> : link.label}
             </a>
           </li>
@@ -64,11 +64,11 @@ export function ProfileCard({ name, role, avatarSrc, coverSrc, bio, stats, links
 
   if (variant === 'compact') {
     return (
-      <div className={cls('web-card flex items-center gap-3 p-4', className)}>
+      <div className={cls('web-card flex items-center gap-3.5 p-4', className)}>
         <ProfileAvatar name={name} src={avatarSrc} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <Heading className="m-0 truncate text-[15px] font-medium text-[#0A192F]">{name}</Heading>
-          {role && <span className="truncate text-[12px] text-[#5b676e]">{role}</span>}
+          <Heading className="m-0 truncate text-[15px] font-semibold text-ink">{name}</Heading>
+          {role && <span className="truncate text-[12px] text-muted">{role}</span>}
         </div>
         {badge}
         {linkRow}
@@ -78,25 +78,25 @@ export function ProfileCard({ name, role, avatarSrc, coverSrc, bio, stats, links
   }
 
   return (
-    <div className={cls('web-card overflow-hidden', className)}>
-      <div className="relative h-28" style={{ background: coverSrc ? undefined : DEFAULT_COVER }}>
+    <div className={cls('web-card overflow-hidden flex flex-col', className)}>
+      <div className="relative h-28 shrink-0" style={{ background: coverSrc ? undefined : DEFAULT_COVER }}>
         {coverSrc && <img src={coverSrc} alt="" className="size-full object-cover" />}
-        <div aria-hidden="true" className="bg-arch-grid absolute inset-0" />
-        {badge && <div className="absolute right-3 top-3">{badge}</div>}
+        <div aria-hidden="true" className="absolute inset-0" style={{ background: 'radial-gradient(circle at 88% 12%, rgba(114, 191, 232, 0.34), transparent 55%)' }} />
+        {badge && <div className="absolute right-3.5 top-3.5 flex items-center gap-1.5">{badge}</div>}
       </div>
-      <div className="flex flex-col items-center gap-4 px-6 pb-6 text-center">
-        <ProfileAvatar name={name} src={avatarSrc} size="lg" className="-mt-12 ring-4 ring-white shadow-[0_10px_28px_rgba(15,42,51,0.14)]" />
-        <div className="flex flex-col items-center gap-1.5">
-          <Heading className="m-0 text-[22px] font-medium tracking-[-0.035em] text-[#0A192F]">{name}</Heading>
-          {role && <span className="text-[10.5px] font-medium uppercase tracking-[0.16em] text-[#5b676e]">{role}</span>}
+      <div className="flex flex-1 flex-col items-center gap-4 px-6 pb-6 text-center">
+        <ProfileAvatar name={name} src={avatarSrc} size="lg" className="-mt-14 size-28 ring-4 ring-card shadow-[0_14px_32px_-8px_rgba(10,25,47,0.32)]" />
+        <div className="flex flex-col items-center gap-1">
+          <Heading className="m-0 text-[21px] font-bold tracking-[-0.03em] text-ink">{name}</Heading>
+          {role && <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-eyebrow">{role}</span>}
         </div>
-        {bio && <p className="m-0 max-w-[44ch] text-[14px] leading-relaxed text-[#3d4a51]">{bio}</p>}
+        {bio && <p className="m-0 max-w-[44ch] text-[13.5px] leading-relaxed text-body">{bio}</p>}
         {stats && stats.length > 0 && (
-          <dl className="m-0 grid w-full auto-cols-fr grid-flow-col divide-x divide-[#dce6f0] rounded-2xl border border-[#dce6f0] py-3">
+          <dl className="m-0 mt-auto grid w-full auto-cols-fr grid-flow-col divide-x divide-line rounded-2xl border border-line bg-soft/80 py-3">
             {stats.map(stat => (
-              <div key={stat.label} className="flex flex-col-reverse items-center gap-1 px-2">
-                <dt className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#5b676e]">{stat.label}</dt>
-                <dd className="m-0 text-[17px] font-medium tabular-nums tracking-[-0.02em] text-[#0A192F]">{stat.value}</dd>
+              <div key={stat.label} className="flex flex-col-reverse items-center gap-0.5 px-2">
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{stat.label}</dt>
+                <dd className="m-0 text-[16px] font-bold tabular-nums tracking-[-0.02em] text-ink">{stat.value}</dd>
               </div>
             ))}
           </dl>

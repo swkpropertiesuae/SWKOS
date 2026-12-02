@@ -8,6 +8,7 @@ import { AnimatePresence,motion } from 'motion/react'
 import { FlaskConical,X } from 'lucide-react'
 import { get } from '../../../lib/api'
 import { CHART } from '../../../swk/ui'
+import { StaffPhoto } from '../../../components/ui/staff-photo'
 
 export type Row = Record<string, any> & { id: number; _labels?: Record<string, string>; _title?: string }
 
@@ -46,12 +47,12 @@ export const colorFor = (s: string) => CHART[hash(s) % 6]
 /** Deterministic PRNG so sample data is stable between renders. */
 export function seeded(seed: number) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 
-export function Avatar({ name, size = 30, ring }: { name?: string | null; size?: number; ring?: string }) {
+export function Avatar({ name, email, size = 30, ring }: { name?: string | null; email?: string | null; size?: number; ring?: string }) {
   const n = cleanLabel(name) || 'Unassigned'
   return (
-    <span title={n} aria-label={n} className="inline-grid place-items-center rounded-full font-semibold text-white flex-none select-none"
+    <span title={n} aria-label={n} className="inline-grid place-items-center overflow-hidden rounded-full font-semibold text-white flex-none select-none"
       style={{ width: size, height: size, fontSize: size * 0.38, background: `linear-gradient(140deg, ${colorFor(n)}, #0A192F)`, boxShadow: ring ? `0 0 0 2px #fff, 0 0 0 4px ${ring}` : '0 0 0 2px #fff' }}>
-      {initials(n)}
+      <StaffPhoto email={email} name={n} className="size-full object-cover object-top" fallback={initials(n)} />
     </span>
   )
 }
@@ -60,7 +61,7 @@ export function SamplePill({ title = 'Indicative sample data — not from the da
   return <span title={title} className="swk-pill swk-pill-champ" style={{ height: 20, fontSize: 10.5 }}><FlaskConical size={11} />Sample</span>
 }
 
-/** Accessible slide-in side drawer. */
+/** Accessible slide-in side drawer (iOS Sheet styling). */
 export function Drawer({ open, onClose, title, subtitle, children, width = 460 }: { open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; children: ReactNode; width?: number }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -74,13 +75,13 @@ export function Drawer({ open, onClose, title, subtitle, children, width = 460 }
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true">
-          <motion.div className="absolute inset-0" style={{ background: 'rgba(15,42,51,.42)', backdropFilter: 'blur(3px)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div className="absolute inset-0" style={{ background: 'rgba(10,25,47,.38)', backdropFilter: 'blur(10px) saturate(140%)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.aside ref={ref} tabIndex={-1} className="absolute right-0 top-0 bottom-0 flex flex-col outline-none"
-            style={{ width: `min(${width}px, 100vw)`, background: '#ffffff', borderLeft: '1px solid #dce6f0', boxShadow: '-30px 0 60px -30px rgba(15,42,51,.45)' }}
-            initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', stiffness: 320, damping: 34 }}>
-            <header className="flex items-start justify-between gap-3 px-5 pt-5 pb-4" style={{ borderBottom: '1px solid #eef3f8' }}>
-              <div className="min-w-0"><div className="font-display font-semibold text-[19px] leading-tight" style={{ color: '#0A192F' }}>{title}</div>{subtitle && <div className="text-[12.5px] mt-1" style={{ color: '#5b676e' }}>{subtitle}</div>}</div>
-              <button className="swk-btn swk-btn-ghost" style={{ width: 38, height: 38, padding: 0 }} onClick={onClose} aria-label="Close panel"><X size={16} /></button>
+            style={{ width: `min(${width}px, 100vw)`, background: 'var(--glass-bg-elevated, rgba(255,255,255,0.94))', backdropFilter: 'blur(24px) saturate(180%)', borderLeft: '1px solid var(--glass-border, rgba(10,25,47,0.1))', boxShadow: '-24px 0 60px -24px rgba(10,25,47,.28)' }}
+            initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', stiffness: 340, damping: 34 }}>
+            <header className="flex items-start justify-between gap-3 px-5 pt-5 pb-4" style={{ borderBottom: '1px solid var(--line, #e2e6ec)' }}>
+              <div className="min-w-0"><div className="font-display font-semibold text-[19px] leading-tight" style={{ color: 'var(--ink, #0A192F)' }}>{title}</div>{subtitle && <div className="text-[12.5px] mt-1" style={{ color: 'var(--muted, #5b676e)' }}>{subtitle}</div>}</div>
+              <button className="swk-btn swk-btn-ghost" style={{ width: 38, height: 38, padding: 0, borderRadius: 999 }} onClick={onClose} aria-label="Close panel"><X size={16} /></button>
             </header>
             <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
           </motion.aside>

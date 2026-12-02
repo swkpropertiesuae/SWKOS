@@ -1,6 +1,6 @@
 /* =====================================================================================
-   SWK OS — Odoo / Zoho Institutional Enterprise Shell
-   Single-row 56px Top Bar · Structured 236px Collapsible Sidebar · Flat Workflow Stepper
+   SWK OS — Apple iOS 26 / iPadOS / macOS Liquid Glass Application Shell
+   Translucent Frosted Top Bar · Adaptive Collapsible Sidebar · Concentric Pill Controls
    All rules sit cleanly inside @layer components so Tailwind v4 utilities always win.
    ===================================================================================== */
 
@@ -11,7 +11,7 @@
     flex-direction: column;
     height: 100%;
     min-height: 0;
-    background: var(--bg);
+    background: transparent;
   }
   .swk-main-col {
     position: relative;
@@ -34,14 +34,14 @@
   @media (min-width: 960px) {
     .swk-body.has-sidebar {
       display: grid;
-      grid-template-columns: 236px minmax(0, 1fr);
+      grid-template-columns: 248px minmax(0, 1fr);
       flex: 1;
       min-height: 0;
       overflow: hidden;
-      transition: grid-template-columns 0.18s var(--ease);
+      transition: grid-template-columns 0.24s var(--ease);
     }
     .swk-body.has-sidebar.is-collapsed {
-      grid-template-columns: 64px minmax(0, 1fr);
+      grid-template-columns: 72px minmax(0, 1fr);
     }
   }
 
@@ -49,7 +49,7 @@
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 18px clamp(16px, 2vw, 28px) 84px;
+    padding: 20px clamp(16px, 2.2vw, 32px) 92px;
     position: relative;
     scroll-behavior: smooth;
     min-width: 0;
@@ -67,7 +67,7 @@
     max-width: 100%;
   }
 
-  /* ------------------------------------------------ Enterprise Top Bar (56px, flat hairline) */
+  /* ------------------------------------------------ Liquid Glass Top Navigation Bar (60px) */
   .swk-top {
     position: sticky;
     top: 0;
@@ -75,33 +75,41 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    height: 56px;
-    padding: 0 clamp(14px, 1.8vw, 24px);
-    background: var(--card);
-    border-bottom: 1px solid var(--line);
+    height: 60px;
+    padding: 0 clamp(14px, 2vw, 26px);
+    background: var(--glass-nav);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border-bottom: 1px solid var(--glass-border-subtle);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.35), 0 4px 20px -12px rgba(10, 25, 47, 0.14);
     color: var(--ink);
     flex: none;
   }
   :root[data-theme='dark'] .swk-top {
-    background: var(--card);
-    border-bottom-color: var(--line);
+    background: var(--glass-nav);
+    border-bottom-color: rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 6px 24px -10px rgba(0, 0, 0, 0.45);
   }
   .swk-top-brand {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 4px 6px;
-    border-radius: 7px;
-    transition: background 0.15s var(--ease);
+    gap: 9px;
+    padding: 4px 8px;
+    border-radius: 12px;
+    transition: background 0.18s var(--ease), transform 0.14s var(--ease);
     flex: none;
   }
   .swk-top-brand:hover {
     background: var(--hover);
   }
+  .swk-top-brand:active {
+    transform: scale(0.97);
+  }
   .swk-top-brand .icon {
     height: 30px;
     width: 30px;
     object-fit: contain;
+    border-radius: 8px;
   }
   .swk-top-brand .word {
     height: 24px;
@@ -113,14 +121,14 @@
     flex-direction: column;
     flex: 1 1 auto;
     min-width: 120px;
-    padding-left: 12px;
+    padding-left: 14px;
     border-left: 1px solid var(--line);
   }
   .swk-top-title .crumb {
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--muted);
     white-space: nowrap;
@@ -129,58 +137,61 @@
   }
   .swk-top-title .crumb a {
     color: var(--muted);
-    transition: color 0.14s;
+    transition: color 0.15s;
   }
   .swk-top-title .crumb a:hover {
     color: var(--ink);
   }
   .swk-top-title .crumb b {
     color: var(--ink);
-    font-weight: 600;
+    font-weight: 650;
   }
 
-  /* Header Controls */
+  /* Header Glass Capsules & Controls */
   .swk-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 32px;
-    padding: 0 10px;
-    border-radius: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 9999px;
     font-size: 12px;
     font-weight: 500;
     color: var(--body);
-    background: var(--soft);
+    background: var(--glass-pill);
     border: 1px solid var(--line);
+    box-shadow: inset 0 1px 0 var(--glass-rim);
     white-space: nowrap;
   }
   .swk-chip b {
     color: var(--ink);
-    font-weight: 600;
+    font-weight: 650;
   }
   .swk-chip .dot {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
     border-radius: 999px;
-    background: var(--emerald);
+    background: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
   }
 
   .swk-search-pill {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    height: 34px;
-    padding: 0 10px;
-    min-width: 160px;
+    height: 36px;
+    padding: 0 12px 0 13px;
+    min-width: 174px;
     flex: none;
     white-space: nowrap;
-    border-radius: 7px;
-    border: 1px solid var(--line-strong);
-    background: var(--soft);
+    border-radius: 9999px;
+    border: 1px solid var(--line);
+    background: var(--glass-pill);
+    box-shadow: inset 0 1px 0 var(--glass-rim), 0 1px 2px rgba(10, 25, 47, 0.04);
     color: var(--muted);
     font-size: 13px;
     cursor: pointer;
-    transition: border-color 0.14s var(--ease), color 0.14s var(--ease), background 0.14s var(--ease);
+    transition: border-color 0.18s var(--ease), color 0.18s var(--ease), background 0.18s var(--ease), box-shadow 0.18s var(--ease);
   }
   .swk-search-pill span {
     overflow: hidden;
@@ -189,18 +200,19 @@
     max-width: 140px;
   }
   .swk-search-pill:hover {
-    border-color: var(--ink);
+    border-color: var(--line-strong);
     background: var(--card);
     color: var(--ink);
+    box-shadow: 0 4px 12px -4px rgba(10, 25, 47, 0.12);
   }
   .swk-search-pill kbd {
     margin-left: auto;
     font: 600 10px var(--font-mono);
-    background: var(--card);
+    background: var(--soft);
     color: var(--muted);
     border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 1px 5px;
+    border-radius: 9999px;
+    padding: 2px 7px;
     white-space: nowrap;
     flex: none;
   }
@@ -213,30 +225,35 @@
   .swk-tbtn,
   .swk-menu-btn {
     position: relative;
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     display: grid;
     place-items: center;
-    border-radius: 7px;
+    border-radius: 9999px;
     border: 1px solid var(--line);
-    background: var(--card);
+    background: var(--glass-pill);
+    box-shadow: inset 0 1px 0 var(--glass-rim);
     color: var(--body);
     cursor: pointer;
     flex: none;
-    transition: background 0.14s var(--ease), border-color 0.14s var(--ease), color 0.14s var(--ease);
+    transition: background 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.14s var(--ease);
   }
   .swk-tbtn:hover,
   .swk-menu-btn:hover {
-    background: var(--hover);
+    background: var(--card);
     border-color: var(--line-strong);
     color: var(--ink);
   }
+  .swk-tbtn:active,
+  .swk-menu-btn:active {
+    transform: scale(0.93);
+  }
   .swk-tbtn .count {
     position: absolute;
-    top: -4px;
-    right: -4px;
-    min-width: 17px;
-    height: 17px;
+    top: -3px;
+    right: -3px;
+    min-width: 18px;
+    height: 18px;
     padding: 0 4px;
     border-radius: 999px;
     display: grid;
@@ -244,8 +261,9 @@
     font-size: 10px;
     font-weight: 700;
     color: #ffffff;
-    background: var(--signal);
+    background: #e11d48;
     border: 2px solid var(--card);
+    box-shadow: 0 2px 6px rgba(225, 29, 72, 0.35);
   }
   .swk-menu-btn {
     display: none;
@@ -256,64 +274,71 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 34px;
-    padding: 0 13px;
-    border-radius: 7px;
-    border: 1px solid #0A192F;
-    background: #0A192F;
+    height: 36px;
+    padding: 0 15px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: linear-gradient(180deg, #132d52 0%, #0A192F 100%);
     color: #ffffff;
     font-size: 12.5px;
     font-weight: 600;
-    letter-spacing: 0.01em;
+    letter-spacing: -0.005em;
     cursor: pointer;
     flex: none;
     white-space: nowrap;
-    transition: background 0.14s var(--ease), border-color 0.14s var(--ease);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 12px -4px rgba(10, 25, 47, 0.45);
+    transition: transform 0.14s var(--ease), box-shadow 0.18s var(--ease), filter 0.18s var(--ease);
   }
   .swk-create:hover {
-    background: #12284a;
-    border-color: #12284a;
+    filter: brightness(1.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 18px -6px rgba(10, 25, 47, 0.5);
+  }
+  .swk-create:active {
+    transform: scale(0.96);
   }
   :root[data-theme='dark'] .swk-create {
-    background: #72bfe8;
-    border-color: #72bfe8;
+    background: linear-gradient(180deg, #87ccf0 0%, #5bb2e0 100%);
+    border-color: rgba(255, 255, 255, 0.24);
     color: #0A192F;
   }
   :root[data-theme='dark'] .swk-create:hover {
-    background: #a9cfe9;
-    border-color: #a9cfe9;
+    filter: brightness(1.06);
   }
 
   .swk-avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 7px;
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
     display: grid;
     place-items: center;
     flex: none;
-    font-weight: 600;
+    font-weight: 650;
     font-size: 12px;
     color: #ffffff;
-    background: #0A192F;
-    border: 1px solid var(--line-strong);
+    background: linear-gradient(145deg, #144272, #0A192F);
+    border: 2px solid var(--card);
+    box-shadow: 0 0 0 1px var(--line-strong), 0 3px 10px -4px rgba(10, 25, 47, 0.35);
     overflow: hidden;
     padding: 0;
-    transition: border-color 0.14s var(--ease);
+    transition: transform 0.15s var(--ease), box-shadow 0.18s var(--ease);
   }
   .swk-avatar:hover {
-    border-color: var(--logo-gold);
+    transform: scale(1.04);
+    box-shadow: 0 0 0 2px var(--logo-gold), 0 6px 14px -4px rgba(10, 25, 47, 0.3);
   }
 
-  /* Dropdown Menus */
+  /* Liquid Glass Popover Menus */
   .swk-menu {
     position: absolute;
     right: 0;
-    top: calc(100% + 6px);
-    min-width: 268px;
-    max-width: min(380px, calc(100vw - 24px));
-    padding: 5px;
-    border-radius: 10px;
-    background: var(--popover);
+    top: calc(100% + 8px);
+    min-width: 276px;
+    max-width: min(390px, calc(100vw - 24px));
+    padding: 6px;
+    border-radius: 20px;
+    background: var(--glass-popover);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
     border: 1px solid var(--line);
     z-index: 80;
     box-shadow: var(--surface-floating);
@@ -322,9 +347,9 @@
   .swk-menu button.item {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 7px 9px;
-    border-radius: 6px;
+    gap: 11px;
+    padding: 8px 10px;
+    border-radius: 13px;
     font-size: 13px;
     font-weight: 500;
     color: var(--ink);
@@ -334,7 +359,7 @@
     cursor: pointer;
     text-align: start;
     text-decoration: none;
-    transition: background 0.12s var(--ease), color 0.12s var(--ease);
+    transition: background 0.14s var(--ease), color 0.14s var(--ease), transform 0.12s var(--ease);
   }
   .swk-menu a:hover,
   .swk-menu button.item:hover {
@@ -342,15 +367,15 @@
     color: var(--ink);
   }
   .swk-menu .ic {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
     display: grid;
     place-items: center;
     background: var(--soft);
     color: var(--ink);
     flex: none;
-    transition: background 0.14s, color 0.14s;
+    transition: background 0.16s, color 0.16s;
   }
   .swk-menu a:hover .ic,
   .swk-menu button.item:hover .ic {
@@ -370,13 +395,15 @@
   .swk-menu .sep {
     height: 1px;
     background: var(--line);
-    margin: 5px 4px;
+    margin: 6px 6px;
   }
 
-  /* ------------------------------------------------ Enterprise Collapsible Left Sidebar */
+  /* ------------------------------------------------ iPadOS / macOS Frosted Translucent Sidebar */
   .swk-app-sidebar {
-    background: var(--soft);
-    border-right: 1px solid var(--line);
+    background: var(--glass-sidebar);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border-right: 1px solid var(--glass-border-subtle);
     color: var(--ink);
     display: flex;
     flex-direction: column;
@@ -389,8 +416,8 @@
   .swk-sidebar-nav {
     display: flex;
     flex-direction: column;
-    padding: 10px 10px 24px;
-    gap: 4px;
+    padding: 12px 12px 28px;
+    gap: 5px;
     min-width: 0;
   }
   .swk-sidebar-head {
@@ -398,22 +425,23 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    padding: 2px 2px 8px;
+    padding: 2px 2px 10px;
     border-bottom: 1px solid var(--line);
-    margin-bottom: 4px;
+    margin-bottom: 6px;
   }
   .swk-sidebar-back {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 600;
     color: var(--body);
-    padding: 5px 9px;
-    border-radius: 6px;
+    padding: 6px 11px;
+    border-radius: 9999px;
     background: var(--card);
     border: 1px solid var(--line);
-    transition: background 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
+    box-shadow: 0 1px 2px rgba(10, 25, 47, 0.04);
+    transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
   }
   .swk-sidebar-back:hover {
     background: #0A192F;
@@ -421,9 +449,9 @@
     border-color: #0A192F;
   }
   .swk-sidebar-collapse-btn {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
     border: 1px solid var(--line);
     background: var(--card);
     color: var(--body);
@@ -431,7 +459,7 @@
     place-items: center;
     cursor: pointer;
     flex: none;
-    transition: background 0.14s, color 0.14s, border-color 0.14s;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
   }
   .swk-sidebar-collapse-btn:hover {
     background: var(--hover);
@@ -441,39 +469,39 @@
   .swk-sidebar-group {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
   }
   .swk-sidebar-group-label {
     display: flex;
     align-items: center;
     gap: 7px;
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
-    padding: 8px 8px 5px;
+    padding: 8px 10px 5px;
   }
   .swk-sidebar-link {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 9px;
-    padding: 7px 10px;
-    border-radius: 7px;
-    font-size: 13px;
+    gap: 10px;
+    padding: 8.5px 12px;
+    border-radius: 12px;
+    font-size: 13.5px;
     font-weight: 500;
     color: var(--body);
     background: transparent;
     border: 1px solid transparent;
     text-decoration: none;
-    transition: background 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
+    transition: background 0.16s var(--ease), color 0.16s var(--ease), box-shadow 0.16s var(--ease), transform 0.12s var(--ease);
     min-width: 0;
   }
   .swk-sidebar-link svg {
     flex: none;
     color: var(--muted);
-    transition: color 0.14s var(--ease);
+    transition: color 0.16s var(--ease);
   }
   .swk-sidebar-link:hover {
     background: var(--hover);
@@ -483,18 +511,20 @@
     color: var(--ink);
   }
   .swk-sidebar-link.active {
-    background: #0A192F;
+    background: linear-gradient(180deg, #132c50 0%, #0A192F 100%);
     color: #ffffff;
-    border-color: #0A192F;
+    border-color: rgba(255, 255, 255, 0.1);
     font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 16px -8px rgba(10, 25, 47, 0.55);
   }
   .swk-sidebar-link.active svg {
     color: #72bfe8;
   }
   :root[data-theme='dark'] .swk-sidebar-link.active {
-    background: rgba(114, 191, 232, 0.16);
+    background: rgba(114, 191, 232, 0.18);
     color: #f8fafc;
-    border-color: rgba(114, 191, 232, 0.45);
+    border-color: rgba(114, 191, 232, 0.36);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
   .swk-sidebar-link-tx {
     white-space: nowrap;
@@ -507,15 +537,15 @@
     font-size: 10px;
     font-weight: 600;
     font-family: var(--font-mono);
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: rgba(15, 42, 51, 0.06);
+    padding: 2px 6px;
+    border-radius: 9999px;
+    background: rgba(10, 25, 47, 0.06);
     color: var(--muted);
     flex: none;
   }
   .swk-sidebar-link.active .swk-sidebar-step-badge {
-    background: rgba(255, 255, 255, 0.14);
-    color: #e6c67c;
+    background: rgba(255, 255, 255, 0.16);
+    color: #bde2f7;
   }
   .swk-app-sidebar.is-collapsed .swk-sidebar-group-label,
   .swk-app-sidebar.is-collapsed .swk-sidebar-link-tx,
@@ -524,20 +554,20 @@
   }
   .swk-app-sidebar.is-collapsed .swk-sidebar-link {
     justify-content: center;
-    padding: 9px;
+    padding: 10px;
   }
   .swk-app-sidebar.is-collapsed .swk-sidebar-head {
     flex-direction: column;
   }
 
-  /* ------------------------------------------------ Inline Workflow Stepper (Flat Enterprise Bar) */
+  /* ------------------------------------------------ Inline Workflow Stepper (iOS Capsule Bar) */
   .swk-workflow-bar {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 6px 10px;
-    margin-bottom: 14px;
-    border-radius: 8px;
+    margin-bottom: 16px;
+    border-radius: 16px;
     background: var(--card);
     border: 1px solid var(--line);
     box-shadow: var(--surface-raised);
@@ -558,17 +588,17 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 30px;
-    padding: 0 10px;
-    border-radius: 6px;
-    font-size: 12px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 9999px;
+    font-size: 12.5px;
     font-weight: 500;
     color: var(--body);
     background: transparent;
     border: 1px solid transparent;
     white-space: nowrap;
     flex: none;
-    transition: background 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
+    transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
   }
   .swk-wf-pill:hover {
     background: var(--hover);
@@ -579,6 +609,7 @@
     color: #ffffff;
     border-color: #0A192F;
     font-weight: 600;
+    box-shadow: 0 4px 10px -4px rgba(10, 25, 47, 0.45);
   }
   :root[data-theme='dark'] .swk-wf-pill.active {
     background: #72bfe8;
@@ -590,19 +621,19 @@
     place-items: center;
     width: 18px;
     height: 18px;
-    border-radius: 4px;
+    border-radius: 9999px;
     font-size: 10px;
-    font-weight: 600;
+    font-weight: 650;
     font-family: var(--font-mono);
     background: var(--soft);
     color: var(--ink);
   }
   .swk-wf-pill.active .swk-wf-num {
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.2);
     color: #ffffff;
   }
   :root[data-theme='dark'] .swk-wf-pill.active .swk-wf-num {
-    background: rgba(15, 42, 51, 0.2);
+    background: rgba(10, 25, 47, 0.2);
     color: #0A192F;
   }
   .swk-wf-nav {
@@ -617,8 +648,8 @@
   /* ------------------------------------------------ Coordinated Desktop Bottom-Right Dock Rail */
   .swk-dock-rail {
     position: fixed;
-    bottom: 16px;
-    right: 20px;
+    bottom: 18px;
+    right: 22px;
     z-index: 65;
     display: none;
     align-items: flex-end;
@@ -634,36 +665,37 @@
     }
   }
 
-  /* ------------------------------------------------ Live Notifications (Clean Enterprise Toast Cards) */
+  /* ------------------------------------------------ Live Notifications (iOS Glass Notification Banners) */
   .swk-live-stack {
     position: fixed;
-    top: 66px;
+    top: 70px;
     right: 16px;
     z-index: 120;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    width: min(376px, calc(100vw - 32px));
+    gap: 10px;
+    width: min(382px, calc(100vw - 32px));
     pointer-events: none;
   }
   .swk-live-card {
     pointer-events: auto;
     position: relative;
     display: flex;
-    background: var(--card);
+    background: var(--glass-popover);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
     border: 1px solid var(--line);
-    border-left: 3px solid #0A192F;
-    border-radius: 8px;
+    border-radius: 20px;
     box-shadow: var(--surface-floating);
     overflow: hidden;
   }
   .swk-live-body {
     flex: 1;
     display: flex;
-    gap: 11px;
+    gap: 12px;
     align-items: flex-start;
     text-align: left;
-    padding: 12px 34px 12px 12px;
+    padding: 13px 36px 13px 14px;
     background: transparent;
     border: 0;
     cursor: pointer;
@@ -671,13 +703,14 @@
   }
   .swk-live-ic {
     flex: none;
-    width: 32px;
-    height: 32px;
-    border-radius: 7px;
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
     display: grid;
     place-items: center;
-    background: #0A192F;
+    background: linear-gradient(145deg, #144272, #0A192F);
     color: #72bfe8;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
   .swk-live-tx {
     display: grid;
@@ -685,8 +718,8 @@
     min-width: 0;
   }
   .swk-live-tx b {
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 13.5px;
+    font-weight: 650;
     color: var(--ink);
     line-height: 1.3;
   }
@@ -699,20 +732,20 @@
     font-style: normal;
     font-size: 10.5px;
     color: var(--emerald);
-    font-weight: 600;
+    font-weight: 650;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     margin-top: 2px;
   }
   .swk-live-x {
     position: absolute;
-    top: 8px;
-    right: 8px;
+    top: 10px;
+    right: 10px;
     width: 24px;
     height: 24px;
-    border-radius: 5px;
+    border-radius: 9999px;
     border: 0;
-    background: transparent;
+    background: var(--soft);
     color: var(--muted);
     cursor: pointer;
     display: grid;
@@ -724,7 +757,7 @@
     color: var(--ink);
   }
 
-  /* ------------------------------------------------ Responsive Breakpoints & Mobile Drawer */
+  /* ------------------------------------------------ Responsive Breakpoints & Slide-Over Glass Drawer */
   .swk-sb-scrim {
     display: none;
   }
@@ -747,25 +780,30 @@
       left: 0;
       top: 0;
       bottom: 0;
-      width: min(296px, 86vw);
+      width: min(304px, 86vw);
       z-index: 95;
       transform: translateX(-105%);
-      transition: transform 0.2s var(--ease);
+      transition: transform 0.28s var(--ease);
       border-right: 1px solid var(--line);
-      background: var(--card);
+      background: var(--glass-popover);
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+      border-radius: 0 24px 24px 0;
       box-shadow: none;
       padding-top: env(safe-area-inset-top, 0px);
     }
     .swk-body.sb-open .swk-app-sidebar {
       transform: translateX(0);
-      box-shadow: 0 18px 48px rgba(15, 23, 42, 0.25);
+      box-shadow: 0 24px 60px rgba(10, 25, 47, 0.32);
     }
     .swk-body.sb-open .swk-sb-scrim {
       display: block;
       position: fixed;
       inset: 0;
       z-index: 90;
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(10, 25, 47, 0.36);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
     }
     .swk-sidebar-head .swk-sidebar-collapse-btn {
       display: none;
