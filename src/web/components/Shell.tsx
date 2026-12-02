@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Edit3,
   Languages,
   LayoutGrid,
   LifeBuoy,
@@ -21,6 +22,7 @@ import {
   MessagesSquare,
   Mic,
   MicOff,
+  Moon,
   Navigation,
   Palette,
   PanelLeftClose,
@@ -33,6 +35,8 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Sun,
+  Timer,
   UserRound,
   Wrench,
   X,
@@ -52,6 +56,7 @@ import { ChatDock } from './ChatDock'
 import { StaffPhoto } from './ui/staff-photo'
 import { SwissAtmosphereBackdrop } from './ui/ShaderBackground'
 import { CustomiseUiDrawer } from './CustomiseUiDrawer'
+import { PageSectionEditor, TOGGLE_SWK_PAGE_EDIT } from './PageSectionEditor'
 import { PinnedQuickDock } from './PinnedQuickDock'
 import { FloatingQuickPad } from './FloatingQuickPad'
 import { MobileTabBar } from './MobileTabBar'
@@ -494,10 +499,28 @@ export function Shell() {
     .join('')
   const isFieldOrVoicePath = loc.pathname === '/reception-qr' || loc.pathname.startsWith('/field-duty') || loc.pathname === '/field-live' || loc.pathname.startsWith('/phone') || loc.pathname.startsWith('/utilities')
   const activeCall = sipSnap.activeCall
+  const canCustomise = Boolean(meta?.canCustomise)
+
+  const [sessionSec, setSessionSec] = useState(0)
+  useEffect(() => {
+    if (!isStaff || mustChangePw) return
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setSessionSec(s => s + 30)
+    }, 30_000)
+    return () => window.clearInterval(id)
+  }, [isStaff, mustChangePw])
+  const sessionLabel = sessionSec >= 3600
+    ? `${Math.floor(sessionSec / 3600)}h ${Math.floor((sessionSec % 3600) / 60)}m`
+    : `${Math.floor(sessionSec / 60)}m`
+
+  const darkHeader =
+    uiCustom.isCustomDomActive
+      ? isColorDark(uiCustom.prefs.colors.headerBg)
+      : uiCustom.darkMode
 
   return (
     <div className="swk-app">
-      <SwissAtmosphereBackdrop />
+      <SwissAtmosphereBackdrop variant="os" enabled={uiCustom.prefs.layout.ambientMotion !== false} />
       <div className="swk-main-col">
         <header className="swk-top no-print">
           {!isHome && !!here && (
@@ -507,14 +530,10 @@ export function Shell() {
           )}
           <BackButton startPage={startPage} />
           <Link to={startPage} className="swk-top-brand" aria-label="SWK Properties OS, start page">
-            <img className="icon md:hidden" src={uiCustom.isCustomDomActive && isColorDark(uiCustom.prefs.colors.headerBg) ? BRAND.iconDark : BRAND.icon} alt="SWK Properties" />
+            <img className="icon md:hidden" src={darkHeader ? BRAND.iconDark : BRAND.icon} alt="SWK Properties" />
             <img
               className="word swk-hide-sm"
-              src={
-                uiCustom.isCustomDomActive && isColorDark(uiCustom.prefs.colors.headerBg)
-                  ? BRAND.logoDark
-                  : BRAND.logoLight
-              }
+              src={darkHeader ? BRAND.logoDark : BRAND.logoLight}
               alt="SWK Properties"
             />
           </Link>
@@ -552,21 +571,57 @@ export function Shell() {
 
           <div className="hidden md:block flex-1" />
           <DubaiClock />
+          {isStaff && !mustChangePw && (
+            <button
+              type="button"
+              className="swk-tbtn hidden 2xl:inline-flex items-center !w-auto px-2.5 gap-1.5"
+              onClick={() => lockScreenNow('manual')}
+              title="Active session timer — click to lock screen"
+              aria-label="Lock SWK OS screen"
+            >
+              <Timer size={14} className="text-[#144272] dark:text-[#72bfe8]" />
+              <span className="font-mono-num text-[11.5px] font-bold">{sessionLabel}</span>
+              <Lock size={12} className="opacity-70" />
+            </button>
+          )}
           <button type="button" className="swk-search-pill" onClick={() => setPalette(true)} aria-label="Search (Ctrl K)">
             <Search size={15} />
-            <span className="swk-hide-sm">Search leads, properties…</span>
+            <span className="swk-hide-sm">Search…</span>
             <kbd>Ctrl K</kbd>
           </button>
           {!mustChangePw && (
             <button
               type="button"
-              className="swk-tbtn swk-hide-sm !inline-flex items-center !w-auto px-3 gap-1.5"
+              className="swk-tbtn swk-hide-sm !inline-flex items-center !w-auto px-2.5 gap-1.5"
               onClick={uiCustom.toggleDrawer}
               aria-label="Customise UI (Alt+U)"
               title="Customise UI — Colors, Fonts, Highlights, Pin & Drag (Alt+U)"
             >
-              <Palette size={16} />
-              <span className="hidden xl:inline text-[12px] font-semibold">Customise UI</span>
+              <Palette size={15} />
+              <span className="hidden xl:inline text-[11.5px] font-semibold">Customise</span>
+            </button>
+          )}
+          {!mustChangePw && canCustomise && (
+            <button
+              type="button"
+              className="swk-tbtn swk-hide-sm !inline-flex items-center !w-auto px-2.5 gap-1.5"
+              onClick={() => window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT))}
+              aria-label="Edit page"
+              title="Page Builder — hide/rename sections, add Excel sheets, tables, dashboards & draggable sticky notes"
+            >
+              <Edit3 size={15} />
+              <span className="hidden 2xl:inline text-[11.5px] font-semibold">Edit page</span>
+            </button>
+          )}
+          {!mustChangePw && (
+            <button
+              type="button"
+              className="swk-tbtn swk-hide-sm"
+              onClick={uiCustom.toggleDarkQuick}
+              title={uiCustom.darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label="Toggle theme"
+            >
+              {uiCustom.darkMode ? <Sun size={15} /> : <Moon size={15} />}
             </button>
           )}
           {!mustChangePw && <ChatNotifier />}
@@ -598,7 +653,7 @@ export function Shell() {
                   {isStaff && (
                     <>
                       <button type="button" className="item" onClick={() => { setUserMenu(false); lockScreenNow('manual') }}>
-                        <span className="ic"><Lock size={16} /></span>Lock screen
+                        <span className="ic"><Lock size={16} /></span>Lock screen ({sessionLabel})
                       </button>
                       <button type="button" className="item" onClick={() => { setUserMenu(false); openManageLockPin() }}>
                         <span className="ic"><ShieldCheck size={16} /></span>Local lock PIN
@@ -612,8 +667,18 @@ export function Shell() {
                     <span className="ic"><Languages size={16} /></span>Language &amp; preferences
                   </Link>
                   {!mustChangePw && (
+                    <button type="button" className="item" onClick={() => { setUserMenu(false); uiCustom.toggleDarkQuick() }}>
+                      <span className="ic">{uiCustom.darkMode ? <Sun size={16} /> : <Moon size={16} />}</span>{uiCustom.darkMode ? 'Light mode' : 'Dark mode'}
+                    </button>
+                  )}
+                  {!mustChangePw && (
                     <button type="button" className="item" onClick={() => { setUserMenu(false); uiCustom.openDrawer() }}>
                       <span className="ic"><Palette size={16} /></span>Customise UI (Colors, Fonts &amp; Pins)
+                    </button>
+                  )}
+                  {!mustChangePw && canCustomise && (
+                    <button type="button" className="item" onClick={() => { setUserMenu(false); window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT)) }}>
+                      <span className="ic"><Edit3 size={16} /></span>Edit this page (Page Builder)
                     </button>
                   )}
                   <Link to="/mobile-apps" onClick={() => setUserMenu(false)} onMouseEnter={() => preloadRoute('/mobile-apps')}>
@@ -701,9 +766,13 @@ export function Shell() {
           {!isHome && <AppSidebar pathname={loc.pathname} collapsed={collapsed} onToggle={toggleSidebar} onCloseMobile={() => setDrawer(false)} />}
           <main className="swk-main" id="main">
             {!isHome && <WorkflowStepper pathname={loc.pathname} />}
-            <motion.div key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
-              <Outlet context={{ openGuide: () => setGuide(true), openSearch: () => setPalette(true), logout }} />
-            </motion.div>
+            <div className="w-full max-w-[1360px] mx-auto">
+              <motion.div key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
+                <PageSectionEditor>
+                  <Outlet context={{ openGuide: () => setGuide(true), openSearch: () => setPalette(true), logout }} />
+                </PageSectionEditor>
+              </motion.div>
+            </div>
           </main>
         </div>
 

@@ -102,6 +102,7 @@ const AiCaseStudyPage = lazy(() => import('./pages/swk/AiCaseStudyPage'))
 const DubaiAgencyHubPage = lazy(() => import('./pages/swk/DubaiAgencyHubPage'))
 const MobileAppsPage = lazy(() => import('./pages/swk/MobileAppsPage'))
 const CustomiseUiPage = lazy(() => import('./pages/swk/CustomiseUiPage'))
+const CustomModulePage = lazy(() => import('./pages/swk/CustomModulePage'))
 
 function Guard({ module, children }: { module: string; children: ReactNode }) {
   const { can, me } = useMeta()
@@ -357,6 +358,7 @@ export default function App() {
           <Route path="/hr/wps" element={<Guard module="hr"><WpsPage /></Guard>} />
           <Route path="/compliance" element={<Guard module="compliance"><CompliancePage /></Guard>} />
           <Route path="/admin/backup" element={<Guard module="admin"><BackupPage /></Guard>} />
+          <Route path="/custom/:slug" element={<StaffGuard><CustomModulePage /></StaffGuard>} />
           <Route path="/print/:entity/:id" element={<PrintPage />} />
           <Route path="*" element={<ErrorBox error={new Error('Page not found')} />} />
         </Route>

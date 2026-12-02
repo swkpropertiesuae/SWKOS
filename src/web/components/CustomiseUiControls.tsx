@@ -6,6 +6,8 @@ import {
   Check,
   Crown,
   Download,
+  Edit3,
+  EyeOff,
   GripVertical,
   Move,
   Palette,
@@ -24,6 +26,7 @@ import {
 import { useMeta } from '../lib/meta'
 import { useUiCustomization } from '../lib/uiCustomization'
 import { findNav, isNavItemVisible, launcherApps, navSections } from '../swk/nav'
+import { TOGGLE_SWK_PAGE_EDIT } from './PageSectionEditor'
 import {
   UI_FONT_CATALOG,
   UI_PRESETS,
@@ -34,7 +37,7 @@ import {
 } from '@shared/ui-customization'
 import { useNavLayout } from '../lib/navLayout'
 
-type TabKey = 'colors' | 'fonts' | 'highlight' | 'pins' | 'save'
+type TabKey = 'colors' | 'fonts' | 'highlight' | 'pins' | 'menu' | 'save'
 
 const COLOR_GROUPS: Array<{
   title: string
@@ -248,6 +251,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
     { id: 'fonts', label: 'Fonts & Size', icon: Type },
     { id: 'highlight', label: 'Highlight', icon: Sparkles },
     { id: 'pins', label: 'Pins & Drag', icon: Pin },
+    { id: 'menu', label: 'Menu', icon: EyeOff },
     { id: 'save', label: 'Save & Sync', icon: Save },
   ]
 
@@ -268,10 +272,10 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
               role="tab"
               aria-selected={active}
               onClick={() => setTab(t.id)}
-              className={`inline-flex flex-1 min-w-[78px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11.5px] font-bold transition-all cursor-pointer border-0 ${
+              className={`inline-flex flex-1 min-w-[74px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11.5px] font-bold transition-all cursor-pointer border-0 ${
                 active
-                  ? 'bg-[#0a0b0e] text-[#b3dcf4] shadow-sm'
-                  : 'bg-transparent text-[#3f4450] hover:bg-white hover:text-[#0a0b0e]'
+                  ? 'bg-[#0A192F] text-[#b3dcf4] shadow-sm'
+                  : 'bg-transparent text-[#3f4450] hover:bg-white hover:text-[#0A192F]'
               }`}
             >
               <t.icon size={13} />
@@ -294,7 +298,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.setMode(m)}
                   className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] border cursor-pointer ${
                     ui.prefs.mode === m
-                      ? 'bg-[#0a0b0e] text-[#b3dcf4] border-[#72bfe8]'
+                      ? 'bg-[#0A192F] text-[#b3dcf4] border-[#72bfe8]'
                       : 'bg-white text-[#3f4450] border-black/10 hover:border-black/30'
                   }`}
                 >
@@ -305,9 +309,32 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
             <button
               type="button"
               onClick={ui.autoFixContrast}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#72bfe8]/60 bg-[#fbf6ea] px-3 py-1 text-[11px] font-bold text-[#7c5615] cursor-pointer hover:bg-[#72bfe8] hover:text-[#0a0b0e]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#72bfe8]/60 bg-[#eaf3fb] px-3 py-1 text-[11px] font-bold text-[#144272] cursor-pointer hover:bg-[#144272] hover:text-white"
             >
               <Wand2 size={12} /> Auto-Fix Text Contrast
+            </button>
+          </div>
+
+          {/* Ambient Motion + Page Builder Launchpad */}
+          <div className="rounded-2xl border border-[#144272]/20 bg-[#f3f7fb] p-3 space-y-2.5">
+            <label className="flex items-center justify-between gap-2 text-xs font-bold text-[#0A192F] cursor-pointer">
+              <span>Floating Frosted Glass Ambient Motion</span>
+              <input
+                type="checkbox"
+                checked={ui.prefs.layout.ambientMotion !== false}
+                onChange={e => ui.updateLayout({ ambientMotion: e.target.checked })}
+                className="size-4 accent-[#144272]"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                ui.closeDrawer()
+                window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT))
+              }}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-[#0A192F] hover:bg-[#144272] text-white px-3.5 py-2 text-xs font-bold cursor-pointer border-0 transition"
+            >
+              <Edit3 size={13} /> Open Page Builder (Edit Active Page)
             </button>
           </div>
 
@@ -326,14 +353,14 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.applyPreset(p.id)}
                     className={`flex items-center justify-between gap-3 rounded-2xl border p-3 text-left transition-all cursor-pointer ${
                       selected
-                        ? 'border-[#72bfe8] bg-[#fbf6ea] ring-2 ring-[#72bfe8]/40'
+                        ? 'border-[#144272] bg-[#eaf3fb] ring-2 ring-[#72bfe8]/40'
                         : 'border-black/10 bg-white hover:border-[#72bfe8]/60'
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-[#0a0b0e]">
                         <span className="truncate">{p.name}</span>
-                        {selected && <Check size={13} className="text-[#1e6b43] shrink-0" />}
+                        {selected && <Check size={13} className="text-[#166534] shrink-0" />}
                       </div>
                       <div className="mt-0.5 text-[11px] text-[#5c6270] line-clamp-1">{p.tagline}</div>
                     </div>
@@ -371,7 +398,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.updateColors({ bgStyle: val })}
                   className={`rounded-xl border px-2 py-2 text-[11.5px] font-bold cursor-pointer ${
                     ui.prefs.colors.bgStyle === val
-                      ? 'bg-[#0a0b0e] text-[#b3dcf4] border-[#72bfe8]'
+                      ? 'bg-[#0A192F] text-[#b3dcf4] border-[#72bfe8]'
                       : 'bg-white text-[#3f4450] border-black/10'
                   }`}
                 >
@@ -399,6 +426,49 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ================================================= TAB 5: MENU VISIBILITY */}
+      {tab === 'menu' && (
+        <div className="space-y-3">
+          <p className="m-0 rounded-2xl border border-black/10 bg-[#f3f7fb] p-3 text-[11.5px] text-[#475569] leading-relaxed">
+            Untick any module or screen below to hide it from non-Owner staff menus and launcher tiles. Owners always retain access so you can restore any screen at any time.
+          </p>
+          <div className="space-y-2 max-h-[52vh] overflow-y-auto pe-1">
+            {navSections().map(sec => {
+              const hiddenList = ui.prefs.pinning.hiddenNav ?? []
+              const appHidden = hiddenList.includes(`app:${sec.key}`)
+              return (
+                <div key={sec.key} className="rounded-2xl border border-black/10 bg-white p-3 space-y-1.5">
+                  <label className="flex items-center gap-2 text-xs font-bold text-[#0A192F] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={!appHidden}
+                      onChange={() => ui.toggleHiddenNav(`app:${sec.key}`)}
+                      className="size-4 accent-[#144272]"
+                    />
+                    <span>{sec.label}</span>
+                  </label>
+                  {!appHidden && sec.items.length > 0 && (
+                    <div className="grid gap-1 ps-6 pt-1">
+                      {sec.items.map(item => (
+                        <label key={item.to} className="flex items-center gap-2 text-[11.5px] text-[#334155] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={!hiddenList.includes(item.to)}
+                            onChange={() => ui.toggleHiddenNav(item.to)}
+                            className="size-3.5 accent-[#144272]"
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
         </div>
       )}
 

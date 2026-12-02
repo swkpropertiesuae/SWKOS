@@ -69,6 +69,9 @@ interface UiCustomizationCtx {
   canUndo: boolean
   drawerOpen: boolean
   isCustomDomActive: boolean
+  darkMode: boolean
+  toggleDarkQuick: () => void
+  toggleHiddenNav: (key: string) => void
   lookupEntityModule: (entityKey: string) => string | undefined
   openDrawer: () => void
   closeDrawer: () => void
@@ -130,6 +133,9 @@ const MANAGED_CSS_VARS = [
   '--workspace-ground',
   '--card',
   '--card-glass',
+  '--swk-glass-bg',
+  '--glass-nav',
+  '--glass-sidebar',
   '--line',
   '--line-strong',
   '--soft',
@@ -145,6 +151,7 @@ const MANAGED_CSS_VARS = [
   '--focus',
   '--ring',
   '--radius',
+  '--swk-card-radius',
   '--font-sans',
   '--font-display',
   '--font-mono',
@@ -181,12 +188,13 @@ function clearDomCustomTheme() {
   root.removeAttribute('data-ui-shimmer')
   root.removeAttribute('data-ui-focus-glow')
   root.removeAttribute('data-ui-watermark')
+  root.removeAttribute('data-ambient-motion')
   root.removeAttribute('data-ui-dock')
   root.dataset.theme = 'light'
   for (const v of MANAGED_CSS_VARS) root.style.removeProperty(v)
 }
 
-function applyDomCustomTheme(prefs: UiCustomization, active: boolean, dockPos: DockPosition) {
+function applyDomCustomTheme(prefs: UiCustomization, active: boolean, dockPos: DockPosition, quickDark: boolean, isPrint: boolean) {
   if (typeof document === 'undefined') return
   const root = document.documentElement
   if (dockPos === 'left' || dockPos === 'right') {
@@ -204,7 +212,8 @@ function applyDomCustomTheme(prefs: UiCustomization, active: boolean, dockPos: D
     root.removeAttribute('data-ui-shimmer')
     root.removeAttribute('data-ui-focus-glow')
     root.removeAttribute('data-ui-watermark')
-    root.dataset.theme = 'light'
+    root.removeAttribute('data-ambient-motion')
+    root.dataset.theme = !isPrint && quickDark ? 'dark' : 'light'
     for (const v of MANAGED_CSS_VARS) root.style.removeProperty(v)
     return
   }
@@ -220,6 +229,7 @@ function applyDomCustomTheme(prefs: UiCustomization, active: boolean, dockPos: D
   root.setAttribute('data-ui-shimmer', highlight.buttonShimmer ? '1' : '0')
   root.setAttribute('data-ui-focus-glow', highlight.enabled && highlight.focusRingGlow ? '1' : '0')
   root.setAttribute('data-ui-watermark', layout.showWatermark ? '1' : '0')
+  root.setAttribute('data-ambient-motion', layout.ambientMotion === false ? '0' : '1')
 
   const bgImage =
     colors.bgStyle === 'solid'
@@ -232,8 +242,8 @@ function applyDomCustomTheme(prefs: UiCustomization, active: boolean, dockPos: D
     layout.shadowStrength === 'none'
       ? 'none'
       : layout.shadowStrength === 'soft'
-        ? '0 8px 22px -12px rgba(10, 11, 14, 0.14), 0 1px 3px rgba(10, 11, 14, 0.05)'
-        : '0 22px 54px -18px rgba(10, 11, 14, 0.22), 0 4px 14px -4px rgba(10, 11, 14, 0.08)'
+        ? '0 14px 34px -18px rgba(10, 25, 47, 0.16), 0 1px 3px rgba(10, 25, 47, 0.05)'
+        : '0 22px 54px -18px rgba(10, 25, 47, 0.24), 0 4px 14px -4px rgba(10, 25, 47, 0.08)'
 
   const letterSpacingCss =
     typography.letterSpacing === 'tight'
@@ -248,6 +258,9 @@ function applyDomCustomTheme(prefs: UiCustomization, active: boolean, dockPos: D
   set('--background', colors.background)
   set('--card', colors.cardBg)
   set('--card-glass', colors.cardBg)
+  set('--swk-glass-bg', colors.cardBg)
+  set('--glass-nav', colors.headerBg)
+  set('--glass-sidebar', colors.sidebarBg)
   set('--line', colors.borderColor)
   set('--line-strong', colors.borderColor)
   set('--border', colors.borderColor)
@@ -267,9 +280,10 @@ function applyDomCustomTheme(prefs: UiCustomization, active: boolean, dockPos: D
   set('--focus', colors.highlightColor)
   set('--ring', colors.highlightColor)
   set('--radius', `${layout.cardRadiusPx}px`)
-  set('--font-sans', fontStackFor(typography.bodyFont, 'switzer'))
-  set('--font-display', fontStackFor(typography.headingFont, 'bricolage'))
-  set('--font-mono', fontStackFor(typography.monoFont, 'geist-mono'))
+  set('--swk-card-radius', `${layout.cardRadiusPx}px`)
+  set('--font-sans', fontStackFor(typography.bodyFont, 'plus-jakarta'))
+  set('--font-display', fontStackFor(typography.headingFont, 'plus-jakarta'))
+  set('--font-mono', fontStackFor(typography.monoFont, 'ibm-plex-mono'))
 
   set('--swk-ui-bg-image', bgImage)
   set('--swk-ui-gloss-bg', colors.glossCardBg)
@@ -311,6 +325,9 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [undoStack, setUndoStack] = useState<Array<UiThemeConfig | null>>([])
+  const [quickDark, setQuickDark] = useState<boolean>(() => {
+    try { return localStorage.getItem('swk.quick.dark') === '1' } catch { return false }
+  })
 
   // Latest-state & concurrency-version refs (zero stale closures, zero cross-section clobbering)
   const companyDefaultRef = useRef<UiThemeConfig | null>(null)
@@ -374,8 +391,8 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const activeDock: DockPosition =
       me && !me.mustChangePassword && !isPrintRoute ? pinning.dockPosition : 'hidden'
-    applyDomCustomTheme(effectivePrefs, shouldApplyCustomDom, activeDock)
-  }, [effectivePrefs, shouldApplyCustomDom, me, isPrintRoute, pinning.dockPosition])
+    applyDomCustomTheme(effectivePrefs, shouldApplyCustomDom, activeDock, quickDark, isPrintRoute)
+  }, [effectivePrefs, shouldApplyCustomDom, me, isPrintRoute, pinning.dockPosition, quickDark])
 
   const persistLocalSnapshot = useCallback(
     (
@@ -1011,6 +1028,36 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
     [mutatePinning],
   )
 
+  const toggleHiddenNav = useCallback(
+    (key: string) => {
+      mutatePinning(cur => {
+        const list = cur.hiddenNav ?? []
+        const exists = list.includes(key)
+        return {
+          ...cur,
+          hiddenNav: exists ? list.filter(x => x !== key) : [...list, key],
+        }
+      })
+    },
+    [mutatePinning],
+  )
+
+  const darkMode = shouldApplyCustomDom
+    ? effectivePrefs.mode === 'dark' || isColorDark(effectivePrefs.colors.background)
+    : quickDark
+
+  const toggleDarkQuick = useCallback(() => {
+    if (shouldApplyCustomDom && canCustomiseRef.current) {
+      setMode(darkMode ? 'light' : 'dark')
+      return
+    }
+    setQuickDark(prev => {
+      const next = !prev
+      try { localStorage.setItem('swk.quick.dark', next ? '1' : '0') } catch { /* ignore */ }
+      return next
+    })
+  }, [shouldApplyCustomDom, darkMode, setMode])
+
   const value = useMemo<UiCustomizationCtx>(
     () => ({
       prefs: effectivePrefs,
@@ -1022,6 +1069,9 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
       canUndo: undoStack.length > 0,
       drawerOpen,
       isCustomDomActive: shouldApplyCustomDom,
+      darkMode,
+      toggleDarkQuick,
+      toggleHiddenNav,
       lookupEntityModule,
       openDrawer: () => setDrawerOpen(true),
       closeDrawer: () => setDrawerOpen(false),
@@ -1062,6 +1112,9 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
       undoStack.length,
       drawerOpen,
       shouldApplyCustomDom,
+      darkMode,
+      toggleDarkQuick,
+      toggleHiddenNav,
       lookupEntityModule,
       applyPreset,
       updateColors,

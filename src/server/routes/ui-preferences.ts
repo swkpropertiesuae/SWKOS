@@ -79,6 +79,7 @@ const themeSchema = z
         cardRadiusPx: z.number().int().min(8).max(32),
         shadowStrength: z.enum(['none', 'soft', 'elevated']),
         showWatermark: z.boolean(),
+        ambientMotion: z.boolean().optional(),
       })
       .strict(),
     highlight: z
@@ -124,6 +125,7 @@ const pinningPartialSchema = z
     pinnedItems: z.array(pinnedItemSchema).max(24).optional(),
     appOrder: z.array(z.string().trim().regex(/^[a-z0-9_-]{1,32}$/)).max(40).optional(),
     highlightedAppKeys: z.array(z.string().trim().regex(/^[a-z0-9_-]{1,32}$/)).max(20).optional(),
+    hiddenNav: z.array(z.string().trim().regex(/^(app:[a-z0-9_-]{1,32}|\/[a-zA-Z0-9/_?=&%-]{1,120})$/)).max(120).optional(),
     floatingPad: z
       .object({
         enabled: z.boolean().optional(),

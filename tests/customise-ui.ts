@@ -96,8 +96,8 @@ try {
   assert.equal(initOwnerBody.isOwner, true)
   assert.equal(initOwnerBody.hasPersonalTheme, false)
   assert.equal(initOwnerBody.hasCompanyDefault, false)
-  assert.equal(initOwnerBody.effectivePrefs.colors.background, '#ffffff')
-  assert.equal(initOwnerBody.effectivePrefs.typography.fontSizePx, 15)
+  assert.equal(initOwnerBody.effectivePrefs.colors.background, DEFAULT_UI_THEME.colors.background)
+  assert.equal(initOwnerBody.effectivePrefs.typography.fontSizePx, DEFAULT_UI_THEME.typography.fontSizePx)
 
   // 2. Non-owner accounts (Admin, Manager, Restricted Staff, Portal) MUST receive 403 on company-default
   const darkPreset = UI_PRESETS.find(p => p.id === 'obsidian-night-gold')!.theme

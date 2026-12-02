@@ -70,6 +70,7 @@ export interface UiLayoutConfig {
   cardRadiusPx: number
   shadowStrength: ShadowStrength
   showWatermark: boolean
+  ambientMotion?: boolean
 }
 
 export interface UiHighlightConfig {
@@ -100,6 +101,7 @@ export interface UiPinningPrefs {
   pinnedItems: UiPinnedItem[]
   appOrder: string[]
   highlightedAppKeys: string[]
+  hiddenNav?: string[]
   floatingPad: UiFloatingPadConfig
 }
 
@@ -133,80 +135,101 @@ export interface UiFontOption {
 
 export const UI_FONT_CATALOG: readonly UiFontOption[] = [
   {
-    key: 'switzer',
-    label: 'Switzer (SWK Official)',
+    key: 'plus-jakarta',
+    label: 'Plus Jakarta Sans (Default)',
     category: 'sans',
-    stack: "'Switzer', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif",
+    stack: "'Plus Jakarta Sans', 'Switzer', 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif",
+    sample: 'Modern Architectural Sans',
+  },
+  {
+    key: 'switzer',
+    label: 'Switzer (SWK Corporate)',
+    category: 'sans',
+    stack: "'Switzer', 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif",
     sample: 'Institutional Corporate Sans',
   },
   {
+    key: 'ibm-plex-sans',
+    label: 'IBM Plex Sans',
+    category: 'sans',
+    stack: "'IBM Plex Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif",
+    sample: 'Swiss Precision Enterprise',
+  },
+  {
+    key: 'ibm-plex-arabic',
+    label: 'IBM Plex Sans Arabic (Bilingual)',
+    category: 'sans',
+    stack: "'IBM Plex Sans Arabic', 'Plus Jakarta Sans', 'Noto Sans Arabic', system-ui, sans-serif",
+    sample: 'Arabic & English Bilingual',
+  },
+  {
     key: 'bricolage',
-    label: 'Switzer Display',
+    label: 'Plus Jakarta Display',
     category: 'display',
-    stack: "'Switzer', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif",
+    stack: "'Plus Jakarta Sans', 'Switzer', 'IBM Plex Sans Arabic', system-ui, sans-serif",
     sample: 'Structured Executive Display',
   },
   {
-    key: 'plus-jakarta',
-    label: 'Switzer Geometric',
-    category: 'sans',
-    stack: "'Switzer', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif",
-    sample: 'Clean Balanced Sans',
-  },
-  {
     key: 'manrope',
-    label: 'Switzer Compact',
+    label: 'IBM Plex Compact',
     category: 'sans',
-    stack: "'Switzer', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif",
+    stack: "'IBM Plex Sans', 'Plus Jakarta Sans', system-ui, sans-serif",
     sample: 'High-Density ERP UI',
   },
   {
     key: 'geist',
     label: 'Switzer Crisp',
     category: 'sans',
-    stack: "'Switzer', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif",
+    stack: "'Switzer', 'IBM Plex Sans', system-ui, sans-serif",
     sample: 'Precision Data Interface',
   },
   {
     key: 'instrument-sans',
-    label: 'Switzer Architectural',
+    label: 'Instrument Architectural',
     category: 'display',
-    stack: "'Switzer', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif",
+    stack: "'Plus Jakarta Sans', 'Switzer', system-ui, sans-serif",
     sample: 'Editorial Corporate Sans',
   },
   {
     key: 'instrument-serif',
     label: 'Corporate Serif (Georgia)',
     category: 'serif',
-    stack: "'Instrument Serif', Georgia, 'Times New Roman', 'Noto Sans Arabic', serif",
+    stack: "'Instrument Serif', Georgia, 'Times New Roman', 'IBM Plex Sans Arabic', serif",
     sample: 'Classic Boardroom Serif',
+  },
+  {
+    key: 'ibm-plex-mono',
+    label: 'IBM Plex Mono',
+    category: 'mono',
+    stack: "'IBM Plex Mono', 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace",
+    sample: 'AED 4,850,000.00',
   },
   {
     key: 'geist-mono',
     label: 'JetBrains Mono (Compact)',
     category: 'mono',
-    stack: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace",
+    stack: "'JetBrains Mono Variable', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
     sample: 'AED 4,850,000.00',
   },
   {
     key: 'jetbrains-mono',
     label: 'JetBrains Mono',
     category: 'mono',
-    stack: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace",
+    stack: "'JetBrains Mono Variable', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
     sample: 'ORN 51517 · 8.4% ROI',
   },
   {
     key: 'system',
     label: 'System Native (SF / Segoe)',
     category: 'sans',
-    stack: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif",
+    stack: "system-ui, -apple-system, 'Segoe UI', Roboto, 'IBM Plex Sans Arabic', sans-serif",
     sample: 'Native OS Platform Font',
   },
 ] as const
 
 export const UI_FONT_KEY_SET = new Set<string>(UI_FONT_CATALOG.map(f => f.key))
 
-export function fontStackFor(key: string, fallbackKey = 'switzer'): string {
+export function fontStackFor(key: string, fallbackKey = 'plus-jakarta'): string {
   return (
     UI_FONT_CATALOG.find(f => f.key === key)?.stack ??
     UI_FONT_CATALOG.find(f => f.key === fallbackKey)?.stack ??
@@ -218,28 +241,28 @@ export const DEFAULT_UI_THEME: UiThemeConfig = {
   presetId: 'swk-signature',
   mode: 'light',
   colors: {
-    background: '#ffffff',
-    backgroundAlt: '#f5f6f8',
-    bgStyle: 'solid',
+    background: '#f3f7fb',
+    backgroundAlt: '#e8f1f9',
+    bgStyle: 'mesh',
     cardBg: '#ffffff',
     glossCardBg: '#0A192F',
     headerBg: '#ffffff',
-    sidebarBg: '#f8f9fb',
+    sidebarBg: '#f6f9fd',
     textPrimary: '#0A192F',
-    textBody: '#334155',
-    textMuted: '#64748b',
-    buttonBg: '#0A192F',
+    textBody: '#2c3e55',
+    textMuted: '#5a6d82',
+    buttonBg: '#144272',
     buttonText: '#ffffff',
-    borderColor: '#e2e6ec',
+    borderColor: '#dde6f0',
     accentColor: '#144272',
-    highlightColor: '#144272',
-    highlightBg: '#eef4f9',
+    highlightColor: '#2f6d96',
+    highlightBg: '#eaf3fb',
   },
   typography: {
-    bodyFont: 'switzer',
-    headingFont: 'switzer',
-    monoFont: 'jetbrains-mono',
-    fontSizePx: 15,
+    bodyFont: 'plus-jakarta',
+    headingFont: 'plus-jakarta',
+    monoFont: 'ibm-plex-mono',
+    fontSizePx: 14,
     headingScale: 1.0,
     fontWeight: '400',
     fontStyle: 'normal',
@@ -248,9 +271,10 @@ export const DEFAULT_UI_THEME: UiThemeConfig = {
   },
   layout: {
     density: 'comfortable',
-    cardRadiusPx: 10,
+    cardRadiusPx: 24,
     shadowStrength: 'soft',
     showWatermark: false,
+    ambientMotion: true,
   },
   highlight: {
     enabled: true,
@@ -265,6 +289,7 @@ export const DEFAULT_UI_PINNING: UiPinningPrefs = {
   pinnedItems: [],
   appOrder: [],
   highlightedAppKeys: [],
+  hiddenNav: [],
   floatingPad: {
     enabled: false,
     collapsed: false,
@@ -567,6 +592,7 @@ export function sanitizeUiTheme(input: unknown, base: UiThemeConfig = DEFAULT_UI
       cardRadiusPx: Math.round(clampNum(l.cardRadiusPx, 8, 32, base.layout.cardRadiusPx)),
       shadowStrength,
       showWatermark: typeof l.showWatermark === 'boolean' ? l.showWatermark : base.layout.showWatermark,
+      ambientMotion: typeof l.ambientMotion === 'boolean' ? l.ambientMotion : (base.layout.ambientMotion ?? true),
     },
     highlight: {
       enabled: typeof h.enabled === 'boolean' ? h.enabled : base.highlight.enabled,
@@ -646,6 +672,16 @@ export function sanitizeUiPinning(input: unknown, base: UiPinningPrefs = DEFAULT
       )
     : [...base.highlightedAppKeys]
 
+  const hiddenNav = Array.isArray(raw.hiddenNav)
+    ? Array.from(
+        new Set(
+          raw.hiddenNav
+            .filter((k: unknown): k is string => typeof k === 'string' && /^(app:[a-z0-9_-]{1,32}|\/[a-zA-Z0-9/_?=&%-]{1,120})$/.test(k))
+            .slice(0, 120),
+        ),
+      )
+    : [...(base.hiddenNav ?? [])]
+
   const fp = raw.floatingPad && typeof raw.floatingPad === 'object' ? raw.floatingPad : {}
   const floatingPad: UiFloatingPadConfig = {
     enabled: typeof fp.enabled === 'boolean' ? fp.enabled : base.floatingPad.enabled,
@@ -654,7 +690,7 @@ export function sanitizeUiPinning(input: unknown, base: UiPinningPrefs = DEFAULT
     yPct: Number(clampNum(fp.yPct, 8, 90, base.floatingPad.yPct).toFixed(1)),
   }
 
-  return { dockPosition, pinnedItems, appOrder, highlightedAppKeys, floatingPad }
+  return { dockPosition, pinnedItems, appOrder, highlightedAppKeys, hiddenNav, floatingPad }
 }
 
 export function resolveUiCustomization(
