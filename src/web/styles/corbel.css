@@ -1,269 +1,146 @@
 /* =====================================================================================
-   SWK OS — Corbel design language, applied across the whole OS.
-   Source: src/web/components/ui/corbel-sales-dashboard.tsx (mono palette, light & dark).
-   - Mono canvas with a slow drifting mesh, glass panes with a white rim, 22px radii.
-   - Ink pills for primary actions, glass pills for secondary, 14px rounded fields.
-   - Status colours keep their meaning (green / amber / red).
-   The Owner's "Customise UI" company theme (html[data-ui-customized='1']) still wins over
-   every colour here, so the Owner stays in full control of the look.
+   SWK OS — Frosted Glass Architectural Surface Alignment & Shared Helper Primitives
+   Aligns all legacy & Corbel surfaces (.cbx-pane, .cbx-seg, .cbx-chip, .cbx-tile)
+   onto the 24px frosted glass design system using official SWK Navy & Blue palette.
+   The Owner's "Customise UI" theme (html[data-ui-customized='1']) always wins.
    ===================================================================================== */
 
 html:not([data-ui-customized='1']) {
-  --font-sans: 'Urbanist', 'Avenir Next', 'Avenir', 'Segoe UI Variable Display', 'Switzer', 'Segoe UI', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-sans);
-  --cb-bg: #efefed;
-  --cb-mesh-a: #e1e1de;
-  --cb-mesh-b: #f9f9f7;
-  --cb-mesh-c: #e6e6e3;
-  --cb-glass: rgba(255, 255, 255, .64);
-  --cb-glass-2: rgba(255, 255, 255, .78);
-  --cb-glass-3: rgba(255, 255, 255, .94);
-  --cb-rim: rgba(255, 255, 255, .92);
-  --cb-float: #fcfcfb;
-  --cb-well: rgba(17, 17, 17, .06);
-  --cb-line: rgba(17, 17, 17, .09);
-  --cb-line-2: rgba(17, 17, 17, .17);
-  --cb-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 22px 44px -30px rgba(0, 0, 0, .22);
-  --cb-shadow-pop: 0 24px 60px -18px rgba(20, 40, 56, .34), 0 2px 6px rgba(20, 40, 56, .08);
-  --cb-text: #121212;
-  --cb-muted: #4f4f4c;
-  --cb-faint: #636360;
-  --cb-pill: #121212;
-  --cb-on-pill: #f6f6f4;
-  --cb-up: #22735c; --cb-up-soft: #d5eee4;
-  --cb-down: #b1412a; --cb-down-soft: #f8e1da;
-  --cb-warn: #85580a; --cb-warn-soft: #f5ead2;
-}
-
-/* the existing SWK tokens, re-pointed (repeated for dark so it outranks :root[data-theme='dark']) */
-html:not([data-ui-customized='1']),
-html[data-theme='dark']:not([data-ui-customized='1']),
-html.dark:not([data-ui-customized='1']) {
-  --bg: var(--cb-bg);
-  --workspace-ground: var(--cb-bg);
-  --background: var(--cb-bg);
-  --card: var(--cb-float);
-  --card-glass: var(--cb-glass);
-  --popover: var(--cb-float);
-  --soft: rgba(255, 255, 255, .55);
-  --hover: var(--cb-well);
-  --line: var(--cb-line);
-  --line-strong: var(--cb-line-2);
-  --glass-border: var(--cb-line);
-  --border: var(--cb-line);
-  --input: var(--cb-line-2);
-  --ink: var(--cb-text);
-  --ink-primary: var(--cb-text);
-  --foreground: var(--cb-text);
-  --card-foreground: var(--cb-text);
-  --body: #2c2c2a;
-  --ink-secondary: var(--cb-muted);
-  --muted: var(--cb-faint);
-  --ink-muted: var(--cb-faint);
-  --muted-foreground: var(--cb-faint);
-  --primary: var(--cb-pill);
-  --primary-foreground: var(--cb-on-pill);
-  --ring: var(--cb-text);
-  --focus: var(--cb-text);
-  --navy: var(--cb-pill);
-  --fold: var(--cb-text);
-  --section-tint: rgba(255, 255, 255, .55);
-  --section-ink: var(--cb-text);
-  --radius: 22px;
-  --radius-lg: 24px;
-  --surface-raised: var(--cb-shadow);
-  --surface-floating: var(--cb-shadow-pop);
-  --elevation: 0 1px 2px rgba(20, 32, 42, .05), 0 14px 30px -16px rgba(28, 60, 82, .3);
+  --cb-bg: #f3f7fb;
+  --cb-mesh-a: rgba(114, 191, 232, 0.16);
+  --cb-mesh-b: rgba(20, 66, 114, 0.09);
+  --cb-mesh-c: rgba(47, 109, 150, 0.10);
+  --cb-glass: linear-gradient(155deg, rgba(255, 255, 255, 0.90) 0%, rgba(244, 248, 253, 0.80) 100%);
+  --cb-glass-2: rgba(255, 255, 255, 0.84);
+  --cb-glass-3: rgba(255, 255, 255, 0.96);
+  --cb-rim: rgba(255, 255, 255, 0.92);
+  --cb-float: #ffffff;
+  --cb-well: rgba(10, 25, 47, 0.055);
+  --cb-line: rgba(10, 25, 47, 0.09);
+  --cb-line-2: rgba(10, 25, 47, 0.16);
+  --cb-shadow: 0 14px 34px -18px rgba(10, 25, 47, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --cb-shadow-pop: 0 24px 56px -18px rgba(10, 25, 47, 0.26), 0 2px 6px rgba(10, 25, 47, 0.08);
+  --cb-text: #0A192F;
+  --cb-muted: #475b70;
+  --cb-faint: #5a6d82;
+  --cb-pill: #0A192F;
+  --cb-on-pill: #ffffff;
+  --cb-up: #166534; --cb-up-soft: #dcfce7;
+  --cb-down: #9f1239; --cb-down-soft: #ffe4e6;
+  --cb-warn: #92400e; --cb-warn-soft: #fef3c7;
 }
 
 html[data-theme='dark']:not([data-ui-customized='1']),
 html.dark:not([data-ui-customized='1']) {
-  --cb-bg: #0b0b0b;
-  --cb-mesh-a: rgba(255, 255, 255, .05);
-  --cb-mesh-b: rgba(255, 255, 255, .025);
-  --cb-mesh-c: rgba(255, 255, 255, .035);
-  --cb-glass: rgba(255, 255, 255, .045);
-  --cb-glass-2: rgba(255, 255, 255, .08);
-  --cb-glass-3: #202020;
-  --cb-rim: rgba(255, 255, 255, .075);
-  --cb-float: #1a1a1a;
-  --cb-well: rgba(255, 255, 255, .065);
-  --cb-line: rgba(255, 255, 255, .085);
-  --cb-line-2: rgba(255, 255, 255, .16);
-  --cb-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 24px 48px -30px rgba(0, 0, 0, .8);
-  --cb-shadow-pop: 0 24px 60px -18px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .08);
-  --cb-text: #ededeb;
-  --cb-muted: #a9a9a5;
-  --cb-faint: #8e8e8a;
-  --cb-pill: #ededeb;
-  --cb-on-pill: #111111;
-  --cb-up: #6fd3b0; --cb-up-soft: rgba(111, 211, 176, .13);
-  --cb-down: #f2937c; --cb-down-soft: rgba(242, 147, 124, .13);
-  --cb-warn: #e8bd62; --cb-warn-soft: rgba(232, 189, 98, .13);
-  --soft: #161616;
-  --section-tint: rgba(255, 255, 255, .04);
-  --body: #d6d6d2;
+  --cb-bg: #0a121f;
+  --cb-mesh-a: rgba(114, 191, 232, 0.11);
+  --cb-mesh-b: rgba(20, 66, 114, 0.18);
+  --cb-mesh-c: rgba(47, 109, 150, 0.12);
+  --cb-glass: linear-gradient(155deg, rgba(20, 30, 48, 0.92) 0%, rgba(14, 22, 36, 0.86) 100%);
+  --cb-glass-2: rgba(255, 255, 255, 0.06);
+  --cb-glass-3: #1a273d;
+  --cb-rim: rgba(114, 191, 232, 0.14);
+  --cb-float: #131e30;
+  --cb-well: rgba(255, 255, 255, 0.07);
+  --cb-line: rgba(255, 255, 255, 0.10);
+  --cb-line-2: rgba(255, 255, 255, 0.18);
+  --cb-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --cb-shadow-pop: 0 24px 60px -18px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.09);
+  --cb-text: #f4f8fc;
+  --cb-muted: #a6b7cc;
+  --cb-faint: #8fa4bd;
+  --cb-pill: #72bfe8;
+  --cb-on-pill: #0A192F;
+  --cb-up: #6ee7b7; --cb-up-soft: rgba(22, 101, 52, 0.25);
+  --cb-down: #fda4af; --cb-down-soft: rgba(159, 18, 57, 0.25);
+  --cb-warn: #fcd34d; --cb-warn-soft: rgba(180, 83, 9, 0.24);
 }
 
-html:not([data-ui-customized='1']) body {
-  background: var(--cb-bg);
-  color: var(--cb-text);
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-
-/* The drifting mesh behind every screen (static when the user prefers less motion). */
-html:not([data-ui-customized='1']) .swk-app::before {
-  content: '';
-  position: fixed;
-  inset: -20vmax;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(31vmax 31vmax at 18% 8%, var(--cb-mesh-a), transparent 70%),
-    radial-gradient(35vmax 35vmax at 88% 92%, var(--cb-mesh-b), transparent 70%),
-    radial-gradient(23vmax 23vmax at 78% 4%, var(--cb-mesh-c), transparent 70%);
-  filter: blur(30px);
-  animation: swk-cb-drift 30s ease-in-out infinite alternate;
-}
-@keyframes swk-cb-drift { to { transform: translate3d(3vmax, 2vmax, 0) scale(1.05); } }
-@media (prefers-reduced-motion: reduce) { html .swk-app::before { animation: none; } }
-
+/* Shared frosted glass pane, pill segment, and KPI helper primitives */
 @layer components {
-  /* ---------------------------------------------------------------- panes */
-  html:not([data-ui-customized='1']) :where(.card, .panel, .swk-card, .web-card) {
-    background: var(--cb-glass);
-    border: 0;
-    border-radius: 22px;
-    box-shadow: inset 0 0 0 1px var(--cb-rim), var(--cb-shadow);
+  .cbx-pane {
+    position: relative;
+    min-width: 0;
+    border-radius: var(--swk-card-radius, 24px);
+    background: var(--swk-glass-bg, #ffffff);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--swk-glass-border, rgba(255, 255, 255, 0.92));
+    box-shadow: var(--swk-glass-shadow);
   }
-  html[data-theme='dark']:not([data-ui-customized='1']) :where(.card, .panel, .swk-card, .web-card) {
-    box-shadow: inset 0 0 0 1px var(--cb-rim), var(--cb-shadow);
-  }
-  html:not([data-ui-customized='1']) :where(.modal, .swk-menu, .swk-sheet) {
-    background: var(--cb-float);
-    border-radius: 24px;
+  .cbx-float {
+    background: var(--cb-float, #ffffff);
     box-shadow: var(--cb-shadow-pop), inset 0 0 0 1px var(--cb-line);
+  }
+  .cbx-well { background: var(--cb-well, rgba(10, 25, 47, 0.055)); }
+  .cbx-muted { color: var(--cb-muted, #475b70); }
+  .cbx-faint { color: var(--cb-faint, #5a6d82); }
+  .cbx-ink { background: var(--cb-pill, #0A192F); color: var(--cb-on-pill, #ffffff); }
+  .cbx-tile { border-radius: 22px; color: #0A192F; }
+  .cbx-tile.sky { background: #cfe5f7; }
+  .cbx-tile.mint { background: #d4efe2; }
+  .cbx-tile.lemon { background: #f6ebc0; }
+  .cbx-tile.coral { background: #f9d4cc; }
+
+  .cbx-seg {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 9999px;
+    background: var(--cb-well, rgba(10, 25, 47, 0.06));
+  }
+  .cbx-seg > button {
+    height: 30px;
+    padding: 0 13px;
     border: 0;
-  }
-
-  /* ---------------------------------------------------------------- buttons */
-  html:not([data-ui-customized='1']) :where(.btn, .swk-btn) {
-    border-radius: 999px;
-    min-height: 36px;
-    padding-inline: 15px;
-    font-weight: 600;
-  }
-  html:not([data-ui-customized='1']) :where(.btn.sm) { min-height: 30px; padding-inline: 12px; }
-  html:not([data-ui-customized='1']) :where(.btn.icon) { padding-inline: 0; }
-  html:not([data-ui-customized='1']) .btn:not(.outline):not(.ghost):not(.red):not(.emerald):not(.grey),
-  html:not([data-ui-customized='1']) .swk-btn-primary,
-  html:not([data-ui-customized='1']) .btn.dark,
-  html:not([data-ui-customized='1']) .btn.green {
-    background: var(--cb-pill);
-    border-color: var(--cb-pill);
-    color: var(--cb-on-pill);
-  }
-  html:not([data-ui-customized='1']) .btn:not(.outline):not(.ghost):not(.red):not(.emerald):not(.grey):hover:not(:disabled),
-  html:not([data-ui-customized='1']) .btn.dark:hover:not(:disabled),
-  html:not([data-ui-customized='1']) .btn.green:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--cb-pill) 84%, #6c6c68);
-    border-color: transparent;
-    color: var(--cb-on-pill);
-  }
-  html:not([data-ui-customized='1']) :where(.btn.outline, .swk-btn-outline, .swk-btn-ghost) {
-    background: var(--cb-glass-2);
-    border-color: transparent;
-    box-shadow: inset 0 0 0 1px var(--cb-line-2);
-    color: var(--cb-text);
-  }
-  html:not([data-ui-customized='1']) :where(.btn.outline, .swk-btn-outline, .swk-btn-ghost):hover:not(:disabled) {
-    background: var(--cb-glass-3);
-  }
-  html:not([data-ui-customized='1']) :where(.btn.ghost) { background: transparent; color: var(--cb-muted); border-color: transparent; }
-  html:not([data-ui-customized='1']) :where(.btn.ghost):hover:not(:disabled) { background: var(--cb-well); color: var(--cb-text); }
-
-  /* ---------------------------------------------------------------- fields */
-  html:not([data-ui-customized='1']) :where(.input, .select, .textarea) {
-    border-radius: 14px;
-    border-color: transparent;
-    background-color: var(--cb-glass-2);
-    box-shadow: inset 0 0 0 1px var(--cb-line-2);
-    min-height: 38px;
-  }
-  html:not([data-ui-customized='1']) :where(.input, .select, .textarea):focus {
-    outline: none;
-    box-shadow: inset 0 0 0 1.5px var(--cb-text);
-  }
-  html:not([data-ui-customized='1']) :where(.label) { color: var(--cb-muted); font-weight: 600; }
-
-  /* ---------------------------------------------------------------- tables */
-  html:not([data-ui-customized='1']) :where(table.grid th, .swk-table th) {
-    background: rgba(255, 255, 255, .55);
-    color: var(--cb-muted);
-    text-transform: none;
-    letter-spacing: 0;
-    font-size: 12px;
-  }
-  html[data-theme='dark']:not([data-ui-customized='1']) :where(table.grid th, .swk-table th) { background: rgba(255, 255, 255, .05); }
-  html:not([data-ui-customized='1']) :where(table.grid tbody tr:hover td) { background: rgba(255, 255, 255, .55); }
-  html[data-theme='dark']:not([data-ui-customized='1']) :where(table.grid tbody tr:hover td) { background: rgba(255, 255, 255, .05); }
-
-  /* ---------------------------------------------------------------- shell */
-  html:not([data-ui-customized='1']) .swk-app { background: transparent; }
-  html:not([data-ui-customized='1']) .swk-top {
-    background: color-mix(in srgb, var(--cb-bg) 72%, transparent);
-    backdrop-filter: saturate(1.2) blur(14px);
-    -webkit-backdrop-filter: saturate(1.2) blur(14px);
-    border-bottom: 1px solid var(--cb-line);
-    box-shadow: none;
-  }
-  html:not([data-ui-customized='1']) .swk-app-sidebar {
+    border-radius: 9999px;
     background: transparent;
-    border-inline-end: 0;
+    color: var(--cb-muted);
+    font: inherit;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 0.16s var(--ease), color 0.16s var(--ease), box-shadow 0.16s var(--ease);
   }
-  html:not([data-ui-customized='1']) .swk-sidebar-nav {
-    background: var(--cb-glass);
-    border-radius: 22px;
-    box-shadow: inset 0 0 0 1px var(--cb-rim), var(--cb-shadow);
-    margin: 10px 0 10px 10px;
+  .cbx-seg > button[aria-pressed='true'],
+  .cbx-seg > button[aria-selected='true'] {
+    background: linear-gradient(135deg, #144272, #0A192F);
+    color: #ffffff;
+    box-shadow: 0 6px 14px -8px rgba(10, 25, 47, 0.52);
   }
-  html:not([data-ui-customized='1']) .swk-sidebar-link { border-radius: 999px; }
-  html:not([data-ui-customized='1']) .swk-sidebar-link.active {
-    background: var(--cb-pill);
-    color: var(--cb-on-pill);
+  :root[data-theme='dark'] .cbx-seg > button[aria-pressed='true'],
+  :root[data-theme='dark'] .cbx-seg > button[aria-selected='true'] {
+    background: #72bfe8;
+    color: #0A192F;
   }
-  html:not([data-ui-customized='1']) .swk-sidebar-link.active svg { color: var(--cb-on-pill); }
-  html:not([data-ui-customized='1']) :where(.swk-wf-pill) { border-radius: 999px; }
-  html:not([data-ui-customized='1']) .swk-wf-pill.active { background: var(--cb-pill); color: var(--cb-on-pill); border-color: transparent; }
-  html:not([data-ui-customized='1']) :where(.swk-workflow-bar) { background: transparent; border-bottom: 0; }
-  html:not([data-ui-customized='1']) :where(.swk-create) { border-radius: 999px; background: var(--cb-pill); color: var(--cb-on-pill); }
-  html:not([data-ui-customized='1']) :where(.swk-search-pill, .swk-chip, .swk-tbtn) { border-radius: 999px; background: var(--cb-glass-2); box-shadow: inset 0 0 0 1px var(--cb-line); border-color: transparent; }
-}
 
-/* ---------------------------------------------------------------- shared Corbel helpers for new screens */
-@layer components {
-  .cbx-pane { position: relative; min-width: 0; border-radius: 22px; background: var(--cb-glass, #fff); box-shadow: inset 0 0 0 1px var(--cb-rim, #eee), var(--cb-shadow, none); }
-  .cbx-float { background: var(--cb-float, #fff); box-shadow: var(--cb-shadow-pop), inset 0 0 0 1px var(--cb-line); }
-  .cbx-well { background: var(--cb-well, rgba(0,0,0,.05)); }
-  .cbx-muted { color: var(--cb-muted, #555); }
-  .cbx-faint { color: var(--cb-faint, #666); }
-  .cbx-ink { background: var(--cb-pill, #121212); color: var(--cb-on-pill, #fff); }
-  .cbx-tile { border-radius: 22px; color: #14202a; }
-  .cbx-tile.sky { background: #a9d2f1; } .cbx-tile.mint { background: #a7e1ca; } .cbx-tile.lemon { background: #f1e08f; } .cbx-tile.coral { background: #f6b4a3; }
-  .cbx-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--cb-well, rgba(0,0,0,.06)); }
-  .cbx-seg > button { height: 30px; padding: 0 13px; border: 0; border-radius: 999px; background: transparent; color: var(--cb-muted); font: inherit; font-weight: 600; font-size: 12.5px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
-  .cbx-seg > button[aria-pressed='true'], .cbx-seg > button[aria-selected='true'] { background: var(--cb-glass-3, #fff); color: var(--cb-text); box-shadow: 0 2px 8px rgba(20, 40, 56, .1); }
-  .cbx-chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--cb-well); color: var(--cb-text); white-space: nowrap; }
+  .cbx-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--cb-well);
+    color: var(--cb-text);
+    white-space: nowrap;
+  }
   .cbx-chip.up { background: var(--cb-up-soft); color: var(--cb-up); }
   .cbx-chip.down { background: var(--cb-down-soft); color: var(--cb-down); }
   .cbx-chip.warn { background: var(--cb-warn-soft); color: var(--cb-warn); }
-  .cbx-title { font-size: clamp(24px, 2.4vw, 34px); font-weight: 650; letter-spacing: -0.025em; line-height: 1.05; margin: 0; }
-  .cbx-h2 { font-size: 15px; font-weight: 650; margin: 0; }
-  .cbx-num { font-size: 26px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.1; }
+
+  .cbx-title { font-size: clamp(24px, 2.4vw, 32px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.08; margin: 0; }
+  .cbx-h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; margin: 0; color: var(--ink); }
+  .cbx-num { font-family: var(--font-mono); font-size: 26px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; }
 }
 
-/* ---------------------------------------------------------------- print just one element (invoice, warning letter) */
+/* Print just one element (invoice, warning letter) */
 @media print {
   body.swk-printing * { visibility: hidden !important; }
   body.swk-printing [data-print-root], body.swk-printing [data-print-root] * { visibility: visible !important; }
@@ -271,32 +148,20 @@ html:not([data-ui-customized='1']) .swk-app::before {
   body.swk-printing .overlay { background: transparent !important; }
 }
 
-/* ---------------------------------------------------------------- 2026 logo: the horizontal lockup already carries the emblem,
-   so the separate emblem shows only where the lockup is hidden (small phones) */
+/* Horizontal logo lockup on desktop, emblem on small phones */
 @layer components {
-  .swk-top-brand .word { height: 34px !important; width: auto; }
+  .swk-top-brand .word { height: 30px !important; width: auto; }
   @media (min-width: 769px) { .swk-top-brand .icon { display: none !important; } }
 }
 
-/* ---------------------------------------------------------------- older screens
-   Screens written before the Corbel look used fixed white boxes (bg-white, slate borders and greys).
-   Inside the workspace they now take the glass pane, rim and ink of the rest of the OS, in light and dark.
-   Unlayered on purpose: it has to win over Tailwind's utilities. Small round bits (switch knobs, dots),
-   documents (print sheets, the studio paper), the Corbel dashboard and anything marked data-keep-white stay as they are. */
-html:not([data-ui-customized='1']) .swk-main :is(.bg-white, .bg-white\/95, .bg-white\/92, .bg-white\/90, .bg-white\/88, .bg-white\/86, .bg-white\/80, .bg-slate-50, .bg-gray-50):not(.rounded-full, [data-keep-white], .print-sheet, .print-sheet *, [data-print-root], [data-print-root] *, img, .studio-paper, .studio-paper *, .cb *, [data-keep-white] *) {
-  background-color: var(--cb-glass-3);
-  border-color: var(--cb-line);
+/* Dark-mode safe remapping for legacy hardcoded light panels (preserves print sheets & studio papers) */
+html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.bg-white, .bg-white\/95, .bg-white\/92, .bg-white\/90, .bg-white\/88, .bg-white\/86, .bg-white\/80, .bg-slate-50, .bg-gray-50):not(.rounded-full, [data-keep-white], .print-sheet, .print-sheet *, [data-print-root], [data-print-root] *, img, .studio-paper, .studio-paper *, .cb *, [data-keep-white] *, .cal-surface, .cal-surface *) {
+  background-color: var(--card);
+  border-color: var(--line);
 }
-html:not([data-ui-customized='1']) .swk-main :is(.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-\[18px\], .rounded-\[20px\], .rounded-\[22px\], .rounded-\[24px\]):is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80):not([data-keep-white], [data-print-root], .print-sheet *, .studio-paper *, .cb *) {
-  background-color: var(--cb-glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  backdrop-filter: blur(18px) saturate(1.2);
-  box-shadow: inset 0 0 0 1px var(--cb-rim), var(--cb-shadow);
+html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.text-\[\#0A192F\], .text-\[\#121212\], .text-\[\#0a0b0e\], .text-slate-900, .text-slate-800, .text-gray-900, .text-gray-800, .text-ink):not([data-keep-white], .print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) {
+  color: var(--ink);
 }
-html:not([data-ui-customized='1']) .swk-main :is(.border-slate-100, .border-slate-200, .border-slate-300, .border-gray-100, .border-gray-200, .border-gray-300):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *) { border-color: var(--cb-line); }
-html:not([data-ui-customized='1']) .swk-main :is(.text-slate-900, .text-slate-800, .text-gray-900, .text-gray-800):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-text); }
-html:not([data-ui-customized='1']) .swk-main :is(.text-slate-700, .text-slate-600, .text-gray-700, .text-gray-600):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-muted); }
-html:not([data-ui-customized='1']) .swk-main :is(.text-slate-500, .text-slate-400, .text-gray-500, .text-gray-400):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-faint); }
-/* in dark mode the old hard-coded navy ink would vanish on the dark panes */
-html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.text-\[\#0A192F\], .text-\[\#121212\], .text-\[\#0a0b0e\], .text-ink):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-text); }
-html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.text-\[\#5b676e\], .text-\[\#4a4a4a\], .text-\[\#475569\]):not(.print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) { color: var(--cb-muted); }
+html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.text-\[\#5b676e\], .text-\[\#4a4a4a\], .text-\[\#475569\], .text-slate-700, .text-slate-600, .text-slate-500, .text-gray-600):not([data-keep-white], .print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) {
+  color: var(--muted);
+}

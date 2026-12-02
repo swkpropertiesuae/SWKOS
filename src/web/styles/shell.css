@@ -34,14 +34,14 @@
   @media (min-width: 960px) {
     .swk-body.has-sidebar {
       display: grid;
-      grid-template-columns: 248px minmax(0, 1fr);
+      grid-template-columns: 236px minmax(0, 1fr);
       flex: 1;
       min-height: 0;
       overflow: hidden;
       transition: grid-template-columns 0.24s var(--ease);
     }
     .swk-body.has-sidebar.is-collapsed {
-      grid-template-columns: 72px minmax(0, 1fr);
+      grid-template-columns: 64px minmax(0, 1fr);
     }
   }
 
@@ -67,34 +67,36 @@
     max-width: 100%;
   }
 
-  /* ------------------------------------------------ Liquid Glass Top Navigation Bar (60px) */
+  /* ------------------------------------------------ Frosted Glass Top Navigation Bar (58px) */
   .swk-top {
     position: sticky;
     top: 0;
     z-index: 40;
     display: flex;
     align-items: center;
-    gap: 10px;
-    height: 60px;
-    padding: 0 clamp(14px, 2vw, 26px);
+    gap: 7px;
+    height: 58px;
+    padding: 0 clamp(12px, 1.6vw, 22px);
     background: var(--glass-nav);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--glass-border-subtle);
-    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.35), 0 4px 20px -12px rgba(10, 25, 47, 0.14);
+    box-shadow: 0 4px 20px -14px rgba(10, 25, 47, 0.14);
     color: var(--ink);
     flex: none;
+    max-width: 100%;
+    overflow-x: clip;
   }
   :root[data-theme='dark'] .swk-top {
     background: var(--glass-nav);
-    border-bottom-color: rgba(255, 255, 255, 0.09);
-    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 6px 24px -10px rgba(0, 0, 0, 0.45);
+    border-bottom-color: rgba(114, 191, 232, 0.12);
+    box-shadow: 0 6px 24px -10px rgba(0, 0, 0, 0.45);
   }
   .swk-top-brand {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    padding: 4px 8px;
+    gap: 8px;
+    padding: 4px 6px;
     border-radius: 12px;
     transition: background 0.18s var(--ease), transform 0.14s var(--ease);
     flex: none;
@@ -112,7 +114,7 @@
     border-radius: 8px;
   }
   .swk-top-brand .word {
-    height: 24px;
+    height: 28px;
     width: auto;
     object-fit: contain;
   }
@@ -120,15 +122,16 @@
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
-    min-width: 120px;
-    padding-left: 14px;
+    min-width: 0;
+    overflow: hidden;
+    padding-left: 12px;
     border-left: 1px solid var(--line);
   }
   .swk-top-title .crumb {
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 500;
     color: var(--muted);
     white-space: nowrap;
@@ -144,24 +147,27 @@
   }
   .swk-top-title .crumb b {
     color: var(--ink);
-    font-weight: 650;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  /* Header Glass Capsules & Controls */
+  /* Header Frosted Glass Capsules & Controls (34px exact height) */
   .swk-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     height: 34px;
-    padding: 0 12px;
+    padding: 0 11px;
     border-radius: 9999px;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 500;
     color: var(--body);
     background: var(--glass-pill);
     border: 1px solid var(--line);
     box-shadow: inset 0 1px 0 var(--glass-rim);
     white-space: nowrap;
+    flex: none;
   }
   .swk-chip b {
     color: var(--ink);
@@ -178,10 +184,10 @@
   .swk-search-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    height: 36px;
-    padding: 0 12px 0 13px;
-    min-width: 174px;
+    gap: 7px;
+    height: 34px;
+    padding: 0 10px 0 11px;
+    min-width: 146px;
     flex: none;
     white-space: nowrap;
     border-radius: 9999px;
@@ -189,7 +195,7 @@
     background: var(--glass-pill);
     box-shadow: inset 0 1px 0 var(--glass-rim), 0 1px 2px rgba(10, 25, 47, 0.04);
     color: var(--muted);
-    font-size: 13px;
+    font-size: 12px;
     cursor: pointer;
     transition: border-color 0.18s var(--ease), color 0.18s var(--ease), background 0.18s var(--ease), box-shadow 0.18s var(--ease);
   }
@@ -197,7 +203,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: 140px;
+    max-width: 112px;
   }
   .swk-search-pill:hover {
     border-color: var(--line-strong);
@@ -212,11 +218,11 @@
     color: var(--muted);
     border: 1px solid var(--line);
     border-radius: 9999px;
-    padding: 2px 7px;
+    padding: 2px 6px;
     white-space: nowrap;
     flex: none;
   }
-  @media (max-width: 1240px) {
+  @media (max-width: 1320px) {
     .swk-top .swk-chip {
       display: none;
     }
@@ -225,8 +231,8 @@
   .swk-tbtn,
   .swk-menu-btn {
     position: relative;
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     display: grid;
     place-items: center;
     border-radius: 9999px;
@@ -252,18 +258,18 @@
     position: absolute;
     top: -3px;
     right: -3px;
-    min-width: 18px;
-    height: 18px;
+    min-width: 17px;
+    height: 17px;
     padding: 0 4px;
     border-radius: 999px;
     display: grid;
     place-items: center;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 700;
     color: #ffffff;
-    background: #e11d48;
+    background: #9f1239;
     border: 2px solid var(--card);
-    box-shadow: 0 2px 6px rgba(225, 29, 72, 0.35);
+    box-shadow: 0 2px 6px rgba(159, 18, 57, 0.35);
   }
   .swk-menu-btn {
     display: none;
@@ -274,46 +280,43 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 36px;
-    padding: 0 15px;
+    height: 34px;
+    padding: 0 14px;
     border-radius: 9999px;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    background: linear-gradient(180deg, #132d52 0%, #0A192F 100%);
+    background: linear-gradient(135deg, #144272 0%, #0A192F 100%);
     color: #ffffff;
     font-size: 12.5px;
-    font-weight: 600;
-    letter-spacing: -0.005em;
+    font-weight: 700;
+    letter-spacing: -0.01em;
     cursor: pointer;
     flex: none;
     white-space: nowrap;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 12px -4px rgba(10, 25, 47, 0.45);
+    box-shadow: var(--swk-cta-shadow);
     transition: transform 0.14s var(--ease), box-shadow 0.18s var(--ease), filter 0.18s var(--ease);
   }
   .swk-create:hover {
     filter: brightness(1.08);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 18px -6px rgba(10, 25, 47, 0.5);
+    transform: translateY(-1px);
   }
   .swk-create:active {
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
   :root[data-theme='dark'] .swk-create {
-    background: linear-gradient(180deg, #87ccf0 0%, #5bb2e0 100%);
-    border-color: rgba(255, 255, 255, 0.24);
+    background: linear-gradient(135deg, #87ccf0 0%, #5bb2e0 100%);
+    border-color: rgba(255, 255, 255, 0.22);
     color: #0A192F;
-  }
-  :root[data-theme='dark'] .swk-create:hover {
-    filter: brightness(1.06);
   }
 
   .swk-avatar {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     border-radius: 9999px;
     display: grid;
     place-items: center;
     flex: none;
-    font-weight: 650;
-    font-size: 12px;
+    font-weight: 700;
+    font-size: 11.5px;
     color: #ffffff;
     background: linear-gradient(145deg, #144272, #0A192F);
     border: 2px solid var(--card);
@@ -327,7 +330,7 @@
     box-shadow: 0 0 0 2px var(--logo-gold), 0 6px 14px -4px rgba(10, 25, 47, 0.3);
   }
 
-  /* Liquid Glass Popover Menus */
+  /* Frosted Glass Popover Menus (20px) */
   .swk-menu {
     position: absolute;
     right: 0;
@@ -337,8 +340,8 @@
     padding: 6px;
     border-radius: 20px;
     background: var(--glass-popover);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
     border: 1px solid var(--line);
     z-index: 80;
     box-shadow: var(--surface-floating);
@@ -349,7 +352,7 @@
     align-items: center;
     gap: 11px;
     padding: 8px 10px;
-    border-radius: 13px;
+    border-radius: 14px;
     font-size: 13px;
     font-weight: 500;
     color: var(--ink);
@@ -369,7 +372,7 @@
   .swk-menu .ic {
     width: 30px;
     height: 30px;
-    border-radius: 10px;
+    border-radius: 9999px;
     display: grid;
     place-items: center;
     background: var(--soft);
@@ -379,7 +382,7 @@
   }
   .swk-menu a:hover .ic,
   .swk-menu button.item:hover .ic {
-    background: #0A192F;
+    background: #144272;
     color: #ffffff;
   }
   :root[data-theme='dark'] .swk-menu a:hover .ic,
@@ -398,11 +401,11 @@
     margin: 6px 6px;
   }
 
-  /* ------------------------------------------------ iPadOS / macOS Frosted Translucent Sidebar */
+  /* ------------------------------------------------ Frosted Collapsible Sidebar (236px / 64px) */
   .swk-app-sidebar {
     background: var(--glass-sidebar);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
     border-right: 1px solid var(--glass-border-subtle);
     color: var(--ink);
     display: flex;
@@ -416,7 +419,7 @@
   .swk-sidebar-nav {
     display: flex;
     flex-direction: column;
-    padding: 12px 12px 28px;
+    padding: 12px 10px 28px;
     gap: 5px;
     min-width: 0;
   }
@@ -433,12 +436,12 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 12.5px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 700;
     color: var(--body);
-    padding: 6px 11px;
+    padding: 6px 12px;
     border-radius: 9999px;
-    background: var(--card);
+    background: var(--swk-glass-btn-bg);
     border: 1px solid var(--line);
     box-shadow: 0 1px 2px rgba(10, 25, 47, 0.04);
     transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
@@ -453,7 +456,7 @@
     height: 30px;
     border-radius: 9999px;
     border: 1px solid var(--line);
-    background: var(--card);
+    background: var(--swk-glass-btn-bg);
     color: var(--body);
     display: grid;
     place-items: center;
@@ -475,9 +478,9 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    font-size: 11px;
-    font-weight: 650;
-    letter-spacing: 0.06em;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
     padding: 8px 10px 5px;
@@ -487,10 +490,10 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 8.5px 12px;
-    border-radius: 12px;
-    font-size: 13.5px;
-    font-weight: 500;
+    padding: 9px 12px;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: 600;
     color: var(--body);
     background: transparent;
     border: 1px solid transparent;
@@ -511,18 +514,18 @@
     color: var(--ink);
   }
   .swk-sidebar-link.active {
-    background: linear-gradient(180deg, #132c50 0%, #0A192F 100%);
+    background: linear-gradient(135deg, #144272 0%, #0A192F 100%);
     color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.1);
-    font-weight: 600;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 16px -8px rgba(10, 25, 47, 0.55);
+    border-color: transparent;
+    font-weight: 700;
+    box-shadow: var(--swk-cta-shadow);
   }
   .swk-sidebar-link.active svg {
     color: #72bfe8;
   }
   :root[data-theme='dark'] .swk-sidebar-link.active {
     background: rgba(114, 191, 232, 0.18);
-    color: #f8fafc;
+    color: #f4f8fc;
     border-color: rgba(114, 191, 232, 0.36);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
@@ -535,17 +538,17 @@
   .swk-sidebar-step-badge {
     margin-left: auto;
     font-size: 10px;
-    font-weight: 600;
+    font-weight: 700;
     font-family: var(--font-mono);
-    padding: 2px 6px;
+    padding: 2px 7px;
     border-radius: 9999px;
-    background: rgba(10, 25, 47, 0.06);
+    background: rgba(10, 25, 47, 0.07);
     color: var(--muted);
     flex: none;
   }
   .swk-sidebar-link.active .swk-sidebar-step-badge {
-    background: rgba(255, 255, 255, 0.16);
-    color: #bde2f7;
+    background: rgba(255, 255, 255, 0.18);
+    color: #cbe7f8;
   }
   .swk-app-sidebar.is-collapsed .swk-sidebar-group-label,
   .swk-app-sidebar.is-collapsed .swk-sidebar-link-tx,
@@ -560,17 +563,19 @@
     flex-direction: column;
   }
 
-  /* ------------------------------------------------ Inline Workflow Stepper (iOS Capsule Bar) */
+  /* ------------------------------------------------ Inline Workflow Stepper (9999px Frosted Pill Bar) */
   .swk-workflow-bar {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 6px 10px;
+    padding: 5px 8px;
     margin-bottom: 16px;
-    border-radius: 16px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    box-shadow: var(--surface-raised);
+    border-radius: 9999px;
+    background: var(--swk-glass-bg);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    border: 1px solid var(--swk-glass-border);
+    box-shadow: var(--swk-glass-shadow);
   }
   .swk-workflow-steps {
     display: flex;
@@ -588,11 +593,11 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 32px;
+    height: 30px;
     padding: 0 12px;
     border-radius: 9999px;
-    font-size: 12.5px;
-    font-weight: 500;
+    font-size: 12px;
+    font-weight: 600;
     color: var(--body);
     background: transparent;
     border: 1px solid transparent;
@@ -605,16 +610,15 @@
     color: var(--ink);
   }
   .swk-wf-pill.active {
-    background: #0A192F;
+    background: linear-gradient(135deg, #144272, #0A192F);
     color: #ffffff;
-    border-color: #0A192F;
-    font-weight: 600;
-    box-shadow: 0 4px 10px -4px rgba(10, 25, 47, 0.45);
+    border-color: transparent;
+    font-weight: 700;
+    box-shadow: var(--swk-cta-shadow);
   }
   :root[data-theme='dark'] .swk-wf-pill.active {
     background: #72bfe8;
     color: #0A192F;
-    border-color: #72bfe8;
   }
   .swk-wf-num {
     display: inline-grid;
@@ -623,13 +627,13 @@
     height: 18px;
     border-radius: 9999px;
     font-size: 10px;
-    font-weight: 650;
+    font-weight: 700;
     font-family: var(--font-mono);
     background: var(--soft);
     color: var(--ink);
   }
   .swk-wf-pill.active .swk-wf-num {
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.22);
     color: #ffffff;
   }
   :root[data-theme='dark'] .swk-wf-pill.active .swk-wf-num {

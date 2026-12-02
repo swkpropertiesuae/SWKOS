@@ -1,15 +1,26 @@
 import { HomeBoard } from '../components/HomeBoard'
 import { MyWarningsBanner } from './swk/MyWarningsPage'
-import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowRight,
   ArrowUpRight,
+  BarChart3,
+  Briefcase,
   Building2,
   CalendarCheck,
+  Crown,
+  Edit3,
+  Eye,
+  EyeOff,
+  FileSpreadsheet,
+  Globe,
   GripVertical,
+  KanbanSquare,
+  Landmark,
+  Layers,
   LayoutDashboard,
   LineChart,
   MessagesSquare,
@@ -17,37 +28,38 @@ import {
   Palette,
   PhoneCall,
   Pin,
+  Plus,
   QrCode,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Star,
-  ShieldCheck,
+  StickyNote,
+  Table,
+  Target,
+  Trash2,
   Workflow,
   X,
+  type LucideIcon,
 } from 'lucide-react'
 import { ownerDecisionLink, ownerDecisionSummary, type OwnerDecisionCounts } from '@/lib/ownerDecisions'
 import { useMeta } from '../lib/meta'
-import { get } from '../lib/api'
+import { get, post } from '../lib/api'
+import { useToast } from '../lib/toast'
 import { preloadRoute } from '../lib/prefetch'
 import { useUiCustomization } from '../lib/uiCustomization'
 import { launcherApps, recentItems, SWK_CORE_SUITE_KEYS, type LauncherApp } from '../swk/nav'
 import { isRestrictedStaffUser } from '@shared/swk-staff-access'
 import { useSipClient } from '../lib/sipClient'
-import {
-  BracketLink,
-  LiveStatusDot,
-  SWISS_EASE,
-} from '../components/ui/SwissPrimitives'
-import { LogoPresenceBadge } from '../components/ui/PremiumPrimitives'
-import { ToneHeading, TonePanel } from '../components/ui/TonePanel'
+import { LiveStatusDot, SWISS_EASE } from '../components/ui/SwissPrimitives'
+import { TonePanel } from '../components/ui/TonePanel'
 import { useNavLayout } from '@/lib/navLayout'
 import { useIsPhone } from '../lib/useIsPhone'
 import { PhoneHomeHero } from '../components/PhoneHomeHero'
-
-/** Maps launcher app categories onto the shared dashboard tone palette. */
+import { TOGGLE_SWK_PAGE_EDIT } from '../components/PageSectionEditor'
+import { Modal } from '../ui/kit'
 
 let entrancePlayed = false
-
 
 function dubaiHour() {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', hour12: false }).format(new Date()))
@@ -100,27 +112,97 @@ const CORE_SUITE_META: Record<
   },
 }
 
-/** Apple iOS 26 / macOS SpringBoard App Tile with instant hover preload, Pin, Highlight Star & Drag-to-Reorder */
+const CUSTOM_ICON_MAP: Record<string, LucideIcon> = {
+  Layers,
+  Crown,
+  FileSpreadsheet,
+  Table,
+  BarChart3,
+  Globe,
+  Building2,
+  Briefcase,
+  KanbanSquare,
+  Target,
+  Landmark,
+  StickyNote,
+}
+
+type ModuleTone = 'navy' | 'gold' | 'emerald' | 'slate' | 'rose' | 'violet'
+
+const TONE_OPTIONS: Array<{ value: ModuleTone; label: string }> = [
+  { value: 'navy', label: 'SWK Navy (Institutional)' },
+  { value: 'gold', label: 'Architectural Sky Blue' },
+  { value: 'emerald', label: 'UAE Emerald' },
+  { value: 'slate', label: 'Executive Slate' },
+  { value: 'rose', label: 'Crimson Accent' },
+  { value: 'violet', label: 'Royal Indigo' },
+]
+
+interface CustomModuleDef {
+  key: string
+  slug: string
+  label: string
+  blurb: string
+  tone: ModuleTone
+  iconName: string
+  ownerOnly: boolean
+}
+
+interface CustomModulesStore {
+  eyebrow: string
+  heading: string
+  modules: CustomModuleDef[]
+  overrides: Record<string, { label?: string; blurb?: string; tone?: ModuleTone; hidden?: boolean }>
+  order: string[]
+}
+
+const EMPTY_MOD_STORE: CustomModulesStore = {
+  eyebrow: 'Sections',
+  heading: 'All sections',
+  modules: [],
+  overrides: {},
+  order: [],
+}
+
+type DisplayApp = Omit<LauncherApp, 'tone'> & {
+  tone?: ModuleTone
+  isCustom?: boolean
+  isHidden?: boolean
+  ownerOnly?: boolean
+  customDef?: CustomModuleDef
+}
+
+/** Frosted Glass Launcher Tile (24px glass pane, 44px circular soft tone icon, inline Pin/Star/Edit controls) */
 function AppCard({
   app,
   badge,
   pinned,
   highlighted,
   dragging,
+  editMode,
+  canCustomise,
   onTogglePin,
   onToggleHighlight,
+  onEditModule,
+  onToggleHide,
+  onDeleteCustom,
   onDragStart,
   onDragOver,
   onDrop,
   onDragEnd,
 }: {
-  app: LauncherApp
+  app: DisplayApp
   badge?: ReactNode
   pinned: boolean
   highlighted: boolean
   dragging: boolean
+  editMode: boolean
+  canCustomise: boolean
   onTogglePin: () => void
   onToggleHighlight: () => void
+  onEditModule: () => void
+  onToggleHide: () => void
+  onDeleteCustom: () => void
   onDragStart: (e: DragEvent) => void
   onDragOver: (e: DragEvent) => void
   onDrop: (e: DragEvent) => void
@@ -133,7 +215,7 @@ function AppCard({
       onDragOver={onDragOver}
       onDrop={onDrop}
       onDragEnd={onDragEnd}
-      className={`group relative h-full rounded-[20px] transition-opacity ${dragging ? 'opacity-45' : ''}`}
+      className={`group relative h-full rounded-[24px] transition-opacity ${dragging ? 'opacity-45' : ''} ${app.isHidden ? 'opacity-55' : ''}`}
     >
       <Link
         to={app.landing}
@@ -141,21 +223,36 @@ function AppCard({
         title={app.blurb}
         onMouseEnter={() => preloadRoute(app.landing)}
         onFocus={() => preloadRoute(app.landing)}
-        data-tone="navy"
+        data-tone={app.tone ?? 'navy'}
         className={`swk-tone swk-tint-card swk-app-card flex h-full items-center gap-3.5 p-4 pr-12 no-underline ${highlighted ? 'swk-ui-highlighted' : ''}`}
       >
-        <div className="swk-tone-icon relative z-10 flex size-[46px] shrink-0 items-center justify-center rounded-[14px] transition-colors duration-200">
-          <app.icon size={20} strokeWidth={1.85} />
+        {editMode && canCustomise && (
+          <span className="relative z-10 text-muted cursor-grab shrink-0" title="Drag to reorder">
+            <GripVertical size={15} />
+          </span>
+        )}
+        <div className="swk-tone-icon relative z-10 flex size-[44px] shrink-0 items-center justify-center rounded-full transition-colors duration-200">
+          <app.icon size={19} strokeWidth={1.8} />
         </div>
 
         <span className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-1.5">
-            <span className="truncate font-display text-[15px] font-semibold tracking-[-0.02em] text-ink">
+            <span className="truncate font-display text-[14.5px] font-semibold tracking-[-0.015em] text-ink">
               {app.label}
             </span>
             {highlighted && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#2f6d96] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-white">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#144272] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-white">
                 <Star size={9} className="fill-current" /> Pin
+              </span>
+            )}
+            {app.isCustom && (
+              <span className="rounded-full bg-[#eaf3fb] border border-[#144272]/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-[#144272]">
+                Custom
+              </span>
+            )}
+            {app.isHidden && (
+              <span className="rounded-full bg-[#fff1f2] px-2 py-0.5 text-[9px] font-bold uppercase text-[#9f1239]">
+                Hidden
               </span>
             )}
             {badge}
@@ -170,50 +267,95 @@ function AppCard({
         </span>
       </Link>
 
-      {/* Sibling Pin / Star / Drag Handle Controls (outside <a> for valid accessible HTML) */}
-      <div className="absolute right-2.5 top-1/2 z-20 -translate-y-1/2 flex flex-col items-center gap-1">
-        <button
-          type="button"
-          onClick={onTogglePin}
-          title={pinned ? `Unpin ${app.label}` : `Pin ${app.label} to Quick-Launch Bar`}
-          aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
-          className={`grid size-6 place-items-center rounded-full border transition-colors cursor-pointer ${
-            pinned
-              ? 'border-[#2f6d96] bg-[#2f6d96] text-white opacity-100'
-              : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0A192F] hover:bg-[#0A192F] hover:text-white'
-          }`}
-        >
-          <Pin size={11} />
-        </button>
-        <button
-          type="button"
-          onClick={onToggleHighlight}
-          title={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
-          aria-label={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
-          className={`grid size-6 place-items-center rounded-full border transition-colors cursor-pointer ${
-            highlighted
-              ? 'border-[#0A192F] bg-[#0A192F] text-[#72bfe8] opacity-100 dark:border-[#72bfe8] dark:bg-[#72bfe8] dark:text-[#0A192F]'
-              : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0A192F] hover:bg-[#0A192F] hover:text-white'
-          }`}
-        >
-          <Star size={11} className={highlighted ? 'fill-current' : ''} />
-        </button>
-        <span
-          aria-hidden="true"
-          title="Drag card to reorder"
-          className="grid size-5 place-items-center rounded-full text-[10px] text-muted cursor-grab opacity-0 group-hover:opacity-60"
-        >
-          <GripVertical size={12} />
-        </span>
-      </div>
+      {/* Edit Mode Floating Pill Toolbar OR Standard Hover Pin / Star Controls */}
+      {editMode && canCustomise ? (
+        <div className="absolute right-2 top-2 z-20 flex items-center gap-0.5 rounded-full border border-line-strong bg-card/95 p-1 shadow-md">
+          <button
+            type="button"
+            onClick={onEditModule}
+            title={`Rename or recolor ${app.label}`}
+            aria-label={`Edit ${app.label}`}
+            className="grid size-6 place-items-center rounded-full border-0 bg-transparent text-ink hover:bg-hover cursor-pointer"
+          >
+            <Edit3 size={11} />
+          </button>
+          <button
+            type="button"
+            onClick={onTogglePin}
+            title={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
+            aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
+            className={`grid size-6 place-items-center rounded-full border-0 bg-transparent hover:bg-hover cursor-pointer ${pinned ? 'text-[#144272]' : 'text-muted'}`}
+          >
+            <Pin size={11} />
+          </button>
+          <button
+            type="button"
+            onClick={onToggleHide}
+            title={app.isHidden ? `Show ${app.label}` : `Hide ${app.label}`}
+            aria-label={app.isHidden ? `Show ${app.label}` : `Hide ${app.label}`}
+            className="grid size-6 place-items-center rounded-full border-0 bg-transparent text-ink hover:bg-hover cursor-pointer"
+          >
+            {app.isHidden ? <EyeOff size={11} className="text-[#9f1239]" /> : <Eye size={11} />}
+          </button>
+          {app.isCustom && (
+            <button
+              type="button"
+              onClick={onDeleteCustom}
+              title={`Delete ${app.label} permanently`}
+              aria-label={`Delete ${app.label}`}
+              className="grid size-6 place-items-center rounded-full border-0 bg-transparent text-[#9f1239] hover:bg-[#fff1f2] cursor-pointer"
+            >
+              <Trash2 size={11} />
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="absolute right-2.5 top-1/2 z-20 -translate-y-1/2 flex flex-col items-center gap-1">
+          <button
+            type="button"
+            onClick={onTogglePin}
+            title={pinned ? `Unpin ${app.label}` : `Pin ${app.label} to Quick-Launch Bar`}
+            aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
+            className={`grid size-6 place-items-center rounded-full border transition-colors cursor-pointer ${
+              pinned
+                ? 'border-[#144272] bg-[#144272] text-white opacity-100'
+                : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0A192F] hover:bg-[#0A192F] hover:text-white'
+            }`}
+          >
+            <Pin size={11} />
+          </button>
+          <button
+            type="button"
+            onClick={onToggleHighlight}
+            title={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
+            aria-label={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
+            className={`grid size-6 place-items-center rounded-full border transition-colors cursor-pointer ${
+              highlighted
+                ? 'border-[#0A192F] bg-[#0A192F] text-[#72bfe8] opacity-100 dark:border-[#72bfe8] dark:bg-[#72bfe8] dark:text-[#0A192F]'
+                : 'border-line bg-card text-muted opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0A192F] hover:bg-[#0A192F] hover:text-white'
+            }`}
+          >
+            <Star size={11} className={highlighted ? 'fill-current' : ''} />
+          </button>
+          <span
+            aria-hidden="true"
+            title="Drag card to reorder"
+            className="grid size-5 place-items-center rounded-full text-[10px] text-muted cursor-grab opacity-0 group-hover:opacity-60"
+          >
+            <GripVertical size={12} />
+          </span>
+        </div>
+      )}
     </div>
   )
 }
 
 export function Launcher() {
-  const { me, can } = useMeta()
+  const { me, meta, can } = useMeta()
   const uiCustom = useUiCustomization()
   const sipSnap = useSipClient()
+  const toast = useToast()
+  const qc = useQueryClient()
   const nav = useNavigate()
   const reduce = useReducedMotion()
   const [animate] = useState(() => !entrancePlayed)
@@ -227,6 +369,48 @@ export function Launcher() {
   const [cat, setCat] = useState('all')
   const isStaff = Boolean(me?.id && !me?.party_id)
   const restricted = isRestrictedStaffUser(me)
+  const canCustomise = Boolean(meta?.canCustomise)
+
+  // God-Level Module Customiser state
+  const [editModules, setEditModules] = useState(false)
+  const [addModalOpen, setAddModalOpen] = useState(false)
+  const [editingMod, setEditingMod] = useState<DisplayApp | null>(null)
+  const [draftLabel, setDraftLabel] = useState('')
+  const [draftBlurb, setDraftBlurb] = useState('')
+  const [draftTone, setDraftTone] = useState<ModuleTone>('navy')
+  const [draftIcon, setDraftIcon] = useState('Layers')
+  const [draftOwnerOnly, setDraftOwnerOnly] = useState(false)
+
+  const modStoreQ = useQuery({
+    queryKey: ['custom-modules'],
+    enabled: isStaff,
+    queryFn: () => get<{ store: CustomModulesStore }>('/api/owner/custom-modules'),
+    staleTime: 60_000,
+  })
+  const modStore = modStoreQ.data?.store ?? EMPTY_MOD_STORE
+
+  useEffect(() => {
+    const onToggle = () => {
+      if (canCustomise) setEditModules(v => !v)
+    }
+    window.addEventListener(TOGGLE_SWK_PAGE_EDIT, onToggle)
+    return () => window.removeEventListener(TOGGLE_SWK_PAGE_EDIT, onToggle)
+  }, [canCustomise])
+
+  const mutateModules = useCallback(
+    async (payload: Record<string, unknown>, okMsg?: string) => {
+      try {
+        const res = await post<{ ok: boolean; store: CustomModulesStore }>('/api/owner/custom-modules', payload)
+        qc.setQueryData(['custom-modules'], { store: res.store })
+        if (okMsg) toast.ok(okMsg)
+        return true
+      } catch (err: any) {
+        toast.error(err?.message || 'Could not update modules')
+        return false
+      }
+    },
+    [qc, toast],
+  )
 
   const layoutVersion = useNavLayout()
   const apps = useMemo(() => launcherApps(can, me), [can, me, layoutVersion])
@@ -236,17 +420,52 @@ export function Launcher() {
       .map(k => apps.find(a => a.key === k))
       .filter((a): a is LauncherApp => Boolean(a))
   }, [apps])
-  const workspaceApps = useMemo(() => {
-    const raw = apps.filter(a => !SWK_CORE_SUITE_KEYS.has(a.key))
-    const customOrder = uiCustom.prefs.pinning.appOrder
-    if (!customOrder.length) return raw
+
+  const hiddenNavSet = useMemo(() => new Set(uiCustom.prefs.pinning.hiddenNav ?? []), [uiCustom.prefs.pinning.hiddenNav])
+
+  const workspaceApps = useMemo<DisplayApp[]>(() => {
+    const builtIns: DisplayApp[] = apps
+      .filter(a => !SWK_CORE_SUITE_KEYS.has(a.key))
+      .map(a => {
+        const ov = modStore.overrides[a.key]
+        const isHidden = Boolean(ov?.hidden) || hiddenNavSet.has(`app:${a.key}`)
+        return {
+          ...a,
+          label: ov?.label || a.label,
+          blurb: ov?.blurb || a.blurb,
+          tone: ov?.tone || 'navy',
+          isHidden,
+        }
+      })
+
+    const customs: DisplayApp[] = (modStore.modules ?? []).map(m => {
+      const ov = modStore.overrides[m.key]
+      const Icon = CUSTOM_ICON_MAP[m.iconName] ?? Layers
+      return {
+        key: m.key,
+        label: ov?.label || m.label,
+        blurb: ov?.blurb || m.blurb,
+        icon: Icon,
+        tone: ov?.tone || m.tone || 'navy',
+        items: [{ label: m.label, to: `/custom/${m.slug}`, icon: Icon, desc: m.blurb }],
+        landing: `/custom/${m.slug}`,
+        isCustom: true,
+        isHidden: Boolean(ov?.hidden),
+        ownerOnly: m.ownerOnly,
+        customDef: m,
+      }
+    })
+
+    const combined = [...builtIns, ...customs].filter(a => canCustomise || !a.isHidden)
+    const customOrder = modStore.order.length > 0 ? modStore.order : uiCustom.prefs.pinning.appOrder
+    if (!customOrder.length) return combined
     const rank = new Map(customOrder.map((k, i) => [k, i]))
-    return [...raw].sort((a, b) => {
+    return [...combined].sort((a, b) => {
       const ra = rank.has(a.key) ? rank.get(a.key)! : 999
       const rb = rank.has(b.key) ? rank.get(b.key)! : 999
       return ra - rb
     })
-  }, [apps, uiCustom.prefs.pinning.appOrder])
+  }, [apps, modStore, hiddenNavSet, canCustomise, uiCustom.prefs.pinning.appOrder])
 
   const handleReorderApp = (fromKey: string, toKey: string) => {
     if (!fromKey || !toKey || fromKey === toKey) return
@@ -259,7 +478,42 @@ export function Launcher() {
     if (!moved) return
     next.splice(toIdx, 0, moved)
     uiCustom.setAppOrder(next)
+    if (canCustomise) void mutateModules({ action: 'reorder', order: next }, 'Module order saved across all devices')
   }
+
+  const openAddModule = () => {
+    setDraftLabel('')
+    setDraftBlurb('')
+    setDraftTone('navy')
+    setDraftIcon('Layers')
+    setDraftOwnerOnly(false)
+    setAddModalOpen(true)
+  }
+
+  const openEditModule = (a: DisplayApp) => {
+    setEditingMod(a)
+    setDraftLabel(a.label)
+    setDraftBlurb(a.blurb)
+    setDraftTone(a.tone ?? 'navy')
+    setDraftIcon(a.customDef?.iconName ?? 'Layers')
+    setDraftOwnerOnly(Boolean(a.ownerOnly))
+  }
+
+  const toggleHideModule = async (a: DisplayApp) => {
+    const nextHidden = !a.isHidden
+    await mutateModules(
+      { action: 'override_module', key: a.key, hidden: nextHidden },
+      nextHidden ? `Hidden "${a.label}" from staff` : `Restored "${a.label}"`,
+    )
+  }
+
+  const renameAllSectionsHeader = () => {
+    const nextHeading = window.prompt('Custom heading for the modules grid:', modStore.heading || 'All sections')
+    if (!nextHeading?.trim()) return
+    const nextEyebrow = window.prompt('Custom eyebrow label:', modStore.eyebrow || 'Sections') ?? modStore.eyebrow
+    void mutateModules({ action: 'rename_header', heading: nextHeading.trim(), eyebrow: nextEyebrow?.trim() }, 'Section title saved')
+  }
+
   const recents = useMemo(() => recentItems(can, 4, me), [can, me])
   const lastVisit = recents[0] ?? null
 
@@ -282,23 +536,24 @@ export function Launcher() {
   const activeCat = CATEGORY_FILTERS.find(c => c.id === cat) ?? CATEGORY_FILTERS[0]!
   const shownApps = workspaceApps.filter(a => {
     const matchText = !needle || a.label.toLocaleLowerCase().includes(needle) || a.blurb.toLocaleLowerCase().includes(needle)
-    const matchCat = Boolean(needle) || cat === 'all' || activeCat.keys.includes(a.key)
+    const matchCat = Boolean(needle) || cat === 'all' || a.isCustom || activeCat.keys.includes(a.key)
     return matchText && matchCat
   })
   const shownSuiteApps = coreSuiteApps.filter(a => {
     if (!needle) return true
-    const meta = CORE_SUITE_META[a.key]
+    const m = CORE_SUITE_META[a.key]
     return (
       a.label.toLocaleLowerCase().includes(needle) ||
       a.blurb.toLocaleLowerCase().includes(needle) ||
-      (meta?.brandName.toLocaleLowerCase().includes(needle) ?? false) ||
-      (meta?.tagline.toLocaleLowerCase().includes(needle) ?? false)
+      (m?.brandName.toLocaleLowerCase().includes(needle) ?? false) ||
+      (m?.tagline.toLocaleLowerCase().includes(needle) ?? false)
     )
   })
   const features = needle
     ? apps
         .flatMap(a => a.items.map(i => ({ ...i, app: a.label })))
         .filter(i => i.label.toLocaleLowerCase().includes(needle) || (i.desc ?? '').toLocaleLowerCase().includes(needle))
+        .slice(0, 8)
     : []
 
   const firstName = (me?.name || '').split(' ')[0]
@@ -309,7 +564,6 @@ export function Launcher() {
 
   const kpis = dashQ.data?.kpis ?? {}
   const leadCount = Number(kpis.leads_today ?? 0)
-  // The Owner lands here after sign-in: surface what is waiting for their decision before anything else.
   const ownerDecisions: OwnerDecisionCounts | null =
     dashQ.data?.role_profile === 'owner' ? (dashQ.data?.role_data?.governance?.owner_decisions ?? null) : null
   const viewingCount = Number(kpis.viewings_week ?? 0)
@@ -320,7 +574,7 @@ export function Launcher() {
 
   return (
     <div className="mx-auto max-w-[1360px] space-y-6 pb-10">
-      {/* ============================================================ 1. PHONE: greeting, live figures, one-tap actions */}
+      {/* ============================================================ 1. PHONE HERO OR DESKTOP 12-COL SPLIT HERO */}
       {isPhone ? (
         <PhoneHomeHero
           greeting={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
@@ -341,252 +595,209 @@ export function Launcher() {
           onCategory={setCat}
         />
       ) : (
-      <>
-      {/* ============================================================ 1. DESKTOP / TABLET: ENTERPRISE WORKSPACE HEADER & LIVE OPERATIONS */}
-      <motion.section
-        className="grid gap-4 lg:grid-cols-12 items-stretch"
-        initial={animate ? { opacity: 0, y: 6 } : false}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.24, ease: SWISS_EASE }}
-      >
-        {/* Left 8 Cols: Clean Greeting, Search & Category Filter Deck */}
-        <div data-tone="navy" className="swk-tone swk-tint-panel lg:col-span-8 flex flex-col justify-between gap-4 p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <LogoPresenceBadge subtitle={todayLabel()} />
-              </div>
-              <h1 className="mt-3 m-0 font-display text-[24px] sm:text-[30px] font-semibold tracking-[-0.03em] text-ink leading-[1.1]">
-                {greeting()}
-                {firstName ? `, ${firstName}` : ''}
-              </h1>
-              <p className="mt-1.5 mb-0 text-[13.5px] text-muted leading-relaxed">
-                Choose a section, search for a screen, or carry on where you left off.
-              </p>
-            </div>
-
-            {/* Resume Last Visited Card */}
-            <div className="swk-tint-row flex items-center gap-3 px-3.5 py-2.5 shrink-0 max-w-full">
-              <span className="swk-tone-icon flex size-9 shrink-0 items-center justify-center rounded-[9px]">
-                {lastVisit ? <lastVisit.icon size={16} /> : <LayoutDashboard size={16} />}
-              </span>
+        <motion.section
+          className="grid gap-4 lg:grid-cols-12 items-stretch"
+          initial={animate ? { opacity: 0, y: 6 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: SWISS_EASE }}
+        >
+          {/* Left 8 Cols: Deep SWK Navy Glossy Hero Card with Inline Search & Quick CTA */}
+          <div className="swk-gloss-black lg:col-span-8 flex flex-col justify-between gap-5 p-6 sm:p-7">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="swk-tone-ink text-[10px] font-semibold uppercase tracking-[0.08em]">
-                  {lastVisit ? 'Carry on' : 'Start here'}
-                </div>
-                {lastVisit ? (
-                  <Link
-                    to={lastVisit.to}
-                    onMouseEnter={() => preloadRoute(lastVisit.to)}
-                    className="block truncate text-[13px] font-semibold text-ink no-underline hover:text-[#144272] max-w-[180px]"
-                  >
-                    {lastVisit.label}
-                  </Link>
-                ) : (
-                  <Link
-                    to={restricted ? '/my-deals' : '/dashboard'}
-                    onMouseEnter={() => preloadRoute(restricted ? '/my-deals' : '/dashboard')}
-                    className="block truncate text-[13px] font-semibold text-ink no-underline hover:text-[#144272]"
-                  >
-                    {restricted ? 'My deals' : 'Business dashboard'}
-                  </Link>
-                )}
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#cde8f9]">
+                  <span className="size-1.5 rounded-full bg-[#4ade80]" /> SWK Properties · Dubai · {todayLabel()}
+                </span>
+                <h1 className="mt-3.5 m-0 font-display text-[26px] sm:text-[32px] font-semibold tracking-[-0.035em] text-white leading-[1.08]">
+                  {greeting()}
+                  {firstName ? `, ${firstName}` : ''}
+                </h1>
+                <p className="mt-1.5 mb-0 text-[13.5px] text-white/75 leading-relaxed">
+                  Pick a workspace, manage today&apos;s assigned tasks, or search for any screen.
+                </p>
               </div>
               <Link
-                to={lastVisit ? lastVisit.to : restricted ? '/my-deals' : '/dashboard'}
-                onMouseEnter={() => preloadRoute(lastVisit ? lastVisit.to : restricted ? '/my-deals' : '/dashboard')}
-                className="swk-tone-icon inline-flex size-7 shrink-0 items-center justify-center rounded-[7px] no-underline"
-                aria-label={lastVisit ? `Resume ${lastVisit.label}` : 'Open primary desk'}
+                to={lastVisit ? lastVisit.to : restricted ? '/my-deals' : '/pipeline'}
+                onMouseEnter={() => preloadRoute(lastVisit ? lastVisit.to : restricted ? '/my-deals' : '/pipeline')}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/15 px-4 py-2 text-xs font-bold text-white no-underline transition shrink-0"
               >
-                <ArrowRight size={13} />
+                <KanbanSquare size={14} /> {lastVisit ? lastVisit.label : restricted ? 'My Deals' : 'Deals Board'} <ArrowUpRight size={13} />
               </Link>
             </div>
-          </div>
 
-          {/* Apple Spotlight Search Capsule & Pill Category Filters */}
-          <div className="space-y-3 pt-1">
-            <form className="relative flex items-center gap-2" role="search" onSubmit={e => { e.preventDefault(); openFirst() }}>
-              <div className="relative flex-1 min-w-0">
-                <Search size={16} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-                <input
-                  type="text"
-                  inputMode="search"
-                  enterKeyHint="search"
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Escape') setQuery('') }}
-                  placeholder="Search sections and screens…"
-                  aria-label="Search apps and features"
-                  autoComplete="off"
-                  className="h-11 w-full rounded-full border border-line-strong bg-soft/80 pl-11 pr-11 text-[14px] text-ink outline-none no-focus-outline transition-all placeholder:text-muted focus:border-[#144272] focus:bg-card focus:ring-4 focus:ring-[#144272]/12"
-                />
-                {query && (
-                  <button
-                    type="button"
-                    onClick={() => setQuery('')}
-                    aria-label="Clear search"
-                    className="absolute right-2.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full bg-hover text-ink hover:bg-[#0A192F] hover:text-white cursor-pointer border-0"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-              <Link
-                to="/utilities/search"
-                title="Advanced Unified Search"
-                className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong bg-card text-ink no-underline transition-all hover:border-[#0A192F] hover:bg-[#0A192F] hover:text-white"
-              >
-                <SlidersHorizontal size={16} />
-              </Link>
-            </form>
-
-            <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
-              {CATEGORY_FILTERS.map(c => {
-                const active = cat === c.id && !needle
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => { setQuery(''); setCat(c.id) }}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold border cursor-pointer transition-all active:scale-[0.97] ${
-                      active
-                        ? 'border-[#0A192F] bg-[#0A192F] text-white shadow-[0_4px_10px_-4px_rgba(10,25,47,0.45)]'
-                        : 'border-line bg-soft text-body hover:border-line-strong hover:text-ink'
-                    }`}
-                  >
-                    <span>{c.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Right 4 Cols: Matte Deep Petrol Daily Operations Summary (Real Live Figures Only) */}
-        <div data-tone="gold" className="swk-tone swk-tint-panel lg:col-span-4 p-5 flex flex-col justify-between gap-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <span className="swk-tone-icon grid h-9 w-9 shrink-0 place-items-center rounded-[9px]"><LayoutDashboard size={17} /></span>
-              <div>
-                <div className="swk-tone-ink inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.1em]">
-                  <LiveStatusDot /> Today
+            <div className="space-y-3">
+              <form className="relative flex items-center gap-2" role="search" onSubmit={e => { e.preventDefault(); openFirst() }}>
+                <div className="relative flex-1 min-w-0" data-keep-white="1">
+                  <Search size={16} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#5a6d82]" />
+                  <input
+                    type="text"
+                    inputMode="search"
+                    enterKeyHint="search"
+                    value={query}
+                    onChange={e => setQuery(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Escape') setQuery('') }}
+                    placeholder="Search apps and screens…"
+                    aria-label="Search apps and features"
+                    autoComplete="off"
+                    data-keep-white="1"
+                    className="h-11 w-full rounded-full border border-white/20 bg-white pl-11 pr-10 text-[13.5px] text-[#0A192F] outline-none no-focus-outline placeholder:text-[#5a6d82] focus:ring-2 focus:ring-[#72bfe8]"
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery('')}
+                      aria-label="Clear search"
+                      className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-[#eef4fa] text-[#0A192F] cursor-pointer border-0"
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
                 </div>
-                <h2 className="m-0 mt-0.5 text-[17px] font-semibold tracking-[-0.02em] text-ink leading-snug">
-                  Today at SWK
-                </h2>
+                <Link
+                  to="/utilities/search"
+                  title="Advanced Unified Search"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/14 text-white no-underline transition hover:bg-white/24"
+                >
+                  <SlidersHorizontal size={16} />
+                </Link>
+              </form>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {CATEGORY_FILTERS.map(c => {
+                  const active = cat === c.id && !needle
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      data-keep-white={active ? '1' : undefined}
+                      onClick={() => { setQuery(''); setCat(c.id) }}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1 text-[11.5px] font-bold border cursor-pointer transition ${
+                        active
+                          ? 'border-white bg-white text-[#0A192F] shadow-sm'
+                          : 'border-white/15 bg-white/10 text-white/85 hover:bg-white/20 hover:text-white'
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  )
+                })}
               </div>
             </div>
-            <BracketLink to={restricted ? '/reception-qr' : '/dashboard'} variant="dark" size="sm">
-              {restricted ? 'Check-In' : 'Dashboard'} <ArrowRight size={12} />
-            </BracketLink>
-          </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
-            {restricted ? (
-              <>
-                <div className="swk-tint-row p-3">
-                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Unread</div>
-                  <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums leading-none swk-tone-ink">{unread}</div>
-                </div>
-                <div className="swk-tint-row p-3">
-                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Apps</div>
-                  <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums leading-none text-ink">{apps.length}</div>
-                </div>
-                <div className="swk-tint-row p-3">
-                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Zone</div>
-                  <div className="mt-1.5 font-mono text-[14px] font-semibold text-ink leading-none">GST +4</div>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="swk-tint-row p-3">
-                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Leads Today</div>
-                  <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums leading-none swk-tone-ink">{leadCount}</div>
-                </div>
-                <div className="swk-tint-row p-3">
-                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Viewings 7d</div>
-                  <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums leading-none text-ink">{viewingCount}</div>
-                </div>
-                <div className="swk-tint-row p-3">
-                  <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Offers</div>
-                  <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums leading-none text-ink">{offerCount}</div>
-                </div>
-              </>
+            {/* Inline Matching Workflow Pages inside Hero Card */}
+            {features.length > 0 && (
+              <ul className="m-0 list-none p-0 grid gap-2 sm:grid-cols-2">
+                {features.map(f => (
+                  <li key={f.to}>
+                    <Link
+                      to={f.to}
+                      className="group flex items-center gap-3 rounded-[16px] bg-white/10 hover:bg-white/18 px-3.5 py-2.5 text-white no-underline transition"
+                    >
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
+                        <f.icon size={15} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <b className="block text-[13.5px] font-semibold text-white truncate">{f.label}</b>
+                        <small className="block text-[11.5px] text-white/70 truncate">{f.desc ?? f.app}</small>
+                      </span>
+                      <span className="rounded-full bg-white/14 px-2.5 py-0.5 text-[10px] font-medium text-white/90 shrink-0">
+                        {f.app}
+                      </span>
+                      <ArrowUpRight size={14} className="text-white/70 shrink-0" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
 
-          {ownerDecisions && (
-            <Link
-              to={ownerDecisionLink(ownerDecisions)}
-              data-testid="owner-decisions"
-              className={`no-underline flex items-center gap-3 rounded-[8px] border px-3 py-2.5 transition-colors ${
-                ownerDecisions.total > 0
-                  ? 'border-[#9f1239]/30 bg-[#9f1239]/[0.06] hover:bg-[#9f1239]/10'
-                  : 'border-line bg-soft hover:border-line-strong'
-              }`}
-            >
-              <ShieldCheck size={18} className={ownerDecisions.total > 0 ? 'text-[#9f1239] shrink-0' : 'text-[#166534] shrink-0'} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[12.5px] font-semibold text-ink">
-                  {ownerDecisions.total > 0 ? `${ownerDecisions.total} waiting for your decision` : 'You are all caught up'}
+          {/* Right 4 Cols: Today · At A Glance Frosted Glass Card */}
+          <div data-tone="navy" className="swk-tone swk-tint-panel lg:col-span-4 p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <span className="swk-tone-icon grid h-10 w-10 shrink-0 place-items-center rounded-full">
+                  <LayoutDashboard size={18} />
                 </span>
-                <span className="block truncate text-[11.5px] text-muted">{ownerDecisionSummary(ownerDecisions)}</span>
-              </span>
-              {ownerDecisions.total > 0 && <ArrowRight size={14} className="shrink-0 text-ink" />}
-            </Link>
-          )}
+                <div>
+                  <div className="swk-tone-ink inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em]">
+                    <LiveStatusDot /> Today
+                  </div>
+                  <h2 className="m-0 mt-0.5 text-[18px] font-semibold tracking-[-0.02em] text-ink leading-snug">
+                    At a glance
+                  </h2>
+                </div>
+              </div>
+              <Link to={restricted ? '/reception-qr' : '/dashboard'} className="btn sm no-underline">
+                {restricted ? 'Check-In' : 'Dashboard'} <ArrowRight size={12} />
+              </Link>
+            </div>
 
-          <div className="flex flex-wrap gap-1.5 pt-3 border-t border-line">
-            <Link to="/reception-qr" className="btn outline sm no-underline">
-              <QrCode size={12} /> QR Check-In
-            </Link>
-            <Link to="/chat" className="btn outline sm no-underline">
-              <MessagesSquare size={12} /> Inside {unread > 0 ? `(${unread})` : ''}
-            </Link>
-            <Link to="/mobile-apps" onMouseEnter={() => preloadRoute('/mobile-apps')} className="btn outline sm no-underline">
-              <Navigation size={12} /> Mobile Apps
-            </Link>
-            <button type="button" onClick={uiCustom.openDrawer} className="btn outline sm">
-              <Palette size={12} /> Customise UI
-            </button>
+            <div className="grid grid-cols-3 gap-2.5">
+              {(restricted
+                ? [
+                    { label: 'Unread', value: unread },
+                    { label: 'Apps', value: apps.length },
+                    { label: 'Zone', value: 'GST +4' },
+                  ]
+                : [
+                    { label: 'Leads Today', value: leadCount },
+                    { label: 'Viewings 7d', value: viewingCount },
+                    { label: 'Offers', value: offerCount },
+                  ]
+              ).map(s => (
+                <div key={s.label} className="swk-tint-row p-3 rounded-[16px]">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted">{s.label}</div>
+                  <div className="mt-1 font-mono text-[20px] font-semibold tabular-nums leading-none swk-tone-ink">
+                    {s.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {ownerDecisions && (
+              <Link
+                to={ownerDecisionLink(ownerDecisions)}
+                data-testid="owner-decisions"
+                className={`swk-tint-row flex items-center gap-3 px-3.5 py-2.5 rounded-[16px] no-underline ${
+                  ownerDecisions.total > 0 ? '!border-[#9f1239]/30 !bg-[#9f1239]/[0.06]' : ''
+                }`}
+              >
+                <ShieldCheck size={17} className={ownerDecisions.total > 0 ? 'text-[#9f1239] shrink-0' : 'text-[#166534] shrink-0'} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[12.5px] font-semibold text-ink">
+                    {ownerDecisions.total > 0 ? `${ownerDecisions.total} waiting for your decision` : 'Owner Decisions'}
+                  </span>
+                  <span className="block truncate text-[11.5px] text-muted">{ownerDecisionSummary(ownerDecisions)}</span>
+                </span>
+                <ArrowRight size={14} className="shrink-0 text-ink" />
+              </Link>
+            )}
+
+            <div className="flex flex-wrap gap-1.5 pt-3 border-t border-line">
+              <Link to="/reception-qr" className="btn outline sm no-underline">
+                <QrCode size={13} /> Check in
+              </Link>
+              <Link to="/chat" className="btn outline sm no-underline">
+                <MessagesSquare size={13} /> Inside {unread > 0 ? `(${unread})` : ''}
+              </Link>
+              <Link to="/mobile-apps" onMouseEnter={() => preloadRoute('/mobile-apps')} className="btn outline sm no-underline">
+                <Navigation size={13} /> Mobile Apps
+              </Link>
+              <button type="button" onClick={uiCustom.openDrawer} className="btn outline sm">
+                <Palette size={13} /> Customise
+              </button>
+            </div>
           </div>
-        </div>
-      </motion.section>
-      </>
+        </motion.section>
       )}
 
-      {/* ============================================================ Today's board: departments, tasks from → to, sticky notes & alarms */}
+      {/* ============================================================ 2. TODAY'S BOARD & STICKY WALL */}
       <MyWarningsBanner />
-      <HomeBoard />
-
-      {/* ============================================================ 2. SEARCH MATCHING WORKFLOW PAGES */}
-      {features.length > 0 && (
-        <TonePanel ariaLabel="Matching pages" tone="navy" icon={<Search size={17} />} eyebrow="Search" title={`Matching Workflow Pages (${features.length})`}>
-          <ul className="m-0 list-none p-0 grid gap-1.5 sm:grid-cols-2">
-            {features.map(f => (
-              <li key={f.to}>
-                <Link to={f.to} className="swk-tint-row group flex items-center gap-3 px-3 py-2 no-underline">
-                  <span className="swk-tone-icon flex size-9 shrink-0 items-center justify-center rounded-[9px]">
-                    <f.icon size={15} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <b className="block text-[13.5px] font-semibold text-ink truncate">{f.label}</b>
-                    <small className="block text-[12px] text-muted truncate">{f.desc ?? f.app}</small>
-                  </span>
-                  <span className="swk-tone-chip rounded px-2 py-0.5 text-[10.5px] font-medium shrink-0">
-                    {f.app}
-                  </span>
-                  <ArrowUpRight size={14} className="text-muted group-hover:text-ink shrink-0" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </TonePanel>
-      )}
+      {!needle && <HomeBoard />}
 
       {/* ============================================================ 2B. PINNED SHORTCUTS STRIP */}
       {!needle && uiCustom.prefs.pinning.pinnedItems.length > 0 && uiCustom.prefs.pinning.dockPosition === 'hidden' && (
-        <section aria-label="Pinned shortcuts" data-tone="gold" className="swk-tone swk-tint-panel px-4 py-2.5 flex flex-wrap items-center gap-2">
+        <section aria-label="Pinned shortcuts" data-tone="gold" className="swk-tone swk-tint-panel px-4 py-3 flex flex-wrap items-center gap-2">
           <span className="swk-tone-ink inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] mr-1">
             <Pin size={12} /> Pinned
           </span>
@@ -596,7 +807,7 @@ export function Launcher() {
               to={item.to}
               onMouseEnter={() => preloadRoute(item.to)}
               style={item.accentColor ? { borderColor: item.accentColor } : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-[6px] border border-line bg-soft px-2.5 py-1 text-xs font-medium text-ink no-underline hover:border-[#0A192F] ${
+              className={`inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-ink no-underline hover:border-[#144272] ${
                 item.highlighted ? 'swk-ui-highlighted' : ''
               }`}
             >
@@ -607,38 +818,70 @@ export function Launcher() {
           <button
             type="button"
             onClick={uiCustom.openDrawer}
-            className="ml-auto inline-flex items-center gap-1 rounded-[6px] border border-line bg-card px-2.5 py-1 text-[11px] font-semibold text-muted hover:text-ink cursor-pointer"
+            className="ml-auto btn outline sm"
           >
             <Palette size={11} /> Manage Pins
           </button>
         </section>
       )}
 
-      {/* ============================================================ 3. SWK WORKSPACE APPS DIRECTORY (PRIMARY ODOO/ZOHO LAUNCHPAD) */}
-      {shownApps.length > 0 && (
+      {/* ============================================================ 3. ALL SECTIONS MODULE DIRECTORY (GOD-LEVEL CUSTOMISABLE) */}
+      {shownApps.length > 0 || editModules ? (
         <div>
-          <ToneHeading
-            className="mb-3.5"
-            tone="navy"
-            icon={<LayoutDashboard size={17} />}
-            eyebrow="Sections"
-            title={cat === 'all' || needle ? 'All sections' : activeCat.label}
-            actions={
-              <>
-                <span className="hidden md:inline-flex items-center gap-1 text-[11.5px] text-muted">
-                  <GripVertical size={12} /> Drag to reorder · Pin to keep on top
-                </span>
-                <span className="swk-tone-chip shrink-0 whitespace-nowrap rounded-[6px] px-2.5 py-1 font-mono text-[11px] font-medium">
-                  {shownApps.length} {shownApps.length === 1 ? 'module' : 'modules'}
-                </span>
-              </>
-            }
-          />
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <div>
+                <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted">
+                  {modStore.eyebrow || 'Sections'}
+                </div>
+                <h2 className="m-0 mt-0.5 text-[18px] font-semibold tracking-[-0.025em] text-ink">
+                  {needle ? 'Matching sections' : cat === 'all' ? (modStore.heading || 'All sections') : activeCat.label}
+                </h2>
+              </div>
+              {canCustomise && editModules && (
+                <button
+                  type="button"
+                  onClick={renameAllSectionsHeader}
+                  className="btn outline sm"
+                >
+                  <Edit3 size={11} /> Rename heading
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {canCustomise && (
+                <>
+                  <button type="button" onClick={openAddModule} className="btn sm">
+                    <Plus size={13} /> Add Module
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditModules(v => !v)}
+                    className={`btn sm ${editModules ? '' : 'outline'}`}
+                  >
+                    <Edit3 size={12} /> {editModules ? 'Done Editing Modules' : 'Edit Modules'}
+                  </button>
+                </>
+              )}
+              <span className="rounded-full border border-line bg-card px-3 py-1 font-mono text-[11px] font-medium text-muted">
+                {shownApps.length} {shownApps.length === 1 ? 'module' : 'modules'}
+              </span>
+            </div>
+          </div>
+
+          {editModules && canCustomise && (
+            <div className="mb-3 rounded-2xl border border-[#144272]/25 bg-[#eaf3fb] px-4 py-2.5 text-xs text-[#0A192F] dark:border-[#72bfe8]/25 dark:bg-[#144272]/25 dark:text-[#e2eef8] flex flex-wrap items-center justify-between gap-2">
+              <span>
+                <b>Module Customiser Active:</b> Drag any module card onto another to reorder, click <b>Pencil</b> to rename/recolor, <b>Eye</b> to hide/show, <b>Pin</b> to lock at top, or <b>+ Add Module</b> to create your own persistent workspace.
+              </span>
+            </div>
+          )}
 
           {/* Exact `section[aria-label="Apps"]` contract preserved for CI */}
           <motion.section
             aria-label="Apps"
-            className="swk-apps-grid grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            className="swk-apps-grid grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
             variants={container}
             initial={animate || needle ? 'hidden' : false}
             animate="show"
@@ -651,6 +894,8 @@ export function Launcher() {
                   pinned={uiCustom.isPinned(a.landing)}
                   highlighted={uiCustom.prefs.pinning.highlightedAppKeys.includes(a.key)}
                   dragging={dragAppKey === a.key}
+                  editMode={editModules}
+                  canCustomise={canCustomise}
                   onTogglePin={() =>
                     uiCustom.togglePinItem({
                       id: a.landing,
@@ -660,6 +905,13 @@ export function Launcher() {
                     })
                   }
                   onToggleHighlight={() => uiCustom.toggleAppHighlight(a.key)}
+                  onEditModule={() => openEditModule(a)}
+                  onToggleHide={() => void toggleHideModule(a)}
+                  onDeleteCustom={() => {
+                    if (window.confirm(`Delete custom module "${a.label}" permanently?`)) {
+                      void mutateModules({ action: 'delete_module', key: a.key }, `Deleted "${a.label}"`)
+                    }
+                  }}
                   onDragStart={e => {
                     setDragAppKey(a.key)
                     e.dataTransfer.effectAllowed = 'move'
@@ -675,7 +927,7 @@ export function Launcher() {
                   onDragEnd={() => setDragAppKey(null)}
                   badge={
                     a.key === 'shabib_corner' ? (
-                      <span className="rounded bg-[#2f6d96] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#0A192F]">
+                      <span className="rounded-full bg-[#144272] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] text-white">
                         Owner
                       </span>
                     ) : a.key === 'messages' && unread > 0 ? (
@@ -690,11 +942,25 @@ export function Launcher() {
                 />
               </motion.div>
             ))}
+
+            {editModules && canCustomise && (
+              <button
+                type="button"
+                onClick={openAddModule}
+                className="flex min-h-[82px] items-center justify-center gap-2 rounded-[24px] border-2 border-dashed border-[#144272]/35 bg-[#eaf3fb]/60 hover:bg-[#eaf3fb] p-4 text-xs font-bold text-[#144272] dark:border-[#72bfe8]/35 dark:bg-[#144272]/20 dark:hover:bg-[#144272]/30 dark:text-[#72bfe8] cursor-pointer transition"
+              >
+                <Plus size={16} /> Add New Custom Module
+              </button>
+            )}
           </motion.section>
+        </div>
+      ) : (
+        <div className="swk-tint-panel p-8 text-center text-sm text-muted">
+          No app or screen matches &ldquo;{query}&rdquo;.
         </div>
       )}
 
-      {/* ============================================================ 5. RESTRICTED STAFF QUICK STRIP */}
+      {/* ============================================================ 4. RESTRICTED STAFF QUICK STRIP */}
       {!needle && restricted && (
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           {[
@@ -708,7 +974,7 @@ export function Launcher() {
               data-tone={card.tone}
               className="swk-tone swk-tint-card group p-4 no-underline flex items-center gap-3.5"
             >
-              <span className="swk-tone-icon size-10 rounded-[9px] grid place-items-center shrink-0">
+              <span className="swk-tone-icon size-[44px] rounded-full grid place-items-center shrink-0">
                 <card.icon size={18} />
               </span>
               <div className="min-w-0 flex-1">
@@ -721,26 +987,25 @@ export function Launcher() {
         </section>
       )}
 
-      {/* ============================================================ 6. SWK CORE SUITE */}
+      {/* ============================================================ 5. SWK CORE SUITE */}
       {shownSuiteApps.length > 0 && (
         <TonePanel
           ariaLabel="SWK Core Suite"
-          tone="emerald"
+          tone="navy"
           icon={<MessagesSquare size={17} />}
           eyebrow="Communications & Productivity"
           title="SWK Inside · SWK Work · SWK Phone"
           actions={
-            <span className="swk-tone-chip inline-flex items-center gap-2 rounded-[6px] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em]">
+            <span className="swk-tone-chip inline-flex items-center gap-2 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em]">
               <LiveStatusDot /> Dedicated SWK Suite
             </span>
           }
         >
-
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
             {shownSuiteApps.map(app => {
-              const meta = CORE_SUITE_META[app.key]
-              if (!meta) return null
-              const SuiteIcon = meta.icon
+              const m = CORE_SUITE_META[app.key]
+              if (!m) return null
+              const SuiteIcon = m.icon
               const suiteHighlighted = uiCustom.prefs.pinning.highlightedAppKeys.includes(app.key)
               const statusText =
                 app.key === 'messages'
@@ -758,16 +1023,16 @@ export function Launcher() {
                 <Link
                   key={app.key}
                   to={app.landing}
-                  data-tone={app.key === 'messages' ? 'emerald' : app.key === 'work' ? 'navy' : 'violet'}
-                  className={`swk-tone swk-tint-card group flex flex-col justify-between gap-4 p-4 no-underline ${
+                  data-tone={app.key === 'messages' ? 'emerald' : app.key === 'work' ? 'navy' : 'gold'}
+                  className={`swk-tone swk-tint-card group flex flex-col justify-between gap-4 p-5 no-underline ${
                     suiteHighlighted ? 'swk-ui-highlighted' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="swk-tone-icon flex size-10 shrink-0 items-center justify-center rounded-[9px]">
-                      <SuiteIcon size={18} strokeWidth={1.75} />
+                    <span className="swk-tone-icon flex size-[44px] shrink-0 items-center justify-center rounded-full">
+                      <SuiteIcon size={18} strokeWidth={1.8} />
                     </span>
-                    <span className="swk-tone-chip inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[10.5px] font-semibold">
+                    <span className="swk-tone-chip inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10.5px] font-semibold">
                       {app.key === 'messages' && unread > 0 && <span className="swk-tone-bar size-1.5 rounded-full" />}
                       {statusText}
                     </span>
@@ -775,19 +1040,19 @@ export function Launcher() {
 
                   <div>
                     <div className="swk-tone-ink text-[10px] font-semibold uppercase tracking-[0.1em]">
-                      {meta.eyebrow}
+                      {m.eyebrow}
                     </div>
                     <h3 className="m-0 mt-1 text-[16.5px] font-semibold tracking-[-0.02em] text-ink">
-                      {meta.brandName}
+                      {m.brandName}
                     </h3>
                     <p className="m-0 mt-1 text-[12.5px] leading-relaxed text-body">
-                      {meta.tagline}
+                      {m.tagline}
                     </p>
                   </div>
 
                   <div className="pt-2.5 border-t border-line flex items-center justify-between text-[12px] font-semibold text-ink">
-                    <span>{meta.ctaLabel}</span>
-                    <span className="swk-tone-icon inline-flex size-7 items-center justify-center rounded-[7px]">
+                    <span>{m.ctaLabel}</span>
+                    <span className="swk-tone-icon inline-flex size-7 items-center justify-center rounded-full">
                       <ArrowRight size={13} />
                     </span>
                   </div>
@@ -798,18 +1063,176 @@ export function Launcher() {
         </TonePanel>
       )}
 
-      {/* ============================================================ 7. EMPTY SEARCH STATE */}
-      {needle && !shownApps.length && !shownSuiteApps.length && !features.length && (
-        <div data-tone="slate" className="swk-tone swk-tint-panel p-9 text-center">
-          <div className="swk-tone-icon mx-auto mb-3 flex size-11 items-center justify-center rounded-[9px]">
-            <Building2 size={19} />
+      {/* ============================================================ ADD CUSTOM MODULE MODAL */}
+      {addModalOpen && (
+        <Modal open onClose={() => setAddModalOpen(false)} width={520} title="Add a New Module to All Sections">
+          <div className="space-y-3">
+            <label className="block space-y-1">
+              <span className="label">Module Name *</span>
+              <input
+                className="input"
+                maxLength={80}
+                value={draftLabel}
+                onChange={e => setDraftLabel(e.target.value)}
+                placeholder="e.g. UAE Reference Hub, Private Tracker, Developer Vault…"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="label">Short Description</span>
+              <input
+                className="input"
+                maxLength={180}
+                value={draftBlurb}
+                onChange={e => setDraftBlurb(e.target.value)}
+                placeholder="Sub-pages, Excel sheets, data tables, KPI dashboards…"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block space-y-1">
+                <span className="label">Card Accent Tone</span>
+                <select className="select" value={draftTone} onChange={e => setDraftTone(e.target.value as ModuleTone)}>
+                  {TONE_OPTIONS.map(t => (
+                    <option key={t.value} value={t.value}>{t.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="label">Icon</span>
+                <select className="select" value={draftIcon} onChange={e => setDraftIcon(e.target.value)}>
+                  {Object.keys(CUSTOM_ICON_MAP).map(ic => (
+                    <option key={ic} value={ic}>{ic}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
+              <input type="checkbox" checked={draftOwnerOnly} onChange={e => setDraftOwnerOnly(e.target.checked)} />
+              Owner-only private module (hidden from non-Owner staff)
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" className="btn outline" onClick={() => setAddModalOpen(false)}>Cancel</button>
+              <button
+                type="button"
+                className="btn"
+                onClick={async () => {
+                  if (!draftLabel.trim()) {
+                    toast.error('Enter a module name')
+                    return
+                  }
+                  const ok = await mutateModules(
+                    {
+                      action: 'add_module',
+                      label: draftLabel.trim(),
+                      blurb: draftBlurb.trim(),
+                      tone: draftTone,
+                      iconName: draftIcon,
+                      ownerOnly: draftOwnerOnly,
+                    },
+                    `Module "${draftLabel.trim()}" added to All sections`,
+                  )
+                  if (ok) setAddModalOpen(false)
+                }}
+              >
+                Create Module
+              </button>
+            </div>
           </div>
-          <b className="text-[15.5px] font-semibold text-ink">No app or page matches “{query.trim()}”</b>
-          <p className="mt-1 text-[13px] text-muted">Try a simpler word, or press Ctrl + K to search properties, leads, and deals.</p>
-          <button type="button" className="btn outline mt-3" onClick={() => setQuery('')}>
-            Clear search
-          </button>
-        </div>
+        </Modal>
+      )}
+
+      {/* ============================================================ EDIT / RENAME / RECOLOR MODULE MODAL */}
+      {editingMod && (
+        <Modal open onClose={() => setEditingMod(null)} width={520} title={`Customise Module · ${editingMod.label}`}>
+          <div className="space-y-3">
+            <label className="block space-y-1">
+              <span className="label">Module Name *</span>
+              <input className="input" maxLength={80} value={draftLabel} onChange={e => setDraftLabel(e.target.value)} />
+            </label>
+            <label className="block space-y-1">
+              <span className="label">Subtitle / Description</span>
+              <input className="input" maxLength={180} value={draftBlurb} onChange={e => setDraftBlurb(e.target.value)} />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block space-y-1">
+                <span className="label">Card Accent Tone</span>
+                <select className="select" value={draftTone} onChange={e => setDraftTone(e.target.value as ModuleTone)}>
+                  {TONE_OPTIONS.map(t => (
+                    <option key={t.value} value={t.value}>{t.label}</option>
+                  ))}
+                </select>
+              </label>
+              {editingMod.isCustom && (
+                <label className="block space-y-1">
+                  <span className="label">Icon</span>
+                  <select className="select" value={draftIcon} onChange={e => setDraftIcon(e.target.value)}>
+                    {Object.keys(CUSTOM_ICON_MAP).map(ic => (
+                      <option key={ic} value={ic}>{ic}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+            {editingMod.isCustom && (
+              <label className="flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
+                <input type="checkbox" checked={draftOwnerOnly} onChange={e => setDraftOwnerOnly(e.target.checked)} />
+                Owner-only private module
+              </label>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+              {!editingMod.isCustom ? (
+                <button
+                  type="button"
+                  className="btn outline"
+                  onClick={async () => {
+                    const ok = await mutateModules(
+                      { action: 'override_module', key: editingMod.key, reset: true },
+                      'Restored default module name & style',
+                    )
+                    if (ok) setEditingMod(null)
+                  }}
+                >
+                  Reset to Default
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex gap-2">
+                <button type="button" className="btn outline" onClick={() => setEditingMod(null)}>Cancel</button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={async () => {
+                    if (!draftLabel.trim()) {
+                      toast.error('Module name cannot be empty')
+                      return
+                    }
+                    const payload = editingMod.isCustom
+                      ? {
+                          action: 'update_module',
+                          key: editingMod.key,
+                          label: draftLabel.trim(),
+                          blurb: draftBlurb.trim(),
+                          tone: draftTone,
+                          iconName: draftIcon,
+                          ownerOnly: draftOwnerOnly,
+                        }
+                      : {
+                          action: 'override_module',
+                          key: editingMod.key,
+                          label: draftLabel.trim(),
+                          blurb: draftBlurb.trim(),
+                          tone: draftTone,
+                        }
+                    const ok = await mutateModules(payload, 'Module updated across all devices')
+                    if (ok) setEditingMod(null)
+                  }}
+                >
+                  Save Changes
+                </button>
+              </div>
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   )

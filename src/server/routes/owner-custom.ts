@@ -100,4 +100,176 @@ export default async function (app: FastifyInstance) {
     if (ENTITIES[entity]) audit(req.ctx, getDef(entity), 0, 'owner_customise_screen_reset', {}, `${ENTITIES[entity].plural} screen layout`)
     return { ok: true }
   })
+
+  // ---------------- God-Level Page Customiser (per-route hidden/renamed sections, custom blocks & free stickies) ----------------
+  const PAGE_LAYOUTS_KEY = 'swk_page_layouts'
+  const readPageLayouts = (): Record<string, any> => {
+    const raw = q.val<string>(`SELECT value FROM settings WHERE key = ?`, PAGE_LAYOUTS_KEY)
+    const parsed = safeJson<Record<string, any>>(raw ?? '{}', {})
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  }
+
+  app.get('/api/owner/page-layouts', async req => {
+    if (!req.user || req.user.party_id) throw forbidden('Staff access required')
+    const page = String((req.query as { page?: string })?.page || '/home').slice(0, 180)
+    const all = readPageLayouts()
+    const layout = all[page] ?? { hidden: [], added: [], renamed: {}, freeStickies: [] }
+    return { page, layout }
+  })
+
+  app.put('/api/owner/page-layouts', async req => {
+    if (!isOwnerUser(req.user)) throw forbidden('Only the Owner can customise pages')
+    const body = z.object({
+      page: z.string().trim().min(1).max(180),
+      layout: z.object({
+        hidden: z.array(z.string().max(160)).max(200).default([]),
+        renamed: z.record(z.string().max(160), z.object({ title: z.string().max(160) })).default({}),
+        added: z.array(z.any()).max(40).default([]),
+        freeStickies: z.array(z.any()).max(40).default([]),
+      }),
+    }).parse(req.body ?? {})
+    const all = readPageLayouts()
+    all[body.page] = body.layout
+    q.run(
+      `INSERT INTO settings(key, value, updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      PAGE_LAYOUTS_KEY,
+      JSON.stringify(all),
+      nowIso(),
+    )
+    return { ok: true, page: body.page, layout: body.layout }
+  })
+
+  // ---------------- God-Level Launcher Module Customiser (add/rename/recolor/hide/reorder modules) ----------------
+  const CUSTOM_MODULES_KEY = 'swk_custom_modules'
+  type CustomModulesStore = {
+    eyebrow: string
+    heading: string
+    modules: Array<{
+      key: string
+      slug: string
+      label: string
+      blurb: string
+      tone: string
+      iconName: string
+      ownerOnly: boolean
+      createdAt: string
+    }>
+    overrides: Record<string, { label?: string; blurb?: string; tone?: string; hidden?: boolean }>
+    order: string[]
+  }
+  const DEFAULT_MOD_STORE: CustomModulesStore = {
+    eyebrow: 'Sections',
+    heading: 'All sections',
+    modules: [],
+    overrides: {},
+    order: [],
+  }
+  const readCustomModules = (): CustomModulesStore => {
+    const raw = q.val<string>(`SELECT value FROM settings WHERE key = ?`, CUSTOM_MODULES_KEY)
+    const parsed = safeJson<Partial<CustomModulesStore>>(raw ?? '{}', {})
+    return {
+      eyebrow: typeof parsed?.eyebrow === 'string' && parsed.eyebrow.trim() ? parsed.eyebrow : 'Sections',
+      heading: typeof parsed?.heading === 'string' && parsed.heading.trim() ? parsed.heading : 'All sections',
+      modules: Array.isArray(parsed?.modules) ? parsed.modules : [],
+      overrides: parsed?.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {},
+      order: Array.isArray(parsed?.order) ? parsed.order : [],
+    }
+  }
+  const saveCustomModules = (store: CustomModulesStore) => {
+    q.run(
+      `INSERT INTO settings(key, value, updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      CUSTOM_MODULES_KEY,
+      JSON.stringify(store),
+      nowIso(),
+    )
+  }
+
+  app.get('/api/owner/custom-modules', async req => {
+    if (!req.user || req.user.party_id) throw forbidden('Staff access required')
+    const store = readCustomModules()
+    const isOwn = isOwnerUser(req.user)
+    return {
+      store: {
+        ...store,
+        modules: isOwn ? store.modules : store.modules.filter(m => !m.ownerOnly),
+      },
+    }
+  })
+
+  app.post('/api/owner/custom-modules', async req => {
+    if (!isOwnerUser(req.user)) throw forbidden('Only the Owner can customise modules')
+    const b = (req.body ?? {}) as Record<string, any>
+    const action = String(b.action || '')
+    const store = readCustomModules()
+
+    if (action === 'add_module') {
+      const label = String(b.label || '').trim().slice(0, 80)
+      if (!label) throw bad('Module name is required')
+      const baseSlug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 42) || 'module'
+      let slug = baseSlug
+      let n = 2
+      while (store.modules.some(m => m.slug === slug)) {
+        slug = `${baseSlug}-${n++}`
+      }
+      const key = `custom_${slug.replace(/-/g, '_')}`
+      store.modules.push({
+        key,
+        slug,
+        label,
+        blurb: String(b.blurb || 'Custom workspace module with sub-pages, tables, sheets & notes').trim().slice(0, 180),
+        tone: ['navy', 'gold', 'emerald', 'slate', 'rose', 'violet'].includes(String(b.tone)) ? String(b.tone) : 'navy',
+        iconName: String(b.iconName || 'Layers').slice(0, 32),
+        ownerOnly: Boolean(b.ownerOnly),
+        createdAt: nowIso(),
+      })
+      if (!store.order.includes(key)) store.order.push(key)
+    } else if (action === 'update_module') {
+      const key = String(b.key || '')
+      store.modules = store.modules.map(m =>
+        m.key === key
+          ? {
+              ...m,
+              label: String(b.label || m.label).trim().slice(0, 80),
+              blurb: String(b.blurb ?? m.blurb).trim().slice(0, 180),
+              tone: ['navy', 'gold', 'emerald', 'slate', 'rose', 'violet'].includes(String(b.tone)) ? String(b.tone) : m.tone,
+              iconName: String(b.iconName || m.iconName).slice(0, 32),
+              ownerOnly: typeof b.ownerOnly === 'boolean' ? b.ownerOnly : m.ownerOnly,
+            }
+          : m,
+      )
+    } else if (action === 'delete_module') {
+      const key = String(b.key || '')
+      store.modules = store.modules.filter(m => m.key !== key)
+      delete store.overrides[key]
+      store.order = store.order.filter(k => k !== key)
+    } else if (action === 'override_module') {
+      const key = String(b.key || '').slice(0, 64)
+      if (!key) throw bad('Module key required')
+      if (b.reset) {
+        delete store.overrides[key]
+      } else {
+        const cur = store.overrides[key] ?? {}
+        store.overrides[key] = {
+          ...cur,
+          ...(typeof b.label === 'string' ? { label: b.label.trim().slice(0, 80) } : {}),
+          ...(typeof b.blurb === 'string' ? { blurb: b.blurb.trim().slice(0, 180) } : {}),
+          ...(typeof b.tone === 'string' && ['navy', 'gold', 'emerald', 'slate', 'rose', 'violet'].includes(b.tone) ? { tone: b.tone } : {}),
+          ...(typeof b.hidden === 'boolean' ? { hidden: b.hidden } : {}),
+        }
+      }
+    } else if (action === 'reorder') {
+      if (Array.isArray(b.order)) {
+        store.order = b.order.filter((k: unknown): k is string => typeof k === 'string' && k.length <= 64).slice(0, 80)
+      }
+    } else if (action === 'rename_header') {
+      if (typeof b.heading === 'string' && b.heading.trim()) store.heading = b.heading.trim().slice(0, 80)
+      if (typeof b.eyebrow === 'string' && b.eyebrow.trim()) store.eyebrow = b.eyebrow.trim().slice(0, 48)
+    } else {
+      throw bad('Unsupported custom module action')
+    }
+
+    saveCustomModules(store)
+    return { ok: true, store }
+  })
 }
+
