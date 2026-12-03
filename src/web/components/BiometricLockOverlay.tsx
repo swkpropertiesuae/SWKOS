@@ -168,17 +168,22 @@ export function BiometricLockOverlay({ onLogout }: BiometricLockOverlayProps) {
 
     return (
       <div
-        className="fixed inset-0 z-[240] flex items-center justify-center bg-[#0A192F]/95 p-4 text-white backdrop-blur-sm no-print"
+        className="fixed inset-0 z-[240] flex items-center justify-center bg-[#0e1116]/95 p-4 text-white backdrop-blur-md no-print"
         role="dialog"
         aria-modal="true"
         aria-label="SWK Properties OS Screen Lock"
       >
-        <div className="w-full max-w-[390px] rounded-xl border border-white/15 bg-[#0A192F] p-6 shadow-2xl space-y-5">
-          <div className="flex flex-col items-center text-center gap-2">
-            <div className="relative size-16 rounded-full border-2 border-[#72bfe8] bg-[#12284a] overflow-hidden flex items-center justify-center text-lg font-bold text-[#72bfe8]">
+        <div className="relative overflow-hidden w-full max-w-[400px] rounded-[16px] border border-[#c8a870]/25 bg-[#151921] p-6 shadow-2xl space-y-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
+            style={{ background: 'linear-gradient(90deg, #1f2937 0%, #9a7b4f 60%, #c8a870 100%)' }}
+          />
+          <div className="flex flex-col items-center text-center gap-2 pt-1">
+            <div className="relative size-16 rounded-full border-2 border-[#c8a870] bg-[#1e2430] overflow-hidden flex items-center justify-center text-lg font-bold text-[#c8a870]">
               <StaffPhoto email={me?.email} className="size-full object-cover object-top" fallback={initials} />
             </div>
-            <div className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.2em] text-[#72bfe8] mt-1">
+            <div className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.2em] text-[#c8a870] mt-1">
               <Lock size={12} /> Local Session Lock
             </div>
             <h2 className="m-0 text-xl font-bold text-white">{me?.name}</h2>
@@ -192,7 +197,7 @@ export function BiometricLockOverlay({ onLogout }: BiometricLockOverlayProps) {
           </div>
 
           {activeCall && (
-            <div className="rounded-xl border border-[#bbf7d0]/40 bg-[#166534]/30 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+            <div className="rounded-[10px] border border-[#bbf7d0]/40 bg-[#166534]/30 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
                 <PhoneCall size={15} className="text-[#bbf7d0] shrink-0 animate-pulse" />
                 <div className="min-w-0">
@@ -208,7 +213,7 @@ export function BiometricLockOverlay({ onLogout }: BiometricLockOverlayProps) {
           )}
 
           {(unlockErr || lock.lastError) && (
-            <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+            <div role="alert" className="swk-shake rounded-[10px] border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
               {unlockErr || lock.lastError}
             </div>
           )}
@@ -218,7 +223,7 @@ export function BiometricLockOverlay({ onLogout }: BiometricLockOverlayProps) {
               type="button"
               disabled={busy}
               onClick={() => void handleBiometric()}
-              className="w-full h-12 rounded-xl border-0 bg-[#166534] hover:bg-[#14532d] text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full h-11 rounded-[9px] border-0 bg-[#166534] hover:bg-[#14532d] text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Fingerprint size={18} /> Unlock with Biometrics / Device PIN
             </button>
@@ -239,13 +244,23 @@ export function BiometricLockOverlay({ onLogout }: BiometricLockOverlayProps) {
                   value={pin}
                   onChange={e => setPin(e.target.value.replace(/\D/g, ''))}
                   placeholder="4–6 digit PIN"
-                  className="w-full h-11 rounded-xl border border-white/15 bg-[#091c22] px-3 text-center font-mono text-base tracking-[0.4em] text-white outline-none focus:border-[#72bfe8]"
+                  className="w-full h-11 rounded-[9px] border border-white/15 bg-[#0e1116] px-3 text-center font-mono text-base tracking-[0.4em] text-white outline-none focus:border-[#c8a870]"
                 />
+                <div className="flex items-center justify-center gap-1.5 mt-2" aria-hidden="true">
+                  {[0, 1, 2, 3, 4, 5].map(n => (
+                    <span
+                      key={n}
+                      className={`h-1.5 w-5 rounded-full transition-colors ${
+                        pin.length > n ? 'bg-[#c8a870]' : 'bg-white/15'
+                      }`}
+                    />
+                  ))}
+                </div>
               </div>
               <button
                 type="submit"
                 disabled={busy || pin.length < 4}
-                className="w-full h-11 rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 text-white font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+                className="w-full h-11 rounded-[9px] border border-[#c8a870]/35 bg-[#c8a870]/15 hover:bg-[#c8a870]/25 text-[#e6d5b8] font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
               >
                 <KeyRound size={15} /> Unlock with PIN
               </button>
@@ -253,8 +268,8 @@ export function BiometricLockOverlay({ onLogout }: BiometricLockOverlayProps) {
           )}
 
           {(mustUsePassword || showPwForm) && (
-            <form onSubmit={e => void handlePasswordUnlock(e)} className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-3.5">
-              <div className="text-xs font-semibold text-[#72bfe8]">Verify SWKOS Account Password</div>
+            <form onSubmit={e => void handlePasswordUnlock(e)} className="space-y-3 rounded-[10px] border border-white/10 bg-white/[0.04] p-3.5">
+              <div className="text-xs font-semibold text-[#c8a870]">Verify SWKOS Account Password</div>
               <input
                 type="password"
                 autoComplete="current-password"
@@ -263,7 +278,7 @@ export function BiometricLockOverlay({ onLogout }: BiometricLockOverlayProps) {
                 placeholder="Enter your account password"
                 aria-label="Account password"
                 required
-                className="w-full h-10 rounded-xl border border-white/15 bg-[#091c22] px-3 text-sm text-white outline-none focus:border-[#72bfe8]"
+                className="w-full h-10 rounded-[9px] border border-white/15 bg-[#0e1116] px-3 text-sm text-white outline-none focus:border-[#c8a870]"
               />
               {(needTotp || me?.totp) && (
                 <input
@@ -274,13 +289,13 @@ export function BiometricLockOverlay({ onLogout }: BiometricLockOverlayProps) {
                   onChange={e => setTotpCode(e.target.value.replace(/\D/g, ''))}
                   placeholder="6-digit 2FA code (if enabled)"
                   aria-label="Authenticator code"
-                  className="w-full h-10 rounded-xl border border-white/15 bg-[#091c22] px-3 text-center font-mono text-sm tracking-[0.3em] text-white outline-none focus:border-[#72bfe8]"
+                  className="w-full h-10 rounded-[9px] border border-white/15 bg-[#0e1116] px-3 text-center font-mono text-sm tracking-[0.3em] text-white outline-none focus:border-[#c8a870]"
                 />
               )}
               <button
                 type="submit"
                 disabled={busy || !accountPw}
-                className="w-full h-10 rounded-xl border-0 bg-[#166534] hover:bg-[#14532d] text-white font-bold text-xs cursor-pointer disabled:opacity-40"
+                className="w-full h-10 rounded-[9px] border-0 bg-[#166534] hover:bg-[#14532d] text-white font-bold text-xs cursor-pointer disabled:opacity-40"
               >
                 {busy ? 'Verifying…' : 'Verify Password & Unlock'}
               </button>
@@ -301,7 +316,7 @@ export function BiometricLockOverlay({ onLogout }: BiometricLockOverlayProps) {
               </button>
             ) : (
               <span className="inline-flex items-center gap-1 text-white/50">
-                <ShieldCheck size={13} className="text-[#72bfe8]" /> Session Preserved
+                <ShieldCheck size={13} className="text-[#c8a870]" /> Session Preserved
               </span>
             )}
             <button

@@ -132,7 +132,7 @@ function NotificationBell() {
                   <button
                     type="button"
                     key={n.id}
-                    className={cls('w-full text-start px-4 py-3 border-0 border-b border-line bg-transparent cursor-pointer hover:bg-soft transition-colors', !n.read_at && 'bg-[#f0f6fa]/75')}
+                    className={cls('w-full text-start px-4 py-3 border-0 border-b border-line bg-transparent cursor-pointer hover:bg-soft transition-colors', !n.read_at && 'bg-[#f7f3eb]/75 dark:bg-[#c8a870]/10')}
                     onClick={() => {
                       void read([n.id])
                       setOpen(false)
@@ -140,7 +140,7 @@ function NotificationBell() {
                     }}
                   >
                     <div className="flex gap-2.5 items-start">
-                      {!n.read_at && <span className="w-2 h-2 rounded-full bg-[#0A192F] dark:bg-[#72bfe8] mt-1.5 flex-none" />}
+                      {!n.read_at && <span className="w-2 h-2 rounded-full bg-[#9a7b4f] dark:bg-[#c8a870] mt-1.5 flex-none" />}
                       <div className="min-w-0">
                         <div className="text-[13.5px] font-semibold text-ink">{n.title}</div>
                         {n.body && <div className="text-xs text-muted line-clamp-2 mt-0.5">{n.body}</div>}
@@ -589,7 +589,7 @@ export function Shell() {
               title="Active session timer — click to lock screen"
               aria-label="Lock SWK OS screen"
             >
-              <Timer size={14} className="text-[#144272] dark:text-[#72bfe8]" />
+              <Timer size={14} className="text-[#9a7b4f] dark:text-[#c8a870]" />
               <span className="font-mono-num text-[11.5px] font-bold">{sessionLabel}</span>
               <Lock size={12} className="opacity-70" />
             </button>
@@ -715,7 +715,7 @@ export function Shell() {
 
         {/* Mobile Active SIP Call Ribbon (only appears when a live call is active — zero idle clutter!) */}
         {isStaff && activeCall && (
-          <div className="md:hidden no-print px-4 py-2 bg-[#0A192F] text-white flex items-center justify-between gap-2 border-b border-white/10">
+          <div className="md:hidden no-print px-4 py-2 bg-[#121c2b] text-white flex items-center justify-between gap-2 border-b border-white/10">
             <Link to="/phone" className="flex items-center gap-2 min-w-0 flex-1 no-underline text-white">
               <span className="size-2 rounded-full bg-[#166534] shrink-0" />
               <span className="truncate text-xs font-semibold">
@@ -813,7 +813,7 @@ export function Shell() {
       <AnimatePresence>
         {isStaff && opsSheet && (
           <motion.div
-            className="fixed inset-0 z-[85] md:hidden no-print flex flex-col justify-end bg-[#0A192F]/50"
+            className="fixed inset-0 z-[85] md:hidden no-print flex flex-col justify-end bg-[#111824]/55"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -835,13 +835,13 @@ export function Shell() {
               onDragEnd={(_, info) => {
                 if (info.offset.y > 110 || info.velocity.y > 600) setOpsSheet(false)
               }}
-              className="swk-ops-sheet max-h-[84dvh] overflow-y-auto rounded-t-[22px] border-t border-line bg-card px-5 pt-3 pb-[calc(96px+var(--swk-safe-bottom,env(safe-area-inset-bottom,0px)))] shadow-xl space-y-4"
+              className="swk-ops-sheet max-h-[84dvh] overflow-y-auto rounded-t-[18px] border-t border-line bg-card px-5 pt-3 pb-[calc(96px+var(--swk-safe-bottom,env(safe-area-inset-bottom,0px)))] shadow-xl space-y-4"
             >
               <div className="mx-auto h-1.5 w-11 rounded-full bg-line-strong" aria-hidden="true" />
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
-                    <span className="inline-block size-[5px] bg-[#0A192F] dark:bg-[#72bfe8]" />
+                    <span className="inline-block size-[5px] bg-[#9a7b4f] dark:bg-[#c8a870]" />
                     SWK Field · Voice · All Ops
                   </div>
                   <h2 className="m-0 mt-1 text-base font-semibold tracking-[-0.02em] text-ink">Quick Actions &amp; Company Apps</h2>
@@ -858,24 +858,24 @@ export function Shell() {
 
               <div className="grid grid-cols-2 gap-2.5">
                 <Link to="/reception-qr" onClick={() => setOpsSheet(false)} className="rounded-lg border border-line bg-soft p-3 flex items-center gap-2.5 no-underline text-ink">
-                  <span className="size-9 rounded-md bg-[#0A192F] text-[#72bfe8] grid place-items-center shrink-0"><QrCode size={17} /></span>
+                  <span className="size-9 rounded-md bg-[#121c2b] text-[#c8a870] grid place-items-center shrink-0"><QrCode size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Office QR Scan</b><small className="text-[11px] text-muted">Attendance check-in</small></span>
                 </Link>
                 <Link to="/field-duty" onClick={() => setOpsSheet(false)} className="rounded-lg border border-line bg-soft p-3 flex items-center gap-2.5 no-underline text-ink">
-                  <span className="size-9 rounded-md bg-[#0A192F] text-[#72bfe8] grid place-items-center shrink-0"><Navigation size={17} /></span>
+                  <span className="size-9 rounded-md bg-[#121c2b] text-[#c8a870] grid place-items-center shrink-0"><Navigation size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Field Duty GPS</b><small className="text-[11px] text-muted">Viewing tracking &amp; SOS</small></span>
                 </Link>
                 <Link to="/phone" onClick={() => setOpsSheet(false)} className="rounded-lg border border-line bg-soft p-3 flex items-center gap-2.5 no-underline text-ink">
-                  <span className="size-9 rounded-md bg-[#0A192F] text-[#72bfe8] grid place-items-center shrink-0"><PhoneCall size={17} /></span>
+                  <span className="size-9 rounded-md bg-[#121c2b] text-[#c8a870] grid place-items-center shrink-0"><PhoneCall size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">SIP Softphone</b><small className="text-[11px] text-muted">{sipSnap.configured ? `Ext ${sipSnap.extensionNo}` : 'Dialer & Vault call'}</small></span>
                 </Link>
                 <Link to="/mobile-apps" onClick={() => setOpsSheet(false)} className="rounded-lg border border-line bg-soft p-3 flex items-center gap-2.5 no-underline text-ink">
-                  <span className="size-9 rounded-md bg-[#0A192F] text-[#72bfe8] grid place-items-center shrink-0"><Wrench size={17} /></span>
+                  <span className="size-9 rounded-md bg-[#121c2b] text-[#c8a870] grid place-items-center shrink-0"><Wrench size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Mobile App Hub</b><small className="text-[11px] text-muted">Android APK &amp; iOS install</small></span>
                 </Link>
                 {canFieldLive && (
                   <Link to="/field-live" onClick={() => setOpsSheet(false)} className="col-span-2 rounded-lg border border-[#bbf7d0] bg-[#f0fdf4] p-3 flex items-center gap-2.5 no-underline text-[#166534]">
-                    <span className="size-9 rounded-md bg-[#0A192F] text-[#72bfe8] grid place-items-center shrink-0"><MapPinned size={17} /></span>
+                    <span className="size-9 rounded-md bg-[#121c2b] text-[#c8a870] grid place-items-center shrink-0"><MapPinned size={17} /></span>
                     <span className="min-w-0"><b className="block text-xs truncate">Leadership Live Field GPS Map</b><small className="text-[11px] text-[#166534]">Real-time Dubai team pins &amp; route trails</small></span>
                   </Link>
                 )}

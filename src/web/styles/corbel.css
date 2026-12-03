@@ -1,103 +1,102 @@
 /* =====================================================================================
-   SWK OS — Frosted Glass Architectural Surface Alignment & Shared Helper Primitives
+   SWK OS — Executive Corporate Surface Alignment & Shared Helper Primitives
    Aligns all legacy & Corbel surfaces (.cbx-pane, .cbx-seg, .cbx-chip, .cbx-tile)
-   onto the 24px frosted glass design system using official SWK Navy & Blue palette.
+   onto the 14px corporate design system anchored in Al Saqr Limestone, Charcoal-Navy & Bronze.
    The Owner's "Customise UI" theme (html[data-ui-customized='1']) always wins.
    ===================================================================================== */
 
 html:not([data-ui-customized='1']) {
-  --cb-bg: #f3f7fb;
-  --cb-mesh-a: rgba(114, 191, 232, 0.16);
-  --cb-mesh-b: rgba(20, 66, 114, 0.09);
-  --cb-mesh-c: rgba(47, 109, 150, 0.10);
-  --cb-glass: linear-gradient(155deg, rgba(255, 255, 255, 0.90) 0%, rgba(244, 248, 253, 0.80) 100%);
-  --cb-glass-2: rgba(255, 255, 255, 0.84);
-  --cb-glass-3: rgba(255, 255, 255, 0.96);
-  --cb-rim: rgba(255, 255, 255, 0.92);
+  --cb-bg: #f5f4f0;
+  --cb-mesh-a: rgba(154, 123, 79, 0.08);
+  --cb-mesh-b: rgba(17, 24, 36, 0.04);
+  --cb-mesh-c: rgba(30, 58, 95, 0.05);
+  --cb-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(252, 251, 249, 0.94) 100%);
+  --cb-glass-2: rgba(250, 249, 246, 0.92);
+  --cb-glass-3: #ffffff;
+  --cb-rim: rgba(17, 24, 36, 0.09);
   --cb-float: #ffffff;
-  --cb-well: rgba(10, 25, 47, 0.055);
-  --cb-line: rgba(10, 25, 47, 0.09);
-  --cb-line-2: rgba(10, 25, 47, 0.16);
-  --cb-shadow: 0 14px 34px -18px rgba(10, 25, 47, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.96);
-  --cb-shadow-pop: 0 24px 56px -18px rgba(10, 25, 47, 0.26), 0 2px 6px rgba(10, 25, 47, 0.08);
-  --cb-text: #0A192F;
-  --cb-muted: #475b70;
-  --cb-faint: #5a6d82;
-  --cb-pill: #0A192F;
+  --cb-well: rgba(17, 24, 36, 0.045);
+  --cb-line: rgba(17, 24, 36, 0.09);
+  --cb-line-2: rgba(17, 24, 36, 0.16);
+  --cb-shadow: 0 1px 2px rgba(17, 24, 36, 0.04), 0 10px 26px -18px rgba(17, 24, 36, 0.14);
+  --cb-shadow-pop: 0 22px 48px -16px rgba(17, 24, 36, 0.22), 0 2px 6px rgba(17, 24, 36, 0.06);
+  --cb-text: #111824;
+  --cb-muted: #525b66;
+  --cb-faint: #6b7280;
+  --cb-pill: #121c2b;
   --cb-on-pill: #ffffff;
-  --cb-up: #166534; --cb-up-soft: #dcfce7;
-  --cb-down: #9f1239; --cb-down-soft: #ffe4e6;
-  --cb-warn: #92400e; --cb-warn-soft: #fef3c7;
+  --cb-up: #166534; --cb-up-soft: #ecfdf5;
+  --cb-down: #9f1239; --cb-down-soft: #fff1f2;
+  --cb-warn: #92400e; --cb-warn-soft: #fffbeb;
 }
 
 html[data-theme='dark']:not([data-ui-customized='1']),
 html.dark:not([data-ui-customized='1']) {
-  --cb-bg: #0a121f;
-  --cb-mesh-a: rgba(114, 191, 232, 0.11);
-  --cb-mesh-b: rgba(20, 66, 114, 0.18);
-  --cb-mesh-c: rgba(47, 109, 150, 0.12);
-  --cb-glass: linear-gradient(155deg, rgba(20, 30, 48, 0.92) 0%, rgba(14, 22, 36, 0.86) 100%);
-  --cb-glass-2: rgba(255, 255, 255, 0.06);
-  --cb-glass-3: #1a273d;
-  --cb-rim: rgba(114, 191, 232, 0.14);
-  --cb-float: #131e30;
-  --cb-well: rgba(255, 255, 255, 0.07);
-  --cb-line: rgba(255, 255, 255, 0.10);
-  --cb-line-2: rgba(255, 255, 255, 0.18);
-  --cb-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --cb-shadow-pop: 0 24px 60px -18px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.09);
-  --cb-text: #f4f8fc;
-  --cb-muted: #a6b7cc;
-  --cb-faint: #8fa4bd;
-  --cb-pill: #72bfe8;
-  --cb-on-pill: #0A192F;
+  --cb-bg: #0e1116;
+  --cb-mesh-a: rgba(200, 168, 112, 0.06);
+  --cb-mesh-b: rgba(30, 58, 95, 0.09);
+  --cb-mesh-c: rgba(255, 255, 255, 0.03);
+  --cb-glass: linear-gradient(180deg, rgba(23, 27, 35, 0.96) 0%, rgba(19, 23, 30, 0.94) 100%);
+  --cb-glass-2: rgba(255, 255, 255, 0.05);
+  --cb-glass-3: #1c212b;
+  --cb-rim: rgba(255, 255, 255, 0.09);
+  --cb-float: #161b23;
+  --cb-well: rgba(255, 255, 255, 0.06);
+  --cb-line: rgba(255, 255, 255, 0.09);
+  --cb-line-2: rgba(255, 255, 255, 0.16);
+  --cb-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --cb-shadow-pop: 0 24px 60px -18px rgba(0, 0, 0, 0.76), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --cb-text: #f4f3ef;
+  --cb-muted: #a1a8b3;
+  --cb-faint: #8b93a0;
+  --cb-pill: #c8a870;
+  --cb-on-pill: #111824;
   --cb-up: #6ee7b7; --cb-up-soft: rgba(22, 101, 52, 0.25);
   --cb-down: #fda4af; --cb-down-soft: rgba(159, 18, 57, 0.25);
   --cb-warn: #fcd34d; --cb-warn-soft: rgba(180, 83, 9, 0.24);
 }
 
-/* Shared frosted glass pane, pill segment, and KPI helper primitives */
+/* Shared corporate surface pane, segmented control, and KPI helper primitives */
 @layer components {
   .cbx-pane {
     position: relative;
     min-width: 0;
-    border-radius: var(--swk-card-radius, 24px);
+    border-radius: var(--swk-card-radius, 14px);
     background: var(--swk-glass-bg, #ffffff);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid var(--swk-glass-border, rgba(255, 255, 255, 0.92));
+    border: 1px solid var(--swk-glass-border, rgba(17, 24, 36, 0.09));
     box-shadow: var(--swk-glass-shadow);
   }
   .cbx-float {
     background: var(--cb-float, #ffffff);
     box-shadow: var(--cb-shadow-pop), inset 0 0 0 1px var(--cb-line);
   }
-  .cbx-well { background: var(--cb-well, rgba(10, 25, 47, 0.055)); }
-  .cbx-muted { color: var(--cb-muted, #475b70); }
-  .cbx-faint { color: var(--cb-faint, #5a6d82); }
-  .cbx-ink { background: var(--cb-pill, #0A192F); color: var(--cb-on-pill, #ffffff); }
-  .cbx-tile { border-radius: 22px; color: #0A192F; }
-  .cbx-tile.sky { background: #cfe5f7; }
-  .cbx-tile.mint { background: #d4efe2; }
-  .cbx-tile.lemon { background: #f6ebc0; }
-  .cbx-tile.coral { background: #f9d4cc; }
+  .cbx-well { background: var(--cb-well, rgba(17, 24, 36, 0.045)); }
+  .cbx-muted { color: var(--cb-muted, #525b66); }
+  .cbx-faint { color: var(--cb-faint, #6b7280); }
+  .cbx-ink { background: var(--cb-pill, #121c2b); color: var(--cb-on-pill, #ffffff); }
+  .cbx-tile { border-radius: 14px; color: #111824; }
+  .cbx-tile.sky { background: #eceef1; }
+  .cbx-tile.mint { background: #e8f3ee; }
+  .cbx-tile.lemon { background: #f5efe2; }
+  .cbx-tile.coral { background: #f8ece9; }
 
   .cbx-seg {
     display: inline-flex;
     gap: 2px;
     padding: 3px;
-    border-radius: 9999px;
-    background: var(--cb-well, rgba(10, 25, 47, 0.06));
+    border-radius: 10px;
+    background: var(--cb-well, rgba(17, 24, 36, 0.05));
+    border: 1px solid var(--cb-line);
   }
   .cbx-seg > button {
     height: 30px;
-    padding: 0 13px;
+    padding: 0 12px;
     border: 0;
-    border-radius: 9999px;
+    border-radius: 7px;
     background: transparent;
     color: var(--cb-muted);
     font: inherit;
-    font-weight: 700;
+    font-weight: 600;
     font-size: 12px;
     cursor: pointer;
     white-space: nowrap;
@@ -108,14 +107,14 @@ html.dark:not([data-ui-customized='1']) {
   }
   .cbx-seg > button[aria-pressed='true'],
   .cbx-seg > button[aria-selected='true'] {
-    background: linear-gradient(135deg, #144272, #0A192F);
+    background: #121c2b;
     color: #ffffff;
-    box-shadow: 0 6px 14px -8px rgba(10, 25, 47, 0.52);
+    box-shadow: 0 4px 10px -6px rgba(17, 24, 36, 0.45);
   }
   :root[data-theme='dark'] .cbx-seg > button[aria-pressed='true'],
   :root[data-theme='dark'] .cbx-seg > button[aria-selected='true'] {
-    background: #72bfe8;
-    color: #0A192F;
+    background: #c8a870;
+    color: #111824;
   }
 
   .cbx-chip {
@@ -123,10 +122,10 @@ html.dark:not([data-ui-customized='1']) {
     align-items: center;
     gap: 5px;
     height: 24px;
-    padding: 0 10px;
-    border-radius: 9999px;
+    padding: 0 9px;
+    border-radius: 6px;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
     background: var(--cb-well);
     color: var(--cb-text);
     white-space: nowrap;

@@ -17,15 +17,20 @@ interface Dept { key: string; label: string; staff: StaffRow[]; totals: { daily_
 interface Board { date: string; month_start: string; departments: Dept[]; can_assign: boolean; show_money: boolean }
 interface FeedTask { id: number; title: string; status: string; priority: string; due_date: string | null; kind: string; completed_at: string | null; link_label: string | null; from_id: number | null; from_name: string | null; to_id: number | null; to_name: string | null; overdue: boolean; mine: boolean }
 
-export const NOTE_COLORS: Record<string, { bg: string; ink: string; label: string }> = {
-  yellow: { bg: '#f1e08f', ink: '#3a3108', label: 'Yellow' },
-  pink: { bg: '#f6b4a3', ink: '#45160b', label: 'Coral' },
-  blue: { bg: '#a9d2f1', ink: '#0d2a40', label: 'Sky' },
-  green: { bg: '#a7e1ca', ink: '#0b3326', label: 'Mint' },
-  purple: { bg: '#d6c8f2', ink: '#271a47', label: 'Lilac' },
-  orange: { bg: '#f8c99b', ink: '#43250a', label: 'Peach' },
+export const NOTE_COLORS: Record<string, { bg: string; ink: string; border: string; label: string }> = {
+  yellow: { bg: '#faf6eb', ink: '#3d3017', border: '#e3d5b3', label: 'Warm Parchment' },
+  pink: { bg: '#fdf2f2', ink: '#5b1824', border: '#f3d0d5', label: 'Burgundy Tint' },
+  blue: { bg: '#f2f5f8', ink: '#162a42', border: '#d4dde8', label: 'Slate Mist' },
+  green: { bg: '#f1f8f4', ink: '#14422a', border: '#c9e5d3', label: 'Sage Emerald' },
+  purple: { bg: '#f6f4f8', ink: '#2c253d', border: '#dfd9ea', label: 'Stone Lilac' },
+  orange: { bg: '#fbf4ec', ink: '#4d2b12', border: '#ecd7be', label: 'Sandstone' },
 }
-const DEPT_TONE: Record<string, string> = { OFFPLAN: '#f1e08f', SECONDARY: '#a9d2f1', LEASING: '#a7e1ca', UNASSIGNED: '#e2e2de' }
+const DEPT_META: Record<string, { bar: string; chipClass: string }> = {
+  OFFPLAN: { bar: '#9a7b4f', chipClass: 'bg-[#f7f3eb] text-[#7a5f39] dark:bg-[#c8a870]/16 dark:text-[#e6d5b8]' },
+  SECONDARY: { bar: '#1e3a5f', chipClass: 'bg-[#f2f4f7] text-[#1e3a5f] dark:bg-white/10 dark:text-[#cbd5e1]' },
+  LEASING: { bar: '#166534', chipClass: 'bg-[#ecfdf5] text-[#166534] dark:bg-[#166534]/25 dark:text-[#6ee7a0]' },
+  UNASSIGNED: { bar: '#78716c', chipClass: 'bg-[#f3f2ee] text-[#525b66] dark:bg-white/10 dark:text-[#a1a8b3]' },
+}
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
 
 /* ------------------------------------------------------------------ the board */
@@ -57,7 +62,7 @@ function DepartmentBoard() {
     <div className="grid gap-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="cbx-h2 flex items-center gap-2"><StickyNote size={17} /> Today's board</h2>
+          <h2 className="cbx-h2 flex items-center gap-2"><StickyNote size={16} className="text-[#9a7b4f]" /> Today&apos;s board</h2>
           <p className="cbx-faint m-0 mt-0.5 text-[12.5px]">Daily tasks, tasks completed today and closings this month, for every person in each department.</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -66,58 +71,60 @@ function DepartmentBoard() {
           <span className="cbx-chip"><Trophy size={12} /> {all.reduce((s, x) => s + x.closings_mtd, 0)} closings this month</span>
         </div>
       </div>
-      <div className="grid gap-3 md:grid-cols-3">
-        {b.departments.map((d, i) => (
-          <motion.article
-            key={d.key}
-            data-keep-white className={cls('relative grid content-start gap-3 rounded-[22px] p-4', d.key === 'UNASSIGNED' && 'md:col-span-3')}
-            style={{ background: DEPT_TONE[d.key] ?? '#e2e2de', color: '#14202a', boxShadow: '0 18px 36px -26px rgba(0,0,0,.45)', rotate: d.key === 'UNASSIGNED' ? 0 : [-0.6, 0.4, -0.3][i] }}
-            initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EXPO, delay: 0.05 + i * 0.07 }}
-          >
-            <span aria-hidden className="absolute left-1/2 top-[-7px] h-3.5 w-16 -translate-x-1/2 rounded-[3px] bg-white/60 shadow-sm" />
-            <header className="flex items-center justify-between gap-2">
-              <h3 className="m-0 text-[15px] font-bold tracking-[-0.01em]" style={{ color: "inherit" }}>{d.label}</h3>
-              <span className="rounded-full bg-black/10 px-2 py-0.5 text-[11px] font-bold">{d.staff.length} staff</span>
-            </header>
-            {d.key !== 'UNASSIGNED' && <dl className="m-0 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-[14px] bg-white/45 px-1 py-2"><dt className="text-[11px] font-semibold opacity-75">Daily tasks</dt><dd className="m-0 text-[22px] font-bold leading-tight">{d.totals.daily_tasks}</dd></div>
-              <div className="rounded-[14px] bg-white/45 px-1 py-2"><dt className="text-[11px] font-semibold opacity-75">Completed</dt><dd className="m-0 text-[22px] font-bold leading-tight">{d.totals.completed_today}</dd></div>
-              <div className="rounded-[14px] bg-white/45 px-1 py-2"><dt className="text-[11px] font-semibold opacity-75">Closings</dt><dd className="m-0 text-[22px] font-bold leading-tight">{d.totals.closings_mtd}</dd>{b.show_money && d.totals.closing_value_mtd ? <dd className="m-0 text-[10.5px] font-semibold opacity-75">AED {fmtMoney(d.totals.closing_value_mtd, 0)}</dd> : null}</div>
-            </dl>}
-            {d.key === 'UNASSIGNED' && <p className="m-0 -mt-1 text-[12px] opacity-75">These staff have no agent record with a department yet{b.can_assign ? ' — use "Move" to place them' : ''}.</p>}
-            {d.staff.length === 0 ? (
-              <p className="m-0 text-[12.5px] opacity-75">Nobody in this department yet.{b.can_assign ? ' Use "Move" on a name to place staff here.' : ''}</p>
-            ) : (
-              <ul className={cls('m-0 grid list-none gap-1 p-0', d.key === 'UNASSIGNED' && 'sm:grid-cols-2 lg:grid-cols-3')}>
-                {d.staff.map(s => (
-                  <li key={s.user_id} className="flex items-center gap-2 rounded-[12px] bg-white/35 px-2 py-1.5">
-                    <span aria-hidden className="grid h-8 w-8 flex-none place-items-center overflow-hidden rounded-full bg-[#0A192F] text-[10.5px] font-bold text-[#72bfe8] ring-2 ring-white/70">
-                      <StaffPhoto name={s.name} className="size-full object-cover object-top" fallback={initials(s.name)} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <b className="block truncate text-[13px]">{s.name}</b>
-                      <small className="block truncate text-[11px] opacity-75">{s.due_today} due today{s.overdue ? ` · ${s.overdue} late` : ''}</small>
-                    </span>
-                    <span className="flex gap-1 text-[11px] font-bold" aria-label={`${s.daily_tasks} daily tasks, ${s.completed_today} completed, ${s.closings_mtd} closings`}>
-                      <span title="Daily tasks" className="rounded-full bg-white/70 px-1.5">{s.daily_tasks}</span>
-                      <span title="Completed today" className="rounded-full bg-[#1b5e4a] px-1.5 text-white">{s.completed_today}</span>
-                      <span title={b.show_money && s.closing_value_mtd ? `Closings this month · AED ${fmtMoney(s.closing_value_mtd, 0)}` : 'Closings this month'} className="rounded-full bg-black/80 px-1.5 text-white">{s.closings_mtd}</span>
-                    </span>
-                    {b.can_assign && (moving === s.user_id ? (
-                      <select autoFocus className="h-7 rounded-full border-0 bg-white px-2 text-[11.5px] font-semibold" defaultValue={s.dept} onBlur={() => setMoving(null)} onChange={e => void move(s.user_id, e.target.value)} aria-label={`Department for ${s.name}`}>
-                        <option value="OFFPLAN">Off-Plan</option><option value="SECONDARY">Secondary</option><option value="LEASING">Leasing</option><option value="UNASSIGNED">None</option>
-                      </select>
-                    ) : (
-                      <button type="button" className="h-7 rounded-full border-0 bg-white/60 px-2 text-[11px] font-bold hover:bg-white" onClick={() => setMoving(s.user_id)}>Move</button>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </motion.article>
-        ))}
+      <div className="grid gap-3.5 md:grid-cols-3">
+        {b.departments.map((d, i) => {
+          const meta = DEPT_META[d.key] ?? DEPT_META.UNASSIGNED!
+          return (
+            <motion.article
+              key={d.key}
+              className={cls('relative overflow-hidden grid content-start gap-3 rounded-[14px] border border-line bg-card p-4 shadow-[var(--surface-raised)]', d.key === 'UNASSIGNED' && 'md:col-span-3')}
+              initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EXPO, delay: 0.04 + i * 0.05 }}
+            >
+              <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[3px]" style={{ background: meta.bar }} />
+              <header className="flex items-center justify-between gap-2 pt-0.5">
+                <h3 className="m-0 text-[15px] font-bold tracking-[-0.015em] text-ink">{d.label}</h3>
+                <span className={`rounded-[6px] px-2 py-0.5 text-[11px] font-bold ${meta.chipClass}`}>{d.staff.length} staff</span>
+              </header>
+              {d.key !== 'UNASSIGNED' && <dl className="m-0 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-[10px] border border-line bg-soft px-1 py-2"><dt className="text-[10.5px] font-semibold text-muted">Daily tasks</dt><dd className="m-0 font-mono-num text-[20px] font-bold leading-tight text-ink mt-0.5">{d.totals.daily_tasks}</dd></div>
+                <div className="rounded-[10px] border border-line bg-soft px-1 py-2"><dt className="text-[10.5px] font-semibold text-muted">Completed</dt><dd className="m-0 font-mono-num text-[20px] font-bold leading-tight text-[#166534] mt-0.5">{d.totals.completed_today}</dd></div>
+                <div className="rounded-[10px] border border-line bg-soft px-1 py-2"><dt className="text-[10.5px] font-semibold text-muted">Closings</dt><dd className="m-0 font-mono-num text-[20px] font-bold leading-tight text-ink mt-0.5">{d.totals.closings_mtd}</dd>{b.show_money && d.totals.closing_value_mtd ? <dd className="m-0 font-mono-num text-[10px] font-semibold text-muted">AED {fmtMoney(d.totals.closing_value_mtd, 0)}</dd> : null}</div>
+              </dl>}
+              {d.key === 'UNASSIGNED' && <p className="m-0 -mt-1 text-[12px] text-muted">These staff have no agent record with a department yet{b.can_assign ? ' — use "Move" to place them' : ''}.</p>}
+              {d.staff.length === 0 ? (
+                <p className="m-0 text-[12.5px] text-muted">Nobody in this department yet.{b.can_assign ? ' Use "Move" on a name to place staff here.' : ''}</p>
+              ) : (
+                <ul className={cls('m-0 grid list-none gap-1.5 p-0', d.key === 'UNASSIGNED' && 'sm:grid-cols-2 lg:grid-cols-3')}>
+                  {d.staff.map(s => (
+                    <li key={s.user_id} className="flex items-center gap-2 rounded-[10px] border border-line bg-soft px-2.5 py-1.5">
+                      <span aria-hidden className="grid h-8 w-8 flex-none place-items-center overflow-hidden rounded-full bg-[#121c2b] text-[10.5px] font-bold text-[#c8a870] ring-1 ring-[#c8a870]/40">
+                        <StaffPhoto name={s.name} className="size-full object-cover object-top" fallback={initials(s.name)} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <b className="block truncate text-[13px] text-ink">{s.name}</b>
+                        <small className="block truncate text-[11px] text-muted">{s.due_today} due today{s.overdue ? ` · ${s.overdue} late` : ''}</small>
+                      </span>
+                      <span className="flex gap-1 text-[11px] font-mono-num font-bold" aria-label={`${s.daily_tasks} daily tasks, ${s.completed_today} completed, ${s.closings_mtd} closings`}>
+                        <span title="Daily tasks" className="rounded-[5px] border border-line bg-card px-1.5 text-ink">{s.daily_tasks}</span>
+                        <span title="Completed today" className="rounded-[5px] bg-[#166534] px-1.5 text-white">{s.completed_today}</span>
+                        <span title={b.show_money && s.closing_value_mtd ? `Closings this month · AED ${fmtMoney(s.closing_value_mtd, 0)}` : 'Closings this month'} className="rounded-[5px] bg-[#121c2b] px-1.5 text-[#e6d5b8]">{s.closings_mtd}</span>
+                      </span>
+                      {b.can_assign && (moving === s.user_id ? (
+                        <select autoFocus className="h-7 rounded-[7px] border border-line bg-card px-2 text-[11.5px] font-semibold text-ink" defaultValue={s.dept} onBlur={() => setMoving(null)} onChange={e => void move(s.user_id, e.target.value)} aria-label={`Department for ${s.name}`}>
+                          <option value="OFFPLAN">Off-Plan</option><option value="SECONDARY">Secondary</option><option value="LEASING">Leasing</option><option value="UNASSIGNED">None</option>
+                        </select>
+                      ) : (
+                        <button type="button" className="h-7 rounded-[7px] border border-line bg-card px-2 text-[11px] font-semibold text-ink hover:border-ink cursor-pointer" onClick={() => setMoving(s.user_id)}>Move</button>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </motion.article>
+          )
+        })}
       </div>
-      <p className="cbx-faint m-0 text-[11.5px]">Legend: <b>white</b> = daily tasks (due today + late) · <b>green</b> = completed today · <b>black</b> = closings this month (from Agent Commissions). Staff are placed by their agent record's department{b.can_assign ? '; the Owner can move anyone with "Move"' : ''}.</p>
+      <p className="cbx-faint m-0 text-[11.5px]">Legend: <b>white</b> = daily tasks (due today + late) · <b>green</b> = completed today · <b>charcoal</b> = closings this month (from Agent Commissions). Staff are placed by their agent record&apos;s department{b.can_assign ? '; the Owner can move anyone with "Move"' : ''}.</p>
     </div>
   )
 }
@@ -190,9 +197,9 @@ export function StickyWall({ compact = false }: { compact?: boolean }) {
           {notes.map((n, i) => {
             const c = NOTE_COLORS[n.color] ?? NOTE_COLORS.yellow
             return (
-              <motion.li key={n.id} className={cls('relative grid content-start gap-1.5 rounded-[18px] p-3.5', n.done && 'opacity-55')} style={{ background: c.bg, color: c.ink, boxShadow: '0 16px 30px -22px rgba(0,0,0,.5)', rotate: (i % 3 - 1) * 0.6 }}
-                initial={{ opacity: 0, y: 10 }} animate={{ opacity: n.done ? 0.55 : 1, y: 0 }} transition={{ duration: 0.5, ease: EXPO, delay: Math.min(i, 8) * 0.04 }}>
-                <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.04em] opacity-80">
+              <motion.li key={n.id} className={cls('relative grid content-start gap-1.5 rounded-[12px] p-3.5 border', n.done && 'opacity-55')} style={{ background: c.bg, color: c.ink, borderColor: c.border, boxShadow: '0 4px 12px -8px rgba(17,24,36,0.14)' }}
+                initial={{ opacity: 0, y: 8 }} animate={{ opacity: n.done ? 0.55 : 1, y: 0 }} transition={{ duration: 0.35, ease: EXPO, delay: Math.min(i, 8) * 0.03 }}>
+                <span className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.06em] opacity-80">
                   {n.kind === 'alarm' ? <AlarmClock size={13} /> : n.kind === 'alert' ? <Bell size={13} /> : <StickyNote size={13} />}
                   {n.kind}{n.broadcast ? ' · everyone' : n.for_user_id && !n.mine ? '' : n.for_name && n.for_user_id !== n.owner_id ? ` · for ${n.for_name}` : ''}
                   {n.pinned && <Pin size={12} className="ml-auto" />}
@@ -202,9 +209,9 @@ export function StickyWall({ compact = false }: { compact?: boolean }) {
                 {n.remind_at && <span className="text-[11.5px] font-semibold opacity-80">⏰ {n.remind_at.replace('T', ' ')}{n.repeat !== 'none' ? ` · ${n.repeat === 'weekdays' ? 'working days' : n.repeat}` : ''}</span>}
                 <span className="text-[11px] opacity-70">{n.mine ? 'You' : n.owner_name}</span>
                 <span className="mt-1 flex gap-1">
-                  <button type="button" className="h-7 rounded-full border-0 bg-white/60 px-2.5 text-[11.5px] font-bold hover:bg-white" onClick={() => void toggleDone(n)}>{n.done ? 'Undo' : <><Check size={12} className="inline" /> Done</>}</button>
-                  {n.mine && <button type="button" className="h-7 rounded-full border-0 bg-white/60 px-2.5 text-[11.5px] font-bold hover:bg-white" onClick={() => void togglePin(n)} aria-label={n.pinned ? 'Unpin' : 'Pin'}><Pin size={12} /></button>}
-                  {n.mine && <button type="button" className="ml-auto h-7 rounded-full border-0 bg-white/60 px-2.5 text-[11.5px] font-bold hover:bg-white" onClick={() => void remove(n)} aria-label="Delete note"><Trash2 size={12} /></button>}
+                  <button type="button" className="h-7 rounded-[7px] border border-black/10 bg-white/75 px-2.5 text-[11.5px] font-semibold hover:bg-white cursor-pointer" onClick={() => void toggleDone(n)}>{n.done ? 'Undo' : <><Check size={12} className="inline" /> Done</>}</button>
+                  {n.mine && <button type="button" className="h-7 rounded-[7px] border border-black/10 bg-white/75 px-2.5 text-[11.5px] font-semibold hover:bg-white cursor-pointer" onClick={() => void togglePin(n)} aria-label={n.pinned ? 'Unpin' : 'Pin'}><Pin size={12} /></button>}
+                  {n.mine && <button type="button" className="ml-auto h-7 rounded-[7px] border border-black/10 bg-white/75 px-2.5 text-[11.5px] font-semibold hover:bg-white cursor-pointer" onClick={() => void remove(n)} aria-label="Delete note"><Trash2 size={12} /></button>}
                 </span>
               </motion.li>
             )

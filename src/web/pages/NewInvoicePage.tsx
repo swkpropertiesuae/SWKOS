@@ -1,15 +1,16 @@
-import { useEffect,useMemo,useState } from 'react'
-import { Link,useNavigate,useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft,Plus,ReceiptText,Save,Send,Trash2 } from 'lucide-react'
-import { get,post } from '../lib/api'
+import { ArrowLeft, CheckCircle2, Circle, Plus, ReceiptText, Save, Send, Trash2 } from 'lucide-react'
+import { get, post } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
-import { ErrorBox,Loading,PageHeader,useDialogs } from '../ui/kit'
+import { ErrorBox, Loading, PageHeader, useDialogs } from '../ui/kit'
 import { RefSelect } from '../components/RefSelect'
 import { CustomSelect } from '../components/CustomSelect'
-import { fmtMoney,fmtRoe,todayIso } from '../lib/format'
+import { fmtMoney, fmtRoe, todayIso } from '../lib/format'
 import { amountInWords } from '@shared/words'
+import { SpotlightSurface } from '../components/ui/CorporatePrimitives21'
 
 interface Line { key: number; charge_code_id: number | null; charge_label?: string; description: string; qty: string; rate: string; line_ccy: string; line_roe: string; vat_code_id: number | null }
 const CUR = ['AED', 'USD', 'EUR', 'GBP', 'SAR', 'INR', 'CNY', 'ZAR']
@@ -103,13 +104,53 @@ export function NewInvoicePage() {
   if (!vats.data || (sp.get('copy') && !copy.data && !copy.error)) return <Loading />
   if (copy.error) return <ErrorBox error={copy.error} />
   const canPost = can('finance', 'edit')
+
+  const populatedLines = lines.filter(l => l.description.trim() || Number(l.rate))
+  const checks = [
+    { label: 'Customer selected', ok: Boolean(h.party_id) },
+    { label: `${populatedLines.length} charge line${populatedLines.length === 1 ? '' : 's'}`, ok: populatedLines.length > 0 && populatedLines.every(l => l.description.trim() && l.rate !== '' && Number(l.qty) > 0) },
+    { label: 'VAT assigned', ok: populatedLines.length > 0 && populatedLines.every(l => Boolean(l.vat_code_id)) },
+  ]
+  const readyToPost = checks.every(c => c.ok)
+
   return (
     <div className="fade-in">
       <PageHeader back={<Link className="btn grey" to="/e/invoices"><ArrowLeft /> Invoices</Link>} icon={<ReceiptText size={20} />} title={sp.get('copy') ? 'New invoice from an existing one' : 'New invoice'} subtitle="Choose the client, add the service charges, and save as a draft or post it. Commission, management and marketing fees are all raised here." />
+
+      {/* Live Corporate Readiness Strip */}
+      <div className="mb-4 rounded-[12px] border border-line bg-card p-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {checks.map(c => (
+            <span
+              key={c.label}
+              className={`inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1 text-[11.5px] font-semibold border transition-colors ${
+                c.ok
+                  ? 'bg-[#ecfdf5] text-[#166534] border-[#bbf7d0]'
+                  : 'bg-soft text-muted border-line'
+              }`}
+            >
+              {c.ok ? <CheckCircle2 size={12} /> : <Circle size={12} className="opacity-50" />}
+              {c.label}
+            </span>
+          ))}
+        </div>
+        <div className="flex items-center gap-3 text-xs">
+          <span className={`font-semibold ${readyToPost ? 'text-[#166534]' : 'text-[#7a5f39]'}`}>
+            {readyToPost ? 'Ready to save or post' : 'Complete items to post'}
+          </span>
+          <span className="rounded-[7px] bg-[#121c2b] text-[#e6d5b8] px-3 py-1 font-mono-num font-bold text-[12.5px]">
+            {h.currency} {fmtMoney(calc.total)}
+          </span>
+        </div>
+      </div>
+
       <div className="grid gap-4">
-        <section className="card p-4 md:p-5">
-          <h2 className="m-0 mb-3 text-[16px] font-bold">Customer and invoice details</h2>
-          <div className="grid gap-3 md:grid-cols-3">
+        <section className="swk-form-section">
+          <div className="swk-form-section-title">
+            <span>Customer &amp; Invoice Details</span>
+            <span className="font-mono-num text-[10.5px] normal-case tracking-normal text-muted">{h.doc_type}</span>
+          </div>
+          <div className="grid gap-3 md:grid-cols-3 pb-2">
             <div className="md:col-span-2"><label className="label">Customer<span className="req">*</span></label><RefSelect entity="parties" filter={{ is_customer: 1 }} value={h.party_id} label={h._labels?.party_id} onChange={(v, l) => setHead({ party_id: v, _labels: { ...h._labels, party_id: l } })} placeholder="Search customers…" />
               {can('crm', 'create') && <div className="help"><Link to="/e/parties?new=1">Add a new customer</Link></div>}</div>
             <div><label className="label" htmlFor="ni-type">Document</label><CustomSelect id="ni-type" className="select" value={h.doc_type} onChange={e => setHead({ doc_type: e.target.value })}><option>Tax Invoice</option><option>Proforma Invoice</option><option>Debit Note</option></CustomSelect></div>
@@ -123,8 +164,12 @@ export function NewInvoicePage() {
             <div><label className="label">Deal (optional)</label><RefSelect entity="jobs" value={h.job_id} label={h._labels?.job_id} onChange={(v, l) => setHead({ job_id: v, _labels: { ...h._labels, job_id: l } })} placeholder="No deal" />{h.job_id && <div className="help">Links this invoice to the deal for commission reconciliation.</div>}</div>
           </div>
         </section>
-        <section className="card p-4 md:p-5">
-          <div className="flex items-center gap-2 mb-3 flex-wrap"><h2 className="m-0 text-[16px] flex-1 font-bold">Charges</h2><button className="btn outline sm" onClick={() => setLines(ls => [...ls, blank(zr ?? sr)])}><Plus /> Add charge</button></div>
+
+        <section className="swk-form-section">
+          <div className="flex items-center gap-2 mb-3 flex-wrap pb-2.5 border-b border-line">
+            <h2 className="m-0 text-[12px] uppercase tracking-[0.08em] text-muted flex-1 font-bold">Line Charges ({lines.length})</h2>
+            <button type="button" className="btn outline sm" onClick={() => setLines(ls => [...ls, blank(zr ?? sr)])}><Plus /> Add charge</button>
+          </div>
           <div className="table-wrap"><table className="grid" aria-label="Invoice charges"><thead><tr><th style={{ minWidth: 170 }}>Charge</th><th style={{ minWidth: 220 }}>Description</th><th style={{ width: 80 }}>Qty</th><th style={{ width: 110 }}>Rate</th><th style={{ width: 90 }}>Priced in</th><th style={{ width: 90 }}>ROE</th><th style={{ minWidth: 140 }}>VAT</th><th style={{ textAlign: 'right', width: 120 }}>Amount ({h.currency})</th><th style={{ width: 40 }} /></tr></thead>
             <tbody>{lines.map((l, i) => { const other = !!l.line_ccy && l.line_ccy !== h.currency; return <tr key={l.key}>
               <td><RefSelect entity="charge_codes" value={l.charge_code_id} label={l.charge_label} onChange={(v, lab) => void pickCharge(l.key, v, lab)} placeholder="Charge code" /></td>
@@ -134,23 +179,34 @@ export function NewInvoicePage() {
               <td><CustomSelect compact className="select" aria-label={`Line ${i + 1} currency`} value={l.line_ccy} onChange={e => setCcy(l.key, e.target.value)}><option value="">{h.currency}</option>{CUR.filter(c => c !== h.currency).map(c => <option key={c}>{c}</option>)}</CustomSelect></td>
               <td><input className="input" type="number" min="0" step="any" aria-label={`Line ${i + 1} rate of exchange`} disabled={!other} value={other ? l.line_roe : ''} placeholder={other ? '3.685' : ''} onChange={e => setLine(l.key, { line_roe: e.target.value })} /></td>
               <td><select className="select" aria-label={`Line ${i + 1} VAT`} value={l.vat_code_id ?? ''} onChange={e => setLine(l.key, { vat_code_id: e.target.value ? Number(e.target.value) : null })}><option value="">Choose…</option>{vats.data!.rows.map(v => <option key={v.id} value={v.id}>{v.code} · {v.rate}%</option>)}</select></td>
-              <td style={{ textAlign: 'right' }}>{fmtMoney(calc.rows[i]?.net)}{other && Number(l.rate) > 0 && <div className="text-xs text-muted">{l.line_ccy} {fmtMoney(calc.rows[i]?.own)} × {fmtRoe(Number(l.line_roe) || 0)}</div>}</td>
-              <td><button className="btn ghost icon sm" aria-label={`Remove line ${i + 1}`} onClick={() => setLines(ls => (ls.length > 1 ? ls.filter(x => x.key !== l.key) : ls))}><Trash2 /></button></td></tr> })}</tbody></table></div>
-          <div className="grid gap-4 md:grid-cols-[1fr_340px] mt-4 items-start">
+              <td className="num font-mono-num font-semibold">{fmtMoney(calc.rows[i]?.net)}{other && Number(l.rate) > 0 && <div className="text-xs text-muted">{l.line_ccy} {fmtMoney(calc.rows[i]?.own)} × {fmtRoe(Number(l.line_roe) || 0)}</div>}</td>
+              <td><button type="button" className="btn ghost icon sm" aria-label={`Remove line ${i + 1}`} onClick={() => setLines(ls => (ls.length > 1 ? ls.filter(x => x.key !== l.key) : ls))}><Trash2 /></button></td></tr> })}</tbody></table></div>
+          <div className="grid gap-4 md:grid-cols-[1fr_350px] mt-4 pb-2 items-start">
             <div className="grid gap-3"><div><label className="label" htmlFor="ni-notes">Notes to customer</label><textarea id="ni-notes" className="textarea" rows={3} value={h.notes} onChange={e => setHead({ notes: e.target.value })} /></div>
               <div><label className="label" htmlFor="ni-terms">Terms</label><textarea id="ni-terms" className="textarea" rows={3} value={h.terms} onChange={e => setHead({ terms: e.target.value })} /></div>
               <div><label className="label" htmlFor="ni-bank">Remit to bank account</label><select id="ni-bank" className="select" value={h.bank_account_id ?? ''} onChange={e => setHead({ bank_account_id: e.target.value ? Number(e.target.value) : null })}><option value="">Use the bank details in Company settings</option>{(banks.data?.rows ?? []).map(b => <option key={b.id} value={b.id}>{b.name}{b.iban ? ` · ${b.iban}` : ''}</option>)}</select></div></div>
-            <div className="card p-4" style={{ background: 'var(--hover)' }}>
-              <label className="flex items-center gap-2 text-sm mb-2"><input type="checkbox" className="accent-emerald" checked={h.round_total !== 'No rounding'} onChange={e => setHead({ round_total: e.target.checked ? 'Round total to whole amount' : 'No rounding' })} /> Round the total to a whole {h.currency}</label>
-              <dl className="kv !grid-cols-[1fr_auto]"><dt>Total charges</dt><dd>{fmtMoney(calc.sub)}</dd><dt>VAT</dt><dd>{fmtMoney(calc.vat)}</dd>{calc.rounding !== 0 && <><dt>Rounding adjustment</dt><dd>{fmtMoney(calc.rounding)}</dd></>}<dt className="font-bold">Total due {h.currency}</dt><dd className="font-bold text-[17px]">{fmtMoney(calc.total)}</dd></dl>
-              {calc.total > 0 && <p className="text-xs text-muted mb-0 mt-2">{amountInWords(calc.total, h.currency)}</p>}
-            </div>
+            <SpotlightSurface
+              spotlightColor="rgba(154, 123, 79, 0.10)"
+              className="rounded-[12px] border border-line bg-soft p-4"
+            >
+              <label className="flex items-center gap-2 text-xs font-medium text-body mb-3 cursor-pointer">
+                <input type="checkbox" className="accent-[#121c2b]" checked={h.round_total !== 'No rounding'} onChange={e => setHead({ round_total: e.target.checked ? 'Round total to whole amount' : 'No rounding' })} /> Round the total to a whole {h.currency}
+              </label>
+              <dl className="kv !grid-cols-[1fr_auto]">
+                <dt>Total charges</dt><dd className="font-mono-num">{fmtMoney(calc.sub)}</dd>
+                <dt>VAT</dt><dd className="font-mono-num">{fmtMoney(calc.vat)}</dd>
+                {calc.rounding !== 0 && <><dt>Rounding adjustment</dt><dd className="font-mono-num">{fmtMoney(calc.rounding)}</dd></>}
+                <dt className="font-bold text-ink pt-2 border-t border-line">Total due {h.currency}</dt>
+                <dd className="font-bold font-mono-num text-[18px] text-ink pt-2 border-t border-line">{fmtMoney(calc.total)}</dd>
+              </dl>
+              {calc.total > 0 && <p className="text-xs text-muted mb-0 mt-2.5 pt-2 border-t border-line">{amountInWords(calc.total, h.currency)}</p>}
+            </SpotlightSurface>
           </div>
         </section>
         <div className="flex gap-2 flex-wrap justify-end">
-          <button className="btn outline" disabled={busy} onClick={() => void save('draft')}><Save /> Save draft</button>
-          <button className="btn outline" disabled={busy} onClick={() => void save('preview')}>Save &amp; preview</button>
-          {canPost && <button className="btn green" disabled={busy} onClick={() => void save('post')}><Send /> {busy ? 'Saving…' : 'Save & post'}</button>}
+          <button type="button" className="btn outline" disabled={busy} onClick={() => void save('draft')}><Save /> Save draft</button>
+          <button type="button" className="btn outline" disabled={busy} onClick={() => void save('preview')}>Save &amp; preview</button>
+          {canPost && <button type="button" className="btn green" disabled={busy} onClick={() => void save('post')}><Send /> {busy ? 'Saving…' : 'Save & post'}</button>}
         </div>
       </div>
     </div>

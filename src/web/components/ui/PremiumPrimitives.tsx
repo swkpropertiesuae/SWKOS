@@ -22,11 +22,11 @@ export function GlossyBlackCard({
       ? 'border-t-2 border-t-[#166534]'
       : accent === 'crimson'
         ? 'border-t-2 border-t-[#9f1239]'
-        : 'border-t-2 border-t-[#2f6d96]'
+        : 'border-t-2 border-t-[#9a7b4f]'
 
   return (
     <div
-      className={`swk-gloss-black rounded-[10px] p-5 text-white ${topBorder} ${className}`}
+      className={`swk-gloss-black rounded-[12px] p-5 text-white ${topBorder} ${className}`}
       {...rest}
     >
       <div className="relative z-10 h-full flex flex-col justify-between">{children}</div>
@@ -57,19 +57,19 @@ export function ShineButton({
 
   const variantCls =
     variant === 'gold'
-      ? 'bg-[#2f6d96] text-[#0A192F] border-[#2f6d96] hover:bg-[#72bfe8]'
+      ? 'bg-[#9a7b4f] text-white border-[#9a7b4f] hover:bg-[#7a5f39]'
       : variant === 'emerald'
         ? 'bg-[#166534] text-white border-[#166534] hover:bg-[#14532d]'
         : variant === 'crimson'
           ? 'bg-[#9f1239] text-white border-[#9f1239] hover:bg-[#881337]'
           : variant === 'white'
             ? 'bg-card text-ink border-line-strong hover:bg-hover'
-            : 'bg-[#0A192F] text-white border-[#0A192F] hover:bg-[#12284a]'
+            : 'bg-[#121c2b] text-white border-[#121c2b] hover:bg-[#1c2a40]'
 
   return (
     <button
       {...rest}
-      className={`inline-flex items-center justify-center gap-2 rounded-[7px] border font-semibold transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${sizeCls} ${variantCls} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-[8px] border font-semibold transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${sizeCls} ${variantCls} ${className}`}
     >
       <span className="inline-flex items-center gap-2">{children}</span>
     </button>
@@ -92,7 +92,7 @@ export function LogoPresenceBadge({
     <span
       className={`inline-flex items-center gap-2 rounded-[6px] border px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] ${
         dark
-          ? 'border-white/20 bg-white/[0.06] text-[#72bfe8]'
+          ? 'border-[#c8a870]/25 bg-white/[0.06] text-[#e4cfa3]'
           : 'border-line bg-soft text-ink'
       }`}
     >

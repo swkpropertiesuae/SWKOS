@@ -67,21 +67,21 @@
     max-width: 100%;
   }
 
-  /* ------------------------------------------------ Frosted Glass Top Navigation Bar (58px) */
+  /* ------------------------------------------------ Executive Top Navigation Bar (58px) */
   .swk-top {
     position: sticky;
     top: 0;
     z-index: 40;
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     height: 58px;
     padding: 0 clamp(12px, 1.6vw, 22px);
     background: var(--glass-nav);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--glass-border-subtle);
-    box-shadow: 0 4px 20px -14px rgba(10, 25, 47, 0.14);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 1px 3px rgba(17, 24, 36, 0.04);
     color: var(--ink);
     flex: none;
     max-width: 100%;
@@ -89,29 +89,29 @@
   }
   :root[data-theme='dark'] .swk-top {
     background: var(--glass-nav);
-    border-bottom-color: rgba(114, 191, 232, 0.12);
-    box-shadow: 0 6px 24px -10px rgba(0, 0, 0, 0.45);
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.5);
   }
   .swk-top-brand {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     padding: 4px 6px;
-    border-radius: 12px;
-    transition: background 0.18s var(--ease), transform 0.14s var(--ease);
+    border-radius: 9px;
+    transition: background 0.16s var(--ease), transform 0.14s var(--ease);
     flex: none;
   }
   .swk-top-brand:hover {
     background: var(--hover);
   }
   .swk-top-brand:active {
-    transform: scale(0.97);
+    transform: scale(0.98);
   }
   .swk-top-brand .icon {
-    height: 30px;
-    width: 30px;
+    height: 28px;
+    width: 28px;
     object-fit: contain;
-    border-radius: 8px;
+    border-radius: 7px;
   }
   .swk-top-brand .word {
     height: 28px;
@@ -152,20 +152,19 @@
     text-overflow: ellipsis;
   }
 
-  /* Header Frosted Glass Capsules & Controls (34px exact height) */
+  /* Header Corporate Controls (34px exact height, crisp 9px corners) */
   .swk-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     height: 34px;
     padding: 0 11px;
-    border-radius: 9999px;
+    border-radius: 9px;
     font-size: 11.5px;
     font-weight: 500;
     color: var(--body);
-    background: var(--glass-pill);
+    background: var(--soft);
     border: 1px solid var(--line);
-    box-shadow: inset 0 1px 0 var(--glass-rim);
     white-space: nowrap;
     flex: none;
   }
@@ -178,7 +177,7 @@
     height: 7px;
     border-radius: 999px;
     background: #16a34a;
-    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
   }
 
   .swk-search-pill {
@@ -186,18 +185,18 @@
     align-items: center;
     gap: 7px;
     height: 34px;
-    padding: 0 10px 0 11px;
-    min-width: 146px;
+    padding: 0 9px 0 11px;
+    min-width: 152px;
     flex: none;
     white-space: nowrap;
-    border-radius: 9999px;
-    border: 1px solid var(--line);
-    background: var(--glass-pill);
-    box-shadow: inset 0 1px 0 var(--glass-rim), 0 1px 2px rgba(10, 25, 47, 0.04);
+    border-radius: 9px;
+    border: 1px solid var(--line-strong);
+    background: var(--card);
+    box-shadow: 0 1px 2px rgba(17, 24, 36, 0.03);
     color: var(--muted);
     font-size: 12px;
     cursor: pointer;
-    transition: border-color 0.18s var(--ease), color 0.18s var(--ease), background 0.18s var(--ease), box-shadow 0.18s var(--ease);
+    transition: border-color 0.16s var(--ease), color 0.16s var(--ease), background 0.16s var(--ease), box-shadow 0.16s var(--ease);
   }
   .swk-search-pill span {
     overflow: hidden;
@@ -206,10 +205,10 @@
     max-width: 112px;
   }
   .swk-search-pill:hover {
-    border-color: var(--line-strong);
+    border-color: var(--ink);
     background: var(--card);
     color: var(--ink);
-    box-shadow: 0 4px 12px -4px rgba(10, 25, 47, 0.12);
+    box-shadow: 0 3px 10px -4px rgba(17, 24, 36, 0.12);
   }
   .swk-search-pill kbd {
     margin-left: auto;
@@ -217,7 +216,7 @@
     background: var(--soft);
     color: var(--muted);
     border: 1px solid var(--line);
-    border-radius: 9999px;
+    border-radius: 5px;
     padding: 2px 6px;
     white-space: nowrap;
     flex: none;
@@ -235,29 +234,28 @@
     height: 34px;
     display: grid;
     place-items: center;
-    border-radius: 9999px;
+    border-radius: 9px;
     border: 1px solid var(--line);
-    background: var(--glass-pill);
-    box-shadow: inset 0 1px 0 var(--glass-rim);
+    background: var(--card);
     color: var(--body);
     cursor: pointer;
     flex: none;
-    transition: background 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.14s var(--ease);
+    transition: background 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease), transform 0.12s var(--ease);
   }
   .swk-tbtn:hover,
   .swk-menu-btn:hover {
-    background: var(--card);
+    background: var(--hover);
     border-color: var(--line-strong);
     color: var(--ink);
   }
   .swk-tbtn:active,
   .swk-menu-btn:active {
-    transform: scale(0.93);
+    transform: scale(0.95);
   }
   .swk-tbtn .count {
     position: absolute;
-    top: -3px;
-    right: -3px;
+    top: -4px;
+    right: -4px;
     min-width: 17px;
     height: 17px;
     padding: 0 4px;
@@ -281,56 +279,59 @@
     align-items: center;
     gap: 6px;
     height: 34px;
-    padding: 0 14px;
-    border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: linear-gradient(135deg, #144272 0%, #0A192F 100%);
+    padding: 0 13px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #121c2b;
     color: #ffffff;
     font-size: 12.5px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.01em;
     cursor: pointer;
     flex: none;
     white-space: nowrap;
     box-shadow: var(--swk-cta-shadow);
-    transition: transform 0.14s var(--ease), box-shadow 0.18s var(--ease), filter 0.18s var(--ease);
+    transition: transform 0.14s var(--ease), box-shadow 0.18s var(--ease), background-color 0.16s var(--ease);
   }
   .swk-create:hover {
-    filter: brightness(1.08);
+    background: #1d2c42;
     transform: translateY(-1px);
   }
   .swk-create:active {
-    transform: scale(0.97);
+    transform: scale(0.98);
   }
   :root[data-theme='dark'] .swk-create {
-    background: linear-gradient(135deg, #87ccf0 0%, #5bb2e0 100%);
-    border-color: rgba(255, 255, 255, 0.22);
-    color: #0A192F;
+    background: #c8a870;
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #111824;
+  }
+  :root[data-theme='dark'] .swk-create:hover {
+    background: #d5b985;
   }
 
   .swk-avatar {
     width: 34px;
     height: 34px;
-    border-radius: 9999px;
+    border-radius: 9px;
     display: grid;
     place-items: center;
     flex: none;
     font-weight: 700;
     font-size: 11.5px;
     color: #ffffff;
-    background: linear-gradient(145deg, #144272, #0A192F);
-    border: 2px solid var(--card);
-    box-shadow: 0 0 0 1px var(--line-strong), 0 3px 10px -4px rgba(10, 25, 47, 0.35);
+    background: #121c2b;
+    border: 1.5px solid var(--card);
+    box-shadow: 0 0 0 1px var(--line-strong);
     overflow: hidden;
     padding: 0;
     transition: transform 0.15s var(--ease), box-shadow 0.18s var(--ease);
   }
   .swk-avatar:hover {
-    transform: scale(1.04);
-    box-shadow: 0 0 0 2px var(--logo-gold), 0 6px 14px -4px rgba(10, 25, 47, 0.3);
+    transform: scale(1.03);
+    box-shadow: 0 0 0 2px var(--logo-gold);
   }
 
-  /* Solid Crisp Popover Menus (20px, zero bleed-through transparency) */
+  /* Solid Crisp Popover Menus (14px corporate frame, zero bleed-through transparency) */
   .swk-menu {
     position: absolute;
     right: 0;
@@ -338,7 +339,7 @@
     min-width: 276px;
     max-width: min(390px, calc(100vw - 24px));
     padding: 6px;
-    border-radius: 20px;
+    border-radius: 14px;
     background: var(--card);
     border: 1px solid var(--line-strong);
     z-index: 80;
@@ -350,7 +351,7 @@
     align-items: center;
     gap: 11px;
     padding: 8px 10px;
-    border-radius: 14px;
+    border-radius: 9px;
     font-size: 13px;
     font-weight: 500;
     color: var(--ink);
@@ -360,7 +361,7 @@
     cursor: pointer;
     text-align: start;
     text-decoration: none;
-    transition: background 0.14s var(--ease), color 0.14s var(--ease), transform 0.12s var(--ease);
+    transition: background 0.14s var(--ease), color 0.14s var(--ease);
   }
   .swk-menu a:hover,
   .swk-menu button.item:hover {
@@ -370,7 +371,7 @@
   .swk-menu .ic {
     width: 30px;
     height: 30px;
-    border-radius: 9999px;
+    border-radius: 8px;
     display: grid;
     place-items: center;
     background: var(--soft);
@@ -380,13 +381,13 @@
   }
   .swk-menu a:hover .ic,
   .swk-menu button.item:hover .ic {
-    background: #144272;
-    color: #ffffff;
+    background: #121c2b;
+    color: #c8a870;
   }
   :root[data-theme='dark'] .swk-menu a:hover .ic,
   :root[data-theme='dark'] .swk-menu button.item:hover .ic {
-    background: #72bfe8;
-    color: #0A192F;
+    background: #c8a870;
+    color: #111824;
   }
   .swk-menu small {
     display: block;
@@ -399,12 +400,10 @@
     margin: 6px 6px;
   }
 
-  /* ------------------------------------------------ Frosted Collapsible Sidebar (236px / 64px) */
+  /* ------------------------------------------------ Executive Collapsible Sidebar (236px / 64px) */
   .swk-app-sidebar {
     background: var(--glass-sidebar);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-    border-right: 1px solid var(--glass-border-subtle);
+    border-right: 1px solid var(--line);
     color: var(--ink);
     display: flex;
     flex-direction: column;
@@ -418,7 +417,7 @@
     display: flex;
     flex-direction: column;
     padding: 12px 10px 28px;
-    gap: 5px;
+    gap: 4px;
     min-width: 0;
   }
   .swk-sidebar-head {
@@ -435,26 +434,26 @@
     align-items: center;
     gap: 6px;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--body);
-    padding: 6px 12px;
-    border-radius: 9999px;
-    background: var(--swk-glass-btn-bg);
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--card);
     border: 1px solid var(--line);
-    box-shadow: 0 1px 2px rgba(10, 25, 47, 0.04);
+    box-shadow: 0 1px 2px rgba(17, 24, 36, 0.03);
     transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
   }
   .swk-sidebar-back:hover {
-    background: #0A192F;
+    background: #121c2b;
     color: #ffffff;
-    border-color: #0A192F;
+    border-color: #121c2b;
   }
   .swk-sidebar-collapse-btn {
     width: 30px;
     height: 30px;
-    border-radius: 9999px;
+    border-radius: 8px;
     border: 1px solid var(--line);
-    background: var(--swk-glass-btn-bg);
+    background: var(--card);
     color: var(--body);
     display: grid;
     place-items: center;
@@ -470,7 +469,7 @@
   .swk-sidebar-group {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
   }
   .swk-sidebar-group-label {
     display: flex;
@@ -488,7 +487,7 @@
     align-items: center;
     gap: 6px;
     font-size: 10px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.09em;
     text-transform: uppercase;
     color: var(--eyebrow);
@@ -509,21 +508,21 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 9px 12px;
-    border-radius: 16px;
+    padding: 8px 11px;
+    border-radius: 9px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 550;
     color: var(--body);
     background: transparent;
     border: 1px solid transparent;
     text-decoration: none;
-    transition: background 0.16s var(--ease), color 0.16s var(--ease), box-shadow 0.16s var(--ease), transform 0.12s var(--ease);
+    transition: background 0.15s var(--ease), color 0.15s var(--ease), border-color 0.15s var(--ease);
     min-width: 0;
   }
   .swk-sidebar-link svg {
     flex: none;
     color: var(--muted);
-    transition: color 0.16s var(--ease);
+    transition: color 0.15s var(--ease);
   }
   .swk-sidebar-link:hover {
     background: var(--hover);
@@ -533,20 +532,20 @@
     color: var(--ink);
   }
   .swk-sidebar-link.active {
-    background: linear-gradient(135deg, #144272 0%, #0A192F 100%);
+    background: #121c2b;
     color: #ffffff;
-    border-color: transparent;
-    font-weight: 700;
-    box-shadow: var(--swk-cta-shadow);
+    border-color: #121c2b;
+    font-weight: 650;
+    box-shadow: 0 4px 12px -6px rgba(17, 24, 36, 0.45);
   }
   .swk-sidebar-link.active svg {
-    color: #72bfe8;
+    color: #c8a870;
   }
   :root[data-theme='dark'] .swk-sidebar-link.active {
-    background: rgba(114, 191, 232, 0.18);
-    color: #f4f8fc;
-    border-color: rgba(114, 191, 232, 0.36);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    background: rgba(200, 168, 112, 0.15);
+    color: #f4f3ef;
+    border-color: rgba(200, 168, 112, 0.34);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
   .swk-sidebar-link-tx {
     white-space: nowrap;
@@ -557,17 +556,17 @@
   .swk-sidebar-step-badge {
     margin-left: auto;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 600;
     font-family: var(--font-mono);
-    padding: 2px 7px;
-    border-radius: 9999px;
-    background: rgba(10, 25, 47, 0.07);
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(17, 24, 36, 0.06);
     color: var(--muted);
     flex: none;
   }
   .swk-sidebar-link.active .swk-sidebar-step-badge {
-    background: rgba(255, 255, 255, 0.18);
-    color: #cbe7f8;
+    background: rgba(255, 255, 255, 0.14);
+    color: #e6d5b8;
   }
   .swk-app-sidebar.is-collapsed .swk-sidebar-group-label,
   .swk-app-sidebar.is-collapsed .swk-sidebar-link-tx,
@@ -576,25 +575,23 @@
   }
   .swk-app-sidebar.is-collapsed .swk-sidebar-link {
     justify-content: center;
-    padding: 10px;
+    padding: 9px;
   }
   .swk-app-sidebar.is-collapsed .swk-sidebar-head {
     flex-direction: column;
   }
 
-  /* ------------------------------------------------ Inline Workflow Stepper (9999px Frosted Pill Bar) */
+  /* ------------------------------------------------ Inline Workflow Stepper (Corporate Bar) */
   .swk-workflow-bar {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 5px 8px;
     margin-bottom: 16px;
-    border-radius: 9999px;
-    background: var(--swk-glass-bg);
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
-    border: 1px solid var(--swk-glass-border);
-    box-shadow: var(--swk-glass-shadow);
+    border-radius: 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: var(--surface-raised);
   }
   .swk-workflow-steps {
     display: flex;
@@ -613,8 +610,8 @@
     align-items: center;
     gap: 6px;
     height: 30px;
-    padding: 0 12px;
-    border-radius: 9999px;
+    padding: 0 11px;
+    border-radius: 8px;
     font-size: 12px;
     font-weight: 600;
     color: var(--body);
@@ -622,29 +619,30 @@
     border: 1px solid transparent;
     white-space: nowrap;
     flex: none;
-    transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
+    transition: background 0.15s var(--ease), color 0.15s var(--ease), border-color 0.15s var(--ease);
   }
   .swk-wf-pill:hover {
     background: var(--hover);
     color: var(--ink);
   }
   .swk-wf-pill.active {
-    background: linear-gradient(135deg, #144272, #0A192F);
+    background: #121c2b;
     color: #ffffff;
-    border-color: transparent;
-    font-weight: 700;
-    box-shadow: var(--swk-cta-shadow);
+    border-color: #121c2b;
+    font-weight: 650;
+    box-shadow: 0 4px 10px -6px rgba(17, 24, 36, 0.45);
   }
   :root[data-theme='dark'] .swk-wf-pill.active {
-    background: #72bfe8;
-    color: #0A192F;
+    background: #c8a870;
+    border-color: #c8a870;
+    color: #111824;
   }
   .swk-wf-num {
     display: inline-grid;
     place-items: center;
     width: 18px;
     height: 18px;
-    border-radius: 9999px;
+    border-radius: 5px;
     font-size: 10px;
     font-weight: 700;
     font-family: var(--font-mono);
@@ -652,12 +650,12 @@
     color: var(--ink);
   }
   .swk-wf-pill.active .swk-wf-num {
-    background: rgba(255, 255, 255, 0.22);
-    color: #ffffff;
+    background: rgba(255, 255, 255, 0.18);
+    color: #e6d5b8;
   }
   :root[data-theme='dark'] .swk-wf-pill.active .swk-wf-num {
-    background: rgba(10, 25, 47, 0.2);
-    color: #0A192F;
+    background: rgba(17, 24, 36, 0.2);
+    color: #111824;
   }
   .swk-wf-nav {
     display: inline-flex;
@@ -688,7 +686,7 @@
     }
   }
 
-  /* ------------------------------------------------ Live Notifications (iOS Glass Notification Banners) */
+  /* ------------------------------------------------ Live Notifications (Corporate Executive Banners) */
   .swk-live-stack {
     position: fixed;
     top: 70px;
@@ -705,10 +703,8 @@
     position: relative;
     display: flex;
     background: var(--glass-popover);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--line);
-    border-radius: 20px;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
     box-shadow: var(--surface-floating);
     overflow: hidden;
   }
@@ -728,12 +724,11 @@
     flex: none;
     width: 36px;
     height: 36px;
-    border-radius: 12px;
+    border-radius: 9px;
     display: grid;
     place-items: center;
-    background: linear-gradient(145deg, #144272, #0A192F);
-    color: #72bfe8;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    background: #121c2b;
+    color: #c8a870;
   }
   .swk-live-tx {
     display: grid;
@@ -766,7 +761,7 @@
     right: 10px;
     width: 24px;
     height: 24px;
-    border-radius: 9999px;
+    border-radius: 6px;
     border: 0;
     background: var(--soft);
     color: var(--muted);
@@ -892,8 +887,8 @@
       align-items: center;
       height: calc(60px + env(safe-area-inset-bottom, 0px));
       padding: 4px 8px env(safe-area-inset-bottom, 0px);
-      background: #0A192F;
-      border-top: 1px solid #1d4350;
+      background: #121c2b;
+      border-top: 1px solid rgba(200, 168, 112, 0.2);
     }
     .swk-mnav-item {
       display: flex;
@@ -916,11 +911,11 @@
       color: #ffffff;
     }
     .swk-mnav-item.active {
-      background: rgba(114, 191, 232, 0.18);
+      background: rgba(200, 168, 112, 0.18);
       color: #ffffff;
     }
     .swk-mnav-item.active svg {
-      color: #72bfe8;
+      color: #c8a870;
     }
     .swk-mnav-orb {
       display: flex;
@@ -939,10 +934,10 @@
       border-radius: 12px;
       display: grid;
       place-items: center;
-      background: #72bfe8;
-      color: #0A192F;
+      background: #c8a870;
+      color: #111824;
       border: 3px solid var(--card);
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+      box-shadow: 0 4px 12px rgba(17, 24, 36, 0.28);
       transition: transform 0.14s var(--ease);
     }
     .swk-mnav-orb:active .swk-mnav-orb-btn {

@@ -124,8 +124,8 @@
 
   /* Dark Executive Feature Cards (matte flat custom color, crisp white ink) */
   html[data-ui-customized='1'] .swk-gloss-black {
-    background: var(--swk-ui-gloss-bg, #0A192F) !important;
-    border-color: color-mix(in srgb, var(--swk-ui-accent, #144272) 45%, transparent) !important;
+    background: var(--swk-ui-gloss-bg, #121c2b) !important;
+    border-color: color-mix(in srgb, var(--swk-ui-accent, #9a7b4f) 45%, transparent) !important;
     border-radius: var(--radius) !important;
   }
   html[data-ui-customized='1'] .swk-gloss-black :where(h1, h2, h3, h4, .text-white) {
@@ -152,9 +152,9 @@
 
   /* Primary Buttons (clean flat fill) */
   html[data-ui-customized='1'] :where(.btn:not(.outline):not(.ghost):not(.red):not(.emerald):not(.grey), .swk-btn:not(.swk-btn-outline):not(.swk-btn-ghost), .swk-create):not(.swk-customise-studio-panel *) {
-    background: var(--swk-ui-btn-bg, #0A192F) !important;
+    background: var(--swk-ui-btn-bg, #121c2b) !important;
     color: var(--swk-ui-btn-text, #ffffff) !important;
-    border-color: var(--swk-ui-btn-bg, #0A192F) !important;
+    border-color: var(--swk-ui-btn-bg, #121c2b) !important;
   }
   html[data-ui-customized='1'] :where(.btn.outline, .swk-btn-outline):not(.swk-customise-studio-panel *) {
     background: var(--card) !important;
@@ -187,25 +187,25 @@
   font-weight: 400 !important;
   letter-spacing: -0.006em !important;
   background-color: #ffffff !important;
-  color: #0A192F !important;
-  border-color: #e2e6ec !important;
+  color: #111824 !important;
+  border-color: #e4e1d8 !important;
 }
 .swk-customise-studio-panel input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
 .swk-customise-studio-panel select {
   background-color: #ffffff !important;
-  color: #0A192F !important;
-  border-color: #cbd5e1 !important;
+  color: #111824 !important;
+  border-color: #d4d1c9 !important;
 }
 
 /* ---------------- 2. HIGHLIGHT FEATURE SYSTEM ---------------- */
 .swk-ui-highlighted {
   position: relative;
-  border-color: var(--swk-ui-highlight, #144272) !important;
-  box-shadow: 0 0 0 1px var(--swk-ui-highlight, #144272) !important;
+  border-color: var(--swk-ui-highlight, #9a7b4f) !important;
+  box-shadow: 0 0 0 1px var(--swk-ui-highlight, #9a7b4f) !important;
 }
 html[data-ui-highlight='vivid'] .swk-ui-highlighted:not(.swk-gloss-black) {
-  background-color: var(--swk-ui-highlight-bg, #eef4f9) !important;
-  box-shadow: 0 0 0 2px var(--swk-ui-highlight, #144272) !important;
+  background-color: var(--swk-ui-highlight-bg, #f7f3eb) !important;
+  box-shadow: 0 0 0 2px var(--swk-ui-highlight, #9a7b4f) !important;
 }
 html[data-ui-highlight='off'] .swk-ui-highlighted {
   box-shadow: none !important;
@@ -213,7 +213,7 @@ html[data-ui-highlight='off'] .swk-ui-highlighted {
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-main a:hover,
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .card:hover,
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
-  border-color: color-mix(in srgb, var(--swk-ui-highlight, #144272) 65%, transparent);
+  border-color: color-mix(in srgb, var(--swk-ui-highlight, #9a7b4f) 65%, transparent);
 }
 
 /* ---------------- 3. DOCKABLE PINNED QUICK-LAUNCH BAR ---------------- */
@@ -223,13 +223,13 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
   align-items: center;
   gap: 6px;
   background: var(--swk-ui-header-bg, var(--card));
-  border-color: var(--line, #e2e6ec);
-  color: var(--ink, #0A192F);
+  border-color: var(--line, #e4e1d8);
+  color: var(--ink, #111824);
 }
 .swk-pin-dock--top {
   width: 100%;
   padding: 6px clamp(14px, 1.8vw, 24px);
-  border-bottom: 1px solid var(--line, #e2e6ec);
+  border-bottom: 1px solid var(--line, #e4e1d8);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -240,7 +240,7 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
   transform: translateX(-50%);
   max-width: min(92vw, 760px);
   padding: 6px 10px;
-  border: 1px solid var(--line-strong, #cbd5e1);
+  border: 1px solid var(--line-strong, #d4d1c9);
   border-radius: 10px;
   box-shadow: var(--surface-floating);
   overflow-x: auto;
@@ -265,7 +265,7 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
     width: 176px;
     overflow-y: auto;
     padding: 8px;
-    border: 1px solid var(--line, #e2e6ec);
+    border: 1px solid var(--line, #e4e1d8);
     border-radius: 10px;
     box-shadow: var(--surface-raised);
     z-index: 45;
@@ -289,7 +289,7 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
   .swk-pin-dock--right {
     width: 100%;
     padding: 6px 14px;
-    border-bottom: 1px solid var(--line, #e2e6ec);
+    border-bottom: 1px solid var(--line, #e4e1d8);
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -301,9 +301,9 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
   gap: 6px;
   padding: 4px 9px;
   border-radius: 6px;
-  border: 1px solid var(--line, #e2e6ec);
+  border: 1px solid var(--line, #e4e1d8);
   background: var(--card, #ffffff);
-  color: var(--ink, #0A192F);
+  color: var(--ink, #111824);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -311,8 +311,8 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
   transition: border-color 0.14s ease, background 0.14s ease;
 }
 .swk-pin-pill:hover {
-  background: var(--hover, #f1f5f9);
-  border-color: var(--swk-ui-highlight, #144272);
+  background: var(--hover, #eeece6);
+  border-color: var(--swk-ui-highlight, #9a7b4f);
 }
 .swk-pin-pill.is-dragging {
   opacity: 0.5;

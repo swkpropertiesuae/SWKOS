@@ -48,7 +48,7 @@ function EinvoicingCard({ e }: { e: EinvoicingAlert }) {
   const overdue = e.level === 'overdue'
   const aspDone = e.steps.find(s => s.key === 'asp')?.done
   return (
-    <section className={`rounded-[12px] border p-4 ${overdue ? 'border-[#9f1239]/40 bg-[#9f1239]/[0.05]' : 'border-[#144272]/40 bg-[#144272]/[0.05]'}`} data-testid="einvoicing-alert">
+    <section className={`rounded-[12px] border p-4 ${overdue ? 'border-[#9f1239]/40 bg-[#9f1239]/[0.05]' : 'border-[#9a7b4f]/40 bg-[#9a7b4f]/[0.06]'}`} data-testid="einvoicing-alert">
       <h2 className="m-0 text-[15px] font-semibold text-ink">
         {overdue ? 'E-invoicing deadline missed' : 'E-invoicing deadline coming up'}
       </h2>

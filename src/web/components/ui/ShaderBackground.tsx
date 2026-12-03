@@ -1,12 +1,12 @@
-// Clean GPU-light SWK Architectural Blue ambient backdrop (toggleable via Customise UI)
+// Restrained Corporate Architectural Ambient Backdrop (warm limestone & subtle slate/bronze depth)
 
 export function ShaderBackground({ className }: { className?: string }) {
   return <div aria-hidden="true" className={className} style={{ backgroundColor: 'var(--bg)' }} />
 }
 
-/** Subtle frosted architectural ambient background using SWK Navy & Sky Blue tones */
+/** Subtle architectural backdrop — ultra-clean warm stone & micro-bronze depth without saturated blue halos */
 export function SwissAtmosphereBackdrop({ variant = 'os', enabled = true }: { variant?: 'os' | 'login'; enabled?: boolean }) {
-  const loginBoost = variant === 'login'
+  const isAuth = variant === 'login'
   return (
     <div
       aria-hidden="true"
@@ -18,45 +18,45 @@ export function SwissAtmosphereBackdrop({ variant = 'os', enabled = true }: { va
           <div
             className="swk-float-orb swk-float-orb-1"
             style={{
-              top: '-12%',
-              left: '-6%',
-              width: loginBoost ? '42vw' : '34vw',
-              height: loginBoost ? '42vw' : '34vw',
-              maxWidth: 560,
-              maxHeight: 560,
-              background: loginBoost
-                ? 'radial-gradient(circle, rgba(114, 191, 232, 0.34) 0%, rgba(47, 109, 150, 0.12) 55%, transparent 74%)'
-                : 'radial-gradient(circle, rgba(114, 191, 232, 0.22) 0%, rgba(20, 66, 114, 0.08) 55%, transparent 74%)',
+              top: '-14%',
+              left: '-8%',
+              width: isAuth ? '38vw' : '28vw',
+              height: isAuth ? '38vw' : '28vw',
+              maxWidth: 520,
+              maxHeight: 520,
+              background: isAuth
+                ? 'radial-gradient(circle, rgba(154, 123, 79, 0.14) 0%, rgba(154, 123, 79, 0.04) 55%, transparent 74%)'
+                : 'radial-gradient(circle, rgba(154, 123, 79, 0.07) 0%, transparent 70%)',
             }}
           />
           <div
             className="swk-float-orb swk-float-orb-2"
             style={{
-              top: '18%',
-              right: '-8%',
-              width: loginBoost ? '38vw' : '30vw',
-              height: loginBoost ? '38vw' : '30vw',
-              maxWidth: 520,
-              maxHeight: 520,
-              background: loginBoost
-                ? 'radial-gradient(circle, rgba(20, 66, 114, 0.22) 0%, rgba(114, 191, 232, 0.14) 52%, transparent 72%)'
-                : 'radial-gradient(circle, rgba(20, 66, 114, 0.15) 0%, rgba(114, 191, 232, 0.08) 52%, transparent 72%)',
+              top: '16%',
+              right: '-10%',
+              width: isAuth ? '34vw' : '24vw',
+              height: isAuth ? '34vw' : '24vw',
+              maxWidth: 460,
+              maxHeight: 460,
+              background: isAuth
+                ? 'radial-gradient(circle, rgba(17, 24, 36, 0.07) 0%, rgba(30, 58, 95, 0.035) 54%, transparent 72%)'
+                : 'radial-gradient(circle, rgba(17, 24, 36, 0.04) 0%, transparent 68%)',
             }}
           />
-          <div
-            className="swk-float-orb swk-float-orb-3"
-            style={{
-              bottom: '-14%',
-              left: '34%',
-              width: loginBoost ? '36vw' : '28vw',
-              height: loginBoost ? '36vw' : '28vw',
-              maxWidth: 480,
-              maxHeight: 480,
-              background: loginBoost
-                ? 'radial-gradient(circle, rgba(47, 109, 150, 0.20) 0%, rgba(114, 191, 232, 0.10) 55%, transparent 74%)'
-                : 'radial-gradient(circle, rgba(47, 109, 150, 0.13) 0%, rgba(114, 191, 232, 0.06) 55%, transparent 74%)',
-            }}
-          />
+          {isAuth && (
+            <div
+              className="swk-float-orb swk-float-orb-3"
+              style={{
+                bottom: '-14%',
+                left: '36%',
+                width: '30vw',
+                height: '30vw',
+                maxWidth: 420,
+                maxHeight: 420,
+                background: 'radial-gradient(circle, rgba(154, 123, 79, 0.10) 0%, rgba(17, 24, 36, 0.03) 56%, transparent 74%)',
+              }}
+            />
+          )}
         </div>
       )}
     </div>
