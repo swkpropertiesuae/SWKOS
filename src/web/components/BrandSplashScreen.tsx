@@ -38,20 +38,25 @@ export function BrandSplashScreen({
       className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center px-6 transition-opacity duration-150 ${
         exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
-      style={{ background: '#f5f6f8' }}
+      style={{ background: '#f5f4f0' }}
     >
-      <div className="relative z-10 flex w-full max-w-[360px] flex-col items-center rounded-[12px] border border-[#d5e3ee] bg-white px-8 py-8 text-center shadow-[0_6px_24px_-8px_rgba(10, 25, 47,0.14)]">
+      <div className="relative z-10 flex w-full max-w-[380px] flex-col items-center overflow-hidden rounded-[14px] border border-[#e4e2dc] bg-white px-8 py-9 text-center shadow-[0_14px_38px_-18px_rgba(17,24,36,0.18)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
+          style={{ background: 'linear-gradient(90deg, #121c2b 0%, #9a7b4f 55%, #c8a870 100%)' }}
+        />
         <img
           src={BRAND.logoLight}
           alt="SWK Properties"
-          className="h-14 w-auto object-contain"
+          className="h-12 w-auto object-contain"
         />
-        <div className="mt-4 inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#4a5568]">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#144272]" />
+        <div className="mt-4 inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#626b76]">
+          <span className="inline-block h-1.5 w-1.5 rounded-[2px] bg-[#9a7b4f]" />
           <span>Dubai Real Estate Operating System</span>
         </div>
-        <div className="mt-5 h-[2px] w-full overflow-hidden rounded-full bg-[#d5e3ee]">
-          <div className="h-full w-full bg-[#0A192F]" />
+        <div className="mt-5 h-[2px] w-full overflow-hidden rounded-full bg-[#e8e5dd]">
+          <div className="h-full w-full bg-[#121c2b]" />
         </div>
       </div>
     </div>

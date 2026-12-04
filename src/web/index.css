@@ -45,29 +45,29 @@
   --font-display: 'Plus Jakarta Sans', 'Switzer', 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-obsidian: #0A192F;
-  --color-navy: #0A192F;
-  --color-midnight: #12284a;
-  --color-graphite: #1e293b;
+  --color-obsidian: #111824;
+  --color-navy: #121c2b;
+  --color-midnight: #1a2433;
+  --color-graphite: #222934;
   --color-emerald: #166534;
   --color-mint-live: #15803d;
-  --color-fold: #0A192F;
+  --color-fold: #111824;
   --color-signal: #9f1239;
-  --color-champ: #144272;
+  --color-champ: #9a7b4f;
   --color-oasis: #166534;
   --color-dune: #9f1239;
-  --color-ocean: #144272;
+  --color-ocean: #1e3a5f;
   --color-teal: #0f6266;
-  --color-copper: #144272;
-  --color-violet: #334155;
+  --color-copper: #9a7b4f;
+  --color-violet: #374151;
   --color-pearl: #ffffff;
-  --color-champagne: #faf8f4;
+  --color-champagne: #f8f5ef;
   --color-mint: #f0fdf4;
-  --color-sky: #f3f7fb;
-  --color-sand: #f4f1ea;
-  --color-lilac: #f8f9fb;
+  --color-sky: #f5f4f0;
+  --color-sand: #f1eee7;
+  --color-lilac: #f7f6f3;
   --color-blush: #fff1f2;
-  --color-gold: #2f6d96;
+  --color-gold: #9a7b4f;
 }
 
 @theme inline {

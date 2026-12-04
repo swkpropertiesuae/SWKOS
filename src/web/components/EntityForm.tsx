@@ -1,17 +1,21 @@
-import { useEffect,useMemo,useState } from 'react'
-import { Save,X,ListPlus } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Save, X, ListPlus, CheckCircle2, AlertCircle, ShieldAlert } from 'lucide-react'
 import type { FieldDef } from '@shared/types'
-import { useMeta,type MetaEntity } from '../lib/meta'
-import { get,post,put,upload } from '../lib/api'
-import { FieldInput,CellValue } from './Fields'
+import { useMeta, type MetaEntity } from '../lib/meta'
+import { get, post, put, upload } from '../lib/api'
+import { FieldInput, CellValue } from './Fields'
 import { FormAttachmentField } from './FormAttachmentField'
-import { ChildEditor,type Row } from './ChildEditor'
-import { Modal,Loading,Badge } from '../ui/kit'
+import { ChildEditor, type Row } from './ChildEditor'
+import { Modal, Loading, Badge } from '../ui/kit'
 import { useToast } from '../lib/toast'
-import { cls,fmtMoney,nowIsoLocal,todayIso } from '../lib/format'
-import { canQueue,enqueue } from '../lib/offlineQueue'
+import { cls, fmtMoney, nowIsoLocal, todayIso } from '../lib/format'
+import { canQueue, enqueue } from '../lib/offlineQueue'
 import { OwnerCustomiseButton } from './OwnerCustomise'
+import { FormProgressStrip, type FormSectionStatus } from './ui/CorporatePrimitives21'
 
+function isFilled(v: any): boolean {
+  return v !== null && v !== undefined && v !== ''
+}
 
 function initial(def: MetaEntity, record: Row | null, presets: Row | undefined, meId: number | undefined): Row {
   const v: Row = {}
@@ -40,6 +44,7 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
   const { me, def: getDef } = useMeta()
   const toast = useToast()
   const edit = !!record?.id
+  const formContentRef = useRef<HTMLDivElement>(null)
   const [vals, setVals] = useState<Row>(() => initial(def, record, presets, me?.id))
   const [labels, setLabels] = useState<Record<string, string>>(record?._labels ?? {})
   const [custom, setCustom] = useState<Row>(record?.custom ?? {})
@@ -50,6 +55,8 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
   })
   const [errors, setErrors] = useState<Record<string, boolean>>({})
   const [banner, setBanner] = useState('')
+  const [shakeCount, setShakeCount] = useState(0)
+  const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [picker, setPicker] = useState<null | 'docs'>(null)
   const [auditReason, setAuditReason] = useState('')
@@ -63,16 +70,88 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
   }), [def, edit])
   const sections = useMemo(() => sectionsOf(fields, def.fields), [fields, def.fields])
   const kidDefs = (def.children ?? []).filter(c => !childKeys || childKeys.includes(c.key))
-  const set = (name: string, v: any, label?: string) => { setVals(x => ({ ...x, [name]: v })); setErrors(e => (e[name] ? { ...e, [name]: false } : e)); if (label !== undefined) setLabels(l => ({ ...l, [name]: label })) }
+  const customDefs = def.customFieldDefs ?? []
+
+  const set = (name: string, v: any, label?: string) => {
+    setDirty(true)
+    setVals(x => ({ ...x, [name]: v }))
+    setErrors(e => (e[name] ? { ...e, [name]: false } : e))
+    if (label !== undefined) setLabels(l => ({ ...l, [name]: label }))
+  }
   const parentView = { ...vals, __currency: vals.currency }
+
+  const progress = useMemo(() => {
+    const editableFields = fields.filter(f => !f.readonly && !f.computed)
+    const reqBuiltIn = editableFields.filter(f => f.required)
+    const reqCustom = customDefs.filter(f => f.required)
+    const reqBuiltInDone = reqBuiltIn.filter(f => isFilled(vals[f.name])).length
+    const reqCustomDone = reqCustom.filter(f => isFilled(custom[f.name])).length
+    const auditReq = edit ? 1 : 0
+    const auditDone = edit && auditReason.trim().length >= 3 ? 1 : 0
+    const filledBuiltIn = editableFields.filter(f => isFilled(vals[f.name])).length
+    const filledCustom = customDefs.filter(f => isFilled(custom[f.name])).length
+
+    const secStatus: FormSectionStatus[] = sections.map((s, si) => {
+      const secCustom = customDefs.filter(f => (f.section || 'Custom fields') === s.name)
+      const secReqBuiltIn = s.fields.filter(f => f.required && !f.readonly && !f.computed)
+      const secReqCustom = secCustom.filter(f => f.required)
+      const total = secReqBuiltIn.length + secReqCustom.length
+      const done =
+        secReqBuiltIn.filter(f => isFilled(vals[f.name])).length +
+        secReqCustom.filter(f => isFilled(custom[f.name])).length
+      const hasError =
+        s.fields.some(f => errors[f.name]) ||
+        secCustom.some(f => errors['cf:' + f.name])
+      return { id: `sec-${si}`, label: s.name, done, total, hasError }
+    })
+
+    return {
+      requiredTotal: reqBuiltIn.length + reqCustom.length + auditReq,
+      requiredDone: reqBuiltInDone + reqCustomDone + auditDone,
+      totalCount: editableFields.length + customDefs.length,
+      filledCount: filledBuiltIn + filledCustom,
+      sections: secStatus,
+    }
+  }, [fields, customDefs, vals, custom, edit, auditReason, sections, errors])
+
+  const jumpToSection = (secId: string) => {
+    const root = formContentRef.current
+    const el = root?.querySelector<HTMLElement>(`#${CSS.escape(secId)}`) ?? document.getElementById(secId)
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   const submit = async () => {
     const miss: Record<string, boolean> = {}
-    for (const f of fields) if (f.required && !f.readonly && !f.computed && (vals[f.name] === null || vals[f.name] === undefined || vals[f.name] === '')) miss[f.name] = true
-    for (const f of customDefs) if (f.required && (custom[f.name] === null || custom[f.name] === undefined || custom[f.name] === '')) miss['cf:' + f.name] = true
-    if (Object.keys(miss).length) { setErrors(miss); setBanner('Please complete the highlighted required fields.'); return }
+    let firstMissingId: string | null = null
+    for (const f of fields) {
+      if (f.required && !f.readonly && !f.computed && !isFilled(vals[f.name])) {
+        miss[f.name] = true
+        if (!firstMissingId) firstMissingId = `f-${f.name}`
+      }
+    }
+    for (const f of customDefs) {
+      if (f.required && !isFilled(custom[f.name])) {
+        miss['cf:' + f.name] = true
+        if (!firstMissingId) firstMissingId = `f-${f.name}`
+      }
+    }
+    if (Object.keys(miss).length) {
+      setErrors(miss)
+      setBanner(`Please complete the ${Object.keys(miss).length} highlighted required field${Object.keys(miss).length === 1 ? '' : 's'}.`)
+      setShakeCount(c => c + 1)
+      if (firstMissingId) {
+        const el = document.getElementById(firstMissingId)
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        el?.focus?.()
+      }
+      return
+    }
     if (edit && auditReason.trim().length < 3) {
       setBanner('Please specify the reason for editing this record (recorded in Audit Log and alerted to Owner, Manager & IT).')
+      setShakeCount(c => c + 1)
+      const auditEl = document.getElementById('f-audit-reason')
+      auditEl?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      auditEl?.focus?.()
       return
     }
     setSaving(true); setBanner('')
@@ -113,79 +192,163 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
       const attSuffix = uploadedCount > 0 ? ` · ${uploadedCount} attachment${uploadedCount === 1 ? '' : 's'} uploaded` : ''
       toast.ok((edit ? `${def.label} updated & logged to Audit Trail` : `${def.label} created`) + attSuffix)
       onSaved(saved)
-    } catch (e: any) { setBanner(e.message ?? 'Could not save'); if (e.details?.field) setErrors({ [e.details.field]: true }) }
+    } catch (e: any) {
+      setBanner(e.message ?? 'Could not save')
+      setShakeCount(c => c + 1)
+      if (e.details?.field) setErrors({ [e.details.field]: true })
+    }
     finally { setSaving(false) }
   }
 
-  const customDefs = def.customFieldDefs ?? []
   // Owner-defined fields join a built-in section when it has the same name, otherwise they form their own section.
   const builtInSections = new Set(sections.map(x => x.name))
   const customGroups = customDefs.filter(f => !builtInSections.has(f.section || 'Custom fields')).reduce((m, f) => { const k = f.section || 'Custom fields'; (m[k] ??= []).push(f); return m }, {} as Record<string, FieldDef[]>)
   const renderCustom = (f: FieldDef) => (
-    <div key={`cf-${f.name}`} className={cls('swk-form-field', f.type === 'textarea' && 'span-3')}><label className="label">{f.label}{f.required && <span className="req">*</span>}</label><div className="swk-control-wrap"><FieldInput writingModule={def.module} f={f} value={custom[f.name]} invalid={errors['cf:' + f.name]} onChange={v => setCustom(c => ({ ...c, [f.name]: v }))} /></div><div className="swk-field-foot">{f.help && <div className="help">{f.help}</div>}</div></div>
+    <div key={`cf-${f.name}`} className={cls('swk-form-field', f.type === 'textarea' && 'span-3')}>
+      <label className="label">{f.label}{f.required && <span className="req">*</span>}</label>
+      <div className="swk-control-wrap">
+        <FieldInput
+          writingModule={def.module}
+          f={f}
+          value={custom[f.name]}
+          invalid={errors['cf:' + f.name]}
+          onChange={v => {
+            setDirty(true)
+            setCustom(c => ({ ...c, [f.name]: v }))
+            setErrors(e => (e['cf:' + f.name] ? { ...e, ['cf:' + f.name]: false } : e))
+          }}
+        />
+      </div>
+      <div className="swk-field-foot">{f.help && <div className="help">{f.help}</div>}</div>
+    </div>
   )
   const locked = (f: FieldDef) => edit && (lockedOnEdit.includes(f.name) || false)
+  const auditReady = auditReason.trim().length >= 3
 
   return (
     <form className="entity-form" onSubmit={e => { e.preventDefault(); void submit() }}>
-      <div className="entity-form-content">
-      {banner && <div role="alert" className="mb-4 px-3 py-2.5 rounded-lg bg-blush border border-[#f2bcc3] text-[#8f1325] text-sm font-medium">{banner}</div>}
-      {def.description && !edit && <p className="text-sm text-muted mb-4 mt-0">{def.description}</p>}
-      {sections.map((s, si) => (
-        <div key={s.name} className={cls('swk-form-section', si > 0 && 'mt-6')}>
-          {(sections.length > 1 || s.name !== 'Details') && <div className="swk-form-section-title">{s.name}</div>}
-          <div className="swk-form-grid">
-            {s.fields.map(f => {
-              const ro = f.computed || f.readonly
-              return (
-                <div key={f.name} className={cls('swk-form-field', f.span === 3 && 'span-3', f.span === 2 && 'span-2')}>
-                  <label className="label" htmlFor={`f-${f.name}`}>{f.label}{f.required && !ro && <span className="req">*</span>}</label>
-                  <div className="swk-control-wrap">
-                    {ro || locked(f) ? <div className="min-h-[42px] flex items-center font-bold text-ink text-[14px] px-3 rounded-xl bg-soft border border-line"><CellValue f={f} rec={{ ...vals, _labels: labels }} /></div>
-                      : <FieldInput writingModule={def.module} f={f} value={vals[f.name]} label={labels[f.name]} invalid={errors[f.name]} onChange={(v, l) => set(f.name, v, l)} />}
-                  </div>
-                  <div className="swk-field-foot">{f.help && <div className="help">{f.help}</div>}</div>
-                </div>
-              )
-            })}
-            {customDefs.filter(f => (f.section || 'Custom fields') === s.name).map(renderCustom)}
-          </div>
+      <div className="entity-form-content" ref={formContentRef}>
+      {banner && (
+        <div
+          key={shakeCount}
+          role="alert"
+          className="swk-shake mb-4 flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] bg-[#fff1f2] border border-[#fecdd3] text-[#9f1239] text-[13px] font-medium"
+        >
+          <AlertCircle size={15} className="shrink-0" />
+          <span>{banner}</span>
         </div>
-      ))}
+      )}
+      {def.description && !edit && <p className="text-sm text-muted mb-3.5 mt-0">{def.description}</p>}
+      {progress.totalCount >= 3 && (
+        <FormProgressStrip
+          requiredDone={progress.requiredDone}
+          requiredTotal={progress.requiredTotal}
+          filledCount={progress.filledCount}
+          totalCount={progress.totalCount}
+          dirty={dirty}
+          sections={progress.sections}
+          onJumpSection={jumpToSection}
+        />
+      )}
+      {sections.map((s, si) => {
+        const secMeta = progress.sections[si]
+        return (
+          <div
+            key={s.name}
+            id={`sec-${si}`}
+            className={cls('swk-form-section', si > 0 && 'mt-5')}
+            style={secMeta?.hasError ? { borderColor: '#fecdd3' } : undefined}
+          >
+            {(sections.length > 1 || s.name !== 'Details') && (
+              <div className="swk-form-section-title">
+                <span>{s.name}</span>
+                {secMeta && secMeta.total > 0 && (
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-[5px] px-2 py-0.5 text-[10px] font-mono-num font-bold normal-case tracking-normal ${
+                      secMeta.hasError
+                        ? 'bg-[#fff1f2] text-[#9f1239]'
+                        : secMeta.done >= secMeta.total
+                          ? 'bg-[#ecfdf5] text-[#166534]'
+                          : 'bg-[var(--soft)] text-[var(--muted)]'
+                    }`}
+                  >
+                    {secMeta.done >= secMeta.total && !secMeta.hasError && <CheckCircle2 size={10} />}
+                    {secMeta.done}/{secMeta.total} required
+                  </span>
+                )}
+              </div>
+            )}
+            <div className="swk-form-grid">
+              {s.fields.map(f => {
+                const ro = f.computed || f.readonly
+                return (
+                  <div key={f.name} className={cls('swk-form-field', f.span === 3 && 'span-3', f.span === 2 && 'span-2')}>
+                    <label className="label" htmlFor={`f-${f.name}`}>{f.label}{f.required && !ro && <span className="req">*</span>}</label>
+                    <div className="swk-control-wrap">
+                      {ro || locked(f) ? <div className="min-h-[40px] flex items-center font-semibold text-ink text-[13.5px] px-3 rounded-[9px] bg-soft border border-line"><CellValue f={f} rec={{ ...vals, _labels: labels }} /></div>
+                        : <FieldInput writingModule={def.module} f={f} value={vals[f.name]} label={labels[f.name]} invalid={errors[f.name]} onChange={(v, l) => set(f.name, v, l)} />}
+                    </div>
+                    <div className="swk-field-foot">{f.help && <div className="help">{f.help}</div>}</div>
+                  </div>
+                )
+              })}
+              {customDefs.filter(f => (f.section || 'Custom fields') === s.name).map(renderCustom)}
+            </div>
+          </div>
+        )
+      })}
       {Object.entries(customGroups).map(([name, list]) => (
-        <div key={`cfs-${name}`} className="swk-form-section mt-6">
+        <div key={`cfs-${name}`} className="swk-form-section mt-5">
           <div className="swk-form-section-title">{name}</div>
           <div className="swk-form-grid">{list.map(renderCustom)}</div>
         </div>
       ))}
       {kidDefs.map(c => (
-        <div key={c.key} className="mt-6">
+        <div key={c.key} className="mt-5">
           <div className="flex items-center justify-between mb-2">
-            <div className="font-display font-extrabold text-[13px] uppercase tracking-wider text-fold">{c.label}</div>
+            <div className="font-display font-extrabold text-[12px] uppercase tracking-wider text-fold">{c.label}</div>
             <div className="flex gap-2">
               {(def.key === 'receipts' || def.key === 'payments') && <button type="button" className="btn outline sm" disabled={!(vals.party_id || vals.vendor_id)} onClick={() => setPicker('docs')}><ListPlus /> Pick open {def.key === 'receipts' ? 'invoices' : 'bills'}</button>}
             </div>
           </div>
-          <ChildEditor child={c} rows={kids[c.key] ?? []} onChange={r => setKids(k => ({ ...k, [c.key]: r }))} parent={parentView} />
+          <ChildEditor child={c} rows={kids[c.key] ?? []} onChange={r => { setDirty(true); setKids(k => ({ ...k, [c.key]: r })) }} parent={parentView} />
         </div>
       ))}
       {showAttachments && (
-        <div className="swk-form-section mt-6">
+        <div className="swk-form-section mt-5">
           <div className="swk-form-section-title">Attachments &amp; Supporting Documents</div>
           <FormAttachmentField
             entity={edit ? def.key : undefined}
             recordId={edit ? record!.id : null}
             immediate={edit}
             files={pendingFiles}
-            onChange={setPendingFiles}
+            onChange={f => { setDirty(true); setPendingFiles(f) }}
             label={edit ? `Attach files to this ${def.label.toLowerCase()}` : `Attach files to this new ${def.label.toLowerCase()} (optional)`}
             hint={edit ? 'Files upload immediately · PDF, JPG/PNG, Word, Excel, CSV, ZIP (max 25 MB)' : 'Files upload automatically as soon as you save · PDF, JPG/PNG, Word, Excel, CSV (max 25 MB)'}
           />
         </div>
       )}
       {edit && (
-        <div className="swk-form-section mt-6" style={{ borderColor: 'rgba(190, 152, 76, 0.45)', background: 'rgba(190, 152, 76, 0.06)' }}>
-          <div className="swk-form-section-title">Mandatory Edit Reason — Audit Log & Leadership Notification</div>
+        <div
+          className="swk-form-section mt-5"
+          style={{
+            borderColor: auditReady ? 'rgba(22, 101, 52, 0.36)' : 'rgba(154, 123, 79, 0.45)',
+            background: auditReady ? 'rgba(22, 101, 52, 0.04)' : 'rgba(154, 123, 79, 0.06)',
+          }}
+        >
+          <div className="swk-form-section-title">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldAlert size={13} className={auditReady ? 'text-[#166534]' : 'text-[#9a7b4f]'} />
+              Mandatory Edit Reason — Audit Log &amp; Leadership Notification
+            </span>
+            <span
+              className={`rounded-[5px] px-2 py-0.5 text-[10px] font-bold normal-case tracking-normal ${
+                auditReady ? 'bg-[#ecfdf5] text-[#166534]' : 'bg-[#f7f3eb] text-[#7a5f39]'
+              }`}
+            >
+              {auditReady ? 'Audit note ready' : 'Required'}
+            </span>
+          </div>
           <div className="swk-form-field">
             <label className="label" htmlFor="f-audit-reason">Reason for editing this record <span className="req">*</span></label>
             <input
@@ -194,9 +357,9 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
               required
               placeholder="Explain why this record is being modified (recorded in Audit Log for Company Owner & Operations Management)…"
               value={auditReason}
-              onChange={e => setAuditReason(e.target.value)}
+              onChange={e => { setDirty(true); setAuditReason(e.target.value) }}
             />
-            <div className="help mt-1">Every edit is permanently timestamped in the Audit Log and notifies Owner, Manager & IT Admin.</div>
+            <div className="help mt-1">Every edit is permanently timestamped in the Audit Log and notifies Owner, Manager &amp; IT Admin.</div>
           </div>
         </div>
       )}
@@ -204,9 +367,17 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
       <div className="entity-form-actions flex items-center gap-3 border-t border-line bg-card">
         <button type="submit" className="btn green" disabled={saving}><Save /> {saving ? 'Saving…' : edit ? 'Save Changes' : `Create ${def.label}`}</button>
         <button type="button" className="btn red" onClick={onCancel}><X /> Cancel</button>
-        <span className="text-xs text-muted ml-auto hidden md:block">Fields marked <span className="text-signal font-bold">*</span> are required</span>
+        <span className="text-xs text-muted ml-auto hidden md:block">
+          {progress.requiredTotal > 0 ? (
+            <>
+              <strong className="text-ink font-mono-num">{progress.requiredDone}/{progress.requiredTotal}</strong> required complete · Fields marked <span className="text-signal font-bold">*</span> are required
+            </>
+          ) : (
+            <>Fields marked <span className="text-signal font-bold">*</span> are required</>
+          )}
+        </span>
       </div>
-      {picker === 'docs' && <OpenDocsPicker kind={def.key === 'receipts' ? 'receipt' : 'payment'} partyId={vals.party_id ?? vals.vendor_id} currency={vals.currency} existing={kids.allocations ?? []} onClose={() => setPicker(null)} onPick={rows => { setKids(k => ({ ...k, allocations: rows })); const sum = rows.reduce((s, r) => s + Number(r.amount || 0), 0); if (!vals.amount || vals.amount < sum) set('amount', Math.round(sum * 100) / 100); setPicker(null) }} />}
+      {picker === 'docs' && <OpenDocsPicker kind={def.key === 'receipts' ? 'receipt' : 'payment'} partyId={vals.party_id ?? vals.vendor_id} currency={vals.currency} existing={kids.allocations ?? []} onClose={() => setPicker(null)} onPick={rows => { setDirty(true); setKids(k => ({ ...k, allocations: rows })); const sum = rows.reduce((s, r) => s + Number(r.amount || 0), 0); if (!vals.amount || vals.amount < sum) set('amount', Math.round(sum * 100) / 100); setPicker(null) }} />}
     </form>
   )
 }

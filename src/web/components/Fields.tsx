@@ -28,8 +28,11 @@ export function FieldInput({ f, value, label, onChange, disabled, invalid, compa
         options={(f.options ?? []).map(o => ({ value: optValue(o), label: optLabel(o) }))}
       />)
     case 'bool': return (
-      <label className={cls('swk-bool-box', compact && 'compact', disabled && 'opacity-60 cursor-not-allowed')}>
-        <input type="checkbox" className="w-4 h-4 accent-emerald" {...common} checked={!!value} onChange={e => onChange(e.target.checked)} /><span className="text-[14px] font-medium text-ink">{value ? 'Yes' : 'No'}</span>
+      <label className={cls('swk-bool-box justify-between', compact && 'compact', disabled && 'opacity-60 cursor-not-allowed')}>
+        <span className="text-[13.5px] font-medium text-ink">{value ? 'Enabled · Yes' : 'Disabled · No'}</span>
+        <span className="swk-toggle">
+          <input type="checkbox" {...common} checked={!!value} onChange={e => onChange(e.target.checked)} />
+        </span>
       </label>)
     case 'ref': return <RefSelect entity={f.ref!} value={value} label={label} filter={f.refFilter as any} disabled={disabled} invalid={invalid} onChange={(id, l) => { onChange(id, l); onRef?.(id) }} />
     case 'email': return <input className={cls('input', invalid && 'invalid')} {...common} type="email" value={value ?? ''} onChange={e => onChange(e.target.value)} />

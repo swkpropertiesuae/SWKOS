@@ -76,13 +76,13 @@
       position: absolute;
       inset: 0;
       z-index: 0;
-      border-radius: 18px;
-      background: linear-gradient(180deg, #132d52 0%, #0A192F 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 0 #72bfe8, 0 6px 14px -6px rgba(10, 25, 47, 0.45);
+      border-radius: 12px;
+      background: #121c2b;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -2px 0 #c8a870, 0 6px 14px -6px rgba(17, 24, 36, 0.45);
     }
     :root[data-theme='dark'] .swk-tabbar-pill {
-      background: linear-gradient(180deg, rgba(114, 191, 232, 0.24) 0%, rgba(20, 66, 114, 0.36) 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -2px 0 #72bfe8;
+      background: rgba(200, 168, 112, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 -2px 0 #c8a870;
     }
     .swk-tabbar-icon {
       position: relative;
@@ -92,7 +92,7 @@
       height: 22px;
     }
     .swk-tabbar-item.active .swk-tabbar-icon {
-      color: #72bfe8;
+      color: #c8a870;
     }
     .swk-tabbar-label {
       position: relative;
@@ -424,11 +424,11 @@
     position: relative;
     overflow: hidden;
     padding: 20px 20px 18px;
-    border-radius: 26px;
-    background: linear-gradient(145deg, #132d52 0%, #0A192F 60%, #071224 100%);
-    border: 1px solid rgba(114, 191, 232, 0.24);
+    border-radius: 18px;
+    background: linear-gradient(145deg, #1b2432 0%, #121821 62%, #0e131b 100%);
+    border: 1px solid rgba(200, 168, 112, 0.26);
     color: #ffffff;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 20px 44px -18px rgba(10, 25, 47, 0.58);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 20px 44px -18px rgba(14, 17, 22, 0.58);
   }
   .swk-phome-hero-glow {
     position: absolute;
@@ -437,7 +437,7 @@
     width: 240px;
     height: 240px;
     border-radius: 999px;
-    background: radial-gradient(circle, rgba(114, 191, 232, 0.34), rgba(114, 191, 232, 0) 70%);
+    background: radial-gradient(circle, rgba(200, 168, 112, 0.24), rgba(200, 168, 112, 0) 70%);
     pointer-events: none;
   }
   .swk-phome-date {
@@ -449,7 +449,7 @@
     font-weight: 650;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #72bfe8;
+    color: #c8a870;
   }
   .swk-phome-live {
     width: 7px;
@@ -480,12 +480,12 @@
   }
   .swk-phome-stat {
     padding: 12px 12px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.09);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.07);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
   }
   .swk-phome-stat-value {
     font-family: var(--font-mono, ui-monospace, monospace);
@@ -511,9 +511,9 @@
     gap: 10px;
     margin-top: 12px;
     padding: 12px 14px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.94);
-    color: #0A192F;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.96);
+    color: #111824;
     text-decoration: none;
     box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.35);
   }
@@ -531,7 +531,7 @@
   .swk-phome-decisions small {
     display: block;
     font-size: 11.5px;
-    color: #475569;
+    color: #525b66;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -548,7 +548,7 @@
     gap: 7px;
     padding: 4px 0;
     text-decoration: none;
-    color: var(--ink, #0A192F);
+    color: var(--ink, #111824);
     -webkit-tap-highlight-color: transparent;
   }
   .swk-phome-action-icon {
@@ -557,16 +557,16 @@
     place-items: center;
     width: 58px;
     height: 58px;
-    border-radius: 20px;
+    border-radius: 14px;
     background: var(--card, #ffffff);
-    border: 1px solid var(--line, rgba(10, 25, 47, 0.09));
-    box-shadow: var(--surface-raised, 0 4px 14px -6px rgba(10, 25, 47, 0.2));
-    color: var(--ink, #0A192F);
+    border: 1px solid var(--line, rgba(17, 24, 36, 0.09));
+    box-shadow: var(--surface-raised, 0 4px 14px -6px rgba(17, 24, 36, 0.16));
+    color: var(--ink, #111824);
     transition: transform 0.14s ease, background 0.15s ease;
   }
   .swk-phome-action:active .swk-phome-action-icon {
-    transform: scale(0.9);
-    background: var(--hover, #ebeff5);
+    transform: scale(0.92);
+    background: var(--hover, #eeece6);
   }
   .swk-phome-action-label {
     font-size: 11.5px;
@@ -586,7 +586,7 @@
     border-radius: 999px;
     display: grid;
     place-items: center;
-    background: #e11d48;
+    background: #9f1239;
     color: #ffffff;
     font-size: 10px;
     font-weight: 700;
@@ -597,11 +597,11 @@
     align-items: center;
     gap: 12px;
     padding: 12px 15px;
-    border-radius: 20px;
+    border-radius: 14px;
     background: var(--card, #ffffff);
-    border: 1px solid var(--line, rgba(10, 25, 47, 0.1));
+    border: 1px solid var(--line, rgba(17, 24, 36, 0.1));
     box-shadow: var(--surface-raised);
-    color: var(--ink, #0A192F);
+    color: var(--ink, #111824);
     text-decoration: none;
   }
   .swk-phome-carry-icon {
@@ -610,14 +610,14 @@
     width: 40px;
     height: 40px;
     flex: none;
-    border-radius: 13px;
-    background: linear-gradient(145deg, #144272, #0A192F);
-    color: #72bfe8;
+    border-radius: 10px;
+    background: #121c2b;
+    color: #c8a870;
   }
   .swk-phome-carry small {
     display: block;
     font-size: 11px;
-    color: var(--eyebrow, #144272);
+    color: var(--eyebrow, #7a5f39);
     font-weight: 650;
   }
   .swk-phome-carry b {
@@ -639,18 +639,18 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    height: 50px;
-    padding: 0 16px;
-    border-radius: 9999px;
+    height: 48px;
+    padding: 0 14px;
+    border-radius: 11px;
     background: var(--card, #ffffff);
-    border: 1px solid var(--line, rgba(10, 25, 47, 0.09));
+    border: 1px solid var(--line, rgba(17, 24, 36, 0.1));
     box-shadow: var(--surface-raised);
-    color: var(--muted, #64748b);
+    color: var(--muted, #6b7280);
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .swk-phome-search:focus-within {
-    border-color: var(--focus, #144272);
-    box-shadow: 0 0 0 4px rgba(20, 66, 114, 0.14);
+    border-color: var(--focus, #121c2b);
+    box-shadow: 0 0 0 3.5px rgba(154, 123, 79, 0.16);
   }
   .swk-phome-search input {
     flex: 1;
@@ -660,7 +660,7 @@
     outline: 0;
     background: transparent;
     font-size: 16px;
-    color: var(--ink, #0A192F);
+    color: var(--ink, #111824);
   }
   .swk-phome-search button {
     display: grid;
@@ -668,9 +668,9 @@
     width: 28px;
     height: 28px;
     border: 0;
-    border-radius: 999px;
-    background: var(--soft, #f1f5f9);
-    color: var(--ink, #0A192F);
+    border-radius: 7px;
+    background: var(--soft, #f7f6f2);
+    color: var(--ink, #111824);
     cursor: pointer;
   }
   .swk-phome-chips {
@@ -689,13 +689,13 @@
     position: relative;
     flex: none;
     scroll-snap-align: start;
-    height: 36px;
-    padding: 0 15px;
-    border-radius: 999px;
-    border: 1px solid var(--line, rgba(10, 25, 47, 0.09));
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 9px;
+    border: 1px solid var(--line, rgba(17, 24, 36, 0.1));
     background: var(--card, #ffffff);
-    color: var(--body, #334155);
-    font-size: 13px;
+    color: var(--body, #374151);
+    font-size: 12.5px;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
@@ -703,16 +703,16 @@
   }
   .swk-phome-chip.active {
     color: #ffffff;
-    border-color: #0A192F;
+    border-color: #121c2b;
   }
   .swk-phome-chip-pill {
     position: absolute;
     inset: -1px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #132d52 0%, #0A192F 100%);
+    border-radius: 9px;
+    background: #121c2b;
   }
 
-  /* App sections on phones: two-up iOS SpringBoard tiles, icon above name. */
+  /* App sections on phones: two-up corporate tiles, icon above name. */
   @media (max-width: 640px) {
     .swk-apps-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -723,12 +723,12 @@
       align-items: flex-start;
       gap: 10px;
       min-height: 122px;
-      padding: 15px !important;
-      border-radius: 22px;
+      padding: 14px !important;
+      border-radius: 14px;
       transition: transform 0.14s ease;
     }
     .swk-apps-grid .swk-tint-card:active {
-      transform: scale(0.96);
+      transform: scale(0.97);
     }
     .swk-apps-grid .swk-tint-card > span:last-child {
       width: 100%;
@@ -743,7 +743,7 @@
     .swk-apps-grid .swk-tone-icon {
       align-self: flex-start;
       margin: 0 !important;
-      border-radius: 15px !important;
+      border-radius: 10px !important;
     }
     /* Pin / highlight stay available, tucked in the corner. */
     .swk-apps-grid .absolute.right-2.top-1\/2 {
@@ -773,10 +773,11 @@
     position: relative;
     overflow: hidden;
     padding: 16px 18px 15px;
-    border-radius: 22px;
-    background: #0A192F;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #1b2432 0%, #121821 100%);
+    border: 1px solid rgba(200, 168, 112, 0.24);
     color: #ffffff;
-    box-shadow: 0 18px 40px -20px rgba(15, 42, 51, 0.6);
+    box-shadow: 0 18px 40px -20px rgba(14, 17, 22, 0.6);
   }
   .swk-rphone-hero::after {
     content: '';
@@ -786,7 +787,7 @@
     width: 180px;
     height: 180px;
     border-radius: 999px;
-    background: radial-gradient(circle, rgba(114, 191, 232, 0.24), rgba(114, 191, 232, 0) 70%);
+    background: radial-gradient(circle, rgba(200, 168, 112, 0.22), rgba(200, 168, 112, 0) 70%);
     pointer-events: none;
   }
   .swk-rphone-top {
@@ -799,16 +800,16 @@
     place-items: center;
     width: 32px;
     height: 32px;
-    border-radius: 10px;
-    background: rgba(114, 191, 232, 0.16);
-    color: #72bfe8;
+    border-radius: 9px;
+    background: rgba(200, 168, 112, 0.16);
+    color: #c8a870;
   }
   .swk-rphone-eyebrow {
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #72bfe8;
+    color: #c8a870;
   }
   .swk-rphone-title {
     position: relative;

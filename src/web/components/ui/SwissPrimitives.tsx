@@ -13,9 +13,9 @@ type BracketVariant = 'light' | 'dark' | 'white'
 type BracketSize = 'sm' | 'md' | 'lg'
 
 const BUTTON_STYLES: Record<BracketVariant, string> = {
-  light: 'bg-card text-ink border border-line-strong shadow-[0_1px_2px_rgba(10,25,47,0.04)] hover:bg-hover hover:border-ink/40',
-  dark: 'bg-gradient-to-b from-[#132d52] to-[#0A192F] text-white border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_12px_-4px_rgba(10,25,47,0.45)] hover:brightness-110 dark:from-[#87ccf0] dark:to-[#5bb2e0] dark:text-[#0A192F] dark:border-white/20',
-  white: 'bg-white/95 text-[#0A192F] border border-[#cbd5e1] shadow-sm hover:bg-[#f8f9fb]',
+  light: 'bg-card text-ink border border-line-strong shadow-[0_1px_2px_rgba(17,24,36,0.04)] hover:bg-hover hover:border-ink/40',
+  dark: 'bg-[#121c2b] text-white border border-white/10 shadow-[0_4px_12px_-4px_rgba(17,24,36,0.42)] hover:bg-[#1c2a40] dark:bg-[#c8a870] dark:text-[#111824] dark:border-white/15 dark:hover:bg-[#d6b984]',
+  white: 'bg-white/95 text-[#111824] border border-[#d8d5cc] shadow-sm hover:bg-[#f5f4f0]',
 }
 
 const BUTTON_SIZES: Record<BracketSize, string> = {
@@ -40,7 +40,7 @@ export function BracketLink({
   external?: boolean
 }) {
   const classes = cls(
-    'inline-flex items-center justify-center gap-1.5 font-semibold leading-none whitespace-nowrap rounded-full transition-all duration-150 active:scale-[0.97] no-underline cursor-pointer',
+    'inline-flex items-center justify-center gap-1.5 font-semibold leading-none whitespace-nowrap rounded-[9px] transition-all duration-150 active:scale-[0.98] no-underline cursor-pointer',
     BUTTON_STYLES[variant],
     BUTTON_SIZES[size],
     className,
@@ -77,7 +77,7 @@ export function BracketButton({
       type={type}
       {...rest}
       className={cls(
-        'inline-flex items-center justify-center gap-1.5 font-semibold leading-none whitespace-nowrap rounded-full transition-all duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-1.5 font-semibold leading-none whitespace-nowrap rounded-[9px] transition-all duration-150 active:scale-[0.98] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
         BUTTON_STYLES[variant],
         BUTTON_SIZES[size],
         className,
@@ -88,7 +88,7 @@ export function BracketButton({
   )
 }
 
-/** Refined iOS section eyebrow */
+/** Refined corporate section eyebrow */
 export function SectionEyebrow({
   children,
   className,
@@ -102,8 +102,8 @@ export function SectionEyebrow({
     accent === 'emerald'
       ? 'bg-[#16a34a]'
       : accent === 'mint' || accent === 'gold'
-        ? 'bg-[#2f6d96]'
-        : 'bg-[#0A192F] dark:bg-[#72bfe8]'
+        ? 'bg-[#9a7b4f]'
+        : 'bg-[#111824] dark:bg-[#c8a870]'
   return (
     <div
       className={cls(
@@ -111,7 +111,7 @@ export function SectionEyebrow({
         className,
       )}
     >
-      <span className={cls('inline-block h-[6px] w-[6px] rounded-full shrink-0', dot)} aria-hidden="true" />
+      <span className={cls('inline-block h-[5px] w-[5px] rounded-[1.5px] shrink-0', dot)} aria-hidden="true" />
       <span>{children}</span>
     </div>
   )
@@ -125,13 +125,13 @@ export function LiveStatusDot({
   onDark?: boolean
   className?: string
 }) {
-  const color = onDark ? 'bg-[#72bfe8]' : 'bg-[#16a34a]'
+  const color = onDark ? 'bg-[#c8a870]' : 'bg-[#16a34a]'
   return (
-    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_rgba(22,163,74,0.18)]', color, className)} aria-hidden="true" />
+    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_rgba(22,163,74,0.16)]', color, className)} aria-hidden="true" />
   )
 }
 
-/** Elevated iOS grouped panel */
+/** Elevated corporate panel */
 export function GlassPanel({
   children,
   className,
@@ -145,7 +145,7 @@ export function GlassPanel({
     <section
       id={id}
       className={cls(
-        'relative rounded-[22px] border border-line bg-card shadow-[var(--surface-raised)]',
+        'relative rounded-[14px] border border-line bg-card shadow-[var(--surface-raised)]',
         className,
       )}
     >

@@ -1,11 +1,12 @@
 /* =====================================================================================
-   SWK OS — Frosted Glass Architectural Design System
-   100% Unified Sizing, 24px Frosted Glass Cards, Pill Controls & Plus Jakarta Typography
-   Anchored exclusively in Official SWK Properties Brand Identity:
-     • Deep SWK Navy (#0A192F / #12284A) — authoritative headers, hero cards & actions
-     • Architectural Blue (#144272 / #2F6D96 / #72BFE8) — refined executive accents
-     • Soft Frosted Blue-White Canvas (#F3F7FB Light / #0A121F Dark)
-     • Semantic UAE Emerald (#166534) & Crimson (#9F1239) status cues
+   SWK OS — Executive Corporate Architectural Design System
+   Anchored in Official SWK Properties LLC Brand Identity & Al Saqr HQ (Sheikh Zayed Rd):
+     • Warm Architectural Limestone Canvas (#F5F4F0 Light / #0E1116 Obsidian Graphite Dark)
+     • Pure Crisp White Cards (#FFFFFF) with refined 1px stone hairlines (#E4E2DC)
+     • Executive Charcoal-Navy (#111824 / #121C2B) — authoritative actions & headers
+     • Restrained SWK Brand Navy (#1E3A5F) — disciplined links & active accents (reduced blue)
+     • Brushed Architectural Bronze (#9A7B4F / #C8A870) — warm Dubai HQ micro-accents
+     • Semantic UAE Emerald (#166534) & Deep Crimson (#9F1239) status cues
    ===================================================================================== */
 
 :root {
@@ -13,127 +14,127 @@
   --font-display: 'Plus Jakarta Sans', 'Switzer', 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Frosted Glass Canvas & Elevated Surfaces */
-  --bg: #f3f7fb;
+  /* Warm Limestone Canvas & Crisp Architectural Surfaces */
+  --bg: #f5f4f0;
   --bg-white: #ffffff;
-  --bg-offwhite: #f7fafd;
-  --bg-cta-light: #e8f1f9;
-  --bg-subtle: #e5eef7;
-  --bg-obsidian: #0A192F;
-  --bg-obsidian-card: #12284a;
-  --gloss-black: #0A192F;
-  --gloss-black-shadow: 0 22px 48px -22px rgba(10, 25, 47, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --bg-offwhite: #faf9f6;
+  --bg-cta-light: #f1efe9;
+  --bg-subtle: #edeae3;
+  --bg-obsidian: #111824;
+  --bg-obsidian-card: #18202c;
+  --gloss-black: #111824;
+  --gloss-black-shadow: 0 20px 44px -22px rgba(17, 24, 36, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.10);
 
-  /* Frosted Glass Materials (24px glass panes with crisp white top specular rim) */
-  --swk-glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.90) 0%, rgba(244, 248, 253, 0.80) 100%);
-  --swk-glass-border: rgba(255, 255, 255, 0.92);
-  --swk-glass-rim: rgba(10, 25, 47, 0.10);
-  --swk-glass-shadow: 0 14px 34px -18px rgba(10, 25, 47, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.96);
-  --swk-glass-btn-bg: rgba(255, 255, 255, 0.82);
-  --swk-cta-shadow: 0 10px 22px -10px rgba(10, 25, 47, 0.52);
+  /* Crisp Corporate Panel Materials (14px executive corners, hairline stone edge) */
+  --swk-glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(252, 251, 249, 0.94) 100%);
+  --swk-glass-border: rgba(17, 24, 36, 0.09);
+  --swk-glass-rim: rgba(17, 24, 36, 0.12);
+  --swk-glass-shadow: 0 1px 2px rgba(17, 24, 36, 0.04), 0 10px 26px -18px rgba(17, 24, 36, 0.14);
+  --swk-glass-btn-bg: rgba(255, 255, 255, 0.94);
+  --swk-cta-shadow: 0 8px 18px -10px rgba(17, 24, 36, 0.45);
 
-  --glass-nav: rgba(255, 255, 255, 0.88);
-  --glass-sidebar: rgba(255, 255, 255, 0.92);
+  --glass-nav: rgba(255, 255, 255, 0.94);
+  --glass-sidebar: rgba(250, 249, 246, 0.96);
   --glass-popover: #ffffff;
-  --glass-pill: rgba(255, 255, 255, 0.90);
-  --glass-rim: rgba(255, 255, 255, 0.92);
-  --glass-border-subtle: rgba(10, 25, 47, 0.08);
-  --glass-blur: saturate(170%) blur(18px);
+  --glass-pill: rgba(255, 255, 255, 0.96);
+  --glass-rim: rgba(255, 255, 255, 0.96);
+  --glass-border-subtle: rgba(17, 24, 36, 0.08);
+  --glass-blur: saturate(135%) blur(14px);
 
-  /* Official SWK Properties Brand Palette */
-  --logo-gold: #2f6d96;
-  --logo-gold-bright: #72bfe8;
-  --logo-gold-deep: #144272;
+  /* Official SWK Properties Corporate Palette (Restrained Navy + Brushed Bronze) */
+  --logo-gold: #9a7b4f;
+  --logo-gold-bright: #c8a870;
+  --logo-gold-deep: #7a5f39;
   --logo-emerald: #166534;
   --logo-emerald-bright: #15803d;
   --logo-crimson: #9f1239;
-  --logo-tricolor: #0A192F;
+  --logo-tricolor: #111824;
 
   --card: #ffffff;
-  --card-glass: rgba(255, 255, 255, 0.88);
-  --glass-border: rgba(10, 25, 47, 0.09);
-  --soft: #eef4fa;
-  --hover: #e5eef7;
-  --line: rgba(10, 25, 47, 0.09);
-  --line-strong: rgba(10, 25, 47, 0.16);
+  --card-glass: rgba(255, 255, 255, 0.96);
+  --glass-border: rgba(17, 24, 36, 0.09);
+  --soft: #f6f5f1;
+  --hover: #eeece6;
+  --line: rgba(17, 24, 36, 0.09);
+  --line-strong: rgba(17, 24, 36, 0.16);
 
   /* Crisp Institutional Ink Hierarchy */
-  --ink: #0A192F;
-  --ink-primary: #0A192F;
-  --body: #2c3e55;
-  --ink-secondary: #475569;
-  --muted: #5a6d82;
-  --ink-muted: #5a6d82;
-  --ink-subtle: #5a6d82;
-  --eyebrow: #144272;
-  --lime-accent: #2f6d96;
+  --ink: #111824;
+  --ink-primary: #111824;
+  --body: #333c48;
+  --ink-secondary: #4b5563;
+  --muted: #626b76;
+  --ink-muted: #626b76;
+  --ink-subtle: #6b7280;
+  --eyebrow: #7a5f39;
+  --lime-accent: #9a7b4f;
 
   /* Semantic & Module Accents */
-  --navy: #0A192F;
-  --midnight: #12284a;
-  --graphite: #1e293b;
-  --fold: #0A192F;
+  --navy: #121c2b;
+  --midnight: #1a2433;
+  --graphite: #222934;
+  --fold: #111824;
   --emerald: #166534;
   --emerald-deep: #14532d;
   --emerald-soft: #ecfdf5;
   --mint-live: #15803d;
-  --sapphire: #144272;
-  --sapphire-soft: #eaf3fb;
-  --champ: #144272;
-  --champ-bright: #2f6d96;
-  --champ-deep: #1d4a68;
-  --champ-soft: #e8f2fb;
+  --sapphire: #1e3a5f;
+  --sapphire-soft: #f2f4f7;
+  --champ: #9a7b4f;
+  --champ-bright: #b89562;
+  --champ-deep: #7a5f39;
+  --champ-soft: #f7f3eb;
   --oasis: #166534;
   --dune: #9f1239;
   --signal: #9f1239;
   --signal-soft: #fff1f2;
   --amber: #b45309;
   --amber-soft: #fffbeb;
-  --violet: #334155;
-  --violet-soft: #f1f5f9;
+  --violet: #374151;
+  --violet-soft: #f3f4f6;
 
-  --accent-mint: #144272;
+  --accent-mint: #1e3a5f;
   --accent-mint-deep: #166534;
-  --focus: #144272;
-  --ember: #2f6d96;
-  --section-tint: #eef4fa;
-  --section-ink: #0A192F;
+  --focus: #1e3a5f;
+  --ember: #9a7b4f;
+  --section-tint: #f6f5f1;
+  --section-ink: #111824;
 
-  /* Motion & Exact 24px Card Radii */
+  /* Motion & Refined Corporate Radii (14px cards, 9px controls) */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-swiss: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-fast: 140ms;
-  --radius-sm: 12px;
-  --radius: 24px;
-  --radius-lg: 24px;
-  --radius-xl: 30px;
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
   --radius-pill: 9999px;
-  --swk-card-radius: 24px;
-  --surface-raised: 0 14px 34px -18px rgba(10, 25, 47, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.94);
-  --surface-floating: 0 24px 56px -18px rgba(10, 25, 47, 0.24), 0 4px 14px -4px rgba(10, 25, 47, 0.08);
-  --elevation: 0 18px 36px -18px rgba(10, 25, 47, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --workspace-ground: #f3f7fb;
+  --swk-card-radius: 14px;
+  --surface-raised: 0 1px 2px rgba(17, 24, 36, 0.04), 0 10px 24px -18px rgba(17, 24, 36, 0.14);
+  --surface-floating: 0 22px 48px -16px rgba(17, 24, 36, 0.22), 0 4px 12px -4px rgba(17, 24, 36, 0.08);
+  --elevation: 0 14px 32px -16px rgba(17, 24, 36, 0.18), 0 1px 3px rgba(17, 24, 36, 0.05);
+  --workspace-ground: #f5f4f0;
 
   /* Semantic Tokens (Tailwind / Component Surface Contract) */
-  --background: #f3f7fb;
-  --foreground: #0A192F;
-  --card-foreground: #0A192F;
+  --background: #f5f4f0;
+  --foreground: #111824;
+  --card-foreground: #111824;
   --popover: #ffffff;
-  --popover-foreground: #0A192F;
-  --primary: #144272;
+  --popover-foreground: #111824;
+  --primary: #121c2b;
   --primary-foreground: #ffffff;
-  --secondary: #eef4fa;
-  --secondary-foreground: #0A192F;
-  --accent: #e8f2fb;
-  --accent-foreground: #0A192F;
+  --secondary: #f3f1ec;
+  --secondary-foreground: #111824;
+  --accent: #f3efe7;
+  --accent-foreground: #111824;
   --destructive: #9f1239;
   --destructive-foreground: #ffffff;
-  --border: rgba(10, 25, 47, 0.09);
-  --input: rgba(10, 25, 47, 0.16);
-  --ring: #144272;
-  --muted-foreground: #5a6d82;
-  --muted-surface: #e5eef7;
+  --border: rgba(17, 24, 36, 0.09);
+  --input: rgba(17, 24, 36, 0.17);
+  --ring: #1e3a5f;
+  --muted-foreground: #626b76;
+  --muted-surface: #edeae3;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -147,63 +148,64 @@
 
 :root[data-theme='dark'],
 html.dark {
-  --bg: #0a121f;
-  --workspace-ground: #0a121f;
-  --swk-glass-bg: linear-gradient(155deg, rgba(20, 30, 48, 0.92) 0%, rgba(14, 22, 36, 0.86) 100%);
-  --swk-glass-border: rgba(114, 191, 232, 0.14);
-  --swk-glass-rim: rgba(114, 191, 232, 0.16);
-  --swk-glass-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --swk-glass-btn-bg: rgba(255, 255, 255, 0.07);
-  --swk-cta-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.65);
+  --bg: #0e1116;
+  --workspace-ground: #0e1116;
+  --swk-glass-bg: linear-gradient(180deg, rgba(23, 27, 35, 0.96) 0%, rgba(19, 23, 30, 0.94) 100%);
+  --swk-glass-border: rgba(255, 255, 255, 0.09);
+  --swk-glass-rim: rgba(255, 255, 255, 0.12);
+  --swk-glass-shadow: 0 18px 38px -18px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --swk-glass-btn-bg: rgba(255, 255, 255, 0.06);
+  --swk-cta-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.65);
 
-  --glass-nav: rgba(13, 21, 35, 0.90);
-  --glass-sidebar: rgba(13, 21, 35, 0.94);
-  --glass-popover: #131e30;
-  --glass-pill: rgba(255, 255, 255, 0.08);
-  --glass-rim: rgba(255, 255, 255, 0.09);
-  --glass-border-subtle: rgba(255, 255, 255, 0.09);
+  --glass-nav: rgba(17, 20, 27, 0.94);
+  --glass-sidebar: rgba(16, 19, 25, 0.96);
+  --glass-popover: #161b23;
+  --glass-pill: rgba(255, 255, 255, 0.07);
+  --glass-rim: rgba(255, 255, 255, 0.08);
+  --glass-border-subtle: rgba(255, 255, 255, 0.08);
 
-  --card: #131e30;
-  --card-glass: rgba(19, 30, 48, 0.90);
-  --glass-border: rgba(114, 191, 232, 0.14);
-  --soft: #1a273d;
-  --hover: #21324d;
-  --line: rgba(255, 255, 255, 0.10);
-  --line-strong: rgba(255, 255, 255, 0.18);
-  --ink: #f4f8fc;
-  --ink-primary: #f4f8fc;
-  --body: #d2deed;
+  --card: #151921;
+  --card-glass: rgba(21, 25, 33, 0.95);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --soft: #1c212b;
+  --hover: #232936;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --ink: #f4f3ef;
+  --ink-primary: #f4f3ef;
+  --body: #d1d5db;
   --ink-secondary: #cbd5e1;
-  --muted: #94a8c0;
-  --ink-muted: #94a8c0;
-  --ink-subtle: #94a8c0;
-  --eyebrow: #72bfe8;
-  --lime-accent: #72bfe8;
-  --focus: #72bfe8;
-  --champ-soft: rgba(114, 191, 232, 0.14);
-  --section-tint: #1a273d;
-  --section-ink: #f4f8fc;
-  --surface-raised: 0 18px 40px -20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --surface-floating: 0 24px 56px -14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --muted: #939ca8;
+  --ink-muted: #939ca8;
+  --ink-subtle: #939ca8;
+  --eyebrow: #c8a870;
+  --lime-accent: #c8a870;
+  --focus: #c8a870;
+  --champ-soft: rgba(200, 168, 112, 0.14);
+  --sapphire-soft: rgba(142, 168, 195, 0.12);
+  --section-tint: #1c212b;
+  --section-ink: #f4f3ef;
+  --surface-raised: 0 18px 36px -18px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --surface-floating: 0 24px 56px -14px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 
-  --background: #0a121f;
-  --foreground: #f4f8fc;
-  --card-foreground: #f4f8fc;
-  --popover: #162338;
-  --popover-foreground: #f4f8fc;
-  --primary: #72bfe8;
-  --primary-foreground: #0A192F;
-  --secondary: #1a273d;
-  --secondary-foreground: #f4f8fc;
-  --accent: #21324d;
-  --accent-foreground: #f4f8fc;
+  --background: #0e1116;
+  --foreground: #f4f3ef;
+  --card-foreground: #f4f3ef;
+  --popover: #181d26;
+  --popover-foreground: #f4f3ef;
+  --primary: #c8a870;
+  --primary-foreground: #111824;
+  --secondary: #1c212b;
+  --secondary-foreground: #f4f3ef;
+  --accent: #232936;
+  --accent-foreground: #f4f3ef;
   --destructive: #e11d48;
   --destructive-foreground: #ffffff;
-  --border: rgba(255, 255, 255, 0.10);
-  --input: rgba(255, 255, 255, 0.18);
-  --ring: #72bfe8;
-  --muted-foreground: #94a8c0;
-  --muted-surface: #1a273d;
+  --border: rgba(255, 255, 255, 0.09);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: #c8a870;
+  --muted-foreground: #939ca8;
+  --muted-surface: #1c212b;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -238,8 +240,8 @@ html.dark {
     color: var(--body);
     background-color: var(--bg);
     background-image:
-      radial-gradient(1000px 520px at 8% -8%, rgba(114, 191, 232, 0.16), transparent 62%),
-      radial-gradient(880px 440px at 94% 0%, rgba(20, 66, 114, 0.08), transparent 60%);
+      radial-gradient(920px 440px at 8% -6%, rgba(154, 123, 79, 0.055), transparent 60%),
+      radial-gradient(820px 400px at 94% 0%, rgba(17, 24, 36, 0.03), transparent 58%);
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -252,8 +254,8 @@ html.dark {
   :root[data-theme='dark'] body {
     background-color: var(--bg);
     background-image:
-      radial-gradient(960px 480px at 12% -10%, rgba(114, 191, 232, 0.11), transparent 60%),
-      radial-gradient(800px 420px at 92% 0%, rgba(20, 66, 114, 0.18), transparent 58%);
+      radial-gradient(900px 440px at 10% -8%, rgba(200, 168, 112, 0.05), transparent 58%),
+      radial-gradient(780px 380px at 92% 0%, rgba(30, 58, 95, 0.08), transparent 55%);
   }
   h1,
   h2,
@@ -289,17 +291,17 @@ html.dark {
     -webkit-tap-highlight-color: transparent;
   }
   :focus-visible {
-    outline: 2.5px solid var(--focus);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
-    border-radius: 12px;
+    border-radius: 8px;
   }
   ::selection {
-    background: #144272;
+    background: #121c2b;
     color: #ffffff;
   }
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(10, 25, 47, 0.2) transparent;
+    scrollbar-color: rgba(17, 24, 36, 0.2) transparent;
   }
   .num {
     font-variant-numeric: tabular-nums;
