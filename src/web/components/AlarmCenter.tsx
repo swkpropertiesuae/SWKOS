@@ -18,7 +18,29 @@ export interface HomeNote {
   owner_id: number; owner_name: string; done: boolean; mine: boolean; created_at: string; updated_at: string
 }
 
-export const dubaiNow = (): string => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Dubai' }).slice(0, 16).replace(' ', 'T')
+const toDubai = (d: Date): string => d.toLocaleString('sv-SE', { timeZone: 'Asia/Dubai' }).slice(0, 16).replace(' ', 'T')
+export const dubaiNow = (): string => toDubai(new Date())
+/** Dubai time `min` minutes from now, as "YYYY-MM-DDTHH:mm". */
+export const dubaiIn = (min: number): string => toDubai(new Date(Date.now() + min * 60_000))
+
+/** One vocabulary for notes, pop-ups and alarms, used by the board, the composer and the ringing pop-up. */
+export const KIND_META = {
+  note: { label: 'Note', hint: 'Stays on the board, no sound', Icon: StickyNote, color: 'yellow' },
+  alert: { label: 'Pop-up', hint: 'Pops up on screen once', Icon: Bell, color: 'blue' },
+  alarm: { label: 'Alarm', hint: 'Rings until someone answers', Icon: AlarmClock, color: 'pink' },
+} as const
+export const kindMeta = (k: string) => KIND_META[k as keyof typeof KIND_META] ?? KIND_META.note
+export const REPEAT_LABEL: Record<string, string> = { none: 'Once', daily: 'Every day', weekdays: 'Working days (Mon–Sat)', weekly: 'Every week' }
+
+/** "Today 15:30", "Tomorrow 09:00", "Thu 11 Dec 09:00". */
+export function friendlyWhen(at: string, now = dubaiNow()): string {
+  const day = at.slice(0, 10), time = at.slice(11, 16)
+  const diff = Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${now.slice(0, 10)}T00:00:00Z`)) / 86_400_000)
+  if (diff === 0) return `Today ${time}`
+  if (diff === 1) return `Tomorrow ${time}`
+  if (diff === -1) return `Yesterday ${time}`
+  return `${new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} ${time}`
+}
 /** The occurrence of a note that is due now (or null). The rule is shared with the server push sender. */
 export function dueOccurrence(n: HomeNote, now = dubaiNow()): string | null { return sharedDue(n, now) }
 
@@ -76,7 +98,7 @@ export function AlarmCenter() {
     chime(fresh.some(f => f.note.kind === 'alarm') ? 3 : 1)
     try {
       if ('Notification' in window && Notification.permission === 'granted') {
-        for (const f of fresh) new Notification(f.note.kind === 'alarm' ? `⏰ ${f.note.title || 'Alarm'}` : f.note.title || 'SWK OS alert', { body: f.note.body || f.occ.replace('T', ' '), tag: `swk-note-${f.note.id}` })
+        for (const f of fresh) new Notification(`${kindMeta(f.note.kind).label}: ${f.note.title || 'Reminder'}`, { body: f.note.body || f.occ.replace('T', ' '), tag: `swk-note-${f.note.id}` })
       }
     } catch { /* notifications unavailable */ }
   }, [q.data])
@@ -100,7 +122,7 @@ export function AlarmCenter() {
   const close = (r: Ringing) => setRinging(x => x.filter(y => y !== r))
   const dismiss = (r: Ringing) => { writeState(keyOf(r.note.id, r.occ), 'dismissed'); close(r) }
   const snooze = (r: Ringing, min: number) => {
-    const until = new Date(Date.now() + min * 60_000).toLocaleString('sv-SE', { timeZone: 'Asia/Dubai' }).slice(0, 16).replace(' ', 'T')
+    const until = dubaiIn(min)
     writeState(keyOf(r.note.id, r.occ), `snooze:${until}`); close(r)
   }
   const done = async (r: Ringing) => {
@@ -113,7 +135,7 @@ export function AlarmCenter() {
     <div className="pointer-events-none fixed right-3 top-[68px] z-[95] grid w-[min(380px,calc(100vw-24px))] gap-2.5 no-print" role="region" aria-label="Alerts and alarms" aria-live="assertive">
       <AnimatePresence>
         {ringing.map(r => {
-          const Icon = r.note.kind === 'alarm' ? AlarmClock : r.note.kind === 'alert' ? Bell : StickyNote
+          const { Icon, label } = kindMeta(r.note.kind)
           return (
             <motion.div key={`${r.note.id}-${r.occ}`} role="alertdialog" aria-label={r.note.title || 'Alert'}
               className="pointer-events-auto grid gap-2 rounded-[22px] p-4"
@@ -125,17 +147,16 @@ export function AlarmCenter() {
                   <Icon size={19} aria-hidden />
                 </motion.span>
                 <div className="min-w-0 flex-1">
-                  <p className="m-0 text-[11px] font-bold uppercase tracking-[0.06em] opacity-60">{r.note.kind === 'alarm' ? 'Alarm' : 'Alert'} · {r.occ.slice(11)}{r.note.mine ? '' : ` · from ${r.note.owner_name}`}</p>
+                  <p className="m-0 text-[11px] font-bold uppercase tracking-[0.06em] opacity-60">{label} · {r.occ.slice(11)} · {r.note.mine ? 'from you' : `from ${r.note.owner_name}`}</p>
                   <b className="block text-[15px] leading-snug">{r.note.title || 'Reminder'}</b>
                   {r.note.body && <p className="m-0 mt-0.5 whitespace-pre-wrap text-[13px] opacity-80">{r.note.body}</p>}
                 </div>
                 <button type="button" className="grid h-8 w-8 place-items-center rounded-full border-0 bg-transparent hover:bg-black/5" aria-label="Dismiss" onClick={() => dismiss(r)}><X size={16} /></button>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <button type="button" className="btn sm" onClick={() => void done(r)}><Check size={13} /> {r.note.repeat === 'none' ? 'Mark done' : 'Stop for today'}</button>
-                <button type="button" className="btn outline sm" onClick={() => snooze(r, 5)}><Clock3 size={13} /> 5 min</button>
-                <button type="button" className="btn outline sm" onClick={() => snooze(r, 15)}>15 min</button>
-                <button type="button" className="btn outline sm" onClick={() => snooze(r, 60)}>1 hour</button>
+                <button type="button" className="btn sm" onClick={() => void done(r)}><Check size={13} /> {r.note.repeat === 'none' ? 'Done' : 'Done for today'}</button>
+                <button type="button" className="btn outline sm" onClick={() => snooze(r, 10)}><Clock3 size={13} /> Remind me in 10 min</button>
+                <button type="button" className="btn outline sm" onClick={() => snooze(r, 60)}>In 1 hour</button>
               </div>
             </motion.div>
           )

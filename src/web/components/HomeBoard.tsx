@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'motion/react'
-import { AlarmClock, ArrowRight, Bell, Check, CheckCircle2, ClipboardList, Megaphone, Pin, Plus, StickyNote, Trash2, Trophy, Users, X } from 'lucide-react'
+import { ArrowRight, Bell, Check, CheckCircle2, ClipboardList, Megaphone, Pin, Plus, StickyNote, Trash2, Trophy, Users, X } from 'lucide-react'
 import { del, get, post, put } from '../lib/api'
 import { useToast } from '../lib/toast'
 import { cls, fmtMoney } from '../lib/format'
-import { ensureAlarmPermission, type HomeNote } from './AlarmCenter'
+import { KIND_META, REPEAT_LABEL, dubaiIn, dubaiNow, ensureAlarmPermission, friendlyWhen, kindMeta, type HomeNote } from './AlarmCenter'
 import { StaffPhoto } from './ui/staff-photo'
 
 const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1]
@@ -169,49 +169,62 @@ function TaskFlow() {
   )
 }
 
-/* ------------------------------------------------------------------ sticky notes, alerts and alarms */
+/* ------------------------------------------------------------------ notes, pop-ups and alarms */
 interface NotesPayload { notes: HomeNote[]; can_broadcast: boolean; people: { id: number; name: string }[] }
 
-export function StickyWall({ compact = false }: { compact?: boolean }) {
+/** "You → Everyone", "Sara → You", "Just you". */
+function whoLine(n: HomeNote): string {
+  const from = n.mine ? 'You' : n.owner_name
+  if (n.broadcast) return `${from} → Everyone`
+  if (n.for_user_id && n.for_user_id !== n.owner_id) return `${from} → ${n.mine ? (n.for_name ?? 'colleague') : 'You'}`
+  return n.mine ? 'Just you' : from
+}
+const smallBtn = 'inline-flex h-8 items-center gap-1 rounded-[8px] border border-black/10 bg-white/80 px-2.5 text-[12px] font-semibold hover:bg-white cursor-pointer'
+
+export function StickyWall() {
   const qc = useQueryClient(); const toast = useToast()
   const q = useQuery({ queryKey: ['home-notes'], queryFn: () => get<NotesPayload>('/api/home/notes'), refetchInterval: 60_000 })
   const [adding, setAdding] = useState(false)
-  const [showDone, setShowDone] = useState(false)
-  const notes = (q.data?.notes ?? []).filter(n => showDone || !n.done)
+  const [view, setView] = useState<'open' | 'done'>('open')
+  const all = q.data?.notes ?? []
+  const notes = all.filter(n => (view === 'done') === n.done)
+  const doneCount = all.filter(n => n.done).length
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['home-notes'] }) }
   const toggleDone = async (n: HomeNote) => { try { await put(`/api/home/notes/${n.id}`, { done: !n.done }); refresh() } catch (e: any) { toast.error(e.message) } }
-  const remove = async (n: HomeNote) => { try { await del(`/api/home/notes/${n.id}`); refresh(); toast.ok('Note removed') } catch (e: any) { toast.error(e.message) } }
+  const remove = async (n: HomeNote) => { try { await del(`/api/home/notes/${n.id}`); refresh(); toast.ok('Deleted') } catch (e: any) { toast.error(e.message) } }
   const togglePin = async (n: HomeNote) => { try { await put(`/api/home/notes/${n.id}`, { pinned: !n.pinned }); refresh() } catch (e: any) { toast.error(e.message) } }
   return (
     <div className="cbx-pane grid content-start gap-3 p-4 sm:p-5">
       <header className="flex flex-wrap items-center gap-2">
-        <h2 className="cbx-h2 flex items-center gap-2"><StickyNote size={16} /> Sticky notes, alerts &amp; alarms</h2>
-        <label className="cbx-faint ml-auto flex items-center gap-1.5 text-[12px]"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} /> Show done</label>
-        <button type="button" className="btn sm" onClick={() => setAdding(a => !a)}>{adding ? <X size={14} /> : <Plus size={14} />} {adding ? 'Close' : 'New note'}</button>
+        <h2 className="cbx-h2 flex items-center gap-2"><Bell size={16} /> Notes &amp; alerts</h2>
+        <div className="cbx-seg ml-auto" role="tablist" aria-label="Show">
+          <button type="button" role="tab" aria-selected={view === 'open'} aria-pressed={view === 'open'} onClick={() => setView('open')}>To do</button>
+          <button type="button" role="tab" aria-selected={view === 'done'} aria-pressed={view === 'done'} onClick={() => setView('done')}>Done{doneCount ? ` (${doneCount})` : ''}</button>
+        </div>
+        <button type="button" className="btn sm" onClick={() => setAdding(a => !a)}>{adding ? <X size={14} /> : <Plus size={14} />} {adding ? 'Cancel' : 'New'}</button>
       </header>
-      {adding && <NoteComposer payload={q.data} onDone={() => { setAdding(false); refresh() }} />}
-      {q.isLoading ? <p className="cbx-faint m-0 text-sm">Loading notes…</p> : notes.length === 0 ? (
-        <p className="cbx-faint m-0 text-sm">No notes yet. Add a sticky note, a pop-up alert or an alarm for yourself{q.data?.can_broadcast ? ', a colleague or the whole team' : ''}.</p>
+      {adding && <NoteComposer payload={q.data} onDone={() => { setAdding(false); setView('open'); refresh() }} />}
+      {q.isLoading ? <p className="cbx-faint m-0 text-sm">Loading…</p> : notes.length === 0 ? (
+        <p className="cbx-faint m-0 text-sm">{view === 'done' ? 'Nothing done yet.' : `Nothing to do. Press “New” to write a note, or set a pop-up or alarm${q.data?.can_broadcast ? ' for yourself, a colleague or everyone' : ''}.`}</p>
       ) : (
-        <ul className={cls('m-0 grid list-none gap-3 p-0', compact ? 'sm:grid-cols-2' : 'sm:grid-cols-2')}>
+        <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
           {notes.map((n, i) => {
-            const c = NOTE_COLORS[n.color] ?? NOTE_COLORS.yellow
+            const k = kindMeta(n.kind), c = NOTE_COLORS[k.color]
             return (
-              <motion.li key={n.id} className={cls('relative grid content-start gap-1.5 rounded-[12px] p-3.5 border', n.done && 'opacity-55')} style={{ background: c.bg, color: c.ink, borderColor: c.border, boxShadow: '0 4px 12px -8px rgba(17,24,36,0.14)' }}
-                initial={{ opacity: 0, y: 8 }} animate={{ opacity: n.done ? 0.55 : 1, y: 0 }} transition={{ duration: 0.35, ease: EXPO, delay: Math.min(i, 8) * 0.03 }}>
-                <span className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.06em] opacity-80">
-                  {n.kind === 'alarm' ? <AlarmClock size={13} /> : n.kind === 'alert' ? <Bell size={13} /> : <StickyNote size={13} />}
-                  {n.kind}{n.broadcast ? ' · everyone' : n.for_user_id && !n.mine ? '' : n.for_name && n.for_user_id !== n.owner_id ? ` · for ${n.for_name}` : ''}
-                  {n.pinned && <Pin size={12} className="ml-auto" />}
+              <motion.li key={n.id} className={cls('relative grid content-start gap-1.5 rounded-[12px] border p-3.5', n.done && 'opacity-60')} style={{ background: c.bg, color: c.ink, borderColor: c.border, boxShadow: '0 4px 12px -8px rgba(17,24,36,0.14)' }}
+                initial={{ opacity: 0, y: 8 }} animate={{ opacity: n.done ? 0.6 : 1, y: 0 }} transition={{ duration: 0.35, ease: EXPO, delay: Math.min(i, 8) * 0.03 }}>
+                <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em]">
+                  <k.Icon size={13} aria-hidden /> {k.label}
+                  {n.pinned && <Pin size={12} className="ml-auto" aria-label="Pinned" />}
                 </span>
                 {n.title && <b className={cls('text-[14px] leading-snug', n.done && 'line-through')}>{n.title}</b>}
                 {n.body && <p className="m-0 whitespace-pre-wrap text-[13px] leading-snug">{n.body}</p>}
-                {n.remind_at && <span className="text-[11.5px] font-semibold opacity-80">⏰ {n.remind_at.replace('T', ' ')}{n.repeat !== 'none' ? ` · ${n.repeat === 'weekdays' ? 'working days' : n.repeat}` : ''}</span>}
-                <span className="text-[11px] opacity-70">{n.mine ? 'You' : n.owner_name}</span>
-                <span className="mt-1 flex gap-1">
-                  <button type="button" className="h-7 rounded-[7px] border border-black/10 bg-white/75 px-2.5 text-[11.5px] font-semibold hover:bg-white cursor-pointer" onClick={() => void toggleDone(n)}>{n.done ? 'Undo' : <><Check size={12} className="inline" /> Done</>}</button>
-                  {n.mine && <button type="button" className="h-7 rounded-[7px] border border-black/10 bg-white/75 px-2.5 text-[11.5px] font-semibold hover:bg-white cursor-pointer" onClick={() => void togglePin(n)} aria-label={n.pinned ? 'Unpin' : 'Pin'}><Pin size={12} /></button>}
-                  {n.mine && <button type="button" className="ml-auto h-7 rounded-[7px] border border-black/10 bg-white/75 px-2.5 text-[11.5px] font-semibold hover:bg-white cursor-pointer" onClick={() => void remove(n)} aria-label="Delete note"><Trash2 size={12} /></button>}
+                <span className="text-[12px] font-semibold opacity-80">{whoLine(n)}</span>
+                {n.remind_at && n.kind !== 'note' && <span className="text-[12px] opacity-80">⏰ {friendlyWhen(n.remind_at)}{n.repeat !== 'none' ? ` · ${REPEAT_LABEL[n.repeat] ?? n.repeat}` : ''}</span>}
+                <span className="mt-1 flex flex-wrap gap-1.5">
+                  <button type="button" className={smallBtn} onClick={() => void toggleDone(n)}>{n.done ? 'Undo' : <><Check size={13} /> Done</>}</button>
+                  {n.mine && <button type="button" className={smallBtn} onClick={() => void togglePin(n)} title={n.pinned ? 'Unpin' : 'Pin to top'}><Pin size={13} /> {n.pinned ? 'Unpin' : 'Pin'}</button>}
+                  {n.mine && <button type="button" className={cls(smallBtn, 'ml-auto')} onClick={() => void remove(n)} title="Delete" aria-label="Delete"><Trash2 size={13} /></button>}
                 </span>
               </motion.li>
             )
@@ -222,50 +235,111 @@ export function StickyWall({ compact = false }: { compact?: boolean }) {
   )
 }
 
+const tomorrowAt9 = () => {
+  const d = new Date(`${dubaiNow().slice(0, 10)}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)
+  return `${d.toISOString().slice(0, 10)}T09:00`
+}
+const WHEN_OPTIONS = [
+  { key: 'now', label: 'Now', at: () => dubaiNow() },
+  { key: '15', label: 'In 15 min', at: () => dubaiIn(15) },
+  { key: '60', label: 'In 1 hour', at: () => dubaiIn(60) },
+  { key: 'tom', label: 'Tomorrow 9:00', at: tomorrowAt9 },
+  { key: 'pick', label: 'Pick a time', at: () => '' },
+] as const
+
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <fieldset className="m-0 grid gap-1.5 border-0 p-0">
+      <legend className="mb-1.5 flex items-center gap-2 p-0 text-[12.5px] font-bold"><span className="grid h-5 w-5 place-items-center rounded-full bg-black/80 text-[11px] text-white">{n}</span>{title}</legend>
+      {children}
+    </fieldset>
+  )
+}
+
 function NoteComposer({ payload, onDone }: { payload?: NotesPayload; onDone: () => void }) {
   const toast = useToast()
-  const [f, setF] = useState({ title: '', body: '', color: 'yellow', kind: 'note', remind_at: '', repeat: 'none', pinned: false, target: 'me' })
+  const canSend = !!payload?.can_broadcast
+  const [target, setTarget] = useState<'me' | 'all' | 'person'>('me')
+  const [personId, setPersonId] = useState('')
+  const [text, setText] = useState('')
+  const [kind, setKind] = useState<'note' | 'alert' | 'alarm'>('alert')
+  const [when, setWhen] = useState<(typeof WHEN_OPTIONS)[number]['key']>('now')
+  const [picked, setPicked] = useState('')
+  const [repeat, setRepeat] = useState('none')
   const [busy, setBusy] = useState(false)
-  const set = (p: Partial<typeof f>) => setF(x => ({ ...x, ...p }))
+
+  const person = payload?.people.find(p => String(p.id) === personId)
+  const remindAt = kind === 'note' ? null : when === 'pick' ? (picked || null) : WHEN_OPTIONS.find(o => o.key === when)!.at()
+  const who = target === 'all' ? 'Everyone' : target === 'person' ? (person?.name ?? 'The person you choose') : 'You'
+  const summary = kind === 'note'
+    ? `${who === 'You' ? 'You' : who} will see this note on the board.`
+    : `${who} will get ${kind === 'alarm' ? 'a ringing alarm' : 'a pop-up'} ${when === 'now' ? 'right away' : remindAt ? friendlyWhen(remindAt).replace(/^Today/, 'today at').replace(/^Tomorrow/, 'tomorrow at') : '(choose a time)'}${repeat !== 'none' ? `, then ${REPEAT_LABEL[repeat].toLowerCase()}` : ''}.`
+
   const save = async () => {
-    if (!f.title.trim() && !f.body.trim()) { toast.error('Write something on the note'); return }
-    if (f.kind !== 'note' && !f.remind_at) { toast.error('Choose when the alert or alarm should go off'); return }
+    const clean = text.trim()
+    if (!clean) { toast.error('Write a message first'); return }
+    if (target === 'person' && !person) { toast.error('Choose who should get it'); return }
+    if (kind !== 'note' && !remindAt) { toast.error('Choose a time'); return }
+    const [first, ...rest] = clean.split('\n')
     setBusy(true)
     try {
-      if (f.kind !== 'note') await ensureAlarmPermission()
+      if (kind !== 'note') await ensureAlarmPermission()
       await post('/api/home/notes', {
-        title: f.title, body: f.body, color: f.color, kind: f.kind, repeat: f.kind === 'note' ? 'none' : f.repeat, pinned: f.pinned,
-        remind_at: f.remind_at || null, broadcast: f.target === 'all', for_user_id: f.target === 'me' || f.target === 'all' ? null : Number(f.target),
+        title: first.slice(0, 120), body: (first.length > 120 ? first.slice(120) + '\n' : '') + rest.join('\n').trim(),
+        color: KIND_META[kind].color, kind, repeat: kind === 'note' ? 'none' : repeat, pinned: false, remind_at: remindAt,
+        broadcast: target === 'all', for_user_id: target === 'person' ? Number(personId) : null,
       })
-      toast.ok(f.kind === 'note' ? 'Note added' : `${f.kind === 'alarm' ? 'Alarm' : 'Alert'} set for ${f.remind_at.replace('T', ' ')}`)
+      toast.ok(target === 'me' ? 'Saved' : 'Sent')
       onDone()
     } catch (e: any) { toast.error(e.message) } finally { setBusy(false) }
   }
+
+  const chip = (on: boolean) => cls('inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold cursor-pointer', on ? 'border-black bg-black text-white' : 'border-black/15 bg-white/80 hover:bg-white')
+  let step = 0
   return (
-    <div className="grid gap-2.5 rounded-[18px] p-3.5" style={{ background: NOTE_COLORS[f.color]?.bg, color: NOTE_COLORS[f.color]?.ink }}>
-      <div className="cbx-seg w-max bg-white/40" role="radiogroup" aria-label="Type">
-        {([['note', 'Sticky note', StickyNote], ['alert', 'Pop-up alert', Bell], ['alarm', 'Alarm (sound)', AlarmClock]] as const).map(([k, l, I]) => (
-          <button key={k} type="button" role="radio" aria-checked={f.kind === k} aria-pressed={f.kind === k} onClick={() => set({ kind: k })}><I size={13} /> {l}</button>
-        ))}
-      </div>
-      <input className="input" placeholder="Title" value={f.title} maxLength={120} onChange={e => set({ title: e.target.value })} />
-      <textarea className="textarea" placeholder="Write the note…" value={f.body} maxLength={2000} rows={3} onChange={e => set({ body: e.target.value })} />
-      <div className="grid gap-2 sm:grid-cols-2">
-        {f.kind !== 'note' && <label className="grid gap-1 text-[12px] font-semibold">When (Dubai time)<input className="input" type="datetime-local" value={f.remind_at} onChange={e => set({ remind_at: e.target.value.slice(0, 16) })} /></label>}
-        {f.kind !== 'note' && <label className="grid gap-1 text-[12px] font-semibold">Repeat<select className="select" value={f.repeat} onChange={e => set({ repeat: e.target.value })}><option value="none">Once</option><option value="daily">Every day</option><option value="weekdays">Working days (Mon–Sat)</option><option value="weekly">Every week</option></select></label>}
-        {payload?.can_broadcast && (
-          <label className="grid gap-1 text-[12px] font-semibold">For<select className="select" value={f.target} onChange={e => set({ target: e.target.value })}>
-            <option value="me">Only me</option><option value="all">Everyone (team announcement)</option>
-            {payload.people.map(p => <option key={p.id} value={String(p.id)}>{p.name}</option>)}
-          </select></label>
-        )}
-        <label className="grid gap-1 text-[12px] font-semibold">Colour<span className="flex gap-1.5">{Object.entries(NOTE_COLORS).map(([k, c]) => <button key={k} type="button" aria-label={c.label} aria-pressed={f.color === k} onClick={() => set({ color: k })} className={cls('h-7 w-7 rounded-full border-2', f.color === k ? 'border-black' : 'border-white/70')} style={{ background: c.bg }} />)}</span></label>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1.5 text-[12px] font-semibold"><input type="checkbox" checked={f.pinned} onChange={e => set({ pinned: e.target.checked })} /> Pin to the top</label>
-        {f.target === 'all' && <span className="flex items-center gap-1 text-[12px] font-semibold"><Megaphone size={13} /> Shown to every staff member</span>}
-        {f.target !== 'me' && f.target !== 'all' && <span className="flex items-center gap-1 text-[12px] font-semibold"><Users size={13} /> They get a notification</span>}
-        <button type="button" className="btn sm ml-auto" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>
+    <div className="grid gap-4 rounded-[18px] border border-black/10 p-4" style={{ background: NOTE_COLORS[KIND_META[kind].color].bg, color: NOTE_COLORS[KIND_META[kind].color].ink }}>
+      {canSend && (
+        <Step n={++step} title="Who should get it?">
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" className={chip(target === 'me')} aria-pressed={target === 'me'} onClick={() => setTarget('me')}>Only me</button>
+            <button type="button" className={chip(target === 'person')} aria-pressed={target === 'person'} onClick={() => setTarget('person')}><Users size={14} /> One person</button>
+            <button type="button" className={chip(target === 'all')} aria-pressed={target === 'all'} onClick={() => setTarget('all')}><Megaphone size={14} /> Everyone</button>
+          </div>
+          {target === 'person' && (
+            <select className="select" aria-label="Person" value={personId} onChange={e => setPersonId(e.target.value)}>
+              <option value="">Choose a person…</option>
+              {payload!.people.map(p => <option key={p.id} value={String(p.id)}>{p.name}</option>)}
+            </select>
+          )}
+        </Step>
+      )}
+      <Step n={++step} title="Message">
+        <textarea className="textarea" placeholder="e.g. Call Mr Ahmed back about the Marina viewing" value={text} maxLength={2100} rows={3} onChange={e => setText(e.target.value)} autoFocus />
+      </Step>
+      <Step n={++step} title="How should they be told?">
+        <div className="flex flex-wrap gap-1.5">
+          {(['alert', 'alarm', 'note'] as const).map(k => { const m = KIND_META[k]; return (
+            <button key={k} type="button" className={chip(kind === k)} aria-pressed={kind === k} onClick={() => setKind(k)} title={m.hint}><m.Icon size={14} /> {m.label}</button>
+          ) })}
+        </div>
+        <span className="text-[12px] opacity-75">{KIND_META[kind].hint}.</span>
+      </Step>
+      {kind !== 'note' && (
+        <Step n={++step} title="When? (Dubai time)">
+          <div className="flex flex-wrap gap-1.5">
+            {WHEN_OPTIONS.map(o => <button key={o.key} type="button" className={chip(when === o.key)} aria-pressed={when === o.key} onClick={() => setWhen(o.key)}>{o.label}</button>)}
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {when === 'pick' && <input className="input" type="datetime-local" aria-label="Date and time" value={picked} onChange={e => setPicked(e.target.value.slice(0, 16))} />}
+            <select className="select" aria-label="Repeat" value={repeat} onChange={e => setRepeat(e.target.value)}>
+              {Object.entries(REPEAT_LABEL).map(([v, l]) => <option key={v} value={v}>{v === 'none' ? 'Do not repeat' : `Repeat: ${l}`}</option>)}
+            </select>
+          </div>
+        </Step>
+      )}
+      <div className="flex flex-wrap items-center gap-3 border-t border-black/10 pt-3">
+        <p className="m-0 flex-1 text-[13px] font-semibold" aria-live="polite">{summary}</p>
+        <button type="button" className="btn" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : target === 'me' ? 'Save' : 'Send'}</button>
       </div>
     </div>
   )
