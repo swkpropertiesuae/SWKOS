@@ -71,6 +71,11 @@ r = await admin('PUT', `/api/home/notes/${nid}`, { title: 'hacked' }); ok('only 
 r = await admin('PUT', `/api/home/notes/${nid}`, { done: true }); ok('recipient ticks done for self', r.d.done === true)
 r = await owner('GET', '/api/home/notes'); ok('done is per person', r.d.notes.find((n: any) => n.id === nid).done === false)
 r = await owner('POST', '/api/home/notes', { title: 'x', kind: 'alert' }); ok('alert needs a time', r.status === 400)
+r = await owner('POST', '/api/home/notes', { title: 'Office closes early today', kind: 'note', broadcast: true, color: 'blue' }); ok('owner sends a note to everyone', r.status === 201, r)
+r = await admin('GET', '/api/notifications'); ok('everyone is told about a team note at once', r.d.rows.some((x: any) => /Note for everyone from Shabib Siraj/.test(x.title) && /Office closes early/.test(x.body)), r.d.rows.slice(0, 3))
+const adminUser = users.find((u: any) => /^admin@/i.test(u.email))
+r = await owner('POST', '/api/home/notes', { title: 'Call the landlord', kind: 'alert', remind_at: '2030-01-15T10:30', for_user_id: adminUser.id, color: 'pink' }); ok('owner sends an urgent alert to one person', r.status === 201 && r.d.for_user_id === adminUser.id, r)
+r = await admin('GET', '/api/notifications'); ok('the person is told with the time in plain words', r.d.rows.some((x: any) => x.title === 'Urgent alert from Shabib Siraj' && /Call the landlord · .*at 10:30 AM/.test(x.body)), r.d.rows.slice(0, 3))
 // brokerage dashboard (Corbel UI) live figures
 r = await owner('GET', '/api/home/insights')
 ok('insights live for the Owner', r.status === 200 && r.d.live === true && r.d.revenue.leasing.cur.length === 12 && r.d.kpi.leasing.closed === 1 && Array.isArray(r.d.deals), r.d?.kpi)

@@ -5,7 +5,7 @@ import { HttpError, forbidden, fromCents, monthStart, nowIso, safeJson, todayStr
 import { notify } from '../notify'
 import { getDef, patchRecord } from '../engine'
 import { canAccessSwkAdminLogic } from '../../shared/swk-staff-access'
-import { dubaiNowFrom, dueOccurrence, minutesBetween } from '../../shared/note-alarms'
+import { dubaiNowFrom, dueOccurrence, kindLabel, minutesBetween, priorityOf, time12, whenWords } from '../../shared/note-alarms'
 import { isOwnerUser } from '../domain/owner-custom'
 
 /**
@@ -177,8 +177,18 @@ export default async function (app: FastifyInstance) {
     const now = nowIso()
     const id = q.insert(`INSERT INTO sticky_notes(owner_id, owner_name, for_user_id, broadcast, title, body, color, kind, remind_at, repeat, pinned, done_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       user.id, user.name, b.broadcast ? null : (b.for_user_id ?? user.id), b.broadcast ? 1 : 0, b.title, b.body, b.color, b.kind, b.remind_at ?? null, b.repeat, b.pinned ? 1 : 0, '[]', now, now)
+    // Tell the people it is for straight away. Alerts and alarms for everyone ring at their time instead (stickyAlarmTick).
     const target = b.broadcast ? null : b.for_user_id
-    if (target && target !== user.id) notify(target, `${user.name} left you a ${b.kind === 'note' ? 'note' : b.kind}`, b.title || b.body.slice(0, 120), '/home', 'info')
+    const what = kindLabel(b.kind).toLowerCase()
+    const urgent = priorityOf(b.color) === 'urgent' ? 'Urgent ' : ''
+    const when = b.kind === 'note' ? '' : ` · ${whenWords(b.remind_at, b.repeat, dubaiNowFrom(new Date()))}`
+    const summary = `${b.title || b.body.slice(0, 120)}${when}`
+    if (target && target !== user.id) notify(target, `${urgent}${what} from ${user.name}`.replace(/^./, c => c.toUpperCase()), summary, '/home', 'info')
+    if (b.broadcast && b.kind === 'note') {
+      for (const u of q.all<{ id: number }>(`SELECT id FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL AND id <> ?`, user.id)) {
+        notify(u.id, `${urgent}Note for everyone from ${user.name}`, summary, '/home', 'info', `note:${id}:new:${u.id}`)
+      }
+    }
     reply.status(201)
     return noteOut(visibleNote(id, user.id), user.id)
   })
@@ -230,8 +240,10 @@ export function stickyAlarmTick(now = new Date()) {
     const recipients = n.broadcast ? everyone : [n.for_user_id ?? n.owner_id]
     for (const uid of recipients) {
       if (!uid || doneBy.has(uid)) continue
-      const title = `${n.kind === 'alarm' ? '⏰ Alarm' : '🔔 Alert'} · ${occ.slice(11)} — ${n.title || 'Reminder'}`
-      notify(uid, title, n.body || (n.owner_id !== uid ? `From ${n.owner_name}` : ''), '/home', n.kind === 'alarm' ? 'alarm' : 'info', `note:${n.id}:${occ}`, { pushTag: `swk-note-${n.id}` })
+      const urgent = priorityOf(n.color) === 'urgent' ? 'Urgent ' : ''
+      const title = `${n.kind === 'alarm' ? '⏰' : '🔔'} ${urgent}${kindLabel(n.kind)} · ${time12(occ.slice(11))} — ${n.title || n.body.slice(0, 80) || 'Reminder'}`
+      const from = Number(n.owner_id) !== Number(uid) ? `From ${n.owner_name}` : ''
+      notify(uid, title, [n.title ? n.body : '', from].filter(Boolean).join(' · '), '/home', n.kind === 'alarm' ? 'alarm' : 'info', `note:${n.id}:${occ}`, { pushTag: `swk-note-${n.id}` })
       sent++
     }
   }

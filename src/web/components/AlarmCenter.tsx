@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
-import { AlarmClock, Bell, Check, Clock3, StickyNote, X } from 'lucide-react'
+import { AlarmClock, Bell, Check, Clock3, StickyNote, X, type LucideIcon } from 'lucide-react'
 import { get, put } from '../lib/api'
 import { useMeta } from '../lib/meta'
-import { dueOccurrence as sharedDue } from '@shared/note-alarms'
+import { NOTE_KINDS, PRIORITY_LABELS, dueOccurrence as sharedDue, priorityOf, time12, type NoteKind, type NotePriority } from '@shared/note-alarms'
+
+/** One icon per kind and one colour per priority, used on the board, in the composer and in the pop-up. */
+export const KIND_ICON: Record<NoteKind, LucideIcon> = { note: StickyNote, alert: Bell, alarm: AlarmClock }
+export const PRIORITY_STYLE: Record<NotePriority, { bar: string; chip: string }> = {
+  normal: { bar: '#64748b', chip: '' },
+  important: { bar: '#b45309', chip: 'warn' },
+  urgent: { bar: '#be123c', chip: 'down' },
+}
 
 /**
  * Pop-up alerts and alarms from sticky notes, on every screen.
@@ -76,7 +84,7 @@ export function AlarmCenter() {
     chime(fresh.some(f => f.note.kind === 'alarm') ? 3 : 1)
     try {
       if ('Notification' in window && Notification.permission === 'granted') {
-        for (const f of fresh) new Notification(f.note.kind === 'alarm' ? `⏰ ${f.note.title || 'Alarm'}` : f.note.title || 'SWK OS alert', { body: f.note.body || f.occ.replace('T', ' '), tag: `swk-note-${f.note.id}` })
+        for (const f of fresh) new Notification(`${f.note.kind === 'alarm' ? '⏰' : '🔔'} ${NOTE_KINDS[f.note.kind]?.label ?? 'Alert'} · ${time12(f.occ.slice(11))} — ${f.note.title || 'Reminder'}`, { body: [f.note.body, f.note.mine ? '' : `From ${f.note.owner_name}`].filter(Boolean).join(' · '), tag: `swk-note-${f.note.id}` })
       }
     } catch { /* notifications unavailable */ }
   }, [q.data])
@@ -113,29 +121,38 @@ export function AlarmCenter() {
     <div className="pointer-events-none fixed right-3 top-[68px] z-[95] grid w-[min(380px,calc(100vw-24px))] gap-2.5 no-print" role="region" aria-label="Alerts and alarms" aria-live="assertive">
       <AnimatePresence>
         {ringing.map(r => {
-          const Icon = r.note.kind === 'alarm' ? AlarmClock : r.note.kind === 'alert' ? Bell : StickyNote
+          const Icon = KIND_ICON[r.note.kind] ?? Bell
+          const pr = priorityOf(r.note.color), ps = PRIORITY_STYLE[pr]
+          const label = NOTE_KINDS[r.note.kind]?.label ?? 'Alert'
           return (
-            <motion.div key={`${r.note.id}-${r.occ}`} role="alertdialog" aria-label={r.note.title || 'Alert'}
-              className="pointer-events-auto grid gap-2 rounded-[22px] p-4"
+            <motion.div key={`${r.note.id}-${r.occ}`} role="alertdialog" aria-label={`${label}: ${r.note.title || 'Reminder'}`}
+              className="pointer-events-auto relative grid gap-3 overflow-hidden rounded-[16px] p-4 pl-5"
               style={{ background: 'var(--cb-float, #fff)', color: 'var(--cb-text, #121212)', boxShadow: 'var(--cb-shadow-pop, 0 20px 40px rgba(0,0,0,.25)), inset 0 0 0 1px var(--cb-line, #ddd)' }}
               initial={{ opacity: 0, y: -12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98, transition: { duration: 0.18 } }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
+              <span aria-hidden className="absolute inset-y-0 left-0 w-[5px]" style={{ background: ps.bar }} />
               <div className="flex items-start gap-3">
-                <motion.span className="grid h-10 w-10 flex-none place-items-center rounded-full" style={{ background: 'var(--cb-pill, #121212)', color: 'var(--cb-on-pill, #fff)' }}
+                <motion.span className="grid h-10 w-10 flex-none place-items-center rounded-full text-white" style={{ background: ps.bar }}
                   animate={r.note.kind === 'alarm' ? { rotate: [0, -14, 14, -10, 10, 0] } : {}} transition={{ duration: 0.8, repeat: r.note.kind === 'alarm' ? Infinity : 0, repeatDelay: 1.2 }}>
                   <Icon size={19} aria-hidden />
                 </motion.span>
                 <div className="min-w-0 flex-1">
-                  <p className="m-0 text-[11px] font-bold uppercase tracking-[0.06em] opacity-60">{r.note.kind === 'alarm' ? 'Alarm' : 'Alert'} · {r.occ.slice(11)}{r.note.mine ? '' : ` · from ${r.note.owner_name}`}</p>
-                  <b className="block text-[15px] leading-snug">{r.note.title || 'Reminder'}</b>
-                  {r.note.body && <p className="m-0 mt-0.5 whitespace-pre-wrap text-[13px] opacity-80">{r.note.body}</p>}
+                  <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-[11.5px] font-bold uppercase tracking-[0.05em] opacity-70">
+                    <span>{pr === 'normal' ? label : `${PRIORITY_LABELS[pr]} ${label.toLowerCase()}`}</span><span aria-hidden>·</span><span>{time12(r.occ.slice(11))}</span>
+                  </p>
+                  <b className="block text-[15.5px] leading-snug">{r.note.title || r.note.body.slice(0, 80) || 'Reminder'}</b>
+                  {r.note.title && r.note.body && <p className="m-0 mt-0.5 whitespace-pre-wrap text-[13px] opacity-80">{r.note.body}</p>}
+                  {!r.note.mine && <p className="m-0 mt-1 text-[12px] opacity-60">From {r.note.owner_name}</p>}
                 </div>
-                <button type="button" className="grid h-8 w-8 place-items-center rounded-full border-0 bg-transparent hover:bg-black/5" aria-label="Dismiss" onClick={() => dismiss(r)}><X size={16} /></button>
+                <button type="button" className="grid h-8 w-8 place-items-center rounded-full border-0 bg-transparent hover:bg-black/5" aria-label="Close" title="Close (it will not ring again)" onClick={() => dismiss(r)}><X size={16} /></button>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                <button type="button" className="btn sm" onClick={() => void done(r)}><Check size={13} /> {r.note.repeat === 'none' ? 'Mark done' : 'Stop for today'}</button>
-                <button type="button" className="btn outline sm" onClick={() => snooze(r, 5)}><Clock3 size={13} /> 5 min</button>
-                <button type="button" className="btn outline sm" onClick={() => snooze(r, 15)}>15 min</button>
-                <button type="button" className="btn outline sm" onClick={() => snooze(r, 60)}>1 hour</button>
+              <div className="grid gap-1.5">
+                <button type="button" className="btn sm w-full justify-center" onClick={() => void done(r)}><Check size={14} /> {r.note.repeat === 'none' ? 'Done' : 'Done for today'}</button>
+                <div className="flex items-center gap-1.5">
+                  <span className="flex items-center gap-1 text-[12px] font-semibold opacity-70"><Clock3 size={13} aria-hidden /> Remind me in</span>
+                  <button type="button" className="btn outline sm flex-1 justify-center" onClick={() => snooze(r, 5)}>5 min</button>
+                  <button type="button" className="btn outline sm flex-1 justify-center" onClick={() => snooze(r, 15)}>15 min</button>
+                  <button type="button" className="btn outline sm flex-1 justify-center" onClick={() => snooze(r, 60)}>1 hour</button>
+                </div>
               </div>
             </motion.div>
           )
