@@ -1,3 +1,4 @@
+import { deliverBlob } from '../lib/previewGate'
 import { documentNotice, documentRecipient, useDocumentSeal } from '@shared/document-presentation'
 import { corporateFooterDetails } from '@shared/corporate-footer'
 import {
@@ -974,16 +975,7 @@ export function PrintPage() {
         const data = await res.json().catch(() => null)
         throw new Error(data?.error || res.statusText || 'PDF download failed')
       }
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = res.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/)?.[1] ?? `${apiEntity}-${rid}.pdf`
-      document.body.append(link)
-      link.click()
-      link.remove()
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000)
-      toast.ok('Downloaded customized PDF')
+      deliverBlob(await res.blob(), res.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/)?.[1] ?? `${apiEntity}-${rid}.pdf`)
     } catch (e: any) {
       toast.error(e?.message || 'PDF download failed')
     } finally {

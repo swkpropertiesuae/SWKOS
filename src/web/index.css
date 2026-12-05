@@ -93,6 +93,7 @@
   --color-hover: var(--hover);
   --color-ink: var(--ink);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-body: var(--body);
   --color-soft: var(--soft);
   --color-bg: var(--bg);

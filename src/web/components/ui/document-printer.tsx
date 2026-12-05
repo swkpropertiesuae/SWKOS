@@ -1,3 +1,4 @@
+import { deliverBlob } from '../../lib/previewGate'
 import { useMeta } from '../../lib/meta'
 import { buildClientHeaders, getFetchCredentials, resolveApiUrl } from '../../lib/api'
 import { useDocumentSeal } from '@shared/document-presentation'
@@ -44,9 +45,7 @@ export function PdfDownload({
             headers: buildClientHeaders(),
           })
       if (!res.ok) { const data = await res.json().catch(() => null); throw new Error(data?.error || res.statusText || 'Request failed') }
-      const blob = await res.blob(), url = URL.createObjectURL(blob), link = document.createElement('a')
-      link.href = url; link.download = res.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/)?.[1] ?? `${entity}-${id}.pdf`
-      document.body.append(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 60000)
+      deliverBlob(await res.blob(), res.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/)?.[1] ?? `${entity}-${id}.pdf`)
     } catch (e: any) { toast.error(e.message) } finally { setBusy(false) }
   }
 

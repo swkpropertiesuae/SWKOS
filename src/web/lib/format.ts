@@ -1,3 +1,4 @@
+import { deliverBlob } from './previewGate'
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 /** 2026-10-12 → 12-OCT-26 (the style used on the job screens) */
 export function fmtDate(v?: string | null): string {
@@ -27,7 +28,7 @@ export const fmtCompact = (n: number) => Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(
 export const todayIso = () => new Date().toLocaleDateString('sv-SE')
 export const nowIsoLocal = () => new Date().toLocaleString('sv-SE').slice(0, 16).replace(' ', 'T')
 export const cls = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ')
-export function download(blob: Blob, name: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) }
+export function download(blob: Blob, name: string) { deliverBlob(blob, name) }
 
 const CTRL_CHARS_RE = /[\u0000-\u001f\u007f]/
 

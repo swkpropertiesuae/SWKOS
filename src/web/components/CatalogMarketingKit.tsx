@@ -1,3 +1,4 @@
+import { deliverBlob } from '../lib/previewGate'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -235,16 +236,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
         ].join('\n')
       })
       .join('\n')
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${slug}-social-media-kit.txt`
-    document.body.append(a)
-    a.click()
-    a.remove()
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
-    toast.ok('Downloaded 8-platform EN/AR social media drafts (.txt)')
+    deliverBlob(new Blob([content], { type: 'text/plain;charset=utf-8' }), `${slug}-social-media-kit.txt`)
   }
 
   const promoteWebsiteDraft = async () => {

@@ -12,6 +12,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient,QueryClientProvider } from '@tanstack/react-query';
 import './index.css';
 import App from './App';
+import { FilePreviewGate } from './components/FilePreviewGate';
 import { MetaProvider } from './lib/meta';
 import { UiCustomizationProvider } from './lib/uiCustomization';
 import { ToastProvider } from './lib/toast';
@@ -86,7 +87,7 @@ createRoot(document.getElementById('root')!).render(
     <AppErrorBoundary>
       <QueryClientProvider client={qc}>
         <BrowserRouter>
-          <ToastProvider><DialogProvider><MetaProvider><UiCustomizationProvider><App /></UiCustomizationProvider></MetaProvider></DialogProvider></ToastProvider>
+          <ToastProvider><DialogProvider><MetaProvider><UiCustomizationProvider><App /><FilePreviewGate /></UiCustomizationProvider></MetaProvider></DialogProvider></ToastProvider>
         </BrowserRouter>
       </QueryClientProvider>
     </AppErrorBoundary>

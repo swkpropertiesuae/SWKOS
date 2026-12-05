@@ -1,1203 +1,223 @@
-import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { motion } from 'motion/react'
-import {
-  AlertTriangle,
-  ArrowRight,
-  ArrowUpRight,
-  BadgeCheck,
-  Briefcase,
-  Building2,
-  CalendarCheck,
-  CalendarDays,
-  CheckCircle2,
-  ClipboardCheck,
-  Clock3,
-  FileBarChart,
-  FileCode2,
-  FileSignature,
-  HandCoins,
-  KeyRound,
-  Landmark,
-  Layers,
-  MapPin,
-  Navigation,
-  PenTool,
-  PhoneCall,
-  Plane,
-  QrCode,
-  Scale,
-  ShieldAlert,
-  ShieldCheck,
-  Stamp,
-  Ticket,
-  Trash2,
-  TrendingUp,
-  Trophy,
-  UserCheck,
-  UserPlus,
-  Users,
-  Wallet,
-  XCircle,
-} from 'lucide-react'
-import { AnalyticsBento } from '@/components/ui/analytics-bento'
-import { get, post } from '../lib/api'
+import { useQuery } from '@tanstack/react-query'
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { AlertTriangle, ArrowUpRight, Building2, CalendarCheck, Info, KanbanSquare, Receipt } from 'lucide-react'
+import { get } from '../lib/api'
 import { useMeta } from '../lib/meta'
-import { useToast } from '../lib/toast'
-import { fmtDate, fmtDateTime, safeInternalPath } from '../lib/format'
-import { ErrorBox } from '../ui/kit'
-import { aed, num } from '../swk/ui'
-import { COMMUNITIES } from '../swk/uae'
-import { buildSwkAnalyticsBentoProps } from '../swk/executive-analytics'
-import { canAccessCrmVault, canAccessDocumentTemplates, canAccessSwkAdminLogic, isOwnerSwkUser, isRestrictedStaffUser } from '@shared/swk-staff-access'
-import { BracketLink, LiveStatusDot, SwissCarousel, SwissHeroHeader } from '../components/ui/SwissPrimitives'
-import { PIPE_TONES, ToneHeading, TonePanel } from '../components/ui/TonePanel'
-import { ownerDecisionLink, ownerDecisionSummary } from '@/lib/ownerDecisions'
+import { Loading, ErrorBox } from '../ui/kit'
+import { PIPELINE_12_STAGES } from '@shared/swk-pipeline'
 
-type RoleProfile = 'owner' | 'admin' | 'manager' | 'hr' | 'office_admin' | 'agent'
-type QueueTab = 'leads' | 'offers' | 'closes' | 'renewals'
+/**
+ * Company dashboard — one page for the whole of SWK Properties LLC:
+ * money, deals by department, the 12-step pipeline, what closes soon and what needs attention.
+ * Every number comes from /api/dashboard and /api/pipeline/12-stage (nothing is stored here).
+ */
 
-const STAGE_PROB: Record<string, number> = {
-  Inquiry: 0.1,
-  Viewing: 0.2,
-  Offer: 0.4,
-  Negotiation: 0.55,
-  Contract: 0.75,
-  'DLD Process': 0.9,
-  Handover: 0.95,
-  Closed: 1,
+const aed = (n: unknown) => 'AED ' + Math.round(Number(n) || 0).toLocaleString('en-US')
+const short = (n: unknown) => {
+  const v = Number(n) || 0
+  if (Math.abs(v) >= 1_000_000) return `AED ${(v / 1_000_000).toFixed(1)}M`
+  if (Math.abs(v) >= 10_000) return `AED ${Math.round(v / 1_000)}K`
+  return aed(v)
 }
+const has = (v: unknown) => v !== undefined && v !== null
 
-const ROLE_META: Record<RoleProfile, { badge: string; title: string; subtitle: string; accent: string }> = {
-  owner: {
-    badge: 'OWNER',
-    title: 'Business dashboard',
-    subtitle: 'Cash, revenue, deals by stage, advisor results, seal requests and compliance.',
-    accent: 'bg-[#0A192F]',
-  },
-  admin: {
-    badge: 'ADMIN',
-    title: 'Operations dashboard',
-    subtitle: 'Deals, listings, compliance and seal requests across the company.',
-    accent: 'bg-[#12284a]',
-  },
-  manager: {
-    badge: 'OPERATIONS MANAGER',
-    title: 'Sales and team dashboard',
-    subtitle: 'Deals by stage, leads handed out, advisor results, viewings and closings.',
-    accent: 'bg-[#166534]',
-  },
-  hr: {
-    badge: 'HR',
-    title: 'People dashboard',
-    subtitle: 'Attendance, leave, visa and Emirates ID expiries, payroll and HR letters.',
-    accent: 'bg-[#144272]',
-  },
-  office_admin: {
-    badge: 'OFFICE ADMIN',
-    title: 'Office dashboard',
-    subtitle: 'Walk-in enquiries, support tickets, office calendar and company letters.',
-    accent: 'bg-[#334155]',
-  },
-  agent: {
-    badge: 'ADVISOR',
-    title: 'My dashboard',
-    subtitle: 'My deals, calls, attendance, field visits and area prices.',
-    accent: 'bg-[#0A192F]',
-  },
-}
-
-function dubaiNowLabel() {
-  return new Intl.DateTimeFormat('en-AE', {
-    timeZone: 'Asia/Dubai',
-    weekday: 'short',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date())
-}
-
-function buildWeekStrip() {
-  // Compute current calendar week anchored to Asia/Dubai (UTC+4)
-  const dubaiToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
-  const [y, m, d] = dubaiToday.split('-').map(Number)
-  const todayUtc = new Date(Date.UTC(y!, (m! || 1) - 1, d || 1))
-  const day = todayUtc.getUTCDay() || 7
-  const mon = new Date(todayUtc)
-  mon.setUTCDate(todayUtc.getUTCDate() - (day - 1))
-  return Array.from({ length: 7 }, (_, i) => {
-    const dt = new Date(mon)
-    dt.setUTCDate(mon.getUTCDate() + i)
-    const key = dt.toISOString().slice(0, 10)
-    return {
-      key,
-      wk: new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(dt),
-      num: dt.getUTCDate(),
-      isToday: key === dubaiToday,
-    }
-  })
-}
+const DEPTS = [
+  { key: 'Sales of Off-Plan Projects', label: 'Off-Plan' },
+  { key: 'Secondary Projects', label: 'Secondary' },
+  { key: 'Leasing', label: 'Leasing' },
+]
 
 export function Dashboard() {
   const { me, can } = useMeta()
-  const toast = useToast()
-  const qc = useQueryClient()
-  const adminOk = canAccessSwkAdminLogic(me)
-  const restricted = isRestrictedStaffUser(me)
-  const isOwner = isOwnerSwkUser(me)
-  const canVault = canAccessCrmVault(me)
-  const canDocs = canAccessDocumentTemplates(me)
-
-  const [sendingBrief, setSendingBrief] = useState<string | null>(null)
-  const [decidingId, setDecidingId] = useState<number | null>(null)
-  const [queueTab, setQueueTab] = useState<QueueTab>('leads')
-
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => get<any>('/api/dashboard'), refetchInterval: 90_000 })
-  const propsQ = useQuery({
-    queryKey: ['dash-props'],
-    queryFn: () => get<any>('/api/e/properties', { pageSize: 16, sort: 'listed_date', dir: 'desc' }),
-    enabled: can('properties', 'view') && !restricted,
-  })
-  const pulse = useQuery({ queryKey: ['pulse'], queryFn: () => get<any>('/api/dashboard/pulse'), refetchInterval: 30_000, retry: false })
-  const stage12Q = useQuery({
-    queryKey: ['dash-pipeline-12'],
-    queryFn: () => get<any>('/api/pipeline/12-stage'),
-    enabled: !restricted && !me?.party_id,
-    staleTime: 60_000,
+  const pipeQ = useQuery({ queryKey: ['pipeline-12-stage'], queryFn: () => get<any>('/api/pipeline/12-stage'), enabled: can('sales', 'view'), retry: false, refetchInterval: 60_000 })
+  const expQ = useQuery({
+    queryKey: ['dashboard-expenses-month'],
+    queryFn: () => get<any>('/api/e/expenses', { pageSize: 200, sort: 'expense_date', dir: 'desc', filters: JSON.stringify([{ field: 'expense_date', op: 'starts', value: new Date().toISOString().slice(0, 7) }]) }),
+    enabled: can('finance', 'view'),
     retry: false,
   })
 
-  const triggerBrief = async (kind: 'morning' | 'attendance-1030') => {
-    setSendingBrief(kind)
-    try {
-      const r = await post<any>(`/api/swk-ops/briefings/${kind}`, {})
-      toast.ok(
-        kind === 'morning'
-          ? 'Owner Morning Briefing dispatched'
-          : `10:30 AM Attendance Report generated (${r.summary?.lateAfter1005?.length ?? 0} late)`,
-      )
-    } catch (e: any) {
-      toast.error(e.message)
-    } finally {
-      setSendingBrief(null)
-    }
-  }
-
-  const decideSeal = async (id: number, decision: 'Approved' | 'Rejected') => {
-    setDecidingId(id)
-    try {
-      await post(`/api/seal-approvals/${id}/decide`, {
-        decision,
-        valid_days: 7,
-        note: decision === 'Approved' ? 'Approved from Owner Executive Dashboard' : 'Declined by Owner',
-      })
-      toast.ok(decision === 'Approved' ? 'Seal & signature usage approved for 7 days' : 'Seal request declined')
-      await qc.invalidateQueries({ queryKey: ['dashboard'] })
-      await qc.invalidateQueries({ queryKey: ['seal-approvals'] })
-      await qc.invalidateQueries({ queryKey: ['seal-approval-check'] })
-    } catch (e: any) {
-      toast.error(e?.message || 'Action failed')
-    } finally {
-      setDecidingId(null)
-    }
-  }
+  if (q.isLoading) return <Loading label="Loading company dashboard…" />
+  if (q.error) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />
 
   const d = q.data ?? {}
   const k = d.kpis ?? {}
-  const ch = d.charts ?? {}
-  const ls = d.lists ?? {}
-  const rd = d.role_data ?? {}
-  const propRows: any[] = propsQ.data?.rows ?? []
-  const roleProfile: RoleProfile = (d.role_profile as RoleProfile) || (isOwner ? 'owner' : adminOk ? 'admin' : 'agent')
-  const roleInfo = ROLE_META[roleProfile] ?? ROLE_META.agent
-  const funnel: any[] = ch.pipeline_funnel ?? []
-  const pipelineTotal = funnel.filter(f => f.stage !== 'Closed').reduce((s, f) => s + (Number(f.value) || 0), 0)
-  const activeDealCount = funnel.filter(f => f.stage !== 'Closed').reduce((s, f) => s + (Number(f.count) || 0), 0)
-  const weightedForecast = funnel.filter(f => f.stage !== 'Closed').reduce((s, f) => s + (Number(f.value) || 0) * (STAGE_PROB[f.stage] ?? 0.3), 0)
-  const weekDays = useMemo(() => buildWeekStrip(), [])
+  const charts = d.charts ?? {}
+  const lists = d.lists ?? {}
+  const stages: any[] = pipeQ.data?.stages ?? []
+  const deals: any[] = stages.flatMap(s => (s.deals ?? []).map((x: any) => ({ ...x, prob: s.probability })))
+  const spentMonth = (expQ.data?.rows ?? []).filter((r: any) => r.status !== 'Rejected').reduce((s: number, r: any) => s + (Number(r.amount) || 0), 0)
+  const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Dubai', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
-  const analyticsSig = [
-    k.received_month ?? 0,
-    k.leads_today ?? 0,
-    k.viewings_week ?? 0,
-    pipelineTotal,
-    activeDealCount,
-    Array.isArray(ch.revenue_trend) ? ch.revenue_trend.length : 0,
-    pulse.data?.leads?.length ?? 0,
-    propRows.length,
-  ].join('|')
-  const analyticsProps = useMemo(
-    () => buildSwkAnalyticsBentoProps(d, pulse.data, propRows),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [analyticsSig],
-  )
+  const money = [
+    ['Revenue this month', k.revenue_month, '/finance/statements'],
+    ['Profit this month', k.profit_month, '/finance/statements'],
+    ['Cash in bank', k.cash, '/e/bank_transactions'],
+    ['Received this month', k.received_month, '/e/receipts'],
+    ['Clients owe us', k.ar_outstanding, '/reports?r=ar_aging', k.ar_overdue ? `${short(k.ar_overdue)} overdue` : undefined],
+    ['We owe suppliers', k.ap_outstanding, '/e/bills'],
+    ['Spent this month', expQ.data ? spentMonth : undefined, '/home#home-expense-sheet', 'staff expenses'],
+  ].filter(x => has(x[1])) as [string, number, string, string?][]
 
-  if (q.error) return <ErrorBox error={q.error} onRetry={() => void q.refetch()} />
-  if (!q.data) return <DashboardSkeleton />
-
-  // Customer Portal simplified corporate view
-  if (d.portal) {
-    return (
-      <div className="mx-auto max-w-[1380px] grid gap-5 pb-10">
-        <SwissHeroHeader
-          eyebrow="SWK PROPERTIES · CLIENT PORTAL"
-          title={`Welcome, ${me?.name}`}
-          subtitle="Live view of your active property transactions, completed handovers, and account balance."
-        />
-        <div className="grid gap-4 sm:grid-cols-3">
-          <KpiCard label="Active Files" value={num(k.open_jobs ?? 0)} hint="In progress with SWK" icon={<Briefcase size={18} />} tone="navy" />
-          <KpiCard label="Completed Handovers" value={num(k.delivered ?? 0)} hint="Title deed / keys delivered" icon={<CheckCircle2 size={18} />} tone="emerald" />
-          <KpiCard label="Outstanding Balance" value={aed(k.outstanding ?? 0)} hint="Posted invoices due" icon={<Wallet size={18} />} tone="amber" />
-        </div>
-        <TonePanel tone="navy" icon={<Briefcase size={17} />} eyebrow="Client Portal" title="Recent Files">
-          <div className="table-wrap">
-            <table className="grid">
-              <thead>
-                <tr><th>Ref</th><th>Property</th><th>Type</th><th>Stage</th><th>Status</th><th>Date</th></tr>
-              </thead>
-              <tbody>
-                {(d.recent_jobs ?? []).map((j: any) => (
-                  <tr key={j.id}>
-                    <td className="font-mono font-semibold"><Link to={`/e/jobs/${j.id}`} className="link">{j.job_no}</Link></td>
-                    <td>{j.property || j.deal_name || '—'}</td>
-                    <td>{j.deal_type || '—'}</td>
-                    <td>{j.operational_status || '—'}</td>
-                    <td><span className="pill pill-slate">{j.job_status}</span></td>
-                    <td>{fmtDate(j.deal_date)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </TonePanel>
-      </div>
-    )
-  }
-
-  const gov = rd.governance ?? {}
-  const hr = rd.hr ?? {}
-  const office = rd.office ?? {}
-  const vault = rd.vault ?? {}
-  const agentDesk = rd.agent_desk ?? {}
-  const sealApprovals: any[] = rd.seal_approvals ?? []
-  const leaderboard: any[] = rd.agent_leaderboard ?? []
-  const alerts: any[] = d.alerts ?? []
-  const leadRows: any[] = ls.lead_queue ?? []
-  const offerRows: any[] = ls.offers_pipeline ?? []
-  const closeRows: any[] = ls.target_closes ?? []
-  const renewalRows: any[] = ls.renewals ?? []
-  const isExecRole = roleProfile === 'owner' || roleProfile === 'admin' || roleProfile === 'manager'
-
-  const agenda = [
-    ...(ls.upcoming_viewings ?? []).map((v: any) => ({ id: `v-${v.id}`, kind: 'Viewing', at: v.scheduled_at, title: v.property_title || 'Property Viewing', sub: [v.contact, v.agent].filter(Boolean).join(' · '), to: `/e/viewings/${v.id}`, tone: 'blue' as const })),
-    ...(ls.target_closes ?? []).map((j: any) => ({ id: `j-${j.id}`, kind: 'Target Close', at: j.target_close, title: j.property || j.job_no, sub: j.client, to: `/e/jobs/${j.id}`, tone: 'emerald' as const })),
-    ...(ls.renewals ?? []).map((l: any) => ({ id: `l-${l.id}`, kind: 'Ejari Renewal', at: l.end_date, title: l.unit_title || l.lease_no, sub: l.tenant, to: `/e/leases/${l.id}`, tone: 'amber' as const })),
-  ].sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? ''))).slice(0, 6)
-
-  // Build pinpoint 4-card KPIs per role
-  const kpiCards = (() => {
-    if (roleProfile === 'owner') {
-      const decisions = gov.owner_decisions
-      const govTotal = Number(decisions?.total ?? 0)
-      return [
-        { label: 'Cash in bank', value: aed(k.cash ?? 0), hint: `Owed to us ${aed(k.ar_outstanding ?? 0)} · We owe ${aed(k.ap_outstanding ?? 0)}`, icon: <Landmark size={18} />, tone: 'navy' as const, to: '/finance/statements' },
-        { label: 'MTD Revenue & Receipts', value: aed(k.revenue_month ?? 0), hint: `Collected ${aed(k.received_month ?? 0)} · Unbilled ${aed(k.commission_expected ?? 0)}`, icon: <TrendingUp size={18} />, tone: 'emerald' as const, to: '/e/invoices' },
-        { label: 'Active Pipeline Volume', value: aed(pipelineTotal), hint: `${activeDealCount} live deals · Weighted ${aed(weightedForecast)}`, icon: <Briefcase size={18} />, tone: 'gold' as const, to: '/pipeline' },
-        { label: 'Waiting for your decision', value: num(govTotal), hint: ownerDecisionSummary(decisions), icon: <ShieldCheck size={18} />, tone: govTotal > 0 ? 'rose' as const : 'slate' as const, to: ownerDecisionLink(decisions) },
-      ]
-    }
-    if (roleProfile === 'admin') {
-      return [
-        { label: 'MTD Collected Revenue', value: aed(k.received_month ?? 0), hint: `Invoiced ${aed(k.revenue_month ?? 0)} · Overdue AR ${aed(k.ar_overdue ?? 0)}`, icon: <Wallet size={18} />, tone: 'navy' as const, to: '/e/receipts' },
-        { label: 'Active Deals & Pipeline', value: aed(pipelineTotal), hint: `${activeDealCount} open deals · ${k.offers_pending ?? 0} live offers`, icon: <Briefcase size={18} />, tone: 'emerald' as const, to: '/pipeline' },
-        { label: 'Live Portfolio & Mandates', value: num(k.properties_available ?? 0), hint: `${k.mandates_active ?? 0} active Form A · ${k.viewings_week ?? 0} viewings (7d)`, icon: <Building2 size={18} />, tone: 'gold' as const, to: '/e/properties' },
-        { label: 'Compliance & Seal Requests', value: num((k.compliance_issues ?? 0) + (rd.seal_approvals_pending ?? 0)), hint: `${k.compliance_issues ?? 0} expiring permits · ${rd.seal_approvals_pending ?? 0} pending seal sign-offs`, icon: <ShieldAlert size={18} />, tone: 'rose' as const, to: '/compliance' },
-      ]
-    }
-    if (roleProfile === 'manager') {
-      return [
-        { label: 'Active Brokerage Pipeline', value: aed(pipelineTotal), hint: `${activeDealCount} active files · Weighted ${aed(weightedForecast)}`, icon: <Briefcase size={18} />, tone: 'navy' as const, to: '/pipeline' },
-        { label: 'CRM Vault Dispatch', value: num(vault.dispatched ?? 0), hint: `${vault.total ?? 0} vaulted properties · ${vault.unassigned ?? 0} ready to assign`, icon: <Layers size={18} />, tone: 'emerald' as const, to: '/crm-vault' },
-        { label: 'Viewings & Active Offers', value: num(k.viewings_week ?? 0), hint: `${k.offers_pending ?? 0} active offers · ${k.leads_today ?? 0} new leads today`, icon: <CalendarCheck size={18} />, tone: 'gold' as const, to: '/e/viewings' },
-        { label: 'Field & Office Staff Live', value: num(gov.present_today ?? 0), hint: `${gov.active_field_staff ?? 0} active on Field Duty GPS now`, icon: <Navigation size={18} />, tone: 'slate' as const, to: '/field-live' },
-      ]
-    }
-    if (roleProfile === 'hr') {
-      return [
-        { label: 'Active Headcount', value: num(hr.total_employees ?? 0), hint: `${hr.open_lifecycle ?? 0} onboarding / lifecycle cases open`, icon: <Users size={18} />, tone: 'navy' as const, to: '/e/employees' },
-        { label: 'Checked In Today', value: num(hr.present_today ?? 0), hint: `${hr.late_today ?? 0} arrived after 10:05 GST cutoff`, icon: <UserCheck size={18} />, tone: 'emerald' as const, to: '/e/attendance' },
-        { label: 'Pending Leave Approvals', value: num(hr.pending_leaves ?? 0), hint: 'Awaiting HR verification & decision', icon: <Plane size={18} />, tone: 'gold' as const, to: '/e/leave_requests' },
-        { label: 'Visas & IDs Expiring (30d)', value: num(hr.expiring_visas_30d ?? 0), hint: `${rd.seal_approvals_pending ?? 0} pending Owner seal requests`, icon: <ShieldAlert size={18} />, tone: (hr.expiring_visas_30d ?? 0) > 0 ? 'rose' as const : 'slate' as const, to: '/e/immigration_cases' },
-      ]
-    }
-    if (roleProfile === 'office_admin') {
-      return [
-        { label: 'Open Support Tickets', value: num(office.open_tickets ?? 0), hint: `${office.sla_breached ?? 0} past SLA threshold`, icon: <Ticket size={18} />, tone: (office.sla_breached ?? 0) > 0 ? 'rose' as const : 'navy' as const, to: '/e/tickets' },
-        { label: 'Walk-In & New Leads', value: num(office.total_leads_new ?? 0), hint: `${office.walkin_leads_today ?? 0} captured today`, icon: <UserPlus size={18} />, tone: 'emerald' as const, to: '/e/leads' },
-        { label: 'Company Documents (MTD)', value: num(office.studio_docs_month ?? 0), hint: 'Drafted in Letter & Document Studio', icon: <FileCode2 size={18} />, tone: 'gold' as const, to: '/studio' },
-        { label: 'Owner Seal Requests', value: num(rd.seal_approvals_pending ?? 0), hint: 'Pending Company Owner sign-off', icon: <Stamp size={18} />, tone: 'slate' as const, to: '/studio' },
-      ]
-    }
-    return [
-      { label: 'My Assigned Vault Deals', value: num(agentDesk.assigned_vault_deals ?? 0), hint: 'Dispatched with hard-masked outreach', icon: <Briefcase size={18} />, tone: 'navy' as const, to: '/my-deals' },
-      { label: 'Today’s Attendance', value: agentDesk.checked_in_today ? 'Checked In' : 'Pending', hint: agentDesk.check_in_time ? `In at ${String(agentDesk.check_in_time).slice(0, 5)} · ${agentDesk.attendance_status}` : 'Scan office QR on arrival', icon: <QrCode size={18} />, tone: agentDesk.checked_in_today ? 'emerald' as const : 'rose' as const, to: '/reception-qr' },
-      { label: 'Daily Reports (MTD)', value: num(agentDesk.reports_month ?? 0), hint: 'End-of-day field & call summaries', icon: <ClipboardCheck size={18} />, tone: 'gold' as const, to: '/e/daily_reports' },
-      { label: 'Open Tasks & Alerts', value: num((agentDesk.open_tasks ?? 0) + (agentDesk.unread_inside ?? 0)), hint: `${agentDesk.open_tasks ?? 0} tasks · ${agentDesk.unread_inside ?? 0} unread alerts`, icon: <Clock3 size={18} />, tone: 'slate' as const, to: '/chat' },
-    ]
-  })()
+  const ops = [
+    ['New leads today', k.leads_today, '/e/leads'],
+    ['Open leads', pipeQ.data?.totals?.open_leads ?? k.leads_new, '/e/leads'],
+    ['Viewings this week', k.viewings_week, '/e/viewings'],
+    ['Offers waiting', k.offers_pending, '/e/offers'],
+    ['Listings available', k.properties_available, '/e/properties'],
+    ['Active seller mandates', k.mandates_active, '/e/mandates'],
+    ['Mortgages in progress', pipeQ.data?.totals?.active_mortgages, '/e/mortgage_cases'],
+    ['Leases to renew (90d)', k.renewals_due, '/e/leases'],
+  ].filter(x => has(x[1])) as [string, number, string][]
 
   return (
-    <div className="mx-auto max-w-[1560px] grid gap-6 pb-12">
-      {/* ============================================================ 1. SWISS ARCHITECTURAL EXECUTIVE HEADER */}
-      <SwissHeroHeader
-        eyebrow={roleInfo.badge}
-        badge={
-          <span className="inline-flex items-center gap-2 rounded-[6px] border border-line bg-soft px-2.5 py-0.5 font-mono text-[11px] font-medium text-ink">
-            <LiveStatusDot />
-            {dubaiNowLabel()} GST
-          </span>
-        }
-        title={roleInfo.title}
-        subtitle={
-          <>
-            Signed in as <strong className="font-semibold text-ink">{me?.name}</strong> ({me?.role || d.role_label || roleProfile}) — {roleInfo.subtitle}
-          </>
-        }
-        actions={
-          <>
-            {roleProfile === 'owner' && (
-              <>
-                <BracketLink to="/shabibs-corner" variant="dark" size="sm">
-                  <ShieldCheck size={14} className="text-[#72bfe8] dark:text-[#0A192F]" /> Shabib&apos;s Corner
-                </BracketLink>
-                <BracketLink to="/master-log" variant="light" size="sm">
-                  <Layers size={14} /> Company records
-                </BracketLink>
-                <button
-                  type="button"
-                  disabled={sendingBrief !== null}
-                  onClick={() => void triggerBrief('morning')}
-                  className="btn outline sm"
-                >
-                  <FileBarChart size={14} /> {sendingBrief === 'morning' ? 'Dispatching…' : 'Owner Morning Brief'}
-                </button>
-                <button
-                  type="button"
-                  disabled={sendingBrief !== null}
-                  onClick={() => void triggerBrief('attendance-1030')}
-                  className="btn outline sm"
-                >
-                  <Clock3 size={14} /> {sendingBrief === 'attendance-1030' ? 'Running…' : '10:30 Attendance'}
-                </button>
-                <Link to="/crm-vault" className="btn outline sm no-underline">
-                  <ShieldCheck size={14} /> CRM Vault
-                </Link>
-              </>
-            )}
-            {roleProfile === 'admin' && (
-              <>
-                <BracketLink to="/e/properties" variant="dark" size="sm">
-                  <Building2 size={14} className="text-[#72bfe8] dark:text-[#0A192F]" /> Inventory
-                </BracketLink>
-                <BracketLink to="/studio" variant="light" size="sm">
-                  <FileCode2 size={14} /> Document Templates
-                </BracketLink>
-                <Link to="/crm-vault" className="btn outline sm no-underline">
-                  <ShieldCheck size={14} /> CRM Vault
-                </Link>
-              </>
-            )}
-            {roleProfile === 'manager' && (
-              <>
-                <BracketLink to="/crm-vault" variant="dark" size="sm">
-                  <ShieldCheck size={14} className="text-[#72bfe8] dark:text-[#0A192F]" /> Dispatch CRM Vault
-                </BracketLink>
-                <BracketLink to="/field-live" variant="light" size="sm">
-                  <Navigation size={14} /> Live Field Map
-                </BracketLink>
-                <Link to="/pipeline" className="btn outline sm no-underline">
-                  <Briefcase size={14} /> Pipeline
-                </Link>
-              </>
-            )}
-            {roleProfile === 'hr' && (
-              <>
-                <BracketLink to="/e/leave_requests" variant="dark" size="sm">
-                  <Plane size={14} className="text-[#72bfe8] dark:text-[#0A192F]" /> Leave Approvals
-                </BracketLink>
-                <BracketLink to="/e/attendance" variant="light" size="sm">
-                  <Clock3 size={14} /> Attendance Log
-                </BracketLink>
-                <Link to="/studio" className="btn outline sm no-underline">
-                  <FileCode2 size={14} /> HR Templates
-                </Link>
-              </>
-            )}
-            {roleProfile === 'office_admin' && (
-              <>
-                <BracketLink to="/reception-display" variant="dark" size="sm">
-                  <QrCode size={14} className="text-[#72bfe8] dark:text-[#0A192F]" /> Generate Reception QR
-                </BracketLink>
-                <BracketLink to="/master-log" variant="light" size="sm">
-                  <Layers size={14} /> Company records (request a change)
-                </BracketLink>
-                <Link to="/e/leads?new=1" className="btn outline sm no-underline">
-                  <UserPlus size={14} /> Log Walk-In Lead
-                </Link>
-                <Link to="/studio" className="btn outline sm no-underline">
-                  <FileCode2 size={14} /> Letter Studio
-                </Link>
-              </>
-            )}
-            {roleProfile === 'agent' && (
-              <>
-                <BracketLink to="/reception-qr?scan=1" variant="dark" size="sm">
-                  <QrCode size={14} className="text-[#72bfe8] dark:text-[#0A192F]" /> Scan Office QR
-                </BracketLink>
-                <BracketLink to="/my-deals" variant="light" size="sm">
-                  <Briefcase size={14} /> My Deals
-                </BracketLink>
-                <Link to="/phone" className="btn outline sm no-underline">
-                  <PhoneCall size={14} /> SWK Phone
-                </Link>
-                <Link to="/field-duty" className="btn outline sm no-underline">
-                  <Navigation size={14} /> Field GPS
-                </Link>
-              </>
-            )}
-          </>
-        }
-      />
+    <div className="mx-auto max-w-[1440px] space-y-5 pb-10">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-champ">Company dashboard</div>
+          <h1 className="m-0 mt-1 text-[26px] font-semibold tracking-tight text-ink">SWK Properties LLC</h1>
+          <p className="m-0 mt-1 text-sm text-muted">{today} · {me?.name}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/pipeline" className="btn outline sm"><KanbanSquare size={14} /> Deals board</Link>
+          <Link to="/reports" className="btn outline sm">Reports</Link>
+          <Link to="/market" className="btn sm">Market pulse <ArrowUpRight size={14} /></Link>
+        </div>
+      </header>
 
-      {/* ============================================================ 2. 4-CARD ROLE KPI BENTO */}
-      <section aria-label="Key role metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpiCards.map(c => (
-          <KpiCard key={c.label} {...c} />
-        ))}
-      </section>
+      {money.length > 0 && (
+        <Section title="Money">
+          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 xl:grid-cols-7">
+            {money.map(([label, v, to, hint]) => <Tile key={label} label={label} value={short(v)} to={to} hint={hint} />)}
+          </div>
+        </Section>
+      )}
 
-      {/* ============================================================ 2B. 12-STAGE LIVE PIPELINE VELOCITY CAROUSEL */}
-      {!restricted && (stage12Q.data?.stages?.length ?? 0) > 0 && (
-        <TonePanel
-          ariaLabel="12-stage pipeline counters"
-          tone="navy"
-          icon={<Layers size={17} />}
-          eyebrow="Deals"
-          title="Deals by stage"
-          actions={
-            <>
-              <Link to="/command-center" className="btn outline sm no-underline">Team today</Link>
-              <BracketLink to="/pipeline" variant="dark" size="sm">Open deals board</BracketLink>
-            </>
-          }
-        >
-
-          <SwissCarousel ariaLabel="12-stage pipeline carousel" hint="SWIPE ALL 12 STAGES">
-            {(stage12Q.data.stages as any[]).map((st: any) => (
-              <Link
-                key={st.code}
-                to="/pipeline"
-                className="swk-tone swk-tint-card group w-[204px] shrink-0 snap-start p-3.5 no-underline"
-                data-tone={PIPE_TONES[(Number(st.step) - 1) % PIPE_TONES.length]}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="swk-tone-icon inline-flex h-6 px-2 items-center justify-center rounded-[6px] font-mono text-[10.5px] font-semibold">
-                    {String(st.step).padStart(2, '0')}
-                  </span>
-                  <b className="font-mono text-[20px] font-semibold text-ink tabular-nums leading-none">
-                    {st.count}
-                  </b>
+      {stages.length > 0 && (
+        <Section title="Deals by department" action={<Link to="/pipeline" className="text-[13px] text-ink no-underline hover:underline">Open board</Link>}>
+          <div className="grid gap-2.5 md:grid-cols-4">
+            {[{ key: 'all', label: 'Whole company' }, ...DEPTS].map(dep => {
+              const list = dep.key === 'all' ? deals : deals.filter(x => x.department_division === dep.key)
+              const value = list.reduce((s, x) => s + Number(x.deal_value_aed || 0), 0)
+              const comm = list.reduce((s, x) => s + Number(x.commission_aed || 0), 0)
+              const likely = list.reduce((s, x) => s + Number(x.commission_aed || 0) * Number(x.prob || 0), 0)
+              return (
+                <div key={dep.key} className={`rounded-[14px] border p-4 ${dep.key === 'all' ? 'border-obsidian bg-obsidian text-white' : 'border-line bg-card'}`}>
+                  <div className={`text-[12px] font-medium ${dep.key === 'all' ? 'text-white/70' : 'text-muted'}`}>{dep.label}</div>
+                  <div className="mt-1 text-[22px] font-semibold tabular-nums">{list.length} <span className="text-[13px] font-normal opacity-70">deals</span></div>
+                  <dl className="m-0 mt-2 grid grid-cols-3 gap-2 text-[12px]">
+                    <div><dt className="opacity-60">Value</dt><dd className="m-0 font-medium tabular-nums">{short(value)}</dd></div>
+                    <div><dt className="opacity-60">Commission</dt><dd className="m-0 font-medium tabular-nums">{short(comm)}</dd></div>
+                    <div><dt className="opacity-60">Likely</dt><dd className="m-0 font-medium tabular-nums">{short(likely)}</dd></div>
+                  </dl>
                 </div>
-                <div className="mt-2.5 truncate text-[13px] font-semibold text-ink">{st.shortLabel}</div>
-                <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-line pt-2">
-                  <span className="swk-tone-ink font-mono text-[11.5px] font-semibold tabular-nums">{aed(st.deal_value_aed)}</span>
-                  <ArrowUpRight size={13} className="text-muted group-hover:text-ink" />
-                </div>
+              )
+            })}
+          </div>
+          <div className="mt-3 overflow-x-auto">
+            <div className="flex min-w-[880px] gap-1">
+              {PIPELINE_12_STAGES.map(st => {
+                const n = stages.find(s => s.code === st.code)?.deals?.length ?? 0
+                return (
+                  <Link key={st.code} to="/pipeline" title={st.label} className="flex-1 rounded-[8px] border border-line bg-card px-2 py-2 text-center no-underline hover:border-line-strong">
+                    <div className="font-mono text-[10.5px] text-muted">{String(st.step).padStart(2, '0')}</div>
+                    <div className="text-[16px] font-semibold tabular-nums text-ink">{n}</div>
+                    <div className="truncate text-[11px] text-muted">{st.shortLabel}</div>
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        </Section>
+      )}
+
+      {ops.length > 0 && (
+        <Section title="Sales activity">
+          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 xl:grid-cols-8">
+            {ops.map(([label, v, to]) => <Tile key={label} label={label} value={String(v ?? 0)} to={to} />)}
+          </div>
+        </Section>
+      )}
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        {Array.isArray(charts.revenue_trend) && charts.revenue_trend.length > 0 && (
+          <Section title="Revenue, cost and profit" className="xl:col-span-2">
+            <div className="h-[260px] rounded-[14px] border border-line bg-card p-3">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={charts.revenue_trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" vertical={false} />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--muted)' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: 'var(--muted)' }} axisLine={false} tickLine={false} width={56} tickFormatter={v => short(v).replace('AED ', '')} />
+                  <Tooltip formatter={(v: any) => aed(v)} contentStyle={{ borderRadius: 10, border: '1px solid var(--line)', fontSize: 12 }} />
+                  <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#111824" fill="#111824" fillOpacity={0.08} strokeWidth={2} />
+                  <Area type="monotone" dataKey="cost" name="Cost" stroke="#9f1239" fill="#9f1239" fillOpacity={0.05} strokeWidth={1.5} />
+                  <Area type="monotone" dataKey="profit" name="Profit" stroke="#166534" fill="#166534" fillOpacity={0.08} strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </Section>
+        )}
+        <Section title="Needs attention">
+          <div className="space-y-2">
+            {(d.alerts ?? []).length === 0 && <p className="m-0 rounded-[14px] border border-line bg-card p-4 text-[13px] text-muted">Nothing urgent right now.</p>}
+            {(d.alerts ?? []).slice(0, 8).map((a: any, i: number) => (
+              <Link key={i} to={a.link || '#'} className="flex items-start gap-2.5 rounded-[12px] border border-line bg-card p-3 text-[13px] text-ink no-underline hover:border-line-strong">
+                {a.level === 'info' ? <Info size={15} className="mt-0.5 shrink-0 text-muted" /> : <AlertTriangle size={15} className={`mt-0.5 shrink-0 ${a.level === 'danger' ? 'text-signal' : 'text-champ'}`} />}
+                <span>{a.text}</span>
               </Link>
             ))}
-          </SwissCarousel>
-        </TonePanel>
-      )}
-
-      {/* ============================================================ 3. OWNER SEAL & SIGNATURE GOVERNANCE DESK */}
-      {roleProfile === 'owner' && (
-        <TonePanel
-          id="seal-approvals"
-          tone="gold"
-          icon={<Stamp size={17} />}
-          eyebrow="Owner sign-off"
-          title="Seal and signature requests"
-          subtitle="Admin, HR, and Office Admin require your explicit approval before applying the SWK Company Seal or Owner Signature."
-          actions={
-            <>
-              <Link to="/recycle-bin" className="btn outline sm">
-                <Trash2 size={14} /> Delete requests ({gov.recycle_pending ?? 0})
-              </Link>
-              <Link to="/withdrawals" className="btn outline sm">
-                <Scale size={14} /> Withdrawals ({gov.withdrawals_pending ?? 0})
-              </Link>
-              <Link to="/admin/settings" className="btn outline sm">
-                <PenTool size={14} /> Seal &amp; Signature Settings
-              </Link>
-            </>
-          }
-        >
-
-          {sealApprovals.length === 0 ? (
-            <div className="swk-tint-row px-4 py-4 flex items-center gap-3 text-sm text-muted">
-              <CheckCircle2 size={18} className="swk-tone-ink shrink-0" />
-              <span>All clear — no pending Company Seal or Owner Signature approval requests from Admin, HR, or Office Admin.</span>
-            </div>
-          ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              {sealApprovals.map((reqItem: any) => (
-                <div key={reqItem.id} className="swk-tint-row p-4 flex flex-col gap-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-bold text-[15px] text-ink truncate">{reqItem.document_title}</div>
-                      <div className="text-xs text-muted mt-0.5">
-                        Requested by <strong className="text-ink">{reqItem.requester_name}</strong> ({reqItem.requester_role})
-                        {reqItem.recipient_name ? ` · For ${reqItem.recipient_name}` : ''}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {reqItem.include_seal && <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">Seal</span>}
-                      {reqItem.include_signature && <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">Signature</span>}
-                    </div>
-                  </div>
-                  <p className="m-0 text-[13px] text-body leading-relaxed">{reqItem.reason}</p>
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-line">
-                    <span className="text-[11.5px] text-muted font-mono">{fmtDateTime(reqItem.created_at)}</span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={decidingId === reqItem.id}
-                        onClick={() => void decideSeal(reqItem.id, 'Rejected')}
-                        className="btn outline sm"
-                      >
-                        <XCircle size={14} /> Decline
-                      </button>
-                      <button
-                        type="button"
-                        disabled={decidingId === reqItem.id}
-                        onClick={() => void decideSeal(reqItem.id, 'Approved')}
-                        className="btn emerald sm"
-                      >
-                        <CheckCircle2 size={14} /> Approve (7d)
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </TonePanel>
-      )}
-
-      {/* ============================================================ 4. EXECUTIVE LIVE ANALYTICS BENTO (OWNER / ADMIN / MANAGER) */}
-      {isExecRole && (
-        <section className="grid gap-3">
-          <ToneHeading
-            tone="navy"
-            icon={<FileBarChart size={17} />}
-            eyebrow="Executive Intelligence"
-            title="Live Brokerage Revenue, Divisions & Seasonality"
-            actions={
-              <>
-              {can('reports', 'view') && (
-                <Link to="/reports" className="btn outline sm">
-                  <FileBarChart size={14} /> Reports &amp; Statements
-                </Link>
-              )}
-              {canVault && (
-                <Link to="/crm-vault" className="btn green sm">
-                  <ShieldCheck size={14} /> Open Vault
-                </Link>
-              )}
-              </>
-            }
-          />
-          <AnalyticsBento
-            {...analyticsProps}
-            currency="AED "
-            fontFamily="'Switzer', 'Noto Sans Arabic', system-ui, sans-serif"
-            monoFamily="'JetBrains Mono Variable', ui-monospace, monospace"
-            credit={false}
-          />
-        </section>
-      )}
-
-      {/* ============================================================ 5. ROLE-SPECIFIC WORKSPACE SECTIONS */}
-      {isExecRole && (
-        <div className="grid gap-5 xl:grid-cols-12 items-start">
-          {/* Left 8 cols: Pipeline Funnel + Tabbed Action Queue */}
-          <div className="xl:col-span-8 grid gap-5">
-            {/* Deal Pipeline Stage Funnel */}
-            <TonePanel
-              tone="navy"
-              icon={<FileBarChart size={17} />}
-              eyebrow="Pipeline"
-              title="Deal Stage Funnel & Weighted Forecast"
-              subtitle={<>Live RERA transaction stages · Weighted closing forecast <strong className="text-ink font-mono">{aed(weightedForecast)}</strong></>}
-              actions={
-                <Link to="/pipeline" className="btn outline sm">
-                  Full Pipeline <ArrowRight size={14} />
-                </Link>
-              }
-            >
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                {(funnel.length ? funnel : [
-                  { stage: 'Inquiry', count: 0, value: 0 },
-                  { stage: 'Viewing', count: 0, value: 0 },
-                  { stage: 'Offer', count: 0, value: 0 },
-                  { stage: 'Negotiation', count: 0, value: 0 },
-                  { stage: 'Contract', count: 0, value: 0 },
-                  { stage: 'DLD Process', count: 0, value: 0 },
-                  { stage: 'Handover', count: 0, value: 0 },
-                  { stage: 'Closed', count: 0, value: 0 },
-                ]).map((st: any, idx: number) => {
-                  const pct = pipelineTotal > 0 ? Math.min(100, Math.round(((Number(st.value) || 0) / pipelineTotal) * 100)) : 0
-                  return (
-                    <div key={st.stage} className="swk-tone swk-tint-card p-3.5" data-tone={PIPE_TONES[idx % PIPE_TONES.length]}>
-                      <div className="flex items-center justify-between gap-1 text-[12px] font-bold uppercase tracking-wider">
-                        <span className="swk-tone-ink">{st.stage}</span>
-                        <span className="font-mono text-ink">{st.count}</span>
-                      </div>
-                      <div className="mt-1.5 font-mono text-[16px] font-bold text-ink">{aed(st.value ?? 0)}</div>
-                      <div className="mt-2 h-1.5 w-full rounded-full bg-line overflow-hidden">
-                        <div className="swk-tone-bar h-full rounded-full" style={{ width: `${Math.max(st.count > 0 ? 12 : 0, pct)}%` }} />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </TonePanel>
-
-            {/* Tabbed Operational Action Queue */}
-            <TonePanel
-              tone="emerald"
-              icon={<Briefcase size={17} />}
-              eyebrow="Sales Desk"
-              title="Active Commercial Desk"
-              subtitle="Direct drill-down into open leads, client offers, target closings, and Ejari renewals."
-              actions={
-                <div className="flex flex-wrap items-center gap-1.5 rounded-full bg-soft p-1 border border-line">
-                  {([
-                    ['leads', `Leads (${leadRows.length})`],
-                    ['offers', `Offers (${offerRows.length})`],
-                    ['closes', `Closings (${closeRows.length})`],
-                    ['renewals', `Renewals (${renewalRows.length})`],
-                  ] as const).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setQueueTab(key)}
-                      className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium border-0 cursor-pointer transition-colors ${
-                        queueTab === key ? 'bg-[#0A192F] text-white dark:bg-[#72bfe8] dark:text-[#0A192F]' : 'bg-transparent text-muted hover:text-ink'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              }
-            >
-
-              <div className="table-wrap">
-                {queueTab === 'leads' && (
-                  <table className="grid">
-                    <thead><tr><th>Client / Company</th><th>Source</th><th>Status</th><th className="num">Budget / Est.</th></tr></thead>
-                    <tbody>
-                      {leadRows.length === 0 ? (
-                        <tr><td colSpan={4} className="text-muted text-center py-6">No open leads in queue.</td></tr>
-                      ) : leadRows.map((r: any) => (
-                        <tr key={r.id}>
-                          <td><Link to={`/e/leads/${r.id}`} className="link">{r.company || r.contact_name || `Lead #${r.id}`}</Link></td>
-                          <td>{r.source || 'Direct'}</td>
-                          <td><span className="rounded-full bg-soft border border-line px-2.5 py-0.5 text-xs font-semibold text-ink">{r.status}</span></td>
-                          <td className="num font-mono">{r.est_value ? aed(r.est_value / 100) : '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-                {queueTab === 'offers' && (
-                  <table className="grid">
-                    <thead><tr><th>Offer</th><th>Property</th><th>Buyer</th><th>Status</th><th className="num">Offer Price</th></tr></thead>
-                    <tbody>
-                      {offerRows.length === 0 ? (
-                        <tr><td colSpan={5} className="text-muted text-center py-6">No pending offers right now.</td></tr>
-                      ) : offerRows.map((r: any) => (
-                        <tr key={r.id}>
-                          <td className="font-mono"><Link to={`/e/offers/${r.id}`} className="link">{r.offer_no || `#${r.id}`}</Link></td>
-                          <td>{r.property_title || '—'}</td>
-                          <td>{r.buyer || '—'}</td>
-                          <td><span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-300">{r.status}</span></td>
-                          <td className="num font-mono font-semibold">{r.offer_price ? aed(r.offer_price / 100) : '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-                {queueTab === 'closes' && (
-                  <table className="grid">
-                    <thead><tr><th>Deal Ref</th><th>Property</th><th>Client</th><th>Type</th><th>Target Close</th></tr></thead>
-                    <tbody>
-                      {closeRows.length === 0 ? (
-                        <tr><td colSpan={5} className="text-muted text-center py-6">No target closings in the next 10 days.</td></tr>
-                      ) : closeRows.map((r: any) => (
-                        <tr key={r.id}>
-                          <td className="font-mono"><Link to={`/e/jobs/${r.id}`} className="link">{r.job_no}</Link></td>
-                          <td>{r.property || '—'}</td>
-                          <td>{r.client || '—'}</td>
-                          <td>{r.deal_type || '—'}</td>
-                          <td className="font-mono">{fmtDate(r.target_close)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-                {queueTab === 'renewals' && (
-                  <table className="grid">
-                    <thead><tr><th>Lease</th><th>Unit</th><th>Tenant</th><th className="num">Annual Rent</th><th>Ends</th></tr></thead>
-                    <tbody>
-                      {renewalRows.length === 0 ? (
-                        <tr><td colSpan={5} className="text-muted text-center py-6">No leases expiring in the next 90 days.</td></tr>
-                      ) : renewalRows.map((r: any) => (
-                        <tr key={r.id}>
-                          <td className="font-mono"><Link to={`/e/leases/${r.id}`} className="link">{r.lease_no}</Link></td>
-                          <td>{r.unit_title || '—'}</td>
-                          <td>{r.tenant || '—'}</td>
-                          <td className="num font-mono">{r.annual_rent ? aed(r.annual_rent / 100) : '—'}</td>
-                          <td className="font-mono">{fmtDate(r.end_date)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            </TonePanel>
           </div>
+        </Section>
+      </div>
 
-          {/* Right 4 cols: Broker Leaderboard + Priority Alerts + 7-Day Operating Schedule */}
-          <div className="xl:col-span-4 grid gap-5">
-            {/* Broker Leaderboard */}
-            <TonePanel
-              tone="gold"
-              icon={<Trophy size={17} />}
-              eyebrow="Performance"
-              title="Broker Leaderboard"
-              actions={<Link to="/agents" className="text-xs font-semibold link">All Brokers</Link>}
-            >
-              {leaderboard.length === 0 ? (
-                <p className="text-sm text-muted m-0">No active broker deal activity recorded yet.</p>
-              ) : (
-                <div className="grid gap-2.5">
-                  {leaderboard.slice(0, 6).map((ag: any, idx: number) => (
-                    <div key={ag.id} className="swk-tint-row flex items-center justify-between gap-3 px-3.5 py-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-[6px] text-xs font-semibold font-mono ${idx === 0 ? 'swk-tone-icon' : 'bg-card border border-line text-ink'}`}>
-                          {idx + 1}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="truncate font-semibold text-[14px] text-ink">{ag.name}</div>
-                          <div className="text-[11.5px] text-muted">{ag.deals_count} deals · {ag.viewings_month} viewings (MTD)</div>
-                        </div>
-                      </div>
-                      <div className="font-mono text-[13px] font-bold text-ink shrink-0">{aed(ag.deals_volume ?? 0)}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </TonePanel>
-
-            {/* Priority Governance & Risk Alerts */}
-            <TonePanel
-              tone={alerts.some((al: any) => al.level === 'danger') ? 'rose' : 'amber'}
-              icon={<AlertTriangle size={16} />}
-              eyebrow="Risk & Compliance"
-              title="Priority Alerts"
-              actions={<span className="swk-tone-chip rounded-full px-2.5 py-0.5 font-mono text-xs font-bold">{alerts.length}</span>}
-            >
-              {alerts.length === 0 ? (
-                <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 px-3 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                  Zero critical alerts — all compliance, SLA, and billing checks are clean.
-                </div>
-              ) : (
-                <div className="grid gap-2">
-                  {alerts.slice(0, 6).map((al: any, i: number) => {
-                    const alertTo = !al.link || String(al.link).startsWith('#') ? '/dashboard' : (safeInternalPath(al.link) ?? '/dashboard')
-                    return (
-                    <Link
-                      key={i}
-                      to={alertTo}
-                      className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2.5 text-[13px] font-medium no-underline transition-colors ${
-                        al.level === 'danger'
-                          ? 'border-rose-500/35 bg-rose-500/10 text-rose-900 dark:text-rose-200'
-                          : al.level === 'warn'
-                            ? 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200'
-                            : 'border-line bg-soft text-ink'
-                      }`}
-                    >
-                      <span className="leading-snug">{al.text}</span>
-                      <ArrowUpRight size={14} className="shrink-0 mt-0.5 opacity-70" />
-                    </Link>
-                    )
-                  })}
-                </div>
-              )}
-            </TonePanel>
-
-            {/* Weekly Operating Strip & Agenda */}
-            <TonePanel
-              tone="emerald"
-              icon={<CalendarDays size={16} />}
-              eyebrow="Schedule"
-              title="Operating Week"
-              actions={<Link to="/calendar" className="text-xs font-semibold link">Full Calendar</Link>}
-            >
-              <div className="grid grid-cols-7 gap-1.5 mb-3.5">
-                {weekDays.map(wd => (
-                  <div
-                    key={wd.key}
-                    className={`py-2 text-center ${wd.isToday ? 'swk-tone-icon rounded-[10px]' : 'swk-tint-row'}`}
-                  >
-                    <div className="text-[10px] font-semibold uppercase opacity-75">{wd.wk}</div>
-                    <div className="text-[13px] font-bold font-mono mt-0.5">{wd.num}</div>
-                  </div>
-                ))}
-              </div>
-              {agenda.length === 0 ? (
-                <p className="m-0 text-xs text-muted">No upcoming viewings, closings, or renewals scheduled this week.</p>
-              ) : (
-                <div className="grid gap-2">
-                  {agenda.map(ev => (
-                    <Link key={ev.id} to={ev.to} className="swk-tint-row flex items-center justify-between gap-2 px-3 py-2 no-underline">
-                      <div className="min-w-0">
-                        <div className="truncate text-[13px] font-semibold text-ink">{ev.title}</div>
-                        <div className="truncate text-[11.5px] text-muted">{ev.kind}{ev.sub ? ` · ${ev.sub}` : ''}</div>
-                      </div>
-                      <span className="font-mono text-[11.5px] text-muted shrink-0">{fmtDate(ev.at)}</span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </TonePanel>
-          </div>
-        </div>
-      )}
-
-      {/* ============================================================ 5B. ADMIN / HR / OFFICE ADMIN SEAL APPROVAL TRACKER */}
-      {canDocs && roleProfile !== 'owner' && (
-        <TonePanel
-          tone="gold"
-          icon={<Stamp size={17} />}
-          eyebrow="Documents"
-          title="Document Templates & Owner Seal Approval Status"
-          subtitle="Your role has authorized access to Company Document Templates. Applying the Company Seal or Owner Signature requires the Company Owner’s approval."
-          actions={
-            <>
-              <Link to="/studio" className="btn green sm"><FileCode2 size={14} /> Open Letter Studio</Link>
-              <Link to="/utilities/word" className="btn outline sm">Word Studio</Link>
-            </>
-          }
-        >
-          {sealApprovals.length === 0 ? (
-            <div className="swk-tint-row px-4 py-3 text-sm text-muted">
-              You have no active Company Seal or Signature requests. Request approval from inside any Letter Studio or Word Studio document.
-            </div>
-          ) : (
-            <div className="table-wrap">
-              <table className="grid">
-                <thead><tr><th>Document</th><th>Requested Items</th><th>Status</th><th>Owner Note</th><th>Expires</th></tr></thead>
-                <tbody>
-                  {sealApprovals.map((s: any) => (
-                    <tr key={s.id}>
-                      <td className="font-semibold">{s.document_title}</td>
-                      <td>{[s.include_seal && 'Company Seal', s.include_signature && 'Owner Signature'].filter(Boolean).join(' + ')}</td>
-                      <td>
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                          s.status === 'Approved' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' :
-                          s.status === 'Rejected' ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' :
-                          'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                        }`}>{s.status}</span>
-                      </td>
-                      <td className="text-muted">{s.decision_note || '—'}</td>
-                      <td className="font-mono text-xs">{s.expires_at ? fmtDate(s.expires_at) : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </TonePanel>
-      )}
-
-      {/* ============================================================ 5C. HR PINPOINT WORKSPACE */}
-      {roleProfile === 'hr' && (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <TonePanel
-            tone="violet"
-            icon={<Plane size={17} />}
-            eyebrow="Human Resources"
-            title="Pending Leave Approvals"
-            actions={<Link to="/e/leave_requests" className="text-xs font-semibold link">Manage All</Link>}
-          >
-            <div className="table-wrap">
-              <table className="grid">
-                <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th className="num">Days</th></tr></thead>
-                <tbody>
-                  {(ls.pending_leaves ?? []).length === 0 ? (
-                    <tr><td colSpan={4} className="text-muted text-center py-5">No pending leave requests.</td></tr>
-                  ) : (ls.pending_leaves ?? []).map((r: any) => (
-                    <tr key={r.id}>
-                      <td><Link to={`/e/leave_requests/${r.id}`} className="link">{r.employee_name || `Leave #${r.id}`}</Link></td>
-                      <td>{r.leave_type}</td>
-                      <td className="font-mono text-xs">{fmtDate(r.start_date)} → {fmtDate(r.end_date)}</td>
-                      <td className="num font-mono">{r.days ?? '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </TonePanel>
-          <TonePanel
-            tone="rose"
-            icon={<ShieldCheck size={17} />}
-            eyebrow="Immigration"
-            title="Visa & Emirates ID Expiry Watchlist (45d)"
-            actions={<Link to="/e/immigration_cases" className="text-xs font-semibold link">Open Immigration</Link>}
-          >
-            <div className="table-wrap">
-              <table className="grid">
-                <thead><tr><th>Employee</th><th>Document</th><th>Expiry Date</th><th>Status</th></tr></thead>
-                <tbody>
-                  {(ls.expiring_visas ?? []).length === 0 ? (
-                    <tr><td colSpan={4} className="text-muted text-center py-5">No staff visas or IDs expiring within 45 days.</td></tr>
-                  ) : (ls.expiring_visas ?? []).map((r: any) => (
-                    <tr key={r.id}>
-                      <td><Link to={`/e/immigration_cases/${r.id}`} className="link">{r.employee_name || `#${r.id}`}</Link></td>
-                      <td>{r.document_type || 'Visa / EID'}</td>
-                      <td className="font-mono text-rose-600 dark:text-rose-300 font-semibold">{fmtDate(r.expiry_date)}</td>
-                      <td>{r.status}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </TonePanel>
-        </div>
-      )}
-
-      {/* ============================================================ 5D. OFFICE ADMIN PINPOINT WORKSPACE */}
-      {roleProfile === 'office_admin' && (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <TonePanel
-            tone="amber"
-            icon={<ClipboardCheck size={17} />}
-            eyebrow="Front Office"
-            title="Open Support Tickets & Reception Queue"
-            actions={<Link to="/e/tickets" className="text-xs font-semibold link">All Tickets</Link>}
-          >
-            <div className="table-wrap">
-              <table className="grid">
-                <thead><tr><th>Ref</th><th>Subject</th><th>Priority</th><th>Status</th></tr></thead>
-                <tbody>
-                  {(ls.open_tickets ?? []).length === 0 ? (
-                    <tr><td colSpan={4} className="text-muted text-center py-5">All support tickets are resolved.</td></tr>
-                  ) : (ls.open_tickets ?? []).map((t: any) => (
-                    <tr key={t.id}>
-                      <td className="font-mono"><Link to={`/e/tickets/${t.id}`} className="link">{t.ticket_no || `#${t.id}`}</Link></td>
-                      <td>{t.subject}</td>
-                      <td>{t.priority || 'Normal'}</td>
-                      <td>{t.status}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </TonePanel>
-          <TonePanel
-            tone="slate"
-            icon={<FileCode2 size={17} />}
-            eyebrow="Letter Studio"
-            title="Recent Company Documents"
-            actions={<Link to="/studio" className="text-xs font-semibold link">Letter Studio</Link>}
-          >
-            <div className="table-wrap">
-              <table className="grid">
-                <thead><tr><th>Doc No</th><th>Title</th><th>Category</th><th>Status</th></tr></thead>
-                <tbody>
-                  {(ls.recent_studio_docs ?? []).length === 0 ? (
-                    <tr><td colSpan={4} className="text-muted text-center py-5">No documents drafted yet.</td></tr>
-                  ) : (ls.recent_studio_docs ?? []).map((doc: any) => (
-                    <tr key={doc.id}>
-                      <td className="font-mono"><Link to={`/studio/${doc.id}`} className="link">{doc.doc_no}</Link></td>
-                      <td>{doc.title}</td>
-                      <td>{doc.category}</td>
-                      <td>{doc.status}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </TonePanel>
-        </div>
-      )}
-
-      {/* ============================================================ 5E. AGENT / FIELD ADVISOR PINPOINT WORKSPACE */}
-      {roleProfile === 'agent' && (
-        <div className="grid gap-5 lg:grid-cols-12">
-          <TonePanel
-            tone="navy"
-            icon={<Briefcase size={17} />}
-            eyebrow="CRM Vault"
-            title="My Dispatched Vault Deals"
-            subtitle="Hard-masked owner privacy — place calls directly through SWK Phone."
-            className="lg:col-span-7"
-            actions={<Link to="/my-deals" className="btn green sm">Open All Deals <ArrowRight size={14} /></Link>}
-          >
-            <div className="table-wrap">
-              <table className="grid">
-                <thead><tr><th>Community / Building</th><th>Unit</th><th>Status</th><th className="num">Asking Price</th></tr></thead>
-                <tbody>
-                  {(ls.my_assigned_deals ?? []).length === 0 ? (
-                    <tr><td colSpan={4} className="text-muted text-center py-6">No CRM Vault deals currently dispatched to your desk.</td></tr>
-                  ) : (ls.my_assigned_deals ?? []).map((deal: any) => (
-                    <tr key={deal.id}>
-                      <td>
-                        <Link to="/my-deals" className="link">{deal.building_name || deal.community || `Deal #${deal.id}`}</Link>
-                        <div className="text-xs text-muted">{deal.community}</div>
-                      </td>
-                      <td className="font-mono">{deal.unit_number || '—'} · {deal.bedrooms || deal.unit_type || ''}</td>
-                      <td><span className="rounded-full bg-soft border border-line px-2.5 py-0.5 text-xs font-semibold">{deal.lead_status || 'Assigned'}</span></td>
-                      <td className="num font-mono font-semibold">{deal.asking_price_aed ? aed(deal.asking_price_aed) : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </TonePanel>
-          <TonePanel
-            tone="emerald"
-            icon={<Clock3 size={17} />}
-            eyebrow="Field Desk"
-            title="Recent Daily Reports & Attendance"
-            className="lg:col-span-5"
-            actions={<Link to="/e/daily_reports?new=1" className="btn outline sm">New Report</Link>}
-          >
-            <div className="grid gap-2.5">
-              {(ls.my_daily_reports ?? []).slice(0, 4).map((rep: any) => (
-                <Link key={rep.id} to={`/e/daily_reports/${rep.id}`} className="swk-tint-row p-3 no-underline">
-                  <div className="flex items-center justify-between text-xs font-mono text-muted">
-                    <span>{fmtDate(rep.report_date)}</span>
-                    <span className="font-semibold text-ink">{rep.status || 'Submitted'}</span>
-                  </div>
-                  <div className="mt-1 text-[13px] text-ink line-clamp-2">{rep.summary || 'Daily activity report'}</div>
-                </Link>
-              ))}
-              {(ls.my_daily_reports ?? []).length === 0 && (
-                <div className="swk-tint-row p-4 text-sm text-muted">
-                  No daily reports submitted yet this month. Submit your end-of-day field summary before 19:00 GST.
-                </div>
-              )}
-            </div>
-          </TonePanel>
-        </div>
-      )}
-
-      {/* ============================================================ 6. DUBAI DLD MARKET BENCHMARKS CAROUSEL */}
-      <TonePanel
-        tone="emerald"
-        icon={<MapPin size={17} />}
-        eyebrow="Dubai Land Department Benchmarks"
-        title="Prime Dubai Community PSF & Gross Yield Reference"
-        actions={
-          <BracketLink to="/market" variant="light" size="sm">
-            Open Full Market Pulse <ArrowRight size={12} />
-          </BracketLink>
-        }
-      >
-
-        <SwissCarousel ariaLabel="Dubai community benchmarks carousel" hint="COMPARE DISTRICTS">
-          {COMMUNITIES.slice(0, 10).map(c => (
-              <Link
-                key={c.name}
-                to="/market"
-                className="swk-tone swk-tint-card group w-[216px] shrink-0 snap-start p-3.5 no-underline"
-                data-tone="emerald"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-semibold text-ink truncate">{c.name}</span>
-                  <MapPin size={13} className="swk-tone-ink shrink-0" />
-                </div>
-                <div className="mt-2 font-mono text-[17px] font-semibold text-ink tabular-nums">
-                  AED {c.ppsf.toLocaleString('en-US')}<span className="text-[11px] font-normal text-muted">/sf</span>
-                </div>
-                <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-[11.5px]">
-                  <span className="swk-tone-ink font-semibold">{c.yieldPct}% yield</span>
-                  <span className="text-muted">{c.segment}</span>
-                </div>
-              </Link>
-          ))}
-        </SwissCarousel>
-      </TonePanel>
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        <ListCard title="Closing in the next 10 days" icon={<CalendarCheck size={15} />} rows={lists.target_closes} empty="No deals due to close."
+          render={(r: any) => <Row key={r.id} to={`/e/jobs/${r.id}`} title={r.client || r.job_no} sub={r.property} right={r.target_close} />} />
+        <ListCard title="Viewings this week" icon={<Building2 size={15} />} rows={lists.upcoming_viewings} empty="No viewings booked."
+          render={(r: any) => <Row key={r.id} to={`/e/viewings/${r.id}`} title={r.property_title || r.viewing_no} sub={`${r.contact || 'Client'} · ${r.agent || 'Agent'}`} right={String(r.scheduled_at || '').slice(0, 16).replace('T', ' ')} />} />
+        <ListCard title="Offers in negotiation" icon={<Receipt size={15} />} rows={lists.offers_pipeline} empty="No open offers."
+          render={(r: any) => <Row key={r.id} to={`/e/offers/${r.id}`} title={r.property_title || r.offer_no} sub={`${r.buyer || 'Buyer'} · ${r.status}`} right={short(r.offer_price)} />} />
+      </div>
     </div>
   )
 }
 
-function KpiCard({
-  label,
-  value,
-  hint,
-  icon,
-  tone,
-  to,
-}: {
-  label: string
-  value: string
-  hint: string
-  icon: React.ReactNode
-  tone: 'navy' | 'emerald' | 'gold' | 'rose' | 'slate' | 'amber'
-  to?: string
-}) {
-  const inner = (
-    <div className="swk-tone swk-tint-card p-4 h-full flex flex-col justify-between gap-3" data-tone={tone}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="swk-tone-ink text-[11px] font-semibold uppercase tracking-[0.07em]">{label}</span>
-        <span className="swk-tone-icon grid h-9 w-9 place-items-center rounded-[9px] shrink-0">{icon}</span>
-      </div>
-      <div>
-        <div className="font-mono text-[22px] sm:text-[24px] font-semibold tracking-[-0.025em] leading-tight tabular-nums text-ink">
-          {value}
-        </div>
-        <div className="mt-1 text-[12px] text-body leading-snug">{hint}</div>
-      </div>
-    </div>
-  )
-  if (to && !to.startsWith('#')) {
-    return <Link to={to} className="no-underline text-inherit block h-full">{inner}</Link>
-  }
-  if (to && to.startsWith('#')) {
-    return <a href={to} className="no-underline text-inherit block h-full">{inner}</a>
-  }
-  return inner
-}
-
-function DashboardSkeleton() {
+function Section({ title, action, className = '', children }: { title: string; action?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-[1560px] grid gap-5 pb-10">
-      <div className="h-[132px] rounded-[10px] bg-soft animate-pulse" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[0, 1, 2, 3].map(i => <div key={i} className="h-[118px] rounded-[10px] bg-soft animate-pulse" />)}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="h-[320px] rounded-[10px] bg-soft animate-pulse" />
-        <div className="h-[320px] rounded-[10px] bg-soft animate-pulse" />
-      </div>
-    </div>
+    <section className={className}>
+      <div className="mb-2 flex items-center justify-between"><h2 className="m-0 text-[15px] font-semibold text-ink">{title}</h2>{action}</div>
+      {children}
+    </section>
+  )
+}
+
+function Tile({ label, value, to, hint }: { label: string; value: string; to: string; hint?: string }) {
+  return (
+    <Link to={to} className="block rounded-[14px] border border-line bg-card p-3.5 no-underline transition-colors hover:border-line-strong">
+      <div className="text-[11.5px] text-muted">{label}</div>
+      <div className="mt-1 text-[19px] font-semibold tabular-nums text-ink">{value}</div>
+      {hint && <div className={`mt-0.5 text-[11.5px] ${hint.includes('overdue') ? 'text-signal' : 'text-muted'}`}>{hint}</div>}
+    </Link>
+  )
+}
+
+function ListCard({ title, icon, rows, empty, render }: { title: string; icon: React.ReactNode; rows?: any[]; empty: string; render: (r: any) => React.ReactNode }) {
+  if (!Array.isArray(rows)) return null
+  return (
+    <section className="rounded-[14px] border border-line bg-card">
+      <h2 className="m-0 flex items-center gap-2 border-b border-line px-4 py-3 text-[14px] font-semibold text-ink">{icon}{title}</h2>
+      <div className="divide-y divide-[var(--line)]">{rows.length === 0 ? <p className="m-0 p-4 text-[13px] text-muted">{empty}</p> : rows.slice(0, 8).map(render)}</div>
+    </section>
+  )
+}
+
+function Row({ to, title, sub, right }: { to: string; title?: string; sub?: string; right?: string }) {
+  return (
+    <Link to={to} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px] no-underline hover:bg-soft">
+      <span className="min-w-0"><span className="block truncate font-medium text-ink">{title || '—'}</span>{sub && <span className="block truncate text-[12px] text-muted">{sub}</span>}</span>
+      {right && <span className="shrink-0 tabular-nums text-[12px] text-body">{right}</span>}
+    </Link>
   )
 }

@@ -43,6 +43,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { ownerDecisionLink, ownerDecisionSummary, type OwnerDecisionCounts } from '@/lib/ownerDecisions'
+import { HomeExpenseSheet } from '../components/HomeExpenseSheet'
 import { useMeta } from '../lib/meta'
 import { get, post } from '../lib/api'
 import { useToast } from '../lib/toast'
@@ -76,11 +77,12 @@ const todayLabel = () =>
 
 const CATEGORY_FILTERS: { id: string; label: string; keys: string[] }[] = [
   { id: 'all', label: 'All', keys: [] },
-  { id: 'core', label: 'Dashboard & Owner', keys: ['shabib_corner', 'dashboard', 'command'] },
-  { id: 'deals', label: 'CRM & Sales', keys: ['clients', 'pipeline', 'sales', 'mortgage_desk'] },
-  { id: 'finance', label: 'ERP & Finance', keys: ['finance', 'master_log', 'vault', 'compliance'] },
-  { id: 'hrm', label: 'HRM & Social', keys: ['team', 'field', 'attendance', 'website'] },
-  { id: 'tools', label: 'Utility Tools & Settings', keys: ['tools', 'ai_lab', 'admin', 'market_pulse', 'general'] },
+  { id: 'deals', label: '1. CRM · Leads to Deals', keys: ['clients', 'pipeline', 'sales', 'mortgage_desk'] },
+  { id: 'core', label: '2. Internal · Dashboard & Owner', keys: ['shabib_corner', 'dashboard', 'command', 'messages', 'work', 'phone'] },
+  { id: 'finance', label: '3. ERP · Expenses, Accounts & Docs', keys: ['finance', 'master_log', 'vault', 'compliance'] },
+  { id: 'hrm', label: '4. HRM · Team & Field', keys: ['team', 'field', 'attendance'] },
+  { id: 'social', label: '5. Social Media & Website', keys: ['website'] },
+  { id: 'tools', label: '6. Utility Tools, AI & Settings', keys: ['tools', 'ai_lab', 'admin', 'market_pulse', 'general'] },
 ]
 
 const CORE_SUITE_META: Record<
@@ -1104,6 +1106,9 @@ export function Launcher() {
           </div>
         </TonePanel>
       )}
+
+      {/* Expense sheet at the bottom of Home (BETTERWAYOS parity) */}
+      {isStaff && !restricted && !query && <HomeExpenseSheet />}
 
       {/* ============================================================ ADD CUSTOM MODULE MODAL */}
       {addModalOpen && (
