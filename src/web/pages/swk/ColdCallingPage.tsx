@@ -57,7 +57,7 @@ export function parseCallLines(text: string): { phone: string; contact_name: str
 function dueClass(date?: string) {
   if (!date) return ''
   const t = today()
-  return date < t ? 'border-l-4 border-l-rose-500 bg-rose-50/60' : date === t ? 'border-l-4 border-l-amber-500 bg-amber-50/60' : ''
+  return date < t ? 'bg-rose-50/70' : date === t ? 'bg-amber-50/70' : ''
 }
 
 export default function ColdCallingPage() {

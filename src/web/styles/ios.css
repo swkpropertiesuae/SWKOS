@@ -271,8 +271,6 @@ html.dark {
 
 /* ------------------------------------------------ Follow-up highlighting in lists */
 @layer components {
-  tr.swk-row-overdue > td { background: rgba(225, 29, 72, 0.07); }
-  tr.swk-row-overdue > td:first-child { box-shadow: inset 4px 0 0 #e11d48; }
-  tr.swk-row-due > td { background: rgba(245, 158, 11, 0.09); }
-  tr.swk-row-due > td:first-child { box-shadow: inset 4px 0 0 #f59e0b; }
+  tr.swk-row-overdue > td { background: rgba(225, 29, 72, 0.09); }
+  tr.swk-row-due > td { background: rgba(245, 158, 11, 0.12); }
 }
