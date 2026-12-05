@@ -1,3 +1,4 @@
+import { deliverBlob, saveBlobNow } from './previewGate'
 import { useEffect, useRef, useState } from 'react'
 import { getApiBaseUrl, getMobileSessionToken, isNativeMobile, resolveApiUrl } from './mobileBridge'
 
@@ -146,15 +147,9 @@ export async function fetchAuthBlob(
   }
 }
 
+/** Generated files are reviewed first (Download / Hide / Delete) via the preview gate. */
 function triggerBlobDownload(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.append(link)
-  link.click()
-  link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  deliverBlob(blob, filename)
 }
 
 export async function downloadAuthFile(path: string, fallbackFilename?: string): Promise<void> {
@@ -218,7 +213,7 @@ export async function openAuthFile(path: string, fallbackFilename?: string): Pro
   const mime = (contentType || blob.type || '').split(';')[0]!.trim().toLowerCase()
   const safeInline = SAFE_INLINE_MIMES.has(mime) && !UNSAFE_INLINE_EXT_RE.test(filename)
   if (!safeInline) {
-    triggerBlobDownload(new Blob([blob], { type: 'application/octet-stream' }), filename)
+    saveBlobNow(new Blob([blob], { type: 'application/octet-stream' }), filename)
     return
   }
   const safeBlob = new Blob([blob], { type: mime })
@@ -226,7 +221,7 @@ export async function openAuthFile(path: string, fallbackFilename?: string): Pro
   const win = window.open(url, '_blank', 'noopener,noreferrer')
   if (!win) {
     URL.revokeObjectURL(url)
-    triggerBlobDownload(safeBlob, filename)
+    saveBlobNow(safeBlob, filename)
   } else {
     window.setTimeout(() => URL.revokeObjectURL(url), 120_000)
   }

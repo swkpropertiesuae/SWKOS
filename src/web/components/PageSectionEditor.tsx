@@ -24,6 +24,7 @@ import { get, put } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
 import { Modal } from '../ui/kit'
+import { deliverBlob } from '../lib/previewGate'
 
 export const TOGGLE_SWK_PAGE_EDIT = 'swk:toggle-page-edit'
 
@@ -190,14 +191,7 @@ function BlockRenderer({
       .map(r => r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
       .join('\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${slugKey(block.title || 'sheet') || 'sheet'}.csv`
-    document.body.append(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 4000)
+    deliverBlob(blob, `${slugKey(block.title || 'sheet') || 'sheet'}.csv`)
   }
 
   return (

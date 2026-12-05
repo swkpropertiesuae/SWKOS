@@ -66,6 +66,7 @@ const NewInvoicePage = lazy(() => import('./pages/NewInvoicePage').then(m => ({ 
 
 // SWK real-estate modules (code-split)
 const MarketPage = lazy(() => import('./pages/swk/MarketPage'))
+const ColdCallingPage = lazy(() => import('./pages/swk/ColdCallingPage'))
 const ToolkitPage = lazy(() => import('./pages/swk/ToolkitPage'))
 const ListingsStudio = lazy(() => import('./pages/swk/ListingsStudio'))
 const OffPlanPage = lazy(() => import('./pages/swk/OffPlanPage'))
@@ -309,6 +310,7 @@ export default function App() {
           <Route path="/website" element={<Guard module="website"><WebsiteStudioPage /></Guard>} />
           <Route path="/workspaces" element={<Workspaces />} />
           <Route path="/market" element={<MarketPage />} />
+          <Route path="/cold-calling" element={<ColdCallingPage />} />
           <Route path="/dld-import" element={<Guard module="properties"><DldImportPage /></Guard>} />
           <Route path="/toolkit" element={<ToolkitPage />} />
           <Route path="/listings" element={<Guard module="properties"><ListingsStudio /></Guard>} />

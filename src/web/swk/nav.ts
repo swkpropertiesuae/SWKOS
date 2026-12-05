@@ -177,7 +177,7 @@ export const SWK_NAV: NavSection[] = [
     key: 'dashboard',
     label: 'Internal Dashboard',
     items: [
-      { label: 'Business dashboard', to: '/dashboard', icon: LayoutDashboard, module: 'dashboard', desc: 'Cash, revenue, deals by stage, tasks and alerts' },
+      { label: 'Company dashboard', to: '/dashboard', icon: LayoutDashboard, module: 'dashboard', desc: 'Whole company: money, deals by department, pipeline and alerts' },
       { label: 'Market Pulse', to: '/market', icon: LineChart, desc: 'Area prices, rents, yields and DLD transactions' },
       { label: 'DLD Import', to: '/dld-import', icon: FileSpreadsheet, module: 'properties', desc: 'Add transactions from the DLD open-data file' },
       { label: 'Reports', to: '/reports', icon: BarChart3, module: 'reports', desc: 'Sales, finance and team reports to view or export' },
@@ -199,6 +199,7 @@ export const SWK_NAV: NavSection[] = [
     label: 'CRM',
     items: [
       { label: 'Leads & Enquiries', to: '/e/leads', icon: UserPlus, module: 'crm', desc: 'Daily enquiries, routing & assigned clients' },
+      { label: 'Cold Calling Sheet', to: '/cold-calling', icon: PhoneCall, module: 'crm', desc: 'Call lists, remarks, follow-ups and leads made' },
       { label: 'Contacts & Clients', to: '/e/parties', icon: Users, module: 'crm', desc: 'Buyers, sellers, landlords & tenants' },
       { label: 'Property vault', to: '/crm-vault', icon: ShieldCheck, module: 'admin', desc: 'Private owner database; hand out leads with numbers hidden' },
       { label: 'My deals', to: '/my-deals', icon: Briefcase, desc: 'Deals given to me; call without seeing the number' },
@@ -252,6 +253,7 @@ export const SWK_NAV: NavSection[] = [
     key: 'finance',
     label: 'ERP · Accounts',
     items: [
+      { label: 'Expense sheet', to: '/e/expenses', icon: Wallet, module: 'finance', desc: 'Staff and company expenses, month by month' },
       { label: 'Tax Invoices', to: '/e/invoices', icon: Receipt, module: 'finance', desc: 'Client VAT invoices & PINT AE' },
       { label: 'Invoice designer', to: '/invoice-designer', icon: ReceiptText, module: 'finance', desc: 'Custom UAE tax invoice with VAT, IBAN, SWIFT and IFSC — preview & save' },
       { label: 'Receipts', to: '/e/receipts', icon: HandCoins, module: 'finance', desc: 'Confirmed bank receipts' },
@@ -460,7 +462,7 @@ export const APP_META: Record<string, { blurb: string; icon: LucideIcon; tone: A
   phone: { blurb: 'Office phone extension and private-number calling', icon: PhoneCall, tone: 'dune' },
   shabib_corner: { blurb: 'Owner Home, decisions, private deals and combined accounts', icon: Crown, tone: 'champ' },
   command: { blurb: 'Who is in, deals by stage, tasks, alerts and field visits', icon: Radio, tone: 'navy' },
-  dashboard: { blurb: 'Cash, revenue, deals by stage, Market Pulse and DLD', icon: Gauge, tone: 'ocean' },
+  dashboard: { blurb: 'Company dashboard, Market Pulse, DLD and reports', icon: Gauge, tone: 'ocean' },
   master_log: { blurb: 'Developers, areas, projects and branches; changes need Owner approval', icon: Database, tone: 'champ' },
   pipeline: { blurb: 'Every deal by stage, portals, launches and listing studio', icon: KanbanSquare, tone: 'oasis' },
   clients: { blurb: 'Leads, clients, property vault, WhatsApp and follow-ups', icon: UsersRound, tone: 'oasis' },

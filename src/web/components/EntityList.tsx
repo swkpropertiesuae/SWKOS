@@ -191,7 +191,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
               </tr></thead>
               <tbody>
                 {rows.map(r => (
-                  <tr key={r.id} className={lockedRows ? undefined : 'clickable'} onClick={() => open(r)}>
+                  <tr key={r.id} className={[lockedRows ? '' : 'clickable', followUpTone(r)].filter(Boolean).join(' ') || undefined} onClick={() => open(r)}>
                     <td onClick={e => e.stopPropagation()}><input type="checkbox" aria-label="Select row" checked={selected.has(r.id)} onChange={e => setSelected(s => { const n = new Set(s); e.target.checked ? n.add(r.id) : n.delete(r.id); return n })} /></td>
                     {cols.map((f, i) => isCustomCol(f) ? <td key={f.name} className={['money', 'number', 'int', 'percent'].includes(f.type) ? 'num' : ''}><CellValue f={f} rec={cellRec(r, f)} /></td> : <td key={f.name} className={['money', 'number', 'int', 'percent'].includes(f.type) ? 'num' : ''}>{i === 0 ? (lockedRows ? <CellValue f={f} rec={r} statusField={def.statusField} /> : <Link to={recordPath(entity, r.id)} className="link" onClick={e => e.stopPropagation()}><CellValue f={f} rec={r} statusField={def.statusField} /></Link>) : canInline(f) && can(def.module, 'edit') && !def.readonlyApi && !lockedRows ? <InlineCell entity={entity} f={f} rec={r} statusField={def.statusField} onSaved={refresh} /> : <CellValue f={f} rec={r} statusField={def.statusField} />}</td>)}
                     {isTasks && (
@@ -465,4 +465,13 @@ function SavedViews({ storageKey, current, onApply }: { storageKey: string; curr
       )}
     </div>
   )
+}
+
+// Rows with a follow-up date today or earlier stand out (leads, cold calls). Closed rows stay plain.
+const CLOSED_STATUSES = new Set(['Converted', 'Unqualified', 'Interested - Lead Generated', 'Not Interested / DNC', 'Cancelled'])
+function followUpTone(r: Record<string, any>): string {
+  const d = String(r.next_follow_up || r.follow_up_date || '').slice(0, 10)
+  if (!d || CLOSED_STATUSES.has(String(r.status ?? ''))) return ''
+  const today = new Date(Date.now() + 4 * 3600_000).toISOString().slice(0, 10)
+  return d < today ? 'swk-row-overdue' : d === today ? 'swk-row-due' : ''
 }

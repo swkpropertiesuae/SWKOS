@@ -81,7 +81,9 @@ export function EntityRecordPage() {
   const [followUpOpen, setFollowUpOpen] = useState(false)
   const [dialog, setDialog] = useState<{ name: string; props: any } | null>(null)
   const isPhone = useIsPhone()
-  useEffect(() => { setTab('details') }, [entity, id])
+  const [sp] = useSearchParams()
+  const wantTab = sp.get('tab')
+  useEffect(() => { setTab(wantTab || 'details') }, [entity, id, wantTab])
   if (entity === 'doc_templates' && !canAccessDocumentTemplates(me)) {
     return <ErrorBox error={new Error('Document Templates are restricted strictly to Owner, Admin, HR, and Office Admin.')} />
   }

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
-import { ArrowRight, LayoutDashboard, MessagesSquare, QrCode, Search, ShieldCheck, X, type LucideIcon } from 'lucide-react'
+import { ArrowRight, CalendarCheck, KanbanSquare, LayoutDashboard, MessagesSquare, QrCode, Search, ShieldCheck, UserPlus, Wallet, X, type LucideIcon } from 'lucide-react'
 import { NumberTicker } from './ui/NumberTicker'
 import { cls } from '../lib/format'
 import { preloadRoute } from '../lib/prefetch'
@@ -13,6 +13,7 @@ import { preloadRoute } from '../lib/prefetch'
 export type PhoneHomeStat = { label: string; value: number | string }
 
 export function PhoneHomeHero(props: {
+  showWork?: boolean
   greeting: string
   dateLabel: string
   stats: PhoneHomeStat[]
@@ -38,6 +39,15 @@ export function PhoneHomeHero(props: {
     { key: 'dash', label: props.dashboardLabel, to: props.dashboardTo, icon: LayoutDashboard },
     { key: 'search', label: 'Find', to: '/utilities/search', icon: Search },
   ]
+  // Second row: coloured app tiles for the daily pipeline (staff only).
+  const work = props.showWork
+    ? [
+        { key: 'deals', label: 'Deals', to: '/pipeline', icon: KanbanSquare, tint: 'blue' },
+        { key: 'leads', label: 'Leads', to: '/e/leads', icon: UserPlus, tint: 'green' },
+        { key: 'viewings', label: 'Viewings', to: '/e/viewings', icon: CalendarCheck, tint: 'orange' },
+        { key: 'expenses', label: 'Expenses', to: '/e/expenses', icon: Wallet, tint: 'purple' },
+      ]
+    : []
 
   return (
     <section className="swk-phome" aria-label="Today">
@@ -83,6 +93,19 @@ export function PhoneHomeHero(props: {
           </motion.div>
         ))}
       </div>
+
+      {work.length > 0 && (
+        <div className="swk-phome-actions swk-phome-work">
+          {work.map((a, i) => (
+            <motion.div key={a.key} {...rise(i + 2)}>
+              <Link to={a.to} className="swk-phome-action" onTouchStart={() => preloadRoute(a.to)} data-haptic>
+                <span className={cls('swk-phome-action-icon swk-app-tile', a.tint)}><a.icon size={22} strokeWidth={2} /></span>
+                <span className="swk-phome-action-label">{a.label}</span>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+      )}
 
       {props.carryOn && (
         <motion.div {...rise(5)}>

@@ -60,6 +60,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { deliverBlob } from "../../lib/previewGate";
 
 /* =========================================================================
    Corbel, SWK edition: the brokerage dashboard for a UAE real estate company.
@@ -1231,10 +1232,7 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
     ];
     const csv = rows.map((row) => row.map((c) => (/[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : String(c))).join(",")).join("\n");
     try {
-      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-      const a = document.createElement("a");
-      a.href = url; a.download = `swk-brokerage-${label}-${YEAR}.csv`; a.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      deliverBlob(new Blob([csv], { type: "text/csv" }), `swk-brokerage-${label}-${YEAR}.csv`);
     } catch { /* a sandboxed preview may block downloads: the toast still confirms */ }
     setExported(true);
     window.setTimeout(() => setExported(false), 1600);

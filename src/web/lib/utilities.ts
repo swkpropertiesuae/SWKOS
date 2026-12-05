@@ -1,3 +1,4 @@
+import { deliverBlob } from './previewGate'
 import { ApiError, buildClientHeaders, getFetchCredentials, resolveApiUrl } from './api'
 
 /** Extract filename from Content-Disposition header when present. */
@@ -18,15 +19,7 @@ export function filenameFromDisposition(header: string | null, fallback: string)
 
 /** Trigger a browser download from an in-memory Blob or byte array. */
 export function saveClientBlob(data: BlobPart, filename: string, mimeType: string): void {
-  const blob = data instanceof Blob ? data : new Blob([data], { type: mimeType })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 2500)
+  deliverBlob(data instanceof Blob ? data : new Blob([data], { type: mimeType }), filename)
 }
 
 /** Decode a base64 string into a Blob and trigger download. */

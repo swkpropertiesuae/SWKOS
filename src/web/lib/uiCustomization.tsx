@@ -281,8 +281,8 @@ function applyDomCustomTheme(prefs: UiCustomization, active: boolean, dockPos: D
   set('--ring', colors.highlightColor)
   set('--radius', `${layout.cardRadiusPx}px`)
   set('--swk-card-radius', `${layout.cardRadiusPx}px`)
-  set('--font-sans', fontStackFor(typography.bodyFont, 'plus-jakarta'))
-  set('--font-display', fontStackFor(typography.headingFont, 'plus-jakarta'))
+  set('--font-sans', fontStackFor(typography.bodyFont, 'geist'))
+  set('--font-display', fontStackFor(typography.headingFont, 'geist'))
   set('--font-mono', fontStackFor(typography.monoFont, 'ibm-plex-mono'))
 
   set('--swk-ui-bg-image', bgImage)

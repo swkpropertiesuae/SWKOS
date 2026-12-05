@@ -112,6 +112,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         objectSrc: ["'none'"],
         frameSrc: [
           "'self'",
+          'blob:',
           'https://www.youtube.com',
           'https://www.youtube-nocookie.com',
           'https://player.vimeo.com',
