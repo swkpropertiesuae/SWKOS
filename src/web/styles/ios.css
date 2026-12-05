@@ -260,6 +260,13 @@ html.dark {
   .swk-app-tile.green { --tile: linear-gradient(180deg, #40d06a, #1e9e46); }
   .swk-app-tile.orange { --tile: linear-gradient(180deg, #ffad3b, #f07a10); }
   .swk-app-tile.purple { --tile: linear-gradient(180deg, #a67bff, #7140e0); }
+  .swk-app-tile.pink { --tile: linear-gradient(180deg, #ff6b9a, #e0336b); }
+  .swk-app-tile.teal { --tile: linear-gradient(180deg, #3fd3d0, #0f9fa8); }
+  .swk-app-tile.indigo { --tile: linear-gradient(180deg, #6f7bff, #4146d6); }
+  .swk-app-card { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+  .swk-app-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.28); }
+  .swk-app-card:active { transform: scale(0.97); }
+  @media (prefers-reduced-motion: reduce) { .swk-app-card, .swk-app-card:hover, .swk-app-card:active { transform: none; } }
   .swk-app-tile,
   .swk-phome-action:active .swk-app-tile {
     background: var(--tile);

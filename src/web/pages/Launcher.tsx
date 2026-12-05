@@ -1,4 +1,4 @@
-import { HomeBoard } from '../components/HomeBoard'
+import { HomeBoard, HomeTeam } from '../components/HomeBoard'
 import { MyWarningsBanner } from './swk/MyWarningsPage'
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -60,7 +60,6 @@ import { PhoneHomeHero } from '../components/PhoneHomeHero'
 import { TOGGLE_SWK_PAGE_EDIT } from '../components/PageSectionEditor'
 import { Modal } from '../ui/kit'
 import { BRAND } from '@/lib/brand'
-import { StartHereCard } from '../components/StartHereCard'
 import { toggleGuideMode, useGuideMode, type RoleProfile } from '../lib/guide'
 
 let entrancePlayed = false
@@ -179,6 +178,9 @@ type DisplayApp = Omit<LauncherApp, 'tone'> & {
 }
 
 /** Corporate Executive Launcher Tile (14px architectural card, 42px icon tile, inline Pin/Star/Edit controls) */
+const TILE_COLORS = ['blue', 'green', 'orange', 'purple', 'pink', 'teal', 'indigo'] as const
+const tileColor = (key: string) => TILE_COLORS[[...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TILE_COLORS.length]
+
 function AppCard({
   app,
   badge,
@@ -230,19 +232,19 @@ function AppCard({
         onMouseEnter={() => preloadRoute(app.landing)}
         onFocus={() => preloadRoute(app.landing)}
         data-tone={app.tone ?? 'navy'}
-        className={`swk-tone swk-tint-card swk-app-card flex h-full items-center gap-3.5 p-4 pr-12 no-underline ${highlighted ? 'swk-ui-highlighted' : ''}`}
+        className={`swk-tone swk-tint-card swk-app-card flex h-full flex-col items-center justify-center gap-2.5 px-3 py-5 text-center no-underline ${highlighted ? 'swk-ui-highlighted' : ''}`}
       >
         {editMode && canCustomise && (
           <span className="relative z-10 text-muted cursor-grab shrink-0" title="Drag to reorder">
             <GripVertical size={15} />
           </span>
         )}
-        <div className="swk-tone-icon relative z-10 flex size-[42px] shrink-0 items-center justify-center rounded-[10px] transition-colors duration-200">
-          <app.icon size={19} strokeWidth={1.8} />
+        <div className={`swk-app-tile ${tileColor(app.key)} relative z-10 flex size-[54px] shrink-0 items-center justify-center rounded-[16px] transition-transform duration-200 group-hover:-translate-y-0.5`}>
+          <app.icon size={24} strokeWidth={1.9} />
         </div>
 
-        <span className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-center gap-1.5">
+        <span className="relative z-10 flex min-w-0 max-w-full flex-col gap-0.5">
+          <span className="flex items-center justify-center gap-1.5">
             <span className="truncate font-display text-[14.5px] font-semibold tracking-[-0.015em] text-ink">
               {app.label}
             </span>
@@ -263,13 +265,6 @@ function AppCard({
             )}
             {badge}
           </span>
-          <span className="line-clamp-1 text-[12px] text-muted">{app.blurb}</span>
-          {app.items.length > 1 && (
-            <span className="swk-tone-ink mt-0.5 inline-flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em]">
-              <span className="swk-tone-bar inline-block size-[4px] rounded-[1px]" aria-hidden />
-              {app.items.length} screens
-            </span>
-          )}
         </span>
       </Link>
 
@@ -316,7 +311,7 @@ function AppCard({
           )}
         </div>
       ) : (
-        <div className="absolute right-2.5 top-1/2 z-20 -translate-y-1/2 flex flex-col items-center gap-1">
+        <div className="absolute right-2 top-2 z-20 flex flex-col items-center gap-1">
           <button
             type="button"
             onClick={onTogglePin}
@@ -640,9 +635,6 @@ export function Launcher() {
                   {greeting()}
                   {firstName ? `, ${firstName}` : ''}
                 </h1>
-                <p className="mt-1.5 mb-0 text-[13.5px] text-white/75 leading-relaxed">
-                  Pick a workspace, manage today&apos;s assigned tasks, or search for any screen.
-                </p>
               </div>
               <span className="flex flex-wrap items-center gap-2 shrink-0">
               <button
@@ -836,7 +828,6 @@ export function Launcher() {
       )}
 
       {/* ============================================================ 2. TODAY'S BOARD & STICKY WALL */}
-      {!needle && isStaff && <StartHereCard role={role} />}
       <MyWarningsBanner />
       {!needle && <HomeBoard />}
 
@@ -926,7 +917,7 @@ export function Launcher() {
           {/* Exact `section[aria-label="Apps"]` contract preserved for CI */}
           <motion.section
             aria-label="Apps"
-            className="swk-apps-grid grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            className="swk-apps-grid grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6"
             variants={container}
             initial={animate || needle ? 'hidden' : false}
             animate="show"
@@ -1032,84 +1023,38 @@ export function Launcher() {
         </section>
       )}
 
-      {/* ============================================================ 5. SWK CORE SUITE */}
+      {/* ============================================================ 5. SWK CORE SUITE (compact) */}
       {shownSuiteApps.length > 0 && (
-        <TonePanel
-          ariaLabel="SWK Core Suite"
-          tone="navy"
-          icon={<MessagesSquare size={17} />}
-          eyebrow="Communications & Productivity"
-          title="SWK Inside · SWK Work · SWK Phone"
-          actions={
-            <span className="swk-tone-chip inline-flex items-center gap-2 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em]">
-              <LiveStatusDot /> Dedicated SWK Suite
-            </span>
-          }
-        >
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
-            {shownSuiteApps.map(app => {
-              const m = CORE_SUITE_META[app.key]
-              if (!m) return null
-              const SuiteIcon = m.icon
-              const suiteHighlighted = uiCustom.prefs.pinning.highlightedAppKeys.includes(app.key)
-              const statusText =
-                app.key === 'messages'
-                  ? unread > 0
-                    ? `${unread} unread message${unread === 1 ? '' : 's'}`
-                    : 'Encrypted Team Messenger'
-                  : app.key === 'work'
-                    ? Number(kpis.my_tasks ?? 0) > 0
-                      ? `${kpis.my_tasks} open task${Number(kpis.my_tasks) === 1 ? '' : 's'}`
-                      : `${app.items.length} execution tools`
-                    : sipSnap.configured
-                      ? `Ext ${sipSnap.extensionNo} · ${sipSnap.registration === 'registered' ? 'Online' : 'Ready'}`
-                      : 'WebRTC SIP & Masked Vault'
-              return (
-                <Link
-                  key={app.key}
-                  to={app.landing}
-                  data-tone={app.key === 'messages' ? 'emerald' : app.key === 'work' ? 'navy' : 'gold'}
-                  className={`swk-tone swk-tint-card group flex flex-col justify-between gap-4 p-5 no-underline ${
-                    suiteHighlighted ? 'swk-ui-highlighted' : ''
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="swk-tone-icon flex size-[44px] shrink-0 items-center justify-center rounded-full">
-                      <SuiteIcon size={18} strokeWidth={1.8} />
-                    </span>
-                    <span className="swk-tone-chip inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10.5px] font-semibold">
-                      {app.key === 'messages' && unread > 0 && <span className="swk-tone-bar size-1.5 rounded-full" />}
-                      {statusText}
-                    </span>
-                  </div>
-
-                  <div>
-                    <div className="swk-tone-ink text-[10px] font-semibold uppercase tracking-[0.1em]">
-                      {m.eyebrow}
-                    </div>
-                    <h3 className="m-0 mt-1 text-[16.5px] font-semibold tracking-[-0.02em] text-ink">
-                      {m.brandName}
-                    </h3>
-                    <p className="m-0 mt-1 text-[12.5px] leading-relaxed text-body">
-                      {m.tagline}
-                    </p>
-                  </div>
-
-                  <div className="pt-2.5 border-t border-line flex items-center justify-between text-[12px] font-semibold text-ink">
-                    <span>{m.ctaLabel}</span>
-                    <span className="swk-tone-icon inline-flex size-7 items-center justify-center rounded-full">
-                      <ArrowRight size={13} />
-                    </span>
-                  </div>
-                </Link>
-              )
-            })}
-          </div>
-        </TonePanel>
+        <section aria-label="SWK Core Suite" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {shownSuiteApps.map(app => {
+            const m = CORE_SUITE_META[app.key]
+            if (!m) return null
+            const SuiteIcon = m.icon
+            const statusText =
+              app.key === 'messages'
+                ? unread > 0 ? `${unread} unread` : 'Team messenger'
+                : app.key === 'work'
+                  ? Number(kpis.my_tasks ?? 0) > 0 ? `${kpis.my_tasks} open tasks` : 'Tasks & projects'
+                  : sipSnap.configured ? `Ext ${sipSnap.extensionNo}` : 'Calls'
+            return (
+              <Link key={app.key} to={app.landing} onMouseEnter={() => preloadRoute(app.landing)} data-tone={app.key === 'messages' ? 'emerald' : app.key === 'work' ? 'navy' : 'gold'} className="swk-tone swk-tint-card group flex items-center gap-3 p-4 no-underline">
+                <span className="swk-tone-icon grid size-[42px] shrink-0 place-items-center rounded-[12px]"><SuiteIcon size={18} strokeWidth={1.8} /></span>
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate text-[14.5px] font-semibold tracking-[-0.015em] text-ink">{m.brandName}</b>
+                  <span className="block truncate text-[12px] text-muted">{statusText}</span>
+                </span>
+                <ArrowRight size={14} className="shrink-0 text-muted group-hover:text-ink" />
+              </Link>
+            )
+          })}
+        </section>
       )}
 
       {/* Expense sheet at the bottom of Home (BETTERWAYOS parity) */}
       {isStaff && !restricted && !query && <HomeExpenseSheet />}
+
+      {/* Team by department, last on Home */}
+      {isStaff && !needle && <HomeTeam />}
 
       {/* ============================================================ ADD CUSTOM MODULE MODAL */}
       {addModalOpen && (
