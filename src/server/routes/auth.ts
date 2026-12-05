@@ -151,9 +151,16 @@ export default async function (app: FastifyInstance) {
             existingDev.id,
           )
         } else {
-          const totalDevs = q.val<number>(`SELECT COUNT(*) FROM staff_devices WHERE user_id = ?`, user.id) ?? 0
-          if (totalDevs >= 10) {
-            throw new HttpError(403, 'Maximum registered mobile devices reached for this account. Ask an administrator to remove an old device.')
+          // Reinstalls and app-data resets mint new device ids, so a full list must not lock the person out
+          // (an admin locked out cannot clean it up). Retire the least recently used devices; blocked or revoked
+          // rows stay as the security record and do not count.
+          const live = q.all<{ id: number; device_id: string }>(
+            `SELECT id, device_id FROM staff_devices WHERE user_id = ? AND status <> 'Blocked' AND revoked_at IS NULL ORDER BY last_seen ASC, id ASC`,
+            user.id,
+          )
+          for (const old of live.slice(0, Math.max(0, live.length - 9))) {
+            q.run(`DELETE FROM sessions WHERE user_id = ? AND device_id = ?`, user.id, old.device_id)
+            q.run(`DELETE FROM staff_devices WHERE id = ?`, old.id)
           }
           deviceStatus = selfApprove ? 'Approved' : 'Pending'
           q.run(

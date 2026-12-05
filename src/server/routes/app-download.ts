@@ -1,8 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import fs from 'node:fs'
 import path from 'node:path'
-import { pipeline } from 'node:stream/promises'
-import { Readable } from 'node:stream'
 import { config } from '../config'
 import { HttpError } from '../util'
 
@@ -49,10 +47,12 @@ async function ensureFile(m: Meta): Promise<string> {
   inflight ??= (async () => {
     fs.mkdirSync(appDir(), { recursive: true })
     const res = await fetch(m.url, { redirect: 'follow', signal: AbortSignal.timeout(180_000) })
-    if (!res.ok || !res.body) throw new HttpError(502, 'Could not fetch the app file. Try again in a minute.')
+    if (!res.ok) throw new HttpError(502, 'Could not fetch the app file. Try again in a minute.')
+    // Buffered on purpose: streaming a large body through Readable.fromWeb hit an undici parser assertion that crashed the process.
+    const buf = Buffer.from(await res.arrayBuffer())
+    if (buf.length !== m.size) throw new HttpError(502, 'The app file was incomplete. Try again.')
     const tmp = `${file}.part`
-    await pipeline(Readable.fromWeb(res.body as any), fs.createWriteStream(tmp))
-    if (fs.statSync(tmp).size !== m.size) { fs.rmSync(tmp, { force: true }); throw new HttpError(502, 'The app file was incomplete. Try again.') }
+    fs.writeFileSync(tmp, buf)
     fs.renameSync(tmp, file)
     // Remove older builds.
     for (const f of fs.readdirSync(appDir())) if (f.endsWith('.apk') && path.join(appDir(), f) !== file) fs.rmSync(path.join(appDir(), f), { force: true })
