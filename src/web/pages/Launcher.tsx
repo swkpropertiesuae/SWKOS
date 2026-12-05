@@ -59,6 +59,8 @@ import { PhoneHomeHero } from '../components/PhoneHomeHero'
 import { TOGGLE_SWK_PAGE_EDIT } from '../components/PageSectionEditor'
 import { Modal } from '../ui/kit'
 import { BRAND } from '@/lib/brand'
+import { StartHereCard } from '../components/StartHereCard'
+import { toggleGuideMode, useGuideMode, type RoleProfile } from '../lib/guide'
 
 let entrancePlayed = false
 
@@ -371,6 +373,7 @@ export function Launcher() {
   const [cat, setCat] = useState('all')
   const isStaff = Boolean(me?.id && !me?.party_id)
   const restricted = isRestrictedStaffUser(me)
+  const guideOn = useGuideMode()
   const canCustomise = Boolean(meta?.canCustomise)
 
   // God-Level Module Customiser state
@@ -570,6 +573,20 @@ export function Launcher() {
     dashQ.data?.role_profile === 'owner' ? (dashQ.data?.role_data?.governance?.owner_decisions ?? null) : null
   const viewingCount = Number(kpis.viewings_week ?? 0)
   const offerCount = Number(kpis.offers_pending ?? 0)
+  const role: RoleProfile = restricted ? 'restricted' : ((dashQ.data?.role_profile as RoleProfile) || 'agent')
+  const heroTiles: { label: string; value: number | string; hint: string; to: string }[] = restricted
+    ? [
+        { label: 'Unread', value: unread, hint: 'SWK Inside messages', to: '/chat' },
+        { label: 'My apps', value: apps.length, hint: 'Screens you can open', to: '/home' },
+      ]
+    : [
+        { label: 'Leads today', value: leadCount, hint: 'New enquiries', to: '/e/leads' },
+        { label: 'Viewings 7 days', value: viewingCount, hint: 'Booked this week', to: '/e/viewings' },
+        { label: 'Offers', value: offerCount, hint: 'Waiting for an answer', to: '/e/offers' },
+        ownerDecisions
+          ? { label: 'Decisions', value: ownerDecisions.total, hint: 'Waiting for you', to: ownerDecisionLink(ownerDecisions) }
+          : { label: 'Unread', value: unread, hint: 'SWK Inside messages', to: '/chat' },
+      ]
 
   const container = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : 0.015, delayChildren: 0.01 } } }
   const rise = { hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 6 }, show: { opacity: 1, y: 0, transition: { duration: 0.2, ease: SWISS_EASE } } }
@@ -624,6 +641,15 @@ export function Launcher() {
                   Pick a workspace, manage today&apos;s assigned tasks, or search for any screen.
                 </p>
               </div>
+              <span className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={toggleGuideMode}
+                aria-pressed={guideOn}
+                className={`inline-flex items-center gap-1.5 rounded-[9px] border px-4 py-2 text-xs font-bold transition cursor-pointer ${guideOn ? 'border-[#c8a870] bg-[#c8a870] text-[#111824]' : 'border-white/20 bg-white/8 text-white/90 hover:bg-white/16'}`}
+              >
+                ? Guide {guideOn ? 'ON' : 'OFF'}
+              </button>
               <Link
                 to={lastVisit ? lastVisit.to : restricted ? '/my-deals' : '/pipeline'}
                 onMouseEnter={() => preloadRoute(lastVisit ? lastVisit.to : restricted ? '/my-deals' : '/pipeline')}
@@ -631,6 +657,17 @@ export function Launcher() {
               >
                 <KanbanSquare size={14} /> {lastVisit ? lastVisit.label : restricted ? 'My Deals' : 'Deals Board'} <ArrowUpRight size={13} />
               </Link>
+              </span>
+            </div>
+
+            <div className={`relative z-[1] grid gap-2.5 grid-cols-2 ${heroTiles.length > 2 ? 'xl:grid-cols-4' : ''}`}>
+              {heroTiles.map(t => (
+                <Link key={t.label} to={t.to} onMouseEnter={() => preloadRoute(t.to)} className="group rounded-[12px] border border-white/14 bg-white/[0.06] px-3.5 py-3 no-underline transition hover:bg-white/12 hover:border-[#c8a870]/50">
+                  <span className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.1em] text-[#e6d5b8]">{t.label}<ArrowUpRight size={12} className="opacity-60 group-hover:opacity-100" /></span>
+                  <span className="mt-1 block font-mono text-[24px] font-semibold tabular-nums leading-none text-white">{t.value}</span>
+                  <span className="mt-1 block truncate text-[11px] text-white/60">{t.hint}</span>
+                </Link>
+              ))}
             </div>
 
             <div className="relative z-[1] space-y-3">
@@ -740,26 +777,22 @@ export function Launcher() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
-              {(restricted
-                ? [
-                    { label: 'Unread', value: unread },
-                    { label: 'Apps', value: apps.length },
-                    { label: 'Zone', value: 'GST +4' },
-                  ]
-                : [
-                    { label: 'Leads Today', value: leadCount },
-                    { label: 'Viewings 7d', value: viewingCount },
-                    { label: 'Offers', value: offerCount },
-                  ]
-              ).map(s => (
-                <div key={s.label} className="swk-tint-row p-3 rounded-[10px]">
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted">{s.label}</div>
-                  <div className="mt-1 font-mono text-[20px] font-semibold tabular-nums leading-none text-ink">
-                    {s.value}
-                  </div>
-                </div>
-              ))}
+            <div className="grid gap-1.5">
+              <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Carry on where you left off</span>
+              {recents.length === 0 ? (
+                <p className="m-0 text-[12.5px] text-muted">Screens you open will appear here, so you can go back in one click.</p>
+              ) : (
+                recents.slice(0, 3).map(r => (
+                  <Link key={r.to} to={r.to} onMouseEnter={() => preloadRoute(r.to)} className="swk-tint-row flex items-center gap-2.5 rounded-[10px] px-3 py-2 no-underline">
+                    <r.icon size={15} className="shrink-0 text-[#9a7b4f]" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[12.5px] font-semibold text-ink">{r.label}</span>
+                      <span className="block truncate text-[11px] text-muted">{r.section}</span>
+                    </span>
+                    <ArrowRight size={13} className="shrink-0 text-ink" />
+                  </Link>
+                ))
+              )}
             </div>
 
             {ownerDecisions && (
@@ -800,6 +833,7 @@ export function Launcher() {
       )}
 
       {/* ============================================================ 2. TODAY'S BOARD & STICKY WALL */}
+      {!needle && isStaff && <StartHereCard role={role} />}
       <MyWarningsBanner />
       {!needle && <HomeBoard />}
 
