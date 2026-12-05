@@ -9,8 +9,8 @@
   --font-display: 'Geist Variable', 'Geist', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
 
   --font-mono: 'Geist Mono Variable', 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --ios-tint: #0a66d6;
-  --ios-tint-soft: rgba(10, 102, 214, 0.1);
+  --ios-tint: #8a6a3b;
+  --ios-tint-soft: rgba(154, 123, 79, 0.14);
 
   --bg: #f2f2f7;
   --background: #f2f2f7;
@@ -60,8 +60,8 @@
 
 :root[data-theme='dark'],
 html.dark {
-  --ios-tint: #3b8eff;
-  --ios-tint-soft: rgba(59, 142, 255, 0.16);
+  --ios-tint: #d9bd8a;
+  --ios-tint-soft: rgba(217, 189, 138, 0.16);
   --bg: #000000;
   --background: #000000;
   --workspace-ground: #000000;
@@ -251,29 +251,31 @@ html.dark {
   .swk-phome-work {
     margin-top: 2px;
   }
-  .swk-app-tile {
-    color: #ffffff;
-    border: 0;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 6px 14px -8px rgba(0, 0, 0, 0.45);
+  .swk-phome-action-icon:not(.swk-app-tile) {
+    color: #8a6a3b;
+    box-shadow: inset 0 0 0 1px rgba(154, 123, 79, 0.22), 0 6px 14px -10px rgba(10, 25, 47, 0.25);
   }
-  .swk-app-tile.blue { --tile: linear-gradient(180deg, #3d8bff, #0a5fd6); }
-  .swk-app-tile.green { --tile: linear-gradient(180deg, #40d06a, #1e9e46); }
-  .swk-app-tile.orange { --tile: linear-gradient(180deg, #ffad3b, #f07a10); }
-  .swk-app-tile.purple { --tile: linear-gradient(180deg, #a67bff, #7140e0); }
-  .swk-app-tile.pink { --tile: linear-gradient(180deg, #ff6b9a, #e0336b); }
-  .swk-app-tile.teal { --tile: linear-gradient(180deg, #3fd3d0, #0f9fa8); }
-  .swk-app-tile.indigo { --tile: linear-gradient(180deg, #6f7bff, #4146d6); }
+  :root[data-theme='dark'] .swk-phome-action-icon:not(.swk-app-tile) { color: #d9bd8a; }
+  /* One brand material for every app icon: SWK navy squircle, bronze line icon, bronze hairline. */
+  .swk-app-tile {
+    color: #e3c993;
+    border: 0;
+    background: linear-gradient(165deg, #1b3052 0%, #0a192f 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      inset 0 0 0 1px rgba(200, 168, 112, 0.3),
+      0 8px 16px -10px rgba(10, 25, 47, 0.55);
+  }
+  :root[data-theme='dark'] .swk-app-tile {
+    background: linear-gradient(165deg, #22385c 0%, #111f36 100%);
+  }
+  .swk-phome-action:active .swk-app-tile {
+    filter: brightness(1.12);
+  }
   .swk-app-card { transition: transform 0.18s ease, box-shadow 0.18s ease; }
-  .swk-app-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.28); }
+  .swk-app-card:hover { transform: translateY(-2px); border-color: rgba(154, 123, 79, 0.45); box-shadow: 0 12px 26px -16px rgba(10, 25, 47, 0.35); }
   .swk-app-card:active { transform: scale(0.97); }
   @media (prefers-reduced-motion: reduce) { .swk-app-card, .swk-app-card:hover, .swk-app-card:active { transform: none; } }
-  .swk-app-tile,
-  .swk-phome-action:active .swk-app-tile {
-    background: var(--tile);
-  }
-  .swk-phome-action:active .swk-app-tile {
-    filter: brightness(0.9);
-  }
 }
 
 /* ------------------------------------------------ Follow-up highlighting in lists */

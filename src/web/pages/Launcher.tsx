@@ -178,9 +178,6 @@ type DisplayApp = Omit<LauncherApp, 'tone'> & {
 }
 
 /** Corporate Executive Launcher Tile (14px architectural card, 42px icon tile, inline Pin/Star/Edit controls) */
-const TILE_COLORS = ['blue', 'green', 'orange', 'purple', 'pink', 'teal', 'indigo'] as const
-const tileColor = (key: string) => TILE_COLORS[[...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TILE_COLORS.length]
-
 function AppCard({
   app,
   badge,
@@ -239,8 +236,8 @@ function AppCard({
             <GripVertical size={15} />
           </span>
         )}
-        <div className={`swk-app-tile ${tileColor(app.key)} relative z-10 flex size-[54px] shrink-0 items-center justify-center rounded-[16px] transition-transform duration-200 group-hover:-translate-y-0.5`}>
-          <app.icon size={24} strokeWidth={1.9} />
+        <div className={`swk-app-tile relative z-10 flex size-[54px] shrink-0 items-center justify-center rounded-[16px] transition-transform duration-200 group-hover:-translate-y-0.5`}>
+          <app.icon size={23} strokeWidth={1.6} />
         </div>
 
         <span className="relative z-10 flex min-w-0 max-w-full flex-col gap-0.5">
@@ -867,10 +864,7 @@ export function Launcher() {
           <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <div>
-                <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted">
-                  {modStore.eyebrow || 'Sections'}
-                </div>
-                <h2 className="m-0 mt-0.5 text-[18px] font-semibold tracking-[-0.025em] text-ink">
+                <h2 className="m-0 text-[18px] font-semibold tracking-[-0.025em] text-ink">
                   {needle ? 'Matching sections' : cat === 'all' ? (modStore.heading || 'All sections') : activeCat.label}
                 </h2>
               </div>
@@ -1038,7 +1032,7 @@ export function Launcher() {
                   : sipSnap.configured ? `Ext ${sipSnap.extensionNo}` : 'Calls'
             return (
               <Link key={app.key} to={app.landing} onMouseEnter={() => preloadRoute(app.landing)} data-tone={app.key === 'messages' ? 'emerald' : app.key === 'work' ? 'navy' : 'gold'} className="swk-tone swk-tint-card group flex items-center gap-3 p-4 no-underline">
-                <span className="swk-tone-icon grid size-[42px] shrink-0 place-items-center rounded-[12px]"><SuiteIcon size={18} strokeWidth={1.8} /></span>
+                <span className="swk-app-tile grid size-[42px] shrink-0 place-items-center rounded-[12px]"><SuiteIcon size={18} strokeWidth={1.6} /></span>
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-[14.5px] font-semibold tracking-[-0.015em] text-ink">{m.brandName}</b>
                   <span className="block truncate text-[12px] text-muted">{statusText}</span>
