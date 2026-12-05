@@ -598,6 +598,7 @@ export function Launcher() {
       {/* ============================================================ 1. PHONE HERO OR DESKTOP 12-COL SPLIT HERO */}
       {isPhone ? (
         <PhoneHomeHero
+          showWork={isStaff && !restricted}
           greeting={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
           dateLabel={todayLabel()}
           stats={restricted

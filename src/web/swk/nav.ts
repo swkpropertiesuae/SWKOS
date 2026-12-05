@@ -199,6 +199,7 @@ export const SWK_NAV: NavSection[] = [
     label: 'CRM',
     items: [
       { label: 'Leads & Enquiries', to: '/e/leads', icon: UserPlus, module: 'crm', desc: 'Daily enquiries, routing & assigned clients' },
+      { label: 'Cold Calling Sheet', to: '/cold-calling', icon: PhoneCall, module: 'crm', desc: 'Call lists, remarks, follow-ups and leads made' },
       { label: 'Contacts & Clients', to: '/e/parties', icon: Users, module: 'crm', desc: 'Buyers, sellers, landlords & tenants' },
       { label: 'Property vault', to: '/crm-vault', icon: ShieldCheck, module: 'admin', desc: 'Private owner database; hand out leads with numbers hidden' },
       { label: 'My deals', to: '/my-deals', icon: Briefcase, desc: 'Deals given to me; call without seeing the number' },

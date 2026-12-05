@@ -1,7 +1,11 @@
 import type { EntityDef } from '../types'
 import { T,TA,I,N,M,P,B,E,PH,S,R,D,DT,U } from '../dsl'
 
-export const LEAD_SOURCES = ['Website', 'Property Finder', 'Bayut', 'Dubizzle', 'Referral', 'Cold call', 'Exhibition / event', 'Email campaign', 'WhatsApp', 'LinkedIn', 'Agent network', 'Existing customer', 'Portal enquiry', 'Inbound call', 'Other']
+export const LEAD_SOURCES = [
+  'Website', 'Property Finder', 'Bayut', 'Dubizzle', 'Referral', 'Cold call', 'Exhibition / event', 'Email campaign', 'WhatsApp', 'LinkedIn', 'Agent network', 'Existing customer', 'Portal enquiry', 'Inbound call',
+  'Instagram', 'Facebook', 'TikTok', 'Snapchat', 'YouTube', 'Google Ads', 'Meta Ads campaign', 'SMS campaign', 'Roadshow', 'Walk-in', 'Signboard / flyer', 'Developer referral', 'Bank / mortgage referral', 'Partner agency (A2A)', 'Old database', 'Other',
+]
+export const COLD_CALL_STATUSES = ['New', 'Interested - Lead Generated', 'Follow-Up Required', 'Callback Later', 'No Answer', 'Not Interested / DNC', 'Cancelled']
 export const MODES = ['Apartment Sale', 'Villa Sale', 'Off-Plan Sale', 'Apartment Lease', 'Villa Lease', 'Commercial Sale', 'Commercial Lease', 'Property Management', 'Land Sale', 'Bulk Deal']
 
 export const crm: EntityDef[] = [
@@ -72,6 +76,19 @@ export const crm: EntityDef[] = [
       N('lead_score', 'Score', { readonly: true, list: true }), S('score_band', 'Heat', ['Hot', 'Warm', 'Cold'], { readonly: true, list: true }),
       DT('sla_due_at', 'First response due', { readonly: true }), DT('first_response_at', 'First response', { readonly: true }), B('in_pool', 'In lead pool', { readonly: true, list: true }), T('routed_by', 'Routed by', { readonly: true }),
       R('converted_party_id', 'Converted to customer', 'parties', { readonly: true }), TA('notes', 'Notes'),
+      D('next_follow_up', 'Next follow-up', { list: true, section: 'Follow-up' }), TA('remarks', 'Remarks (what the client said)', { span: 3 }),
+    ],
+    defaultSort: { field: 'id', dir: 'desc' },
+  },
+  {
+    key: 'cold_calls', label: 'Cold call', plural: 'Cold Calling Sheet', module: 'crm', icon: 'PhoneCall', title: ['contact_name', 'phone'], titleSep: ' – ', statusField: 'status',
+    fields: [
+      PH('phone', 'Phone number', { required: true, list: true, search: true, section: 'Call' }), T('contact_name', 'Contact name', { list: true, search: true }),
+      T('list_name', 'Calling list / source', { list: true, search: true }), S('department_division', 'Department', ['Sales of Off-Plan Projects', 'Secondary Projects', 'Leasing'], { default: 'Sales of Off-Plan Projects', list: true }),
+      S('status', 'Status', COLD_CALL_STATUSES, { default: 'New', list: true }), TA('remarks', 'Remarks', { list: true, span: 3 }),
+      D('follow_up_date', 'Follow-up date', { list: true, section: 'Follow-up' }), T('follow_up_time', 'Follow-up time (HH:MM)'), TA('follow_up_notes', 'Follow-up notes', { span: 2 }),
+      I('attempts', 'Call attempts', { default: 0, list: true }), DT('last_called_at', 'Last called'), R('owner_id', 'Assigned to', 'users', { default: 'me', list: true }),
+      R('lead_id', 'Lead created', 'leads', { list: true }),
     ],
     defaultSort: { field: 'id', dir: 'desc' },
   },

@@ -247,7 +247,7 @@ export function DeveloperProjectLaunchModal({
               <button
                 type="button"
                 className="btn green"
-                onClick={() => { onClose(); nav(`/e/properties/${launched.property.id}`) }}
+                onClick={() => { onClose(); nav(`/e/properties/${launched.property.id}?tab=media`) }}
               >
                 <Sparkles size={14} /> Open Project &amp; Media Studio
               </button>

@@ -36,6 +36,7 @@ import {
   type UiColorConfig,
 } from '@shared/ui-customization'
 import { useNavLayout } from '../lib/navLayout'
+import { deliverBlob } from '../lib/previewGate'
 
 type TabKey = 'colors' | 'fonts' | 'highlight' | 'pins' | 'menu' | 'save'
 
@@ -223,14 +224,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
       },
     }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `swk-ui-theme-${ui.prefs.presetId || 'custom'}.json`
-    document.body.append(a)
-    a.click()
-    a.remove()
-    window.setTimeout(() => URL.revokeObjectURL(url), 5000)
+    deliverBlob(blob, `swk-ui-theme-${ui.prefs.presetId || 'custom'}.json`)
   }
 
   const onPinDragStart = (idx: number, e: DragEvent) => {

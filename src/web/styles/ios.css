@@ -1,0 +1,278 @@
+/* =====================================================================================
+   SWK OS — iOS-grade corporate look (replaces the warm limestone base).
+   Geist Variable type, Apple grouped-background canvas, white 16px cards with soft depth,
+   pill controls and one corporate tint. Brand bronze stays as a small accent only.
+   Loaded after tokens/components, so it only overrides tokens and a few shared classes.
+   ===================================================================================== */
+:root {
+  --font-sans: 'Geist Variable', 'Geist', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Geist Variable', 'Geist', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+
+  --font-mono: 'Geist Mono Variable', 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ios-tint: #0a66d6;
+  --ios-tint-soft: rgba(10, 102, 214, 0.1);
+
+  --bg: #f2f2f7;
+  --background: #f2f2f7;
+  --workspace-ground: #f2f2f7;
+  --bg-offwhite: #f7f7fa;
+  --bg-subtle: #ebebf0;
+  --card: #ffffff;
+  --card-glass: rgba(255, 255, 255, 0.86);
+  --soft: #f4f4f7;
+  --section-tint: #f4f4f7;
+  --hover: #ececf1;
+  --line: rgba(60, 60, 67, 0.12);
+  --line-strong: rgba(60, 60, 67, 0.2);
+  --glass-border: rgba(60, 60, 67, 0.12);
+
+  --ink: #1c1c1e;
+  --ink-primary: #1c1c1e;
+  --body: #3a3a3c;
+  --ink-secondary: #48484a;
+  --muted: #6e6e73;
+  --ink-muted: #6e6e73;
+  --ink-subtle: #6e6e73;
+  --navy: #1c1c1e;
+  --sapphire: var(--ios-tint);
+  --accent-mint: var(--ios-tint);
+  --focus: var(--ios-tint);
+
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --swk-card-radius: 18px;
+
+  --swk-glass-bg: #ffffff;
+  --swk-glass-border: rgba(60, 60, 67, 0.08);
+  --swk-glass-shadow: 0 1px 1px rgba(0, 0, 0, 0.02), 0 6px 18px -10px rgba(0, 0, 0, 0.1);
+  --swk-cta-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 18px -10px rgba(0, 0, 0, 0.35);
+  --surface-raised: var(--swk-glass-shadow);
+  --surface-floating: 0 24px 60px -20px rgba(0, 0, 0, 0.28), 0 4px 14px -6px rgba(0, 0, 0, 0.1);
+
+  --glass-nav: rgba(249, 249, 251, 0.78);
+  --glass-sidebar: rgba(246, 246, 249, 0.86);
+  --glass-rim: rgba(255, 255, 255, 0.9);
+  --glass-border-subtle: rgba(60, 60, 67, 0.1);
+  --glass-blur: saturate(180%) blur(22px);
+}
+
+:root[data-theme='dark'],
+html.dark {
+  --ios-tint: #3b8eff;
+  --ios-tint-soft: rgba(59, 142, 255, 0.16);
+  --bg: #000000;
+  --background: #000000;
+  --workspace-ground: #000000;
+  --bg-offwhite: #0c0c0e;
+  --bg-subtle: #1c1c1e;
+  --card: #1c1c1e;
+  --card-glass: rgba(28, 28, 30, 0.86);
+  --soft: #242427;
+  --section-tint: #242427;
+  --hover: #2c2c2e;
+  --line: rgba(84, 84, 88, 0.42);
+  --line-strong: rgba(84, 84, 88, 0.65);
+  --glass-border: rgba(84, 84, 88, 0.42);
+  --ink: #f5f5f7;
+  --ink-primary: #f5f5f7;
+  --body: #d1d1d6;
+  --muted: #98989f;
+  --ink-muted: #98989f;
+  --ink-subtle: #98989f;
+  --swk-glass-bg: #1c1c1e;
+  --swk-glass-border: rgba(84, 84, 88, 0.36);
+  --swk-glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+  --glass-nav: rgba(22, 22, 24, 0.78);
+  --glass-sidebar: rgba(18, 18, 20, 0.86);
+  --glass-rim: rgba(255, 255, 255, 0.06);
+  --glass-border-subtle: rgba(84, 84, 88, 0.4);
+}
+
+@layer components {
+  body {
+    letter-spacing: -0.006em;
+    font-feature-settings: 'tnum' 1;
+  }
+  h1, h2, h3, .font-display {
+    letter-spacing: -0.022em;
+  }
+
+  /* Controls: rounder, calmer, iOS-like. */
+  .btn,
+  .swk-btn {
+    border-radius: 12px;
+    background: #1c1c1e;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .btn:hover:not(:disabled),
+  .swk-btn:hover:not(:disabled) {
+    background: #2c2c2e;
+    transform: none;
+  }
+  .btn:active:not(:disabled),
+  .swk-btn:active:not(:disabled) {
+    transform: scale(0.97);
+    background: #000000;
+  }
+  :root[data-theme='dark'] .btn:not(.outline):not(.green):not(.red):not(.ghost) {
+    background: #f5f5f7;
+    color: #000000;
+  }
+  .btn.outline,
+  .swk-btn-outline,
+  .swk-btn-ghost {
+    background: var(--card);
+    border-color: var(--line);
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.03);
+  }
+  :root[data-theme='dark'] .btn.outline {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .input,
+  .select,
+  .textarea {
+    border-radius: 12px;
+    border-color: var(--line);
+    background-color: var(--card);
+  }
+  .input:focus,
+  .select:focus,
+  .textarea:focus {
+    border-color: var(--ios-tint);
+    box-shadow: 0 0 0 4px var(--ios-tint-soft);
+    outline: none;
+  }
+  :focus-visible {
+    outline-color: var(--ios-tint);
+  }
+
+  .card,
+  .panel,
+  .swk-card,
+  .web-card {
+    border-radius: var(--swk-card-radius);
+  }
+}
+
+/* ------------------------------------------------ Phone: Liquid Glass tab bar
+   Look taken from 21st.dev "Liquid Glass Tab Bar" (pedro21062014): frosted glass with a soft
+   lens behind the active tab. Stays locked to the bottom edge, glass running under the home indicator. */
+@layer components {
+  @media (max-width: 768px) {
+    .swk-tabbar {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 0 6px var(--swk-sb);
+      border: 0;
+      border-radius: 22px 22px 0 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.6) 55%, rgba(255, 255, 255, 0.7) 100%);
+      -webkit-backdrop-filter: blur(24px) saturate(1.85);
+      backdrop-filter: blur(24px) saturate(1.85);
+      box-shadow:
+        0 -10px 30px -14px rgba(0, 0, 0, 0.22),
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.94),
+        0 0 0 1px rgba(0, 0, 0, 0.06);
+    }
+    :root[data-theme='dark'] .swk-tabbar {
+      background: linear-gradient(180deg, rgba(44, 44, 46, 0.78), rgba(28, 28, 30, 0.72));
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+    .swk-tabbar-inner {
+      height: 64px;
+      padding: 5px 0;
+      gap: 0;
+    }
+    .swk-tabbar-item {
+      height: 54px;
+      border-radius: 999px;
+      color: #1c1c1e;
+      font-weight: 600;
+      font-size: 10.5px;
+      letter-spacing: -0.01em;
+    }
+    :root[data-theme='dark'] .swk-tabbar-item {
+      color: #f5f5f7;
+    }
+    .swk-tabbar-item.active,
+    .swk-tabbar-item.active .swk-tabbar-icon {
+      color: var(--ios-tint);
+    }
+    .swk-tabbar-pill,
+    :root[data-theme='dark'] .swk-tabbar-pill {
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.065);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.9),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.6),
+        0 0 0 0.75px rgba(0, 0, 0, 0.06);
+    }
+    :root[data-theme='dark'] .swk-tabbar-pill {
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    .swk-main {
+      padding-bottom: calc(84px + var(--swk-sb));
+    }
+
+    /* Large iOS-style page title in the top bar. */
+    .swk-mtitle-text {
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -0.024em;
+    }
+    .swk-mtitle-eyebrow {
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: none;
+      font-weight: 550;
+      font-size: 11px;
+    }
+    .card,
+    .swk-card {
+      border-radius: 20px;
+    }
+    .btn {
+      border-radius: 14px;
+    }
+  }
+}
+
+/* ------------------------------------------------ Phone Home: iOS app-icon tiles */
+@layer components {
+  .swk-phome-action-icon {
+    border-radius: 16px;
+    border-color: transparent;
+  }
+  .swk-phome-work {
+    margin-top: 2px;
+  }
+  .swk-app-tile {
+    color: #ffffff;
+    border: 0;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 6px 14px -8px rgba(0, 0, 0, 0.45);
+  }
+  .swk-app-tile.blue { --tile: linear-gradient(180deg, #3d8bff, #0a5fd6); }
+  .swk-app-tile.green { --tile: linear-gradient(180deg, #40d06a, #1e9e46); }
+  .swk-app-tile.orange { --tile: linear-gradient(180deg, #ffad3b, #f07a10); }
+  .swk-app-tile.purple { --tile: linear-gradient(180deg, #a67bff, #7140e0); }
+  .swk-app-tile,
+  .swk-phome-action:active .swk-app-tile {
+    background: var(--tile);
+  }
+  .swk-phome-action:active .swk-app-tile {
+    filter: brightness(0.9);
+  }
+}
+
+/* ------------------------------------------------ Follow-up highlighting in lists */
+@layer components {
+  tr.swk-row-overdue > td { background: rgba(225, 29, 72, 0.07); }
+  tr.swk-row-overdue > td:first-child { box-shadow: inset 4px 0 0 #e11d48; }
+  tr.swk-row-due > td { background: rgba(245, 158, 11, 0.09); }
+  tr.swk-row-due > td:first-child { box-shadow: inset 4px 0 0 #f59e0b; }
+}

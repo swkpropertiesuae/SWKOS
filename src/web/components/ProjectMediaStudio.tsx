@@ -27,6 +27,7 @@ import { safeExternalUrl } from '../lib/format'
 import { useToast } from '../lib/toast'
 import { CustomSelect } from './CustomSelect'
 import { AuthImg, MediaTour3DEmbed, MediaVideoPlayer } from './AuthMedia'
+import { LaunchMediaGenerator } from './LaunchMediaGenerator'
 
 type MediaEntity = 'properties' | 'units' | 'website_listings' | 'developers' | 'communities'
 
@@ -246,6 +247,8 @@ export function ProjectMediaStudio({
           </button>
         ))}
       </div>
+
+      {canEdit && <LaunchMediaGenerator entity={entity} id={id} items={items} canEdit={canEdit} onSaved={invalidate} />}
 
       {/* Upload + External Link Studio Controls */}
       {canEdit && (

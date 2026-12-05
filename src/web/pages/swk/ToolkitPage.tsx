@@ -14,6 +14,7 @@ import {
   COMMUNITIES, RERA_BANDS, RENT_INDEX, UAE, commissionWaterfall, costToClose, leaseCosts, mortgagePlan, paymentPlan, reraIncrease, visaEligibility, yieldCalc, type Residency,
 } from '../../swk/uae'
 import { BRAND } from '@/lib/brand'
+import { deliverBlob } from '../../lib/previewGate'
 
 type ToolKey =
   | 'cost'
@@ -334,12 +335,8 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
 
   const downloadQrPng = () => {
     if (!qrDataUrl || qrBlockReason) return
-    const a = document.createElement('a')
-    a.href = qrDataUrl
-    a.download = `swk-public-qr-${qrMode}.png`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
+    const bin = atob(qrDataUrl.split(',')[1] || '')
+    deliverBlob(new Blob([Uint8Array.from(bin, c => c.charCodeAt(0))], { type: 'image/png' }), `swk-public-qr-${qrMode}.png`)
   }
 
   const buildSummary = () => {

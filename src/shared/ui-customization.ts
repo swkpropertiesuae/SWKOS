@@ -135,8 +135,15 @@ export interface UiFontOption {
 
 export const UI_FONT_CATALOG: readonly UiFontOption[] = [
   {
+    key: 'geist',
+    label: 'Geist (Default)',
+    category: 'sans',
+    stack: "'Geist Variable', 'Geist', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
+    sample: 'Clean iOS-grade Corporate Sans',
+  },
+  {
     key: 'plus-jakarta',
-    label: 'Plus Jakarta Sans (Default)',
+    label: 'Plus Jakarta Sans',
     category: 'sans',
     stack: "'Plus Jakarta Sans', 'Switzer', 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif",
     sample: 'Modern Architectural Sans',
@@ -229,7 +236,7 @@ export const UI_FONT_CATALOG: readonly UiFontOption[] = [
 
 export const UI_FONT_KEY_SET = new Set<string>(UI_FONT_CATALOG.map(f => f.key))
 
-export function fontStackFor(key: string, fallbackKey = 'plus-jakarta'): string {
+export function fontStackFor(key: string, fallbackKey = 'geist'): string {
   return (
     UI_FONT_CATALOG.find(f => f.key === key)?.stack ??
     UI_FONT_CATALOG.find(f => f.key === fallbackKey)?.stack ??
@@ -259,8 +266,8 @@ export const DEFAULT_UI_THEME: UiThemeConfig = {
     highlightBg: '#f4efe6',
   },
   typography: {
-    bodyFont: 'plus-jakarta',
-    headingFont: 'plus-jakarta',
+    bodyFont: 'geist',
+    headingFont: 'geist',
     monoFont: 'ibm-plex-mono',
     fontSizePx: 14,
     headingScale: 1.0,
