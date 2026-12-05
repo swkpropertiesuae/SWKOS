@@ -277,9 +277,10 @@ export default async function (app: FastifyInstance) {
     const id = manageUser(req)
     const u = loadUser(id)
     if (!u?.email) throw bad('This user has no email address')
-    sendLink({ id, email: u.email, name: u.name }, 'invite')
+    const link = sendLink({ id, email: u.email, name: u.name }, 'invite')
     audit(req.ctx, getDef('users'), id, 'invite', null, u.email)
-    return { ok: true, emailed: smtpConfigured() }
+    // Owner only: the one-time link is returned so it can be passed on by hand (e.g. when the staff mailbox is not set up yet).
+    return isOwnerSwkUser(req.user) ? { ok: true, emailed: smtpConfigured(), link } : { ok: true, emailed: smtpConfigured() }
   })
   app.post('/api/public/invite/forgot', { config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } }, async (req) => {
     const email = String(z.object({ email: z.string().email().max(160) }).parse(req.body).email).trim().toLowerCase()
