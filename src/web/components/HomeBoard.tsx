@@ -12,7 +12,7 @@ import { StaffPhoto } from './ui/staff-photo'
 const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1]
 
 /* ------------------------------------------------------------------ types */
-interface StaffRow { user_id: number; name: string; email?: string; designation: string | null; dept: string; phone?: string | null; today_status?: string; daily_tasks: number; due_today: number; overdue: number; open_tasks: number; completed_today: number; closings_mtd: number; closing_value_mtd: number | null }
+interface StaffRow { user_id: number; name: string; email?: string; designation: string | null; dept: string; role?: string | null; phone?: string | null; today_status?: string; daily_tasks: number; due_today: number; overdue: number; open_tasks: number; completed_today: number; closings_mtd: number; closing_value_mtd: number | null }
 interface Dept { key: string; label: string; staff: StaffRow[]; totals: { daily_tasks: number; completed_today: number; closings_mtd: number; closing_value_mtd: number | null } }
 interface Board { date: string; month_start: string; departments: Dept[]; management?: StaffRow[]; can_assign: boolean; show_money: boolean }
 interface FeedTask { id: number; title: string; status: string; priority: string; due_date: string | null; kind: string; completed_at: string | null; link_label: string | null; from_id: number | null; from_name: string | null; to_id: number | null; to_name: string | null; overdue: boolean; mine: boolean }
@@ -48,7 +48,7 @@ function TeamPerson({ s, lead }: { s: StaffRow; lead?: boolean }) {
         <StaffPhoto email={s.email} name={s.name} className="size-full object-cover object-top" fallback={initials(s.name)} />
       </span>
       <span className="min-w-0 flex-1">
-        <b className="block truncate text-[13.5px] text-ink">{s.name}</b>
+        <b className="flex min-w-0 items-center gap-1.5 text-[13.5px] text-ink"><span className="truncate">{s.name}</span>{s.role && <span className="shrink-0 rounded-full bg-[#071324] px-1.5 py-px text-[9.5px] font-bold uppercase tracking-wide text-[#e6d5b8]">{s.role}</span>}</b>
         <small className="block truncate text-[11.5px] text-muted">{s.designation || (lead ? 'Management' : 'Team member')}</small>
       </span>
       <span className={cls('hidden shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold sm:inline', STATUS_TONE[status] ?? STATUS_TONE['Not checked in'])}>{status}</span>

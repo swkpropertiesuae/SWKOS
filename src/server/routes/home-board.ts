@@ -4,7 +4,7 @@ import { q, tableExists } from '../db'
 import { HttpError, forbidden, fromCents, monthStart, nowIso, safeJson, todayStr } from '../util'
 import { notify } from '../notify'
 import { getDef, patchRecord } from '../engine'
-import { canAccessSwkAdminLogic } from '../../shared/swk-staff-access'
+import { canAccessSwkAdminLogic, hardcodedAccountFor } from '../../shared/swk-staff-access'
 import { dubaiNowFrom, dueOccurrence, minutesBetween } from '../../shared/note-alarms'
 import { isOwnerUser } from '../domain/owner-custom'
 
@@ -50,8 +50,10 @@ export function buildBoard(viewer: any) {
   const staff = users.map(u => {
     const ag = agentOf(u)
     let dept: DeptKey | 'MANAGEMENT' = assigned[String(u.id)] ?? 'UNASSIGNED'
-    // the Owner and Admin accounts are management, not department staff, unless the Owner places them in one
-    if (!assigned[String(u.id)] && /^(shabib|admin)@/i.test(String(u.email))) dept = 'MANAGEMENT'
+    // the Owner, Admin and Manager (Haseeb) accounts are management, not department staff, unless the Owner places them in one
+    const role = hardcodedAccountFor(u.email)?.roleName ?? null
+    const lead = role === 'Owner' || role === 'Admin' || role === 'Manager'
+    if (!assigned[String(u.id)] && (lead || /^(shabib|admin)@/i.test(String(u.email)))) dept = 'MANAGEMENT'
     else if (!assigned[String(u.id)] && ag?.department_division) dept = DEPARTMENTS.find(d => d.match.test(ag.department_division))?.key ?? 'UNASSIGNED'
     const mine = tasks.filter(t => Number(t.assignee_id) === Number(u.id))
     const dueToday = mine.filter(t => t.status !== 'Done' && t.due_date === today).length
@@ -60,7 +62,7 @@ export function buildBoard(viewer: any) {
     const completedToday = mine.filter(t => t.status === 'Done' && String(t.completed_at ?? '').slice(0, 10) === today).length
     const closes = ag ? commissions.filter(c => Number(c.agent_id) === Number(ag.id)) : []
     return {
-      user_id: u.id, name: u.name, designation: u.designation ?? null, dept,
+      user_id: u.id, name: u.name, designation: u.designation ?? null, dept, role: lead ? role : null,
       phone: u.work_phone || null, email: u.email, today_status: dayStatus(attOf(u.id)),
       daily_tasks: dueToday + overdue, due_today: dueToday, overdue, open_tasks: open, completed_today: completedToday,
       closings_mtd: closes.length, closing_value_mtd: showMoney ? closes.reduce((s, c) => s + fromCents(c.gross_commission), 0) : null,

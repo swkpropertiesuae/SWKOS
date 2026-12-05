@@ -22,7 +22,7 @@ import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { canAccessShabibsCorner } from '@shared/swk-staff-access'
 import { PIPELINE_12_STAGES, type PipelineStageDef } from '@shared/swk-pipeline'
-import { Loading, ErrorBox } from '../../ui/kit'
+import { Loading, ErrorBox, PageHeader } from '../../ui/kit'
 
 const aed = (n: number) => 'AED ' + Math.round(Number(n) || 0).toLocaleString('en-US')
 const aedShort = (n: number) => {
@@ -175,21 +175,18 @@ export default function PipelinePage() {
   if (q.error) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-4 pb-10">
-      {/* Header */}
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-champ">Deals board</div>
-          <h1 className="m-0 mt-1 text-[26px] font-semibold tracking-tight text-ink">Every deal, stock to commission</h1>
-          <p className="m-0 mt-1 text-sm text-muted">{DEPTS.find(d => d.key === dept)?.hint}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <div className="space-y-4 pb-10">
+      <PageHeader
+        icon={<KanbanSquare size={20} />}
+        title="Deals board"
+        subtitle={DEPTS.find(d => d.key === dept)?.hint}
+        actions={<>
           {isOwner && <Link to="/shabibs-corner?tab=fast-track" className="btn outline sm"><Crown size={14} /> Private deals</Link>}
           <Link to="/mortgage-desk" className="btn outline sm"><Landmark size={14} /> Mortgages ({totals.active_mortgages ?? 0})</Link>
           <Link to="/e/properties?new=1" className="btn outline sm"><Building2 size={14} /> Add stock</Link>
           <Link to="/e/jobs?new=1" className="btn sm"><Plus size={14} /> New deal</Link>
-        </div>
-      </header>
+        </>}
+      />
 
       {/* Department switch */}
       <div role="tablist" aria-label="Department" className="inline-flex flex-wrap rounded-[12px] border border-line bg-card p-1">

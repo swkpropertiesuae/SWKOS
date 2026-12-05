@@ -3,7 +3,6 @@ import { Suspense,lazy,useCallback,useState,type ReactNode } from 'react'
 import { useMeta } from './lib/meta'
 import { canAccessSwkAdminLogic,canAccessMasterLog,canAccessShabibsCorner,canPrintReceptionQr,canAccessCrmVault,canAccessDocumentTemplates,canAccessFieldLiveMap,isRestrictedStaffUser,isAllowedPathForRestrictedStaff,isOwnerSwkUser } from '@shared/swk-staff-access'
 import { Shell } from './components/Shell'
-import { AlarmCenter } from './components/AlarmCenter'
 import { BrandSplashScreen } from './components/BrandSplashScreen'
 import { Login } from './pages/Login'
 import { Launcher } from './pages/Launcher'
@@ -61,7 +60,6 @@ const CommissionsPage = lazy(() => import('./pages/swk/CommissionsPage'))
 const WarningsPage = lazy(() => import('./pages/swk/WarningsPage'))
 const MyWarningsPage = lazy(() => import('./pages/swk/MyWarningsPage'))
 const InvoiceDesignerPage = lazy(() => import('./pages/swk/InvoiceDesignerPage'))
-const CorbelPreviewPage = lazy(() => import('./pages/swk/CorbelPreviewPage'))
 const NewInvoicePage = lazy(() => import('./pages/NewInvoicePage').then(m => ({ default: m.NewInvoicePage })))
 
 // SWK real-estate modules (code-split)
@@ -164,11 +162,6 @@ function MasterLogGuard({ children }: { children: ReactNode }) {
     ? <>{children}</>
     : <ErrorBox error={new Error('Company records are open to the Owner, Admin, Operations Manager and Office Admin only.')} />
 }
-function ManagementGuard({ children }: { children: ReactNode }) {
-  const { me } = useMeta()
-  if (!me) return <Loading />
-  return canAccessSwkAdminLogic(me) ? <>{children}</> : <ErrorBox error={new Error('The brokerage dashboard is for the Owner and management.')} />
-}
 
 function CommandCenterGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
@@ -270,7 +263,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Navigate to={defaultLanding} replace />} />
         {/* the brokerage dashboard has its own navigation and dock, so it fills the screen outside the OS frame */}
-        <Route path="/brokerage" element={<ManagementGuard><CorbelPreviewPage /><AlarmCenter /></ManagementGuard>} />
+        <Route path="/brokerage" element={<Navigate to="/pipeline" replace />} />
         <Route element={<Shell />}>
           <Route index element={<Navigate to={defaultLanding} replace />} />
           <Route path="/home" element={<Launcher />} />
@@ -344,7 +337,7 @@ export default function App() {
           <Route path="/portal-listings" element={<Guard module="properties"><PortalListingsPage /></Guard>} />
           <Route path="/warnings" element={<Guard module="hr"><WarningsPage /></Guard>} />
           <Route path="/my-warnings" element={<StaffGuard><MyWarningsPage /></StaffGuard>} />
-          <Route path="/design/corbel" element={<Navigate to="/brokerage" replace />} />
+          <Route path="/design/corbel" element={<Navigate to="/pipeline" replace />} />
           <Route path="/documents" element={<Guard module="documents"><DocumentsPage /></Guard>} />
           <Route path="/tools" element={<ToolsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
