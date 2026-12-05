@@ -1647,3 +1647,14 @@ html[data-ambient-motion='0'] .swk-logo-ambient {
   }
 }
 
+
+/* ------------------------------------------------------------------ Visual Guide (components/GuideOverlay.tsx) */
+.swk-guide-chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid rgba(200,168,112,.55); background: var(--cb-pill-soft, rgba(200,168,112,.08)); color: inherit; }
+.swk-guide-chip:hover { border-color: #9a7b4f; }
+.swk-guide-chip.is-on { background: #071324; color: #fff; border-color: #071324; }
+.swk-guide-q { background: #c8a870; color: #071324; border: 1px solid rgba(7,19,36,.3); box-shadow: 0 4px 10px -4px rgba(7,19,36,.45); }
+.swk-guide-q:hover { background: #071324; color: #e6d5b8; }
+.swk-guide-q.is-open { background: #071324; color: #e6d5b8; border: 2px solid #c8a870; transform: scale(1.1); }
+[data-guide-hover] { outline: 2px dashed #c8a870 !important; outline-offset: 3px; }
+[data-guide-spotlight] { outline: 3px solid #c8a870 !important; outline-offset: 4px; box-shadow: 0 0 0 9999px rgba(7,19,36,.18) !important; transition: box-shadow .3s; }
+@media (prefers-reduced-motion: reduce) { [data-guide-spotlight] { transition: none; } }

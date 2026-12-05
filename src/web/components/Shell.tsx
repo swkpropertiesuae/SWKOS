@@ -56,6 +56,7 @@ import { ChatDock } from './ChatDock'
 import { StaffPhoto } from './ui/staff-photo'
 import { SwissAtmosphereBackdrop } from './ui/ShaderBackground'
 import { CustomiseUiDrawer } from './CustomiseUiDrawer'
+import { GuideLayer, GuideSwitch, PageGuideBar } from './GuideOverlay'
 import { PageSectionEditor, TOGGLE_SWK_PAGE_EDIT } from './PageSectionEditor'
 import { PinnedQuickDock } from './PinnedQuickDock'
 import { FloatingQuickPad } from './FloatingQuickPad'
@@ -594,6 +595,7 @@ export function Shell() {
               <Lock size={12} className="opacity-70" />
             </button>
           )}
+          {isStaff && !mustChangePw && <GuideSwitch />}
           <button type="button" className="swk-search-pill" onClick={() => setPalette(true)} aria-label="Search (Ctrl K)">
             <Search size={15} />
             <span className="swk-hide-sm">Search…</span>
@@ -775,14 +777,17 @@ export function Shell() {
           {drawer && <div className="swk-sb-scrim" onClick={() => setDrawer(false)} />}
           {!isHome && <AppSidebar pathname={loc.pathname} search={loc.search} collapsed={collapsed} onToggle={toggleSidebar} onCloseMobile={() => setDrawer(false)} />}
           <main className="swk-main" id="main">
-            {!isHome && <WorkflowStepper pathname={loc.pathname} search={loc.search} />}
-            <div className="w-full max-w-[1360px] mx-auto">
-              <motion.div key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
-                <PageSectionEditor>
-                  <Outlet context={{ openGuide: () => setGuide(true), openSearch: () => setPalette(true), logout }} />
-                </PageSectionEditor>
-              </motion.div>
-            </div>
+            <GuideLayer>
+              {!isHome && <WorkflowStepper pathname={loc.pathname} search={loc.search} />}
+              <div className="w-full max-w-[1360px] mx-auto">
+                {!isHome && isStaff && <PageGuideBar />}
+                <motion.div key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
+                  <PageSectionEditor>
+                    <Outlet context={{ openGuide: () => setGuide(true), openSearch: () => setPalette(true), logout }} />
+                  </PageSectionEditor>
+                </motion.div>
+              </div>
+            </GuideLayer>
           </main>
         </div>
 
