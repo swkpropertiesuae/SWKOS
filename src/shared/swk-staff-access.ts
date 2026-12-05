@@ -12,6 +12,7 @@
  *      - Full access across all 18+ SWK OS modules (CRM, Sales, Off-Plan, Secondary, Leasing, Properties, Mandates, Finance, HR, Attendance, Studio, Compliance, AI, Reports & System Admin), operating under the direct authority and audit oversight of Owner shabib@swk.properties.
  * - Tier 3 — Operations Manager (Full Operational Access):
  *   3. Mohammad Haseeb (Operations Manager — Haseeb@swk.property)
+ *   4. Mohammed Islam "Rex" (Assistant Director — rex@swk.properties): same Manager access as Haseeb.
  * - Tier 4 — Restricted Staff Access (Attendance, Company Manual, Market Pulse & General Only):
  *   - Talha@swk.property
  *   - Fareed@swk.property
@@ -79,6 +80,19 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     departmentCode: 'OPS',
     designation: 'Operations Manager',
     phone: '+971 50 100 0002',
+    fullAccess: true,
+    controlledBy: 'shabib@swk.properties',
+  },
+  {
+    email: 'rex@swk.properties',
+    displayEmail: 'rex@swk.properties',
+    aliases: ['rex@swk.property', 'rex@swkpropertiesuae.com'],
+    name: 'Mohammed Islam (Rex)',
+    empNo: 'EMP-REX',
+    roleName: 'Manager',
+    departmentCode: 'SAL',
+    designation: 'Assistant Director · UK & Dubai Advisory',
+    phone: '+447704302019',
     fullAccess: true,
     controlledBy: 'shabib@swk.properties',
   },
@@ -194,6 +208,7 @@ const QR_PRINT_ALLOWED_EMAILS = new Set<string>([
   'haseeb@swk.property',
   'haseeb@swkpropertiesuae.com',
   'manager@swkpropertiesuae.com',
+  'rex@swk.properties',
 ])
 
 const FULL_ACCESS_EMAILS = new Set<string>([
@@ -214,6 +229,7 @@ export const CANONICAL_ELEVATED_EMAILS: ReadonlySet<string> = new Set([
   'shabib@swk.properties',
   'admin@swk.properties',
   'haseeb@swk.properties',
+  'rex@swk.properties',
 ])
 
 export function isElevatedCanonicalEmail(email: string | null | undefined): boolean {
@@ -531,7 +547,7 @@ export function canViewEmployeeRecords(
   if (!user || user.party_id || isRestrictedStaffUser(user)) return false
   const e = String(user.email ?? '').trim().toLowerCase()
   if (String(user.role_name || user.role || '').trim().toLowerCase() === 'hr') return true
-  return canOpenEmployeeRecords(user) || ['haseeb@swk.properties', 'haseeb@swk.property', 'haseeb@swkpropertiesuae.com', 'manager@swkpropertiesuae.com'].includes(e)
+  return canOpenEmployeeRecords(user) || ['haseeb@swk.properties', 'haseeb@swk.property', 'haseeb@swkpropertiesuae.com', 'manager@swkpropertiesuae.com', 'rex@swk.properties'].includes(e)
 }
 
 /**

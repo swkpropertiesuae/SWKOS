@@ -23,7 +23,8 @@ function resolveStaffAccountPassword(acc: SwkHardcodedStaffAccount): string {
   if (acc.roleName === 'Owner') return config.accounts.ownerPassword
   if (acc.roleName === 'Admin') return config.accounts.adminSwkPassword
   if (process.env.SWK_DEV_FIXTURE_PASSWORD && !config.isProd) return process.env.SWK_DEV_FIXTURE_PASSWORD
-  if (acc.roleName === 'Manager') return config.accounts.managerPassword
+  // MANAGER_PASSWORD belongs to Haseeb only; other Manager-tier accounts (Rex) get their own password via invite link.
+  if (acc.email === 'haseeb@swk.properties') return config.accounts.managerPassword
   if (config.isProd) return generateInitialPassword()
   return config.accounts.bdmPassword
 }
