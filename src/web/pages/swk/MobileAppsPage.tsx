@@ -18,6 +18,7 @@ import { SwissHeroHeader } from '../../components/ui/SwissPrimitives'
 import { GlossyBlackCard, ShineButton } from '../../components/ui/PremiumPrimitives'
 import { SWK_COMPANY_NAME, SWK_RERA_ORN } from '@shared/corporate-footer'
 import { BRAND } from '@/lib/brand'
+import AndroidDownloadButton from '../../components/AndroidDownloadButton'
 
 export default function MobileAppsPage() {
   const toast = useToast()
@@ -105,9 +106,7 @@ export default function MobileAppsPage() {
               >
                 <Sparkles size={13} className="text-[#72bfe8]" /> Copy Chrome Install Link
               </button>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-[11px] text-white/80">
-                Direct APK distributed via IT Administration
-              </span>
+              <AndroidDownloadButton />
             </div>
           </div>
         </GlossyBlackCard>

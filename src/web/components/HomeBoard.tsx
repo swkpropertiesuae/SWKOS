@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'motion/react'
-import { ArrowRight, Bell, Check, CheckCircle2, ClipboardList, Megaphone, Pin, Plus, StickyNote, Trash2, Trophy, Users, X } from 'lucide-react'
+import { ArrowRight, Bell, Check, MessageCircle, Phone, CheckCircle2, ClipboardList, Megaphone, Pin, Plus, StickyNote, Trash2, Trophy, Users, X } from 'lucide-react'
 import { del, get, post, put } from '../lib/api'
 import { useToast } from '../lib/toast'
 import { cls, fmtMoney } from '../lib/format'
@@ -12,9 +12,9 @@ import { StaffPhoto } from './ui/staff-photo'
 const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1]
 
 /* ------------------------------------------------------------------ types */
-interface StaffRow { user_id: number; name: string; designation: string | null; dept: string; daily_tasks: number; due_today: number; overdue: number; open_tasks: number; completed_today: number; closings_mtd: number; closing_value_mtd: number | null }
+interface StaffRow { user_id: number; name: string; email?: string; designation: string | null; dept: string; phone?: string | null; today_status?: string; daily_tasks: number; due_today: number; overdue: number; open_tasks: number; completed_today: number; closings_mtd: number; closing_value_mtd: number | null }
 interface Dept { key: string; label: string; staff: StaffRow[]; totals: { daily_tasks: number; completed_today: number; closings_mtd: number; closing_value_mtd: number | null } }
-interface Board { date: string; month_start: string; departments: Dept[]; can_assign: boolean; show_money: boolean }
+interface Board { date: string; month_start: string; departments: Dept[]; management?: StaffRow[]; can_assign: boolean; show_money: boolean }
 interface FeedTask { id: number; title: string; status: string; priority: string; due_date: string | null; kind: string; completed_at: string | null; link_label: string | null; from_id: number | null; from_name: string | null; to_id: number | null; to_name: string | null; overdue: boolean; mine: boolean }
 
 export const NOTE_COLORS: Record<string, { bg: string; ink: string; border: string; label: string }> = {
@@ -33,11 +33,39 @@ const DEPT_META: Record<string, { bar: string; chipClass: string }> = {
 }
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
 
+const STATUS_TONE: Record<string, string> = {
+  'In office': 'bg-[#e8f7ee] text-[#166534]', Late: 'bg-[#fff4e0] text-[#9a5b00]', 'In the field': 'bg-[#e8f0fd] text-[#0a4fae]',
+  'On leave': 'bg-[#f1eefc] text-[#5b3fc0]', 'Checked out': 'bg-soft text-muted', Absent: 'bg-[#fdecef] text-[#9f1239]', 'Not checked in': 'bg-soft text-muted',
+}
+const telOf = (p: string) => p.replace(/[^\d+]/g, '')
+const waOf = (p: string) => { const d = p.replace(/\D/g, ''); return d.startsWith('0') ? `971${d.slice(1)}` : d }
+
+function TeamPerson({ s, lead }: { s: StaffRow; lead?: boolean }) {
+  const status = s.today_status ?? 'Not checked in'
+  return (
+    <div className={cls('flex min-w-0 flex-1 items-center gap-2.5 rounded-[12px] border border-line bg-card px-2.5 py-2', lead && 'bg-soft')}>
+      <span aria-hidden className="grid size-10 flex-none place-items-center overflow-hidden rounded-full bg-[#121c2b] text-[11px] font-bold text-[#c8a870]">
+        <StaffPhoto email={s.email} name={s.name} className="size-full object-cover object-top" fallback={initials(s.name)} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="block truncate text-[13.5px] text-ink">{s.name}</b>
+        <small className="block truncate text-[11.5px] text-muted">{s.designation || (lead ? 'Management' : 'Team member')}</small>
+      </span>
+      <span className={cls('hidden shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold sm:inline', STATUS_TONE[status] ?? STATUS_TONE['Not checked in'])}>{status}</span>
+      {s.phone && (
+        <span className="flex shrink-0 gap-1">
+          <a href={`tel:${telOf(s.phone)}`} aria-label={`Call ${s.name}`} className="grid size-8 place-items-center rounded-full bg-soft text-ink no-underline hover:bg-hover"><Phone size={14} /></a>
+          <a href={`https://wa.me/${waOf(s.phone)}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${s.name}`} className="grid size-8 place-items-center rounded-full bg-[#25d366] text-white no-underline"><MessageCircle size={14} /></a>
+        </span>
+      )}
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------ the board */
 export function HomeBoard() {
   return (
     <section aria-label="Today across the departments" className="grid gap-4">
-      <DepartmentBoard />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <TaskFlow />
         <StickyWall />
@@ -46,12 +74,13 @@ export function HomeBoard() {
   )
 }
 
-function DepartmentBoard() {
+/** Bottom of Home: the whole team split by department, with photo, role, today's status and a call / WhatsApp button. */
+export function HomeTeam() {
   const qc = useQueryClient(); const toast = useToast()
   const q = useQuery({ queryKey: ['home-board'], queryFn: () => get<Board>('/api/home/board'), refetchInterval: 60_000 })
   const [moving, setMoving] = useState<number | null>(null)
-  if (q.isLoading) return <div className="cbx-pane p-5 text-sm cbx-muted">Loading today's board…</div>
-  if (q.error || !q.data) return <div className="cbx-pane p-5 text-sm">Could not load the department board. <button type="button" className="btn outline sm" onClick={() => q.refetch()}>Retry</button></div>
+  if (q.isLoading) return <div className="cbx-pane p-5 text-sm cbx-muted">Loading the team…</div>
+  if (q.error || !q.data) return <div className="cbx-pane p-5 text-sm">Could not load the team. <button type="button" className="btn outline sm" onClick={() => q.refetch()}>Retry</button></div>
   const b = q.data
   const all = b.departments.flatMap(d => d.staff)
   const move = async (user_id: number, dept: string) => {
@@ -62,8 +91,8 @@ function DepartmentBoard() {
     <div className="grid gap-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="cbx-h2 flex items-center gap-2"><StickyNote size={16} className="text-[#9a7b4f]" /> Today&apos;s board</h2>
-          <p className="cbx-faint m-0 mt-0.5 text-[12.5px]">Daily tasks, tasks completed today and closings this month, for every person in each department.</p>
+          <h2 className="cbx-h2 flex items-center gap-2"><Users size={16} className="text-[var(--ios-tint)]" /> Our team</h2>
+          <p className="cbx-faint m-0 mt-0.5 text-[12.5px]">Who is in today, by department. Tap to call or WhatsApp.</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           <span className="cbx-chip"><ClipboardList size={12} /> {all.reduce((s, x) => s + x.daily_tasks, 0)} daily tasks</span>
@@ -71,6 +100,11 @@ function DepartmentBoard() {
           <span className="cbx-chip"><Trophy size={12} /> {all.reduce((s, x) => s + x.closings_mtd, 0)} closings this month</span>
         </div>
       </div>
+      {!!b.management?.length && (
+        <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2" aria-label="Management">
+          {b.management.map(s => <li key={s.user_id}><TeamPerson s={s} lead /></li>)}
+        </ul>
+      )}
       <div className="grid gap-3.5 md:grid-cols-3">
         {b.departments.map((d, i) => {
           const meta = DEPT_META[d.key] ?? DEPT_META.UNASSIGNED!
@@ -96,19 +130,8 @@ function DepartmentBoard() {
               ) : (
                 <ul className={cls('m-0 grid list-none gap-1.5 p-0', d.key === 'UNASSIGNED' && 'sm:grid-cols-2 lg:grid-cols-3')}>
                   {d.staff.map(s => (
-                    <li key={s.user_id} className="flex items-center gap-2 rounded-[10px] border border-line bg-soft px-2.5 py-1.5">
-                      <span aria-hidden className="grid h-8 w-8 flex-none place-items-center overflow-hidden rounded-full bg-[#121c2b] text-[10.5px] font-bold text-[#c8a870] ring-1 ring-[#c8a870]/40">
-                        <StaffPhoto name={s.name} className="size-full object-cover object-top" fallback={initials(s.name)} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <b className="block truncate text-[13px] text-ink">{s.name}</b>
-                        <small className="block truncate text-[11px] text-muted">{s.due_today} due today{s.overdue ? ` · ${s.overdue} late` : ''}</small>
-                      </span>
-                      <span className="flex gap-1 text-[11px] font-mono-num font-bold" aria-label={`${s.daily_tasks} daily tasks, ${s.completed_today} completed, ${s.closings_mtd} closings`}>
-                        <span title="Daily tasks" className="rounded-[5px] border border-line bg-card px-1.5 text-ink">{s.daily_tasks}</span>
-                        <span title="Completed today" className="rounded-[5px] bg-[#166534] px-1.5 text-white">{s.completed_today}</span>
-                        <span title={b.show_money && s.closing_value_mtd ? `Closings this month · AED ${fmtMoney(s.closing_value_mtd, 0)}` : 'Closings this month'} className="rounded-[5px] bg-[#121c2b] px-1.5 text-[#e6d5b8]">{s.closings_mtd}</span>
-                      </span>
+                    <li key={s.user_id} className="flex items-center gap-2">
+                      <TeamPerson s={s} />
                       {b.can_assign && (moving === s.user_id ? (
                         <select autoFocus className="h-7 rounded-[7px] border border-line bg-card px-2 text-[11.5px] font-semibold text-ink" defaultValue={s.dept} onBlur={() => setMoving(null)} onChange={e => void move(s.user_id, e.target.value)} aria-label={`Department for ${s.name}`}>
                           <option value="OFFPLAN">Off-Plan</option><option value="SECONDARY">Secondary</option><option value="LEASING">Leasing</option><option value="UNASSIGNED">None</option>
@@ -124,7 +147,6 @@ function DepartmentBoard() {
           )
         })}
       </div>
-      <p className="cbx-faint m-0 text-[11.5px]">Legend: <b>white</b> = daily tasks (due today + late) · <b>green</b> = completed today · <b>charcoal</b> = closings this month (from Agent Commissions). Staff are placed by their agent record&apos;s department{b.can_assign ? '; the Owner can move anyone with "Move"' : ''}.</p>
     </div>
   )
 }
