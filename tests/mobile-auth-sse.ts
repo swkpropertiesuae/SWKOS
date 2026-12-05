@@ -687,12 +687,12 @@ async function run() {
 
     // A full device list never locks the account out: the least recently used device is retired instead.
     for (let i = 2; i <= 12; i++) {
-      const r = await app.inject({
+      const devLogin: { statusCode: number; body: string } = await app.inject({
         method: 'POST', url: '/api/auth/login', remoteAddress: nextIp(),
         headers: { 'content-type': 'application/json', 'x-swk-client': 'mobile' },
         payload: { email: config.accounts.ownerEmail, password: config.accounts.ownerPassword, device_id: `owner-phone-${i}` },
       })
-      assert.equal(r.statusCode, 200, `Owner login on device ${i} must succeed even past the device limit: ${r.body}`)
+      assert.equal(devLogin.statusCode, 200, `Owner login on device ${i} must succeed even past the device limit: ${devLogin.body}`)
     }
     const ownerId = q.val<number>(`SELECT id FROM users WHERE lower(email) = lower(?)`, config.accounts.ownerEmail)
     assert.equal(q.val<number>(`SELECT COUNT(*) FROM staff_devices WHERE user_id = ?`, ownerId), 10, 'device list stays capped at 10')
