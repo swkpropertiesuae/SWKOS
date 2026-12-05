@@ -52,7 +52,6 @@ try {
   await tiles.first().waitFor(); await page.waitForTimeout(300)
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'mobile launcher fits viewport')
   await capture('launcher-mobile')
-  // the brokerage dashboard (Deals board) is full screen by design; open an app that keeps the page strip
   await tiles.filter({ hasText: 'CRM' }).first().click()
   await page.getByRole('navigation', { name: /pages$/ }).waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'mobile app page fits viewport')
