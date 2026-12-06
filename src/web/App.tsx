@@ -102,6 +102,9 @@ const DubaiAgencyHubPage = lazy(() => import('./pages/swk/DubaiAgencyHubPage'))
 const MobileAppsPage = lazy(() => import('./pages/swk/MobileAppsPage'))
 const CustomiseUiPage = lazy(() => import('./pages/swk/CustomiseUiPage'))
 const CustomModulePage = lazy(() => import('./pages/swk/CustomModulePage'))
+const SidebarPage = lazy(() => import('./pages/swk/SidebarPage'))
+const ExpensesPage = lazy(() => import('./pages/swk/ExpensesPage'))
+const CrmHubPage = lazy(() => import('./pages/swk/CrmHubPage'))
 
 function Guard({ module, children }: { module: string; children: ReactNode }) {
   const { can, me } = useMeta()
@@ -267,6 +270,9 @@ export default function App() {
         <Route element={<Shell />}>
           <Route index element={<Navigate to={defaultLanding} replace />} />
           <Route path="/home" element={<Launcher />} />
+          <Route path="/sidebar" element={<StaffGuard><SidebarPage /></StaffGuard>} />
+          <Route path="/expenses" element={<Guard module="finance"><ExpensesPage /></Guard>} />
+          <Route path="/crm" element={<Guard module="crm"><CrmHubPage /></Guard>} />
           <Route path="/owner" element={<OwnerOnlyGuard><OwnerHome /></OwnerOnlyGuard>} />
           <Route path="/decisions" element={<OwnerOnlyGuard><DecisionsPage /></OwnerOnlyGuard>} />
           <Route path="/admin/sections" element={<Guard module="admin"><SectionsPage /></Guard>} />

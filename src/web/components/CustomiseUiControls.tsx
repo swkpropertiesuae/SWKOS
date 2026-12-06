@@ -28,6 +28,8 @@ import { useUiCustomization } from '../lib/uiCustomization'
 import { findNav, isNavItemVisible, launcherApps, navSections } from '../swk/nav'
 import { TOGGLE_SWK_PAGE_EDIT } from './PageSectionEditor'
 import {
+  CANVAS_PATTERNS,
+  CARD_STYLES,
   UI_FONT_CATALOG,
   UI_PRESETS,
   isColorDark,
@@ -268,8 +270,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
               onClick={() => setTab(t.id)}
               className={`inline-flex flex-1 min-w-[74px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11.5px] font-bold transition-all cursor-pointer border-0 ${
                 active
-                  ? 'bg-[#0A192F] text-[#b3dcf4] shadow-sm'
-                  : 'bg-transparent text-[#3f4450] hover:bg-white hover:text-[#0A192F]'
+                  ? 'bg-[#042c22] text-[#ecd9a2] shadow-sm'
+                  : 'bg-transparent text-[#3f4450] hover:bg-white hover:text-[#042c22]'
               }`}
             >
               <t.icon size={13} />
@@ -292,7 +294,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.setMode(m)}
                   className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] border cursor-pointer ${
                     ui.prefs.mode === m
-                      ? 'bg-[#0A192F] text-[#b3dcf4] border-[#72bfe8]'
+                      ? 'bg-[#042c22] text-[#ecd9a2] border-[#d7b158]'
                       : 'bg-white text-[#3f4450] border-black/10 hover:border-black/30'
                   }`}
                 >
@@ -303,21 +305,21 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
             <button
               type="button"
               onClick={ui.autoFixContrast}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#72bfe8]/60 bg-[#eaf3fb] px-3 py-1 text-[11px] font-bold text-[#144272] cursor-pointer hover:bg-[#144272] hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#d7b158]/60 bg-[#faf5e8] px-3 py-1 text-[11px] font-bold text-[#8a6518] cursor-pointer hover:bg-[#042c22] hover:text-[#ecd9a2]"
             >
               <Wand2 size={12} /> Auto-Fix Text Contrast
             </button>
           </div>
 
           {/* Ambient Motion + Page Builder Launchpad */}
-          <div className="rounded-2xl border border-[#144272]/20 bg-[#f3f7fb] p-3 space-y-2.5">
-            <label className="flex items-center justify-between gap-2 text-xs font-bold text-[#0A192F] cursor-pointer">
+          <div className="rounded-2xl border border-[#0e6954]/20 bg-[#edf7f4] p-3 space-y-2.5">
+            <label className="flex items-center justify-between gap-2 text-xs font-bold text-[#042c22] cursor-pointer">
               <span>Floating Frosted Glass Ambient Motion</span>
               <input
                 type="checkbox"
                 checked={ui.prefs.layout.ambientMotion !== false}
                 onChange={e => ui.updateLayout({ ambientMotion: e.target.checked })}
-                className="size-4 accent-[#144272]"
+                className="size-4 accent-[#0e6954]"
               />
             </label>
             <button
@@ -326,16 +328,16 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 ui.closeDrawer()
                 window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT))
               }}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-[#0A192F] hover:bg-[#144272] text-white px-3.5 py-2 text-xs font-bold cursor-pointer border-0 transition"
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-[#042c22] hover:bg-[#074637] text-[#ecd9a2] px-3.5 py-2 text-xs font-bold cursor-pointer border-0 transition"
             >
               <Edit3 size={13} /> Open Page Builder (Edit Active Page)
             </button>
           </div>
 
-          {/* 6 Curated Presets */}
+          {/* Curated Sovereign & Betterway Presets */}
           <div>
             <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#64748b]">
-              1-Click Workspace Presets
+              1-Click Workspace Presets ({UI_PRESETS.length})
             </div>
             <div className={`grid gap-2 ${compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
               {UI_PRESETS.map(p => {
@@ -347,14 +349,14 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.applyPreset(p.id)}
                     className={`flex items-center justify-between gap-3 rounded-2xl border p-3 text-left transition-all cursor-pointer ${
                       selected
-                        ? 'border-[#144272] bg-[#eaf3fb] ring-2 ring-[#72bfe8]/40'
-                        : 'border-black/10 bg-white hover:border-[#72bfe8]/60'
+                        ? 'border-[#0e6954] bg-[#edf7f4] ring-2 ring-[#d7b158]/40'
+                        : 'border-black/10 bg-white hover:border-[#0e6954]/60'
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-[#0a0b0e]">
                         <span className="truncate">{p.name}</span>
-                        {selected && <Check size={13} className="text-[#166534] shrink-0" />}
+                        {selected && <Check size={13} className="text-[#0e6954] shrink-0" />}
                       </div>
                       <div className="mt-0.5 text-[11px] text-[#5c6270] line-clamp-1">{p.tagline}</div>
                     </div>
@@ -367,6 +369,58 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                         />
                       ))}
                     </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* 10 Canvas Patterns (BETTERWAYOS 21st.dev Studio Parity) */}
+          <div className="rounded-2xl border border-black/10 bg-[#faf9f6] p-3 space-y-2">
+            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5c6270]">
+              Canvas Pattern (10 Styles)
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+              {CANVAS_PATTERNS.map(pat => {
+                const active = (ui.prefs.layout.canvasPattern ?? 'none') === pat.id
+                return (
+                  <button
+                    key={pat.id}
+                    type="button"
+                    onClick={() => ui.updateLayout({ canvasPattern: pat.id })}
+                    className={`rounded-xl border px-2 py-1.5 text-[11px] font-bold cursor-pointer transition ${
+                      active
+                        ? 'bg-[#042c22] text-[#ecd9a2] border-[#d7b158]'
+                        : 'bg-white text-[#3f4450] border-black/10 hover:border-[#0e6954]/50'
+                    }`}
+                  >
+                    {pat.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* 10 Card Surface Styles (BETTERWAYOS 21st.dev Studio Parity) */}
+          <div className="rounded-2xl border border-black/10 bg-[#faf9f6] p-3 space-y-2">
+            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5c6270]">
+              Card Surface Style (10 Styles)
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+              {CARD_STYLES.map(cs => {
+                const active = (ui.prefs.layout.cardStyle ?? 'classic') === cs.id
+                return (
+                  <button
+                    key={cs.id}
+                    type="button"
+                    onClick={() => ui.updateLayout({ cardStyle: cs.id })}
+                    className={`rounded-xl border px-2 py-1.5 text-[11px] font-bold cursor-pointer transition ${
+                      active
+                        ? 'bg-[#042c22] text-[#ecd9a2] border-[#d7b158]'
+                        : 'bg-white text-[#3f4450] border-black/10 hover:border-[#0e6954]/50'
+                    }`}
+                  >
+                    {cs.label}
                   </button>
                 )
               })}
@@ -392,7 +446,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.updateColors({ bgStyle: val })}
                   className={`rounded-xl border px-2 py-2 text-[11.5px] font-bold cursor-pointer ${
                     ui.prefs.colors.bgStyle === val
-                      ? 'bg-[#0A192F] text-[#b3dcf4] border-[#72bfe8]'
+                      ? 'bg-[#042c22] text-[#ecd9a2] border-[#d7b158]'
                       : 'bg-white text-[#3f4450] border-black/10'
                   }`}
                 >

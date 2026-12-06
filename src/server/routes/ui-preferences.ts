@@ -80,6 +80,12 @@ const themeSchema = z
         shadowStrength: z.enum(['none', 'soft', 'elevated']),
         showWatermark: z.boolean(),
         ambientMotion: z.boolean().optional(),
+        canvasPattern: z
+          .enum(['none', 'dots', 'grid', 'aurora', 'mesh-gold', 'linen', 'waves', 'blueprint', 'marble', 'sunset-silk'])
+          .optional(),
+        cardStyle: z
+          .enum(['classic', 'glass', 'bordered', 'elevated', 'minimal', 'gold-trim', 'emerald-accent', 'neo-brutal', 'soft-tint', 'obsidian-edge'])
+          .optional(),
       })
       .strict(),
     highlight: z

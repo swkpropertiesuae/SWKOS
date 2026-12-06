@@ -10,11 +10,11 @@
 @import "./styles/components.css";
 @import "./styles/calendar.css";
 @import "./styles/print.css";
+@import "./styles/corbel.css";
+@import "./styles/sovereign-os.css";
 @import "./styles/custom-ui.css";
 @import "./styles/native-app.css";
 @import "./styles/mobile-ui.css";
-@import "./styles/corbel.css";
-@import "./styles/ios.css";
 
 /* Self-hosted Plus Jakarta Sans + IBM Plex + Switzer Typography Suite (100% offline) */
 @font-face {
@@ -44,33 +44,33 @@
 @font-face { font-family: 'Switzer'; src: url('/fonts/Switzer-700-normal.woff2') format('woff2'); font-weight: 700 800; font-style: normal; font-display: swap; }
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', 'Switzer', 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Plus Jakarta Sans', 'Switzer', 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'IBM Plex Sans', 'Switzer', 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Switzer', 'IBM Plex Sans Arabic', 'IBM Plex Sans', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-obsidian: #111824;
-  --color-navy: #121c2b;
-  --color-midnight: #1a2433;
-  --color-graphite: #222934;
-  --color-emerald: #166534;
-  --color-mint-live: #15803d;
-  --color-fold: #111824;
-  --color-signal: #9f1239;
-  --color-champ: #9a7b4f;
-  --color-oasis: #166534;
-  --color-dune: #9f1239;
-  --color-ocean: #1e3a5f;
-  --color-teal: #0f6266;
-  --color-copper: #9a7b4f;
-  --color-violet: #374151;
+  --color-obsidian: #070e1a;
+  --color-navy: #070e1a;
+  --color-midnight: #0c1524;
+  --color-graphite: #1d2d45;
+  --color-emerald: #0e6954;
+  --color-mint-live: #179373;
+  --color-fold: #042c22;
+  --color-signal: #b92b27;
+  --color-champ: #d7b158;
+  --color-oasis: #0e6954;
+  --color-dune: #b92b27;
+  --color-ocean: #1d5778;
+  --color-teal: #0e6954;
+  --color-copper: #8a6518;
+  --color-violet: #5e3a78;
   --color-pearl: #ffffff;
-  --color-champagne: #f8f5ef;
-  --color-mint: #f0fdf4;
-  --color-sky: #f5f4f0;
-  --color-sand: #f1eee7;
-  --color-lilac: #f7f6f3;
-  --color-blush: #fff1f2;
-  --color-gold: #9a7b4f;
+  --color-champagne: #faf5e8;
+  --color-mint: #edf7f4;
+  --color-sky: #f1efe9;
+  --color-sand: #faf5e8;
+  --color-lilac: #f7f8fa;
+  --color-blush: #fdf0ef;
+  --color-gold: #d7b158;
 }
 
 @theme inline {

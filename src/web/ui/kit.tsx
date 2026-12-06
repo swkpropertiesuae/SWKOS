@@ -134,10 +134,10 @@ export function Pagination({ page, pageSize, total, onPage, onSize }: { page: nu
   )
 }
 
-export function Panel({ title, color = '#0A192F', tools, children, className, bodyClass = '', collapsible = true }: { title: ReactNode; color?: string; tools?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; collapsible?: boolean }) {
+export function Panel({ title, color = '#042c22', tools, children, className, bodyClass = '', collapsible = true }: { title: ReactNode; color?: string; tools?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; collapsible?: boolean }) {
   const [open, setOpen] = useState(true)
   return (
-    <section className={cls('panel', className)}>
+    <section className={cls('panel bw-card', className)}>
       <div className="panel-head" style={{ '--panel-accent': color } as CSSProperties}><span>{title}</span><div className="tools">{tools}{collapsible && <button onClick={() => setOpen(o => !o)} aria-label={open ? 'Collapse' : 'Expand'} title={open ? 'Collapse' : 'Expand'}><ChevronDown size={16} style={{ transform: open ? '' : 'rotate(-90deg)', transition: 'transform .2s' }} /></button>}</div></div>
       {open && <div className={bodyClass}>{children}</div>}
     </section>
@@ -148,15 +148,43 @@ export function Tabs({ tabs, value, onChange, variant = 'bar' }: { tabs: { key: 
 }
 export function PageHeader({ title, subtitle, actions, back, icon }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="page-header flex items-start gap-3 flex-wrap mb-4">
+    <div className="page-header bw-page-header-card flex items-start gap-3.5 flex-wrap mb-4 p-4 sm:p-5">
       {back}
-      {icon && <div className="swk-hdr-icon grid place-items-center flex-none">{icon}</div>}
-      <div className="min-w-0 flex-1"><h1 className="text-[22px] font-extrabold m-0 break-words">{title}</h1>{subtitle && <div className="text-sm text-muted mt-0.5">{subtitle}</div>}</div>
-      <div className="flex items-center gap-2 flex-wrap">{actions}</div>
+      {icon && (
+        <div
+          className="swk-hdr-icon grid size-11 shrink-0 place-items-center rounded-[14px] border border-[#d7b158]/50 text-[#ecd9a2] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_22px_-10px_rgba(4,44,34,0.5)]"
+          style={{
+            background: 'linear-gradient(160deg, rgba(255,255,255,0.16) 0%, transparent 48%), linear-gradient(145deg, #10765e 0%, #074435 58%, #04281f 100%)',
+          }}
+        >
+          {icon}
+        </div>
+      )}
+      <div className="min-w-0 flex-1">
+        <h1 className="font-display text-[22px] sm:text-[26px] font-bold tracking-[-0.03em] text-[var(--bw-ink)] m-0 break-words leading-tight">
+          {title}
+        </h1>
+        {subtitle && <div className="text-[13px] text-[var(--bw-muted)] mt-1 leading-relaxed">{subtitle}</div>}
+      </div>
+      {actions && <div className="flex items-center gap-2 flex-wrap no-print">{actions}</div>}
     </div>
   )
 }
 export function Kpi({ label, value, hint, tone, onClick, className }: { className?: string; label: string; value: ReactNode; hint?: ReactNode; tone?: 'red' | 'amber' | 'green'; onClick?: () => void }) {
-  return <div className={cls('card kpi', className, onClick && 'cursor-pointer hover:shadow-md transition-shadow')} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={e => { if (onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick() } }} onClick={onClick} style={tone ? { borderTop: `3px solid ${tone === 'red' ? '#a3263a' : tone === 'amber' ? '#144272' : '#0A192F'}` } : undefined}><div className="l">{label}</div><div className="v">{value}</div>{hint && <div className="text-xs text-muted mt-0.5">{hint}</div>}</div>
+  const accent = tone === 'red' ? '#9b1f1c' : tone === 'amber' ? '#d7b158' : '#0e6954'
+  return (
+    <div
+      className={cls('card kpi bw-metric-tile rounded-[18px]', className, onClick && 'cursor-pointer hover:shadow-md transition-shadow')}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={e => { if (onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick() } }}
+      onClick={onClick}
+      style={{ borderTop: `3px solid ${accent}` }}
+    >
+      <div className="l text-[10.5px] font-bold uppercase tracking-[0.11em]">{label}</div>
+      <div className="v font-display font-mono-num">{value}</div>
+      {hint && <div className="text-xs text-muted mt-0.5">{hint}</div>}
+    </div>
+  )
 }
 

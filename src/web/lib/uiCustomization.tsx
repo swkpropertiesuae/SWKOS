@@ -175,6 +175,16 @@ const MANAGED_CSS_VARS = [
   '--swk-ui-font-style',
   '--swk-ui-letter-spacing',
   '--swk-ui-card-shadow',
+  '--bw-bg',
+  '--bw-card',
+  '--bw-soft',
+  '--bw-ink',
+  '--bw-body',
+  '--bw-muted',
+  '--bw-line',
+  '--bw-line-strong',
+  '--bw-primary',
+  '--bw-gold',
 ] as const
 
 function clearDomCustomTheme() {
@@ -190,6 +200,8 @@ function clearDomCustomTheme() {
   root.removeAttribute('data-ui-watermark')
   root.removeAttribute('data-ambient-motion')
   root.removeAttribute('data-ui-dock')
+  root.removeAttribute('data-bw-canvas-pattern')
+  root.removeAttribute('data-bw-card-style')
   root.dataset.theme = 'light'
   for (const v of MANAGED_CSS_VARS) root.style.removeProperty(v)
 }
@@ -213,6 +225,8 @@ function applyDomCustomTheme(prefs: UiCustomization, active: boolean, dockPos: D
     root.removeAttribute('data-ui-focus-glow')
     root.removeAttribute('data-ui-watermark')
     root.removeAttribute('data-ambient-motion')
+    root.removeAttribute('data-bw-canvas-pattern')
+    root.removeAttribute('data-bw-card-style')
     root.dataset.theme = !isPrint && quickDark ? 'dark' : 'light'
     for (const v of MANAGED_CSS_VARS) root.style.removeProperty(v)
     return
@@ -230,6 +244,16 @@ function applyDomCustomTheme(prefs: UiCustomization, active: boolean, dockPos: D
   root.setAttribute('data-ui-focus-glow', highlight.enabled && highlight.focusRingGlow ? '1' : '0')
   root.setAttribute('data-ui-watermark', layout.showWatermark ? '1' : '0')
   root.setAttribute('data-ambient-motion', layout.ambientMotion === false ? '0' : '1')
+  if (layout.canvasPattern && layout.canvasPattern !== 'none') {
+    root.setAttribute('data-bw-canvas-pattern', layout.canvasPattern)
+  } else {
+    root.removeAttribute('data-bw-canvas-pattern')
+  }
+  if (layout.cardStyle && layout.cardStyle !== 'classic') {
+    root.setAttribute('data-bw-card-style', layout.cardStyle)
+  } else {
+    root.removeAttribute('data-bw-card-style')
+  }
 
   const bgImage =
     colors.bgStyle === 'solid'
@@ -300,6 +324,16 @@ function applyDomCustomTheme(prefs: UiCustomization, active: boolean, dockPos: D
   set('--swk-ui-font-style', typography.fontStyle)
   set('--swk-ui-letter-spacing', letterSpacingCss)
   set('--swk-ui-card-shadow', shadowCss)
+  set('--bw-bg', colors.background)
+  set('--bw-card', colors.cardBg)
+  set('--bw-soft', colors.backgroundAlt)
+  set('--bw-ink', colors.textPrimary)
+  set('--bw-body', colors.textBody)
+  set('--bw-muted', colors.textMuted)
+  set('--bw-line', colors.borderColor)
+  set('--bw-line-strong', colors.borderColor)
+  set('--bw-primary', colors.accentColor)
+  set('--bw-gold', colors.highlightColor)
 }
 
 function themeFromPrefs(p: UiCustomization): UiThemeConfig {

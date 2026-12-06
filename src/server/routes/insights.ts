@@ -357,6 +357,132 @@ export default async function (app: FastifyInstance) {
       data.lists.my_attendance = myAttRecent
     }
 
+    // -------- BETTERWAYOS-Parity Live Lead Status Monitor, Day-by-Day Ledger & Agent Breakdown --------
+    const isLeadership = roleProfile === 'owner' || roleProfile === 'admin' || roleProfile === 'manager'
+    const openTasksCount = can_('projects')
+      ? safeVal(
+          isLeadership
+            ? `SELECT COUNT(*) FROM tasks WHERE status <> 'Done' AND deleted_at IS NULL`
+            : `SELECT COUNT(*) FROM tasks WHERE assignee_id = ? AND status <> 'Done' AND deleted_at IS NULL`,
+          ...(isLeadership ? [] : [user.id]),
+        )
+      : 0
+    k.open_tasks_count = openTasksCount
+
+    if (can_('crm')) {
+      const leadScopeWhere = isLeadership ? `l.deleted_at IS NULL` : `l.deleted_at IS NULL AND (l.owner_id = ? OR l.created_by = ?)`
+      const leadScopeArgs = isLeadership ? [] : [user.id, user.id]
+      const rawLeads = safeAll(
+        `SELECT l.id, l.lead_no, l.company, l.contact_name, l.phone, l.email, l.source, l.status,
+                l.department_division, l.destination, l.interest, l.est_value, l.buyer_finance_type,
+                l.non_conversion_reason, l.non_conversion_notes, l.next_follow_up, l.remarks,
+                l.owner_id, u.name AS owner_name, l.created_at, l.updated_at
+         FROM leads l
+         LEFT JOIN users u ON u.id = l.owner_id
+         WHERE ${leadScopeWhere}
+         ORDER BY l.updated_at DESC, l.id DESC
+         LIMIT 120`,
+        ...leadScopeArgs,
+      )
+
+      const ONGOING_SET = new Set(['contacted', 'qualified', 'in process', 'viewing', 'offer', 'converted'])
+      const CANCELLED_SET = new Set(['unqualified', 'lost', 'cancelled', 'canceled', 'not interested', 'disqualified'])
+
+      const monitorRows = rawLeads.map((r: any) => {
+        const stLower = String(r.status || 'New').trim().toLowerCase()
+        const statusCategory: 'ONGOING' | 'CANCELLED_LOST' | 'NEW_FOLLOWUP' = CANCELLED_SET.has(stLower)
+          ? 'CANCELLED_LOST'
+          : ONGOING_SET.has(stLower)
+            ? 'ONGOING'
+            : 'NEW_FOLLOWUP'
+        const reason =
+          r.non_conversion_reason && r.non_conversion_reason !== 'None (Active / Converted)'
+            ? String(r.non_conversion_reason)
+            : ''
+        const notes = String(r.non_conversion_notes || r.remarks || '').trim()
+        const statusNotice =
+          statusCategory === 'CANCELLED_LOST'
+            ? reason || notes || 'Marked Lost / Cancelled — review reason or reopen as Ongoing'
+            : statusCategory === 'ONGOING'
+              ? notes || `Active ${r.department_division || 'Real Estate'} file in ${r.status || 'In Process'} stage`
+              : r.next_follow_up
+                ? `Scheduled follow-up on ${String(r.next_follow_up).slice(0, 10)}`
+                : 'New enquiry awaiting first contact & qualification'
+        return {
+          id: r.id,
+          reference_code: r.lead_no || `L-${r.id}`,
+          client_name: r.company || r.contact_name || `Lead #${r.id}`,
+          contact_name: r.contact_name || '',
+          phone: r.phone || '',
+          email: r.email || '',
+          source: r.source || 'Direct',
+          department: r.department_division || 'Sales of Off-Plan Projects',
+          community: r.destination || '',
+          interest: r.interest || '',
+          budget_aed: m(r.est_value ?? 0),
+          finance_type: r.buyer_finance_type || 'Cash Buyer',
+          status: r.status || 'New',
+          status_category: statusCategory,
+          status_notice: statusNotice,
+          cancellation_reason: reason,
+          cancellation_notes: r.non_conversion_notes || '',
+          remarks: r.remarks || '',
+          next_follow_up: r.next_follow_up || null,
+          assigned_to_name: r.owner_name || 'Unassigned',
+          created_at: r.created_at,
+          updated_at: r.updated_at,
+        }
+      })
+
+      const ongoingCount = monitorRows.filter((x: any) => x.status_category === 'ONGOING').length
+      const cancelledLostCount = monitorRows.filter((x: any) => x.status_category === 'CANCELLED_LOST').length
+      const newFollowupCount = monitorRows.filter((x: any) => x.status_category === 'NEW_FOLLOWUP').length
+      k.ongoing_leads_count = ongoingCount
+      k.cancelled_lost_leads_count = cancelledLostCount
+      k.new_followup_leads_count = newFollowupCount
+      data.lead_status_monitor = monitorRows
+
+      // Agent / Creator Breakdown
+      const byAgent = new Map<string, { name: string; total: number; ongoing: number; cancelled_lost: number; new_followup: number }>()
+      for (const row of monitorRows) {
+        const key = row.assigned_to_name || 'Unassigned'
+        const cur = byAgent.get(key) ?? { name: key, total: 0, ongoing: 0, cancelled_lost: 0, new_followup: 0 }
+        cur.total += 1
+        if (row.status_category === 'ONGOING') cur.ongoing += 1
+        else if (row.status_category === 'CANCELLED_LOST') cur.cancelled_lost += 1
+        else cur.new_followup += 1
+        byAgent.set(key, cur)
+      }
+      data.agent_breakdown = [...byAgent.values()].sort((a, b) => b.total - a.total)
+
+      // Day-by-Day Real Estate Operations Ledger (14 days)
+      const ledgerDays = Array.from({ length: 14 }, (_, i) => addDays(today, -i))
+      const dayBucket = (rows: Array<{ d: string; n: number }>) => {
+        const mp = new Map<string, number>()
+        for (const r of rows) mp.set(String(r.d || ''), Number(r.n || 0))
+        return mp
+      }
+      const start14 = ledgerDays[ledgerDays.length - 1]
+      const leadsDay = dayBucket(safeAll(`SELECT substr(created_at, 1, 10) AS d, COUNT(*) AS n FROM leads WHERE deleted_at IS NULL AND substr(created_at, 1, 10) >= ? GROUP BY 1`, start14))
+      const callsDay = dayBucket(safeAll(`SELECT substr(created_at, 1, 10) AS d, COUNT(*) AS n FROM cold_calls WHERE deleted_at IS NULL AND substr(created_at, 1, 10) >= ? GROUP BY 1`, start14))
+      const viewingsDay = can_('mandates') ? dayBucket(safeAll(`SELECT substr(scheduled_at, 1, 10) AS d, COUNT(*) AS n FROM viewings WHERE deleted_at IS NULL AND substr(scheduled_at, 1, 10) >= ? GROUP BY 1`, start14)) : new Map<string, number>()
+      const offersDay = can_('transactions') ? dayBucket(safeAll(`SELECT substr(offer_date, 1, 10) AS d, COUNT(*) AS n FROM offers WHERE deleted_at IS NULL AND substr(offer_date, 1, 10) >= ? GROUP BY 1`, start14)) : new Map<string, number>()
+      const contractsDay = can_('transactions') ? dayBucket(safeAll(`SELECT substr(created_at, 1, 10) AS d, COUNT(*) AS n FROM sales_contracts WHERE deleted_at IS NULL AND substr(created_at, 1, 10) >= ? GROUP BY 1`, start14)) : new Map<string, number>()
+      const dealsDay = can_('sales') ? dayBucket(safeAll(`SELECT substr(deal_date, 1, 10) AS d, COUNT(*) AS n FROM jobs WHERE deleted_at IS NULL AND job_status <> 'Cancelled' AND substr(deal_date, 1, 10) >= ? GROUP BY 1`, start14)) : new Map<string, number>()
+      const closedDay = can_('sales') ? dayBucket(safeAll(`SELECT substr(actual_close, 1, 10) AS d, COUNT(*) AS n FROM jobs WHERE deleted_at IS NULL AND actual_close IS NOT NULL AND substr(actual_close, 1, 10) >= ? GROUP BY 1`, start14)) : new Map<string, number>()
+
+      data.day_by_day_ledger = ledgerDays.map(date => ({
+        date,
+        cold_calls: callsDay.get(date) ?? 0,
+        leads: leadsDay.get(date) ?? 0,
+        viewings: viewingsDay.get(date) ?? 0,
+        offers: offersDay.get(date) ?? 0,
+        contracts: contractsDay.get(date) ?? 0,
+        deals_opened: dealsDay.get(date) ?? 0,
+        deals_closed: closedDay.get(date) ?? 0,
+      }))
+    }
+
     return data
   })
 

@@ -33,6 +33,54 @@ export type DensityPreset = 'compact' | 'comfortable' | 'spacious'
 export type ShadowStrength = 'none' | 'soft' | 'elevated'
 export type HighlightIntensity = 'off' | 'subtle' | 'vivid'
 export type DockPosition = 'top' | 'bottom' | 'left' | 'right' | 'hidden'
+export type CanvasPatternPreset =
+  | 'none'
+  | 'dots'
+  | 'grid'
+  | 'aurora'
+  | 'mesh-gold'
+  | 'linen'
+  | 'waves'
+  | 'blueprint'
+  | 'marble'
+  | 'sunset-silk'
+export type CardStylePreset =
+  | 'classic'
+  | 'glass'
+  | 'bordered'
+  | 'elevated'
+  | 'minimal'
+  | 'gold-trim'
+  | 'emerald-accent'
+  | 'neo-brutal'
+  | 'soft-tint'
+  | 'obsidian-edge'
+
+export const CANVAS_PATTERNS: ReadonlyArray<{ id: CanvasPatternPreset; label: string }> = [
+  { id: 'none', label: 'Clean' },
+  { id: 'dots', label: 'Micro Dots' },
+  { id: 'grid', label: 'Swiss Grid' },
+  { id: 'aurora', label: 'Emerald Aurora' },
+  { id: 'mesh-gold', label: 'Champagne Mesh' },
+  { id: 'linen', label: 'Warm Linen' },
+  { id: 'waves', label: 'Contour Waves' },
+  { id: 'blueprint', label: 'Architectural' },
+  { id: 'marble', label: 'Alabaster Veins' },
+  { id: 'sunset-silk', label: 'Dubai Dusk' },
+]
+
+export const CARD_STYLES: ReadonlyArray<{ id: CardStylePreset; label: string }> = [
+  { id: 'classic', label: 'Sovereign Classic' },
+  { id: 'glass', label: 'Frosted Glass' },
+  { id: 'bordered', label: 'Crisp Border' },
+  { id: 'elevated', label: 'Soft Elevated' },
+  { id: 'minimal', label: 'Minimal Flat' },
+  { id: 'gold-trim', label: 'Gold Top Trim' },
+  { id: 'emerald-accent', label: 'Emerald Accent' },
+  { id: 'neo-brutal', label: 'Executive Bold' },
+  { id: 'soft-tint', label: 'Alabaster Tint' },
+  { id: 'obsidian-edge', label: 'Deep Edge' },
+]
 
 export interface UiColorConfig {
   background: string
@@ -71,6 +119,8 @@ export interface UiLayoutConfig {
   shadowStrength: ShadowStrength
   showWatermark: boolean
   ambientMotion?: boolean
+  canvasPattern?: CanvasPatternPreset
+  cardStyle?: CardStylePreset
 }
 
 export interface UiHighlightConfig {
@@ -184,7 +234,7 @@ export const UI_FONT_CATALOG: readonly UiFontOption[] = [
     sample: 'High-Density ERP UI',
   },
   {
-    key: 'geist',
+    key: 'switzer-crisp',
     label: 'Switzer Crisp',
     category: 'sans',
     stack: "'Switzer', 'IBM Plex Sans', system-ui, sans-serif",
@@ -248,26 +298,26 @@ export const DEFAULT_UI_THEME: UiThemeConfig = {
   presetId: 'swk-signature',
   mode: 'light',
   colors: {
-    background: '#f5f4f0',
-    backgroundAlt: '#eeece6',
+    background: '#f1efe9',
+    backgroundAlt: '#e6e3db',
     bgStyle: 'solid',
     cardBg: '#ffffff',
-    glossCardBg: '#121c2b',
+    glossCardBg: '#042c22',
     headerBg: '#ffffff',
-    sidebarBg: '#faf9f6',
-    textPrimary: '#111824',
-    textBody: '#333c48',
-    textMuted: '#626b76',
-    buttonBg: '#121c2b',
+    sidebarBg: '#fbfaf7',
+    textPrimary: '#0b1320',
+    textBody: '#273449',
+    textMuted: '#516075',
+    buttonBg: '#042c22',
     buttonText: '#ffffff',
-    borderColor: '#e4e2dc',
-    accentColor: '#1e3a5f',
-    highlightColor: '#9a7b4f',
-    highlightBg: '#f4efe6',
+    borderColor: '#dedad0',
+    accentColor: '#0e6954',
+    highlightColor: '#d7b158',
+    highlightBg: '#faf5e8',
   },
   typography: {
-    bodyFont: 'geist',
-    headingFont: 'geist',
+    bodyFont: 'switzer',
+    headingFont: 'switzer',
     monoFont: 'ibm-plex-mono',
     fontSizePx: 14,
     headingScale: 1.0,
@@ -278,10 +328,12 @@ export const DEFAULT_UI_THEME: UiThemeConfig = {
   },
   layout: {
     density: 'comfortable',
-    cardRadiusPx: 14,
+    cardRadiusPx: 18,
     shadowStrength: 'soft',
     showWatermark: false,
     ambientMotion: true,
+    canvasPattern: 'none',
+    cardStyle: 'classic',
   },
   highlight: {
     enabled: true,
@@ -322,9 +374,9 @@ export interface UiPresetDefinition {
 export const UI_PRESETS: readonly UiPresetDefinition[] = [
   {
     id: 'swk-signature',
-    name: 'SWK Corporate Executive',
-    tagline: 'Al Saqr HQ aesthetic: warm limestone surfaces, executive charcoal-navy & brushed bronze accents',
-    swatches: ['#f5f4f0', '#121c2b', '#9a7b4f', '#1e3a5f'],
+    name: 'Sovereign DIFC Emerald & Gold',
+    tagline: 'Locked institutional alabaster canvas, glossy deep emerald chrome & sovereign champagne gold',
+    swatches: ['#f1efe9', '#042c22', '#0e6954', '#d7b158'],
     theme: DEFAULT_UI_THEME,
   },
   {
@@ -487,6 +539,192 @@ export const UI_PRESETS: readonly UiPresetDefinition[] = [
       highlight: { enabled: true, intensity: 'vivid', buttonShimmer: false, focusRingGlow: true },
     },
   },
+  {
+    id: 'midnight-emerald',
+    name: 'Midnight Emerald & Gold',
+    tagline: 'Deep obsidian emerald dark theme with brushed champagne gold accents',
+    swatches: ['#070e1a', '#0c1626', '#179373', '#d7b158'],
+    theme: {
+      presetId: 'midnight-emerald',
+      mode: 'dark',
+      colors: {
+        background: '#070e1a',
+        backgroundAlt: '#0c1626',
+        bgStyle: 'mesh',
+        cardBg: '#0c1626',
+        glossCardBg: '#042c22',
+        headerBg: '#091220',
+        sidebarBg: '#091220',
+        textPrimary: '#f6f7f9',
+        textBody: '#d6deea',
+        textMuted: '#8a99b2',
+        buttonBg: '#179373',
+        buttonText: '#ffffff',
+        borderColor: '#1f2d42',
+        accentColor: '#179373',
+        highlightColor: '#d7b158',
+        highlightBg: '#16241f',
+      },
+      typography: { ...DEFAULT_UI_THEME.typography },
+      layout: { ...DEFAULT_UI_THEME.layout, canvasPattern: 'aurora', cardStyle: 'glass' },
+      highlight: { enabled: true, intensity: 'subtle', buttonShimmer: true, focusRingGlow: true },
+    },
+  },
+  {
+    id: 'dubai-pearl-champagne',
+    name: 'Dubai Pearl & Champagne',
+    tagline: 'Bright pearl ivory canvas with satin gold trim and deep emerald buttons',
+    swatches: ['#fbfaf7', '#ffffff', '#d7b158', '#0a4a3e'],
+    theme: {
+      presetId: 'dubai-pearl-champagne',
+      mode: 'light',
+      colors: {
+        background: '#fbfaf7',
+        backgroundAlt: '#f2eee6',
+        bgStyle: 'solid',
+        cardBg: '#ffffff',
+        glossCardBg: '#063d30',
+        headerBg: '#ffffff',
+        sidebarBg: '#faf8f3',
+        textPrimary: '#0b1320',
+        textBody: '#2d3748',
+        textMuted: '#64748b',
+        buttonBg: '#0a4a3e',
+        buttonText: '#ffffff',
+        borderColor: '#e7e1d4',
+        accentColor: '#d7b158',
+        highlightColor: '#d7b158',
+        highlightBg: '#faf5e8',
+      },
+      typography: { ...DEFAULT_UI_THEME.typography },
+      layout: { ...DEFAULT_UI_THEME.layout, canvasPattern: 'mesh-gold', cardStyle: 'gold-trim' },
+      highlight: { enabled: true, intensity: 'subtle', buttonShimmer: false, focusRingGlow: false },
+    },
+  },
+  {
+    id: 'palm-marina-glass',
+    name: 'Palm & Marina Azure Glass',
+    tagline: 'Coastal cool frost canvas with Arabian Gulf teal-blue highlights',
+    swatches: ['#eef5f8', '#ffffff', '#0b4f6c', '#179373'],
+    theme: {
+      presetId: 'palm-marina-glass',
+      mode: 'light',
+      colors: {
+        background: '#eef5f8',
+        backgroundAlt: '#e1edf2',
+        bgStyle: 'gradient',
+        cardBg: '#ffffff',
+        glossCardBg: '#0b3954',
+        headerBg: '#ffffff',
+        sidebarBg: '#f4f9fb',
+        textPrimary: '#0b192c',
+        textBody: '#2b4156',
+        textMuted: '#5b7285',
+        buttonBg: '#0b4f6c',
+        buttonText: '#ffffff',
+        borderColor: '#d1e1e8',
+        accentColor: '#0b4f6c',
+        highlightColor: '#179373',
+        highlightBg: '#e8f5f2',
+      },
+      typography: { ...DEFAULT_UI_THEME.typography },
+      layout: { ...DEFAULT_UI_THEME.layout, canvasPattern: 'waves', cardStyle: 'glass' },
+      highlight: { enabled: true, intensity: 'subtle', buttonShimmer: false, focusRingGlow: false },
+    },
+  },
+  {
+    id: 'creek-botanical-sage',
+    name: 'Dubai Creek Botanical Sage',
+    tagline: 'Calm sage-mist surfaces paired with forest emerald and brushed brass',
+    swatches: ['#eff4f1', '#ffffff', '#0e6954', '#b08935'],
+    theme: {
+      presetId: 'creek-botanical-sage',
+      mode: 'light',
+      colors: {
+        background: '#eff4f1',
+        backgroundAlt: '#e3ece6',
+        bgStyle: 'solid',
+        cardBg: '#ffffff',
+        glossCardBg: '#073d30',
+        headerBg: '#ffffff',
+        sidebarBg: '#f4f8f5',
+        textPrimary: '#0d221b',
+        textBody: '#294037',
+        textMuted: '#566d63',
+        buttonBg: '#0e6954',
+        buttonText: '#ffffff',
+        borderColor: '#d2dfd7',
+        accentColor: '#0e6954',
+        highlightColor: '#b08935',
+        highlightBg: '#eef7f3',
+      },
+      typography: { ...DEFAULT_UI_THEME.typography },
+      layout: { ...DEFAULT_UI_THEME.layout, canvasPattern: 'dots', cardStyle: 'emerald-accent' },
+      highlight: { enabled: true, intensity: 'subtle', buttonShimmer: false, focusRingGlow: false },
+    },
+  },
+  {
+    id: 'burj-onyx-brass',
+    name: 'Burj Onyx & Brushed Brass',
+    tagline: 'Ultra-deep obsidian cards with luminous antique gold accents for evening trading',
+    swatches: ['#090b10', '#12161f', '#d7b158', '#14b8a6'],
+    theme: {
+      presetId: 'burj-onyx-brass',
+      mode: 'dark',
+      colors: {
+        background: '#090b10',
+        backgroundAlt: '#111520',
+        bgStyle: 'solid',
+        cardBg: '#12161f',
+        glossCardBg: '#0b1019',
+        headerBg: '#0e121b',
+        sidebarBg: '#0c1018',
+        textPrimary: '#f8fafc',
+        textBody: '#d1d5db',
+        textMuted: '#94a3b8',
+        buttonBg: '#d7b158',
+        buttonText: '#090b10',
+        borderColor: '#242b38',
+        accentColor: '#d7b158',
+        highlightColor: '#d7b158',
+        highlightBg: '#231e14',
+      },
+      typography: { ...DEFAULT_UI_THEME.typography },
+      layout: { ...DEFAULT_UI_THEME.layout, canvasPattern: 'grid', cardStyle: 'obsidian-edge' },
+      highlight: { enabled: true, intensity: 'vivid', buttonShimmer: true, focusRingGlow: true },
+    },
+  },
+  {
+    id: 'desert-terracotta',
+    name: 'Arabian Desert Linen',
+    tagline: 'Warm sand & terracotta tones with refined editorial serif headlines',
+    swatches: ['#f7f1e8', '#fffdf9', '#9c4a2d', '#d7b158'],
+    theme: {
+      presetId: 'desert-terracotta',
+      mode: 'light',
+      colors: {
+        background: '#f7f1e8',
+        backgroundAlt: '#eee4d6',
+        bgStyle: 'solid',
+        cardBg: '#fffdf9',
+        glossCardBg: '#2b1c15',
+        headerBg: '#fffdf9',
+        sidebarBg: '#f5eee4',
+        textPrimary: '#231812',
+        textBody: '#47362c',
+        textMuted: '#78665b',
+        buttonBg: '#9c4a2d',
+        buttonText: '#ffffff',
+        borderColor: '#e4d6c4',
+        accentColor: '#9c4a2d',
+        highlightColor: '#d7b158',
+        highlightBg: '#fbf3e4',
+      },
+      typography: { ...DEFAULT_UI_THEME.typography, headingFont: 'instrument-serif' },
+      layout: { ...DEFAULT_UI_THEME.layout, canvasPattern: 'linen', cardStyle: 'classic' },
+      highlight: { enabled: true, intensity: 'subtle', buttonShimmer: false, focusRingGlow: false },
+    },
+  },
 ] as const
 
 const HEX6_RE = /^#[0-9a-fA-F]{6}$/
@@ -531,6 +769,9 @@ export function autoContrastThemeColors(colors: UiColorConfig): UiColorConfig {
   }
 }
 
+const CANVAS_PATTERN_SET = new Set<string>(CANVAS_PATTERNS.map(p => p.id))
+const CARD_STYLE_SET = new Set<string>(CARD_STYLES.map(s => s.id))
+
 export function sanitizeUiTheme(input: unknown, base: UiThemeConfig = DEFAULT_UI_THEME): UiThemeConfig {
   if (!input || typeof input !== 'object') return structuredClone(base)
   const raw = input as Record<string, any>
@@ -558,6 +799,14 @@ export function sanitizeUiTheme(input: unknown, base: UiThemeConfig = DEFAULT_UI
       : base.layout.shadowStrength
   const intensity: HighlightIntensity =
     h.intensity === 'off' || h.intensity === 'subtle' || h.intensity === 'vivid' ? h.intensity : base.highlight.intensity
+  const canvasPattern =
+    typeof l.canvasPattern === 'string' && CANVAS_PATTERN_SET.has(l.canvasPattern)
+      ? (l.canvasPattern as CanvasPatternPreset)
+      : (base.layout.canvasPattern ?? 'none')
+  const cardStyle =
+    typeof l.cardStyle === 'string' && CARD_STYLE_SET.has(l.cardStyle)
+      ? (l.cardStyle as CardStylePreset)
+      : (base.layout.cardStyle ?? 'classic')
 
   const presetId =
     typeof raw.presetId === 'string' && /^[a-z0-9_-]{1,40}$/i.test(raw.presetId) ? raw.presetId : base.presetId
@@ -600,6 +849,8 @@ export function sanitizeUiTheme(input: unknown, base: UiThemeConfig = DEFAULT_UI
       shadowStrength,
       showWatermark: typeof l.showWatermark === 'boolean' ? l.showWatermark : base.layout.showWatermark,
       ambientMotion: typeof l.ambientMotion === 'boolean' ? l.ambientMotion : (base.layout.ambientMotion ?? true),
+      canvasPattern,
+      cardStyle,
     },
     highlight: {
       enabled: typeof h.enabled === 'boolean' ? h.enabled : base.highlight.enabled,
@@ -751,10 +1002,13 @@ const MODULE_ROUTE_RULES: Array<[string, string]> = [
   ['/compliance', 'compliance'],
   ['/owners', 'finance'],
   ['/finance', 'finance'],
+  ['/expenses', 'finance'],
   ['/reports', 'reports'],
   ['/documents', 'documents'],
   ['/document-tools', 'documents'],
   ['/client-vault', 'documents'],
+  ['/crm', 'crm'],
+  ['/cold-calling', 'crm'],
   ['/mortgage-desk', 'crm'],
   ['/whatsapp', 'crm'],
   ['/website', 'website'],
@@ -858,10 +1112,12 @@ const APP_KEY_REQUIRED_MODULES: Record<string, string[]> = {
   work: ['projects', 'admin'],
   pipeline: ['sales', 'properties'],
   clients: ['crm'],
+  cold_calling: ['crm'],
   mortgage_desk: ['crm'],
   sales: ['sales', 'mandates', 'transactions', 'leases', 'finance'],
   vault: ['documents'],
   finance: ['finance'],
+  expenses: ['finance'],
   compliance: ['compliance'],
   website: ['website'],
   ai_lab: ['ai'],

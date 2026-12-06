@@ -79,7 +79,7 @@
   }
 
   /* True Card Surfaces (radius + shadow + background) */
-  html[data-ui-customized='1'] :where(.card, .swk-card, .panel, .web-card, .swk-stat, .swk-workflow-bar, .swk-menu, .modal):not(.swk-customise-studio-panel):not(.swk-customise-studio-panel *):not(.studio-paper):not(.print-sheet) {
+  html[data-ui-customized='1'] :where(.card, .swk-card, .bw-card, .bw-page-header-card, .swk-tint-card, .swk-tint-panel, .panel, .web-card, .swk-stat, .swk-workflow-bar, .swk-menu, .modal):not(.swk-customise-studio-panel):not(.swk-customise-studio-panel *):not(.studio-paper):not(.print-sheet) {
     background-color: var(--card) !important;
     border-color: var(--line) !important;
     border-radius: var(--radius) !important;
@@ -123,15 +123,18 @@
   }
 
   /* Dark Executive Feature Cards (matte flat custom color, crisp white ink) */
-  html[data-ui-customized='1'] .swk-gloss-black {
-    background: var(--swk-ui-gloss-bg, #121c2b) !important;
-    border-color: color-mix(in srgb, var(--swk-ui-accent, #9a7b4f) 45%, transparent) !important;
+  html[data-ui-customized='1'] .swk-gloss-black,
+  html[data-ui-customized='1'] .bw-glossy-black {
+    background: var(--swk-ui-gloss-bg, #042c22) !important;
+    border-color: color-mix(in srgb, var(--swk-ui-accent, #d7b158) 45%, transparent) !important;
     border-radius: var(--radius) !important;
   }
-  html[data-ui-customized='1'] .swk-gloss-black :where(h1, h2, h3, h4, .text-white) {
+  html[data-ui-customized='1'] .swk-gloss-black :where(h1, h2, h3, h4, .text-white),
+  html[data-ui-customized='1'] .bw-glossy-black :where(h1, h2, h3, h4, .text-white) {
     color: #ffffff !important;
   }
-  html[data-ui-customized='1'] .swk-gloss-black :where(.text-white\/75, .text-white\/70) {
+  html[data-ui-customized='1'] .swk-gloss-black :where(.text-white\/75, .text-white\/70),
+  html[data-ui-customized='1'] .bw-glossy-black :where(.text-white\/75, .text-white\/70) {
     color: rgba(255, 255, 255, 0.78) !important;
   }
 

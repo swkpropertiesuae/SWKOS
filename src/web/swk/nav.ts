@@ -195,11 +195,19 @@ export const SWK_NAV: NavSection[] = [
     ],
   },
   {
+    key: 'cold_calling',
+    label: 'Cold Calling',
+    items: [
+      { label: 'Cold Calling Sheet', to: '/cold-calling', icon: PhoneCall, module: 'crm', desc: 'Daily cold calling log, remarks, SIP click-to-dial & Ref # conversion' },
+      { label: 'Follow-Ups Queue', to: '/cold-calling?tab=followups', icon: CalendarCheck, module: 'crm', desc: 'Overdue, due today & scheduled client callbacks' },
+    ],
+  },
+  {
     key: 'clients',
     label: 'CRM',
     items: [
-      { label: 'Leads & Enquiries', to: '/e/leads', icon: UserPlus, module: 'crm', desc: 'Daily enquiries, routing & assigned clients' },
-      { label: 'Cold Calling Sheet', to: '/cold-calling', icon: PhoneCall, module: 'crm', desc: 'Call lists, remarks, follow-ups and leads made' },
+      { label: 'CRM & Permanent Ref #', to: '/crm', icon: UserPlus, module: 'crm', isNew: true, desc: 'Permanent Ref # leads, live Green Ongoing & Red Cancelled/Lost monitor' },
+      { label: 'Leads & Enquiries', to: '/e/leads', icon: UserPlus, module: 'crm', desc: 'Full leads table, routing & assigned clients' },
       { label: 'Contacts & Clients', to: '/e/parties', icon: Users, module: 'crm', desc: 'Buyers, sellers, landlords & tenants' },
       { label: 'Property vault', to: '/crm-vault', icon: ShieldCheck, module: 'admin', desc: 'Private owner database; hand out leads with numbers hidden' },
       { label: 'My deals', to: '/my-deals', icon: Briefcase, desc: 'Deals given to me; call without seeing the number' },
@@ -214,7 +222,7 @@ export const SWK_NAV: NavSection[] = [
     key: 'pipeline',
     label: 'Deals Board',
     items: [
-      { label: 'Deals board', to: '/pipeline', icon: KanbanSquare, module: 'sales', desc: 'Every deal by stage, from listing to handover' },
+      { label: 'Deals board', to: '/pipeline', icon: KanbanSquare, module: 'sales', desc: '12-stage Off-Plan, Secondary & Leasing board + Deal Desk' },
       { label: 'Portals & matching', to: '/dubai-agency-hub', icon: Zap, module: 'properties', desc: 'Portal feeds, lead response times, buyer matching and expiring listings' },
       { label: 'Off-plan launches', to: '/offplan', icon: Rocket, module: 'properties', desc: 'New launches and promotions not yet handed over' },
       { label: 'Listing studio', to: '/listings', icon: Megaphone, module: 'properties', desc: 'Brochures, slides, social posts and portal listings' },
@@ -249,10 +257,19 @@ export const SWK_NAV: NavSection[] = [
     ],
   },
   {
+    key: 'expenses',
+    label: 'Expenses & Petty Cash',
+    items: [
+      { label: 'Expenses & Petty Cash Hub', to: '/expenses', icon: Receipt, module: 'finance', isNew: true, desc: 'My sheet, company spend, petty cash, UAE 5% VAT & All-Time Reports' },
+      { label: 'All-Time Reports & Print', to: '/expenses?tab=reports', icon: FileBarChart, module: 'finance', desc: 'Date-range analytics, CSV export & corporate print summary' },
+      { label: 'Expense Ledger', to: '/e/expenses', icon: Wallet, module: 'finance', desc: 'Full searchable expense records' },
+    ],
+  },
+  {
     key: 'finance',
     label: 'ERP · Accounts',
     items: [
-      { label: 'Expense sheet', to: '/e/expenses', icon: Wallet, module: 'finance', desc: 'Staff and company expenses, month by month' },
+      { label: 'Expense sheet', to: '/expenses', icon: Wallet, module: 'finance', desc: 'Staff and company expenses, petty cash & All-Time Reports' },
       { label: 'Tax Invoices', to: '/e/invoices', icon: Receipt, module: 'finance', desc: 'Client VAT invoices & PINT AE' },
       { label: 'Invoice designer', to: '/invoice-designer', icon: ReceiptText, module: 'finance', desc: 'Custom UAE tax invoice with VAT, IBAN, SWIFT and IFSC — preview & save' },
       { label: 'Receipts', to: '/e/receipts', icon: HandCoins, module: 'finance', desc: 'Confirmed bank receipts' },
@@ -421,14 +438,68 @@ export function navSections(): NavSection[] {
     }))
 }
 
+export interface LauncherCategory {
+  id: string
+  title: string
+  shortLabel: string
+  subtitle: string
+  keys: string[]
+}
+
+/** Workflow-ordered Launcher Categories matching BETTERWAYOS 100%, adapted for SWK Real Estate Agency */
+export const LAUNCHER_CATEGORIES: LauncherCategory[] = [
+  {
+    id: 'workflow',
+    title: '1. Pinned Real Estate Workflow (Start Here Daily)',
+    shortLabel: 'Real Estate Flow',
+    subtitle: 'Step-by-step brokerage chain: Cold Calling & Follow-Ups → Permanent Ref # CRM → 12-Step Deals Board → Sales & Leasing → Mortgage Desk',
+    keys: ['cold_calling', 'clients', 'pipeline', 'sales', 'mortgage_desk'],
+  },
+  {
+    id: 'executive',
+    title: '2. Executive Dashboard, Owner Suite & Internal Comms',
+    shortLabel: 'Dashboards & Chat',
+    subtitle: 'Live Green/Red lead monitor, Owner Shabib Siraj command suite, Team Today, SWK Inside, Work & Phone',
+    keys: ['dashboard', 'shabib_corner', 'command', 'messages', 'work', 'phone'],
+  },
+  {
+    id: 'finance_docs',
+    title: '3. Expenses, Accounts, Documents & Compliance',
+    shortLabel: 'Money & Docs',
+    subtitle: 'Staff & company expenses, petty cash, UAE VAT invoices, 50/50 commissions, client vault, master records & RERA/AML compliance',
+    keys: ['expenses', 'finance', 'vault', 'master_log', 'compliance'],
+  },
+  {
+    id: 'team_ops',
+    title: '4. Team & Field Operations',
+    shortLabel: 'Team & Field',
+    subtitle: 'SWK staff roster, Reception QR check-in, attendance, payroll WPS, field viewings GPS & daily reports',
+    keys: ['team', 'field'],
+  },
+  {
+    id: 'digital',
+    title: '5. Social Media & Website Management',
+    shortLabel: 'Website',
+    subtitle: 'Live swkpropertiesuae.com listings, off-plan promotions, campaigns & website sync',
+    keys: ['website'],
+  },
+  {
+    id: 'tools_admin',
+    title: '6. Utility Tools, AI & Settings',
+    shortLabel: 'Tools & Settings',
+    subtitle: 'Word & Document Studio, PDF/OCR tools, calculators, AI Assistant, mobile apps & company governance',
+    keys: ['tools', 'ai_lab', 'admin'],
+  },
+]
+
 export const QUICK_CREATE: { label: string; desc: string; to: string; icon: LucideIcon; module: string }[] = [
-  { label: 'New Lead', desc: 'Log a buyer or tenant enquiry', to: '/e/leads?new=1', icon: UserPlus, module: 'crm' },
-  { label: 'New Deal File', desc: 'Start a new sale or lease deal', to: '/e/jobs?new=1', icon: Briefcase, module: 'sales' },
-  { label: 'New Mortgage Case', desc: 'Open a bank mortgage / valuation file', to: '/e/mortgage_cases?new=1', icon: DevIcon, module: 'crm' },
-  { label: 'Book Viewing', desc: 'Schedule a property viewing', to: '/e/viewings?new=1', icon: CalendarCheck, module: 'mandates' },
-  { label: 'Add Project', desc: 'Add a project or listing', to: '/e/properties?new=1', icon: Building2, module: 'properties' },
-  { label: 'New Lease (Ejari)', desc: 'Create a tenancy contract', to: '/e/leases?new=1', icon: KeyRound, module: 'leases' },
-  { label: 'Daily Report', desc: 'Submit today’s work summary', to: '/e/daily_reports?new=1', icon: ClipboardCheck, module: 'hr' },
+  { label: 'Cold Call Entry', desc: 'Log outbound call, remarks & callback', to: '/cold-calling', icon: PhoneCall, module: 'crm' },
+  { label: 'New Lead (Ref #)', desc: 'Create buyer/tenant lead with permanent Ref #', to: '/crm?new=1', icon: UserPlus, module: 'crm' },
+  { label: 'New Deal File', desc: 'Open a 12-stage Off-Plan, Secondary or Lease deal', to: '/e/jobs?new=1', icon: Briefcase, module: 'sales' },
+  { label: 'Book Viewing', desc: 'Schedule a verified property viewing', to: '/e/viewings?new=1', icon: CalendarCheck, module: 'mandates' },
+  { label: 'Mortgage Case', desc: 'Open bank eligibility / valuation file', to: '/mortgage-desk', icon: DevIcon, module: 'crm' },
+  { label: 'Log Expense / Petty Cash', desc: 'Submit claim with UAE 5% VAT & receipt proof', to: '/expenses', icon: Receipt, module: 'finance' },
+  { label: 'Field Visit Check-In', desc: 'Start GPS viewing check-in & safety tracking', to: '/field-duty', icon: Navigation, module: 'hr' },
 ]
 
 export function findNav(pathname: string, search = '') {
@@ -461,10 +532,12 @@ export const APP_META: Record<string, { blurb: string; icon: LucideIcon; tone: A
   phone: { blurb: 'Office phone extension and private-number calling', icon: PhoneCall, tone: 'dune' },
   shabib_corner: { blurb: 'Owner Home, decisions, private deals and combined accounts', icon: Crown, tone: 'champ' },
   command: { blurb: 'Who is in, deals by stage, tasks, alerts and field visits', icon: Radio, tone: 'navy' },
-  dashboard: { blurb: 'Company dashboard, Market Pulse, DLD and reports', icon: Gauge, tone: 'ocean' },
+  dashboard: { blurb: 'Live Green/Red lead monitor, day-by-day ledger, Market Pulse & reports', icon: Gauge, tone: 'ocean' },
+  cold_calling: { blurb: 'Cold calling log, remarks, SIP click-to-dial, follow-up queue & Ref # conversion', icon: PhoneCall, tone: 'oasis' },
+  expenses: { blurb: 'My expense sheet, company spend, petty cash float, 5% VAT & All-Time Reports', icon: Receipt, tone: 'champ' },
   master_log: { blurb: 'Developers, areas, projects and branches; changes need Owner approval', icon: Database, tone: 'champ' },
-  pipeline: { blurb: 'Every deal by stage, portals, launches and listing studio', icon: KanbanSquare, tone: 'oasis' },
-  clients: { blurb: 'Leads, clients, property vault, WhatsApp and follow-ups', icon: UsersRound, tone: 'oasis' },
+  pipeline: { blurb: '12-stage Off-Plan, Secondary & Leasing board, Deal Desk, portals & launches', icon: KanbanSquare, tone: 'oasis' },
+  clients: { blurb: 'Permanent Ref # CRM, contacts, property vault, WhatsApp and follow-ups', icon: UsersRound, tone: 'oasis' },
   mortgage_desk: { blurb: 'Mortgage cases, deadlines, valuations and bank follow-ups', icon: DevIcon, tone: 'plum' },
   sales: { blurb: 'Deal files, forms A and F, viewings, offers, NOC, DLD and leases', icon: Handshake, tone: 'champ' },
   vault: { blurb: 'Client documents, all files and e-signatures', icon: FolderLock, tone: 'navy' },

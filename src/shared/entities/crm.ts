@@ -64,7 +64,7 @@ export const crm: EntityDef[] = [
       T('lead_no', 'Lead no.', { readonly: true, list: true, search: true, section: 'Lead' }), T('company', 'Company / Client Name', { required: true, list: true, search: true, span: 2 }),
       S('department_division', 'Department', ['Sales of Off-Plan Projects', 'Secondary Projects', 'Leasing'], { default: 'Sales of Off-Plan Projects', list: true }),
       T('contact_name', 'Contact person', { list: true, search: true }), E('email', 'E-mail', { list: true }), PH('phone', 'Phone / WhatsApp', { list: true }),
-      S('status', 'Status', ['New', 'Contacted', 'Qualified', 'Unqualified', 'Converted'], { default: 'New', list: true }),
+      S('status', 'Status', ['New', 'Contacted', 'Qualified', 'In Process', 'Viewing', 'Offer', 'Converted', 'Unqualified', 'Lost', 'Cancelled'], { default: 'New', list: true }),
       S('source', 'Source', LEAD_SOURCES, { list: true }), S('marketing_consent', 'Marketing consent (PDPL)', ['Unknown', 'Opted in', 'Opted out'], { default: 'Unknown' }), R('campaign_id', 'Campaign', 'campaigns'), R('owner_id', 'Owner', 'users', { list: true }), R('promoter_id', 'CRM Promoter', 'users', { list: true }),
       S('interest', 'Interested in', MODES, { list: true }),
       S('buyer_finance_type', 'Client Finance Status', ['Cash Buyer', 'Mortgage Pre-Approved', 'Mortgage Required (In Process)', 'Developer Payment Plan', 'Annual / Multi-Cheque Tenant'], { default: 'Cash Buyer', list: true }),

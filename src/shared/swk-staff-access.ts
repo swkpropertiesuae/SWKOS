@@ -507,6 +507,7 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/field-duty',
     '/mobile-apps',
     '/customise-ui',
+    '/sidebar',
     // Custom lists the Owner shared with all staff (the server still checks each list's visibility).
     '/lists',
   ])

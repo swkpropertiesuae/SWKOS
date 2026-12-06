@@ -13,9 +13,9 @@ type BracketVariant = 'light' | 'dark' | 'white'
 type BracketSize = 'sm' | 'md' | 'lg'
 
 const BUTTON_STYLES: Record<BracketVariant, string> = {
-  light: 'bg-card text-ink border border-line-strong shadow-[0_1px_2px_rgba(17,24,36,0.04)] hover:bg-hover hover:border-ink/40',
-  dark: 'bg-[#121c2b] text-white border border-white/10 shadow-[0_4px_12px_-4px_rgba(17,24,36,0.42)] hover:bg-[#1c2a40] dark:bg-[#c8a870] dark:text-[#111824] dark:border-white/15 dark:hover:bg-[#d6b984]',
-  white: 'bg-white/95 text-[#111824] border border-[#d8d5cc] shadow-sm hover:bg-[#f5f4f0]',
+  light: 'bg-[var(--bw-card)] text-[var(--bw-ink)] border border-[var(--bw-line-strong)] shadow-xs hover:border-[var(--bw-primary)] hover:bg-[var(--bw-primary-tint)]',
+  dark: 'bg-[linear-gradient(135deg,#042c22_0%,#074637_58%,#0e6954_100%)] text-[#ecd9a2] border border-[#d7b158]/45 shadow-[0_8px_20px_-10px_rgba(4,44,34,0.58)] hover:brightness-105',
+  white: 'bg-white/95 text-[#042c22] border border-[#d7b158]/40 shadow-sm hover:bg-[#faf5e8]',
 }
 
 const BUTTON_SIZES: Record<BracketSize, string> = {
@@ -40,7 +40,7 @@ export function BracketLink({
   external?: boolean
 }) {
   const classes = cls(
-    'inline-flex items-center justify-center gap-1.5 font-semibold leading-none whitespace-nowrap rounded-[9px] transition-all duration-150 active:scale-[0.98] no-underline cursor-pointer',
+    'inline-flex items-center justify-center gap-1.5 font-bold leading-none whitespace-nowrap rounded-full transition-all duration-150 active:scale-[0.98] no-underline cursor-pointer',
     BUTTON_STYLES[variant],
     BUTTON_SIZES[size],
     className,
@@ -77,7 +77,7 @@ export function BracketButton({
       type={type}
       {...rest}
       className={cls(
-        'inline-flex items-center justify-center gap-1.5 font-semibold leading-none whitespace-nowrap rounded-[9px] transition-all duration-150 active:scale-[0.98] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-1.5 font-bold leading-none whitespace-nowrap rounded-full transition-all duration-150 active:scale-[0.98] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
         BUTTON_STYLES[variant],
         BUTTON_SIZES[size],
         className,
@@ -100,18 +100,18 @@ export function SectionEyebrow({
 }) {
   const dot =
     accent === 'emerald'
-      ? 'bg-[#16a34a]'
+      ? 'bg-[#0e6954]'
       : accent === 'mint' || accent === 'gold'
-        ? 'bg-[#9a7b4f]'
-        : 'bg-[#111824] dark:bg-[#c8a870]'
+        ? 'bg-[#d7b158]'
+        : 'bg-[#d7b158]'
   return (
     <div
       className={cls(
-        'inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted',
+        'inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--bw-gold-deep)] dark:text-[var(--bw-gold)]',
         className,
       )}
     >
-      <span className={cls('inline-block h-[5px] w-[5px] rounded-[1.5px] shrink-0', dot)} aria-hidden="true" />
+      <span className={cls('inline-block h-3 w-[2px] rounded-full shrink-0', dot)} aria-hidden="true" />
       <span>{children}</span>
     </div>
   )
@@ -125,13 +125,13 @@ export function LiveStatusDot({
   onDark?: boolean
   className?: string
 }) {
-  const color = onDark ? 'bg-[#c8a870]' : 'bg-[#16a34a]'
+  const color = onDark ? 'bg-[#d7b158]' : 'bg-[#0e6954]'
   return (
-    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_rgba(22,163,74,0.16)]', color, className)} aria-hidden="true" />
+    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_rgba(14,105,84,0.18)]', color, className)} aria-hidden="true" />
   )
 }
 
-/** Elevated corporate panel */
+/** Elevated Sovereign panel */
 export function GlassPanel({
   children,
   className,
@@ -145,7 +145,7 @@ export function GlassPanel({
     <section
       id={id}
       className={cls(
-        'relative rounded-[14px] border border-line bg-card shadow-[var(--surface-raised)]',
+        'bw-card relative',
         className,
       )}
     >
@@ -155,7 +155,7 @@ export function GlassPanel({
 }
 
 /**
- * Authoritative Odoo / Zoho Enterprise Page Header Bar
+ * Sovereign DIFC Institutional Page Header Bar
  */
 export function SwissHeroHeader({
   eyebrow,
@@ -179,7 +179,7 @@ export function SwissHeroHeader({
   return (
     <section
       className={cls(
-        'relative overflow-hidden rounded-[10px] border border-line bg-card p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.05)]',
+        'bw-page-header-card p-5 sm:p-6',
         className,
       )}
     >
@@ -189,18 +189,18 @@ export function SwissHeroHeader({
             <SectionEyebrow>{eyebrow}</SectionEyebrow>
             {badge}
           </div>
-          <h1 className="mt-1.5 m-0 font-display text-[22px] sm:text-[26px] font-semibold tracking-[-0.025em] text-ink leading-[1.15]">
+          <h1 className="mt-1.5 m-0 font-display text-[23px] sm:text-[28px] font-bold tracking-[-0.03em] text-[var(--bw-ink)] leading-[1.12]">
             {title}
-            {mutedTitle && <span className="font-normal text-muted"> {mutedTitle}</span>}
+            {mutedTitle && <span className="font-editorial italic font-normal text-[var(--bw-primary)] dark:text-[var(--bw-gold-soft)]"> {mutedTitle}</span>}
           </h1>
           {subtitle && (
-            <p className="mt-1.5 mb-0 max-w-3xl text-[13.5px] leading-relaxed text-body">
+            <p className="mt-1.5 mb-0 max-w-3xl text-[13px] leading-relaxed text-[var(--bw-muted)]">
               {subtitle}
             </p>
           )}
         </div>
         {actions && (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 no-print">
             {actions}
           </div>
         )}
