@@ -155,16 +155,16 @@ export function PageHeader({
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3.5 max-w-3xl min-w-0">
           <div
-            className="hidden sm:grid size-12 shrink-0 place-items-center rounded-[14px] border border-[#5e9ed2]/55 shadow-[inset_0_1px_0_rgba(184,216,244,0.38),0_10px_22px_-10px_rgba(6,20,40,0.58)]"
+            className="hidden sm:grid size-14 shrink-0 place-items-center rounded-[15px] border border-[#5e9ed2]/55 shadow-[inset_0_1px_0_rgba(184,216,244,0.38),0_10px_22px_-10px_rgba(6,20,40,0.58)]"
             style={{
               background:
-                'linear-gradient(160deg, rgba(255,255,255,0.18) 0%, transparent 48%), linear-gradient(145deg, #1b5288 0%, #0d2c54 58%, #041022 100%)',
+                'linear-gradient(160deg, rgba(255,255,255,0.18) 0%, transparent 48%), linear-gradient(145deg, #215879 0%, #0d2c54 58%, #0B1E2E 100%)',
             }}
           >
             <img
               src={BRAND.iconDark}
               alt="SWK Properties"
-              className="size-8 object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.45)]"
+              className="size-10 object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.45)]"
             />
           </div>
           <div className="space-y-1 min-w-0">
@@ -301,7 +301,7 @@ export function WalletPortfolioCard({
           <Building2 size={15} className="text-[var(--bw-gold)]" /> {label}
         </span>
         <div className="flex items-center gap-2">
-          <img src={BRAND.iconDark} alt="" aria-hidden className="size-6 object-contain" />
+          <img src={BRAND.iconDark} alt="" aria-hidden className="size-8 object-contain" />
           <WalletCards size={16} strokeWidth={1.6} className="text-[var(--bw-gold)]" />
         </div>
       </div>

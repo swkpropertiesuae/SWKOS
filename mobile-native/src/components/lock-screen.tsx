@@ -16,9 +16,9 @@ export function LockScreen() {
   }, []);
 
   return (
-    <LinearGradient colors={['#0a0d0c', '#0a0d0c', '#0f3f32']} style={StyleSheet.absoluteFill}>
+    <LinearGradient colors={['#0B1E2E', '#0B1E2E', '#215879']} style={StyleSheet.absoluteFill}>
       <View style={styles.wrap} accessibilityViewIsModal importantForAccessibility="yes">
-        <Image source={require('@/../assets/brand/mark.png')} style={{ width: 84, height: 92 }} contentFit="contain" />
+        <Image source={require('@/../assets/brand/mark.png')} style={{ width: 112, height: 124 }} contentFit="contain" />
         <Txt variant="title" tone="heroText" style={{ marginTop: space.xl }}>
           Welcome back{user ? `, ${user.name.split(' ')[0]}` : ''}
         </Txt>
@@ -26,7 +26,7 @@ export function LockScreen() {
           SWK is locked to keep client data private.
         </Txt>
         <Button title={`Unlock with ${biometricLabel ?? 'passcode'}`} icon="faceid" kind="gold" onPress={() => void unlock()} style={{ marginTop: space.xxl, alignSelf: 'stretch' }} />
-        <Button title="Sign out" kind="ghost" color="#b9d4c3" onPress={() => void signOut()} style={{ marginTop: space.sm }} />
+        <Button title="Sign out" kind="ghost" color="#9EC5E6" onPress={() => void signOut()} style={{ marginTop: space.sm }} />
       </View>
     </LinearGradient>
   );
@@ -44,8 +44,8 @@ export function PrivacyCover() {
   }, []);
   if (!hidden) return null;
   return (
-    <LinearGradient colors={['#0a0d0c', '#0a0d0c', '#0f3f32']} style={[StyleSheet.absoluteFill, styles.wrap]} pointerEvents="none">
-      <Image source={require('@/../assets/brand/mark.png')} style={{ width: 72, height: 80 }} contentFit="contain" />
+    <LinearGradient colors={['#0B1E2E', '#0B1E2E', '#215879']} style={[StyleSheet.absoluteFill, styles.wrap]} pointerEvents="none">
+      <Image source={require('@/../assets/brand/mark.png')} style={{ width: 96, height: 106 }} contentFit="contain" />
     </LinearGradient>
   );
 }

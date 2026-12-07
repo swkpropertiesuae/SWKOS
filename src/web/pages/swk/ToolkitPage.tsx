@@ -1197,7 +1197,7 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
                 <>
                   <div className="rounded-2xl bg-white p-5 border border-line shadow-sm text-center">
                     <div className="flex items-center justify-center mb-3">
-                      <img src={BRAND.logoLight} alt="SWK Properties" className="h-8 w-auto object-contain" />
+                      <img src={BRAND.logoLight} alt="SWK Properties" className="h-12 w-auto object-contain" />
                     </div>
                     <img src={qrDataUrl} alt="Generated SWK Public QR Code" className="w-56 h-56 mx-auto rounded-lg" />
                     {qrCaption.trim() && <div className="mt-2.5 text-xs font-semibold text-[#121212]">{qrCaption}</div>}

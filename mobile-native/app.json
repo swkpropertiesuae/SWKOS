@@ -7,11 +7,11 @@
     "icon": "./assets/icon.png",
     "scheme": "swkos",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#061428",
-    "primaryColor": "#144272",
+    "backgroundColor": "#0B1E2E",
+    "primaryColor": "#215879",
     "ios": {
       "bundleIdentifier": "ae.swkproperties.os",
-      "buildNumber": "42",
+      "buildNumber": "43",
       "supportsTablet": true,
       "config": {
         "usesNonExemptEncryption": false
@@ -31,10 +31,10 @@
     },
     "android": {
       "package": "ae.swkproperties.os",
-      "versionCode": 42,
+      "versionCode": 43,
       "allowBackup": false,
       "adaptiveIcon": {
-        "backgroundColor": "#061428",
+        "backgroundColor": "#0B1E2E",
         "foregroundImage": "./assets/adaptive-foreground.png",
         "monochromeImage": "./assets/adaptive-monochrome.png"
       },
@@ -94,11 +94,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#061428",
+          "backgroundColor": "#0B1E2E",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 132,
+          "imageWidth": 240,
           "dark": {
-            "backgroundColor": "#061428",
+            "backgroundColor": "#0B1E2E",
             "image": "./assets/splash-icon.png"
           }
         }

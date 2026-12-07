@@ -275,7 +275,7 @@ export default function ReceptionQrPage() {
 
         <div className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#ece9e1]">
-            <img src={BRAND.logoLight} alt="SWK Properties OS" className="h-9 w-auto object-contain" />
+            <img src={BRAND.logoLight} alt="SWK Properties OS" className="h-14 w-auto object-contain" />
             <span className="text-[10.5px] font-semibold text-[#525b66]">
               {net?.qr_mode === 'rotating' ? `Anti-spoof ${stepS}s TTL` : 'Office Attendance'}
             </span>

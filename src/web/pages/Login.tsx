@@ -281,7 +281,7 @@ export function Login() {
               <img
                 src={BRAND.logoDark}
                 alt={SWK_COMPANY_NAME}
-                className="h-10 w-auto object-contain drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)] transition-transform duration-300 group-hover:scale-[1.02]"
+                className="h-16 xl:h-[76px] w-auto object-contain drop-shadow-[0_6px_22px_rgba(0,0,0,0.45)] transition-transform duration-300 group-hover:scale-[1.02]"
               />
             </a>
 
@@ -478,7 +478,7 @@ export function Login() {
               className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#061428]/95 via-[#0b2447]/88 to-[#144272]/80"
             />
             <div className="relative z-10 flex items-center justify-between gap-3">
-              <img src={BRAND.logoDark} alt={SWK_COMPANY_NAME} className="h-8 w-auto object-contain" />
+              <img src={BRAND.logoDark} alt={SWK_COMPANY_NAME} className="h-13 sm:h-14 w-auto object-contain" />
               <span className="rounded-full border border-[#5e9ed2]/45 bg-white/10 px-2.5 py-1 font-mono text-[10px] font-bold text-[#dcebfb] backdrop-blur-md">
                 ORN {SWK_RERA_ORN}
               </span>
@@ -515,7 +515,7 @@ export function Login() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
                 style={{
-                  background: 'linear-gradient(90deg, #061428 0%, #144272 35%, #5e9ed2 70%, #b8d8f4 100%)',
+                  background: 'linear-gradient(90deg, #0B1E2E 0%, #215879 35%, #549ECB 70%, #98A2AB 100%)',
                 }}
               />
 
@@ -527,19 +527,19 @@ export function Login() {
               />
 
               <div className="relative z-10 space-y-6">
-                {/* Vault Card Header + Sculpted SWK 3D Ribbon Emblem */}
+                {/* Vault Card Header + Official SWK Architectural Emblem */}
                 <div className="flex items-start gap-3.5">
                   <div
-                    className="grid size-12 shrink-0 place-items-center rounded-[15px] border border-[#5e9ed2]/55 shadow-[inset_0_1px_0_rgba(184,216,244,0.45),0_12px_24px_-10px_rgba(6,20,40,0.62)]"
+                    className="grid size-14 shrink-0 place-items-center rounded-[16px] border border-[#5e9ed2]/55 shadow-[inset_0_1px_0_rgba(184,216,244,0.45),0_12px_24px_-10px_rgba(6,20,40,0.62)]"
                     style={{
                       background:
-                        'linear-gradient(160deg, rgba(255,255,255,0.22) 0%, transparent 48%), linear-gradient(145deg, #1b5288 0%, #0d2c54 58%, #041022 100%)',
+                        'linear-gradient(160deg, rgba(255,255,255,0.22) 0%, transparent 48%), linear-gradient(145deg, #215879 0%, #0d2c54 58%, #0B1E2E 100%)',
                     }}
                   >
                     <img
                       src={BRAND.iconDark}
                       alt="SWK Properties Emblem"
-                      className="size-8 object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.45)]"
+                      className="size-10 object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.45)]"
                     />
                   </div>
 

@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
     height: 3,
     backgroundColor: Brand.gold,
   },
-  logo: { width: 162, height: 46 },
+  logo: { width: 196, height: 104 },
   ornPill: {
     flexDirection: 'row',
     alignItems: 'center',

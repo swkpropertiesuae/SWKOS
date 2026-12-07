@@ -281,7 +281,7 @@ function InvoicePreview({ d, calc, invoiceNo }: { d: Draft; calc: any; invoiceNo
       {show('letterhead') && <>
         <img src={BRAND.letterheadTopBar} alt="" className="-mx-[53px] block h-[20px] w-[794px] max-w-none" />
         <header className="relative mt-[26px] flex items-center justify-between gap-6">
-          <img src={BRAND.letterheadLogo} alt={d.from_name} className="h-[64px] w-auto object-contain object-left" />
+          <img src={BRAND.letterheadLogo} alt={d.from_name} className="h-[78px] w-auto object-contain object-left" />
           <div className="flex flex-col items-end text-right text-[10px] leading-[1.55] text-[#4c5a65]">
             <b className="mb-0.5 text-[12.5px] font-extrabold uppercase tracking-[0.16em] text-[#0A192F]">{d.from_name}</b>
             {d.from_address.split('\n').map((x, i) => <span key={i}>{x}</span>)}

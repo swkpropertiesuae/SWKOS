@@ -162,7 +162,7 @@ export function AcceptInvite() {
             {/* Body */}
             <div className="p-6 sm:p-7 space-y-5">
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#ece9e1]">
-                <img src={BRAND.logoLight} alt={SWK_COMPANY_NAME} className="h-9 w-auto object-contain" />
+                <img src={BRAND.logoLight} alt={SWK_COMPANY_NAME} className="h-14 w-auto object-contain" />
                 <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#f7f3eb] border border-[#e3d9c6] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[#7a5f39]">
                   <KeyRound size={11} className="text-[#144272]" />
                   {token ? 'Account Activation' : 'Password Recovery'}

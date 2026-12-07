@@ -67,7 +67,7 @@
     max-width: 100%;
   }
 
-  /* ------------------------------------------------ Executive Top Navigation Bar (58px) */
+  /* ------------------------------------------------ Executive Top Navigation Bar (64px) */
   .swk-top {
     position: sticky;
     top: 0;
@@ -75,7 +75,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 58px;
+    height: 64px;
     padding: 0 clamp(12px, 1.6vw, 22px);
     background: var(--glass-nav);
     -webkit-backdrop-filter: blur(14px);
@@ -96,8 +96,8 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 4px 6px;
-    border-radius: 9px;
+    padding: 3px 8px;
+    border-radius: 10px;
     transition: background 0.16s var(--ease), transform 0.14s var(--ease);
     flex: none;
   }
@@ -108,13 +108,13 @@
     transform: scale(0.98);
   }
   .swk-top-brand .icon {
-    height: 28px;
-    width: 28px;
+    height: 38px;
+    width: 38px;
     object-fit: contain;
-    border-radius: 7px;
+    border-radius: 8px;
   }
   .swk-top-brand .word {
-    height: 28px;
+    height: 46px;
     width: auto;
     object-fit: contain;
   }
@@ -840,13 +840,13 @@
   }
   @media (max-width: 768px) {
     .swk-top {
-      height: 54px;
+      height: 58px;
       padding: 0 12px;
       gap: 8px;
     }
     .swk-top-brand .icon {
-      height: 28px;
-      width: 28px;
+      height: 38px;
+      width: 38px;
     }
     .swk-main {
       padding: 14px 14px calc(92px + env(safe-area-inset-bottom, 0px));

@@ -84,16 +84,16 @@ export function SovereignWelcomeBanner({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-4 min-w-[min(100%,420px)] flex-1">
             <div
-              className="hidden sm:grid relative overflow-hidden size-15 shrink-0 place-items-center rounded-[18px] border border-[#5e9ed2]/55 shadow-[inset_0_1px_0_rgba(184,216,244,0.45),0_14px_30px_-10px_rgba(3,11,24,0.78)]"
+              className="hidden sm:grid relative overflow-hidden size-16 shrink-0 place-items-center rounded-[18px] border border-[#5e9ed2]/55 shadow-[inset_0_1px_0_rgba(184,216,244,0.45),0_14px_30px_-10px_rgba(3,11,24,0.78)]"
               style={{
                 background:
-                  'linear-gradient(160deg, rgba(255,255,255,0.22) 0%, rgba(184,216,244,0.04) 44%, transparent 50%), linear-gradient(145deg, #1b5288 0%, #0d2c54 58%, #041022 100%)',
+                  'linear-gradient(160deg, rgba(255,255,255,0.22) 0%, rgba(184,216,244,0.04) 44%, transparent 50%), linear-gradient(145deg, #215879 0%, #0d2c54 58%, #0B1E2E 100%)',
               }}
             >
               <img
                 src={BRAND.iconDark}
                 alt="SWK Properties Emblem"
-                className="relative z-10 size-10 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)]"
+                className="relative z-10 size-12 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)]"
               />
             </div>
 
@@ -182,7 +182,7 @@ export function SovereignWelcomeBanner({
             <img
               src={BRAND.logoDark}
               alt="SWK Properties"
-              className="h-4.5 w-auto object-contain opacity-95"
+              className="h-9 w-auto object-contain opacity-95"
             />
             <span className="hidden sm:inline text-white/25">·</span>
             <span className="hidden sm:inline">RERA ORN {SWK_RERA_ORN} · DET Licence #{SWK_TRADE_LICENSE}</span>

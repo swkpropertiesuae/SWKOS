@@ -166,7 +166,7 @@ export function buildLetterheadDocxChrome(opts: {
                             new ImageRun({
                               type: 'png',
                               data: bufs.logo,
-                              transformation: { width: 215, height: 61 },
+                              transformation: { width: 135, height: 72 },
                             }),
                           ]
                         : showLogo
@@ -421,9 +421,12 @@ export function drawLetterheadPdfChrome(
 
   // 3. Header logo (left) + address block (right)
   if (show?.logo !== false && imgs.logo) {
-    const logoW = 166
-    const logoH = logoW * (imgs.logo.height / Math.max(1, imgs.logo.width))
-    page.drawImage(imgs.logo, { x: M, y: H - 30 - logoH, width: logoW, height: logoH })
+    const ratio = imgs.logo.height / Math.max(1, imgs.logo.width)
+    const maxW = 172
+    const maxH = 56
+    const logoH = Math.min(maxH, maxW * ratio)
+    const logoW = logoH / Math.max(0.01, ratio)
+    page.drawImage(imgs.logo, { x: M, y: H - 24 - logoH, width: logoW, height: logoH })
   }
 
   if (show?.headerDetails !== false) {
@@ -547,9 +550,12 @@ export function drawLetterheadCanvasChrome(
 
   // 3. Logo (left) + HQ details (right)
   if (show?.logo !== false && imgs.logo) {
-    const logoW = 350
-    const logoH = Math.round(logoW * (imgs.logo.height / Math.max(1, imgs.logo.width)))
-    ctx.drawImage(imgs.logo, PAD, topY + 56, logoW, logoH)
+    const ratio = imgs.logo.height / Math.max(1, imgs.logo.width)
+    const maxW = 340
+    const maxH = 112
+    const logoH = Math.round(Math.min(maxH, maxW * ratio))
+    const logoW = Math.round(logoH / Math.max(0.01, ratio))
+    ctx.drawImage(imgs.logo, PAD, topY + 50, logoW, logoH)
   }
 
   if (show?.headerDetails !== false) {

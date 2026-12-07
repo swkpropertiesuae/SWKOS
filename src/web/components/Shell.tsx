@@ -299,7 +299,7 @@ function WorkspaceNavigatorPopup({
               >
                 <ArrowLeft size={13} /> Back
               </button>
-              <img src={BRAND.iconDark} alt="" className="size-8 object-contain shrink-0 hidden sm:block" />
+              <img src={BRAND.iconDark} alt="" className="size-10 object-contain shrink-0 hidden sm:block" />
               <div className="min-w-0">
                 <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#b8d8f4] truncate">
                   Live Workspace Popup · Currently Open Dedicated Page
@@ -801,7 +801,7 @@ export function Shell() {
             <img className="icon md:hidden" src={darkHeader ? BRAND.iconDark : BRAND.icon} alt="SWK Properties" />
             <img
               className="word swk-hide-sm"
-              src={darkHeader ? BRAND.logoDark : BRAND.logoLight}
+              src={darkHeader ? BRAND.logoNavDark : BRAND.logoNavLight}
               alt="SWK Properties"
             />
           </Link>

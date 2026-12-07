@@ -452,7 +452,7 @@ function Suggestions({ items }: { items: Suggestion[] }) {
 
 const styles = StyleSheet.create({
   hero: { padding: space.xl, overflow: 'hidden' },
-  heroMark: { position: 'absolute', right: -18, top: -10, width: 150, height: 165, opacity: 0.08 },
+  heroMark: { position: 'absolute', right: -16, top: -10, width: 176, height: 194, opacity: 0.11 },
   heroBar: { width: 28, height: 4, borderRadius: 2, marginBottom: space.md },
   roundBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: space.md, height: 58, borderRadius: radius.pill, paddingLeft: space.xl, paddingRight: 8 },

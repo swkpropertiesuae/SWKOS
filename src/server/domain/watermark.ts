@@ -72,8 +72,9 @@ async function getBrandAssets(): Promise<{ icon: Image | null; crest: Image | nu
         resolvePublicFile('brand/swk-mark.png') ||
         iconPath
       const logoPath =
+        resolvePublicFile('brand/web/swk-watermark-dual-100.png') ||
+        resolvePublicFile('brand/web/swk-logo-desktop-dark.png') ||
         resolvePublicFile('brand/web/swk-wordmark-dark.png') ||
-        resolvePublicFile('brand/web/swk-logo-dark.webp') ||
         resolvePublicFile('brand/swk-watermark.png') ||
         resolvePublicFile('brand/swk-logo-gold.png')
       const [icon, crest, logo] = await Promise.all([
