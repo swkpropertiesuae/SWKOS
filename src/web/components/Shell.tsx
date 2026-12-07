@@ -72,6 +72,7 @@ import { sipClient, useSipClient } from '../lib/sipClient'
 import { QUICK_CREATE, findNav, isNavItemVisible, launcherApps, rememberVisit, type NavItem } from '../swk/nav'
 import { canAccessFieldLiveMap, canPrintReceptionQr, isAllowedPathForRestrictedStaff, isRestrictedStaffUser, isOwnerSwkUser } from '@shared/swk-staff-access'
 import { BRAND } from '@/lib/brand'
+import { SwkEmblem, SwkLogo } from './SwkBrand'
 import { SWK_COMPANY_ADDRESS_LINE1, SWK_COMPANY_NAME, SWK_COMPANY_PRIMARY_WEBSITE, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '@shared/corporate-footer'
 import { useNavLayout } from '../lib/navLayout'
 
@@ -300,7 +301,7 @@ function WorkspaceNavigatorPopup({
               >
                 <ArrowLeft size={13} /> Back
               </button>
-              <img src={BRAND.iconDark} alt="" className="size-10 object-contain shrink-0 hidden sm:block" />
+              <SwkEmblem tone="dark" detail="nav" label="" className="size-10 shrink-0 hidden sm:block" />
               <div className="min-w-0">
                 <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#b8d8f4] truncate">
                   Live Workspace Popup · Currently Open Dedicated Page
@@ -799,12 +800,8 @@ export function Shell() {
 
           <BackButton startPage={startPage} />
           <Link to={startPage} className="swk-top-brand" aria-label="SWK Properties OS, start page">
-            <img className="icon md:hidden" src={darkHeader ? BRAND.iconDark : BRAND.icon} alt="SWK Properties" />
-            <img
-              className="word swk-hide-sm"
-              src={darkHeader ? BRAND.logoNavDark : BRAND.logoNavLight}
-              alt="SWK Properties"
-            />
+            <SwkEmblem className="icon md:hidden" tone={darkHeader ? 'dark' : 'light'} detail="nav" />
+            <SwkLogo className="word swk-hide-sm" tone={darkHeader ? 'dark' : 'light'} variant="nav" />
           </Link>
 
           <div className="swk-mtitle md:hidden" aria-hidden="true">
@@ -1092,10 +1089,11 @@ export function Shell() {
                 <footer className="no-print mt-10 border-t border-[var(--line)] pt-5 pb-6 flex flex-wrap items-center justify-between gap-4 text-[11.5px] text-[var(--muted)]">
                   <div className="flex flex-wrap items-center gap-4">
                     <Link to={startPage} className="inline-flex items-center no-underline" aria-label={SWK_COMPANY_NAME}>
-                      <img
-                        src={uiCustom.darkMode ? BRAND.logoDark : BRAND.logoLight}
-                        alt={SWK_COMPANY_NAME}
-                        className="h-12 sm:h-14 w-auto object-contain"
+                      <SwkLogo
+                        tone={uiCustom.darkMode ? 'dark' : 'light'}
+                        variant="nav"
+                        label={SWK_COMPANY_NAME}
+                        className="h-12 sm:h-14 w-auto"
                       />
                     </Link>
                     <span className="hidden sm:inline-block h-7 w-[1px] bg-[var(--line)]" aria-hidden="true" />

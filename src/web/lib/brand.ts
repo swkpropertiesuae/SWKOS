@@ -8,22 +8,23 @@
  *  - Architectural Platinum:  #8896A3  (Divider / Tower Crown / Double Arch)
  *  - Pure White:              #FFFFFF  (Dark-Surface Wordmark & Reversed Contours)
  */
-export const BRAND_VERSION = 'swk-brand-v8'
+export const BRAND_VERSION = 'swk-brand-v9'
 
 const v = (path: string) => `${path}?v=${BRAND_VERSION}`
 
 export const BRAND = {
-  // True cubic-Bezier vector SVGs — infinite 8K+ clarity, zero blur at any size
+  // Precision mathematical vector SVGs — compact UI-scale viewBoxes + true OpenType font outlines
   logoLight: v('/brand/master/swk-logo-light.svg'),
   logoDark: v('/brand/master/swk-logo-dark.svg'),
-  logoNavLight: v('/brand/master/swk-logo-light.svg'),
-  logoNavDark: v('/brand/master/swk-logo-dark.svg'),
+  logoNavLight: v('/brand/master/swk-logo-nav-light.svg'),
+  logoNavDark: v('/brand/master/swk-logo-nav-dark.svg'),
   icon: v('/brand/web/swk-icon-light.svg'),
   iconDark: v('/brand/web/swk-icon-dark.svg'),
   iconHd: v('/brand/web/swk-icon.png'),
   iconDarkHd: v('/brand/web/swk-icon-dark.png'),
-  // Studio 3D sculpted app icons (squircle & floating transparent 3D emblem)
+  // Vector-engineered Studio 3D sculpted app icons (4096px supersampled -> razor-sharp Lanczos PNG + SVG)
   appIcon: v('/brand/swk-app-icon-rounded.png'),
+  appIconSvg: v('/brand/master/swk-app-icon-3d-rounded.svg'),
   icon3d: v('/brand/swk-3d-emblem.png'),
   monoNavy: v('/brand/mono/swk-icon-mono-navy.svg'),
   monoWhite: v('/brand/mono/swk-icon-mono-white.svg'),

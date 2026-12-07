@@ -2,7 +2,7 @@
  * Security invariant: NEVER intercept, store, or cache any /api/* request or HTML page.
  * Only immutable hashed /assets/* bundles may be cached; push & notificationclick drive live alerts.
  */
-const ASSETS_CACHE = 'swk-assets-v4'
+const ASSETS_CACHE = 'swk-assets-v5'
 const MAX_CACHED_ASSETS = 150
 
 self.addEventListener('install', () => {

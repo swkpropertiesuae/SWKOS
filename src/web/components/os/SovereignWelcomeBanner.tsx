@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { BRAND } from '../../lib/brand'
+import { SwkLogo } from '../SwkBrand'
 import { SWK_RERA_ORN, SWK_TRADE_LICENSE } from '@shared/corporate-footer'
 
 export interface WelcomeMetricPill {
@@ -83,19 +84,11 @@ export function SovereignWelcomeBanner({
       <div className="relative z-10 flex flex-col justify-between gap-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-4 min-w-[min(100%,420px)] flex-1">
-            <div
-              className="hidden sm:grid relative overflow-hidden size-16 shrink-0 place-items-center rounded-[18px] border border-[#5e9ed2]/55 shadow-[inset_0_1px_0_rgba(184,216,244,0.45),0_14px_30px_-10px_rgba(3,11,24,0.78)]"
-              style={{
-                background:
-                  'linear-gradient(160deg, rgba(255,255,255,0.22) 0%, rgba(184,216,244,0.04) 44%, transparent 50%), linear-gradient(145deg, #215879 0%, #0d2c54 58%, #0B1E2E 100%)',
-              }}
-            >
-              <img
-                src={BRAND.iconDark}
-                alt="SWK Properties Emblem"
-                className="relative z-10 size-12 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)]"
-              />
-            </div>
+            <img
+              src={BRAND.appIcon}
+              alt="SWK Properties 3D Emblem"
+              className="hidden sm:block size-16 shrink-0 rounded-[18px] object-cover shadow-[0_14px_30px_-10px_rgba(3,11,24,0.85)]"
+            />
 
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#b8d8f4]">
@@ -111,12 +104,12 @@ export function SovereignWelcomeBanner({
                 )}
               </div>
 
-              <h1 className="m-0 font-display text-[26px] sm:text-[33px] font-semibold tracking-[-0.032em] text-white leading-[1.08]">
+              <h1 className="m-0 font-display text-[26px] sm:text-[33px] font-semibold tracking-[-0.032em] text-white leading-[1.08]" style={{ color: '#FFFFFF' }}>
                 {title}
                 {accentText ? (
                   <>
                     {' '}
-                    <span className="font-editorial italic font-normal text-[#b8d8f4]">{accentText}</span>
+                    <span className="font-editorial italic font-normal text-[#b8d8f4]" style={{ color: '#B8D8F4' }}>{accentText}</span>
                   </>
                 ) : null}
               </h1>
@@ -139,6 +132,7 @@ export function SovereignWelcomeBanner({
                   : m.tone === 'emerald'
                     ? 'text-[#7dd3fc]'
                     : 'text-white'
+              const valHex = m.tone === 'gold' ? '#B8D8F4' : m.tone === 'emerald' ? '#7DD3FC' : '#FFFFFF'
               const dotColor =
                 m.tone === 'gold'
                   ? 'bg-[#5e9ed2]'
@@ -157,7 +151,10 @@ export function SovereignWelcomeBanner({
                       {m.href && <ArrowUpRight size={11} className="text-slate-400" />}
                     </span>
                   </div>
-                  <div className={`font-display font-mono-num text-[20px] sm:text-[22px] font-bold tracking-[-0.025em] leading-tight ${valColor}`}>
+                  <div
+                    className={`font-display font-mono-num text-[20px] sm:text-[22px] font-bold tracking-[-0.025em] leading-tight ${valColor}`}
+                    style={{ color: valHex }}
+                  >
                     {m.value}
                   </div>
                   {m.sub && <div className="text-[10.5px] text-slate-300/80 truncate">{m.sub}</div>}
@@ -178,12 +175,8 @@ export function SovereignWelcomeBanner({
         {children}
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10 text-[10.5px] text-slate-300/85">
-          <span className="inline-flex items-center gap-2">
-            <img
-              src={BRAND.logoDark}
-              alt="SWK Properties"
-              className="h-9 w-auto object-contain opacity-95"
-            />
+          <span className="inline-flex items-center gap-2.5">
+            <SwkLogo tone="dark" variant="nav" className="h-10 sm:h-11 w-auto opacity-95" />
             <span className="hidden sm:inline text-white/25">·</span>
             <span className="hidden sm:inline">RERA ORN {SWK_RERA_ORN} · DET Licence #{SWK_TRADE_LICENSE}</span>
           </span>

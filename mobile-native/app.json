@@ -11,7 +11,7 @@
     "primaryColor": "#1074CA",
     "ios": {
       "bundleIdentifier": "ae.swkproperties.os",
-      "buildNumber": "44",
+      "buildNumber": "45",
       "supportsTablet": true,
       "config": {
         "usesNonExemptEncryption": false
@@ -31,7 +31,7 @@
     },
     "android": {
       "package": "ae.swkproperties.os",
-      "versionCode": 44,
+      "versionCode": 45,
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#081B36",

@@ -31,24 +31,24 @@
     display: none !important;
   }
 
-  /* Headings (exclude immune studio panels, print sheets, and studio paper previews) */
-  html[data-ui-customized='1'] :where(h1, h2, h3, h4, .font-display):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
+  /* Headings (exclude immune studio panels, print sheets, dark welcome hero banners, and studio paper previews) */
+  html[data-ui-customized='1'] :where(h1, h2, h3, h4, .font-display):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *):not(.bw-welcome-hero *):not(.swk-gloss-black *):not(.bw-glossy-black *) {
     font-family: var(--font-display) !important;
     color: var(--ink);
     font-style: var(--swk-ui-font-style, normal);
   }
 
-  html[data-ui-customized='1'] h1:not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
+  html[data-ui-customized='1'] h1:not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *):not(.bw-welcome-hero *) {
     font-size: calc(clamp(1.5rem, 2.2vw, 2.1rem) * var(--swk-ui-heading-scale, 1));
   }
-  html[data-ui-customized='1'] h2:not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
+  html[data-ui-customized='1'] h2:not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *):not(.bw-welcome-hero *) {
     font-size: calc(clamp(1.12rem, 1.5vw, 1.45rem) * var(--swk-ui-heading-scale, 1));
   }
-  html[data-ui-customized='1'] h3:not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
+  html[data-ui-customized='1'] h3:not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *):not(.bw-welcome-hero *) {
     font-size: calc(1.02rem * var(--swk-ui-heading-scale, 1));
   }
 
-  html[data-ui-customized='1'][data-ui-uppercase-headings='1'] :where(h1, h2, h3):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
+  html[data-ui-customized='1'][data-ui-uppercase-headings='1'] :where(h1, h2, h3):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *):not(.bw-welcome-hero *) {
     text-transform: uppercase !important;
     letter-spacing: 0.04em !important;
   }
@@ -115,14 +115,14 @@
   }
 
   /* Text ink override inside workspace */
-  html[data-ui-customized='1'] .swk-main :where(.text-\[\#0A192F\], .text-\[\#0a0b0e\], .text-\[\#121212\], .text-ink):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
+  html[data-ui-customized='1'] .swk-main :where(.text-\[\#0A192F\], .text-\[\#0a0b0e\], .text-\[\#121212\], .text-ink):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *):not(.bw-welcome-hero *) {
     color: var(--ink) !important;
   }
-  html[data-ui-customized='1'] .swk-main :where(.text-\[\#4b5262\], .text-\[\#5b616e\], .text-\[\#5b6778\], .text-\[\#475569\], .text-\[\#64748b\], .text-muted):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
+  html[data-ui-customized='1'] .swk-main :where(.text-\[\#4b5262\], .text-\[\#5b616e\], .text-\[\#5b6778\], .text-\[\#475569\], .text-\[\#64748b\], .text-muted):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *):not(.bw-welcome-hero *) {
     color: var(--muted) !important;
   }
 
-  /* Dark Executive Feature Cards (matte flat custom color, crisp white ink) */
+  /* Dark Executive Feature Cards & Midnight Navy Welcome Hero (always crisp white/sky ink) */
   html[data-ui-customized='1'] .swk-gloss-black,
   html[data-ui-customized='1'] .bw-glossy-black {
     background: var(--swk-ui-gloss-bg, #061428) !important;
@@ -130,8 +130,12 @@
     border-radius: var(--radius) !important;
   }
   html[data-ui-customized='1'] .swk-gloss-black :where(h1, h2, h3, h4, .text-white),
-  html[data-ui-customized='1'] .bw-glossy-black :where(h1, h2, h3, h4, .text-white) {
+  html[data-ui-customized='1'] .bw-glossy-black :where(h1, h2, h3, h4, .text-white),
+  html[data-ui-customized='1'] .bw-welcome-hero :where(h1, h2, h3, h4, .text-white) {
     color: #ffffff !important;
+  }
+  html[data-ui-customized='1'] .bw-welcome-hero .bw-welcome-kpi .font-display {
+    color: #b8d8f4 !important;
   }
   html[data-ui-customized='1'] .swk-gloss-black :where(.text-white\/75, .text-white\/70),
   html[data-ui-customized='1'] .bw-glossy-black :where(.text-white\/75, .text-white\/70) {

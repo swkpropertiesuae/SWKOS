@@ -32,6 +32,7 @@ import { useMeta } from '../lib/meta'
 import { clearMobileSession, getMobileDeviceAuthPayload, isNativeMobile, setMobileSession } from '../lib/mobileBridge'
 import { clearFastQueryCache } from '../lib/prefetch'
 import { BRAND } from '@/lib/brand'
+import { SwkLogo } from '../components/SwkBrand'
 import { BottomGradient } from '../components/os/ModernAnimatedSignIn'
 
 interface ArchitecturalPlate {
@@ -278,10 +279,11 @@ export function Login() {
               rel="noopener noreferrer"
               className="group inline-flex items-center gap-3 no-underline"
             >
-              <img
-                src={BRAND.logoDark}
-                alt={SWK_COMPANY_NAME}
-                className="h-16 xl:h-[76px] w-auto object-contain drop-shadow-[0_6px_22px_rgba(0,0,0,0.45)] transition-transform duration-300 group-hover:scale-[1.02]"
+              <SwkLogo
+                tone="dark"
+                variant="master"
+                label={SWK_COMPANY_NAME}
+                className="h-16 xl:h-[76px] w-auto drop-shadow-[0_6px_22px_rgba(0,0,0,0.45)] transition-transform duration-300 group-hover:scale-[1.02]"
               />
             </a>
 
@@ -437,10 +439,11 @@ export function Login() {
           {/* Bottom Institutional Specification Bar */}
           <footer className="relative z-20 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 px-12 py-5 text-[11px] text-slate-300/85 bg-[#040e1e]/55 backdrop-blur-md">
             <div className="flex items-center gap-4">
-              <img
-                src={BRAND.logoDark}
-                alt={SWK_COMPANY_NAME}
-                className="h-10 w-auto object-contain shrink-0"
+              <SwkLogo
+                tone="dark"
+                variant="nav"
+                label={SWK_COMPANY_NAME}
+                className="h-10 w-auto shrink-0"
               />
               <span className="h-6 w-[1px] bg-white/15 hidden xl:inline-block" aria-hidden="true" />
               <div className="flex items-center gap-2">
@@ -486,7 +489,7 @@ export function Login() {
               className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#061428]/95 via-[#0b2447]/88 to-[#144272]/80"
             />
             <div className="relative z-10 flex items-center justify-between gap-3">
-              <img src={BRAND.logoDark} alt={SWK_COMPANY_NAME} className="h-13 sm:h-14 w-auto object-contain" />
+              <SwkLogo tone="dark" variant="nav" label={SWK_COMPANY_NAME} className="h-12 sm:h-14 w-auto" />
               <span className="rounded-full border border-[#5e9ed2]/45 bg-white/10 px-2.5 py-1 font-mono text-[10px] font-bold text-[#dcebfb] backdrop-blur-md">
                 ORN {SWK_RERA_ORN}
               </span>
@@ -535,21 +538,13 @@ export function Login() {
               />
 
               <div className="relative z-10 space-y-6">
-                {/* Vault Card Header + Official SWK Architectural Emblem */}
+                {/* Vault Card Header + Official SWK 3D Architectural Emblem */}
                 <div className="flex items-start gap-3.5">
-                  <div
-                    className="grid size-14 shrink-0 place-items-center rounded-[16px] border border-[#5e9ed2]/55 shadow-[inset_0_1px_0_rgba(184,216,244,0.45),0_12px_24px_-10px_rgba(6,20,40,0.62)]"
-                    style={{
-                      background:
-                        'linear-gradient(160deg, rgba(255,255,255,0.22) 0%, transparent 48%), linear-gradient(145deg, #215879 0%, #0d2c54 58%, #0B1E2E 100%)',
-                    }}
-                  >
-                    <img
-                      src={BRAND.iconDark}
-                      alt="SWK Properties Emblem"
-                      className="size-10 object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.45)]"
-                    />
-                  </div>
+                  <img
+                    src={BRAND.appIcon}
+                    alt="SWK Properties 3D Emblem"
+                    className="size-14 shrink-0 rounded-[16px] object-cover shadow-[0_12px_24px_-10px_rgba(6,20,40,0.62)]"
+                  />
 
                   <div className="min-w-0 space-y-1">
                     <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#144272]">
@@ -891,10 +886,11 @@ export function Login() {
           {/* Corporate Footer with Master Vector Logo */}
           <footer className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#50647e] border-t border-[#d6e0ec] pt-4">
             <div className="flex items-center gap-3">
-              <img
-                src={BRAND.logoLight}
-                alt={SWK_COMPANY_NAME}
-                className="h-11 w-auto object-contain shrink-0"
+              <SwkLogo
+                tone="light"
+                variant="nav"
+                label={SWK_COMPANY_NAME}
+                className="h-11 w-auto shrink-0"
               />
               <span className="h-6 w-[1px] bg-[#d6e0ec]" aria-hidden="true" />
               <span>
