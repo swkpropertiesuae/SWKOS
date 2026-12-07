@@ -16,6 +16,26 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm run build
+      - name: Verify server production dependencies
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { builtinModules } = require("node:module");
+            const deps = new Set(Object.keys(JSON.parse(fs.readFileSync("package.json", "utf8")).dependencies || {}));
+            const builtins = new Set(builtinModules);
+            const code = fs.readFileSync("dist/server/index.mjs", "utf8");
+            const missing = new Set();
+            for (const line of code.split("\n")) {
+              const m = line.match(/^\s*(?:import|export)\s+(?:.*?\s+from\s+)?["'\'']([^"'\'']+)["'\'']/);
+              if (!m) continue;
+              const spec = m[1];
+              if (spec.startsWith("node:") || spec.startsWith(".") || spec.startsWith("/") || builtins.has(spec)) continue;
+              const pkg = spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0];
+              if (!deps.has(pkg)) missing.add(pkg);
+            }
+            if (missing.size) { console.error("Server bundle imports packages missing from dependencies:", [...missing]); process.exit(1); }
+            console.log("OK: all server runtime imports are in package.json dependencies");
+          '
       - name: Check launcher, calendar and documents in desktop and mobile browsers
         run: |
           node tests/dashboard-ui.mjs
