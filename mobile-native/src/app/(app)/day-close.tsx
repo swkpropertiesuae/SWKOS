@@ -1,0 +1,69 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Alert, ScrollView, View } from 'react-native';
+
+import { Button, Field, Row, success, Txt, warn } from '@/components/ui';
+import { api } from '@/lib/api';
+import { space, useTheme } from '@/lib/theme';
+
+export default function DayClose() {
+  const t = useTheme();
+  const [calls, setCalls] = useState('');
+  const [enquiries, setEnquiries] = useState('');
+  const [progressed, setProgressed] = useState('');
+  const [summary, setSummary] = useState('');
+  const [plan, setPlan] = useState('');
+  const [busy, setBusy] = useState<'save' | 'out' | null>(null);
+
+  const submit = async (checkout: boolean) => {
+    if (!summary.trim()) {
+      warn();
+      return Alert.alert('Add a summary', 'A short note on what moved today is required.');
+    }
+    setBusy(checkout ? 'out' : 'save');
+    try {
+      await api('/attendance/checkin', {
+        body: {
+          action: 'daily_close',
+          callsMade: Number(calls) || 0,
+          enquiriesLogged: Number(enquiries) || 0,
+          casesProgressed: Number(progressed) || 0,
+          summaryToday: summary.trim(),
+          planTomorrow: plan.trim(),
+        },
+      });
+      if (checkout) await api('/attendance/checkin', { body: { action: 'checkout' } });
+      success();
+      router.back();
+    } catch (err) {
+      warn();
+      Alert.alert('Could not submit', (err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const n = (v: string, set: (s: string) => void, label: string) => (
+    <View style={{ flex: 1 }}>
+      <Field label={label} value={v} onChangeText={(s) => set(s.replace(/\D/g, ''))} keyboardType="number-pad" />
+    </View>
+  );
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, gap: space.lg }} keyboardShouldPersistTaps="handled">
+      <View>
+        <Txt variant="title">Daily close</Txt>
+        <Txt tone="muted">Owners see this on their Command screen.</Txt>
+      </View>
+      <Row style={{ gap: space.md }}>
+        {n(calls, setCalls, 'Calls')}
+        {n(enquiries, setEnquiries, 'Enquiries')}
+        {n(progressed, setProgressed, 'Cases moved')}
+      </Row>
+      <Field label="What moved today" value={summary} onChangeText={setSummary} multiline maxLength={2000} />
+      <Field label="Plan for tomorrow" value={plan} onChangeText={setPlan} multiline maxLength={2000} />
+      <Button title="Submit & check out" icon="logout" loading={busy === 'out'} disabled={!!busy} onPress={() => submit(true)} />
+      <Button title="Submit only" kind="secondary" loading={busy === 'save'} disabled={!!busy} onPress={() => submit(false)} />
+    </ScrollView>
+  );
+}

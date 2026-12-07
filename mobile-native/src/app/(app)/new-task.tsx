@@ -1,0 +1,245 @@
+import * as DocumentPicker from 'expo-document-picker';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
+
+import { Icon } from '@/components/icon';
+import { Avatar, Button, Card, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
+import { api, uploadAttachments, type PickedMobileFile } from '@/lib/api';
+import { isSupervisor, useAuth } from '@/lib/auth';
+import { todayDubai } from '@/lib/format';
+import { radius, space, useTheme } from '@/lib/theme';
+import { useApi } from '@/lib/use-api';
+import type { DashboardOverview, TaskPriority } from '@/lib/types';
+
+const PRIORITIES: TaskPriority[] = ['Critical', 'High', 'Normal', 'Low'];
+
+function addDays(n: number) {
+  const d = new Date(`${todayDubai()}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+function fmtBytes(n?: number | null): string {
+  if (!n || n <= 0) return '';
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export default function NewTask() {
+  const t = useTheme();
+  const { assignee, caseId, caseLabel } = useLocalSearchParams<{ assignee?: string; caseId?: string; caseLabel?: string }>();
+  const { user } = useAuth();
+  const canAssign = isSupervisor(user);
+  const team = useApi<DashboardOverview>('/dashboard/overview').data?.teamTaskSummary ?? [];
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [priority, setPriority] = useState<TaskPriority>('Normal');
+  const [due, setDue] = useState(todayDubai());
+  const [to, setTo] = useState(assignee ?? user?.id ?? '');
+  const [files, setFiles] = useState<PickedMobileFile[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const dueOptions: [string, string][] = [
+    ['Today', todayDubai()],
+    ['Tomorrow', addDays(1)],
+    ['In 3 days', addDays(3)],
+    ['Next week', addDays(7)],
+  ];
+
+  const pickFiles = async () => {
+    try {
+      const res = await DocumentPicker.getDocumentAsync({
+        type: '*/*',
+        multiple: true,
+        copyToCacheDirectory: true,
+      });
+      if (res.canceled || !res.assets?.length) return;
+      const picked: PickedMobileFile[] = res.assets.map((a) => ({
+        uri: a.uri,
+        name: a.name || 'attachment',
+        mimeType: a.mimeType,
+        size: a.size,
+        file: a.file,
+      }));
+      setFiles((prev) => [...prev, ...picked].slice(0, 10));
+    } catch (err) {
+      warn();
+      Alert.alert('Could not open file picker', (err as Error).message);
+    }
+  };
+
+  const removeFile = (idx: number) => setFiles((prev) => prev.filter((_, i) => i !== idx));
+
+  const save = async () => {
+    if (!title.trim()) {
+      warn();
+      return;
+    }
+    setBusy(true);
+    try {
+      const created = await api<{ task?: { id: string } }>('/tasks', {
+        body: {
+          title: title.trim(),
+          description: description.trim(),
+          priority,
+          dueDate: due,
+          assignedTo: canAssign ? to : undefined,
+          caseId,
+        },
+      });
+      if (files.length > 0 && created.task?.id) {
+        await uploadAttachments('task', created.task.id, files);
+      }
+      success();
+      router.back();
+    } catch (err) {
+      warn();
+      Alert.alert('Could not create task', (err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const targetName = team.find((m) => m.userId === to)?.name ?? user?.name ?? 'Me';
+
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: t.bg }}
+      contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, gap: space.lg, paddingBottom: 64 }}
+      keyboardShouldPersistTaps="handled">
+      <View>
+        <Txt variant="title">Assign a task</Txt>
+        {caseLabel ? <Txt tone="muted">For {caseLabel}</Txt> : <Txt variant="caption" tone="muted">Synced live across Web Home, Dashboard &amp; Mobile.</Txt>}
+      </View>
+
+      <Field
+        label="What needs doing"
+        value={title}
+        onChangeText={setTitle}
+        placeholder="e.g. Chase salary certificate from client"
+        autoFocus
+        maxLength={200}
+      />
+
+      <View style={{ gap: space.sm }}>
+        <Txt variant="field">
+          Priority
+        </Txt>
+        <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+          {PRIORITIES.map((p) => (
+            <Chip
+              key={p}
+              label={p}
+              selected={priority === p}
+              color={p === 'Critical' ? t.danger : p === 'High' ? t.warning : undefined}
+              onPress={() => setPriority(p)}
+            />
+          ))}
+        </Row>
+      </View>
+
+      <View style={{ gap: space.sm }}>
+        <Txt variant="field">
+          Due
+        </Txt>
+        <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+          {dueOptions.map(([label, value]) => (
+            <Chip key={label} label={label} selected={due === value} onPress={() => setDue(value)} />
+          ))}
+        </Row>
+      </View>
+
+      {canAssign && team.length ? (
+        <View style={{ gap: space.sm }}>
+          <Txt variant="field">
+            Assign to
+          </Txt>
+          <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+            {team.map((m) => (
+              <Chip
+                key={m.userId}
+                label={m.userId === user?.id ? 'Me' : m.name.split(' ')[0]}
+                selected={to === m.userId}
+                onPress={() => setTo(m.userId)}
+              />
+            ))}
+          </Row>
+          {to && to !== user?.id ? (
+            <Row>
+              <Avatar size={24} name={team.find((m) => m.userId === to)?.name} url={team.find((m) => m.userId === to)?.avatarUrl} />
+              <Txt variant="caption" tone="muted">
+                From {user?.name?.split(' ')[0]} → to {targetName}
+              </Txt>
+            </Row>
+          ) : null}
+        </View>
+      ) : null}
+
+      <Field label="Notes (optional)" value={description} onChangeText={setDescription} multiline maxLength={2000} />
+
+      {/* All-Format File Attachments (PDF, Images, Office, Audio, Video, ZIP, etc.) */}
+      <View style={{ gap: space.sm }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Txt variant="field">
+            Attachments (all formats · up to 25 MB)
+          </Txt>
+          {files.length > 0 ? (
+            <Txt variant="caption" tone="primary">
+              {files.length} selected
+            </Txt>
+          ) : null}
+        </Row>
+        <Button title="Attach files (any format)" icon="paperclip" kind="secondary" small onPress={pickFiles} />
+        {files.length > 0 ? (
+          <Card padded={false}>
+            {files.map((f, idx) => (
+              <Row
+                key={`${f.name}-${idx}`}
+                style={{
+                  paddingHorizontal: space.md,
+                  paddingVertical: space.sm,
+                  borderTopWidth: idx ? 1 : 0,
+                  borderColor: t.border,
+                }}>
+                <Icon name="doc" size={16} color={t.primary} />
+                <View style={{ flex: 1 }}>
+                  <Txt variant="caption" numberOfLines={1} style={{ fontWeight: '600' }}>
+                    {f.name}
+                  </Txt>
+                  {f.size ? (
+                    <Txt variant="caption" tone="faint" style={{ fontSize: 11 }}>
+                      {fmtBytes(f.size)}
+                    </Txt>
+                  ) : null}
+                </View>
+                <Pressable
+                  onPress={() => removeFile(idx)}
+                  hitSlop={10}
+                  accessibilityLabel={`Remove ${f.name}`}
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: radius.pill,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: t.surfaceAlt,
+                  }}>
+                  <Icon name="close" size={13} color={t.textMuted} />
+                </Pressable>
+              </Row>
+            ))}
+          </Card>
+        ) : null}
+      </View>
+
+      <Button
+        title={files.length > 0 ? `Assign task & upload ${files.length} file${files.length === 1 ? '' : 's'}` : 'Assign task'}
+        loading={busy}
+        disabled={!title.trim()}
+        onPress={save}
+      />
+    </ScrollView>
+  );
+}

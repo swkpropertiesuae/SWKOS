@@ -22,7 +22,7 @@ declare module 'fastify' {
 
 export const COOKIE = 'swk_sid'
 export const DEMO_PREFIX = 'demo.'
-const PUBLIC = [/^\/api\/demo\/status$/, /^\/api\/health$/, /^\/api\/auth\/login$/, /^\/api\/public\//, /^\/api\/auth\/branding$/]
+const PUBLIC = [/^\/api\/demo\/status$/, /^\/api\/health$/, /^\/api\/auth\/login$/, /^\/api\/v1\/auth\/login$/, /^\/api\/public\//, /^\/api\/v1\/public\//, /^\/api\/auth\/branding$/]
 const SSE_TICKET_ENDPOINTS = new Set([
   '/api/chat/stream',
   '/api/notifications/stream',
@@ -187,13 +187,14 @@ export async function buildApp(): Promise<FastifyInstance> {
         if (t) sseTicket = t
       }
     }
-    const tokSource = clientHeader === 'mobile' ? mobSession : raw
+    const tokSource = clientHeader === 'mobile' ? mobSession : clientHeader === 'native' ? bearer : raw
+    const isNativeBearer = clientHeader === 'native' && !!bearer
     // Public links select their workspace by the link, never by an unrelated browser cookie.
     // API keys always belong to production; a demo cookie must not change their database.
     const demoRequest =
       url.startsWith('/api/public/deal/demo-') ||
       url.startsWith('/api/public/track/demo-') ||
-      (!publicRequest && !bearer && (sseTicket ? isDemoStreamTicket(sseTicket) : !!tokSource?.startsWith(DEMO_PREFIX)))
+      (!publicRequest && (!bearer || isNativeBearer) && (sseTicket ? isDemoStreamTicket(sseTicket) : !!tokSource?.startsWith(DEMO_PREFIX)))
     const demoDb = demoRequest ? getDemoDb() : null
     if (demoRequest && !demoDb) return done(new HttpError(503, 'The demo workspace is unavailable'))
     req.isDemo = demoRequest
@@ -203,7 +204,16 @@ export async function buildApp(): Promise<FastifyInstance> {
         req.user = null
         req.sessionHash = undefined
         req.sessionDeviceId = null
-        if (!publicRequest && bearer) {
+        if (!publicRequest && isNativeBearer && bearer) {
+          const found = userFromToken(bearer.startsWith(DEMO_PREFIX) ? bearer.slice(DEMO_PREFIX.length) : bearer)
+          if (found) {
+            req.user = found.user
+            req.sessionHash = found.hash
+            req.sessionDeviceId = found.deviceId
+          } else {
+            req.user = userFromApiKey(bearer)
+          }
+        } else if (!publicRequest && bearer) {
           req.user = userFromApiKey(bearer)
         } else if (!publicRequest && sseTicket) {
           req.user = consumeStreamTicket(sseTicket)
@@ -242,9 +252,9 @@ export async function buildApp(): Promise<FastifyInstance> {
     if (!url.startsWith('/api/')) return
     if (PUBLIC.some(r => r.test(url))) return
     if (!req.user) throw new HttpError(401, 'Please sign in')
-    // CSRF: cookie/session-authenticated mutations must carry the custom client header ('web' or 'mobile')
+    // CSRF: cookie/session-authenticated mutations must carry the custom client header ('web', 'mobile', or 'native')
     const clientHeader = String(req.headers['x-swk-client'] || '').trim().toLowerCase()
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !req.user.apiKey && clientHeader !== 'web' && clientHeader !== 'mobile') {
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !req.user.apiKey && clientHeader !== 'web' && clientHeader !== 'mobile' && clientHeader !== 'native') {
       throw new HttpError(403, 'Missing client header')
     }
     const mustChange = q.val<number>('SELECT must_change_password FROM users WHERE id = ?', req.user.id)
@@ -284,7 +294,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     import('./routes/studio'), import('./routes/writing'), import('./routes/sync'), import('./routes/daily'), import('./routes/email'), import('./routes/auth'), import('./routes/meta'), import('./routes/crud'), import('./routes/panel'), import('./routes/files'),
     import('./routes/enterprise'), import('./routes/work'), import('./routes/jobs'), import('./routes/sales'), import('./routes/finance'), import('./routes/insights'), import('./routes/admin'), import('./routes/integrations'), import('./routes/compliance'), import('./routes/demo'),
     import('./routes/properties'), import('./routes/mandates'), import('./routes/transactions'), import('./routes/leases'), import('./routes/aml'), import('./routes/voice'), import('./routes/sip'),
-    import('./routes/swk-ops'), import('./routes/chat'), import('./routes/push'), import('./routes/growth'), import('./routes/crm-vault'), import('./routes/website'), import('./routes/share'), import('./routes/promo'), import('./routes/ocr'), import('./routes/omni-ai'), import('./routes/utilities'), import('./routes/search-unified'), import('./routes/field-gps'), import('./routes/seal-approvals'), import('./routes/executive-os'), import('./routes/catalog-kit'), import('./routes/shabib-workspace'), import('./routes/agency-hub'), import('./routes/ui-preferences'), import('./routes/task-followups'), import('./routes/dld'), import('./routes/owner-home'), import('./routes/layout'), import('./routes/owner-custom'), import('./routes/home-board'), import('./routes/app-download'), import('./routes/brokerage-insights'),
+    import('./routes/swk-ops'), import('./routes/chat'), import('./routes/push'), import('./routes/growth'), import('./routes/crm-vault'), import('./routes/website'), import('./routes/share'), import('./routes/promo'), import('./routes/ocr'), import('./routes/omni-ai'), import('./routes/utilities'), import('./routes/search-unified'), import('./routes/field-gps'), import('./routes/seal-approvals'), import('./routes/executive-os'), import('./routes/catalog-kit'), import('./routes/shabib-workspace'), import('./routes/agency-hub'), import('./routes/ui-preferences'), import('./routes/task-followups'), import('./routes/dld'), import('./routes/owner-home'), import('./routes/layout'), import('./routes/owner-custom'), import('./routes/home-board'), import('./routes/app-download'), import('./routes/brokerage-insights'), import('./routes/mobile-v1'),
   ])
   for (const m of mods) await app.register(m.default)
   app.get('/api/health', async () => ({ ok: true, time: new Date().toISOString() }))

@@ -1,0 +1,99 @@
+import { Directory, File, Paths } from 'expo-file-system';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+
+import { api, getAuthToken } from './api';
+import { COMPANY, getActiveApiBaseUrl } from './config';
+
+/** Download an authenticated /api/v1 file (Excel etc.) and open the share sheet. */
+export async function downloadAndShare(path: string, filename: string, mimeType: string) {
+  const dir = new Directory(Paths.cache, 'downloads');
+  if (!dir.exists) dir.create();
+  const target = new File(dir, filename);
+  if (target.exists) target.delete();
+  const token = getAuthToken();
+  const baseUrl = getActiveApiBaseUrl();
+  const file = await File.downloadFileAsync(`${baseUrl}/api/v1${path}`, target, {
+    headers: { 'X-SWK-Client': 'native', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: filename });
+}
+
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+interface Letterhead {
+  company: string;
+  tagline: string;
+  address: string;
+  phone: string;
+  email: string;
+  web: string;
+  licence: string;
+}
+
+// Official SWK Properties L.L.C letterhead defaults; the Owner's saved company letterhead wins.
+const DEFAULT_LETTERHEAD: Letterhead = {
+  company: COMPANY.legalName,
+  tagline: 'Real Estate Brokerage · Dubai, United Arab Emirates',
+  address: COMPANY.address,
+  phone: COMPANY.phone,
+  email: COMPANY.email,
+  web: 'www.swkpropertiesuae.com',
+  licence: COMPANY.licence,
+};
+
+async function companyLetterhead(): Promise<Letterhead> {
+  try {
+    const d = await api<{ letterhead?: Partial<Letterhead> }>('/office/letterhead');
+    const saved = Object.fromEntries(Object.entries(d.letterhead ?? {}).filter(([, v]) => v));
+    return { ...DEFAULT_LETTERHEAD, ...saved };
+  } catch {
+    return DEFAULT_LETTERHEAD;
+  }
+}
+
+/** Wraps body HTML in the official SWK Properties corporate letterhead and shares it as a PDF. */
+export async function shareLetterheadPdf(title: string, bodyHtml: string, opts: { rtl?: boolean; extraCss?: string } = {}) {
+  const lh = await companyLetterhead();
+  const baseUrl = getActiveApiBaseUrl();
+  const contact = [lh.phone && `Tel ${lh.phone}`, lh.email, lh.web].filter(Boolean).join(' · ');
+  const date = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+  const html = `<html><head><meta charset="utf-8"/><style>
+    @page{size:A4;margin:16mm 16mm 18mm}
+    body{font-family:-apple-system,Roboto,'Noto Naskh Arabic',sans-serif;color:#061428;margin:0;${opts.rtl ? 'direction:rtl;' : ''}}
+    .wm{position:fixed;top:50%;left:50%;width:380px;height:380px;margin:-190px 0 0 -190px;opacity:.06}
+    .head{display:flex;justify-content:space-between;align-items:center;gap:16px}
+    .head img{height:48px}
+    .co{text-align:right;font-size:9pt;line-height:1.5;color:#475569}
+    .co b{color:#061428;font-size:10.5pt}
+    .g{height:3px;background:#061428;margin-top:12px}.y{height:1px;background:#5e9ed2;margin-top:2px}
+    h1{font-size:18pt;margin:22px 0 2px;color:#061428} .meta{color:#52657c;font-size:9.5pt;margin-bottom:18px}
+    p{white-space:pre-wrap;line-height:1.65;font-size:11.5pt;margin:0}
+    .foot{margin-top:36px;border-top:1px solid #144272;padding-top:8px;font-size:8.5pt;color:#52657c;line-height:1.5}
+    ${opts.extraCss ?? ''}
+  </style></head><body>
+  <img class="wm" src="${baseUrl}/brand/letterhead/watermark.png"/>
+  <div class="head"><img src="${baseUrl}/brand/logo-primary.png" alt="${esc(lh.company)}"/>
+    <div class="co"><b>${esc(lh.company)}</b><br/>${esc(lh.tagline)}<br/>${esc(lh.address)}${contact ? `<br/>${esc(contact)}` : ''}${lh.licence ? `<br/>${esc(lh.licence)}` : ''}</div></div>
+  <div class="g"></div><div class="y"></div>
+  <h1>${esc(title)}</h1><div class="meta">Date: ${esc(date)}</div>
+  ${bodyHtml}
+  <div class="foot">${esc(lh.company)} · ${esc(lh.address)}${lh.web ? ` · ${esc(lh.web)}` : ''}<br/>Confidential. Prepared for the named recipient only.</div>
+  </body></html>`;
+  const { uri } = await Print.printToFileAsync({ html });
+  await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: title });
+}
+
+/** Corporate A4 PDF from plain text (letters, translations). */
+export async function shareTextAsPdf(title: string, body: string, rtl = false) {
+  await shareLetterheadPdf(title, `<p>${esc(body)}</p>`, { rtl });
+}
+
+/** Multi-page camera scan → one PDF (each image is a full page). */
+export async function sharePhotosAsPdf(title: string, base64Jpegs: string[]) {
+  const pages = base64Jpegs
+    .map((b) => `<div style="page-break-after:always;text-align:center"><img src="data:image/jpeg;base64,${b}" style="max-width:100%;max-height:100vh"/></div>`)
+    .join('');
+  const { uri } = await Print.printToFileAsync({ html: `<html><body style="margin:0">${pages}</body></html>` });
+  await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: title });
+}

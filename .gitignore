@@ -46,3 +46,9 @@ mobile/ios/App/App/config.xml
 mobile/ios/App/App/capacitor.config.json
 mobile/ios/capacitor-cordova-ios-plugins/
 *.ipa
+mobile-native/node_modules/
+mobile-native/.expo/
+mobile-native/dist/
+mobile-native/android/
+mobile-native/ios/
+mobile-native/google-services.json
