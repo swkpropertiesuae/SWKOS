@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { BRAND } from '@/lib/brand'
 import {
   ArrowRight,
   Award,
@@ -1155,10 +1156,13 @@ export function PromoterShowcasePage() {
       </section>
 
       {/* FOOTER */}
-      <footer className="bg-[#120D0E] text-[#BEA999] py-8 text-xs border-t border-[#8ACBEE]/20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <strong className="text-[#B3DCF4]">{project.title}</strong> · Promoted by <strong className="text-white">{promoter.name}</strong> ({promoter.phone})
+      <footer className="bg-[#081B36] text-[#CBD8E6] py-8 text-xs border-t border-[#5AC3FD]/20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <img src={BRAND.logoDark} alt="SWK Properties" className="h-12 w-auto object-contain shrink-0" />
+            <div>
+              <strong className="text-[#5AC3FD]">{project.title}</strong> · Promoted by <strong className="text-white">{promoter.name}</strong> ({promoter.phone})
+            </div>
           </div>
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1"><Clock size={12} /> 60/40 Official Launch Plan · Handover {project.handover}</span>

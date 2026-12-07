@@ -1,37 +1,35 @@
 /**
- * Official SWK Properties Corporate Brand Kit (Emirates Towers + S Ribbon Emblem & Lockup).
- * Unified across github.com/swkpropertiesuae (SWKOS Web, PDF/DOCX, Android & iOS):
- *  - Deep Midnight Navy:      #0B1E2E  (Primary Ink / Dark Surfaces)
- *  - Architectural Cerulean:  #215879  (Secondary Accent)
- *  - Coastal Sky Blue:        #549ECB  (Highlight / Hero Accent)
- *  - Cool Platinum Silver:    #98A2AB  (Secondary Crown / Hairlines)
- *  - Pure White:              #FFFFFF  (Light Navbar / Dark-Mode Wordmark)
- *
- * Uses true outlined vector SVGs (infinite 8K+ clarity, zero blur) and full-resolution
- * lossless PNGs (2205x1176 desktop lockups, 1024x1024 icons & stacked lockups).
+ * Official SWK Properties Corporate Brand Identity System (Master Cubic-Bezier Vectors + 3D App Icons).
+ * Unified across Web OS (Header, Footer, Login, Splash), PDF/DOCX/Print Letterheads,
+ * Transparent Dark-Bold Favicons, and Studio 3D Sculpted iOS/Android/PWA App Icons:
+ *  - Deep Midnight Navy:      #0B2545  (Primary Ink / Wordmark / Structural Contours)
+ *  - Royal Cobalt Blue:       #1074CA  (PROPERTIES Wordmark / Primary Corporate Accent)
+ *  - Electric Coastal Sky:    #5AC3FD  (Sweeping Ribbon Highlight)
+ *  - Architectural Platinum:  #8896A3  (Divider / Tower Crown / Double Arch)
+ *  - Pure White:              #FFFFFF  (Dark-Surface Wordmark & Reversed Contours)
  */
-export const BRAND_VERSION = 'swk-brand-v7'
+export const BRAND_VERSION = 'swk-brand-v8'
 
 const v = (path: string) => `${path}?v=${BRAND_VERSION}`
 
 export const BRAND = {
-  // True vector SVGs for razor-sharp infinite clarity at any DPI/8K resolution
+  // True cubic-Bezier vector SVGs — infinite 8K+ clarity, zero blur at any size
+  logoLight: v('/brand/master/swk-logo-light.svg'),
+  logoDark: v('/brand/master/swk-logo-dark.svg'),
+  logoNavLight: v('/brand/master/swk-logo-light.svg'),
+  logoNavDark: v('/brand/master/swk-logo-dark.svg'),
   icon: v('/brand/web/swk-icon-light.svg'),
   iconDark: v('/brand/web/swk-icon-dark.svg'),
   iconHd: v('/brand/web/swk-icon.png'),
   iconDarkHd: v('/brand/web/swk-icon-dark.png'),
+  // Studio 3D sculpted app icons (squircle & floating transparent 3D emblem)
+  appIcon: v('/brand/swk-app-icon-rounded.png'),
+  icon3d: v('/brand/swk-3d-emblem.png'),
   monoNavy: v('/brand/mono/swk-icon-mono-navy.svg'),
   monoWhite: v('/brand/mono/swk-icon-mono-white.svg'),
-  appIcon: v('/brand/swk-app-icon-rounded.png'),
-  // Full desktop lockups (2205x1176 lossless RGBA PNG — crisp solid divider + tagline)
-  logoLight: v('/brand/web/swk-logo-desktop-light.png'),
-  logoDark: v('/brand/web/swk-logo-desktop-dark.png'),
-  // Compact navbar lockups (true vector SVG — bold SWK PROPERTIES without tiny tagline)
-  logoNavLight: v('/brand/web/swk-logo-mobile-light.svg'),
-  logoNavDark: v('/brand/web/swk-logo-mobile-dark.svg'),
   logoWhite: v('/brand/swk-logo-white.png'),
-  stackedLight: v('/brand/web/swk-logo-stacked-light.png'),
-  stackedDark: v('/brand/web/swk-logo-stacked-dark.png'),
+  stackedLight: v('/brand/master/swk-logo-stacked-light.svg'),
+  stackedDark: v('/brand/master/swk-logo-stacked-dark.svg'),
   watermark: v('/brand/letterhead/watermark.png'),
   watermarkDual: v('/brand/web/swk-watermark-dual-100.png'),
   letterheadLogo: v('/brand/letterhead/logo-cropped.png'),

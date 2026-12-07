@@ -149,7 +149,7 @@ html.dark:not([data-ui-customized='1']) {
 
 /* Horizontal logo lockup on desktop, emblem on small phones */
 @layer components {
-  .swk-top-brand .word { height: 46px !important; width: auto; }
+  .swk-top-brand .word { height: 48px !important; width: auto; }
   @media (min-width: 769px) { .swk-top-brand .icon { display: none !important; } }
 }
 

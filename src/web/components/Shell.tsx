@@ -72,6 +72,7 @@ import { sipClient, useSipClient } from '../lib/sipClient'
 import { QUICK_CREATE, findNav, isNavItemVisible, launcherApps, rememberVisit, type NavItem } from '../swk/nav'
 import { canAccessFieldLiveMap, canPrintReceptionQr, isAllowedPathForRestrictedStaff, isRestrictedStaffUser, isOwnerSwkUser } from '@shared/swk-staff-access'
 import { BRAND } from '@/lib/brand'
+import { SWK_COMPANY_ADDRESS_LINE1, SWK_COMPANY_NAME, SWK_COMPANY_PRIMARY_WEBSITE, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '@shared/corporate-footer'
 import { useNavLayout } from '../lib/navLayout'
 
 type LivePulseSummary = {
@@ -1087,6 +1088,37 @@ export function Shell() {
                     <Outlet context={{ openGuide: () => setGuide(true), openSearch: () => setPalette(true), logout }} />
                   </PageSectionEditor>
                 </motion.div>
+
+                <footer className="no-print mt-10 border-t border-[var(--line)] pt-5 pb-6 flex flex-wrap items-center justify-between gap-4 text-[11.5px] text-[var(--muted)]">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <Link to={startPage} className="inline-flex items-center no-underline" aria-label={SWK_COMPANY_NAME}>
+                      <img
+                        src={uiCustom.darkMode ? BRAND.logoDark : BRAND.logoLight}
+                        alt={SWK_COMPANY_NAME}
+                        className="h-12 sm:h-14 w-auto object-contain"
+                      />
+                    </Link>
+                    <span className="hidden sm:inline-block h-7 w-[1px] bg-[var(--line)]" aria-hidden="true" />
+                    <div className="space-y-0.5 leading-snug">
+                      <div className="font-semibold text-[var(--ink)]">{SWK_COMPANY_NAME}</div>
+                      <div className="text-[11px]">{SWK_COMPANY_ADDRESS_LINE1} · Dubai, UAE</div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium">
+                    <span>RERA ORN {SWK_RERA_ORN}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>DET Licence #{SWK_TRADE_LICENSE}</span>
+                    <span aria-hidden="true">·</span>
+                    <a
+                      href={`https://${SWK_COMPANY_PRIMARY_WEBSITE}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-[var(--bw-primary)] hover:underline no-underline"
+                    >
+                      {SWK_COMPANY_PRIMARY_WEBSITE}
+                    </a>
+                  </div>
+                </footer>
               </div>
             </GuideLayer>
           </main>

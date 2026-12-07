@@ -435,10 +435,18 @@ export function Login() {
           </div>
 
           {/* Bottom Institutional Specification Bar */}
-          <footer className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-12 py-6 text-[11px] text-slate-300/80 bg-[#040e1e]/45 backdrop-blur-md">
-            <div className="flex items-center gap-2.5">
-              <MapPin size={13} className="text-[#5e9ed2] shrink-0" />
-              <span className="font-medium text-slate-200">Al Saqr Business Tower, 25th Floor · Sheikh Zayed Road, Dubai</span>
+          <footer className="relative z-20 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 px-12 py-5 text-[11px] text-slate-300/85 bg-[#040e1e]/55 backdrop-blur-md">
+            <div className="flex items-center gap-4">
+              <img
+                src={BRAND.logoDark}
+                alt={SWK_COMPANY_NAME}
+                className="h-10 w-auto object-contain shrink-0"
+              />
+              <span className="h-6 w-[1px] bg-white/15 hidden xl:inline-block" aria-hidden="true" />
+              <div className="flex items-center gap-2">
+                <MapPin size={13} className="text-[#5AC3FD] shrink-0" />
+                <span className="font-medium text-slate-200">Al Saqr Business Tower, 25th Floor · Sheikh Zayed Road, Dubai</span>
+              </div>
             </div>
             <div className="flex items-center gap-4 font-mono text-[10.5px] text-[#9ec5e6]/85">
               <span>25°12&apos;48&quot;N · 55°16&apos;54&quot;E</span>
@@ -880,16 +888,24 @@ export function Login() {
             </motion.div>
           </div>
 
-          {/* Minimal Corporate Footer */}
-          <footer className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#50647e] border-t border-[#d6e0ec] pt-4">
-            <span>
-              © {new Date().getFullYear()} {SWK_COMPANY_NAME} · RERA ORN {SWK_RERA_ORN}
-            </span>
+          {/* Corporate Footer with Master Vector Logo */}
+          <footer className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#50647e] border-t border-[#d6e0ec] pt-4">
+            <div className="flex items-center gap-3">
+              <img
+                src={BRAND.logoLight}
+                alt={SWK_COMPANY_NAME}
+                className="h-11 w-auto object-contain shrink-0"
+              />
+              <span className="h-6 w-[1px] bg-[#d6e0ec]" aria-hidden="true" />
+              <span>
+                © {new Date().getFullYear()} {SWK_COMPANY_NAME} · RERA ORN {SWK_RERA_ORN}
+              </span>
+            </div>
             <a
               href="https://www.swkpropertiesuae.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-[#144272] hover:text-[#061428] hover:underline no-underline"
+              className="font-bold text-[#1074CA] hover:text-[#0B2545] hover:underline no-underline"
             >
               swkpropertiesuae.com →
             </a>

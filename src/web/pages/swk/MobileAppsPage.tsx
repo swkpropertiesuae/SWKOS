@@ -168,9 +168,9 @@ export default function MobileAppsPage() {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <img
-                  src="/apple-touch-icon.png?v=swk-brand-v7"
-                  alt="SWK OS iOS App Icon"
-                  className="size-14 rounded-2xl border border-[#5e9ed2]/55 object-cover shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
+                  src="/apple-touch-icon.png?v=swk-brand-v8"
+                  alt="SWK OS 3D iOS App Icon"
+                  className="size-14 rounded-2xl border border-[#5AC3FD]/55 object-cover shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
                 />
                 <div>
                   <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#9ec5e6]">
@@ -245,54 +245,66 @@ export default function MobileAppsPage() {
       <section className="card p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#144272]">
+            <div className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[var(--bw-primary)] dark:text-[#7EC4FA]">
               <ImageIcon size={13} /> Official SWK Brand Assets
             </div>
-            <h3 className="m-0 mt-1 font-display text-xl font-bold text-[#061428]">
+            <h3 className="m-0 mt-1 font-display text-xl font-bold text-[var(--bw-ink)]">
               Official Logo, Standalone Icon, Favicon &amp; Watermark Kit
             </h3>
             <p className="m-0 mt-1 text-xs text-muted">
-              {SWK_COMPANY_NAME} (RERA ORN {SWK_RERA_ORN}) — Midnight Navy (#061428), Institutional Sapphire (#144272) &amp; Glacial Chrome (#5E9ED2).
+              {SWK_COMPANY_NAME} (RERA ORN {SWK_RERA_ORN}) — Midnight Navy (#0B2545), Corporate Cobalt (#1074CA), Coastal Sky (#5AC3FD) &amp; Platinum (#8896A3).
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={resolveApiUrl('/brand/swk-emblem-8k-transparent.png?v=swk-brand-v7')} download="SWK-Icon-8K-Transparent.png" target="_blank" rel="noopener noreferrer" className="btn primary sm no-underline">
+            <a href={resolveApiUrl('/brand/master/swk-logo-light.svg?v=swk-brand-v8')} download="SWK-Properties-Logo-Vector-Light.svg" target="_blank" rel="noopener noreferrer" className="btn primary sm no-underline">
+              <Download size={13} /> Master Vector SVG
+            </a>
+            <a href={resolveApiUrl('/brand/swk-emblem-8k-transparent.png?v=swk-brand-v8')} download="SWK-Icon-8K-Transparent.png" target="_blank" rel="noopener noreferrer" className="btn outline sm no-underline">
               <Download size={13} /> 8K Icon PNG (7680px)
             </a>
-            <a href={resolveApiUrl('/brand/swk-wordmark-8k-transparent.png?v=swk-brand-v7')} download="SWK-Logo-Horizontal-4K.png" target="_blank" rel="noopener noreferrer" className="btn outline sm no-underline">
-              <Download size={13} /> 4K Horizontal Logo PNG
+            <a href={resolveApiUrl('/brand/swk-app-icon.png?v=swk-brand-v8')} download="SWK-3D-App-Icon-1024.png" target="_blank" rel="noopener noreferrer" className="btn outline sm no-underline">
+              <Download size={13} /> 3D App Icon (1024px)
             </a>
-            <a href="/favicon/favicon.svg?v=swk-brand-v7" download="swk-favicon.svg" className="btn outline sm no-underline">
-              <Download size={13} /> Favicon SVG
+            <a href="/favicon/favicon.svg?v=swk-brand-v8" download="swk-favicon-transparent.svg" className="btn outline sm no-underline">
+              <Download size={13} /> Transparent Favicon SVG
             </a>
-            <a href="/brand/letterhead/watermark.png?v=swk-brand-v7" download="swk-watermark.png" className="btn outline sm no-underline">
+            <a href="/brand/web/swk-watermark-dual-100.png?v=swk-brand-v8" download="swk-watermark.png" className="btn outline sm no-underline">
               <Download size={13} /> Watermark PNG
             </a>
           </div>
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-[#d6e0ec] bg-white p-6 flex flex-col items-center justify-center gap-3">
-            <img src={BRAND.logoLight} alt="SWK Properties Horizontal Logo on Pure White" className="h-20 sm:h-24 w-auto object-contain" />
-            <div className="text-xs font-bold text-[#0B1E2E]">Light Surface (#FFFFFF)</div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#215879]"><CheckCircle2 size={12} /> Midnight Navy · Cerulean</span>
+          <div
+            className="rounded-2xl border border-[#d6e0ec] p-6 flex flex-col items-center justify-center gap-3"
+            style={{ backgroundColor: '#FFFFFF' }}
+          >
+            <img src={BRAND.logoLight} alt="SWK Properties Master Vector Logo on Pure White" className="h-[88px] sm:h-[104px] w-auto object-contain" />
+            <div className="text-xs font-bold" style={{ color: '#0B2545' }}>Light Surface · Cubic-Bézier Vector SVG</div>
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold" style={{ color: '#1074CA' }}><CheckCircle2 size={12} /> Navy #0B2545 · Cobalt #1074CA</span>
           </div>
 
-          <div className="rounded-2xl border border-[#549ECB]/40 bg-[#0B1E2E] p-6 flex flex-col items-center justify-center gap-3">
-            <img src={BRAND.logoDark} alt="SWK Properties Horizontal Logo on Midnight Navy" className="h-20 sm:h-24 w-auto object-contain" />
-            <div className="text-xs font-bold text-white">Dark Surface (#0B1E2E)</div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#98A2AB]"><ShieldCheck size={12} /> Pure White · Coastal Sky</span>
+          <div
+            className="rounded-2xl border border-[#5AC3FD]/40 p-6 flex flex-col items-center justify-center gap-3"
+            style={{ backgroundColor: '#081B36' }}
+          >
+            <img src={BRAND.logoDark} alt="SWK Properties Master Vector Logo on Midnight Navy" className="h-[88px] sm:h-[104px] w-auto object-contain" />
+            <div className="text-xs font-bold" style={{ color: '#FFFFFF' }}>Dark Surface · Reversed Vector SVG</div>
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold" style={{ color: '#5AC3FD' }}><ShieldCheck size={12} /> Pure White · Coastal Sky #5AC3FD</span>
           </div>
 
-          <div className="rounded-2xl border border-[#d6e0ec] bg-[#eef2f7] p-6 flex flex-col items-center justify-center gap-4">
+          <div
+            className="rounded-2xl border border-[#d6e0ec] p-6 flex flex-col items-center justify-center gap-4"
+            style={{ backgroundColor: '#FFFFFF' }}
+          >
             <div className="flex items-end gap-4">
-              <img src="/favicon/favicon-16.png?v=swk-brand-v7" alt="16px" className="size-4" />
-              <img src="/favicon/favicon-32.png?v=swk-brand-v7" alt="32px" className="size-8" />
-              <img src="/favicon/favicon-64.png?v=swk-brand-v7" alt="64px" className="size-12" />
-              <img src="/favicon/favicon-192.png?v=swk-brand-v7" alt="192px" className="size-16 rounded-xl" />
+              <img src="/favicon/favicon-16.png?v=swk-brand-v8" alt="16px transparent favicon" className="size-4 object-contain" />
+              <img src="/favicon/favicon-32.png?v=swk-brand-v8" alt="32px transparent favicon" className="size-8 object-contain" />
+              <img src="/favicon/favicon-64.png?v=swk-brand-v8" alt="64px transparent favicon" className="size-12 object-contain" />
+              <img src={BRAND.appIcon} alt="3D Sculpted App Icon" className="size-16 rounded-2xl shadow-md object-cover" />
             </div>
-            <div className="text-xs font-bold text-[#061428]">Official Favicons &amp; App Icons</div>
-            <span className="text-[11px] text-muted">16px · 32px · 48px · 64px · 180px · 192px · 512px · ICO · SVG</span>
+            <div className="text-xs font-bold" style={{ color: '#0B2545' }}>Transparent Bold Favicons &amp; 3D App Icon</div>
+            <span className="text-[11px] text-center" style={{ color: '#475569' }}>Zero-background dark bold ICO/SVG/PNG · Sculpted 3D iOS/Android icon</span>
           </div>
         </div>
       </section>
