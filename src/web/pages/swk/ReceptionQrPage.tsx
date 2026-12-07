@@ -247,7 +247,7 @@ export default function ReceptionQrPage() {
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
-            style={{ background: 'linear-gradient(90deg, #121c2b 0%, #121c2b 65%, #9a7b4f 65%, #c8a870 100%)' }}
+            style={{ background: 'linear-gradient(90deg, #121c2b 0%, #121c2b 65%, #144272 65%, #5e9ed2 100%)' }}
           />
           <div className="relative z-10 h-full px-5 py-3 flex flex-col justify-between text-white">
             <div className="flex items-center justify-between gap-2">
@@ -342,19 +342,19 @@ export default function ReceptionQrPage() {
                 <video ref={video} muted playsInline className="w-full h-full object-cover" />
                 <canvas ref={canvas} className="hidden" />
                 {/* Architectural bronze corner viewfinder + active scan sweep */}
-                <div className="absolute inset-6 rounded-[12px] border border-[#c8a870]/60 pointer-events-none overflow-hidden">
+                <div className="absolute inset-6 rounded-[12px] border border-[#5e9ed2]/60 pointer-events-none overflow-hidden">
                   <div
                     className="absolute inset-x-0 top-0 h-0.5"
                     style={{
-                      background: 'linear-gradient(90deg, transparent, #c8a870, transparent)',
+                      background: 'linear-gradient(90deg, transparent, #5e9ed2, transparent)',
                       boxShadow: '0 0 12px 2px rgba(200, 168, 112, 0.65)',
                       animation: 'swkScanSweep 2.4s ease-in-out infinite',
                     }}
                   />
                 </div>
-                <ScanLine className="absolute left-1/2 top-3 -translate-x-1/2 text-[#c8a870]" size={18} />
+                <ScanLine className="absolute left-1/2 top-3 -translate-x-1/2 text-[#5e9ed2]" size={18} />
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-[7px] bg-[#111824]/85 border border-white/14 text-[11px] font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <Camera size={12} className="text-[#c8a870]" /> Live Browser Camera Only
+                  <Camera size={12} className="text-[#5e9ed2]" /> Live Browser Camera Only
                 </div>
               </div>
               <p className="text-xs text-[#525b66] m-0 leading-relaxed">
@@ -431,7 +431,7 @@ export default function ReceptionQrPage() {
                   onBlur={() => setFocusedField(f => (f === 'email' ? null : f))}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@swk.properties"
-                  className="w-full h-11 pl-10 pr-9 rounded-[9px] bg-[#fdfcfa] border border-[#d4d1c9] text-[#111824] text-sm outline-none focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#9a7b4f]/14"
+                  className="w-full h-11 pl-10 pr-9 rounded-[9px] bg-[#fdfcfa] border border-[#d4d1c9] text-[#111824] text-sm outline-none focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#144272]/14"
                 />
               </InteractiveField>
 
@@ -450,7 +450,7 @@ export default function ReceptionQrPage() {
                   onFocus={() => setFocusedField('pw')}
                   onBlur={() => setFocusedField(f => (f === 'pw' ? null : f))}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full h-11 pl-10 pr-10 rounded-[9px] bg-[#fdfcfa] border border-[#d4d1c9] text-[#111824] text-sm outline-none focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#9a7b4f]/14"
+                  className="w-full h-11 pl-10 pr-10 rounded-[9px] bg-[#fdfcfa] border border-[#d4d1c9] text-[#111824] text-sm outline-none focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#144272]/14"
                 />
                 <button
                   type="button"
@@ -528,9 +528,9 @@ export default function ReceptionQrPage() {
               </a>
               <a
                 href="/field-duty"
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-[9px] border border-[#d6d3cb] bg-white text-[12px] font-semibold text-[#111824] no-underline hover:border-[#9a7b4f] hover:bg-[#faf9f6] transition"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-[9px] border border-[#d6d3cb] bg-white text-[12px] font-semibold text-[#111824] no-underline hover:border-[#144272] hover:bg-[#faf9f6] transition"
               >
-                <MapPinned size={15} className="text-[#9a7b4f]" /> Switch to Field Duty GPS
+                <MapPinned size={15} className="text-[#144272]" /> Switch to Field Duty GPS
               </a>
             </div>
           )}

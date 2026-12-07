@@ -130,7 +130,7 @@ export function AcceptInvite() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
                 style={{
-                  background: 'linear-gradient(90deg, #121c2b 0%, #121c2b 65%, #9a7b4f 65%, #c8a870 100%)',
+                  background: 'linear-gradient(90deg, #121c2b 0%, #121c2b 65%, #144272 65%, #5e9ed2 100%)',
                 }}
               />
               <div className="relative z-10 h-full px-6 py-4 flex flex-col justify-between">
@@ -164,7 +164,7 @@ export function AcceptInvite() {
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#ece9e1]">
                 <img src={BRAND.logoLight} alt={SWK_COMPANY_NAME} className="h-9 w-auto object-contain" />
                 <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#f7f3eb] border border-[#e3d9c6] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[#7a5f39]">
-                  <KeyRound size={11} className="text-[#9a7b4f]" />
+                  <KeyRound size={11} className="text-[#144272]" />
                   {token ? 'Account Activation' : 'Password Recovery'}
                 </span>
               </div>
@@ -235,7 +235,7 @@ export function AcceptInvite() {
                             setPassword(e.target.value)
                             if (err) setErr('')
                           }}
-                          className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-16 text-[13.5px] text-[#111824] outline-none no-focus-outline transition placeholder:text-[#9ca3af] focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#9a7b4f]/14"
+                          className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-16 text-[13.5px] text-[#111824] outline-none no-focus-outline transition placeholder:text-[#9ca3af] focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#144272]/14"
                         />
                         <button
                           type="button"
@@ -270,7 +270,7 @@ export function AcceptInvite() {
                             setConfirmPassword(e.target.value)
                             if (err) setErr('')
                           }}
-                          className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-16 text-[13.5px] text-[#111824] outline-none no-focus-outline transition placeholder:text-[#9ca3af] focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#9a7b4f]/14"
+                          className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-16 text-[13.5px] text-[#111824] outline-none no-focus-outline transition placeholder:text-[#9ca3af] focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#144272]/14"
                         />
                         <button
                           type="button"
@@ -311,7 +311,7 @@ export function AcceptInvite() {
                           setEmail(e.target.value)
                           if (err) setErr('')
                         }}
-                        className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-9 text-[13.5px] text-[#111824] outline-none no-focus-outline transition placeholder:text-[#9ca3af] focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#9a7b4f]/14"
+                        className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-9 text-[13.5px] text-[#111824] outline-none no-focus-outline transition placeholder:text-[#9ca3af] focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#144272]/14"
                       />
                     </InteractiveField>
                   )}

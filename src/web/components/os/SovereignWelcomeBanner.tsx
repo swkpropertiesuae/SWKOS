@@ -13,9 +13,9 @@ export interface WelcomeMetricPill {
 }
 
 /**
- * Sovereign DIFC Welcome Hero Card for SWK Properties L.L.C.
- * Matches BETTERWAYOS welcome hero 100% — Glossy Institutional Emerald & Brushed Gold,
- * canonical SWK emblem medallion, Dubai GST clock, 4 frosted telemetry tiles, embedded slot,
+ * Corporate Al Saqr Welcome Hero Card for SWK Properties L.L.C.
+ * Glossy Corporate Midnight Navy & Institutional Sapphire Chrome matching the SWK official logo,
+ * canonical 3D ribbon emblem medallion, Dubai GST clock, 4 frosted telemetry tiles, embedded slot,
  * and RERA ORN 51517 / DET Licence #1511391 footer.
  */
 export function SovereignWelcomeBanner({
@@ -71,23 +71,23 @@ export function SovereignWelcomeBanner({
     <section className={`bw-welcome-hero p-6 sm:p-7 ${className}`} data-bw-guide={guideId}>
       <svg
         aria-hidden="true"
-        className="pointer-events-none absolute -right-14 -top-16 h-64 w-64 opacity-[0.14] bw-sovereign-arcs"
+        className="pointer-events-none absolute -right-14 -top-16 h-64 w-64 opacity-[0.15] bw-sovereign-arcs"
         viewBox="0 0 260 260"
         fill="none"
       >
-        <circle cx="130" cy="130" r="112" stroke="#d7b158" strokeWidth="1" strokeDasharray="4 8" />
-        <circle cx="130" cy="130" r="82" stroke="#179373" strokeWidth="0.9" strokeDasharray="2 7" />
-        <circle cx="130" cy="130" r="52" stroke="#ecd9a2" strokeWidth="0.7" opacity="0.7" />
+        <circle cx="130" cy="130" r="112" stroke="#5e9ed2" strokeWidth="1" strokeDasharray="4 8" />
+        <circle cx="130" cy="130" r="82" stroke="#246090" strokeWidth="0.9" strokeDasharray="2 7" />
+        <circle cx="130" cy="130" r="52" stroke="#b8d8f4" strokeWidth="0.7" opacity="0.7" />
       </svg>
 
       <div className="relative z-10 flex flex-col justify-between gap-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-4 min-w-[min(100%,420px)] flex-1">
             <div
-              className="hidden sm:grid relative overflow-hidden size-15 shrink-0 place-items-center rounded-[18px] border border-[#d7b158]/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_14px_30px_-10px_rgba(2,28,21,0.75)]"
+              className="hidden sm:grid relative overflow-hidden size-15 shrink-0 place-items-center rounded-[18px] border border-[#5e9ed2]/55 shadow-[inset_0_1px_0_rgba(184,216,244,0.45),0_14px_30px_-10px_rgba(3,11,24,0.78)]"
               style={{
                 background:
-                  'linear-gradient(160deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.03) 44%, transparent 50%), linear-gradient(145deg, #10765e 0%, #074536 58%, #04281f 100%)',
+                  'linear-gradient(160deg, rgba(255,255,255,0.22) 0%, rgba(184,216,244,0.04) 44%, transparent 50%), linear-gradient(145deg, #1b5288 0%, #0d2c54 58%, #041022 100%)',
               }}
             >
               <img
@@ -98,15 +98,15 @@ export function SovereignWelcomeBanner({
             </div>
 
             <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#ecd9a2]">
-                <span className="inline-block h-3 w-[2px] rounded-full bg-[#d7b158]" aria-hidden />
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#b8d8f4]">
+                <span className="inline-block h-3 w-[2px] rounded-full bg-[#5e9ed2]" aria-hidden />
                 <span>{eyebrow}</span>
                 <span className="text-white/25" aria-hidden>|</span>
-                <span className="font-mono-num text-[#b4ecd9]">{dubaiDateTime}</span>
+                <span className="font-mono-num text-[#9ec5e6]">{dubaiDateTime}</span>
                 {roleBadge && (
                   <>
                     <span className="text-white/25 hidden md:inline" aria-hidden>|</span>
-                    <span className="hidden md:inline text-emerald-100/90 font-medium tracking-[0.08em]">{roleBadge}</span>
+                    <span className="hidden md:inline text-sky-100/90 font-medium tracking-[0.08em]">{roleBadge}</span>
                   </>
                 )}
               </div>
@@ -116,12 +116,12 @@ export function SovereignWelcomeBanner({
                 {accentText ? (
                   <>
                     {' '}
-                    <span className="font-editorial italic font-normal text-[#ecd9a2]">{accentText}</span>
+                    <span className="font-editorial italic font-normal text-[#b8d8f4]">{accentText}</span>
                   </>
                 ) : null}
               </h1>
 
-              <p className="m-0 text-[13.5px] text-emerald-50/85 leading-relaxed max-w-2xl">
+              <p className="m-0 text-[13.5px] text-slate-200/85 leading-relaxed max-w-2xl">
                 {subtitle}
               </p>
             </div>
@@ -135,15 +135,15 @@ export function SovereignWelcomeBanner({
             {metrics.map((m) => {
               const valColor =
                 m.tone === 'gold'
-                  ? 'text-[#ecd9a2]'
+                  ? 'text-[#b8d8f4]'
                   : m.tone === 'emerald'
-                    ? 'text-[#8adbc4]'
+                    ? 'text-[#7dd3fc]'
                     : 'text-white'
               const dotColor =
                 m.tone === 'gold'
-                  ? 'bg-[#d7b158]'
+                  ? 'bg-[#5e9ed2]'
                   : m.tone === 'emerald'
-                    ? 'bg-[#179373]'
+                    ? 'bg-[#38bdf8]'
                     : 'bg-slate-400'
 
               const inner = (
@@ -180,14 +180,14 @@ export function SovereignWelcomeBanner({
         <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10 text-[10.5px] text-slate-300/85">
           <span className="inline-flex items-center gap-2">
             <img
-              src={BRAND.logoWhite}
+              src={BRAND.logoDark}
               alt="SWK Properties"
-              className="h-4 w-auto object-contain opacity-95"
+              className="h-4.5 w-auto object-contain opacity-95"
             />
             <span className="hidden sm:inline text-white/25">·</span>
             <span className="hidden sm:inline">RERA ORN {SWK_RERA_ORN} · DET Licence #{SWK_TRADE_LICENSE}</span>
           </span>
-          <span className="font-mono-num text-[#ecd9a2]/90">Al Saqr Business Tower, SZR · Dubai Real Estate OS</span>
+          <span className="font-mono-num text-[#b8d8f4]/90">Al Saqr Business Tower, SZR · Dubai Real Estate OS</span>
         </div>
       </div>
     </section>

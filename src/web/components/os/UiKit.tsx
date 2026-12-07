@@ -23,12 +23,12 @@ export function StatusPill({
   shine?: boolean
 }) {
   const cls: Record<string, string> = {
-    emerald: 'bg-[#edf7f4] text-[#0a4a3e] border-[#c5e4da] dark:bg-[rgba(23,147,115,0.18)] dark:text-[#8adbc4] dark:border-[rgba(82,184,154,0.28)]',
-    gold: 'bg-[#faf5e8] text-[#8a6518] border-[#e6d6aa] dark:bg-[rgba(215,177,88,0.16)] dark:text-[#ecd9a2] dark:border-[rgba(215,177,88,0.30)]',
-    navy: 'bg-[linear-gradient(135deg,#053429,#0c5d49)] text-[#ecd9a2] border-[#d7b158]/40 dark:bg-[#073f31] dark:text-[#ecd9a2] dark:border-[#d7b158]/35',
+    emerald: 'bg-[#eaf2fa] text-[#0a2444] border-[#bdd4ec] dark:bg-[rgba(94,158,210,0.18)] dark:text-[#b8d8f4] dark:border-[rgba(94,158,210,0.34)]',
+    gold: 'bg-[#eef5fc] text-[#184b7e] border-[#bfd7ee] dark:bg-[rgba(94,158,210,0.16)] dark:text-[#b8d8f4] dark:border-[rgba(94,158,210,0.34)]',
+    navy: 'bg-[linear-gradient(135deg,#061428,#144272)] text-[#b8d8f4] border-[#5e9ed2]/45 dark:bg-[#0b2447] dark:text-[#b8d8f4] dark:border-[#5e9ed2]/40',
     red: 'bg-[#fdf0ef] text-[#9b1f1c] border-[#f3c6c3] dark:bg-[rgba(243,145,145,0.14)] dark:text-[#f39191] dark:border-[rgba(243,145,145,0.24)]',
     blue: 'bg-[var(--bw-info-tint)] text-[var(--bw-info)] border-[var(--bw-info-line)] dark:text-[var(--bw-info-soft)]',
-    slate: 'bg-[#f7f8fa] text-[var(--bw-body)] border-[var(--bw-line)] dark:bg-white/[0.07] dark:border-white/10',
+    slate: 'bg-[#f4f7fb] text-[var(--bw-body)] border-[var(--bw-line)] dark:bg-white/[0.07] dark:border-white/10',
     ongoing: 'bw-pill-ongoing',
     alert: 'bw-pill-alert-red',
     followup: 'bw-pill-followup',
@@ -77,14 +77,14 @@ export function StaffAvatar({
   }
   return (
     <div
-      className={`${dims} rounded-full bg-[linear-gradient(135deg,#053529,#0e6954)] text-[#ecd9a2] ring-2 ring-[var(--bw-gold-line)] font-bold flex items-center justify-center shrink-0`}
+      className={`${dims} rounded-full bg-[linear-gradient(135deg,#061428,#144272)] text-[#b8d8f4] ring-2 ring-[var(--bw-gold-line)] font-bold flex items-center justify-center shrink-0`}
     >
       {initials}
     </div>
   )
 }
 
-/** Glossy Institutional Emerald Executive Feature Panel */
+/** Glossy Corporate Midnight Navy & Sapphire Executive Feature Panel */
 export function GlossyBlackCard({
   children,
   className = '',
@@ -108,7 +108,7 @@ export function GlossyBlackCard({
   )
 }
 
-/** Sovereign Action Link */
+/** Corporate Action Link */
 export function ShineLink({
   href,
   children,
@@ -155,16 +155,16 @@ export function PageHeader({
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3.5 max-w-3xl min-w-0">
           <div
-            className="hidden sm:grid size-12 shrink-0 place-items-center rounded-[14px] border border-[#d7b158]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.38),0_10px_22px_-10px_rgba(4,44,34,0.55)]"
+            className="hidden sm:grid size-12 shrink-0 place-items-center rounded-[14px] border border-[#5e9ed2]/55 shadow-[inset_0_1px_0_rgba(184,216,244,0.38),0_10px_22px_-10px_rgba(6,20,40,0.58)]"
             style={{
               background:
-                'linear-gradient(160deg, rgba(255,255,255,0.18) 0%, transparent 48%), linear-gradient(145deg, #10765e 0%, #074435 58%, #04281f 100%)',
+                'linear-gradient(160deg, rgba(255,255,255,0.18) 0%, transparent 48%), linear-gradient(145deg, #1b5288 0%, #0d2c54 58%, #041022 100%)',
             }}
           >
             <img
               src={BRAND.iconDark}
               alt="SWK Properties"
-              className="size-8 object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.4)]"
+              className="size-8 object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.45)]"
             />
           </div>
           <div className="space-y-1 min-w-0">
@@ -189,7 +189,7 @@ export function PageHeader({
   )
 }
 
-/** Sovereign DIFC Institutional KPI Stat Tile */
+/** Corporate Institutional KPI Stat Tile */
 export function MetricTile({
   label,
   value,
@@ -199,32 +199,40 @@ export function MetricTile({
   label: string
   value: string | number
   hint?: string
-  tone?: 'default' | 'navy' | 'emerald' | 'gold' | 'red'
+  tone?: 'default' | 'navy' | 'sapphire' | 'emerald' | 'gold' | 'red'
 }) {
   const styles: Record<string, { wrap: string; bar: string; dot: string; val: string; sub: string; lbl: string }> = {
     navy: {
-      wrap: 'bw-glossy-black border-[rgba(215,177,88,0.34)]',
-      bar: 'bg-[linear-gradient(90deg,#0e6954,#d7b158)]',
-      dot: 'bg-[#d7b158]',
-      lbl: 'text-[#ecd9a2]',
+      wrap: 'bw-glossy-black border-[rgba(94,158,210,0.38)]',
+      bar: 'bg-[linear-gradient(90deg,#144272,#5e9ed2,#b8d8f4)]',
+      dot: 'bg-[#5e9ed2]',
+      lbl: 'text-[#b8d8f4]',
       val: 'text-white',
       sub: 'text-[#cbd5e1]',
     },
-    emerald: {
-      wrap: 'bg-[var(--bw-tile-4)] border-[#c5e4da] dark:bg-[var(--bw-tile-4)] dark:border-[var(--bw-primary-line)]',
+    sapphire: {
+      wrap: 'bg-[var(--bw-tile-4)] border-[#bdd4ec] dark:bg-[var(--bw-tile-4)] dark:border-[var(--bw-primary-line)]',
       bar: 'bg-[var(--bw-primary)]',
       dot: 'bg-[var(--bw-primary)]',
-      lbl: 'text-[#0a4a3e] dark:text-[#8adbc4]',
-      val: 'text-[#0b1320] dark:text-white',
-      sub: 'text-[#39574f] dark:text-[#9cb9b0]',
+      lbl: 'text-[#0a2444] dark:text-[#9ec5e6]',
+      val: 'text-[#061428] dark:text-white',
+      sub: 'text-[#395575] dark:text-[#9cb9d6]',
+    },
+    emerald: {
+      wrap: 'bg-[#ecfdf5] border-[#a7f3d0] dark:bg-[#052e20]/60 dark:border-[#047857]/60',
+      bar: 'bg-[linear-gradient(90deg,#047857,#059669,#34d399)]',
+      dot: 'bg-[#059669]',
+      lbl: 'text-[#065f46] dark:text-[#6ee7b7]',
+      val: 'text-[#064e3b] dark:text-[#d1fae5]',
+      sub: 'text-[#047857]/90 dark:text-[#a7f3d0]/85',
     },
     gold: {
-      wrap: 'bg-[var(--bw-tile-3)] border-[#e6d6aa] dark:bg-[var(--bw-tile-3)] dark:border-[var(--bw-gold-line)]',
+      wrap: 'bg-[var(--bw-tile-3)] border-[#bfd7ee] dark:bg-[var(--bw-tile-3)] dark:border-[var(--bw-gold-line)]',
       bar: 'bg-[var(--bw-gold)]',
       dot: 'bg-[var(--bw-gold)]',
-      lbl: 'text-[#8a6518] dark:text-[#ecd9a2]',
-      val: 'text-[#0b1320] dark:text-white',
-      sub: 'text-[#5b4d2a] dark:text-[#d0c197]',
+      lbl: 'text-[#184b7e] dark:text-[#b8d8f4]',
+      val: 'text-[#061428] dark:text-white',
+      sub: 'text-[#3b5978] dark:text-[#a6c4e0]',
     },
     red: {
       wrap: 'bg-[var(--bw-danger-tint)] border-[var(--bw-danger-line)]',
@@ -247,7 +255,7 @@ export function MetricTile({
 
   return (
     <div
-      className={`bw-metric-tile relative overflow-hidden rounded-[18px] border p-4 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_12px_28px_-20px_rgba(7,14,26,0.18)] dark:shadow-[0_14px_28px_-18px_rgba(0,0,0,0.68)] ${s.wrap}`}
+      className={`bw-metric-tile relative overflow-hidden rounded-[18px] border p-4 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_12px_28px_-20px_rgba(6,20,40,0.18)] dark:shadow-[0_14px_28px_-18px_rgba(0,0,0,0.68)] ${s.wrap}`}
     >
       <span aria-hidden className={`pointer-events-none absolute inset-x-0 top-0 h-[2.5px] ${s.bar}`} />
       <div className="relative z-10 flex flex-col justify-between gap-2.5">
@@ -270,7 +278,7 @@ export function MetricTile({
   )
 }
 
-/** Sovereign DIFC Brokerage Portfolio / Commission Feature Card */
+/** Corporate Brokerage Portfolio / Commission Feature Card */
 export function WalletPortfolioCard({
   label,
   amount,
@@ -307,7 +315,7 @@ export function WalletPortfolioCard({
         <span className="font-semibold">{footerLeft}</span>
         <Link
           to={footerHref}
-          className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#d7b158]/20 hover:bg-[#d7b158]/30 text-[#ecd9a2] border border-[#d7b158]/40 font-bold transition"
+          className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#5e9ed2]/20 hover:bg-[#5e9ed2]/32 text-[#b8d8f4] border border-[#5e9ed2]/45 font-bold transition"
         >
           {footerLinkLabel} <ArrowUpRight size={13} />
         </Link>

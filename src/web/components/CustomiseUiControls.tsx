@@ -257,7 +257,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
       <div
         role="tablist"
         aria-label="Customise UI sections"
-        className="flex flex-wrap gap-1.5 rounded-2xl border border-black/10 bg-[#f6f4ef] p-1.5"
+        className="flex flex-wrap gap-1.5 rounded-2xl border border-[#d6e0ec] bg-[#f4f7fb] p-1.5"
       >
         {tabs.map(t => {
           const active = tab === t.id
@@ -270,8 +270,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
               onClick={() => setTab(t.id)}
               className={`inline-flex flex-1 min-w-[74px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11.5px] font-bold transition-all cursor-pointer border-0 ${
                 active
-                  ? 'bg-[#042c22] text-[#ecd9a2] shadow-sm'
-                  : 'bg-transparent text-[#3f4450] hover:bg-white hover:text-[#042c22]'
+                  ? 'bg-[#061428] text-[#b8d8f4] shadow-sm'
+                  : 'bg-transparent text-[#3f4d61] hover:bg-white hover:text-[#061428]'
               }`}
             >
               <t.icon size={13} />
@@ -285,7 +285,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
       {tab === 'colors' && (
         <div className="space-y-4">
           {/* Quick Mode + Auto Contrast */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/10 bg-[#faf9f6] p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#d6e0ec] bg-[#f7f9fc] p-3">
             <div className="flex items-center gap-1.5">
               {(['light', 'dark', 'custom'] as const).map(m => (
                 <button
@@ -294,8 +294,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.setMode(m)}
                   className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] border cursor-pointer ${
                     ui.prefs.mode === m
-                      ? 'bg-[#042c22] text-[#ecd9a2] border-[#d7b158]'
-                      : 'bg-white text-[#3f4450] border-black/10 hover:border-black/30'
+                      ? 'bg-[#061428] text-[#b8d8f4] border-[#5e9ed2]'
+                      : 'bg-white text-[#3f4d61] border-black/10 hover:border-[#144272]/40'
                   }`}
                 >
                   {m}
@@ -305,21 +305,21 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
             <button
               type="button"
               onClick={ui.autoFixContrast}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#d7b158]/60 bg-[#faf5e8] px-3 py-1 text-[11px] font-bold text-[#8a6518] cursor-pointer hover:bg-[#042c22] hover:text-[#ecd9a2]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#5e9ed2]/55 bg-[#eef5fc] px-3 py-1 text-[11px] font-bold text-[#144272] cursor-pointer hover:bg-[#061428] hover:text-[#b8d8f4]"
             >
               <Wand2 size={12} /> Auto-Fix Text Contrast
             </button>
           </div>
 
           {/* Ambient Motion + Page Builder Launchpad */}
-          <div className="rounded-2xl border border-[#0e6954]/20 bg-[#edf7f4] p-3 space-y-2.5">
-            <label className="flex items-center justify-between gap-2 text-xs font-bold text-[#042c22] cursor-pointer">
+          <div className="rounded-2xl border border-[#144272]/20 bg-[#eaf2fa] p-3 space-y-2.5">
+            <label className="flex items-center justify-between gap-2 text-xs font-bold text-[#061428] cursor-pointer">
               <span>Floating Frosted Glass Ambient Motion</span>
               <input
                 type="checkbox"
                 checked={ui.prefs.layout.ambientMotion !== false}
                 onChange={e => ui.updateLayout({ ambientMotion: e.target.checked })}
-                className="size-4 accent-[#0e6954]"
+                className="size-4 accent-[#144272]"
               />
             </label>
             <button
@@ -328,15 +328,15 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 ui.closeDrawer()
                 window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT))
               }}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-[#042c22] hover:bg-[#074637] text-[#ecd9a2] px-3.5 py-2 text-xs font-bold cursor-pointer border-0 transition"
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-[#061428] hover:bg-[#144272] text-[#b8d8f4] px-3.5 py-2 text-xs font-bold cursor-pointer border-0 transition"
             >
               <Edit3 size={13} /> Open Page Builder (Edit Active Page)
             </button>
           </div>
 
-          {/* Curated Sovereign & Betterway Presets */}
+          {/* Curated Corporate Presets */}
           <div>
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#64748b]">
+            <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#50647e]">
               1-Click Workspace Presets ({UI_PRESETS.length})
             </div>
             <div className={`grid gap-2 ${compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
@@ -349,16 +349,16 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.applyPreset(p.id)}
                     className={`flex items-center justify-between gap-3 rounded-2xl border p-3 text-left transition-all cursor-pointer ${
                       selected
-                        ? 'border-[#0e6954] bg-[#edf7f4] ring-2 ring-[#d7b158]/40'
-                        : 'border-black/10 bg-white hover:border-[#0e6954]/60'
+                        ? 'border-[#144272] bg-[#eaf2fa] ring-2 ring-[#5e9ed2]/40'
+                        : 'border-black/10 bg-white hover:border-[#144272]/60'
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#0a0b0e]">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#061428]">
                         <span className="truncate">{p.name}</span>
-                        {selected && <Check size={13} className="text-[#0e6954] shrink-0" />}
+                        {selected && <Check size={13} className="text-[#144272] shrink-0" />}
                       </div>
-                      <div className="mt-0.5 text-[11px] text-[#5c6270] line-clamp-1">{p.tagline}</div>
+                      <div className="mt-0.5 text-[11px] text-[#50647e] line-clamp-1">{p.tagline}</div>
                     </div>
                     <div className="flex items-center -space-x-1 shrink-0">
                       {p.swatches.map((hex, i) => (
@@ -375,9 +375,9 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
             </div>
           </div>
 
-          {/* 10 Canvas Patterns (BETTERWAYOS 21st.dev Studio Parity) */}
-          <div className="rounded-2xl border border-black/10 bg-[#faf9f6] p-3 space-y-2">
-            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5c6270]">
+          {/* 10 Canvas Patterns */}
+          <div className="rounded-2xl border border-[#d6e0ec] bg-[#f7f9fc] p-3 space-y-2">
+            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#50647e]">
               Canvas Pattern (10 Styles)
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
@@ -390,8 +390,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.updateLayout({ canvasPattern: pat.id })}
                     className={`rounded-xl border px-2 py-1.5 text-[11px] font-bold cursor-pointer transition ${
                       active
-                        ? 'bg-[#042c22] text-[#ecd9a2] border-[#d7b158]'
-                        : 'bg-white text-[#3f4450] border-black/10 hover:border-[#0e6954]/50'
+                        ? 'bg-[#061428] text-[#b8d8f4] border-[#5e9ed2]'
+                        : 'bg-white text-[#3f4d61] border-black/10 hover:border-[#144272]/50'
                     }`}
                   >
                     {pat.label}
@@ -401,9 +401,9 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
             </div>
           </div>
 
-          {/* 10 Card Surface Styles (BETTERWAYOS 21st.dev Studio Parity) */}
-          <div className="rounded-2xl border border-black/10 bg-[#faf9f6] p-3 space-y-2">
-            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5c6270]">
+          {/* 10 Card Surface Styles */}
+          <div className="rounded-2xl border border-[#d6e0ec] bg-[#f7f9fc] p-3 space-y-2">
+            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#50647e]">
               Card Surface Style (10 Styles)
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
@@ -416,8 +416,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.updateLayout({ cardStyle: cs.id })}
                     className={`rounded-xl border px-2 py-1.5 text-[11px] font-bold cursor-pointer transition ${
                       active
-                        ? 'bg-[#042c22] text-[#ecd9a2] border-[#d7b158]'
-                        : 'bg-white text-[#3f4450] border-black/10 hover:border-[#0e6954]/50'
+                        ? 'bg-[#061428] text-[#b8d8f4] border-[#5e9ed2]'
+                        : 'bg-white text-[#3f4d61] border-black/10 hover:border-[#144272]/50'
                     }`}
                   >
                     {cs.label}
@@ -428,8 +428,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
           </div>
 
           {/* Background Style */}
-          <div className="rounded-2xl border border-black/10 bg-[#faf9f6] p-3 space-y-2">
-            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5c6270]">
+          <div className="rounded-2xl border border-[#d6e0ec] bg-[#f7f9fc] p-3 space-y-2">
+            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#50647e]">
               Background Finish
             </div>
             <div className="grid grid-cols-3 gap-1.5">
@@ -446,8 +446,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.updateColors({ bgStyle: val })}
                   className={`rounded-xl border px-2 py-2 text-[11.5px] font-bold cursor-pointer ${
                     ui.prefs.colors.bgStyle === val
-                      ? 'bg-[#042c22] text-[#ecd9a2] border-[#d7b158]'
-                      : 'bg-white text-[#3f4450] border-black/10'
+                      ? 'bg-[#061428] text-[#b8d8f4] border-[#5e9ed2]'
+                      : 'bg-white text-[#3f4d61] border-black/10'
                   }`}
                 >
                   {lbl}

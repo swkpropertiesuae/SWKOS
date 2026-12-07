@@ -79,25 +79,25 @@ interface FeedTask {
 }
 
 export const NOTE_COLORS: Record<string, { bg: string; ink: string; border: string; label: string }> = {
-  yellow: { bg: '#faf5e8', ink: '#4d3a10', border: '#e6d6aa', label: 'Champagne Parchment' },
+  yellow: { bg: '#fffbeb', ink: '#78350f', border: '#fde68a', label: 'Executive Amber' },
   pink: { bg: '#fdf0ef', ink: '#7f1d1d', border: '#f3c6c3', label: 'Alert Blush' },
-  blue: { bg: '#edf5fa', ink: '#123e59', border: '#c4dceb', label: 'DIFC Sky' },
-  green: { bg: '#edf7f4', ink: '#07382f', border: '#c5e4da', label: 'Sovereign Mint' },
+  blue: { bg: '#eaf2fa', ink: '#0a2444', border: '#bdd4ec', label: 'SWK Sapphire' },
+  green: { bg: '#ecfdf5', ink: '#065f46', border: '#a7f3d0', label: 'Active Green' },
   purple: { bg: '#f5f1f9', ink: '#3b2452', border: '#ddd2ea', label: 'Executive Plum' },
-  orange: { bg: '#fdf5e4', ink: '#78350f', border: '#edd19f', label: 'Amber Sand' },
+  orange: { bg: '#fff7ed', ink: '#7c2d12', border: '#fed7aa', label: 'Warm Sand' },
 }
 const DEPT_META: Record<string, { bar: string; chipClass: string }> = {
-  OFFPLAN: { bar: '#d7b158', chipClass: 'bg-[#faf5e8] text-[#8a6518] border border-[#e6d6aa] dark:bg-[#d7b158]/16 dark:text-[#ecd9a2]' },
-  SECONDARY: { bar: '#0e6954', chipClass: 'bg-[#edf7f4] text-[#07382f] border border-[#c5e4da] dark:bg-[#179373]/20 dark:text-[#8adbc4]' },
-  LEASING: { bar: '#179373', chipClass: 'bg-[#edf5fa] text-[#1d5778] border border-[#c4dceb] dark:bg-[#1d5778]/25 dark:text-[#85c5d4]' },
+  OFFPLAN: { bar: '#5e9ed2', chipClass: 'bg-[#eef5fc] text-[#184b7e] border border-[#bfd7ee] dark:bg-[#5e9ed2]/16 dark:text-[#b8d8f4]' },
+  SECONDARY: { bar: '#144272', chipClass: 'bg-[#eaf2fa] text-[#0a2444] border border-[#bdd4ec] dark:bg-[#246090]/25 dark:text-[#9ec5e6]' },
+  LEASING: { bar: '#246090', chipClass: 'bg-[#edf5fc] text-[#144272] border border-[#c0d9f0] dark:bg-[#1e548c]/25 dark:text-[#85bce8]' },
   UNASSIGNED: { bar: '#64748b', chipClass: 'bg-[var(--bw-soft)] text-[var(--bw-muted)] border border-[var(--bw-line)]' },
 }
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
 
 const STATUS_TONE: Record<string, string> = {
-  'In office': 'bg-[#edf7f4] text-[#07382f] border border-[#c5e4da]',
-  Late: 'bg-[#fdf5e4] text-[#8a6518] border border-[#edd19f]',
-  'In the field': 'bg-[#edf5fa] text-[#1d5778] border border-[#c4dceb]',
+  'In office': 'bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0]',
+  Late: 'bg-[#fffbeb] text-[#b45309] border border-[#fde68a]',
+  'In the field': 'bg-[#edf5fc] text-[#144272] border border-[#c0d9f0]',
   'On leave': 'bg-[#f5f1f9] text-[#5e3a78] border border-[#ddd2ea]',
   'Checked out': 'bg-[var(--bw-soft)] text-[var(--bw-muted)] border border-[var(--bw-line)]',
   Absent: 'bg-[#fdf0ef] text-[#9b1f1c] border border-[#f3c6c3]',
@@ -113,14 +113,14 @@ function TeamPerson({ s, lead }: { s: StaffRow; lead?: boolean }) {
   const status = s.today_status ?? 'Not checked in'
   return (
     <div className={cls('flex min-w-0 flex-1 items-center gap-2.5 rounded-[14px] border border-[var(--bw-line)] bg-[var(--bw-card)] px-3 py-2', lead && 'bg-[var(--bw-soft)]')}>
-      <span aria-hidden className="grid size-10 flex-none place-items-center overflow-hidden rounded-full bg-[linear-gradient(135deg,#042c22,#0e6954)] text-[11px] font-bold text-[#ecd9a2] ring-2 ring-[var(--bw-gold-line)]">
+      <span aria-hidden className="grid size-10 flex-none place-items-center overflow-hidden rounded-full bg-[linear-gradient(135deg,#061428,#144272)] text-[11px] font-bold text-[#b8d8f4] ring-2 ring-[var(--bw-gold-line)]">
         <StaffPhoto email={s.email} name={s.name} className="size-full object-cover object-top" fallback={initials(s.name)} />
       </span>
       <span className="min-w-0 flex-1">
         <b className="flex min-w-0 items-center gap-1.5 text-[13.5px] text-[var(--bw-ink)]">
           <span className="truncate">{s.name}</span>
           {s.role && (
-            <span className="shrink-0 rounded-full bg-[#042c22] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#ecd9a2]">
+            <span className="shrink-0 rounded-full bg-[#061428] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#b8d8f4]">
               {s.role}
             </span>
           )}
@@ -133,7 +133,7 @@ function TeamPerson({ s, lead }: { s: StaffRow; lead?: boolean }) {
           <a href={`tel:${telOf(s.phone)}`} aria-label={`Call ${s.name}`} className="grid size-8 place-items-center rounded-full border border-[var(--bw-line)] bg-[var(--bw-soft)] text-[var(--bw-ink)] no-underline hover:border-[var(--bw-primary)]">
             <Phone size={14} />
           </a>
-          <a href={`https://wa.me/${waOf(s.phone)}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${s.name}`} className="grid size-8 place-items-center rounded-full bg-[#0e6954] text-white no-underline hover:brightness-110">
+          <a href={`https://wa.me/${waOf(s.phone)}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${s.name}`} className="grid size-8 place-items-center rounded-full bg-[#059669] text-white no-underline hover:brightness-110">
             <MessageCircle size={14} />
           </a>
         </span>
@@ -199,10 +199,10 @@ export function HomeTeam() {
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--bw-line)] bg-[var(--bw-soft)] px-3 py-1 text-[11px] font-bold text-[var(--bw-ink)]">
             <ClipboardList size={12} className="text-[var(--bw-primary)]" /> {all.reduce((s, x) => s + x.daily_tasks, 0)} daily tasks
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c5e4da] bg-[#edf7f4] px-3 py-1 text-[11px] font-bold text-[#07382f]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-1 text-[11px] font-bold text-[#047857]">
             <CheckCircle2 size={12} /> {all.reduce((s, x) => s + x.completed_today, 0)} done today
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e6d6aa] bg-[#faf5e8] px-3 py-1 text-[11px] font-bold text-[#8a6518]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#bfd7ee] bg-[#eef5fc] px-3 py-1 text-[11px] font-bold text-[#144272]">
             <Trophy size={12} /> {all.reduce((s, x) => s + x.closings_mtd, 0)} closings MTD
           </span>
         </div>
@@ -348,7 +348,7 @@ export function TaskFlow({ compact = false }: { compact?: boolean }) {
             className={cls(
               'rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer transition',
               tab === k
-                ? 'border-[#042c22] bg-[#042c22] text-[#ecd9a2]'
+                ? 'border-[#061428] bg-[#061428] text-[#b8d8f4]'
                 : 'border-[var(--bw-line)] bg-[var(--bw-soft)] text-[var(--bw-muted)] hover:text-[var(--bw-ink)]',
             )}
           >
@@ -384,8 +384,8 @@ export function TaskFlow({ compact = false }: { compact?: boolean }) {
                     className={cls(
                       'mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border cursor-pointer transition',
                       t.status === 'Done'
-                        ? 'border-[#0e6954] bg-[#0e6954] text-white'
-                        : 'border-[var(--bw-line-strong)] bg-[var(--bw-card)] text-transparent hover:border-[#0e6954]',
+                        ? 'border-[#059669] bg-[#059669] text-white'
+                        : 'border-[var(--bw-line-strong)] bg-[var(--bw-card)] text-transparent hover:border-[#144272]',
                     )}
                   >
                     <Check size={11} />
@@ -406,7 +406,7 @@ export function TaskFlow({ compact = false }: { compact?: boolean }) {
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--bw-muted)]">
                       <span className="font-semibold text-[var(--bw-body)]">{t.from_name ?? 'System'}</span>
                       <ArrowRight size={11} />
-                      <span className="font-bold text-[var(--bw-primary-ink)] dark:text-[#8adbc4]">{t.to_name ?? 'Unassigned'}</span>
+                      <span className="font-bold text-[var(--bw-primary-ink)] dark:text-[#9ec5e6]">{t.to_name ?? 'Unassigned'}</span>
                       {t.due_date && (
                         <span className={cls('inline-flex items-center gap-0.5 font-mono-num', t.overdue && 'font-bold text-[#b92b27]')}>
                           <Clock size={10} /> {t.due_date}
@@ -480,7 +480,7 @@ export function StickyWall({ compact = false }: { compact?: boolean }) {
               role="tab"
               aria-selected={view === 'open'}
               onClick={() => setView('open')}
-              className={cls('rounded-full px-2.5 py-0.5 text-[11px] font-bold border-0 cursor-pointer', view === 'open' ? 'bg-[#042c22] text-[#ecd9a2]' : 'bg-transparent text-[var(--bw-muted)]')}
+              className={cls('rounded-full px-2.5 py-0.5 text-[11px] font-bold border-0 cursor-pointer', view === 'open' ? 'bg-[#061428] text-[#b8d8f4]' : 'bg-transparent text-[var(--bw-muted)]')}
             >
               To do
             </button>
@@ -489,7 +489,7 @@ export function StickyWall({ compact = false }: { compact?: boolean }) {
               role="tab"
               aria-selected={view === 'done'}
               onClick={() => setView('done')}
-              className={cls('rounded-full px-2.5 py-0.5 text-[11px] font-bold border-0 cursor-pointer', view === 'done' ? 'bg-[#042c22] text-[#ecd9a2]' : 'bg-transparent text-[var(--bw-muted)]')}
+              className={cls('rounded-full px-2.5 py-0.5 text-[11px] font-bold border-0 cursor-pointer', view === 'done' ? 'bg-[#061428] text-[#b8d8f4]' : 'bg-transparent text-[var(--bw-muted)]')}
             >
               Done{doneCount ? ` (${doneCount})` : ''}
             </button>
@@ -517,7 +517,7 @@ export function StickyWall({ compact = false }: { compact?: boolean }) {
                 key={n.id}
                 data-bw-sticky-card="1"
                 className={cls('relative grid content-start gap-1.5 rounded-[14px] border p-3', n.done && 'opacity-60')}
-                style={{ background: c.bg, color: c.ink, borderColor: c.border, boxShadow: '0 6px 16px -10px rgba(4,44,34,0.18)' }}
+                style={{ background: c.bg, color: c.ink, borderColor: c.border, boxShadow: '0 6px 16px -10px rgba(6,20,40,0.18)' }}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: n.done ? 0.6 : 1, y: 0 }}
                 transition={{ duration: 0.25, ease: EXPO, delay: Math.min(i, 6) * 0.025 }}
@@ -565,7 +565,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <fieldset className="m-0 grid gap-1.5 border-0 p-0">
       <legend className="mb-1 flex items-center gap-2 p-0 text-[12px] font-bold">
-        <span className="grid h-5 w-5 place-items-center rounded-full bg-[#042c22] text-[10.5px] text-[#ecd9a2]">{n}</span>
+        <span className="grid h-5 w-5 place-items-center rounded-full bg-[#061428] text-[10.5px] text-[#b8d8f4]">{n}</span>
         {title}
       </legend>
       {children}
@@ -625,7 +625,7 @@ function NoteComposer({ payload, onDone }: { payload?: NotesPayload; onDone: () 
   const chip = (on: boolean) =>
     cls(
       'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-bold cursor-pointer',
-      on ? 'border-[#042c22] bg-[#042c22] text-[#ecd9a2]' : 'border-black/15 bg-white/85 hover:bg-white',
+      on ? 'border-[#061428] bg-[#061428] text-[#b8d8f4]' : 'border-black/15 bg-white/85 hover:bg-white',
     )
   let step = 0
   return (

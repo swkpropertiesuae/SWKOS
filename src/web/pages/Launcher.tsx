@@ -234,7 +234,7 @@ function AppCard({
               {app.label}
             </span>
             {highlighted && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#042c22] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-[#ecd9a2]">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#061428] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-[#b8d8f4]">
                 <Star size={8} className="fill-current" /> VIP
               </span>
             )}
@@ -285,8 +285,8 @@ function AppCard({
             aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
             className={`grid size-6 place-items-center rounded-full border transition-colors cursor-pointer ${
               pinned
-                ? 'border-[#042c22] bg-[#042c22] text-[#ecd9a2] opacity-100'
-                : 'border-[var(--bw-line)] bg-[var(--bw-card)] text-[var(--bw-muted)] opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#0e6954] hover:text-[#0e6954]'
+                ? 'border-[#061428] bg-[#061428] text-[#b8d8f4] opacity-100'
+                : 'border-[var(--bw-line)] bg-[var(--bw-card)] text-[var(--bw-muted)] opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#144272] hover:text-[#144272]'
             }`}
           >
             <Pin size={10} />
@@ -298,8 +298,8 @@ function AppCard({
             aria-label={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
             className={`grid size-6 place-items-center rounded-full border transition-colors cursor-pointer ${
               highlighted
-                ? 'border-[#d7b158] bg-[#042c22] text-[#d7b158] opacity-100'
-                : 'border-[var(--bw-line)] bg-[var(--bw-card)] text-[var(--bw-muted)] opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#d7b158] hover:text-[#8a6518]'
+                ? 'border-[#5e9ed2] bg-[#061428] text-[#b8d8f4] opacity-100'
+                : 'border-[var(--bw-line)] bg-[var(--bw-card)] text-[var(--bw-muted)] opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#5e9ed2] hover:text-[#144272]'
             }`}
           >
             <Star size={10} className={highlighted ? 'fill-current' : ''} />
@@ -572,7 +572,7 @@ export function Launcher() {
                   aria-pressed={guideOn}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                     guideOn
-                      ? 'border-[#d7b158] bg-[#d7b158] text-[#042c22]'
+                      ? 'border-[#5e9ed2] bg-[#b8d8f4] text-[#061428]'
                       : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
                   }`}
                 >
@@ -580,7 +580,7 @@ export function Launcher() {
                 </button>
                 <Link
                   to={isOwner ? '/owner' : restricted ? '/my-deals' : '/pipeline'}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#d7b158] hover:bg-[#ecd9a2] text-[#042c22] px-4 py-2 text-xs font-extrabold no-underline transition"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#b8d8f4] hover:bg-[#dcebfb] text-[#061428] px-4 py-2 text-xs font-extrabold no-underline transition"
                 >
                   <KanbanSquare size={14} /> {isOwner ? 'Owner Home' : restricted ? 'My Deals' : 'Deals Board'} <ArrowUpRight size={13} />
                 </Link>
@@ -591,7 +591,7 @@ export function Launcher() {
             <div className="space-y-2.5">
               <form className="relative flex items-center gap-2" role="search" onSubmit={e => { e.preventDefault(); openFirst() }}>
                 <div className="relative flex-1 min-w-0">
-                  <Search size={16} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#516075]" />
+                  <Search size={16} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#50647e]" />
                   <input
                     type="text"
                     inputMode="search"
@@ -602,14 +602,14 @@ export function Launcher() {
                     placeholder="Search apps and features (e.g. leases, cold calling, pipeline, expenses)…"
                     aria-label="Search apps and features"
                     autoComplete="off"
-                    className="h-11 w-full rounded-full border border-white/25 bg-white pl-10 pr-10 text-[13.5px] text-[#0b1320] outline-none placeholder:text-[#64748b] focus:ring-2 focus:ring-[#d7b158]"
+                    className="h-11 w-full rounded-full border border-white/25 bg-white pl-10 pr-10 text-[13.5px] text-[#061428] outline-none placeholder:text-[#64748b] focus:ring-2 focus:ring-[#5e9ed2]"
                   />
                   {query && (
                     <button
                       type="button"
                       onClick={() => setQuery('')}
                       aria-label="Clear search"
-                      className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-[#f1efe9] text-[#0b1320] cursor-pointer border-0"
+                      className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-[#eef2f7] text-[#061428] cursor-pointer border-0"
                     >
                       <X size={13} />
                     </button>
@@ -618,7 +618,7 @@ export function Launcher() {
                 <Link
                   to="/utilities/search"
                   title="Unified Search across SWK OS, Website & Market"
-                  className="flex size-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#ecd9a2] no-underline transition hover:bg-white/20"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#b8d8f4] no-underline transition hover:bg-white/20"
                 >
                   <SlidersHorizontal size={16} />
                 </Link>
@@ -632,14 +632,14 @@ export function Launcher() {
                         to={f.to}
                         className="group flex items-center gap-3 rounded-2xl bg-white/10 hover:bg-white/18 border border-white/10 px-3.5 py-2.5 text-white no-underline transition"
                       >
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#d7b158]/20 text-[#ecd9a2]">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#5e9ed2]/22 text-[#b8d8f4]">
                           <f.icon size={15} />
                         </span>
                         <span className="min-w-0 flex-1">
                           <b className="block text-[13px] font-bold text-white truncate">{f.label}</b>
-                          <small className="block text-[11px] text-emerald-100/75 truncate">{f.desc ?? f.app}</small>
+                          <small className="block text-[11px] text-sky-100/75 truncate">{f.desc ?? f.app}</small>
                         </span>
-                        <ArrowUpRight size={14} className="text-[#ecd9a2] shrink-0" />
+                        <ArrowUpRight size={14} className="text-[#b8d8f4] shrink-0" />
                       </Link>
                     </li>
                   ))}
@@ -673,7 +673,7 @@ export function Launcher() {
                     className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-soft)]/60 hover:border-[var(--bw-primary)] hover:bg-[var(--bw-primary-tint)]/40 px-3.5 py-3 no-underline transition"
                   >
                     <span className="flex items-center gap-3 min-w-0">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#042c22,#0e6954)] text-[11px] font-mono font-bold text-[#ecd9a2]">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#061428,#144272)] text-[11px] font-mono font-bold text-[#b8d8f4]">
                         {btn.step}
                       </span>
                       <span className="min-w-0">
@@ -783,7 +783,7 @@ export function Launcher() {
                         onClick={() => setActiveCat('all')}
                         className={`rounded-full px-3 py-1.5 text-[11.5px] font-bold cursor-pointer border transition ${
                           effectiveCat === 'all'
-                            ? 'bg-[#042c22] text-[#ecd9a2] border-[#042c22]'
+                            ? 'bg-[#061428] text-[#b8d8f4] border-[#061428]'
                             : 'bg-[var(--bw-card)] text-[var(--bw-muted)] border-[var(--bw-line)] hover:text-[var(--bw-ink)]'
                         }`}
                       >
@@ -798,7 +798,7 @@ export function Launcher() {
                           onClick={() => setActiveCat(c.id)}
                           className={`rounded-full px-3 py-1.5 text-[11.5px] font-bold cursor-pointer border transition ${
                             effectiveCat === c.id
-                              ? 'bg-[#0e6954] text-white border-[#0e6954]'
+                              ? 'bg-[#144272] text-white border-[#144272]'
                               : 'bg-[var(--bw-card)] text-[var(--bw-muted)] border-[var(--bw-line)] hover:text-[var(--bw-ink)]'
                           }`}
                         >
@@ -927,7 +927,7 @@ export function Launcher() {
                   ownerDecisions.total > 0 ? 'border-[#f87171] bg-[#fdf0ef]' : 'border-[var(--bw-gold-line)]'
                 }`}
               >
-                <ShieldCheck size={17} className={ownerDecisions.total > 0 ? 'text-[#b92b27] shrink-0' : 'text-[#0e6954] shrink-0'} />
+                <ShieldCheck size={17} className={ownerDecisions.total > 0 ? 'text-[#b92b27] shrink-0' : 'text-[#144272] shrink-0'} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[12.5px] font-bold text-[var(--bw-ink)]">
                     {ownerDecisions.total > 0 ? `${ownerDecisions.total} waiting for your decision` : 'Owner Decisions'}
@@ -951,7 +951,7 @@ export function Launcher() {
           {/* 2. Office Reminders -> 3. Assigned Tasks */}
           <HomeBoard layout="sidebox" />
 
-          {/* 4. Pinned Real Estate Workflow (Steps 01-06 matching BETTERWAYOS) */}
+          {/* 4. Pinned Real Estate Workflow */}
           {!restricted && (
             <section aria-label="Pinned Workflow" data-bw-guide="home-pinned-workflow" className="bw-card p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--bw-line)]">
@@ -984,7 +984,7 @@ export function Launcher() {
                     className="flex items-center justify-between gap-2.5 rounded-[14px] border border-[var(--bw-line)] bg-[var(--bw-soft)]/55 hover:border-[var(--bw-primary)] px-3 py-2.5 no-underline transition"
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
-                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#074637] text-[10.5px] font-mono font-bold text-[#ecd9a2]">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#061428] text-[10.5px] font-mono font-bold text-[#b8d8f4]">
                         {w.step}
                       </span>
                       <span className="min-w-0">

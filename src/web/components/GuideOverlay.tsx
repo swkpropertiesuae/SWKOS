@@ -29,7 +29,7 @@ const BOX_SELECTOR = [
   '[role="tablist"]',
   'section[aria-label]',
 ].join(', ')
-const GOLD = '#d7b158', EMERALD_DEEP = '#042c22'
+const ACCENT = '#5e9ed2', NAVY_DEEP = '#061428'
 
 export function GuideSwitch() {
   const on = useGuideMode()
@@ -44,12 +44,12 @@ export function GuideSwitch() {
       aria-label={on ? 'Turn Visual Guide off' : 'Turn Visual Guide on'}
       className="bw-guide-toggle swk-hide-sm"
     >
-      <HelpCircle size={15} className={on ? 'text-[#d7b158]' : 'text-[#0e6954]'} />
+      <HelpCircle size={15} className={on ? 'text-[#9ec5e6]' : 'text-[#144272]'} />
       <span className="hidden sm:inline">Guide</span>
       <span className="bw-guide-switch-track" aria-hidden>
         <span className="bw-guide-switch-knob" />
       </span>
-      <span className={cls('text-[10px] font-extrabold uppercase tracking-wide', on ? 'text-[#ecd9a2]' : 'text-[var(--bw-muted)]')}>
+      <span className={cls('text-[10px] font-extrabold uppercase tracking-wide', on ? 'text-[#b8d8f4]' : 'text-[var(--bw-muted)]')}>
         {on ? 'ON' : 'OFF'}
       </span>
     </button>
@@ -169,10 +169,10 @@ export function GuideLayer({ children }: { children: ReactNode }) {
   return (
     <div className="relative" ref={host}>
       {on && (
-        <div data-guide-ignore="1" className="no-print mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[16px] border px-3.5 py-2.5 text-[12.5px] text-white shadow-md" style={{ background: 'linear-gradient(135deg,#042c22,#074637)', borderColor: `${GOLD}99` }}>
+        <div data-guide-ignore="1" className="no-print mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[16px] border px-3.5 py-2.5 text-[12.5px] text-white shadow-md" style={{ background: 'linear-gradient(135deg,#061428,#0d2d57)', borderColor: `${ACCENT}99` }}>
           <span className="flex items-center gap-2">
-            <span className="grid size-6 flex-none place-items-center rounded-full text-[12px] font-extrabold" style={{ background: GOLD, color: EMERALD_DEEP }}>?</span>
-            <span><b style={{ color: '#ecd9a2' }}>Visual Guide is ON</b> — click any <b style={{ color: '#ecd9a2' }}>?</b> to see what a box is and why it is used. Then click the answer to see how to use it, step by step.</span>
+            <span className="grid size-6 flex-none place-items-center rounded-full text-[12px] font-extrabold" style={{ background: ACCENT, color: NAVY_DEEP }}>?</span>
+            <span><b style={{ color: '#b8d8f4' }}>Visual Guide is ON</b> — click any <b style={{ color: '#b8d8f4' }}>?</b> to see what a box is and why it is used. Then click the answer to see how to use it, step by step.</span>
           </span>
           <button type="button" onClick={() => setGuideMode(false)} className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11.5px] font-bold text-white hover:bg-white/20 cursor-pointer"><X size={12} /> Turn Guide off</button>
         </div>
@@ -194,12 +194,12 @@ export function GuideLayer({ children }: { children: ReactNode }) {
       {pop && popStyle && (
         <>
           <div data-guide-ignore="1" className="fixed inset-0 z-[115]" onClick={() => setPop(null)} />
-          <div role="dialog" aria-label={`About ${pop.box.entry.title}`} data-guide-ignore="1" style={{ ...popStyle, borderColor: GOLD }}
-            className="fixed z-[120] overflow-hidden rounded-[18px] border-2 bg-[var(--bw-card)] shadow-[0_24px_56px_-14px_rgba(4,44,34,0.45)] no-print">
-            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-white" style={{ background: 'linear-gradient(135deg,#042c22,#0a5443)' }}>
+          <div role="dialog" aria-label={`About ${pop.box.entry.title}`} data-guide-ignore="1" style={{ ...popStyle, borderColor: ACCENT }}
+            className="fixed z-[120] overflow-hidden rounded-[18px] border-2 bg-[var(--bw-card)] shadow-[0_24px_56px_-14px_rgba(6,20,40,0.48)] no-print">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-white" style={{ background: 'linear-gradient(135deg,#061428,#144272)' }}>
               <span className="min-w-0">
                 <b className="block truncate text-[13px]">{pop.box.entry.title}</b>
-                <span className="block truncate text-[10.5px]" style={{ color: '#ecd9a2' }}>Used by: {pop.box.entry.whoUsesIt}</span>
+                <span className="block truncate text-[10.5px]" style={{ color: '#b8d8f4' }}>Used by: {pop.box.entry.whoUsesIt}</span>
               </span>
               <button type="button" aria-label="Close" onClick={() => setPop(null)} className="grid size-6 flex-none place-items-center rounded-full border border-white/20 bg-white/10 text-white cursor-pointer"><X size={12} /></button>
             </div>
@@ -207,8 +207,8 @@ export function GuideLayer({ children }: { children: ReactNode }) {
               className="block w-full cursor-pointer space-y-2.5 border-0 bg-transparent p-3.5 text-left hover:bg-black/[0.03]">
               <span className="block"><b className="block text-[10.5px] uppercase tracking-wider text-[var(--bw-gold-deep)]">What is this?</b><span className="mt-0.5 block text-[12.5px] leading-relaxed text-[var(--bw-ink)]">{pop.box.entry.whatItIs}</span></span>
               <span className="block"><b className="block text-[10.5px] uppercase tracking-wider text-[var(--bw-gold-deep)]">Why is it used?</b><span className="mt-0.5 block text-[12.5px] leading-relaxed text-[var(--bw-ink)]">{pop.box.entry.whyUsed}</span></span>
-              <span className="flex items-center justify-between gap-2 rounded-full px-3.5 py-2 text-[12px] font-bold text-white" style={{ background: 'linear-gradient(135deg,#053429,#0e6954)' }}>
-                <span className="inline-flex items-center gap-1.5"><MousePointerClick size={13} style={{ color: GOLD }} /> Show me how to use it</span><ArrowRight size={13} />
+              <span className="flex items-center justify-between gap-2 rounded-full px-3.5 py-2 text-[12px] font-bold text-white" style={{ background: 'linear-gradient(135deg,#061428,#144272)' }}>
+                <span className="inline-flex items-center gap-1.5"><MousePointerClick size={13} style={{ color: ACCENT }} /> Show me how to use it</span><ArrowRight size={13} />
               </span>
             </button>
           </div>
@@ -238,13 +238,13 @@ export function VisualUsageModal({ entry, onClose, onSpotlight }: { entry: Guide
   const step = steps[i]
   const go = (n: number) => { setPlaying(false); setI((n + steps.length) % steps.length) }
   return (
-    <div className="fixed inset-0 z-[130] grid place-items-center bg-[#042c22]/55 backdrop-blur-[2px] p-3 no-print" data-guide-ignore="1" onClick={onClose}>
+    <div className="fixed inset-0 z-[130] grid place-items-center bg-[#061428]/55 backdrop-blur-[2px] p-3 no-print" data-guide-ignore="1" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`How to use ${entry.title}`} onClick={e => e.stopPropagation()}
-        className="flex max-h-[92vh] w-[min(760px,100%)] flex-col overflow-hidden rounded-[22px] border bg-[var(--bw-card)] shadow-2xl" style={{ borderColor: `${GOLD}66` }}>
-        <header className="flex items-start justify-between gap-3 px-5 py-4 text-white" style={{ background: 'linear-gradient(135deg,#042c22 0%,#074637 60%,#0b5c48 100%)' }}>
+        className="flex max-h-[92vh] w-[min(760px,100%)] flex-col overflow-hidden rounded-[22px] border bg-[var(--bw-card)] shadow-2xl" style={{ borderColor: `${ACCENT}66` }}>
+        <header className="flex items-start justify-between gap-3 px-5 py-4 text-white" style={{ background: 'linear-gradient(135deg,#061428 0%,#0c284e 60%,#144272 100%)' }}>
           <span className="min-w-0">
-            <span className="flex flex-wrap items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.12em]" style={{ color: GOLD }}>
-              <span className="rounded-full px-2 py-0.5" style={{ background: GOLD, color: EMERALD_DEEP }}>How it works</span>{spec.badge} · {entry.whoUsesIt}
+            <span className="flex flex-wrap items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.12em]" style={{ color: '#b8d8f4' }}>
+              <span className="rounded-full px-2 py-0.5" style={{ background: ACCENT, color: NAVY_DEEP }}>How it works</span>{spec.badge} · {entry.whoUsesIt}
             </span>
             <h2 className="m-0 mt-1.5 text-[20px] font-semibold tracking-[-0.02em] text-white">{entry.title}</h2>
           </span>
@@ -262,13 +262,13 @@ export function VisualUsageModal({ entry, onClose, onSpotlight }: { entry: Guide
             </div>
             {steps.map((s, n) => (
               <button key={s.title} type="button" onClick={() => go(n)} aria-current={n === i ? 'step' : undefined}
-                className={cls('flex items-center gap-3 rounded-[12px] border px-3 py-2.5 text-left text-[13px] font-semibold cursor-pointer transition', n === i ? 'border-[#d7b158] bg-[#faf5e8] dark:bg-[#d7b158]/15 shadow-sm' : 'border-[var(--bw-line)] bg-[var(--bw-card)] hover:border-[#0e6954]/60')}>
-                <span className={cls('grid size-6 flex-none place-items-center rounded-full text-[11px] font-bold', n === i ? 'bg-[#042c22] text-[#ecd9a2]' : 'bg-black/[0.06] dark:bg-white/10')}>{n + 1}</span>{s.title}
+                className={cls('flex items-center gap-3 rounded-[12px] border px-3 py-2.5 text-left text-[13px] font-semibold cursor-pointer transition', n === i ? 'border-[#5e9ed2] bg-[#eef5fc] dark:bg-[#5e9ed2]/15 shadow-sm' : 'border-[var(--bw-line)] bg-[var(--bw-card)] hover:border-[#144272]/60')}>
+                <span className={cls('grid size-6 flex-none place-items-center rounded-full text-[11px] font-bold', n === i ? 'bg-[#061428] text-[#b8d8f4]' : 'bg-black/[0.06] dark:bg-white/10')}>{n + 1}</span>{s.title}
               </button>
             ))}
           </div>
-          <div className="rounded-[16px] border p-4" style={{ borderColor: `${GOLD}88` }}>
-            <div className="flex items-center justify-between gap-2"><b className="flex items-center gap-2 text-[15px]"><span className="grid size-6 place-items-center rounded-full text-[12px]" style={{ background: GOLD, color: EMERALD_DEEP }}>{i + 1}</span>{step.title}</b><span className="font-mono text-[12px] text-[var(--bw-muted)]">{i + 1} / {steps.length}</span></div>
+          <div className="rounded-[16px] border p-4" style={{ borderColor: `${ACCENT}88` }}>
+            <div className="flex items-center justify-between gap-2"><b className="flex items-center gap-2 text-[15px]"><span className="grid size-6 place-items-center rounded-full text-[12px]" style={{ background: ACCENT, color: NAVY_DEEP }}>{i + 1}</span>{step.title}</b><span className="font-mono text-[12px] text-[var(--bw-muted)]">{i + 1} / {steps.length}</span></div>
             <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
               <span><b className="block text-[10.5px] uppercase tracking-wider text-[var(--bw-muted)]">What you do</b><span className="text-[13px] leading-relaxed">{step.action}</span></span>
               <span><b className="block text-[10.5px] uppercase tracking-wider text-[var(--bw-muted)]">What happens next</b><span className="text-[13px] leading-relaxed">{step.result}</span></span>

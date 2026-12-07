@@ -162,7 +162,7 @@ export default function SidebarPage() {
             </div>
             <Link
               to="/home"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#074637] text-white px-3.5 h-9 text-xs font-bold no-underline"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#144272] hover:bg-[#0b2a4d] text-white px-3.5 h-9 text-xs font-bold no-underline transition"
             >
               <LayoutGrid size={13} /> Home
             </Link>

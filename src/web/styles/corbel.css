@@ -49,7 +49,7 @@ html.dark:not([data-ui-customized='1']) {
   --cb-text: #f4f3ef;
   --cb-muted: #a1a8b3;
   --cb-faint: #8b93a0;
-  --cb-pill: #c8a870;
+  --cb-pill: #5e9ed2;
   --cb-on-pill: #111824;
   --cb-up: #6ee7b7; --cb-up-soft: rgba(22, 101, 52, 0.25);
   --cb-down: #fda4af; --cb-down-soft: rgba(159, 18, 57, 0.25);
@@ -113,7 +113,7 @@ html.dark:not([data-ui-customized='1']) {
   }
   :root[data-theme='dark'] .cbx-seg > button[aria-pressed='true'],
   :root[data-theme='dark'] .cbx-seg > button[aria-selected='true'] {
-    background: #c8a870;
+    background: #5e9ed2;
     color: #111824;
   }
 

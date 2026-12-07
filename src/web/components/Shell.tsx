@@ -287,8 +287,8 @@ function WorkspaceNavigatorPopup({
         }}
         onClick={e => e.stopPropagation()}
       >
-        {/* Pinned Glossy Institutional Emerald Header & Live Results Strip */}
-        <div className="shrink-0 p-4 sm:p-5 bg-[linear-gradient(135deg,#042c22_0%,#074637_52%,#0b5c48_100%)] text-white border-b border-[#d7b158]/40 space-y-3.5">
+        {/* Pinned Glossy Corporate Midnight Navy Header & Live Results Strip */}
+        <div className="shrink-0 p-4 sm:p-5 bg-[linear-gradient(135deg,#061428_0%,#0c284e_52%,#144272_100%)] text-white border-b border-[#5e9ed2]/42 space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
@@ -301,11 +301,11 @@ function WorkspaceNavigatorPopup({
               </button>
               <img src={BRAND.iconDark} alt="" className="size-8 object-contain shrink-0 hidden sm:block" />
               <div className="min-w-0">
-                <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#ecd9a2] truncate">
+                <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#b8d8f4] truncate">
                   Live Workspace Popup · Currently Open Dedicated Page
                 </div>
                 <div className="font-display text-base sm:text-lg font-extrabold text-white truncate">
-                  {sectionLabel} — <span className="text-[#ecd9a2]">{pageTitle}</span>
+                  {sectionLabel} — <span className="text-[#b8d8f4]">{pageTitle}</span>
                 </div>
               </div>
             </div>
@@ -313,7 +313,7 @@ function WorkspaceNavigatorPopup({
               <Link
                 to={dedicatedSidebarHref}
                 onClick={onClose}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#d7b158]/50 bg-[#d7b158]/20 hover:bg-[#d7b158]/30 px-3 h-8 text-xs font-bold text-[#ecd9a2] no-underline transition"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#5e9ed2]/55 bg-[#5e9ed2]/20 hover:bg-[#5e9ed2]/32 px-3 h-8 text-xs font-bold text-[#b8d8f4] no-underline transition"
               >
                 <LayoutGrid size={12} /> <span className="hidden sm:inline">Dedicated Sidebar</span>
               </Link>
@@ -369,20 +369,20 @@ function WorkspaceNavigatorPopup({
               </div>
             </Link>
 
-            <Link to="/pipeline" onClick={onClose} className="rounded-2xl border border-[#d7b158]/45 bg-white/10 px-3.5 py-2 no-underline block">
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#ecd9a2]">Active Deals</div>
+            <Link to="/pipeline" onClick={onClose} className="rounded-2xl border border-[#5e9ed2]/45 bg-white/10 px-3.5 py-2 no-underline block">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#b8d8f4]">Active Deals</div>
               <div className="font-display font-mono-num text-lg sm:text-xl font-extrabold text-white mt-0.5">
                 {pulse.openDealsCount}
               </div>
-              <div className="text-[10.5px] text-emerald-100/85">12-stage brokerage board →</div>
+              <div className="text-[10.5px] text-sky-100/85">12-stage brokerage board →</div>
             </Link>
 
             <Link to="/home#assigned-tasks" onClick={onClose} className="rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2 no-underline block">
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#ecd9a2]">Assigned Tasks</div>
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#b8d8f4]">Assigned Tasks</div>
               <div className="font-display font-mono-num text-lg sm:text-xl font-extrabold text-white mt-0.5">
                 {pulse.openTasksCount}
               </div>
-              <div className="text-[10.5px] text-emerald-100/85">Open follow-ups &amp; actions →</div>
+              <div className="text-[10.5px] text-sky-100/85">Open follow-ups &amp; actions →</div>
             </Link>
           </div>
         </div>
@@ -992,7 +992,7 @@ export function Shell() {
         {!mustChangePw && <PinnedQuickDock />}
 
         {isStaff && activeCall && (
-          <div className="md:hidden no-print px-4 py-2 bg-[#042c22] text-white flex items-center justify-between gap-2 border-b border-[#d7b158]/30">
+          <div className="md:hidden no-print px-4 py-2 bg-[#061428] text-white flex items-center justify-between gap-2 border-b border-[#5e9ed2]/35">
             <Link to="/phone" className="flex items-center gap-2 min-w-0 flex-1 no-underline text-white">
               <span className="size-2 rounded-full bg-[#10b981] shrink-0" />
               <span className="truncate text-xs font-semibold">
@@ -1001,7 +1001,7 @@ export function Shell() {
             </Link>
             <div className="flex items-center gap-1.5 shrink-0">
               {activeCall.state === 'ringing_in' ? (
-                <button type="button" onClick={() => void sipClient.answer()} className="rounded-full bg-[#0e6954] px-3 py-1 text-[11px] font-semibold text-white border-0 cursor-pointer inline-flex items-center gap-1">
+                <button type="button" onClick={() => void sipClient.answer()} className="rounded-full bg-[#059669] px-3 py-1 text-[11px] font-semibold text-white border-0 cursor-pointer inline-flex items-center gap-1">
                   <Phone size={12} /> Answer
                 </button>
               ) : (
@@ -1017,9 +1017,9 @@ export function Shell() {
         )}
 
         {me?.demo && (
-          <div className="no-print bg-[#042c22] text-white border-b border-[#d7b158]/40 px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+          <div className="no-print bg-[#061428] text-white border-b border-[#5e9ed2]/40 px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full bg-[#d7b158] text-[#042c22] font-extrabold text-[10px] uppercase tracking-wider">Demo Sandbox</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#5e9ed2] text-[#061428] font-extrabold text-[10px] uppercase tracking-wider">Demo Sandbox</span>
               <span>Sample real estate data · external email &amp; WhatsApp switched off</span>
             </span>
             <button
@@ -1037,9 +1037,9 @@ export function Shell() {
           </div>
         )}
         {me?.defaultPassword && !me?.demo && (
-          <div className="no-print bg-[#faf5e8] text-[#8a6518] border-b border-[#e6d6aa] px-5 py-2 text-sm font-semibold flex items-center gap-3 flex-wrap">
+          <div className="no-print bg-[#eef5fc] text-[#144272] border-b border-[#bfd7ee] px-5 py-2 text-sm font-semibold flex items-center gap-3 flex-wrap">
             You are signed in with the default password.{' '}
-            <Link to="/profile" className="underline text-[#042c22]">
+            <Link to="/profile" className="underline text-[#061428]">
               Change it now
             </Link>
           </div>
@@ -1131,7 +1131,7 @@ export function Shell() {
       <AnimatePresence>
         {isStaff && opsSheet && (
           <motion.div
-            className="fixed inset-0 z-[85] md:hidden no-print flex flex-col justify-end bg-[#042c22]/55"
+            className="fixed inset-0 z-[85] md:hidden no-print flex flex-col justify-end bg-[#061428]/55"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -1159,7 +1159,7 @@ export function Shell() {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--bw-gold-deep)]">
-                    <span className="inline-block size-[5px] bg-[#d7b158]" />
+                    <span className="inline-block size-[5px] bg-[#5e9ed2]" />
                     SWK Field · Voice · All Ops
                   </div>
                   <h2 className="m-0 mt-1 text-base font-semibold tracking-[-0.02em] text-[var(--bw-ink)]">Quick Actions &amp; Company Apps</h2>
@@ -1176,25 +1176,25 @@ export function Shell() {
 
               <div className="grid grid-cols-2 gap-2.5">
                 <Link to="/reception-qr" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                  <span className="size-9 rounded-xl bg-[#042c22] text-[#ecd9a2] grid place-items-center shrink-0"><QrCode size={17} /></span>
+                  <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><QrCode size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Office QR Scan</b><small className="text-[11px] text-[var(--bw-muted)]">Attendance check-in</small></span>
                 </Link>
                 <Link to="/field-duty" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                  <span className="size-9 rounded-xl bg-[#042c22] text-[#ecd9a2] grid place-items-center shrink-0"><Navigation size={17} /></span>
+                  <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><Navigation size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Field Duty GPS</b><small className="text-[11px] text-[var(--bw-muted)]">Viewing tracking &amp; SOS</small></span>
                 </Link>
                 <Link to="/phone" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                  <span className="size-9 rounded-xl bg-[#042c22] text-[#ecd9a2] grid place-items-center shrink-0"><PhoneCall size={17} /></span>
+                  <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><PhoneCall size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">SIP Softphone</b><small className="text-[11px] text-[var(--bw-muted)]">{sipSnap.configured ? `Ext ${sipSnap.extensionNo}` : 'Dialer & Vault call'}</small></span>
                 </Link>
                 <Link to="/sidebar" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                  <span className="size-9 rounded-xl bg-[#042c22] text-[#ecd9a2] grid place-items-center shrink-0"><LayoutGrid size={17} /></span>
+                  <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><LayoutGrid size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Dedicated Sidebar</b><small className="text-[11px] text-[var(--bw-muted)]">Full directory &amp; live pulse</small></span>
                 </Link>
                 {canFieldLive && (
-                  <Link to="/field-live" onClick={() => setOpsSheet(false)} className="col-span-2 rounded-xl border border-[#c5e4da] bg-[#edf7f4] p-3 flex items-center gap-2.5 no-underline text-[#07382f]">
-                    <span className="size-9 rounded-xl bg-[#042c22] text-[#ecd9a2] grid place-items-center shrink-0"><MapPinned size={17} /></span>
-                    <span className="min-w-0"><b className="block text-xs truncate">Leadership Live Field GPS Map</b><small className="text-[11px] text-[#0a4a3e]">Real-time Dubai team pins &amp; route trails</small></span>
+                  <Link to="/field-live" onClick={() => setOpsSheet(false)} className="col-span-2 rounded-xl border border-[#bdd4ec] bg-[#eaf2fa] p-3 flex items-center gap-2.5 no-underline text-[#061428]">
+                    <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><MapPinned size={17} /></span>
+                    <span className="min-w-0"><b className="block text-xs truncate">Leadership Live Field GPS Map</b><small className="text-[11px] text-[#144272]">Real-time Dubai team pins &amp; route trails</small></span>
                   </Link>
                 )}
               </div>

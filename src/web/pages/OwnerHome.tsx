@@ -52,7 +52,7 @@ function EinvoicingCard({ e }: { e: EinvoicingAlert }) {
   const aspDone = e.steps.find((s) => s.key === 'asp')?.done
   return (
     <section
-      className={`rounded-[18px] border p-4 ${overdue ? 'bw-row-alert-red border-red-400/60' : 'bw-row-followup border-[#d7b158]/60'}`}
+      className={`rounded-[18px] border p-4 ${overdue ? 'bw-row-alert-red border-red-400/60' : 'bw-row-followup border-amber-400/60'}`}
       data-testid="einvoicing-alert"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -141,7 +141,7 @@ export default function OwnerHome() {
               to="/expenses"
               className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 px-3.5 py-2 text-xs font-bold text-white no-underline transition"
             >
-              <Wallet size={13} className="text-[#ecd9a2]" /> Expenses Hub <ArrowRight size={12} />
+              <Wallet size={13} className="text-[#b8d8f4]" /> Expenses Hub <ArrowRight size={12} />
             </Link>
           </>
         }

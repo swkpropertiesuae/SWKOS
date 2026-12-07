@@ -213,7 +213,7 @@ export default function PipelinePage() {
                 type="button"
                 onClick={() => setView('board')}
                 className={`px-3 py-1.5 rounded-full border-0 cursor-pointer transition inline-flex items-center gap-1 ${
-                  view === 'board' ? 'bg-[#042c22] text-[#ecd9a2]' : 'bg-transparent text-[var(--bw-ink)]'
+                  view === 'board' ? 'bg-[#061428] text-[#b8d8f4]' : 'bg-transparent text-[var(--bw-ink)]'
                 }`}
               >
                 <KanbanSquare size={12} /> 12-Stage Kanban
@@ -222,7 +222,7 @@ export default function PipelinePage() {
                 type="button"
                 onClick={() => setView('table')}
                 className={`px-3 py-1.5 rounded-full border-0 cursor-pointer transition inline-flex items-center gap-1 ${
-                  view === 'table' ? 'bg-[#042c22] text-[#ecd9a2]' : 'bg-transparent text-[var(--bw-ink)]'
+                  view === 'table' ? 'bg-[#061428] text-[#b8d8f4]' : 'bg-transparent text-[var(--bw-ink)]'
                 }`}
               >
                 <LayoutList size={12} /> Table View
@@ -243,14 +243,14 @@ export default function PipelinePage() {
         }
       />
 
-      {/* Guided 5-Step Real Estate Deal Desk Strip (BETTERWAYOS CaseLoginWorkbench parity) */}
+      {/* Guided 5-Step Real Estate Deal Desk Strip */}
       <section className="rounded-[20px] border border-[var(--bw-line)] bg-[var(--bw-card)] overflow-hidden shadow-sm">
-        <div className="bg-[linear-gradient(135deg,#042c22_0%,#074637_55%,#0b5c48_100%)] text-white px-5 py-3 border-b border-[#d7b158]/35 flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-[linear-gradient(135deg,#061428_0%,#0c284e_55%,#144272_100%)] text-white px-5 py-3 border-b border-[#5e9ed2]/38 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-extrabold">
-            <BadgeCheck size={16} className="text-[#ecd9a2]" />
+            <BadgeCheck size={16} className="text-[#b8d8f4]" />
             <span>Guided Real Estate Deal Desk · Where is the deal → Who acts next → One button</span>
           </div>
-          <span className="text-[11px] text-[#b4ecd9] font-semibold">
+          <span className="text-[11px] text-[#9ec5e6] font-semibold">
             Agent → Haseeb / Rex (Ops) → DLD / Developer / Bank → Shabib Siraj (Owner)
           </span>
         </div>
@@ -274,7 +274,7 @@ export default function PipelinePage() {
         </div>
       </section>
 
-      {/* Department Switcher + 6 Sovereign KPI Tiles */}
+      {/* Department Switcher + 6 Corporate KPI Tiles */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="tablist" aria-label="Department" className="inline-flex flex-wrap rounded-full border border-[var(--bw-line-strong)] bg-[var(--bw-card)] p-1">
           {DEPTS.map((d) => (
@@ -286,7 +286,7 @@ export default function PipelinePage() {
               onClick={() => setDept(d.key)}
               className={`rounded-full border-0 px-3.5 py-1.5 text-xs font-bold cursor-pointer transition ${
                 dept === d.key
-                  ? 'bg-[#042c22] text-[#ecd9a2]'
+                  ? 'bg-[#061428] text-[#b8d8f4]'
                   : 'bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-soft)]'
               }`}
             >
@@ -399,7 +399,7 @@ export default function PipelinePage() {
           {shownPhases.map((ph) => (
             <section key={ph.key} className="shrink-0">
               <div className="mb-2 flex items-center gap-2 px-1 text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-[var(--bw-muted)]">
-                <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#042c22] text-[10px] font-bold text-[#ecd9a2]">
+                <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#061428] text-[10px] font-bold text-[#b8d8f4]">
                   {PHASES.indexOf(ph) + 1}
                 </span>
                 {ph.label}
@@ -504,7 +504,7 @@ export default function PipelinePage() {
                                         e.stopPropagation()
                                         moveMut.mutate({ jobId: d.id, stage_12: nextSt.code })
                                       }}
-                                      className="w-full mt-1 py-1.5 rounded-lg bg-[#042c22] hover:bg-[#074637] text-[#ecd9a2] text-[10.5px] font-bold inline-flex items-center justify-center gap-1 border-0 cursor-pointer transition"
+                                      className="w-full mt-1 py-1.5 rounded-lg bg-[#061428] hover:bg-[#144272] text-[#b8d8f4] text-[10.5px] font-bold inline-flex items-center justify-center gap-1 border-0 cursor-pointer transition"
                                     >
                                       Move to {stageName(nextSt, dept)} <ArrowRight size={11} />
                                     </button>
@@ -594,7 +594,7 @@ export default function PipelinePage() {
         </div>
       )}
 
-      {/* Deal 360° ResponsiveSidebarDrawer (BETTERWAYOS Pipeline Drawer parity) */}
+      {/* Deal 360° ResponsiveSidebarDrawer */}
       <ResponsiveSidebarDrawer
         open={Boolean(selectedDeal)}
         onClose={() => setSelectedDeal(null)}
@@ -650,7 +650,7 @@ export default function PipelinePage() {
             </div>
 
             <div className="bw-card p-4 border-s-4 border-s-[var(--bw-gold)] space-y-2">
-              <div className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#8a6518]">
+              <div className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[var(--bw-primary)]">
                 Current Stage Playbook &amp; Exit Gate
               </div>
               <div className="font-extrabold text-sm text-[var(--bw-ink)]">

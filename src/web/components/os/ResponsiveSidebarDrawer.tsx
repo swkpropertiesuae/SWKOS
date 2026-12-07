@@ -65,10 +65,10 @@ export function ResponsiveSidebarDrawer({
   const isDarkHeader = headerTone !== 'light'
   const headerBg =
     headerTone === 'emerald'
-      ? 'bg-[linear-gradient(135deg,#042c22_0%,#074637_52%,#0b5c48_100%)] text-white border-b border-[#d7b158]/40'
+      ? 'bg-[linear-gradient(135deg,#061428_0%,#0c284e_52%,#144272_100%)] text-white border-b border-[#5e9ed2]/42'
       : headerTone === 'light'
         ? 'bg-[var(--bw-soft)] text-[var(--bw-ink)] border-b border-[var(--bw-line)]'
-        : 'bg-[#070e1a] text-white border-b border-[#d7b158]/30'
+        : 'bg-[#061428] text-white border-b border-[#5e9ed2]/35'
 
   const ctrlBtn = isDarkHeader
     ? 'inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 hover:bg-white/20 text-white px-2.5 h-8 text-[11px] font-bold cursor-pointer shrink-0 transition'
@@ -87,7 +87,7 @@ export function ResponsiveSidebarDrawer({
     >
       {!fullScreen && (
         <div
-          className="flex-1 bg-[#070e1a]/50 backdrop-blur-[2px] cursor-pointer"
+          className="flex-1 bg-[#061428]/50 backdrop-blur-[2px] cursor-pointer"
           onClick={onClose}
           aria-hidden="true"
         />
@@ -149,7 +149,7 @@ export function ResponsiveSidebarDrawer({
             {eyebrow && (
               <div
                 className={`text-[10px] font-extrabold uppercase tracking-[0.14em] flex items-center gap-1.5 flex-wrap ${
-                  isDarkHeader ? 'text-[#ecd9a2]' : 'text-[var(--bw-primary)]'
+                  isDarkHeader ? 'text-[#b8d8f4]' : 'text-[var(--bw-primary)]'
                 }`}
               >
                 {eyebrow}

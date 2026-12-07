@@ -14,8 +14,8 @@ type BracketSize = 'sm' | 'md' | 'lg'
 
 const BUTTON_STYLES: Record<BracketVariant, string> = {
   light: 'bg-[var(--bw-card)] text-[var(--bw-ink)] border border-[var(--bw-line-strong)] shadow-xs hover:border-[var(--bw-primary)] hover:bg-[var(--bw-primary-tint)]',
-  dark: 'bg-[linear-gradient(135deg,#042c22_0%,#074637_58%,#0e6954_100%)] text-[#ecd9a2] border border-[#d7b158]/45 shadow-[0_8px_20px_-10px_rgba(4,44,34,0.58)] hover:brightness-105',
-  white: 'bg-white/95 text-[#042c22] border border-[#d7b158]/40 shadow-sm hover:bg-[#faf5e8]',
+  dark: 'bg-[linear-gradient(135deg,#061428_0%,#0c284e_58%,#144272_100%)] text-[#b8d8f4] border border-[#5e9ed2]/45 shadow-[0_8px_20px_-10px_rgba(6,20,40,0.60)] hover:brightness-108',
+  white: 'bg-white/95 text-[#061428] border border-[#5e9ed2]/40 shadow-sm hover:bg-[#eef5fc]',
 }
 
 const BUTTON_SIZES: Record<BracketSize, string> = {
@@ -100,10 +100,10 @@ export function SectionEyebrow({
 }) {
   const dot =
     accent === 'emerald'
-      ? 'bg-[#0e6954]'
+      ? 'bg-[#144272]'
       : accent === 'mint' || accent === 'gold'
-        ? 'bg-[#d7b158]'
-        : 'bg-[#d7b158]'
+        ? 'bg-[#5e9ed2]'
+        : 'bg-[#5e9ed2]'
   return (
     <div
       className={cls(
@@ -125,9 +125,9 @@ export function LiveStatusDot({
   onDark?: boolean
   className?: string
 }) {
-  const color = onDark ? 'bg-[#d7b158]' : 'bg-[#0e6954]'
+  const color = onDark ? 'bg-[#5e9ed2]' : 'bg-[#144272]'
   return (
-    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_rgba(14,105,84,0.18)]', color, className)} aria-hidden="true" />
+    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_rgba(20,66,114,0.18)]', color, className)} aria-hidden="true" />
   )
 }
 

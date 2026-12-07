@@ -608,7 +608,7 @@ export default function CrmHubPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             to={`/e/leads/${l.id}`}
-                            className="inline-flex items-center rounded-full bg-[#042c22] text-[#ecd9a2] px-2.5 py-0.5 font-mono text-[11px] font-extrabold tracking-wide no-underline hover:bg-[#074637]"
+                            className="inline-flex items-center rounded-full bg-[#061428] text-[#b8d8f4] px-2.5 py-0.5 font-mono text-[11px] font-extrabold tracking-wide no-underline hover:bg-[#144272]"
                           >
                             {refCode}
                           </Link>
@@ -648,7 +648,7 @@ export default function CrmHubPage() {
                         {l.phone && (
                           <a
                             href={`tel:${l.phone.replace(/\s+/g, '')}`}
-                            className="px-2.5 py-1.5 rounded-full bg-[var(--bw-panel)] text-[#8adbc4] font-bold inline-flex items-center gap-1 no-underline"
+                            className="px-2.5 py-1.5 rounded-full bg-[var(--bw-panel)] text-[#b8d8f4] font-bold inline-flex items-center gap-1 no-underline"
                           >
                             <PhoneCall size={11} /> Call
                           </a>
@@ -658,7 +658,7 @@ export default function CrmHubPage() {
                             href={wa}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-2.5 py-1.5 rounded-full bg-[#074637] text-white font-bold inline-flex items-center gap-1 no-underline"
+                            className="px-2.5 py-1.5 rounded-full bg-[#059669] text-white font-bold inline-flex items-center gap-1 no-underline"
                           >
                             <MessageCircle size={11} /> WA
                           </a>
@@ -676,7 +676,7 @@ export default function CrmHubPage() {
                                     `${refCode} moved to In Process (Green).`,
                                   )
                                 }
-                                className="px-3 py-1.5 rounded-full border border-[#d7b158] bg-[#fef7e6] text-[#8a6518] hover:bg-[#d7b158] hover:text-[#042c22] font-bold inline-flex items-center gap-1 cursor-pointer transition"
+                                className="px-3 py-1.5 rounded-full border border-[#5e9ed2] bg-[#eef5fc] text-[#144272] hover:bg-[#144272] hover:text-white font-bold inline-flex items-center gap-1 cursor-pointer transition"
                               >
                                 <CheckCircle2 size={11} /> Mark Ongoing
                               </button>

@@ -125,8 +125,8 @@
   /* Dark Executive Feature Cards (matte flat custom color, crisp white ink) */
   html[data-ui-customized='1'] .swk-gloss-black,
   html[data-ui-customized='1'] .bw-glossy-black {
-    background: var(--swk-ui-gloss-bg, #042c22) !important;
-    border-color: color-mix(in srgb, var(--swk-ui-accent, #d7b158) 45%, transparent) !important;
+    background: var(--swk-ui-gloss-bg, #061428) !important;
+    border-color: color-mix(in srgb, var(--swk-ui-accent, #5e9ed2) 45%, transparent) !important;
     border-radius: var(--radius) !important;
   }
   html[data-ui-customized='1'] .swk-gloss-black :where(h1, h2, h3, h4, .text-white),
@@ -203,12 +203,12 @@
 /* ---------------- 2. HIGHLIGHT FEATURE SYSTEM ---------------- */
 .swk-ui-highlighted {
   position: relative;
-  border-color: var(--swk-ui-highlight, #9a7b4f) !important;
-  box-shadow: 0 0 0 1px var(--swk-ui-highlight, #9a7b4f) !important;
+  border-color: var(--swk-ui-highlight, #144272) !important;
+  box-shadow: 0 0 0 1px var(--swk-ui-highlight, #144272) !important;
 }
 html[data-ui-highlight='vivid'] .swk-ui-highlighted:not(.swk-gloss-black) {
   background-color: var(--swk-ui-highlight-bg, #f7f3eb) !important;
-  box-shadow: 0 0 0 2px var(--swk-ui-highlight, #9a7b4f) !important;
+  box-shadow: 0 0 0 2px var(--swk-ui-highlight, #144272) !important;
 }
 html[data-ui-highlight='off'] .swk-ui-highlighted {
   box-shadow: none !important;
@@ -216,7 +216,7 @@ html[data-ui-highlight='off'] .swk-ui-highlighted {
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-main a:hover,
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .card:hover,
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
-  border-color: color-mix(in srgb, var(--swk-ui-highlight, #9a7b4f) 65%, transparent);
+  border-color: color-mix(in srgb, var(--swk-ui-highlight, #144272) 65%, transparent);
 }
 
 /* ---------------- 3. DOCKABLE PINNED QUICK-LAUNCH BAR ---------------- */
@@ -315,7 +315,7 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
 }
 .swk-pin-pill:hover {
   background: var(--hover, #eeece6);
-  border-color: var(--swk-ui-highlight, #9a7b4f);
+  border-color: var(--swk-ui-highlight, #144272);
 }
 .swk-pin-pill.is-dragging {
   opacity: 0.5;

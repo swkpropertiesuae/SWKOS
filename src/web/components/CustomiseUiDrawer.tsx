@@ -50,14 +50,14 @@ export function CustomiseUiDrawer() {
             className="swk-customise-drawer swk-customise-studio-panel no-print fixed right-0 top-0 bottom-0 z-[95] flex w-full max-w-[432px] flex-col border-l border-[#e2e6ec] bg-white text-[#0A192F] shadow-[-12px_0_40px_rgba(15,23,42,0.16)]"
           >
             {/* Header */}
-            <div className="flex items-center justify-between gap-2 border-b border-[#d7b158]/40 bg-[linear-gradient(135deg,#042c22_0%,#074637_55%,#0b5c48_100%)] px-4 py-3 text-white shrink-0">
+            <div className="flex items-center justify-between gap-2 border-b border-[#5e9ed2]/40 bg-[linear-gradient(135deg,#061428_0%,#0c284e_55%,#144272_100%)] px-4 py-3 text-white shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="grid size-8 place-items-center rounded-xl bg-white/10 text-[#ecd9a2] border border-[#d7b158]/40 shrink-0">
+                <span className="grid size-8 place-items-center rounded-xl bg-white/10 text-[#b8d8f4] border border-[#5e9ed2]/45 shrink-0">
                   <Palette size={16} />
                 </span>
                 <div className="min-w-0">
                   <div className="text-[14px] font-bold tracking-[-0.015em] text-white leading-tight">Customise UI</div>
-                  <div className="text-[11px] text-[#b4ecd9] truncate">Sovereign Studio · Colors, Patterns, Fonts &amp; Pins</div>
+                  <div className="text-[11px] text-[#9ec5e6] truncate">SWK Studio · Colors, Patterns, Fonts &amp; Pins</div>
                 </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -66,7 +66,7 @@ export function CustomiseUiDrawer() {
                   onClick={ui.closeDrawer}
                   title="Open Full Customise UI Studio"
                   aria-label="Open Full Customise UI Studio"
-                  className="grid size-8 place-items-center rounded-full border border-white/20 bg-white/10 text-white no-underline hover:bg-[#d7b158] hover:text-[#042c22] transition"
+                  className="grid size-8 place-items-center rounded-full border border-white/20 bg-white/10 text-white no-underline hover:bg-[#5e9ed2] hover:text-[#061428] transition"
                 >
                   <Maximize2 size={14} />
                 </Link>
@@ -89,19 +89,19 @@ export function CustomiseUiDrawer() {
             </div>
 
             {/* Sticky Action Footer */}
-            <div className="flex items-center justify-between gap-2 border-t border-[#e2e6ec] bg-[#faf9f6] px-4 py-3 shrink-0">
+            <div className="flex items-center justify-between gap-2 border-t border-[#d6e0ec] bg-[#f7f9fc] px-4 py-3 shrink-0">
               <button
                 type="button"
                 disabled={!ui.canUndo}
                 onClick={ui.undoTheme}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#cbd5e1] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0b1320] cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#bccce0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#061428] cursor-pointer disabled:opacity-40"
               >
                 <Undo2 size={13} /> Undo
               </button>
               <button
                 type="button"
                 onClick={() => void ui.saveNow()}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#042c22] px-4 py-1.5 text-xs font-bold text-[#ecd9a2] border border-[#d7b158]/40 cursor-pointer hover:bg-[#074637] transition"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#061428] px-4 py-1.5 text-xs font-bold text-[#b8d8f4] border border-[#5e9ed2]/45 cursor-pointer hover:bg-[#144272] transition"
               >
                 <Save size={13} /> {ui.saving ? 'Saving…' : 'Save & Sync'}
               </button>

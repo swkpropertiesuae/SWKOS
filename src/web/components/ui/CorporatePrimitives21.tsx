@@ -16,8 +16,8 @@ const CORP_EASE = [0.22, 1, 0.36, 1] as const
  * 1. BorderBeam (21st.dev style subtle architectural metallic border trace)
  * -------------------------------------------------------------------------- */
 export function BorderBeam({
-  colorFrom = '#c8a870',
-  colorVia = '#9a7b4f',
+  colorFrom = '#5e9ed2',
+  colorVia = '#144272',
   colorTo = 'rgba(18, 28, 43, 0.12)',
   durationSec = 11,
   className = '',
@@ -99,7 +99,7 @@ export function SpotlightSurface({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-[3px] z-[2]"
           style={{
-            background: 'linear-gradient(90deg, #121c2b 0%, #121c2b 66%, #9a7b4f 66%, #c8a870 100%)',
+            background: 'linear-gradient(90deg, #121c2b 0%, #121c2b 66%, #144272 66%, #5e9ed2 100%)',
           }}
         />
       )}
@@ -188,7 +188,7 @@ export function AnimatedTabRail<T extends string>({
                 style={
                   variant === 'dark'
                     ? {
-                        background: 'linear-gradient(135deg, #d7bc8a 0%, #c8a870 100%)',
+                        background: 'linear-gradient(135deg, #d7bc8a 0%, #5e9ed2 100%)',
                         boxShadow: '0 4px 12px -4px rgba(0, 0, 0, 0.45)',
                       }
                     : {
@@ -199,7 +199,7 @@ export function AnimatedTabRail<T extends string>({
               />
             )}
             {item.icon && (
-              <span className={active ? (variant === 'dark' ? 'text-[#111824]' : 'text-[#c8a870]') : 'opacity-75'}>
+              <span className={active ? (variant === 'dark' ? 'text-[#111824]' : 'text-[#5e9ed2]') : 'opacity-75'}>
                 {item.icon}
               </span>
             )}
@@ -282,7 +282,7 @@ export function InteractiveField({
               invalid
                 ? 'text-[#9f1239]'
                 : focused
-                  ? 'text-[#9a7b4f]'
+                  ? 'text-[#144272]'
                   : valid
                     ? 'text-[#166534]'
                     : 'text-[#6b7280]'
@@ -310,7 +310,7 @@ export function InteractiveField({
             transform: focused || invalid ? 'scaleX(1)' : 'scaleX(0)',
             background: invalid
               ? '#9f1239'
-              : 'linear-gradient(90deg, transparent 0%, #9a7b4f 22%, #121c2b 50%, #9a7b4f 78%, transparent 100%)',
+              : 'linear-gradient(90deg, transparent 0%, #144272 22%, #121c2b 50%, #144272 78%, transparent 100%)',
           }}
         />
       </div>
@@ -340,7 +340,7 @@ export function CorporateActionButton({
 }) {
   const variantClasses =
     variant === 'bronze'
-      ? 'bg-[#9a7b4f] text-white border border-[#85673e] shadow-[0_8px_18px_-8px_rgba(122,95,57,0.5)] hover:bg-[#84673f]'
+      ? 'bg-[#144272] text-white border border-[#85673e] shadow-[0_8px_18px_-8px_rgba(122,95,57,0.5)] hover:bg-[#84673f]'
       : variant === 'secondary'
         ? 'bg-white text-[#111824] border border-[#d6d3cb] shadow-[0_1px_2px_rgba(17,24,36,0.05)] hover:border-[#111824] hover:bg-[#f7f5f0]'
         : 'bg-[#121c2b] text-white border border-[#121c2b] shadow-[0_10px_22px_-10px_rgba(17,24,36,0.58)] hover:bg-[#1c2b40]'
@@ -385,7 +385,7 @@ export function evaluatePassword(password: string) {
         : score === 2
           ? { label: 'Fair', color: '#b45309', bg: '#d97706' }
           : score === 3
-            ? { label: 'Good', color: '#9a7b4f', bg: '#9a7b4f' }
+            ? { label: 'Good', color: '#144272', bg: '#144272' }
             : { label: 'Strong', color: '#166534', bg: '#15803d' }
   return { rules, score, tier }
 }
@@ -519,7 +519,7 @@ export function FormProgressStrip({
           </span>
           {dirty && (
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--muted)]">
-              <span className="size-1.5 rounded-full bg-[#9a7b4f]" />
+              <span className="size-1.5 rounded-full bg-[#144272]" />
               Unsaved edits
             </span>
           )}
@@ -537,7 +537,7 @@ export function FormProgressStrip({
           style={{
             background: ready
               ? 'linear-gradient(90deg, #166534 0%, #15803d 100%)'
-              : 'linear-gradient(90deg, #121c2b 0%, #9a7b4f 100%)',
+              : 'linear-gradient(90deg, #121c2b 0%, #144272 100%)',
           }}
         />
       </div>
@@ -565,7 +565,7 @@ export function FormProgressStrip({
                     ? '#9f1239'
                     : s.total > 0 && s.done >= s.total
                       ? '#166534'
-                      : '#9a7b4f',
+                      : '#144272',
                 }}
               />
               {s.label}
@@ -690,7 +690,7 @@ export function ArchitecturalShowcase({
               onClick={() => setIdx(i)}
               aria-label={`View ${s.title}`}
               className={`h-1.5 rounded-full border-0 cursor-pointer transition-all duration-300 ${
-                i === idx ? 'w-6 bg-[#c8a870]' : 'w-1.5 bg-white/45 hover:bg-white/75'
+                i === idx ? 'w-6 bg-[#5e9ed2]' : 'w-1.5 bg-white/45 hover:bg-white/75'
               }`}
             />
           ))}

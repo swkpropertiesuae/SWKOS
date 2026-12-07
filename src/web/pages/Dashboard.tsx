@@ -283,7 +283,7 @@ export function Dashboard() {
               to="/cold-calling"
               className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 px-3.5 py-2 text-xs font-bold text-white no-underline transition"
             >
-              <PhoneCall size={13} className="text-[#8adbc4]" /> Cold Calling
+              <PhoneCall size={13} className="text-[#9ec5e6]" /> Cold Calling
             </Link>
             <ShineLink href="/crm" variant="gold">
               CRM &amp; Ref #
@@ -296,13 +296,13 @@ export function Dashboard() {
                 to="/expenses"
                 className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 px-3.5 py-2 text-xs font-bold text-white no-underline transition"
               >
-                <Wallet size={13} className="text-[#ecd9a2]" /> Expenses
+                <Wallet size={13} className="text-[#b8d8f4]" /> Expenses
               </Link>
             )}
             {isOwner && (
               <Link
                 to="/shabibs-corner"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#d7b158]/20 hover:bg-[#d7b158]/30 border border-[#d7b158]/50 px-3.5 py-2 text-xs font-bold text-[#ecd9a2] no-underline transition"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#5e9ed2]/22 hover:bg-[#5e9ed2]/34 border border-[#5e9ed2]/55 px-3.5 py-2 text-xs font-bold text-[#b8d8f4] no-underline transition"
               >
                 <Crown size={13} /> Shabib&apos;s Corner <ArrowRight size={13} />
               </Link>
@@ -317,13 +317,13 @@ export function Dashboard() {
         className="rounded-[22px] border border-[var(--bw-line)] bg-[var(--bw-card)] overflow-hidden shadow-sm"
         aria-label="SWK Real Estate Operations Briefing"
       >
-        <div className="bg-[#070e1a] text-white px-5 py-4 border-b border-[#d7b158]/35 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[#061428] text-white px-5 py-4 border-b border-[#5e9ed2]/38 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-xl bg-[#d7b158]/20 border border-[#d7b158]/50 text-[#ecd9a2]">
+            <span className="grid size-9 place-items-center rounded-xl bg-[#5e9ed2]/20 border border-[#5e9ed2]/50 text-[#b8d8f4]">
               <KanbanSquare size={18} />
             </span>
             <div>
-              <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#ecd9a2]">
+              <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#b8d8f4]">
                 SWK Properties Corporate Brokerage Chain · Live Telemetry
               </div>
               <h2 className="m-0 font-display text-[17px] font-extrabold text-white">
@@ -337,7 +337,7 @@ export function Dashboard() {
             </span>
             <Link
               to="/pipeline"
-              className="rounded-full bg-[#d7b158] hover:bg-[#e5c26b] text-[#070e1a] px-3.5 py-1.5 text-[11px] font-extrabold no-underline inline-flex items-center gap-1 transition"
+              className="rounded-full bg-[#b8d8f4] hover:bg-[#dcebfb] text-[#061428] px-3.5 py-1.5 text-[11px] font-extrabold no-underline inline-flex items-center gap-1 transition"
             >
               Open 12-Stage Deal Desk <ArrowRight size={12} />
             </Link>
@@ -356,29 +356,29 @@ export function Dashboard() {
                 key={dep.key}
                 className={`rounded-[16px] border p-4 ${
                   isAll
-                    ? 'bw-glossy-black border-[#d7b158]/40 text-white'
+                    ? 'bw-glossy-black border-[#5e9ed2]/42 text-white'
                     : 'border-[var(--bw-line-strong)] bg-[var(--bw-soft)]/55 text-[var(--bw-ink)]'
                 }`}
               >
                 <div className="relative z-10">
-                  <div className={`text-[10.5px] font-extrabold uppercase tracking-[0.1em] ${isAll ? 'text-[#ecd9a2]' : 'text-[var(--bw-muted)]'}`}>
+                  <div className={`text-[10.5px] font-extrabold uppercase tracking-[0.1em] ${isAll ? 'text-[#b8d8f4]' : 'text-[var(--bw-muted)]'}`}>
                     {dep.label}
                   </div>
                   <div className={`mt-1 font-display text-[24px] font-extrabold font-mono-num leading-tight ${isAll ? 'text-white' : 'text-[var(--bw-ink)]'}`}>
                     {list.length}{' '}
-                    <span className={`text-[12px] font-semibold ${isAll ? 'text-[#b4ecd9]' : 'text-[var(--bw-muted)]'}`}>deals</span>
+                    <span className={`text-[12px] font-semibold ${isAll ? 'text-[#9ec5e6]' : 'text-[var(--bw-muted)]'}`}>deals</span>
                   </div>
                   <dl className={`m-0 mt-2.5 grid grid-cols-3 gap-2 text-[11px] pt-2 border-t ${isAll ? 'border-white/15' : 'border-[var(--bw-line)]'}`}>
                     <div>
-                      <dt className={isAll ? 'text-[#b4ecd9]/85' : 'text-[var(--bw-muted)]'}>Volume</dt>
+                      <dt className={isAll ? 'text-[#9ec5e6]/85' : 'text-[var(--bw-muted)]'}>Volume</dt>
                       <dd className={`m-0 font-bold font-mono-num ${isAll ? 'text-white' : 'text-[var(--bw-ink)]'}`}>{fmtAed(val, true)}</dd>
                     </div>
                     <div>
-                      <dt className={isAll ? 'text-[#b4ecd9]/85' : 'text-[var(--bw-muted)]'}>Comm.</dt>
-                      <dd className={`m-0 font-bold font-mono-num ${isAll ? 'text-[#ecd9a2]' : 'text-[var(--bw-primary)]'}`}>{fmtAed(comm, true)}</dd>
+                      <dt className={isAll ? 'text-[#9ec5e6]/85' : 'text-[var(--bw-muted)]'}>Comm.</dt>
+                      <dd className={`m-0 font-bold font-mono-num ${isAll ? 'text-[#b8d8f4]' : 'text-[var(--bw-primary)]'}`}>{fmtAed(comm, true)}</dd>
                     </div>
                     <div>
-                      <dt className={isAll ? 'text-[#b4ecd9]/85' : 'text-[var(--bw-muted)]'}>Weighted</dt>
+                      <dt className={isAll ? 'text-[#9ec5e6]/85' : 'text-[var(--bw-muted)]'}>Weighted</dt>
                       <dd className={`m-0 font-bold font-mono-num ${isAll ? 'text-white' : 'text-[var(--bw-ink)]'}`}>{fmtAed(likely, true)}</dd>
                     </div>
                   </dl>
@@ -526,7 +526,7 @@ export function Dashboard() {
                     onClick={() => setLeadFilter(key)}
                     className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold border transition cursor-pointer ${
                       leadFilter === key
-                        ? 'bg-white text-[#042c22] border-white shadow-sm'
+                        ? 'bg-white text-[#061428] border-white shadow-sm'
                         : 'bg-white/15 text-white border-white/25 hover:bg-white/25'
                     }`}
                   >
@@ -563,7 +563,7 @@ export function Dashboard() {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Link
                               to={`/e/leads/${l.id}`}
-                              className="rounded-full bg-[#042c22] text-[#ecd9a2] px-2.5 py-0.5 font-mono text-[10.5px] font-extrabold no-underline"
+                              className="rounded-full bg-[#061428] text-[#b8d8f4] px-2.5 py-0.5 font-mono text-[10.5px] font-extrabold no-underline"
                             >
                               {l.reference_code}
                             </Link>
@@ -679,7 +679,7 @@ export function Dashboard() {
                       type="button"
                       onClick={() => setLedgerWindow(win)}
                       className={`px-3 py-1 rounded-full border-0 cursor-pointer transition ${
-                        ledgerWindow === win ? 'bg-[#042c22] text-[#ecd9a2]' : 'bg-transparent text-[var(--bw-muted)]'
+                        ledgerWindow === win ? 'bg-[#061428] text-[#b8d8f4]' : 'bg-transparent text-[var(--bw-muted)]'
                       }`}
                     >
                       {lbl}
@@ -821,9 +821,9 @@ export function Dashboard() {
                     formatter={(v: any) => fmtAed(v)}
                     contentStyle={{ borderRadius: 12, border: '1px solid var(--bw-line)', fontSize: 12 }}
                   />
-                  <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#0e6954" fill="#0e6954" fillOpacity={0.14} strokeWidth={2.2} />
-                  <Area type="monotone" dataKey="cost" name="Cost" stroke="#9b1f1c" fill="#9b1f1c" fillOpacity={0.07} strokeWidth={1.6} />
-                  <Area type="monotone" dataKey="profit" name="Profit" stroke="#d7b158" fill="#d7b158" fillOpacity={0.18} strokeWidth={2.2} />
+                  <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#144272" fill="#144272" fillOpacity={0.16} strokeWidth={2.2} />
+                  <Area type="monotone" dataKey="cost" name="Cost" stroke="#b92b27" fill="#b92b27" fillOpacity={0.07} strokeWidth={1.6} />
+                  <Area type="monotone" dataKey="profit" name="Profit" stroke="#059669" fill="#059669" fillOpacity={0.16} strokeWidth={2.2} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -853,7 +853,7 @@ export function Dashboard() {
                   ) : (
                     <AlertTriangle
                       size={15}
-                      className={`mt-0.5 shrink-0 ${a.level === 'danger' ? 'text-red-600' : 'text-[#8a6518]'}`}
+                      className={`mt-0.5 shrink-0 ${a.level === 'danger' ? 'text-red-600' : 'text-amber-700'}`}
                     />
                   )}
                   <span className="font-semibold leading-snug">{a.text}</span>
@@ -877,7 +877,7 @@ export function Dashboard() {
         />
         <ListCard
           title="Viewings This Week"
-          icon={<Building2 size={15} className="text-[#8a6518]" />}
+          icon={<Building2 size={15} className="text-[#144272]" />}
           rows={lists.upcoming_viewings}
           empty="No viewings scheduled this week."
           render={(r: any) => (

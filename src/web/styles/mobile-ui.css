@@ -76,13 +76,13 @@
       position: absolute;
       inset: 0;
       z-index: 0;
-      border-radius: 12px;
-      background: #121c2b;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -2px 0 #c8a870, 0 6px 14px -6px rgba(17, 24, 36, 0.45);
+      border-radius: 14px;
+      background: linear-gradient(180deg, #144272 0%, #061428 100%);
+      box-shadow: inset 0 1px 0 rgba(184, 216, 244, 0.22), inset 0 -2px 0 #5e9ed2, 0 6px 14px -6px rgba(6, 20, 40, 0.55);
     }
     :root[data-theme='dark'] .swk-tabbar-pill {
-      background: rgba(200, 168, 112, 0.16);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 -2px 0 #c8a870;
+      background: rgba(94, 158, 210, 0.22);
+      box-shadow: inset 0 1px 0 rgba(184, 216, 244, 0.14), inset 0 -2px 0 #5e9ed2;
     }
     .swk-tabbar-icon {
       position: relative;
@@ -92,7 +92,7 @@
       height: 22px;
     }
     .swk-tabbar-item.active .swk-tabbar-icon {
-      color: #c8a870;
+      color: #9ec5e6;
     }
     .swk-tabbar-label {
       position: relative;
@@ -449,7 +449,7 @@
     font-weight: 650;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #c8a870;
+    color: #5e9ed2;
   }
   .swk-phome-live {
     width: 7px;
@@ -612,7 +612,7 @@
     flex: none;
     border-radius: 10px;
     background: #121c2b;
-    color: #c8a870;
+    color: #5e9ed2;
   }
   .swk-phome-carry small {
     display: block;
@@ -802,14 +802,14 @@
     height: 32px;
     border-radius: 9px;
     background: rgba(200, 168, 112, 0.16);
-    color: #c8a870;
+    color: #5e9ed2;
   }
   .swk-rphone-eyebrow {
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #c8a870;
+    color: #5e9ed2;
   }
   .swk-rphone-title {
     position: relative;

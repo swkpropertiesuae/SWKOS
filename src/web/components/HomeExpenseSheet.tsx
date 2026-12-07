@@ -214,7 +214,7 @@ export function HomeExpenseSheet({
     <section id="home-expense-sheet" data-bw-guide="home-expense-hub" aria-label="Expense sheet & Petty Cash Hub" className="bw-card overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--bw-line)] bg-[linear-gradient(150deg,var(--bw-card),var(--bw-primary-tint))] px-5 py-4">
         <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-[13px] bg-[linear-gradient(135deg,#042c22,#0e6954)] text-[#ecd9a2] border border-[#d7b158]/40 shadow-sm">
+          <span className="grid size-10 place-items-center rounded-[13px] bg-[linear-gradient(135deg,#061428,#144272)] text-[#b8d8f4] border border-[#5e9ed2]/45 shadow-sm">
             <Receipt size={18} />
           </span>
           <div>
@@ -283,7 +283,7 @@ export function HomeExpenseSheet({
               onClick={() => setRange(rk)}
               className={`rounded-full px-2.5 py-1 text-[11px] font-bold border cursor-pointer transition ${
                 range === rk
-                  ? 'border-[#042c22] bg-[#042c22] text-[#ecd9a2]'
+                  ? 'border-[#061428] bg-[#061428] text-[#b8d8f4]'
                   : 'border-[var(--bw-line)] bg-[var(--bw-card)] text-[var(--bw-muted)]'
               }`}
             >
@@ -300,7 +300,7 @@ export function HomeExpenseSheet({
             label={tab === 'reports' ? 'Filtered Report Total' : 'All Active Entries'}
             value={money(sum(shown.filter(r => r.status !== 'Rejected')))}
             hint={`Input VAT: ${money(totalVat)}`}
-            tone="emerald"
+            tone="sapphire"
           />
           <MetricTile
             label="Waiting Approval"
@@ -336,7 +336,7 @@ export function HomeExpenseSheet({
                       type="button"
                       onClick={() => setVatMode(vk)}
                       className={`rounded-full px-2.5 py-0.5 font-bold border cursor-pointer ${
-                        vatMode === vk ? 'bg-[#0e6954] text-white border-[#0e6954]' : 'bg-[var(--bw-card)] text-[var(--bw-body)] border-[var(--bw-line)]'
+                        vatMode === vk ? 'bg-[#144272] text-white border-[#144272]' : 'bg-[var(--bw-card)] text-[var(--bw-body)] border-[var(--bw-line)]'
                       }`}
                     >
                       {vl}
@@ -458,7 +458,7 @@ export function HomeExpenseSheet({
                     <td className="p-2.5 text-right whitespace-nowrap no-print">
                       {r.status === 'Submitted' && (
                         <div className="inline-flex gap-1">
-                          <button type="button" onClick={() => act.mutate({ id: r.id, action: 'approve' })} className="rounded-full bg-[#0e6954] px-2.5 py-1 text-[11px] font-bold text-white border-0 cursor-pointer inline-flex items-center gap-1">
+                          <button type="button" onClick={() => act.mutate({ id: r.id, action: 'approve' })} className="rounded-full bg-[#059669] px-2.5 py-1 text-[11px] font-bold text-white border-0 cursor-pointer inline-flex items-center gap-1">
                             <Check size={11} /> Approve
                           </button>
                           <button type="button" onClick={() => act.mutate({ id: r.id, action: 'reject' })} className="rounded-full bg-[#dc2626] px-2.5 py-1 text-[11px] font-bold text-white border-0 cursor-pointer inline-flex items-center gap-1">
@@ -467,7 +467,7 @@ export function HomeExpenseSheet({
                         </div>
                       )}
                       {r.status === 'Approved' && (
-                        <button type="button" onClick={() => act.mutate({ id: r.id, action: 'pay' })} className="rounded-full border border-[#d7b158] bg-[#faf5e8] px-2.5 py-1 text-[11px] font-bold text-[#8a6518] cursor-pointer">
+                        <button type="button" onClick={() => act.mutate({ id: r.id, action: 'pay' })} className="rounded-full border border-[#5e9ed2] bg-[#eef5fc] px-2.5 py-1 text-[11px] font-bold text-[#144272] cursor-pointer">
                           Mark Paid
                         </button>
                       )}
@@ -529,7 +529,7 @@ function Bar({ label, value, max, onClick, active }: { label: string; value: num
         <span className="font-mono-num font-bold text-[var(--bw-ink)]">{money(value)}</span>
       </div>
       <div className="mt-1 h-1.5 rounded-full bg-[var(--bw-line)]/60">
-        <div className="h-1.5 rounded-full bg-[linear-gradient(90deg,#0e6954,#d7b158)]" style={{ width: `${Math.max(3, (value / max) * 100)}%` }} />
+        <div className="h-1.5 rounded-full bg-[linear-gradient(90deg,#144272,#5e9ed2)]" style={{ width: `${Math.max(3, (value / max) * 100)}%` }} />
       </div>
     </button>
   )

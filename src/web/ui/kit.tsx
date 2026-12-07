@@ -134,7 +134,7 @@ export function Pagination({ page, pageSize, total, onPage, onSize }: { page: nu
   )
 }
 
-export function Panel({ title, color = '#042c22', tools, children, className, bodyClass = '', collapsible = true }: { title: ReactNode; color?: string; tools?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; collapsible?: boolean }) {
+export function Panel({ title, color = '#061428', tools, children, className, bodyClass = '', collapsible = true }: { title: ReactNode; color?: string; tools?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; collapsible?: boolean }) {
   const [open, setOpen] = useState(true)
   return (
     <section className={cls('panel bw-card', className)}>
@@ -152,9 +152,9 @@ export function PageHeader({ title, subtitle, actions, back, icon }: { title: Re
       {back}
       {icon && (
         <div
-          className="swk-hdr-icon grid size-11 shrink-0 place-items-center rounded-[14px] border border-[#d7b158]/50 text-[#ecd9a2] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_22px_-10px_rgba(4,44,34,0.5)]"
+          className="swk-hdr-icon grid size-11 shrink-0 place-items-center rounded-[14px] border border-[#5e9ed2]/55 text-[#b8d8f4] shadow-[inset_0_1px_0_rgba(184,216,244,0.34),0_10px_22px_-10px_rgba(6,20,40,0.55)]"
           style={{
-            background: 'linear-gradient(160deg, rgba(255,255,255,0.16) 0%, transparent 48%), linear-gradient(145deg, #10765e 0%, #074435 58%, #04281f 100%)',
+            background: 'linear-gradient(160deg, rgba(255,255,255,0.18) 0%, transparent 48%), linear-gradient(145deg, #1b5288 0%, #0d2c54 58%, #041022 100%)',
           }}
         >
           {icon}
@@ -171,7 +171,7 @@ export function PageHeader({ title, subtitle, actions, back, icon }: { title: Re
   )
 }
 export function Kpi({ label, value, hint, tone, onClick, className }: { className?: string; label: string; value: ReactNode; hint?: ReactNode; tone?: 'red' | 'amber' | 'green'; onClick?: () => void }) {
-  const accent = tone === 'red' ? '#9b1f1c' : tone === 'amber' ? '#d7b158' : '#0e6954'
+  const accent = tone === 'red' ? '#b91c1c' : tone === 'amber' ? '#d97706' : tone === 'green' ? '#059669' : '#144272'
   return (
     <div
       className={cls('card kpi bw-metric-tile rounded-[18px]', className, onClick && 'cursor-pointer hover:shadow-md transition-shadow')}

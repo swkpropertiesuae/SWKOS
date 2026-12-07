@@ -94,7 +94,7 @@
     background: #121c2b;
   }
   :root[data-theme='dark'] .calendar-views button.active {
-    background: #c8a870;
+    background: #5e9ed2;
     color: #111824;
   }
 
@@ -154,7 +154,7 @@
     cursor: pointer;
   }
   .calendar-legend button[aria-pressed='true'] {
-    outline: 2px solid #9a7b4f;
+    outline: 2px solid #144272;
     outline-offset: 1px;
   }
   .calendar-dot {
@@ -212,10 +212,10 @@
     background: var(--soft);
   }
   .calendar-cell.selected {
-    box-shadow: inset 0 0 0 2px #9a7b4f;
+    box-shadow: inset 0 0 0 2px #144272;
   }
   :root[data-theme='dark'] .calendar-cell.selected {
-    box-shadow: inset 0 0 0 2px #c8a870;
+    box-shadow: inset 0 0 0 2px #5e9ed2;
   }
   .calendar-day-number {
     display: flex;
@@ -234,7 +234,7 @@
   .calendar-day-number small {
     font-size: 10px;
     font-weight: 700;
-    color: #9a7b4f;
+    color: #144272;
   }
   .calendar-cell.is-today .calendar-day-number > span {
     background: #121c2b;
@@ -246,7 +246,7 @@
     place-items: center;
   }
   :root[data-theme='dark'] .calendar-cell.is-today .calendar-day-number > span {
-    background: #c8a870;
+    background: #5e9ed2;
     color: #111824;
   }
 
