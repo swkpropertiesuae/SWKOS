@@ -181,7 +181,7 @@ export function ChatPage() {
   }
 
   return (
-    <div className="mx-auto grid h-[calc(100dvh-164px)] min-h-[440px] max-md:h-[calc(100dvh-164px-var(--swk-sb,env(safe-area-inset-bottom,0px)))] max-md:min-h-[380px] max-w-[1400px] overflow-hidden rounded-xl border border-line bg-white dark:bg-[var(--bw-card)] shadow-[0_14px_36px_-18px_rgba(15,42,51,0.14)] md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
+    <div className="mx-auto grid h-[calc(100dvh-164px)] min-h-[440px] max-md:h-[calc(100dvh-152px-var(--swk-sb,env(safe-area-inset-bottom,0px)))] max-md:min-h-[360px] max-w-[1400px] overflow-hidden rounded-xl border border-line bg-white dark:bg-[var(--bw-card)] shadow-[0_14px_36px_-18px_rgba(15,42,51,0.14)] md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
       {/* ------------------------------------------------ chat list */}
       <aside className={`flex min-h-0 flex-col border-r border-[#e2e8f0] dark:border-[var(--bw-line)] ${sel ? 'hidden md:flex' : 'flex'}`} aria-label="Chats">
         <header className="flex items-center gap-2 px-5 pb-3 pt-5">

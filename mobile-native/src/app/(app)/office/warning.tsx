@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Badge, Button, Card, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
+import { Badge, Button, Card, Chip, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { actOffice, deleteOffice, saveOffice, shareWarningPdf } from '@/lib/office';
 import { WARNING_CATEGORIES, WARNING_LEVELS, dubaiToday, newId, type BoardPayload, type WarningRecord } from '@/lib/shared/office';
@@ -44,17 +45,27 @@ function blank(count: number): WarningRecord {
 /** Owner issues or edits a warning; the employee reads it, acknowledges and adds a response; anyone with access can share the letter as a PDF. */
 export default function WarningScreen() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const owner = user?.role === 'OWNER';
+  const owner = !!user?.isOwner;
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const listData = useApi<{ rows: WarningRecord[] }>('/office/warnings').data;
+  const { data: listData, error, reload } = useApi<{ rows: WarningRecord[] }>('/office/warnings');
   const staff = (useApi<BoardPayload>(owner ? '/office/board' : null).data?.departments ?? []).flatMap((d) => d.staff);
   const [w, setW] = useState<WarningRecord | null>(null);
   const [editing, setEditing] = useState(!id);
   const [response, setResponse] = useState('');
   const [busy, setBusy] = useState(false);
   const current = w ?? (!listData ? null : id ? listData.rows.find((r) => r.id === id) ?? null : owner ? blank(listData.rows.length) : null);
-  if (!current) return <Txt style={{ padding: space.xl }}>{listData ? 'Warning not found.' : 'Loading…'}</Txt>;
+  if (!current) {
+    if (error && !listData) {
+      return (
+        <View style={{ flex: 1, backgroundColor: t.bg, padding: space.xl }}>
+          <ErrorBanner message={error.message} onRetry={reload} />
+        </View>
+      );
+    }
+    return <Txt style={{ padding: space.xl }}>{listData ? 'Warning not found.' : 'Loading…'}</Txt>;
+  }
   const x = current;
   const set = <K extends keyof WarningRecord>(k: K, v: WarningRecord[K]) => setW({ ...x, [k]: v });
 
@@ -95,7 +106,11 @@ export default function WarningScreen() {
 
   if (owner && editing) {
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: 100 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: Math.max(80, insets.bottom + 60) }}
+          keyboardShouldPersistTaps="handled">
         <Txt variant="field">
           Employee
         </Txt>
@@ -125,7 +140,7 @@ export default function WarningScreen() {
             <Chip key={c} label={c} selected={x.category === c} onPress={() => set('category', c)} />
           ))}
         </Row>
-        <Row style={{ gap: space.md }}>
+        <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
           <View style={{ flex: 1 }}>
             <Field label="Incident date" value={x.incidentDate} onChangeText={(v) => set('incidentDate', v)} />
           </View>
@@ -139,7 +154,7 @@ export default function WarningScreen() {
         <Field label="Previous warnings / history" value={x.previousWarnings} onChangeText={(v) => set('previousWarnings', v)} multiline />
         <Field label="Improvement / action required" value={x.actionRequired} onChangeText={(v) => set('actionRequired', v)} multiline />
         <Field label="Consequence if repeated" value={x.consequence} onChangeText={(v) => set('consequence', v)} multiline />
-        <Row style={{ gap: space.md }}>
+        <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
           <View style={{ flex: 1 }}>
             <Field label="Review date" value={x.reviewDate} onChangeText={(v) => set('reviewDate', v)} placeholder="YYYY-MM-DD" />
           </View>
@@ -154,7 +169,8 @@ export default function WarningScreen() {
         </Row>
         <Button title={busy ? 'Saving…' : 'Save to register'} icon="check" onPress={() => void save()} disabled={busy} />
         {id ? <Button title="Cancel" kind="ghost" onPress={() => setEditing(false)} /> : null}
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     );
   }
 
@@ -169,7 +185,11 @@ export default function WarningScreen() {
     ) : null;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: 100 }}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: Math.max(80, insets.bottom + 60) }}
+        keyboardShouldPersistTaps="handled">
       <Card style={{ gap: space.md }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <Txt variant="h2" tone="danger" style={{ flex: 1 }}>
@@ -231,6 +251,7 @@ export default function WarningScreen() {
           }
         />
       ) : null}
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

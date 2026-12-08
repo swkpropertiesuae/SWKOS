@@ -15,16 +15,16 @@ export default function Utilities() {
 
   const field: Item[] = [
     { icon: 'qr', title: 'Office check-in', subtitle: 'Geofenced reception QR', href: '/check-in' },
-    { icon: 'pin', title: 'Field duty & SOS', subtitle: 'GPS bank, valuation & trustee visits', href: '/field-duty', color: t.info },
+    { icon: 'pin', title: 'Field duty & SOS', subtitle: 'Property viewings, developer & DLD trustee visits', href: '/field-duty', color: t.info },
     { icon: 'doc', title: 'Field meeting report', subtitle: 'GPS-pinned report with photos', href: '/field-report', color: t.accent },
     { icon: 'note', title: 'Daily close', subtitle: 'End-of-day report & check-out', href: '/day-close', color: t.warning },
   ];
   const docs: Item[] = [
     { icon: 'doc', title: 'Letter studio', subtitle: 'Quotes & letters → branded PDF', href: '/letters' },
     { icon: 'qr', title: 'Scan to PDF & OCR', subtitle: 'Camera multi-page scan, ID/salary extraction', href: '/scan', color: t.info },
-    { icon: 'globe', title: 'Mortgage glossary', subtitle: 'Approved terms in 8 languages', href: '/translator', color: t.accent },
+    { icon: 'globe', title: 'Property glossary', subtitle: 'Approved terms in 8 languages', href: '/translator', color: t.accent },
     { icon: 'qr', title: 'QR generator', subtitle: 'Branded QR for links, WhatsApp, listings', href: '/qr', color: Brand.gold },
-    { icon: 'pipeline', title: 'Unified search', subtitle: 'Cases, enquiries, banks, developers', href: '/search', color: t.success },
+    { icon: 'pipeline', title: 'Unified search', subtitle: 'Deals, enquiries, banks, developers', href: '/search', color: t.success },
   ];
 
   const list = (items: Item[]) => (

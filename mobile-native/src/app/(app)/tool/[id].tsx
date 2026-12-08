@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, Share, Switch, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Share, Switch, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, Chip, Divider, EmptyState, Field, Row, Txt } from '@/components/ui';
 import { calcById } from '@/lib/calculators';
@@ -9,6 +10,7 @@ import { space, useTheme } from '@/lib/theme';
 
 export default function Tool() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const def = calcById(id);
   const [values, setValues] = useState<Record<string, string | boolean>>(() =>
@@ -40,69 +42,76 @@ export default function Tool() {
     });
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: def.title }} />
-      {result ? (
-        <Card>
-          <Txt variant="label" tone="faint">
-            {result.headline.label}
-          </Txt>
-          <Txt variant="display" tone="primary" adjustsFontSizeToFit numberOfLines={1}>
-            {result.headline.value}
-          </Txt>
-          <Divider />
-          {result.rows.map((r) => (
-            <Row key={r.label} style={{ justifyContent: 'space-between', paddingVertical: 6 }}>
-              <Txt tone="muted" style={{ flex: 1 }}>
-                {r.label}
-              </Txt>
-              <Txt variant="bodyStrong" style={{ color: toneColor(r.tone), textAlign: 'right', flexShrink: 1 }}>
-                {r.value}
-              </Txt>
-            </Row>
-          ))}
-          {result.note ? (
-            <Txt variant="caption" tone="faint" style={{ marginTop: space.sm }}>
-              {result.note}
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(60, insets.bottom + 40) }}
+        keyboardShouldPersistTaps="handled">
+        <Stack.Screen options={{ title: def.title }} />
+        {result ? (
+          <Card>
+            <Txt variant="label" tone="faint">
+              {result.headline.label}
             </Txt>
-          ) : null}
-        </Card>
-      ) : null}
-
-      {def.fields.map((f) =>
-        f.kind === 'choice' ? (
-          <View key={f.key} style={{ gap: space.sm }}>
-            <Txt variant="label" tone="muted">
-              {f.label}
+            <Txt variant="display" tone="primary" adjustsFontSizeToFit numberOfLines={1}>
+              {result.headline.value}
             </Txt>
-            <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
-              {f.options.map((o) => (
-                <Chip key={o} label={humanize(o).replace(/\bUae\b/, 'UAE')} selected={values[f.key] === o} onPress={() => set(f.key, o)} />
-              ))}
-            </Row>
-          </View>
-        ) : f.kind === 'toggle' ? (
-          <Row key={f.key} style={{ justifyContent: 'space-between' }}>
-            <Txt variant="bodyStrong">{f.label}</Txt>
-            <Switch value={Boolean(values[f.key])} onValueChange={(v) => set(f.key, v)} />
-          </Row>
-        ) : null,
-      )}
+            <Divider />
+            {result.rows.map((r) => (
+              <Row key={r.label} style={{ justifyContent: 'space-between', paddingVertical: 6 }}>
+                <Txt tone="muted" style={{ flex: 1 }}>
+                  {r.label}
+                </Txt>
+                <Txt variant="bodyStrong" style={{ color: toneColor(r.tone), textAlign: 'right', flexShrink: 1 }}>
+                  {r.value}
+                </Txt>
+              </Row>
+            ))}
+            {result.note ? (
+              <Txt variant="caption" tone="faint" style={{ marginTop: space.sm }}>
+                {result.note}
+              </Txt>
+            ) : null}
+          </Card>
+        ) : null}
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
         {def.fields.map((f) =>
-          f.kind === 'num' ? (
-            <View key={f.key} style={{ width: '47.5%' }}>
-              <Field label={f.suffix ? `${f.label} (${f.suffix})` : f.label} value={String(values[f.key])} onChangeText={(s) => set(f.key, s)} keyboardType="decimal-pad" />
+          f.kind === 'choice' ? (
+            <View key={f.key} style={{ gap: space.sm }}>
+              <Txt variant="label" tone="muted">
+                {f.label}
+              </Txt>
+              <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+                {f.options.map((o) => (
+                  <Chip key={o} label={humanize(o).replace(/\bUae\b/, 'UAE')} selected={values[f.key] === o} onPress={() => set(f.key, o)} />
+                ))}
+              </Row>
             </View>
+          ) : f.kind === 'toggle' ? (
+            <Row key={f.key} style={{ justifyContent: 'space-between' }}>
+              <Txt variant="bodyStrong" style={{ flex: 1 }}>
+                {f.label}
+              </Txt>
+              <Switch value={Boolean(values[f.key])} onValueChange={(v) => set(f.key, v)} />
+            </Row>
           ) : null,
         )}
-      </View>
 
-      <Button title="Share result" icon="chat" kind="secondary" onPress={share} />
-      <Txt variant="caption" tone="faint">
-        Same engine as SWK OS on the web. Planning estimate using CBUAE and land-department rules, not a bank offer.
-      </Txt>
-    </ScrollView>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: space.md }}>
+          {def.fields.map((f) =>
+            f.kind === 'num' ? (
+              <View key={f.key} style={{ width: '47%' }}>
+                <Field label={f.suffix ? `${f.label} (${f.suffix})` : f.label} value={String(values[f.key])} onChangeText={(s) => set(f.key, s)} keyboardType="decimal-pad" />
+              </View>
+            ) : null,
+          )}
+        </View>
+
+        <Button title="Share result" icon="chat" kind="secondary" onPress={share} />
+        <Txt variant="caption" tone="faint">
+          Same engine as SWK OS on the web. Planning estimate using CBUAE and land-department rules, not a bank offer.
+        </Txt>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

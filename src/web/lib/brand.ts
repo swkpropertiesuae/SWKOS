@@ -8,7 +8,7 @@
  *  - Architectural Silver:    #5A6B7C  (Divider / Tower Crown / Double Arch)
  *  - Pure White:              #FFFFFF  (Dark-Surface Wordmark & Reversed Contours)
  */
-export const BRAND_VERSION = 'swk-brand-v10'
+export const BRAND_VERSION = 'swk-brand-v11'
 
 const v = (path: string) => `${path}?v=${BRAND_VERSION}`
 
@@ -28,9 +28,9 @@ export const BRAND = {
   iconSquare: v('/brand/swk-icon-square-1080.png'),
   iconHd: v('/brand/web/swk-icon.png'),
   iconDarkHd: v('/brand/web/swk-icon-dark.png'),
-  // Official flat Midnight Navy (#071726) app icon badge carrying the exact website dark emblem
+  // 3D Architectural Liquid-Glass & Metallic Midnight Navy app icon built from the exact official website emblem
   appIcon: v('/brand/swk-app-icon-rounded.png'),
-  appIconSvg: v('/brand/web/swk-icon-light.svg'),
+  appIconSvg: v('/brand/master/swk-app-icon-3d-rounded.svg'),
   icon3d: v('/brand/swk-app-icon-rounded.png'),
   monoNavy: v('/brand/mono/swk-icon-mono-navy.svg'),
   monoWhite: v('/brand/mono/swk-icon-mono-white.svg'),

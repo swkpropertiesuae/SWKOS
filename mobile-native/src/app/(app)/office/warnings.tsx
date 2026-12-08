@@ -11,7 +11,7 @@ import { useApi } from '@/lib/use-api';
 export default function Warnings() {
   const t = useTheme();
   const { user } = useAuth();
-  const owner = user?.role === 'OWNER';
+  const owner = !!user?.isOwner;
   const { data, error, loading, refreshing, refresh, reload } = useApi<{ rows: WarningRecord[] }>('/office/warnings');
   const rows = data?.rows ?? [];
 
@@ -23,23 +23,25 @@ export default function Warnings() {
       {owner ? <Button title="Issue warning" icon="flag" onPress={() => router.push('/office/warning')} /> : null}
       {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
       {loading && !data ? <Skeleton height={160} /> : null}
-      <Card padded={false}>
-        {rows.length === 0 && data ? (
-          <EmptyState icon="flag" title={owner ? 'No warnings issued' : 'You have no warnings on record'} />
-        ) : (
-          rows.map((w, i) => (
-            <View key={w.id}>
-              {i ? <Divider inset={space.lg} /> : null}
-              <ListRow
-                title={`${w.employeeName} · ${w.subject || w.category}`}
-                subtitle={`${w.level} · ${w.refNo} · ${w.issuedDate}${w.status !== 'Open' ? ` · ${w.status}` : ''}`}
-                right={<Badge label={w.acknowledged ? 'Acknowledged' : 'To acknowledge'} tone={w.acknowledged ? 'success' : 'warning'} />}
-                onPress={() => router.push({ pathname: '/office/warning', params: { id: w.id } })}
-              />
-            </View>
-          ))
-        )}
-      </Card>
+      {data ? (
+        <Card padded={false}>
+          {rows.length === 0 ? (
+            <EmptyState icon="flag" title={owner ? 'No warnings issued' : 'You have no warnings on record'} />
+          ) : (
+            rows.map((w, i) => (
+              <View key={w.id}>
+                {i ? <Divider inset={space.lg} /> : null}
+                <ListRow
+                  title={`${w.employeeName} · ${w.subject || w.category}`}
+                  subtitle={`${w.level} · ${w.refNo} · ${w.issuedDate}${w.status !== 'Open' ? ` · ${w.status}` : ''}`}
+                  right={<Badge label={w.acknowledged ? 'Acknowledged' : 'To acknowledge'} tone={w.acknowledged ? 'success' : 'warning'} />}
+                  onPress={() => router.push({ pathname: '/office/warning', params: { id: w.id } })}
+                />
+              </View>
+            ))
+          )}
+        </Card>
+      ) : null}
     </ScrollView>
   );
 }

@@ -4,7 +4,7 @@ import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Avatar, Button, Card, Divider, ListRow, tap, Txt, warn } from '@/components/ui';
+import { Avatar, Button, Card, Divider, EmptyState, ErrorBanner, ListRow, Skeleton, tap, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { space, useTheme } from '@/lib/theme';
@@ -21,7 +21,8 @@ export default function CallPeople() {
   const { user } = useAuth();
   const { callId, video, exclude } = useLocalSearchParams<{ callId?: string; video?: string; exclude?: string }>();
   const skip = new Set([user?.id, ...(exclude ? exclude.split(',') : [])]);
-  const team = (useApi<DashboardOverview>('/dashboard/overview').data?.teamTaskSummary ?? []).filter((m) => !skip.has(m.userId));
+  const { data, error, loading, reload } = useApi<DashboardOverview>('/dashboard/overview');
+  const team = (data?.teamTaskSummary ?? []).filter((m) => !skip.has(m.userId));
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const adding = !!callId;
@@ -57,29 +58,35 @@ export default function CallPeople() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Stack.Screen options={{ title: adding ? 'Add people' : isVideo ? 'New video call' : 'New voice call' }} />
-      <ScrollView contentContainerStyle={{ padding: space.xl, paddingBottom: Math.max(120, insets.bottom + 100) }}>
-        <Card padded={false}>
-          {team.map((m, i) => {
-            const on = picked.includes(m.userId);
-            return (
-              <View key={m.userId}>
-                {i ? <Divider inset={68} /> : null}
-                <ListRow
-                  left={<Avatar name={m.name} initials={m.initials} url={m.avatarUrl} size={40} online={m.checkedInToday} />}
-                  title={m.name}
-                  subtitle={m.designation}
-                  onPress={() => toggle(m.userId)}
-                  chevron={false}
-                  right={<Icon name={on ? 'checkCircle' : 'circle'} size={24} color={on ? t.brand : t.textFaint} />}
-                />
-              </View>
-            );
-          })}
-        </Card>
-        {!team.length ? (
-          <Txt tone="muted" style={{ textAlign: 'center', marginTop: space.xl }}>
-            Nobody else to add.
-          </Txt>
+      <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: Math.max(120, insets.bottom + 100) }}>
+        {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
+        {loading && !data ? (
+          <View style={{ gap: space.sm }}>
+            <Skeleton height={64} />
+            <Skeleton height={64} />
+            <Skeleton height={64} />
+          </View>
+        ) : team.length > 0 ? (
+          <Card padded={false}>
+            {team.map((m, i) => {
+              const on = picked.includes(m.userId);
+              return (
+                <View key={m.userId}>
+                  {i ? <Divider inset={68} /> : null}
+                  <ListRow
+                    left={<Avatar name={m.name} initials={m.initials} url={m.avatarUrl} size={40} online={m.checkedInToday} />}
+                    title={m.name}
+                    subtitle={m.designation}
+                    onPress={() => toggle(m.userId)}
+                    chevron={false}
+                    right={<Icon name={on ? 'checkCircle' : 'circle'} size={24} color={on ? t.brand : t.textFaint} />}
+                  />
+                </View>
+              );
+            })}
+          </Card>
+        ) : data ? (
+          <EmptyState icon="team" title="Nobody else to add" />
         ) : null}
       </ScrollView>
       <View style={{ position: 'absolute', left: space.xl, right: space.xl, bottom: Math.max(space.xl, insets.bottom + space.md) }}>

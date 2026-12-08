@@ -87,7 +87,7 @@ export function SovereignWelcomeBanner({
             <img
               src={BRAND.appIcon}
               alt="SWK Properties Emblem"
-              className="hidden sm:block size-16 shrink-0 rounded-[18px] object-cover shadow-[0_14px_30px_-10px_rgba(3,11,24,0.85)]"
+              className="hidden sm:block size-16 shrink-0 object-contain drop-shadow-[0_10px_22px_rgba(3,11,24,0.65)]"
             />
 
             <div className="min-w-0 space-y-1.5">

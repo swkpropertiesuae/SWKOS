@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Alert, Platform, RefreshControl, ScrollView, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Avatar, Card, Divider, ErrorBanner, IconBubble, ListRow, ScreenHeader, SectionHeader, Txt } from '@/components/ui';
+import { Avatar, Card, Divider, EmptyState, ErrorBanner, IconBubble, ListRow, ScreenHeader, SectionHeader, Skeleton, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { CHANNELS, dmChannel } from '@/lib/channels';
 import { useLive, useLiveConnected } from '@/lib/live';
@@ -16,12 +16,18 @@ export default function Inbox() {
   const { user } = useAuth();
   const live = useLiveConnected();
   const summary = useApi<{ channels: Record<string, ChannelSummary> }>('/chat?summary=1', { pollMs: live ? 30_000 : 5_000 });
+  const overview = useApi<DashboardOverview>('/dashboard/overview');
   useLive((e) => {
     if (e.event === 'chat') summary.reload();
   });
-  const team = useApi<DashboardOverview>('/dashboard/overview').data?.teamTaskSummary ?? [];
+  const team = overview.data?.teamTaskSummary ?? [];
   const latest = summary.data?.channels ?? {};
   const owners = /shabib|haseeb/i;
+
+  const onRefresh = () => {
+    void summary.refresh();
+    void overview.refresh();
+  };
 
   // People list: owners first for staff (one tap to reach the owner), most recent DMs first otherwise.
   const people = team
@@ -40,6 +46,7 @@ export default function Inbox() {
     (latest[b.id]?.created_at ?? '').localeCompare(latest[a.id]?.created_at ?? ''),
   );
   const preview = (last: ChannelSummary) => `${last.sender_id === user?.id ? 'You' : last.sender_name.split(' ')[0]}: ${last.body || '📎 Attachment'}`;
+  const mutedBadgeBg = t.scheme === 'dark' ? '#334155' : '#64748b';
   const meta = (last?: ChannelSummary) =>
     last ? (
       <View style={{ alignItems: 'flex-end', gap: 4 }}>
@@ -51,8 +58,18 @@ export default function Inbox() {
           {last.unread ? (
             <View
               accessibilityLabel={`${last.unread} unread`}
-              style={{ minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: last.muted ? t.textFaint : t.brand }}>
-              <Txt variant="caption" style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{last.unread > 99 ? '99+' : last.unread}</Txt>
+              style={{
+                minWidth: 20,
+                height: 20,
+                paddingHorizontal: 6,
+                borderRadius: radius.pill,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: last.muted ? mutedBadgeBg : t.primary,
+              }}>
+              <Txt variant="caption" style={{ color: last.muted ? '#ffffff' : t.primaryText, fontSize: 11, fontWeight: '800' }}>
+                {last.unread > 99 ? '99+' : last.unread}
+              </Txt>
             </View>
           ) : null}
         </View>
@@ -62,10 +79,11 @@ export default function Inbox() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: t.bg }}
-      refreshControl={<RefreshControl refreshing={summary.refreshing} onRefresh={summary.refresh} tintColor={t.primary} />}>
+      refreshControl={<RefreshControl refreshing={summary.refreshing || overview.refreshing} onRefresh={onRefresh} tintColor={t.primary} />}>
       <ScreenHeader subtitle="SWK Inside" title="Inbox" />
-      <View style={{ paddingHorizontal: space.xl, paddingBottom: 120 }}>
+      <View style={{ paddingHorizontal: space.xl, paddingBottom: space.xxl + space.lg }}>
         {summary.error ? <ErrorBanner message={summary.error.message} onRetry={summary.reload} /> : null}
+        {overview.error ? <ErrorBanner message={overview.error.message} onRetry={overview.reload} /> : null}
 
         <SectionHeader
           title={user?.isOwner ? 'Team' : 'People'}
@@ -78,21 +96,30 @@ export default function Inbox() {
             ])
           }
         />
-        <Card padded={false}>
-          {people.map((p, i) => (
-            <View key={p.userId}>
-              {i ? <Divider inset={68} /> : null}
-              <ListRow
-                left={<Avatar name={p.name} initials={p.initials} url={p.avatarUrl} size={40} online={p.checkedInToday} />}
-                title={p.name}
-                subtitle={p.last ? preview(p.last) : p.designation}
-                emphasis={!!p.last?.unread}
-                right={meta(p.last)}
-                onPress={() => router.push({ pathname: '/thread/[channel]', params: { channel: p.channel, title: p.name } })}
-              />
-            </View>
-          ))}
-        </Card>
+        {overview.loading && !overview.data ? (
+          <View style={{ gap: space.sm }}>
+            <Skeleton height={64} />
+            <Skeleton height={64} />
+          </View>
+        ) : people.length > 0 ? (
+          <Card padded={false}>
+            {people.map((p, i) => (
+              <View key={p.userId}>
+                {i ? <Divider inset={68} /> : null}
+                <ListRow
+                  left={<Avatar name={p.name} initials={p.initials} url={p.avatarUrl} size={40} online={p.checkedInToday} />}
+                  title={p.name}
+                  subtitle={p.last ? preview(p.last) : p.designation}
+                  emphasis={!!p.last?.unread}
+                  right={meta(p.last)}
+                  onPress={() => router.push({ pathname: '/thread/[channel]', params: { channel: p.channel, title: p.name } })}
+                />
+              </View>
+            ))}
+          </Card>
+        ) : overview.data ? (
+          <EmptyState icon="team" title="No teammates yet" />
+        ) : null}
 
         <SectionHeader title="Desks" />
         <Card padded={false}>

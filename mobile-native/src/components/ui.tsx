@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -21,6 +22,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getActiveApiBaseUrl } from '@/lib/config';
 import { Brand, fontFor, radius, space, useTheme, type Theme } from '@/lib/theme';
 import { Icon, type IconName } from './icon';
+
+/** Picks readable white vs deep-navy ink for any hex chip/button background. */
+function readableInkOnHex(hex: string): string {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return '#fff';
+  const raw = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+  const r = parseInt(raw.slice(0, 2), 16) / 255;
+  const g = parseInt(raw.slice(2, 4), 16) / 255;
+  const b = parseInt(raw.slice(4, 6), 16) / 255;
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.56 ? '#040e1e' : '#ffffff';
+}
 
 type Variant = 'display' | 'title' | 'h2' | 'body' | 'bodyStrong' | 'caption' | 'label' | 'field' | 'numeral';
 
@@ -105,11 +118,12 @@ export function Button({
   color?: string;
 }) {
   const t = useTheme();
+  const dangerFill = t.scheme === 'dark' ? '#dc2626' : t.danger;
   const base = {
     primary: { bg: t.primary, fg: t.primaryText, border: t.primary },
     secondary: { bg: t.surface, fg: t.text, border: t.border },
     ghost: { bg: 'transparent', fg: t.primary, border: 'transparent' },
-    danger: { bg: t.danger, fg: '#fff', border: t.danger },
+    danger: { bg: dangerFill, fg: '#ffffff', border: dangerFill },
     gold: { bg: t.gold, fg: '#061428', border: t.gold },
   }[kind];
   const palette = color ? { ...base, fg: color } : base;
@@ -143,6 +157,8 @@ export function Button({
 
 export function Chip({ label, selected, onPress, count, color }: { label: string; selected?: boolean; onPress?: () => void; count?: number; color?: string }) {
   const t = useTheme();
+  const activeBg = color ?? t.primary;
+  const activeFg = color ? readableInkOnHex(color) : t.primaryText;
   return (
     <Pressable
       accessibilityRole="button"
@@ -155,11 +171,11 @@ export function Chip({ label, selected, onPress, count, color }: { label: string
       }}
       style={[
         styles.chip,
-        { borderColor: selected ? (color ?? t.primary) : t.border, backgroundColor: selected ? (color ?? t.primary) : t.surface },
+        { borderColor: selected ? activeBg : t.border, backgroundColor: selected ? activeBg : t.surface },
       ]}>
-      <Text style={[styles.chipText, { color: selected ? (color ? '#fff' : t.primaryText) : t.text }]}>{label}</Text>
+      <Text numberOfLines={1} style={[styles.chipText, { color: selected ? activeFg : t.text, flexShrink: 1 }]}>{label}</Text>
       {count !== undefined ? (
-        <Text style={[styles.chipCount, { color: selected ? (color ? '#fff' : t.primaryText) : t.textMuted }]}>{count}</Text>
+        <Text style={[styles.chipCount, { color: selected ? activeFg : t.textMuted }]}>{count}</Text>
       ) : null}
     </Pressable>
   );
@@ -218,8 +234,11 @@ export function Avatar({ name, initials, url, size = 40, online }: { name?: stri
 /** Branded large header used at the top of each tab (scrolls with content). */
 export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
   const insets = useSafeAreaInsets();
+  // On iOS, NativeTabs automatically adjusts top safe-area insets on the root ScrollView/FlatList;
+  // adding insets.top again caused a ~130px blank header void.
+  const topPad = Platform.OS === 'ios' ? space.md : insets.top + space.md;
   return (
-    <View style={[styles.header, { paddingTop: insets.top + space.md }]}>
+    <View style={[styles.header, { paddingTop: topPad }]}>
       <View style={{ flex: 1 }}>
         {subtitle ? (
           <Txt variant="caption" tone="muted" style={{ marginBottom: 2, fontWeight: '600' }} numberOfLines={1}>
@@ -350,7 +369,13 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
               onChange(o.value);
             }}
             style={[styles.segment, active && { backgroundColor: t.surface, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 }]}>
-            <Text style={{ fontFamily: fontFor(600), fontSize: 14, color: active ? t.text : t.textMuted }}>{o.label}</Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+              style={{ fontFamily: fontFor(600), fontSize: 13.5, color: active ? t.text : t.textMuted }}>
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -378,7 +403,7 @@ export function Field({ label, error, ...props }: TextInputProps & { label: stri
         style={[
           styles.input,
           { backgroundColor: focused ? t.surface : t.surfaceAlt, borderColor: error ? t.danger : focused ? t.primary : t.surfaceAlt, color: t.text },
-          props.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 },
+          props.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: 12, paddingBottom: 12 },
           props.style,
         ]}
       />
@@ -481,18 +506,18 @@ const styles = StyleSheet.create({
   },
   buttonSmall: { minHeight: 40, paddingHorizontal: space.lg, borderRadius: radius.pill },
   buttonText: { fontSize: 16, fontFamily: fontFor(600) },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, height: 36, borderRadius: radius.pill, borderWidth: 1 },
-  chipText: { fontSize: 14, fontWeight: '600' },
-  chipCount: { fontSize: 13, fontWeight: '700' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 36, maxWidth: '100%', borderRadius: radius.pill, borderWidth: 1 },
+  chipText: { fontSize: 13.5, fontFamily: fontFor(600) },
+  chipCount: { fontSize: 12.5, fontFamily: fontFor(700) },
   badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignSelf: 'flex-start' },
-  badgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.25 },
+  badgeText: { fontSize: 11, fontFamily: fontFor(700), letterSpacing: 0.25 },
   header: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: space.xl, paddingBottom: space.lg, gap: space.md },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.xxl + 4, marginBottom: space.md },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, marginTop: space.xxl + 4, marginBottom: space.md },
   kpiIcon: { width: 34, height: 34, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   listRow: { paddingVertical: space.md, paddingHorizontal: space.lg, minHeight: 56 },
   segmented: { flexDirection: 'row', borderRadius: radius.pill, padding: 4 },
-  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 36, borderRadius: radius.pill },
-  input: { minHeight: 54, borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: space.lg, fontSize: 16 },
+  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 36, paddingHorizontal: 8, paddingVertical: 6, borderRadius: radius.pill },
+  input: { minHeight: 54, borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: space.lg, fontSize: 16, fontFamily: fontFor(400) },
   empty: { alignItems: 'center', gap: space.sm, paddingVertical: 48, paddingHorizontal: space.xl },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
   errorBanner: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md, borderWidth: 1, marginBottom: space.md },

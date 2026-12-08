@@ -226,5 +226,5 @@ export function useAuth(): AuthState {
   return ctx;
 }
 
-const SUPERVISOR_ROLES = new Set(['OWNER', 'TEAM_MANAGER', 'OPERATIONS_MANAGER', 'OFFICE_ADMIN', 'SALES_MANAGER']);
+const SUPERVISOR_ROLES = new Set(['OWNER', 'TEAM_MANAGER', 'OPERATIONS_MANAGER', 'HR_MANAGER', 'OFFICE_ADMIN', 'SALES_MANAGER']);
 export const isSupervisor = (u: SessionUser | null) => !!u && SUPERVISOR_ROLES.has(u.role);

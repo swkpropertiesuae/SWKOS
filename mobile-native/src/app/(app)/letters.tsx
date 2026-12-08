@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, FlatList, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, Row, success, Txt } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -30,6 +31,7 @@ interface Template {
 /** Letter studio: drafts sync with the web Word & Letter Studio; any letter exports as a branded PDF. */
 export default function Letters() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { data, error, reload, mutate } = useApi<{ docs: Doc[]; templates: Template[] }>('/utilities/word-studio');
   const [composing, setComposing] = useState(false);
   const [title, setTitle] = useState('');
@@ -62,22 +64,27 @@ export default function Letters() {
 
   if (composing) {
     return (
-      <View style={{ flex: 1, backgroundColor: t.bg, padding: space.xl, gap: space.lg }}>
-        <Row style={{ gap: space.sm }}>
-          <Chip label="English" selected={locale === 'en'} onPress={() => setLocale('en')} />
-          <Chip label="Arabic" selected={locale === 'ar'} onPress={() => setLocale('ar')} />
-        </Row>
-        <Field label="Title" value={title} onChangeText={setTitle} maxLength={200} />
-        <Field label="Letter" value={body} onChangeText={setBody} multiline maxLength={40000} style={{ minHeight: 220 }} />
-        <Row style={{ gap: space.md }}>
-          <Button title="Cancel" kind="secondary" style={{ flex: 1 }} onPress={() => setComposing(false)} />
-          <Button title="PDF" kind="secondary" style={{ flex: 1 }} disabled={!body.trim()} onPress={() => void shareTextAsPdf(title || 'Letter', body, locale === 'ar')} />
-          <Button title="Save" style={{ flex: 1.3 }} loading={busy} disabled={!title.trim() || !body.trim()} onPress={save} />
-        </Row>
-        <Txt variant="caption" tone="faint">
-          Saved letters go to owners for the corporate seal, like on the web studio.
-        </Txt>
-      </View>
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(40, insets.bottom + space.xl) }}
+          keyboardShouldPersistTaps="handled">
+          <Row style={{ gap: space.sm }}>
+            <Chip label="English" selected={locale === 'en'} onPress={() => setLocale('en')} />
+            <Chip label="Arabic" selected={locale === 'ar'} onPress={() => setLocale('ar')} />
+          </Row>
+          <Field label="Title" value={title} onChangeText={setTitle} maxLength={200} />
+          <Field label="Letter" value={body} onChangeText={setBody} multiline maxLength={40000} style={{ minHeight: 200 }} />
+          <Row style={{ gap: space.sm }}>
+            <Button small title="Cancel" kind="secondary" style={{ flex: 1, paddingHorizontal: space.md }} onPress={() => setComposing(false)} />
+            <Button small title="PDF" kind="secondary" style={{ flex: 1, paddingHorizontal: space.md }} disabled={!body.trim()} onPress={() => void shareTextAsPdf(title || 'Letter', body, locale === 'ar')} />
+            <Button small title="Save" style={{ flex: 1.2, paddingHorizontal: space.md }} loading={busy} disabled={!title.trim() || !body.trim()} onPress={save} />
+          </Row>
+          <Txt variant="caption" tone="faint">
+            Saved letters go to owners for the corporate seal, like on the web studio.
+          </Txt>
+        </ScrollView>
+      </KeyboardAvoidingView>
     );
   }
 

@@ -331,7 +331,7 @@ export function PublicListing() {
     return (
       <div className="grid min-h-screen place-items-center p-6 text-center" style={pageBg}>
         <div className="max-w-md rounded-2xl border border-[#d5e3ee] bg-white p-10 shadow-xl">
-          <img src={BRAND.appIcon} alt="SWK Properties" className="mx-auto h-20 w-20 rounded-2xl shadow-md mb-4" />
+          <img src={BRAND.appIcon} alt="SWK Properties" className="mx-auto h-20 w-20 object-contain drop-shadow-[0_10px_20px_rgba(6,20,40,0.4)] mb-4" />
           <h1 className="m-0 text-2xl font-bold text-[#0B1E2E]">Brochure Link Unavailable</h1>
           <p className="mt-2 text-sm text-[#4a5568]">{err}</p>
           <a className="btn green mt-5 no-underline" href="https://www.swkpropertiesuae.com">Visit SWK Properties Dubai</a>
@@ -344,7 +344,7 @@ export function PublicListing() {
     return (
       <div className="grid min-h-screen place-items-center bg-[#0B1E2E] text-white">
         <div className="text-center">
-          <img src={BRAND.appIcon} alt="" className="mx-auto h-20 w-20 rounded-2xl shadow-lg mb-4 animate-pulse" />
+          <img src={BRAND.appIcon} alt="" className="mx-auto h-20 w-20 object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)] mb-4 animate-pulse" />
           <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#7bb5db]">PREPARING SWK LUXURY BROCHURE…</div>
         </div>
       </div>

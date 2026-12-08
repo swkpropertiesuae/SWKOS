@@ -2,8 +2,9 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
@@ -73,12 +74,12 @@ export default function CheckIn() {
     setState({ kind: 'scan' });
   };
 
+  const geofenceLocked = Boolean(office.branch?.geofence_lock_enabled && office.inside === false);
+
   return (
     <View style={{ flex: 1, backgroundColor: INK }}>
-      {mode === 'scan_reception' &&
-      permission?.granted &&
-      state.kind === 'scan' &&
-      !(office.branch?.geofence_lock_enabled && office.inside === false) ? (
+      <StatusBar style="light" />
+      {mode === 'scan_reception' && permission?.granted && state.kind === 'scan' && !geofenceLocked ? (
         <CameraView
           style={StyleSheet.absoluteFill}
           facing="back"
@@ -113,7 +114,9 @@ export default function CheckIn() {
               key={id}
               onPress={() => setMode(id)}
               style={[styles.modeBtn, active && { backgroundColor: Brand.gold }]}>
-              <Text style={[styles.modeBtnText, { color: active ? INK : '#E5E7EB' }]}>{label}</Text>
+              <Text style={[styles.modeBtnText, { color: active ? INK : '#E5E7EB' }]} numberOfLines={1}>
+                {label}
+              </Text>
             </Pressable>
           );
         })}
@@ -136,21 +139,24 @@ export default function CheckIn() {
         </Txt>
       </View>
 
-      <View style={styles.center}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.center, { paddingBottom: Math.max(space.xl, insets.bottom + space.xl) }]}
+        showsVerticalScrollIndicator={false}>
         {mode === 'my_badge' ? (
           <View style={styles.panel}>
-            <Txt variant="label" style={{ color: Brand.goldGleam }}>
+            <Txt variant="label" style={{ color: Brand.goldGleam, textAlign: 'center' }}>
               SIGNED RECEPTION ATTENDANCE BADGE
             </Txt>
-            <Txt variant="h2" tone="heroText">
+            <Txt variant="h2" tone="heroText" style={{ textAlign: 'center' }}>
               {user?.name}
             </Txt>
-            <Txt variant="caption" tone="heroMuted">
+            <Txt variant="caption" tone="heroMuted" style={{ textAlign: 'center' }}>
               {user?.empCode} · {user?.designation}
             </Txt>
             <View style={styles.qrBox}>
               {badgeQr ? (
-                <Image source={{ uri: badgeQr }} style={{ width: 210, height: 210 }} contentFit="contain" />
+                <Image source={{ uri: badgeQr }} style={{ width: 200, height: 200 }} contentFit="contain" />
               ) : (
                 <Txt variant="caption" style={{ color: INK }}>
                   Loading signed badge…
@@ -171,6 +177,17 @@ export default function CheckIn() {
               Scan the live 20-second QR on the Al Saqr 25th Floor reception screen to check in.
             </Txt>
             <Button title="Allow camera" kind="gold" onPress={requestPermission} style={{ alignSelf: 'stretch' }} />
+          </View>
+        ) : geofenceLocked ? (
+          <View style={styles.panel}>
+            <Icon name="pin" size={44} color="#ff8a80" />
+            <Txt variant="h2" tone="heroText" style={{ textAlign: 'center' }}>
+              Outside Office Geofence
+            </Txt>
+            <Txt tone="heroMuted" style={{ textAlign: 'center' }}>
+              Move within {office.branch?.geofence_radius_m ?? 150}m of {office.branch?.name ?? 'Al Saqr Business Tower'} to unlock the reception QR scanner.
+            </Txt>
+            <Button title="Show My Staff Badge" kind="gold" onPress={() => setMode('my_badge')} style={{ alignSelf: 'stretch' }} />
           </View>
         ) : state.kind === 'scan' ? (
           <>
@@ -204,7 +221,7 @@ export default function CheckIn() {
             <Button title="Scan again" kind="gold" onPress={retry} style={{ alignSelf: 'stretch' }} />
           </View>
         )}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -238,7 +255,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(7,14,26,0.78)',
   },
   glass: { backgroundColor: 'rgba(255,255,255,0.14)', borderColor: 'transparent' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
+  center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
   frame: { width: 250, height: 250, borderRadius: radius.xl, borderWidth: 3, borderColor: Brand.gold },
   hint: {
     marginTop: space.xl,

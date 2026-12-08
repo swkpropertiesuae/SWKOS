@@ -208,11 +208,11 @@ export default function PipelinePage() {
         subtitle={DEPTS.find((d) => d.key === dept)?.hint || 'Track every Off-Plan, Secondary, and Leasing transaction from Inventory to Commission Split.'}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-full border border-[var(--bw-line-strong)] p-0.5 bg-[var(--bw-card)] text-xs font-bold">
+            <div className="inline-flex max-w-full flex-wrap rounded-full border border-[var(--bw-line-strong)] p-0.5 bg-[var(--bw-card)] text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setView('board')}
-                className={`px-3 py-1.5 rounded-full border-0 cursor-pointer transition inline-flex items-center gap-1 ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-full border-0 cursor-pointer transition inline-flex items-center gap-1 whitespace-nowrap ${
                   view === 'board' ? 'bg-[#061428] text-[#b8d8f4]' : 'bg-transparent text-[var(--bw-ink)]'
                 }`}
               >
@@ -221,7 +221,7 @@ export default function PipelinePage() {
               <button
                 type="button"
                 onClick={() => setView('table')}
-                className={`px-3 py-1.5 rounded-full border-0 cursor-pointer transition inline-flex items-center gap-1 ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-full border-0 cursor-pointer transition inline-flex items-center gap-1 whitespace-nowrap ${
                   view === 'table' ? 'bg-[#061428] text-[#b8d8f4]' : 'bg-transparent text-[var(--bw-ink)]'
                 }`}
               >

@@ -45,7 +45,7 @@ export function ProfileView({ showHeader }: { showHeader: boolean }) {
     ]);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 120 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: showHeader ? space.xxl + space.lg : 64 }}>
       {showHeader ? <ScreenHeader subtitle="Account" title="Me" /> : null}
       <View style={{ paddingHorizontal: space.xl, paddingTop: showHeader ? 0 : space.lg }}>
         <Card>
@@ -99,13 +99,13 @@ export function ProfileView({ showHeader }: { showHeader: boolean }) {
 
         <SectionHeader title="SWK office" />
         <Card padded={false}>
-          <ListRow left={<IconBubble name="call" color={t.primary} />} title={COMPANY.phone} subtitle={COMPANY.hours} onPress={() => Linking.openURL(COMPANY.phoneHref)} />
+          <ListRow left={<IconBubble name="call" color={t.primary} />} title={COMPANY.phone} subtitle={COMPANY.hours} onPress={() => void Linking.openURL(COMPANY.phoneHref).catch(() => {})} />
           <Divider inset={64} />
-          <ListRow left={<IconBubble name="chat" color={t.success} />} title="WhatsApp office" onPress={() => Linking.openURL(`https://wa.me/${COMPANY.whatsapp}`)} />
+          <ListRow left={<IconBubble name="chat" color={t.success} />} title="WhatsApp office" onPress={() => void Linking.openURL(`https://wa.me/${COMPANY.whatsapp}`).catch(() => {})} />
           <Divider inset={64} />
-          <ListRow left={<IconBubble name="mail" color={t.info} />} title={COMPANY.supportEmail} onPress={() => Linking.openURL(`mailto:${COMPANY.supportEmail}`)} />
+          <ListRow left={<IconBubble name="mail" color={t.info} />} title={COMPANY.supportEmail} onPress={() => void Linking.openURL(`mailto:${COMPANY.supportEmail}`).catch(() => {})} />
           <Divider inset={64} />
-          <ListRow left={<IconBubble name="globe" color={t.accent} />} title="Open full SWK OS" subtitle="Reports, HR, finance and studio" onPress={() => Linking.openURL(`${getActiveApiBaseUrl()}/home`)} />
+          <ListRow left={<IconBubble name="globe" color={t.accent} />} title="Open full SWK OS" subtitle="Reports, HR, finance and studio" onPress={() => void Linking.openURL(`${getActiveApiBaseUrl()}/home`).catch(() => {})} />
         </Card>
 
         <Card padded={false} style={{ marginTop: space.xxl }}>

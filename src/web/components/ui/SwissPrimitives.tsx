@@ -200,7 +200,7 @@ export function SwissHeroHeader({
           )}
         </div>
         {actions && (
-          <div className="flex flex-wrap items-center gap-2 shrink-0 no-print">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full no-print">
             {actions}
           </div>
         )}

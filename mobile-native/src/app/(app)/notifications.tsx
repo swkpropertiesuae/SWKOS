@@ -5,6 +5,7 @@ import { FlatList, Platform, Pressable, RefreshControl, StyleSheet, Text, View }
 
 import { Badge, Button, Card, EmptyState, ErrorBanner, IconBubble, Row, success, Txt } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { timeAgo } from '@/lib/format';
 import {
   mapWebHrefToNativeRoute,
@@ -19,6 +20,7 @@ type FilterTab = 'all' | 'unread' | 'urgent';
 
 export default function NotificationsScreen() {
   const t = useTheme();
+  const { user } = useAuth();
   const { data, error, refreshing, refresh, reload, mutate } = useApi<{ notifications: NotificationItem[] }>('/notifications');
   const [filter, setFilter] = useState<FilterTab>('all');
   const [pushStatus, setPushStatus] = useState('Checking push permissions…');
@@ -45,7 +47,7 @@ export default function NotificationsScreen() {
         await Notifications.setBadgeCountAsync(Math.max(0, unreadCount - 1)).catch(() => {});
       }
     }
-    const target = mapWebHrefToNativeRoute(n.href);
+    const target = mapWebHrefToNativeRoute(n.href, { isOwner: !!user?.isOwner });
     if (target !== '/notifications') router.push(target as never);
   };
 
@@ -151,7 +153,7 @@ export default function NotificationsScreen() {
       ListEmptyComponent={data ? <EmptyState icon="bell" title="You're all caught up" /> : undefined}
       renderItem={({ item: n }) => {
         const c = n.severity === 'critical' ? t.alertAccent : n.severity === 'warning' ? t.warning : t.info;
-        const target = mapWebHrefToNativeRoute(n.href);
+        const target = mapWebHrefToNativeRoute(n.href, { isOwner: !!user?.isOwner });
         const canOpen = target !== '/notifications';
         const unreadBg = !n.is_read
           ? n.severity === 'critical'

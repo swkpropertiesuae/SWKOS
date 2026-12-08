@@ -543,7 +543,7 @@ export function Login() {
                   <img
                     src={BRAND.appIcon}
                     alt="SWK Properties Emblem"
-                    className="size-14 shrink-0 rounded-[16px] object-cover shadow-[0_12px_24px_-10px_rgba(6,20,40,0.62)]"
+                    className="size-16 shrink-0 object-contain drop-shadow-[0_10px_18px_rgba(6,20,40,0.45)]"
                   />
 
                   <div className="min-w-0 space-y-1">

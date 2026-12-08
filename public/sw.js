@@ -62,8 +62,8 @@ self.addEventListener('push', event => {
   const options = {
     body: data.body || '',
     tag: data.tag || 'swk-os',
-    icon: '/android-chrome-192x192.png?v=swk-brand-v10',
-    badge: '/favicon-96x96.png?v=swk-brand-v10',
+    icon: '/android-chrome-192x192.png?v=swk-brand-v11',
+    badge: '/favicon-96x96.png?v=swk-brand-v11',
     renotify: true,
     data: {
       url: data.url || '/home',

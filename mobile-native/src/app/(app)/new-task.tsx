@@ -1,7 +1,8 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Avatar, Button, Card, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
@@ -29,6 +30,7 @@ function fmtBytes(n?: number | null): string {
 
 export default function NewTask() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { assignee, caseId, caseLabel } = useLocalSearchParams<{ assignee?: string; caseId?: string; caseLabel?: string }>();
   const { user } = useAuth();
   const canAssign = isSupervisor(user);
@@ -105,141 +107,143 @@ export default function NewTask() {
   const targetName = team.find((m) => m.userId === to)?.name ?? user?.name ?? 'Me';
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, gap: space.lg, paddingBottom: 64 }}
-      keyboardShouldPersistTaps="handled">
-      <View>
-        <Txt variant="title">Assign a task</Txt>
-        {caseLabel ? <Txt tone="muted">For {caseLabel}</Txt> : <Txt variant="caption" tone="muted">Synced live across Web Home, Dashboard &amp; Mobile.</Txt>}
-      </View>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, gap: space.lg, paddingBottom: Math.max(64, insets.bottom + 48) }}
+        keyboardShouldPersistTaps="handled">
+        <View>
+          <Txt variant="title">Assign a task</Txt>
+          {caseLabel ? <Txt tone="muted">For {caseLabel}</Txt> : <Txt variant="caption" tone="muted">Synced live across Web Home, Dashboard &amp; Mobile.</Txt>}
+        </View>
 
-      <Field
-        label="What needs doing"
-        value={title}
-        onChangeText={setTitle}
-        placeholder="e.g. Chase salary certificate from client"
-        autoFocus
-        maxLength={200}
-      />
+        <Field
+          label="What needs doing"
+          value={title}
+          onChangeText={setTitle}
+          placeholder="e.g. Chase salary certificate from client"
+          autoFocus
+          maxLength={200}
+        />
 
-      <View style={{ gap: space.sm }}>
-        <Txt variant="field">
-          Priority
-        </Txt>
-        <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
-          {PRIORITIES.map((p) => (
-            <Chip
-              key={p}
-              label={p}
-              selected={priority === p}
-              color={p === 'Critical' ? t.danger : p === 'High' ? t.warning : undefined}
-              onPress={() => setPriority(p)}
-            />
-          ))}
-        </Row>
-      </View>
-
-      <View style={{ gap: space.sm }}>
-        <Txt variant="field">
-          Due
-        </Txt>
-        <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
-          {dueOptions.map(([label, value]) => (
-            <Chip key={label} label={label} selected={due === value} onPress={() => setDue(value)} />
-          ))}
-        </Row>
-      </View>
-
-      {canAssign && team.length ? (
         <View style={{ gap: space.sm }}>
           <Txt variant="field">
-            Assign to
+            Priority
           </Txt>
           <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
-            {team.map((m) => (
+            {PRIORITIES.map((p) => (
               <Chip
-                key={m.userId}
-                label={m.userId === user?.id ? 'Me' : m.name.split(' ')[0]}
-                selected={to === m.userId}
-                onPress={() => setTo(m.userId)}
+                key={p}
+                label={p}
+                selected={priority === p}
+                color={p === 'Critical' ? t.danger : p === 'High' ? t.warning : undefined}
+                onPress={() => setPriority(p)}
               />
             ))}
           </Row>
-          {to && to !== user?.id ? (
-            <Row>
-              <Avatar size={24} name={team.find((m) => m.userId === to)?.name} url={team.find((m) => m.userId === to)?.avatarUrl} />
-              <Txt variant="caption" tone="muted">
-                From {user?.name?.split(' ')[0]} → to {targetName}
-              </Txt>
+        </View>
+
+        <View style={{ gap: space.sm }}>
+          <Txt variant="field">
+            Due
+          </Txt>
+          <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+            {dueOptions.map(([label, value]) => (
+              <Chip key={label} label={label} selected={due === value} onPress={() => setDue(value)} />
+            ))}
+          </Row>
+        </View>
+
+        {canAssign && team.length ? (
+          <View style={{ gap: space.sm }}>
+            <Txt variant="field">
+              Assign to
+            </Txt>
+            <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+              {team.map((m) => (
+                <Chip
+                  key={m.userId}
+                  label={m.userId === user?.id ? 'Me' : m.name.split(' ')[0]}
+                  selected={to === m.userId}
+                  onPress={() => setTo(m.userId)}
+                />
+              ))}
             </Row>
+            {to && to !== user?.id ? (
+              <Row>
+                <Avatar size={24} name={team.find((m) => m.userId === to)?.name} url={team.find((m) => m.userId === to)?.avatarUrl} />
+                <Txt variant="caption" tone="muted" style={{ flex: 1 }}>
+                  From {user?.name?.split(' ')[0]} → to {targetName}
+                </Txt>
+              </Row>
+            ) : null}
+          </View>
+        ) : null}
+
+        <Field label="Notes (optional)" value={description} onChangeText={setDescription} multiline maxLength={2000} />
+
+        {/* All-Format File Attachments (PDF, Images, Office, Audio, Video, ZIP, etc.) */}
+        <View style={{ gap: space.sm }}>
+          <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: space.sm }}>
+            <Txt variant="field" style={{ flex: 1, minWidth: 180 }}>
+              Attachments (all formats · up to 25 MB)
+            </Txt>
+            {files.length > 0 ? (
+              <Txt variant="caption" tone="primary" style={{ flexShrink: 0 }}>
+                {files.length} selected
+              </Txt>
+            ) : null}
+          </Row>
+          <Button title="Attach files (any format)" icon="paperclip" kind="secondary" small onPress={pickFiles} />
+          {files.length > 0 ? (
+            <Card padded={false}>
+              {files.map((f, idx) => (
+                <Row
+                  key={`${f.name}-${idx}`}
+                  style={{
+                    paddingHorizontal: space.md,
+                    paddingVertical: space.sm,
+                    borderTopWidth: idx ? 1 : 0,
+                    borderColor: t.border,
+                  }}>
+                  <Icon name="doc" size={16} color={t.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Txt variant="caption" numberOfLines={1} style={{ fontWeight: '600' }}>
+                      {f.name}
+                    </Txt>
+                    {f.size ? (
+                      <Txt variant="caption" tone="faint" style={{ fontSize: 11 }}>
+                        {fmtBytes(f.size)}
+                      </Txt>
+                    ) : null}
+                  </View>
+                  <Pressable
+                    onPress={() => removeFile(idx)}
+                    hitSlop={10}
+                    accessibilityLabel={`Remove ${f.name}`}
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: radius.pill,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: t.surfaceAlt,
+                    }}>
+                    <Icon name="close" size={13} color={t.textMuted} />
+                  </Pressable>
+                </Row>
+              ))}
+            </Card>
           ) : null}
         </View>
-      ) : null}
 
-      <Field label="Notes (optional)" value={description} onChangeText={setDescription} multiline maxLength={2000} />
-
-      {/* All-Format File Attachments (PDF, Images, Office, Audio, Video, ZIP, etc.) */}
-      <View style={{ gap: space.sm }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Txt variant="field">
-            Attachments (all formats · up to 25 MB)
-          </Txt>
-          {files.length > 0 ? (
-            <Txt variant="caption" tone="primary">
-              {files.length} selected
-            </Txt>
-          ) : null}
-        </Row>
-        <Button title="Attach files (any format)" icon="paperclip" kind="secondary" small onPress={pickFiles} />
-        {files.length > 0 ? (
-          <Card padded={false}>
-            {files.map((f, idx) => (
-              <Row
-                key={`${f.name}-${idx}`}
-                style={{
-                  paddingHorizontal: space.md,
-                  paddingVertical: space.sm,
-                  borderTopWidth: idx ? 1 : 0,
-                  borderColor: t.border,
-                }}>
-                <Icon name="doc" size={16} color={t.primary} />
-                <View style={{ flex: 1 }}>
-                  <Txt variant="caption" numberOfLines={1} style={{ fontWeight: '600' }}>
-                    {f.name}
-                  </Txt>
-                  {f.size ? (
-                    <Txt variant="caption" tone="faint" style={{ fontSize: 11 }}>
-                      {fmtBytes(f.size)}
-                    </Txt>
-                  ) : null}
-                </View>
-                <Pressable
-                  onPress={() => removeFile(idx)}
-                  hitSlop={10}
-                  accessibilityLabel={`Remove ${f.name}`}
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: radius.pill,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: t.surfaceAlt,
-                  }}>
-                  <Icon name="close" size={13} color={t.textMuted} />
-                </Pressable>
-              </Row>
-            ))}
-          </Card>
-        ) : null}
-      </View>
-
-      <Button
-        title={files.length > 0 ? `Assign task & upload ${files.length} file${files.length === 1 ? '' : 's'}` : 'Assign task'}
-        loading={busy}
-        disabled={!title.trim()}
-        onPress={save}
-      />
-    </ScrollView>
+        <Button
+          title={files.length > 0 ? `Assign task & upload ${files.length} file${files.length === 1 ? '' : 's'}` : 'Assign task'}
+          loading={busy}
+          disabled={!title.trim()}
+          onPress={save}
+        />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

@@ -138,7 +138,7 @@ export default function SidebarPage() {
               <input
                 value={q}
                 onChange={e => setQ(e.target.value)}
-                placeholder="Search pages or sections…"
+                placeholder="Search pages…"
                 aria-label="Filter sidebar pages"
                 className="h-10 sm:h-9 w-full rounded-full border border-[var(--bw-line-strong)] bg-[var(--bw-soft)] ps-9 pe-8 text-[16px] sm:text-xs text-[var(--bw-ink)] outline-none focus:border-[var(--bw-primary)]"
               />
@@ -166,7 +166,7 @@ export default function SidebarPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
           <Link to="/dashboard" className="bw-shine-green rounded-2xl px-3.5 py-2.5 no-underline block text-white">
             <div className="flex items-center justify-between gap-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-100">
-              <span className="truncate">Ongoing / In Process</span>
+              <span className="truncate">Ongoing</span>
               <CheckCircle2 size={13} className="shrink-0" />
             </div>
             <div className="font-display font-mono-num text-xl font-extrabold text-white mt-0.5">
@@ -195,7 +195,7 @@ export default function SidebarPage() {
             to="/pipeline"
             className="rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-soft)] px-3.5 py-2.5 no-underline block text-[var(--bw-ink)]"
           >
-            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--bw-primary)] truncate">Active Deals</div>
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#144272] dark:text-[#7dd3fc] truncate">Active Deals</div>
             <div className="font-display font-mono-num text-xl font-extrabold mt-0.5 text-[var(--bw-ink)]">{pulse.openDealsCount}</div>
           </Link>
 
@@ -203,7 +203,7 @@ export default function SidebarPage() {
             to="/home#assigned-tasks"
             className="rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-soft)] px-3.5 py-2.5 no-underline block text-[var(--bw-ink)]"
           >
-            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--bw-gold-deep)] dark:text-[var(--bw-gold)] truncate">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#144272] dark:text-[#9ec5e6] truncate">
               Assigned Tasks
             </div>
             <div className="font-display font-mono-num text-xl font-extrabold mt-0.5 text-[var(--bw-ink)]">{pulse.openTasksCount}</div>

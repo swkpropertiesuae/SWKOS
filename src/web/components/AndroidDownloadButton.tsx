@@ -56,7 +56,7 @@ export default function AndroidDownloadButton({ className = '' }: { className?: 
             aria-live="polite"
             className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-5 bg-black text-white"
           >
-            <img src={BRAND.appIcon} alt="" className="size-20 rounded-[22px] animate-pulse" />
+            <img src={BRAND.appIcon} alt="" className="size-24 object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.7)] animate-pulse" />
             <div className="text-[15px] font-semibold tracking-tight">Preparing SWK OS for Android…</div>
             <div className="h-1.5 w-56 overflow-hidden rounded-full bg-white/15">
               <div className="h-full rounded-full bg-white transition-[width] duration-200" style={{ width: `${Math.max(pct, 4)}%` }} />

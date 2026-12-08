@@ -2,7 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
 import { TaskRow } from '@/components/task-row';
-import { Avatar, Badge, Button, Card, Divider, EmptyState, Row, SectionHeader, Txt } from '@/components/ui';
+import { Avatar, Badge, Button, Card, Divider, EmptyState, ErrorBanner, Row, SectionHeader, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { dmChannel } from '@/lib/channels';
 import { space, useTheme } from '@/lib/theme';
@@ -13,9 +13,18 @@ export default function StaffDetail() {
   const t = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
-  const { data, mutate } = useApi<DashboardOverview>('/dashboard/overview');
+  const { data, error, reload, mutate } = useApi<DashboardOverview>('/dashboard/overview');
   const m = data?.teamTaskSummary.find((x) => x.userId === id);
-  if (!m || !data) return <EmptyState icon="team" title="Loading…" />;
+  if (!m || !data) {
+    if (error && !data) {
+      return (
+        <View style={{ flex: 1, backgroundColor: t.bg, padding: space.xl }}>
+          <ErrorBanner message={error.message} onRetry={reload} />
+        </View>
+      );
+    }
+    return <EmptyState icon="team" title={data ? 'Team member not found' : 'Loading…'} />;
+  }
 
   const tasks = data.teamTasks.filter((x) => x.assigned_to === id);
   const open = tasks.filter((x) => x.status !== 'Done');
@@ -34,17 +43,22 @@ export default function StaffDetail() {
         <Badge label={m.checkedInToday ? 'In office today' : 'Not checked in'} tone={m.checkedInToday ? 'success' : 'neutral'} style={{ alignSelf: 'center' }} />
       </View>
 
-      <Row style={{ gap: space.md, marginTop: space.xl }}>
+      <Row style={{ gap: space.sm, marginTop: space.xl }}>
         {id !== user?.id ? (
           <Button
             title="Message"
             icon="chat"
             kind="secondary"
-            style={{ flex: 1 }}
+            style={{ flex: 1, paddingHorizontal: space.md }}
             onPress={() => user && router.push({ pathname: '/thread/[channel]', params: { channel: dmChannel(user.id, id), title: m.name } })}
           />
         ) : null}
-        <Button title="Assign task" icon="plus" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/new-task', params: { assignee: id } })} />
+        <Button
+          title="Assign task"
+          icon="plus"
+          style={{ flex: 1, paddingHorizontal: space.md }}
+          onPress={() => router.push({ pathname: '/new-task', params: { assignee: id } })}
+        />
       </Row>
 
       <Row style={{ gap: space.md, marginTop: space.lg }}>

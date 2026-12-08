@@ -444,14 +444,17 @@ export const CALCULATORS: CalcDef[] = [
       { key: 'amount', label: 'Amount in AED', kind: 'num', def: 2_500_000 },
       { key: 'usdRate', label: 'AED per USD (peg)', kind: 'num', def: 3.6725 },
     ],
-    compute: (v: V) => ({
-      headline: { label: 'USD (CBUAE peg)', value: `USD ${Math.round(v.amount / v.usdRate).toLocaleString('en-US')}` },
-      rows: AED_FX_RATES.filter((f) => f.code !== 'USD').map((f) => ({
-        label: f.name,
-        value: `${f.code} ${Math.round(v.amount * f.perAed).toLocaleString('en-US')}`,
-      })),
-      note: 'Non-USD rates are indicative reference rates from SWK OS, not live market quotes.',
-    }),
+    compute: (v: V) => {
+      const rate = v.usdRate > 0 ? v.usdRate : 3.6725;
+      return {
+        headline: { label: 'USD (CBUAE peg)', value: `USD ${Math.round(v.amount / rate).toLocaleString('en-US')}` },
+        rows: AED_FX_RATES.filter((f) => f.code !== 'USD').map((f) => ({
+          label: f.name,
+          value: `${f.code} ${Math.round(v.amount * f.perAed).toLocaleString('en-US')}`,
+        })),
+        note: 'Non-USD rates are indicative reference rates from SWK OS, not live market quotes.',
+      };
+    },
   },
   {
     id: 'area',

@@ -11,30 +11,39 @@ export const aed = (n: number | null | undefined, compact = true) =>
 
 export function timeAgo(iso: string | null | undefined): string {
   if (!iso) return '';
-  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  const diff = (Date.now() - dt.getTime()) / 1000;
   if (diff < 60) return 'just now';
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
   if (diff < 7 * 86400) return `${Math.floor(diff / 86400)}d ago`;
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
 const dubaiDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(d);
 export const todayDubai = () => dubaiDay(new Date());
 
-/** "Today" / "Tomorrow" / "Overdue · 3 Mar" for a YYYY-MM-DD due date. */
-export function dueLabel(date: string): { text: string; overdue: boolean; today: boolean } {
+/** "Today" / "Tomorrow" / "Overdue · 3 Mar" for a YYYY-MM-DD (or ISO) due date. */
+export function dueLabel(date: string | null | undefined): { text: string; overdue: boolean; today: boolean } {
+  const day = String(date || '').trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { text: 'No due date', overdue: false, today: false };
+  const parsed = new Date(`${day}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return { text: 'No due date', overdue: false, today: false };
   const today = todayDubai();
   const tomorrow = dubaiDay(new Date(Date.now() + 86400000));
-  const pretty = new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  if (date === today) return { text: 'Today', overdue: false, today: true };
-  if (date === tomorrow) return { text: 'Tomorrow', overdue: false, today: false };
-  if (date < today) return { text: `Overdue · ${pretty}`, overdue: true, today: false };
+  const pretty = parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (day === today) return { text: 'Today', overdue: false, today: true };
+  if (day === tomorrow) return { text: 'Tomorrow', overdue: false, today: false };
+  if (day < today) return { text: `Overdue · ${pretty}`, overdue: true, today: false };
   return { text: pretty, overdue: false, today: false };
 }
 
-export const eventTime = (iso: string) =>
-  new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const eventTime = (iso: string) => {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  return dt.toLocaleString('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
 
 export function greeting(): string {
   const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: 'numeric', hour12: false }).format(new Date()));

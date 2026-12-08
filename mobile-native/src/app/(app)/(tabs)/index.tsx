@@ -28,6 +28,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { aed, eventTime, firstName, greeting, humanize, timeAgo } from '@/lib/format';
 import { mapWebHrefToNativeRoute } from '@/lib/notifications-engine';
+import { stageOf } from '@/lib/stages';
 import { Brand, radius, space, useTheme } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
 import { syncAlarmNotifications } from '@/lib/office';
@@ -90,7 +91,6 @@ export default function Home() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: t.bg }}
-      contentInsetAdjustmentBehavior="never"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}>
       <ScreenHeader
         subtitle={`${greeting()} · ${new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: 'numeric', month: 'short' })}`}
@@ -121,7 +121,7 @@ export default function Home() {
           </Row>
         }
       />
-      <View style={{ paddingHorizontal: space.xl, paddingBottom: 120 }}>
+      <View style={{ paddingHorizontal: space.xl, paddingBottom: space.xxl + space.lg }}>
         {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
         <SearchBar />
         <Suggestions items={suggestions} />
@@ -182,7 +182,7 @@ function Hero({ eyebrow, value, caption, chips }: { eyebrow: string; value: stri
 function OwnerHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTask: (t: Task) => void; onMarkRead: (id?: string) => void }) {
   const t = useTheme();
   const k = data.kpis;
-  const critical = data.teamTasks.filter((x) => x.status !== 'Done' && (x.priority === 'Critical' || x.due_date < data.todayDubai));
+  const critical = data.teamTasks.filter((x) => x.status !== 'Done' && (x.priority === 'Critical' || (!!x.due_date && x.due_date < data.todayDubai)));
   const maxStage = Math.max(1, ...data.stageCounts.map((s) => s.count));
   const nameOf = (id: string) => data.teamTaskSummary.find((m) => m.userId === id)?.name.split(' ')[0];
 
@@ -254,7 +254,7 @@ function OwnerHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTa
               {s.shortLabel.replace(/^\d+\s/, '')}
             </Txt>
             <View style={{ flex: 1, minWidth: 44, height: 10, borderRadius: 5, backgroundColor: t.surfaceAlt, overflow: 'hidden' }}>
-              <View style={{ width: `${(s.count / maxStage) * 100}%`, minWidth: s.count ? 6 : 0, height: 10, borderRadius: 5, backgroundColor: s.accentHex }} />
+              <View style={{ width: `${(s.count / maxStage) * 100}%`, minWidth: s.count ? 6 : 0, height: 10, borderRadius: 5, backgroundColor: stageOf(s.code).accentHex || s.accentHex }} />
             </View>
             <Txt variant="bodyStrong" style={{ width: 26, textAlign: 'right' }}>
               {s.count}
@@ -301,7 +301,7 @@ function StaffHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTa
   const t = useTheme();
   const { user } = useAuth();
   const me = data.teamTaskSummary.find((m) => m.userId === user?.id);
-  const todays = data.myTasks.filter((x) => x.due_date <= data.todayDubai);
+  const todays = data.myTasks.filter((x) => !!x.due_date && x.due_date <= data.todayDubai);
   const done = todays.filter((x) => x.status === 'Done').length;
 
   return (
@@ -399,13 +399,14 @@ function Deadlines({ data }: { data: DashboardOverview }) {
 /** High-contrast Home Notifications & Briefings Card pinned right below the Hero for instant legibility. */
 function Alerts({ data, onMarkRead }: { data: DashboardOverview; onMarkRead: (id?: string) => void }) {
   const t = useTheme();
+  const { user } = useAuth();
   const unreadItems = data.criticalAlerts.filter((n) => !n.is_read);
   const visible = unreadItems.slice(0, 4);
   const hasUnread = unreadItems.length > 0;
 
   const openAlert = (n: NotificationItem) => {
     if (!n.is_read) onMarkRead(n.id);
-    const target = mapWebHrefToNativeRoute(n.href);
+    const target = mapWebHrefToNativeRoute(n.href, { isOwner: !!user?.isOwner });
     router.push((target || '/notifications') as never);
   };
 
@@ -489,27 +490,29 @@ type Suggestion = { icon: IconName; label: string; badge?: number; onPress: () =
 function SearchBar() {
   const t = useTheme();
   return (
-    <Pressable
-      onPress={() => router.push('/search')}
-      accessibilityRole="search"
-      accessibilityLabel="Search clients, deals and people"
-      style={({ pressed }) => [styles.search, { backgroundColor: t.surface, borderColor: t.border, opacity: pressed ? 0.85 : 1 }]}>
-      <Icon name="search" size={20} color={t.text} />
-      <Txt style={{ flex: 1, fontSize: 16, fontWeight: '600' }} numberOfLines={1}>
-        Search clients, deals
-      </Txt>
+    <View style={[styles.search, { backgroundColor: t.surface, borderColor: t.border }]}>
+      <Pressable
+        onPress={() => router.push('/search')}
+        accessibilityRole="search"
+        accessibilityLabel="Search clients, deals and people"
+        style={({ pressed }) => [styles.searchTrigger, { opacity: pressed ? 0.72 : 1 }]}>
+        <Icon name="search" size={20} color={t.text} />
+        <Txt style={{ flex: 1, fontSize: 16, fontWeight: '600' }} numberOfLines={1}>
+          Search clients, deals
+        </Txt>
+      </Pressable>
       <Pressable
         onPress={() => router.push('/utilities')}
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel="Utilities"
-        style={[styles.searchChip, { backgroundColor: t.surfaceAlt, borderColor: t.border }]}>
+        style={({ pressed }) => [styles.searchChip, { backgroundColor: t.surfaceAlt, borderColor: t.border, opacity: pressed ? 0.75 : 1 }]}>
         <Icon name="bolt" size={14} color={t.primary} />
         <Txt variant="caption" style={{ fontWeight: '700' }}>
           Tools
         </Txt>
       </Pressable>
-    </Pressable>
+    </View>
   );
 }
 
@@ -595,7 +598,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: 14,
   },
-  search: { flexDirection: 'row', alignItems: 'center', gap: space.md, height: 56, borderRadius: radius.pill, borderWidth: 1, paddingLeft: space.xl, paddingRight: 8 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 56, borderRadius: radius.pill, borderWidth: 1, paddingRight: 8 },
+  searchTrigger: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, height: '100%', paddingLeft: space.xl },
   searchChip: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 40, paddingHorizontal: 13, borderRadius: radius.pill, borderWidth: 1 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.lg, justifyContent: 'space-between' },
   tileWrap: { width: '23%', alignItems: 'center' },
@@ -646,8 +650,8 @@ function OfficeDesk() {
         />
         <Divider inset={64} />
         <ListRow
-          title={user?.role === 'OWNER' ? 'Warning register' : 'My warnings'}
-          subtitle={user?.role === 'OWNER' ? 'Issue warnings and track acknowledgement' : 'Read and acknowledge warnings issued to you'}
+          title={user?.isOwner ? 'Warning register' : 'My warnings'}
+          subtitle={user?.isOwner ? 'Issue warnings and track acknowledgement' : 'Read and acknowledge warnings issued to you'}
           left={<IconBubble name="flag" color={t.danger} />}
           onPress={() => router.push('/office/warnings')}
         />

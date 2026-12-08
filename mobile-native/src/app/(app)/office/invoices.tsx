@@ -28,30 +28,32 @@ export default function Invoices() {
       {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
       <Row style={{ gap: space.md }}>
         <View style={{ flex: 1 }}>
-          <KpiTile icon="money" label="Outstanding (issued)" value={aed(sum('Issued'))} />
+          <KpiTile icon="money" label="Outstanding" value={aed(sum('Issued'))} />
         </View>
         <View style={{ flex: 1 }}>
           <KpiTile icon="check" label="Paid" value={aed(sum('Paid'))} tone={t.success} />
         </View>
       </Row>
       {loading && !data ? <Skeleton height={200} /> : null}
-      <Card padded={false}>
-        {rows.length === 0 && data ? (
-          <EmptyState icon="doc" title="No invoices yet" />
-        ) : (
-          rows.map((r, i) => (
-            <View key={r.id}>
-              {i ? <Divider inset={space.lg} /> : null}
-              <ListRow
-                title={`${r.number} · ${r.client.company || r.client.name || '—'}`}
-                subtitle={`${r.kind} · ${r.issueDate} · ${r.currency} ${invoiceTotals(r.lines).total.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
-                right={<Badge label={r.status} tone={r.status === 'Paid' ? 'success' : r.status === 'Issued' ? 'info' : r.status === 'Cancelled' ? 'danger' : 'neutral'} />}
-                onPress={() => router.push({ pathname: '/office/invoice', params: { id: r.id } })}
-              />
-            </View>
-          ))
-        )}
-      </Card>
+      {data ? (
+        <Card padded={false}>
+          {rows.length === 0 ? (
+            <EmptyState icon="doc" title="No invoices yet" />
+          ) : (
+            rows.map((r, i) => (
+              <View key={r.id}>
+                {i ? <Divider inset={space.lg} /> : null}
+                <ListRow
+                  title={`${r.number} · ${r.client.company || r.client.name || '—'}`}
+                  subtitle={`${r.kind} · ${r.issueDate} · ${r.currency} ${invoiceTotals(r.lines).total.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+                  right={<Badge label={r.status} tone={r.status === 'Paid' ? 'success' : r.status === 'Issued' ? 'info' : r.status === 'Cancelled' ? 'danger' : 'neutral'} />}
+                  onPress={() => router.push({ pathname: '/office/invoice', params: { id: r.id } })}
+                />
+              </View>
+            ))
+          )}
+        </Card>
+      ) : null}
     </ScrollView>
   );
 }

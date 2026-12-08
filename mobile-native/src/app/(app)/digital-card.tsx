@@ -1,18 +1,19 @@
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
-import QRCode from 'qrcode';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Row, success, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { COMPANY } from '@/lib/config';
+import { buildQrSvgDataUri } from '@/lib/qr-svg';
 import { Brand, radius, space, useTheme } from '@/lib/theme';
 
 export default function DigitalCardScreen() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const [qrUri, setQrUri] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const fullName = user?.name || 'SWK Property Advisor';
@@ -33,21 +34,10 @@ export default function DigitalCardScreen() {
   ].join('\n');
   const shareText = `${fullName}\n${roleLabel} · ${COMPANY.legalName}\nPhone: ${phone}\nEmail: ${email}\n${COMPANY.website}`;
 
-  useEffect(() => {
-    let active = true;
-    QRCode.toDataURL(vcard, {
-      width: 280,
-      margin: 1,
-      color: { dark: '#061428', light: '#F4F7FB' },
-    })
-      .then((u) => {
-        if (active) setQrUri(u);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [vcard]);
+  const qr = useMemo(
+    () => buildQrSvgDataUri(vcard, { errorCorrectionLevel: 'M', darkColor: '#061428', lightColor: '#F4F7FB', margin: 1 }),
+    [vcard],
+  );
 
   const onShare = async () => {
     await Share.share({
@@ -67,12 +57,14 @@ export default function DigitalCardScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 60 }}>
+      contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(40, insets.bottom + space.xl) }}>
       {/* Corporate Midnight Navy & Glacial Chrome NFC Card Preview */}
       <View style={styles.luxuryCard}>
-        <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <View>
-            <Text style={styles.wordmark}>SWK PROPERTIES</Text>
+        <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: space.sm }}>
+          <View style={{ flex: 1, flexShrink: 1 }}>
+            <Text style={styles.wordmark} numberOfLines={1} adjustsFontSizeToFit>
+              SWK PROPERTIES
+            </Text>
             <Text style={styles.subWordmark}>REAL ESTATE BROKERAGE L.L.C · DUBAI</Text>
           </View>
           <View style={styles.badge}>
@@ -88,11 +80,11 @@ export default function DigitalCardScreen() {
         </View>
 
         <View style={styles.qrFrame}>
-          {qrUri ? (
-            <Image source={{ uri: qrUri }} style={{ width: 170, height: 170 }} contentFit="contain" />
+          {qr ? (
+            <Image source={{ uri: qr.uri }} style={{ width: 176, height: 176 }} contentFit="contain" accessibilityLabel={`vCard QR code for ${fullName}`} />
           ) : (
             <Txt variant="caption" style={{ color: '#061428' }}>
-              Generating QR…
+              QR unavailable
             </Txt>
           )}
         </View>
@@ -107,9 +99,9 @@ export default function DigitalCardScreen() {
       </View>
 
       <View style={{ gap: space.sm }}>
-        <Button title="Share Digital Card Link" icon="send" kind="primary" onPress={() => void onShare()} />
+        <Button title="Share Digital Card" icon="send" kind="primary" onPress={() => void onShare()} />
         <Button
-          title={copied ? 'Card URL Copied ✓' : 'Copy NFC Card URL'}
+          title={copied ? 'Contact Details Copied ✓' : 'Copy Contact Details'}
           icon="globe"
           kind="secondary"
           onPress={() => void onCopy()}
@@ -127,7 +119,7 @@ const styles = StyleSheet.create({
   luxuryCard: {
     backgroundColor: Brand.navy,
     borderRadius: 24,
-    padding: 24,
+    padding: 20,
     borderWidth: 1,
     borderColor: 'rgba(94, 158, 210, 0.42)',
     gap: 18,
@@ -139,19 +131,20 @@ const styles = StyleSheet.create({
   },
   wordmark: {
     color: '#ffffff',
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
-    letterSpacing: 3,
+    letterSpacing: 2.2,
   },
   subWordmark: {
     color: '#9ec5e6',
     fontSize: 9,
     fontWeight: '700',
-    letterSpacing: 1.5,
+    letterSpacing: 0.8,
     marginTop: 3,
   },
   badge: {
-    paddingHorizontal: 10,
+    flexShrink: 0,
+    paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: radius.pill,
     backgroundColor: 'rgba(94, 158, 210, 0.18)',
@@ -160,9 +153,9 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: '#dcebfb',
-    fontSize: 9.5,
+    fontSize: 9,
     fontWeight: '700',
-    letterSpacing: 1.2,
+    letterSpacing: 1,
   },
   chromeRule: {
     height: 1,

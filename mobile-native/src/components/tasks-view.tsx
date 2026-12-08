@@ -43,10 +43,11 @@ export function TasksView({ initialScope = 'mine', showHeader = true }: { initia
 
     const open = filtered.filter((x) => x.status !== 'Done');
     const done = filtered.filter((x) => x.status === 'Done');
+    const dueOf = (x: Task) => String(x.due_date || x.dueDate || '').trim().slice(0, 10);
     const groups = [
-      { title: 'Overdue', data: open.filter((x) => (x.due_date || x.dueDate || '') < today) },
-      { title: 'Today', data: open.filter((x) => (x.due_date || x.dueDate || '') === today) },
-      { title: 'Upcoming', data: open.filter((x) => (x.due_date || x.dueDate || '') > today) },
+      { title: 'Overdue', data: open.filter((x) => { const d = dueOf(x); return !!d && d < today; }) },
+      { title: 'Today', data: open.filter((x) => dueOf(x) === today) },
+      { title: 'Upcoming', data: open.filter((x) => { const d = dueOf(x); return !d || d > today; }) },
     ];
     if (filter === 'all' || filter === 'to-me' || filter === 'by-me') {
       if (done.length) groups.push({ title: 'Done', data: done.slice(0, 30) });
@@ -71,7 +72,7 @@ export function TasksView({ initialScope = 'mine', showHeader = true }: { initia
       keyExtractor={(x) => x.id}
       stickySectionHeadersEnabled={false}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}
-      contentContainerStyle={{ paddingBottom: 120 }}
+      contentContainerStyle={{ paddingBottom: showHeader ? space.xxl + space.lg : 64 }}
       ListHeaderComponent={
         <View>
           {showHeader ? (
@@ -112,26 +113,31 @@ export function TasksView({ initialScope = 'mine', showHeader = true }: { initia
           {section.title} · {section.data.length}
         </Txt>
       )}
-      renderItem={({ item, index, section }) => (
-        <View style={{ marginHorizontal: space.xl }}>
-          <Card
-            padded={false}
-            style={{
-              borderTopLeftRadius: index === 0 ? t.cardRadius : 0,
-              borderTopRightRadius: index === 0 ? t.cardRadius : 0,
-              borderBottomLeftRadius: index === section.data.length - 1 ? t.cardRadius : 0,
-              borderBottomRightRadius: index === section.data.length - 1 ? t.cardRadius : 0,
-              borderTopWidth: index === 0 ? undefined : 0,
-            }}>
-            {index ? <Divider inset={52} /> : null}
-            <TaskRow
-              task={item}
-              onChange={onChange}
-              assignee={scope === 'team' && item.assigned_to !== user?.id ? nameOf(item.assigned_to) : undefined}
-            />
-          </Card>
-        </View>
-      )}
+      renderItem={({ item, index, section }) => {
+        const isFirst = index === 0;
+        const isLast = index === section.data.length - 1;
+        return (
+          <View style={{ marginHorizontal: space.xl }}>
+            <Card
+              padded={false}
+              style={{
+                borderTopLeftRadius: isFirst ? t.cardRadius : 0,
+                borderTopRightRadius: isFirst ? t.cardRadius : 0,
+                borderBottomLeftRadius: isLast ? t.cardRadius : 0,
+                borderBottomRightRadius: isLast ? t.cardRadius : 0,
+                borderTopWidth: isFirst ? undefined : 0,
+                borderBottomWidth: isLast ? undefined : 0,
+              }}>
+              {index ? <Divider inset={52} /> : null}
+              <TaskRow
+                task={item}
+                onChange={onChange}
+                assignee={scope === 'team' && item.assigned_to !== user?.id ? nameOf(item.assigned_to) : undefined}
+              />
+            </Card>
+          </View>
+        );
+      }}
       ListEmptyComponent={
         loading ? undefined : (
           <EmptyState icon="checkCircle" title="No tasks here" body="Tap Assign to create a task and attach any file format." />

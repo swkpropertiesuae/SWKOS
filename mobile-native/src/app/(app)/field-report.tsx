@@ -4,7 +4,8 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -34,25 +35,42 @@ function Picker({ label, options, value, onChange }: { label: string; options: s
 
 export default function FieldReport() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
   const cam = useRef<CameraView>(null);
+  const snapping = useRef(false);
   const [camOpen, setCamOpen] = useState(false);
   const [reportType, setReportType] = useState(TYPES[0]);
   const [metRole, setMetRole] = useState(ROLES[0]);
   const [deal, setDeal] = useState(DEALS[0]);
   const [outcome, setOutcome] = useState(OUTCOMES[0]);
   const [f, setF] = useState({ community: '', buildingOrProject: '', unitNo: '', metPersonName: '', metPersonPhone: '', forensicNotes: '', notClosedReason: '' });
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<{ id: string; dataUrl: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
 
   const snap = async () => {
-    const pic = await cam.current?.takePictureAsync({ quality: 0.8 });
-    if (!pic) return;
-    const ref = await ImageManipulator.manipulate(pic.uri).resize({ width: 1024 }).renderAsync();
-    const out = await ref.saveAsync({ compress: 0.55, format: SaveFormat.JPEG, base64: true });
-    if (out.base64) setPhotos((p) => [...p, `data:image/jpeg;base64,${out.base64}`].slice(0, MAX_PHOTOS));
-    if (photos.length + 1 >= MAX_PHOTOS) setCamOpen(false);
+    if (snapping.current || photos.length >= MAX_PHOTOS) return;
+    snapping.current = true;
+    try {
+      const pic = await cam.current?.takePictureAsync({ quality: 0.8 });
+      if (!pic) return;
+      const ref = await ImageManipulator.manipulate(pic.uri).resize({ width: 1024 }).renderAsync();
+      const out = await ref.saveAsync({ compress: 0.55, format: SaveFormat.JPEG, base64: true });
+      if (out.base64) {
+        const entry = { id: `ph-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, dataUrl: `data:image/jpeg;base64,${out.base64}` };
+        setPhotos((p) => {
+          const next = [...p, entry].slice(0, MAX_PHOTOS);
+          if (next.length >= MAX_PHOTOS) setCamOpen(false);
+          return next;
+        });
+      }
+    } catch (e) {
+      warn();
+      Alert.alert('Could not take photo', (e as Error).message);
+    } finally {
+      snapping.current = false;
+    }
   };
 
   const submit = async () => {
@@ -80,7 +98,7 @@ export default function FieldReport() {
           outcome,
           ...f,
           ...gps,
-          photos: photos.map((dataUrl, i) => ({ name: `evidence-${i + 1}.jpg`, caption: `${reportType} evidence ${i + 1}`, dataUrl })),
+          photos: photos.map((ph, i) => ({ name: `evidence-${i + 1}.jpg`, caption: `${reportType} evidence ${i + 1}`, dataUrl: ph.dataUrl })),
         },
       });
       success();
@@ -94,67 +112,72 @@ export default function FieldReport() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-      <Picker label="Meeting type" options={TYPES} value={reportType} onChange={setReportType} />
-      <Picker label="Deal" options={DEALS} value={deal} onChange={setDeal} />
-      <Field label="Building or project" value={f.buildingOrProject} onChangeText={set('buildingOrProject')} maxLength={300} />
-      <Row style={{ gap: space.md }}>
-        <View style={{ flex: 1 }}>
-          <Field label="Community" value={f.community} onChangeText={set('community')} maxLength={300} />
-        </View>
-        <View style={{ width: 110 }}>
-          <Field label="Unit" value={f.unitNo} onChangeText={set('unitNo')} maxLength={60} />
-        </View>
-      </Row>
-      <Picker label="Met with" options={ROLES} value={metRole} onChange={setMetRole} />
-      <Row style={{ gap: space.md }}>
-        <View style={{ flex: 1 }}>
-          <Field label="Name" value={f.metPersonName} onChangeText={set('metPersonName')} maxLength={300} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field label="Phone" value={f.metPersonPhone} onChangeText={set('metPersonPhone')} keyboardType="phone-pad" maxLength={40} />
-        </View>
-      </Row>
-      <Picker label="Outcome" options={OUTCOMES} value={outcome} onChange={setOutcome} />
-      {outcome === 'Not Closed' ? <Field label="Why not closed" value={f.notClosedReason} onChangeText={set('notClosedReason')} multiline maxLength={1000} /> : null}
-      <Field label="Notes" value={f.forensicNotes} onChangeText={set('forensicNotes')} multiline maxLength={4000} />
-
-      <View style={{ gap: space.sm }}>
-        <Txt variant="label" tone="muted">
-          Evidence photos · {photos.length}/{MAX_PHOTOS}
-        </Txt>
-        {camOpen && permission?.granted ? (
-          <View style={styles.cam}>
-            <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="back" />
-            <Pressable onPress={snap} accessibilityLabel="Take evidence photo" style={styles.shutter} />
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(60, insets.bottom + 40) }}
+        keyboardShouldPersistTaps="handled">
+        <Picker label="Meeting type" options={TYPES} value={reportType} onChange={setReportType} />
+        <Picker label="Deal" options={DEALS} value={deal} onChange={setDeal} />
+        <Field label="Building or project" value={f.buildingOrProject} onChangeText={set('buildingOrProject')} maxLength={300} />
+        <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
+          <View style={{ flex: 1 }}>
+            <Field label="Community" value={f.community} onChangeText={set('community')} maxLength={300} />
           </View>
-        ) : null}
-        <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
-          {photos.map((p, i) => (
-            <Pressable key={i} onLongPress={() => setPhotos((all) => all.filter((_, j) => j !== i))} accessibilityLabel={`Photo ${i + 1}, long-press to remove`}>
-              <Image source={p} style={{ width: 64, height: 64, borderRadius: 8 }} />
-            </Pressable>
-          ))}
+          <View style={{ width: 110 }}>
+            <Field label="Unit" value={f.unitNo} onChangeText={set('unitNo')} maxLength={60} />
+          </View>
         </Row>
-        {photos.length < MAX_PHOTOS ? (
-          <Button
-            small
-            kind="secondary"
-            icon="plus"
-            title={camOpen ? 'Close camera' : 'Add photo'}
-            onPress={async () => {
-              if (!permission?.granted && !(await requestPermission()).granted) return;
-              setCamOpen((o) => !o);
-            }}
-          />
-        ) : null}
-      </View>
+        <Picker label="Met with" options={ROLES} value={metRole} onChange={setMetRole} />
+        <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
+          <View style={{ flex: 1 }}>
+            <Field label="Name" value={f.metPersonName} onChangeText={set('metPersonName')} maxLength={300} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Field label="Phone" value={f.metPersonPhone} onChangeText={set('metPersonPhone')} keyboardType="phone-pad" maxLength={40} />
+          </View>
+        </Row>
+        <Picker label="Outcome" options={OUTCOMES} value={outcome} onChange={setOutcome} />
+        {outcome === 'Not Closed' ? <Field label="Why not closed" value={f.notClosedReason} onChangeText={set('notClosedReason')} multiline maxLength={1000} /> : null}
+        <Field label="Notes" value={f.forensicNotes} onChangeText={set('forensicNotes')} multiline maxLength={4000} />
 
-      <Button title="Submit GPS-pinned report" icon="pin" loading={busy} onPress={submit} />
-      <Txt variant="caption" tone="faint">
-        Your current location is attached. Owners verify reports on the Command screen.
-      </Txt>
-    </ScrollView>
+        <View style={{ gap: space.sm }}>
+          <Txt variant="label" tone="muted">
+            Evidence photos · {photos.length}/{MAX_PHOTOS}
+          </Txt>
+          {camOpen && permission?.granted ? (
+            <View style={styles.cam}>
+              <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="back" />
+              <Pressable onPress={() => void snap()} accessibilityLabel="Take evidence photo" style={styles.shutter} />
+            </View>
+          ) : null}
+          <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+            {photos.map((p, i) => (
+              <Pressable key={p.id} onLongPress={() => setPhotos((all) => all.filter((item) => item.id !== p.id))} accessibilityLabel={`Photo ${i + 1}, long-press to remove`}>
+                <Image source={p.dataUrl} style={{ width: 64, height: 64, borderRadius: 8 }} />
+              </Pressable>
+            ))}
+          </Row>
+          {photos.length < MAX_PHOTOS ? (
+            <Button
+              small
+              kind="secondary"
+              icon="plus"
+              title={camOpen ? 'Close camera' : 'Add photo'}
+              onPress={async () => {
+                if (!permission?.granted && !(await requestPermission()).granted) return;
+                setCamOpen((o) => !o);
+              }}
+            />
+          ) : null}
+        </View>
+
+        <Button title="Submit GPS-pinned report" icon="pin" loading={busy} onPress={submit} />
+        <Txt variant="caption" tone="faint">
+          Your current location is attached. Owners verify reports on the Command screen.
+        </Txt>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

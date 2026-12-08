@@ -223,7 +223,7 @@ export async function sendOwnerMorningBriefing() {
   const owner = ownerDecisionCounts()
 
   const text = [
-    `🇸🇼🇰 *SWK PROPERTIES — OWNER MORNING BRIEF (${today})*`,
+    `*SWK PROPERTIES — OWNER MORNING BRIEF (${today})*`,
     `Assalamu Alaikum Shabib Siraj (Owner), here is today's operational snapshot:`,
     `• *Off-Plan Pipeline*: ${offplanDeals} active deals`,
     `• *Secondary Pipeline*: ${secondaryDeals} active deals`,

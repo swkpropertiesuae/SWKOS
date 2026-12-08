@@ -13,6 +13,18 @@ export function useApi<T>(path: string | null, opts: { pollMs?: number } = {}) {
   const [loading, setLoading] = useState(!data && !!path);
   const [refreshing, setRefreshing] = useState(false);
   const inflight = useRef<AbortController | null>(null);
+  const lastPath = useRef<string | null>(path);
+
+  useEffect(() => {
+    if (lastPath.current === path) return;
+    lastPath.current = path;
+    inflight.current?.abort();
+    const cached = path ? (cache.get(path) as T | undefined) : undefined;
+    setData(cached);
+    setError(null);
+    setLoading(!!path && cached === undefined);
+    setRefreshing(false);
+  }, [path]);
 
   const load = useCallback(
     async (mode: 'refresh' | 'silent') => {

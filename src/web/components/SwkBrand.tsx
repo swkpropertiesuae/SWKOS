@@ -68,9 +68,8 @@ export function SwkEmblem({
       aria-hidden={label ? undefined : true}
       decoding="async"
       draggable={false}
-      className={className}
+      className={/\bhidden\b/.test(className) ? className : `block ${className}`}
       style={{
-        display: 'block',
         flexShrink: 0,
         objectFit: 'contain',
         userSelect: 'none',

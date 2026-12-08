@@ -89,17 +89,24 @@ const seenNotificationIds = new Set<string>();
 let initialSyncDone = false;
 
 /** Maps SWK web OS hrefs (/decisions, /pipeline, /chat, /e/tasks, etc.) to native Expo Router paths. */
-export function mapWebHrefToNativeRoute(href: string | undefined | null): string {
+export function mapWebHrefToNativeRoute(
+  href: string | undefined | null,
+  opts?: { isOwner?: boolean },
+): string {
   const clean = String(href || '').trim();
   if (!clean) return '/notifications';
-  if (clean.startsWith('/approvals') || clean.startsWith('/os/approvals') || clean.startsWith('/decisions') || clean.startsWith('/expenses')) return '/approvals';
+  if (clean.startsWith('/approvals') || clean.startsWith('/os/approvals') || clean.startsWith('/decisions') || clean.startsWith('/expenses')) {
+    return opts?.isOwner === false ? '/notifications' : '/approvals';
+  }
   if (clean.startsWith('/check-in') || clean.startsWith('/os/qr-scanner') || clean.startsWith('/reception-qr')) return '/check-in';
   if (clean.startsWith('/day-close')) return '/day-close';
   if (clean.startsWith('/os/inside') || clean.startsWith('/inbox') || clean.startsWith('/chat')) return '/inbox';
   if (clean.startsWith('/os/coordinator') || clean.startsWith('/os/pipeline') || clean.startsWith('/pipeline') || clean.startsWith('/e/jobs') || clean.startsWith('/e/leads')) return '/pipeline';
   if (clean.startsWith('/os/digital-cards') || clean.startsWith('/digital-card')) return '/digital-card';
   if (clean.startsWith('/os/calculator') || clean.startsWith('/calculator')) return '/calculator';
-  if (clean.startsWith('/os/tasks') || clean.startsWith('/tasks') || clean.startsWith('/e/tasks')) return '/tasks';
+  if (clean.startsWith('/os/tasks') || clean.startsWith('/tasks') || clean.startsWith('/e/tasks')) {
+    return opts?.isOwner ? '/all-tasks' : '/tasks';
+  }
   if (clean.startsWith('/field-duty') || clean.startsWith('/field-gps')) return '/field-duty';
   if (clean.startsWith('/my-warnings') || clean.startsWith('/warnings')) return '/office/warnings';
   if (clean.startsWith('/commissions')) return '/office/commissions';

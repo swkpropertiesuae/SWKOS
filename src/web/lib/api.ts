@@ -245,6 +245,10 @@ export function useAuthObjectUrl(path: string | null | undefined, onError?: () =
     void fetchAuthBlob(path, ac.signal)
       .then(({ blob }) => {
         if (ac.signal.aborted) return
+        if (!blob || blob.size === 0) {
+          onErrorRef.current?.()
+          return
+        }
         created = URL.createObjectURL(blob)
         setObjectUrl(created)
       })

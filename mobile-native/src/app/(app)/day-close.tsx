@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -8,6 +9,7 @@ import { space, useTheme } from '@/lib/theme';
 
 export default function DayClose() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const [calls, setCalls] = useState('');
   const [enquiries, setEnquiries] = useState('');
   const [progressed, setProgressed] = useState('');
@@ -50,20 +52,25 @@ export default function DayClose() {
   );
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, gap: space.lg }} keyboardShouldPersistTaps="handled">
-      <View>
-        <Txt variant="title">Daily close</Txt>
-        <Txt tone="muted">Owners see this on their Command screen.</Txt>
-      </View>
-      <Row style={{ gap: space.md }}>
-        {n(calls, setCalls, 'Calls')}
-        {n(enquiries, setEnquiries, 'Enquiries')}
-        {n(progressed, setProgressed, 'Cases moved')}
-      </Row>
-      <Field label="What moved today" value={summary} onChangeText={setSummary} multiline maxLength={2000} />
-      <Field label="Plan for tomorrow" value={plan} onChangeText={setPlan} multiline maxLength={2000} />
-      <Button title="Submit & check out" icon="logout" loading={busy === 'out'} disabled={!!busy} onPress={() => submit(true)} />
-      <Button title="Submit only" kind="secondary" loading={busy === 'save'} disabled={!!busy} onPress={() => submit(false)} />
-    </ScrollView>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, paddingBottom: Math.max(space.xxl, insets.bottom + space.xl), gap: space.lg }}
+        keyboardShouldPersistTaps="handled">
+        <View>
+          <Txt variant="title">Daily close</Txt>
+          <Txt tone="muted">Owners see this on their Command screen.</Txt>
+        </View>
+        <Row style={{ gap: space.sm, alignItems: 'flex-end' }}>
+          {n(calls, setCalls, 'Calls')}
+          {n(enquiries, setEnquiries, 'Enquiries')}
+          {n(progressed, setProgressed, 'Moved')}
+        </Row>
+        <Field label="What moved today" value={summary} onChangeText={setSummary} multiline maxLength={2000} />
+        <Field label="Plan for tomorrow" value={plan} onChangeText={setPlan} multiline maxLength={2000} />
+        <Button title="Submit & check out" icon="logout" loading={busy === 'out'} disabled={!!busy} onPress={() => submit(true)} />
+        <Button title="Submit only" kind="secondary" loading={busy === 'save'} disabled={!!busy} onPress={() => submit(false)} />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

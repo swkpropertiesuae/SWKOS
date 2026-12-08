@@ -484,7 +484,7 @@ export function Launcher() {
       ]
     : [
         { label: 'Ongoing Leads', value: Number(kpis.ongoing_leads_count ?? 0), sub: 'Green in-process files', tone: 'emerald', href: '/dashboard' },
-        { label: 'Active Deals', value: Number(kpis.open_jobs ?? 0), sub: '12-stage brokerage board', tone: 'gold', href: '/pipeline' },
+        { label: 'Active Deals', value: Number(kpis.open_jobs ?? 0), sub: '12-stage deal board', tone: 'gold', href: '/pipeline' },
         { label: 'Viewings (7d)', value: Number(kpis.viewings_week ?? 0), sub: 'Scheduled site visits', tone: 'neutral', href: '/e/viewings' },
         ownerDecisions
           ? { label: 'Owner Decisions', value: ownerDecisions.total, sub: 'Waiting for your seal', tone: 'gold', href: ownerDecisionLink(ownerDecisions) }
@@ -610,7 +610,7 @@ export function Launcher() {
                     value={query}
                     onChange={e => setQuery(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Escape') setQuery('') }}
-                    placeholder="Search apps and features (e.g. leases, cold calling, pipeline, expenses)…"
+                    placeholder="Search apps, deals, leads…"
                     aria-label="Search apps and features"
                     autoComplete="off"
                     className="h-11 w-full rounded-full border border-white/25 bg-white pl-10 pr-10 text-[16px] sm:text-[13.5px] text-[#061428] outline-none placeholder:text-[#64748b] focus:ring-2 focus:ring-[#5e9ed2]"

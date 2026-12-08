@@ -116,13 +116,14 @@ export default function Pipeline() {
     return (
       <FlatList
         style={{ flex: 1, backgroundColor: t.bg }}
+        keyboardShouldPersistTaps="handled"
         data={leadList}
         keyExtractor={(l) => l.id}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         refreshControl={refresh}
-        contentContainerStyle={{ paddingBottom: 120 }}
-        ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
+        contentContainerStyle={{ paddingBottom: space.xxl + space.lg }}
+        ItemSeparatorComponent={ListGap}
         renderItem={({ item: l }) => (
           <View style={{ paddingHorizontal: space.xl }}>
             <Card>
@@ -152,13 +153,14 @@ export default function Pipeline() {
   return (
     <FlatList
       style={{ flex: 1, backgroundColor: t.bg }}
+      keyboardShouldPersistTaps="handled"
       data={caseList}
       keyExtractor={(c) => c.id}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
       refreshControl={refresh}
-      contentContainerStyle={{ paddingBottom: 120 }}
-      ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
+      contentContainerStyle={{ paddingBottom: space.xxl + space.lg }}
+      ItemSeparatorComponent={ListGap}
       renderItem={({ item: c }) => {
         const st = stageOf(c.stage_code);
         return (
@@ -177,7 +179,7 @@ export default function Pipeline() {
                     {c.case_code} · {c.mortgage_type}
                   </Txt>
                   <Row style={{ gap: 6, marginTop: 4 }}>
-                    <Badge label={`${String(st.order).padStart(2, '0')} ${st.shortLabel}`} tone="info" />
+                    <Badge label={`${String(st.order).padStart(2, '0')} ${st.shortLabel}`} tone="info" style={{ flexShrink: 1, maxWidth: '52%' }} />
                     <Txt variant="caption" tone="faint" numberOfLines={1} style={{ flex: 1 }}>
                       {[c.community, c.emirate].filter(Boolean).join(', ')}
                     </Txt>
@@ -193,4 +195,8 @@ export default function Pipeline() {
       }}
     />
   );
+}
+
+function ListGap() {
+  return <View style={{ height: space.sm }} />;
 }

@@ -102,6 +102,7 @@ export default function Thread() {
   };
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const rec = useAudioRecorderState(recorder, 250);
+  const recordStartedAt = useRef(0);
   const [recording, setRecording] = useState(false);
 
   // Typing: ping at most every 3 s while the text changes; the server expires pings after 6 s.
@@ -220,6 +221,7 @@ export default function Thread() {
       });
       await recorder.prepareToRecordAsync();
       recorder.record();
+      recordStartedAt.current = Date.now();
       tap();
       setRecording(true);
     } catch (err) {
@@ -229,7 +231,9 @@ export default function Thread() {
   };
 
   const stopRecording = async (sendIt: boolean) => {
-    const seconds = rec.durationMillis / 1000;
+    const elapsedSec = recordStartedAt.current ? (Date.now() - recordStartedAt.current) / 1000 : 0;
+    const seconds = Math.max(rec.durationMillis / 1000, elapsedSec);
+    recordStartedAt.current = 0;
     setRecording(false);
     try {
       await recorder.stop();
@@ -241,7 +245,7 @@ export default function Thread() {
     }
     const uri = recorder.uri;
     if (!sendIt || !uri) return;
-    if (seconds < 1) {
+    if (seconds < 0.8) {
       warn();
       return; // accidental tap, like WhatsApp's "hold to record" hint
     }
@@ -349,7 +353,7 @@ export default function Thread() {
 
   const openAttachment = (a: ChatAttachment) => {
     const url = a.downloadUrl || '';
-    if (/^https?:\/\//.test(url)) void Linking.openURL(url);
+    if (/^https?:\/\//.test(url)) void Linking.openURL(url).catch(() => {});
     else if (url) void downloadAndShare(url.replace(/^\/api\/v1/, ''), a.name, a.mimeType || 'application/octet-stream').catch((e) => Alert.alert('Could not open file', (e as Error).message));
   };
 
@@ -360,7 +364,7 @@ export default function Thread() {
 
   const status = (m: Outgoing) => {
     if (m._status === 'sending') return <Icon name="clock" size={11} color={mineMuted} />;
-    if (m._status === 'failed') return <Icon name="warning" size={12} color={t.danger} />;
+    if (m._status === 'failed') return <Icon name="warning" size={12} color="#fca5a5" />;
     // WhatsApp ticks: one muted = sent, two muted = reached their phone, two bright cyan = read.
     const read = isDm && !!data?.peerReadAt && data.peerReadAt >= m.created_at;
     const delivered = read || (isDm && !!data?.peerDeliveredAt && data.peerDeliveredAt >= m.created_at);
@@ -377,25 +381,33 @@ export default function Thread() {
     );
   };
 
+  const typingBubble = typingNames.length ? (
+    <View style={[styles.bubble, styles.typing, { backgroundColor: t.surfaceAlt }]} accessibilityLiveRegion="polite">
+      <Txt variant="caption" tone="muted" style={{ fontStyle: 'italic' }}>
+        {isDm ? 'typing…' : `${typingNames.slice(0, 2).join(', ')}${typingNames.length > 2 ? ' and others' : ''} ${typingNames.length > 1 ? 'are' : 'is'} typing…`}
+      </Txt>
+    </View>
+  ) : null;
+
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={headerHeight}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={headerHeight}>
       <Stack.Screen
         options={{
           title: title ?? 'Chat',
           headerRight: () => (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               {peerId || !isDm ? (
                 <>
-                  <Pressable onPress={() => startCall(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={isDm ? 'Video call' : 'Group video call'}>
-                    <Icon name="video" size={22} color={t.text} />
+                  <Pressable onPress={() => startCall(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel={isDm ? 'Video call' : 'Group video call'}>
+                    <Icon name="video" size={21} color={t.text} />
                   </Pressable>
-                  <Pressable onPress={() => startCall(false)} hitSlop={10} accessibilityRole="button" accessibilityLabel={isDm ? 'Voice call' : 'Group voice call'}>
-                    <Icon name="call" size={20} color={t.text} />
+                  <Pressable onPress={() => startCall(false)} hitSlop={8} accessibilityRole="button" accessibilityLabel={isDm ? 'Voice call' : 'Group voice call'}>
+                    <Icon name="call" size={19} color={t.text} />
                   </Pressable>
                 </>
               ) : null}
-              <Pressable onPress={toggleMute} hitSlop={10} accessibilityRole="button" accessibilityLabel={muted ? 'Unmute notifications' : 'Mute notifications'}>
-                <Icon name={muted ? 'bellOff' : 'bell'} size={20} color={muted ? t.textFaint : t.text} />
+              <Pressable onPress={toggleMute} hitSlop={8} accessibilityRole="button" accessibilityLabel={muted ? 'Unmute notifications' : 'Mute notifications'}>
+                <Icon name={muted ? 'bellOff' : 'bell'} size={19} color={muted ? t.textFaint : t.text} />
               </Pressable>
             </View>
           ),
@@ -418,25 +430,21 @@ export default function Thread() {
           <ErrorBanner message={error.message} onRetry={reload} />
         </View>
       ) : null}
+      {messages.length === 0 ? (
+        <View style={{ flex: 1, justifyContent: 'space-between', padding: space.lg }}>
+          <View style={{ flex: 1, justifyContent: 'center' }}>
+            {data ? <EmptyState icon="chat" title="Start the conversation" /> : null}
+          </View>
+          {typingBubble}
+        </View>
+      ) : (
       <FlatList
-        inverted={messages.length > 0}
+        inverted
+        keyboardShouldPersistTaps="handled"
         data={messages}
         keyExtractor={(m) => m.id}
-        contentContainerStyle={
-          messages.length === 0
-            ? { padding: space.lg, gap: 3, flexGrow: 1, justifyContent: 'center' }
-            : { padding: space.lg, gap: 3 }
-        }
-        ListHeaderComponent={
-          typingNames.length ? (
-            <View style={[styles.bubble, styles.typing, { backgroundColor: t.surfaceAlt }]} accessibilityLiveRegion="polite">
-              <Txt variant="caption" tone="muted" style={{ fontStyle: 'italic' }}>
-                {isDm ? 'typing…' : `${typingNames.slice(0, 2).join(', ')}${typingNames.length > 2 ? ' and others' : ''} ${typingNames.length > 1 ? 'are' : 'is'} typing…`}
-              </Txt>
-            </View>
-          ) : undefined
-        }
-        ListEmptyComponent={data ? <EmptyState icon="chat" title="Start the conversation" /> : undefined}
+        contentContainerStyle={{ padding: space.lg, gap: 3 }}
+        ListHeaderComponent={typingBubble ?? undefined}
         renderItem={({ item: m, index }) => {
           if (m.sender_role === 'CALL') {
             // Call log line, centred like WhatsApp; tap to call back the same way.
@@ -577,6 +585,7 @@ export default function Thread() {
           );
         }}
       />
+      )}
       {replyTo ? (
         <View style={[styles.replyBar, { backgroundColor: t.surface, borderTopColor: t.border }]}>
           <View
@@ -661,7 +670,7 @@ export default function Thread() {
 
       <Modal visible={!!menuFor} transparent animationType="fade" onRequestClose={() => setMenuFor(null)}>
         <Pressable style={styles.scrim} onPress={() => setMenuFor(null)} accessibilityLabel="Close menu">
-          <View style={[styles.menu, { backgroundColor: t.surface }]}>
+          <Pressable onPress={() => {}} style={[styles.menu, { backgroundColor: t.surface }]}>
             <View style={styles.emojiRow}>
               {REACTIONS.map((e) => (
                 <Pressable key={e} onPress={() => menuFor && react(menuFor, e)} accessibilityLabel={`React ${e}`} style={[styles.emoji, { backgroundColor: t.surfaceAlt }]}>
@@ -695,7 +704,7 @@ export default function Thread() {
                 <Txt variant="bodyStrong">{a.label}</Txt>
               </Pressable>
             ))}
-          </View>
+          </Pressable>
         </Pressable>
       </Modal>
     </KeyboardAvoidingView>

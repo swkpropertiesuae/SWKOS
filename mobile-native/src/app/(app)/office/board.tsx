@@ -45,10 +45,10 @@ export default function OfficeBoard() {
               ['Closings', `${d.totals.closingsToday}/${d.totals.closingsMonth}`],
             ].map(([l, v]) => (
               <View key={String(l)} style={styles.stat}>
-                <Txt variant="label" style={[styles.ink, { opacity: 0.7 }]}>
+                <Txt variant="label" style={[styles.ink, { opacity: 0.7 }]} numberOfLines={1}>
                   {String(l)}
                 </Txt>
-                <Txt variant="numeral" style={styles.ink}>
+                <Txt variant="numeral" style={styles.ink} numberOfLines={1} adjustsFontSizeToFit>
                   {String(v)}
                 </Txt>
               </View>
@@ -76,7 +76,9 @@ export default function OfficeBoard() {
       ))}
 
       <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <Txt variant="h2">Tasks · from → to</Txt>
+        <Txt variant="h2" style={{ flex: 1 }} numberOfLines={1}>
+          Tasks · from → to
+        </Txt>
         <Button title="Assign" icon="plus" small kind="secondary" onPress={() => router.push('/new-task')} />
       </Row>
       <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>

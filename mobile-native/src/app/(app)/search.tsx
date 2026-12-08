@@ -2,12 +2,15 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Platform, TextInput, View } from 'react-native';
 
-import { Badge, Card, EmptyState, ErrorBanner, Row, Txt } from '@/components/ui';
-import { api, ApiError } from '@/lib/api';
+import { Badge, Card, EmptyState, ErrorBanner, Row, Skeleton, Txt } from '@/components/ui';
 import { Icon } from '@/components/icon';
+import { api, ApiError } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { mapWebHrefToNativeRoute } from '@/lib/notifications-engine';
 import { fontFor, radius, space, useTheme } from '@/lib/theme';
 
 interface Hit {
+  id?: string;
   type: string;
   title: string;
   subtitle: string;
@@ -16,9 +19,25 @@ interface Hit {
 
 export default function Search() {
   const t = useTheme();
+  const { user } = useAuth();
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<Hit[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleQueryChange = (next: string) => {
+    setQ(next);
+    const nextTerm = next.trim();
+    if (nextTerm.length < 2) {
+      setHits(null);
+      setSearching(false);
+      setError(null);
+    } else {
+      setSearching(true);
+      setHits(null);
+      setError(null);
+    }
+  };
 
   // Debounced server search (role-scoped: advisors only see their own cases and enquiries).
   useEffect(() => {
@@ -30,8 +49,13 @@ export default function Search() {
         .then((r) => {
           setHits(r.results);
           setError(null);
+          setSearching(false);
         })
-        .catch((e) => e?.name !== 'AbortError' && setError(e instanceof ApiError ? e.message : 'Search failed'));
+        .catch((e) => {
+          if (e?.name === 'AbortError') return;
+          setError(e instanceof ApiError ? e.message : 'Search failed');
+          setSearching(false);
+        });
     }, 300);
     return () => {
       clearTimeout(timer);
@@ -39,50 +63,85 @@ export default function Search() {
     };
   }, [q]);
 
-  const open = (h: Hit) => {
-    if (h.type === 'Case' || h.type === 'Enquiry') router.navigate({ pathname: '/pipeline', params: h.type === 'Enquiry' ? { view: 'leads' } : {} });
+  const targetFor = (h: Hit): (() => void) | undefined => {
+    const href = String(h.href || '').trim();
+    const caseMatch = /\/(?:case|e\/jobs)\/([^/?#]+)/i.exec(href);
+    if (h.type === 'Case') {
+      const caseId = h.id || caseMatch?.[1];
+      if (caseId) return () => router.push({ pathname: '/case/[id]', params: { id: caseId } });
+      return () => router.navigate('/pipeline');
+    }
+    if (h.type === 'Enquiry') {
+      return () => router.navigate({ pathname: '/pipeline', params: { view: 'leads' } });
+    }
+    if (href) {
+      const mapped = mapWebHrefToNativeRoute(href, { isOwner: !!user?.isOwner });
+      if (mapped && mapped !== '/notifications') {
+        return () => router.push(mapped as never);
+      }
+    }
+    return undefined;
   };
+
+  const term = q.trim();
 
   return (
     <FlatList
       style={{ flex: 1, backgroundColor: t.bg }}
-      data={q.trim().length >= 2 ? (hits ?? []) : []}
+      data={term.length >= 2 ? (hits ?? []) : []}
       keyExtractor={(h, i) => `${h.type}-${h.title}-${i}`}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: space.xl, gap: space.sm }}
+      contentContainerStyle={{ padding: space.xl, gap: space.sm, paddingBottom: 60 }}
       ListHeaderComponent={
         <View style={{ gap: space.md, marginBottom: space.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, height: 54, borderRadius: radius.pill, backgroundColor: t.surfaceAlt, paddingHorizontal: space.lg }}>
-          <Icon name="search" size={20} color={t.text} />
-          <TextInput
-            autoFocus
-            value={q}
-            onChangeText={setQ}
-            placeholder="Client, case code, bank, developer, community"
-            placeholderTextColor={t.textFaint}
-            autoCorrect={false}
-            clearButtonMode="while-editing"
-            accessibilityLabel="Search"
-            style={[{ flex: 1, height: 54, color: t.text, fontSize: 17, fontFamily: fontFor(600) }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
-          />
+            <Icon name="search" size={20} color={t.text} />
+            <TextInput
+              autoFocus
+              value={q}
+              onChangeText={handleQueryChange}
+              placeholder="Client, deal code, bank, developer, community"
+              placeholderTextColor={t.textFaint}
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+              accessibilityLabel="Search"
+              style={[{ flex: 1, height: 54, color: t.text, fontSize: 16, fontFamily: fontFor(600) }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+            />
           </View>
           {error ? <ErrorBanner message={error} /> : null}
+          {searching ? (
+            <View style={{ gap: space.sm }}>
+              <Skeleton height={68} />
+              <Skeleton height={68} />
+            </View>
+          ) : null}
         </View>
       }
-      ListEmptyComponent={<EmptyState icon="pipeline" title={q.trim().length < 2 ? 'Search everything' : 'No matches'} body={q.trim().length < 2 ? 'Type at least 2 letters.' : undefined} />}
-      renderItem={({ item }) => (
-        <Card onPress={() => open(item)}>
-          <Row style={{ alignItems: 'flex-start' }}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Txt variant="bodyStrong">{item.title}</Txt>
-              <Txt variant="caption" tone="muted">
-                {item.subtitle}
-              </Txt>
-            </View>
-            <Badge label={item.type} tone="info" />
-          </Row>
-        </Card>
-      )}
+      ListEmptyComponent={
+        searching ? undefined : (
+          <EmptyState
+            icon="pipeline"
+            title={term.length < 2 ? 'Search everything' : 'No matches'}
+            body={term.length < 2 ? 'Type at least 2 letters.' : undefined}
+          />
+        )
+      }
+      renderItem={({ item }) => {
+        const onOpen = targetFor(item);
+        return (
+          <Card onPress={onOpen}>
+            <Row style={{ alignItems: 'flex-start' }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt variant="bodyStrong">{item.title}</Txt>
+                <Txt variant="caption" tone="muted">
+                  {item.subtitle}
+                </Txt>
+              </View>
+              <Badge label={item.type} tone="info" />
+            </Row>
+          </Card>
+        );
+      }}
     />
   );
 }

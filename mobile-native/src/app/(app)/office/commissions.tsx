@@ -39,26 +39,28 @@ export default function Commissions() {
         </View>
       </Row>
       {loading && !data ? <Skeleton height={200} /> : null}
-      <Card padded={false}>
-        {rows.length === 0 && data ? (
-          <EmptyState icon="money" title={admin ? 'No commission records yet' : 'No commissions for you yet'} />
-        ) : (
-          rows.map((r, i) => {
-            const f = commissionFigures(r);
-            return (
-              <View key={r.id}>
-                {i ? <Divider inset={space.lg} /> : null}
-                <ListRow
-                  title={`${r.agentName} · ${r.clientName || r.caseRef || '—'}`}
-                  subtitle={`${r.bank || 'Bank —'} · due ${aed(f.gross)} · balance ${aed(f.balance)}`}
-                  right={<Badge label={r.status} tone={r.status === 'Paid' ? 'success' : r.status === 'Partly paid' ? 'warning' : r.status === 'Cancelled' ? 'danger' : 'neutral'} />}
-                  onPress={() => router.push({ pathname: '/office/commission', params: { id: r.id } })}
-                />
-              </View>
-            );
-          })
-        )}
-      </Card>
+      {data ? (
+        <Card padded={false}>
+          {rows.length === 0 ? (
+            <EmptyState icon="money" title={admin ? 'No commission records yet' : 'No commissions for you yet'} />
+          ) : (
+            rows.map((r, i) => {
+              const f = commissionFigures(r);
+              return (
+                <View key={r.id}>
+                  {i ? <Divider inset={space.lg} /> : null}
+                  <ListRow
+                    title={`${r.agentName} · ${r.clientName || r.caseRef || '—'}`}
+                    subtitle={`${r.bank || 'Bank —'} · due ${aed(f.gross)} · balance ${aed(f.balance)}`}
+                    right={<Badge label={r.status} tone={r.status === 'Paid' ? 'success' : r.status === 'Partly paid' ? 'warning' : r.status === 'Cancelled' ? 'danger' : 'neutral'} />}
+                    onPress={() => router.push({ pathname: '/office/commission', params: { id: r.id } })}
+                  />
+                </View>
+              );
+            })
+          )}
+        </Card>
+      ) : null}
     </ScrollView>
   );
 }

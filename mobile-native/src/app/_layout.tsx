@@ -113,15 +113,15 @@ function Gate() {
       return;
     }
     if (actionId === 'OPEN_APPROVALS') {
-      router.push('/approvals' as never);
+      router.push((user?.isOwner ? '/approvals' : '/notifications') as never);
       return;
     }
     const rawUrl = lastResponse.notification.request.content.data?.url;
     if (typeof rawUrl === 'string') {
-      const target = mapWebHrefToNativeRoute(rawUrl);
+      const target = mapWebHrefToNativeRoute(rawUrl, { isOwner: !!user?.isOwner });
       router.push(target as never);
     }
-  }, [lastResponse, status, locked]);
+  }, [lastResponse, status, locked, user?.isOwner]);
 
   if (status === 'loading' || !fontsReady) return null;
 

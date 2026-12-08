@@ -151,28 +151,20 @@ export function PageHeader({
   actions?: React.ReactNode
 }) {
   return (
-    <div className="bw-page-header-card p-5 sm:p-6">
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+    <div className="bw-page-header-card p-4 sm:p-6">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3.5 sm:gap-4">
         <div className="flex items-start gap-3.5 max-w-3xl min-w-0">
-          <div
-            className="hidden sm:grid size-14 shrink-0 place-items-center rounded-[15px] border border-[#5e9ed2]/55 shadow-[inset_0_1px_0_rgba(184,216,244,0.38),0_10px_22px_-10px_rgba(6,20,40,0.58)]"
-            style={{
-              background:
-                'linear-gradient(160deg, rgba(255,255,255,0.18) 0%, transparent 48%), linear-gradient(145deg, #215879 0%, #0d2c54 58%, #0B1E2E 100%)',
-            }}
-          >
-            <img
-              src={BRAND.iconDark}
-              alt="SWK Properties"
-              className="size-10 object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.45)]"
-            />
-          </div>
+          <img
+            src={BRAND.appIcon}
+            alt="SWK Properties"
+            className="hidden sm:block size-14 shrink-0 object-contain drop-shadow-[0_10px_18px_rgba(6,20,40,0.42)]"
+          />
           <div className="space-y-1 min-w-0">
             <div className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.15em] text-[var(--bw-gold-deep)] dark:text-[var(--bw-gold)]">
-              <span className="inline-block h-3 w-[2px] rounded-full bg-[var(--bw-gold)]" aria-hidden />
-              {eyebrow}
+              <span className="inline-block h-3 w-[2px] rounded-full bg-[var(--bw-gold)] shrink-0" aria-hidden />
+              <span className="min-w-0">{eyebrow}</span>
             </div>
-            <h1 className="m-0 font-display text-2xl sm:text-[29px] font-bold tracking-[-0.032em] leading-[1.12] text-[var(--bw-ink)]">
+            <h1 className="m-0 font-display text-2xl sm:text-[29px] font-bold tracking-[-0.032em] leading-[1.12] text-[var(--bw-ink)] break-words">
               {title}{' '}
               {accent && (
                 <span className="font-editorial italic font-normal text-[var(--bw-primary)] dark:text-[var(--bw-gold-soft)]">
@@ -183,7 +175,7 @@ export function PageHeader({
             <p className="m-0 text-[13px] text-[var(--bw-muted)] leading-relaxed">{subtitle}</p>
           </div>
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2 no-print shrink-0">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center gap-2 no-print min-w-0 max-w-full">{actions}</div>}
       </div>
     </div>
   )

@@ -48,74 +48,77 @@ export default function OfficeNotes() {
       {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
       {loading && !data ? <Skeleton height={160} /> : null}
 
-      {GROUPS.map((g) => {
-        const list = rows.filter((n) => n.kind === g.kind && !n.done);
-        return (
-          <View key={g.kind} style={{ gap: space.sm }}>
-            <Txt variant="h2">
-              {g.title} ({list.length})
-            </Txt>
-            {list.length === 0 ? <Txt tone="muted">Nothing here.</Txt> : null}
-            {list.map((n) => {
-              const mine = n.createdBy === user?.id || user?.role === 'OWNER';
-              const unseenAlert = n.kind === 'alert' && n.createdBy !== user?.id && !n.dismissedBy.includes(user?.id ?? '');
-              return (
-                <View key={n.id} style={[styles.note, { backgroundColor: NOTE_BG[n.color] ?? NOTE_BG.yellow }]}>
-                  {n.kind === 'alarm' ? (
-                    <Txt variant="label" style={styles.ink}>
-                      ⏰ {n.alarmAt.replace('T', ' ')}
-                      {n.repeatDaily ? ' · daily' : ''}
-                      {!n.repeatDaily && n.alarmAt < dubaiNowLocal() ? ' · passed' : ''}
+      {!loading && rows.filter((n) => !n.done).length === 0 ? (
+        <EmptyState icon="note" title="No notes yet" body="Add a sticky note, a pop-up alert for the team, or an alarm." />
+      ) : (
+        GROUPS.map((g) => {
+          const list = rows.filter((n) => n.kind === g.kind && !n.done);
+          return (
+            <View key={g.kind} style={{ gap: space.sm }}>
+              <Txt variant="h2">
+                {g.title} ({list.length})
+              </Txt>
+              {list.length === 0 ? <Txt tone="muted">None active.</Txt> : null}
+              {list.map((n) => {
+                const mine = n.createdBy === user?.id || !!user?.isOwner;
+                const unseenAlert = n.kind === 'alert' && n.createdBy !== user?.id && !n.dismissedBy.includes(user?.id ?? '');
+                return (
+                  <View key={n.id} style={[styles.note, { backgroundColor: NOTE_BG[n.color] ?? NOTE_BG.yellow }]}>
+                    {n.kind === 'alarm' ? (
+                      <Txt variant="label" style={styles.ink}>
+                        ⏰ {n.alarmAt.replace('T', ' ')}
+                        {n.repeatDaily ? ' · daily' : ''}
+                        {!n.repeatDaily && n.alarmAt < dubaiNowLocal() ? ' · passed' : ''}
+                      </Txt>
+                    ) : null}
+                    <Txt variant="bodyStrong" style={styles.ink}>
+                      {n.title}
                     </Txt>
-                  ) : null}
-                  <Txt variant="bodyStrong" style={styles.ink}>
-                    {n.title}
-                  </Txt>
-                  {n.body ? <Txt style={[styles.ink, { opacity: 0.85 }]}>{n.body}</Txt> : null}
-                  <Txt variant="caption" style={[styles.ink, { opacity: 0.65 }]}>
-                    {n.createdByName} → {n.audienceName || n.audience}
-                  </Txt>
-                  <Row style={{ gap: space.sm, marginTop: space.xs }}>
-                    {unseenAlert ? (
-                      <Pressable style={styles.btn} onPress={() => run(async () => replace(await actOffice<OfficeNote>('notes', n.id, 'dismiss')))}>
-                        <Txt variant="caption" style={styles.ink}>
-                          Dismiss
-                        </Txt>
-                      </Pressable>
-                    ) : null}
-                    {mine || n.audience === user?.id ? (
-                      <Pressable style={styles.btn} onPress={() => run(async () => replace(await actOffice<OfficeNote>('notes', n.id, 'done')))} accessibilityLabel="Mark done">
-                        <Icon name="check" size={14} color="#2b2414" />
-                      </Pressable>
-                    ) : null}
-                    {mine ? (
-                      <Pressable
-                        style={styles.btn}
-                        accessibilityLabel="Delete"
-                        onPress={() =>
-                          Alert.alert('Delete this note?', n.title, [
-                            { text: 'Cancel', style: 'cancel' },
-                            {
-                              text: 'Delete',
-                              style: 'destructive',
-                              onPress: () => run(async () => {
-                                await deleteOffice('notes', n.id);
-                                mutate((p) => p && { rows: p.rows.filter((r) => r.id !== n.id) });
-                              }),
-                            },
-                          ])
-                        }>
-                        <Icon name="close" size={14} color="#2b2414" />
-                      </Pressable>
-                    ) : null}
-                  </Row>
-                </View>
-              );
-            })}
-          </View>
-        );
-      })}
-      {!loading && rows.length === 0 ? <EmptyState icon="note" title="No notes yet" body="Add a sticky note, a pop-up alert for the team, or an alarm." /> : null}
+                    {n.body ? <Txt style={[styles.ink, { opacity: 0.85 }]}>{n.body}</Txt> : null}
+                    <Txt variant="caption" style={[styles.ink, { opacity: 0.65 }]}>
+                      {n.createdByName} → {n.audienceName || n.audience}
+                    </Txt>
+                    <Row style={{ gap: space.sm, marginTop: space.xs }}>
+                      {unseenAlert ? (
+                        <Pressable style={styles.btn} onPress={() => run(async () => replace(await actOffice<OfficeNote>('notes', n.id, 'dismiss')))}>
+                          <Txt variant="caption" style={styles.ink}>
+                            Dismiss
+                          </Txt>
+                        </Pressable>
+                      ) : null}
+                      {mine || n.audience === user?.id ? (
+                        <Pressable style={styles.btn} onPress={() => run(async () => replace(await actOffice<OfficeNote>('notes', n.id, 'done')))} accessibilityLabel="Mark done">
+                          <Icon name="check" size={14} color="#2b2414" />
+                        </Pressable>
+                      ) : null}
+                      {mine ? (
+                        <Pressable
+                          style={styles.btn}
+                          accessibilityLabel="Delete"
+                          onPress={() =>
+                            Alert.alert('Delete this note?', n.title, [
+                              { text: 'Cancel', style: 'cancel' },
+                              {
+                                text: 'Delete',
+                                style: 'destructive',
+                                onPress: () => run(async () => {
+                                  await deleteOffice('notes', n.id);
+                                  mutate((p) => p && { rows: p.rows.filter((r) => r.id !== n.id) });
+                                }),
+                              },
+                            ])
+                          }>
+                          <Icon name="close" size={14} color="#2b2414" />
+                        </Pressable>
+                      ) : null}
+                    </Row>
+                  </View>
+                );
+              })}
+            </View>
+          );
+        })
+      )}
     </ScrollView>
   );
 }

@@ -1,6 +1,8 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Vibration, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
@@ -75,7 +77,8 @@ export default function CallScreen() {
   useEffect(() => {
     if (error && !data) {
       Alert.alert('Call unavailable', error.message);
-      router.back();
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
     }
   }, [error, data]);
 
@@ -87,7 +90,8 @@ export default function CallScreen() {
         closing.current = true;
         Alert.alert('Calls are not set up', 'The call server is not configured yet. Ask your admin to finish the LiveKit setup.');
         void act('end');
-        router.back();
+        if (router.canGoBack()) router.back();
+        else router.replace('/');
         return;
       }
       const m = createCallMedia(c, livekit, user.id, {
@@ -132,7 +136,7 @@ export default function CallScreen() {
       engine.current = null;
       if (!closing.current) {
         closing.current = true;
-        setTimeout(() => router.canGoBack() && router.back(), 1_400);
+        setTimeout(() => (router.canGoBack() ? router.back() : router.replace('/')), 1_400);
       }
       return;
     }
@@ -217,7 +221,8 @@ export default function CallScreen() {
   const members = !call ? [] : group ? group.joined : [call.callerId, call.calleeId];
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 28 }]}>
+    <View style={[styles.root, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 24 }]}>
+      <StatusBar style="light" />
       {showVideo ? (
         <View style={styles.grid}>
           {shown.map((p) => (
@@ -228,29 +233,44 @@ export default function CallScreen() {
           ))}
         </View>
       ) : null}
+      {showVideo ? (
+        <LinearGradient
+          colors={['rgba(0,0,0,0.72)', 'rgba(0,0,0,0)']}
+          pointerEvents="none"
+          style={[styles.topScrim, { height: insets.top + 116 }]}
+        />
+      ) : null}
       {call?.video && localUrl && !videoOff ? (
-        <View style={[styles.pip, { top: insets.top + 16 }, !showVideo && styles.pipLarge]}>
+        <View style={[styles.pip, { top: insets.top + 12 }, !showVideo && styles.pipPreview]}>
           <VideoView streamURL={localUrl} style={StyleSheet.absoluteFill} mirror zOrder={1} />
         </View>
       ) : null}
 
-      <View style={styles.head} accessibilityLiveRegion="polite">
-        {showVideo ? null : <Avatar name={peerName} size={112} />}
+      <View
+        style={[
+          styles.head,
+          call?.video && localUrl && !videoOff && !showVideo && { marginTop: 156 },
+        ]}
+        accessibilityLiveRegion="polite">
+        {showVideo ? null : <Avatar name={peerName} size={104} />}
         <Txt variant="title" style={styles.name} numberOfLines={1}>
           {peerName}
         </Txt>
         <Txt style={styles.status}>{status}</Txt>
         {group && inCall && !showVideo ? (
-          <View style={styles.people}>
+          <ScrollView
+            style={styles.peopleScroll}
+            contentContainerStyle={styles.people}
+            showsVerticalScrollIndicator={false}>
             {peers.map((p) => (
-              <View key={p.peerId} style={{ alignItems: 'center', gap: 4, opacity: p.connected ? 1 : 0.5 }}>
+              <View key={p.peerId} style={{ alignItems: 'center', gap: 4, opacity: p.connected ? 1 : 0.5, width: 64 }}>
                 <Avatar name={p.name} size={52} />
                 <Txt variant="caption" style={{ color: 'rgba(255,255,255,0.8)' }} numberOfLines={1}>
                   {p.name.split(' ')[0]}
                 </Txt>
               </View>
             ))}
-          </View>
+          </ScrollView>
         ) : null}
       </View>
 
@@ -265,7 +285,7 @@ export default function CallScreen() {
             <RoundButton icon={muted ? 'micOff' : 'mic'} label={muted ? 'Unmute' : 'Mute'} active={muted} onPress={() => toggle('mute')} />
             {call?.video ? (
               <>
-                <RoundButton icon={videoOff ? 'videoOff' : 'video'} label={videoOff ? 'Camera on' : 'Camera off'} active={videoOff} onPress={() => toggle('video')} />
+                <RoundButton icon={videoOff ? 'videoOff' : 'video'} label={videoOff ? 'Cam on' : 'Cam off'} active={videoOff} onPress={() => toggle('video')} />
                 <RoundButton icon="flip" label="Flip" onPress={() => toggle('flip')} />
               </>
             ) : (
@@ -287,9 +307,9 @@ export default function CallScreen() {
 }
 
 function RoundButton({ icon, label, onPress, color, active, big }: { icon: IconName; label: string; onPress: () => void; color?: string; active?: boolean; big?: boolean }) {
-  const size = big ? 72 : 60;
+  const size = big ? 70 : 58;
   return (
-    <View style={{ alignItems: 'center', gap: 8 }}>
+    <View style={{ alignItems: 'center', gap: 6, minWidth: 64 }}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
@@ -304,9 +324,9 @@ function RoundButton({ icon, label, onPress, color, active, big }: { icon: IconN
           backgroundColor: color ?? (active ? '#fff' : 'rgba(255,255,255,0.16)'),
           opacity: pressed ? 0.75 : 1,
         })}>
-        <Icon name={icon} size={big ? 30 : 24} color={color ? '#fff' : active ? '#0a0d0c' : '#fff'} />
+        <Icon name={icon} size={big ? 28 : 23} color={color ? '#fff' : active ? '#0a0d0c' : '#fff'} />
       </Pressable>
-      <Txt variant="caption" style={{ color: 'rgba(255,255,255,0.8)' }}>
+      <Txt variant="caption" numberOfLines={1} style={{ color: 'rgba(255,255,255,0.85)' }}>
         {label}
       </Txt>
     </View>
@@ -315,15 +335,17 @@ function RoundButton({ icon, label, onPress, color, active, big }: { icon: IconN
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#0a0d0c', justifyContent: 'space-between', alignItems: 'center' },
-  head: { alignItems: 'center', gap: 10, paddingHorizontal: 24 },
-  name: { color: '#fff', marginTop: 8 },
-  status: { color: 'rgba(255,255,255,0.72)', fontSize: 16 },
+  topScrim: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1 },
+  head: { alignItems: 'center', gap: 8, paddingHorizontal: 24, zIndex: 2, width: '100%' },
+  name: { color: '#fff', marginTop: 8, textAlign: 'center' },
+  status: { color: 'rgba(255,255,255,0.78)', fontSize: 16, textAlign: 'center' },
   grid: { ...StyleSheet.absoluteFill, flexDirection: 'row', flexWrap: 'wrap' },
-  tileName: { position: 'absolute', left: 8, bottom: 8, color: '#fff', fontSize: 12, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 6, borderRadius: 6 },
-  people: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, marginTop: 18, maxWidth: 320 },
-  pip: { position: 'absolute', right: 16, width: 108, height: 160, borderRadius: 14, overflow: 'hidden', backgroundColor: '#222', zIndex: 2 },
-  pipLarge: { width: 132, height: 196 },
-  answerRow: { flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch', paddingHorizontal: 32 },
-  controls: { alignItems: 'center', gap: 28 },
-  controlRow: { flexDirection: 'row', gap: 22 },
+  tileName: { position: 'absolute', left: 8, top: 8, color: '#fff', fontSize: 12, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
+  peopleScroll: { maxHeight: 190, width: '100%', marginTop: 14 },
+  people: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, paddingBottom: 8 },
+  pip: { position: 'absolute', right: 16, width: 100, height: 144, borderRadius: 14, overflow: 'hidden', backgroundColor: '#222', zIndex: 3 },
+  pipPreview: { width: 108, height: 144 },
+  answerRow: { flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch', paddingHorizontal: 32, zIndex: 2 },
+  controls: { alignItems: 'center', gap: 22, width: '100%', paddingHorizontal: 12, zIndex: 2 },
+  controlRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14 },
 });

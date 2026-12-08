@@ -64,7 +64,13 @@ export function PageGuideBar() {
   if (!info) return null
   return (
     <>
-      <div data-guide-ignore="1" className="swk-guide-strip no-print mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-[16px] border border-[var(--bw-line)] bg-[var(--bw-card)] px-3.5 py-2 shadow-xs">
+      <div
+        data-guide-ignore="1"
+        className={cls(
+          'swk-guide-strip no-print mb-3.5 max-md:mb-2.5 flex-wrap items-center justify-between gap-2 rounded-[16px] border border-[var(--bw-line)] bg-[var(--bw-card)] px-3.5 py-2 max-md:px-3 max-md:py-1.5 shadow-xs',
+          loc.pathname.startsWith('/chat') ? 'hidden md:flex' : 'flex',
+        )}
+      >
         <p className="m-0 flex min-w-0 flex-1 basis-full md:basis-0 items-center gap-2 text-[12.5px] leading-snug">
           <span className="grid size-6 flex-none place-items-center rounded-full bg-[var(--bw-gold-tint)] text-[var(--bw-gold-deep)]"><Lightbulb size={13} /></span>
           <span className="min-w-0"><b>{info.title}:</b> <span className="text-[var(--bw-muted)]">{info.summary}</span><span className="hidden xl:inline text-[11.5px] text-[var(--bw-muted)]"> · For: {info.whoUsesIt}</span></span>

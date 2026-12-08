@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, Linking, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Linking, Platform, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -39,6 +40,7 @@ async function here() {
 
 export default function FieldDuty() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { data, error, reload, refreshing, refresh } = useApi<{ visits: Visit[] }>('/field-gps', { pollMs: 30_000 });
   const visits = data?.visits ?? [];
@@ -92,71 +94,74 @@ export default function FieldDuty() {
   const others = visits.filter((v) => v.id !== mine?.id);
 
   return (
-    <FlatList
-      style={{ flex: 1, backgroundColor: t.bg }}
-      data={others}
-      keyExtractor={(v) => v.id}
-      refreshing={refreshing}
-      onRefresh={refresh}
-      contentContainerStyle={{ padding: space.xl, gap: space.sm, paddingBottom: 60 }}
-      ListHeaderComponent={
-        <View style={{ gap: space.lg, marginBottom: space.md }}>
-          {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
-          {mine ? (
-            <Card style={{ gap: space.md, borderColor: mine.status === 'SOS' ? t.danger : t.primary }}>
-              <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Txt variant="h2" style={{ flex: 1 }}>
-                  {mine.purpose}
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <FlatList
+        style={{ flex: 1 }}
+        keyboardShouldPersistTaps="handled"
+        data={others}
+        keyExtractor={(v) => v.id}
+        refreshing={refreshing}
+        onRefresh={refresh}
+        contentContainerStyle={{ padding: space.xl, gap: space.sm, paddingBottom: Math.max(60, insets.bottom + 40) }}
+        ListHeaderComponent={
+          <View style={{ gap: space.lg, marginBottom: space.md }}>
+            {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
+            {mine ? (
+              <Card style={{ gap: space.md, borderColor: mine.status === 'SOS' ? t.danger : t.primary }}>
+                <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <Txt variant="h2" style={{ flex: 1 }}>
+                    {mine.purpose}
+                  </Txt>
+                  <Badge label={mine.status === 'SOS' ? 'SOS sent' : 'On visit'} tone={mine.status === 'SOS' ? 'danger' : 'success'} />
+                </Row>
+                <Txt tone="muted">
+                  {mine.destination_label} · started {timeAgo(mine.started_at)} ·{' '}
+                  {distanceMeters({ latitude: mine.start_lat, longitude: mine.start_lng }, { latitude: mine.last_lat, longitude: mine.last_lng })} m from start
                 </Txt>
-                <Badge label={mine.status === 'SOS' ? 'SOS sent' : 'On visit'} tone={mine.status === 'SOS' ? 'danger' : 'success'} />
-              </Row>
-              <Txt tone="muted">
-                {mine.destination_label} · started {timeAgo(mine.started_at)} ·{' '}
-                {distanceMeters({ latitude: mine.start_lat, longitude: mine.start_lng }, { latitude: mine.last_lat, longitude: mine.last_lng })} m from start
+                <Field label="Outcome notes" value={notes} onChangeText={setNotes} multiline maxLength={2000} placeholder="e.g. Viewing completed, Form F signed, NOC collected" />
+                <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+                  <Button small kind="secondary" icon="pin" title="Pin location" style={{ flexGrow: 1, minWidth: 124 }} loading={busy === 'pin'} onPress={pin} />
+                  <Button small icon="checkCircle" title="End visit" style={{ flexGrow: 1, minWidth: 124 }} loading={busy === 'end'} onPress={end} />
+                </Row>
+                <Button kind="danger" icon="warning" title="SOS" loading={busy === 'sos'} onPress={sos} />
+              </Card>
+            ) : (
+              <Card style={{ gap: space.md }}>
+                <Txt variant="h2">Start a field visit</Txt>
+                <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+                  {PURPOSES.map((p) => (
+                    <Chip key={p} label={p} selected={purpose === p} onPress={() => setPurpose(p)} />
+                  ))}
+                </Row>
+                <Field label="Where" value={destination} onChangeText={setDestination} placeholder="e.g. Dubai Marina Gate, DLD Trustee Al Barsha" maxLength={200} />
+                <Button title="Start visit (GPS pinned)" icon="pin" loading={busy === 'start'} onPress={start} />
+              </Card>
+            )}
+            {others.length ? (
+              <Txt variant="label" tone="muted">
+                {user?.isOwner ? 'Team visits' : 'My recent visits'}
               </Txt>
-              <Field label="Outcome notes" value={notes} onChangeText={setNotes} multiline maxLength={2000} placeholder="e.g. Viewing completed, Form F signed, NOC collected" />
-              <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
-                <Button small kind="secondary" icon="pin" title="Pin location" style={{ flexGrow: 1, minWidth: 124 }} loading={busy === 'pin'} onPress={pin} />
-                <Button small icon="checkCircle" title="End visit" style={{ flexGrow: 1, minWidth: 124 }} loading={busy === 'end'} onPress={end} />
-              </Row>
-              <Button kind="danger" icon="warning" title="SOS" loading={busy === 'sos'} onPress={sos} />
-            </Card>
-          ) : (
-            <Card style={{ gap: space.md }}>
-              <Txt variant="h2">Start a field visit</Txt>
-              <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
-                {PURPOSES.map((p) => (
-                  <Chip key={p} label={p} selected={purpose === p} onPress={() => setPurpose(p)} />
-                ))}
-              </Row>
-              <Field label="Where" value={destination} onChangeText={setDestination} placeholder="e.g. Dubai Marina Gate, DLD Trustee Al Barsha" maxLength={200} />
-              <Button title="Start visit (GPS pinned)" icon="pin" loading={busy === 'start'} onPress={start} />
-            </Card>
-          )}
-          {others.length ? (
-            <Txt variant="label" tone="muted">
-              {user?.isOwner ? 'Team visits' : 'My recent visits'}
-            </Txt>
-          ) : null}
-        </View>
-      }
-      ListEmptyComponent={data ? <EmptyState icon="pin" title="No field visits yet" /> : undefined}
-      renderItem={({ item: v }) => (
-        <Card onPress={() => void Linking.openURL(`https://maps.google.com/?q=${v.last_lat},${v.last_lng}`)}>
-          <Row style={{ alignItems: 'flex-start' }}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Txt variant="bodyStrong">
-                {v.user_name} · {v.purpose}
-              </Txt>
-              <Txt variant="caption" tone="muted" numberOfLines={2}>
-                {v.destination_label} · {timeAgo(v.started_at)}
-                {v.outcome_notes ? ` · ${v.outcome_notes}` : ''}
-              </Txt>
-            </View>
-            <Badge label={v.status} tone={v.status === 'SOS' ? 'danger' : v.status === 'ACTIVE' ? 'success' : 'neutral'} />
-          </Row>
-        </Card>
-      )}
-    />
+            ) : null}
+          </View>
+        }
+        ListEmptyComponent={data && !mine ? <EmptyState icon="pin" title="No field visits yet" /> : undefined}
+        renderItem={({ item: v }) => (
+          <Card onPress={() => void Linking.openURL(`https://maps.google.com/?q=${v.last_lat},${v.last_lng}`).catch(() => {})}>
+            <Row style={{ alignItems: 'flex-start' }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt variant="bodyStrong">
+                  {v.user_name} · {v.purpose}
+                </Txt>
+                <Txt variant="caption" tone="muted" numberOfLines={2}>
+                  {v.destination_label} · {timeAgo(v.started_at)}
+                  {v.outcome_notes ? ` · ${v.outcome_notes}` : ''}
+                </Txt>
+              </View>
+              <Badge label={v.status} tone={v.status === 'SOS' ? 'danger' : v.status === 'ACTIVE' ? 'success' : 'neutral'} />
+            </Row>
+          </Card>
+        )}
+      />
+    </KeyboardAvoidingView>
   );
 }

@@ -12,6 +12,10 @@ import type { Approval } from '@/lib/types';
 
 type Filter = 'open' | 'done';
 
+function ApprovalGap() {
+  return <View style={{ height: space.md }} />;
+}
+
 export default function Approvals() {
   const t = useTheme();
   const { user } = useAuth();
@@ -40,8 +44,8 @@ export default function Approvals() {
           </View>
         </View>
       }
-      contentContainerStyle={{ paddingBottom: 120 }}
-      ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
+      contentContainerStyle={{ paddingBottom: space.xxl + space.lg }}
+      ItemSeparatorComponent={ApprovalGap}
       ListEmptyComponent={
         loading ? undefined : (
           <EmptyState icon="approvals" title={filter === 'open' ? 'Nothing waiting on you' : 'No decisions yet'} body={filter === 'open' ? 'Payouts, expenses, withdrawals, leave and deletes that need an owner appear here.' : undefined} />

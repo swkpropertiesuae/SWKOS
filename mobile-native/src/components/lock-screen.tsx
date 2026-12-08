@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
@@ -17,6 +18,7 @@ export function LockScreen() {
 
   return (
     <LinearGradient colors={['#0B1E2E', '#0B1E2E', '#215879']} style={StyleSheet.absoluteFill}>
+      <StatusBar style="light" />
       <View style={styles.wrap} accessibilityViewIsModal importantForAccessibility="yes">
         <Image source={require('@/../assets/brand/mark.png')} style={{ width: 112, height: 124 }} contentFit="contain" />
         <Txt variant="title" tone="heroText" style={{ marginTop: space.xl }}>

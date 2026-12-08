@@ -56,17 +56,30 @@ export default function Reports() {
           {section.title}
         </Txt>
       )}
-      renderItem={({ item, index }) => (
-        <Card padded={false} style={{ borderRadius: 0, borderTopWidth: index ? 0 : undefined }}>
-          {index ? <Divider inset={64} /> : null}
-          <ListRow
-            left={<IconBubble name="money" color={Brand.gold} />}
-            title={item.title}
-            subtitle={busy === item.key ? 'Preparing…' : item.subtitle}
-            onPress={() => void get(item)}
-          />
-        </Card>
-      )}
+      renderItem={({ item, index, section }) => {
+        const isFirst = index === 0;
+        const isLast = index === section.data.length - 1;
+        return (
+          <Card
+            padded={false}
+            style={{
+              borderTopLeftRadius: isFirst ? t.cardRadius : 0,
+              borderTopRightRadius: isFirst ? t.cardRadius : 0,
+              borderBottomLeftRadius: isLast ? t.cardRadius : 0,
+              borderBottomRightRadius: isLast ? t.cardRadius : 0,
+              borderTopWidth: isFirst ? undefined : 0,
+              borderBottomWidth: isLast ? undefined : 0,
+            }}>
+            {index ? <Divider inset={64} /> : null}
+            <ListRow
+              left={<IconBubble name="money" color={Brand.gold} />}
+              title={item.title}
+              subtitle={busy === item.key ? 'Preparing…' : item.subtitle}
+              onPress={() => void get(item)}
+            />
+          </Card>
+        );
+      }}
       ListFooterComponent={
         <View style={{ marginTop: space.lg }}>
           <Txt variant="caption" tone="faint">

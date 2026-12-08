@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, Divider, Field, Row, Segmented, Txt } from '@/components/ui';
 import { COMPANY } from '@/lib/config';
@@ -33,6 +34,7 @@ interface LiveRatesMobileResponse {
 
 export default function Calculator() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { data: liveRates } = useApi<LiveRatesMobileResponse>('/rates/live');
   const [residency, setResidency] = useState<Residency>('expat');
   const [price, setPrice] = useState('2500000');
@@ -75,7 +77,7 @@ export default function Calculator() {
   const share = () => {
     const eiborLine = eibor ? `\nCBUAE 3M EIBOR: ${eibor.threeMonth.toFixed(4)}% (${eibor.asOfDate})` : '';
     const msg = `SWK quick quote\nProperty ${aed(num(price), false)}\nLoan ${aed(r.loan, false)} (${r.ltv}% LTV)\nMonthly ≈ ${aed(r.emi, false)} at ${rate}% over ${years} yrs\nCash to close ≈ ${aed(r.cash, false)}${eiborLine}\nEstimate only — lenders confirm in writing.`;
-    void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(msg)}`);
+    void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(msg)}`).catch(() => {});
   };
 
   const field = (label: string, v: string, set: (s: string) => void) => (
@@ -85,107 +87,114 @@ export default function Calculator() {
   );
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 60 }}
-      keyboardShouldPersistTaps="handled"
-    >
-      {/* Live CBUAE EIBOR Benchmark Strip */}
-      <Card>
-        <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <View>
-            <Txt variant="label" tone="faint">
-              LIVE CBUAE 3M EIBOR
-            </Txt>
-            <Txt variant="h2" tone="primary">
-              {eibor ? `${eibor.threeMonth.toFixed(4)}%` : '4.4922%'}
-            </Txt>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Txt variant="caption" tone="muted">
-              1M: {eibor ? `${eibor.oneMonth.toFixed(3)}%` : '4.316%'} · 6M: {eibor ? `${eibor.sixMonth.toFixed(3)}%` : '4.739%'}
-            </Txt>
-            <Txt variant="caption" tone="faint">
-              Base {eibor ? `${eibor.baseRatePct.toFixed(2)}%` : '3.90%'} · {eibor?.asOfDate || '2026-12-04'}
-            </Txt>
-          </View>
-        </Row>
-        {topBankChips.length > 0 && (
-          <View style={{ marginTop: space.md, gap: space.xs }}>
-            <Txt variant="caption" tone="muted">
-              Tap a live UAE bank rate to apply:
-            </Txt>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
-              {topBankChips.map((b) => (
-                <Pressable
-                  key={b.code}
-                  onPress={() => setRate(String(b.rate))}
-                  style={{
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                    borderRadius: radius.pill,
-                    borderWidth: 1,
-                    borderColor: rate === String(b.rate) ? t.primary : t.border,
-                    backgroundColor: rate === String(b.rate) ? t.surfaceAlt : t.surface,
-                  }}
-                >
-                  <Txt variant="caption" tone={rate === String(b.rate) ? 'primary' : 'text'}>
-                    {b.code} {b.rate.toFixed(2)}%{b.followOn ? ` → ${b.followOn.toFixed(2)}%` : ''}
-                  </Txt>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        )}
-      </Card>
-
-      <Segmented<Residency>
-        value={residency}
-        onChange={setResidency}
-        options={[
-          { value: 'expat', label: 'Expat' },
-          { value: 'national', label: 'UAE National' },
-          { value: 'non_resident', label: 'Non-resident' },
-        ]}
-      />
-      <Row style={{ gap: space.md }}>
-        {field('Property price', price, setPrice)}
-        {field('Rate %', rate, setRate)}
-      </Row>
-      <Row style={{ gap: space.md }}>
-        {field('Years', years, setYears)}
-        {field('Monthly income', income, setIncome)}
-      </Row>
-      <Row style={{ gap: space.md }}>
-        {field('Existing EMIs', emis, setEmis)}
-        {field('Card limits', cards, setCards)}
-      </Row>
-
-      <Card>
-        <Txt variant="label" tone="faint">
-          Monthly instalment
-        </Txt>
-        <Txt variant="display" tone="primary">
-          {aed(r.emi, false)}
-        </Txt>
-        <Divider />
-        {[
-          ['Max loan', `${aed(r.loan, false)} · ${r.ltv}% LTV`],
-          ['DBR at 6.5% stress', `${r.dbr.toFixed(1)}% ${r.dbr > 50 ? '· over 50% cap' : '· within cap'}`],
-          ['Cash to close (Dubai)', aed(r.cash, false)],
-        ].map(([k, v]) => (
-          <Row key={k} style={{ justifyContent: 'space-between', paddingVertical: space.sm }}>
-            <Txt tone="muted">{k}</Txt>
-            <Txt variant="bodyStrong" tone={k.startsWith('DBR') && r.dbr > 50 ? 'danger' : 'text'}>
-              {v}
-            </Txt>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(48, insets.bottom + space.xl) }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Live CBUAE EIBOR Benchmark Strip */}
+        <Card>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: space.sm }}>
+            <View style={{ flexShrink: 1 }}>
+              <Txt variant="label" tone="faint">
+                LIVE CBUAE 3M EIBOR
+              </Txt>
+              <Txt variant="h2" tone="primary">
+                {eibor ? `${eibor.threeMonth.toFixed(4)}%` : '4.4922%'}
+              </Txt>
+            </View>
+            <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
+              <Txt variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit>
+                1M: {eibor ? `${eibor.oneMonth.toFixed(3)}%` : '4.316%'} · 6M: {eibor ? `${eibor.sixMonth.toFixed(3)}%` : '4.739%'}
+              </Txt>
+              <Txt variant="caption" tone="faint" numberOfLines={1}>
+                Base {eibor ? `${eibor.baseRatePct.toFixed(2)}%` : '3.90%'} · {eibor?.asOfDate || 'CBUAE benchmark'}
+              </Txt>
+            </View>
           </Row>
-        ))}
-      </Card>
-      <Button title="Share on WhatsApp" icon="chat" kind="secondary" onPress={share} />
-      <Txt variant="caption" tone="faint">
-        Planning estimate using CBUAE caps (LTV, 50% DBR) and DLD fees. Not a bank offer. {COMPANY.name} confirms eligibility with lenders in writing.
-      </Txt>
-    </ScrollView>
+          {topBankChips.length > 0 && (
+            <View style={{ marginTop: space.md, gap: space.xs }}>
+              <Txt variant="caption" tone="muted">
+                Tap a live UAE bank rate to apply:
+              </Txt>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
+                {topBankChips.map((b) => (
+                  <Pressable
+                    key={b.code}
+                    onPress={() => setRate(String(b.rate))}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: radius.pill,
+                      borderWidth: 1,
+                      borderColor: rate === String(b.rate) ? t.primary : t.border,
+                      backgroundColor: rate === String(b.rate) ? t.surfaceAlt : t.surface,
+                    }}
+                  >
+                    <Txt variant="caption" tone={rate === String(b.rate) ? 'primary' : 'text'}>
+                      {b.code} {b.rate.toFixed(2)}%{b.followOn ? ` → ${b.followOn.toFixed(2)}%` : ''}
+                    </Txt>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+        </Card>
+
+        <Segmented<Residency>
+          value={residency}
+          onChange={setResidency}
+          options={[
+            { value: 'expat', label: 'Expat' },
+            { value: 'national', label: 'UAE National' },
+            { value: 'non_resident', label: 'Non-resident' },
+          ]}
+        />
+        <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
+          {field('Property price', price, setPrice)}
+          {field('Rate %', rate, setRate)}
+        </Row>
+        <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
+          {field('Years', years, setYears)}
+          {field('Monthly income', income, setIncome)}
+        </Row>
+        <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
+          {field('Existing EMIs', emis, setEmis)}
+          {field('Card limits', cards, setCards)}
+        </Row>
+
+        <Card>
+          <Txt variant="label" tone="faint">
+            Monthly instalment
+          </Txt>
+          <Txt variant="display" tone="primary" numberOfLines={1} adjustsFontSizeToFit>
+            {aed(r.emi, false)}
+          </Txt>
+          <Divider />
+          {[
+            ['Max loan', `${aed(r.loan, false)} · ${r.ltv}% LTV`],
+            ['DBR at 6.5% stress', `${r.dbr.toFixed(1)}% ${r.dbr > 50 ? '· over 50% cap' : '· within cap'}`],
+            ['Cash to close (Dubai)', aed(r.cash, false)],
+          ].map(([k, v]) => (
+            <Row key={k} style={{ justifyContent: 'space-between', paddingVertical: space.sm, gap: space.sm }}>
+              <Txt tone="muted" style={{ flex: 1 }}>
+                {k}
+              </Txt>
+              <Txt
+                variant="bodyStrong"
+                style={{ flexShrink: 1, textAlign: 'right' }}
+                tone={k.startsWith('DBR') && r.dbr > 50 ? 'danger' : 'text'}>
+                {v}
+              </Txt>
+            </Row>
+          ))}
+        </Card>
+        <Button title="Share on WhatsApp" icon="chat" kind="secondary" onPress={share} />
+        <Txt variant="caption" tone="faint">
+          Planning estimate using CBUAE caps (LTV, 50% DBR) and DLD fees. Not a bank offer. {COMPANY.name} confirms eligibility with lenders in writing.
+        </Txt>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -17,6 +18,7 @@ const PROFILES = [
 
 export default function NewLead() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [price, setPrice] = useState('');
@@ -58,43 +60,48 @@ export default function NewLead() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, gap: space.lg }} keyboardShouldPersistTaps="handled">
-      <Txt variant="title">New enquiry</Txt>
-      <Field label="Client name" value={name} onChangeText={setName} autoFocus textContentType="name" maxLength={160} />
-      <Field label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+971 5x xxx xxxx" textContentType="telephoneNumber" maxLength={40} />
-      <View style={{ gap: space.sm }}>
-        <Txt variant="field">
-          Source
-        </Txt>
-        <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
-          {SOURCES.map((s) => (
-            <Chip key={s} label={s} selected={source === s} onPress={() => setSource(s)} />
-          ))}
-        </Row>
-      </View>
-      <View style={{ gap: space.sm }}>
-        <Txt variant="field">
-          Employment
-        </Txt>
-        <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
-          {PROFILES.map(([v, l]) => (
-            <Chip key={v} label={l} selected={profile === v} onPress={() => setProfile(v)} />
-          ))}
-        </Row>
-      </View>
-      <Row style={{ gap: space.md }}>
-        <View style={{ flex: 1 }}>
-          <Field label="Property price (AED)" value={price} onChangeText={setPrice} keyboardType="number-pad" />
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, paddingBottom: Math.max(space.xxl, insets.bottom + space.xl), gap: space.lg }}
+        keyboardShouldPersistTaps="handled">
+        <Txt variant="title">New enquiry</Txt>
+        <Field label="Client name" value={name} onChangeText={setName} autoFocus textContentType="name" maxLength={160} />
+        <Field label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+971 5x xxx xxxx" textContentType="telephoneNumber" maxLength={40} />
+        <View style={{ gap: space.sm }}>
+          <Txt variant="field">
+            Source
+          </Txt>
+          <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+            {SOURCES.map((s) => (
+              <Chip key={s} label={s} selected={source === s} onPress={() => setSource(s)} />
+            ))}
+          </Row>
         </View>
-        <View style={{ flex: 1 }}>
-          <Field label="Monthly income" value={income} onChangeText={setIncome} keyboardType="number-pad" />
+        <View style={{ gap: space.sm }}>
+          <Txt variant="field">
+            Employment
+          </Txt>
+          <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+            {PROFILES.map(([v, l]) => (
+              <Chip key={v} label={l} selected={profile === v} onPress={() => setProfile(v)} />
+            ))}
+          </Row>
         </View>
-      </Row>
-      <Field label="Notes" value={notes} onChangeText={setNotes} multiline maxLength={2000} />
-      <Button title="Save enquiry" loading={busy} onPress={save} />
-      <Txt variant="caption" tone="faint" style={{ textAlign: 'center' }}>
-        Logged to the CRM with PDPL consent tracking. Phone numbers stay masked for non-owners.
-      </Txt>
-    </ScrollView>
+        <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
+          <View style={{ flex: 1 }}>
+            <Field label="Price (AED)" value={price} onChangeText={setPrice} keyboardType="number-pad" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Field label="Monthly income" value={income} onChangeText={setIncome} keyboardType="number-pad" />
+          </View>
+        </Row>
+        <Field label="Notes" value={notes} onChangeText={setNotes} multiline maxLength={2000} />
+        <Button title="Save enquiry" loading={busy} onPress={save} />
+        <Txt variant="caption" tone="faint" style={{ textAlign: 'center' }}>
+          Logged to the CRM with PDPL consent tracking. Phone numbers stay masked for non-owners.
+        </Txt>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

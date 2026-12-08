@@ -23,5 +23,14 @@ export function StaffPhoto({ email, name, className, fallback }: { email?: strin
   }
   const resolved = useAuthObjectUrl(current, onFail)
   if (i >= sources.length || !resolved) return <>{fallback}</>
-  return <img src={resolved} alt={name || profile?.name || ''} loading="lazy" className={className} onError={onFail} />
+  return (
+    <img
+      src={resolved}
+      alt={name || profile?.name || ''}
+      decoding="async"
+      className={className}
+      onError={onFail}
+      onLoad={(e) => { if (e.currentTarget.naturalWidth === 0) onFail() }}
+    />
+  )
 }

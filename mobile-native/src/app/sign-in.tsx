@@ -126,14 +126,14 @@ export default function SignIn() {
       `Requested Role: ${reqRole}`,
     ].join('\n');
     const url = `mailto:shabib@swk.properties,haseeb@swk.properties?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    void Linking.openURL(url);
+    void Linking.openURL(url).catch(() => {});
     success();
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <StatusBar style="light" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView
           contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + space.xl }]}
           keyboardShouldPersistTaps="handled">
@@ -197,12 +197,13 @@ export default function SignIn() {
                       }}
                       style={[
                         styles.switchBtn,
-                        active && { backgroundColor: Brand.navy },
+                        active && { backgroundColor: t.primary },
                       ]}>
                       <Text
+                        numberOfLines={1}
                         style={[
                           styles.switchText,
-                          { color: active ? '#ffffff' : t.textMuted },
+                          { color: active ? t.primaryText : t.textMuted },
                         ]}>
                         {tab.label}
                       </Text>
@@ -221,7 +222,7 @@ export default function SignIn() {
                   </View>
 
                   <View style={[styles.inputWrap, { backgroundColor: t.surfaceAlt, borderColor: t.border }]}>
-                    <Icon name="mail" size={17} color={Brand.teal} />
+                    <Icon name="mail" size={17} color={t.brand} />
                     <TextInput
                       style={[styles.input, { color: t.text }]}
                       placeholder="name@swk.properties"
@@ -237,7 +238,7 @@ export default function SignIn() {
                   </View>
 
                   <View style={[styles.inputWrap, { backgroundColor: t.surfaceAlt, borderColor: t.border }]}>
-                    <Icon name="lock" size={17} color={Brand.teal} />
+                    <Icon name="lock" size={17} color={t.brand} />
                     <TextInput
                       style={[styles.input, { color: t.text }]}
                       placeholder="Password"
@@ -263,7 +264,7 @@ export default function SignIn() {
                       <Txt variant="caption" tone="muted" style={{ flex: 1 }}>
                         Quick sign-in with {biometricLabel}
                       </Txt>
-                      <Switch value={remember} onValueChange={setRemember} trackColor={{ true: Brand.teal }} />
+                      <Switch value={remember} onValueChange={setRemember} trackColor={{ true: t.primary }} />
                     </View>
                   ) : null}
 
@@ -318,7 +319,7 @@ export default function SignIn() {
                   </View>
 
                   <View style={[styles.inputWrap, { backgroundColor: t.surfaceAlt, borderColor: t.border }]}>
-                    <Icon name="me" size={17} color={Brand.teal} />
+                    <Icon name="me" size={17} color={t.brand} />
                     <TextInput
                       style={[styles.input, { color: t.text }]}
                       placeholder="Full Name *"
@@ -329,7 +330,7 @@ export default function SignIn() {
                   </View>
 
                   <View style={[styles.inputWrap, { backgroundColor: t.surfaceAlt, borderColor: t.border }]}>
-                    <Icon name="mail" size={17} color={Brand.teal} />
+                    <Icon name="mail" size={17} color={t.brand} />
                     <TextInput
                       style={[styles.input, { color: t.text }]}
                       placeholder="Work Email (@swk.properties) *"
@@ -351,11 +352,11 @@ export default function SignIn() {
                           style={[
                             styles.rolePill,
                             {
-                              backgroundColor: active ? Brand.navy : t.surfaceAlt,
-                              borderColor: active ? Brand.navy : t.border,
+                              backgroundColor: active ? t.primary : t.surfaceAlt,
+                              borderColor: active ? t.primary : t.border,
                             },
                           ]}>
-                          <Text style={{ fontSize: 12, fontWeight: '600', color: active ? '#fff' : t.textMuted }}>
+                          <Text style={{ fontSize: 12, fontWeight: '600', color: active ? t.primaryText : t.textMuted }}>
                             {r}
                           </Text>
                         </Pressable>
@@ -385,6 +386,7 @@ export default function SignIn() {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
+                  maxWidth: '100%',
                   gap: 6,
                   paddingHorizontal: 12,
                   paddingVertical: 6,
@@ -394,7 +396,7 @@ export default function SignIn() {
                   borderColor: t.border,
                 }}>
                 <View style={[styles.liveDot, { backgroundColor: pingStatus && !pingStatus.ok ? t.danger : t.success }]} />
-                <Text style={{ fontSize: 11, fontWeight: '600', color: t.textMuted }}>
+                <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: '600', color: t.textMuted, flexShrink: 1 }}>
                   Server: {serverUrl.replace(/^https?:\/\//, '')} · {showServerPanel ? 'Hide' : 'Switch'}
                 </Text>
               </Pressable>
@@ -427,11 +429,11 @@ export default function SignIn() {
                           style={[
                             styles.rolePill,
                             {
-                              backgroundColor: active ? Brand.navy : t.surfaceAlt,
-                              borderColor: active ? Brand.navy : t.border,
+                              backgroundColor: active ? t.primary : t.surfaceAlt,
+                              borderColor: active ? t.primary : t.border,
                             },
                           ]}>
-                          <Text style={{ fontSize: 11, fontWeight: '600', color: active ? '#fff' : t.textMuted }}>
+                          <Text style={{ fontSize: 11, fontWeight: '600', color: active ? t.primaryText : t.textMuted }}>
                             {opt.label}
                           </Text>
                         </Pressable>
@@ -469,9 +471,9 @@ export default function SignIn() {
 
             <Pressable
               onPress={() =>
-                Linking.openURL(
+                void Linking.openURL(
                   `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent('Hi, I need help signing in to the SWK OS app.')}`,
-                )
+                ).catch(() => {})
               }>
               <Txt variant="caption" tone="muted" style={{ textAlign: 'center', marginTop: space.lg }}>
                 Trouble signing in? WhatsApp Dubai HQ · {COMPANY.phone}
@@ -542,7 +544,6 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: space.xl,
     borderWidth: 1,
-    overflow: 'hidden',
     shadowColor: '#061428',
     shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.14,

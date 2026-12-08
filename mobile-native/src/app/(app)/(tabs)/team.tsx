@@ -1,10 +1,14 @@
 import { router } from 'expo-router';
 import { FlatList, RefreshControl, View } from 'react-native';
 
-import { Avatar, Badge, Card, ErrorBanner, ProgressBar, Row, ScreenHeader, Skeleton, Txt } from '@/components/ui';
+import { Avatar, Badge, Card, EmptyState, ErrorBanner, ProgressBar, Row, ScreenHeader, Skeleton, Txt } from '@/components/ui';
 import { space, useTheme } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
 import type { DashboardOverview } from '@/lib/types';
+
+function TeamGap() {
+  return <View style={{ height: space.sm }} />;
+}
 
 export default function Team() {
   const t = useTheme();
@@ -18,8 +22,9 @@ export default function Team() {
       data={team}
       keyExtractor={(m) => m.userId}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}
-      contentContainerStyle={{ paddingBottom: 120 }}
-      ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
+      contentContainerStyle={{ paddingBottom: space.xxl + space.lg }}
+      ItemSeparatorComponent={TeamGap}
+      ListEmptyComponent={loading ? undefined : <EmptyState icon="team" title="No team members yet" />}
       ListHeaderComponent={
         <View>
           <ScreenHeader subtitle={`${inOffice} of ${team.length} in office today`} title="Team" />

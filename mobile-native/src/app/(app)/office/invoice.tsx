@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Button, Card, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
+import { Button, Card, Chip, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
 import { deleteOffice, saveOffice, shareInvoicePdf } from '@/lib/office';
 import {
   UAE_VAT_PCT,
@@ -59,18 +60,36 @@ function blank(existing: Invoice[]): Invoice {
 /** Same invoice as the web OS: UAE VAT, TRN, IBAN / SWIFT / IFSC, client account details; save and share as a letterhead PDF. */
 export default function InvoiceEditor() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const listData = useApi<{ rows: Invoice[] }>('/office/invoices').data;
+  const { data: listData, error, reload } = useApi<{ rows: Invoice[] }>('/office/invoices');
   const [inv, setInv] = useState<Invoice | null>(null);
+  const [rawNums, setRawNums] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   // wait for the list so a new invoice gets the next free number
   const list = listData?.rows ?? [];
   const current = inv ?? (!listData ? null : id ? list.find((r) => r.id === id) ?? null : blank(list));
-  if (!current) return <Txt style={{ padding: space.xl }}>{listData ? 'Invoice not found.' : 'Loading…'}</Txt>;
+  if (!current) {
+    if (error && !listData) {
+      return (
+        <View style={{ flex: 1, backgroundColor: t.bg, padding: space.xl }}>
+          <ErrorBanner message={error.message} onRetry={reload} />
+        </View>
+      );
+    }
+    return <Txt style={{ padding: space.xl }}>{listData ? 'Invoice not found.' : 'Loading…'}</Txt>;
+  }
   const i = current;
   const set = <K extends keyof Invoice>(k: K, v: Invoice[K]) => setInv({ ...i, [k]: v });
   const party = (k: 'client' | 'seller', f: keyof InvoiceParty) => (v: string) => set(k, { ...i[k], [f]: v });
   const bank = (k: 'payTo' | 'clientBank', f: keyof BankDetails) => (v: string) => set(k, { ...i[k], [f]: ['iban', 'swift', 'ifsc'].includes(f) ? v.toUpperCase() : v });
+  const numDraft = (key: string, val: number) => (key in rawNums ? rawNums[key] : String(val));
+  const onNumChange = (key: string, v: string, apply: (n: number) => void) => {
+    const clean = v.replace(/[^0-9.,]/g, '');
+    setRawNums((prev) => ({ ...prev, [key]: clean }));
+    const parsed = Number(clean.replace(/,/g, ''));
+    apply(Number.isFinite(parsed) ? parsed : 0);
+  };
   const tot = invoiceTotals(i.lines);
 
   const save = async (andShare: boolean) => {
@@ -107,13 +126,17 @@ export default function InvoiceEditor() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: 100 }} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: Math.max(80, insets.bottom + 60) }}
+        keyboardShouldPersistTaps="handled">
       <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
         {KINDS.map((k) => (
           <Chip key={k} label={k} selected={i.kind === k} onPress={() => set('kind', k)} />
         ))}
       </Row>
-      <Row style={{ gap: space.md }}>
+      <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
           <Field label="Invoice no." value={i.number} onChangeText={(v) => set('number', v)} />
         </View>
@@ -121,7 +144,7 @@ export default function InvoiceEditor() {
           <Field label="Date" value={i.issueDate} onChangeText={(v) => set('issueDate', v)} />
         </View>
       </Row>
-      <Row style={{ gap: space.md }}>
+      <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
           <Field label="Due date" value={i.dueDate} onChangeText={(v) => set('dueDate', v)} />
         </View>
@@ -161,12 +184,22 @@ export default function InvoiceEditor() {
               </Pressable>
             </Row>
             <Field label="Description" value={l.description} onChangeText={(v) => upd({ description: v })} />
-            <Row style={{ gap: space.md }}>
+            <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
               <View style={{ flex: 1 }}>
-                <Field label="Qty" value={String(l.qty)} onChangeText={(v) => upd({ qty: Number(v) || 0 })} keyboardType="decimal-pad" />
+                <Field
+                  label="Qty"
+                  value={numDraft(`${l.id}:qty`, l.qty)}
+                  onChangeText={(v) => onNumChange(`${l.id}:qty`, v, (n) => upd({ qty: n }))}
+                  keyboardType="decimal-pad"
+                />
               </View>
               <View style={{ flex: 2 }}>
-                <Field label="Rate (excl. VAT)" value={String(l.rate)} onChangeText={(v) => upd({ rate: Number(v) || 0 })} keyboardType="decimal-pad" />
+                <Field
+                  label="Rate (excl. VAT)"
+                  value={numDraft(`${l.id}:rate`, l.rate)}
+                  onChangeText={(v) => onNumChange(`${l.id}:rate`, v, (n) => upd({ rate: n }))}
+                  keyboardType="decimal-pad"
+                />
               </View>
             </Row>
             <Row style={{ gap: space.sm }}>
@@ -224,6 +257,7 @@ export default function InvoiceEditor() {
           }
         />
       ) : null}
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

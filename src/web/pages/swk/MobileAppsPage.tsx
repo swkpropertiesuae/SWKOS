@@ -100,21 +100,21 @@ export default function MobileAppsPage() {
         {/* Android App Card */}
         <GlossyBlackCard accent="emerald" className="p-6 flex flex-col justify-between gap-5">
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <img
                   src={BRAND.appIcon}
                   alt="SWK OS Android App Icon"
-                  className="size-14 rounded-2xl border border-[#5e9ed2]/55 bg-[#061428] object-cover shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
+                  className="size-16 shrink-0 object-contain drop-shadow-[0_10px_22px_rgba(0,0,0,0.55)]"
                 />
-                <div>
+                <div className="min-w-0">
                   <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#9ec5e6]">
                     Native Android App (APK &amp; Play Store AAB)
                   </div>
                   <h2 className="m-0 font-display text-xl font-bold text-white">SWK Properties for Android</h2>
                 </div>
               </div>
-              <span className="rounded-full bg-[#144272] border border-[#5e9ed2]/45 px-3 py-1 text-[10.5px] font-bold text-white">
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-[#144272] border border-[#5e9ed2]/45 px-3 py-1 text-[10.5px] font-bold text-white">
                 Native v4.0.0
               </span>
             </div>
@@ -123,7 +123,7 @@ export default function MobileAppsPage() {
               Full React Native (Expo 58) Android app packaged as a signed direct-install APK and Google Play AAB, styled in SWK Midnight Navy &amp; Institutional Sapphire.
             </p>
 
-            <div className="grid grid-cols-2 gap-2.5 text-xs text-white/90">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-white/90">
               {[
                 [MessageSquare, 'WhatsApp-Style Chat & Voice'],
                 [PhoneCall, 'Native Ringing Voice/Video Calls'],
@@ -166,21 +166,21 @@ export default function MobileAppsPage() {
         {/* iOS App Card */}
         <GlossyBlackCard accent="gold" className="p-6 flex flex-col justify-between gap-5">
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <img
                   src={BRAND.appIcon}
                   alt="SWK OS iOS App Icon"
-                  className="size-14 rounded-2xl border border-[#2B85BE]/55 bg-[#071726] object-cover shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
+                  className="size-16 shrink-0 object-contain drop-shadow-[0_10px_22px_rgba(0,0,0,0.55)]"
                 />
-                <div>
+                <div className="min-w-0">
                   <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#9ec5e6]">
                     Native iOS App (iPhone &amp; iPad IPA)
                   </div>
                   <h2 className="m-0 font-display text-xl font-bold text-white">SWK Properties for iOS</h2>
                 </div>
               </div>
-              <span className="rounded-full bg-[#144272] border border-[#5e9ed2]/45 px-3 py-1 text-[10.5px] font-bold text-white">
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-[#144272] border border-[#5e9ed2]/45 px-3 py-1 text-[10.5px] font-bold text-white">
                 IPA · Simulator
               </span>
             </div>
@@ -189,7 +189,7 @@ export default function MobileAppsPage() {
               Native iOS React Native (Expo 58) build with CallKit native ringing, Face ID vault lock, GPS field duty &amp; SOS, scan-to-PDF, and instant Safari Home Screen access.
             </p>
 
-            <div className="grid grid-cols-2 gap-2.5 text-xs text-white/90">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-white/90">
               {[
                 [MapPin, 'Live GPS Field Duty & SOS'],
                 [Fingerprint, 'Face ID Owner Sign-Offs'],

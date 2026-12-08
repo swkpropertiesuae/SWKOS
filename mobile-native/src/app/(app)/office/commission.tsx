@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Button, Card, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
+import { Button, Card, Chip, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { aed } from '@/lib/format';
 import { deleteOffice, saveOffice, shareCommissionPdf } from '@/lib/office';
@@ -60,20 +61,38 @@ function blank(): AgentCommission {
 /** One agent commission: details, payments and statement PDF. Editing is for the Owner and Office Admin. */
 export default function CommissionScreen() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const admin = !!user && ADMIN_ROLES.has(user.role);
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const listData = useApi<{ rows: AgentCommission[] }>('/office/commissions').data;
+  const { data: listData, error, reload } = useApi<{ rows: AgentCommission[] }>('/office/commissions');
   const [c, setC] = useState<AgentCommission | null>(null);
+  const [rawNums, setRawNums] = useState<Record<string, string>>({});
   const [pay, setPay] = useState({ amount: '', method: 'Bank transfer' as PaymentMethod, reference: '', date: dubaiToday() });
   const [busy, setBusy] = useState(false);
   const current = c ?? (!listData ? null : id ? listData.rows.find((r) => r.id === id) ?? null : admin ? blank() : null);
-  if (!current) return <Txt style={{ padding: space.xl }}>{listData ? 'Commission not found.' : 'Loading…'}</Txt>;
+  if (!current) {
+    if (error && !listData) {
+      return (
+        <View style={{ flex: 1, backgroundColor: t.bg, padding: space.xl }}>
+          <ErrorBanner message={error.message} onRetry={reload} />
+        </View>
+      );
+    }
+    return <Txt style={{ padding: space.xl }}>{listData ? 'Commission not found.' : 'Loading…'}</Txt>;
+  }
   const x = current;
   const f = commissionFigures(x);
   const set = <K extends keyof AgentCommission>(k: K, v: AgentCommission[K]) => setC({ ...x, [k]: v });
   const setBank = (k: keyof AgentCommission['agentBank'], v: string) => set('agentBank', { ...x.agentBank, [k]: ['iban', 'swift', 'ifsc'].includes(k) ? v.toUpperCase() : v });
   const num = (v: string) => Number(v.replace(/,/g, '')) || 0;
+  const numDraft = (key: string, val: number) => (key in rawNums ? rawNums[key] : String(val));
+  const onNumChange = (key: string, v: string, apply: (n: number) => void) => {
+    const clean = v.replace(/[^0-9.,]/g, '');
+    setRawNums((prev) => ({ ...prev, [key]: clean }));
+    const parsed = Number(clean.replace(/,/g, ''));
+    apply(Number.isFinite(parsed) ? parsed : 0);
+  };
 
   const save = async (rec: AgentCommission) => {
     if (!rec.agentName.trim()) {
@@ -102,7 +121,11 @@ export default function CommissionScreen() {
 
   const ro = !admin;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: 100 }} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: Math.max(80, insets.bottom + 60) }}
+        keyboardShouldPersistTaps="handled">
       <Card style={{ gap: 4 }}>
         <Txt variant="field">
           {x.status}
@@ -130,13 +153,31 @@ export default function CommissionScreen() {
       <Field label="Deal / file ref" value={x.caseRef} onChangeText={(v) => set('caseRef', v)} editable={!ro} />
       <Field label="Developer / Bank" value={x.bank} onChangeText={(v) => set('bank', v)} editable={!ro} />
       <Field label="Deal date" value={x.dealDate} onChangeText={(v) => set('dealDate', v)} editable={!ro} />
-      <Field label="Deal value (AED)" value={String(x.loanAmount)} onChangeText={(v) => set('loanAmount', num(v))} keyboardType="decimal-pad" editable={!ro} />
-      <Row style={{ gap: space.md }}>
+      <Field
+        label="Deal value (AED)"
+        value={numDraft('loanAmount', x.loanAmount)}
+        onChangeText={(v) => onNumChange('loanAmount', v, (n) => set('loanAmount', n))}
+        keyboardType="decimal-pad"
+        editable={!ro}
+      />
+      <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
-          <Field label="Commission % of deal" value={String(x.commissionPct)} onChangeText={(v) => set('commissionPct', num(v))} keyboardType="decimal-pad" editable={!ro} />
+          <Field
+            label="Commission %"
+            value={numDraft('commissionPct', x.commissionPct)}
+            onChangeText={(v) => onNumChange('commissionPct', v, (n) => set('commissionPct', n))}
+            keyboardType="decimal-pad"
+            editable={!ro}
+          />
         </View>
         <View style={{ flex: 1 }}>
-          <Field label="Or fixed (excl. VAT)" value={String(x.commissionAmount)} onChangeText={(v) => set('commissionAmount', num(v))} keyboardType="decimal-pad" editable={!ro} />
+          <Field
+            label="Or fixed (excl. VAT)"
+            value={numDraft('commissionAmount', x.commissionAmount)}
+            onChangeText={(v) => onNumChange('commissionAmount', v, (n) => set('commissionAmount', n))}
+            keyboardType="decimal-pad"
+            editable={!ro}
+          />
         </View>
       </Row>
       {admin ? (
@@ -238,6 +279,7 @@ export default function CommissionScreen() {
           }
         />
       ) : null}
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
