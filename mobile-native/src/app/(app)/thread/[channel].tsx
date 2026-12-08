@@ -419,10 +419,14 @@ export default function Thread() {
         </View>
       ) : null}
       <FlatList
-        inverted
+        inverted={messages.length > 0}
         data={messages}
         keyExtractor={(m) => m.id}
-        contentContainerStyle={{ padding: space.lg, gap: 3 }}
+        contentContainerStyle={
+          messages.length === 0
+            ? { padding: space.lg, gap: 3, flexGrow: 1, justifyContent: 'center' }
+            : { padding: space.lg, gap: 3 }
+        }
         ListHeaderComponent={
           typingNames.length ? (
             <View style={[styles.bubble, styles.typing, { backgroundColor: t.surfaceAlt }]} accessibilityLiveRegion="polite">
@@ -432,13 +436,7 @@ export default function Thread() {
             </View>
           ) : undefined
         }
-        ListEmptyComponent={
-          data ? (
-            <View style={{ transform: [{ scaleY: -1 }] }}>
-              <EmptyState icon="chat" title="Start the conversation" />
-            </View>
-          ) : undefined
-        }
+        ListEmptyComponent={data ? <EmptyState icon="chat" title="Start the conversation" /> : undefined}
         renderItem={({ item: m, index }) => {
           if (m.sender_role === 'CALL') {
             // Call log line, centred like WhatsApp; tap to call back the same way.

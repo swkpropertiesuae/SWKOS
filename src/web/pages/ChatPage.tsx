@@ -1,12 +1,13 @@
 import { Fragment,useEffect,useMemo,useRef,useState,type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery,useQueryClient } from '@tanstack/react-query'
-import { AlertCircle,ArrowLeft,Archive,Ban,BellOff,BellRing,Check,CheckCheck,ChevronDown,ClipboardList,Clock,Copy,CornerUpLeft,Crown,Download,ExternalLink,FileText,FolderOpen,Forward,Info,Loader2,Lock,LogOut,MapPin,Megaphone,MessageSquarePlus,Mic,MoreVertical,Paperclip,Pencil,Pin,RefreshCw,Search,Send,Smile,Trash2,UserPlus,Users,X } from 'lucide-react'
+import { AlertCircle,ArrowLeft,Archive,Ban,BellOff,BellRing,Check,CheckCheck,ChevronDown,ClipboardList,Clock,Copy,CornerUpLeft,Crown,Download,ExternalLink,FileText,FolderOpen,Forward,Info,Loader2,Lock,LogOut,MapPin,Megaphone,MessageSquarePlus,Mic,MoreVertical,Paperclip,Pencil,Phone,Pin,RefreshCw,Search,Send,Smile,Trash2,UserPlus,Users,Video,X } from 'lucide-react'
 import { get,post,del,api,upload,downloadAuthFile,openAuthFile,resolveApiUrl } from '../lib/api'
 import { useToast } from '../lib/toast'
 import { useMeta } from '../lib/meta'
 import { Modal,useDialogs,useClickOutside } from '../ui/kit'
 import { chatState,enqueueChatOutbox,flushChatOutbox,listQueuedChatMessages,noteSeenMessageId,parseLocationPayload,previewOf,registerWebPush,removeChatOutboxItem,subscribeChat,syncActiveThread,type ChatMessage,type QueuedChatMessage } from '../lib/chatLive'
+import { startLiveKitCall } from '../lib/livekitCalls'
 import { StaffPhoto } from '../components/ui/staff-photo'
 import { AuthAudio,AuthImg,AuthVideo } from '../components/AuthMedia'
 
@@ -149,6 +150,7 @@ export function ChatPage() {
     }
   }, [sel])
   useEffect(() => subscribeChat(e => {
+    if (e.type === 'call') return
     if (e.type === 'typing') { setTyping(t => ({ ...t, [e.thread_id]: { name: e.name, recording: e.recording, until: Date.now() + 4000 } })); return }
     if (e.type === 'presence') { void qc.invalidateQueries({ queryKey: ['chat-threads'] }); return }
     if (e.type === 'message') setTyping(t => { const n = { ...t }; delete n[e.thread_id]; return n })
@@ -606,20 +608,29 @@ function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, 
   const react = async (m: ChatMessage, emoji: string | null) => { setMenu(null); try { await post(`/api/chat/messages/${m.id}/react`, { emoji }); refresh() } catch (e: any) { toast.error(e.message) } }
   const remove = async (m: ChatMessage) => { setMenu(null); if (!(await dlg.confirm({ title: 'Delete message for everyone?', danger: true, ok: 'Delete for everyone' }))) return; try { await del(`/api/chat/messages/${m.id}`); refresh() } catch (e: any) { toast.error(e.message) } }
   const report = async () => { try { await post(`/api/chat/threads/${thread.id}/attendance-report`); refresh(); toast.ok('Attendance report sent') } catch (e: any) { toast.error(e.message) } }
+  const startCall = async (video: boolean) => {
+    try {
+      await startLiveKitCall({ threadId: thread.id, title: thread.title, video })
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not start call')
+    }
+  }
   const subtitle = typing ? `${thread.kind === 'group' ? typing.name.split(' ')[0] + ' is ' : ''}${typing.recording ? 'recording audio…' : 'typing…'}` : thread.kind === 'dm' ? lastSeenText(peer) : info ? info.members.map(m => m.id === me?.id ? 'You' : m.name.split(' ')[0]).join(', ') : `${thread.members} members`
 
   let prevDay = '', prevUser = 0
   return (
     <section className={`flex min-h-0 ${showInfo ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_360px]' : ''}`}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-[#dce6f0] bg-white/95 px-4 py-2.5">
-          <span className="md:hidden"><button type="button" className="swk-tbtn" aria-label="Back to chats" onClick={onBack}><ArrowLeft size={17} /></button></span>
-          <button type="button" className="flex min-w-0 flex-1 items-center gap-3 border-0 bg-transparent p-0 text-left" onClick={() => setShowInfo(!showInfo)} aria-label="Chat info">
-            <Avatar name={thread.title} email={thread.peer?.email} group={thread.kind === 'group'} size={42} online={thread.kind === 'dm' && peer?.online} />
-            <span className="min-w-0"><b className="block truncate text-[15.5px] font-medium text-[#0A192F]">{thread.title}</b><span className={`block truncate text-[12.5px] ${typing || (thread.kind === 'dm' && peer?.online) ? 'text-[#144272]' : 'text-[#5b676e]'}`}>{subtitle}</span></span>
+        <header className="flex items-center gap-1.5 sm:gap-3 border-b border-[#dce6f0] bg-white/95 dark:bg-[var(--bw-card)] dark:border-[var(--bw-line)] px-3 sm:px-4 py-2.5">
+          <span className="md:hidden shrink-0"><button type="button" className="swk-tbtn shrink-0" aria-label="Back to chats" onClick={onBack}><ArrowLeft size={17} /></button></span>
+          <button type="button" className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3 border-0 bg-transparent p-0 text-left" onClick={() => setShowInfo(!showInfo)} aria-label="Open chat details">
+            <Avatar name={thread.title} email={thread.peer?.email} group={thread.kind === 'group'} size={40} online={thread.kind === 'dm' && peer?.online} />
+            <span className="min-w-0"><b className="block truncate text-[15px] sm:text-[15.5px] font-medium text-[#0A192F] dark:text-[var(--bw-ink)]">{thread.title}</b><span className={`block truncate text-[12px] sm:text-[12.5px] ${typing || (thread.kind === 'dm' && peer?.online) ? 'text-[#144272] dark:text-[#7dd3fc]' : 'text-[#5b676e] dark:text-[var(--bw-muted)]'}`}>{subtitle}</span></span>
           </button>
-          {thread.kind === 'group' && info?.can_report && !showInfo && <button type="button" className="web-btn light hidden sm:inline-flex" style={{ height: 36, padding: '0 14px' }} onClick={() => void report()} title="Post today's attendance in this group"><ClipboardList size={14} /> Attendance report</button>}
-          <button type="button" className="swk-tbtn" aria-label="Chat info" onClick={() => setShowInfo(!showInfo)}><Info size={17} /></button>
+          {thread.kind === 'group' && info?.can_report && !showInfo && <button type="button" className="web-btn light hidden sm:inline-flex shrink-0" style={{ height: 36, padding: '0 14px' }} onClick={() => void report()} title="Post today's attendance in this group"><ClipboardList size={14} /> Attendance report</button>}
+          <button type="button" className="swk-tbtn shrink-0" aria-label="Voice call" title="Voice call (LiveKit)" onClick={() => void startCall(false)}><Phone size={16} /></button>
+          <button type="button" className="swk-tbtn shrink-0" aria-label="Video call" title="Video call (LiveKit)" onClick={() => void startCall(true)}><Video size={16} /></button>
+          <button type="button" className="swk-tbtn shrink-0" aria-label="Chat info" onClick={() => setShowInfo(!showInfo)}><Info size={17} /></button>
         </header>
 
         <div ref={scroller} onScroll={e => { const el = e.currentTarget; const b = el.scrollHeight - el.scrollTop - el.clientHeight < 80; setAtBottom(b); if (b) setNewBelow(0) }}

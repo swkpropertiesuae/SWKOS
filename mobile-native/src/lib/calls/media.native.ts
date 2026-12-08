@@ -47,6 +47,7 @@ export function createCallMedia(call: CallRecord, lk: LiveKitJoin, meId: string,
   };
 
   room
+    .on(RoomEvent.Connected, report)
     .on(RoomEvent.ParticipantConnected, report)
     .on(RoomEvent.ParticipantDisconnected, report)
     .on(RoomEvent.TrackSubscribed, report)
@@ -91,7 +92,14 @@ export function createCallMedia(call: CallRecord, lk: LiveKitJoin, meId: string,
       if (stopped) return;
       stopped = true;
       h.onPeers([]);
+      h.onLocalStream(null);
       urlByTrack.clear();
+      try {
+        await room.localParticipant.setMicrophoneEnabled(false);
+        await room.localParticipant.setCameraEnabled(false);
+      } catch {
+        // Ignore if never connected
+      }
       await room.disconnect();
     },
   };

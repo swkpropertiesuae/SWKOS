@@ -105,7 +105,15 @@ export default function CallScreen() {
       } catch (err) {
         warn();
         void nativeFailed(c.id);
-        Alert.alert(c.video ? 'Camera or microphone blocked' : 'Microphone blocked', 'Allow access in Settings to make calls.');
+        engine.current = null;
+        void m.stop().catch(() => {});
+        const msg = err instanceof Error ? err.message : String(err ?? '');
+        const isPerm = /permission|denied|notallowed|notfound|microphone|camera|device/i.test(msg);
+        if (isPerm) {
+          Alert.alert(c.video ? 'Camera or microphone blocked' : 'Microphone blocked', 'Allow access in Settings to make calls.');
+        } else {
+          Alert.alert('Could not connect call', msg || 'Check your internet connection or LiveKit server settings.');
+        }
         void act('end');
         throw err;
       }

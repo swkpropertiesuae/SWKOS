@@ -95,7 +95,7 @@ export function ChatNotifier() {
           void qc.invalidateQueries({ queryKey: ['chat-people'] })
           return
         }
-        if (e.type === 'typing') return
+        if (e.type === 'typing' || e.type === 'call') return
         void qc.invalidateQueries({ queryKey: ['chat-unread'] })
         if (e.type !== 'message') return
         if (e.message.user_id === meId.current || e.message.kind === 'system') return

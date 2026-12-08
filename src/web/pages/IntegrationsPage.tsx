@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Plug, Save, CheckCircle2, XCircle, Copy, RefreshCw, Download, ChevronDown, ChevronRight, KeyRound, Cloud, Layers, ArrowUpRight } from 'lucide-react'
 import { canOpenEmployeeRecords } from '@shared/swk-staff-access'
 import { downloadAuthFile, get, post, put } from '../lib/api'
@@ -17,13 +17,18 @@ interface Section { key: string; title: string; icon: string; summary: string; s
 
 export function IntegrationsPage() {
   const { me } = useMeta()
+  const [sp] = useSearchParams()
   const isOmniAdmin = canOpenEmployeeRecords(me)
   const q = useQuery({ queryKey: ['integrations'], queryFn: () => get<{ sections: Section[]; status: Record<string, any>; presets: any[] }>('/api/integrations') })
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(() => sp.get('open'))
+  useEffect(() => {
+    const reqOpen = sp.get('open')
+    if (reqOpen) setOpen(reqOpen)
+  }, [sp])
   if (q.error) return <ErrorBox error={q.error} onRetry={() => void q.refetch()} />
   if (!q.data) return <Loading />
   const st = q.data.status
-  const ready = (k: string) => k === 'mail' ? st.mail !== 'none' : k === 'storage' ? st.r2 : k === 'supabase' ? st.supabase : k === 'whatsapp' ? st.whatsapp : k === 'ai' ? st.ai : null
+  const ready = (k: string) => k === 'mail' ? st.mail !== 'none' : k === 'storage' ? st.r2 : k === 'supabase' ? st.supabase : k === 'whatsapp' ? st.whatsapp : k === 'ai' ? st.ai : k === 'livekit' ? st.livekit : null
   return (
     <div className="fade-in">
       <PageHeader
@@ -98,7 +103,7 @@ function SectionCard({ s, open, onToggle, ready, presets, pdf, isOmniAdmin, onOp
   const dirty = Object.keys(v).filter(k => JSON.stringify(v[k]) !== JSON.stringify(s.values[k]))
   const set = (k: string, val: any) => setV(x => ({ ...x, [k]: val }))
   const save = async (keepBusy = false) => { setBusy('save'); try { const patch: Record<string, any> = {}; for (const k of dirty) patch[k] = v[k]; await put('/api/admin/settings', patch); toast.ok('Saved'); await qc.invalidateQueries({ queryKey: ['settings'] }); onSaved(); void reload() } catch (e: any) { toast.error(e.message); throw e } finally { if (!keepBusy) setBusy(null) } }
-  const test = async () => { setBusy('test'); setRes(null); try { if (dirty.length) { await save(true); setBusy('test') } const r = await post<any>(`/api/integrations/${s.key}/test`); setRes({ ok: !!r.ok, text: r.ok ? `Connected${r.model ? ' · model ' + r.model : ''}${r.provider ? ' · ' + r.provider : ''}${r.reply ? ' · replied “' + r.reply + '”' : ''}` : r.error ?? 'Failed' }) } catch (e: any) { setRes({ ok: false, text: e.message }) } finally { setBusy(null) } }
+  const test = async () => { setBusy('test'); setRes(null); try { if (dirty.length) { await save(true); setBusy('test') } const r = await post<any>(`/api/integrations/${s.key}/test`); setRes({ ok: !!r.ok, text: r.ok ? `Connected${r.provider ? ' · ' + r.provider : ''}${r.url ? ' · ' + r.url : ''}${typeof r.rooms === 'number' ? ' · ' + r.rooms + ' active room' + (r.rooms === 1 ? '' : 's') : ''}${r.model ? ' · model ' + r.model : ''}${r.reply ? ' · replied “' + r.reply + '”' : ''}` : r.error ?? 'Failed' }) } catch (e: any) { setRes({ ok: false, text: e.message }) } finally { setBusy(null) } }
   const preset = s.key === 'ai' ? presets.find(p => p.key === v.ai_provider) : null
   const act = async (name: string, fn: () => Promise<string>) => { setBusy(name); try { toast.ok(await fn()); onSaved() } catch (e: any) { toast.error(e.message) } finally { setBusy(null) } }
   return (

@@ -22,7 +22,7 @@ import { canAccessSwkAdminLogic,isAdminSwkUser,isFullAccessSwkUser,isOwnerSwkUse
  * WhatsApp-style alerts across the OS. Events go out on liveBus 'chat:<scope>:<userId>'.
  */
 
-type Evt = { type: 'message' | 'update' | 'receipt' | 'typing' | 'thread' | 'presence'; thread_id?: number; [k: string]: unknown }
+type Evt = { type: 'message' | 'update' | 'receipt' | 'typing' | 'thread' | 'presence' | 'call'; thread_id?: number; [k: string]: unknown }
 const online = new Map<string, number>() // `${scope}:${userId}` -> open streams
 const lastSeen = new Map<string, string>() // `${scope}:${userId}` -> ISO timestamp
 const presenceKey = (uid: number, scope = liveScope()) => `${scope}:${uid}`

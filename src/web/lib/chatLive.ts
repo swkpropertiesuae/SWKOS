@@ -30,6 +30,7 @@ export type ChatEvent =
   | { type: 'update' | 'receipt' | 'thread'; thread_id: number; message_id?: number }
   | { type: 'typing'; thread_id: number; user_id: number; name: string; recording?: boolean }
   | { type: 'presence'; user_id: number; online: boolean; last_seen?: string }
+  | { type: 'call'; action?: string; callId: string; status: string; call?: any }
 
 export type LocationPayload = { lat: number; lng: number; label?: string }
 

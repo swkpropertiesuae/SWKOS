@@ -1,10 +1,11 @@
 import { useEffect,useMemo,useRef,useState } from 'react'
 import { useLocation,useNavigate } from 'react-router-dom'
 import { useQuery,useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft,Maximize2,MessageCircleMore,Minus,PenSquare,Search,Send,X } from 'lucide-react'
+import { ArrowLeft,Maximize2,MessageCircleMore,Minus,PenSquare,Phone,Search,Send,Video,X } from 'lucide-react'
 import { get,post } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { chatState,previewOf,subscribeChat,type ChatMessage } from '../lib/chatLive'
+import { startLiveKitCall } from '../lib/livekitCalls'
 import { useToast } from '../lib/toast'
 import { StaffPhoto } from './ui/staff-photo'
 
@@ -75,7 +76,7 @@ export function ChatDock({
   useEffect(() => {
     if (!canUseChat) return
     return subscribeChat(e => {
-      if (e.type === 'typing' || e.type === 'presence') return
+      if (e.type === 'typing' || e.type === 'presence' || e.type === 'call') return
       void qc.invalidateQueries({ queryKey: ['chat-threads'] })
       if (e.thread_id === active) void qc.invalidateQueries({ queryKey: ['chat-msgs', active] })
     })
@@ -107,6 +108,14 @@ export function ChatDock({
       setSending(false)
     }
   }
+  const startDockCall = async (video: boolean) => {
+    if (view.kind !== 'chat') return
+    try {
+      await startLiveKitCall({ threadId: view.id, title: view.title, video })
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not start call')
+    }
+  }
   const title = view.kind === 'chat' ? view.title : view.kind === 'new' ? 'New message' : 'Messages'
 
   if (!state.open) return (
@@ -131,6 +140,12 @@ export function ChatDock({
         {view.kind !== 'list' && !state.min && <button type="button" aria-label="Back" className="dock-btn" onClick={e => { e.stopPropagation(); setView({ kind: 'list' }) }}><ArrowLeft size={15} /></button>}
         <b className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{title}</b>
         {unread > 0 && state.min && <span className="mr-1 rounded-full bg-[#e11d48] px-1.5 text-[10.5px] font-semibold">{unread}</span>}
+        {view.kind === 'chat' && !state.min && (
+          <>
+            <button type="button" aria-label="Voice call" title="Voice call" className="dock-btn" onClick={e => { e.stopPropagation(); void startDockCall(false) }}><Phone size={14} /></button>
+            <button type="button" aria-label="Video call" title="Video call" className="dock-btn" onClick={e => { e.stopPropagation(); void startDockCall(true) }}><Video size={14} /></button>
+          </>
+        )}
         <button type="button" aria-label={state.min ? 'Restore' : 'Minimise'} className="dock-btn" onClick={e => { e.stopPropagation(); save({ ...state, min: !state.min }) }}><Minus size={15} /></button>
         <button type="button" aria-label="Open full messenger" className="dock-btn" onClick={e => { e.stopPropagation(); nav(view.kind === 'chat' ? `/chat?t=${view.id}` : '/chat') }}><Maximize2 size={14} /></button>
         <button type="button" aria-label="Close" className="dock-btn" onClick={e => { e.stopPropagation(); save({ open: false, min: false }); setView({ kind: 'list' }) }}><X size={15} /></button>

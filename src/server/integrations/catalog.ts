@@ -55,6 +55,13 @@ export const CATALOG: Section[] = [
     setup: 'Generate the URL below and POST JSON to it: { "external_id": "<your form id>", "name", "email", "phone", "message", "source", "interest", "consent" }. Send an email or a phone number. Sending the same external_id again returns the same lead; a known phone or email adds a comment to its open lead instead of a duplicate.',
     webhooks: [{ key: 'lead_webhook_secret', label: 'Lead intake URL', path: '/api/public/lead/', secret: true }],
     fields: [] },
+  { key: 'livekit', title: 'LiveKit – Real Voice & Video Calls (Mobile & Web)', icon: 'Video', test: true, summary: 'Powers 1:1 and group HD voice/video calls inside SWK Inside chat across iPhone, Android, and Web browsers using WebRTC SFU + TURN relay.',
+    setup: 'Fastest option: create a free project at cloud.livekit.io → Settings → Keys → copy the WebSocket URL (wss://…livekit.cloud), API Key, and API Secret here, then click "Save & test connection". For self-hosted calls, deploy deploy/livekit/ on your VPS (calls.swkpropertiesuae.com) or set LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET as server environment variables.',
+    fields: [
+      { key: 'livekit_url', label: 'LiveKit Server URL (WebSocket)', type: 'text', placeholder: 'wss://your-project.livekit.cloud', help: 'Accepts wss:// or https:// (automatically normalized to wss:// for clients).' },
+      { key: 'livekit_api_key', label: 'LiveKit API Key', type: 'text', placeholder: 'APIxxxxxxxxxxxx' },
+      { key: 'livekit_api_secret', label: 'LiveKit API Secret', type: 'password', placeholder: 'Secret signing key (encrypted at rest)' },
+    ] },
   { key: 'voice', title: 'Voice – AI receptionist (phone line via du SIP)', icon: 'PhoneCall', summary: 'Lets the AI Receptionist answer your office line 24/7 in English and Arabic: qualifies buyers and tenants, logs maintenance problems, transfers urgent calls to staff and records every call under AI → Voice calls.',
     setup: 'The OS handles the conversation; a voice platform handles the phone audio. 1) Ask du Business for a SIP trunk with your office number(s). 2) Connect that trunk to a SIP-capable voice-AI platform. 3) Generate the base URL below and give it to the platform: it calls <base>/greeting when the call connects, <base>/turn with each thing the caller says (JSON: call_id, from, text) and speaks the "reply" it gets back; if "action" is "transfer" it forwards the call to "transfer_to"; it calls <base>/end when the call finishes. 4) Switch on the AI Receptionist under AI → Employees. Use "Try the receptionist" first. See docs/VOICE.md.',
     webhooks: [{ key: 'voice_secret', label: 'Voice gateway base URL', path: '/api/public/voice/', secret: true }],

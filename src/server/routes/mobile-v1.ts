@@ -9,7 +9,10 @@ import { attemptLogin, createSession, destroySessionByHash, loadUser } from '../
 import { config, dirs } from '../config'
 import { getDemoDb } from '../demo/workspace'
 import { inDemo, q, runInDb } from '../db'
+import { dispatchPushToUser } from '../integrations/push'
 import { persistUpload } from '../integrations/storage'
+import { getLiveKitConfig, livekitConfigured, mintLiveKitJoin } from '../lib/livekit'
+import { liveBus, liveScope } from '../notify'
 import { getSetting } from '../settings'
 import { bad, fromCents, HttpError, notFound, nowIso, toCents, toCsv } from '../util'
 import { cleanWordHtml } from './utilities'
@@ -879,18 +882,32 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       ? q.all<any>(`SELECT * FROM chat_messages WHERE thread_id = ? ORDER BY id ASC LIMIT 200`, th.id)
       : []
     const stateMap = readJsonStore<Record<string, any>>(`mobile_chat_state_${u.id}`, {})
-    const calls = readJsonStore<any[]>('mobile_calls_v1', [])
-    const activeCall = calls.find(c => (c.status === 'ringing' || c.status === 'accepted') && c.group?.channel === channel) || null
+    const rawCalls = readJsonStore<any[]>('mobile_calls_v1', [])
+    const rawActiveCall =
+      rawCalls.find(
+        c =>
+          (c.status === 'ringing' || c.status === 'accepted') &&
+          c.group?.channel === channel &&
+          !(c.status === 'ringing' && Date.now() - Date.parse(c.createdAt || '') > 65_000),
+      ) || null
+    const activeCall = rawActiveCall
+      ? {
+          id: String(rawActiveCall.id),
+          video: Boolean(rawActiveCall.video),
+          joined: Array.isArray(rawActiveCall.group?.joined) ? rawActiveCall.group.joined.map(String) : [],
+        }
+      : null
     return {
       messages: rows.map(r => {
         const decoded = decodeChatBody(String(r.body || ''))
         const sender = users.get(Number(r.user_id))
+        const isCallLog = decoded.message_kind === 'CALL' || String(r.kind || '') === 'call'
         return {
           id: String(r.id),
           channel,
           sender_id: String(r.user_id),
           sender_name: sender?.name || 'SWK Team',
-          sender_role: sender?.role || 'ADVISOR',
+          sender_role: isCallLog ? 'CALL' : (sender?.role || 'ADVISOR'),
           message_kind: decoded.message_kind,
           body: decoded.body,
           created_at: r.created_at,
@@ -1002,7 +1019,159 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     return { ok: true }
   })
 
-  /* ------------------------------------------------------------------ Calls (Signaling & VoIP Token) */
+  /* ------------------------------------------------------------------ Calls (LiveKit SFU + Signaling & Push) */
+
+  const CALL_RING_TTL_MS = 65_000
+  const CALL_ACTIVE_TTL_MS = 6 * 3600_000
+  const isTerminalStatus = (s: string) => s !== 'ringing' && s !== 'accepted'
+
+  function collectCallUserIds(call: any): number[] {
+    const ids = new Set<number>()
+    const add = (raw: unknown) => {
+      const n = Number(raw)
+      if (Number.isInteger(n) && n > 0) ids.add(n)
+    }
+    add(call?.callerId)
+    add(call?.calleeId)
+    for (const inv of call?.group?.invitees || []) add(inv?.id)
+    for (const j of call?.group?.joined || []) add(j)
+    if (call?.threadId) {
+      for (const m of q.all<{ user_id: number }>(`SELECT user_id FROM chat_members WHERE thread_id = ?`, Number(call.threadId))) {
+        add(m.user_id)
+      }
+    }
+    return [...ids]
+  }
+
+  function emitCallSignal(call: any, action?: string) {
+    const scope = liveScope()
+    const payload = {
+      type: 'call',
+      action: action || call.status,
+      callId: call.id,
+      status: call.status,
+      call,
+    }
+    for (const uid of collectCallUserIds(call)) {
+      liveBus.emit(`chat:${scope}:${uid}`, payload)
+    }
+  }
+
+  function notifyCallTargets(call: any, targetIds: number[]) {
+    const isVideo = Boolean(call.video)
+    const isGroup = Boolean(call.group)
+    const title = isGroup ? `${call.group.title} · ${isVideo ? 'Video' : 'Voice'} call` : String(call.callerName || 'SWK Team')
+    const body = isGroup
+      ? `${call.callerName} started a ${isVideo ? 'video' : 'voice'} call`
+      : `Incoming ${isVideo ? 'video' : 'voice'} call`
+    for (const uid of targetIds) {
+      if (String(uid) === String(call.callerId)) continue
+      void dispatchPushToUser(uid, {
+        title,
+        body,
+        url: call.threadId ? `/chat?t=${call.threadId}` : '/chat',
+        tag: `swk-call-${call.id}`,
+        channel: 'swk_calls_sos',
+        threadId: call.threadId ? Number(call.threadId) : undefined,
+        data: {
+          type: 'call',
+          callId: String(call.id),
+          video: isVideo ? '1' : '0',
+          callerName: String(call.callerName || 'SWK Team'),
+        },
+      }).catch(() => {})
+    }
+  }
+
+  function formatCallDuration(answeredAt?: string, endedAt?: string): string {
+    if (!answeredAt) return ''
+    const ms = Math.max(0, Date.parse(endedAt || nowIso()) - Date.parse(answeredAt))
+    const totalSec = Math.round(ms / 1000)
+    const mins = Math.floor(totalSec / 60)
+    const secs = totalSec % 60
+    return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`
+  }
+
+  function logCallToChatIfNeeded(call: any) {
+    if (!call || call.logged || !isTerminalStatus(String(call.status || ''))) return
+    call.logged = true
+    const icon = call.video ? '🎥' : '📞'
+    const kindWord = call.video ? 'video call' : 'voice call'
+    let summary: string
+    if (call.answeredAt) {
+      const dur = formatCallDuration(call.answeredAt, call.endedAt)
+      summary = `${icon} ${call.group ? 'Group ' : ''}${call.video ? 'Video' : 'Voice'} call${dur ? ` · ${dur}` : ''}`
+    } else if (call.status === 'declined') {
+      summary = `${icon} Declined ${kindWord}`
+    } else if (call.status === 'cancelled') {
+      summary = `${icon} Cancelled ${kindWord}`
+    } else {
+      summary = `${icon} Missed ${kindWord}`
+    }
+
+    const callerNum = Number(call.callerId)
+    const ts = nowIso()
+
+    // 1. Write system call log into Web Inside chat thread if this call belongs to a web thread
+    if (call.threadId) {
+      const tid = Number(call.threadId)
+      const exists = q.val<number>(`SELECT 1 FROM chat_threads WHERE id = ?`, tid)
+      if (exists && Number.isInteger(callerNum) && callerNum > 0) {
+        q.run(
+          `INSERT INTO chat_messages (thread_id, user_id, body, kind, created_at) VALUES (?,?,?,?,?)`,
+          tid,
+          callerNum,
+          summary,
+          'system',
+          ts,
+        )
+        const scope = liveScope()
+        for (const m of q.all<{ user_id: number }>(`SELECT user_id FROM chat_members WHERE thread_id = ?`, tid)) {
+          liveBus.emit(`chat:${scope}:${m.user_id}`, { type: 'thread', thread_id: tid })
+        }
+      }
+    }
+
+    // 2. Write CALL entry into Mobile Inside channel thread if applicable (DM or desk channel)
+    let mobileChannel = call.group?.channel ? String(call.group.channel) : ''
+    if (!mobileChannel && call.callerId && call.calleeId) {
+      const pair = [String(call.callerId), String(call.calleeId)].sort()
+      mobileChannel = `dm:${pair[0]}:${pair[1]}`
+    }
+    if (mobileChannel && !mobileChannel.startsWith('thread:') && Number.isInteger(callerNum) && callerNum > 0) {
+      const tid = ensureThreadForChannel(mobileChannel, callerNum)
+      if (!call.threadId || tid !== Number(call.threadId)) {
+        const stored = `__SWK_V1__:${JSON.stringify({ body: summary, message_kind: 'CALL', metadata: { callId: call.id, video: Boolean(call.video), status: call.status } })}`
+        q.run(`INSERT INTO chat_messages (thread_id, user_id, body, kind, created_at) VALUES (?,?,?,?,?)`, tid, callerNum, stored, 'call', ts)
+      }
+    }
+  }
+
+  function loadFreshCalls(): any[] {
+    const calls = readJsonStore<any[]>('mobile_calls_v1', [])
+    const now = Date.now()
+    let changed = false
+    for (const c of calls) {
+      if (c.status === 'ringing' && c.createdAt && now - Date.parse(c.createdAt) > CALL_RING_TTL_MS) {
+        c.status = 'missed'
+        c.endedAt = nowIso()
+        logCallToChatIfNeeded(c)
+        emitCallSignal(c, 'timeout')
+        changed = true
+      } else if (c.status === 'accepted') {
+        const started = Date.parse(c.answeredAt || c.createdAt || '')
+        if (Number.isFinite(started) && now - started > CALL_ACTIVE_TTL_MS) {
+          c.status = 'ended'
+          c.endedAt = nowIso()
+          logCallToChatIfNeeded(c)
+          emitCallSignal(c, 'end')
+          changed = true
+        }
+      }
+    }
+    if (changed) writeJsonStore('mobile_calls_v1', calls.slice(-50))
+    return calls
+  }
 
   function isCallParticipant(call: any, u: any): boolean {
     if (!call) return false
@@ -1011,25 +1180,63 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     if (call.callerId === uid || call.calleeId === uid) return true
     if (call.group?.invitees?.some((i: any) => String(i.id) === uid)) return true
     if (call.group?.joined?.includes(uid)) return true
-    if (call.group?.channel && !String(call.group.channel).startsWith('dm:')) return true
+    if (call.threadId) {
+      const mem = q.val<number>(`SELECT 1 FROM chat_members WHERE thread_id = ? AND user_id = ?`, Number(call.threadId), u.id)
+      if (mem) return true
+    }
+    if (call.group?.channel && !String(call.group.channel).startsWith('dm:') && !String(call.group.channel).startsWith('thread:')) return true
     return false
   }
+
+  app.get('/api/v1/calls/status', async (req) => {
+    ensureStaff(req)
+    const cfg = getLiveKitConfig()
+    return {
+      configured: cfg !== null,
+      url: cfg?.wsUrl ?? null,
+      source: cfg?.source ?? null,
+    }
+  })
 
   app.get('/api/v1/calls', async (req) => {
     const u = ensureStaff(req)
     const id = (req.query as any)?.id as string | undefined
-    const calls = readJsonStore<any[]>('mobile_calls_v1', [])
+    const calls = loadFreshCalls()
+    const configured = livekitConfigured()
     if (id) {
       const found = calls.find(c => c.id === id) || null
       if (found && !isCallParticipant(found, u)) {
         throw new HttpError(403, 'Not a participant in this call')
       }
-      return { call: found, livekit: null, iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+      const livekit =
+        found && !isTerminalStatus(String(found.status || ''))
+          ? mintLiveKitJoin({
+              room: String(found.roomId),
+              identity: String(u.id),
+              name: String(u.name || u.email || `Staff #${u.id}`),
+            })
+          : null
+      return {
+        call: found,
+        livekit,
+        livekitConfigured: configured,
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+      }
     }
-    const ringing = calls.find(
-      c => c.status === 'ringing' && (c.calleeId === String(u.id) || c.group?.invitees?.some((i: any) => String(i.id) === String(u.id))),
-    ) || null
-    return { call: ringing }
+    const uid = String(u.id)
+    const ringing =
+      calls.find(c => {
+        if (isTerminalStatus(String(c.status || ''))) return false
+        if (c.callerId === uid) return false
+        if (c.group) {
+          const joined: string[] = Array.isArray(c.group.joined) ? c.group.joined.map(String) : []
+          const declined: string[] = Array.isArray(c.group.declined) ? c.group.declined.map(String) : []
+          if (joined.includes(uid) || declined.includes(uid)) return false
+          return Boolean(c.group.invitees?.some((i: any) => String(i.id) === uid))
+        }
+        return c.status === 'ringing' && c.calleeId === uid
+      }) || null
+    return { call: ringing, livekitConfigured: configured }
   })
 
   app.post('/api/v1/calls', async (req) => {
@@ -1042,37 +1249,129 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       inviteeIds: z.array(z.string().max(40)).optional(),
       userIds: z.array(z.string().max(40)).optional(),
       channel: z.string().max(120).optional(),
+      threadId: z.coerce.number().int().positive().optional(),
+      title: z.string().max(120).optional(),
       video: z.boolean().optional().default(false),
     }).parse(req.body || {})
 
-    const calls = readJsonStore<any[]>('mobile_calls_v1', []).slice(-40)
+    const calls = loadFreshCalls().slice(-45)
+    const uid = String(u.id)
+    const displayName = String(u.name || u.email || `Staff #${u.id}`)
+
     if (b.action === 'start') {
-      const callee = b.calleeId ? loadUser(Number(b.calleeId)) : null
-      const initialInvitees = [...(b.userIds ?? []), ...(b.inviteeIds ?? [])].map(uid => {
-        const person = loadUser(Number(uid))
-        return { id: String(uid), name: person?.name || `Staff #${uid}` }
-      })
+      let calleeId = b.calleeId ? String(b.calleeId) : ''
+      let calleeName = ''
+      let channel = b.channel ? String(b.channel).trim() : ''
+      let groupTitle = b.title ? String(b.title).trim() : ''
+      let invitees: Array<{ id: string; name: string; invitedAt?: string }> = []
+      const now = nowIso()
+
+      // Resolve Web Inside chat threadId into either a 1:1 DM call or a group call
+      if (b.threadId) {
+        const mem = q.get<{ role: string }>(`SELECT role FROM chat_members WHERE thread_id = ? AND user_id = ?`, b.threadId, u.id)
+        if (!mem) throw new HttpError(403, 'Not a member of this Inside conversation')
+        const th = q.get<{ id: number; kind: string; title: string | null }>(`SELECT id, kind, title FROM chat_threads WHERE id = ?`, b.threadId)
+        if (!th) throw notFound('Conversation not found')
+        const others = q.all<{ user_id: number; name: string }>(
+          `SELECT m.user_id, u.name FROM chat_members m JOIN users u ON u.id = m.user_id WHERE m.thread_id = ? AND m.user_id <> ? AND u.deleted_at IS NULL`,
+          b.threadId,
+          u.id,
+        )
+        if (th.kind === 'dm' && others.length === 1) {
+          calleeId = String(others[0]!.user_id)
+          calleeName = String(others[0]!.name || `Staff #${calleeId}`)
+        } else {
+          channel = channel || `thread:${th.id}`
+          groupTitle = groupTitle || String(th.title || 'Group call')
+          invitees = others.map(o => ({ id: String(o.user_id), name: String(o.name || `Staff #${o.user_id}`), invitedAt: now }))
+        }
+      }
+
+      // Merge any explicitly requested invitees
+      const rawExplicit = [...(b.userIds ?? []), ...(b.inviteeIds ?? [])].map(String).filter(id => id && id !== uid)
+      const seenInv = new Set(invitees.map(i => i.id))
+      for (const invId of rawExplicit) {
+        if (seenInv.has(invId)) continue
+        const person = loadUser(Number(invId))
+        invitees.push({ id: invId, name: person?.name || `Staff #${invId}`, invitedAt: now })
+        seenInv.add(invId)
+      }
+
+      const isGroupCall = Boolean(channel || invitees.length)
+
+      // If a group call is already active on the same channel or thread, seamlessly join it instead of splitting rooms
+      if (isGroupCall) {
+        const existingIdx = calls.findIndex(
+          c =>
+            !isTerminalStatus(String(c.status || '')) &&
+            c.group &&
+            ((channel && c.group.channel === channel) || (b.threadId && Number(c.threadId) === b.threadId)),
+        )
+        if (existingIdx !== -1) {
+          const existing = calls[existingIdx]
+          const joined = Array.from(new Set([...(existing.group.joined || []).map(String), uid]))
+          const declined = (existing.group.declined || []).map(String).filter((x: string) => x !== uid)
+          calls[existingIdx] = {
+            ...existing,
+            status: 'accepted',
+            answeredAt: existing.answeredAt || now,
+            group: { ...existing.group, joined, declined },
+          }
+          writeJsonStore('mobile_calls_v1', calls)
+          emitCallSignal(calls[existingIdx], 'accept')
+          const livekit = mintLiveKitJoin({ room: String(calls[existingIdx].roomId), identity: uid, name: displayName })
+          return { ok: true, call: calls[existingIdx], livekit, livekitConfigured: livekitConfigured(), joinedExisting: true }
+        }
+      }
+
+      if (!calleeName && calleeId) {
+        const callee = loadUser(Number(calleeId))
+        calleeName = callee?.name || `Staff #${calleeId}`
+      }
+
       const call = {
         id: `call_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
-        roomId: `swk-room-${crypto.randomBytes(4).toString('hex')}`,
-        video: b.video,
-        callerId: String(u.id),
-        callerName: u.name || u.email,
-        calleeId: b.calleeId || '',
-        calleeName: callee?.name || (b.channel ? `#${b.channel}` : initialInvitees.length ? `Group (${initialInvitees.length + 1})` : 'SWK Team'),
+        roomId: `swk-room-${crypto.randomBytes(6).toString('hex')}`,
+        video: Boolean(b.video),
+        callerId: uid,
+        callerName: displayName,
+        calleeId,
+        calleeName:
+          calleeName ||
+          (groupTitle || (channel ? (channel.startsWith('#') ? channel : `#${channel}`) : invitees.length ? `Group (${invitees.length + 1})` : 'SWK Team')),
         status: 'ringing',
-        createdAt: nowIso(),
-        ...(b.channel || initialInvitees.length
-          ? { group: { channel: b.channel || '', title: b.channel ? `#${b.channel}` : 'Group call', invitees: initialInvitees, joined: [String(u.id)], declined: [] } }
+        createdAt: now,
+        ...(b.threadId ? { threadId: b.threadId } : {}),
+        ...(isGroupCall
+          ? {
+              group: {
+                channel: channel || '',
+                title: groupTitle || (channel ? `#${channel}` : invitees.length ? `Group (${invitees.length + 1})` : 'Group call'),
+                invitees,
+                joined: [uid],
+                declined: [],
+              },
+            }
           : {}),
       }
+
       calls.push(call)
       writeJsonStore('mobile_calls_v1', calls)
-      return { ok: true, call }
+      emitCallSignal(call, 'start')
+
+      const pushTargets = isGroupCall
+        ? invitees.map(i => Number(i.id)).filter(n => Number.isInteger(n) && n > 0)
+        : calleeId && Number.isInteger(Number(calleeId))
+          ? [Number(calleeId)]
+          : []
+      if (pushTargets.length) notifyCallTargets(call, pushTargets)
+
+      const livekit = mintLiveKitJoin({ room: call.roomId, identity: uid, name: displayName })
+      return { ok: true, call, livekit, livekitConfigured: livekitConfigured() }
     }
 
     const idx = calls.findIndex(c => c.id === b.callId)
-    if (idx === -1) return { ok: true, call: null }
+    if (idx === -1) return { ok: true, call: null, livekit: null, livekitConfigured: livekitConfigured() }
     const target = calls[idx]
     if (!isCallParticipant(target, u)) {
       throw new HttpError(403, 'Not a participant in this call')
@@ -1085,45 +1384,116 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         ...(b.inviteeIds || []),
         ...(b.userIds || []),
       ]
-      const group = target.group || { channel: target.id, title: target.calleeName || 'Group Call', invitees: [], joined: [target.callerId], declined: [] }
-      const existingIds = new Set((group.invitees || []).map((i: any) => String(i.id)))
+        .map(String)
+        .filter(id => id && id !== uid)
+      const now = nowIso()
+      const baseJoined = target.group
+        ? [...(target.group.joined || []).map(String)]
+        : Array.from(new Set([String(target.callerId), ...(target.status === 'accepted' && target.calleeId ? [String(target.calleeId)] : [])]))
+      const baseInvitees = target.group
+        ? [...(target.group.invitees || [])]
+        : target.calleeId
+          ? [{ id: String(target.calleeId), name: String(target.calleeName || `Staff #${target.calleeId}`), invitedAt: target.createdAt }]
+          : []
+      const group = {
+        channel: target.group?.channel || target.id,
+        title: target.group?.title || target.calleeName || 'Group call',
+        invitees: baseInvitees,
+        joined: baseJoined,
+        declined: [...(target.group?.declined || []).map(String)],
+      }
+      const existingIds = new Set(group.invitees.map((i: any) => String(i.id)))
+      const newlyInvited: number[] = []
       for (const rawInv of idsToAdd) {
-        if (!rawInv || existingIds.has(String(rawInv))) continue
-        const invUser = loadUser(Number(rawInv))
-        group.invitees.push({ id: String(rawInv), name: invUser?.name || `Staff #${rawInv}` })
-        existingIds.add(String(rawInv))
+        if (!rawInv || group.joined.includes(rawInv)) continue
+        // Allow re-inviting someone who previously declined
+        group.declined = group.declined.filter(d => d !== rawInv)
+        if (!existingIds.has(rawInv)) {
+          const invUser = loadUser(Number(rawInv))
+          group.invitees.push({ id: rawInv, name: invUser?.name || `Staff #${rawInv}`, invitedAt: now })
+          existingIds.add(rawInv)
+        }
+        const n = Number(rawInv)
+        if (Number.isInteger(n) && n > 0) newlyInvited.push(n)
       }
       calls[idx] = { ...target, group }
       writeJsonStore('mobile_calls_v1', calls)
-      return { ok: true, call: calls[idx] }
+      emitCallSignal(calls[idx], 'invite')
+      if (newlyInvited.length) notifyCallTargets(calls[idx], newlyInvited)
+      return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
     }
 
-    const nextStatus =
-      b.action === 'answer' || b.action === 'accept'
-        ? 'accepted'
-        : b.action === 'decline'
-          ? 'declined'
-          : b.action === 'cancel'
-            ? 'cancelled'
-            : b.action === 'timeout'
-              ? 'missed'
-              : 'ended'
-    const updatedGroup = target.group
-      ? {
-          ...target.group,
-          joined: nextStatus === 'accepted' ? Array.from(new Set([...(target.group.joined || []), String(u.id)])) : (target.group.joined || []),
-          declined: nextStatus === 'declined' ? Array.from(new Set([...(target.group.declined || []), String(u.id)])) : (target.group.declined || []),
-        }
-      : undefined
-    calls[idx] = {
-      ...target,
-      status: nextStatus,
-      ...(updatedGroup ? { group: updatedGroup } : {}),
-      ...(nextStatus === 'accepted' ? { answeredAt: nowIso() } : {}),
-      ...(nextStatus !== 'accepted' ? { endedAt: nowIso() } : {}),
+    const now = nowIso()
+
+    if (b.action === 'answer' || b.action === 'accept') {
+      const updatedGroup = target.group
+        ? {
+            ...target.group,
+            joined: Array.from(new Set([...(target.group.joined || []).map(String), uid])),
+            declined: (target.group.declined || []).map(String).filter((x: string) => x !== uid),
+          }
+        : undefined
+      calls[idx] = {
+        ...target,
+        status: 'accepted',
+        answeredAt: target.answeredAt || now,
+        ...(updatedGroup ? { group: updatedGroup } : {}),
+      }
+      writeJsonStore('mobile_calls_v1', calls)
+      emitCallSignal(calls[idx], 'accept')
+      const livekit = mintLiveKitJoin({ room: String(calls[idx].roomId), identity: uid, name: displayName })
+      return { ok: true, call: calls[idx], livekit, livekitConfigured: livekitConfigured() }
     }
+
+    if (b.action === 'decline') {
+      if (target.group) {
+        const joined = (target.group.joined || []).map(String).filter((x: string) => x !== uid)
+        const declined = Array.from(new Set([...(target.group.declined || []).map(String), uid]))
+        calls[idx] = {
+          ...target,
+          group: { ...target.group, joined, declined },
+        }
+        writeJsonStore('mobile_calls_v1', calls)
+        emitCallSignal(calls[idx], 'decline')
+        return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
+      }
+      calls[idx] = { ...target, status: 'declined', endedAt: now }
+      logCallToChatIfNeeded(calls[idx])
+      writeJsonStore('mobile_calls_v1', calls)
+      emitCallSignal(calls[idx], 'decline')
+      return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
+    }
+
+    if (b.action === 'end') {
+      if (target.group) {
+        const remaining = (target.group.joined || []).map(String).filter((x: string) => x !== uid)
+        const fullyEnded = remaining.length === 0
+        calls[idx] = {
+          ...target,
+          status: fullyEnded ? 'ended' : target.status,
+          ...(fullyEnded ? { endedAt: now } : {}),
+          group: { ...target.group, joined: remaining },
+        }
+        if (fullyEnded) logCallToChatIfNeeded(calls[idx])
+        writeJsonStore('mobile_calls_v1', calls)
+        emitCallSignal(calls[idx], fullyEnded ? 'end' : 'leave')
+        return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
+      }
+      const nextStatus = target.status === 'ringing' && target.callerId === uid ? 'cancelled' : 'ended'
+      calls[idx] = { ...target, status: nextStatus, endedAt: now }
+      logCallToChatIfNeeded(calls[idx])
+      writeJsonStore('mobile_calls_v1', calls)
+      emitCallSignal(calls[idx], nextStatus)
+      return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
+    }
+
+    // cancel / timeout
+    const terminalStatus = b.action === 'cancel' ? 'cancelled' : 'missed'
+    calls[idx] = { ...target, status: terminalStatus, endedAt: now }
+    logCallToChatIfNeeded(calls[idx])
     writeJsonStore('mobile_calls_v1', calls)
-    return { ok: true, call: calls[idx] }
+    emitCallSignal(calls[idx], b.action)
+    return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
   })
 
   app.post('/api/v1/calls/voip-token', async (req) => {

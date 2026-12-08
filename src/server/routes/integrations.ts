@@ -43,6 +43,7 @@ import { logIntegration } from '../integrations/log'
 import { LEAD_SOURCES,MODES } from '../../shared/entities/crm'
 import { leadByPhone } from '../ai/tools'
 import { safeFetch,readBoundedText } from '../lib/net-guard'
+import { livekitConfigured,testLiveKitConnection } from '../lib/livekit'
 
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y) }
 const origin = () => safePublicBaseUrl()
@@ -142,7 +143,7 @@ export default async function (app: FastifyInstance) {
     const base = origin()
     return {
       sections: CATALOG.map(sec => ({ ...sec, values: Object.fromEntries(sec.fields.map(f => [f.key, s[f.key] ?? (f.type === 'bool' ? false : '')])), webhooks: sec.webhooks?.map(w => ({ ...w, url: w.secret ? (getSetting(w.key) ? base + w.path + '••••••••' : null) : base + w.path })) })),
-      status: { mail: mailProvider(), r2: r2Configured(), storage_in_r2: useR2(), whatsapp: waConfigured(), ai: aiConfigured(), pdf: pdfAvailable(), supabase: !!getSetting('supabase_url') && !!getSetting('supabase_service_key') },
+      status: { mail: mailProvider(), r2: r2Configured(), storage_in_r2: useR2(), whatsapp: waConfigured(), ai: aiConfigured(), pdf: pdfAvailable(), supabase: !!getSetting('supabase_url') && !!getSetting('supabase_service_key'), livekit: livekitConfigured() },
       presets: PRESETS,
     }
   })
@@ -191,7 +192,7 @@ export default async function (app: FastifyInstance) {
       const enabled = conn.fields.some(f => f.type === 'bool' && getSetting(f.key))
       return { ok: enabled && !missing.length, message: !enabled ? 'Not enabled yet' : missing.length ? `Still needed: ${missing.join(', ')}` : 'Credentials saved. Live exchange starts when the partner confirms access.' }
     }
-    const r = k === 'mail' ? await verifySmtp() : k === 'storage' ? await r2Test() : k === 'supabase' ? await testSupabase() : k === 'whatsapp' ? await testWhatsApp() : k === 'ai' ? await testLlm() : null
+    const r = k === 'mail' ? await verifySmtp() : k === 'storage' ? await r2Test() : k === 'supabase' ? await testSupabase() : k === 'whatsapp' ? await testWhatsApp() : k === 'ai' ? await testLlm() : k === 'livekit' ? await testLiveKitConnection() : null
     if (!r) throw bad('No test available for this integration')
     logIntegration(k, 'test', !!(r as any).ok, `Connection test: ${(r as any).ok ? 'OK' : (r as any).error}`)
     return r

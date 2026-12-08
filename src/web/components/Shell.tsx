@@ -58,6 +58,7 @@ import { ChatNotifier } from './ChatNotifier'
 import { SipSoftphoneDock } from './SipSoftphoneDock'
 import { BiometricLockOverlay } from './BiometricLockOverlay'
 import { ChatDock } from './ChatDock'
+import { LiveKitCallOverlay } from './LiveKitCallOverlay'
 import { StaffPhoto } from './ui/staff-photo'
 import { LogoAmbientBackground } from './os/LogoAmbientBackground'
 import { CustomiseUiDrawer } from './CustomiseUiDrawer'
@@ -1389,6 +1390,7 @@ export function Shell() {
       )}
 
       {isStaff && <BiometricLockOverlay onLogout={logout} />}
+      {isStaff && !mustChangePw && <LiveKitCallOverlay />}
       {!mustChangePw && <LiveNotifications />}
       {!mustChangePw && <AlarmCenter />}
       {!mustChangePw && <FloatingQuickPad />}
