@@ -24,14 +24,14 @@ function fmtCell(c: any, v: any) {
 export function ReportResultView({ res }: { res: any }) {
   if (res.layout === 'statement') {
     return (
-      <div className="print-sheet !w-auto !min-h-0 !shadow-none max-w-3xl" style={{ boxShadow: 'none' }}>
-        <table>
+      <div className="print-sheet !w-auto !min-h-0 !shadow-none max-w-3xl overflow-x-auto" style={{ boxShadow: 'none' }}>
+        <table className="w-full min-w-[420px]">
           <tbody>
             {res.rows.map((r: any, i: number) =>
               r.kind === 'header' ? (
-                <tr key={i}><td colSpan={3} className="!bg-[#f4f6fb] font-bold uppercase text-[11px] tracking-wider !pt-3">{r.name}</td></tr>
+                <tr key={i}><td colSpan={3} className="!bg-[#f4f6fb] dark:!bg-[var(--bw-soft)] font-bold uppercase text-[11px] tracking-wider !pt-3">{r.name}</td></tr>
               ) : (
-                <tr key={i} className={cls(r.kind === 'total' && 'font-bold', r.kind === 'grand' && 'font-extrabold text-[13px] !bg-[#f4f6fb]', r.kind === 'check' && 'text-muted italic')}>
+                <tr key={i} className={cls(r.kind === 'total' && 'font-bold', r.kind === 'grand' && 'font-extrabold text-[13px] !bg-[#f4f6fb] dark:!bg-[var(--bw-soft)]', r.kind === 'check' && 'text-muted italic')}>
                   <td style={{ width: 70 }} className="text-muted">{r.code}</td>
                   <td style={{ paddingLeft: r.kind === 'line' ? 18 : 8 }}>{r.name}</td>
                   <td className="num" style={{ textAlign: 'right', width: 140 }}>
@@ -127,7 +127,7 @@ export function ReportsPage({ fixed }: { fixed?: string[] }) {
         subtitle="Operational, sales, finance and compliance reports — export to CSV or print / save as PDF"
       />
       <div className="grid gap-5 lg:grid-cols-[280px_1fr] items-start">
-        <nav className="card p-2.5 no-print lg:sticky lg:top-0 max-h-[78vh] overflow-auto" aria-label="Reports">
+        <nav className="card p-2.5 no-print lg:sticky lg:top-4 max-h-[78vh] overflow-auto" aria-label="Reports">
           {cat.error ? (
             <ErrorBox error={cat.error} onRetry={() => void cat.refetch()} />
           ) : !cat.data ? (

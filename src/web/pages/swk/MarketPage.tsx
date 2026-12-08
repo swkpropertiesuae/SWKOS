@@ -773,9 +773,9 @@ function CommunityDrawer({ c, companion, props, onClose }: { c: Community; compa
   const rent = [{ k: 'Studio', v: c.rentStudio }, { k: '1 BR', v: c.rent1 }, { k: '2 BR', v: c.rent2 }, { k: '3 BR', v: c.rent3 }]
   return (
     <>
-      <motion.div className="fixed inset-0 z-[80] bg-[#0A192F]/45 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+      <motion.div className="fixed inset-0 z-[185] bg-[#0A192F]/45 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
       <motion.aside role="dialog" aria-modal="true" aria-label={`${c.name} market detail`}
-        className="fixed right-0 top-0 bottom-0 z-[81] w-full sm:w-[560px] bg-[#f4f8fc] shadow-2xl overflow-y-auto"
+        className="fixed right-0 top-0 bottom-0 z-[186] w-full sm:w-[560px] bg-[#f4f8fc] dark:bg-[var(--bw-bg)] shadow-2xl overflow-y-auto"
         initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', stiffness: 260, damping: 32 }}>
         <div className="relative h-[220px]">
           <motion.div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${c.image})` }} initial={{ scale: 1.12 }} animate={{ scale: 1 }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />

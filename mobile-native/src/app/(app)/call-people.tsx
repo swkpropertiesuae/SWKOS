@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Avatar, Button, Card, Divider, ListRow, tap, Txt, warn } from '@/components/ui';
@@ -16,6 +17,7 @@ import type { DashboardOverview } from '@/lib/types';
  */
 export default function CallPeople() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { callId, video, exclude } = useLocalSearchParams<{ callId?: string; video?: string; exclude?: string }>();
   const skip = new Set([user?.id, ...(exclude ? exclude.split(',') : [])]);
@@ -55,7 +57,7 @@ export default function CallPeople() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Stack.Screen options={{ title: adding ? 'Add people' : isVideo ? 'New video call' : 'New voice call' }} />
-      <ScrollView contentContainerStyle={{ padding: space.xl, paddingBottom: 140 }}>
+      <ScrollView contentContainerStyle={{ padding: space.xl, paddingBottom: Math.max(120, insets.bottom + 100) }}>
         <Card padded={false}>
           {team.map((m, i) => {
             const on = picked.includes(m.userId);
@@ -80,7 +82,7 @@ export default function CallPeople() {
           </Txt>
         ) : null}
       </ScrollView>
-      <View style={{ position: 'absolute', left: space.xl, right: space.xl, bottom: space.xl + 12 }}>
+      <View style={{ position: 'absolute', left: space.xl, right: space.xl, bottom: Math.max(space.xl, insets.bottom + space.md) }}>
         <Button title={label} icon={adding ? 'personAdd' : isVideo ? 'video' : 'call'} onPress={go} loading={busy} disabled={!picked.length} />
       </View>
     </View>

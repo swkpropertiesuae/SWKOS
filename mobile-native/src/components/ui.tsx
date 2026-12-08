@@ -107,10 +107,10 @@ export function Button({
   const t = useTheme();
   const base = {
     primary: { bg: t.primary, fg: t.primaryText, border: t.primary },
-    secondary: { bg: t.surfaceAlt, fg: t.text, border: t.surfaceAlt },
+    secondary: { bg: t.surface, fg: t.text, border: t.border },
     ghost: { bg: 'transparent', fg: t.primary, border: 'transparent' },
     danger: { bg: t.danger, fg: '#fff', border: t.danger },
-    gold: { bg: t.gold, fg: '#0a0d0c', border: t.gold },
+    gold: { bg: t.gold, fg: '#061428', border: t.gold },
   }[kind];
   const palette = color ? { ...base, fg: color } : base;
   const off = disabled || loading;
@@ -134,7 +134,7 @@ export function Button({
       ) : (
         <>
           {icon ? <Icon name={icon} size={small ? 15 : 18} color={palette.fg} /> : null}
-          <Text style={[styles.buttonText, small && { fontSize: 14 }, { color: palette.fg }]}>{title}</Text>
+          <Text numberOfLines={1} style={[styles.buttonText, small && { fontSize: 13.5 }, { color: palette.fg, flexShrink: 1 }]}>{title}</Text>
         </>
       )}
     </Pressable>
@@ -155,7 +155,7 @@ export function Chip({ label, selected, onPress, count, color }: { label: string
       }}
       style={[
         styles.chip,
-        { borderColor: selected ? (color ?? t.primary) : t.surfaceAlt, backgroundColor: selected ? (color ?? t.primary) : t.surfaceAlt },
+        { borderColor: selected ? (color ?? t.primary) : t.border, backgroundColor: selected ? (color ?? t.primary) : t.surface },
       ]}>
       <Text style={[styles.chipText, { color: selected ? (color ? '#fff' : t.primaryText) : t.text }]}>{label}</Text>
       {count !== undefined ? (
@@ -170,7 +170,7 @@ export function Badge({ label, tone = 'neutral', style }: { label: string; tone?
   const t = useTheme();
   const c = { neutral: t.textMuted, success: t.success, warning: t.warning, danger: t.danger, info: t.info, gold: t.accent }[tone];
   return (
-    <View style={[styles.badge, { backgroundColor: `${c}1f`, borderColor: `${c}40` }, style]}>
+    <View style={[styles.badge, { backgroundColor: `${c}24`, borderColor: `${c}55` }, style]}>
       <Text style={[styles.badgeText, { color: c }]} numberOfLines={1}>
         {label}
       </Text>
@@ -222,11 +222,13 @@ export function ScreenHeader({ title, subtitle, right }: { title: string; subtit
     <View style={[styles.header, { paddingTop: insets.top + space.md }]}>
       <View style={{ flex: 1 }}>
         {subtitle ? (
-          <Txt variant="caption" tone="muted" style={{ marginBottom: 2, fontWeight: '600' }}>
+          <Txt variant="caption" tone="muted" style={{ marginBottom: 2, fontWeight: '600' }} numberOfLines={1}>
             {subtitle}
           </Txt>
         ) : null}
-        <Txt variant="display">{title}</Txt>
+        <Txt variant="display" numberOfLines={1} adjustsFontSizeToFit>
+          {title}
+        </Txt>
       </View>
       {right}
     </View>
@@ -236,10 +238,12 @@ export function ScreenHeader({ title, subtitle, right }: { title: string; subtit
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
     <View style={styles.sectionHeader}>
-      <Txt variant="h2">{title}</Txt>
+      <Txt variant="h2" style={{ flex: 1 }} numberOfLines={1}>
+        {title}
+      </Txt>
       {action ? (
         <Pressable hitSlop={10} onPress={onAction}>
-          <Txt variant="caption" tone="primary" style={{ fontWeight: '600' }}>
+          <Txt variant="caption" tone="primary" style={{ fontWeight: '700' }}>
             {action}
           </Txt>
         </Pressable>
@@ -252,8 +256,8 @@ export function KpiTile({ label, value, hint, icon, tone, onPress }: { label: st
   const t = useTheme();
   const c = tone ?? t.primary;
   return (
-    <Card onPress={onPress} style={{ flex: 1, minWidth: '46%', backgroundColor: t.surfaceAlt, borderColor: t.surfaceAlt }}>
-      <View style={[styles.kpiIcon, { backgroundColor: t.surface }]}>
+    <Card onPress={onPress} style={{ flex: 1, minWidth: '45%', backgroundColor: t.surface, borderColor: t.border }}>
+      <View style={[styles.kpiIcon, { backgroundColor: `${c}18` }]}>
         <Icon name={icon} size={16} color={c} />
       </View>
       <Txt variant="numeral" style={{ marginTop: space.md }} numberOfLines={1} adjustsFontSizeToFit>

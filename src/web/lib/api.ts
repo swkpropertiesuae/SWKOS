@@ -10,7 +10,8 @@ export class ApiError extends Error {
 export { getApiBaseUrl, resolveApiUrl }
 
 export function getFetchCredentials(): RequestCredentials {
-  return getApiBaseUrl() ? 'omit' : 'same-origin'
+  if (isNativeMobile()) return 'omit'
+  return getApiBaseUrl() ? 'include' : 'same-origin'
 }
 
 export function buildClientHeaders(extra?: Record<string, string>, opts?: { forceWeb?: boolean }): Record<string, string> {

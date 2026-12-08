@@ -1,11 +1,11 @@
-// Mirrors INSIDE_CHANNELS in the web OS (src/app/os/inside/page.tsx) so threads are shared with the web.
+// Mirrors SWK OS Inside channels so threads are shared cleanly between web and mobile.
 export const CHANNELS = [
   { id: 'general', label: 'General desk', ownerOnly: false },
   { id: 'urgent-alerts', label: 'Urgent alerts & SOS', ownerOnly: false },
-  { id: 'bank-desk', label: 'Bank RM updates', ownerOnly: false },
-  { id: 'pre-approvals', label: 'Pre-approvals', ownerOnly: false },
-  { id: 'progression', label: 'Valuations & FOL', ownerOnly: false },
-  { id: 'disbursals', label: 'Disbursals & payouts', ownerOnly: false },
+  { id: 'bank-desk', label: 'Developer & Viewing desk', ownerOnly: false },
+  { id: 'pre-approvals', label: 'Offers & Booking', ownerOnly: false },
+  { id: 'progression', label: 'Form F & Conveyancing', ownerOnly: false },
+  { id: 'disbursals', label: 'DLD & Commissions', ownerOnly: false },
   { id: 'attendance-checkin', label: 'Attendance', ownerOnly: false },
   { id: 'owners-private', label: 'Owners private', ownerOnly: true },
 ] as const;

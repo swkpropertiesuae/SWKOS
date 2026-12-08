@@ -83,7 +83,7 @@ export default function NewNote() {
           />
         ))}
       </Row>
-      <Field label="Title" value={title} onChangeText={setTitle} maxLength={120} placeholder={kind === 'alarm' ? 'Call ENBD RM about valuation' : 'Submit Form F for Mr. Khan'} />
+      <Field label="Title" value={title} onChangeText={setTitle} maxLength={120} placeholder={kind === 'alarm' ? 'Follow up with buyer on Form F signing' : 'Submit Form F for Mr. Khan'} />
       <Field label="Details" value={body} onChangeText={setBody} multiline />
       {kind === 'alarm' ? (
         <>

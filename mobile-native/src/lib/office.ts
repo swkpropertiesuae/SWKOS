@@ -16,7 +16,8 @@ export const deleteOffice = (collection: OfficeCollection, id: string) =>
 export const actOffice = <T>(collection: OfficeCollection, id: string, action: 'acknowledge' | 'dismiss' | 'done', extra: { response?: string; day?: string } = {}) =>
   api<{ record: T }>(`/office/${collection}`, { method: 'PATCH', body: { id, action, ...extra } }).then((d) => d.record);
 
-const ALARM_PREFIX = 'bw-alarm-';
+const ALARM_PREFIX = 'swk-alarm-';
+const LEGACY_ALARM_PREFIX = 'bw-alarm-';
 
 /** Alarm times are Dubai local time ("YYYY-MM-DDTHH:mm"); Dubai is UTC+4 all year. */
 export function alarmDate(alarmAt: string): Date {
@@ -36,7 +37,9 @@ export async function syncAlarmNotifications(notes: OfficeNote[], userId: string
   }
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   await Promise.all(
-    scheduled.filter((n) => n.identifier.startsWith(ALARM_PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
+    scheduled
+      .filter((n) => n.identifier.startsWith(ALARM_PREFIX) || n.identifier.startsWith(LEGACY_ALARM_PREFIX))
+      .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
   );
   const now = Date.now();
   for (const n of notes) {
@@ -97,19 +100,19 @@ export async function shareInvoicePdf(inv: Invoice) {
     ${inv.notes ? `<p><b>Notes:</b> ${esc(inv.notes)}</p>` : ''}${inv.terms ? `<p><b>Terms:</b> ${esc(inv.terms)}</p>` : ''}
     ${inv.kind === 'Tax Invoice' ? '<p class="small">Tax invoice issued under UAE Federal Decree-Law No. 8 of 2017 on Value Added Tax.</p>' : ''}`;
   await shareLetterheadPdf(`${inv.kind} ${inv.number}`, body, {
-    extraCss: `.lbl{font-size:8pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#1d7347;margin-bottom:2px}
+    extraCss: `.lbl{font-size:8pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#144272;margin-bottom:2px}
       .meta2{font-size:10pt;margin-bottom:12px}.two{display:flex;gap:24px;margin:12px 0;font-size:10pt;line-height:1.5}.two>div{flex:1}
-      table{border-collapse:collapse;font-size:9.5pt}.lines{width:100%;margin-top:8px}.lines th{background:#0d3520;color:#fff;text-align:left;padding:5px}
-      .lines td{border-bottom:1px solid #e3e7e4;padding:5px;vertical-align:top}.n{text-align:right;white-space:nowrap}
-      .tot{margin:10px 0 0 auto;min-width:240px}.tot td{padding:4px 6px}.tot .big td{background:#e3efe7;font-weight:800;color:#0d3520;font-size:11pt}
-      .k{color:#646d67;padding-right:10px}.small{font-size:8.5pt;color:#646d67}`,
+      table{border-collapse:collapse;font-size:9.5pt}.lines{width:100%;margin-top:8px}.lines th{background:#061428;color:#fff;text-align:left;padding:5px}
+      .lines td{border-bottom:1px solid #d6e0ec;padding:5px;vertical-align:top}.n{text-align:right;white-space:nowrap}
+      .tot{margin:10px 0 0 auto;min-width:240px}.tot td{padding:4px 6px}.tot .big td{background:#e6f0fa;font-weight:800;color:#061428;font-size:11pt}
+      .k{color:#4c617d;padding-right:10px}.small{font-size:8.5pt;color:#4c617d}`,
   });
 }
 
-const PDF_CSS = `.lbl{font-size:8pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#1d7347;margin:14px 0 4px}
-  table{border-collapse:collapse;font-size:10pt;width:100%}td,th{padding:5px;border-bottom:1px solid #e3e7e4;text-align:left;vertical-align:top}
-  th{background:#0d3520;color:#fff}.n{text-align:right;white-space:nowrap}.k{color:#646d67;width:38%}
-  .sig{display:flex;gap:40px;margin-top:40px;font-size:9pt;color:#646d67}.sig div{flex:1;border-top:1px solid #131a15;padding-top:4px}`;
+const PDF_CSS = `.lbl{font-size:8pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#144272;margin:14px 0 4px}
+  table{border-collapse:collapse;font-size:10pt;width:100%}td,th{padding:5px;border-bottom:1px solid #d6e0ec;text-align:left;vertical-align:top}
+  th{background:#061428;color:#fff}.n{text-align:right;white-space:nowrap}.k{color:#4c617d;width:38%}
+  .sig{display:flex;gap:40px;margin-top:40px;font-size:9pt;color:#4c617d}.sig div{flex:1;border-top:1px solid #061428;padding-top:4px}`;
 
 const kv = (rows: [string, string][]) =>
   `<table>${rows.filter(([, v]) => v).map(([k, v]) => `<tr><td class="k">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</table>`;
@@ -126,12 +129,12 @@ export async function shareCommissionPdf(c: AgentCommission) {
       ['Company', c.agentCompany],
       ['Contact', [c.agentPhone, c.agentEmail].filter(Boolean).join(' · ')],
     ])}
-    <div class="lbl">Deal</div>${kv([
+    <div class="lbl">Property Deal</div>${kv([
       ['Client', c.clientName],
-      ['Case', c.caseRef],
-      ['Bank', c.bank],
+      ['Deal ref', c.caseRef],
+      ['Developer / Bank', c.bank],
       ['Deal date', c.dealDate],
-      ['Loan amount', m(c.loanAmount)],
+      ['Deal value', m(c.loanAmount)],
     ])}
     <div class="lbl">Commission</div>${kv([
       ['Commission', m(f.base)],

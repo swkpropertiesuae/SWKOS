@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, Maximize2, Minimize2, X } from 'lucide-react'
 
 /**
- * Fit-to-Screen Sidebar Drawer matching BETTERWAYOS ResponsiveSidebarDrawer:
+ * Fit-to-Screen Sidebar Drawer:
  * - Always fits cleanly inside `100dvh` with safe-area padding and pinned header/footer.
  * - Always shows a high-contrast `Back` button at the top-left.
  * - Supports 1-click Full Screen mode and optional link to a dedicated page.
@@ -21,7 +22,7 @@ export function ResponsiveSidebarDrawer({
   subHeader,
   footer,
   maxWidthClass = 'max-w-[540px]',
-  zIndexClass = 'z-[105]',
+  zIndexClass = 'z-[185]',
   headerTone = 'emerald',
   dedicatedHref,
   dedicatedLabel = 'Dedicated Page',
@@ -78,7 +79,7 @@ export function ResponsiveSidebarDrawer({
     ? 'grid size-8 place-items-center rounded-full border border-white/20 bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0 transition'
     : 'grid size-8 place-items-center rounded-full border border-[var(--bw-line-strong)] bg-[var(--bw-card)] hover:border-[var(--bw-primary)] text-[var(--bw-ink)] cursor-pointer shrink-0 transition'
 
-  return (
+  const node = (
     <div
       className={`fixed inset-0 ${zIndexClass} flex justify-end overflow-hidden no-print`}
       role="dialog"
@@ -96,8 +97,8 @@ export function ResponsiveSidebarDrawer({
       <aside
         className={`h-[100dvh] max-h-[100dvh] w-full ${fullScreen ? 'max-w-none' : maxWidthClass} bg-[var(--bw-card)] border-s border-[var(--bw-line-strong)] shadow-2xl flex flex-col overflow-hidden`}
         style={{
-          paddingTop: 'env(safe-area-inset-top, 0px)',
-          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          paddingTop: 'var(--swk-safe-top, env(safe-area-inset-top, 0px))',
+          paddingBottom: 'var(--swk-safe-bottom, env(safe-area-inset-bottom, 0px))',
         }}
       >
         <div className={`shrink-0 px-4 py-3 sm:px-5 sm:py-3.5 ${headerBg}`}>
@@ -179,4 +180,5 @@ export function ResponsiveSidebarDrawer({
       </aside>
     </div>
   )
+  return typeof document !== 'undefined' ? createPortal(node, document.body) : node
 }

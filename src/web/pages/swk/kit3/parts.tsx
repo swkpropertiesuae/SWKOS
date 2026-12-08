@@ -4,6 +4,7 @@
  */
 import { AnimatePresence,motion } from 'motion/react';
 import { useCallback,useEffect,useRef,useState,type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2,Info,Search,X } from 'lucide-react';
 import { SWK } from '../../../swk/ui';
 import { CustomSelect } from '../../../components/CustomSelect';
@@ -13,7 +14,7 @@ export function SamplePill({ title = 'Indicative sample data — not stored in S
   return <span title={title} className="inline-flex items-center gap-1 h-[20px] px-2 rounded-full text-[10.5px] font-semibold uppercase tracking-wider" style={{ background: '#f4f8fc', color: '#144272', border: '1px dashed #144272' }}>{label}</span>
 }
 
-/** Right-hand side sheet with focus handling + Esc to close. */
+/** Right-hand side sheet with focus handling + Esc to close, portaled to body. */
 export function Drawer({ open, onClose, title, eyebrow, children, width = 560, footer }: { open: boolean; onClose: () => void; title: ReactNode; eyebrow?: ReactNode; children: ReactNode; width?: number; footer?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -23,16 +24,16 @@ export function Drawer({ open, onClose, title, eyebrow, children, width = 560, f
     const t = setTimeout(() => ref.current?.focus(), 50)
     return () => { window.removeEventListener('keydown', k); clearTimeout(t) }
   }, [open, onClose])
-  return (
+  const content = (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[80]">
+        <div className="fixed inset-0 z-[185]">
           <motion.div className="absolute inset-0" style={{ background: 'rgba(15,42,51,.42)', backdropFilter: 'blur(3px)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.aside ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'Details'}
             className="absolute right-0 top-0 h-full flex flex-col outline-none"
             style={{ width: `min(${width}px, 100vw)`, background: SWK.sand, boxShadow: '-30px 0 60px -30px rgba(15,42,51,.5)' }}
             initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', stiffness: 320, damping: 34 }}>
-            <header className="flex items-start justify-between gap-3 px-6 pt-5 pb-4" style={{ borderBottom: `1px solid ${SWK.line}`, background: '#fff' }}>
+            <header className="flex items-start justify-between gap-3 px-6 pt-5 pb-4" style={{ borderBottom: `1px solid ${SWK.line}`, background: 'var(--bw-card, #fff)' }}>
               <div className="min-w-0">
                 {eyebrow && <div className="swk-eyebrow">{eyebrow}</div>}
                 <h2 className="font-display text-[20px] font-semibold text-ink leading-tight">{title}</h2>
@@ -40,16 +41,17 @@ export function Drawer({ open, onClose, title, eyebrow, children, width = 560, f
               <button className="swk-btn swk-btn-ghost !h-9 !w-9 !p-0" onClick={onClose} aria-label="Close panel"><X size={16} /></button>
             </header>
             <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
-            {footer && <footer className="px-6 py-4 flex gap-2 flex-wrap" style={{ borderTop: `1px solid ${SWK.line}`, background: '#fff' }}>{footer}</footer>}
+            {footer && <footer className="px-6 py-4 flex gap-2 flex-wrap" style={{ borderTop: `1px solid ${SWK.line}`, background: 'var(--bw-card, #fff)' }}>{footer}</footer>}
           </motion.aside>
         </div>
       )}
     </AnimatePresence>
   )
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content
 }
 
 export type Toast = { id: number; text: ReactNode; tone?: 'ok' | 'info' | 'warn' }
-/** Lightweight toast stack — `push(text)` then render `<Toasts />`. */
+/** Lightweight toast stack — `push(text)` then render `<Toasts />`. Positioned bottom-left so it never overlaps SIP/Chat docks. */
 export function useToasts() {
   const [items, setItems] = useState<Toast[]>([])
   const timersRef = useRef<Set<number>>(new Set())
@@ -67,11 +69,11 @@ export function useToasts() {
     timersRef.current.add(t)
   }, [])
   const node = (
-    <div className="fixed bottom-5 right-5 z-[90] flex flex-col gap-2 items-end pointer-events-none" aria-live="polite">
+    <div className="fixed bottom-[calc(76px+var(--swk-sb,env(safe-area-inset-bottom,0px)))] md:bottom-5 left-3 right-3 md:left-5 md:right-auto z-[190] flex flex-col gap-2 items-stretch md:items-start pointer-events-none" aria-live="polite">
       <AnimatePresence>
         {items.map(t => (
-          <motion.div key={t.id} layout initial={{ opacity: 0, y: 16, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 40 }}
-            className="pointer-events-auto flex items-start gap-2.5 max-w-[380px] rounded-2xl px-4 py-3 text-[13px] text-white"
+          <motion.div key={t.id} layout initial={{ opacity: 0, y: 16, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: -40 }}
+            className="pointer-events-auto flex items-start gap-2.5 max-w-full md:max-w-[380px] rounded-2xl px-4 py-3 text-[13px] text-white"
             style={{ background: SWK.midnight, boxShadow: '0 18px 40px -18px rgba(15,42,51,.8)', borderLeft: `3px solid ${t.tone === 'warn' ? SWK.dune : t.tone === 'info' ? SWK.champ : SWK.oasis}` }}>
             {t.tone === 'info' || t.tone === 'warn' ? <Info size={16} className="flex-none mt-0.5" style={{ color: SWK.champ }} /> : <CheckCircle2 size={16} className="flex-none mt-0.5" style={{ color: '#6fd0ac' }} />}
             <div>{t.text}</div>

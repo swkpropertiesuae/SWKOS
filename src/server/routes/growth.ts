@@ -19,8 +19,8 @@ const page = (title: string, inner: string, opts?: { toolbar?: string }) => {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=swk-brand-v9">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=swk-brand-v9">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=swk-brand-v10">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=swk-brand-v10">
 <title>${esc(title)} — ${esc(c.name)}</title>
 <style>
   @page { size: A4; margin: 0; }
@@ -72,10 +72,10 @@ const page = (title: string, inner: string, opts?: { toolbar?: string }) => {
 <body>
 ${opts?.toolbar ?? ''}
 <div class="sheet">
-  <div class="wm" data-part="watermark"><img src="/brand/letterhead/watermark.png?v=swk-brand-v9" alt=""></div>
-  <img class="bar-top" data-part="topbar" src="/brand/letterhead/top-bar.png?v=swk-brand-v9" alt="">
+  <div class="wm" data-part="watermark"><img src="/brand/letterhead/watermark.png?v=swk-brand-v10" alt=""></div>
+  <img class="bar-top" data-part="topbar" src="/brand/letterhead/top-bar.png?v=swk-brand-v10" alt="">
   <header class="lh-head" data-part="header">
-    <img class="lh-logo" src="/brand/letterhead/logo-cropped.png?v=swk-brand-v9" alt="${esc(c.name)}">
+    <img class="lh-logo" src="/brand/letterhead/logo-cropped.png?v=swk-brand-v10" alt="${esc(c.name)}">
     <div class="lh-hq" data-editable>
       <strong>${esc(c.name.toUpperCase())}</strong>
       <div>${esc(c.addressLine1)}</div>
@@ -83,17 +83,17 @@ ${opts?.toolbar ?? ''}
       <div class="web">${esc(c.primaryWebsite)}</div>
     </div>
   </header>
-  <img class="lh-div" data-part="header" src="/brand/letterhead/header-divider.png?v=swk-brand-v9" alt="">
+  <img class="lh-div" data-part="header" src="/brand/letterhead/header-divider.png?v=swk-brand-v10" alt="">
   <main class="content">${inner}</main>
   <footer class="lh-foot" data-part="footer">
-    <img class="lh-fdiv" src="/brand/letterhead/footer-divider.png?v=swk-brand-v9" alt="">
+    <img class="lh-fdiv" src="/brand/letterhead/footer-divider.png?v=swk-brand-v10" alt="">
     <div class="lh-fgrid">
       <div><strong>HEADQUARTERS</strong>${esc(c.addressLine1)}${c.addressLine2 ? `<br>${esc(c.addressLine2)}` : ''}</div>
       <div class="c"><strong>DIRECT CONTACT</strong>${esc(c.phone)} | ${esc(c.email)}<br><span class="web">${esc(c.primaryWebsite)}</span></div>
       <div class="r"><strong>REGULATORY</strong>DED License: ${esc(c.tradeLicense)}<br>RERA ORN: ${esc(c.orn)} | Dubai, UAE</div>
     </div>
   </footer>
-  <img class="bar-bot" data-part="footer" src="/brand/letterhead/bottom-bar.png?v=swk-brand-v9" alt="">
+  <img class="bar-bot" data-part="footer" src="/brand/letterhead/bottom-bar.png?v=swk-brand-v10" alt="">
 </div>
 </body>
 </html>`

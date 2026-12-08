@@ -10,10 +10,10 @@ import { Button, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { radius, space, useTheme } from '@/lib/theme';
 
-// Mirrors MORTGAGE_FIELD_MEETING_TYPES / _MET_ROLES / _DEAL_CATEGORIES in the web OS (src/lib/workspace/domain.ts).
-const TYPES = ['Client Consultation', 'Bank RM & FOL Signing', 'Valuation Inspection', 'Developer SOA & NOC', 'DLD Trustee Transfer'];
-const ROLES = ['Borrower / Applicant', 'Co-Borrower / Spouse', 'Bank RM / Credit Officer', 'Bank Valuer', 'Developer NOC Officer', 'DLD Trustee Officer', 'RERA Introducer / Referrer', 'Other'];
-const DEALS = ['Ready Home Purchase', 'Off-Plan Handover Finance', 'Buyout & Refinance', 'Equity Release', 'Non-Resident Mortgage', 'Commercial & SME Finance'];
+// Dubai real estate field report categories (mirrors SWK Properties OS Field GPS).
+const TYPES = ['Property Viewing', 'Client Consultation', 'Developer & NOC Desk', 'Property Snagging / Valuation', 'DLD Trustee Transfer'];
+const ROLES = ['Buyer / Investor', 'Seller / Landlord', 'Tenant / Corporate Lessee', 'Developer Sales Officer', 'DLD Trustee Officer', 'Bank Valuer / RM', 'Co-Broker / Referrer', 'Other'];
+const DEALS = ['Secondary Ready Sale', 'Off-Plan Launch / SPA', 'Luxury Villa / Penthouse', 'Annual Leasing', 'Commercial / Office', 'Golden Visa Advisory'];
 const OUTCOMES = ['Follow-Up Pending', 'Closed', 'Not Closed'];
 const MAX_PHOTOS = 6; // server keeps 6, each data URL under 750 KB
 

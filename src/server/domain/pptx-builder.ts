@@ -1,4 +1,5 @@
 import { createZip } from './xlsx-builder'
+import { getLetterheadBuffers, pngDimensions } from '../lib/letterhead-assets'
 
 export interface PptxSlideSpec {
   eyebrow: string
@@ -88,6 +89,24 @@ function rectShape(id: number, name: string, x: number, y: number, cx: number, c
 </p:sp>`
 }
 
+function pictureShape(id: number, name: string, relId: string, x: number, y: number, cx: number, cy: number): string {
+  return `<p:pic>
+  <p:nvPicPr>
+    <p:cNvPr id="${id}" name="${xmlEsc(name)}" descr="SWK Properties Official Logo"/>
+    <p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr>
+    <p:nvPr/>
+  </p:nvPicPr>
+  <p:blipFill>
+    <a:blip r:embed="${relId}"/>
+    <a:stretch><a:fillRect/></a:stretch>
+  </p:blipFill>
+  <p:spPr>
+    <a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>
+    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+  </p:spPr>
+</p:pic>`
+}
+
 export interface PptxThemePalette {
   primary?: string
   accent?: string
@@ -107,7 +126,13 @@ function mixHex(baseHex: string, targetHex: string, ratio: number): string {
 }
 
 // 16:9 widescreen slide canvas: 12192000 x 6858000 EMU (13.333 in x 7.5 in)
-function buildSlideXml(slide: PptxSlideSpec, index: number, total: number, pal?: PptxThemePalette): string {
+function buildSlideXml(
+  slide: PptxSlideSpec,
+  index: number,
+  total: number,
+  pal?: PptxThemePalette,
+  logoMeta?: { relId: string; ratio: number } | null,
+): string {
   const primary = safeHex(pal?.primary, '0A192F')
   const accent = safeHex(pal?.accent, '144272')
   const surface = safeHex(pal?.surface, 'F4F7FA')
@@ -136,6 +161,15 @@ function buildSlideXml(slide: PptxSlideSpec, index: number, total: number, pal?:
     shapes.push(rectShape(sid++, 'SidePanel', 0, 110000, 180000, 6748000, accent))
   }
 
+  // Official SWK Properties logo in top-right brand zone (light logo on light slides, dark logo on dark slides)
+  if (logoMeta) {
+    const logoW = dark ? 2150000 : 1850000
+    const logoH = Math.max(350000, Math.round(logoW * logoMeta.ratio))
+    const logoX = 11510000 - logoW
+    const logoY = dark ? 300000 : 250000
+    shapes.push(pictureShape(sid++, 'SwkBrandLogo', logoMeta.relId, logoX, logoY, logoW, logoH))
+  }
+
   // Eyebrow + Title + Subtitle
   shapes.push(
     textShape({
@@ -143,7 +177,7 @@ function buildSlideXml(slide: PptxSlideSpec, index: number, total: number, pal?:
       name: 'Header',
       x: 680000,
       y: dark ? 1100000 : 340000,
-      cx: 10830000,
+      cx: logoMeta ? 8650000 : 10830000,
       cy: dark ? 2400000 : 1380000,
       paragraphs: [
         { text: String(slide.eyebrow ?? '').toUpperCase(), sizePt: 11, bold: true, color: gold, spaceAfterPt: 6 },
@@ -285,10 +319,19 @@ export function buildPptxBuffer(slides: PptxSlideSpec[], palette?: PptxThemePale
   const safeSlides = slides.length ? slides : [{ eyebrow: 'SWK Properties', title: 'Presentation', footer: 'SWK Properties LLC' }]
   const n = safeSlides.length
 
+  const lhBufs = getLetterheadBuffers()
+  const logoLightBuf = lhBufs.logo
+  const logoDarkBuf = lhBufs.logoDark || lhBufs.logo
+  const lightDims = pngDimensions(logoLightBuf)
+  const darkDims = pngDimensions(logoDarkBuf)
+  const lightRatio = lightDims ? lightDims.height / lightDims.width : 1204 / 2624
+  const darkRatio = darkDims ? darkDims.height / darkDims.width : 1204 / 2624
+
   const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="png" ContentType="image/png"/>
   <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
   <Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>
   <Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>
@@ -363,12 +406,16 @@ export function buildPptxBuffer(slides: PptxSlideSpec[], palette?: PptxThemePale
   </a:themeElements>
 </a:theme>`
 
-  const slideRel = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+  const makeSlideRel = (logoTarget: string | null) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>${
+    logoTarget
+      ? `\n  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${logoTarget}"/>`
+      : ''
+  }
 </Relationships>`
 
-  const files: { name: string; content: string }[] = [
+  const files: { name: string; content: string | Buffer }[] = [
     { name: '[Content_Types].xml', content: contentTypes },
     { name: '_rels/.rels', content: rootRels },
     { name: 'ppt/presentation.xml', content: presXml },
@@ -379,10 +426,16 @@ export function buildPptxBuffer(slides: PptxSlideSpec[], palette?: PptxThemePale
     { name: 'ppt/slideLayouts/_rels/slideLayout1.xml.rels', content: slideLayoutRels },
     { name: 'ppt/theme/theme1.xml', content: themeXml },
   ]
+  if (logoLightBuf) files.push({ name: 'ppt/media/logo-light.png', content: logoLightBuf })
+  if (logoDarkBuf) files.push({ name: 'ppt/media/logo-dark.png', content: logoDarkBuf })
 
   safeSlides.forEach((s, idx) => {
-    files.push({ name: `ppt/slides/slide${idx + 1}.xml`, content: buildSlideXml(s, idx + 1, n, safePalette) })
-    files.push({ name: `ppt/slides/_rels/slide${idx + 1}.xml.rels`, content: slideRel })
+    const isDark = Boolean(s.dark)
+    const hasLogo = isDark ? Boolean(logoDarkBuf) : Boolean(logoLightBuf)
+    const logoTarget = hasLogo ? (isDark ? '../media/logo-dark.png' : '../media/logo-light.png') : null
+    const logoMeta = hasLogo ? { relId: 'rId2', ratio: isDark ? darkRatio : lightRatio } : null
+    files.push({ name: `ppt/slides/slide${idx + 1}.xml`, content: buildSlideXml(s, idx + 1, n, safePalette, logoMeta) })
+    files.push({ name: `ppt/slides/_rels/slide${idx + 1}.xml.rels`, content: makeSlideRel(logoTarget) })
   })
 
   return createZip(files)

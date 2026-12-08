@@ -7,8 +7,8 @@
     "icon": "./assets/icon.png",
     "scheme": "swkos",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#081B36",
-    "primaryColor": "#1074CA",
+    "backgroundColor": "#071726",
+    "primaryColor": "#134A6E",
     "ios": {
       "bundleIdentifier": "ae.swkproperties.os",
       "buildNumber": "45",
@@ -34,7 +34,7 @@
       "versionCode": 45,
       "allowBackup": false,
       "adaptiveIcon": {
-        "backgroundColor": "#081B36",
+        "backgroundColor": "#071726",
         "foregroundImage": "./assets/adaptive-foreground.png",
         "monochromeImage": "./assets/adaptive-monochrome.png"
       },
@@ -94,11 +94,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#081B36",
+          "backgroundColor": "#071726",
           "image": "./assets/splash-icon.png",
           "imageWidth": 240,
           "dark": {
-            "backgroundColor": "#081B36",
+            "backgroundColor": "#071726",
             "image": "./assets/splash-icon.png"
           }
         }

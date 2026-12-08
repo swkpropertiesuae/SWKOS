@@ -86,7 +86,7 @@ export function SovereignWelcomeBanner({
           <div className="flex items-start gap-4 min-w-[min(100%,420px)] flex-1">
             <img
               src={BRAND.appIcon}
-              alt="SWK Properties 3D Emblem"
+              alt="SWK Properties Emblem"
               className="hidden sm:block size-16 shrink-0 rounded-[18px] object-cover shadow-[0_14px_30px_-10px_rgba(3,11,24,0.85)]"
             />
 
@@ -141,14 +141,14 @@ export function SovereignWelcomeBanner({
                     : 'bg-slate-400'
 
               const inner = (
-                <div className="bw-welcome-kpi px-3.5 py-2.5 h-full flex flex-col justify-between gap-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.11em] text-slate-300/85 truncate">
+                <div className="bw-welcome-kpi px-2.5 sm:px-3.5 py-2.5 h-full flex flex-col justify-between gap-1">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.04em] sm:tracking-[0.11em] text-slate-200 leading-tight break-words">
                       {m.label}
                     </span>
                     <span className="inline-flex items-center gap-1 shrink-0">
                       <span className={`size-1.5 rounded-full ${dotColor}`} aria-hidden />
-                      {m.href && <ArrowUpRight size={11} className="text-slate-400" />}
+                      {m.href && <ArrowUpRight size={11} className="text-slate-300" />}
                     </span>
                   </div>
                   <div
@@ -157,7 +157,7 @@ export function SovereignWelcomeBanner({
                   >
                     {m.value}
                   </div>
-                  {m.sub && <div className="text-[10.5px] text-slate-300/80 truncate">{m.sub}</div>}
+                  {m.sub && <div className="text-[10.5px] text-slate-300/85 truncate">{m.sub}</div>}
                 </div>
               )
 

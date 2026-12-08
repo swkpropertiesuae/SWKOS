@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -131,6 +132,7 @@ export default function SignIn() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <StatusBar style="light" />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView
           contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + space.xl }]}
@@ -295,7 +297,7 @@ export default function SignIn() {
                       setBusy(true);
                       setError(null);
                       try {
-                        await signIn('demo@swkpropertiesuae.com', 'SwkDemo!2026', false);
+                        await signIn('demo@swkpropertiesuae.com', 'Demo@SWK2026', false);
                         success();
                       } catch (err) {
                         setError((err as Error).message);
@@ -502,7 +504,7 @@ const styles = StyleSheet.create({
     height: 3,
     backgroundColor: Brand.gold,
   },
-  logo: { width: 196, height: 104 },
+  logo: { width: 184, maxWidth: '58%', height: 88 },
   ornPill: {
     flexDirection: 'row',
     alignItems: 'center',

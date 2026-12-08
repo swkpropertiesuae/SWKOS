@@ -1,19 +1,18 @@
 {
-  "source": "local checkout of swkpropertiesuae.com",
+  "source": "swkpropertiesuae/swkpropertiesuae.com (7d18c81)",
   "files": {
-    "brand/web/swk-icon.png": "735d493a35f47bad",
-    "brand/web/swk-icon-192.webp": "6c1b0891aaba61b7",
-    "brand/web/swk-logo-light.webp": "227d722659e0275b",
-    "brand/web/swk-logo-dark.webp": "05da2232ad4382e2",
-    "brand/site/og-default.jpg": "2e0b7fb573eb62dd",
-    "brand/web/uae-skyline-flagship.webp": "164f4dcdad914b18",
-    "media/communities/business-bay.webp": "4a78461d3f222d24",
-    "media/communities/downtown-dubai.webp": "eabf857a434b4ef4",
-    "media/communities/dubai-creek-harbour.webp": "9b1e84fc4c83e54c",
-    "media/communities/dubai-hills-estate.webp": "878116a937a62d8e",
-    "media/communities/dubai-marina.webp": "0bebbc245fa65a81",
-    "media/communities/jvc.webp": "d74edc10d78d0245",
-    "media/communities/palm-jumeirah.webp": "04781edf3961d198",
-    "media/communities/sheikh-zayed-road.webp": "091e7dec6aaa8965"
+    "brand/swk-logo-horizontal-light.webp": "60070d83e8590f84",
+    "brand/swk-logo-horizontal-dark.webp": "bed5842bbc0dc021",
+    "brand/swk-icon-light.webp": "a0fd52768c3ae57d",
+    "brand/swk-icon-dark.webp": "6f58b58e0bdd1370",
+    "brand/letterhead/logo-cropped.png": "26f0aee15bfdd965",
+    "brand/letterhead/watermark.png": "48f172c2cfc8ae7f",
+    "favicon.svg": "d8b7e92b6cdba4b4",
+    "favicon.ico": "eabc035ff47b28a4",
+    "apple-touch-icon.png": "e092155008460110",
+    "android-chrome-192x192.png": "19b58054081613e8",
+    "android-chrome-512x512.png": "bf287560d61794cc",
+    "app-icon-1024.png": "c5c8245d7998bd72",
+    "brand/site/og-default.jpg": "86a34913f63edd2a"
   }
 }

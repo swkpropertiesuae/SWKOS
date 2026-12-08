@@ -132,26 +132,36 @@ export function AlarmCenter() {
 
   if (!staff) return null
   return (
-    <div className="pointer-events-none fixed right-3 top-[68px] z-[95] grid w-[min(380px,calc(100vw-24px))] gap-2.5 no-print" role="region" aria-label="Alerts and alarms" aria-live="assertive">
+    <div
+      className="pointer-events-none fixed left-3 right-3 sm:left-auto sm:right-4 z-[125] grid sm:w-[min(384px,calc(100vw-32px))] gap-2.5 no-print"
+      style={{ top: 'calc(66px + var(--swk-safe-top, env(safe-area-inset-top, 0px)))' }}
+      role="region"
+      aria-label="Alerts and alarms"
+      aria-live="assertive"
+    >
       <AnimatePresence>
         {ringing.map(r => {
           const { Icon, label } = kindMeta(r.note.kind)
+          const isAlarm = r.note.kind === 'alarm'
           return (
             <motion.div key={`${r.note.id}-${r.occ}`} role="alertdialog" aria-label={r.note.title || 'Alert'}
-              className="pointer-events-auto grid gap-2 rounded-[22px] p-4"
-              style={{ background: 'var(--cb-float, #fff)', color: 'var(--cb-text, #121212)', boxShadow: 'var(--cb-shadow-pop, 0 20px 40px rgba(0,0,0,.25)), inset 0 0 0 1px var(--cb-line, #ddd)' }}
+              className={`pointer-events-auto grid gap-2 rounded-[20px] p-4 border-2 shadow-xl ${
+                isAlarm
+                  ? 'border-[#e11d48] bg-[var(--card)] text-[var(--ink)]'
+                  : 'border-[#1d4ed8] bg-[var(--card)] text-[var(--ink)]'
+              }`}
               initial={{ opacity: 0, y: -12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98, transition: { duration: 0.18 } }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
               <div className="flex items-start gap-3">
-                <motion.span className="grid h-10 w-10 flex-none place-items-center rounded-full" style={{ background: 'var(--cb-pill, #121212)', color: 'var(--cb-on-pill, #fff)' }}
-                  animate={r.note.kind === 'alarm' ? { rotate: [0, -14, 14, -10, 10, 0] } : {}} transition={{ duration: 0.8, repeat: r.note.kind === 'alarm' ? Infinity : 0, repeatDelay: 1.2 }}>
+                <motion.span className={`grid h-10 w-10 flex-none place-items-center rounded-full text-white ${isAlarm ? 'bg-[#e11d48]' : 'bg-[#144272]'}`}
+                  animate={isAlarm ? { rotate: [0, -14, 14, -10, 10, 0] } : {}} transition={{ duration: 0.8, repeat: isAlarm ? Infinity : 0, repeatDelay: 1.2 }}>
                   <Icon size={19} aria-hidden />
                 </motion.span>
                 <div className="min-w-0 flex-1">
-                  <p className="m-0 text-[11px] font-bold uppercase tracking-[0.06em] opacity-60">{label} · {r.occ.slice(11)} · {r.note.mine ? 'from you' : `from ${r.note.owner_name}`}</p>
-                  <b className="block text-[15px] leading-snug">{r.note.title || 'Reminder'}</b>
-                  {r.note.body && <p className="m-0 mt-0.5 whitespace-pre-wrap text-[13px] opacity-80">{r.note.body}</p>}
+                  <p className={`m-0 text-[11px] font-extrabold uppercase tracking-[0.06em] ${isAlarm ? 'text-[#be123c] dark:text-[#fda4af]' : 'text-[#144272] dark:text-[#7dd3fc]'}`}>{label} · {r.occ.slice(11)} · {r.note.mine ? 'from you' : `from ${r.note.owner_name}`}</p>
+                  <b className="block text-[15px] leading-snug text-[var(--ink)] break-words">{r.note.title || 'Reminder'}</b>
+                  {r.note.body && <p className="m-0 mt-0.5 whitespace-pre-wrap break-words text-[13px] text-[var(--body)]">{r.note.body}</p>}
                 </div>
-                <button type="button" className="grid h-8 w-8 place-items-center rounded-full border-0 bg-transparent hover:bg-black/5" aria-label="Dismiss" onClick={() => dismiss(r)}><X size={16} /></button>
+                <button type="button" className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-0 bg-[var(--soft)] text-[var(--ink)] hover:bg-[var(--hover)] cursor-pointer" aria-label="Dismiss" onClick={() => dismiss(r)}><X size={16} /></button>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" className="btn sm" onClick={() => void done(r)}><Check size={13} /> {r.note.repeat === 'none' ? 'Done' : 'Done for today'}</button>

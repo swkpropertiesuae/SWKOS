@@ -121,7 +121,6 @@ async function ensureRunning(env: Env) {
       'main',
       'swk-2026-11-05-s',
       'swk-2026-11-04-o',
-      'os-swkproperties-os-v4',
       'os-os-f47f311983ed',
       'os-os-59cdae12e663',
       'os-os-f07f166df728',

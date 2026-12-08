@@ -3,6 +3,7 @@
  * Owned by these four pages only — keeps data loading, date maths and the drawer consistent.
  */
 import { useEffect,useRef,type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence,motion } from 'motion/react'
 import { FlaskConical,X } from 'lucide-react'
@@ -61,7 +62,7 @@ export function SamplePill({ title = 'Indicative sample data — not from the da
   return <span title={title} className="swk-pill swk-pill-champ" style={{ height: 20, fontSize: 10.5 }}><FlaskConical size={11} />Sample</span>
 }
 
-/** Accessible slide-in side drawer (iOS Sheet styling). */
+/** Accessible slide-in side drawer (portaled to body). */
 export function Drawer({ open, onClose, title, subtitle, children, width = 460 }: { open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; children: ReactNode; width?: number }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -71,10 +72,10 @@ export function Drawer({ open, onClose, title, subtitle, children, width = 460 }
     const t = window.setTimeout(() => ref.current?.focus(), 50)
     return () => { window.removeEventListener('keydown', h); clearTimeout(t) }
   }, [open, onClose])
-  return (
+  const node = (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[185]" role="dialog" aria-modal="true">
           <motion.div className="absolute inset-0" style={{ background: 'rgba(10,25,47,.38)', backdropFilter: 'blur(10px) saturate(140%)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.aside ref={ref} tabIndex={-1} className="absolute right-0 top-0 bottom-0 flex flex-col outline-none"
             style={{ width: `min(${width}px, 100vw)`, background: 'var(--glass-bg-elevated, rgba(255,255,255,0.94))', backdropFilter: 'blur(24px) saturate(180%)', borderLeft: '1px solid var(--glass-border, rgba(10,25,47,0.1))', boxShadow: '-24px 0 60px -24px rgba(10,25,47,.28)' }}
@@ -89,6 +90,7 @@ export function Drawer({ open, onClose, title, subtitle, children, width = 460 }
       )}
     </AnimatePresence>
   )
+  return typeof document !== 'undefined' ? createPortal(node, document.body) : node
 }
 
 export function SearchBox({ value, onChange, placeholder = 'Search…', label = 'Search' }: { value: string; onChange: (v: string) => void; placeholder?: string; label?: string }) {

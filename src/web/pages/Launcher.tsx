@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowRight,
@@ -38,6 +38,7 @@ import {
 } from 'lucide-react'
 import { HomeBoard, HomeTeam } from '../components/HomeBoard'
 import { HomeExpenseSheet } from '../components/HomeExpenseSheet'
+import { HomeNotificationsCard } from '../components/HomeNotificationsCard'
 import { MyWarningsBanner } from './swk/MyWarningsPage'
 import { SovereignWelcomeBanner, type WelcomeMetricPill } from '../components/os/SovereignWelcomeBanner'
 import { ownerDecisionLink, ownerDecisionSummary, type OwnerDecisionCounts } from '@/lib/ownerDecisions'
@@ -316,7 +317,17 @@ export function Launcher() {
   const toast = useToast()
   const qc = useQueryClient()
   const nav = useNavigate()
+  const loc = useLocation()
   const layoutVersion = useNavLayout()
+
+  useEffect(() => {
+    if (!loc.hash) return
+    const id = loc.hash.replace(/^#/, '')
+    const timer = window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 120)
+    return () => window.clearTimeout(timer)
+  }, [loc.hash])
 
   const [query, setQuery] = useState('')
   const [activeCat, setActiveCat] = useState('all')
@@ -552,10 +563,10 @@ export function Launcher() {
     <div className="mx-auto max-w-[1360px] space-y-5 pb-10">
       <MyWarningsBanner />
 
-      {/* 12-COLUMN BETTERWAYOS HOME SPLIT: Left 8 Cols (Hero + Start Here + Categorized All Sections) | Right 4 Cols (Live Pulse -> Reminders -> Assigned Tasks -> Pinned Workflow) */}
+      {/* 12-COLUMN SWK OS HOME SPLIT: Left 8 Cols (Hero + Notifications + Start Here + Sections) | Right 4 Cols (Live Pulse -> Reminders -> Assigned Tasks -> Pinned Workflow) */}
       <div className="grid gap-5 lg:grid-cols-12 items-start">
         {/* LEFT COLUMN (8 COLS) */}
-        <div className="lg:col-span-8 space-y-5 min-w-0">
+        <div className="lg:col-span-8 flex flex-col gap-5 min-w-0">
           <SovereignWelcomeBanner
             eyebrow="SWK Properties LLC · Dubai HQ"
             title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
@@ -602,7 +613,7 @@ export function Launcher() {
                     placeholder="Search apps and features (e.g. leases, cold calling, pipeline, expenses)…"
                     aria-label="Search apps and features"
                     autoComplete="off"
-                    className="h-11 w-full rounded-full border border-white/25 bg-white pl-10 pr-10 text-[13.5px] text-[#061428] outline-none placeholder:text-[#64748b] focus:ring-2 focus:ring-[#5e9ed2]"
+                    className="h-11 w-full rounded-full border border-white/25 bg-white pl-10 pr-10 text-[16px] sm:text-[13.5px] text-[#061428] outline-none placeholder:text-[#64748b] focus:ring-2 focus:ring-[#5e9ed2]"
                   />
                   {query && (
                     <button
@@ -647,6 +658,13 @@ export function Launcher() {
               )}
             </div>
           </SovereignWelcomeBanner>
+
+          {/* HIGH-CONTRAST HOME NOTIFICATIONS & BRIEFINGS CARD — pinned above the fold on mobile, below Hero on desktop */}
+          {!needle && (
+            <div className="order-first lg:order-none">
+              <HomeNotificationsCard />
+            </div>
+          )}
 
           {/* START HERE: 4 Role-Tailored Main Buttons for Today */}
           {!needle && (
@@ -924,10 +942,12 @@ export function Launcher() {
                 to={ownerDecisionLink(ownerDecisions)}
                 data-testid="owner-decisions"
                 className={`swk-tint-row flex items-center gap-3 px-3.5 py-2.5 rounded-[14px] border no-underline ${
-                  ownerDecisions.total > 0 ? 'border-[#f87171] bg-[#fdf0ef]' : 'border-[var(--bw-gold-line)]'
+                  ownerDecisions.total > 0
+                    ? 'border-[#e11d48] bg-[#fff1f2] dark:bg-[#3b0d1b] text-[#061428] dark:text-white'
+                    : 'border-[var(--bw-gold-line)]'
                 }`}
               >
-                <ShieldCheck size={17} className={ownerDecisions.total > 0 ? 'text-[#b92b27] shrink-0' : 'text-[#144272] shrink-0'} />
+                <ShieldCheck size={17} className={ownerDecisions.total > 0 ? 'text-[#e11d48] dark:text-[#fda4af] shrink-0' : 'text-[#144272] dark:text-[#7fb8e8] shrink-0'} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[12.5px] font-bold text-[var(--bw-ink)]">
                     {ownerDecisions.total > 0 ? `${ownerDecisions.total} waiting for your decision` : 'Owner Decisions'}

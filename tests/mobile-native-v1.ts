@@ -64,7 +64,9 @@ async function main() {
     assert.match(leadCreate.json().lead.reference_code, /^SWK-/)
     const leadsRes = await app.inject({ method: 'GET', url: '/api/v1/crm/leads', headers: authHeaders })
     assert.equal(leadsRes.statusCode, 200)
-    assert.ok(leadsRes.json().leads.length >= 1)
+    const createdLead = leadsRes.json().leads.find((l: any) => l.contact_name === 'Rashid Al Maktoum Test')
+    assert.ok(createdLead, 'created lead must appear in GET /api/v1/crm/leads')
+    assert.equal(createdLead.property_price_aed, 3500000, 'lead budget must scale cleanly between fils and AED (no 100x bug)')
 
     // 5. Create Task -> Toggle Done
     const taskCreate = await app.inject({
@@ -84,7 +86,7 @@ async function main() {
     assert.equal(taskPatch.statusCode, 200)
     assert.equal(taskPatch.json().task.status, 'Done')
 
-    // 6. Inside Chat + Summary + Calls + Office Notes + Attendance QR + Field GPS + UI Config + Letterhead
+    // 6. Inside Chat + Summary + Calls + Office Notes Persistence + Attachments + Attendance QR + Field GPS + Live Rates + Handovers
     const chatPost = await app.inject({
       method: 'POST',
       url: '/api/v1/chat',
@@ -95,6 +97,56 @@ async function main() {
     const chatSum = await app.inject({ method: 'GET', url: '/api/v1/chat?summary=1', headers: authHeaders })
     assert.equal(chatSum.statusCode, 200)
     assert.ok(chatSum.json().channels.general)
+    assert.equal(typeof chatSum.json().totalUnread, 'number')
+
+    // Durable writeJsonStore persistence check (previously silently dropped!)
+    const noteSave = await app.inject({
+      method: 'POST',
+      url: '/api/v1/office/notes',
+      headers: authHeaders,
+      payload: { record: { id: 'note_test_1', kind: 'note', title: 'Dubai Marina NOC', body: 'Collect before 4pm', color: 'yellow', audience: 'all' } },
+    })
+    assert.equal(noteSave.statusCode, 200, noteSave.body)
+    const noteList = await app.inject({ method: 'GET', url: '/api/v1/office/notes', headers: authHeaders })
+    assert.equal(noteList.statusCode, 200)
+    assert.ok(noteList.json().rows.some((r: any) => r.id === 'note_test_1' && r.title === 'Dubai Marina NOC'), 'office note must persist in settings table')
+
+    // Attachment upload + download verification
+    const boundary = '----SWKTestBoundary7MA4YWxkTrZu0gW'
+    const filePayload = 'SWK Properties Dubai Form F attachment test'
+    const multipartBody = [
+      `--${boundary}`,
+      'Content-Disposition: form-data; name="scope"',
+      '',
+      'inside-chat',
+      `--${boundary}`,
+      'Content-Disposition: form-data; name="entityId"',
+      '',
+      'general-test-1',
+      `--${boundary}`,
+      'Content-Disposition: form-data; name="file"; filename="form-f-note.txt"',
+      'Content-Type: text/plain',
+      '',
+      filePayload,
+      `--${boundary}--`,
+      '',
+    ].join('\r\n')
+    const upRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/attachments',
+      headers: {
+        authorization: authHeaders.authorization,
+        'x-swk-client': 'native',
+        'content-type': `multipart/form-data; boundary=${boundary}`,
+      },
+      payload: multipartBody,
+    })
+    assert.equal(upRes.statusCode, 200, upRes.body)
+    const upItem = upRes.json().attachments?.[0]
+    assert.ok(upItem?.id && upItem?.downloadUrl, 'attachment upload must return id and downloadUrl')
+    const dlRes = await app.inject({ method: 'GET', url: upItem.downloadUrl, headers: { authorization: authHeaders.authorization, 'x-swk-client': 'native' } })
+    assert.equal(dlRes.statusCode, 200, `attachment download failed: ${dlRes.body}`)
+    assert.equal(dlRes.body, filePayload)
 
     const callStart = await app.inject({
       method: 'POST',
@@ -123,7 +175,40 @@ async function main() {
       headers: authHeaders,
       payload: { action: 'start', purpose: 'Property Viewing', destinationLabel: 'Downtown Dubai', lat: 25.1972, lng: 55.2744 },
     })
-    assert.equal(gpsStart.statusCode, 200)
+    assert.equal(gpsStart.statusCode, 200, gpsStart.body)
+    const visitId = gpsStart.json().visit.id
+    const gpsWp = await app.inject({
+      method: 'POST',
+      url: '/api/v1/field-gps',
+      headers: authHeaders,
+      payload: { action: 'waypoint', visitId, lat: 25.2048, lng: 55.2708, note: 'Arrived at Burj Vista' },
+    })
+    assert.equal(gpsWp.statusCode, 200, gpsWp.body)
+    const gpsList = await app.inject({ method: 'GET', url: '/api/v1/field-gps', headers: authHeaders })
+    const tracked = gpsList.json().visits.find((v: any) => v.id === visitId)
+    assert.ok(tracked && Math.abs(tracked.start_lat - 25.1972) < 0.001 && Math.abs(tracked.last_lat - 25.2048) < 0.001, 'field visit must preserve distinct start_lat and last_lat')
+
+    const liveRatesAlias = await app.inject({ method: 'GET', url: '/api/v1/utilities/live-rates', headers: authHeaders })
+    assert.equal(liveRatesAlias.statusCode, 200)
+    assert.ok(Array.isArray(liveRatesAlias.json().banks))
+
+    // Shift handover web API endpoints
+    const recipRes = await app.inject({ method: 'GET', url: '/api/work/recipients', headers: authHeaders })
+    assert.equal(recipRes.statusCode, 200, recipRes.body)
+    const recipients = recipRes.json() as any[]
+    assert.ok(Array.isArray(recipients) && recipients.length >= 1, 'recipients must return non-empty array')
+    const handoverPost = await app.inject({
+      method: 'POST',
+      url: '/api/work/handovers',
+      headers: authHeaders,
+      payload: { to_user_id: recipients[0].id, note: 'All Marina viewings logged; waiting on buyer passport copy' },
+    })
+    assert.equal(handoverPost.statusCode, 200, handoverPost.body)
+    const handoverId = handoverPost.json().id
+    assert.ok(handoverId, 'handover create must return id')
+    const handoverList = await app.inject({ method: 'GET', url: '/api/work/handovers', headers: authHeaders })
+    assert.equal(handoverList.statusCode, 200)
+    assert.ok(handoverList.json().rows.some((h: any) => h.id === handoverId))
 
     const uiRes = await app.inject({ method: 'GET', url: '/api/v1/office/ui-config', headers: authHeaders })
     assert.equal(uiRes.statusCode, 200)
@@ -133,7 +218,7 @@ async function main() {
     assert.equal(lhRes.statusCode, 200)
     assert.match(lhRes.json().letterhead.licence, /51517/)
 
-    // 7. RBAC Zero-Leak: Restricted advisor cannot approve items or read another user's private DM
+    // 7. RBAC Zero-Leak: Restricted advisor cannot approve items, read another user's private DM, or hijack another user's GPS visit
     const advisorLogin = await app.inject({
       method: 'POST',
       url: '/api/v1/auth/login',
@@ -159,6 +244,13 @@ async function main() {
       headers: advHeaders,
     })
     assert.equal(advDm.statusCode, 403, 'advisor must be blocked from reading non-participant DM')
+    const advGpsHijack = await app.inject({
+      method: 'POST',
+      url: '/api/v1/field-gps',
+      headers: advHeaders,
+      payload: { action: 'end', visitId, outcomeNotes: 'IDOR attempt' },
+    })
+    assert.equal(advGpsHijack.statusCode, 403, 'advisor must be blocked from ending another user field visit')
 
     // 8. Logout invalidates token
     const logoutRes = await app.inject({ method: 'POST', url: '/api/v1/auth/logout', headers: authHeaders })

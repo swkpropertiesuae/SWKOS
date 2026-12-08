@@ -330,7 +330,11 @@ export default async function (app: FastifyInstance) {
       clientHeader === 'mobile' && typeof req.headers['x-swk-session'] === 'string'
         ? req.headers['x-swk-session'].trim()
         : ''
-    const sid = rawCookie || mobileSession
+    const nativeBearer =
+      clientHeader === 'native' && typeof req.headers.authorization === 'string' && req.headers.authorization.startsWith('Bearer ')
+        ? req.headers.authorization.slice(7).trim()
+        : ''
+    const sid = rawCookie || mobileSession || nativeBearer
     if (!req.user || !sid) throw forbidden('PDF generation requires a signed-in user session')
 
     const explicitSeal = parseBoolFlag(rawSeal)

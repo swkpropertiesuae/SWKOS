@@ -1,0 +1,17 @@
+[
+  {
+    "source": "/api/<*>",
+    "target": "https://api.os.swk.properties/api/<*>",
+    "status": "200"
+  },
+  {
+    "source": "/uploads/<*>",
+    "target": "https://api.os.swk.properties/uploads/<*>",
+    "status": "200"
+  },
+  {
+    "source": "</^[^.]+$|\\.(?!(css|gif|ico|jpg|jpeg|js|mjs|png|txt|svg|woff|woff2|ttf|map|json|webp|avif|webmanifest|pdf)$)([^.]+$)/>",
+    "target": "/index.html",
+    "status": "200"
+  }
+]

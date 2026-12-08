@@ -1,7 +1,6 @@
 /* ============================================================================
-   Phone UI (website at phone width and the Android / iOS apps).
+   Phone UI (website at phone width <768px and the Android / iOS apps).
    Floating animated tab bar, page-title header, record cards, touch feedback.
-   Brand tokens only (DESIGN.md): petrol, brass, emerald, crimson, hairlines.
    ========================================================================== */
 @layer components {
   :root {
@@ -13,12 +12,7 @@
   .swk-tabbar {
     display: none;
   }
-  @media (max-width: 768px) {
-    /* The old full-width dock and raised QR box are gone. */
-    .swk-mobile-bottom-nav {
-      display: none !important;
-    }
-
+  @media (max-width: 767.98px) {
     /* Locked to the bottom edge; Liquid Glass bar continues seamlessly under the home indicator. */
     .swk-tabbar {
       display: block;
@@ -28,7 +22,7 @@
       bottom: 0;
       z-index: 55;
       padding: 0 8px var(--swk-sb);
-      background: var(--glass-nav, rgba(248, 249, 252, 0.84));
+      background: var(--glass-nav, rgba(248, 249, 252, 0.92));
       -webkit-backdrop-filter: var(--glass-blur, saturate(190%) blur(24px));
       backdrop-filter: var(--glass-blur, saturate(190%) blur(24px));
       border-top: 1px solid var(--glass-border-subtle, rgba(10, 25, 47, 0.08));
@@ -139,33 +133,31 @@
       background: #72bfe8;
     }
 
-    /* Room for the floating bar under the last item on every page. */
+    /* Room for the floating tab bar under the last item & footer on every page. */
     .swk-main {
-      padding-bottom: calc(80px + var(--swk-sb));
+      padding-bottom: calc(92px + var(--swk-sb));
     }
     .toast-stack {
-      bottom: calc(74px + var(--swk-sb));
+      bottom: calc(76px + var(--swk-sb));
     }
 
-    /* ------------------------------------------------ Frosted iOS Mobile Header */
+    /* ------------------------------------------------ Frosted Mobile Header */
     .swk-top {
       gap: 6px;
       border-bottom-color: var(--glass-border-subtle, rgba(10, 25, 47, 0.08));
       box-shadow: 0 1px 0 rgba(10, 25, 47, 0.05);
     }
     .swk-top .swk-tbtn,
-    .swk-top .swk-menu-btn,
     .swk-top .swk-search-pill {
-      width: 38px;
-      height: 38px;
-      min-width: 38px;
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
       border-radius: 9999px;
-      border-color: transparent;
-      background: var(--glass-pill, rgba(255, 255, 255, 0.72));
+      border-color: var(--line);
+      background: var(--glass-pill, var(--card));
       color: var(--ink, #0A192F);
     }
     .swk-top .swk-tbtn:active,
-    .swk-top .swk-menu-btn:active,
     .swk-top .swk-search-pill:active {
       background: var(--hover, #ebeff5);
       transform: scale(0.92);
@@ -194,14 +186,14 @@
       font-weight: 650;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: var(--eyebrow, #144272);
+      color: var(--eyebrow, var(--bw-primary));
       line-height: 1.2;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .swk-mtitle-text {
-      font-size: 16.5px;
+      font-size: 15.5px;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--ink, #0A192F);
@@ -211,7 +203,7 @@
       white-space: nowrap;
     }
 
-    /* ------------------------------------------------ iOS Surfaces & Touch Targets */
+    /* ------------------------------------------------ Mobile Surfaces & Touch Targets */
     .card {
       border-radius: 20px;
     }
@@ -266,7 +258,7 @@
     transition: background 0.15s ease, transform 0.12s ease;
   }
   a.swk-rcard:active {
-    background: #f8f9fb;
+    background: var(--soft, #f8f9fb);
     transform: scale(0.99);
   }
   .swk-rcard-head {
@@ -279,7 +271,7 @@
     min-width: 0;
     font-size: 15px;
     font-weight: 600;
-    color: #0A192F;
+    color: var(--ink, #0A192F);
     line-height: 1.3;
     overflow-wrap: anywhere;
   }
@@ -289,7 +281,7 @@
   .swk-rcard-chev {
     flex: none;
     margin-top: 1px;
-    color: #94a3b8;
+    color: var(--muted, #94a3b8);
   }
   .swk-rcard-grid {
     display: grid;
@@ -307,19 +299,19 @@
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #64748b;
+    color: var(--muted, #64748b);
     margin: 0 0 2px;
   }
   .swk-rcard-field dd {
     margin: 0;
     font-size: 13.5px;
-    color: #334155;
+    color: var(--body, #334155);
     overflow-wrap: anywhere;
   }
   .swk-rcard-field.num dd {
     font-family: var(--font-mono, ui-monospace, monospace);
     font-variant-numeric: tabular-nums;
-    color: #0A192F;
+    color: var(--ink, #0A192F);
   }
   .swk-rcard-extra {
     padding: 0 14px 12px;
@@ -355,22 +347,22 @@
 
 /* ------------------------------------------------ Phone: header back button and list toolbar */
 @layer components {
-  @media (max-width: 768px) {
+  @media (max-width: 767.98px) {
     .swk-top .btn.swk-back-btn.swk-back-btn {
-      outline: 0 !important; /* .outline is also a Tailwind utility that draws a ring */
-      width: 38px;
-      min-width: 38px;
-      height: 38px;
-      min-height: 38px;
+      outline: 0 !important;
+      width: 36px;
+      min-width: 36px;
+      height: 36px;
+      min-height: 36px;
       padding: 0;
       justify-content: center;
       border-color: transparent;
       background: transparent;
       border-radius: 12px;
-      color: #0A192F;
+      color: var(--ink, #0A192F);
     }
     .swk-top .btn.swk-back-btn.swk-back-btn:active {
-      background: #f1f5f9;
+      background: var(--hover, #f1f5f9);
     }
   }
   @media (max-width: 640px) {
@@ -391,7 +383,7 @@
       gap: 0;
       padding: 3px;
       border-radius: 12px;
-      background: #f1f5f9;
+      background: var(--soft, #f1f5f9);
     }
     .swk-view-seg .btn.btn.btn {
       outline: 0 !important;
@@ -399,320 +391,22 @@
       border: 0;
       border-radius: 9px;
       background: transparent;
-      color: #475569;
+      color: var(--muted, #475569);
       box-shadow: none;
     }
     .swk-view-seg .btn.btn.dark,
     .swk-view-seg .btn.btn[aria-selected="true"] {
-      background: #ffffff;
-      color: #0A192F;
+      background: var(--card, #ffffff);
+      color: var(--ink, #0A192F);
       box-shadow: 0 1px 3px rgba(15, 42, 51, 0.14);
     }
   }
 }
 
 /* ============================================================================
-   Phone Home (components/PhoneHomeHero.tsx) and app tiles
+   App sections on phones: two-up corporate tiles, icon above name, clear of pin buttons.
    ========================================================================== */
 @layer components {
-  .swk-phome {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .swk-phome-hero {
-    position: relative;
-    overflow: hidden;
-    padding: 20px 20px 18px;
-    border-radius: 18px;
-    background: linear-gradient(145deg, #1b2432 0%, #121821 62%, #0e131b 100%);
-    border: 1px solid rgba(200, 168, 112, 0.26);
-    color: #ffffff;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 20px 44px -18px rgba(14, 17, 22, 0.58);
-  }
-  .swk-phome-hero-glow {
-    position: absolute;
-    right: -60px;
-    top: -70px;
-    width: 240px;
-    height: 240px;
-    border-radius: 999px;
-    background: radial-gradient(circle, rgba(200, 168, 112, 0.24), rgba(200, 168, 112, 0) 70%);
-    pointer-events: none;
-  }
-  .swk-phome-date {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 11px;
-    font-weight: 650;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #5e9ed2;
-  }
-  .swk-phome-live {
-    width: 7px;
-    height: 7px;
-    border-radius: 999px;
-    background: #22c55e;
-    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6);
-    animation: swk-live 2.4s ease-out infinite;
-  }
-  @keyframes swk-live {
-    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
-    70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
-  }
-  .swk-phome-greeting {
-    position: relative;
-    margin: 8px 0 16px;
-    font-size: 27px;
-    font-weight: 700;
-    letter-spacing: -0.032em;
-    line-height: 1.1;
-    color: #ffffff;
-  }
-  .swk-phome-stats {
-    position: relative;
-    display: grid;
-    gap: 8px;
-  }
-  .swk-phome-stat {
-    padding: 12px 12px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.07);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  }
-  .swk-phome-stat-value {
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 23px;
-    font-weight: 650;
-    line-height: 1;
-    color: #ffffff;
-  }
-  .swk-phome-stat-label {
-    margin-top: 6px;
-    font-size: 10.5px;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    color: rgba(255, 255, 255, 0.72);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .swk-phome-decisions {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 12px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.96);
-    color: #111824;
-    text-decoration: none;
-    box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.35);
-  }
-  .swk-phome-decisions svg:first-child {
-    color: #166534;
-    flex: none;
-  }
-  .swk-phome-decisions.urgent svg:first-child {
-    color: #9f1239;
-  }
-  .swk-phome-decisions b {
-    display: block;
-    font-size: 13px;
-  }
-  .swk-phome-decisions small {
-    display: block;
-    font-size: 11.5px;
-    color: #525b66;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .swk-phome-actions {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .swk-phome-action {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 7px;
-    padding: 4px 0;
-    text-decoration: none;
-    color: var(--ink, #111824);
-    -webkit-tap-highlight-color: transparent;
-  }
-  .swk-phome-action-icon {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 58px;
-    height: 58px;
-    border-radius: 14px;
-    background: var(--card, #ffffff);
-    border: 1px solid var(--line, rgba(17, 24, 36, 0.09));
-    box-shadow: var(--surface-raised, 0 4px 14px -6px rgba(17, 24, 36, 0.16));
-    color: var(--ink, #111824);
-    transition: transform 0.14s ease, background 0.15s ease;
-  }
-  .swk-phome-action:active .swk-phome-action-icon {
-    transform: scale(0.92);
-    background: var(--hover, #eeece6);
-  }
-  .swk-phome-action-label {
-    font-size: 11.5px;
-    font-weight: 600;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .swk-phome-badge {
-    position: absolute;
-    top: -5px;
-    right: -5px;
-    min-width: 19px;
-    height: 19px;
-    padding: 0 5px;
-    border-radius: 999px;
-    display: grid;
-    place-items: center;
-    background: #9f1239;
-    color: #ffffff;
-    font-size: 10px;
-    font-weight: 700;
-    border: 2px solid var(--card, #ffffff);
-  }
-  .swk-phome-carry {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 15px;
-    border-radius: 14px;
-    background: var(--card, #ffffff);
-    border: 1px solid var(--line, rgba(17, 24, 36, 0.1));
-    box-shadow: var(--surface-raised);
-    color: var(--ink, #111824);
-    text-decoration: none;
-  }
-  .swk-phome-carry-icon {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    flex: none;
-    border-radius: 10px;
-    background: #121c2b;
-    color: #5e9ed2;
-  }
-  .swk-phome-carry small {
-    display: block;
-    font-size: 11px;
-    color: var(--eyebrow, #7a5f39);
-    font-weight: 650;
-  }
-  .swk-phome-carry b {
-    display: block;
-    font-size: 14.5px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .swk-phome-carry-arrow {
-    flex: none;
-    transition: transform 0.2s ease;
-  }
-  .swk-phome-carry:active .swk-phome-carry-arrow {
-    transform: translateX(3px);
-  }
-  .swk-phome-search {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 48px;
-    padding: 0 14px;
-    border-radius: 11px;
-    background: var(--card, #ffffff);
-    border: 1px solid var(--line, rgba(17, 24, 36, 0.1));
-    box-shadow: var(--surface-raised);
-    color: var(--muted, #6b7280);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-  }
-  .swk-phome-search:focus-within {
-    border-color: var(--focus, #121c2b);
-    box-shadow: 0 0 0 3.5px rgba(154, 123, 79, 0.16);
-  }
-  .swk-phome-search input {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    font-size: 16px;
-    color: var(--ink, #111824);
-  }
-  .swk-phome-search button {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border: 0;
-    border-radius: 7px;
-    background: var(--soft, #f7f6f2);
-    color: var(--ink, #111824);
-    cursor: pointer;
-  }
-  .swk-phome-chips {
-    display: flex;
-    gap: 7px;
-    margin: 0 -16px;
-    padding: 2px 16px 4px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-  }
-  .swk-phome-chips::-webkit-scrollbar {
-    display: none;
-  }
-  .swk-phome-chip {
-    position: relative;
-    flex: none;
-    scroll-snap-align: start;
-    height: 34px;
-    padding: 0 13px;
-    border-radius: 9px;
-    border: 1px solid var(--line, rgba(17, 24, 36, 0.1));
-    background: var(--card, #ffffff);
-    color: var(--body, #374151);
-    font-size: 12.5px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: color 0.18s ease;
-  }
-  .swk-phome-chip.active {
-    color: #ffffff;
-    border-color: #121c2b;
-  }
-  .swk-phome-chip-pill {
-    position: absolute;
-    inset: -1px;
-    border-radius: 9px;
-    background: #121c2b;
-  }
-
-  /* App sections on phones: two-up corporate tiles, icon above name. */
   @media (max-width: 640px) {
     .swk-apps-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -723,7 +417,7 @@
       align-items: flex-start;
       gap: 10px;
       min-height: 122px;
-      padding: 14px !important;
+      padding: 14px 36px 14px 14px !important;
       border-radius: 14px;
       transition: transform 0.14s ease;
     }
@@ -744,17 +438,6 @@
       align-self: flex-start;
       margin: 0 !important;
       border-radius: 10px !important;
-    }
-    /* Pin / highlight stay available, tucked in the corner. */
-    .swk-apps-grid .absolute.right-2.top-1\/2 {
-      top: 10px;
-      right: 8px;
-      transform: none !important;
-      flex-direction: row !important;
-      gap: 4px;
-    }
-    .swk-apps-grid .absolute.right-2.top-1\/2 > span {
-      display: none;
     }
   }
 }
@@ -872,13 +555,13 @@
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #64748b;
+    color: var(--muted, #64748b);
   }
   .swk-rphone-fact-value {
     margin-top: 4px;
     font-size: 15px;
     font-weight: 650;
-    color: #0A192F;
+    color: var(--ink, #0A192F);
     overflow-wrap: anywhere;
   }
 
@@ -886,7 +569,6 @@
     .record-page .record-workspace > .card {
       border-radius: 18px;
     }
-    /* Section tabs as a swipeable pill row. */
     .record-page .subtabs {
       display: flex;
       gap: 6px;
@@ -904,7 +586,8 @@
       padding: 0 14px;
       border-radius: 999px;
       border: 1px solid var(--line, #e2e6ec);
-      background: #ffffff;
+      background: var(--card, #ffffff);
+      color: var(--ink, #0A192F);
       white-space: nowrap;
       transition: background 0.18s ease, color 0.18s ease;
     }
@@ -913,19 +596,23 @@
       border-color: #0A192F;
       color: #ffffff;
     }
-    /* Details as a grouped list: label above value, hairline between rows. */
+    :root[data-theme='dark'] .record-page .subtabs > button.active {
+      background: #5e9ed2;
+      border-color: #5e9ed2;
+      color: #061428;
+    }
     .record-page section > h3 {
       margin-top: 4px;
       border-bottom: 0 !important;
       padding-bottom: 0 !important;
-      color: #144272;
+      color: var(--bw-primary, #144272);
       letter-spacing: 0.1em;
       font-size: 11px;
     }
     .record-page section > dl {
       display: block !important;
       border-radius: 14px;
-      background: #f8f9fb;
+      background: var(--soft, #f8f9fb);
       border: 1px solid var(--line, #e2e6ec);
       overflow: hidden;
     }
@@ -944,11 +631,5 @@
       margin-top: 3px;
       font-size: 15px;
     }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .swk-phome-live {
-    animation: none;
   }
 }

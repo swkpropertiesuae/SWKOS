@@ -14,8 +14,8 @@ RUN npm ci --omit=dev
 
 FROM node:22-bookworm-slim
 WORKDIR /app
-# Chromium renders PDFs; fonts cover Arabic. Poppler and Tesseract power OCR.
-RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-noto-core fonts-noto-ui-core fonts-liberation tesseract-ocr tesseract-ocr-eng poppler-utils && rm -rf /var/lib/apt/lists/*
+# Chromium renders PDFs; fonts cover Arabic; Poppler handles PDF text/page extraction.
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-noto-core fonts-noto-ui-core fonts-liberation poppler-utils && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production DATA_DIR=/data PORT=8080 CHROME_PATH=/usr/bin/chromium PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 COPY package*.json ./
 COPY --from=prod-deps /app/node_modules ./node_modules

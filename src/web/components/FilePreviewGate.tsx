@@ -35,7 +35,7 @@ export function FilePreviewGate() {
     <>
       {open && <PreviewModal key={open.id} file={open} />}
       {hidden.length > 0 && (
-        <div className="fixed bottom-4 left-4 z-[9998] flex max-w-[90vw] flex-wrap gap-2" aria-label="Hidden files">
+        <div className="fixed bottom-[calc(76px+var(--swk-sb,env(safe-area-inset-bottom,0px)))] md:bottom-4 left-3 md:left-4 z-[9998] flex max-w-[calc(100vw-24px)] md:max-w-[calc(100vw-320px)] flex-wrap gap-2" aria-label="Hidden files">
           {hidden.map(f => (
             <div key={f.id} className="flex items-center gap-1 rounded-[10px] border border-line bg-card py-1 pl-3 pr-1 text-[12.5px] shadow-lg">
               <button type="button" onClick={() => setFileHidden(f.id, false)} className="max-w-[200px] cursor-pointer truncate border-0 bg-transparent p-0 text-ink" title="Open preview">

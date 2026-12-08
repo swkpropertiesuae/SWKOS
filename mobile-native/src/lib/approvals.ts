@@ -2,6 +2,8 @@ import type { Approval } from './types';
 
 export const APPROVAL_KIND: Record<string, { label: string; icon: 'money' | 'doc' | 'team' | 'globe' | 'warning' | 'note' }> = {
   PAYOUT_RELEASE: { label: 'Payout release', icon: 'money' },
+  WITHDRAWAL: { label: 'Deal withdrawal', icon: 'money' },
+  EXPENSE: { label: 'Expense claim', icon: 'money' },
   CORPORATE_SEAL: { label: 'Corporate seal', icon: 'doc' },
   HR_LEAVE: { label: 'Leave request', icon: 'team' },
   WEBSITE_PUBLISH: { label: 'Website publish', icon: 'globe' },

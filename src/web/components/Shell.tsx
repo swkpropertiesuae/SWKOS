@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
@@ -47,7 +48,8 @@ import {
 import { clearClientSessionCaches, useMeta } from '../lib/meta'
 import { get, post } from '../lib/api'
 import { cls, fmtIsoStamp } from '../lib/format'
-import { Modal, useClickOutside } from '../ui/kit'
+import { useToast } from '../lib/toast'
+import { Modal } from '../ui/kit'
 import { CommandPalette } from './CommandPalette'
 import { clearRefCache } from './RefSelect'
 import { LiveNotifications } from './LiveNotifications'
@@ -83,6 +85,83 @@ type LivePulseSummary = {
   openTasksCount: number
 }
 
+/**
+ * Portals a header popover menu to document.body so it escapes `.swk-top`'s backdrop-filter
+ * containing block and clamps strictly within the mobile/desktop viewport (zero off-screen clipping).
+ */
+function HeaderMenuPortal({
+  open,
+  onClose,
+  triggerRef,
+  fullWidthMobile = false,
+  className = '',
+  style,
+  role,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  triggerRef: RefObject<HTMLElement | null>
+  fullWidthMobile?: boolean
+  className?: string
+  style?: React.CSSProperties
+  role?: string
+  children: ReactNode
+}) {
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node | null
+      if (!target) return
+      if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) return
+      onClose()
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('mousedown', onDown, true)
+    document.addEventListener('touchstart', onDown, true)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown, true)
+      document.removeEventListener('touchstart', onDown, true)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open, onClose, triggerRef])
+
+  if (typeof document === 'undefined') return null
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          ref={menuRef}
+          role={role}
+          className={cls(
+            'swk-menu no-print',
+            fullWidthMobile
+              ? 'left-3 right-3 sm:left-auto sm:right-4 sm:w-[min(400px,calc(100vw-32px))]'
+              : 'right-3 sm:right-4',
+            className,
+          )}
+          style={{
+            top: 'calc(64px + var(--swk-safe-top, env(safe-area-inset-top, 0px)))',
+            ...style,
+          }}
+          initial={{ opacity: 0, y: -6, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -6, scale: 0.98 }}
+          transition={{ duration: 0.16 }}
+        >
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body,
+  )
+}
+
 /** Live Dubai time (Gulf Standard Time). */
 function DubaiClock() {
   const [t, setT] = useState(new Date())
@@ -105,7 +184,7 @@ function NotificationBell() {
   const nav = useNavigate()
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
-  const ref = useClickOutside<HTMLDivElement>(() => setOpen(false))
+  const triggerRef = useRef<HTMLDivElement>(null)
   const q = useQuery({ queryKey: ['notifications'], queryFn: () => get<{ unread: number; rows: any[] }>('/api/notifications'), refetchInterval: 60000 })
   const unread = q.data?.unread ?? 0
   const read = async (ids?: number[]) => {
@@ -113,60 +192,77 @@ function NotificationBell() {
     void qc.invalidateQueries({ queryKey: ['notifications'] })
   }
   return (
-    <div className="relative" ref={ref}>
-      <button type="button" className="swk-tbtn" onClick={() => setOpen(o => !o)} aria-label={`Notifications, ${unread} unread`}>
+    <div className="relative" ref={triggerRef}>
+      <button
+        type="button"
+        className={cls(
+          'swk-tbtn',
+          unread > 0 && '!border-[#e11d48]/55 !bg-[#fff1f2] dark:!bg-[#3b0d1b] !text-[#be123c] dark:!text-[#fda4af]',
+        )}
+        onClick={() => setOpen(o => !o)}
+        aria-label={`Notifications, ${unread} unread`}
+        aria-expanded={open}
+      >
         <Bell size={17} />
         {unread > 0 && <span className="count">{unread > 99 ? '99+' : unread}</span>}
       </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            className="swk-menu"
-            style={{ width: 390, padding: 0, overflow: 'hidden' }}
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            transition={{ duration: 0.16 }}
-          >
-            <div className="flex items-center px-4 py-3 border-b border-[var(--bw-line)] bg-[var(--bw-soft)]">
-              <b className="font-display text-[14.5px] text-[var(--bw-ink)]">Corporate Alerts &amp; Briefings</b>
-              <div className="flex-1" />
-              {unread > 0 && (
-                <button type="button" className="btn ghost sm" onClick={() => void read()}>
-                  <Check size={14} /> Mark all read
-                </button>
-              )}
-            </div>
-            <div className="max-h-[60vh] overflow-auto">
-              {!q.data?.rows.length ? (
-                <div className="p-8 text-center text-[var(--bw-muted)] text-sm">You&apos;re all caught up.</div>
-              ) : (
-                q.data.rows.map(n => (
-                  <button
-                    type="button"
-                    key={n.id}
-                    className={cls('w-full text-start px-4 py-3 border-0 border-b border-[var(--bw-line)] bg-transparent cursor-pointer hover:bg-[var(--bw-soft)] transition-colors', !n.read_at && 'bg-[var(--bw-primary-tint)]')}
-                    onClick={() => {
-                      void read([n.id])
-                      setOpen(false)
-                      if (n.link) nav(n.link)
-                    }}
-                  >
-                    <div className="flex gap-2.5 items-start">
-                      {!n.read_at && <span className="w-2 h-2 rounded-full bg-[var(--bw-primary)] mt-1.5 flex-none" />}
-                      <div className="min-w-0">
-                        <div className="text-[13.5px] font-semibold text-[var(--bw-ink)]">{n.title}</div>
-                        {n.body && <div className="text-xs text-[var(--bw-muted)] line-clamp-2 mt-0.5">{n.body}</div>}
-                        <div className="text-[11px] text-[var(--bw-muted)] mt-1">{fmtIsoStamp(n.created_at)}</div>
-                      </div>
-                    </div>
-                  </button>
-                ))
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <HeaderMenuPortal
+        open={open}
+        onClose={() => setOpen(false)}
+        triggerRef={triggerRef}
+        fullWidthMobile
+        className="swk-notif-menu !p-0 !overflow-hidden border-2 border-[#144272]/45 dark:border-[#5e9ed2]/55"
+      >
+        <div className="flex items-center gap-2 px-4 py-3 bg-[linear-gradient(135deg,#061428_0%,#144272_100%)] text-white">
+          <Bell size={15} className="text-[#fbbf24] shrink-0" />
+          <b className="font-display text-[14px] text-white truncate">Corporate Alerts &amp; Briefings</b>
+          {unread > 0 && (
+            <span className="rounded-full bg-[#e11d48] px-2 py-0.5 text-[10.5px] font-extrabold text-white shrink-0">
+              {unread > 99 ? '99+' : unread}
+            </span>
+          )}
+          <div className="flex-1" />
+          {unread > 0 && (
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 rounded-full bg-white text-[#061428] hover:bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold border-0 cursor-pointer shrink-0"
+              onClick={() => void read()}
+            >
+              <Check size={12} /> Read all
+            </button>
+          )}
+        </div>
+        <div className="max-h-[60dvh] overflow-y-auto divide-y divide-[var(--bw-line)]">
+          {!q.data?.rows.length ? (
+            <div className="p-8 text-center text-[var(--bw-muted)] text-sm">You&apos;re all caught up.</div>
+          ) : (
+            q.data.rows.map(n => (
+              <button
+                type="button"
+                key={n.id}
+                className={cls(
+                  'w-full text-start px-4 py-3 border-0 bg-transparent cursor-pointer transition-colors hover:bg-[var(--bw-soft)]',
+                  !n.read_at && '!bg-[#eff6ff] dark:!bg-[#0e2646] border-l-4 border-l-[#e11d48]',
+                )}
+                onClick={() => {
+                  void read([n.id])
+                  setOpen(false)
+                  if (n.link) nav(n.link)
+                }}
+              >
+                <div className="flex gap-2.5 items-start">
+                  {!n.read_at && <span className="w-2.5 h-2.5 rounded-full bg-[#e11d48] mt-1.5 flex-none" />}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13.5px] font-bold text-[var(--bw-ink)] break-words">{n.title}</div>
+                    {n.body && <div className="text-xs text-[var(--bw-body)] line-clamp-2 mt-0.5 break-words">{n.body}</div>}
+                    <div className="text-[11px] font-medium text-[var(--bw-muted)] mt-1">{fmtIsoStamp(n.created_at)}</div>
+                  </div>
+                </div>
+              </button>
+            ))
+          )}
+        </div>
+      </HeaderMenuPortal>
     </div>
   )
 }
@@ -174,44 +270,33 @@ function NotificationBell() {
 function QuickCreate() {
   const { me, can } = useMeta()
   const [open, setOpen] = useState(false)
-  const ref = useClickOutside<HTMLDivElement>(() => setOpen(false))
+  const triggerRef = useRef<HTMLDivElement>(null)
   if (!me || me.party_id) return null
   const restricted = isRestrictedStaffUser(me)
   const items = QUICK_CREATE.filter(i => can(i.module, 'create') && (!restricted || isAllowedPathForRestrictedStaff(i.to.split('?')[0]!)))
   if (!items.length) return null
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative" ref={triggerRef}>
       <button type="button" className="swk-create" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Quick Add">
         <Plus size={16} />
-        <span className="swk-hide-sm">Quick Add</span>
-        <ChevronDown size={14} className="opacity-75 swk-hide-sm" />
+        <span className="hidden xl:inline">Quick Add</span>
+        <ChevronDown size={14} className="opacity-75 hidden xl:inline" />
       </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            role="menu"
-            className="swk-menu"
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            transition={{ duration: 0.16 }}
-          >
-            {items.map((i, idx) => (
-              <motion.div key={i.to} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.02 }}>
-                <Link role="menuitem" to={i.to} onClick={() => setOpen(false)}>
-                  <span className="ic">
-                    <i.icon size={16} />
-                  </span>
-                  <span>
-                    <b className="font-semibold text-[var(--bw-ink)]">{i.label}</b>
-                    <small>{i.desc}</small>
-                  </span>
-                </Link>
-              </motion.div>
-            ))}
+      <HeaderMenuPortal open={open} onClose={() => setOpen(false)} triggerRef={triggerRef} role="menu" style={{ minWidth: 276 }}>
+        {items.map((i, idx) => (
+          <motion.div key={i.to} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.02 }}>
+            <Link role="menuitem" to={i.to} onClick={() => setOpen(false)}>
+              <span className="ic">
+                <i.icon size={16} />
+              </span>
+              <span>
+                <b className="font-semibold text-[var(--bw-ink)]">{i.label}</b>
+                <small>{i.desc}</small>
+              </span>
+            </Link>
           </motion.div>
-        )}
-      </AnimatePresence>
+        ))}
+      </HeaderMenuPortal>
     </div>
   )
 }
@@ -284,8 +369,8 @@ function WorkspaceNavigatorPopup({
       <div
         className="bw-workspace-popup w-full max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[24px] border border-[var(--bw-gold)]/55 bg-[var(--bw-card)] shadow-[0_28px_72px_-18px_rgba(4,24,18,0.65)] flex flex-col overflow-hidden"
         style={{
-          paddingTop: 'env(safe-area-inset-top, 0px)',
-          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          paddingTop: 'var(--swk-safe-top, env(safe-area-inset-top, 0px))',
+          paddingBottom: 'var(--swk-safe-bottom, env(safe-area-inset-bottom, 0px))',
         }}
         onClick={e => e.stopPropagation()}
       >
@@ -606,6 +691,7 @@ export function Shell() {
   const { me, setMe, meta, can } = useMeta()
   const layoutVersion = useNavLayout()
   const uiCustom = useUiCustomization()
+  const toast = useToast()
   const qc = useQueryClient()
   const nav = useNavigate()
   const loc = useLocation()
@@ -620,9 +706,11 @@ export function Shell() {
   const [userMenu, setUserMenu] = useState(false)
   const [navPopupOpen, setNavPopupOpen] = useState(false)
   const [opsSheet, setOpsSheet] = useState(false)
+  const [activeDock, setActiveDock] = useState<'sip' | 'chat' | null>(null)
   useEffect(() => {
     setNavPopupOpen(false)
     setOpsSheet(false)
+    setUserMenu(false)
   }, [loc.pathname, loc.search])
 
   useEffect(() => {
@@ -631,7 +719,7 @@ export function Shell() {
     return () => window.removeEventListener('swk:open-workspace-popup', onOpenPopup)
   }, [])
 
-  const userRef = useClickOutside<HTMLDivElement>(() => setUserMenu(false))
+  const userRef = useRef<HTMLDivElement>(null)
 
   const isPrint = loc.pathname.startsWith('/print')
   const chatUnread =
@@ -671,6 +759,7 @@ export function Shell() {
       if (e.key === 'Escape') {
         setOpsSheet(false)
         setNavPopupOpen(false)
+        setUserMenu(false)
       }
     }
     window.addEventListener('keydown', h)
@@ -764,16 +853,17 @@ export function Shell() {
     : `${Math.floor(sessionSec / 60)}m`
 
   const darkHeader =
-    uiCustom.isCustomDomActive
+    (uiCustom.isCustomDomActive
       ? isColorDark(uiCustom.prefs.colors.headerBg)
-      : uiCustom.darkMode
+      : uiCustom.darkMode) ||
+    (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark')
 
   return (
     <div className="swk-app">
       <LogoAmbientBackground variant="os" enabled={uiCustom.prefs.layout.ambientMotion !== false} />
       <div className="swk-main-col">
         <header className="swk-top no-print">
-          {/* BETTERWAYOS Live Status & Floating Workspace Navigator Trigger */}
+          {/* SWK OS Live Status & Floating Workspace Navigator Trigger */}
           {isStaff && !isSidebarPage && (
             <button
               type="button"
@@ -784,14 +874,14 @@ export function Shell() {
               title="Open Dedicated Pages & Live Status Popup"
             >
               <Menu size={15} />
-              <span className="hidden sm:inline max-w-[130px] truncate">{here ? here.section.label : 'Workspaces'}</span>
+              <span className="hidden lg:inline max-w-[120px] truncate">{here ? here.section.label : 'Workspaces'}</span>
               {pulse.ongoingLeadsCount > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#10b981] px-1.5 py-0.5 font-mono-num text-[10px] font-extrabold text-white shadow-xs">
+                <span className="hidden min-[420px]:inline-flex items-center gap-1 rounded-full bg-[#10b981] px-1.5 py-0.5 font-mono-num text-[10px] font-extrabold text-white shadow-xs">
                   {pulse.ongoingLeadsCount}
                 </span>
               )}
               {pulse.cancelledLostCount > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#dc2626] px-1.5 py-0.5 font-mono-num text-[10px] font-extrabold text-white shadow-xs">
+                <span className="hidden min-[420px]:inline-flex items-center gap-1 rounded-full bg-[#dc2626] px-1.5 py-0.5 font-mono-num text-[10px] font-extrabold text-white shadow-xs">
                   !{pulse.cancelledLostCount}
                 </span>
               )}
@@ -800,7 +890,7 @@ export function Shell() {
 
           <BackButton startPage={startPage} />
           <Link to={startPage} className="swk-top-brand" aria-label="SWK Properties OS, start page">
-            <SwkEmblem className="icon md:hidden" tone={darkHeader ? 'dark' : 'light'} detail="nav" />
+            <SwkEmblem className={cls('icon md:hidden', !isHome && 'hidden sm:block')} tone={darkHeader ? 'dark' : 'light'} detail="nav" />
             <SwkLogo className="word swk-hide-sm" tone={darkHeader ? 'dark' : 'light'} variant="nav" />
           </Link>
 
@@ -825,7 +915,7 @@ export function Shell() {
               <Link to="/home">SWK OS</Link>
               {here && (
                 <>
-                  <ChevronRight size={12} />
+                  <ChevronRight size={12} className="shrink-0" />
                   <button
                     type="button"
                     onClick={() => setNavPopupOpen(true)}
@@ -835,12 +925,12 @@ export function Shell() {
                   </button>
                 </>
               )}
-              <ChevronRight size={12} />
-              <b>{pageTitle}</b>
+              <ChevronRight size={12} className="shrink-0" />
+              <b className="truncate">{pageTitle}</b>
             </div>
           </div>
 
-          <div className="hidden md:block flex-1" />
+          <div className="hidden md:block flex-1 min-w-2" />
           <DubaiClock />
           {isStaff && !mustChangePw && (
             <button
@@ -855,7 +945,11 @@ export function Shell() {
               <Lock size={12} className="opacity-70" />
             </button>
           )}
-          {isStaff && !mustChangePw && <GuideSwitch />}
+          {isStaff && !mustChangePw && (
+            <span className="hidden 2xl:inline-flex shrink-0">
+              <GuideSwitch />
+            </span>
+          )}
           <button type="button" className="swk-search-pill" onClick={() => setPalette(true)} aria-label="Search (Ctrl K)">
             <Search size={15} />
             <span className="swk-hide-sm">Search OS…</span>
@@ -864,19 +958,19 @@ export function Shell() {
           {!mustChangePw && (
             <button
               type="button"
-              className="swk-tbtn swk-hide-sm !inline-flex items-center !w-auto px-2.5 gap-1.5"
+              className="swk-tbtn hidden lg:inline-flex items-center !w-auto px-2.5 gap-1.5"
               onClick={uiCustom.toggleDrawer}
               aria-label="Customise UI (Alt+U)"
-              title="Customise UI Studio — 24 Themes, 21st.dev Patterns, Colors, Fonts, Highlights, Pin & Drag (Alt+U)"
+              title="Customise UI Studio — Themes, Colors, Fonts, Highlights, Pin & Drag (Alt+U)"
             >
               <Palette size={15} />
-              <span className="hidden xl:inline text-[11.5px] font-semibold">Customise UI</span>
+              <span className="hidden 2xl:inline text-[11.5px] font-semibold">Customise UI</span>
             </button>
           )}
           {!mustChangePw && canCustomise && (
             <button
               type="button"
-              className="swk-tbtn swk-hide-sm !inline-flex items-center !w-auto px-2.5 gap-1.5"
+              className="swk-tbtn hidden xl:inline-flex items-center !w-auto px-2.5 gap-1.5"
               onClick={() => window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT))}
               aria-label="Edit page"
               title="Edit UI — hide/rename sections, add sheets, tables, dashboards & draggable sticky notes"
@@ -888,7 +982,7 @@ export function Shell() {
           {!mustChangePw && (
             <button
               type="button"
-              className="swk-tbtn swk-hide-sm"
+              className="swk-tbtn hidden lg:grid"
               onClick={uiCustom.toggleDarkQuick}
               title={uiCustom.darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-label="Toggle theme"
@@ -898,92 +992,94 @@ export function Shell() {
           )}
           {!mustChangePw && <ChatNotifier />}
           {!mustChangePw && <NotificationBell />}
-          <span className="hidden sm:inline-flex">
+          <span className="hidden md:inline-flex shrink-0">
             <QuickCreate />
           </span>
-          <div className="relative" ref={userRef}>
+          <div className="relative shrink-0" ref={userRef}>
             <button type="button" className="swk-avatar cursor-pointer" onClick={() => setUserMenu(o => !o)} aria-label="Account menu" aria-expanded={userMenu}>
               <StaffPhoto email={me?.email} name={me?.name} className="size-full object-cover object-top" fallback={initials} />
             </button>
-            <AnimatePresence>
-              {userMenu && (
-                <motion.div className="swk-menu" style={{ minWidth: 268 }} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>
-                  <div className="px-3 py-2.5">
-                    <div className="font-semibold text-[var(--bw-ink)] text-[14px] truncate">{me?.name}</div>
-                    <div className="text-xs text-[var(--bw-muted)] truncate">{me?.email}</div>
-                  </div>
-                  <div className="sep" />
-                  {isStaff && (
-                    <Link to="/sidebar" onClick={() => setUserMenu(false)}>
-                      <span className="ic"><LayoutGrid size={16} /></span>Dedicated Sidebar Page
-                    </Link>
-                  )}
-                  {isStaff && can('finance', 'view') && !isRestrictedStaffUser(me) && (
-                    <Link to="/expenses" onClick={() => setUserMenu(false)}>
-                      <span className="ic"><Receipt size={16} /></span>Expenses &amp; All-Time Reports
-                    </Link>
-                  )}
-                  {canPrintReceptionQr(me) ? (
-                    <Link to="/reception-display" onClick={() => setUserMenu(false)}>
-                      <span className="ic"><QrCode size={16} /></span>Reception check-in code screen
-                    </Link>
-                  ) : isStaff ? (
-                    <Link to="/reception-qr" onClick={() => setUserMenu(false)}>
-                      <span className="ic"><Camera size={16} /></span>Scan &amp; Check-In Attendance
-                    </Link>
-                  ) : null}
-                  {isStaff && (
-                    <>
-                      <button type="button" className="item" onClick={() => { setUserMenu(false); lockScreenNow('manual') }}>
-                        <span className="ic"><Lock size={16} /></span>Lock screen ({sessionLabel})
-                      </button>
-                      <button type="button" className="item" onClick={() => { setUserMenu(false); openManageLockPin() }}>
-                        <span className="ic"><ShieldCheck size={16} /></span>Local lock PIN
-                      </button>
-                    </>
-                  )}
-                  {isStaff && (
-                    <Link to="/team" onClick={() => setUserMenu(false)}>
-                      <span className="ic"><Users size={16} /></span>Team directory
-                    </Link>
-                  )}
-                  <Link to="/profile" onClick={() => setUserMenu(false)}>
-                    <span className="ic"><UserRound size={16} /></span>My profile &amp; password
-                  </Link>
-                  <Link to="/workspace-tools" onClick={() => setUserMenu(false)}>
-                    <span className="ic"><Languages size={16} /></span>Language &amp; preferences
-                  </Link>
-                  {!mustChangePw && (
-                    <button type="button" className="item" onClick={() => { setUserMenu(false); uiCustom.toggleDarkQuick() }}>
-                      <span className="ic">{uiCustom.darkMode ? <Sun size={16} /> : <Moon size={16} />}</span>{uiCustom.darkMode ? 'Light mode' : 'Dark mode'}
-                    </button>
-                  )}
-                  {!mustChangePw && (
-                    <button type="button" className="item" onClick={() => { setUserMenu(false); uiCustom.openDrawer() }}>
-                      <span className="ic"><Palette size={16} /></span>Customise UI (Colors, Fonts &amp; Pins)
-                    </button>
-                  )}
-                  {!mustChangePw && canCustomise && (
-                    <button type="button" className="item" onClick={() => { setUserMenu(false); window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT)) }}>
-                      <span className="ic"><Edit3 size={16} /></span>Edit this page (Page Builder)
-                    </button>
-                  )}
-                  <Link to="/mobile-apps" onClick={() => setUserMenu(false)} onMouseEnter={() => preloadRoute('/mobile-apps')}>
-                    <span className="ic"><QrCode size={16} /></span>Mobile Apps (Android &amp; iOS)
-                  </Link>
-                  <Link to="/home" onClick={() => setUserMenu(false)}>
-                    <span className="ic"><LayoutGrid size={16} /></span>All apps
-                  </Link>
-                  <button type="button" className="item" onClick={() => { setUserMenu(false); setGuide(true) }}>
-                    <span className="ic"><LifeBuoy size={16} /></span>Help guide
-                  </button>
-                  <div className="sep" />
-                  <button type="button" className="item" onClick={() => void logout()}>
-                    <span className="ic"><LogOut size={16} /></span>Sign out
-                  </button>
-                </motion.div>
+            <HeaderMenuPortal
+              open={userMenu}
+              onClose={() => setUserMenu(false)}
+              triggerRef={userRef}
+              style={{ minWidth: 268 }}
+              role="menu"
+            >
+              <div className="px-3 py-2.5">
+                <div className="font-semibold text-[var(--bw-ink)] text-[14px] truncate">{me?.name}</div>
+                <div className="text-xs text-[var(--bw-muted)] truncate">{me?.email}</div>
+              </div>
+              <div className="sep" />
+              {isStaff && (
+                <Link to="/sidebar" onClick={() => setUserMenu(false)}>
+                  <span className="ic"><LayoutGrid size={16} /></span>Dedicated Sidebar Page
+                </Link>
               )}
-            </AnimatePresence>
+              {isStaff && can('finance', 'view') && !isRestrictedStaffUser(me) && (
+                <Link to="/expenses" onClick={() => setUserMenu(false)}>
+                  <span className="ic"><Receipt size={16} /></span>Expenses &amp; All-Time Reports
+                </Link>
+              )}
+              {canPrintReceptionQr(me) ? (
+                <Link to="/reception-display" onClick={() => setUserMenu(false)}>
+                  <span className="ic"><QrCode size={16} /></span>Reception check-in code screen
+                </Link>
+              ) : isStaff ? (
+                <Link to="/reception-qr" onClick={() => setUserMenu(false)}>
+                  <span className="ic"><Camera size={16} /></span>Scan &amp; Check-In Attendance
+                </Link>
+              ) : null}
+              {isStaff && (
+                <>
+                  <button type="button" className="item" onClick={() => { setUserMenu(false); lockScreenNow('manual') }}>
+                    <span className="ic"><Lock size={16} /></span>Lock screen ({sessionLabel})
+                  </button>
+                  <button type="button" className="item" onClick={() => { setUserMenu(false); openManageLockPin() }}>
+                    <span className="ic"><ShieldCheck size={16} /></span>Local lock PIN
+                  </button>
+                </>
+              )}
+              {isStaff && (
+                <Link to="/team" onClick={() => setUserMenu(false)}>
+                  <span className="ic"><Users size={16} /></span>Team directory
+                </Link>
+              )}
+              <Link to="/profile" onClick={() => setUserMenu(false)}>
+                <span className="ic"><UserRound size={16} /></span>My profile &amp; password
+              </Link>
+              <Link to="/workspace-tools" onClick={() => setUserMenu(false)}>
+                <span className="ic"><Languages size={16} /></span>Language &amp; preferences
+              </Link>
+              {!mustChangePw && (
+                <button type="button" className="item" onClick={() => { setUserMenu(false); uiCustom.toggleDarkQuick() }}>
+                  <span className="ic">{uiCustom.darkMode ? <Sun size={16} /> : <Moon size={16} />}</span>{uiCustom.darkMode ? 'Light mode' : 'Dark mode'}
+                </button>
+              )}
+              {!mustChangePw && (
+                <button type="button" className="item" onClick={() => { setUserMenu(false); uiCustom.openDrawer() }}>
+                  <span className="ic"><Palette size={16} /></span>Customise UI (Colors, Fonts &amp; Pins)
+                </button>
+              )}
+              {!mustChangePw && canCustomise && (
+                <button type="button" className="item" onClick={() => { setUserMenu(false); window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT)) }}>
+                  <span className="ic"><Edit3 size={16} /></span>Edit this page (Page Builder)
+                </button>
+              )}
+              <Link to="/mobile-apps" onClick={() => setUserMenu(false)} onMouseEnter={() => preloadRoute('/mobile-apps')}>
+                <span className="ic"><QrCode size={16} /></span>Mobile Apps (Android &amp; iOS)
+              </Link>
+              <Link to="/home" onClick={() => setUserMenu(false)}>
+                <span className="ic"><LayoutGrid size={16} /></span>All apps
+              </Link>
+              <button type="button" className="item" onClick={() => { setUserMenu(false); setGuide(true) }}>
+                <span className="ic"><LifeBuoy size={16} /></span>Help guide
+              </button>
+              <div className="sep" />
+              <button type="button" className="item" onClick={() => void logout()}>
+                <span className="ic"><LogOut size={16} /></span>Sign out
+              </button>
+            </HeaderMenuPortal>
           </div>
         </header>
 
@@ -999,7 +1095,11 @@ export function Shell() {
             </Link>
             <div className="flex items-center gap-1.5 shrink-0">
               {activeCall.state === 'ringing_in' ? (
-                <button type="button" onClick={() => void sipClient.answer()} className="rounded-full bg-[#059669] px-3 py-1 text-[11px] font-semibold text-white border-0 cursor-pointer inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => void sipClient.answer().catch((e: any) => toast.error(e?.message || 'Could not answer call'))}
+                  className="rounded-full bg-[#059669] px-3 py-1 text-[11px] font-semibold text-white border-0 cursor-pointer inline-flex items-center gap-1"
+                >
                   <Phone size={12} /> Answer
                 </button>
               ) : (
@@ -1007,7 +1107,12 @@ export function Shell() {
                   {activeCall.muted ? <MicOff size={13} /> : <Mic size={13} />}
                 </button>
               )}
-              <button type="button" onClick={() => void sipClient.hangup()} className="size-7 rounded-full bg-[#dc2626] text-white grid place-items-center border-0 cursor-pointer" aria-label="End call">
+              <button
+                type="button"
+                onClick={() => void sipClient.hangup().catch((e: any) => toast.error(e?.message || 'Could not end call'))}
+                className="size-7 rounded-full bg-[#dc2626] text-white grid place-items-center border-0 cursor-pointer"
+                aria-label="End call"
+              >
                 <PhoneOff size={13} />
               </button>
             </div>
@@ -1035,15 +1140,15 @@ export function Shell() {
           </div>
         )}
         {me?.defaultPassword && !me?.demo && (
-          <div className="no-print bg-[#eef5fc] text-[#144272] border-b border-[#bfd7ee] px-5 py-2 text-sm font-semibold flex items-center gap-3 flex-wrap">
+          <div className="no-print bg-[#eef5fc] text-[#144272] border-b border-[#bfd7ee] dark:bg-[#144272]/25 dark:text-[#dcebfb] dark:border-[#5e9ed2]/35 px-5 py-2 text-sm font-semibold flex items-center gap-3 flex-wrap">
             You are signed in with the default password.{' '}
-            <Link to="/profile" className="underline text-[#061428]">
+            <Link to="/profile" className="underline text-[#061428] dark:text-white">
               Change it now
             </Link>
           </div>
         )}
 
-        {/* Full-Width Dedicated Page Body (Zero Fixed Left Sidebar — 100% BETTERWAYOS Parity) */}
+        {/* Full-Width Dedicated Page Body (Zero Fixed Left Sidebar — Clean Header & Footer Fit) */}
         <div className="swk-body">
           <main className="swk-main" id="main">
             <GuideLayer>
@@ -1161,7 +1266,7 @@ export function Shell() {
       <AnimatePresence>
         {isStaff && opsSheet && (
           <motion.div
-            className="fixed inset-0 z-[85] md:hidden no-print flex flex-col justify-end bg-[#061428]/55"
+            className="fixed inset-0 z-[130] md:hidden no-print flex flex-col justify-end bg-[#061428]/55"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -1176,14 +1281,8 @@ export function Shell() {
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
-              transition={{ type: 'spring', bounce: 0.12, duration: 0.42 }}
-              drag="y"
-              dragConstraints={{ top: 0, bottom: 0 }}
-              dragElastic={{ top: 0, bottom: 0.6 }}
-              onDragEnd={(_, info) => {
-                if (info.offset.y > 110 || info.velocity.y > 600) setOpsSheet(false)
-              }}
-              className="swk-ops-sheet max-h-[84dvh] overflow-y-auto rounded-t-[22px] border-t border-[var(--bw-line)] bg-[var(--bw-card)] px-5 pt-3 pb-[calc(96px+var(--swk-safe-bottom,env(safe-area-inset-bottom,0px)))] shadow-xl space-y-4"
+              transition={{ type: 'spring', bounce: 0.12, duration: 0.36 }}
+              className="swk-ops-sheet max-h-[84dvh] overflow-y-auto overscroll-contain rounded-t-[22px] border-t border-[var(--bw-line)] bg-[var(--bw-card)] px-5 pt-3 pb-[calc(96px+var(--swk-safe-bottom,env(safe-area-inset-bottom,0px)))] shadow-xl space-y-4"
             >
               <div className="mx-auto h-1.5 w-11 rounded-full bg-[var(--bw-line-strong)]" aria-hidden="true" />
               <div className="flex items-center justify-between gap-2">
@@ -1222,9 +1321,9 @@ export function Shell() {
                   <span className="min-w-0"><b className="block text-xs truncate">Dedicated Sidebar</b><small className="text-[11px] text-[var(--bw-muted)]">Full directory &amp; live pulse</small></span>
                 </Link>
                 {canFieldLive && (
-                  <Link to="/field-live" onClick={() => setOpsSheet(false)} className="col-span-2 rounded-xl border border-[#bdd4ec] bg-[#eaf2fa] p-3 flex items-center gap-2.5 no-underline text-[#061428]">
+                  <Link to="/field-live" onClick={() => setOpsSheet(false)} className="col-span-2 rounded-xl border border-[#bdd4ec] bg-[#eaf2fa] dark:border-[#5e9ed2]/40 dark:bg-[#144272]/25 p-3 flex items-center gap-2.5 no-underline text-[#061428] dark:text-[#eef5fc]">
                     <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><MapPinned size={17} /></span>
-                    <span className="min-w-0"><b className="block text-xs truncate">Leadership Live Field GPS Map</b><small className="text-[11px] text-[#144272]">Real-time Dubai team pins &amp; route trails</small></span>
+                    <span className="min-w-0"><b className="block text-xs truncate">Leadership Live Field GPS Map</b><small className="text-[11px] text-[#144272] dark:text-[#9ec5e6]">Real-time Dubai team pins &amp; route trails</small></span>
                   </Link>
                 )}
               </div>
@@ -1249,7 +1348,9 @@ export function Shell() {
                       <Link to={app.landing} onClick={() => setOpsSheet(false)} className="flex items-center gap-2 text-xs font-semibold text-[var(--bw-ink)] no-underline">
                         <app.icon size={15} className="text-[var(--bw-primary)]" /> {app.label}
                       </Link>
-                      <span className="text-[10.5px] font-mono text-[var(--bw-muted)]">{app.items.length} steps</span>
+                      <span className="text-[10.5px] font-mono text-[var(--bw-muted)]">
+                        {app.items.length} {app.items.length === 1 ? 'step' : 'steps'}
+                      </span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {app.items.map(item => (
@@ -1274,8 +1375,16 @@ export function Shell() {
 
       {isStaff && !mustChangePw && (
         <div className="swk-dock-rail no-print">
-          <SipSoftphoneDock docked />
-          <ChatDock docked />
+          <SipSoftphoneDock
+            docked
+            open={activeDock === 'sip'}
+            onOpenChange={v => setActiveDock(prev => (v ? 'sip' : prev === 'sip' ? null : prev))}
+          />
+          <ChatDock
+            docked
+            forceClosed={activeDock === 'sip'}
+            onOpenChange={v => setActiveDock(prev => (v ? 'chat' : prev === 'chat' ? null : prev))}
+          />
         </div>
       )}
 
@@ -1287,7 +1396,7 @@ export function Shell() {
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
       <Modal open={guide} onClose={() => setGuide(false)} title="How to use SWK OS" width={660}>
         <div className="grid gap-4 text-sm text-[var(--bw-body)]">
-          <div><b className="font-display text-[var(--bw-ink)]">Full-width pages &amp; Live Workspace Popup</b> — Click the glossy emerald workspace button at the top-left anytime to see live Green Ongoing &amp; Red Cancelled/Lost counts, open Dedicated Sidebar, or jump to any section.</div>
+          <div><b className="font-display text-[var(--bw-ink)]">Full-width pages &amp; Live Workspace Popup</b> — Click the Corporate Midnight Navy workspace button at the top-left anytime to see live Green Ongoing &amp; Red Cancelled/Lost counts, open Dedicated Sidebar, or jump to any section.</div>
           <div><b className="font-display text-[var(--bw-ink)]">Step-by-step workflow bar</b> — Inside any section, click numbered pills or Prev/Next to move smoothly through the agency chain without hunting through menus.</div>
           <div><b className="font-display text-[var(--bw-ink)]">Real Estate Agency Flow</b> — 01 Cold Calling &amp; Follow-Ups → 02 Permanent Ref # CRM → 03 12-Step Deals Board &amp; Property Matching → 04 Form A/F, Viewings, Offers, NOC &amp; DLD Transfer → 05 Expenses &amp; Commission Split.</div>
           <div><b className="font-display text-[var(--bw-ink)]">Quick search</b> — Press <kbd className="border border-[var(--bw-line)] rounded px-1.5">Ctrl</kbd> + <kbd className="border border-[var(--bw-line)] rounded px-1.5">K</kbd> anytime to search properties, leads, deals, leases, cheques, and invoices.</div>

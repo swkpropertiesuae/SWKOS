@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
@@ -526,7 +527,7 @@ export function ProjectMediaStudio({
       )}
 
       {/* Lightbox Modal */}
-      {lightbox && (
+      {lightbox && typeof document !== 'undefined' && createPortal(
         <div
           className="fixed inset-0 z-[220] bg-[#0A192F]/92 backdrop-blur-xs flex flex-col items-center justify-center p-4"
           onClick={() => setLightbox(null)}
@@ -546,7 +547,8 @@ export function ProjectMediaStudio({
             onClick={e => e.stopPropagation()}
           />
           {lightbox.title && <div className="mt-3 text-sm font-semibold text-white">{lightbox.title}</div>}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

@@ -317,54 +317,43 @@
   box-shadow: 0 4px 12px rgba(20, 66, 114, 0.30);
 }
 
-/* Workspace Navigator Trigger & Popup */
-.bw-nav-popup-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 9999px;
-  border: 1px solid rgba(94, 158, 210, 0.48);
-  background: linear-gradient(135deg, #061428 0%, #0d2d57 56%, #144272 100%);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  flex: none;
-  white-space: nowrap;
-  box-shadow: inset 0 1px 0 rgba(184, 216, 244, 0.28), 0 8px 18px -10px rgba(6, 20, 40, 0.60);
-  transition: transform 0.16s var(--bw-ease), filter 0.16s var(--bw-ease), box-shadow 0.16s var(--bw-ease);
-}
-.bw-nav-popup-trigger:hover {
-  filter: brightness(1.1);
-  transform: translateY(-1px);
-}
-
 @keyframes bwWorkspaceOpen {
   from { opacity: 0.4; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.bw-workspace-popup {
-  animation: bwWorkspaceOpen 160ms var(--bw-ease) both;
-}
 
-/* ------- Corporate Shell Overrides (Unified BETTERWAYOS Shell + SWK Logo Colors) ------- */
+/* ------- Corporate Shell Overrides (SWK Properties Corporate Palette) ------- */
 @layer components {
-  /* Full-width dedicated pages: left sidebar replaced by floating Workspace Navigator Popup */
-  .swk-body.has-sidebar,
-  .swk-body.has-sidebar.is-owner-sidebar,
-  .swk-body.has-sidebar.is-collapsed {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
+  /* Workspace Navigator Trigger & Popup (layered so Tailwind responsive utilities win) */
+  .bw-nav-popup-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    border: 1px solid rgba(94, 158, 210, 0.48);
+    background: linear-gradient(135deg, #061428 0%, #0d2d57 56%, #144272 100%);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    flex: none;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(184, 216, 244, 0.28), 0 8px 18px -10px rgba(6, 20, 40, 0.60);
+    transition: transform 0.16s var(--bw-ease), filter 0.16s var(--bw-ease), box-shadow 0.16s var(--bw-ease);
+  }
+  .bw-nav-popup-trigger:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+  }
+  .bw-workspace-popup {
+    animation: bwWorkspaceOpen 160ms var(--bw-ease) both;
   }
 
   .swk-top {
     height: 58px;
-    background: rgba(247, 250, 253, 0.92);
+    background: rgba(247, 250, 253, 0.94);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--bw-line);
@@ -372,7 +361,7 @@
   }
   :root[data-theme='dark'] .swk-top,
   html.dark .swk-top {
-    background: rgba(5, 12, 24, 0.92);
+    background: rgba(5, 12, 24, 0.94);
     border-bottom-color: var(--bw-line);
   }
 
@@ -402,23 +391,22 @@
     border-radius: 9999px;
   }
 
-  .swk-tbtn,
-  .swk-menu-btn {
+  .swk-tbtn {
     border-radius: 9999px;
     border: 1px solid var(--bw-glass-rim);
     background: var(--bw-glass-btn-bg);
     color: var(--bw-body);
   }
-  .swk-tbtn:hover,
-  .swk-menu-btn:hover {
+  .swk-tbtn:hover {
     background: var(--bw-primary-tint);
     border-color: var(--bw-primary);
     color: var(--bw-primary-ink);
   }
   .swk-tbtn .count {
-    background: var(--bw-primary);
+    background: #e11d48;
     color: #ffffff;
     border: 2px solid var(--bw-card);
+    box-shadow: 0 2px 8px rgba(225, 29, 72, 0.48);
   }
 
   .swk-create {
@@ -648,7 +636,7 @@
   }
 
   /* Mobile Tabbar — SWK Corporate Midnight Sapphire Active Pill (preserves native-app safe-area geometry) */
-  @media (max-width: 768px) {
+  @media (max-width: 767.98px) {
     .swk-tabbar {
       background: var(--bw-card);
       border-top: 1px solid var(--bw-line);

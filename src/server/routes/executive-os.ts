@@ -669,12 +669,17 @@ export default async function (app: FastifyInstance) {
       const cols = line.split(/[|,\t;]+/).map(c => c.trim()).filter(Boolean)
       const phoneMatch = line.match(/(?:\+?971|05)\d[\d\s-]{6,12}/)
       const emailMatch = line.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)
-      const aedMatch = line.match(/(?:AED\s*)?(\d[\d,.]*)\s*([MK])?/i)
+      const lineWithoutContact = line
+        .replace(phoneMatch?.[0] ?? '', ' ')
+        .replace(emailMatch?.[0] ?? '', ' ')
+      const aedMatch = lineWithoutContact.match(/(?:AED\s*(\d[\d,.]*)\s*([MK])?|(\d[\d,.]*)\s*([MK])\b)/i)
       let estAed = 0
       if (aedMatch) {
-        const base = Number(aedMatch[1].replace(/,/g, ''))
+        const rawNum = aedMatch[1] ?? aedMatch[3] ?? ''
+        const suffix = (aedMatch[2] ?? aedMatch[4] ?? '').toUpperCase()
+        const base = Number(rawNum.replace(/,/g, ''))
         if (Number.isFinite(base)) {
-          const mult = aedMatch[2]?.toUpperCase() === 'M' ? 1_000_000 : aedMatch[2]?.toUpperCase() === 'K' ? 1_000 : 1
+          const mult = suffix === 'M' ? 1_000_000 : suffix === 'K' ? 1_000 : 1
           estAed = base * mult
         }
       }

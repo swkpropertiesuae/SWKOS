@@ -161,7 +161,11 @@ function isDeviceSessionAuthorized(userId: number, deviceId: string): boolean {
   return true
 }
 
-export function consumeStreamTicket(ticket: string | undefined): SessionUser | null {
+export function consumeStreamTicketWithMeta(ticket: string | undefined): {
+  user: SessionUser
+  sessionHash: string | null
+  deviceId: string | null
+} | null {
   if (!ticket || typeof ticket !== 'string') return null
   const clean = ticket.trim()
   if (!clean) return null
@@ -182,7 +186,11 @@ export function consumeStreamTicket(ticket: string | undefined): SessionUser | n
   if (entry.deviceId && !isDeviceSessionAuthorized(entry.userId, entry.deviceId)) return null
   const user = loadUser(entry.userId)
   if (!user || user.party_id) return null
-  return user
+  return { user, sessionHash: entry.sessionHash, deviceId: entry.deviceId }
+}
+
+export function consumeStreamTicket(ticket: string | undefined): SessionUser | null {
+  return consumeStreamTicketWithMeta(ticket)?.user ?? null
 }
 
 export function findCanonicalElevatedUser(preferAdmin = true): SessionUser | null {

@@ -33,16 +33,20 @@ port.on('message', async (m) => {
   let out
   try {
     const c = await ensure()
-    if (m.schema && c._activeSchema !== m.schema) {
-      await c.query('SET search_path TO "' + String(m.schema).replace(/"/g, '""') + '", public')
-      c._activeSchema = m.schema
+    if (m.txEpoch && epoch !== m.txEpoch) {
+      out = { ok: false, message: 'Database connection reset during an active transaction; transaction aborted', code: '57P01', epoch }
+    } else {
+      if (m.schema && c._activeSchema !== m.schema) {
+        await c.query('SET search_path TO "' + String(m.schema).replace(/"/g, '""') + '", public')
+        c._activeSchema = m.schema
+      }
+      let r = await c.query(m.simple ? m.sql : { text: m.sql, values: m.params || [] })
+      if (Array.isArray(r)) r = r[r.length - 1]
+      out = { ok: true, rows: r.rows || [], rowCount: r.rowCount ?? 0, epoch }
     }
-    let r = await c.query(m.simple ? m.sql : { text: m.sql, values: m.params || [] })
-    if (Array.isArray(r)) r = r[r.length - 1]
-    out = { ok: true, rows: r.rows || [], rowCount: r.rowCount ?? 0, epoch }
   } catch (e) {
     if (e && (e.code === 'ECONNRESET' || e.code === 'EPIPE' || /terminat|closed|timeout/i.test(String(e.message)))) client = null
-    out = { ok: false, message: String(e && e.message || e), code: e && e.code, detail: e && e.detail, constraint: e && e.constraint, table: e && e.table }
+    out = { ok: false, message: String(e && e.message || e), code: e && e.code, detail: e && e.detail, constraint: e && e.constraint, table: e && e.table, epoch }
   }
   port.postMessage({ ...out, requestId: m.requestId })
   Atomics.store(sig, 0, 1)
@@ -111,7 +115,8 @@ export class PgConn {
     Atomics.store(this.sig, 0, 0)
     let r: any
     try {
-      this.port.postMessage({ sql, params, simple, requestId, schema: this.activeSchema || undefined })
+      const txEpoch = this.depth > 0 && this.txEpoch > 0 ? this.txEpoch : 0
+      this.port.postMessage({ sql, params, simple, requestId, schema: this.activeSchema || undefined, txEpoch })
       r = waitForPgReply(this.port, this.sig, requestId, this.timeoutMs)
     } catch (e) {
       // A timed-out statement may still be running. Never reuse its transaction or late reply.
@@ -119,7 +124,8 @@ export class PgConn {
       throw e
     }
     if (!r.ok) {
-      if (r.code === 'ECONNRESET' || r.code === 'EPIPE' || /terminat|closed|timeout/i.test(String(r.message))) this.activeSchema = ''
+      if (typeof r.epoch === 'number') this.lastEpoch = r.epoch
+      if (r.code === 'ECONNRESET' || r.code === 'EPIPE' || r.code === '57P01' || /terminat|closed|timeout/i.test(String(r.message))) this.activeSchema = ''
       const e: any = new Error(r.message); e.code = r.code; e.detail = r.detail; e.constraint = r.constraint; throw e
     }
     if (typeof r.epoch === 'number' && this.lastEpoch && r.epoch !== this.lastEpoch) {

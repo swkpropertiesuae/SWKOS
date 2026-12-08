@@ -935,9 +935,9 @@ export default function ColdCallingPage() {
 
       {/* Bulk Paste Modal */}
       {bulkOpen && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4" onClick={() => setBulkOpen(false)}>
+        <div className="fixed inset-0 z-[190] flex items-center justify-center bg-black/55 p-4" onClick={() => setBulkOpen(false)}>
           <div
-            className="w-full max-w-[520px] rounded-[22px] border border-[var(--bw-line-strong)] bg-[var(--bw-card)] p-5 shadow-2xl space-y-3"
+            className="w-full max-w-[520px] max-h-[90dvh] overflow-y-auto rounded-[22px] border border-[var(--bw-line-strong)] bg-[var(--bw-card)] p-5 shadow-2xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
@@ -957,7 +957,7 @@ export default function ColdCallingPage() {
                 <X size={14} />
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
                 value={bulkListName}
                 onChange={(e) => setBulkListName(e.target.value)}
@@ -977,7 +977,7 @@ export default function ColdCallingPage() {
               placeholder={'One contact per line, e.g.\n+971 50 123 4567, Ahmed Al Mansoori\n055 765 4321 Sara Villa Owner'}
               className="w-full rounded-xl border border-[var(--bw-line-strong)] bg-[var(--bw-soft)] p-3 font-mono text-xs text-[var(--bw-ink)] outline-none focus:border-[var(--bw-primary)]"
             />
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-xs text-[var(--bw-muted)] font-mono-num">
                 Detected: <b>{parseCallLines(bulkText).length}</b> valid phone numbers
               </span>
@@ -996,15 +996,15 @@ export default function ColdCallingPage() {
 
       {/* Schedule Follow-Up Modal */}
       {schedulingRow && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4" onClick={() => setSchedulingRow(null)}>
+        <div className="fixed inset-0 z-[190] flex items-center justify-center bg-black/55 p-4" onClick={() => setSchedulingRow(null)}>
           <form
             onSubmit={saveFollowUp}
-            className="w-full max-w-[440px] rounded-[22px] border border-[#5e9ed2]/60 bg-[var(--bw-card)] p-5 shadow-2xl space-y-3"
+            className="w-full max-w-[440px] max-h-[90dvh] overflow-y-auto rounded-[22px] border border-[#5e9ed2]/60 bg-[var(--bw-card)] p-5 shadow-2xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#144272]">
+                <div className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#144272] dark:text-[#7fb8e8]">
                   Follow-Up Scheduler · {schedulingRow.phone}
                 </div>
                 <h3 className="m-0 font-display text-[17px] font-bold text-[var(--bw-ink)]">
@@ -1019,7 +1019,7 @@ export default function ColdCallingPage() {
                 <X size={14} />
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <label className="space-y-1">
                 <span className="font-bold">Follow-Up Date *</span>
                 <input required type="date" value={schedDate} onChange={(e) => setSchedDate(e.target.value)} className={inputCls} />
@@ -1053,10 +1053,10 @@ export default function ColdCallingPage() {
 
       {/* Convert to Permanent Ref # Lead Modal */}
       {convertingRow && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4" onClick={() => setConvertingRow(null)}>
+        <div className="fixed inset-0 z-[190] flex items-center justify-center bg-black/55 p-4" onClick={() => setConvertingRow(null)}>
           <form
             onSubmit={runConvertToLead}
-            className="w-full max-w-[480px] rounded-[22px] border border-emerald-500/55 bg-[var(--bw-card)] p-5 shadow-2xl space-y-3"
+            className="w-full max-w-[480px] max-h-[90dvh] overflow-y-auto rounded-[22px] border border-emerald-500/55 bg-[var(--bw-card)] p-5 shadow-2xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">

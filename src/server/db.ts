@@ -111,7 +111,7 @@ export class PgDatabase {
     const c = conn()
     this.enter(c)
     c.call('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', [], true)
-    c.depth++; c.txSchema = this.schema
+    c.depth++; c.txSchema = this.schema; c.txEpoch = c.currentEpoch
     const lines: string[] = []
     try {
       const tables = this.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' ORDER BY 1`).rows.map(r => r.table_name as string)
@@ -124,7 +124,7 @@ export class PgDatabase {
       }
       c.call('COMMIT', [], true)
     } catch (e) { try { c.call('ROLLBACK', [], true) } catch { /* connection already gone */ } throw e }
-    finally { c.depth--; c.txSchema = '' }
+    finally { c.depth--; c.txSchema = ''; c.txEpoch = 0 }
     fs.writeFileSync(dest, zlib.gzipSync(lines.join('\n') + '\n'))
   }
   close() { /* the shared connection lives for the life of the process */ }

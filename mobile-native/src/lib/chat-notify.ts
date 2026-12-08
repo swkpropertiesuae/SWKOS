@@ -5,13 +5,13 @@ import { Platform } from 'react-native';
 import { api, hydratePreferredServerUrl, setAuthToken } from './api';
 import { secure } from './secure';
 
-export const CHAT_CATEGORY = 'bw_chat_message';
+export const CHAT_CATEGORY = 'swk_chat_message';
 export const CHAT_REPLY = 'CHAT_REPLY';
 export const CHAT_READ = 'CHAT_READ';
-export const CALL_CATEGORY = 'bw_incoming_call';
+export const CALL_CATEGORY = 'swk_incoming_call';
 export const CALL_ANSWER = 'CALL_ANSWER';
 export const CALL_DECLINE = 'CALL_DECLINE';
-const CHAT_ACTION_TASK = 'bw-chat-notification-actions';
+const CHAT_ACTION_TASK = 'swk-chat-notification-actions';
 
 /** The thread on screen right now: its banners are suppressed, like WhatsApp does for the open chat. */
 let activeThread: string | null = null;
@@ -73,7 +73,7 @@ export async function handleChatNotificationAction(response: Notifications.Notif
 
 /** A headless background run starts with no token in memory: load it from the keystore. */
 async function ensureSession() {
-  const token = await secure.get('bw.token').catch(() => null);
+  const token = await secure.get('swk.token').catch(() => null);
   if (!token) throw new Error('Signed out');
   await hydratePreferredServerUrl();
   setAuthToken(token);

@@ -1,0 +1,64 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm use 22 || nvm install 22 || true
+        - node -v
+        # Skip native server C++ addons (better-sqlite3, @napi-rs/canvas) during SPA build; rebuild esbuild for Vite.
+        - npm ci --ignore-scripts --cache .npm --prefer-offline
+        - npm rebuild esbuild
+    build:
+      commands:
+        - npm run build:web
+  artifacts:
+    baseDirectory: dist/web
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*
+      - .npm/**/*
+  customHeaders:
+    - pattern: '**/*'
+      headers:
+        - key: Strict-Transport-Security
+          value: 'max-age=15552000; includeSubDomains'
+        - key: Content-Security-Policy
+          value: "default-src 'self';base-uri 'self';font-src 'self' data:;form-action 'self';frame-ancestors 'self';img-src 'self' data: blob: https:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' 'unsafe-inline';upgrade-insecure-requests;media-src 'self' blob:;connect-src 'self' https: wss:;frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://my.matterport.com https://kuula.co https://sketchfab.com https://www.google.com https://maps.google.com"
+        - key: Permissions-Policy
+          value: 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), interest-cohort=()'
+        - key: Cross-Origin-Opener-Policy
+          value: 'same-origin'
+        - key: Cross-Origin-Resource-Policy
+          value: 'same-origin'
+        - key: Referrer-Policy
+          value: 'no-referrer'
+        - key: X-Content-Type-Options
+          value: 'nosniff'
+        - key: X-Frame-Options
+          value: 'SAMEORIGIN'
+        - key: X-Permitted-Cross-Domain-Policies
+          value: 'none'
+        - key: X-DNS-Prefetch-Control
+          value: 'off'
+        - key: X-Download-Options
+          value: 'noopen'
+        - key: X-XSS-Protection
+          value: '0'
+    - pattern: 'index.html'
+      headers:
+        - key: Cache-Control
+          value: 'no-cache, no-store, must-revalidate'
+    - pattern: 'sw.js'
+      headers:
+        - key: Cache-Control
+          value: 'no-cache, no-store, must-revalidate'
+    - pattern: 'assets/*'
+      headers:
+        - key: Cache-Control
+          value: 'public, max-age=31536000, immutable'
+    - pattern: 'fonts/*'
+      headers:
+        - key: Cache-Control
+          value: 'public, max-age=31536000, immutable'

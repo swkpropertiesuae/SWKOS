@@ -44,14 +44,7 @@
     bottom: calc(74px + var(--swk-safe-bottom));
   }
 
-  @media (max-width: 959px) {
-    html.swk-native-app .swk-app-sidebar {
-      padding-top: var(--swk-safe-top);
-      padding-bottom: var(--swk-safe-bottom);
-    }
-  }
-
-  @media (max-width: 768px) {
+  @media (max-width: 767.98px) {
     html.swk-native-app .swk-top {
       height: calc(54px + var(--swk-safe-top));
     }
@@ -65,7 +58,7 @@
       max-height: calc(100dvh - 16px - var(--swk-safe-top) - var(--swk-safe-bottom));
     }
     html.swk-native-app .swk-main {
-      padding-bottom: calc(80px + var(--swk-safe-bottom));
+      padding-bottom: calc(92px + var(--swk-safe-bottom));
     }
   }
 
@@ -83,15 +76,15 @@
     left: 50%;
     top: calc(var(--swk-safe-top, 0px) + 64px);
     z-index: 2147482000;
-    max-width: calc(100vw - 32px);
-    padding: 9px 16px;
-    border-radius: 999px;
-    border: 1px solid rgba(114, 191, 232, 0.45);
-    background: #0A192F;
+    max-width: calc(100vw - 24px);
+    padding: 10px 18px;
+    border-radius: 16px;
+    border: 1.5px solid rgba(94, 158, 210, 0.72);
+    background: #0c284e;
     color: #ffffff;
-    font: 500 13px/1.35 var(--font-sans, system-ui, sans-serif);
+    font: 600 13px/1.35 var(--font-sans, system-ui, sans-serif);
     text-align: center;
-    box-shadow: 0 10px 30px rgba(15, 42, 51, 0.28);
+    box-shadow: 0 12px 32px rgba(6, 20, 40, 0.42);
     opacity: 0;
     transform: translate(-50%, -10px);
     transition: opacity 0.18s ease, transform 0.18s ease;
@@ -102,15 +95,17 @@
     transform: translate(-50%, 0);
   }
   .swk-native-notice[data-tone='ok'] {
-    border-color: rgba(22, 101, 52, 0.9);
-    background: #166534;
+    border-color: #34d399;
+    background: #047857;
   }
   .swk-native-notice[data-tone='warn'] {
-    border-color: rgba(114, 191, 232, 0.9);
+    border-color: #fbbf24;
+    background: #b45309;
+    color: #ffffff;
   }
   .swk-native-notice[data-tone='error'] {
-    border-color: rgba(159, 18, 57, 0.9);
-    background: #9f1239;
+    border-color: #fb7185;
+    background: #be123c;
   }
   @media (prefers-reduced-motion: reduce) {
     .swk-native-notice {

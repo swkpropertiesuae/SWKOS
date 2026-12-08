@@ -104,18 +104,20 @@ export default function FieldDuty() {
           {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
           {mine ? (
             <Card style={{ gap: space.md, borderColor: mine.status === 'SOS' ? t.danger : t.primary }}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <Txt variant="h2">{mine.purpose}</Txt>
+              <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <Txt variant="h2" style={{ flex: 1 }}>
+                  {mine.purpose}
+                </Txt>
                 <Badge label={mine.status === 'SOS' ? 'SOS sent' : 'On visit'} tone={mine.status === 'SOS' ? 'danger' : 'success'} />
               </Row>
               <Txt tone="muted">
                 {mine.destination_label} · started {timeAgo(mine.started_at)} ·{' '}
                 {distanceMeters({ latitude: mine.start_lat, longitude: mine.start_lng }, { latitude: mine.last_lat, longitude: mine.last_lng })} m from start
               </Txt>
-              <Field label="Outcome notes" value={notes} onChangeText={setNotes} multiline maxLength={2000} placeholder="e.g. FOL signed, valuer met, NOC collected" />
-              <Row style={{ gap: space.sm }}>
-                <Button small kind="secondary" icon="pin" title="Pin location" style={{ flex: 1 }} loading={busy === 'pin'} onPress={pin} />
-                <Button small icon="checkCircle" title="End visit" style={{ flex: 1 }} loading={busy === 'end'} onPress={end} />
+              <Field label="Outcome notes" value={notes} onChangeText={setNotes} multiline maxLength={2000} placeholder="e.g. Viewing completed, Form F signed, NOC collected" />
+              <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+                <Button small kind="secondary" icon="pin" title="Pin location" style={{ flexGrow: 1, minWidth: 124 }} loading={busy === 'pin'} onPress={pin} />
+                <Button small icon="checkCircle" title="End visit" style={{ flexGrow: 1, minWidth: 124 }} loading={busy === 'end'} onPress={end} />
               </Row>
               <Button kind="danger" icon="warning" title="SOS" loading={busy === 'sos'} onPress={sos} />
             </Card>
@@ -127,7 +129,7 @@ export default function FieldDuty() {
                   <Chip key={p} label={p} selected={purpose === p} onPress={() => setPurpose(p)} />
                 ))}
               </Row>
-              <Field label="Where" value={destination} onChangeText={setDestination} placeholder="e.g. ENBD Deira branch, DLD Trustee Al Barsha" maxLength={200} />
+              <Field label="Where" value={destination} onChangeText={setDestination} placeholder="e.g. Dubai Marina Gate, DLD Trustee Al Barsha" maxLength={200} />
               <Button title="Start visit (GPS pinned)" icon="pin" loading={busy === 'start'} onPress={start} />
             </Card>
           )}

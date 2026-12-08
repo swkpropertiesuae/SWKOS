@@ -1646,7 +1646,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
         try {
           const valid = runInDb(streamDb, () =>
             q.val<number>(
-              `SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1 AND u.deleted_at IS NULL`,
+              `SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at > ? AND u.active = 1 AND u.deleted_at IS NULL`,
               sessHash,
               nowIso(),
             ),

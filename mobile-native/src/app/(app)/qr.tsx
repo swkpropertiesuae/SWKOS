@@ -1,6 +1,6 @@
 import QRCode from 'qrcode';
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 
 import { Card, Chip, Field, Row, Txt } from '@/components/ui';
@@ -17,6 +17,7 @@ const PRESETS = [
 /** Branded QR rendered natively from the QR matrix (no image service); show it on screen for a client to scan. */
 export default function QrGenerator() {
   const t = useTheme();
+  const { width } = useWindowDimensions();
   const [text, setText] = useState<string>(PRESETS[0].value);
   const matrix = useMemo(() => {
     if (!text.trim()) return null;
@@ -29,7 +30,7 @@ export default function QrGenerator() {
     }
   }, [text]);
 
-  const box = 280;
+  const box = Math.max(180, Math.min(260, width - 96));
   const cell = matrix ? box / matrix.size : 0;
   const logo = box * 0.22;
 

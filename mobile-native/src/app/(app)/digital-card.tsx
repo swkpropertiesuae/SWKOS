@@ -6,7 +6,7 @@ import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Row, success, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { COMPANY, getActiveApiBaseUrl } from '@/lib/config';
+import { COMPANY } from '@/lib/config';
 import { Brand, radius, space, useTheme } from '@/lib/theme';
 
 export default function DigitalCardScreen() {
@@ -15,15 +15,27 @@ export default function DigitalCardScreen() {
   const [qrUri, setQrUri] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const slug = (user?.name || 'swk-properties')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-  const cardUrl = `${getActiveApiBaseUrl()}/card/${encodeURIComponent(slug)}`;
+  const fullName = user?.name || 'SWK Property Advisor';
+  const roleLabel = user?.designation || 'Real Estate Advisory';
+  const phone = user?.phone || COMPANY.phone;
+  const email = user?.email || COMPANY.email;
+  const vcard = [
+    'BEGIN:VCARD',
+    'VERSION:3.0',
+    `FN:${fullName}`,
+    `ORG:${COMPANY.legalName}`,
+    `TITLE:${roleLabel}`,
+    `TEL;TYPE=WORK,VOICE:${phone}`,
+    `EMAIL;TYPE=WORK:${email}`,
+    `URL:${COMPANY.website}`,
+    `ADR;TYPE=WORK:;;${COMPANY.address};Dubai;;UAE`,
+    'END:VCARD',
+  ].join('\n');
+  const shareText = `${fullName}\n${roleLabel} · ${COMPANY.legalName}\nPhone: ${phone}\nEmail: ${email}\n${COMPANY.website}`;
 
   useEffect(() => {
     let active = true;
-    QRCode.toDataURL(cardUrl, {
+    QRCode.toDataURL(vcard, {
       width: 280,
       margin: 1,
       color: { dark: '#061428', light: '#F4F7FB' },
@@ -35,18 +47,18 @@ export default function DigitalCardScreen() {
     return () => {
       active = false;
     };
-  }, [cardUrl]);
+  }, [vcard]);
 
   const onShare = async () => {
     await Share.share({
-      title: `${user?.name ?? 'SWK Properties'} — Digital Card`,
-      message: `${user?.name ?? 'SWK Property Advisor'} · ${user?.designation ?? 'SWK Properties Dubai'}\n${cardUrl}`,
-      url: cardUrl,
+      title: `${fullName} — SWK Properties Digital Card`,
+      message: shareText,
+      url: COMPANY.website,
     }).catch(() => {});
   };
 
   const onCopy = async () => {
-    await Clipboard.setStringAsync(cardUrl);
+    await Clipboard.setStringAsync(shareText);
     success();
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);

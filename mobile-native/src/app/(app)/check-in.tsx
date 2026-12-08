@@ -87,12 +87,12 @@ export default function CheckIn() {
         />
       ) : null}
 
-      <View style={[styles.top, { paddingTop: insets.top + space.md }]}>
-        <View>
-          <Txt variant="h2" tone="heroText">
+      <View style={[styles.top, { paddingTop: insets.top + space.md, gap: space.sm }]}>
+        <View style={{ flex: 1 }}>
+          <Txt variant="h2" tone="heroText" numberOfLines={1}>
             Office Check-In
           </Txt>
-          <Txt variant="caption" style={{ color: Brand.goldGleam }}>
+          <Txt variant="caption" style={{ color: Brand.goldGleam }} numberOfLines={1}>
             Locked Wi-Fi: {office.branch?.wifi_ssid || OFFICE_WIFI_SSID} · 10.255.254.0/24
           </Txt>
         </View>

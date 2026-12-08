@@ -466,6 +466,44 @@ export async function parseAndImportVaultBuffer(buf: Buffer, filename: string): 
     throw bad('Unrecognised CSV columns. Expected SWK Daily Route & Audit Tracker CSV.')
   }
 
+  // Guard against XLSX ZIP-bomb uploads before inflating XML entries into memory
+  if (buf.length < 4 || buf.readUInt32LE(0) !== 0x04034b50) {
+    throw bad('Invalid XLSX workbook file.')
+  }
+  {
+    const MAX_ZIP_ENTRIES = 2000
+    const MAX_INFLATED_BYTES = 150 * 1024 * 1024
+    let eocdOffset = -1
+    const minSearch = Math.max(0, buf.length - 65557)
+    for (let i = buf.length - 22; i >= minSearch; i--) {
+      if (buf.readUInt32LE(i) === 0x06054b50) {
+        eocdOffset = i
+        break
+      }
+    }
+    if (eocdOffset === -1) throw bad('Malformed XLSX archive (missing central directory).')
+    const totalEntries = buf.readUInt16LE(eocdOffset + 10)
+    const cdSize = buf.readUInt32LE(eocdOffset + 12)
+    const cdOffset = buf.readUInt32LE(eocdOffset + 16)
+    if (totalEntries > MAX_ZIP_ENTRIES) throw bad('XLSX archive exceeds maximum permitted entry count.')
+    if (cdOffset + cdSize <= buf.length) {
+      let ptr = cdOffset
+      let totalInflated = 0
+      for (let i = 0; i < totalEntries && ptr + 46 <= cdOffset + cdSize; i++) {
+        if (buf.readUInt32LE(ptr) !== 0x02014b50) break
+        const uncompSize = buf.readUInt32LE(ptr + 24)
+        const nameLen = buf.readUInt16LE(ptr + 28)
+        const extraLen = buf.readUInt16LE(ptr + 30)
+        const commentLen = buf.readUInt16LE(ptr + 32)
+        totalInflated += uncompSize
+        if (totalInflated > MAX_INFLATED_BYTES) {
+          throw bad('XLSX archive exceeds maximum safe uncompressed size (150 MB).')
+        }
+        ptr += 46 + nameLen + extraLen + commentLen
+      }
+    }
+  }
+
   const sheets = await readXlsxFile(buf)
   const props: RawVaultPropertyInput[] = []
 

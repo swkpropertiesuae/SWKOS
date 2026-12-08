@@ -696,12 +696,12 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
 
           <Card className="lg:col-span-7" title="Residency eligibility verdict" subtitle="Assessed per owner share against statutory DLD thresholds" tone={visaRes.golden ? 'navy' : 'light'}>
             <div className="flex items-center gap-4 mb-5">
-              <div className="w-14 h-14 rounded-2xl grid place-items-center bg-[#144272]/20 text-[#144272] flex-none">
+              <div className={`w-14 h-14 rounded-2xl grid place-items-center flex-none ${visaRes.golden ? 'bg-[#5e9ed2]/25 text-[#b8d8f4]' : 'bg-[#144272]/15 text-[#144272]'}`}>
                 <Award size={28} />
               </div>
               <div>
-                <div className="text-xs uppercase tracking-[.2em] text-[#144272]">Qualification result</div>
-                <div className="font-display text-[26px] font-semibold">{visaRes.tier}</div>
+                <div className={`text-xs uppercase tracking-[.2em] font-bold ${visaRes.golden ? 'text-[#b8d8f4]' : 'text-[#144272]'}`}>Qualification result</div>
+                <div className={`font-display text-[26px] font-semibold ${visaRes.golden ? 'text-white' : ''}`}>{visaRes.tier}</div>
                 <div className="text-xs opacity-80 mt-0.5">Individual share: {aed(visaRes.share)} (threshold: {aed(UAE.goldenVisaMin)})</div>
               </div>
             </div>
@@ -716,8 +716,8 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
 
             <div className="grid gap-2 text-[13px]">
               {visaRes.notes.map((n, i) => (
-                <div key={i} className="flex items-start gap-2.5 p-3 rounded-xl bg-white/10 border border-white/15">
-                  <ShieldCheck size={16} className="text-[#144272] mt-0.5 flex-none" />
+                <div key={i} className={`flex items-start gap-2.5 p-3 rounded-xl border ${visaRes.golden ? 'bg-white/10 border-white/15 text-white/95' : 'bg-[var(--bw-soft)] border-[var(--bw-line)]'}`}>
+                  <ShieldCheck size={16} className={`mt-0.5 flex-none ${visaRes.golden ? 'text-[#7dd3fc]' : 'text-[#144272]'}`} />
                   <span>{n}</span>
                 </div>
               ))}

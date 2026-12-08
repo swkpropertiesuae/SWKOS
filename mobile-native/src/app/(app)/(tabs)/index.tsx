@@ -7,6 +7,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { TaskRow } from '@/components/task-row';
 import {
   Avatar,
+  Badge,
   Button,
   Card,
   Divider,
@@ -20,15 +21,18 @@ import {
   ScreenHeader,
   SectionHeader,
   Skeleton,
+  success,
   Txt,
 } from '@/components/ui';
+import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { aed, eventTime, firstName, greeting, humanize, timeAgo } from '@/lib/format';
+import { mapWebHrefToNativeRoute } from '@/lib/notifications-engine';
 import { Brand, radius, space, useTheme } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
 import { syncAlarmNotifications } from '@/lib/office';
 import { ADMIN_ROLES, type OfficeNote } from '@/lib/shared/office';
-import type { DashboardOverview, Task } from '@/lib/types';
+import type { DashboardOverview, NotificationItem, Task } from '@/lib/types';
 
 export default function Home() {
   const t = useTheme();
@@ -44,6 +48,17 @@ export default function Home() {
         teamTasks: prev.teamTasks.map((x) => (x.id === next.id ? next : x)),
       },
     );
+
+  const markAlertRead = (id?: string) => {
+    mutate((prev) =>
+      prev && {
+        ...prev,
+        criticalAlerts: prev.criticalAlerts.map((n) => (!id || n.id === id ? { ...n, is_read: true } : n)),
+      },
+    );
+    void api('/notifications', { body: id ? { id } : {} }).catch(() => reload());
+    if (!id) success();
+  };
 
   const unread = data?.criticalAlerts.filter((n) => !n.is_read).length ?? 0;
   const checkedIn = !!data?.teamTaskSummary.find((m) => m.userId === user?.id)?.checkedInToday;
@@ -81,18 +96,27 @@ export default function Home() {
         subtitle={`${greeting()} · ${new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: 'numeric', month: 'short' })}`}
         title={firstName(user?.name) || 'SWK OS'}
         right={
-          <Row style={{ gap: space.md }}>
+          <Row style={{ gap: space.sm }}>
             <Pressable
               onPress={() => router.push('/notifications')}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={`Notifications, ${unread} unread`}
-              style={[styles.roundBtn, { backgroundColor: t.surfaceAlt }]}>
-              <Icon name="bell" size={20} color={t.text} />
-              {unread > 0 ? <View style={[styles.dot, { backgroundColor: t.danger, borderColor: t.bg }]} /> : null}
+              style={[
+                styles.roundBtn,
+                unread > 0
+                  ? { backgroundColor: t.alertAccent, borderColor: t.alertAccent }
+                  : { backgroundColor: t.surface, borderColor: t.border },
+              ]}>
+              <Icon name="bell" size={19} color={unread > 0 ? '#ffffff' : t.text} />
+              {unread > 0 ? (
+                <View style={[styles.countPill, { backgroundColor: Brand.navy, borderColor: t.bg }]}>
+                  <Txt style={styles.countPillText}>{unread > 99 ? '99+' : String(unread)}</Txt>
+                </View>
+              ) : null}
             </Pressable>
             <Pressable onPress={() => router.push('/profile')} accessibilityLabel="Profile">
-              <Avatar name={user?.name} initials={user?.initials} url={user?.avatarUrl} size={36} />
+              <Avatar name={user?.name} initials={user?.initials} url={user?.avatarUrl} size={38} />
             </Pressable>
           </Row>
         }
@@ -109,7 +133,11 @@ export default function Home() {
           </View>
         ) : data ? (
           <>
-            {owner ? <OwnerHome data={data} onTask={updateTask} /> : <StaffHome data={data} onTask={updateTask} />}
+            {owner ? (
+              <OwnerHome data={data} onTask={updateTask} onMarkRead={markAlertRead} />
+            ) : (
+              <StaffHome data={data} onTask={updateTask} onMarkRead={markAlertRead} />
+            )}
             <View style={{ marginTop: space.lg }}>
               <OfficeDesk />
             </View>
@@ -129,7 +157,9 @@ function Hero({ eyebrow, value, caption, chips }: { eyebrow: string; value: stri
       <Txt variant="label" style={{ color: Brand.goldGleam }}>
         {eyebrow}
       </Txt>
-      <Txt style={styles.heroValue}>{value}</Txt>
+      <Txt style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Txt>
       <Txt variant="caption" tone="heroMuted">
         {caption}
       </Txt>
@@ -149,7 +179,7 @@ function Hero({ eyebrow, value, caption, chips }: { eyebrow: string; value: stri
   );
 }
 
-function OwnerHome({ data, onTask }: { data: DashboardOverview; onTask: (t: Task) => void }) {
+function OwnerHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTask: (t: Task) => void; onMarkRead: (id?: string) => void }) {
   const t = useTheme();
   const k = data.kpis;
   const critical = data.teamTasks.filter((x) => x.status !== 'Done' && (x.priority === 'Critical' || x.due_date < data.todayDubai));
@@ -168,6 +198,8 @@ function OwnerHome({ data, onTask }: { data: DashboardOverview; onTask: (t: Task
           ['In office', `${k.checkedInCount}/${k.totalStaffCount}`],
         ]}
       />
+
+      <Alerts data={data} onMarkRead={onMarkRead} />
 
       {k.pendingApprovalsCount > 0 || critical.length > 0 || k.activeFieldVisitsCount > 0 ? (
         <>
@@ -194,12 +226,12 @@ function OwnerHome({ data, onTask }: { data: DashboardOverview; onTask: (t: Task
             ) : null}
             {k.activeFieldVisitsCount > 0 ? (
               <>
-                <Divider inset={64} />
+                {k.pendingApprovalsCount > 0 || critical.length > 0 ? <Divider inset={64} /> : null}
                 <ListRow
                   left={<IconBubble name="pin" color={t.info} />}
                   title={`${k.activeFieldVisitsCount} team member${k.activeFieldVisitsCount > 1 ? 's' : ''} in the field`}
                   subtitle="Property viewings, developer & DLD trustee visits live"
-                  chevron={false}
+                  onPress={() => router.push('/field-duty')}
                 />
               </>
             ) : null}
@@ -218,16 +250,16 @@ function OwnerHome({ data, onTask }: { data: DashboardOverview; onTask: (t: Task
       <Card>
         {data.stageCounts.map((s) => (
           <Pressable key={s.code} onPress={() => router.navigate({ pathname: '/pipeline', params: { stage: s.code } })} style={styles.funnelRow}>
-            <Txt variant="caption" tone="muted" style={{ width: 92 }} numberOfLines={1}>
+            <Txt variant="caption" tone="muted" style={{ width: 82 }} numberOfLines={1}>
               {s.shortLabel.replace(/^\d+\s/, '')}
             </Txt>
-            <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: t.surfaceAlt, overflow: 'hidden' }}>
+            <View style={{ flex: 1, minWidth: 44, height: 10, borderRadius: 5, backgroundColor: t.surfaceAlt, overflow: 'hidden' }}>
               <View style={{ width: `${(s.count / maxStage) * 100}%`, minWidth: s.count ? 6 : 0, height: 10, borderRadius: 5, backgroundColor: s.accentHex }} />
             </View>
-            <Txt variant="bodyStrong" style={{ width: 28, textAlign: 'right' }}>
+            <Txt variant="bodyStrong" style={{ width: 26, textAlign: 'right' }}>
               {s.count}
             </Txt>
-            <Txt variant="caption" tone="faint" style={{ width: 64, textAlign: 'right' }}>
+            <Txt variant="caption" tone="faint" style={{ width: 58, textAlign: 'right' }} numberOfLines={1}>
               {s.loanVolumeAed ? aed(s.loanVolumeAed).replace('AED ', '') : '—'}
             </Txt>
           </Pressable>
@@ -260,13 +292,12 @@ function OwnerHome({ data, onTask }: { data: DashboardOverview; onTask: (t: Task
       </ScrollView>
 
       <Deadlines data={data} />
-      <Alerts data={data} />
       <MyTasks data={data} onTask={onTask} />
     </View>
   );
 }
 
-function StaffHome({ data, onTask }: { data: DashboardOverview; onTask: (t: Task) => void }) {
+function StaffHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTask: (t: Task) => void; onMarkRead: (id?: string) => void }) {
   const t = useTheme();
   const { user } = useAuth();
   const me = data.teamTaskSummary.find((m) => m.userId === user?.id);
@@ -280,7 +311,7 @@ function StaffHome({ data, onTask }: { data: DashboardOverview; onTask: (t: Task
         value={`${done}/${todays.length || 0} done`}
         caption={todays.length ? `${todays.length - done} task${todays.length - done === 1 ? '' : 's'} left for today` : 'No tasks due today'}
         chips={[
-          ['My cases', String(data.kpis.activeCasesCount)],
+          ['My deals', String(data.kpis.activeCasesCount)],
           ['My leads', String(data.kpis.totalLeadsCount)],
           ['3M EIBOR', `${Number(data.kpis.eibor3m).toFixed(2)}%`],
         ]}
@@ -291,10 +322,12 @@ function StaffHome({ data, onTask }: { data: DashboardOverview; onTask: (t: Task
         </View>
       ) : null}
 
+      <Alerts data={data} onMarkRead={onMarkRead} />
+
       <Card style={{ marginTop: space.lg }}>
-        <Row>
+        <Row style={{ flexWrap: 'wrap', rowGap: space.sm }}>
           <IconBubble name={me?.checkedInToday ? 'checkCircle' : 'qr'} color={me?.checkedInToday ? t.success : t.accent} />
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 140 }}>
             <Txt variant="bodyStrong">{me?.checkedInToday ? 'Checked in at the office' : 'Not checked in yet'}</Txt>
             <Txt variant="caption" tone="muted">
               {me?.checkedInToday ? 'Submit your daily close before you leave.' : 'Scan the reception QR to start your day.'}
@@ -321,7 +354,6 @@ function StaffHome({ data, onTask }: { data: DashboardOverview; onTask: (t: Task
       ) : null}
 
       <Deadlines data={data} />
-      <Alerts data={data} />
     </View>
   );
 }
@@ -364,27 +396,90 @@ function Deadlines({ data }: { data: DashboardOverview }) {
   );
 }
 
-function Alerts({ data }: { data: DashboardOverview }) {
+/** High-contrast Home Notifications & Briefings Card pinned right below the Hero for instant legibility. */
+function Alerts({ data, onMarkRead }: { data: DashboardOverview; onMarkRead: (id?: string) => void }) {
   const t = useTheme();
-  const items = data.criticalAlerts.filter((n) => !n.is_read).slice(0, 3);
-  if (!items.length) return null;
+  const unreadItems = data.criticalAlerts.filter((n) => !n.is_read);
+  const visible = unreadItems.slice(0, 4);
+  const hasUnread = unreadItems.length > 0;
+
+  const openAlert = (n: NotificationItem) => {
+    if (!n.is_read) onMarkRead(n.id);
+    const target = mapWebHrefToNativeRoute(n.href);
+    router.push((target || '/notifications') as never);
+  };
+
   return (
-    <>
-      <SectionHeader title="Alerts" action="All" onAction={() => router.push('/notifications')} />
-      <Card padded={false}>
-        {items.map((n, i) => (
-          <View key={n.id}>
-            {i ? <Divider inset={64} /> : null}
-            <ListRow
-              left={<IconBubble name={n.severity === 'info' ? 'bell' : 'warning'} color={n.severity === 'critical' ? t.danger : n.severity === 'warning' ? t.warning : t.info} />}
-              title={n.title}
-              subtitle={`${n.body} · ${timeAgo(n.created_at)}`}
-              chevron={false}
-            />
+    <View style={{ marginTop: space.lg }}>
+      <View
+        style={[
+          styles.alertCard,
+          {
+            backgroundColor: hasUnread ? t.alertBg : t.surface,
+            borderColor: hasUnread ? t.alertAccent : t.border,
+            borderRadius: t.cardRadius,
+          },
+        ]}>
+        <View
+          style={[
+            styles.alertHeader,
+            {
+              backgroundColor: hasUnread ? t.alertAccent : Brand.navy,
+            },
+          ]}>
+          <Row style={{ gap: space.sm, flex: 1 }}>
+            <Icon name="bell" size={16} color="#ffffff" />
+            <Txt variant="bodyStrong" style={{ color: '#ffffff', flexShrink: 1 }} numberOfLines={1}>
+              Notifications &amp; Alerts
+            </Txt>
+          </Row>
+          <View style={styles.alertBadge}>
+            <Txt style={styles.alertBadgeText}>{hasUnread ? `${unreadItems.length} UNREAD` : 'ALL CLEAR'}</Txt>
           </View>
-        ))}
-      </Card>
-    </>
+        </View>
+
+        {visible.length > 0 ? (
+          <View style={{ paddingVertical: 4 }}>
+            {visible.map((n, i) => {
+              const toneColor = n.severity === 'critical' ? t.danger : n.severity === 'warning' ? t.warning : t.info;
+              const subtitle = [n.body?.trim(), timeAgo(n.created_at)].filter(Boolean).join(' · ');
+              return (
+                <View key={n.id}>
+                  {i > 0 ? <Divider inset={56} /> : null}
+                  <ListRow
+                    left={<IconBubble name={n.severity === 'info' ? 'bell' : 'warning'} color={toneColor} size={34} />}
+                    title={n.title}
+                    subtitle={subtitle}
+                    emphasis
+                    onPress={() => openAlert(n)}
+                  />
+                </View>
+              );
+            })}
+            <View style={[styles.alertFooter, { borderTopColor: hasUnread ? t.alertBorder : t.border }]}>
+              <Pressable hitSlop={8} onPress={() => onMarkRead()}>
+                <Txt variant="caption" style={{ color: t.alertAccent, fontWeight: '700' }}>
+                  Mark all read
+                </Txt>
+              </Pressable>
+              <Pressable hitSlop={8} onPress={() => router.push('/notifications')}>
+                <Txt variant="caption" tone="primary" style={{ fontWeight: '700' }}>
+                  View all ({data.criticalAlerts.length}) →
+                </Txt>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <Pressable onPress={() => router.push('/notifications')} style={styles.alertEmpty}>
+            <Icon name="checkCircle" size={18} color={t.success} />
+            <Txt variant="caption" style={{ flex: 1, fontWeight: '600' }}>
+              All caught up — no unread alerts right now.
+            </Txt>
+            <Badge label="Inbox" tone="info" />
+          </Pressable>
+        )}
+      </View>
+    </View>
   );
 }
 
@@ -397,19 +492,19 @@ function SearchBar() {
     <Pressable
       onPress={() => router.push('/search')}
       accessibilityRole="search"
-      accessibilityLabel="Search clients, cases and people"
-      style={({ pressed }) => [styles.search, { backgroundColor: t.surfaceAlt, opacity: pressed ? 0.85 : 1 }]}>
+      accessibilityLabel="Search clients, deals and people"
+      style={({ pressed }) => [styles.search, { backgroundColor: t.surface, borderColor: t.border, opacity: pressed ? 0.85 : 1 }]}>
       <Icon name="search" size={20} color={t.text} />
-      <Txt style={{ flex: 1, fontSize: 17, fontWeight: '600' }} numberOfLines={1}>
-        Search clients, cases
+      <Txt style={{ flex: 1, fontSize: 16, fontWeight: '600' }} numberOfLines={1}>
+        Search clients, deals
       </Txt>
       <Pressable
         onPress={() => router.push('/utilities')}
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel="Utilities"
-        style={[styles.searchChip, { backgroundColor: t.surface }]}>
-        <Icon name="bolt" size={14} color={t.text} />
+        style={[styles.searchChip, { backgroundColor: t.surfaceAlt, borderColor: t.border }]}>
+        <Icon name="bolt" size={14} color={t.primary} />
         <Txt variant="caption" style={{ fontWeight: '700' }}>
           Tools
         </Txt>
@@ -432,10 +527,10 @@ function Suggestions({ items }: { items: Suggestion[] }) {
             accessibilityRole="button"
             accessibilityLabel={it.badge ? `${it.label}, ${it.badge} waiting` : it.label}
             style={({ pressed }) => [styles.tileWrap, pressed && { transform: [{ scale: 0.96 }] }]}>
-            <View style={[styles.tile, { backgroundColor: t.surfaceAlt, borderRadius: t.cardRadius }]}>
-              <Icon name={it.icon} size={26} color={t.text} />
+            <View style={[styles.tile, { backgroundColor: t.surface, borderColor: t.border, borderRadius: t.cardRadius }]}>
+              <Icon name={it.icon} size={24} color={t.text} />
               {it.badge ? (
-                <View style={[styles.tileBadge, { backgroundColor: t.brand }]}>
+                <View style={[styles.tileBadge, { backgroundColor: t.alertAccent }]}>
                   <Txt style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{it.badge > 99 ? '99+' : it.badge}</Txt>
                 </View>
               ) : null}
@@ -454,18 +549,62 @@ const styles = StyleSheet.create({
   hero: { padding: space.xl, overflow: 'hidden' },
   heroMark: { position: 'absolute', right: -16, top: -10, width: 176, height: 194, opacity: 0.11 },
   heroBar: { width: 28, height: 4, borderRadius: 2, marginBottom: space.md },
-  roundBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  search: { flexDirection: 'row', alignItems: 'center', gap: space.md, height: 58, borderRadius: radius.pill, paddingLeft: space.xl, paddingRight: 8 },
-  searchChip: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 42, paddingHorizontal: 14, borderRadius: radius.pill },
+  roundBtn: { width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  countPill: {
+    position: 'absolute',
+    top: -5,
+    right: -6,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countPillText: { color: '#ffffff', fontSize: 10, fontWeight: '800', lineHeight: 12 },
+  alertCard: { borderWidth: 1.5, overflow: 'hidden' },
+  alertHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    paddingVertical: 11,
+  },
+  alertBadge: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+  },
+  alertBadgeText: { color: '#ffffff', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
+  alertFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: 11,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  alertEmpty: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    paddingVertical: 14,
+  },
+  search: { flexDirection: 'row', alignItems: 'center', gap: space.md, height: 56, borderRadius: radius.pill, borderWidth: 1, paddingLeft: space.xl, paddingRight: 8 },
+  searchChip: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 40, paddingHorizontal: 13, borderRadius: radius.pill, borderWidth: 1 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.lg, justifyContent: 'space-between' },
   tileWrap: { width: '23%', alignItems: 'center' },
-  tile: { width: '100%', aspectRatio: 1.1, alignItems: 'center', justifyContent: 'center' },
-  tileBadge: { position: 'absolute', top: 6, right: 6, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  heroValue: { color: '#fff', fontSize: 38, lineHeight: 46, fontWeight: '800', letterSpacing: -1, marginTop: space.xs, fontVariant: ['tabular-nums'] },
-  heroChip: { paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.08)' },
+  tile: { width: '100%', aspectRatio: 1.1, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  tileBadge: { position: 'absolute', top: 5, right: 5, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  heroValue: { color: '#fff', fontSize: 36, lineHeight: 44, fontWeight: '800', letterSpacing: -1, marginTop: space.xs, fontVariant: ['tabular-nums'] },
+  heroChip: { paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.1)' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.lg },
   funnelRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 7 },
-  dot: { position: 'absolute', top: 6, right: 6, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
 });
 
 /** Home board, notes & alarms and invoices (same records as the web OS). Keeps phone alarms in sync. */

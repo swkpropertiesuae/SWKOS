@@ -923,7 +923,7 @@ export function requestDeleteOrExecute(def: EntityDef, id: number, ctx: Ctx, exp
       notifyLeadership(
         `Pending Delete Request: ${def.label} (${rec._title})`,
         `${ctx.user?.name ?? 'Staff'} (${ctx.user?.role_name ?? 'User'}) requested to delete ${def.label} "${rec._title}". Reason: "${reason}". Pending Owner approval in Recycle Bin.`,
-        `/swk/recycle-bin`,
+        `/recycle-bin`,
         'approval',
       )
       return {

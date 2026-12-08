@@ -32,7 +32,7 @@ export default function Approvals() {
           <ScreenHeader subtitle="Owner desk" title="Approvals" />
           <View style={{ paddingHorizontal: space.xl, gap: space.md, marginBottom: space.md }}>
             {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
-            <Row style={{ gap: space.sm }}>
+            <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
               <Chip label="Waiting" count={open.length} selected={filter === 'open'} onPress={() => setFilter('open')} />
               <Chip label="Decided" selected={filter === 'done'} onPress={() => setFilter('done')} />
             </Row>
@@ -44,7 +44,7 @@ export default function Approvals() {
       ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
       ListEmptyComponent={
         loading ? undefined : (
-          <EmptyState icon="approvals" title={filter === 'open' ? 'Nothing waiting on you' : 'No decisions yet'} body={filter === 'open' ? 'Payouts, seals, leave and deletes that need an owner appear here.' : undefined} />
+          <EmptyState icon="approvals" title={filter === 'open' ? 'Nothing waiting on you' : 'No decisions yet'} body={filter === 'open' ? 'Payouts, expenses, withdrawals, leave and deletes that need an owner appear here.' : undefined} />
         )
       }
       renderItem={({ item: a }) => {
@@ -56,7 +56,7 @@ export default function Approvals() {
               <Row style={{ alignItems: 'flex-start' }}>
                 <IconBubble name={kind.icon} color={a.approval_kind === 'DELETE_PURGE' ? t.danger : Brand.gold} size={40} />
                 <View style={{ flex: 1, gap: 4 }}>
-                  <Row style={{ gap: 6 }}>
+                  <Row style={{ gap: 6, flexWrap: 'wrap' }}>
                     <Txt variant="label" tone="faint">
                       {kind.label}
                     </Txt>
@@ -70,12 +70,13 @@ export default function Approvals() {
                       {a.summary}
                     </Txt>
                   ) : null}
-                  <Row style={{ gap: 8, marginTop: 4 }}>
-                    {Number(a.amount_aed) > 0 ? <Txt variant="bodyStrong" tone="accent" numberOfLines={1} style={{ flexShrink: 0 }}>{aed(a.amount_aed, false)}</Txt> : null}
-                    <Txt variant="caption" tone="faint">
-                      {timeAgo(a.created_at)}
-                    </Txt>
-                    <View style={{ flex: 1 }} />
+                  <Row style={{ gap: 8, marginTop: 4, flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                    <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+                      {Number(a.amount_aed) > 0 ? <Txt variant="bodyStrong" tone="accent" numberOfLines={1} style={{ flexShrink: 0 }}>{aed(a.amount_aed, false)}</Txt> : null}
+                      <Txt variant="caption" tone="faint">
+                        {timeAgo(a.created_at)}
+                      </Txt>
+                    </Row>
                     <Badge
                       label={waiting ? 'Waiting co-owner' : a.status === 'OWNER_1_APPROVED' ? 'Needs 2nd owner' : humanize(a.status)}
                       tone={a.status === 'APPROVED' ? 'success' : a.status === 'REJECTED' ? 'danger' : waiting ? 'neutral' : 'warning'}

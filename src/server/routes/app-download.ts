@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify'
 import fs from 'node:fs'
 import path from 'node:path'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { config } from '../config'
 import { HttpError } from '../util'
 
@@ -13,6 +15,16 @@ const REPO = process.env.SWK_APP_REPO || 'swkpropertiesuae/SWKOS'
 const PRIMARY_TAG = 'mobile-latest'
 const FALLBACK_TAG = 'android-latest'
 const META_TTL_MS = 10 * 60_000
+
+function githubHeaders(): Record<string, string> {
+  const h: Record<string, string> = {
+    accept: 'application/vnd.github+json',
+    'user-agent': 'swk-os-app-download',
+  }
+  const tok = (process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim()
+  if (tok) h.authorization = `Bearer ${tok}`
+  return h
+}
 
 type AssetMeta = { assetId: number; name: string; url: string; size: number; updatedAt: string }
 type ReleaseMeta = {
@@ -48,7 +60,7 @@ function pickAsset(assets: any[], re: RegExp): AssetMeta | null {
 
 async function fetchReleaseTag(tag: string): Promise<ReleaseMeta | null> {
   const res = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/${tag}`, {
-    headers: { accept: 'application/vnd.github+json', 'user-agent': 'swk-os-app-download' },
+    headers: githubHeaders(),
     signal: AbortSignal.timeout(15_000),
   }).catch(() => null)
   if (!res || !res.ok) return null
@@ -89,13 +101,25 @@ async function ensureAssetFile(a: AssetMeta, ext: string): Promise<string> {
   if (existing) return existing
   const promise = (async () => {
     fs.mkdirSync(appDir(), { recursive: true })
-    const res = await fetch(a.url, { redirect: 'follow', signal: AbortSignal.timeout(240_000) })
-    if (!res.ok) throw new HttpError(502, 'Could not fetch the app file. Try again in a minute.')
-    const buf = Buffer.from(await res.arrayBuffer())
-    if (a.size > 0 && buf.length !== a.size) throw new HttpError(502, 'The app file was incomplete. Try again.')
+    const res = await fetch(a.url, {
+      headers: { 'user-agent': 'swk-os-app-download' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(240_000),
+    })
+    if (!res.ok || !res.body) throw new HttpError(502, 'Could not fetch the app file. Try again in a minute.')
     const tmp = `${file}.part`
-    fs.writeFileSync(tmp, buf)
-    fs.renameSync(tmp, file)
+    try {
+      await pipeline(Readable.fromWeb(res.body as any), fs.createWriteStream(tmp))
+      const written = fs.statSync(tmp).size
+      if (a.size > 0 && written !== a.size) {
+        fs.rmSync(tmp, { force: true })
+        throw new HttpError(502, 'The app file was incomplete. Try again.')
+      }
+      fs.renameSync(tmp, file)
+    } catch (e) {
+      try { fs.rmSync(tmp, { force: true }) } catch { /* ignore */ }
+      throw e
+    }
     for (const f of fs.readdirSync(appDir())) {
       if (f.endsWith(ext) && path.join(appDir(), f) !== file) fs.rmSync(path.join(appDir(), f), { force: true })
     }

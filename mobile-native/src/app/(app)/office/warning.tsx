@@ -13,7 +13,7 @@ function blank(count: number): WarningRecord {
   const now = new Date().toISOString();
   return {
     id: newId('warn'),
-    refNo: `BW-WRN-${new Date().getFullYear()}-${String(count + 1).padStart(3, '0')}`,
+    refNo: `SWK-WRN-${new Date().getFullYear()}-${String(count + 1).padStart(3, '0')}`,
     employeeId: '',
     employeeName: '',
     employeeDesignation: '',

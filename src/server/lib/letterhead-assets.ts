@@ -26,7 +26,17 @@ export interface LetterheadImageBuffers {
   headerDivider: Buffer | null
   footerDivider: Buffer | null
   logo: Buffer | null
+  logoDark: Buffer | null
   watermark: Buffer | null
+}
+
+/** Read pixel width/height from a PNG buffer's IHDR header (returns null if invalid). */
+export function pngDimensions(buf: Buffer | null | undefined): { width: number; height: number } | null {
+  if (!buf || buf.length < 24) return null
+  if (buf.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') return null
+  const width = buf.readUInt32BE(16)
+  const height = buf.readUInt32BE(20)
+  return width > 0 && height > 0 ? { width, height } : null
 }
 
 let cachedBufs: LetterheadImageBuffers | null = null
@@ -61,6 +71,7 @@ export function getLetterheadBuffers(): LetterheadImageBuffers {
       headerDivider: readPublicAsset('brand/letterhead/header-divider.png'),
       footerDivider: readPublicAsset('brand/letterhead/footer-divider.png'),
       logo: readPublicAsset('brand/letterhead/logo-cropped.png') || readPublicAsset('brand/logo-primary.png'),
+      logoDark: readPublicAsset('brand/web/swk-logo-desktop-dark.png') || readPublicAsset('brand/swk-logo-dark.png'),
       watermark: readPublicAsset('brand/letterhead/watermark.png'),
     }
   }
@@ -163,11 +174,19 @@ export function buildLetterheadDocxChrome(opts: {
                     children:
                       showLogo && bufs.logo
                         ? [
-                            new ImageRun({
-                              type: 'png',
-                              data: bufs.logo,
-                              transformation: { width: 135, height: 72 },
-                            }),
+                            (() => {
+                              const dims = pngDimensions(bufs.logo)
+                              const ratio = dims ? dims.height / dims.width : 1204 / 2624
+                              const maxW = 152
+                              const maxH = 68
+                              const h = Math.round(Math.min(maxH, maxW * ratio))
+                              const w = Math.round(h / Math.max(0.01, ratio))
+                              return new ImageRun({
+                                type: 'png',
+                                data: bufs.logo,
+                                transformation: { width: w, height: h },
+                              })
+                            })(),
                           ]
                         : showLogo
                           ? [new TextRun({ text: 'SWK | PROPERTIES', bold: true, size: 28, color: '0A192F', font: 'Lato' })]

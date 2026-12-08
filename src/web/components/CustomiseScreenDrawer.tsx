@@ -60,7 +60,7 @@ export default function CustomiseScreenDrawer({ entity, onClose }: { entity: str
         <button type="button" className="btn" disabled={busy} onClick={() => void saveLayout()}><Save size={14} /> {busy ? 'Saving…' : 'Save for everyone'}</button>
       </> : undefined}>
       <div className="grid gap-4">
-        <div className="cbx-seg w-max" role="tablist" aria-label="Customise">
+        <div className="cbx-seg max-w-full overflow-x-auto" role="tablist" aria-label="Customise">
           <button type="button" role="tab" aria-selected={tab === 'fields'} onClick={() => setTab('fields')}><Columns3 size={13} /> Fields, columns &amp; sections</button>
           <button type="button" role="tab" aria-selected={tab === 'add'} onClick={() => setTab('add')}><Plus size={13} /> Add a field, column or section</button>
         </div>

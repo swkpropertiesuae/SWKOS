@@ -753,12 +753,12 @@ export default function CrmHubPage() {
       {/* Red Alert Cancel / Lost Modal */}
       {cancelModal && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4"
+          className="fixed inset-0 z-[190] flex items-center justify-center bg-black/55 p-4"
           onClick={() => setCancelModal(null)}
         >
           <form
             onSubmit={submitCancelLost}
-            className="w-full max-w-[480px] rounded-[22px] border border-red-400/60 bg-[var(--bw-card)] p-5 shadow-2xl space-y-3"
+            className="w-full max-w-[480px] max-h-[90dvh] overflow-y-auto rounded-[22px] border border-red-400/60 bg-[var(--bw-card)] p-5 shadow-2xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">

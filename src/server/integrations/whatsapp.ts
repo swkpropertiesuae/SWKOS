@@ -218,7 +218,7 @@ async function onMessage(m: any, profile: string) {
 
   if (!staff && getSetting('wa_auto_leads')) {
     const existing = q.get(
-      `SELECT id FROM leads WHERE deleted_at IS NULL AND status NOT IN ('Converted','Unqualified') AND replace(replace(replace(replace(phone,'+',''),' ',''),'-',''),'(','') = ? ORDER BY id DESC LIMIT 1`,
+      `SELECT id FROM leads WHERE deleted_at IS NULL AND status NOT IN ('Converted','Unqualified') AND replace(replace(replace(replace(replace(phone,'+',''),' ',''),'-',''),'(',''),')','') = ? ORDER BY id DESC LIMIT 1`,
       from,
     )
     let leadId = existing?.id as number | undefined

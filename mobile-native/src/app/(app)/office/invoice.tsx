@@ -46,7 +46,7 @@ function blank(existing: Invoice[]): Invoice {
     client: emptyParty(),
     payTo: last?.payTo ?? { ...emptyBank(), accountName: 'SWK Properties L.L.C' },
     clientBank: emptyBank(),
-    lines: [{ id: newId('ln'), description: 'Mortgage advisory & processing fee', qty: 1, rate: 0, vatPct: UAE_VAT_PCT }],
+    lines: [{ id: newId('ln'), description: 'Real estate brokerage & advisory commission', qty: 1, rate: 0, vatPct: UAE_VAT_PCT }],
     notes: '',
     terms: 'Payment due within 30 days by bank transfer. Please quote the invoice number as the payment reference.',
     extra: {},

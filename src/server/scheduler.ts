@@ -19,14 +19,14 @@ export function startScheduler() {
   const tick = () => { try { daily() } catch (e) { console.error('scheduler', e) } }
   setTimeout(tick, 8_000)
   setInterval(tick, 60 * 60 * 1000).unref()
-  setInterval(() => { void processOutbox() }, 60 * 1000).unref()
-  setInterval(() => { void periodic() }, 5 * 60 * 1000).unref()
-  const planTick = () => { try { void import('./domain/dailyplan').then(m => m.dailyPlanSweep()) } catch (e) { console.error('daily-plan', e) } }
+  setInterval(() => { void processOutbox().catch(e => console.error('outbox', e)) }, 60 * 1000).unref()
+  setInterval(() => { void periodic().catch(e => console.error('periodic', e)) }, 5 * 60 * 1000).unref()
+  const planTick = () => { void import('./domain/dailyplan').then(m => m.dailyPlanSweep()).catch(e => console.error('daily-plan', e)) }
   setInterval(planTick, 60 * 1000).unref(); setTimeout(planTick, 15_000)
   // sticky-note alerts and alarms → phone / browser push, so they ring even when SWK OS is closed
   const alarmTick = () => { void import('./routes/home-board').then(m => m.stickyAlarmTick()).catch(e => console.error('note alarms', e)) }
   setInterval(alarmTick, 60 * 1000).unref(); setTimeout(alarmTick, 10_000)
-  setTimeout(() => { void periodic() }, 20_000)
+  setTimeout(() => { void periodic().catch(e => console.error('periodic', e)) }, 20_000)
 }
 
 const done = new Map<string, string>()

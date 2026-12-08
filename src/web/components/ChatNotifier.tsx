@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
@@ -171,102 +172,110 @@ export function ChatNotifier() {
     }
   }
 
+  const bannerStack = (
+    <div
+      className="pointer-events-none fixed left-3 right-3 sm:left-auto sm:right-4 z-[122] flex sm:w-[min(390px,calc(100vw-32px))] flex-col gap-2 no-print"
+      style={{ top: 'calc(66px + var(--swk-safe-top, env(safe-area-inset-top, 0px)))' }}
+      aria-live="polite"
+    >
+      <AnimatePresence initial={false}>
+        {banners.map(b => (
+          <motion.div
+            key={b.thread_id}
+            layout
+            initial={{ opacity: 0, y: -16, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 40 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+            className="pointer-events-auto rounded-xl border-2 border-[#144272]/60 dark:border-[#5e9ed2]/60 bg-[var(--card)] text-[var(--ink)] p-3 shadow-[0_16px_40px_rgba(6,20,40,0.28)]"
+            role="status"
+          >
+            <div className="flex items-start gap-3">
+              <button
+                type="button"
+                className="flex min-w-0 flex-1 items-start gap-3 border-0 bg-transparent p-0 text-left cursor-pointer"
+                onClick={() => {
+                  setBanners(a => a.filter(x => x.thread_id !== b.thread_id))
+                  nav(`/chat?t=${b.thread_id}`)
+                }}
+              >
+                <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0A192F] text-[13px] font-semibold text-[#72bfe8]">
+                  <StaffPhoto
+                    email={people?.find(p => p.id === b.user_id)?.email}
+                    className="size-full object-cover object-top"
+                    fallback={b.sender
+                      .split(' ')
+                      .map(s => s[0])
+                      .slice(0, 2)
+                      .join('')}
+                  />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <b className="truncate text-[14px] font-bold text-[var(--ink)]">{b.group ? b.title : b.sender}</b>
+                    <span className="ml-auto shrink-0 text-[10.5px] font-bold text-[#144272] dark:text-[#7dd3fc]">now</span>
+                  </span>
+                  <span className="line-clamp-2 text-[13px] text-[var(--body)]">
+                    {b.group && <b className="font-semibold text-[var(--ink)]">{b.sender}: </b>}
+                    {b.text}
+                  </span>
+                  <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
+                    Inside · tap to open
+                  </span>
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-label="Dismiss"
+                className="flex size-7 shrink-0 items-center justify-center rounded-full border-0 bg-[var(--soft)] text-[var(--ink)] hover:bg-[var(--hover)] cursor-pointer"
+                onClick={() => setBanners(a => a.filter(x => x.thread_id !== b.thread_id))}
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <form
+              className="mt-2.5 flex items-center gap-1.5"
+              onSubmit={e => {
+                e.preventDefault()
+                void sendQuickReply(b)
+              }}
+            >
+              <input
+                type="text"
+                value={drafts[b.thread_id] ?? ''}
+                onChange={e => setDrafts(d => ({ ...d, [b.thread_id]: e.target.value }))}
+                onFocus={() => setFocusedThreadId(b.thread_id)}
+                onBlur={() => setFocusedThreadId(k => (k === b.thread_id ? null : k))}
+                placeholder="Quick reply…"
+                aria-label={`Quick reply to ${b.group ? b.title : b.sender}`}
+                className="h-9 min-w-0 flex-1 rounded-full border border-[var(--line-strong)] bg-[var(--soft)] px-3 text-[16px] sm:text-[13px] text-[var(--ink)] outline-none focus:border-[#144272] focus:bg-[var(--card)]"
+              />
+              <button
+                type="submit"
+                disabled={!(drafts[b.thread_id] ?? '').trim() || sendingThreadId === b.thread_id}
+                aria-label="Send quick reply"
+                className="flex size-9 shrink-0 items-center justify-center rounded-full border-0 bg-[#144272] text-white transition-transform active:scale-95 disabled:opacity-40 cursor-pointer"
+              >
+                <Send size={13} />
+              </button>
+            </form>
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </div>
+  )
+
   return (
     <>
       <Link to="/chat" className="swk-tbtn relative !hidden md:!grid" aria-label={`Inside messenger, ${unread} unread`} title="Inside messenger">
         <MessagesSquare size={17} />
         {unread > 0 && (
-          <span className="count" style={{ background: '#144272' }}>
+          <span className="count">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
       </Link>
-      <div className="pointer-events-none fixed right-4 top-20 z-[90] flex w-[min(390px,calc(100vw-32px))] flex-col gap-2 no-print" aria-live="polite">
-        <AnimatePresence initial={false}>
-          {banners.map(b => (
-            <motion.div
-              key={b.thread_id}
-              layout
-              initial={{ opacity: 0, y: -16, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 40 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="pointer-events-auto rounded-xl border border-line bg-white p-3 shadow-[0_16px_40px_rgba(15,42,51,0.16)]"
-              role="status"
-            >
-              <div className="flex items-start gap-3">
-                <button
-                  type="button"
-                  className="flex min-w-0 flex-1 items-start gap-3 border-0 bg-transparent p-0 text-left"
-                  onClick={() => {
-                    setBanners(a => a.filter(x => x.thread_id !== b.thread_id))
-                    nav(`/chat?t=${b.thread_id}`)
-                  }}
-                >
-                  <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0A192F] text-[13px] font-semibold text-[#72bfe8]">
-                    <StaffPhoto
-                      email={people?.find(p => p.id === b.user_id)?.email}
-                      className="size-full object-cover object-top"
-                      fallback={b.sender
-                        .split(' ')
-                        .map(s => s[0])
-                        .slice(0, 2)
-                        .join('')}
-                    />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <b className="truncate text-[14px] font-semibold text-[#0A192F]">{b.group ? b.title : b.sender}</b>
-                      <span className="ml-auto shrink-0 text-[10.5px] font-medium text-[#144272]">now</span>
-                    </span>
-                    <span className="line-clamp-2 text-[13px] text-[#3d4a51]">
-                      {b.group && <b className="font-medium text-[#0A192F]">{b.sender}: </b>}
-                      {b.text}
-                    </span>
-                    <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.14em] text-[#5b676e]">
-                      Inside · tap to open
-                    </span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  aria-label="Dismiss"
-                  className="flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-[#5b676e] hover:bg-[#eef3f8]"
-                  onClick={() => setBanners(a => a.filter(x => x.thread_id !== b.thread_id))}
-                >
-                  <X size={14} />
-                </button>
-              </div>
-              <form
-                className="mt-2.5 flex items-center gap-1.5"
-                onSubmit={e => {
-                  e.preventDefault()
-                  void sendQuickReply(b)
-                }}
-              >
-                <input
-                  type="text"
-                  value={drafts[b.thread_id] ?? ''}
-                  onChange={e => setDrafts(d => ({ ...d, [b.thread_id]: e.target.value }))}
-                  onFocus={() => setFocusedThreadId(b.thread_id)}
-                  onBlur={() => setFocusedThreadId(k => (k === b.thread_id ? null : k))}
-                  placeholder="Quick reply…"
-                  aria-label={`Quick reply to ${b.group ? b.title : b.sender}`}
-                  className="h-8 min-w-0 flex-1 rounded-full border border-black/10 bg-[#f4f8fc] px-3 text-[12.5px] text-[#0A192F] outline-none focus:border-[#144272] focus:bg-white"
-                />
-                <button
-                  type="submit"
-                  disabled={!(drafts[b.thread_id] ?? '').trim() || sendingThreadId === b.thread_id}
-                  aria-label="Send quick reply"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-[#144272] text-white transition-transform active:scale-95 disabled:opacity-40"
-                >
-                  <Send size={13} />
-                </button>
-              </form>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
+      {typeof document !== 'undefined' ? createPortal(bannerStack, document.body) : bannerStack}
     </>
   )
 }

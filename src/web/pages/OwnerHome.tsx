@@ -1,4 +1,5 @@
 import { HomeBoard } from '../components/HomeBoard'
+import { HomeNotificationsCard } from '../components/HomeNotificationsCard'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ShieldCheck, ArrowRight, Crown, KanbanSquare, Wallet } from 'lucide-react'
@@ -92,7 +93,7 @@ export default function OwnerHome() {
   const dateText = new Date(`${t.date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
-    <div className="mx-auto max-w-[1380px] space-y-6 pb-10" data-testid="owner-home">
+    <div className="mx-auto max-w-[1380px] flex flex-col gap-6 pb-10" data-testid="owner-home">
       <SovereignWelcomeBanner
         eyebrow={`${dateText} · Owner Executive Overview`}
         roleBadge="Company Owner · Shabib Siraj"
@@ -146,6 +147,11 @@ export default function OwnerHome() {
           </>
         }
       />
+
+      {/* High-contrast Home Notifications & Briefings Card — pinned above the fold on mobile */}
+      <div className="order-first lg:order-none">
+        <HomeNotificationsCard />
+      </div>
 
       {/* Decisions come first on every screen size */}
       <section className="bw-card p-5" aria-labelledby="decisions-heading">

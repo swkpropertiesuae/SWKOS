@@ -93,10 +93,10 @@ export default async function (app: FastifyInstance) {
     return quote
   })
 
-  // generic approvals (bills, payments, quotations, purchase orders)
+  // generic approvals (bills, payments, quotations)
   app.post('/api/approvals/:entity/:id/:action', async (req) => {
     const p = req.params as any
-    if (!['bills', 'payments', 'quotations', 'purchase_orders'].includes(p.entity)) throw bad('Approvals are not used for this record type')
+    if (!['bills', 'payments', 'quotations'].includes(p.entity)) throw bad('Approvals are not used for this record type')
     if (!['request', 'approve', 'reject'].includes(p.action)) throw bad('Unknown action')
     const def = getDef(p.entity)
     const id = idOf(p.id)

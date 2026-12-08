@@ -182,8 +182,8 @@ export function LiveNotifications() {
                 </span>
                 <span className="swk-live-tx">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className={`size-1.5 rounded-full ${isUrgent ? 'bg-[#dc2626]' : 'bg-[#0e9f6e]'}`} />
-                    <span className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${isUrgent ? 'text-[#dc2626]' : 'text-[#0e9f6e]'}`}>
+                    <span className={`size-1.5 rounded-full ${isUrgent ? 'bg-[#e11d48]' : 'bg-[#059669]'}`} />
+                    <span className={`text-[10px] font-bold uppercase tracking-[0.14em] ${isUrgent ? 'text-[#be123c] dark:text-[#fda4af]' : 'text-[#047857] dark:text-[#34d399]'}`}>
                       {tag || 'Live Update'}
                     </span>
                   </span>

@@ -22,10 +22,10 @@ export function MyWarningsBanner() {
   const pending = (q.data?.warnings ?? []).filter(w => w.status === 'Issued')
   if (!pending.length) return null
   return (
-    <Link to="/my-warnings" className="cbx-pane flex items-center gap-3 p-4 text-inherit no-underline" style={{ boxShadow: 'inset 0 0 0 1.5px #b1412a' }}>
-      <TriangleAlert size={20} className="text-[#b1412a]" />
-      <span className="min-w-0 flex-1"><b className="block">You have {pending.length === 1 ? 'a warning' : `${pending.length} warnings`} to read and acknowledge</b><small className="cbx-faint">{pending.map(w => `${w.warning_no} · ${w.level}`).join(' — ')}</small></span>
-      <span className="btn sm">Open</span>
+    <Link to="/my-warnings" className="cbx-pane flex items-center gap-3 p-4 text-inherit no-underline" style={{ boxShadow: 'inset 0 0 0 1.5px #e11d48' }}>
+      <TriangleAlert size={20} className="text-[#e11d48] shrink-0" />
+      <span className="min-w-0 flex-1"><b className="block">You have {pending.length === 1 ? 'a warning' : `${pending.length} warnings`} to read and acknowledge</b><small className="cbx-faint block truncate">{pending.map(w => `${w.warning_no} · ${w.level}`).join(' — ')}</small></span>
+      <span className="btn sm shrink-0">Open</span>
     </Link>
   )
 }

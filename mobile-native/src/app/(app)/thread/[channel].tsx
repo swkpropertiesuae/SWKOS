@@ -353,13 +353,18 @@ export default function Thread() {
     else if (url) void downloadAndShare(url.replace(/^\/api\/v1/, ''), a.name, a.mimeType || 'application/octet-stream').catch((e) => Alert.alert('Could not open file', (e as Error).message));
   };
 
+  const mineBg = t.scheme === 'dark' ? Brand.teal : t.primary;
+  const mineFg = '#ffffff';
+  const mineMuted = 'rgba(255,255,255,0.72)';
+  const mineAccent = t.scheme === 'dark' ? Brand.goldGleam : Brand.mint;
+
   const status = (m: Outgoing) => {
-    if (m._status === 'sending') return <Icon name="clock" size={11} color={`${t.primaryText}aa`} />;
+    if (m._status === 'sending') return <Icon name="clock" size={11} color={mineMuted} />;
     if (m._status === 'failed') return <Icon name="warning" size={12} color={t.danger} />;
-    // WhatsApp ticks: one grey = sent, two grey = reached their phone, two green = read.
+    // WhatsApp ticks: one muted = sent, two muted = reached their phone, two bright cyan = read.
     const read = isDm && !!data?.peerReadAt && data.peerReadAt >= m.created_at;
     const delivered = read || (isDm && !!data?.peerDeliveredAt && data.peerDeliveredAt >= m.created_at);
-    const color = read ? t.brand : `${t.primaryText}aa`;
+    const color = read ? mineAccent : mineMuted;
     return (
       <View style={{ flexDirection: 'row' }} accessibilityLabel={read ? 'Read' : delivered ? 'Delivered' : 'Sent'}>
         <Icon name="check" size={11} color={color} />
@@ -462,7 +467,8 @@ export default function Thread() {
           const firstOfRun = newDay || older?.sender_id !== m.sender_id;
           const lastOfRun = !newer || newer.sender_id !== m.sender_id || dayKey(newer.created_at) !== dayKey(m.created_at);
           const alert = m.message_kind === 'SOS' || m.message_kind === 'ALERT';
-          const fg = mine && !alert ? t.primaryText : t.text;
+          const fg = mine && !alert ? mineFg : t.text;
+          const accent = mine && !alert ? mineAccent : t.brand;
           const reactions = Object.entries(m.metadata?.reactions ?? {}).filter(([, u]) => u.length);
           return (
             <View style={{ marginTop: firstOfRun ? space.sm : 0 }}>
@@ -486,7 +492,7 @@ export default function Thread() {
                   accessibilityHint={m._status === 'failed' ? 'Not sent. Tap to retry.' : 'Long press for reply, copy and reactions'}
                   style={[
                     styles.bubble,
-                    mine ? { backgroundColor: t.primary } : { backgroundColor: t.surfaceAlt },
+                    mine ? { backgroundColor: mineBg } : { backgroundColor: t.surfaceAlt, borderColor: t.border, borderWidth: StyleSheet.hairlineWidth },
                     lastOfRun && (mine ? { borderBottomRightRadius: 6 } : { borderBottomLeftRadius: 6 }),
                     alert && {
                       backgroundColor: `${t.danger}22`,
@@ -499,11 +505,11 @@ export default function Thread() {
                       style={[
                         styles.quote,
                         {
-                          borderLeftColor: t.brand,
-                          backgroundColor: mine && !alert ? `${t.primaryText}1f` : `${t.text}0d`,
+                          borderLeftColor: accent,
+                          backgroundColor: mine && !alert ? 'rgba(255,255,255,0.12)' : `${t.text}0d`,
                         },
                       ]}>
-                      <Txt variant="caption" style={{ color: t.brand, fontWeight: '700' }} numberOfLines={1}>
+                      <Txt variant="caption" style={{ color: accent, fontWeight: '700' }} numberOfLines={1}>
                         {m.metadata.replyTo.senderName}
                       </Txt>
                       <Txt variant="caption" style={{ color: fg }} numberOfLines={2}>
@@ -513,7 +519,7 @@ export default function Thread() {
                   ) : null}
                   {(m.metadata?.attachments ?? []).map((a) =>
                     isVoiceNote(a) ? (
-                      <VoiceNote key={a.id} attachment={a} color={fg} accent={t.brand} fallbackSeconds={voiceSeconds(m.body)} />
+                      <VoiceNote key={a.id} attachment={a} color={fg} accent={accent} fallbackSeconds={voiceSeconds(m.body)} />
                     ) : (
                       <Pressable key={a.id} onPress={() => openAttachment(a)} accessibilityRole="link" style={styles.file}>
                         <Icon name="doc" size={16} color={fg} />
@@ -540,7 +546,7 @@ export default function Thread() {
                       variant="caption"
                       style={{
                         fontSize: 11,
-                        color: mine && !alert ? `${t.primaryText}aa` : t.textFaint,
+                        color: mine && !alert ? mineMuted : t.textFaint,
                       }}>
                       {timeOf(m.created_at)}
                     </Txt>

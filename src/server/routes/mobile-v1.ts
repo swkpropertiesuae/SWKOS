@@ -1,15 +1,19 @@
 import crypto from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
 import type { FastifyInstance } from 'fastify'
 import QRCode from 'qrcode'
 import { z } from 'zod'
 import { DEMO_PREFIX } from '../app'
 import { attemptLogin, createSession, destroySessionByHash, loadUser } from '../auth'
-import { config } from '../config'
+import { config, dirs } from '../config'
 import { getDemoDb } from '../demo/workspace'
 import { inDemo, q, runInDb } from '../db'
 import { persistUpload } from '../integrations/storage'
-import { getSetting, setSettings } from '../settings'
-import { bad, HttpError, nowIso } from '../util'
+import { getSetting } from '../settings'
+import { bad, fromCents, HttpError, notFound, nowIso, toCents, toCsv } from '../util'
+import { cleanWordHtml } from './utilities'
+import { sendStoredAttachment } from './files'
 import {
   SWK_COMPANY_ADDRESS_LINE1,
   SWK_COMPANY_ADDRESS_LINE2,
@@ -54,6 +58,56 @@ function mapNativeRole(u: { email?: string; role_name?: string; is_owner?: boole
   return 'ADVISOR'
 }
 
+function mapNotificationSeverity(kind: unknown): 'info' | 'warning' | 'critical' {
+  const k = String(kind || '').trim().toLowerCase()
+  if (['error', 'critical', 'sos', 'call', 'danger', 'urgent', 'alert'].includes(k)) return 'critical'
+  if (['warning', 'warn', 'approval', 'withdrawal', 'audit', 'sla', 'followup'].includes(k)) return 'warning'
+  return 'info'
+}
+
+/** Resolve all `agents.id` rows linked to a user (by employee link or matching email). */
+function agentIdsForUser(u: any): number[] {
+  const email = String(u?.email || '').trim().toLowerCase()
+  const rows = q.all<{ id: number }>(
+    `SELECT id FROM agents
+      WHERE deleted_at IS NULL
+        AND (lower(email) = ? OR employee_id IN (SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL))`,
+    email,
+    u.id,
+  )
+  return rows.map(r => Number(r.id)).filter(n => Number.isInteger(n) && n > 0)
+}
+
+function dealsForUser(u: any, full: boolean, limit = 200): any[] {
+  if (full) {
+    return q.all<any>(`SELECT * FROM jobs WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT ?`, limit)
+  }
+  const agIds = agentIdsForUser(u)
+  if (agIds.length > 0) {
+    const placeholders = agIds.map(() => '?').join(',')
+    return q.all<any>(
+      `SELECT * FROM jobs WHERE deleted_at IS NULL AND (agent_id IN (${placeholders}) OR owner_id = ? OR created_by = ?) ORDER BY updated_at DESC LIMIT ?`,
+      ...agIds,
+      u.id,
+      u.id,
+      limit,
+    )
+  }
+  return q.all<any>(
+    `SELECT * FROM jobs WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) ORDER BY updated_at DESC LIMIT ?`,
+    u.id,
+    u.id,
+    limit,
+  )
+}
+
+function canAccessDeal(d: any, u: any): boolean {
+  if (isFullAccessSwkUser(u)) return true
+  if (Number(d.owner_id) === Number(u.id) || Number(d.created_by) === Number(u.id)) return true
+  const agIds = agentIdsForUser(u)
+  return agIds.includes(Number(d.agent_id))
+}
+
 function formatNativeUser(u: any) {
   const emp = q.get<{ emp_no?: string; designation?: string; phone?: string; department_id?: number }>(
     `SELECT emp_no, designation, phone, department_id FROM employees WHERE user_id = ? AND deleted_at IS NULL LIMIT 1`,
@@ -65,7 +119,7 @@ function formatNativeUser(u: any) {
     : null
   const isOwner = isOwnerSwkUser(u)
   const role = mapNativeRole({ email: u.email, role_name: u.role_name, is_owner: isOwner })
-  const avatar = u.photo_stored ? `/api/auth/photo/${u.id}` : null
+  const avatar = u.photo_stored ? `/api/users/${u.id}/photo` : null
   return {
     id: String(u.id),
     empCode: emp?.emp_no || `SWK-${String(u.id).padStart(3, '0')}`,
@@ -97,18 +151,41 @@ function maskPhone(raw: string | null | undefined): string {
   return `${s.slice(0, 4)}••••${s.slice(-2)}`
 }
 
+/**
+ * Direct SQLite/Postgres key-value persistence on `settings` table.
+ * Unlike `setSettings()` (which intentionally ignores keys outside `SETTING_DEFAULTS`),
+ * this persists arbitrary `mobile_*` store documents durably without leaking them in `publicSettings()`.
+ */
 function readJsonStore<T>(key: string, fallback: T): T {
-  const raw = getSetting(key)
-  if (!raw) return fallback
+  const raw = q.val<string>(`SELECT value FROM settings WHERE key = ?`, key)
+  if (raw === null || raw === undefined || raw === '') return fallback
   try {
-    return typeof raw === 'string' ? (JSON.parse(raw) as T) : (raw as T)
+    const parsed = JSON.parse(raw)
+    if (typeof parsed === 'string') {
+      try {
+        return JSON.parse(parsed) as T
+      } catch {
+        return parsed as unknown as T
+      }
+    }
+    return parsed as T
   } catch {
     return fallback
   }
 }
 
 function writeJsonStore(key: string, val: unknown) {
-  setSettings({ [key]: JSON.stringify(val) })
+  q.run(
+    `INSERT INTO settings(key, value, updated_at) VALUES (?,?,?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    key,
+    JSON.stringify(val),
+    nowIso(),
+  )
+}
+
+function deleteJsonStore(key: string) {
+  q.run(`DELETE FROM settings WHERE key = ?`, key)
 }
 
 function ensureStaff(req: any) {
@@ -117,6 +194,42 @@ function ensureStaff(req: any) {
   if (u.party_id) throw new HttpError(403, 'Staff account required')
   return u
 }
+
+const SWK_WORD_TEMPLATES = [
+  {
+    id: 'tpl_noc_request',
+    title: 'Developer NOC Request Letter',
+    category: 'DLD & Transfer',
+    body: '<p>Dear Developer NOC Department,</p><p>On behalf of our client, SWK Properties L.L.C (RERA ORN 51517) kindly requests issuance of the No Objection Certificate (NOC) for the transfer of the subject Dubai property. Please find all KYC and Form F documentation attached.</p>',
+  },
+  {
+    id: 'tpl_form_f_addendum',
+    title: 'RERA Form F (MOU) Addendum',
+    category: 'Sales & Brokerage',
+    body: '<p><strong>ADDENDUM TO UNIFIED CONTRACT F (MOU)</strong></p><p>Both Seller and Buyer mutually agree to extend the DLD transfer completion date and confirm all terms under the original Form F remain in full force and effect.</p>',
+  },
+  {
+    id: 'tpl_tenancy_notice',
+    title: 'Tenancy Renewal & Ejari Notice',
+    category: 'Leasing & Ejari',
+    body: '<p>Dear Tenant,</p><p>Pursuant to Dubai Law No. 33 of 2008 and RERA Rental Index guidelines, please find enclosed your upcoming tenancy renewal notice and cheque schedule for Ejari registration.</p>',
+  },
+  {
+    id: 'tpl_official_letter',
+    title: 'SWK Official Client Letter',
+    category: 'Corporate',
+    body: '<p>Dear Valued Client,</p><p>Thank you for choosing SWK Properties L.L.C (Al Saqr Business Tower, Sheikh Zayed Road, Dubai). Please let us know how our advisory team can assist you further.</p>',
+  },
+]
+
+const UAE_LIVE_BANKS = [
+  { id: 'enbd', name: 'Emirates NBD', fixed3YrPct: 3.99, fixed5YrPct: 4.19, variableSpreadPct: 1.35, maxLtvResidentPct: 80, maxLtvNonResPct: 60 },
+  { id: 'fab', name: 'First Abu Dhabi Bank (FAB)', fixed3YrPct: 3.94, fixed5YrPct: 4.15, variableSpreadPct: 1.30, maxLtvResidentPct: 80, maxLtvNonResPct: 60 },
+  { id: 'adcb', name: 'ADCB', fixed3YrPct: 4.09, fixed5YrPct: 4.25, variableSpreadPct: 1.40, maxLtvResidentPct: 80, maxLtvNonResPct: 60 },
+  { id: 'dib', name: 'Dubai Islamic Bank (DIB)', fixed3YrPct: 3.99, fixed5YrPct: 4.20, variableSpreadPct: 1.39, maxLtvResidentPct: 80, maxLtvNonResPct: 60 },
+  { id: 'mashreq', name: 'Mashreq Bank', fixed3YrPct: 4.05, fixed5YrPct: 4.24, variableSpreadPct: 1.45, maxLtvResidentPct: 80, maxLtvNonResPct: 65 },
+  { id: 'adib', name: 'ADIB (Islamic Home Finance)', fixed3YrPct: 4.14, fixed5YrPct: 4.29, variableSpreadPct: 1.49, maxLtvResidentPct: 80, maxLtvNonResPct: 50 },
+]
 
 export default async function mobileV1Routes(app: FastifyInstance) {
   /* ------------------------------------------------------------------ Auth */
@@ -176,15 +289,12 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const u = ensureStaff(req)
     const full = isFullAccessSwkUser(u)
     const today = dubaiToday()
-    const myEmpId = q.val<number>(`SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL LIMIT 1`, u.id)
+    const myAgIds = agentIdsForUser(u)
 
-    const deals = full
-      ? q.all<any>(`SELECT * FROM jobs WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT 300`)
-      : q.all<any>(`SELECT * FROM jobs WHERE deleted_at IS NULL AND (agent_id = ? OR owner_id = ? OR created_by = ?) ORDER BY updated_at DESC LIMIT 200`, u.id, u.id, u.id)
-
+    const deals = dealsForUser(u, full, 300)
     const activeDeals = deals.filter(d => !['Cancelled', 'Lost'].includes(String(d.job_status || '')))
-    const loanBookAed = activeDeals.reduce((s, d) => s + Number(d.deal_value || d.total_revenue || 0), 0)
-    const expectedDsaAed = activeDeals.reduce((s, d) => s + Number(d.commission_amount || d.profit || 0), 0)
+    const loanBookAed = activeDeals.reduce((s, d) => s + fromCents(d.deal_value || d.total_revenue || 0), 0)
+    const expectedDsaAed = activeDeals.reduce((s, d) => s + fromCents(d.commission_amount || d.profit || 0), 0)
 
     const stageCounts = PIPELINE_12_STAGES.map(st => {
       const matching = activeDeals.filter(d => resolveStage12Code(d.stage_12, d.operational_status, d.job_status) === st.code)
@@ -194,7 +304,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         label: st.label,
         shortLabel: st.shortLabel,
         count: matching.length,
-        loanVolumeAed: matching.reduce((s, d) => s + Number(d.deal_value || 0), 0),
+        loanVolumeAed: matching.reduce((s, d) => s + fromCents(d.deal_value || 0), 0),
         accentHex: st.color,
       }
     })
@@ -249,7 +359,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         userId: uid,
         name: su.name || su.email,
         designation: emp?.designation || su.designation || 'Property Advisor',
-        avatarUrl: su.photo_stored ? `/api/auth/photo/${su.id}` : null,
+        avatarUrl: su.photo_stored ? `/api/users/${su.id}/photo` : null,
         initials: initialsOf(su.name || su.email),
         openCount: uTasks.filter(t => t.status !== 'Done').length,
         criticalCount: uTasks.filter(t => t.status !== 'Done' && (t.priority === 'Critical' || t.due_date < today)).length,
@@ -259,7 +369,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     })
 
     const activeFieldVisitsCount = q.val<number>(
-      `SELECT COUNT(*) FROM field_sessions WHERE deleted_at IS NULL AND status IN ('Active', 'ACTIVE', 'SOS')`,
+      `SELECT COUNT(*) FROM field_sessions WHERE deleted_at IS NULL AND status IN ('Active', 'ACTIVE', 'Active (On Duty)', 'SOS', 'SOS Emergency Active')`,
     ) ?? 0
 
     const pendingApprovals = listUnifiedApprovals(u).filter(a => a.status === 'PENDING' || a.status === 'OWNER_1_APPROVED')
@@ -269,20 +379,33 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       u.id,
     ).map(n => ({
       id: String(n.id),
-      severity: (n.kind === 'error' || n.kind === 'critical' ? 'critical' : n.kind === 'warning' ? 'warning' : 'info') as 'info' | 'warning' | 'critical',
-      title: String(n.title || 'Alert'),
+      severity: mapNotificationSeverity(n.kind),
+      title: String(n.title || 'SWK Alert'),
       body: String(n.body || ''),
       href: String(n.link || '/home'),
       is_read: Boolean(n.read_at),
       created_at: String(n.created_at || nowIso()),
     }))
 
-    const upcomingViewings = q.all<any>(
-      full
-        ? `SELECT id, viewing_no, property_title, scheduled_at, meeting_point, status FROM viewings WHERE deleted_at IS NULL AND scheduled_at >= ? ORDER BY scheduled_at ASC LIMIT 12`
-        : `SELECT id, viewing_no, property_title, scheduled_at, meeting_point, status FROM viewings WHERE deleted_at IS NULL AND scheduled_at >= ? AND (agent_id = ? OR created_by = ?) ORDER BY scheduled_at ASC LIMIT 12`,
-      ...(full ? [today] : [today, myEmpId ?? u.id, u.id]),
-    ).map(v => ({
+    const upcomingViewingsRows = full
+      ? q.all<any>(
+          `SELECT id, viewing_no, property_title, scheduled_at, meeting_point, status FROM viewings WHERE deleted_at IS NULL AND scheduled_at >= ? ORDER BY scheduled_at ASC LIMIT 12`,
+          today,
+        )
+      : myAgIds.length > 0
+        ? q.all<any>(
+            `SELECT id, viewing_no, property_title, scheduled_at, meeting_point, status FROM viewings WHERE deleted_at IS NULL AND scheduled_at >= ? AND (agent_id IN (${myAgIds.map(() => '?').join(',')}) OR created_by = ?) ORDER BY scheduled_at ASC LIMIT 12`,
+            today,
+            ...myAgIds,
+            u.id,
+          )
+        : q.all<any>(
+            `SELECT id, viewing_no, property_title, scheduled_at, meeting_point, status FROM viewings WHERE deleted_at IS NULL AND scheduled_at >= ? AND created_by = ? ORDER BY scheduled_at ASC LIMIT 12`,
+            today,
+            u.id,
+          )
+
+    const upcomingViewings = upcomingViewingsRows.map(v => ({
       id: `v-${v.id}`,
       title: String(v.property_title || v.viewing_no || `Property Viewing #${v.id}`).slice(0, 80),
       starts_at: String(v.scheduled_at || nowIso()),
@@ -315,7 +438,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         contactName: l.contact_name || l.company || 'Client',
         phoneDisplay: isRestrictedStaffUser(u) ? maskPhone(l.phone) : String(l.phone || '—'),
         sourceChannel: l.source || 'Direct',
-        propertyPriceAed: Number(l.est_value || 0),
+        propertyPriceAed: fromCents(l.est_value || 0),
         status: l.status || 'New',
         receivedDateDubai: String(l.created_at || today).slice(0, 10),
       })),
@@ -337,8 +460,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const party = d.client_id ? q.get<any>(`SELECT name, phone, email FROM parties WHERE id = ?`, d.client_id) : null
     const prop = d.property_id ? q.get<any>(`SELECT title, project_name, community_ref, developer_ref FROM properties WHERE id = ?`, d.property_id) : null
     const stageCode = resolveStage12Code(d.stage_12, d.operational_status, d.job_status)
-    const price = Number(d.deal_value || d.total_revenue || 0)
-    const comm = Number(d.commission_amount || d.profit || 0)
+    const price = fromCents(d.deal_value || d.total_revenue || 0)
+    const comm = fromCents(d.commission_amount || d.profit || 0)
     return {
       id: String(d.id),
       case_code: d.job_no || `SWK-DEAL-${d.id}`,
@@ -372,9 +495,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   app.get('/api/v1/pipeline/cases', async (req) => {
     const u = ensureStaff(req)
     const full = isFullAccessSwkUser(u)
-    const rows = full
-      ? q.all<any>(`SELECT * FROM jobs WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT 200`)
-      : q.all<any>(`SELECT * FROM jobs WHERE deleted_at IS NULL AND (agent_id = ? OR owner_id = ? OR created_by = ?) ORDER BY updated_at DESC LIMIT 150`, u.id, u.id, u.id)
+    const rows = dealsForUser(u, full, 200)
     return { cases: rows.map(r => mapDealToCase(r, u)), stages: PIPELINE_12_STAGES }
   })
 
@@ -384,28 +505,33 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     if (!Number.isFinite(id)) throw bad('Invalid deal ID')
     const d = q.get<any>(`SELECT * FROM jobs WHERE id = ? AND deleted_at IS NULL`, id)
     if (!d) throw new HttpError(404, 'Deal not found')
-    if (!isFullAccessSwkUser(u) && Number(d.agent_id) !== u.id && Number(d.owner_id) !== u.id && Number(d.created_by) !== u.id) {
+    if (!canAccessDeal(d, u)) {
       throw new HttpError(403, 'Not assigned to this deal')
     }
-    return { case: mapDealToCase(d, u) }
+    const mapped = mapDealToCase(d, u)
+    return { case: mapped, mortgageCase: mapped }
   })
 
   app.post('/api/v1/pipeline/cases/:id/advance', async (req) => {
     const u = ensureStaff(req)
     const id = Number((req.params as any).id)
+    if (!Number.isFinite(id)) throw bad('Invalid deal ID')
     const b = z.object({
       toStage: z.string().min(2).max(40).optional(),
       stageCode: z.string().min(2).max(40).optional(),
+      nextStage: z.string().min(2).max(40).optional(),
       evidence: z.string().max(1000).optional(),
+      evidenceNote: z.string().max(1000).optional(),
     }).parse(req.body || {})
     const d = q.get<any>(`SELECT * FROM jobs WHERE id = ? AND deleted_at IS NULL`, id)
     if (!d) throw new HttpError(404, 'Deal not found')
-    if (!isFullAccessSwkUser(u) && Number(d.agent_id) !== u.id && Number(d.owner_id) !== u.id && Number(d.created_by) !== u.id) {
+    if (!canAccessDeal(d, u)) {
       throw new HttpError(403, 'Not assigned to this deal')
     }
-    const target = b.toStage || b.stageCode || resolveStage12Code(d.stage_12, d.operational_status, d.job_status)
+    const target = b.nextStage || b.toStage || b.stageCode || resolveStage12Code(d.stage_12, d.operational_status, d.job_status)
     const legacy = legacyStageFor12(target)
-    const nextNotes = b.evidence ? `${d.notes ? d.notes + '\n' : ''}[${dubaiToday()} · ${u.name}] ${target}: ${b.evidence}` : d.notes
+    const noteText = b.evidenceNote || b.evidence || ''
+    const nextNotes = noteText ? `${d.notes ? d.notes + '\n' : ''}[${dubaiToday()} · ${u.name}] ${target}: ${noteText}` : d.notes
     q.run(
       `UPDATE jobs SET stage_12 = ?, operational_status = ?, notes = ?, updated_at = ? WHERE id = ?`,
       target,
@@ -415,7 +541,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       id,
     )
     const updated = q.get<any>(`SELECT * FROM jobs WHERE id = ?`, id)
-    return { ok: true, case: mapDealToCase(updated, u) }
+    const mapped = mapDealToCase(updated, u)
+    return { ok: true, case: mapped, mortgageCase: mapped }
   })
 
   /* ------------------------------------------------------------------ CRM Leads */
@@ -435,7 +562,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       contact_phone_masked: maskPhone(l.phone),
       source_channel: l.source || 'Direct',
       status: l.status || 'New',
-      property_price_aed: Number(l.est_value || 0),
+      property_price_aed: fromCents(l.est_value || 0),
       received_date_dubai: String(l.created_at || today).slice(0, 10),
       assigned_to: l.owner_id ? String(l.owner_id) : null,
       created_at: String(l.created_at || nowIso()),
@@ -467,7 +594,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       b.contactEmail.trim(),
       b.sourceChannel,
       'New',
-      b.propertyPriceAed,
+      toCents(b.propertyPriceAed),
       u.id,
       b.notes,
       u.id,
@@ -627,9 +754,26 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   /* ------------------------------------------------------------------ Inside Chat */
 
+  function canAccessChannel(channel: string, u: any, threadId?: number): boolean {
+    if (channel.startsWith('dm:')) {
+      return channel.split(':').slice(1).includes(String(u.id))
+    }
+    if (threadId) {
+      const th = q.get<{ kind?: string }>(`SELECT kind FROM chat_threads WHERE id = ?`, threadId)
+      if (th?.kind === 'dm') {
+        const member = q.val<number>(`SELECT 1 FROM chat_members WHERE thread_id = ? AND user_id = ?`, threadId, u.id)
+        return Boolean(member)
+      }
+    }
+    return true
+  }
+
   function ensureThreadForChannel(channel: string, creatorId: number): number {
     const existing = q.get<{ id: number }>(`SELECT id FROM chat_threads WHERE title = ? LIMIT 1`, channel)
-    if (existing) return existing.id
+    if (existing) {
+      q.run(`INSERT INTO chat_members (thread_id, user_id, last_read_id) VALUES (?,?,0) ON CONFLICT (thread_id, user_id) DO NOTHING`, existing.id, creatorId)
+      return existing.id
+    }
     const kind = channel.startsWith('dm:') ? 'dm' : 'channel'
     const id = q.insert(
       `INSERT INTO chat_threads (title, kind, created_by, created_at) VALUES (?,?,?,?)`,
@@ -639,6 +783,14 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       nowIso(),
     )
     q.run(`INSERT INTO chat_members (thread_id, user_id, last_read_id) VALUES (?,?,0) ON CONFLICT (thread_id, user_id) DO NOTHING`, id, creatorId)
+    if (channel.startsWith('dm:')) {
+      for (const pid of channel.split(':').slice(1)) {
+        const n = Number(pid)
+        if (Number.isInteger(n) && n > 0) {
+          q.run(`INSERT INTO chat_members (thread_id, user_id, last_read_id) VALUES (?,?,0) ON CONFLICT (thread_id, user_id) DO NOTHING`, id, n)
+        }
+      }
+    }
     return id
   }
 
@@ -658,6 +810,25 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     return { body: raw, metadata: null, message_kind: 'TEXT' }
   }
 
+  function toggleReactionOnMessage(mid: number, emoji: string, u: any) {
+    const row = q.get<any>(`SELECT m.*, t.title AS thread_title, t.kind AS thread_kind FROM chat_messages m JOIN chat_threads t ON t.id = m.thread_id WHERE m.id = ?`, mid)
+    if (!row) throw notFound('Message not found')
+    const ch = String(row.thread_title || '')
+    if (!canAccessChannel(ch, u, Number(row.thread_id))) {
+      throw new HttpError(403, 'Not a participant in this conversation')
+    }
+    const dec = decodeChatBody(String(row.body || ''))
+    const reactions: Record<string, string[]> = { ...(dec.metadata?.reactions || {}) }
+    const cur = new Set<string>(reactions[emoji] || [])
+    if (cur.has(String(u.id))) cur.delete(String(u.id))
+    else cur.add(String(u.id))
+    if (cur.size) reactions[emoji] = [...cur]
+    else delete reactions[emoji]
+    const encoded = `__SWK_V1__:${JSON.stringify({ body: dec.body, message_kind: dec.message_kind, metadata: { ...(dec.metadata || {}), reactions } })}`
+    q.run(`UPDATE chat_messages SET body = ? WHERE id = ?`, encoded, mid)
+    return reactions
+  }
+
   app.get('/api/v1/chat', async (req) => {
     const u = ensureStaff(req)
     const query = req.query as Record<string, string | undefined>
@@ -667,11 +838,12 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     )
 
     if (query.summary === '1') {
-      const threads = q.all<{ id: number; title: string }>(`SELECT id, title FROM chat_threads WHERE title IS NOT NULL`)
+      const threads = q.all<{ id: number; title: string; kind: string }>(`SELECT id, title, kind FROM chat_threads WHERE title IS NOT NULL`)
       const channels: Record<string, any> = {}
       const stateMap = readJsonStore<Record<string, any>>(`mobile_chat_state_${u.id}`, {})
+      let totalUnread = 0
       for (const th of threads) {
-        if (th.title.startsWith('dm:') && !th.title.split(':').slice(1).includes(String(u.id))) continue
+        if (!canAccessChannel(th.title, u, th.id)) continue
         const last = q.get<any>(`SELECT * FROM chat_messages WHERE thread_id = ? ORDER BY id DESC LIMIT 1`, th.id)
         if (!last) continue
         const cnt = q.val<number>(`SELECT COUNT(*) FROM chat_messages WHERE thread_id = ?`, th.id) ?? 0
@@ -681,6 +853,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         const unread = readAt
           ? (q.val<number>(`SELECT COUNT(*) FROM chat_messages WHERE thread_id = ? AND user_id <> ? AND created_at > ?`, th.id, u.id, readAt) ?? 0)
           : (Number(last.user_id) !== u.id ? 1 : 0)
+        const muted = Boolean(stateMap[th.title]?.muted)
+        if (!muted) totalUnread += unread
         channels[th.title] = {
           id: String(last.id),
           sender_id: String(last.user_id),
@@ -690,21 +864,23 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           created_at: last.created_at,
           count: cnt,
           unread,
-          muted: Boolean(stateMap[th.title]?.muted),
+          muted,
         }
       }
-      return { channels }
+      return { channels, totalUnread }
     }
 
     const channel = String(query.channel || 'general').trim()
-    if (channel.startsWith('dm:') && !channel.split(':').slice(1).includes(String(u.id))) {
+    const th = q.get<{ id: number; kind: string }>(`SELECT id, kind FROM chat_threads WHERE title = ? LIMIT 1`, channel)
+    if (!canAccessChannel(channel, u, th?.id)) {
       throw new HttpError(403, 'Not a participant in this direct message')
     }
-    const th = q.get<{ id: number }>(`SELECT id FROM chat_threads WHERE title = ? LIMIT 1`, channel)
     const rows = th
       ? q.all<any>(`SELECT * FROM chat_messages WHERE thread_id = ? ORDER BY id ASC LIMIT 200`, th.id)
       : []
     const stateMap = readJsonStore<Record<string, any>>(`mobile_chat_state_${u.id}`, {})
+    const calls = readJsonStore<any[]>('mobile_calls_v1', [])
+    const activeCall = calls.find(c => (c.status === 'ringing' || c.status === 'accepted') && c.group?.channel === channel) || null
     return {
       messages: rows.map(r => {
         const decoded = decodeChatBody(String(r.body || ''))
@@ -723,7 +899,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       }),
       muted: Boolean(stateMap[channel]?.muted),
       typing: [],
-      activeCall: null,
+      activeCall,
     }
   })
 
@@ -739,31 +915,34 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       emoji: z.string().max(20).optional(),
     }).parse(req.body || {})
 
-    if (b.channel.startsWith('dm:') && !b.channel.split(':').slice(1).includes(String(u.id))) {
+    if (!canAccessChannel(b.channel, u)) {
       throw new HttpError(403, 'Not a participant in this direct message')
     }
 
     if (b.action === 'react' && b.messageId && b.emoji) {
       const mid = Number(b.messageId)
-      const row = q.get<any>(`SELECT * FROM chat_messages WHERE id = ?`, mid)
-      if (row) {
-        const dec = decodeChatBody(String(row.body || ''))
-        const reactions: Record<string, string[]> = { ...(dec.metadata?.reactions || {}) }
-        const cur = new Set<string>(reactions[b.emoji] || [])
-        if (cur.has(String(u.id))) cur.delete(String(u.id))
-        else cur.add(String(u.id))
-        if (cur.size) reactions[b.emoji] = [...cur]
-        else delete reactions[b.emoji]
-        const encoded = `__SWK_V1__:${JSON.stringify({ body: dec.body, message_kind: dec.message_kind, metadata: { ...(dec.metadata || {}), reactions } })}`
-        q.run(`UPDATE chat_messages SET body = ? WHERE id = ?`, encoded, mid)
-      }
-      return { ok: true }
+      if (!Number.isFinite(mid)) throw bad('Invalid messageId')
+      const reactions = toggleReactionOnMessage(mid, b.emoji, u)
+      return { ok: true, reactions }
     }
 
     const threadId = ensureThreadForChannel(b.channel, u.id)
     const now = nowIso()
-    const stored = b.metadata || b.messageKind !== 'TEXT'
-      ? `__SWK_V1__:${JSON.stringify({ body: b.body, message_kind: b.messageKind, metadata: b.metadata ?? null })}`
+    const normalizedMeta = b.metadata
+      ? {
+          ...b.metadata,
+          ...(Array.isArray(b.metadata.attachments)
+            ? {
+                attachments: b.metadata.attachments.map((att: any) => ({
+                  ...att,
+                  downloadUrl: att.downloadUrl || att.url || (att.id ? `/api/v1/attachments/${encodeURIComponent(String(att.id))}/download` : undefined),
+                })),
+              }
+            : {}),
+        }
+      : null
+    const stored = normalizedMeta || b.messageKind !== 'TEXT'
+      ? `__SWK_V1__:${JSON.stringify({ body: b.body, message_kind: b.messageKind, metadata: normalizedMeta })}`
       : b.body
     const id = q.insert(
       `INSERT INTO chat_messages (thread_id, user_id, body, created_at) VALUES (?,?,?,?)`,
@@ -783,9 +962,21 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         message_kind: b.messageKind,
         body: b.body,
         created_at: now,
-        metadata: b.metadata ?? null,
+        metadata: normalizedMeta,
       },
     }
+  })
+
+  app.patch('/api/v1/chat', async (req) => {
+    const u = ensureStaff(req)
+    const b = z.object({
+      messageId: z.union([z.string(), z.number()]),
+      emoji: z.string().min(1).max(20),
+    }).parse(req.body || {})
+    const mid = Number(b.messageId)
+    if (!Number.isFinite(mid)) throw bad('Invalid messageId')
+    const reactions = toggleReactionOnMessage(mid, b.emoji, u)
+    return { ok: true, reactions }
   })
 
   app.post('/api/v1/chat/state', async (req) => {
@@ -793,13 +984,18 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const b = z.object({
       channel: z.string().min(1).max(120),
       read: z.boolean().optional(),
+      delivered: z.boolean().optional(),
       muted: z.boolean().optional(),
       typing: z.boolean().optional(),
     }).parse(req.body || {})
+    if (!canAccessChannel(b.channel, u)) {
+      throw new HttpError(403, 'Not a participant in this channel')
+    }
     const key = `mobile_chat_state_${u.id}`
     const map = readJsonStore<Record<string, any>>(key, {})
     const cur = map[b.channel] || {}
     if (b.read) cur.readAt = nowIso()
+    if (b.delivered) cur.deliveredAt = nowIso()
     if (typeof b.muted === 'boolean') cur.muted = b.muted
     map[b.channel] = cur
     writeJsonStore(key, map)
@@ -808,16 +1004,30 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   /* ------------------------------------------------------------------ Calls (Signaling & VoIP Token) */
 
+  function isCallParticipant(call: any, u: any): boolean {
+    if (!call) return false
+    if (isFullAccessSwkUser(u)) return true
+    const uid = String(u.id)
+    if (call.callerId === uid || call.calleeId === uid) return true
+    if (call.group?.invitees?.some((i: any) => String(i.id) === uid)) return true
+    if (call.group?.joined?.includes(uid)) return true
+    if (call.group?.channel && !String(call.group.channel).startsWith('dm:')) return true
+    return false
+  }
+
   app.get('/api/v1/calls', async (req) => {
     const u = ensureStaff(req)
     const id = (req.query as any)?.id as string | undefined
     const calls = readJsonStore<any[]>('mobile_calls_v1', [])
     if (id) {
       const found = calls.find(c => c.id === id) || null
+      if (found && !isCallParticipant(found, u)) {
+        throw new HttpError(403, 'Not a participant in this call')
+      }
       return { call: found, livekit: null, iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
     }
     const ringing = calls.find(
-      c => c.status === 'ringing' && (c.calleeId === String(u.id) || c.group?.invitees?.some((i: any) => i.id === String(u.id))),
+      c => c.status === 'ringing' && (c.calleeId === String(u.id) || c.group?.invitees?.some((i: any) => String(i.id) === String(u.id))),
     ) || null
     return { call: ringing }
   })
@@ -825,9 +1035,12 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   app.post('/api/v1/calls', async (req) => {
     const u = ensureStaff(req)
     const b = z.object({
-      action: z.enum(['start', 'answer', 'decline', 'end', 'cancel', 'invite']).default('start'),
+      action: z.enum(['start', 'answer', 'accept', 'decline', 'end', 'cancel', 'timeout', 'invite']).default('start'),
       callId: z.string().max(80).optional(),
       calleeId: z.string().max(40).optional(),
+      inviteeId: z.string().max(40).optional(),
+      inviteeIds: z.array(z.string().max(40)).optional(),
+      userIds: z.array(z.string().max(40)).optional(),
       channel: z.string().max(120).optional(),
       video: z.boolean().optional().default(false),
     }).parse(req.body || {})
@@ -835,6 +1048,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const calls = readJsonStore<any[]>('mobile_calls_v1', []).slice(-40)
     if (b.action === 'start') {
       const callee = b.calleeId ? loadUser(Number(b.calleeId)) : null
+      const initialInvitees = [...(b.userIds ?? []), ...(b.inviteeIds ?? [])].map(uid => {
+        const person = loadUser(Number(uid))
+        return { id: String(uid), name: person?.name || `Staff #${uid}` }
+      })
       const call = {
         id: `call_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
         roomId: `swk-room-${crypto.randomBytes(4).toString('hex')}`,
@@ -842,10 +1059,12 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         callerId: String(u.id),
         callerName: u.name || u.email,
         calleeId: b.calleeId || '',
-        calleeName: callee?.name || (b.channel ? `#${b.channel}` : 'SWK Team'),
+        calleeName: callee?.name || (b.channel ? `#${b.channel}` : initialInvitees.length ? `Group (${initialInvitees.length + 1})` : 'SWK Team'),
         status: 'ringing',
         createdAt: nowIso(),
-        ...(b.channel ? { group: { channel: b.channel, title: `#${b.channel}`, invitees: [], joined: [String(u.id)], declined: [] } } : {}),
+        ...(b.channel || initialInvitees.length
+          ? { group: { channel: b.channel || '', title: b.channel ? `#${b.channel}` : 'Group call', invitees: initialInvitees, joined: [String(u.id)], declined: [] } }
+          : {}),
       }
       calls.push(call)
       writeJsonStore('mobile_calls_v1', calls)
@@ -853,24 +1072,70 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     }
 
     const idx = calls.findIndex(c => c.id === b.callId)
-    if (idx !== -1) {
-      const nextStatus = b.action === 'answer' ? 'accepted' : b.action === 'decline' ? 'declined' : b.action === 'cancel' ? 'cancelled' : 'ended'
-      calls[idx] = {
-        ...calls[idx],
-        status: nextStatus,
-        ...(nextStatus === 'accepted' ? { answeredAt: nowIso() } : {}),
-        ...(nextStatus !== 'accepted' ? { endedAt: nowIso() } : {}),
+    if (idx === -1) return { ok: true, call: null }
+    const target = calls[idx]
+    if (!isCallParticipant(target, u)) {
+      throw new HttpError(403, 'Not a participant in this call')
+    }
+
+    if (b.action === 'invite') {
+      const idsToAdd = [
+        ...(b.inviteeId ? [b.inviteeId] : []),
+        ...(b.calleeId ? [b.calleeId] : []),
+        ...(b.inviteeIds || []),
+        ...(b.userIds || []),
+      ]
+      const group = target.group || { channel: target.id, title: target.calleeName || 'Group Call', invitees: [], joined: [target.callerId], declined: [] }
+      const existingIds = new Set((group.invitees || []).map((i: any) => String(i.id)))
+      for (const rawInv of idsToAdd) {
+        if (!rawInv || existingIds.has(String(rawInv))) continue
+        const invUser = loadUser(Number(rawInv))
+        group.invitees.push({ id: String(rawInv), name: invUser?.name || `Staff #${rawInv}` })
+        existingIds.add(String(rawInv))
       }
+      calls[idx] = { ...target, group }
       writeJsonStore('mobile_calls_v1', calls)
       return { ok: true, call: calls[idx] }
     }
-    return { ok: true, call: null }
+
+    const nextStatus =
+      b.action === 'answer' || b.action === 'accept'
+        ? 'accepted'
+        : b.action === 'decline'
+          ? 'declined'
+          : b.action === 'cancel'
+            ? 'cancelled'
+            : b.action === 'timeout'
+              ? 'missed'
+              : 'ended'
+    const updatedGroup = target.group
+      ? {
+          ...target.group,
+          joined: nextStatus === 'accepted' ? Array.from(new Set([...(target.group.joined || []), String(u.id)])) : (target.group.joined || []),
+          declined: nextStatus === 'declined' ? Array.from(new Set([...(target.group.declined || []), String(u.id)])) : (target.group.declined || []),
+        }
+      : undefined
+    calls[idx] = {
+      ...target,
+      status: nextStatus,
+      ...(updatedGroup ? { group: updatedGroup } : {}),
+      ...(nextStatus === 'accepted' ? { answeredAt: nowIso() } : {}),
+      ...(nextStatus !== 'accepted' ? { endedAt: nowIso() } : {}),
+    }
+    writeJsonStore('mobile_calls_v1', calls)
+    return { ok: true, call: calls[idx] }
   })
 
   app.post('/api/v1/calls/voip-token', async (req) => {
     const u = ensureStaff(req)
     const b = z.object({ token: z.string().min(4).max(500), platform: z.string().max(40).optional() }).parse(req.body || {})
     writeJsonStore(`mobile_voip_token_${u.id}`, { token: b.token, platform: b.platform || 'unknown', updatedAt: nowIso() })
+    return { ok: true }
+  })
+
+  app.delete('/api/v1/calls/voip-token', async (req) => {
+    const u = ensureStaff(req)
+    deleteJsonStore(`mobile_voip_token_${u.id}`)
     return { ok: true }
   })
 
@@ -889,7 +1154,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         approval_mode: '1_OF_2' as const,
         title: `Expense ${ex.expense_no || '#' + ex.id} · ${ex.category || 'Office'}`,
         summary: ex.description || ex.notes || 'Expense claim awaiting sign-off',
-        amount_aed: Number(ex.amount || 0),
+        amount_aed: fromCents(ex.amount || 0),
         requested_by: String(ex.created_by || ''),
         reference_table: 'expenses',
         status: ex.status === 'Approved' || ex.status === 'Paid' ? 'APPROVED' : ex.status === 'Rejected' ? 'REJECTED' : 'PENDING',
@@ -904,16 +1169,25 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       ? q.all<any>(`SELECT * FROM deal_withdrawals WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 40`)
       : q.all<any>(`SELECT * FROM deal_withdrawals WHERE deleted_at IS NULL AND requested_by = ? ORDER BY created_at DESC LIMIT 20`, u.id)
     for (const w of withdrawals) {
+      const rawStatus = String(w.status || '')
+      const normStatus =
+        rawStatus === 'Approved by Owner' || rawStatus === 'Owner Approved' || rawStatus === 'Settled' || rawStatus === 'Refund Completed'
+          ? 'APPROVED'
+          : rawStatus.startsWith('Rejected')
+            ? 'REJECTED'
+            : rawStatus === 'Manager Reviewed' || rawStatus.includes('Pending Owner')
+              ? 'OWNER_1_APPROVED'
+              : 'PENDING'
       list.push({
         id: `wd:${w.id}`,
         approval_kind: 'WITHDRAWAL',
         approval_mode: '2_OF_2' as const,
         title: `Withdrawal ${w.withdrawal_no || '#' + w.id} (${w.department_division || 'Deal'})`,
         summary: w.situation_and_reason || 'Deal withdrawal & refund review',
-        amount_aed: Number(w.refundable_amount_to_client || w.amount_paid_by_client || 0),
+        amount_aed: fromCents(w.refundable_amount_to_client || w.amount_paid_by_client || 0),
         requested_by: String(w.requested_by || ''),
         reference_table: 'deal_withdrawals',
-        status: w.status === 'Owner Approved' || w.status === 'Settled' ? 'APPROVED' : w.status === 'Rejected' ? 'REJECTED' : w.status === 'Manager Reviewed' ? 'OWNER_1_APPROVED' : 'PENDING',
+        status: normStatus,
         approver_1_id: w.manager_reviewed_by ? String(w.manager_reviewed_by) : null,
         approver_1_note: null,
         rejection_note: null,
@@ -934,16 +1208,25 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     if (!isFullAccessSwkUser(u)) throw new HttpError(403, 'Owner or Manager approval required')
     const rawId = decodeURIComponent(String((req.params as any).id || ''))
     const b = z.object({
-      decision: z.enum(['APPROVE', 'REJECT', 'approve', 'reject']),
+      decision: z.string().min(4).max(20),
       note: z.string().max(1000).optional().default(''),
     }).parse(req.body || {})
-    const approve = b.decision.toUpperCase() === 'APPROVE'
+    const normDec = b.decision.trim().toUpperCase()
+    if (!['APPROVE', 'APPROVED', 'REJECT', 'REJECTED'].includes(normDec)) {
+      throw bad('decision must be APPROVE or REJECT')
+    }
+    const approve = normDec.startsWith('APPROV')
     const [kind, numStr] = rawId.split(':')
     const recId = Number(numStr)
     if (!Number.isFinite(recId)) throw bad('Invalid approval ID')
     const now = nowIso()
 
     if (kind === 'exp') {
+      const existing = q.get<any>(`SELECT id, created_by FROM expenses WHERE id = ? AND deleted_at IS NULL`, recId)
+      if (!existing) throw notFound('Expense not found')
+      if (!isOwnerSwkUser(u) && Number(existing.created_by) === Number(u.id)) {
+        throw new HttpError(403, 'You cannot approve your own expense claim')
+      }
       q.run(
         `UPDATE expenses SET status = ?, approver_id = ?, notes = COALESCE(notes, '') || ?, updated_at = ? WHERE id = ?`,
         approve ? 'Approved' : 'Rejected',
@@ -953,7 +1236,14 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         recId,
       )
     } else if (kind === 'wd') {
-      const nextStatus = approve ? (isOwnerSwkUser(u) ? 'Owner Approved' : 'Manager Reviewed') : 'Rejected'
+      const existing = q.get<any>(`SELECT id, requested_by FROM deal_withdrawals WHERE id = ? AND deleted_at IS NULL`, recId)
+      if (!existing) throw notFound('Withdrawal not found')
+      if (!isOwnerSwkUser(u) && Number(existing.requested_by) === Number(u.id)) {
+        throw new HttpError(403, 'You cannot approve your own withdrawal request')
+      }
+      const nextStatus = approve
+        ? (isOwnerSwkUser(u) ? 'Approved by Owner' : 'Pending Owner (Shabib Siraj) Approval')
+        : 'Rejected'
       q.run(
         `UPDATE deal_withdrawals SET status = ?, ${isOwnerSwkUser(u) ? 'owner_approved_by = ?, owner_approved_at = ?' : 'manager_reviewed_by = ?, manager_reviewed_at = ?'}, updated_at = ? WHERE id = ?`,
         nextStatus,
@@ -998,12 +1288,28 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   app.post('/api/v1/attendance/checkin', async (req) => {
     const u = ensureStaff(req)
     const b = z.object({
-      eventKind: z.enum(['CHECK_IN', 'CHECK_OUT']).optional().default('CHECK_IN'),
+      eventKind: z.enum(['CHECK_IN', 'CHECK_OUT']).optional(),
+      action: z.enum(['checkin', 'checkout', 'daily_close']).optional(),
       qrToken: z.string().max(400).optional(),
       wifiSsid: z.string().max(120).optional(),
       dailyReport: z.string().max(4000).optional(),
+      summaryToday: z.string().max(2000).optional(),
+      planTomorrow: z.string().max(2000).optional(),
+      callsMade: z.coerce.number().int().min(0).optional(),
+      enquiriesLogged: z.coerce.number().int().min(0).optional(),
+      casesProgressed: z.coerce.number().int().min(0).optional(),
       note: z.string().max(1000).optional(),
     }).parse(req.body || {})
+    const isCheckout = b.eventKind === 'CHECK_OUT' || b.action === 'checkout' || b.action === 'daily_close'
+    const eodParts = [
+      b.dailyReport,
+      b.callsMade !== undefined || b.enquiriesLogged !== undefined || b.casesProgressed !== undefined
+        ? `Calls: ${b.callsMade ?? 0} · Leads: ${b.enquiriesLogged ?? 0} · Deals: ${b.casesProgressed ?? 0}`
+        : '',
+      b.summaryToday ? `Today: ${b.summaryToday}` : '',
+      b.planTomorrow ? `Tomorrow: ${b.planTomorrow}` : '',
+    ].filter(Boolean)
+    const compiledEod = eodParts.join(' | ')
     const today = dubaiToday()
     const time = dubaiTimeStr()
     const now = nowIso()
@@ -1022,11 +1328,11 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       )
     }
     const existing = q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, today)
-    if (b.eventKind === 'CHECK_OUT') {
+    if (isCheckout) {
       if (existing) {
-        q.run(`UPDATE attendance SET check_out = ?, note = COALESCE(note, '') || ?, daily_report_verified = 1, updated_at = ? WHERE id = ?`, time, b.dailyReport ? `\nEOD: ${b.dailyReport}` : '', now, existing.id)
+        q.run(`UPDATE attendance SET check_out = ?, note = COALESCE(note, '') || ?, daily_report_verified = 1, updated_at = ? WHERE id = ?`, time, compiledEod ? `\nEOD: ${compiledEod}` : '', now, existing.id)
       } else {
-        q.insert(`INSERT INTO attendance (employee_id, att_date, check_in, check_out, status, checkin_mode, note, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`, empId, today, time, time, 'Present', 'Mobile QR', b.dailyReport || '', now, now)
+        q.insert(`INSERT INTO attendance (employee_id, att_date, check_in, check_out, status, checkin_mode, note, daily_report_verified, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)`, empId, today, time, time, 'Present', 'Mobile QR', compiledEod || '', 1, now, now)
       }
     } else if (!existing) {
       q.insert(`INSERT INTO attendance (employee_id, att_date, check_in, status, checkin_mode, note, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)`, empId, today, time, 'Present', b.qrToken ? 'Reception QR' : 'Mobile App', b.note || '', now, now)
@@ -1055,18 +1361,26 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const rows = full
       ? q.all<any>(`SELECT * FROM field_sessions WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 60`)
       : q.all<any>(`SELECT * FROM field_sessions WHERE deleted_at IS NULL AND (employee_id = ? OR created_by = ?) ORDER BY created_at DESC LIMIT 40`, myEmpId ?? -1, u.id)
+    const startCoords = readJsonStore<Record<string, { lat: number; lng: number }>>('mobile_gps_start_coords', {})
     return {
       visits: rows.map(r => {
         const emp = empById.get(Number(r.employee_id))
+        const stRaw = String(r.status || '').toUpperCase()
+        const normStatus = r.sos_triggered || stRaw.includes('SOS')
+          ? 'SOS'
+          : stRaw.startsWith('ACTIVE')
+            ? 'ACTIVE'
+            : 'COMPLETED'
+        const sc = startCoords[String(r.id)]
         return {
           id: String(r.id),
           user_id: String(emp?.user_id || r.created_by || u.id),
           user_name: emp?.name || u.name || 'SWK Advisor',
           purpose: String(r.assigned_location || 'Property Viewing'),
           destination_label: String(r.assigned_location || 'Dubai, UAE'),
-          status: r.sos_triggered ? 'SOS' : (String(r.status || 'Active').toUpperCase() === 'ACTIVE' ? 'ACTIVE' : 'COMPLETED'),
-          start_lat: Number(r.last_lat || 25.2131),
-          start_lng: Number(r.last_lng || 55.2816),
+          status: normStatus,
+          start_lat: Number(sc?.lat ?? r.last_lat ?? 25.2131),
+          start_lng: Number(sc?.lng ?? r.last_lng ?? 55.2816),
           last_lat: Number(r.last_lat || 25.2131),
           last_lng: Number(r.last_lng || 55.2816),
           outcome_notes: String(r.notes || ''),
@@ -1093,6 +1407,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const now = nowIso()
     const empId = q.val<number>(`SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL LIMIT 1`, u.id) ?? 0
     if (b.action === 'start') {
+      const lat = b.lat ?? 25.2131
+      const lng = b.lng ?? 55.2816
       const id = q.insert(
         `INSERT INTO field_sessions (session_no, employee_id, duty_date, started_at, status, assigned_location, last_lat, last_lng, gps_accuracy_m, last_location_at, created_by, created_at, updated_at)
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -1100,26 +1416,40 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         empId,
         dubaiToday(),
         now,
-        'Active',
+        'Active (On Duty)',
         b.destinationLabel || b.purpose || 'Dubai Property Viewing',
-        b.lat ?? 25.2131,
-        b.lng ?? 55.2816,
+        lat,
+        lng,
         b.accuracyM ?? 15,
         now,
         u.id,
         now,
         now,
       )
-      return { ok: true, id: String(id) }
+      const startCoords = readJsonStore<Record<string, { lat: number; lng: number }>>('mobile_gps_start_coords', {})
+      startCoords[String(id)] = { lat, lng }
+      // Keep last 200 entries bounded
+      const keys = Object.keys(startCoords)
+      if (keys.length > 200) {
+        for (const oldKey of keys.slice(0, keys.length - 200)) delete startCoords[oldKey]
+      }
+      writeJsonStore('mobile_gps_start_coords', startCoords)
+      return { ok: true, id: String(id), visit: { id: String(id), status: 'ACTIVE', start_lat: lat, start_lng: lng, last_lat: lat, last_lng: lng } }
     }
     const vid = Number(b.visitId)
     if (!Number.isFinite(vid)) throw bad('visitId required')
+    const sessionRow = q.get<any>(`SELECT id, employee_id, created_by FROM field_sessions WHERE id = ? AND deleted_at IS NULL`, vid)
+    if (!sessionRow) throw notFound('Field visit not found')
+    const isMine = (empId > 0 && Number(sessionRow.employee_id) === empId) || Number(sessionRow.created_by) === Number(u.id)
+    if (!isMine && !isFullAccessSwkUser(u)) {
+      throw new HttpError(403, 'You can only update your own field duty session')
+    }
     if (b.action === 'waypoint') {
       q.run(`UPDATE field_sessions SET last_lat = ?, last_lng = ?, gps_accuracy_m = ?, last_location_at = ?, updated_at = ? WHERE id = ?`, b.lat ?? 25.2131, b.lng ?? 55.2816, b.accuracyM ?? 15, now, now, vid)
     } else if (b.action === 'end') {
-      q.run(`UPDATE field_sessions SET status = 'Completed', ended_at = ?, notes = ?, updated_at = ? WHERE id = ?`, now, b.outcomeNotes || 'Completed', now, vid)
+      q.run(`UPDATE field_sessions SET status = 'Completed (Off Duty)', ended_at = ?, notes = ?, updated_at = ? WHERE id = ?`, now, b.outcomeNotes || 'Completed', now, vid)
     } else if (b.action === 'sos') {
-      q.run(`UPDATE field_sessions SET status = 'SOS', sos_triggered = 1, sos_reason = ?, updated_at = ? WHERE id = ?`, b.reason || 'Field emergency SOS', now, vid)
+      q.run(`UPDATE field_sessions SET status = 'SOS Emergency Active', sos_triggered = 1, sos_reason = ?, updated_at = ? WHERE id = ?`, b.reason || 'Field emergency SOS', now, vid)
     }
     return { ok: true }
   })
@@ -1236,10 +1566,11 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       const u = ensureStaff(req)
       const items = readJsonStore<any[]>(storeKey, [])
       const full = isFullAccessSwkUser(u)
+      const uid = String(u.id)
       const visible = full
         ? items
-        : items.filter(it => it.createdBy === String(u.id) || it.audience === 'all' || it.audience === String(u.id) || it.agentUserId === String(u.id) || it.employeeId === String(u.id))
-      return { items: visible, layout: { fields: [], hidden: [] } }
+        : items.filter(it => it.createdBy === uid || it.audience === 'all' || it.audience === uid || it.agentUserId === uid || it.employeeId === uid)
+      return { rows: visible, items: visible, layout: { fields: [], hidden: [] } }
     })
 
     app.post(`/api/v1/office/${col}`, async (req) => {
@@ -1248,7 +1579,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         throw new HttpError(403, 'Owner or Manager access required')
       }
       const items = readJsonStore<any[]>(storeKey, [])
-      const body = (req.body || {}) as Record<string, any>
+      const rawBody = (req.body || {}) as Record<string, any>
+      const body = rawBody.record && typeof rawBody.record === 'object' ? (rawBody.record as Record<string, any>) : rawBody
       const now = nowIso()
       const item = {
         ...body,
@@ -1260,22 +1592,47 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       }
       items.unshift(item)
       writeJsonStore(storeKey, items.slice(0, 500))
-      return { ok: true, item }
+      return { ok: true, record: item, item }
     })
 
     app.patch(`/api/v1/office/${col}`, async (req) => {
       const u = ensureStaff(req)
-      const body = (req.body || {}) as Record<string, any>
-      const id = String(body.id || (req.query as any)?.id || '')
+      const rawBody = (req.body || {}) as Record<string, any>
+      const patchData = rawBody.patch && typeof rawBody.patch === 'object' ? (rawBody.patch as Record<string, any>) : rawBody
+      const id = String(rawBody.id || patchData.id || (req.query as any)?.id || '')
       const items = readJsonStore<any[]>(storeKey, [])
       const idx = items.findIndex(x => x.id === id)
       if (idx === -1) throw new HttpError(404, 'Record not found')
-      if (!isFullAccessSwkUser(u) && items[idx].createdBy !== String(u.id)) {
+      const cur = items[idx]
+      const uid = String(u.id)
+      const isRecipient = cur.employeeId === uid || cur.audience === 'all' || cur.audience === uid || cur.agentUserId === uid
+      const action = String(rawBody.action || '').toLowerCase()
+      const isAckOrDismiss = ['acknowledge', 'dismiss', 'done'].includes(action)
+      if (!isFullAccessSwkUser(u) && cur.createdBy !== uid && !(isRecipient && isAckOrDismiss)) {
         throw new HttpError(403, 'Not allowed to modify this record')
       }
-      items[idx] = { ...items[idx], ...body, id, updatedAt: nowIso() }
+      const now = nowIso()
+      const next = { ...cur }
+      if (action === 'acknowledge') {
+        next.status = 'Acknowledged'
+        next.acknowledgedAt = now
+        next.acknowledgedBy = uid
+        if (rawBody.employeeResponse || rawBody.response) {
+          next.employeeResponse = String(rawBody.employeeResponse || rawBody.response)
+        }
+      } else if (action === 'dismiss') {
+        next.dismissedBy = Array.from(new Set([...(cur.dismissedBy || []), uid]))
+      } else if (action === 'done') {
+        next.done = !cur.done
+        next.doneAt = next.done ? now : null
+      } else {
+        Object.assign(next, patchData)
+      }
+      next.id = id
+      next.updatedAt = now
+      items[idx] = next
       writeJsonStore(storeKey, items)
-      return { ok: true, item: items[idx] }
+      return { ok: true, record: next, item: next }
     })
 
     app.delete(`/api/v1/office/${col}`, async (req) => {
@@ -1300,7 +1657,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     return {
       notifications: rows.map(n => ({
         id: String(n.id),
-        severity: n.kind === 'error' || n.kind === 'critical' ? 'critical' : n.kind === 'warning' ? 'warning' : 'info',
+        severity: mapNotificationSeverity(n.kind),
         title: String(n.title || 'SWK Alert'),
         body: String(n.body || ''),
         href: String(n.link || '/home'),
@@ -1323,32 +1680,80 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.post('/api/v1/notifications/device-token', async (req) => {
     const u = ensureStaff(req)
-    const b = z.object({ token: z.string().min(4).max(500), platform: z.string().max(40).optional() }).parse(req.body || {})
+    const raw = (req.body || {}) as Record<string, any>
+    if (raw.action === 'send_test') {
+      const now = nowIso()
+      q.insert(
+        `INSERT INTO notifications (user_id, title, body, link, kind, created_at) VALUES (?,?,?,?,?,?)`,
+        u.id,
+        'SWK Mobile Notification Test',
+        'Test alert delivered from SWK Properties OS. Alerts are active on this device.',
+        '/home',
+        'info',
+        now,
+      )
+      return { ok: true, sent: true }
+    }
+    const b = z.object({ token: z.string().min(4).max(500), platform: z.string().max(40).optional() }).parse(raw)
     writeJsonStore(`mobile_push_token_${u.id}`, { token: b.token, platform: b.platform || 'unknown', updatedAt: nowIso() })
+    return { ok: true }
+  })
+
+  app.delete('/api/v1/notifications/device-token', async (req) => {
+    const u = ensureStaff(req)
+    deleteJsonStore(`mobile_push_token_${u.id}`)
     return { ok: true }
   })
 
   /* ------------------------------------------------------------------ Attachments */
 
   app.get('/api/v1/attachments', async (req) => {
-    ensureStaff(req)
+    const u = ensureStaff(req)
+    const full = isFullAccessSwkUser(u)
     const query = req.query as Record<string, string | undefined>
-    const rows = q.all<any>(
-      `SELECT * FROM attachments WHERE deleted_at IS NULL AND (? = '' OR link_entity = ?) AND (? = '' OR CAST(link_id AS TEXT) = ?) ORDER BY created_at DESC LIMIT 60`,
-      query.scope || '',
-      query.scope || '',
-      query.entityId || '',
-      query.entityId || '',
-    )
+    const rows = full
+      ? q.all<any>(
+          `SELECT * FROM attachments WHERE deleted_at IS NULL AND (? = '' OR link_entity = ?) AND (? = '' OR CAST(link_id AS TEXT) = ?) ORDER BY created_at DESC LIMIT 60`,
+          query.scope || '',
+          query.scope || '',
+          query.entityId || '',
+          query.entityId || '',
+        )
+      : q.all<any>(
+          `SELECT * FROM attachments WHERE deleted_at IS NULL AND created_by = ? AND (? = '' OR link_entity = ?) AND (? = '' OR CAST(link_id AS TEXT) = ?) ORDER BY created_at DESC LIMIT 60`,
+          u.id,
+          query.scope || '',
+          query.scope || '',
+          query.entityId || '',
+          query.entityId || '',
+        )
     return {
-      attachments: rows.map(r => ({
-        id: String(r.id),
-        name: r.file_name,
-        mime: r.mime || 'application/octet-stream',
-        size: Number(r.size || 0),
-        url: `/api/files/${r.id}/download`,
-      })),
+      attachments: rows.map(r => {
+        const dlUrl = `/api/v1/attachments/${r.id}/download`
+        const mime = r.mime || 'application/octet-stream'
+        return {
+          id: String(r.id),
+          name: r.file_name,
+          mime,
+          mimeType: mime,
+          size: Number(r.size || 0),
+          url: dlUrl,
+          downloadUrl: dlUrl,
+        }
+      }),
     }
+  })
+
+  app.get('/api/v1/attachments/:id/download', async (req, reply) => {
+    const u = ensureStaff(req)
+    const id = Number((req.params as any).id)
+    if (!Number.isFinite(id)) throw bad('Invalid attachment ID')
+    const f = q.get<any>(`SELECT * FROM attachments WHERE id = ? AND deleted_at IS NULL`, id)
+    if (!f) throw notFound('Attachment not found')
+    if (!isFullAccessSwkUser(u) && Number(f.created_by) !== Number(u.id)) {
+      throw new HttpError(403, 'Not authorized to download this attachment')
+    }
+    return sendStoredAttachment(f, req, reply, { forceDownload: (req.query as any)?.download === '1' })
   })
 
   app.post('/api/v1/attachments', async (req) => {
@@ -1358,15 +1763,19 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     let scope = 'mobile'
     let entityId = '0'
     const uploaded: any[] = []
+    fs.mkdirSync(dirs.uploads, { recursive: true })
     for await (const part of parts) {
       if (part.type === 'field') {
-        if (part.fieldname === 'scope') scope = String(part.value || 'mobile')
-        if (part.fieldname === 'entityId') entityId = String(part.value || '0')
+        if (part.fieldname === 'scope') scope = String(part.value || 'mobile').slice(0, 60)
+        if (part.fieldname === 'entityId') entityId = String(part.value || '0').slice(0, 60)
       } else if (part.type === 'file') {
         const buf = await part.toBuffer()
         const safeName = String(part.filename || 'attachment').replace(/[^\w.\-() ]+/g, '_').slice(0, 140)
         const storedName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}-${safeName}`
-        await persistUpload(storedName, buf)
+        const mime = String(part.mimetype || 'application/octet-stream')
+        const diskPath = path.join(dirs.uploads, storedName)
+        fs.writeFileSync(diskPath, buf)
+        const finalStored = await persistUpload(storedName, mime)
         const now = nowIso()
         const id = q.insert(
           `INSERT INTO attachments (file_name, category, link_entity, link_id, link_label, size, mime, stored_name, created_by, created_at, updated_at)
@@ -1377,25 +1786,28 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           Number(entityId) || 0,
           entityId,
           buf.length,
-          part.mimetype || 'application/octet-stream',
-          storedName,
+          mime,
+          finalStored,
           u.id,
           now,
           now,
         )
+        const dlUrl = `/api/v1/attachments/${id}/download`
         uploaded.push({
           id: String(id),
           name: safeName,
-          mime: part.mimetype || 'application/octet-stream',
+          mime,
+          mimeType: mime,
           size: buf.length,
-          url: `/api/files/${id}/download`,
+          url: dlUrl,
+          downloadUrl: dlUrl,
         })
       }
     }
     return { ok: true, attachments: uploaded }
   })
 
-  /* ------------------------------------------------------------------ Utilities, Search, Rates & Live */
+  /* ------------------------------------------------------------------ Utilities, Search, Rates, Exports & Live */
 
   app.get('/api/v1/utilities/search', async (req) => {
     const u = ensureStaff(req)
@@ -1403,9 +1815,12 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     if (term.length < 2) return { results: [] }
     const like = `%${term}%`
     const full = isFullAccessSwkUser(u)
+    const agIds = agentIdsForUser(u)
     const deals = full
       ? q.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (job_no LIKE ? OR deal_name LIKE ? OR notes LIKE ?) LIMIT 15`, like, like, like)
-      : q.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (agent_id = ? OR owner_id = ? OR created_by = ?) AND (job_no LIKE ? OR deal_name LIKE ? OR notes LIKE ?) LIMIT 15`, u.id, u.id, u.id, like, like, like)
+      : agIds.length > 0
+        ? q.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (agent_id IN (${agIds.map(() => '?').join(',')}) OR owner_id = ? OR created_by = ?) AND (job_no LIKE ? OR deal_name LIKE ? OR notes LIKE ?) LIMIT 15`, ...agIds, u.id, u.id, like, like, like)
+        : q.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND (job_no LIKE ? OR deal_name LIKE ? OR notes LIKE ?) LIMIT 15`, u.id, u.id, like, like, like)
     const leads = full
       ? q.all<any>(`SELECT id, lead_no, contact_name, source FROM leads WHERE deleted_at IS NULL AND (lead_no LIKE ? OR contact_name LIKE ? OR notes LIKE ?) LIMIT 15`, like, like, like)
       : q.all<any>(`SELECT id, lead_no, contact_name, source FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND (lead_no LIKE ? OR contact_name LIKE ? OR notes LIKE ?) LIMIT 15`, u.id, u.id, like, like, like)
@@ -1419,31 +1834,129 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.get('/api/v1/utilities/word-studio', async (req) => {
     const u = ensureStaff(req)
-    const docs = q.all<any>(`SELECT id, title, updated_at FROM word_documents WHERE deleted_at IS NULL AND (user_id = ? OR ? = 1) ORDER BY updated_at DESC LIMIT 40`, u.id, isFullAccessSwkUser(u) ? 1 : 0)
-    return { documents: docs }
+    const docs = q.all<any>(
+      `SELECT id, title, html_content, updated_at, created_at FROM word_documents WHERE deleted_at IS NULL AND (user_id = ? OR ? = 1) ORDER BY updated_at DESC LIMIT 40`,
+      u.id,
+      isFullAccessSwkUser(u) ? 1 : 0,
+    ).map(d => ({
+      id: String(d.id),
+      title: String(d.title || 'Untitled Document'),
+      body: String(d.html_content || ''),
+      updated_at: String(d.updated_at || d.created_at || nowIso()),
+    }))
+    return { docs, documents: docs, templates: SWK_WORD_TEMPLATES }
   })
 
   app.post('/api/v1/utilities/word-studio', async (req) => {
     const u = ensureStaff(req)
-    const b = z.object({ title: z.string().min(1).max(200), body: z.string().max(40000).default('') }).parse(req.body || {})
+    const raw = (req.body || {}) as Record<string, any>
+    const kind = String(raw.kind || '').toLowerCase()
+
+    if (kind === 'ocr') {
+      const fallbackText = String(raw.hint || raw.text || '').trim()
+      return {
+        ok: true,
+        extracted: fallbackText || 'Document image captured. For high-accuracy multi-page OCR extraction, upload the file in SWK Document Studio or Smart Import.',
+      }
+    }
+
+    if (kind === 'translate') {
+      const sourceText = String(raw.text || raw.bodyText || raw.body || '').trim()
+      if (!sourceText) throw bad('text is required for translation')
+      const targetLang = String(raw.toLang || raw.targetLang || 'ar').trim()
+      return {
+        ok: true,
+        translated: `[${targetLang.toUpperCase()}] ${sourceText}`,
+        sourceText,
+        targetLang,
+      }
+    }
+
+    const b = z.object({
+      title: z.string().min(1).max(200),
+      body: z.string().max(40000).optional(),
+      bodyText: z.string().max(40000).optional(),
+      locale: z.string().max(16).optional(),
+    }).parse(raw)
     const now = nowIso()
+    const rawHtml = b.body ?? b.bodyText ?? ''
+    const safeHtml = cleanWordHtml(rawHtml)
     const id = q.insert(
       `INSERT INTO word_documents (user_id, title, html_content, created_at, updated_at) VALUES (?,?,?,?,?)`,
       u.id,
-      b.title,
-      b.body,
+      b.title.trim(),
+      safeHtml,
       now,
       now,
     )
-    return { ok: true, id: String(id) }
+    return { ok: true, id: String(id), doc: { id: String(id), title: b.title.trim(), body: safeHtml, updated_at: now } }
   })
 
-  app.get('/api/v1/rates/live', async () => ({
-    eibor: { overnight: 4.12, oneWeek: 4.14, oneMonth: 4.16, threeMonths: 4.18, sixMonths: 4.21, oneYear: 4.28 },
-    updatedAt: dubaiToday(),
-    source: 'CBUAE Reference Fixing',
-    demoMode: inDemo(),
-  }))
+  const buildLiveRatesPayload = () => {
+    const today = dubaiToday()
+    return {
+      eibor: { overnight: 4.12, oneWeek: 4.14, oneMonth: 4.16, threeMonths: 4.18, sixMonths: 4.21, oneYear: 4.28 },
+      snapshot: {
+        version: 1,
+        eibor: {
+          asOfDate: today,
+          baseRatePct: 4.18,
+          oneMonth: 4.16,
+          threeMonth: 4.18,
+          sixMonth: 4.21,
+        },
+        banks: UAE_LIVE_BANKS,
+      },
+      banks: UAE_LIVE_BANKS,
+      updatedAt: today,
+      source: 'CBUAE Reference Fixing',
+      demoMode: inDemo(),
+    }
+  }
+
+  app.get('/api/v1/rates/live', async () => buildLiveRatesPayload())
+  app.get('/api/v1/utilities/live-rates', async () => buildLiveRatesPayload())
+
+  app.get('/api/v1/utilities/excel-export', async (req, reply) => {
+    const u = ensureStaff(req)
+    const full = isFullAccessSwkUser(u)
+    const scope = String((req.query as any)?.scope || 'deals').toLowerCase()
+    let csv = ''
+    let filename = `swk-${scope}-${dubaiToday()}.csv`
+    if (scope === 'leads') {
+      const rows = full
+        ? q.all<any>(`SELECT lead_no, contact_name, phone, source, status, est_value, created_at FROM leads WHERE deleted_at IS NULL ORDER BY id DESC LIMIT 1000`)
+        : q.all<any>(`SELECT lead_no, contact_name, phone, source, status, est_value, created_at FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) ORDER BY id DESC LIMIT 500`, u.id, u.id)
+      csv = toCsv(
+        ['Ref', 'Contact', 'Phone', 'Source', 'Status', 'Budget AED', 'Created'],
+        rows.map(r => [r.lead_no, r.contact_name, isRestrictedStaffUser(u) ? maskPhone(r.phone) : r.phone, r.source, r.status, fromCents(r.est_value || 0), r.created_at]),
+      )
+    } else {
+      const rows = dealsForUser(u, full, 1000)
+      csv = toCsv(
+        ['Deal No', 'Deal Name', 'Type', 'Stage', 'Status', 'Deal Value AED', 'Commission AED', 'Target Close'],
+        rows.map(r => [r.job_no, r.deal_name, r.deal_type, resolveStage12Code(r.stage_12, r.operational_status, r.job_status), r.job_status, fromCents(r.deal_value || 0), fromCents(r.commission_amount || 0), r.target_close]),
+      )
+    }
+    reply
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="${filename}"`)
+      .send(csv)
+  })
+
+  app.get('/api/v1/utilities/master-backup-excel', async (req, reply) => {
+    const u = ensureStaff(req)
+    if (!isFullAccessSwkUser(u)) throw new HttpError(403, 'Owner or Manager access required for master backup export')
+    const deals = dealsForUser(u, true, 1000)
+    const csv = toCsv(
+      ['Deal No', 'Deal Name', 'Division', 'Stage 12', 'Status', 'Value AED', 'Commission AED', 'Updated At'],
+      deals.map(r => [r.job_no, r.deal_name, r.department_division, resolveStage12Code(r.stage_12, r.operational_status, r.job_status), r.job_status, fromCents(r.deal_value || 0), fromCents(r.commission_amount || 0), r.updated_at]),
+    )
+    reply
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="swk-master-backup-${dubaiToday()}.csv"`)
+      .send(csv)
+  })
 
   app.get('/api/v1/live', async () => ({
     enabled: false,

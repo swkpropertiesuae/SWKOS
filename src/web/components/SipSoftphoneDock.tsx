@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import {
   ChevronUp,
   Delete,
@@ -32,14 +32,32 @@ function fmtDuration(sec: number): string {
 /**
  * Persistent floating SIP/VoIP Softphone dock widget.
  * Keeps WebRTC calls alive across page navigation inside Shell.tsx.
+ * Automatically hides its floating button on /phone (where full Softphone UI is active)
+ * and coordinates expansion with ChatDock so panels never overlap.
  */
-export function SipSoftphoneDock({ docked = false }: { docked?: boolean } = {}) {
+export function SipSoftphoneDock({
+  docked = false,
+  open: controlledOpen,
+  onOpenChange,
+}: {
+  docked?: boolean
+  open?: boolean
+  onOpenChange?: (next: boolean) => void
+} = {}) {
   const { me } = useMeta()
+  const { pathname } = useLocation()
   const snap = useSipClient()
   const toast = useToast()
 
   const isStaff = Boolean(me?.id && !me?.party_id)
-  const [open, setOpen] = useState(false)
+  const isPhoneRoute = pathname.startsWith('/phone')
+  const [internalOpen, setInternalOpen] = useState(false)
+  const open = typeof controlledOpen === 'boolean' ? controlledOpen : internalOpen
+  const setOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    const resolved = typeof next === 'function' ? next(open) : next
+    if (onOpenChange) onOpenChange(resolved)
+    setInternalOpen(resolved)
+  }
   const [dialInput, setDialInput] = useState('')
   const [showDtmf, setShowDtmf] = useState(false)
   const [showTransfer, setShowTransfer] = useState(false)
@@ -60,12 +78,12 @@ export function SipSoftphoneDock({ docked = false }: { docked?: boolean } = {}) 
   }, [isStaff, me?.id])
 
   useEffect(() => {
-    if (snap.activeCall) {
+    if (snap.activeCall && !isPhoneRoute) {
       setOpen(true)
     }
-  }, [snap.activeCall?.id])
+  }, [snap.activeCall?.id, isPhoneRoute])
 
-  if (!isStaff) return null
+  if (!isStaff || isPhoneRoute) return null
 
   const call = snap.activeCall
   const consult = snap.consultCall
@@ -143,9 +161,9 @@ export function SipSoftphoneDock({ docked = false }: { docked?: boolean } = {}) 
       ? 'relative no-print flex flex-col items-end gap-2'
       : 'fixed bottom-4 right-4 z-[65] hidden md:flex no-print flex-col items-end gap-2'}>
       {open && (
-        <div className="w-[320px] rounded-xl border border-white/15 bg-[#0A192F] text-white shadow-[0_20px_54px_rgba(15,42,51,0.42)] overflow-hidden">
+        <div className="w-[min(320px,calc(100vw-32px))] max-h-[calc(100dvh-132px)] overflow-y-auto rounded-xl border border-white/15 bg-[#0A192F] text-white shadow-[0_20px_54px_rgba(15,42,51,0.42)]">
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-[#0a1d24]">
+          <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3 border-b border-white/10 bg-[#0a1d24]">
             <div className="flex items-center gap-2 min-w-0">
               <span className={`size-2.5 rounded-full shrink-0 ${statusColor}`} />
               <div className="min-w-0">

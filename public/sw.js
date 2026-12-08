@@ -2,7 +2,7 @@
  * Security invariant: NEVER intercept, store, or cache any /api/* request or HTML page.
  * Only immutable hashed /assets/* bundles may be cached; push & notificationclick drive live alerts.
  */
-const ASSETS_CACHE = 'swk-assets-v5'
+const ASSETS_CACHE = 'swk-assets-v6'
 const MAX_CACHED_ASSETS = 150
 
 self.addEventListener('install', () => {
@@ -62,8 +62,8 @@ self.addEventListener('push', event => {
   const options = {
     body: data.body || '',
     tag: data.tag || 'swk-os',
-    icon: '/favicon/favicon-192.png',
-    badge: '/favicon/favicon-96.png',
+    icon: '/android-chrome-192x192.png?v=swk-brand-v10',
+    badge: '/favicon-96x96.png?v=swk-brand-v10',
     renotify: true,
     data: {
       url: data.url || '/home',

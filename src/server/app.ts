@@ -1,5 +1,6 @@
 import path from 'node:path'
 import fs from 'node:fs'
+import net from 'node:net'
 import Fastify,{ type FastifyInstance,type FastifyRequest } from 'fastify'
 import cookie from '@fastify/cookie'
 import helmet from '@fastify/helmet'
@@ -8,7 +9,7 @@ import rateLimit from '@fastify/rate-limit'
 import fstatic from '@fastify/static'
 import { config } from './config'
 import { HttpError } from './util'
-import { userFromToken,userFromApiKey,consumeStreamTicket,isDemoStreamTicket } from './auth'
+import { userFromToken,userFromApiKey,consumeStreamTicketWithMeta,isDemoStreamTicket } from './auth'
 import { enterDb,bindDb,inDemo,q } from './db'
 import { can } from './engine'
 import { getDemoDb } from './demo/workspace'
@@ -56,7 +57,17 @@ const API_KEY_BLOCKED_PREFIXES = [
   '/api/owner',
   '/api/admin',
 ]
-const PASSWORD_SETUP = new Set(['/api/auth/me', '/api/meta', '/api/auth/change-password', '/api/auth/verify-password', '/api/auth/logout', '/api/auth/sessions', '/api/auth/login-history'])
+const PASSWORD_SETUP = new Set([
+  '/api/auth/me',
+  '/api/v1/auth/me',
+  '/api/meta',
+  '/api/auth/change-password',
+  '/api/auth/verify-password',
+  '/api/auth/logout',
+  '/api/v1/auth/logout',
+  '/api/auth/sessions',
+  '/api/auth/login-history',
+])
 
 // Webhook secrets, tracking tokens, calendar/invite/share/sign tokens, and one-time SSE tickets travel in URLs; keep them out of the request log.
 export const redactUrl = (u: string) =>
@@ -70,10 +81,45 @@ const isTrustedProxyPeer = (addr: string | undefined): boolean => {
   return clean === '127.0.0.1' || clean === '::1' || isPrivateIp(clean)
 }
 
+/** Extract real client IP from Cloudflare, AWS CloudFront, or AWS ALB X-Forwarded-For behind a trusted proxy peer. */
+export function extractProxyClientIp(headers: Record<string, any> | undefined): string | null {
+  if (!headers) return null
+  const cf = headers['cf-connecting-ip']
+  if (typeof cf === 'string' && cf.trim()) {
+    const clean = cf.trim().replace(/^::ffff:/i, '')
+    if (net.isIP(clean)) return clean
+  }
+  const cfViewer = headers['cloudfront-viewer-address']
+  if (typeof cfViewer === 'string' && cfViewer.trim()) {
+    const raw = cfViewer.trim()
+    const hostPart = raw.startsWith('[')
+      ? raw.slice(1, raw.indexOf(']') > 0 ? raw.indexOf(']') : undefined)
+      : raw.includes(':') && raw.indexOf(':') === raw.lastIndexOf(':')
+        ? raw.slice(0, raw.lastIndexOf(':'))
+        : raw
+    const clean = hostPart.replace(/^::ffff:/i, '')
+    if (net.isIP(clean)) return clean
+  }
+  const xff = headers['x-forwarded-for']
+  if (typeof xff === 'string' && xff.trim()) {
+    const parts = xff.split(',').map(s => s.trim().replace(/^::ffff:/i, '')).filter(s => net.isIP(s) !== 0)
+    if (parts.length) {
+      // Pick rightmost non-private IP appended by AWS ALB / CloudFront (prevents client-spoofed leftmost header), falling back to leftmost valid IP.
+      for (let i = parts.length - 1; i >= 0; i--) {
+        if (!isPrivateIp(parts[i]!)) return parts[i]!
+      }
+      return parts[0]!
+    }
+  }
+  return null
+}
+
 export const rateLimitKey = (req: FastifyRequest): string => {
   const peer = req.raw.socket?.remoteAddress || req.ip
-  const cf = req.headers['cf-connecting-ip']
-  if (config.isProd && config.trustProxy && isTrustedProxyPeer(peer) && typeof cf === 'string' && cf.trim()) return cf.trim()
+  if (config.isProd && config.trustProxy && isTrustedProxyPeer(peer)) {
+    const proxied = extractProxyClientIp(req.headers)
+    if (proxied) return proxied
+  }
   return peer
 }
 
@@ -141,16 +187,19 @@ export async function buildApp(): Promise<FastifyInstance> {
   // Demo sessions (cookie/mobile prefix "demo.") and demo tracking links run against the isolated demo database.
   app.addHook('onRequest', (req: FastifyRequest, reply, done) => {
     const origin = req.headers.origin
+    const normOrigin = origin ? origin.trim().replace(/\/+$/, '').toLowerCase() : ''
     const isSwkDomainOrigin = !!origin && (config.isProd
       ? /^https:\/\/([a-z0-9-]+\.)?(swkpropertiesuae\.com|swk\.properties|swk\.property)$/i.test(origin)
       : /^https?:\/\/([a-z0-9-]+\.)?(swkpropertiesuae\.com|swk\.properties|swk\.property)$/i.test(origin))
+    const isConfiguredCorsOrigin = !!normOrigin && config.corsAllowedOrigins.includes(normOrigin)
+    const isAmplifyOrigin = !!normOrigin && !!config.amplifyAppId && new RegExp(`^https://[a-z0-9-]+\\.${config.amplifyAppId}\\.amplifyapp\\.com$`, 'i').test(normOrigin)
     const isDevLocalhost = !!origin && !config.isProd && /^https?:\/\/localhost(:\d+)?$/i.test(origin)
     const isNativeWebViewOrigin = !!origin && /^(?:capacitor|https):\/\/localhost(:\d+)?$/i.test(origin)
-    const isTrustedOrigin = isSwkDomainOrigin || isDevLocalhost || isNativeWebViewOrigin
+    const isTrustedOrigin = isSwkDomainOrigin || isConfiguredCorsOrigin || isAmplifyOrigin || isDevLocalhost || isNativeWebViewOrigin
     if (isTrustedOrigin && origin) {
       reply.header('Access-Control-Allow-Origin', origin)
       // Native Capacitor clients authenticate via X-SWK-Session with credentials:'omit'; do not grant cookie credentials to https://localhost in production.
-      if (isSwkDomainOrigin || isDevLocalhost || /^capacitor:\/\/localhost(:\d+)?$/i.test(origin)) {
+      if (isSwkDomainOrigin || isConfiguredCorsOrigin || isAmplifyOrigin || isDevLocalhost || /^capacitor:\/\/localhost(:\d+)?$/i.test(origin)) {
         reply.header('Access-Control-Allow-Credentials', 'true')
       }
       reply.header('Access-Control-Allow-Methods', 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS')
@@ -216,7 +265,12 @@ export async function buildApp(): Promise<FastifyInstance> {
         } else if (!publicRequest && bearer) {
           req.user = userFromApiKey(bearer)
         } else if (!publicRequest && sseTicket) {
-          req.user = consumeStreamTicket(sseTicket)
+          const ticketMeta = consumeStreamTicketWithMeta(sseTicket)
+          if (ticketMeta) {
+            req.user = ticketMeta.user
+            req.sessionHash = ticketMeta.sessionHash ?? undefined
+            req.sessionDeviceId = ticketMeta.deviceId
+          }
         } else if (!publicRequest && tokSource) {
           const found = userFromToken(tokSource.startsWith(DEMO_PREFIX) ? tokSource.slice(DEMO_PREFIX.length) : tokSource)
           if (found) {

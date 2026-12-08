@@ -22,7 +22,7 @@ export function yearEndPreview(year: number, entityIdRaw?: number | null) {
          FROM accounts a
          JOIN journal_lines l ON l.account_id = a.id AND l.deleted_at IS NULL
          JOIN journal_entries e ON e.id = l.entry_id AND e.deleted_at IS NULL
-         WHERE a.deleted_at IS NULL AND a.type IN ('Income','Expense') AND e.entry_date BETWEEN ? AND ? AND e.source_type <> 'Year-end close' AND e.legal_entity_id = ?
+         WHERE a.deleted_at IS NULL AND a.type IN ('Income','Expense') AND e.entry_date BETWEEN ? AND ? AND COALESCE(e.source_type, '') <> 'Year-end close' AND e.legal_entity_id = ?
          GROUP BY a.id HAVING COALESCE(SUM(l.debit),0) <> COALESCE(SUM(l.credit),0) ORDER BY a.code`,
         from,
         to,
@@ -33,7 +33,7 @@ export function yearEndPreview(year: number, entityIdRaw?: number | null) {
          FROM accounts a
          JOIN journal_lines l ON l.account_id = a.id AND l.deleted_at IS NULL
          JOIN journal_entries e ON e.id = l.entry_id AND e.deleted_at IS NULL
-         WHERE a.deleted_at IS NULL AND a.type IN ('Income','Expense') AND e.entry_date BETWEEN ? AND ? AND e.source_type <> 'Year-end close'
+         WHERE a.deleted_at IS NULL AND a.type IN ('Income','Expense') AND e.entry_date BETWEEN ? AND ? AND COALESCE(e.source_type, '') <> 'Year-end close'
          GROUP BY a.id HAVING COALESCE(SUM(l.debit),0) <> COALESCE(SUM(l.credit),0) ORDER BY a.code`,
         from,
         to,

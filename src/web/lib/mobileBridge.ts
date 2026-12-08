@@ -12,6 +12,7 @@ const LOCK_FLAG_KEY = 'swk.lock.locked'
 const PIN_FAIL_KEY = 'swk.lock.pin_fails'
 const MAX_PIN_ATTEMPTS = 5
 const DEFAULT_NATIVE_API_BASE = 'https://os.swk.properties'
+const BUILD_TIME_API_BASE = String((import.meta as any)?.env?.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '')
 
 // Module-private session & PIN state (NEVER exposed on window globals)
 let mobileSessionToken: string | null = null
@@ -37,11 +38,15 @@ function validateApiBase(raw: string): string {
     const u = new URL(s)
     if (u.username || u.password) return ''
     const host = u.hostname.toLowerCase()
+    const normalized = `${u.origin}${u.pathname === '/' ? '' : u.pathname.replace(/\/+$/, '')}`
     if (u.protocol === 'https:' && isAllowedSwkHost(host)) {
-      return `${u.origin}${u.pathname === '/' ? '' : u.pathname.replace(/\/+$/, '')}`
+      return normalized
+    }
+    if (BUILD_TIME_API_BASE && u.protocol === 'https:' && normalized === BUILD_TIME_API_BASE) {
+      return normalized
     }
     if (import.meta.env.DEV && (u.protocol === 'http:' || u.protocol === 'https:') && (host === 'localhost' || host === '127.0.0.1')) {
-      return `${u.origin}${u.pathname === '/' ? '' : u.pathname.replace(/\/+$/, '')}`
+      return normalized
     }
   } catch {
     /* reject invalid URL */
@@ -141,6 +146,8 @@ export function getApiBaseUrl(): string {
   } catch {
     /* ignore */
   }
+  const envBase = validateApiBase(BUILD_TIME_API_BASE)
+  if (envBase) return envBase
   if (isNativeMobile()) return DEFAULT_NATIVE_API_BASE
   return ''
 }
@@ -311,7 +318,7 @@ export async function getMobileDeviceAuthPayload(): Promise<{
 }> {
   const platform = getNativePlatform()
   let deviceName = typeof navigator !== 'undefined' ? navigator.platform || 'SWK Mobile' : 'SWK Mobile'
-  let appVersion = '3.1.1'
+  let appVersion = '5.0.0'
   let fallbackId = ''
   const swk = plugin('SwkSecure')
   if (isNativeMobile() && swk && typeof swk.deviceInfo === 'function') {
@@ -1016,7 +1023,10 @@ export async function registerNativePush(): Promise<() => void> {
         const urlH = await appPlugin.addListener('appUrlOpen', (ev: { url?: string }) => {
           try {
             const u = new URL(String(ev?.url || ''))
-            const allowedOrigin = u.protocol === 'swkos:' || ((u.protocol === 'https:' || u.protocol === 'http:') && isAllowedSwkHost(u.hostname))
+            const allowedOrigin =
+              u.protocol === 'swkos:' ||
+              u.protocol === 'ae.swkproperties.os:' ||
+              ((u.protocol === 'https:' || u.protocol === 'http:') && isAllowedSwkHost(u.hostname))
             if (!allowedOrigin) return
             const target = `${u.pathname}${u.search}`
             if (target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')) {

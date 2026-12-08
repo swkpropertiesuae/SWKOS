@@ -683,8 +683,8 @@ export default function CrmVaultPage() {
 
       {/* ASSIGN MODAL */}
       {assignOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4">
-          <div className="bg-card border border-line text-ink rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-[190] bg-black/55 grid place-items-center p-4" onClick={() => setAssignOpen(false)}>
+          <div className="bg-card border border-line text-ink rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 shadow-2xl space-y-4" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">Dispatch {selected.size} Property Deal(s) to Agent</h3>
               <button onClick={() => setAssignOpen(false)} className="p-1 rounded-lg hover:bg-hover text-ink"><X className="w-4 h-4" /></button>

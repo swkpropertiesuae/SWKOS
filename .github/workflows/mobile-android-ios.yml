@@ -71,6 +71,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Prepare optional Firebase config before Expo prebuild (main branch only)
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run')
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            umask 077
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > mobile-native/google-services.json
+          fi
       - name: Install & generate native Android project
         working-directory: mobile-native
         env:
@@ -78,23 +87,14 @@ jobs:
         run: |
           npm ci
           npx expo prebuild --platform android --no-install --clean
-      - name: Prepare optional Firebase config (protected refs only)
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run' || github.event_name == 'workflow_dispatch')
-        env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
-        run: |
-          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-            umask 077
-            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > mobile-native/android/app/google-services.json
-          fi
       - name: Build signed APK + AAB
         working-directory: mobile-native/android
         env:
           EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.SWK_OS_URL || 'https://os.swk.properties' }}
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run') && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run') && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run') && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run') && secrets.ANDROID_KEY_PASSWORD || '' }}
         run: |
           set -eo pipefail
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
@@ -102,7 +102,7 @@ jobs:
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/swk-release.jks"
             export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/swk-release.jks"
           else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 not set: release is signed with the debug key (sideload preview only, not Play Store)."
+            echo "::warning::ANDROID_KEYSTORE_BASE64 not set (or non-main branch): release is signed with the debug key (sideload preview only, not Play Store)."
           fi
           ./gradlew assembleRelease bundleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8"
           mkdir -p "$GITHUB_WORKSPACE/out"
@@ -112,7 +112,7 @@ jobs:
       - name: Cleanup temporary signing material
         if: always()
         run: |
-          rm -f "$RUNNER_TEMP/swk-release.jks" mobile-native/android/app/google-services.json
+          rm -f "$RUNNER_TEMP/swk-release.jks" mobile-native/google-services.json mobile-native/android/app/google-services.json
       - uses: actions/upload-artifact@v4
         with:
           name: SWK-Properties-Android
@@ -174,7 +174,7 @@ jobs:
     if: >-
       always() &&
       needs.verify.result == 'success' &&
-      (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run' || github.event_name == 'workflow_dispatch') &&
+      (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run') &&
       (needs.build-android.result == 'success' || needs.build-ios.result == 'success')
     needs: [verify, build-android, build-ios]
     runs-on: ubuntu-latest

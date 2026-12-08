@@ -95,12 +95,12 @@ const DEPT_META: Record<string, { bar: string; chipClass: string }> = {
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
 
 const STATUS_TONE: Record<string, string> = {
-  'In office': 'bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0]',
-  Late: 'bg-[#fffbeb] text-[#b45309] border border-[#fde68a]',
-  'In the field': 'bg-[#edf5fc] text-[#144272] border border-[#c0d9f0]',
-  'On leave': 'bg-[#f5f1f9] text-[#5e3a78] border border-[#ddd2ea]',
+  'In office': 'bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0] dark:bg-[#059669]/20 dark:text-[#6ee7b7] dark:border-[#059669]/40',
+  Late: 'bg-[#fffbeb] text-[#b45309] border border-[#fde68a] dark:bg-[#d97706]/20 dark:text-[#fcd34d] dark:border-[#d97706]/40',
+  'In the field': 'bg-[#edf5fc] text-[#144272] border border-[#c0d9f0] dark:bg-[#1e548c]/25 dark:text-[#9ec5e6] dark:border-[#5e9ed2]/35',
+  'On leave': 'bg-[#f5f1f9] text-[#5e3a78] border border-[#ddd2ea] dark:bg-[#7c3aed]/20 dark:text-[#d8b4fe] dark:border-[#7c3aed]/40',
   'Checked out': 'bg-[var(--bw-soft)] text-[var(--bw-muted)] border border-[var(--bw-line)]',
-  Absent: 'bg-[#fdf0ef] text-[#9b1f1c] border border-[#f3c6c3]',
+  Absent: 'bg-[#fdf0ef] text-[#9b1f1c] border border-[#f3c6c3] dark:bg-[#dc2626]/20 dark:text-[#fca5a5] dark:border-[#dc2626]/40',
   'Not checked in': 'bg-[var(--bw-soft)] text-[var(--bw-muted)] border border-[var(--bw-line)]',
 }
 const telOf = (p: string) => p.replace(/[^\d+]/g, '')
@@ -511,7 +511,7 @@ export function StickyWall({ compact = false }: { compact?: boolean }) {
         <ul className={cls('m-0 grid list-none gap-2.5 p-0', compact ? 'grid-cols-1 max-h-[320px] overflow-y-auto pr-0.5' : 'sm:grid-cols-2')}>
           {notes.map((n, i) => {
             const k = kindMeta(n.kind)
-            const c = NOTE_COLORS[k.color] ?? NOTE_COLORS.yellow!
+            const c = NOTE_COLORS[n.color || k.color] ?? NOTE_COLORS[k.color] ?? NOTE_COLORS.yellow!
             return (
               <motion.li
                 key={n.id}

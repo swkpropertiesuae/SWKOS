@@ -126,7 +126,11 @@ export function brokerageInsights() {
     const conv = leads90 ? won90 / leads90 : 0
     const rev = (scope === 'all' ? revenue.sales.cur[month]! + revenue.leasing.cur[month]! : revenue[scope].cur[month]!)
     const revPrev = month > 0 ? (scope === 'all' ? revenue.sales.cur[month - 1]! + revenue.leasing.cur[month - 1]! : revenue[scope].cur[month - 1]!) : (scope === 'all' ? revenue.sales.prev[11]! + revenue.leasing.prev[11]! : revenue[scope].prev[11]!)
-    const scoreOf = (cl: number, r: number, rPrev: number) => Math.round(100 * (0.5 * Math.min(1, cl / target(scope)) + 0.3 * Math.min(1, conv / 0.08) + 0.2 * Math.min(1, rPrev > 0 ? r / rPrev : r > 0 ? 1 : 0)))
+    const scoreOf = (cl: number, r: number, rPrev: number) => {
+      const tgt = target(scope)
+      const closeRatio = tgt > 0 ? Math.min(1, cl / tgt) : (cl > 0 ? 1 : 0)
+      return Math.round(100 * (0.5 * closeRatio + 0.3 * Math.min(1, conv / 0.08) + 0.2 * Math.min(1, rPrev > 0 ? r / rPrev : r > 0 ? 1 : 0)))
+    }
     const score = scoreOf(closed, rev, revPrev), scorePrev = scoreOf(closedPrev, revPrev, revPrev)
     const label = scope === 'all' ? 'The brokerage' : scope === 'sales' ? 'Sales' : 'Leasing'
     const headline = score >= 80 ? `${label} is ahead of plan` : score >= 55 ? `${label} is on plan` : `${label} is behind plan`

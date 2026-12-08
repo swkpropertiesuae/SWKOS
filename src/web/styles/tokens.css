@@ -405,7 +405,6 @@ html.dark,
   h4,
   .font-display {
     font-family: var(--font-display);
-    color: var(--bw-ink);
     letter-spacing: -0.02em;
     line-height: 1.15;
   }
@@ -507,5 +506,4 @@ html.dark,
 
 :root.swk-mobile-perf .swk-main {
   -webkit-overflow-scrolling: touch;
-  contain: layout style;
 }

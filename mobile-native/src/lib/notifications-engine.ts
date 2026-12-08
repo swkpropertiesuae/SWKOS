@@ -27,24 +27,24 @@ export const NOTIFICATION_CHANNELS: readonly {
 }[] = [
   {
     id: 'urgent-alerts',
-    name: 'Urgent Bank Reverts & Alerts',
-    description: 'Bank document reverts, DBR warnings, and Owner escalations',
+    name: 'Urgent Alerts & Field SOS',
+    description: 'Emergency SOS, critical task escalations, and Owner notices',
     importance: AndroidImportance.MAX,
-    lightColor: '#B83227',
+    lightColor: '#E11D48',
     vibrationPattern: [0, 220, 120, 220],
   },
   {
     id: 'approvals',
     name: 'Executive Decisions & Approvals',
-    description: 'Leave approvals, expense reimbursements, and payouts',
+    description: 'Withdrawal releases, expense approvals, leave requests, and payouts',
     importance: AndroidImportance.HIGH,
-    lightColor: '#D7B158',
+    lightColor: '#D97706',
     vibrationPattern: [0, 180, 100, 180],
   },
   {
     id: 'case-handoffs',
-    name: 'Case Logins & Bank Progress',
-    description: 'Team Manager handoffs, Elton bank submissions, valuations, FOLs',
+    name: 'Deals, Viewings & Pipeline',
+    description: 'Deal stage handoffs, property viewings, Form F, DLD transfers & closings',
     importance: AndroidImportance.HIGH,
     lightColor: '#144272',
     vibrationPattern: [0, 160],
@@ -54,7 +54,7 @@ export const NOTIFICATION_CHANNELS: readonly {
     name: 'SWK Inside Chat',
     description: 'Direct messages and team channel mentions',
     importance: AndroidImportance.DEFAULT,
-    lightColor: '#179373',
+    lightColor: '#144272',
     vibrationPattern: [0, 120],
   },
   {
@@ -63,7 +63,7 @@ export const NOTIFICATION_CHANNELS: readonly {
     name: 'Messages',
     description: 'Inside chat messages, shown as heads-up banners with Reply',
     importance: AndroidImportance.HIGH,
-    lightColor: '#179373',
+    lightColor: '#144272',
     vibrationPattern: [0, 140, 80, 140],
   },
   {
@@ -71,7 +71,7 @@ export const NOTIFICATION_CHANNELS: readonly {
     name: 'Calls',
     description: 'Incoming SWK voice and video calls',
     importance: AndroidImportance.MAX,
-    lightColor: '#179373',
+    lightColor: '#059669',
     vibrationPattern: [0, 800, 600, 800, 600, 800],
   },
   {
@@ -79,7 +79,7 @@ export const NOTIFICATION_CHANNELS: readonly {
     name: 'Office Check-In & Daily Close',
     description: 'SWK_Properties Wi-Fi geofence arrivals and EOD report reminders',
     importance: AndroidImportance.HIGH,
-    lightColor: '#070E1A',
+    lightColor: '#061428',
     vibrationPattern: [0, 140],
   },
 ];
@@ -88,19 +88,22 @@ let registeredExpoToken: string | null = null;
 const seenNotificationIds = new Set<string>();
 let initialSyncDone = false;
 
-/** Maps web OS hrefs (/os/coordinator, /os/approvals, etc.) to native Expo Router paths. */
+/** Maps SWK web OS hrefs (/decisions, /pipeline, /chat, /e/tasks, etc.) to native Expo Router paths. */
 export function mapWebHrefToNativeRoute(href: string | undefined | null): string {
   const clean = String(href || '').trim();
   if (!clean) return '/notifications';
-  if (clean.startsWith('/approvals') || clean.startsWith('/os/approvals')) return '/approvals';
-  if (clean.startsWith('/check-in') || clean.startsWith('/os/qr-scanner')) return '/check-in';
+  if (clean.startsWith('/approvals') || clean.startsWith('/os/approvals') || clean.startsWith('/decisions') || clean.startsWith('/expenses')) return '/approvals';
+  if (clean.startsWith('/check-in') || clean.startsWith('/os/qr-scanner') || clean.startsWith('/reception-qr')) return '/check-in';
   if (clean.startsWith('/day-close')) return '/day-close';
-  if (clean.startsWith('/os/inside') || clean.startsWith('/inbox')) return '/inbox';
-  if (clean.startsWith('/os/coordinator') || clean.startsWith('/os/pipeline') || clean.startsWith('/pipeline')) return '/pipeline';
+  if (clean.startsWith('/os/inside') || clean.startsWith('/inbox') || clean.startsWith('/chat')) return '/inbox';
+  if (clean.startsWith('/os/coordinator') || clean.startsWith('/os/pipeline') || clean.startsWith('/pipeline') || clean.startsWith('/e/jobs') || clean.startsWith('/e/leads')) return '/pipeline';
   if (clean.startsWith('/os/digital-cards') || clean.startsWith('/digital-card')) return '/digital-card';
   if (clean.startsWith('/os/calculator') || clean.startsWith('/calculator')) return '/calculator';
-  if (clean.startsWith('/os/tasks') || clean.startsWith('/tasks')) return '/tasks';
-  if (clean.startsWith('/case/') || clean.startsWith('/thread/') || clean.startsWith('/call/')) return clean;
+  if (clean.startsWith('/os/tasks') || clean.startsWith('/tasks') || clean.startsWith('/e/tasks')) return '/tasks';
+  if (clean.startsWith('/field-duty') || clean.startsWith('/field-gps')) return '/field-duty';
+  if (clean.startsWith('/my-warnings') || clean.startsWith('/warnings')) return '/office/warnings';
+  if (clean.startsWith('/commissions')) return '/office/commissions';
+  if (clean.startsWith('/case/') || clean.startsWith('/thread/') || clean.startsWith('/call/') || clean.startsWith('/office/')) return clean;
   return '/notifications';
 }
 
@@ -125,10 +128,10 @@ export async function setupNativeNotificationChannelsAndCategories(): Promise<vo
   }
 
   await Promise.all([
-    Notifications.setNotificationCategoryAsync('bw_case_action', [
+    Notifications.setNotificationCategoryAsync('swk_deal_action', [
       {
         identifier: 'OPEN_ITEM',
-        buttonTitle: 'Open Case Desk',
+        buttonTitle: 'Open Deal Desk',
         options: { opensAppToForeground: true },
       },
       {
@@ -137,7 +140,7 @@ export async function setupNativeNotificationChannelsAndCategories(): Promise<vo
         options: { opensAppToForeground: false },
       },
     ]).catch(() => {}),
-    Notifications.setNotificationCategoryAsync('bw_approval_action', [
+    Notifications.setNotificationCategoryAsync('swk_approval_action', [
       {
         identifier: 'OPEN_APPROVALS',
         buttonTitle: 'Review Now',
@@ -283,7 +286,7 @@ export async function syncLiveNotificationsAndBadge(): Promise<number> {
           body: n.body || 'Tap to view inside SWK OS',
           sound: 'default',
           badge: unread.length,
-          categoryIdentifier: 'bw_case_action',
+          categoryIdentifier: 'swk_deal_action',
           data: {
             url: mapWebHrefToNativeRoute(n.href),
             notificationId: n.id,
@@ -311,7 +314,7 @@ export async function sendInstantTestNotification(): Promise<void> {
       body: 'Real-time sound, lockscreen banners, and app badge alerts are live on your device.',
       sound: 'default',
       badge: 1,
-      categoryIdentifier: 'bw_case_action',
+      categoryIdentifier: 'swk_deal_action',
       data: { url: '/notifications' },
     },
     trigger:

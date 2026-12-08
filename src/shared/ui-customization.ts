@@ -352,8 +352,8 @@ export const DEFAULT_UI_PINNING: UiPinningPrefs = {
   floatingPad: {
     enabled: false,
     collapsed: false,
-    xPct: 82,
-    yPct: 72,
+    xPct: 2,
+    yPct: 46,
   },
 }
 

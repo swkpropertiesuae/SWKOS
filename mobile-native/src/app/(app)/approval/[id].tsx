@@ -55,7 +55,7 @@ export default function ApprovalSheet() {
     if (!ok) return;
     setBusy(decision);
     try {
-      await api(`/approvals/${a.id}/decide`, { body: { decision, note: note.trim() } });
+      await api(`/approvals/${encodeURIComponent(a.id)}/decide`, { body: { decision, note: note.trim() } });
       success();
       reload();
       router.back();

@@ -26,15 +26,48 @@ function sanitizeSvg(buf, label) {
   return Buffer.from(cleaned, 'utf8')
 }
 
-// Current asset set published by swkpropertiesuae.com (see that repo's public/brand/ and src/lib/swk.ts).
-// The favicons (public/favicon.ico, public/favicon/*) are owner-supplied and deliberately NOT synced.
-const LOGOS = ['swk-icon.png', 'swk-icon-192.webp', 'swk-logo-light.webp', 'swk-logo-dark.webp']
+// Current asset set published by swkpropertiesuae.com (see that repo's public/brand/ and public/favicon*).
+const BRAND_ROOT_FILES = [
+  'swk-logo-horizontal-light.webp',
+  'swk-logo-horizontal-dark.webp',
+  'swk-logo-mobile-light.webp',
+  'swk-logo-mobile-dark.webp',
+  'swk-icon-light.webp',
+  'swk-icon-dark.webp',
+  'swk-icon-square-1080.png',
+]
+const BRAND_WEB_SVGS = [
+  'swk-logo-desktop-light.svg',
+  'swk-logo-desktop-dark.svg',
+  'swk-logo-mobile-light.svg',
+  'swk-logo-mobile-dark.svg',
+  'swk-icon-light.svg',
+  'swk-icon-dark.svg',
+]
+const FAVICONS = [
+  'favicon.svg',
+  'favicon.ico',
+  'safari-pinned-tab.svg',
+  'favicon-16x16.png',
+  'favicon-32x32.png',
+  'favicon-48x48.png',
+  'favicon-96x96.png',
+  'apple-touch-icon.png',
+  'android-chrome-192x192.png',
+  'android-chrome-512x512.png',
+  'pwa-maskable-192x192.png',
+  'pwa-maskable-512x512.png',
+  'app-icon-1024.png',
+]
 const COMMUNITIES = ['business-bay', 'downtown-dubai', 'dubai-creek-harbour', 'dubai-hills-estate', 'dubai-marina', 'jvc', 'palm-jumeirah', 'sheikh-zayed-road']
 
 /** [path on the website, path inside this repo's public/] */
 const MAP = [
-  // swk-logo-light = gold wordmark with dark "PROPERTIES" for light surfaces; swk-logo-dark = for dark surfaces.
-  ...LOGOS.map(f => [`brand/${f}`, `brand/web/${f}`]),
+  ...BRAND_ROOT_FILES.map(f => [`brand/${f}`, `brand/${f}`]),
+  ...BRAND_WEB_SVGS.map(f => [`brand/${f}`, `brand/web/${f}`]),
+  ['brand/swk-icon-mono-navy.svg', 'brand/mono/swk-icon-mono-navy.svg'],
+  ['brand/swk-icon-mono-white.svg', 'brand/mono/swk-icon-mono-white.svg'],
+  ...FAVICONS.map(f => [f, f]),
   ['og-default.jpg', 'brand/site/og-default.jpg'],
   ['img/hero/uae-skyline-flagship.webp', 'brand/web/uae-skyline-flagship.webp'],
   ...COMMUNITIES.map(c => [`img/communities/${c}-hd.webp`, `media/communities/${c}.webp`]),

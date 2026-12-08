@@ -19,11 +19,14 @@ const PAD_ITEM_MIME = 'application/x-swk-pad-idx'
 function clampCoords(xPx: number, yPx: number, boxW: number, boxH: number) {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800
+  const isMobile = vw < 768
+  const minY = 74
+  const bottomReserve = isMobile ? 88 : 74
   const maxX = Math.max(12, vw - boxW - 12)
-  const maxY = Math.max(76, vh - boxH - 12)
+  const maxY = Math.max(minY, vh - boxH - bottomReserve)
   return {
     x: Math.min(maxX, Math.max(12, xPx)),
-    y: Math.min(maxY, Math.max(76, yPx)),
+    y: Math.min(maxY, Math.max(minY, yPx)),
   }
 }
 

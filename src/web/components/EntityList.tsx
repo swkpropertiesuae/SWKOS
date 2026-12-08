@@ -135,16 +135,16 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
       {entity === 'bank_accounts' && !embedded && !query.error && <AccountCarousel def={def} rows={rows} />}
       <div className="entity-surface card overflow-hidden">
         <div className="swk-list-toolbar flex items-center gap-2 p-3 flex-wrap border-b border-line">
-          <div className="swk-list-search relative flex-1 min-w-[200px] max-w-[420px]"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input className="input pl-9" placeholder={`Search ${def.plural.toLowerCase()}…`} value={search} onChange={e => setSearch(e.target.value)} aria-label="Search" /></div>
-          {statusOpts.length > 0 && <CustomSelect compact className="select" style={{ width: 200 }} value={status} onChange={e => setParam({ status: e.target.value, page: null })} aria-label="Status filter"><option value="">All statuses</option>{statusOpts.map(o => <option key={o}>{o}</option>)}</CustomSelect>}
+          <div className="swk-list-search relative flex-1 min-w-[180px] max-w-[420px]"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input className="input pl-9" placeholder={`Search ${def.plural.toLowerCase()}…`} value={search} onChange={e => setSearch(e.target.value)} aria-label="Search" /></div>
+          {statusOpts.length > 0 && <CustomSelect compact className="select w-full sm:w-[200px]" value={status} onChange={e => setParam({ status: e.target.value, page: null })} aria-label="Status filter"><option value="">All statuses</option>{statusOpts.map(o => <option key={o}>{o}</option>)}</CustomSelect>}
           <button className={cls('btn outline', filters.length > 0 && 'ring-2 ring-emerald/40')} onClick={() => setShowFilters(s => !s)}><Filter /> Filters{filters.length ? ` (${filters.length})` : ''}</button>
           {(selectFields.length > 0 || dateFields.length > 0) && <div className="swk-view-seg flex gap-1" role="tablist" aria-label="View">
             <button role="tab" aria-selected={view === 'list'} className={cls('btn sm', view === 'list' ? 'dark' : 'outline')} onClick={() => setView('list')}><Table2 /> Table</button>
             {selectFields.length > 0 && <button role="tab" aria-selected={view === 'kanban'} className={cls('btn sm', view === 'kanban' ? 'dark' : 'outline')} onClick={() => setView('kanban')}><Columns3 /> Board</button>}
             {dateFields.length > 0 && <button role="tab" aria-selected={view === 'calendar'} className={cls('btn sm', view === 'calendar' ? 'dark' : 'outline')} onClick={() => setView('calendar')}><CalendarDays /> Calendar</button>}
           </div>}
-          {view === 'kanban' && selectFields.length > 1 && <select className="select" style={{ width: 180 }} aria-label="Group board by" value={groupField?.name} onChange={e => setView('kanban', { group: e.target.value })}>{selectFields.map(f => <option key={f.name} value={f.name}>Group by {f.label}</option>)}</select>}
-          {view === 'calendar' && dateFields.length > 1 && <select className="select" style={{ width: 180 }} aria-label="Calendar date field" value={dateField?.name} onChange={e => setView('calendar', { date: e.target.value })}>{dateFields.map(f => <option key={f.name} value={f.name}>By {f.label}</option>)}</select>}
+          {view === 'kanban' && selectFields.length > 1 && <select className="select w-full sm:w-[180px]" aria-label="Group board by" value={groupField?.name} onChange={e => setView('kanban', { group: e.target.value })}>{selectFields.map(f => <option key={f.name} value={f.name}>Group by {f.label}</option>)}</select>}
+          {view === 'calendar' && dateFields.length > 1 && <select className="select w-full sm:w-[180px]" aria-label="Calendar date field" value={dateField?.name} onChange={e => setView('calendar', { date: e.target.value })}>{dateFields.map(f => <option key={f.name} value={f.name}>By {f.label}</option>)}</select>}
           {!embedded && me && <SavedViews storageKey={`swk.saved.${me.id}.${entity}`} current={{ view, group: groupField?.name ?? '', date: dateField?.name ?? '', filters: param('filters'), status, q: param('q'), sort: param('sort'), dir: param('dir') }} onApply={v => { setSearch(v.q ?? ''); setParam({ view: v.view === 'list' ? null : v.view, group: v.group || null, date: v.date || null, filters: v.filters || null, status: v.status || null, q: v.q || null, sort: v.sort || null, dir: v.dir || null, page: null }) }} />}
           <div className="flex-1" />
           <button className="btn ghost icon" onClick={refresh} aria-label="Refresh"><RefreshCw className={query.isFetching ? 'animate-spin' : ''} /></button>
@@ -155,7 +155,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
           <div className="flex items-center gap-2 px-3 py-2 bg-mint text-fold text-sm font-semibold flex-wrap"><span>{selected.size} selected</span>
             {bulkActions?.map((b, i) => <button key={i} className="btn sm dark" onClick={() => void b.run([...selected])}>{b.label}</button>)}
             {SHAREABLE_ENTITIES.has(entity) && <button className="btn sm dark" onClick={() => setSharing([...selected])}><Share2 size={14} /> Share with client</button>}
-            {statusOpts.length > 0 && can(def.module, 'edit') && <CustomSelect compact className="select" style={{ width: 200, minHeight: 30 }} value="" onChange={e => { if (e.target.value) void runBulk('status', e.target.value) }}><option value="">Set {def.statusField?.replace(/_/g, ' ')}…</option>{statusOpts.map(o => <option key={o}>{o}</option>)}</CustomSelect>}
+            {statusOpts.length > 0 && can(def.module, 'edit') && <CustomSelect compact className="select w-full sm:w-[200px]" style={{ minHeight: 30 }} value="" onChange={e => { if (e.target.value) void runBulk('status', e.target.value) }}><option value="">Set {def.statusField?.replace(/_/g, ' ')}…</option>{statusOpts.map(o => <option key={o}>{o}</option>)}</CustomSelect>}
             {canDelete && <button className="btn sm red" onClick={() => void runBulk('delete')}><Trash2 /> Delete</button>}
             <button className="btn sm ghost" onClick={() => setSelected(new Set())}><X /> Clear</button></div>)}
         {view !== 'list' && query.data && query.data.total > rows.length && <div className="px-3 pt-2 text-xs text-muted">Showing the first {rows.length} of {query.data.total.toLocaleString()}. Search or filter to narrow it down.</div>}
@@ -257,11 +257,11 @@ function FilterBuilder({ def, value, onApply }: { def: MetaEntity; value: Flt[];
         const ops = OPS[kind]
         return (
           <div key={i} className="flex gap-2 mb-2 flex-wrap items-center">
-            <select className="select" style={{ width: 200 }} value={r.field} onChange={e => { const nf = fields.find(x => x.name === e.target.value)!; upd(i, { field: nf.name, op: OPS[opKind(nf)][0][0], value: '' }) }}>{fields.map(x => <option key={x.name} value={x.name}>{x.label}</option>)}</select>
-            <select className="select" style={{ width: 170 }} value={r.op} onChange={e => upd(i, { op: e.target.value })}>{ops.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-            {!['null', 'notnull'].includes(r.op) && (kind === 'select' && f ? <CustomSelect compact className="select" style={{ width: 220 }} value={r.value} onChange={e => upd(i, { value: e.target.value })}><option value="">Select or type custom…</option>{(f.options ?? []).map(o => <option key={optValue(o)}>{optValue(o)}</option>)}</CustomSelect>
-              : kind === 'bool' ? <select className="select" style={{ width: 120 }} value={r.value} onChange={e => upd(i, { value: e.target.value })}><option value="">Select…</option><option value="1">Yes</option><option value="0">No</option></select>
-              : <input className="input" style={{ width: 240 }} type={kind === 'date' && r.op !== 'between' ? 'date' : kind === 'num' && r.op !== 'between' ? 'number' : 'text'} placeholder={r.op === 'between' ? 'from..to' : 'Value'} value={r.value} onChange={e => upd(i, { value: e.target.value })} />)}
+            <select className="select w-full sm:w-[200px]" value={r.field} onChange={e => { const nf = fields.find(x => x.name === e.target.value)!; upd(i, { field: nf.name, op: OPS[opKind(nf)][0][0], value: '' }) }}>{fields.map(x => <option key={x.name} value={x.name}>{x.label}</option>)}</select>
+            <select className="select w-full sm:w-[170px]" value={r.op} onChange={e => upd(i, { op: e.target.value })}>{ops.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            {!['null', 'notnull'].includes(r.op) && (kind === 'select' && f ? <CustomSelect compact className="select w-full sm:w-[220px]" value={r.value} onChange={e => upd(i, { value: e.target.value })}><option value="">Select or type custom…</option>{(f.options ?? []).map(o => <option key={optValue(o)}>{optValue(o)}</option>)}</CustomSelect>
+              : kind === 'bool' ? <select className="select w-full sm:w-[120px]" value={r.value} onChange={e => upd(i, { value: e.target.value })}><option value="">Select…</option><option value="1">Yes</option><option value="0">No</option></select>
+              : <input className="input w-full sm:w-[240px]" type={kind === 'date' && r.op !== 'between' ? 'date' : kind === 'num' && r.op !== 'between' ? 'number' : 'text'} placeholder={r.op === 'between' ? 'from..to' : 'Value'} value={r.value} onChange={e => upd(i, { value: e.target.value })} />)}
             <button className="btn ghost icon sm" onClick={() => setRows(x => x.filter((_, k) => k !== i))} aria-label="Remove filter"><X /></button>
           </div>)
       })}
@@ -410,29 +410,31 @@ function CalendarView({ def, field, month, rows, onMonth, onOpen, onMoved, onAdd
         <h3 className="m-0 ml-2 text-[17px]">{first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h3>
         <span className="text-xs text-muted">by {field.label.toLowerCase()}{unscheduled ? ` · ${unscheduled} without a date` : ''}</span>
       </div>
-      <div className="grid grid-cols-7 overflow-hidden rounded-xl border border-line">
-        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <div key={d} className="border-b border-line bg-soft px-2 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">{d}</div>)}
-        {days.map(d => {
-          const list = rows.filter(r => dayOf(r) === d)
-          const inMonth = d.startsWith(month)
-          return (
-            <div key={d} className={cls('group min-h-[112px] border-b border-r border-line p-1.5', !inMonth && 'bg-soft/60', over === d && 'ring-2 ring-inset ring-emerald')}
-              onDragOver={e => { e.preventDefault(); setOver(d) }} onDragLeave={() => setOver(null)} onDrop={e => { e.preventDefault(); setOver(null); void move(Number(e.dataTransfer.getData('text/plain')), d) }}>
-              <div className="mb-1 flex items-center">
-                <span className={cls('flex size-6 items-center justify-center rounded-full text-[12px]', d === today ? 'bg-[#0A192F] font-semibold text-[#72bfe8]' : inMonth ? 'text-ink' : 'text-muted')}>{Number(d.slice(8))}</span>
-                {onAdd && <button type="button" aria-label={`Add on ${d}`} className="ml-auto flex size-6 items-center justify-center rounded-full border-0 bg-transparent text-muted opacity-0 hover:bg-hover group-hover:opacity-100 focus-visible:opacity-100" onClick={() => onAdd(d)}><Plus size={13} /></button>}
+      <div className="overflow-x-auto rounded-xl border border-line">
+        <div className="grid min-w-[640px] grid-cols-7">
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <div key={d} className="border-b border-line bg-soft px-2 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">{d}</div>)}
+          {days.map(d => {
+            const list = rows.filter(r => dayOf(r) === d)
+            const inMonth = d.startsWith(month)
+            return (
+              <div key={d} className={cls('group min-h-[112px] border-b border-r border-line p-1.5', !inMonth && 'bg-soft/60', over === d && 'ring-2 ring-inset ring-emerald')}
+                onDragOver={e => { e.preventDefault(); setOver(d) }} onDragLeave={() => setOver(null)} onDrop={e => { e.preventDefault(); setOver(null); void move(Number(e.dataTransfer.getData('text/plain')), d) }}>
+                <div className="mb-1 flex items-center">
+                  <span className={cls('flex size-6 items-center justify-center rounded-full text-[12px]', d === today ? 'bg-[#0A192F] font-semibold text-[#72bfe8]' : inMonth ? 'text-ink' : 'text-muted')}>{Number(d.slice(8))}</span>
+                  {onAdd && <button type="button" aria-label={`Add on ${d}`} className="ml-auto flex size-6 items-center justify-center rounded-full border-0 bg-transparent text-muted opacity-0 max-md:opacity-80 hover:bg-hover group-hover:opacity-100 focus-visible:opacity-100" onClick={() => onAdd(d)}><Plus size={13} /></button>}
+                </div>
+                <div className="flex flex-col gap-1">
+                  {list.slice(0, 4).map(r => (
+                    <button key={r.id} type="button" draggable onDragStart={e => e.dataTransfer.setData('text/plain', String(r.id))} onClick={() => onOpen(r)} title={r._title}
+                      className="flex w-full items-center gap-1.5 truncate rounded-md border-0 bg-card px-1.5 py-1 text-left text-[11.5px] text-ink shadow-[0_1px_2px_rgba(0,0,0,.08)] hover:shadow-md cursor-grab">
+                      <span className="size-1.5 shrink-0 rounded-full" style={{ background: tone(r) }} />{field.type === 'datetime' && r[field.name] ? <span className="text-muted">{String(r[field.name]).slice(11, 16)}</span> : null}<span className="truncate">{r._title}</span>
+                    </button>))}
+                  {list.length > 4 && <span className="px-1 text-[11px] text-muted">+{list.length - 4} more</span>}
+                </div>
               </div>
-              <div className="flex flex-col gap-1">
-                {list.slice(0, 4).map(r => (
-                  <button key={r.id} type="button" draggable onDragStart={e => e.dataTransfer.setData('text/plain', String(r.id))} onClick={() => onOpen(r)} title={r._title}
-                    className="flex w-full items-center gap-1.5 truncate rounded-md border-0 bg-card px-1.5 py-1 text-left text-[11.5px] text-ink shadow-[0_1px_2px_rgba(0,0,0,.08)] hover:shadow-md cursor-grab">
-                    <span className="size-1.5 shrink-0 rounded-full" style={{ background: tone(r) }} />{field.type === 'datetime' && r[field.name] ? <span className="text-muted">{String(r[field.name]).slice(11, 16)}</span> : null}<span className="truncate">{r._title}</span>
-                  </button>))}
-                {list.length > 4 && <span className="px-1 text-[11px] text-muted">+{list.length - 4} more</span>}
-              </div>
-            </div>
-          )
-        })}
+            )
+          })}
+        </div>
       </div>
     </div>
   )

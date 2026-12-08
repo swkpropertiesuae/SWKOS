@@ -47,7 +47,7 @@ export default function Translator() {
           <Chip key={code} label={label} selected={lang === code} onPress={() => setLang(code)} />
         ))}
       </Row>
-      <Field label="Text" value={text} onChangeText={setText} multiline maxLength={20000} placeholder="e.g. Your pre-approval is valid for 60 days. Valuation is booked for Tuesday." />
+      <Field label="Text" value={text} onChangeText={setText} multiline maxLength={20000} placeholder="e.g. Title deed transfer is scheduled at DLD Trustee Office. Down payment and NOC are confirmed." />
       <Button title="Translate" icon="globe" loading={busy} disabled={!text.trim()} onPress={run} />
       {out ? (
         <Card style={{ gap: space.md }}>
@@ -62,7 +62,7 @@ export default function Translator() {
         </Card>
       ) : null}
       <Txt variant="caption" tone="faint">
-        This locks key mortgage terms (pre-approval, down payment, title deed, valuation, zero broker fee) to SWK Properties&apos; approved translations. It does not translate whole sentences.
+        Locks key UAE property &amp; brokerage terms (Title Deed, Form F, Down Payment, Valuation, DLD Transfer, NOC) to SWK Properties&apos; approved translations.
       </Txt>
     </ScrollView>
   );

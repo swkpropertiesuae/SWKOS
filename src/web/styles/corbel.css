@@ -5,7 +5,7 @@
    The Owner's "Customise UI" theme (html[data-ui-customized='1']) always wins.
    ===================================================================================== */
 
-html:not([data-ui-customized='1']) {
+:root {
   --cb-bg: #f5f4f0;
   --cb-mesh-a: rgba(154, 123, 79, 0.08);
   --cb-mesh-b: rgba(17, 24, 36, 0.04);
@@ -30,8 +30,8 @@ html:not([data-ui-customized='1']) {
   --cb-warn: #92400e; --cb-warn-soft: #fffbeb;
 }
 
-html[data-theme='dark']:not([data-ui-customized='1']),
-html.dark:not([data-ui-customized='1']) {
+html[data-theme='dark'],
+html.dark {
   --cb-bg: #0e1116;
   --cb-mesh-a: rgba(200, 168, 112, 0.06);
   --cb-mesh-b: rgba(30, 58, 95, 0.09);
@@ -147,16 +147,21 @@ html.dark:not([data-ui-customized='1']) {
   body.swk-printing .overlay { background: transparent !important; }
 }
 
-/* Horizontal logo lockup on desktop, emblem on small phones */
+/* Horizontal logo lockup on tablet/desktop (>=768px), emblem on phones (<768px) */
 @layer components {
-  .swk-top-brand .word { height: 48px !important; width: auto; }
-  @media (min-width: 769px) { .swk-top-brand .icon { display: none !important; } }
+  .swk-top-brand .word { height: 38px !important; width: auto; }
+  @media (min-width: 1180px) { .swk-top-brand .word { height: 44px !important; } }
+  @media (min-width: 768px) { .swk-top-brand .icon { display: none !important; } }
 }
 
 /* Dark-mode safe remapping for legacy hardcoded light panels (preserves print sheets & studio papers) */
-html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.bg-white, .bg-white\/95, .bg-white\/92, .bg-white\/90, .bg-white\/88, .bg-white\/86, .bg-white\/80, .bg-slate-50, .bg-gray-50):not(.rounded-full, [data-keep-white], .print-sheet, .print-sheet *, [data-print-root], [data-print-root] *, img, .studio-paper, .studio-paper *, .cb *, [data-keep-white] *, .cal-surface, .cal-surface *) {
+html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.bg-white, .bg-white\/95, .bg-white\/92, .bg-white\/90, .bg-white\/88, .bg-white\/86, .bg-white\/80, .bg-slate-50, .bg-gray-50, .bg-\[\#f4f8fc\], .bg-\[\#faf8f2\]):not(.rounded-full, [data-keep-white], .print-sheet, .print-sheet *, [data-print-root], [data-print-root] *, img, .studio-paper, .studio-paper *, .cb *, [data-keep-white] *, .cal-surface, .cal-surface *) {
   background-color: var(--card);
   border-color: var(--line);
+}
+html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.bg-\[\#fdf0ef\]):not([data-keep-white], .print-sheet *, [data-print-root] *) {
+  background-color: rgba(220, 38, 38, 0.16);
+  border-color: rgba(248, 113, 113, 0.5);
 }
 html[data-theme='dark']:not([data-ui-customized='1']) .swk-main :is(.text-\[\#0A192F\], .text-\[\#121212\], .text-\[\#0a0b0e\], .text-slate-900, .text-slate-800, .text-gray-900, .text-gray-800, .text-ink):not([data-keep-white], .print-sheet *, [data-print-root] *, .studio-paper *, .cb *, [data-keep-white] *) {
   color: var(--ink);

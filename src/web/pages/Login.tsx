@@ -542,7 +542,7 @@ export function Login() {
                 <div className="flex items-start gap-3.5">
                   <img
                     src={BRAND.appIcon}
-                    alt="SWK Properties 3D Emblem"
+                    alt="SWK Properties Emblem"
                     className="size-14 shrink-0 rounded-[16px] object-cover shadow-[0_12px_24px_-10px_rgba(6,20,40,0.62)]"
                   />
 

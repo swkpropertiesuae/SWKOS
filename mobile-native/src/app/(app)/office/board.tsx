@@ -56,7 +56,7 @@ export default function OfficeBoard() {
           </Row>
           {d.staff.map((s) => (
             <View key={s.id} style={styles.staffRow}>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 120 }}>
                 <Txt variant="bodyStrong" style={styles.ink} numberOfLines={1}>
                   {s.name}
                 </Txt>
@@ -64,7 +64,7 @@ export default function OfficeBoard() {
                   {s.designation}
                 </Txt>
               </View>
-              <Txt variant="caption" style={styles.ink}>
+              <Txt variant="caption" style={[styles.ink, { flexShrink: 1 }]}>
                 {s.dailyTasks} daily · {s.completedToday} done{s.openOverdue ? ` · ${s.openOverdue} late` : ''}
                 {'\n'}
                 {s.closingsToday} today · {s.closingsMonth} month{showMoney && s.closingsMonthAmount ? ` · ${aed(s.closingsMonthAmount)}` : ''}
@@ -129,5 +129,5 @@ const styles = StyleSheet.create({
   sticky: { borderRadius: radius.lg, padding: space.lg, gap: 2 },
   ink: { color: '#2b2414' },
   stat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.55)', borderRadius: radius.md, padding: space.sm, alignItems: 'center' },
-  staffRow: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(0,0,0,0.12)', marginTop: space.sm },
+  staffRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(0,0,0,0.12)', marginTop: space.sm },
 });

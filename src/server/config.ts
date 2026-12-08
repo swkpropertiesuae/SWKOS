@@ -44,6 +44,11 @@ export const config = {
   cookieSecure: env.COOKIE_SECURE === undefined ? undefined : bool(env.COOKIE_SECURE, true),
   sessionHours: Number(env.SESSION_HOURS ?? 12),
   trustProxy: bool(env.TRUST_PROXY, false),
+  corsAllowedOrigins: (env.CORS_ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map(s => s.trim().replace(/\/+$/, '').toLowerCase())
+    .filter(Boolean),
+  amplifyAppId: (env.AMPLIFY_APP_ID ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, ''),
   maxUploadMb: Number(env.MAX_UPLOAD_MB ?? 25),
   demo: { enabled: bool(env.DEMO_ENABLED, false), email: (env.DEMO_EMAIL ?? 'demo@swkpropertiesuae.com').toLowerCase(), password: env.DEMO_PASSWORD ?? 'Demo@SWK2026' },
   accounts: {

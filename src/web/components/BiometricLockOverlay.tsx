@@ -385,11 +385,11 @@ export function BiometricLockOverlay({ onLogout }: BiometricLockOverlayProps) {
         if (e.target === e.currentTarget) setManageOpen(false)
       }}
     >
-      <div className="w-full max-w-[380px] rounded-2xl border border-line bg-white p-5 shadow-2xl space-y-4">
+      <div className="w-full max-w-[380px] rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-card)] p-5 shadow-2xl space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#166534]">Device Security</div>
-            <h3 className="m-0 text-base font-bold text-ink">{lock.hasPin ? 'Change Local Lock PIN' : 'Set Local Lock PIN'}</h3>
+            <div className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--bw-primary)]">Device Security</div>
+            <h3 className="m-0 text-base font-bold text-[var(--bw-ink)]">{lock.hasPin ? 'Change Local Lock PIN' : 'Set Local Lock PIN'}</h3>
           </div>
           <button
             type="button"

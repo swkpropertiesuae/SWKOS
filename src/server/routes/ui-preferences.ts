@@ -259,6 +259,7 @@ export default async function uiPreferencesRoutes(app: FastifyInstance) {
         pinnedItems: (parsed.pinning.pinnedItems ?? existing.pinning.pinnedItems) as UiPinningPrefs['pinnedItems'],
         appOrder: parsed.pinning.appOrder ?? existing.pinning.appOrder,
         highlightedAppKeys: parsed.pinning.highlightedAppKeys ?? existing.pinning.highlightedAppKeys,
+        hiddenNav: (parsed.pinning as any).hiddenNav ?? existing.pinning.hiddenNav,
         floatingPad: {
           enabled: parsed.pinning.floatingPad?.enabled ?? existing.pinning.floatingPad.enabled,
           collapsed: parsed.pinning.floatingPad?.collapsed ?? existing.pinning.floatingPad.collapsed,

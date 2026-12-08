@@ -54,7 +54,7 @@ export function reverseJournal(ctx: Ctx, entryId: number, memo: string, date = t
     const entry = q.get(`SELECT * FROM journal_entries WHERE id = ? AND deleted_at IS NULL`, entryId)
     if (!entry) throw bad('Journal entry not found')
     const claimed = q.run(
-      `UPDATE journal_entries SET status = 'Reversed' WHERE id = ? AND status <> 'Reversed' AND source_type <> 'Reversal' AND deleted_at IS NULL`,
+      `UPDATE journal_entries SET status = 'Reversed' WHERE id = ? AND status <> 'Reversed' AND COALESCE(source_type, '') <> 'Reversal' AND deleted_at IS NULL`,
       entryId,
     )
     if (claimed.changes !== 1) throw bad('This journal entry has already been reversed or is itself a reversal')

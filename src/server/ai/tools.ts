@@ -48,7 +48,7 @@ const clip = (v: unknown, n = 300) => String(v ?? '').replace(/\s+/g, ' ').trim(
 export const leadByPhone = (phone: string): { id: number; lead_no: string; company: string } | null => {
   const d = digits9(phone)
   if (d.length < 7) return null
-  return (q.get(`SELECT id, lead_no, company FROM leads WHERE deleted_at IS NULL AND status NOT IN ('Converted','Unqualified') AND replace(replace(replace(phone,'+',''),' ',''),'-','') LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 1`, `%${escapeLike(d)}`) as any) ?? null
+  return (q.get(`SELECT id, lead_no, company FROM leads WHERE deleted_at IS NULL AND status NOT IN ('Converted','Unqualified') AND replace(replace(replace(replace(replace(phone,'+',''),' ',''),'-',''),'(',''),')','') LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 1`, `%${escapeLike(d)}`) as any) ?? null
 }
 const commentOn = (entity: string, id: number, text: string, agent: string) => q.run(`INSERT INTO comments(entity, record_id, user_id, body, created_at) VALUES (?,?,?,?,?)`, entity, id, adminId(), `[AI · ${agent}] ${text.slice(0, 2000)}`, new Date().toISOString())
 /** The caller's number comes from the telephone network (caller ID); a number the model typed is used only when none is available. */
@@ -86,13 +86,14 @@ const staffTask = (title: string, details: string, priority: 'Medium' | 'High' |
 const RAW_TOOLS: Tool[] = [
   { name: 'business_snapshot', risk: 'read', description: 'Key numbers: active deals, pipeline value, rent roll, receivables, overdue, payables, cash, leads, tickets, tasks, expiring leases.', parameters: obj({}), run: () => businessSnapshot().data },
   { name: 'search_deals', risk: 'read', description: 'Find deal files by deal number, property, client name, status or deal type.', parameters: obj({ query: S('text to search'), status: S('Lead | Active Mandate | Offer Submitted | Offer Accepted | Contract Signed | DLD Submitted | DLD Approved | Title Deed Issued | Completed | Cancelled | On Hold'), limit: Nn('max rows') }),
-    run: a => q.all(`SELECT j.job_no, j.deal_name, j.deal_type, j.job_status, p.name client, j.deal_value, j.deal_date, j.target_close, j.operational_status FROM jobs j LEFT JOIN parties p ON p.id = j.client_id WHERE j.deleted_at IS NULL ${a.status ? 'AND j.job_status = ?' : ''} ${a.query ? `AND (j.job_no LIKE ? ESCAPE '\\' OR j.deal_name LIKE ? ESCAPE '\\' OR p.name LIKE ? ESCAPE '\\' OR j.property_id IN (SELECT id FROM properties WHERE title LIKE ? ESCAPE '\\'))` : ''} ORDER BY j.id DESC LIMIT ${lim(a)}`, ...(a.status ? [a.status] : []), ...(a.query ? Array(4).fill(likePat(a.query)) : [])) },
+    run: a => q.all(`SELECT j.job_no, j.deal_name, j.deal_type, j.job_status, p.name client, j.deal_value, j.deal_date, j.target_close, j.operational_status FROM jobs j LEFT JOIN parties p ON p.id = j.client_id WHERE j.deleted_at IS NULL ${a.status ? 'AND j.job_status = ?' : ''} ${a.query ? `AND (j.job_no LIKE ? ESCAPE '\\' OR j.deal_name LIKE ? ESCAPE '\\' OR p.name LIKE ? ESCAPE '\\' OR j.property_id IN (SELECT id FROM properties WHERE title LIKE ? ESCAPE '\\'))` : ''} ORDER BY j.id DESC LIMIT ${lim(a)}`, ...(a.status ? [a.status] : []), ...(a.query ? Array(4).fill(likePat(a.query)) : [])).map(r => ({ ...r, deal_value: money(r.deal_value) })) },
   { name: 'get_deal', risk: 'read', description: 'Full picture of one deal: parties, property, dates, charges, invoices, timeline events.', parameters: obj({ deal_no: S('deal number') }, ['deal_no']),
     run: a => {
       const j = dealByNo(a.deal_no); if (!j) return { error: 'Deal not found' }
       const lab = (id: number | null) => (id ? q.val<string>(`SELECT name FROM parties WHERE id = ?`, id) : null)
+      const agentName = (id: number | null) => (id ? q.val<string>(`SELECT name FROM agents WHERE id = ?`, id) : null)
       return {
-        deal_no: j.job_no, deal_name: j.deal_name, deal_type: j.deal_type, status: j.job_status, client: lab(j.client_id), owner: lab(j.owner_id), agent: lab(j.agent_id),
+        deal_no: j.job_no, deal_name: j.deal_name, deal_type: j.deal_type, status: j.job_status, client: lab(j.client_id), owner: lab(j.owner_id), agent: agentName(j.agent_id),
         deal_value: money(j.deal_value), commission_pct: j.commission_pct, target_close: j.target_close, operational_status: j.operational_status,
         property: q.val<string>(`SELECT title FROM properties WHERE id = ?`, j.property_id),
         revenue_aed: money(j.total_revenue), cost_aed: money(j.total_cost), profit_aed: money((j.total_revenue ?? 0) - (j.total_cost ?? 0)),

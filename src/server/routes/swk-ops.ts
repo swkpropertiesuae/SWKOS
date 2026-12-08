@@ -418,7 +418,12 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
       LEFT JOIN users u ON u.id = w.owner_approved_by
       WHERE w.deleted_at IS NULL
       ORDER BY w.id DESC
-    `)
+    `).map((w: any) => ({
+      ...w,
+      amount_paid_by_client: fromCents(w.amount_paid_by_client ?? 0),
+      forfeited_or_deducted_amount: fromCents(w.forfeited_or_deducted_amount ?? 0),
+      refundable_amount_to_client: fromCents(w.refundable_amount_to_client ?? 0),
+    }))
     return { items }
   })
 
@@ -904,25 +909,46 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
   const resolveClientIp = (req: any): string => {
     const peer = String(req.raw?.socket?.remoteAddress || '')
     const trustedProxy = config.trustProxy && isTrustedProxyPeer(peer)
-    if (config.isProd) {
-      // Only trust Cf-Connecting-Ip when running behind a verified trusted proxy/tunnel peer with TRUST_PROXY enabled.
-      if (trustedProxy) {
-        const cf = req.headers?.['cf-connecting-ip']
-        if (typeof cf === 'string' && cf.trim() && net.isIP(cf.trim().replace(/^::ffff:/, ''))) {
-          return cf.trim()
+    const extractHeaderIp = (): string | null => {
+      const cf = req.headers?.['cf-connecting-ip']
+      if (typeof cf === 'string' && cf.trim()) {
+        const clean = cf.trim().replace(/^::ffff:/i, '')
+        if (net.isIP(clean)) return clean
+      }
+      const cfViewer = req.headers?.['cloudfront-viewer-address']
+      if (typeof cfViewer === 'string' && cfViewer.trim()) {
+        const raw = cfViewer.trim()
+        const hostPart = raw.startsWith('[')
+          ? raw.slice(1, raw.indexOf(']') > 0 ? raw.indexOf(']') : undefined)
+          : raw.includes(':') && raw.indexOf(':') === raw.lastIndexOf(':')
+            ? raw.slice(0, raw.lastIndexOf(':'))
+            : raw
+        const clean = hostPart.replace(/^::ffff:/i, '')
+        if (net.isIP(clean)) return clean
+      }
+      const xff = req.headers?.['x-forwarded-for']
+      if (typeof xff === 'string' && xff.trim()) {
+        const parts = xff.split(',').map((s: string) => s.trim().replace(/^::ffff:/i, '')).filter((s: string) => net.isIP(s) !== 0)
+        if (parts.length) {
+          for (let i = parts.length - 1; i >= 0; i--) {
+            if (!isTrustedProxyPeer(parts[i])) return parts[i]!
+          }
+          return parts[0]!
         }
+      }
+      return null
+    }
+    if (config.isProd) {
+      if (trustedProxy) {
+        const ip = extractHeaderIp()
+        if (ip) return ip
       }
       return peer || String(req.ip || '')
     }
     const localTestHeaderOk = !config.isProd && process.env.SWK_ALLOW_LOCAL_TEST_ENDPOINTS === 'true' && (peer === '127.0.0.1' || peer === '::1' || peer === '::ffff:127.0.0.1')
     if (trustedProxy || localTestHeaderOk) {
-      const cf = req.headers?.['cf-connecting-ip']
-      if (typeof cf === 'string' && cf.trim() && net.isIP(cf.trim().replace(/^::ffff:/, ''))) return cf.trim()
-      const xff = req.headers?.['x-forwarded-for']
-      if (typeof xff === 'string' && xff.trim()) {
-        const first = xff.split(',')[0]!.trim()
-        if (net.isIP(first.replace(/^::ffff:/, ''))) return first
-      }
+      const ip = extractHeaderIp()
+      if (ip) return ip
     }
     return peer || String(req.ip || '127.0.0.1')
   }

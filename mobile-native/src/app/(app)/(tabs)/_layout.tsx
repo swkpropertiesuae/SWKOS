@@ -15,9 +15,9 @@ export default function TabsLayout() {
   const { isNavHidden } = useOwnerConfig();
   const owner = !!user?.isOwner;
   const supervisor = isSupervisor(user);
-  const hasPipeline = capabilities?.pipelineScope !== 'NONE' && !isNavHidden(['app:pipeline', '/os/pipeline']);
-  const showTeam = supervisor && !isNavHidden(['app:employees', '/os/employees']);
-  const showInbox = !isNavHidden(['app:inside', '/os/inside']);
+  const hasPipeline = capabilities?.pipelineScope !== 'NONE' && !isNavHidden(['/pipeline', 'app:pipeline', '/os/pipeline']);
+  const showTeam = supervisor && !isNavHidden(['/e/employees', 'app:employees', '/os/employees']);
+  const showInbox = !isNavHidden(['/chat', 'app:inside', '/os/inside']);
   const { data } = useApi<DashboardOverview>('/dashboard/overview', { pollMs: 60_000 });
   const pending = data?.kpis.pendingApprovalsCount ?? 0;
   const chatSummary = useApi<{ totalUnread?: number }>('/chat?summary=1', { pollMs: 15_000 });

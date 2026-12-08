@@ -249,7 +249,7 @@ export default function InvoiceDesignerPage() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,820px)]">
         <div className={cls(tab === 'preview' && 'max-xl:hidden')}>{editor}</div>
         <div className={cls('grid content-start gap-3', tab === 'edit' && 'max-xl:hidden')}>
-          <div className="overflow-x-auto xl:sticky xl:top-2"><InvoicePreview d={d} calc={calc} invoiceNo={existing.data?.invoice_no} /></div>
+          <div className="overflow-x-auto xl:sticky xl:top-4"><InvoicePreview d={d} calc={calc} invoiceNo={existing.data?.invoice_no} /></div>
           <div className="cbx-pane p-4">
             <h2 className="cbx-h2 mb-2">Saved invoices</h2>
             {(saved.data?.rows.length ?? 0) === 0 ? <p className="cbx-faint m-0 text-sm">None yet.</p> : (

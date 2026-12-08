@@ -828,7 +828,7 @@
   /* ---- Studio Shell & Paper ---- */
   .studio-shell { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
   @media (min-width: 1100px) { .studio-shell { grid-template-columns: minmax(0, 1fr) 340px; } }
-  .studio-toolbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); position: sticky; top: 0; z-index: 5; }
+  .studio-toolbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); position: sticky; top: 8px; z-index: 15; box-shadow: var(--surface-raised); }
   .studio-toolbar .tbtn { min-width: 34px; height: 34px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 13px; }
   .studio-toolbar .tbtn:hover { background: var(--hover); }
   .studio-toolbar .tbtn[aria-pressed='true'] { background: var(--champ-soft); border-color: var(--champ); }

@@ -16,7 +16,7 @@ export default function AppLayout() {
         contentStyle: { backgroundColor: t.bg },
       }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="case/[id]" options={{ title: 'Case' }} />
+      <Stack.Screen name="case/[id]" options={{ title: 'Deal' }} />
       <Stack.Screen name="staff/[id]" options={{ title: '' }} />
       <Stack.Screen name="thread/[channel]" options={{ title: '' }} />
       <Stack.Screen name="approval/[id]" options={sheet} />
@@ -37,7 +37,7 @@ export default function AppLayout() {
       <Stack.Screen name="tool/[id]" options={{ title: '' }} />
       <Stack.Screen name="qr" options={{ title: 'QR generator' }} />
       <Stack.Screen name="search" options={{ title: 'Search' }} />
-      <Stack.Screen name="translator" options={{ title: 'Mortgage glossary' }} />
+      <Stack.Screen name="translator" options={{ title: 'Property glossary' }} />
       <Stack.Screen name="letters" options={{ title: 'Letter studio' }} />
       <Stack.Screen name="scan" options={{ title: 'Scan & extract' }} />
       <Stack.Screen name="field-duty" options={{ title: 'Field duty' }} />

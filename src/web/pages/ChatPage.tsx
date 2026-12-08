@@ -179,9 +179,9 @@ export function ChatPage() {
   }
 
   return (
-    <div className="mx-auto grid h-[calc(100dvh-136px)] min-h-[460px] max-md:h-[calc(100dvh-184px)] max-md:min-h-[400px] max-w-[1400px] overflow-hidden rounded-xl border border-line bg-white shadow-[0_14px_36px_-18px_rgba(15,42,51,0.14)] md:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
+    <div className="mx-auto grid h-[calc(100dvh-164px)] min-h-[440px] max-md:h-[calc(100dvh-164px-var(--swk-sb,env(safe-area-inset-bottom,0px)))] max-md:min-h-[380px] max-w-[1400px] overflow-hidden rounded-xl border border-line bg-white dark:bg-[var(--bw-card)] shadow-[0_14px_36px_-18px_rgba(15,42,51,0.14)] md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
       {/* ------------------------------------------------ chat list */}
-      <aside className={`flex min-h-0 flex-col border-r border-[#e2e8f0] ${sel ? 'hidden md:flex' : 'flex'}`} aria-label="Chats">
+      <aside className={`flex min-h-0 flex-col border-r border-[#e2e8f0] dark:border-[var(--bw-line)] ${sel ? 'hidden md:flex' : 'flex'}`} aria-label="Chats">
         <header className="flex items-center gap-2 px-5 pb-3 pt-5">
           <div className="min-w-0 flex-1"><div className="web-eyebrow">SWK internal</div><h1 className="m-0 text-[24px] font-medium tracking-[-0.035em]">Inside</h1></div>
           <button type="button" className="swk-tbtn" title="New chat" aria-label="New chat" onClick={() => setNewChat('dm')}><MessageSquarePlus size={17} /></button>
@@ -196,7 +196,7 @@ export function ChatPage() {
         <label className="relative mx-4 mb-3">
           <span className="sr-only">Search chats and messages</span>
           <Search size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#5b676e]" />
-          <input value={term} onChange={e => setTerm(e.target.value)} placeholder="Search or start a new chat" className="h-10 w-full rounded-full border-0 bg-[#eef3f8] pl-10 pr-4 text-[14px] outline-none focus:ring-2 focus:ring-[#72bfe8]/60 no-focus-outline" />
+          <input value={term} onChange={e => setTerm(e.target.value)} placeholder="Search or start a new chat" className="h-10 w-full rounded-full border-0 bg-[#eef3f8] dark:bg-[var(--bw-soft)] dark:text-[var(--bw-ink)] pl-10 pr-4 text-[16px] sm:text-[14px] outline-none focus:ring-2 focus:ring-[#72bfe8]/60 no-focus-outline" />
         </label>
         <div className="mb-2 flex gap-1.5 overflow-x-auto px-4 no-scrollbar" role="tablist" aria-label="Filter chats">
           {([['all', 'All'], ['unread', 'Unread'], ['groups', 'Groups'], ['archived', `Archived${archivedCount ? ` (${archivedCount})` : ''}`]] as const).map(([k, l]) => (
@@ -208,24 +208,24 @@ export function ChatPage() {
           {shown.map(t => {
             const ty = typing[t.id]
             return (
-              <div key={t.id} className={`group relative flex items-center gap-3 px-4 py-3 transition-colors ${sel === t.id ? 'bg-[#f0f2f5]' : 'hover:bg-[#f4f8fc]'}`}>
+              <div key={t.id} className={`group relative flex items-center gap-3 px-4 py-3 transition-colors ${sel === t.id ? 'bg-[#f0f2f5] dark:bg-[var(--bw-soft)]' : 'hover:bg-[#f4f8fc] dark:hover:bg-[var(--bw-soft)]/60'}`}>
                 <button type="button" className="absolute inset-0 border-0 bg-transparent" aria-label={`Open chat with ${t.title}`} onClick={() => { setSel(t.id); setShowInfo(false) }} />
                 <Avatar name={t.title} email={t.peer?.email} group={t.kind === 'group'} online={t.peer?.online} />
-                <div className="pointer-events-none min-w-0 flex-1 border-b border-[#f0f0f0] pb-3 group-last:border-0">
-                  <div className="flex items-baseline gap-2"><b className="truncate text-[15px] font-medium text-[#0A192F]">{t.title}</b>{t.last && <span className={`ml-auto shrink-0 text-[11.5px] ${t.unread ? 'font-semibold text-[#144272]' : 'text-[#5b676e]'}`}>{listTime(t.last.created_at)}</span>}</div>
-                  <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[#5b676e]">
-                    {ty ? <span className="truncate text-[#144272]">{t.kind === 'group' ? `${ty.name.split(' ')[0]} is ` : ''}{ty.recording ? 'recording audio…' : 'typing…'}</span> : t.last ? <>
+                <div className="pointer-events-none min-w-0 flex-1 border-b border-[#f0f0f0] dark:border-[var(--bw-line)] pb-3 group-last:border-0">
+                  <div className="flex items-baseline gap-2"><b className="truncate text-[15px] font-medium text-[#0A192F] dark:text-[var(--bw-ink)]">{t.title}</b>{t.last && <span className={`ml-auto shrink-0 text-[11.5px] ${t.unread ? 'font-semibold text-[#144272] dark:text-[#7fb8e8]' : 'text-[#5b676e] dark:text-[var(--bw-muted)]'}`}>{listTime(t.last.created_at)}</span>}</div>
+                  <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[#5b676e] dark:text-[var(--bw-muted)]">
+                    {ty ? <span className="truncate text-[#144272] dark:text-[#7fb8e8]">{t.kind === 'group' ? `${ty.name.split(' ')[0]} is ` : ''}{ty.recording ? 'recording audio…' : 'typing…'}</span> : t.last ? <>
                       {t.last.user_id === me?.id && <Ticks status={t.last.status} />}
                       {t.kind === 'group' && t.last.kind !== 'system' && <span className="shrink-0">{t.last.user_id === me?.id ? 'You' : t.last.name.split(' ')[0]}:</span>}
                       <span className="truncate">{previewOf(t.last)}</span>
                     </> : <span className="truncate italic">No messages yet</span>}
                     <span className="ml-auto flex shrink-0 items-center gap-1">
                       {t.muted && <BellOff size={13} aria-label="Muted" />}{t.pinned && <Pin size={13} aria-label="Pinned" />}
-                      {t.unread > 0 && <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold text-white ${t.muted ? 'bg-[#6b767c]' : 'bg-[#144272]'}`}>{t.unread}</span>}
+                      {t.unread > 0 && <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold text-white ${t.muted ? 'bg-[#6b767c]' : 'bg-[#e11d48]'}`}>{t.unread}</span>}
                     </span>
                   </div>
                 </div>
-                <button type="button" aria-label="Chat options" className="relative z-10 flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-[#5b676e] opacity-0 hover:bg-white group-hover:opacity-100 focus-visible:opacity-100" onClick={() => setRowMenu(rowMenu === t.id ? null : t.id)}><ChevronDown size={16} /></button>
+                <button type="button" aria-label="Chat options" className="relative z-10 flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-[#5b676e] opacity-0 max-md:opacity-80 hover:bg-white dark:hover:bg-[var(--bw-soft)] group-hover:opacity-100 focus-visible:opacity-100" onClick={() => setRowMenu(rowMenu === t.id ? null : t.id)}><ChevronDown size={16} /></button>
                 {rowMenu === t.id && (
                   <Menu onClose={() => setRowMenu(null)} className="right-4 top-12">
                     <MenuItem icon={Pin} onClick={() => void prefs(t, { pinned: !t.pinned })}>{t.pinned ? 'Unpin chat' : 'Pin chat'}</MenuItem>
@@ -668,7 +668,7 @@ function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, 
                       </div>
                     )}
                     {m.kind !== 'deleted' && !m.pending && !m.failed && (
-                      <button type="button" aria-label="Message options" className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border-0 bg-gradient-to-l from-white via-white to-transparent text-[#5b676e] opacity-0 group-hover:opacity-100 focus-visible:opacity-100" style={mine ? { background: 'linear-gradient(to left,#dcfce9,#dcfce9,transparent)' } : undefined} onClick={() => setMenu(menu === m.id ? null : m.id)}><ChevronDown size={15} /></button>
+                      <button type="button" aria-label="Message options" className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border-0 bg-gradient-to-l from-white via-white to-transparent text-[#5b676e] opacity-0 max-md:opacity-85 group-hover:opacity-100 focus-visible:opacity-100" style={mine ? { background: 'linear-gradient(to left,#dcfce9,#dcfce9,transparent)' } : undefined} onClick={() => setMenu(menu === m.id ? null : m.id)}><ChevronDown size={15} /></button>
                     )}
                     {menu === m.id && !m.pending && !m.failed && (
                       <Menu onClose={() => setMenu(null)} className={`top-7 ${mine ? 'right-0' : 'left-0'}`}>
@@ -689,30 +689,30 @@ function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, 
           })}
           {!atBottom && <button type="button" aria-label="Scroll to latest" onClick={() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' }); setNewBelow(0) }}
             className="sticky bottom-2 ml-auto flex size-11 items-center justify-center rounded-full border-0 bg-white text-[#3d4a51] shadow-lg">
-            <ChevronDown size={20} />{newBelow > 0 && <span className="absolute -top-1.5 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#144272] px-1 text-[11px] font-semibold text-white">{newBelow}</span>}</button>}
+            <ChevronDown size={20} />{newBelow > 0 && <span className="absolute -top-1.5 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e11d48] px-1 text-[11px] font-semibold text-white">{newBelow}</span>}</button>}
         </div>
 
         {/* composer */}
         {blocked ? (
-          <div className="border-t border-[#dce6f0] bg-[#f4f8fc] px-4 py-4 text-center text-[13px] text-[#5b676e]"><Megaphone size={14} className="mr-1.5 inline" />Only admins can send messages in this group</div>
+          <div className="border-t border-[#dce6f0] dark:border-[var(--bw-line)] bg-[#f4f8fc] dark:bg-[var(--bw-soft)] px-4 py-4 text-center text-[13px] text-[#5b676e] dark:text-[var(--bw-muted)]"><Megaphone size={14} className="mr-1.5 inline" />Only admins can send messages in this group</div>
         ) : (
-          <div className="border-t border-[#dce6f0] bg-[#f4f8fc] px-3 py-2.5" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (e.dataTransfer.files.length) void sendFiles(e.dataTransfer.files) }}>
+          <div className="border-t border-[#dce6f0] dark:border-[var(--bw-line)] bg-[#f4f8fc] dark:bg-[var(--bw-soft)] px-3 py-2.5" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (e.dataTransfer.files.length) void sendFiles(e.dataTransfer.files) }}>
             {(reply || editing) && (
-              <div className="mb-2 flex items-center gap-3 rounded-xl border border-[#144272]/30 bg-[#f7efdc] px-3 py-2">
-                <div className="min-w-0 flex-1"><b className="block text-[12.5px] text-[#144272]">{editing ? 'Edit message' : reply!.user_id === me?.id ? 'You' : reply!.name}</b><span className="line-clamp-1 text-[12.5px] text-[#3d4a51]">{previewOf(editing ?? reply!)}</span></div>
+              <div className="mb-2 flex items-center gap-3 rounded-xl border border-[#144272]/30 bg-[#f7efdc] dark:bg-[#144272]/25 px-3 py-2">
+                <div className="min-w-0 flex-1"><b className="block text-[12.5px] text-[#144272] dark:text-[#9ec5e6]">{editing ? 'Edit message' : reply!.user_id === me?.id ? 'You' : reply!.name}</b><span className="line-clamp-1 text-[12.5px] text-[#3d4a51] dark:text-[var(--bw-body)]">{previewOf(editing ?? reply!)}</span></div>
                 <button type="button" aria-label="Cancel" className="flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-[#5b676e] hover:bg-[#eef3f8]" onClick={() => { setReply(null); if (editing) { setEditing(null); setText('') } }}><X size={15} /></button>
               </div>
             )}
             {rec ? (
-              <div className="flex items-center gap-3 rounded-full bg-white px-3 py-2">
+              <div className="flex items-center gap-3 rounded-full bg-white dark:bg-[var(--bw-card)] px-3 py-2">
                 <button type="button" aria-label="Cancel recording" className="flex size-9 items-center justify-center rounded-full border-0 bg-transparent text-[#a3263a] hover:bg-[#fdeaea]" onClick={() => stopRec(false)}><Trash2 size={18} /></button>
-                <span className="size-2.5 animate-pulse rounded-full bg-[#a3263a]" /><span className="flex-1 font-mono text-[14px] tabular-nums text-[#0A192F]" data-tick={recTick}>{new Date(Date.now() - rec.started).toISOString().slice(14, 19)}</span>
+                <span className="size-2.5 animate-pulse rounded-full bg-[#a3263a]" /><span className="flex-1 font-mono text-[14px] tabular-nums text-[#0A192F] dark:text-[var(--bw-ink)]" data-tick={recTick}>{new Date(Date.now() - rec.started).toISOString().slice(14, 19)}</span>
                 <button type="button" aria-label="Send voice message" className="flex size-10 items-center justify-center rounded-full border-0 bg-[#144272] text-white" onClick={() => stopRec(true)}><Send size={17} /></button>
               </div>
             ) : (
               <div className="relative flex items-end gap-1.5">
                 <button type="button" aria-label="Emoji" className="swk-tbtn" style={{ background: 'transparent', border: 0 }} onClick={() => setEmojiOpen(o => !o)}><Smile size={20} /></button>
-                {emojiOpen && <Menu onClose={() => setEmojiOpen(false)} className="bottom-12 left-0 grid w-[300px] grid-cols-8 gap-0.5">{EMOJI.map(e => <button key={e} type="button" className="rounded-lg border-0 bg-transparent p-1 text-[20px] hover:bg-[#eef3f8]" onClick={() => { setText(t => t + e); input.current?.focus() }}>{e}</button>)}</Menu>}
+                {emojiOpen && <Menu onClose={() => setEmojiOpen(false)} className="bottom-12 left-0 grid w-[min(300px,calc(100vw-32px))] grid-cols-8 gap-0.5">{EMOJI.map(e => <button key={e} type="button" className="rounded-lg border-0 bg-transparent p-1 text-[20px] hover:bg-[#eef3f8]" onClick={() => { setText(t => t + e); input.current?.focus() }}>{e}</button>)}</Menu>}
                 <button type="button" aria-label="Attach file or photo" title="Attach file or photo" className="swk-tbtn" style={{ background: 'transparent', border: 0 }} onClick={() => fileIn.current?.click()} disabled={!!editing}><Paperclip size={19} /></button>
                 <button type="button" aria-label="Share live location" title="Share live location pin" className="swk-tbtn" style={{ background: 'transparent', border: 0 }} onClick={openLocationModal} disabled={!!editing}><MapPin size={19} /></button>
                 <button type="button" aria-label="Share document" title="Share OS / Utility document" className="swk-tbtn hidden sm:grid" style={{ background: 'transparent', border: 0 }} onClick={() => void openDocumentModal()} disabled={!!editing}><FolderOpen size={19} /></button>
@@ -720,7 +720,7 @@ function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, 
                 <textarea ref={input} rows={1} value={text} onChange={e => onType(e.target.value)} placeholder="Type a message" aria-label="Message"
                   onPaste={e => { const f = Array.from(e.clipboardData.files); if (f.length) { e.preventDefault(); void sendFiles(f) } }}
                   onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } if (e.key === 'Escape') { setReply(null); setEditing(null) } }}
-                  className="max-h-36 min-h-[42px] flex-1 resize-none rounded-xl border border-line bg-white px-4 py-[10px] text-[14.5px] leading-[1.4] outline-none focus:ring-2 focus:ring-[#72bfe8]/50 no-focus-outline"
+                  className="max-h-36 min-h-[42px] flex-1 resize-none rounded-xl border border-line bg-white dark:bg-[var(--bw-card)] dark:text-[var(--bw-ink)] px-4 py-[10px] text-[16px] sm:text-[14.5px] leading-[1.4] outline-none focus:ring-2 focus:ring-[#72bfe8]/50 no-focus-outline"
                   style={{ height: Math.min(144, 42 + Math.max(0, text.split('\n').length - 1) * 20) }} />
                 {text.trim() ? (
                   <button type="button" aria-label={editing ? 'Save edit' : 'Send'} disabled={busy} className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-0 bg-[#144272] text-white transition-transform active:scale-95" onClick={() => void send()}>{editing ? <Check size={19} /> : <Send size={18} />}</button>

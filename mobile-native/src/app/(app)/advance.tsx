@@ -55,7 +55,7 @@ export default function Advance() {
         </Txt>
         <Txt style={{ marginTop: 4 }}>{stageOf(c.stage_code).requiredEvidence}</Txt>
       </Card>
-      <Field label="What was done" value={note} onChangeText={setNote} multiline placeholder="e.g. AIP received from ENBD, ref 44821, valid to 30 Jan" maxLength={2000} autoFocus />
+      <Field label="What was done" value={note} onChangeText={setNote} multiline placeholder="e.g. Form F signed and 10% deposit cheque received, DLD transfer scheduled" maxLength={2000} autoFocus />
       <Button title={`Confirm move to ${next.shortLabel}`} loading={busy} onPress={submit} />
     </ScrollView>
   );

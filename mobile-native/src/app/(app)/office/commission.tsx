@@ -125,15 +125,15 @@ export default function CommissionScreen() {
       <Field label="Email" value={x.agentEmail} onChangeText={(v) => set('agentEmail', v)} keyboardType="email-address" autoCapitalize="none" editable={!ro} />
       {admin ? <Field label="Staff user id (lets an in-house advisor see this record)" value={x.agentUserId} onChangeText={(v) => set('agentUserId', v)} autoCapitalize="characters" /> : null}
 
-      <Txt variant="h2">Deal</Txt>
+      <Txt variant="h2">Property deal</Txt>
       <Field label="Client name" value={x.clientName} onChangeText={(v) => set('clientName', v)} editable={!ro} />
-      <Field label="Case / file ref" value={x.caseRef} onChangeText={(v) => set('caseRef', v)} editable={!ro} />
-      <Field label="Bank" value={x.bank} onChangeText={(v) => set('bank', v)} editable={!ro} />
+      <Field label="Deal / file ref" value={x.caseRef} onChangeText={(v) => set('caseRef', v)} editable={!ro} />
+      <Field label="Developer / Bank" value={x.bank} onChangeText={(v) => set('bank', v)} editable={!ro} />
       <Field label="Deal date" value={x.dealDate} onChangeText={(v) => set('dealDate', v)} editable={!ro} />
-      <Field label="Loan amount (AED)" value={String(x.loanAmount)} onChangeText={(v) => set('loanAmount', num(v))} keyboardType="decimal-pad" editable={!ro} />
+      <Field label="Deal value (AED)" value={String(x.loanAmount)} onChangeText={(v) => set('loanAmount', num(v))} keyboardType="decimal-pad" editable={!ro} />
       <Row style={{ gap: space.md }}>
         <View style={{ flex: 1 }}>
-          <Field label="Commission % of loan" value={String(x.commissionPct)} onChangeText={(v) => set('commissionPct', num(v))} keyboardType="decimal-pad" editable={!ro} />
+          <Field label="Commission % of deal" value={String(x.commissionPct)} onChangeText={(v) => set('commissionPct', num(v))} keyboardType="decimal-pad" editable={!ro} />
         </View>
         <View style={{ flex: 1 }}>
           <Field label="Or fixed (excl. VAT)" value={String(x.commissionAmount)} onChangeText={(v) => set('commissionAmount', num(v))} keyboardType="decimal-pad" editable={!ro} />
