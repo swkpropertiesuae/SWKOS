@@ -12,7 +12,7 @@ on:
     types: [completed]
     branches: [main]
   push:
-    branches: [main, 'feat/**', 'release/**']
+    branches: ['feat/**', 'release/**']
     paths:
       - 'mobile-native/**'
       - 'src/server/routes/mobile-v1.ts'
@@ -147,11 +147,18 @@ jobs:
         run: |
           set -eo pipefail
           WS=$(ls -d *.xcworkspace | head -n1); SCHEME="${WS%.xcworkspace}"
-          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNING_IDENTITY="" build | tail -n 40
+          if ! xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNING_IDENTITY="" \
+            CLANG_ENABLE_EXPLICIT_MODULES=NO build > "$RUNNER_TEMP/xcode-device.log" 2>&1; then
+            grep -E "error:|fatal error:|BUILD FAILED" "$RUNNER_TEMP/xcode-device.log" | tail -n 60 || true
+            tail -n 100 "$RUNNER_TEMP/xcode-device.log"
+            exit 1
+          fi
+          tail -n 40 "$RUNNER_TEMP/xcode-device.log"
           mkdir -p "$RUNNER_TEMP/Payload" "$GITHUB_WORKSPACE/out"
           cp -R build-device/Build/Products/Release-iphoneos/*.app "$RUNNER_TEMP/Payload/"
           (cd "$RUNNER_TEMP" && zip -qry "$GITHUB_WORKSPACE/out/SWK-Properties-iOS-v${APP_VERSION}.ipa" Payload)
+          rm -rf build-device "$RUNNER_TEMP/Payload" "$RUNNER_TEMP/xcode-device.log"
       - name: Build Simulator app
         working-directory: mobile-native/ios
         env:
@@ -159,9 +166,16 @@ jobs:
         run: |
           set -eo pipefail
           WS=$(ls -d *.xcworkspace | head -n1); SCHEME="${WS%.xcworkspace}"
-          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          if ! xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO ARCHS=arm64 EXCLUDED_ARCHS=x86_64 \
+            CLANG_ENABLE_EXPLICIT_MODULES=NO build > "$RUNNER_TEMP/xcode-sim.log" 2>&1; then
+            grep -E "error:|fatal error:|BUILD FAILED" "$RUNNER_TEMP/xcode-sim.log" | tail -n 60 || true
+            tail -n 100 "$RUNNER_TEMP/xcode-sim.log"
+            exit 1
+          fi
+          tail -n 20 "$RUNNER_TEMP/xcode-sim.log"
           (cd build-sim/Build/Products/Release-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/out/SWK-Properties-iOS-Simulator-v${APP_VERSION}.app.zip" *.app)
+          rm -rf build-sim "$RUNNER_TEMP/xcode-sim.log"
           ls -lh "$GITHUB_WORKSPACE/out"
       - uses: actions/upload-artifact@v4
         with:

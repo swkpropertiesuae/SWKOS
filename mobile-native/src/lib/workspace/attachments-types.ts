@@ -94,13 +94,13 @@ export const TASK_FOLLOWUP_STAGES: readonly TaskFollowUpStage[] = [
   'Done',
 ];
 
-export const QUICK_FOLLOWUP_TEMPLATES: ReadonlyArray<{
+export const QUICK_FOLLOWUP_TEMPLATES: readonly {
   label: string;
   channel: TaskFollowUpChannel;
   outcome: TaskFollowUpOutcome;
   nextStage: TaskFollowUpStage;
   note: string;
-}> = [
+}[] = [
   {
     label: 'Client promised docs today',
     channel: 'WhatsApp',
