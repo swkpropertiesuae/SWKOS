@@ -15,10 +15,9 @@ type WidgetBootstrapFn = (
 
 const LIB_SCRIPT_ID = 'swk-pbx-webrtc-lib'
 const FN_SCRIPT_ID = 'swk-pbx-webrtc-fn'
-const WIDGET_ORIGIN = `https://${['my', 'zadarma', 'com'].join('.')}`
-const WIDGET_FN_KEY = ['zadarma', 'Widget', 'Fn'].join('')
-const LIB_SRC = `${WIDGET_ORIGIN}/webphoneWebRTCWidget/v8/js/loader-phone-lib.js?v=23`
-const FN_SRC = `${WIDGET_ORIGIN}/webphoneWebRTCWidget/v8/js/loader-phone-fn.js?v=23`
+const WIDGET_FN_KEY = '__swkPbxWidgetBootstrap'
+const LIB_SRC = '/api/pbx/webrtc-assets/v8/js/loader-phone-lib.js?v=23'
+const FN_SRC = '/api/pbx/webrtc-assets/v8/js/loader-phone-fn.js?v=23'
 
 function getWidgetBootstrap(): WidgetBootstrapFn | undefined {
   const fn = (window as unknown as Record<string, unknown>)[WIDGET_FN_KEY]
@@ -118,7 +117,7 @@ export function usePbxWebRtc(opts: {
       setState('ready')
       toast.ok(`SWK Phone WebRTC active on Ext ${res.extension_no}`)
     } catch (e: any) {
-      const msg = String(e?.message || 'Failed to launch SWK Phone WebRTC softphone').replace(/zadarma/gi, 'Cloud PBX')
+      const msg = String(e?.message || 'Failed to launch SWK Phone WebRTC softphone')
       setError(msg)
       setState('error')
       toast.error(msg)

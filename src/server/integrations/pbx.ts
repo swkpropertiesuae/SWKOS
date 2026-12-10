@@ -25,8 +25,73 @@ import {
 
 // Upstream Cloud PBX REST gateway (white-labeled as SWK Cloud PBX throughout UI, APIs, and logs)
 const PBX_UPSTREAM_HOST = ['api', 'zadarma', 'com'].join('.')
+const PBX_WIDGET_HOST = ['my', 'zadarma', 'com'].join('.')
+const PBX_WIDGET_FN_GLOBAL = ['zadarma', 'Widget', 'Fn'].join('')
 const PBX_DEFAULT_API_BASE = `https://${PBX_UPSTREAM_HOST}`
 const WEBRTC_KEY_CACHE_MS = 66 * 3600_000 // Upstream keys live 72h; refresh proactively at 66h
+
+const widgetAssetCache = new Map<string, { body: Buffer; contentType: string; expiresAt: number }>()
+const WIDGET_MIME: Record<string, string> = {
+  js: 'application/javascript; charset=utf-8',
+  css: 'text/css; charset=utf-8',
+  woff2: 'font/woff2',
+  woff: 'font/woff',
+  ttf: 'font/ttf',
+  eot: 'application/vnd.ms-fontobject',
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  gif: 'image/gif',
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+  wav: 'audio/wav',
+}
+
+export async function fetchPbxWidgetAsset(rawPath: string): Promise<{ ok: true; body: Buffer; contentType: string } | { ok: false; status: number; error: string }> {
+  const clean = String(rawPath || '').replace(/^\/+/, '').split('?')[0] || ''
+  if (!clean || clean.includes('..') || clean.includes('//') || clean.includes('\\')) {
+    return { ok: false, status: 400, error: 'Invalid WebRTC asset path' }
+  }
+  const m = /^v\d+\/[A-Za-z0-9_./-]+\.(js|css|woff2?|ttf|eot|svg|png|gif|mp3|ogg|wav)$/.exec(clean)
+  if (!m) {
+    return { ok: false, status: 400, error: 'Unsupported WebRTC asset path' }
+  }
+  const ext = m[1]!
+  const now = Date.now()
+  const cached = widgetAssetCache.get(clean)
+  if (cached && cached.expiresAt > now) {
+    return { ok: true, body: cached.body, contentType: cached.contentType }
+  }
+  const url = `https://${PBX_WIDGET_HOST}/webphoneWebRTCWidget/${clean}`
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(12_000),
+      headers: { Accept: '*/*' },
+    })
+    if (!res.ok) {
+      return { ok: false, status: res.status === 404 ? 404 : 502, error: 'Failed to load SWK Cloud PBX WebRTC asset' }
+    }
+    const contentType = WIDGET_MIME[ext] || 'application/octet-stream'
+    let body: Buffer
+    if (ext === 'js' || ext === 'css') {
+      let text = await res.text()
+      const originRe = new RegExp(`(?:https?:)?\\/\\/${PBX_WIDGET_HOST.replace(/\./g, '\\.')}\\/webphoneWebRTCWidget\\/`, 'gi')
+      text = text.replace(originRe, '/api/pbx/webrtc-assets/')
+      if (clean.endsWith('/loader-phone-fn.js') || clean === 'loader-phone-fn.js') {
+        text += `\n;if(typeof window!=="undefined"&&typeof window["${PBX_WIDGET_FN_GLOBAL}"]==="function"){window.__swkPbxWidgetBootstrap=window["${PBX_WIDGET_FN_GLOBAL}"];}\n`
+      }
+      body = Buffer.from(text, 'utf8')
+    } else {
+      body = Buffer.from(await res.arrayBuffer())
+    }
+    if (widgetAssetCache.size >= 40) widgetAssetCache.clear()
+    widgetAssetCache.set(clean, { body, contentType, expiresAt: now + 30 * 60_000 })
+    return { ok: true, body, contentType }
+  } catch {
+    return { ok: false, status: 502, error: 'SWK Cloud PBX WebRTC asset gateway unavailable' }
+  }
+}
 
 export interface PbxLiveEvent {
   type:

@@ -12,6 +12,7 @@ import { encryptSecret, getSetting, setSettings } from '../settings'
 import { bad, conflict, forbidden, HttpError, notFound, nowIso, safeJson } from '../util'
 import { escapeLike, idOf, safePublicBaseUrl } from './helpers'
 import {
+  fetchPbxWidgetAsset,
   fullPbxSipLogin,
   getPbxWebRtcKeyForUser,
   handlePbxWebhook,
@@ -196,6 +197,18 @@ export default async function (app: FastifyInstance) {
     const r = await getPbxWebRtcKeyForUser(uid, Boolean(body.force))
     if (!r.ok) throw bad(r.error)
     return r
+  })
+
+  app.get('/api/pbx/webrtc-assets/*', async (req, reply) => {
+    requireStaff(req)
+    const rawPath = String((req.params as any)?.['*'] || '')
+    const res = await fetchPbxWidgetAsset(rawPath)
+    if (!res.ok) return reply.status(res.status).send({ error: res.error })
+    return reply
+      .header('x-content-type-options', 'nosniff')
+      .header('cache-control', 'private, max-age=3600')
+      .type(res.contentType)
+      .send(res.body)
   })
 
   app.get('/api/pbx/directory', async (req) => {

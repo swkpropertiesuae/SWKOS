@@ -148,22 +148,20 @@ export async function buildApp(): Promise<FastifyInstance> {
     try { done(null, JSON.parse(raw as string, stripProtoKey)) } catch { const e: any = new Error('Invalid JSON body'); e.statusCode = 400; done(e) }
   })
 
-  const pbxWidgetOrigin = `https://${['my', 'zadarma', 'com'].join('.')}`
   await app.register(helmet, {
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         mediaSrc: ["'self'", 'blob:', 'https:'],
-        styleSrc: ["'self'", "'unsafe-inline'", pbxWidgetOrigin],
-        scriptSrc: ["'self'", pbxWidgetOrigin],
-        fontSrc: ["'self'", 'data:', pbxWidgetOrigin],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'"],
+        fontSrc: ["'self'", 'data:'],
         connectSrc: config.isProd ? ["'self'", 'https:', 'wss:'] : ["'self'", 'https:', 'http:', 'wss:', 'ws:'],
         objectSrc: ["'none'"],
         frameSrc: [
           "'self'",
           'blob:',
-          pbxWidgetOrigin,
           'https://www.youtube.com',
           'https://www.youtube-nocookie.com',
           'https://player.vimeo.com',

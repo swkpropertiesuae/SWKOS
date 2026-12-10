@@ -629,12 +629,15 @@ try {
   check('After Recall, Manager gets 403 on masked call', (await app.inject({ method: 'POST', url: `/api/inside/vault/my/${vaultLead.id}/call`, headers: { ...managerH, 'content-type': 'application/json' }, payload: {} })).statusCode === 403)
   check('After Recall, Fareed gets 403 on vault:VL-0001 SMS thread', (await app.inject({ method: 'GET', url: '/api/pbx/sms?phone=vault:VL-0001', headers: staffH })).statusCode === 403)
 
-  // 15. Unified Inside Summary white-label & vault counters
+  // 15. Unified Inside Summary white-label, CSP header white-label & WebRTC asset proxy security
   const sumOwner = await app.inject({ method: 'GET', url: '/api/inside/summary', headers: ownerH })
   assert.equal(sumOwner.statusCode, 200)
   const sumOwnerJson = sumOwner.json() as any
   check('Owner /api/inside/summary includes pbx_configured, can_manage_vault, and vault_total_count', sumOwnerJson.pbx_configured === true && sumOwnerJson.permissions.can_manage_vault === true && sumOwnerJson.vault_total_count === 2)
   assertZeroSecrets('GET /api/inside/summary white-label', sumOwner.body, ['zadarma'])
+  assertZeroSecrets('HTTP Response Headers (CSP) white-label', sumOwner.headers, ['zadarma'])
+  check('WebRTC asset proxy rejects path traversal (400)', (await app.inject({ method: 'GET', url: '/api/pbx/webrtc-assets/..%2F..%2Fetc%2Fpasswd', headers: staffH })).statusCode === 400)
+  check('WebRTC asset proxy blocks portal user (403)', (await app.inject({ method: 'GET', url: '/api/pbx/webrtc-assets/v8/js/loader-phone-lib.js', headers: portalH })).statusCode === 403)
 
   console.log(`\nWhite-Label Cloud PBX & Hardcoded Zero-Leak Leads Vault suite passed (${passed} checks).`)
 } finally {
