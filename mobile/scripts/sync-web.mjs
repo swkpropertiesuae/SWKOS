@@ -110,9 +110,12 @@ export function syncWeb() {
   })
   remoteAssets.sort()
 
+  const isInsideMode = String(process.env.SWK_APP_MODE || '').trim().toLowerCase() === 'inside'
   const runtimeConfig = {
     API_BASE: apiBase,
     MOBILE_SHELL: true,
+    APP_MODE: isInsideMode ? 'inside' : 'os',
+    START_ROUTE: isInsideMode ? '/inside' : '/home',
     BUILD_AT: new Date().toISOString(),
     REMOTE_ASSETS: remoteAssets,
   }

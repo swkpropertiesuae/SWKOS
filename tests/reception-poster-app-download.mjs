@@ -137,10 +137,29 @@ try {
     console.log('  ✓ /reception-qr 1-Tap Office Wi-Fi Check-In confirmed with zero manager approval')
 
     await adminCtx.close()
+
+    // 6. Standalone SWK Inside download API & public /get-inside page (zero GitHub URLs, Inside 3D manifest & icon)
+    const insideRelRes = await fetch(`${base}/api/public/app/inside-release.json`)
+    assert.equal(insideRelRes.status, 200)
+    const insideRelRaw = await insideRelRes.text()
+    assert.ok(!/github\.com|githubusercontent/i.test(insideRelRaw), `inside-release.json leaked GitHub URL: ${insideRelRaw}`)
+    const insideHtml = await (await fetch(`${base}/get-inside`)).text()
+    assert.ok(insideHtml.includes('/inside-manifest.webmanifest'), '/get-inside must serve inside-manifest.webmanifest')
+    assert.ok(insideHtml.includes('/brand/apps/inside-apple-touch-icon.png'), '/get-inside must serve SWK Inside 3D apple-touch-icon')
+
+    const insideCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    const insidePage = await insideCtx.newPage()
+    await insidePage.goto(`${base}/get-inside`, { waitUntil: 'networkidle' })
+    await insidePage.locator('img[alt="SWK Inside Standalone App Icon"]').waitFor({ timeout: 15000 })
+    const insideText = await insidePage.locator('body').innerText()
+    assert.ok(/SWK Inside/i.test(insideText), '/get-inside must render SWK Inside title')
+    assert.ok(!/github/i.test(insideText), '/get-inside must never expose GitHub text or URLs')
+    await insideCtx.close()
+    console.log('  ✓ /get-inside & /api/public/app/inside-release.json verified (3D icon, Inside manifest, zero GitHub links)')
   } finally {
     await browser.close()
   }
-  console.log('PASS: Reception duplex poster, clean /get-app download, Home widgets & 1-tap Wi-Fi check-in verified')
+  console.log('PASS: Reception duplex poster, clean /get-app & /get-inside downloads, Home widgets & 1-tap Wi-Fi check-in verified')
 } finally {
   server.kill('SIGTERM')
   try { fs.rmSync(data, { recursive: true, force: true }) } catch {}

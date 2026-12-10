@@ -6,42 +6,72 @@
   "start_url": "/inside?tab=chat",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
-  "background_color": "#0A192F",
-  "theme_color": "#0A192F",
+  "background_color": "#071726",
+  "theme_color": "#071726",
   "icons": [
     {
-      "src": "/brand/apps/inside-icon.svg",
+      "src": "/brand/apps/inside-icon-192.png?v=swk-inside-v3",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/apps/inside-icon-512.png?v=swk-inside-v3",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/apps/inside-icon-maskable-192.png?v=swk-inside-v3",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/brand/apps/inside-icon-maskable-512.png?v=swk-inside-v3",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/brand/apps/inside-icon.svg?v=swk-inside-v3",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "shortcuts": [
     {
       "name": "Team Chat",
       "short_name": "Chat",
-      "url": "/inside?tab=chat"
+      "url": "/inside?tab=chat",
+      "icons": [{ "src": "/brand/apps/inside-icon-192.png?v=swk-inside-v3", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Leads Vault",
       "short_name": "Vault",
-      "url": "/inside?tab=vault"
+      "url": "/inside?tab=vault",
+      "icons": [{ "src": "/brand/apps/inside-icon-192.png?v=swk-inside-v3", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "SWK Phone",
       "short_name": "Phone",
-      "url": "/inside?tab=phone"
+      "url": "/inside?tab=phone",
+      "icons": [{ "src": "/brand/apps/inside-icon-192.png?v=swk-inside-v3", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Business SMS",
       "short_name": "SMS",
-      "url": "/inside?tab=sms"
+      "url": "/inside?tab=sms",
+      "icons": [{ "src": "/brand/apps/inside-icon-192.png?v=swk-inside-v3", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "WhatsApp Business",
       "short_name": "WhatsApp",
-      "url": "/inside?tab=whatsapp"
+      "url": "/inside?tab=whatsapp",
+      "icons": [{ "src": "/brand/apps/inside-icon-192.png?v=swk-inside-v3", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

@@ -376,12 +376,23 @@ export async function buildApp(): Promise<FastifyInstance> {
       if (req.url.startsWith('/api/')) return reply.status(404).send({ error: 'Not found' })
       const cleanPath = req.url.split('?')[0]
       const host = String(req.headers.host || '').split(':')[0]!.toLowerCase()
-      const isInsideApp = cleanPath === '/inside' || cleanPath.startsWith('/inside/') || host.startsWith('inside.')
+      const isInsideApp =
+        cleanPath === '/inside' ||
+        cleanPath.startsWith('/inside/') ||
+        cleanPath === '/get-inside' ||
+        cleanPath.startsWith('/get-inside/') ||
+        cleanPath === '/download-inside' ||
+        cleanPath.startsWith('/download-inside/') ||
+        cleanPath === '/inside-app' ||
+        cleanPath.startsWith('/inside-app/') ||
+        host.startsWith('inside.')
       const idxPath = path.join(webDir, 'index.html')
       if (isInsideApp && fs.existsSync(idxPath)) {
         let html = fs.readFileSync(idxPath, 'utf8')
         html = html
-          .replace(/href="\/manifest\.webmanifest[^"]*"/i, 'href="/inside-manifest.webmanifest?v=swk-inside-v2"')
+          .replace(/href="\/manifest\.webmanifest[^"]*"/i, 'href="/inside-manifest.webmanifest?v=swk-inside-v3"')
+          .replace(/href="\/apple-touch-icon\.png[^"]*"/i, 'href="/brand/apps/inside-apple-touch-icon.png?v=swk-inside-v3"')
+          .replace(/href="\/brand\/swk-app-icon-rounded\.png[^"]*"/i, 'href="/brand/apps/inside-icon-rounded.png?v=swk-inside-v3"')
           .replace(/<meta name="apple-mobile-web-app-title" content="[^"]*"\s*\/>/i, '<meta name="apple-mobile-web-app-title" content="SWK Inside" />')
           .replace(/<title>[\s\S]*?<\/title>/i, '<title>SWK Inside · Team Messenger &amp; Cloud PBX</title>')
         return reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-cache').send(html)

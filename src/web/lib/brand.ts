@@ -8,7 +8,7 @@
  *  - Architectural Silver:    #5A6B7C  (Divider / Tower Crown / Double Arch)
  *  - Pure White:              #FFFFFF  (Dark-Surface Wordmark & Reversed Contours)
  */
-export const BRAND_VERSION = 'swk-brand-v12'
+export const BRAND_VERSION = 'swk-brand-v13'
 
 const v = (path: string) => `${path}?v=${BRAND_VERSION}`
 
@@ -32,6 +32,10 @@ export const BRAND = {
   appIcon: v('/brand/swk-app-icon-rounded.png'),
   appIconSvg: v('/brand/master/swk-app-icon-3d-rounded.svg'),
   icon3d: v('/brand/swk-app-icon-rounded.png'),
+  // Dedicated 3D Liquid-Glass & Brushed Gold/Emerald companion app icon for Standalone SWK Inside
+  insideIcon: v('/brand/apps/inside-icon-rounded.png'),
+  insideIcon512: v('/brand/apps/inside-icon-512.png'),
+  insideIconSvg: v('/brand/apps/inside-icon.svg'),
   monoNavy: v('/brand/mono/swk-icon-mono-navy.svg'),
   monoWhite: v('/brand/mono/swk-icon-mono-white.svg'),
   logoWhite: v('/brand/swk-logo-white.png'),

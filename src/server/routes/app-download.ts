@@ -139,6 +139,56 @@ function publicAssetMeta(a: AssetMeta | null, downloadPath: string) {
   }
 }
 
+const INSIDE_TAG = 'inside-latest'
+let cachedInside: { at: number; value: ReleaseMeta | null } | null = null
+
+async function latestInsideRelease(): Promise<ReleaseMeta | null> {
+  if (cachedInside && Date.now() - cachedInside.at < META_TTL_MS) return cachedInside.value
+  const value = await fetchReleaseTag(INSIDE_TAG)
+  if (!value && cachedInside?.value) return cachedInside.value
+  cachedInside = { at: Date.now(), value }
+  return value
+}
+
+const insideFileFor = (a: AssetMeta, ext: string) => path.join(appDir(), `swk-inside-${a.assetId}${ext}`)
+
+async function ensureInsideAssetFile(a: AssetMeta, ext: string): Promise<string> {
+  const file = insideFileFor(a, ext)
+  if (fs.existsSync(file) && fs.statSync(file).size === a.size) return file
+  const existing = inflight.get(file)
+  if (existing) return existing
+  const promise = (async () => {
+    fs.mkdirSync(appDir(), { recursive: true })
+    const res = await fetch(a.url, {
+      headers: { 'user-agent': 'swk-os-app-download' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(240_000),
+    })
+    if (!res.ok || !res.body) throw new HttpError(502, 'Could not fetch the SWK Inside app file. Try again in a minute.')
+    const tmp = `${file}.part`
+    try {
+      await pipeline(Readable.fromWeb(res.body as any), fs.createWriteStream(tmp))
+      const written = fs.statSync(tmp).size
+      if (a.size > 0 && written !== a.size) {
+        fs.rmSync(tmp, { force: true })
+        throw new HttpError(502, 'The SWK Inside app file was incomplete. Try again.')
+      }
+      fs.renameSync(tmp, file)
+    } catch (e) {
+      try { fs.rmSync(tmp, { force: true }) } catch { /* ignore */ }
+      throw e
+    }
+    for (const f of fs.readdirSync(appDir())) {
+      if (f.startsWith('swk-inside-') && f.endsWith(ext) && path.join(appDir(), f) !== file) {
+        fs.rmSync(path.join(appDir(), f), { force: true })
+      }
+    }
+    return file
+  })().finally(() => { inflight.delete(file) })
+  inflight.set(file, promise)
+  return promise
+}
+
 export default async function appDownloadRoutes(app: FastifyInstance) {
   app.get('/api/public/app/mobile-release.json', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async () => {
     const rel = await latestRelease()
@@ -156,6 +206,72 @@ export default async function appDownloadRoutes(app: FastifyInstance) {
         iosSim: publicAssetMeta(rel.iosSim, '/api/public/app/ios-simulator.zip'),
       },
     }
+  })
+
+  app.get('/api/public/app/inside-release.json', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async () => {
+    const rel = await latestInsideRelease()
+    if (!rel) {
+      return {
+        available: false,
+        pwaAvailable: true,
+        launchPath: '/inside',
+        manifestPath: '/inside-manifest.webmanifest?v=swk-inside-v3',
+      }
+    }
+    return {
+      available: true,
+      pwaAvailable: true,
+      launchPath: '/inside',
+      manifestPath: '/inside-manifest.webmanifest?v=swk-inside-v3',
+      tag: rel.tag,
+      title: rel.title || 'SWK Inside Standalone App',
+      published_at: rel.publishedAt,
+      build: rel.sha,
+      assets: {
+        androidApk: publicAssetMeta(rel.androidApk, '/api/public/app/inside-android.apk'),
+        androidAab: publicAssetMeta(rel.androidAab, '/api/public/app/inside-android.aab'),
+        iosIpa: publicAssetMeta(rel.iosIpa, '/api/public/app/inside-ios.ipa'),
+      },
+    }
+  })
+
+  app.get('/api/public/app/inside-android.apk', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (_req, reply) => {
+    const rel = await latestInsideRelease()
+    const apk = rel?.androidApk
+    if (!apk) throw new HttpError(404, 'The standalone SWK Inside Android APK is being prepared. You can install the instant standalone app now from /get-inside.')
+    const file = await ensureInsideAssetFile(apk, '.apk')
+    reply
+      .header('content-type', 'application/vnd.android.package-archive')
+      .header('content-length', String(fs.statSync(file).size))
+      .header('content-disposition', 'attachment; filename="SWK-Inside-Android.apk"')
+      .header('cache-control', 'no-cache')
+    return reply.send(fs.createReadStream(file))
+  })
+
+  app.get('/api/public/app/inside-android.aab', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (_req, reply) => {
+    const rel = await latestInsideRelease()
+    const aab = rel?.androidAab
+    if (!aab) throw new HttpError(404, 'The SWK Inside Play Store bundle is not available yet.')
+    const file = await ensureInsideAssetFile(aab, '.aab')
+    reply
+      .header('content-type', 'application/octet-stream')
+      .header('content-length', String(fs.statSync(file).size))
+      .header('content-disposition', 'attachment; filename="SWK-Inside-PlayStore.aab"')
+      .header('cache-control', 'no-cache')
+    return reply.send(fs.createReadStream(file))
+  })
+
+  app.get('/api/public/app/inside-ios.ipa', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (_req, reply) => {
+    const rel = await latestInsideRelease()
+    const ipa = rel?.iosIpa
+    if (!ipa) throw new HttpError(404, 'Use Safari Add to Home Screen at /get-inside for instant standalone SWK Inside on iPhone & iPad.')
+    const file = await ensureInsideAssetFile(ipa, '.ipa')
+    reply
+      .header('content-type', 'application/octet-stream')
+      .header('content-length', String(fs.statSync(file).size))
+      .header('content-disposition', 'attachment; filename="SWK-Inside-iOS.ipa"')
+      .header('cache-control', 'no-cache')
+    return reply.send(fs.createReadStream(file))
   })
 
   app.get('/api/public/app/android.json', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async () => {

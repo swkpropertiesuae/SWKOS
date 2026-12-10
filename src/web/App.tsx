@@ -107,6 +107,7 @@ const SidebarPage = lazy(() => import('./pages/swk/SidebarPage'))
 const ExpensesPage = lazy(() => import('./pages/swk/ExpensesPage'))
 const CrmHubPage = lazy(() => import('./pages/swk/CrmHubPage'))
 const PublicAppDownloadPage = lazy(() => import('./pages/PublicAppDownloadPage'))
+const PublicInsideDownloadPage = lazy(() => import('./pages/PublicInsideDownloadPage'))
 
 function Guard({ module, children }: { module: string; children: ReactNode }) {
   const { can, me } = useMeta()
@@ -188,9 +189,13 @@ const Statements = () => <ReportsPage fixed={['trial_balance', 'profit_loss', 'b
 export default function App() {
   const { me, loading } = useMeta()
   const loc = useLocation()
-  const isInsideHost = typeof window !== 'undefined' && window.location.hostname.toLowerCase().startsWith('inside.')
+  const isInsideHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname.toLowerCase().startsWith('inside.') ||
+      (window as any).__SWK_CONFIG__?.APP_MODE === 'inside' ||
+      (window as any).__SWK_CONFIG__?.START_ROUTE === '/inside')
   const isInsidePath = loc.pathname === '/inside' || loc.pathname.startsWith('/inside/')
-  // The Owner starts on Owner Home (decisions first); inside.* subdomain starts in the standalone Inside App; everyone else on the app launcher.
+  // The Owner starts on Owner Home (decisions first); inside.* / standalone Inside APK starts in SWK Inside; everyone else on the app launcher.
   const defaultLanding = isInsideHost ? '/inside' : me && isOwnerSwkUser(me) ? '/owner' : '/home'
   const [showSplash, setShowSplash] = useState(() => {
     if (typeof window === 'undefined') return false
@@ -207,7 +212,13 @@ export default function App() {
       loc.pathname === '/download-app' ||
       loc.pathname.startsWith('/download-app/') ||
       loc.pathname === '/app' ||
-      loc.pathname.startsWith('/app/')
+      loc.pathname.startsWith('/app/') ||
+      loc.pathname === '/get-inside' ||
+      loc.pathname.startsWith('/get-inside/') ||
+      loc.pathname === '/download-inside' ||
+      loc.pathname.startsWith('/download-inside/') ||
+      loc.pathname === '/inside-app' ||
+      loc.pathname.startsWith('/inside-app/')
     ) return false
     try {
       if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
@@ -234,6 +245,20 @@ export default function App() {
     return (
       <Suspense fallback={<div className="min-h-[100dvh] grid place-items-center bg-[#061322] text-white"><Loading label="Preparing SWK Properties Mobile App…" /></div>}>
         <PublicAppDownloadPage />
+      </Suspense>
+    )
+  }
+  const isPublicInsideDownload =
+    loc.pathname === '/get-inside' ||
+    loc.pathname.startsWith('/get-inside/') ||
+    loc.pathname === '/download-inside' ||
+    loc.pathname.startsWith('/download-inside/') ||
+    loc.pathname === '/inside-app' ||
+    loc.pathname.startsWith('/inside-app/')
+  if (isPublicInsideDownload) {
+    return (
+      <Suspense fallback={<div className="min-h-[100dvh] grid place-items-center bg-[#050E1B] text-white"><Loading label="Preparing Standalone SWK Inside App…" /></div>}>
+        <PublicInsideDownloadPage />
       </Suspense>
     )
   }

@@ -6,18 +6,20 @@ import {
   Bell,
   BellRing,
   CheckCheck,
+  Download,
   Hash,
-  MessagesSquare,
   Phone,
   Send,
   Users,
   Video,
 } from 'lucide-react'
 import { get, post } from '../lib/api'
+import { BRAND } from '@/lib/brand'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
 import { previewOf, registerWebPush, subscribeChat } from '../lib/chatLive'
 import { startLiveKitCall } from '../lib/livekitCalls'
+import { Animated3dAppIcon } from './Animated3dAppIcon'
 import { StaffPhoto } from './ui/staff-photo'
 
 type ThreadSummary = {
@@ -212,10 +214,8 @@ export function QuickInsideHomeWidget() {
         className="px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-white"
         style={{ background: 'linear-gradient(135deg, #071726 0%, #0E2B4B 62%, #134A6E 100%)' }}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="size-8 rounded-lg bg-white/12 border border-white/18 grid place-items-center shrink-0">
-            <MessagesSquare size={16} className="text-[#72bfe8]" />
-          </span>
+        <div className="flex items-center gap-3 min-w-0">
+          <Animated3dAppIcon src={BRAND.insideIcon} size={38} glow={false} alt="SWK Inside" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="m-0 font-display text-sm font-extrabold tracking-tight text-white">
@@ -233,7 +233,7 @@ export function QuickInsideHomeWidget() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {pushState !== 'unsupported' && pushState !== 'granted' && (
             <button
               type="button"
@@ -248,6 +248,12 @@ export function QuickInsideHomeWidget() {
               <Bell size={12} /> Alerts Live
             </span>
           )}
+          <Link
+            to="/get-inside"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#c8a870]/45 bg-[#c8a870]/18 hover:bg-[#c8a870]/30 px-2.5 py-1.5 text-[11px] font-bold text-[#f4e0b8] no-underline transition"
+          >
+            <Download size={12} /> Get Inside App
+          </Link>
           <Link
             to={activeThread ? `/chat?t=${activeThread.id}` : '/chat'}
             className="inline-flex items-center gap-1 rounded-lg bg-white/14 hover:bg-white/22 px-2.5 py-1.5 text-[11px] font-bold text-white no-underline transition"

@@ -1,0 +1,171 @@
+name: SWK Inside Standalone Mobile Build (Android APK & AAB)
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/web/pages/inside/**'
+      - 'src/web/components/Animated3dAppIcon.tsx'
+      - 'public/brand/apps/**'
+      - 'public/inside-manifest.webmanifest'
+      - 'mobile/android/app/src/inside/**'
+      - 'mobile/android/app/build.gradle'
+      - 'mobile/scripts/sync-web.mjs'
+      - '.github/workflows/inside-mobile-build.yml'
+  workflow_dispatch:
+    inputs:
+      api_base:
+        description: 'HTTPS API base URL embedded into SWK Inside standalone APK'
+        required: false
+        default: 'https://os.swk.properties'
+
+concurrency:
+  group: swk-inside-mobile-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-inside-android:
+    name: Build Standalone SWK Inside Android APK & AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Ensure Android SDK 36 & Build Tools 36.0.0
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+          fi
+          if [ -n "$SDKMANAGER" ] && [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "build-tools;35.0.0" "platform-tools"
+          fi
+
+      - run: npm ci
+      - run: npm run build:web
+
+      - name: Install mobile Capacitor dependencies
+        working-directory: mobile
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Sync web bundle for standalone SWK Inside app
+        working-directory: mobile
+        env:
+          SWK_API_BASE: ${{ inputs.api_base || 'https://os.swk.properties' }}
+          SWK_APP_MODE: inside
+        run: |
+          node scripts/gen-nsc.mjs
+          node scripts/sync-web.mjs
+          grep -q '"APP_MODE":"inside"' www/swk-runtime-config.js
+          grep -q '"START_ROUTE":"/inside"' www/swk-runtime-config.js
+          npx cap sync android
+
+      - name: Prepare optional release signing keystore
+        id: signing
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          HAS_SIGNING=false
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            for v in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+              if [ -z "${!v}" ]; then echo "::error::Missing $v"; exit 1; fi
+            done
+            umask 077
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "${RUNNER_TEMP}/swk-inside-release.jks"
+            HAS_SIGNING=true
+          fi
+          echo "has_signing=$HAS_SIGNING" >> "$GITHUB_OUTPUT"
+
+      - name: Build SWK Inside standalone APK & AAB
+        working-directory: mobile/android
+        env:
+          SWK_APP_MODE: inside
+          SWK_KEYSTORE_FILE: ${{ steps.signing.outputs.has_signing == 'true' && format('{0}/swk-inside-release.jks', runner.temp) || '' }}
+          SWK_KEYSTORE_PASSWORD: ${{ steps.signing.outputs.has_signing == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          SWK_KEY_ALIAS: ${{ steps.signing.outputs.has_signing == 'true' && secrets.ANDROID_KEY_ALIAS || '' }}
+          SWK_KEY_PASSWORD: ${{ steps.signing.outputs.has_signing == 'true' && secrets.ANDROID_KEY_PASSWORD || '' }}
+        run: |
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+          ./gradlew assembleDebug assembleRelease bundleRelease --no-daemon
+
+      - name: Cleanup temporary signing material
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/swk-inside-release.jks"
+
+      - name: Stage SWK Inside APK & AAB
+        env:
+          HAS_SIGNING: ${{ steps.signing.outputs.has_signing }}
+        run: |
+          mkdir -p dist-inside
+          if [ "${HAS_SIGNING:-false}" = "true" ] && [ -f mobile/android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp mobile/android/app/build/outputs/apk/release/app-release.apk dist-inside/SWK-Inside-Android.apk
+            cp mobile/android/app/build/outputs/bundle/release/app-release.aab dist-inside/SWK-Inside-PlayStore.aab
+          else
+            cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist-inside/SWK-Inside-Android.apk
+          fi
+          ls -lh dist-inside
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swk-inside-android
+          path: dist-inside/**
+          retention-days: 14
+
+  publish-inside:
+    needs: build-inside-android
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: swk-inside-android
+          path: dist-inside
+      - name: Publish inside-latest release for direct /get-inside downloads
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          APK=dist-inside/SWK-Inside-Android.apk
+          AAB=dist-inside/SWK-Inside-PlayStore.aab
+          if [ ! -f "$APK" ]; then
+            echo "::warning::No SWK Inside APK found; skipping release publish."
+            exit 0
+          fi
+          ASSETS=("$APK#SWK-Inside-Android.apk")
+          if [ -f "$AAB" ]; then
+            ASSETS+=("$AAB#SWK-Inside-PlayStore.aab")
+          fi
+          gh release delete inside-latest --cleanup-tag --yes 2>/dev/null || true
+          gh release create inside-latest "${ASSETS[@]}" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "SWK Inside Standalone App (latest main build)" \
+            --notes "Standalone SWK Inside Android build from $GITHUB_SHA. Served cleanly to staff at /get-inside and /api/public/app/inside-android.apk."

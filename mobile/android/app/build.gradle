@@ -3,10 +3,19 @@ apply plugin: 'com.android.application'
 // Release signing comes exclusively from environment variables (never committed):
 // SWK_KEYSTORE_FILE, SWK_KEYSTORE_PASSWORD, SWK_KEY_ALIAS, SWK_KEY_PASSWORD
 def swkKeystore = System.getenv('SWK_KEYSTORE_FILE')
+def isInsideApp = (System.getenv('SWK_APP_MODE') ?: '').trim().equalsIgnoreCase('inside')
 
 android {
     namespace = "ae.swkproperties.os"
     buildFeatures { buildConfig true }
+    if (isInsideApp) {
+        sourceSets {
+            main {
+                // Overlay standalone SWK Inside 3D launcher icons & app_name over base resources
+                res.srcDirs = ['src/inside/res', 'src/main/res']
+            }
+        }
+    }
     signingConfigs {
         if (swkKeystore) {
             release {
@@ -26,7 +35,7 @@ android {
     }
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "ae.swkproperties.os"
+        applicationId isInsideApp ? "ae.swkproperties.inside" : "ae.swkproperties.os"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 17

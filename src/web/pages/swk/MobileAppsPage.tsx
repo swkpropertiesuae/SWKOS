@@ -47,6 +47,7 @@ export default function MobileAppsPage() {
   const [copied, setCopied] = useState(false)
   const [release, setRelease] = useState<MobileReleaseInfo | null>(null)
   const [appQr, setAppQr] = useState('')
+  const [insideQr, setInsideQr] = useState('')
   const copyTimerRef = useRef<number | null>(null)
 
   const appUrl =
@@ -58,6 +59,7 @@ export default function MobileAppsPage() {
       : 'https://os.swk.properties')
 
   const getAppUrl = `${appUrl.replace(/\/$/, '')}/get-app`
+  const getInsideUrl = `${appUrl.replace(/\/$/, '')}/get-inside`
 
   useEffect(() => {
     let alive = true
@@ -71,11 +73,17 @@ export default function MobileAppsPage() {
       errorCorrectionLevel: 'Q',
       color: { dark: '#071726', light: '#ffffff' },
     }).then(url => { if (alive) setAppQr(url) }).catch(() => {})
+    void QRCode.toDataURL(getInsideUrl, {
+      width: 320,
+      margin: 2,
+      errorCorrectionLevel: 'Q',
+      color: { dark: '#071726', light: '#ffffff' },
+    }).then(url => { if (alive) setInsideQr(url) }).catch(() => {})
     return () => {
       alive = false
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
     }
-  }, [getAppUrl])
+  }, [getAppUrl, getInsideUrl])
 
   const copyLink = async () => {
     try {
@@ -107,44 +115,60 @@ export default function MobileAppsPage() {
         }
       />
 
-      {/* Standalone SWK Inside App (Internal Messenger + Leads Vault + Cloud PBX + External Lines PWA) */}
-      <GlossyBlackCard accent="gold" className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
-        <div className="flex items-start gap-4 min-w-0">
-          <img
-            src="/brand/apps/inside-icon.svg"
-            alt="SWK Inside App Icon"
-            className="size-16 shrink-0 rounded-2xl shadow-lg"
-          />
-          <div className="min-w-0">
-            <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#C8A870]">
-              Standalone Installable App (PWA · Desktop, iOS &amp; Android)
+      {/* Standalone SWK Inside App (Dedicated 3D Icon · Android APK + Desktop/iOS Standalone Install + QR) */}
+      <GlossyBlackCard accent="gold" className="p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="flex items-start gap-4 min-w-0 flex-1">
+            <Animated3dAppIcon src={BRAND.insideIcon} size={68} priority alt="SWK Inside Standalone App Icon" />
+            <div className="min-w-0">
+              <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#C8A870]">
+                Standalone App (Android APK · Desktop, iOS &amp; Android Install)
+              </div>
+              <h2 className="m-0 mt-0.5 font-display text-xl font-bold text-white">
+                SWK Inside · Internal Messenger, Leads Vault &amp; Cloud PBX
+              </h2>
+              <p className="m-0 mt-1 text-xs text-white/80 leading-relaxed max-w-2xl">
+                Dedicated standalone communication app with its own sculpted 3D icon — uniting internal team messenger, hardcoded-masked Leads Vault, SWK Cloud PBX extensions with WebRTC calling &amp; recordings, Business SMS, WhatsApp Business, and corporate email. Installs side-by-side with SWK OS.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Link
+                  to="/get-inside"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#C8A870] px-4 text-xs font-extrabold text-[#0A192F] no-underline hover:bg-[#d8bb86]"
+                >
+                  <Download size={14} /> Download / Install SWK Inside
+                </Link>
+                <a
+                  href="/inside?tab=chat"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 text-xs font-bold text-white no-underline hover:bg-white/20"
+                >
+                  <ExternalLink size={13} /> Launch SWK Inside
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(getInsideUrl)
+                    toast.ok('SWK Inside QR download link copied (/get-inside)')
+                  }}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer"
+                >
+                  <Copy size={13} /> Copy /get-inside Link
+                </button>
+              </div>
             </div>
-            <h2 className="m-0 mt-0.5 font-display text-xl font-bold text-white">
-              SWK Inside · Internal Messenger, Leads Vault &amp; Cloud PBX
-            </h2>
-            <p className="m-0 mt-1 text-xs text-white/80 leading-relaxed max-w-2xl">
-              Dedicated standalone communication app uniting internal team messenger, hardcoded-masked Leads Vault, SWK Cloud PBX extensions with in-browser WebRTC calling &amp; recordings, Business SMS, WhatsApp Business client threads, corporate email, and SIP lines.
-            </p>
           </div>
-        </div>
-        <div className="flex flex-wrap shrink-0 items-center gap-2.5">
-          <Link
-            to="/inside"
-            target="_blank"
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#C8A870] px-4 text-xs font-bold text-[#0A192F] no-underline hover:bg-[#d8bb86]"
-          >
-            <ExternalLink size={14} /> Launch SWK Inside App
-          </Link>
-          <button
-            type="button"
-            onClick={() => {
-              void navigator.clipboard?.writeText(`${appUrl.replace(/\/$/, '')}/inside`)
-              toast.ok('SWK Inside App link copied')
-            }}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer"
-          >
-            <Copy size={13} /> Copy /inside Link
-          </button>
+          {insideQr && (
+            <div className="flex items-center gap-3 shrink-0 rounded-2xl border border-[#C8A870]/35 bg-white/[0.06] p-3">
+              <div className="rounded-xl bg-white p-1.5 shadow-sm">
+                <img src={insideQr} alt="Scan to download Standalone SWK Inside App" className="size-24 block rounded-md" />
+              </div>
+              <div className="text-[11px] text-white/80 max-w-[136px] leading-snug">
+                <div className="font-bold text-[#f5dfb4]">Scan for SWK Inside</div>
+                <div className="mt-0.5 text-white/65">Opens <code className="font-mono text-[10px] text-white">/get-inside</code> directly on phone.</div>
+              </div>
+            </div>
+          )}
         </div>
       </GlossyBlackCard>
 

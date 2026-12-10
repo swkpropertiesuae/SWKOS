@@ -90,7 +90,13 @@ function isNonInteractiveRoute(): boolean {
     p.startsWith('/t/') ||
     p === '/accept-invite' ||
     p === '/get-app' ||
-    p.startsWith('/get-app/')
+    p.startsWith('/get-app/') ||
+    p === '/get-inside' ||
+    p.startsWith('/get-inside/') ||
+    p === '/download-inside' ||
+    p.startsWith('/download-inside/') ||
+    p === '/inside-app' ||
+    p.startsWith('/inside-app/')
   )
 }
 

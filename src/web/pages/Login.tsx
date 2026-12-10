@@ -105,7 +105,10 @@ export function Login() {
   const postLoginDest =
     fromPath.startsWith('/inside')
       ? fromPath
-      : typeof window !== 'undefined' && window.location.hostname.toLowerCase().startsWith('inside.')
+      : typeof window !== 'undefined' &&
+          (window.location.hostname.toLowerCase().startsWith('inside.') ||
+            (window as any).__SWK_CONFIG__?.APP_MODE === 'inside' ||
+            (window as any).__SWK_CONFIG__?.START_ROUTE === '/inside')
         ? '/inside'
         : '/home'
 

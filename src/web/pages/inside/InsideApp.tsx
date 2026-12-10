@@ -24,6 +24,8 @@ import { clearMobileSession } from '../../lib/mobileBridge'
 import { ChatPage } from '../ChatPage'
 import { ChatNotifier } from '../../components/ChatNotifier'
 import { LiveKitCallOverlay } from '../../components/LiveKitCallOverlay'
+import { BRAND } from '@/lib/brand'
+import { Animated3dAppIcon } from '../../components/Animated3dAppIcon'
 import { StaffPhoto } from '../../components/ui/staff-photo'
 import {
   subscribePbx,
@@ -280,7 +282,7 @@ export default function InsideApp() {
       {/* =============================================== TOP EXECUTIVE BAR */}
       <header className="flex h-13 shrink-0 items-center gap-3 border-b border-[#1c2e48] bg-[#0A192F] px-3 sm:px-4 text-white">
         <div className="flex items-center gap-2.5 min-w-0">
-          <img src="/brand/apps/inside-icon.svg" alt="SWK Inside" className="size-8 rounded-lg shadow-xs shrink-0" />
+          <Animated3dAppIcon src={BRAND.insideIcon} size={36} glow={false} priority alt="SWK Inside" />
           <div className="min-w-0 leading-tight">
             <div className="flex items-center gap-1.5">
               <span className="text-[14.5px] font-semibold tracking-tight text-white">SWK Inside</span>
@@ -301,7 +303,7 @@ export default function InsideApp() {
             configured={Boolean(pbxMeQ.data?.configured)}
           />
 
-          {installEvt && (
+          {installEvt ? (
             <button
               type="button"
               onClick={() => void triggerInstallPwa()}
@@ -309,6 +311,14 @@ export default function InsideApp() {
             >
               <Download size={12} /> Install App
             </button>
+          ) : (
+            <Link
+              to="/get-inside"
+              className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-full border border-[#C8A870]/45 bg-[#C8A870]/15 hover:bg-[#C8A870]/25 px-3 text-[11.5px] font-semibold text-[#f5dfb4] no-underline"
+              title="Download or install Standalone SWK Inside App (Android APK, Desktop & iOS)"
+            >
+              <Download size={12} /> Get App
+            </Link>
           )}
 
           <button

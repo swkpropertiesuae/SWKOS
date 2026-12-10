@@ -53,7 +53,13 @@ function isPublicPreAuthPath(p: string): boolean {
     p === '/download-app' ||
     p.startsWith('/download-app/') ||
     p === '/app' ||
-    p.startsWith('/app/')
+    p.startsWith('/app/') ||
+    p === '/get-inside' ||
+    p.startsWith('/get-inside/') ||
+    p === '/download-inside' ||
+    p.startsWith('/download-inside/') ||
+    p === '/inside-app' ||
+    p.startsWith('/inside-app/')
   )
 }
 
