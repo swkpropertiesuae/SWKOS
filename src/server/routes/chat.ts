@@ -10,7 +10,7 @@ import { liveBus,liveScope } from '../notify'
 import { escapeLike,idOf } from './helpers'
 import { BLOCKED_UPLOAD_EXTS,verifyFileMagicBytes } from './files'
 import { dirs,config } from '../config'
-import { openStored,persistUpload } from '../integrations/storage'
+import { openStored,persistUpload,removeStored } from '../integrations/storage'
 import { dispatchPushToUser, setActiveChatThread } from '../integrations/push'
 import { loadUser } from '../auth'
 import { canAccessSwkAdminLogic,isAdminSwkUser,isFullAccessSwkUser,isOwnerSwkUser } from '../../shared/swk-staff-access'
@@ -601,6 +601,7 @@ export default async function (app: FastifyInstance) {
       return insertMessage(tid, uid, { body: caption, kind, reply_to_id: replyTo, file: saved })
     } catch (err) {
       if (localFull) fs.rmSync(localFull, { force: true })
+      if (saved?.stored) void removeStored(saved.stored).catch(() => {})
       throw err
     }
   })

@@ -385,13 +385,21 @@ try {
   assert.ok(allXml.includes('24500'), 'Master Excel must include seeded commission row')
   assert.ok(!allXml.includes('password_hash') && !allXml.includes('totp_secret'), 'Master Excel must NEVER export password hashes or TOTP secrets')
 
+  // Non-Owner Admin Master Excel must exclude Owner-only sheets (13_Closing_Dossiers, 14_Cheque_Ledger, 15_Commissions_Expenses)
+  const xlAdminRes = await app.inject({ method: 'GET', url: '/api/admin/excel/master.xlsx', headers: adminH })
+  assert.equal(xlAdminRes.statusCode, 200, `Admin Master Excel failed: ${xlAdminRes.body}`)
+  const xlAdminEntries = readZipEntries(xlAdminRes.rawPayload)
+  for (const ownerSheet of ['13_Closing_Dossiers', '14_Cheque_Ledger', '15_Commissions_Expenses']) {
+    assert.ok(!xlAdminEntries['xl/workbook.xml']?.includes(ownerSheet), `Non-Owner Admin Master Excel must NOT include Owner-only sheet: ${ownerSheet}`)
+  }
+
   // 9. Automated Daily Full Backup (DB Snapshot + Master Excel .xlsx)
   const fullRunRes = await app.inject({ method: 'POST', url: '/api/admin/backups/full', headers: adminH })
   assert.equal(fullRunRes.statusCode, 200, `Full backup failed: ${fullRunRes.body}`)
   const fullStatus = fullRunRes.json()
   assert.ok(fullStatus.db_file && fullStatus.db_bytes > 0)
   assert.ok(fullStatus.excel_file && fullStatus.excel_bytes > 1000)
-  assert.equal(fullStatus.sheet_count, 20, `Expected 20 non-owner-private Excel sheets in shared backup, got ${fullStatus.sheet_count}`)
+  assert.equal(fullStatus.sheet_count, 18, `Expected 18 non-owner-private Excel sheets in shared backup, got ${fullStatus.sheet_count}`)
 
   const listRes = await app.inject({ method: 'GET', url: '/api/admin/backups/full', headers: ownerH })
   assert.equal(listRes.statusCode, 200)

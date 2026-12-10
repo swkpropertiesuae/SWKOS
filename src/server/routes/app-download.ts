@@ -121,7 +121,7 @@ async function ensureAssetFile(a: AssetMeta, ext: string): Promise<string> {
       throw e
     }
     for (const f of fs.readdirSync(appDir())) {
-      if (f.endsWith(ext) && path.join(appDir(), f) !== file) fs.rmSync(path.join(appDir(), f), { force: true })
+      if (f.startsWith('swk-os-') && f.endsWith(ext) && path.join(appDir(), f) !== file) fs.rmSync(path.join(appDir(), f), { force: true })
     }
     return file
   })().finally(() => { inflight.delete(file) })

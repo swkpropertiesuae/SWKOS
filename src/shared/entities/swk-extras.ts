@@ -1,5 +1,5 @@
 import type { EntityDef } from '../types'
-import { T, TA, I, N, M, P, B, E, PH, S, R, D, DT, U, J } from '../dsl'
+import { T, TA, I, N, M, B, E, PH, S, R, D, DT, U, J } from '../dsl'
 
 /** Portals SWK lists on. */
 export const LISTING_PORTALS = ['Bayut', 'Property Finder', 'Dubizzle'] as const

@@ -12,6 +12,7 @@ import { HttpError, nowIso, toCsv } from '../util'
 import { getSetting, setSettings } from '../settings'
 import { canAccessSwkAdminLogic } from '../../shared/swk-staff-access'
 import { isOwnerUser } from '../domain/owner-custom'
+import { idOf } from './helpers'
 
 /** Sections and pages that can never be hidden, so nobody can lock the Owner out of the controls. */
 export const LOCKED_SECTIONS = ['shabib_corner', 'admin']
@@ -218,7 +219,7 @@ export default async function layoutRoutes(app: FastifyInstance) {
 
   app.put('/api/lists/:key/rows/:id', async (req) => {
     const list = visibleList(req, (req.params as { key: string }).key)
-    const rowId = Number((req.params as { id: string }).id)
+    const rowId = idOf((req.params as { id: string }).id)
     const cur = q.get<any>(`SELECT * FROM custom_list_rows WHERE id = ? AND list_id = ? AND deleted_at IS NULL`, rowId, list.id)
     if (!cur) throw new HttpError(404, 'Row not found')
     const data = cleanRowData(list.fields, (req.body as any)?.data ?? {})
@@ -229,7 +230,7 @@ export default async function layoutRoutes(app: FastifyInstance) {
   // Staff can delete their own rows; management can delete any row.
   app.delete('/api/lists/:key/rows/:id', async (req) => {
     const list = visibleList(req, (req.params as { key: string }).key)
-    const rowId = Number((req.params as { id: string }).id)
+    const rowId = idOf((req.params as { id: string }).id)
     const cur = q.get<any>(`SELECT * FROM custom_list_rows WHERE id = ? AND list_id = ? AND deleted_at IS NULL`, rowId, list.id)
     if (!cur) throw new HttpError(404, 'Row not found')
     if (Number(cur.created_by) !== Number(req.user!.id) && !canManageLists(req.user)) throw new HttpError(403, 'You can delete only the rows you added. Ask a Manager to delete this one.')

@@ -133,7 +133,7 @@ function TeamPerson({ s, lead }: { s: StaffRow; lead?: boolean }) {
           <a href={`tel:${telOf(s.phone)}`} aria-label={`Call ${s.name}`} className="grid size-8 place-items-center rounded-full border border-[var(--bw-line)] bg-[var(--bw-soft)] text-[var(--bw-ink)] no-underline hover:border-[var(--bw-primary)]">
             <Phone size={14} />
           </a>
-          <a href={`https://wa.me/${waOf(s.phone)}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${s.name}`} className="grid size-8 place-items-center rounded-full bg-[#059669] text-white no-underline hover:brightness-110">
+          <a href={`https://wa.me/${waOf(s.phone)}`} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${s.name}`} className="grid size-8 place-items-center rounded-full bg-[#059669] text-white no-underline hover:brightness-110">
             <MessageCircle size={14} />
           </a>
         </span>

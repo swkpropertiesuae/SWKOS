@@ -23,7 +23,6 @@ import {
   omniConfigured,
   preflightOmniRequest,
   recordUserTokensOnly,
-  recordUserUsage,
   resetRouteCooldown,
   testOmniRoute,
   type OmniMessage,

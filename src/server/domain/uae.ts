@@ -22,8 +22,9 @@ export const leaseHooks: Hooks = {
     if (fee > 0) {
       const a2a = rec.is_third_party_a2a ? (Number(rec.third_party_a2a_amount) || 0) : 0
       const netPool = Math.max(0, fee - a2a)
-      rec.company_50_share = Math.round(netPool * 50) / 100
-      rec.advisor_50_share = Math.round(netPool * 50) / 100
+      const advisor = Math.round(netPool * 50) / 100
+      rec.advisor_50_share = advisor
+      rec.company_50_share = Math.round((netPool - advisor) * 100) / 100
     }
   },
 }

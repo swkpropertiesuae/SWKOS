@@ -64,7 +64,7 @@ export async function syncAlarmNotifications(notes: OfficeNote[], userId: string
   }
 }
 
-const money = (n: number, cur: string) => `${cur} ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (n: number, cur: string) => `${esc(String(cur || 'AED'))} ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** Tax invoice on the SWK letterhead, shared as a PDF (same layout rules as the web invoice). */
 export async function shareInvoicePdf(inv: Invoice) {

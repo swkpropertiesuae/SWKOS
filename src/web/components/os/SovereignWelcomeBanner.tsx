@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
-import { BRAND } from '../../lib/brand'
 import { SwkLogo } from '../SwkBrand'
 import { Animated3dAppIcon } from '../Animated3dAppIcon'
 import { SWK_RERA_ORN, SWK_TRADE_LICENSE } from '@shared/corporate-footer'

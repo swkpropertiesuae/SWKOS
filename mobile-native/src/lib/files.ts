@@ -3,25 +3,36 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
 import { api, getAuthToken } from './api';
-import { COMPANY, getActiveApiBaseUrl } from './config';
+import { COMPANY, getActiveApiBaseUrl, isTrustedApiBaseUrl, normalizeApiBaseUrl } from './config';
+
+function safeDownloadName(raw: string): string {
+  const base = String(raw || '').split(/[\\/]/).pop() ?? '';
+  const cleaned = base.replace(/[\x00-\x1f\x7f:*?"<>|]/g, '_').replace(/^\.+/, '').trim();
+  return (cleaned || 'SWK-document').slice(0, 120);
+}
 
 /** Download an authenticated /api/v1 file (Excel etc.) and open the share sheet. */
 export async function downloadAndShare(path: string, filename: string, mimeType: string) {
   const dir = new Directory(Paths.cache, 'downloads');
   if (!dir.exists) dir.create();
-  const target = new File(dir, filename);
+  const safeName = safeDownloadName(filename);
+  const target = new File(dir, safeName);
   if (target.exists) target.delete();
   const token = getAuthToken();
   const baseUrl = getActiveApiBaseUrl().replace(/\/+$/, '');
-  const fullUrl = /^https?:\/\//i.test(path)
+  const isAbs = /^https?:\/\//i.test(path);
+  const fullUrl = isAbs
     ? path
     : path.startsWith('/api/')
       ? `${baseUrl}${path}`
       : `${baseUrl}/api/v1${path.startsWith('/') ? '' : '/'}${path}`;
+  if (isAbs && !isTrustedApiBaseUrl(normalizeApiBaseUrl(fullUrl))) {
+    throw new Error('Blocked download from an untrusted host.');
+  }
   const file = await File.downloadFileAsync(fullUrl, target, {
     headers: { 'X-SWK-Client': 'native', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   });
-  await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: filename });
+  await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: safeName });
 }
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

@@ -18,7 +18,7 @@ export function accountByCode(code: string): number | undefined {
 /** Exchange rate (units of base currency per 1 unit of `currency`). */
 export function fxRate(currency: string | null | undefined, provided?: number | null): number {
   if (!currency || currency === BASE()) return 1
-  if (provided && provided > 0 && provided !== 1) return provided
+  if (provided != null && Number.isFinite(provided) && provided > 0 && provided !== 1) return provided
   const r = q.val<number>(`SELECT rate FROM currencies WHERE code = ? AND deleted_at IS NULL`, currency)
   if (!r || r <= 0) throw bad(`No exchange rate for ${currency}. Enter the rate on the document or maintain it under Master Data → Currencies.`)
   return r

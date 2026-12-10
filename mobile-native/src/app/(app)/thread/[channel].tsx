@@ -354,7 +354,7 @@ export default function Thread() {
 
   const openAttachment = (a: ChatAttachment) => {
     const url = a.downloadUrl || '';
-    if (/^https?:\/\//.test(url)) void Linking.openURL(url).catch(() => {});
+    if (/^https?:\/\//i.test(url)) void Linking.openURL(url).catch(() => {});
     else if (url) void downloadAndShare(url.replace(/^\/api\/v1/, ''), a.name, a.mimeType || 'application/octet-stream').catch((e) => Alert.alert('Could not open file', (e as Error).message));
   };
 

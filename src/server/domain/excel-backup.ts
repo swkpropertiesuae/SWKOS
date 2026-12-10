@@ -374,8 +374,8 @@ export function buildMasterExcelWorkbook(opts?: { includeOwnerPrivate?: boolean 
     )
   }
 
-  // 13 Pin-to-Pin Closing Dossiers (closing_forensic_dossiers)
-  if (tableExists('closing_forensic_dossiers')) {
+  // 13 Pin-to-Pin Closing Dossiers (closing_forensic_dossiers — Owner-private, excluded unless explicitly requested by Owner)
+  if (includeOwnerPrivate && tableExists('closing_forensic_dossiers')) {
     const rows = safeQuery('13_Closing_Dossiers', `
       SELECT dossier_no, track, title, community, building_or_project, unit_no, client_name,
              client_phone, counterparty_name, agent_name, third_party_agency,
@@ -403,8 +403,8 @@ export function buildMasterExcelWorkbook(opts?: { includeOwnerPrivate?: boolean 
     )
   }
 
-  // 14 Closing Cheque Ledger (closing_cheque_ledger)
-  if (tableExists('closing_cheque_ledger')) {
+  // 14 Closing Cheque Ledger (closing_cheque_ledger — Owner-private, excluded unless explicitly requested by Owner)
+  if (includeOwnerPrivate && tableExists('closing_cheque_ledger')) {
     const rows = safeQuery('14_Cheque_Ledger', `
       SELECT c.cheque_no, d.dossier_no, c.bank_name, c.payee_name, c.purpose,
              c.amount_aed, c.payment_method, c.cheque_date, c.status, c.notes

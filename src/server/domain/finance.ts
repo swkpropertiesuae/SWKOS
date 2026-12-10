@@ -22,7 +22,7 @@ function computeLines(rows: Rec[], side: 'income' | 'cost', docCurrency?: string
     }
     if (!l.account_id) l.account_id = accountByRole(side === 'income' ? 'default_revenue' : 'default_cost')
     const qty = Number(l.qty ?? 1); const rate = Number(l.rate ?? 0)
-    if (qty < 0 || rate < 0) throw bad('Quantity and rate cannot be negative')
+    if (!Number.isFinite(qty) || !Number.isFinite(rate) || qty < 0 || rate < 0) throw bad('Quantity and rate must be finite non-negative numbers')
     l.qty = qty; l.rate = rate
     // A line may be priced in another currency (for example USD) and billed in the document currency at its own rate of exchange.
     let roe = 1

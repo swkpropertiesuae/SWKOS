@@ -442,6 +442,8 @@ export const poHooks: Hooks = {
     }
     for (const l of children.lines ?? []) {
       l.qty = Number(l.qty ?? 1); l.rate = Number(l.rate ?? 0); l.vat_pct = Number(l.vat_pct ?? 5)
+      if (!Number.isFinite(l.qty) || l.qty < 0 || !Number.isFinite(l.rate) || l.rate < 0) throw bad('Purchase order quantity and rate must be finite non-negative numbers')
+      if (!Number.isFinite(l.vat_pct) || l.vat_pct < 0 || l.vat_pct > 100) throw bad('Purchase order VAT percentage must be between 0 and 100')
       l.amount = r2(l.qty * l.rate); l.vat_amount = r2(l.amount * l.vat_pct / 100)
     }
     if (old && old.status !== rec.status && ['Ordered', 'Received'].includes(rec.status) && !['Approved', 'Ordered'].includes(old.status) && !ctx.system) throw bad('Approve the purchase order before placing the order')

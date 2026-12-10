@@ -1,4 +1,3 @@
-import React from 'react'
 
 /**
  * SWK Properties Corporate Al Saqr Ambient Architectural Background.

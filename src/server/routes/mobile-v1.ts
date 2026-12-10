@@ -12,7 +12,7 @@ import { getDemoDb } from '../demo/workspace'
 import { inDemo, q, runInDb } from '../db'
 import { inspectQrToken } from '../domain/attendance-security'
 import { dispatchPushToUser } from '../integrations/push'
-import { persistUpload } from '../integrations/storage'
+import { persistUpload, removeStored } from '../integrations/storage'
 import {
   clearLiveKitConfig,
   closeLiveKitRoom,
@@ -29,7 +29,9 @@ import { getSetting } from '../settings'
 import { bad, fromCents, HttpError, notFound, nowIso, nowLocal, toCents, toCsv } from '../util'
 import { attendanceClock, ensureTeamGroup, postAutomationMessage } from './chat'
 import { cleanWordHtml } from './utilities'
-import { sendStoredAttachment } from './files'
+import { BLOCKED_UPLOAD_EXTS, INLINE_MEDIA_MIMES, OWNER_ONLY_WORKSPACE_SCOPES, sendStoredAttachment, verifyFileMagicBytes } from './files'
+import { escapeLike, idOf } from './helpers'
+import { ipMatchesConfiguredRule } from './swk-ops'
 import {
   SWK_COMPANY_ADDRESS_LINE1,
   SWK_COMPANY_ADDRESS_LINE2,
@@ -42,7 +44,17 @@ import {
 } from '../../shared/corporate-footer'
 import { qrCodeFrom } from '../../shared/qr-payload'
 import { PIPELINE_12_STAGES, legacyStageFor12, resolveStage12Code } from '../../shared/swk-pipeline'
-import { canPrintReceptionQr, isFullAccessSwkUser, isIndependentExecutiveUser, isOfficeAdminUser, isOwnerSwkUser, isRestrictedStaffUser } from '../../shared/swk-staff-access'
+import {
+  RESTRICTED_HR_PII_ENTITIES,
+  canAccessShabibsCorner,
+  canPrintReceptionQr,
+  canViewEmployeeRecords,
+  isFullAccessSwkUser,
+  isIndependentExecutiveUser,
+  isOfficeAdminUser,
+  isOwnerSwkUser,
+  isRestrictedStaffUser,
+} from '../../shared/swk-staff-access'
 
 function dubaiToday(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date())
@@ -565,8 +577,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.get('/api/v1/pipeline/cases/:id', async (req) => {
     const u = ensureStaff(req)
-    const id = Number((req.params as any).id)
-    if (!Number.isFinite(id)) throw bad('Invalid deal ID')
+    const id = idOf((req.params as any).id)
     const d = q.get<any>(`SELECT * FROM jobs WHERE id = ? AND deleted_at IS NULL`, id)
     if (!d) throw new HttpError(404, 'Deal not found')
     if (!canAccessDeal(d, u)) {
@@ -576,10 +587,11 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     return { case: mapped, mortgageCase: mapped }
   })
 
+  const VALID_STAGE_12 = new Set<string>(PIPELINE_12_STAGES.map(s => s.code))
+
   app.post('/api/v1/pipeline/cases/:id/advance', async (req) => {
     const u = ensureStaff(req)
-    const id = Number((req.params as any).id)
-    if (!Number.isFinite(id)) throw bad('Invalid deal ID')
+    const id = idOf((req.params as any).id)
     const b = z.object({
       toStage: z.string().min(2).max(40).optional(),
       stageCode: z.string().min(2).max(40).optional(),
@@ -593,6 +605,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       throw new HttpError(403, 'Not assigned to this deal')
     }
     const target = b.nextStage || b.toStage || b.stageCode || resolveStage12Code(d.stage_12, d.operational_status, d.job_status)
+    if (!VALID_STAGE_12.has(target)) {
+      throw bad(`Invalid pipeline stage "${target}"`)
+    }
     const legacy = legacyStageFor12(target)
     const noteText = b.evidenceNote || b.evidence || ''
     const nextNotes = noteText ? `${d.notes ? d.notes + '\n' : ''}[${dubaiToday()} · ${u.name}] ${target}: ${noteText}` : d.notes
@@ -762,7 +777,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.patch('/api/v1/tasks/:id', async (req) => {
     const u = ensureStaff(req)
-    const id = Number((req.params as any).id)
+    const id = idOf((req.params as any).id)
     const existing = q.get<any>(`SELECT * FROM tasks WHERE id = ? AND deleted_at IS NULL`, id)
     if (!existing) throw new HttpError(404, 'Task not found')
     if (!isFullAccessSwkUser(u) && Number(existing.assignee_id) !== u.id && Number(existing.created_by) !== u.id) {
@@ -806,7 +821,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.delete('/api/v1/tasks/:id', async (req) => {
     const u = ensureStaff(req)
-    const id = Number((req.params as any).id)
+    const id = idOf((req.params as any).id)
     const existing = q.get<any>(`SELECT * FROM tasks WHERE id = ? AND deleted_at IS NULL`, id)
     if (!existing) throw new HttpError(404, 'Task not found')
     if (!isFullAccessSwkUser(u) && Number(existing.created_by) !== u.id) {
@@ -819,13 +834,23 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   /* ------------------------------------------------------------------ Inside Chat */
 
   function canAccessChannel(channel: string, u: any, threadId?: number): boolean {
-    if (channel.startsWith('dm:')) {
-      return channel.split(':').slice(1).includes(String(u.id))
+    const clean = String(channel || '').trim()
+    const lower = clean.toLowerCase()
+    if (lower === 'owners-private') {
+      return Boolean(isOwnerSwkUser(u) || u?.is_owner)
     }
-    if (threadId) {
-      const th = q.get<{ kind?: string }>(`SELECT kind FROM chat_threads WHERE id = ?`, threadId)
-      if (th?.kind === 'dm') {
-        const member = q.val<number>(`SELECT 1 FROM chat_members WHERE thread_id = ? AND user_id = ?`, threadId, u.id)
+    if (clean.startsWith('dm:')) {
+      return clean.split(':').slice(1).includes(String(u.id))
+    }
+    const th = threadId
+      ? q.get<{ id: number; kind?: string; title?: string | null }>(`SELECT id, kind, title FROM chat_threads WHERE id = ?`, threadId)
+      : (clean ? q.get<{ id: number; kind?: string; title?: string | null }>(`SELECT id, kind, title FROM chat_threads WHERE title = ? LIMIT 1`, clean) : null)
+    if (th) {
+      if (String(th.title || '').trim().toLowerCase() === 'owners-private') {
+        return Boolean(isOwnerSwkUser(u) || u?.is_owner)
+      }
+      if (th.kind === 'dm' || th.kind === 'group') {
+        const member = q.val<number>(`SELECT 1 FROM chat_members WHERE thread_id = ? AND user_id = ?`, th.id, u.id)
         return Boolean(member)
       }
     }
@@ -937,7 +962,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const channel = String(query.channel || 'general').trim()
     const th = q.get<{ id: number; kind: string }>(`SELECT id, kind FROM chat_threads WHERE title = ? LIMIT 1`, channel)
     if (!canAccessChannel(channel, u, th?.id)) {
-      throw new HttpError(403, 'Not a participant in this direct message')
+      throw new HttpError(403, 'Not authorized to access this channel')
     }
     const rows = th
       ? q.all<any>(`SELECT * FROM chat_messages WHERE thread_id = ? ORDER BY id ASC LIMIT 200`, th.id)
@@ -994,7 +1019,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     }).parse(req.body || {})
 
     if (!canAccessChannel(b.channel, u)) {
-      throw new HttpError(403, 'Not a participant in this direct message')
+      throw new HttpError(403, 'Not authorized to post in this channel')
     }
 
     if (b.action === 'react' && b.messageId && b.emoji) {
@@ -1031,15 +1056,20 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     )
     const senderName = u.name || u.email || 'SWK Team'
     const isDm = b.channel.startsWith('dm:')
+    const thKind = q.val<string>(`SELECT kind FROM chat_threads WHERE id = ?`, threadId)
     const recipientIds = new Set<number>()
     if (isDm) {
       for (const part of b.channel.split(':').slice(1)) {
         const num = Number(part)
         if (Number.isInteger(num) && num > 0 && num !== u.id) recipientIds.add(num)
       }
-    } else if (b.channel === 'owners-private') {
+    } else if (b.channel.trim().toLowerCase() === 'owners-private') {
       for (const row of q.all<{ id: number; email: string }>(`SELECT id, email FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL`)) {
         if (row.id !== u.id && isOwnerSwkUser({ email: row.email })) recipientIds.add(row.id)
+      }
+    } else if (thKind === 'group') {
+      for (const row of q.all<{ user_id: number }>(`SELECT user_id FROM chat_members WHERE thread_id = ?`, threadId)) {
+        if (row.user_id !== u.id) recipientIds.add(row.user_id)
       }
     } else {
       for (const row of q.all<{ id: number }>(`SELECT id FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL`)) {
@@ -1298,8 +1328,11 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   function isCallParticipant(call: any, u: any): boolean {
     if (!call) return false
-    if (isFullAccessSwkUser(u)) return true
     const uid = String(u.id)
+    const ch = String(call.group?.channel || '').trim()
+    if (ch.toLowerCase() === 'owners-private') {
+      return Boolean(isOwnerSwkUser(u) || u?.is_owner)
+    }
     if (call.callerId === uid || call.calleeId === uid) return true
     if (call.group?.invitees?.some((i: any) => String(i.id) === uid)) return true
     if (call.group?.joined?.includes(uid)) return true
@@ -1307,7 +1340,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       const mem = q.val<number>(`SELECT 1 FROM chat_members WHERE thread_id = ? AND user_id = ?`, Number(call.threadId), u.id)
       if (mem) return true
     }
-    if (call.group?.channel && !String(call.group.channel).startsWith('dm:') && !String(call.group.channel).startsWith('thread:')) return true
+    if (ch && !ch.startsWith('dm:') && !ch.startsWith('thread:')) {
+      return canAccessChannel(ch, u, call.threadId ? Number(call.threadId) : undefined)
+    }
     return false
   }
 
@@ -1395,6 +1430,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         if (!mem) throw new HttpError(403, 'Not a member of this Inside conversation')
         const th = q.get<{ id: number; kind: string; title: string | null }>(`SELECT id, kind, title FROM chat_threads WHERE id = ?`, b.threadId)
         if (!th) throw notFound('Conversation not found')
+        if (String(th.title || '').trim().toLowerCase() === 'owners-private' && !(isOwnerSwkUser(u) || u?.is_owner)) {
+          throw new HttpError(403, 'Owners private channel is restricted to the Owner')
+        }
         const others = q.all<{ user_id: number; name: string }>(
           `SELECT m.user_id, u.name FROM chat_members m JOIN users u ON u.id = m.user_id WHERE m.thread_id = ? AND m.user_id <> ? AND u.deleted_at IS NULL`,
           b.threadId,
@@ -1410,12 +1448,27 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         }
       }
 
+      if (channel) {
+        if (channel.startsWith('thread:')) {
+          const parsedTid = Number(channel.slice('thread:'.length))
+          if (!Number.isInteger(parsedTid) || parsedTid <= 0) {
+            throw new HttpError(403, 'Not authorized to access this conversation')
+          }
+          const mem = q.val<number>(`SELECT 1 FROM chat_members WHERE thread_id = ? AND user_id = ?`, parsedTid, u.id)
+          if (!mem) throw new HttpError(403, 'Not a member of this Inside conversation')
+        } else if (!canAccessChannel(channel, u, b.threadId)) {
+          throw new HttpError(403, 'Not authorized to access or call this channel')
+        }
+      }
+
       // Merge any explicitly requested invitees
+      const isOwnersPrivateCall = channel.toLowerCase() === 'owners-private'
       const rawExplicit = [...(b.userIds ?? []), ...(b.inviteeIds ?? [])].map(String).filter(id => id && id !== uid)
       const seenInv = new Set(invitees.map(i => i.id))
       for (const invId of rawExplicit) {
         if (seenInv.has(invId)) continue
         const person = loadUser(Number(invId))
+        if (isOwnersPrivateCall && !isOwnerSwkUser(person as any)) continue
         invitees.push({ id: invId, name: person?.name || `Staff #${invId}`, invitedAt: now })
         seenInv.add(invId)
       }
@@ -1432,6 +1485,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         )
         if (existingIdx !== -1) {
           const existing = calls[existingIdx]
+          if (!isCallParticipant(existing, u)) {
+            throw new HttpError(403, 'Not a participant in this call')
+          }
           const joined = Array.from(new Set([...(existing.group.joined || []).map(String), uid]))
           const declined = (existing.group.declined || []).map(String).filter((x: string) => x !== uid)
           calls[existingIdx] = {
@@ -1525,14 +1581,16 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         joined: baseJoined,
         declined: [...(target.group?.declined || []).map(String)],
       }
+      const isOwnersPrivateTarget = String(group.channel || '').trim().toLowerCase() === 'owners-private'
       const existingIds = new Set(group.invitees.map((i: any) => String(i.id)))
       const newlyInvited: number[] = []
       for (const rawInv of idsToAdd) {
         if (!rawInv || group.joined.includes(rawInv)) continue
+        const invUser = loadUser(Number(rawInv))
+        if (isOwnersPrivateTarget && !isOwnerSwkUser(invUser as any)) continue
         // Allow re-inviting someone who previously declined
         group.declined = group.declined.filter(d => d !== rawInv)
         if (!existingIds.has(rawInv)) {
-          const invUser = loadUser(Number(rawInv))
           group.invitees.push({ id: rawInv, name: invUser?.name || `Staff #${rawInv}`, invitedAt: now })
           existingIds.add(rawInv)
         }
@@ -1719,7 +1777,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     for (const w of withdrawals) {
       const rawStatus = String(w.status || '')
       const normStatus =
-        rawStatus === 'Approved by Owner' || rawStatus === 'Owner Approved' || rawStatus === 'Settled' || rawStatus === 'Refund Completed'
+        rawStatus.startsWith('Approved by Owner') || rawStatus === 'Owner Approved' || rawStatus === 'Settled' || rawStatus.startsWith('Refund ')
           ? 'APPROVED'
           : rawStatus.startsWith('Rejected')
             ? 'REJECTED'
@@ -1766,12 +1824,15 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const approve = normDec.startsWith('APPROV')
     const [kind, numStr] = rawId.split(':')
     const recId = Number(numStr)
-    if (!Number.isFinite(recId)) throw bad('Invalid approval ID')
+    if (!Number.isInteger(recId) || recId <= 0) throw bad('Invalid approval ID')
     const now = nowIso()
 
     if (kind === 'exp') {
-      const existing = q.get<any>(`SELECT id, created_by FROM expenses WHERE id = ? AND deleted_at IS NULL`, recId)
+      const existing = q.get<any>(`SELECT id, status, created_by FROM expenses WHERE id = ? AND deleted_at IS NULL`, recId)
       if (!existing) throw notFound('Expense not found')
+      if (['Approved', 'Paid', 'Rejected'].includes(String(existing.status || ''))) {
+        throw bad(`Expense has already been finalized as "${existing.status}"`)
+      }
       if (!isOwnerSwkUser(u) && Number(existing.created_by) === Number(u.id)) {
         throw new HttpError(403, 'You cannot approve your own expense claim')
       }
@@ -1784,13 +1845,20 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         recId,
       )
     } else if (kind === 'wd') {
-      const existing = q.get<any>(`SELECT id, requested_by FROM deal_withdrawals WHERE id = ? AND deleted_at IS NULL`, recId)
+      const existing = q.get<any>(`SELECT id, status, requested_by FROM deal_withdrawals WHERE id = ? AND deleted_at IS NULL`, recId)
       if (!existing) throw notFound('Withdrawal not found')
+      const curStatus = String(existing.status || '')
+      if (curStatus.startsWith('Rejected') || curStatus.startsWith('Approved by Owner') || curStatus === 'Owner Approved' || curStatus === 'Settled' || curStatus.startsWith('Refund ')) {
+        throw bad(`Withdrawal has already been finalized as "${curStatus}"`)
+      }
+      if (!isOwnerSwkUser(u) && curStatus !== 'Pending Manager Review') {
+        throw bad(`Withdrawal is already "${curStatus}" and awaiting Owner decision`)
+      }
       if (!isOwnerSwkUser(u) && Number(existing.requested_by) === Number(u.id)) {
         throw new HttpError(403, 'You cannot approve your own withdrawal request')
       }
       const nextStatus = approve
-        ? (isOwnerSwkUser(u) ? 'Approved by Owner' : 'Pending Owner (Shabib Siraj) Approval')
+        ? (isOwnerSwkUser(u) ? 'Approved by Owner – Ready for Refund' : 'Pending Owner (Shabib Siraj) Approval')
         : 'Rejected'
       q.run(
         `UPDATE deal_withdrawals SET status = ?, ${isOwnerSwkUser(u) ? 'owner_approved_by = ?, owner_approved_at = ?' : 'manager_reviewed_by = ?, manager_reviewed_at = ?'}, updated_at = ? WHERE id = ?`,
@@ -1841,6 +1909,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0
       return (toNum(cleanIp) & mask) === (toNum(baseIp) & mask)
     }
+    if (cleanIp.includes(':') || cleanRule.includes(':')) {
+      return ipMatchesConfiguredRule(cleanIp, cleanRule)
+    }
     return false
   }
 
@@ -1856,7 +1927,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const publicIpMatches = isLocalDev || (publicIpLocked && publicIps.some(rule => ipMatchesRule(clientIp, rule)))
     const cleanLocal = String(localIp || '').replace(/^::ffff:/i, '').trim()
     const lanIpMatches = Boolean(cleanLocal && net.isIPv4(cleanLocal) && ipMatchesRule(cleanLocal, lanCidr))
-    const onOfficeWifiIp = publicIpLocked ? (publicIpMatches || lanIpMatches) : (isLocalDev || lanIpMatches || Boolean(cleanLocal && isPrivateIp(cleanLocal)))
+    // When office public IP is locked, require server-verified public IP match (never let client-reported localIp bypass the lock).
+    const onOfficeWifiIp = publicIpLocked ? publicIpMatches : (isLocalDev || lanIpMatches || Boolean(cleanLocal && isPrivateIp(cleanLocal)))
     return { ssid, lanCidr, clientIp, publicIpLocked, publicIpMatches, lanIpMatches, onOfficeWifiIp }
   }
 
@@ -1934,27 +2006,23 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const netInfo = officeNetworkStatus(req, b.localIp)
 
     if (!isCheckout) {
-      if (b.action === 'wifi_checkin') {
-        if (netInfo.publicIpLocked && !netInfo.onOfficeWifiIp) {
-          throw new HttpError(
-            403,
-            `Connect to Office Wi-Fi (${netInfo.ssid}) to check in. Mobile data and external Wi-Fi are not accepted.`,
-          )
-        }
-      } else if (b.qrToken) {
+      if (b.qrToken !== undefined && String(b.qrToken).trim() !== '') {
         const extracted = qrCodeFrom(b.qrToken)
-        if (extracted) {
-          const check = inspectQrToken(extracted)
-          if (!check.valid) {
-            throw new HttpError(400, check.reason || 'Scan the current SWK Reception QR code.')
-          }
+        if (!extracted) {
+          throw new HttpError(400, 'Invalid reception QR code. Scan the current SWK Reception QR code.')
         }
-        if (netInfo.publicIpLocked && !netInfo.onOfficeWifiIp) {
-          throw new HttpError(
-            403,
-            `Connect to Office Wi-Fi (${netInfo.ssid}) before scanning the reception QR.`,
-          )
+        const check = inspectQrToken(extracted)
+        if (!check.valid) {
+          throw new HttpError(400, check.reason || 'Scan the current SWK Reception QR code.')
         }
+      }
+      if (netInfo.publicIpLocked && !netInfo.onOfficeWifiIp) {
+        throw new HttpError(
+          403,
+          b.qrToken
+            ? `Connect to Office Wi-Fi (${netInfo.ssid}) before scanning the reception QR.`
+            : `Connect to Office Wi-Fi (${netInfo.ssid}) to check in. Mobile data and external Wi-Fi are not accepted.`,
+        )
       }
     }
 
@@ -2051,7 +2119,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         return {
           id: String(r.id),
           user_id: String(emp?.user_id || r.created_by || u.id),
-          user_name: emp?.name || u.name || 'SWK Advisor',
+          user_name: emp?.name || 'SWK Advisor',
           purpose: String(r.assigned_location || 'Property Viewing'),
           destination_label: String(r.assigned_location || 'Dubai, UAE'),
           status: normStatus,
@@ -2139,14 +2207,19 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.post('/api/v1/field-reports', async (req) => {
     const u = ensureStaff(req)
-    const body = (req.body || {}) as Record<string, any>
+    const rawBody = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? (req.body as Record<string, any>) : {}
+    const safeBody: Record<string, any> = {}
+    for (const [k, v] of Object.entries(rawBody)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue
+      safeBody[k] = v
+    }
     const items = readJsonStore<any[]>('mobile_field_reports_v1', [])
     const entry = {
-      id: `fr_${Date.now().toString(36)}`,
+      ...safeBody,
+      id: `fr_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
       user_id: String(u.id),
       user_name: u.name || u.email,
       created_at: nowIso(),
-      ...body,
     }
     items.unshift(entry)
     writeJsonStore('mobile_field_reports_v1', items.slice(0, 200))
@@ -2251,30 +2324,61 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
     app.post(`/api/v1/office/${col}`, async (req) => {
       const u = ensureStaff(req)
-      if ((col === 'invoices' || col === 'warnings') && !isFullAccessSwkUser(u)) {
+      const full = isFullAccessSwkUser(u)
+      if ((col === 'invoices' || col === 'warnings') && !full) {
         throw new HttpError(403, 'Owner or Manager access required')
       }
       const items = readJsonStore<any[]>(storeKey, [])
       const rawBody = (req.body || {}) as Record<string, any>
-      const body = rawBody.record && typeof rawBody.record === 'object' ? (rawBody.record as Record<string, any>) : rawBody
+      const body = rawBody.record && typeof rawBody.record === 'object' && !Array.isArray(rawBody.record) ? (rawBody.record as Record<string, any>) : rawBody
+      const uid = String(u.id)
       const now = nowIso()
+      const requestedId = typeof body.id === 'string' && body.id.trim() ? body.id.trim().slice(0, 80) : ''
+      const existingIdx = requestedId ? items.findIndex(x => x.id === requestedId) : -1
+      if (existingIdx !== -1) {
+        const cur = items[existingIdx]
+        if (!full && cur.createdBy !== uid) {
+          throw new HttpError(403, 'Not allowed to overwrite another user record')
+        }
+      }
+      const safeBody: Record<string, any> = {}
+      for (const [k, v] of Object.entries(body)) {
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue
+        safeBody[k] = v
+      }
+      if (!full) {
+        if (col === 'commissions') {
+          safeBody.agentUserId = uid
+          safeBody.status = existingIdx !== -1 ? (items[existingIdx].status || 'Pending') : 'Pending'
+          safeBody.payments = existingIdx !== -1 ? (items[existingIdx].payments || []) : []
+        }
+        if (col === 'notes' && safeBody.audience && safeBody.audience !== 'me' && safeBody.audience !== uid) {
+          throw new HttpError(403, 'Only leadership can post notes or alerts to other staff or the whole team')
+        }
+      }
+      const existing = existingIdx !== -1 ? items[existingIdx] : null
       const item = {
-        ...body,
-        id: body.id || `${col.slice(0, 3)}_${Date.now().toString(36)}`,
-        createdBy: String(u.id),
-        createdByName: u.name || u.email,
-        createdAt: body.createdAt || now,
+        ...safeBody,
+        id: requestedId || `${col.slice(0, 3)}_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
+        createdBy: existing ? existing.createdBy : uid,
+        createdByName: existing ? existing.createdByName : (u.name || u.email),
+        createdAt: existing ? existing.createdAt : now,
         updatedAt: now,
       }
-      items.unshift(item)
+      if (existingIdx !== -1) {
+        items[existingIdx] = item
+      } else {
+        items.unshift(item)
+      }
       writeJsonStore(storeKey, items.slice(0, 500))
       return { ok: true, record: item, item }
     })
 
     app.patch(`/api/v1/office/${col}`, async (req) => {
       const u = ensureStaff(req)
+      const full = isFullAccessSwkUser(u)
       const rawBody = (req.body || {}) as Record<string, any>
-      const patchData = rawBody.patch && typeof rawBody.patch === 'object' ? (rawBody.patch as Record<string, any>) : rawBody
+      const patchData = rawBody.patch && typeof rawBody.patch === 'object' && !Array.isArray(rawBody.patch) ? (rawBody.patch as Record<string, any>) : rawBody
       const id = String(rawBody.id || patchData.id || (req.query as any)?.id || '')
       const items = readJsonStore<any[]>(storeKey, [])
       const idx = items.findIndex(x => x.id === id)
@@ -2284,13 +2388,14 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       const isRecipient = cur.employeeId === uid || cur.audience === 'all' || cur.audience === uid || cur.agentUserId === uid
       const action = String(rawBody.action || '').toLowerCase()
       const isAckOrDismiss = ['acknowledge', 'dismiss', 'done'].includes(action)
-      if (!isFullAccessSwkUser(u) && cur.createdBy !== uid && !(isRecipient && isAckOrDismiss)) {
+      if (!full && cur.createdBy !== uid && !(isRecipient && isAckOrDismiss)) {
         throw new HttpError(403, 'Not allowed to modify this record')
       }
       const now = nowIso()
       const next = { ...cur }
       if (action === 'acknowledge') {
         next.status = 'Acknowledged'
+        next.acknowledged = true
         next.acknowledgedAt = now
         next.acknowledgedBy = uid
         if (rawBody.employeeResponse || rawBody.response) {
@@ -2302,9 +2407,23 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         next.done = !cur.done
         next.doneAt = next.done ? now : null
       } else {
-        Object.assign(next, patchData)
+        if (!full && (col === 'invoices' || col === 'warnings')) {
+          throw new HttpError(403, 'Owner or Manager access required')
+        }
+        const protectedFields = new Set(['id', 'createdBy', 'createdByName', 'createdAt', 'acknowledgedBy', 'acknowledgedAt', 'issuedBy', 'issuedByName', '__proto__', 'constructor', 'prototype'])
+        for (const [k, v] of Object.entries(patchData)) {
+          if (protectedFields.has(k)) continue
+          if (!full && col === 'commissions' && ['status', 'payments', 'agentUserId'].includes(k)) continue
+          if (!full && col === 'notes' && k === 'audience' && v !== 'me' && v !== uid) {
+            throw new HttpError(403, 'Only leadership can reassign note audience to other staff or the whole team')
+          }
+          next[k] = v
+        }
       }
       next.id = id
+      next.createdBy = cur.createdBy
+      next.createdByName = cur.createdByName
+      next.createdAt = cur.createdAt
       next.updatedAt = now
       items[idx] = next
       writeJsonStore(storeKey, items)
@@ -2413,7 +2532,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     deleteJsonStore(`mobile_push_token_${u.id}`)
     try {
       if (tok) {
-        q.run(`UPDATE push_subscriptions SET active = 0 WHERE endpoint_or_token = ?`, tok)
+        q.run(`UPDATE push_subscriptions SET active = 0 WHERE endpoint_or_token = ? AND user_id = ?`, tok, u.id)
       } else {
         q.run(`UPDATE push_subscriptions SET active = 0 WHERE user_id = ? AND channel = 'expo'`, u.id)
       }
@@ -2441,26 +2560,45 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   /* ------------------------------------------------------------------ Attachments */
 
+  function canAccessAttachmentRow(f: any, u: any): boolean {
+    const ent = String(f?.link_entity || '').trim()
+    if (OWNER_ONLY_WORKSPACE_SCOPES.has(ent)) {
+      return canAccessShabibsCorner(u)
+    }
+    if (RESTRICTED_HR_PII_ENTITIES.has(ent) && !canViewEmployeeRecords(u)) {
+      return false
+    }
+    return isFullAccessSwkUser(u) || Number(f?.created_by) === Number(u.id)
+  }
+
   app.get('/api/v1/attachments', async (req) => {
     const u = ensureStaff(req)
     const full = isFullAccessSwkUser(u)
     const query = req.query as Record<string, string | undefined>
-    const rows = full
+    const reqScope = String(query.scope || '').trim()
+    if (reqScope && OWNER_ONLY_WORKSPACE_SCOPES.has(reqScope) && !canAccessShabibsCorner(u)) {
+      throw new HttpError(403, 'This workspace section is restricted to Owner Shabib Siraj.')
+    }
+    if (reqScope && RESTRICTED_HR_PII_ENTITIES.has(reqScope) && !canViewEmployeeRecords(u)) {
+      throw new HttpError(403, 'HR and staff PII attachments are restricted to leadership and HR.')
+    }
+    const rawRows = full
       ? q.all<any>(
-          `SELECT * FROM attachments WHERE deleted_at IS NULL AND (? = '' OR link_entity = ?) AND (? = '' OR CAST(link_id AS TEXT) = ?) ORDER BY created_at DESC LIMIT 60`,
-          query.scope || '',
-          query.scope || '',
+          `SELECT * FROM attachments WHERE deleted_at IS NULL AND (? = '' OR link_entity = ?) AND (? = '' OR CAST(link_id AS TEXT) = ?) ORDER BY created_at DESC LIMIT 120`,
+          reqScope,
+          reqScope,
           query.entityId || '',
           query.entityId || '',
         )
       : q.all<any>(
-          `SELECT * FROM attachments WHERE deleted_at IS NULL AND created_by = ? AND (? = '' OR link_entity = ?) AND (? = '' OR CAST(link_id AS TEXT) = ?) ORDER BY created_at DESC LIMIT 60`,
+          `SELECT * FROM attachments WHERE deleted_at IS NULL AND created_by = ? AND (? = '' OR link_entity = ?) AND (? = '' OR CAST(link_id AS TEXT) = ?) ORDER BY created_at DESC LIMIT 120`,
           u.id,
-          query.scope || '',
-          query.scope || '',
+          reqScope,
+          reqScope,
           query.entityId || '',
           query.entityId || '',
         )
+    const rows = rawRows.filter(r => canAccessAttachmentRow(r, u)).slice(0, 60)
     return {
       attachments: rows.map(r => {
         const dlUrl = `/api/v1/attachments/${r.id}/download`
@@ -2480,11 +2618,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.get('/api/v1/attachments/:id/download', async (req, reply) => {
     const u = ensureStaff(req)
-    const id = Number((req.params as any).id)
-    if (!Number.isFinite(id)) throw bad('Invalid attachment ID')
+    const id = idOf((req.params as any).id)
     const f = q.get<any>(`SELECT * FROM attachments WHERE id = ? AND deleted_at IS NULL`, id)
     if (!f) throw notFound('Attachment not found')
-    if (!isFullAccessSwkUser(u) && Number(f.created_by) !== Number(u.id)) {
+    if (!canAccessAttachmentRow(f, u)) {
       throw new HttpError(403, 'Not authorized to download this attachment')
     }
     return sendStoredAttachment(f, req, reply, { forceDownload: (req.query as any)?.download === '1' })
@@ -2500,42 +2637,68 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     fs.mkdirSync(dirs.uploads, { recursive: true })
     for await (const part of parts) {
       if (part.type === 'field') {
-        if (part.fieldname === 'scope') scope = String(part.value || 'mobile').slice(0, 60)
-        if (part.fieldname === 'entityId') entityId = String(part.value || '0').slice(0, 60)
+        if (part.fieldname === 'scope') scope = String(part.value || 'mobile').trim().slice(0, 60) || 'mobile'
+        if (part.fieldname === 'entityId') entityId = String(part.value || '0').trim().slice(0, 60) || '0'
       } else if (part.type === 'file') {
+        if (OWNER_ONLY_WORKSPACE_SCOPES.has(scope) && !canAccessShabibsCorner(u)) {
+          part.file.resume()
+          throw new HttpError(403, 'This workspace section is restricted to Owner Shabib Siraj.')
+        }
+        if (RESTRICTED_HR_PII_ENTITIES.has(scope) && !canViewEmployeeRecords(u)) {
+          part.file.resume()
+          throw new HttpError(403, 'HR and staff PII attachments are restricted to leadership and HR.')
+        }
+        const safeName = String(part.filename || 'attachment').replace(/[^\w.\-() ]+/g, '_').replace(/^\.+/, '').slice(0, 140) || 'attachment'
+        const ext = path.extname(safeName).slice(1).toLowerCase()
+        if (ext && BLOCKED_UPLOAD_EXTS.has(ext)) {
+          part.file.resume()
+          throw bad(`File extension ".${ext}" is not allowed`)
+        }
         const buf = await part.toBuffer()
-        const safeName = String(part.filename || 'attachment').replace(/[^\w.\-() ]+/g, '_').slice(0, 140)
+        if ((part.file as any).truncated) {
+          throw bad(`File exceeds the ${config.maxUploadMb} MB upload limit`)
+        }
         const storedName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}-${safeName}`
-        const mime = String(part.mimetype || 'application/octet-stream')
+        const rawMime = String(part.mimetype || '').split(';')[0]!.trim()
+        const isDangerousMime = /html|script|svg|xml|xhtml/i.test(rawMime)
+        const mime = INLINE_MEDIA_MIMES[ext] ?? (!isDangerousMime && rawMime ? rawMime : 'application/octet-stream')
         const diskPath = path.join(dirs.uploads, storedName)
         fs.writeFileSync(diskPath, buf)
-        const finalStored = await persistUpload(storedName, mime)
-        const now = nowIso()
-        const id = q.insert(
-          `INSERT INTO attachments (file_name, category, link_entity, link_id, link_label, size, mime, stored_name, created_by, created_at, updated_at)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-          safeName,
-          scope,
-          scope,
-          Number(entityId) || 0,
-          entityId,
-          buf.length,
-          mime,
-          finalStored,
-          u.id,
-          now,
-          now,
-        )
-        const dlUrl = `/api/v1/attachments/${id}/download`
-        uploaded.push({
-          id: String(id),
-          name: safeName,
-          mime,
-          mimeType: mime,
-          size: buf.length,
-          url: dlUrl,
-          downloadUrl: dlUrl,
-        })
+        let finalStored = ''
+        try {
+          verifyFileMagicBytes(diskPath, ext)
+          finalStored = await persistUpload(storedName, mime)
+          const now = nowIso()
+          const id = q.insert(
+            `INSERT INTO attachments (file_name, category, link_entity, link_id, link_label, size, mime, stored_name, created_by, created_at, updated_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+            safeName,
+            scope,
+            scope,
+            Number(entityId) || 0,
+            entityId,
+            buf.length,
+            mime,
+            finalStored,
+            u.id,
+            now,
+            now,
+          )
+          const dlUrl = `/api/v1/attachments/${id}/download`
+          uploaded.push({
+            id: String(id),
+            name: safeName,
+            mime,
+            mimeType: mime,
+            size: buf.length,
+            url: dlUrl,
+            downloadUrl: dlUrl,
+          })
+        } catch (err) {
+          try { fs.rmSync(diskPath, { force: true }) } catch { /* ignore */ }
+          if (finalStored) void removeStored(finalStored).catch(() => {})
+          throw err
+        }
       }
     }
     return { ok: true, attachments: uploaded }
@@ -2547,17 +2710,17 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const u = ensureStaff(req)
     const term = String((req.query as any)?.q || '').trim()
     if (term.length < 2) return { results: [] }
-    const like = `%${term}%`
+    const like = `%${escapeLike(term)}%`
     const full = isFullAccessSwkUser(u)
     const agIds = agentIdsForUser(u)
     const deals = full
-      ? q.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (job_no LIKE ? OR deal_name LIKE ? OR notes LIKE ?) LIMIT 15`, like, like, like)
+      ? q.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (job_no LIKE ? ESCAPE '\\' OR deal_name LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\') LIMIT 15`, like, like, like)
       : agIds.length > 0
-        ? q.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (agent_id IN (${agIds.map(() => '?').join(',')}) OR owner_id = ? OR created_by = ?) AND (job_no LIKE ? OR deal_name LIKE ? OR notes LIKE ?) LIMIT 15`, ...agIds, u.id, u.id, like, like, like)
-        : q.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND (job_no LIKE ? OR deal_name LIKE ? OR notes LIKE ?) LIMIT 15`, u.id, u.id, like, like, like)
+        ? q.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (agent_id IN (${agIds.map(() => '?').join(',')}) OR owner_id = ? OR created_by = ?) AND (job_no LIKE ? ESCAPE '\\' OR deal_name LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\') LIMIT 15`, ...agIds, u.id, u.id, like, like, like)
+        : q.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND (job_no LIKE ? ESCAPE '\\' OR deal_name LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\') LIMIT 15`, u.id, u.id, like, like, like)
     const leads = full
-      ? q.all<any>(`SELECT id, lead_no, contact_name, source FROM leads WHERE deleted_at IS NULL AND (lead_no LIKE ? OR contact_name LIKE ? OR notes LIKE ?) LIMIT 15`, like, like, like)
-      : q.all<any>(`SELECT id, lead_no, contact_name, source FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND (lead_no LIKE ? OR contact_name LIKE ? OR notes LIKE ?) LIMIT 15`, u.id, u.id, like, like, like)
+      ? q.all<any>(`SELECT id, lead_no, contact_name, source FROM leads WHERE deleted_at IS NULL AND (lead_no LIKE ? ESCAPE '\\' OR contact_name LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\') LIMIT 15`, like, like, like)
+      : q.all<any>(`SELECT id, lead_no, contact_name, source FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND (lead_no LIKE ? ESCAPE '\\' OR contact_name LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\') LIMIT 15`, u.id, u.id, like, like, like)
     return {
       results: [
         ...deals.map(d => ({ type: 'Case', title: d.deal_name || d.job_no, subtitle: `${d.job_no} · ${d.department_division || 'Real Estate'}`, href: `/pipeline` })),
@@ -2654,9 +2817,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   app.get('/api/v1/utilities/excel-export', async (req, reply) => {
     const u = ensureStaff(req)
     const full = isFullAccessSwkUser(u)
-    const scope = String((req.query as any)?.scope || 'deals').toLowerCase()
+    const rawScope = String((req.query as any)?.scope || 'deals').toLowerCase()
+    const scope = rawScope === 'leads' ? 'leads' : 'deals'
     let csv = ''
-    let filename = `swk-${scope}-${dubaiToday()}.csv`
+    const filename = `swk-${scope}-${dubaiToday()}.csv`
     if (scope === 'leads') {
       const rows = full
         ? q.all<any>(`SELECT lead_no, contact_name, phone, source, status, est_value, created_at FROM leads WHERE deleted_at IS NULL ORDER BY id DESC LIMIT 1000`)

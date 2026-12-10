@@ -33,7 +33,12 @@ env:
 jobs:
   verify:
     name: Typecheck, test, lint & Expo bundle
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -72,7 +77,13 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Prepare optional Firebase config before Expo prebuild (main branch only)
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run')
+        if: >-
+          github.event_name != 'pull_request' &&
+          (github.ref == 'refs/heads/main' ||
+           (github.event_name == 'workflow_run' &&
+            github.event.workflow_run.event == 'push' &&
+            github.event.workflow_run.head_branch == 'main' &&
+            github.event.workflow_run.head_repository.full_name == github.repository))
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
@@ -91,10 +102,10 @@ jobs:
         working-directory: mobile-native/android
         env:
           EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.SWK_OS_URL || 'https://os.swk.properties' }}
-          ANDROID_KEYSTORE_BASE64: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run') && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run') && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
-          ANDROID_KEY_ALIAS: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run') && secrets.ANDROID_KEY_ALIAS || '' }}
-          ANDROID_KEY_PASSWORD: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run') && secrets.ANDROID_KEY_PASSWORD || '' }}
+          ANDROID_KEYSTORE_BASE64: ${{ (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)) && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)) && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)) && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)) && secrets.ANDROID_KEY_PASSWORD || '' }}
         run: |
           set -eo pipefail
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
@@ -188,7 +199,11 @@ jobs:
     if: >-
       always() &&
       needs.verify.result == 'success' &&
-      (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run') &&
+      (github.ref == 'refs/heads/main' ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository)) &&
       (needs.build-android.result == 'success' || needs.build-ios.result == 'success')
     needs: [verify, build-android, build-ios]
     runs-on: ubuntu-latest
@@ -202,13 +217,14 @@ jobs:
       - name: Publish Android APK/AAB & iOS IPA to mobile-latest release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           ANDROID_STATUS: ${{ needs.build-android.result }}
           IOS_STATUS: ${{ needs.build-ios.result }}
           COMMIT_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -eo pipefail
           TAG=mobile-latest
-          REPO="${{ github.repository }}"
+          REPO="$GH_REPO"
           SHORT_SHA="${COMMIT_SHA:0:7}"
           PUBLISHED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
           TITLE="SWK Properties OS app v${APP_VERSION} (Android APK/AAB & iOS · ${SHORT_SHA})"

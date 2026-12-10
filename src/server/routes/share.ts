@@ -640,18 +640,18 @@ export default async function (app: FastifyInstance) {
       try {
         if (kind === 'brochure.pdf') {
           const buf = await buildCatalogBrochurePdf(ent, rec)
-          reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${slug}-swk-brochure.pdf"`).header('cache-control', 'private, max-age=300')
+          reply.header('content-type', 'application/pdf').header('x-content-type-options', 'nosniff').header('content-disposition', `inline; filename="${slug}-swk-brochure.pdf"`).header('cache-control', 'private, max-age=300')
           return buf
         }
         if (kind === 'payment-plan.pdf') {
           if (ent !== 'properties' && ent !== 'units') throw new HttpError(404, 'Payment plan PDF applies to projects and units')
           const buf = await buildPaymentPlanPdf(rec, ent)
-          reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${slug}-payment-plan.pdf"`).header('cache-control', 'private, max-age=300')
+          reply.header('content-type', 'application/pdf').header('x-content-type-options', 'nosniff').header('content-disposition', `inline; filename="${slug}-payment-plan.pdf"`).header('cache-control', 'private, max-age=300')
           return buf
         }
         if (kind === 'deck.pptx') {
           const buf = buildCatalogDeckPptx(ent, rec)
-          reply.header('content-type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation').header('content-disposition', `attachment; filename="${slug}-swk-deck.pptx"`).header('cache-control', 'private, max-age=300')
+          reply.header('content-type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation').header('x-content-type-options', 'nosniff').header('content-disposition', `attachment; filename="${slug}-swk-deck.pptx"`).header('cache-control', 'private, max-age=300')
           return buf
         }
       } catch (e: any) {

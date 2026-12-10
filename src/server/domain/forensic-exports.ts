@@ -8,11 +8,8 @@
  */
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import {
-  AlignmentType,
   BorderStyle,
   Document,
-  Footer,
-  Header,
   Packer,
   Paragraph,
   Table,
@@ -21,18 +18,8 @@ import {
   TextRun,
   WidthType,
 } from 'docx'
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
-import {
-  SWK_COMPANY_ADDRESS,
-  SWK_COMPANY_EMAIL,
-  SWK_COMPANY_NAME,
-  SWK_COMPANY_PHONE,
-  SWK_OFFICIAL_WEBSITES_TEXT,
-  SWK_RERA_ORN,
-  SWK_TRADE_LICENSE,
-  corporateFooterDetails,
-} from '../../shared/corporate-footer'
-import { getSetting, publicSettings } from '../settings'
+import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib'
+import { getSetting } from '../settings'
 import {
   buildLetterheadDocxChrome,
   drawLetterheadCanvasChrome,

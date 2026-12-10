@@ -10,7 +10,13 @@ export interface CompanyTokens {
 }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 /** 2026-10-15 → 15 Oct 2026 */
-export const longDate = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : iso }
+export const longDate = (iso: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
+  if (!m) return iso
+  const mo = Number(m[2]), d = Number(m[3])
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return iso
+  return `${d} ${MONTHS[mo - 1]} ${m[1]}`
+}
 
 /** Replace {{company.*}}, {{today}} and {{year}} with the company's own details. Unknown tokens are left alone. */
 export function mergeCompanyTokens(html: string, s: CompanyTokens, todayIso: string): string {
@@ -30,7 +36,7 @@ export function mergeCompanyTokens(html: string, s: CompanyTokens, todayIso: str
     year: todayIso.slice(0, 4),
   }
   for (const key of ['company_address_ar', 'dcci_no', 'commercial_register_no', 'company_legal_form', 'licence_issue_date', 'licence_expiry_date', 'establishment_card_no', 'establishment_card_expiry', 'ct_application_reference', 'ct_application_date', 'ct_application_status'] as const) map[`company.${key.replace(/^company_/, '')}`] = s[key] ?? ''
-  return html.replace(/\{\{\s*([a-z_.]+)\s*\}\}/g, (m, k) => (k in map ? (map[k] ? escapeHtml(map[k]).replace(/\n/g, '<br>') : '') : m))
+  return html.replace(/\{\{\s*([a-z_.]+)\s*\}\}/g, (m, k) => (Object.hasOwn(map, k) ? (map[k] ? escapeHtml(map[k]).replace(/\n/g, '<br>') : '') : m))
 }
 
 /** Highlight [placeholders] so unfilled fields stand out. Existing highlights are rebuilt, so the function is safe to call repeatedly. */

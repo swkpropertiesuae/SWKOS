@@ -1,4 +1,4 @@
-import React, { useRef, useState, type MouseEvent } from 'react'
+import { useRef, useState, type MouseEvent } from 'react'
 import { BRAND } from '@/lib/brand'
 
 export interface Animated3dAppIconProps {

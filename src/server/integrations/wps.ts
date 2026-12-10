@@ -39,7 +39,8 @@ export function buildWps(period: string, opts: { entityId?: number | null; save?
       )
   if (!rows.length) throw bad(`No approved payslips for ${period}. Generate payroll and approve the payslips first.`)
   const [y, m] = period.split('-').map(Number)
-  const start = `${period}-01`, end = `${period}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`, dim = new Date(y, m, 0).getDate()
+  const dim = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const start = `${period}-01`, end = `${period}-${String(dim).padStart(2, '0')}`
   const checks: WpsCheck[] = []
   const edr: string[] = []
   let total = 0

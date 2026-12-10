@@ -3,10 +3,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { createCanvas } from '@napi-rs/canvas'
 import {
   AlignmentType,
-  BorderStyle,
   Document,
-  Footer,
-  Header,
   ImageRun,
   Packer,
   Paragraph,
@@ -17,7 +14,6 @@ import mammoth from 'mammoth'
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
 import sanitizeHtml from 'sanitize-html'
 import { z } from 'zod'
-import { corporateFooterDetails } from '../../shared/corporate-footer'
 import { filterHtmlBlocks, mergeDocCustomization, type DocumentCustomization } from '../../shared/document-customization'
 import { ENTITIES } from '../../shared/entities'
 import { looksLikeHtml, markdownToHtml } from '../../shared/studio-html'
@@ -29,7 +25,7 @@ import { inDemo, q } from '../db'
 import { getDef, getRecord, type Ctx, type SessionUser } from '../engine'
 import { buildLetterheadDocxChrome, drawLetterheadPdfChrome, embedPdfLetterheadImages } from '../lib/letterhead-assets'
 import { extractText } from '../ocr'
-import { getSetting, publicSettings } from '../settings'
+import { getSetting } from '../settings'
 import { htmlToText, STUDIO_CLASSES } from '../studio/sanitize'
 import { renderWordHtmlToJpegBuffer } from '../domain/forensic-exports'
 import { bad, forbidden, HttpError, notFound, nowIso, todayStr } from '../util'

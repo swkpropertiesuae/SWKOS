@@ -68,8 +68,9 @@ export function parseMt940(text: string): StmtLine[] {
     const amount = parseFloat(m[5].replace(',', '.'))
     let desc = ''
     for (let j = i + 1; j < lines.length && !lines[j].startsWith(':61:') && !lines[j].startsWith(':62'); j++) { if (lines[j].startsWith(':86:')) desc = lines[j].slice(4); else if (!lines[j].startsWith(':')) desc += ' ' + lines[j] }
-    const isDebit = m[4].endsWith('D')
-    out.push({ date: `20${m[1]}-${m[2]}-${m[3]}`, description: desc.replace(/\?\d{2}/g, ' ').replace(/\s+/g, ' ').trim() || 'Bank transaction', reference: (m[7] || m[6] || '').trim(), debit: isDebit ? amount : 0, credit: isDebit ? 0 : amount })
+    const isDebit = m[4] === 'D' || m[4] === 'RC'
+    const date = validYmd(2000 + Number(m[1]), Number(m[2]), Number(m[3]), m[0])
+    out.push({ date, description: desc.replace(/\?\d{2}/g, ' ').replace(/\s+/g, ' ').trim() || 'Bank transaction', reference: (m[7] || m[6] || '').trim(), debit: isDebit ? amount : 0, credit: isDebit ? 0 : amount })
   }
   if (!out.length) throw bad('No :61: transaction lines found in the MT940 file')
   return out

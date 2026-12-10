@@ -35,7 +35,6 @@ import {
   deleteVaultLead,
   detectVaultMatchForCallRow,
   detectVaultMatchForSmsRow,
-  getVaultLeadSecretsForServerMemory,
   importCrmLeadIntoVault,
   isLeadVaultCustodian,
   isOpaqueVaultToken,

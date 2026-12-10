@@ -34,7 +34,7 @@ const WORKSPACE_SCOPES = new Set([
   'privacy_fast_track_docs',
 ])
 
-const OWNER_ONLY_WORKSPACE_SCOPES = new Set([
+export const OWNER_ONLY_WORKSPACE_SCOPES = new Set([
   'closing_forensic_dossiers',
   'shabib_commission_expenses',
   'privacy_fast_track_jobs',
@@ -181,9 +181,22 @@ export async function sendStoredAttachment(f: Record<string, any>, req: any, rep
     reply.header('accept-ranges', 'bytes')
     if (rangeHeader.startsWith('bytes=')) {
       const m = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim())
-      if (m) {
-        const start = m[1] ? Number(m[1]) : Math.max(0, stat.size - Number(m[2] || 0))
-        const end = m[2] ? Math.min(stat.size - 1, Number(m[2])) : stat.size - 1
+      if (m && (m[1] || m[2])) {
+        let start: number
+        let end: number
+        if (!m[1]) {
+          const suffix = Number(m[2])
+          if (!Number.isFinite(suffix) || suffix <= 0) {
+            start = -1
+            end = -1
+          } else {
+            start = Math.max(0, stat.size - suffix)
+            end = stat.size - 1
+          }
+        } else {
+          start = Number(m[1])
+          end = m[2] ? Math.min(stat.size - 1, Number(m[2])) : stat.size - 1
+        }
         if (start >= 0 && end >= start && start < stat.size) {
           reply
             .code(206)

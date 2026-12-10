@@ -10,7 +10,8 @@ import { addJobEvent } from '../domain/jobs'
 import { listAgentAssignedProperties } from '../domain/crm-vault'
 import { getSetting } from '../settings'
 import { MODES } from '../../shared/entities/crm'
-import { canAccessCrmVault } from '../../shared/swk-staff-access'
+import { RESTRICTED_HR_PII_ENTITIES, canAccessCrmVault, canAccessShabibsCorner, canViewEmployeeRecords } from '../../shared/swk-staff-access'
+import { OWNER_ONLY_WORKSPACE_SCOPES } from '../routes/files'
 import { computeRbacRoleTier, isToolAllowedForUser } from './policy'
 import { currentCall,setOutcome } from './voice-context'
 import { searchRelevantCaseStudies } from '../routes/executive-os'
@@ -136,10 +137,23 @@ const RAW_TOOLS: Tool[] = [
     run: (a, ctx) => {
       const to = addDays(todayStr(), safeDays(a.days, 30, 0, 365))
       const tier = ctx.user ? computeRbacRoleTier(ctx.user) : null
-      const files = tier === 'HR'
-        ? q.all(`SELECT file_name, category, link_label, expiry_date FROM attachments WHERE deleted_at IS NULL AND expiry_date IS NOT NULL AND expiry_date <= ? AND link_entity IN ('employees','immigration_cases','hr_lifecycle_cases') ORDER BY expiry_date LIMIT 20`, to)
-        : q.all(`SELECT file_name, category, link_label, expiry_date FROM attachments WHERE deleted_at IS NULL AND expiry_date IS NOT NULL AND expiry_date <= ? ORDER BY expiry_date LIMIT 20`, to)
-      const employees = q.all(`SELECT name, visa_expiry, passport_expiry, eid_expiry, health_card_expiry FROM employees WHERE deleted_at IS NULL AND status IN ('Active','On leave','Probation') AND (visa_expiry <= ? OR passport_expiry <= ? OR eid_expiry <= ? OR health_card_expiry <= ?) LIMIT 20`, to, to, to, to)
+      const canSeeHr = !ctx.user || canViewEmployeeRecords(ctx.user)
+      const canSeeOwner = !ctx.user || canAccessShabibsCorner(ctx.user)
+      const rawFiles = tier === 'HR'
+        ? q.all(`SELECT file_name, category, link_entity, link_label, expiry_date FROM attachments WHERE deleted_at IS NULL AND expiry_date IS NOT NULL AND expiry_date <= ? AND link_entity IN ('employees','immigration_cases','hr_lifecycle_cases') ORDER BY expiry_date LIMIT 20`, to)
+        : q.all(`SELECT file_name, category, link_entity, link_label, expiry_date FROM attachments WHERE deleted_at IS NULL AND expiry_date IS NOT NULL AND expiry_date <= ? ORDER BY expiry_date LIMIT 60`, to)
+      const files = rawFiles
+        .filter((f: any) => {
+          const ent = String(f.link_entity || '')
+          if (!canSeeOwner && OWNER_ONLY_WORKSPACE_SCOPES.has(ent)) return false
+          if (!canSeeHr && RESTRICTED_HR_PII_ENTITIES.has(ent)) return false
+          return true
+        })
+        .slice(0, 20)
+        .map((f: any) => ({ file_name: f.file_name, category: f.category, link_label: f.link_label, expiry_date: f.expiry_date }))
+      const employees = canSeeHr
+        ? q.all(`SELECT name, visa_expiry, passport_expiry, eid_expiry, health_card_expiry FROM employees WHERE deleted_at IS NULL AND status IN ('Active','On leave','Probation') AND (visa_expiry <= ? OR passport_expiry <= ? OR eid_expiry <= ? OR health_card_expiry <= ?) LIMIT 20`, to, to, to, to)
+        : []
       return { files, employees }
     } },
   // ---------------- internal writes

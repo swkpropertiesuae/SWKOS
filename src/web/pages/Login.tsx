@@ -1,4 +1,4 @@
-import React, { useEffect, useState, type FormEvent, type MouseEvent } from 'react'
+import { useEffect, useState, type FormEvent, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, MotionConfig, motion, useMotionTemplate, useMotionValue } from 'motion/react'

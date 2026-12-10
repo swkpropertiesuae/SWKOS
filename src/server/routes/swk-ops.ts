@@ -173,7 +173,7 @@ function ipv6Prefix64(raw: string): string | null {
   return groups ? `${groups.slice(0, 4).join(':')}:` : null
 }
 
-function ipMatchesConfiguredRule(cleanClientIp: string, rule: string): boolean {
+export function ipMatchesConfiguredRule(cleanClientIp: string, rule: string): boolean {
   const r = rule.trim().toLowerCase()
   const c = cleanClientIp.trim().toLowerCase()
   if (!r || !c) return false
@@ -516,21 +516,31 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
       throw new HttpError(400, `Withdrawal ${row.withdrawal_no} is already "${row.status}" and cannot be re-submitted for manager review.`)
     }
     const paidAed = fromCents(row.amount_paid_by_client || 0)
+    const curDed = fromCents(row.forfeited_or_deducted_amount || 0)
+    const curRef = fromCents(row.refundable_amount_to_client || 0)
+    let nextDed = curDed
+    let nextRef = curRef
     if (body.deduction_forfeiture_amount !== undefined) {
       const d = Number(body.deduction_forfeiture_amount)
       if (!Number.isFinite(d) || d < 0 || (paidAed > 0 && d > paidAed)) throw new HttpError(400, 'Invalid deduction_forfeiture_amount')
+      nextDed = d
+      if (body.refundable_to_client === undefined && paidAed > 0) nextRef = Math.max(0, Math.round((paidAed - d) * 100) / 100)
     }
     if (body.refundable_to_client !== undefined) {
       const r = Number(body.refundable_to_client)
       if (!Number.isFinite(r) || r < 0 || r > paidAed) throw new HttpError(400, 'Invalid refundable_to_client')
+      nextRef = r
+    }
+    if (paidAed > 0 && nextDed + nextRef > paidAed + 0.01) {
+      throw new HttpError(400, `Deduction (${nextDed}) + refundable (${nextRef}) cannot exceed paid amount (${paidAed})`)
     }
     const actor = actorLabel(req)
     const rec = updateRecord(getDef('deal_withdrawals'), row.id, {
       notes: body.manager_recommendation || `Reviewed by ${actor} — recommended for Owner final approval per payment terms.`,
       manager_reviewed_by: req.user!.id,
       manager_reviewed_at: nowIso(),
-      ...(body.deduction_forfeiture_amount !== undefined ? { forfeited_or_deducted_amount: Number(body.deduction_forfeiture_amount) } : {}),
-      ...(body.refundable_to_client !== undefined ? { refundable_amount_to_client: Number(body.refundable_to_client) } : {}),
+      ...(body.deduction_forfeiture_amount !== undefined ? { forfeited_or_deducted_amount: nextDed } : {}),
+      ...(body.refundable_to_client !== undefined || (body.deduction_forfeiture_amount !== undefined && paidAed > 0) ? { refundable_amount_to_client: nextRef } : {}),
       status: 'Pending Owner (Shabib Siraj) Approval',
     }, { ...req.ctx, system: true, auditReason: body.manager_recommendation || 'Manager review of deal withdrawal' })
 
@@ -573,13 +583,23 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
       throw new HttpError(400, 'Give a reason when rejecting a withdrawal, so the team and client know why.')
     }
     const paidAed = fromCents(row.amount_paid_by_client || 0)
+    const curDed = fromCents(row.forfeited_or_deducted_amount || 0)
+    const curRef = fromCents(row.refundable_amount_to_client || 0)
+    let nextDed = curDed
+    let nextRef = curRef
     if (body.deduction_forfeiture_amount !== undefined) {
       const d = Number(body.deduction_forfeiture_amount)
       if (!Number.isFinite(d) || d < 0 || (paidAed > 0 && d > paidAed)) throw new HttpError(400, 'Invalid deduction_forfeiture_amount')
+      nextDed = d
+      if (body.refundable_to_client === undefined && paidAed > 0) nextRef = Math.max(0, Math.round((paidAed - d) * 100) / 100)
     }
     if (body.refundable_to_client !== undefined) {
       const r = Number(body.refundable_to_client)
       if (!Number.isFinite(r) || r < 0 || r > paidAed) throw new HttpError(400, 'Invalid refundable_to_client')
+      nextRef = r
+    }
+    if (paidAed > 0 && nextDed + nextRef > paidAed + 0.01) {
+      throw new HttpError(400, `Deduction (${nextDed}) + refundable (${nextRef}) cannot exceed paid amount (${paidAed})`)
     }
     const actor = actorLabel(req)
     const rec = updateRecord(getDef('deal_withdrawals'), row.id, {
@@ -587,8 +607,8 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
       owner_approved_by: req.user!.id,
       owner_approved_at: nowIso(),
       ...(body.refund_reference ? { refund_bank_reference: body.refund_reference } : {}),
-      ...(body.refundable_to_client !== undefined ? { refundable_amount_to_client: Number(body.refundable_to_client) } : {}),
-      ...(body.deduction_forfeiture_amount !== undefined ? { forfeited_or_deducted_amount: Number(body.deduction_forfeiture_amount) } : {}),
+      ...(body.refundable_to_client !== undefined || (body.deduction_forfeiture_amount !== undefined && paidAed > 0) ? { refundable_amount_to_client: nextRef } : {}),
+      ...(body.deduction_forfeiture_amount !== undefined ? { forfeited_or_deducted_amount: nextDed } : {}),
       ...(body.notes || body.owner_approval_notes ? { notes: body.notes || body.owner_approval_notes } : {}),
     }, { ...req.ctx, system: true, auditReason: `${actor} decision (${nextStatus}) on withdrawal ${row.withdrawal_no}` })
 
@@ -622,13 +642,15 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
     if (!body.subject || !reasonText) throw new HttpError(400, 'Subject and detailed reasoning are required for Owner approval.')
     const cat = body.category || body.decision_type || 'Administrative Decision'
     const recId = body.record_id || (Date.now() % 100000000)
+    const amtNum = body.amount !== undefined && body.amount !== null && String(body.amount).trim() !== '' ? Number(body.amount) : NaN
+    const amtLabel = Number.isFinite(amtNum) && amtNum > 0 ? ` (AED ${amtNum.toLocaleString('en-US')})` : ''
     const id = q.insert(
       `INSERT INTO approval_requests (entity, record_id, requested_by, requested_at, status, reason) VALUES (?, ?, ?, ?, 'Pending', ?)`,
       body.entity || 'admin_decision',
       recId,
       req.user!.id,
       nowIso(),
-      `[${cat}] ${body.subject} — ${reasonText}${body.amount ? ` (AED ${Number(body.amount).toLocaleString('en-US')})` : ''}`,
+      `[${cat}] ${body.subject} — ${reasonText}${amtLabel}`,
     )
     notifyLeadership(
       `Admin Decision Requested by ${req.user!.name}`,
@@ -1036,6 +1058,21 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
     }
     for (const k of ['office_gps_name', 'office_gps_lat', 'office_gps_lng', 'office_gps_radius_m', 'office_gps_enforce', 'gps_max_accuracy_m', 'qr_step_seconds', 'qr_require_live_camera', 'office_wifi_ssid', 'office_wifi_bssid', 'office_wifi_public_ips', 'office_wifi_gateway_ip', 'office_wifi_strict_ip']) {
       if (b[k] !== undefined) cleanPatch[k] = b[k]
+    }
+    if (cleanPatch.qr_step_seconds !== undefined) {
+      const v = Number(cleanPatch.qr_step_seconds)
+      if (!Number.isFinite(v) || v < 10 || v > 300) throw new HttpError(400, 'qr_step_seconds must be between 10 and 300')
+      cleanPatch.qr_step_seconds = Math.round(v)
+    }
+    if (cleanPatch.office_gps_radius_m !== undefined) {
+      const v = Number(cleanPatch.office_gps_radius_m)
+      if (!Number.isFinite(v) || v < 20 || v > 5000) throw new HttpError(400, 'office_gps_radius_m must be between 20 and 5000')
+      cleanPatch.office_gps_radius_m = Math.round(v)
+    }
+    if (cleanPatch.gps_max_accuracy_m !== undefined) {
+      const v = Number(cleanPatch.gps_max_accuracy_m)
+      if (!Number.isFinite(v) || v < 10 || v > 1000) throw new HttpError(400, 'gps_max_accuracy_m must be between 10 and 1000')
+      cleanPatch.gps_max_accuracy_m = Math.round(v)
     }
     setSettings(cleanPatch)
     return { ...getWifiCfg(clientIp), public_ips: String(getSetting('office_wifi_public_ips') || ''), office_gps: officeGps() }

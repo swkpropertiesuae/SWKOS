@@ -188,25 +188,64 @@ export default async function (app: FastifyInstance) {
     if (!ids.length) throw bad('Choose at least one unit')
     const client = esc(String((req.query as any).client ?? '').slice(0, 80))
     const units = q.all(`SELECT u.*, p.title, p.sub_community, p.building_name FROM units u JOIN properties p ON p.id = u.property_id WHERE u.deleted_at IS NULL AND u.id IN (${ids.map(() => '?').join(',')})`, ...ids)
+    const nonce = crypto.randomBytes(16).toString('base64')
     const rows = units.map((u, idx) => {
       const floorLink = isSafeHttpUrl(u.floor_plan_url) ? `<a href="${esc(u.floor_plan_url)}" rel="noopener noreferrer">Floor plan</a> ` : ''
       const tourLink = isSafeHttpUrl(u.virtual_tour_url) ? `<a href="${esc(u.virtual_tour_url)}" rel="noopener noreferrer">Virtual tour</a>` : ''
-      return `<tr data-row="${idx}"><td data-editable><b>${esc(u.title)}</b><br>${esc(u.unit_no)} · ${esc(u.sub_community ?? u.building_name ?? '')}</td><td data-editable>${esc(u.bedrooms ?? '')} bed</td><td data-editable>${esc(u.area_sqft ?? '')} sq ft</td><td data-editable>${u.sale_price ? money(u.sale_price) : u.rent_annual ? money(u.rent_annual) + ' / yr' : ''}</td><td data-part="links">${floorLink}${tourLink}</td><td class="edit-only"><button type="button" class="row-toggle" onclick="this.closest('tr').classList.add('is-hidden')">Hide</button></td></tr>`
+      return `<tr data-row="${idx}"><td data-editable><b>${esc(u.title)}</b><br>${esc(u.unit_no)} · ${esc(u.sub_community ?? u.building_name ?? '')}</td><td data-editable>${esc(u.bedrooms ?? '')} bed</td><td data-editable>${esc(u.area_sqft ?? '')} sq ft</td><td data-editable>${u.sale_price ? money(u.sale_price) : u.rent_annual ? money(u.rent_annual) + ' / yr' : ''}</td><td data-part="links">${floorLink}${tourLink}</td><td class="edit-only"><button type="button" class="row-toggle" data-action="hide-row">Hide</button></td></tr>`
     }).join('')
     const today = new Date().toISOString().slice(0, 10)
     const toolbar = `<div class="toolbar">
       <strong>View / Hide / Edit Shortlist</strong>
-      <label><input type="checkbox" checked onchange="document.querySelectorAll('[data-part=header],[data-part=topbar]').forEach(el=>el.classList.toggle('is-hidden',!this.checked))"> Header</label>
-      <label><input type="checkbox" checked onchange="document.querySelectorAll('[data-part=watermark]').forEach(el=>el.classList.toggle('is-hidden',!this.checked))"> Watermark</label>
-      <label><input type="checkbox" checked onchange="document.querySelectorAll('[data-part=footer]').forEach(el=>el.classList.toggle('is-hidden',!this.checked))"> Footer</label>
-      <label><input type="checkbox" checked onchange="document.querySelectorAll('[data-part=links]').forEach(el=>el.classList.toggle('is-hidden',!this.checked))"> Links</label>
-      <label><input type="checkbox" checked onchange="document.querySelectorAll('[data-part=disclaimer]').forEach(el=>el.classList.toggle('is-hidden',!this.checked))"> Disclaimer</label>
-      <button type="button" onclick="var b=document.body;var on=b.classList.toggle('edit-mode');b.classList.remove('final-preview');document.querySelectorAll('[data-editable]').forEach(el=>el.contentEditable=on?'true':'false');this.textContent=on?'Done Editing':'Edit Text on Page'">Edit Text on Page</button>
-      <button type="button" onclick="document.querySelectorAll('tr.is-hidden').forEach(el=>el.classList.remove('is-hidden'))">Show All Rows</button>
-      <button type="button" onclick="var b=document.body;b.classList.remove('edit-mode');document.querySelectorAll('[data-editable]').forEach(el=>el.contentEditable='false');var p=b.classList.toggle('final-preview');this.textContent=p?'Exit Final Preview':'Final Preview'">Final Preview</button>
-      <button type="button" class="primary" onclick="window.print()">Print / Save PDF</button>
+      <label><input type="checkbox" checked data-toggle-part="header,topbar"> Header</label>
+      <label><input type="checkbox" checked data-toggle-part="watermark"> Watermark</label>
+      <label><input type="checkbox" checked data-toggle-part="footer"> Footer</label>
+      <label><input type="checkbox" checked data-toggle-part="links"> Links</label>
+      <label><input type="checkbox" checked data-toggle-part="disclaimer"> Disclaimer</label>
+      <button type="button" data-action="toggle-edit">Edit Text on Page</button>
+      <button type="button" data-action="show-rows">Show All Rows</button>
+      <button type="button" data-action="toggle-preview">Final Preview</button>
+      <button type="button" class="primary" data-action="print">Print / Save PDF</button>
     </div>`
+    const script = `<script nonce="${nonce}">
+(function(){
+  document.querySelectorAll('input[data-toggle-part]').forEach(function(cb){
+    cb.addEventListener('change', function(){
+      var parts = (cb.getAttribute('data-toggle-part') || '').split(',');
+      parts.forEach(function(p){
+        document.querySelectorAll('[data-part="' + p + '"]').forEach(function(el){ el.classList.toggle('is-hidden', !cb.checked); });
+      });
+    });
+  });
+  document.addEventListener('click', function(ev){
+    var btn = ev.target && ev.target.closest ? ev.target.closest('button[data-action]') : null;
+    if (!btn) return;
+    var act = btn.getAttribute('data-action');
+    if (act === 'hide-row') {
+      var tr = btn.closest('tr');
+      if (tr) tr.classList.add('is-hidden');
+    } else if (act === 'toggle-edit') {
+      var b = document.body;
+      var on = b.classList.toggle('edit-mode');
+      b.classList.remove('final-preview');
+      document.querySelectorAll('[data-editable]').forEach(function(el){ el.contentEditable = on ? 'true' : 'false'; });
+      btn.textContent = on ? 'Done Editing' : 'Edit Text on Page';
+    } else if (act === 'show-rows') {
+      document.querySelectorAll('tr.is-hidden').forEach(function(el){ el.classList.remove('is-hidden'); });
+    } else if (act === 'toggle-preview') {
+      var b2 = document.body;
+      b2.classList.remove('edit-mode');
+      document.querySelectorAll('[data-editable]').forEach(function(el){ el.contentEditable = 'false'; });
+      var p = b2.classList.toggle('final-preview');
+      btn.textContent = p ? 'Exit Final Preview' : 'Final Preview';
+    } else if (act === 'print') {
+      window.print();
+    }
+  });
+})();
+</script>`
     reply.header('x-content-type-options', 'nosniff')
+    reply.header('content-security-policy', `default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'nonce-${nonce}'; script-src-attr 'none'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'`)
     return reply.type('text/html; charset=utf-8').send(page(
       'Property Shortlist',
       `<div style="display:flex;justify-content:space-between;font-size:12px;color:#4a5568;margin-bottom:8px;">
@@ -219,7 +258,7 @@ export default async function (app: FastifyInstance) {
         <thead><tr><th>Property</th><th>Beds</th><th>Size</th><th>Price</th><th data-part="links">Media</th><th class="edit-only">Row</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
-      <p data-part="disclaimer" data-editable style="margin-top:18px;font-size:11.5px;color:#4a5568;">Prices and availability are subject to change and do not form a binding offer. Use Print / Save as PDF above to export the final client version.</p>`,
+      <p data-part="disclaimer" data-editable style="margin-top:18px;font-size:11.5px;color:#4a5568;">Prices and availability are subject to change and do not form a binding offer. Use Print / Save as PDF above to export the final client version.</p>${script}`,
       { toolbar },
     ))
   })

@@ -252,6 +252,85 @@ async function main() {
     })
     assert.equal(advGpsHijack.statusCode, 403, 'advisor must be blocked from ending another user field visit')
 
+    // 7b. Regression security checks: owners-private chat/call isolation, blocked uploads, field-report spoofing, header injection, office tampering
+    const ownerPrivPost = await app.inject({
+      method: 'POST',
+      url: '/api/v1/chat',
+      headers: authHeaders,
+      payload: { channel: 'owners-private', body: 'Confidential owner board note' },
+    })
+    assert.equal(ownerPrivPost.statusCode, 200)
+    const advPrivRead = await app.inject({ method: 'GET', url: '/api/v1/chat?channel=owners-private', headers: advHeaders })
+    assert.equal(advPrivRead.statusCode, 403, 'non-owner must be blocked from reading owners-private')
+    const advPrivWrite = await app.inject({ method: 'POST', url: '/api/v1/chat', headers: advHeaders, payload: { channel: 'owners-private', body: 'intrusion' } })
+    assert.equal(advPrivWrite.statusCode, 403, 'non-owner must be blocked from posting to owners-private')
+    const ownerPrivCall = await app.inject({ method: 'POST', url: '/api/v1/calls', headers: authHeaders, payload: { action: 'start', channel: 'owners-private', video: false } })
+    assert.equal(ownerPrivCall.statusCode, 200)
+    const ownerPrivCallId = ownerPrivCall.json().call.id
+    const advJoinPrivCall = await app.inject({ method: 'POST', url: '/api/v1/calls', headers: advHeaders, payload: { action: 'start', channel: 'owners-private', video: false } })
+    assert.equal(advJoinPrivCall.statusCode, 403, 'non-owner must be blocked from joining owners-private call')
+    const advReadPrivCall = await app.inject({ method: 'GET', url: `/api/v1/calls?id=${encodeURIComponent(ownerPrivCallId)}`, headers: advHeaders })
+    assert.equal(advReadPrivCall.statusCode, 403, 'non-owner must be blocked from fetching LiveKit token for owners-private call')
+
+    const badUploadBody = [
+      `--${boundary}`,
+      'Content-Disposition: form-data; name="scope"',
+      '',
+      'mobile',
+      `--${boundary}`,
+      'Content-Disposition: form-data; name="file"; filename="xss.html"',
+      'Content-Type: text/html',
+      '',
+      '<script>alert(1)</script>',
+      `--${boundary}--`,
+      '',
+    ].join('\r\n')
+    const badUpRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/attachments',
+      headers: { authorization: advHeaders.authorization, 'x-swk-client': 'native', 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload: badUploadBody,
+    })
+    assert.equal(badUpRes.statusCode, 400, 'blocked .html upload must be rejected')
+
+    const advOwnerScopeAtt = await app.inject({ method: 'GET', url: '/api/v1/attachments?scope=closing_forensic_dossiers', headers: advHeaders })
+    assert.equal(advOwnerScopeAtt.statusCode, 403, 'non-owner must be blocked from listing Owner-only attachments')
+
+    const spoofReport = await app.inject({
+      method: 'POST',
+      url: '/api/v1/field-reports',
+      headers: advHeaders,
+      payload: { user_id: '1', user_name: 'Shabib Siraj', summary: 'Spoof test' },
+    })
+    assert.equal(spoofReport.statusCode, 200)
+    assert.notEqual(spoofReport.json().report.user_id, '1', 'field-reports must not allow client-supplied user_id overwrite')
+
+    const hdrInj = await app.inject({
+      method: 'GET',
+      url: '/api/v1/utilities/excel-export?scope=deals%22;evil=1',
+      headers: authHeaders,
+    })
+    assert.equal(hdrInj.statusCode, 200)
+    assert.match(String(hdrInj.headers['content-disposition']), /^attachment; filename="swk-deals-\d{4}-\d{2}-\d{2}\.csv"$/, 'Content-Disposition filename must strictly allow only deals|leads')
+
+    const advIdCollision = await app.inject({
+      method: 'POST',
+      url: '/api/v1/office/notes',
+      headers: advHeaders,
+      payload: { record: { id: 'note_test_1', kind: 'note', title: 'Hijacked', body: 'x', audience: 'me' } },
+    })
+    assert.equal(advIdCollision.statusCode, 403, 'advisor must not overwrite another user office record ID')
+
+    const advComm = await app.inject({
+      method: 'POST',
+      url: '/api/v1/office/commissions',
+      headers: advHeaders,
+      payload: { record: { clientName: 'Test Client', status: 'Paid', agentUserId: '1', payments: [{ amount: 99999 }] } },
+    })
+    assert.equal(advComm.statusCode, 200)
+    assert.equal(advComm.json().record.status, 'Pending', 'non-privileged staff must not self-approve commissions as Paid')
+    assert.deepEqual(advComm.json().record.payments, [], 'non-privileged staff must not forge commission payments')
+
     // 8. Logout invalidates token
     const logoutRes = await app.inject({ method: 'POST', url: '/api/v1/auth/logout', headers: authHeaders })
     assert.equal(logoutRes.statusCode, 200)

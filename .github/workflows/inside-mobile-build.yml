@@ -70,6 +70,18 @@ jobs:
             npm install --no-audit --no-fund
           fi
 
+      - name: Validate API base host
+        env:
+          SWK_API_BASE: ${{ inputs.api_base || 'https://os.swk.properties' }}
+        run: |
+          node -e '
+            const u = new URL(process.env.SWK_API_BASE);
+            if (u.protocol !== "https:" || (u.hostname !== "os.swk.properties" && !u.hostname.endsWith(".swk.properties"))) {
+              console.error("Invalid SWK_API_BASE host:", process.env.SWK_API_BASE);
+              process.exit(1);
+            }
+          '
+
       - name: Sync web bundle for standalone SWK Inside app
         working-directory: mobile
         env:

@@ -7,6 +7,7 @@ import { getDef, patchRecord } from '../engine'
 import { canAccessSwkAdminLogic, hardcodedAccountFor, isIndependentExecutiveUser } from '../../shared/swk-staff-access'
 import { dubaiNowFrom, dueOccurrence, minutesBetween } from '../../shared/note-alarms'
 import { isOwnerUser } from '../domain/owner-custom'
+import { idOf } from './helpers'
 
 /**
  * Home screen board: the three departments with every staff member's daily tasks, tasks completed
@@ -139,7 +140,7 @@ export default async function (app: FastifyInstance) {
   app.get('/api/my/warnings', async req => ({ warnings: myWarnings(staffOnly(req)) }))
   app.post('/api/my/warnings/:id/acknowledge', async req => {
     const user = staffOnly(req)
-    const id = Number((req.params as any).id)
+    const id = idOf((req.params as any).id)
     const b = z.object({ response: z.string().trim().max(4000).default(''), dispute: z.boolean().default(false) }).parse(req.body ?? {})
     const w = myWarnings(user).find(x => x.id === id)
     if (!w) throw new HttpError(404, 'Warning not found')
@@ -192,7 +193,7 @@ export default async function (app: FastifyInstance) {
 
   app.put('/api/home/notes/:id', async req => {
     const user = staffOnly(req)
-    const cur = visibleNote(Number((req.params as any).id), user.id)
+    const cur = visibleNote(idOf((req.params as any).id), user.id)
     const raw = (req.body ?? {}) as Record<string, unknown>
     const now = nowIso()
     // Anyone who can see the note can tick it done (for themselves) or undo that.
@@ -212,7 +213,7 @@ export default async function (app: FastifyInstance) {
 
   app.delete('/api/home/notes/:id', async req => {
     const user = staffOnly(req)
-    const cur = visibleNote(Number((req.params as any).id), user.id)
+    const cur = visibleNote(idOf((req.params as any).id), user.id)
     if (Number(cur.owner_id) !== user.id && !isOwnerUser(user)) throw forbidden('Only the person who wrote this note can delete it')
     q.run(`UPDATE sticky_notes SET deleted_at = ? WHERE id = ?`, nowIso(), cur.id)
     return { ok: true }

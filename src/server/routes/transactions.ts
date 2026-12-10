@@ -92,7 +92,12 @@ export default async function (app: FastifyInstance) {
       const transaction = createRecord(getDef('escrow_transactions'), { escrow_account_id: id, type: b.type, amount: b.amount, transaction_date: todayStr(), reference: b.reference, description: b.description, from_party_id: b.from_party_id, to_party_id: b.to_party_id, related_invoice_id: b.related_invoice_id }, req.ctx)
       const newReceived = Number(((escrow.received_amount ?? 0) + b.amount).toFixed(2))
       const patch: Record<string, any> = { received_amount: newReceived }
-      if (escrow.expected_amount != null && newReceived >= escrow.expected_amount) {
+      if (
+        ['Opened', 'Funds Received'].includes(escrow.status) &&
+        escrow.expected_amount != null &&
+        escrow.expected_amount > 0 &&
+        newReceived >= escrow.expected_amount
+      ) {
         patch.status = 'Funds Verified'
       }
       patchRecord(escrowAccountDef(), id, patch, req.ctx)

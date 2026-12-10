@@ -7,6 +7,7 @@ import { ENTITIES } from '../../shared/entities'
 import type { EntityDef } from '../../shared/types'
 import { isOwnerUser, postCustomInvoice } from '../domain/owner-custom'
 import { can } from '../engine'
+import { idOf } from './helpers'
 
 /**
  * Owner-only screen customisation: rename any field, hide it from forms, choose the list columns and
@@ -86,7 +87,7 @@ export default async function (app: FastifyInstance) {
   // Invoice Designer → accounts (journal, receivables, VAT return)
   app.post('/api/finance/custom-invoices/:id/post', async req => {
     if (!can(req.user, 'finance', 'edit')) throw forbidden('You need finance edit rights to post invoices')
-    const id = Number((req.params as { id: string }).id)
+    const id = idOf((req.params as { id: string }).id)
     const b = z.object({ credit_reason: z.string().trim().max(500).optional() }).parse(req.body ?? {})
     return postCustomInvoice(id, req.ctx, b)
   })
@@ -102,6 +103,7 @@ export default async function (app: FastifyInstance) {
   })
 
   // ---------------- God-Level Page Customiser (per-route hidden/renamed sections, custom blocks & free stickies) ----------------
+  const FORBIDDEN_OBJ_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
   const PAGE_LAYOUTS_KEY = 'swk_page_layouts'
   const readPageLayouts = (): Record<string, any> => {
     const raw = q.val<string>(`SELECT value FROM settings WHERE key = ?`, PAGE_LAYOUTS_KEY)
@@ -113,7 +115,7 @@ export default async function (app: FastifyInstance) {
     if (!req.user || req.user.party_id) throw forbidden('Staff access required')
     const page = String((req.query as { page?: string })?.page || '/home').slice(0, 180)
     const all = readPageLayouts()
-    const layout = all[page] ?? { hidden: [], added: [], renamed: {}, freeStickies: [] }
+    const layout = (!FORBIDDEN_OBJ_KEYS.has(page) && Object.hasOwn(all, page)) ? all[page] : { hidden: [], added: [], renamed: {}, freeStickies: [] }
     return { page, layout }
   })
 
@@ -128,6 +130,7 @@ export default async function (app: FastifyInstance) {
         freeStickies: z.array(z.any()).max(40).default([]),
       }),
     }).parse(req.body ?? {})
+    if (FORBIDDEN_OBJ_KEYS.has(body.page)) throw bad('Invalid page key')
     const all = readPageLayouts()
     all[body.page] = body.layout
     q.run(
@@ -240,15 +243,15 @@ export default async function (app: FastifyInstance) {
     } else if (action === 'delete_module') {
       const key = String(b.key || '')
       store.modules = store.modules.filter(m => m.key !== key)
-      delete store.overrides[key]
+      if (!FORBIDDEN_OBJ_KEYS.has(key)) delete store.overrides[key]
       store.order = store.order.filter(k => k !== key)
     } else if (action === 'override_module') {
       const key = String(b.key || '').slice(0, 64)
-      if (!key) throw bad('Module key required')
+      if (!key || FORBIDDEN_OBJ_KEYS.has(key)) throw bad('Invalid module key')
       if (b.reset) {
         delete store.overrides[key]
       } else {
-        const cur = store.overrides[key] ?? {}
+        const cur = Object.hasOwn(store.overrides, key) ? store.overrides[key] : {}
         store.overrides[key] = {
           ...cur,
           ...(typeof b.label === 'string' ? { label: b.label.trim().slice(0, 80) } : {}),

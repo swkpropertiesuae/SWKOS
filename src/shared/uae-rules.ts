@@ -107,7 +107,11 @@ export function nextKycReview(lastReview: unknown, risk: unknown): string | null
   const last = day(lastReview)
   if (!last) return null
   const months = KYC_REVIEW_MONTHS[String(risk)] ?? KYC_REVIEW_MONTHS.Medium
-  const d = new Date(last + 'T00:00:00Z')
-  d.setUTCMonth(d.getUTCMonth() + months)
-  return d.toISOString().slice(0, 10)
+  const [y, m, d] = last.split('-').map(Number)
+  const totalMonths = (y! * 12 + (m! - 1)) + months
+  const ny = Math.floor(totalMonths / 12)
+  const nm = (totalMonths % 12) + 1
+  const maxDay = new Date(Date.UTC(ny, nm, 0)).getUTCDate()
+  const nd = Math.min(d!, maxDay)
+  return `${String(ny).padStart(4, '0')}-${String(nm).padStart(2, '0')}-${String(nd).padStart(2, '0')}`
 }

@@ -58,7 +58,10 @@ const API_KEY_BLOCKED_PREFIXES = [
   '/api/owner',
   '/api/admin',
   '/api/pbx/admin',
+  '/api/sip/admin',
   '/api/inside/vault/admin',
+  '/api/v1/settings/livekit',
+  '/api/v1/approvals',
 ]
 const PASSWORD_SETUP = new Set([
   '/api/auth/me',
@@ -196,7 +199,8 @@ export async function buildApp(): Promise<FastifyInstance> {
       ? /^https:\/\/([a-z0-9-]+\.)?(swkpropertiesuae\.com|swk\.properties|swk\.property)$/i.test(origin)
       : /^https?:\/\/([a-z0-9-]+\.)?(swkpropertiesuae\.com|swk\.properties|swk\.property)$/i.test(origin))
     const isConfiguredCorsOrigin = !!normOrigin && config.corsAllowedOrigins.includes(normOrigin)
-    const isAmplifyOrigin = !!normOrigin && !!config.amplifyAppId && new RegExp(`^https://[a-z0-9-]+\\.${config.amplifyAppId}\\.amplifyapp\\.com$`, 'i').test(normOrigin)
+    const escapedAmplifyId = config.amplifyAppId ? config.amplifyAppId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : ''
+    const isAmplifyOrigin = !!normOrigin && !!escapedAmplifyId && new RegExp(`^https://[a-z0-9-]+\\.${escapedAmplifyId}\\.amplifyapp\\.com$`, 'i').test(normOrigin)
     const isDevLocalhost = !!origin && !config.isProd && /^https?:\/\/localhost(:\d+)?$/i.test(origin)
     const isNativeWebViewOrigin = !!origin && /^(?:capacitor|https):\/\/localhost(:\d+)?$/i.test(origin)
     const isTrustedOrigin = isSwkDomainOrigin || isConfiguredCorsOrigin || isAmplifyOrigin || isDevLocalhost || isNativeWebViewOrigin
@@ -327,6 +331,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       const normalizedUrl = url.length > 1 && url.endsWith('/') ? url.slice(0, -1) : url
       if (
         (normalizedUrl.startsWith('/api/auth/') && normalizedUrl !== '/api/auth/me')
+        || (normalizedUrl.startsWith('/api/v1/auth/') && normalizedUrl !== '/api/v1/auth/me')
         || API_KEY_BLOCKED_PREFIXES.some(p => normalizedUrl === p || normalizedUrl.startsWith(p + '/'))
       ) {
         throw new HttpError(403, 'Use your signed-in browser to manage account security and executive governance')

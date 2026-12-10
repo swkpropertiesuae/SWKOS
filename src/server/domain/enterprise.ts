@@ -1688,6 +1688,9 @@ export function resolveQaChallenge(qaId: number, decision: 'uphold' | 'adjust', 
     coaching_plan: `${qRev.coaching_plan || ''}\n[Manager Sign-Off ${todayStr()}]: ${trimStr(notes)}`.trim(),
   }
   if (decision === 'adjust' && adjustedScore !== null) {
+    if (!Number.isFinite(adjustedScore) || adjustedScore < 0 || adjustedScore > 100) {
+      throw bad('Adjusted QA score must be a finite number between 0 and 100')
+    }
     patch.overall_score = adjustedScore
   }
   return patchRecord(getDef('qa_reviews'), qaId, patch, { ...ctx, system: true })
@@ -1745,7 +1748,7 @@ export function executeEmployeeSeparation(lifecycleId: number, handoverToUserId:
     let leadsCount = 0, waCount = 0, viewingsCount = 0, nocTasksCount = 0
 
     if (targetUserId) {
-      // 1. Disable user account and revoke all active sessions, API keys, devices, vault custody, field sessions & SIP tokens (Gate 10.8)
+      // 1. Disable user account and revoke all active sessions, API keys, devices, vault custody, field sessions, push subscriptions & telephony extensions (Gate 10.8)
       q.run('UPDATE users SET active = 0, updated_at = ? WHERE id = ?', at, targetUserId)
       q.run('DELETE FROM sessions WHERE user_id = ?', targetUserId)
       q.run('UPDATE api_keys SET active = 0 WHERE user_id = ?', targetUserId)
@@ -1755,6 +1758,9 @@ export function executeEmployeeSeparation(lifecycleId: number, handoverToUserId:
       if (tableExists('crm_vault_properties')) {
         q.run(`UPDATE crm_vault_properties SET assigned_user_id = NULL, assigned_at = NULL, updated_at = ? WHERE assigned_user_id = ?`, at, targetUserId)
       }
+      if (tableExists('inside_vault_leads')) {
+        q.run(`UPDATE inside_vault_leads SET assigned_user_id = NULL, assigned_at = NULL, updated_at = ? WHERE assigned_user_id = ?`, at, targetUserId)
+      }
       if (tableExists('field_sessions')) {
         q.run(
           `UPDATE field_sessions SET status = 'Completed (Off Duty)', ended_at = COALESCE(ended_at, ?), updated_at = ? WHERE (created_by = ? OR employee_id = ?) AND status IN ('Active (On Duty)', 'SOS Emergency Active') AND deleted_at IS NULL`,
@@ -1763,6 +1769,15 @@ export function executeEmployeeSeparation(lifecycleId: number, handoverToUserId:
       }
       if (tableExists('sip_vault_call_tokens')) {
         q.run(`DELETE FROM sip_vault_call_tokens WHERE user_id = ?`, targetUserId)
+      }
+      if (tableExists('push_subscriptions')) {
+        q.run(`UPDATE push_subscriptions SET active = 0 WHERE user_id = ?`, targetUserId)
+      }
+      if (tableExists('pbx_extensions')) {
+        q.run(`UPDATE pbx_extensions SET active = 0, is_online = 0, updated_at = ? WHERE user_id = ?`, at, targetUserId)
+      }
+      if (tableExists('sip_extensions')) {
+        q.run(`UPDATE sip_extensions SET active = 0, updated_at = ? WHERE user_id = ?`, at, targetUserId)
       }
 
       // 2. Reassign open leads & log lead_assignment_logs (preserve full customer history — no erasure)
