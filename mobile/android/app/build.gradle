@@ -8,14 +8,6 @@ def isInsideApp = (System.getenv('SWK_APP_MODE') ?: '').trim().equalsIgnoreCase(
 android {
     namespace = "ae.swkproperties.os"
     buildFeatures { buildConfig true }
-    if (isInsideApp) {
-        sourceSets {
-            main {
-                // Overlay standalone SWK Inside 3D launcher icons & app_name over base resources
-                res.srcDirs = ['src/inside/res', 'src/main/res']
-            }
-        }
-    }
     signingConfigs {
         if (swkKeystore) {
             release {

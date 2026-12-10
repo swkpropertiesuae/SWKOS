@@ -82,6 +82,12 @@ jobs:
           grep -q '"START_ROUTE":"/inside"' www/swk-runtime-config.js
           npx cap sync android
 
+      - name: Apply standalone SWK Inside 3D icons & Android strings
+        run: |
+          cp -rf mobile/android/app/src/inside/res/* mobile/android/app/src/main/res/
+          grep -q '<string name="app_name">SWK Inside</string>' mobile/android/app/src/main/res/values/strings.xml
+          grep -q '<string name="package_name">ae.swkproperties.inside</string>' mobile/android/app/src/main/res/values/strings.xml
+
       - name: Prepare optional release signing keystore
         id: signing
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

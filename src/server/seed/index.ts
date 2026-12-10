@@ -371,6 +371,7 @@ export const STAFF_DEMO_RESET_KEY_2026 = 'pwreset:staff-demo-swk2026-2026-12-10'
  *   are NEVER overwritten on subsequent server restarts.
  */
 export function applyStaffDemoPasswordReset2026() {
+  if (!config.isProd) return
   if (q.val(`SELECT 1 FROM settings WHERE key = ?`, STAFF_DEMO_RESET_KEY_2026)) return
   const ts = nowIso()
   const excludedEmails = new Set<string>([
