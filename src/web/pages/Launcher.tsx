@@ -225,6 +225,7 @@ function AppCard({
         data-pinned={pinned ? 'true' : undefined}
         onMouseEnter={() => preloadRoute(app.landing)}
         onFocus={() => preloadRoute(app.landing)}
+        onTouchStart={() => preloadRoute(app.landing)}
         data-tone={app.tone ?? 'emerald'}
         className={`swk-tone swk-tint-card swk-app-card bw-app-card flex h-full items-start gap-3 p-3.5 pr-10 text-left no-underline ${
           highlighted ? 'swk-ui-highlighted' : ''

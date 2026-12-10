@@ -6,7 +6,7 @@ import type { FastifyInstance } from 'fastify'
 import QRCode from 'qrcode'
 import { z } from 'zod'
 import { DEMO_PREFIX } from '../app'
-import { attemptLogin, createSession, destroySessionByHash, loadUser } from '../auth'
+import { attemptLogin, createSession, destroySessionByHash, destroyUserSessions, hashPassword, loadUser, validatePasswordStrength, verifyPassword } from '../auth'
 import { config, dirs } from '../config'
 import { getDemoDb } from '../demo/workspace'
 import { inDemo, q, runInDb } from '../db'
@@ -131,6 +131,7 @@ function formatNativeUser(u: any) {
     `SELECT emp_no, designation, phone, department_id FROM employees WHERE user_id = ? AND deleted_at IS NULL LIMIT 1`,
     u.id,
   )
+  const mustChange = q.val<number>(`SELECT must_change_password FROM users WHERE id = ?`, u.id)
   const deptId = emp?.department_id ?? u.department_id
   const dept = deptId
     ? q.val<string>(`SELECT name FROM departments WHERE id = ?`, deptId)
@@ -153,6 +154,7 @@ function formatNativeUser(u: any) {
     initials: initialsOf(u.name || u.email),
     isOwner,
     isIndependent,
+    mustChangePassword: Boolean(mustChange),
   }
 }
 
@@ -303,6 +305,38 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   app.post('/api/v1/auth/logout', async (req) => {
     if (req.sessionHash) destroySessionByHash(req.sessionHash)
     return { ok: true }
+  })
+
+  app.post('/api/v1/auth/change-password', { config: { rateLimit: { max: 8, timeWindow: '1 minute' } } }, async (req) => {
+    const u = req.user
+    if (!u || u.party_id) {
+      throw new HttpError(401, 'Not authenticated')
+    }
+    const b = z.object({
+      current: z.string().min(1).max(200),
+      next: z.string().min(1).max(200),
+    }).parse(req.body ?? {})
+    const row = q.get<{ password_hash: string }>(`SELECT password_hash FROM users WHERE id = ? AND deleted_at IS NULL`, u.id)
+    if (!verifyPassword(b.current, row?.password_hash)) {
+      throw new HttpError(400, 'Current password is incorrect')
+    }
+    validatePasswordStrength(b.next)
+    if (b.next === b.current) {
+      throw bad('Choose a different password from your temporary demo password')
+    }
+    q.run(
+      `UPDATE users SET password_hash = ?, must_change_password = 0, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?`,
+      hashPassword(b.next),
+      nowIso(),
+      u.id,
+    )
+    destroyUserSessions(u.id, req.sessionHash)
+    const fresh = loadUser(u.id) ?? u
+    return {
+      ok: true,
+      user: formatNativeUser(fresh),
+      capabilities: capabilitiesFor(fresh),
+    }
   })
 
   /* ------------------------------------------------------------------ Dashboard Overview */

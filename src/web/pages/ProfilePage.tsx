@@ -94,8 +94,18 @@ export function ProfilePage() {
         subtitle={`${me?.name} · ${me?.email} · ${me?.role}`}
       />
       {me?.mustChangePassword && (
-        <div className="p-4 rounded-[12px] border border-[#e3d9c6] bg-[#f7f3eb] text-[#111824] text-[13.5px]">
-          <b>Set your own password to continue.</b> Your account was provisioned with a temporary password. Choose a strong personal password below — the workspace unlocks immediately after saving.
+        <div className="p-4 rounded-[14px] border border-[#bfd7ee] bg-[#eef5fc] text-[#061428] text-[13.5px] shadow-xs">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 size-8 shrink-0 rounded-[10px] bg-[#144272] text-white grid place-items-center">
+              <KeyRound size={16} />
+            </div>
+            <div>
+              <div className="font-bold text-[14.5px] text-[#061428]">Reset your temporary demo password to continue</div>
+              <p className="m-0 mt-1 text-[#26415e] leading-relaxed">
+                Your account was reset to a temporary demo password (<code className="px-1.5 py-0.5 rounded bg-white/80 font-mono text-[12px] text-[#144272]">Name@swk2026</code>). Enter it below as your current password and set a strong personal password (10+ characters with uppercase, lowercase, and a number or symbol) — SWK OS unlocks immediately after saving.
+              </p>
+            </div>
+          </div>
         </div>
       )}
       {!me?.mustChangePassword && <MyProfileCard />}
@@ -115,7 +125,7 @@ export function ProfilePage() {
 
             {me?.defaultPassword && (
               <div className="text-xs bg-[#fffbeb] border border-[#fde68a] text-[#92400e] rounded-[9px] px-3 py-2 font-semibold">
-                You are still using the default password — please update it now.
+                You are signed in with a temporary demo password — please reset it to your own personal password now.
               </div>
             )}
 

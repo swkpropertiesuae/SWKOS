@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { BRAND } from '../../lib/brand'
 import { SwkLogo } from '../SwkBrand'
+import { Animated3dAppIcon } from '../Animated3dAppIcon'
 import { SWK_RERA_ORN, SWK_TRADE_LICENSE } from '@shared/corporate-footer'
 
 export interface WelcomeMetricPill {
@@ -84,10 +85,11 @@ export function SovereignWelcomeBanner({
       <div className="relative z-10 flex flex-col justify-between gap-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-4 min-w-[min(100%,420px)] flex-1">
-            <img
-              src={BRAND.appIcon}
+            <Animated3dAppIcon
+              size={66}
+              priority
               alt="SWK Properties Emblem"
-              className="hidden sm:block size-16 shrink-0 object-contain drop-shadow-[0_10px_22px_rgba(3,11,24,0.65)]"
+              className="hidden sm:inline-flex"
             />
 
             <div className="min-w-0 space-y-1.5">

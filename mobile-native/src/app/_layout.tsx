@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { ForcePasswordResetScreen } from '@/components/force-password-reset';
 import { LockScreen, PrivacyCover } from '@/components/lock-screen';
 import { api } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -151,6 +152,7 @@ function Gate() {
           <Stack.Screen name="sign-in" options={{ animation: 'fade' }} />
         </Stack.Protected>
       </Stack>
+      {status === 'signedIn' && !locked && user?.mustChangePassword ? <ForcePasswordResetScreen /> : null}
       {status === 'signedIn' && locked ? <LockScreen /> : null}
       {status === 'signedIn' && Platform.OS !== 'web' ? <PrivacyCover /> : null}
     </ThemeProvider>

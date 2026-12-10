@@ -8,7 +8,7 @@
  *  - Architectural Silver:    #5A6B7C  (Divider / Tower Crown / Double Arch)
  *  - Pure White:              #FFFFFF  (Dark-Surface Wordmark & Reversed Contours)
  */
-export const BRAND_VERSION = 'swk-brand-v11'
+export const BRAND_VERSION = 'swk-brand-v12'
 
 const v = (path: string) => `${path}?v=${BRAND_VERSION}`
 

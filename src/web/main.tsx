@@ -68,8 +68,9 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && !(window
 const qc = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60_000,
-      gcTime: 15 * 60_000,
+      staleTime: 90_000,
+      gcTime: 20 * 60_000,
+      placeholderData: (prev: unknown) => prev,
       refetchOnWindowFocus: false,
       retry: 1,
     },

@@ -14,7 +14,7 @@ import { attemptLogin,createSession,destroyDeviceSessions,destroySessionByHash,d
 import { bad,HttpError,nowIso } from '../util'
 import { audit,getDef } from '../engine'
 import { getSetting,encryptSecret,decryptSecret } from '../settings'
-import { canOpenEmployeeRecords,isFullAccessSwkUser,isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { ADMIN_EMAILS,canOpenEmployeeRecords,isFullAccessSwkUser,isOwnerSwkUser,OWNER_EMAILS,swkPatternPassword } from '../../shared/swk-staff-access'
 import { detectSafeImageMagic } from './helpers'
 
 function deriveEcDeviceId(jwk: { kty: string; crv: string; x: string; y: string }): string {
@@ -358,7 +358,20 @@ export default async function (app: FastifyInstance) {
       !config0.adminPasswordGenerated ? config0.adminPassword : null,
       !config0.managerPasswordGenerated ? config0.managerPassword : null,
     ].filter((p): p is string => Boolean(p))
-    const usingDefault = !inDemo() && !config.isProd && defaultCandidates.some(p => verifyPassword(p, row?.password_hash))
+    const cleanEmail = String(u.email || '').trim().toLowerCase()
+    const isProtectedLeadership =
+      OWNER_EMAILS.has(cleanEmail) ||
+      ADMIN_EMAILS.has(cleanEmail) ||
+      u.role_name === 'Owner' ||
+      u.role_name === 'Admin'
+    const usingEnvDefault = !inDemo() && !config.isProd && defaultCandidates.some(p => verifyPassword(p, row?.password_hash))
+    const usingStaffDemoPattern =
+      !inDemo() &&
+      !u.party_id &&
+      !isProtectedLeadership &&
+      cleanEmail !== String(config.demo.email || '').trim().toLowerCase() &&
+      verifyPassword(swkPatternPassword(cleanEmail), row?.password_hash)
+    const usingDefault = usingEnvDefault || usingStaffDemoPattern
     return { demo: inDemo(), id: u.id, name: u.name, email: u.email, role: u.role_name, permissions: u.permissions, branch_id: u.branch_id, party_id: u.party_id, totp: !!row?.totp_secret, mustChangePassword: !!row?.must_change_password, defaultPassword: usingDefault, lastLogin: row?.last_login_at }
   })
 

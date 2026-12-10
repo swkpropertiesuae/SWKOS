@@ -1,9 +1,9 @@
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
+import { Animated3dAppIcon } from '@/components/animated-3d-icon';
 import { useAuth } from '@/lib/auth';
 import { space } from '@/lib/theme';
 import { Button, Txt } from './ui';
@@ -17,10 +17,10 @@ export function LockScreen() {
   }, []);
 
   return (
-    <LinearGradient colors={['#0B1E2E', '#0B1E2E', '#215879']} style={StyleSheet.absoluteFill}>
+    <LinearGradient colors={['#050E1B', '#0B1E2E', '#215879']} style={StyleSheet.absoluteFill}>
       <StatusBar style="light" />
       <View style={styles.wrap} accessibilityViewIsModal importantForAccessibility="yes">
-        <Image source={require('@/../assets/brand/mark.png')} style={{ width: 112, height: 124 }} contentFit="contain" />
+        <Animated3dAppIcon size={108} />
         <Txt variant="title" tone="heroText" style={{ marginTop: space.xl }}>
           Welcome back{user ? `, ${user.name.split(' ')[0]}` : ''}
         </Txt>
@@ -46,8 +46,8 @@ export function PrivacyCover() {
   }, []);
   if (!hidden) return null;
   return (
-    <LinearGradient colors={['#0B1E2E', '#0B1E2E', '#215879']} style={[StyleSheet.absoluteFill, styles.wrap]} pointerEvents="none">
-      <Image source={require('@/../assets/brand/mark.png')} style={{ width: 96, height: 106 }} contentFit="contain" />
+    <LinearGradient colors={['#050E1B', '#0B1E2E', '#215879']} style={[StyleSheet.absoluteFill, styles.wrap]} pointerEvents="none">
+      <Animated3dAppIcon size={96} />
     </LinearGradient>
   );
 }

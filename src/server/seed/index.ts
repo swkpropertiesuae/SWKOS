@@ -11,12 +11,15 @@ import { hashPassword,verifyPassword } from '../auth'
 import {
   SWK_STAFF_ACCOUNTS,
   RETIRED_STAFF_EMAILS,
+  OWNER_EMAILS,
+  ADMIN_EMAILS,
   RESTRICTED_STAFF_PERMISSIONS,
   OFFICE_ADMIN_PERMISSIONS,
   HR_ROLE_PERMISSIONS,
   INDEPENDENT_EXECUTIVE_PERMISSIONS,
   MANAGER_PERMISSIONS,
   hardcodedAccountFor,
+  swkPatternPassword,
   type SwkHardcodedStaffAccount,
 } from '../../shared/swk-staff-access'
 import { SWK_COMPANY_ADDRESS,SWK_COMPANY_EMAIL,SWK_COMPANY_PHONE,SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
@@ -350,6 +353,69 @@ export function applySwk2026Passwords() {
   const key = 'pwreset:swk2026-pattern'
   if (!config.isProd || q.val(`SELECT 1 FROM settings WHERE key = ?`, key)) return
   q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO NOTHING`, key, nowIso())
+}
+
+export const STAFF_DEMO_RESET_KEY_2026 = 'pwreset:staff-demo-swk2026-2026-12-10'
+
+/**
+ * One-time Owner-directed temporary demo password reset for every active internal staff user
+ * EXCEPT Owner (shabib@swk.properties / role 'Owner') and Admin (admin@swk.properties / role 'Admin').
+ *
+ * - Sets each active non-Owner, non-Admin staff user's temporary demo password to `swkPatternPassword(email)`
+ *   (e.g. Haseeb@swk2026, Fareed@swk2026, Shahid@swk2026, Talha@swk2026, Saifullah@swk2026, Rahaba@swk2026,
+ *   Umar@swk2026, Sanketh@swk2026, Rex@swk2026).
+ * - Sets `must_change_password = 1`, clears lockouts (`failed_logins = 0, locked_until = NULL`), and revokes
+ *   active sessions so every staff member signs in with the temporary demo password and is immediately prompted
+ *   (on both Web OS and Mobile App) to replace it with their own strong personal password.
+ * - Strictly idempotent via `settings[STAFF_DEMO_RESET_KEY_2026]` so personal passwords chosen afterwards
+ *   are NEVER overwritten on subsequent server restarts.
+ */
+export function applyStaffDemoPasswordReset2026() {
+  if (q.val(`SELECT 1 FROM settings WHERE key = ?`, STAFF_DEMO_RESET_KEY_2026)) return
+  const ts = nowIso()
+  const excludedEmails = new Set<string>([
+    ...OWNER_EMAILS,
+    ...ADMIN_EMAILS,
+    'demo@swkpropertiesuae.com',
+    'system@swk.properties',
+    String(config.demo.email || '').trim().toLowerCase(),
+  ])
+  const rows = q.all<{ id: number; email: string; role_name: string | null }>(
+    `SELECT u.id, u.email, r.name AS role_name
+       FROM users u
+       LEFT JOIN roles r ON r.id = u.role_id
+      WHERE u.party_id IS NULL
+        AND u.active = 1
+        AND u.deleted_at IS NULL`,
+  )
+  let count = 0
+  for (const row of rows) {
+    const cleanEmail = String(row.email || '').trim().toLowerCase()
+    const roleName = String(row.role_name || '').trim()
+    if (!cleanEmail || excludedEmails.has(cleanEmail)) continue
+    if (roleName === 'Owner' || roleName === 'Admin') continue
+    const demoPw = swkPatternPassword(cleanEmail)
+    q.run(
+      `UPDATE users
+          SET password_hash = ?,
+              must_change_password = 1,
+              failed_logins = 0,
+              locked_until = NULL,
+              updated_at = ?
+        WHERE id = ? AND active = 1`,
+      hashPassword(demoPw),
+      ts,
+      row.id,
+    )
+    q.run(`DELETE FROM sessions WHERE user_id = ?`, row.id)
+    count++
+  }
+  q.run(
+    `INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO UPDATE SET value = '1', updated_at = excluded.updated_at`,
+    STAFF_DEMO_RESET_KEY_2026,
+    ts,
+  )
+  console.log(`Staff temporary demo password reset applied to ${count} account(s) (Owner & Admin excluded; must_change_password=1).`)
 }
 
 /**

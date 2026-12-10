@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Animated3dAppIcon } from '@/components/animated-3d-icon';
 import { Icon } from '@/components/icon';
 import { Button, Row, success, Txt, warn } from '@/components/ui';
 import { pingServerUrl, setPreferredServerUrl } from '@/lib/api';
@@ -153,13 +154,16 @@ export default function SignIn() {
               </View>
             </Row>
 
-            <View style={{ marginTop: space.lg }}>
-              <Text style={styles.heroEyebrow}>SWK PROPERTIES INSTITUTIONAL OS</Text>
-              <Text style={styles.heroHeadline}>Dubai Real Estate,{'\n'}engineered for command.</Text>
-              <Text style={styles.heroSub}>
-                Al Saqr Business Tower · 12-stage brokerage board, team chat, native calls &amp; executive approvals.
-              </Text>
-            </View>
+            <Row style={{ marginTop: space.lg, alignItems: 'center', gap: space.md }}>
+              <Animated3dAppIcon size={64} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroEyebrow}>SWK PROPERTIES INSTITUTIONAL OS</Text>
+                <Text style={styles.heroHeadline}>Dubai Real Estate,{'\n'}engineered for command.</Text>
+              </View>
+            </Row>
+            <Text style={styles.heroSub}>
+              Al Saqr Business Tower · 12-stage brokerage board, team chat, native calls &amp; executive approvals.
+            </Text>
           </View>
 
           <View style={{ paddingHorizontal: space.xl, marginTop: -22 }}>

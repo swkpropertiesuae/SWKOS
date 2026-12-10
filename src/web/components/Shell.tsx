@@ -72,6 +72,7 @@ import { isColorDark } from '@shared/ui-customization'
 import { clearFastQueryCache, preloadRoute } from '../lib/prefetch'
 import { clearMobileSession, lockScreenNow, openManageLockPin, registerNativePush, stopNativeFieldDuty, unregisterNativePush } from '../lib/mobileBridge'
 import { sipClient, useSipClient } from '../lib/sipClient'
+import { Animated3dAppIcon } from './Animated3dAppIcon'
 import { QUICK_CREATE, findNav, isNavItemVisible, launcherApps, rememberVisit, type NavItem } from '../swk/nav'
 import { canAccessFieldLiveMap, canPrintReceptionQr, isAllowedPathForRestrictedStaff, isIndependentExecutiveUser, isRestrictedStaffUser, isOwnerSwkUser } from '@shared/swk-staff-access'
 import { BRAND } from '@/lib/brand'
@@ -892,7 +893,12 @@ export function Shell() {
 
           <BackButton startPage={startPage} />
           <Link to={startPage} className="swk-top-brand" aria-label="SWK Properties OS, start page">
-            <SwkEmblem className={cls('icon md:hidden', !isHome && 'hidden sm:block')} tone={darkHeader ? 'dark' : 'light'} detail="nav" />
+            <Animated3dAppIcon
+              size={34}
+              glow={false}
+              className={cls('md:hidden', !isHome && 'hidden sm:inline-flex')}
+              alt="SWK Properties OS"
+            />
             <SwkLogo className="word swk-hide-sm" tone={darkHeader ? 'dark' : 'light'} variant="nav" />
           </Link>
 
@@ -1143,9 +1149,9 @@ export function Shell() {
         )}
         {me?.defaultPassword && !me?.demo && (
           <div className="no-print bg-[#eef5fc] text-[#144272] border-b border-[#bfd7ee] dark:bg-[#144272]/25 dark:text-[#dcebfb] dark:border-[#5e9ed2]/35 px-5 py-2 text-sm font-semibold flex items-center gap-3 flex-wrap">
-            You are signed in with the default password.{' '}
+            You are signed in with a temporary demo password. Please reset it to your own personal password.{' '}
             <Link to="/profile" className="underline text-[#061428] dark:text-white">
-              Change it now
+              Reset demo password now
             </Link>
           </div>
         )}

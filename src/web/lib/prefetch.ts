@@ -12,8 +12,18 @@ import type { QueryClient } from '@tanstack/react-query'
 
 const preloaded = new Set<string>()
 
+export const BOOT_META_CACHE_KEY = 'swk.boot.meta.v1'
+
+export function clearBootMetaCache() {
+  try {
+    sessionStorage.removeItem(BOOT_META_CACHE_KEY)
+  } catch { /* ignore */ }
+}
+
 const ROUTE_LOADERS: Array<[RegExp, () => Promise<unknown>]> = [
   [/^\/dashboard/, () => import('../pages/Dashboard')],
+  [/^\/owner/, () => import('../pages/OwnerHome')],
+  [/^\/decisions/, () => import('../pages/DecisionsPage')],
   [/^\/shabibs-corner/, () => import('../pages/swk/ShabibsCornerPage')],
   [/^\/dubai-agency-hub/, () => import('../pages/swk/DubaiAgencyHubPage')],
   [/^\/mobile-apps/, () => import('../pages/swk/MobileAppsPage')],
@@ -21,16 +31,39 @@ const ROUTE_LOADERS: Array<[RegExp, () => Promise<unknown>]> = [
   [/^\/command-center/, () => import('../pages/swk/CommandCenterPage')],
   [/^\/offplan/, () => import('../pages/swk/OffPlanPage')],
   [/^\/listings/, () => import('../pages/swk/ListingsStudio')],
+  [/^\/portal-listings/, () => import('../pages/swk/PortalListingsPage')],
   [/^\/pipeline/, () => import('../pages/swk/PipelinePage')],
   [/^\/field-duty/, () => import('../pages/swk/FieldDutyPage')],
   [/^\/e\//, () => import('../pages/EntityPages')],
   [/^\/chat/, () => import('../pages/ChatPage')],
+  [/^\/inside/, () => import('../pages/inside/InsideApp')],
   [/^\/whatsapp/, () => import('../pages/WhatsAppPage')],
   [/^\/phone/, () => import('../pages/swk/PhonePage')],
+  [/^\/email/, () => import('../pages/EmailPage')],
   [/^\/market/, () => import('../pages/swk/MarketPage')],
-  [/^\/admin\/backup/, () => import('../pages/AdminPages')],
-  [/^\/utilities\/word/, () => import('../pages/swk/WordStudioPage')],
   [/^\/crm-vault/, () => import('../pages/swk/CrmVaultPage')],
+  [/^\/crm(\/|$)/, () => import('../pages/swk/CrmHubPage')],
+  [/^\/cold-calling/, () => import('../pages/swk/ColdCallingPage')],
+  [/^\/client-vault/, () => import('../pages/swk/ClientDocumentVaultPage')],
+  [/^\/documents/, () => import('../pages/DocumentsPage')],
+  [/^\/expenses/, () => import('../pages/swk/ExpensesPage')],
+  [/^\/team/, () => import('../pages/swk/TeamPage')],
+  [/^\/calendar/, () => import('../pages/CalendarPage')],
+  [/^\/ai/, () => import('../pages/AiPage')],
+  [/^\/rera/, () => import('../pages/swk/ReraCentre')],
+  [/^\/owners/, () => import('../pages/swk/Owner360')],
+  [/^\/pdc/, () => import('../pages/swk/PdcVault')],
+  [/^\/commissions/, () => import('../pages/swk/CommissionsPage')],
+  [/^\/agents/, () => import('../pages/swk/AgentsPage')],
+  [/^\/smart-search/, () => import('../pages/SmartSearchPage')],
+  [/^\/profile/, () => import('../pages/ProfilePage')],
+  [/^\/reports/, () => import('../pages/ReportPages')],
+  [/^\/studio/, () => import('../pages/StudioPage')],
+  [/^\/my-work/, () => import('../pages/swk/MyWorkPage')],
+  [/^\/my-deals/, () => import('../pages/swk/MyAssignedDealsPage')],
+  [/^\/sidebar/, () => import('../pages/swk/SidebarPage')],
+  [/^\/admin\/|\/roles|\/settings|\/audit/, () => import('../pages/AdminPages')],
+  [/^\/utilities\/word/, () => import('../pages/swk/WordStudioPage')],
   [/^\/mortgage-desk/, () => import('../pages/swk/MortgageDeskPage')],
 ]
 
@@ -51,23 +84,40 @@ export function preloadRoute(to: string) {
 function isNonInteractiveRoute(): boolean {
   if (typeof window === 'undefined') return true
   const p = window.location.pathname || ''
-  return p.startsWith('/print/') || p.startsWith('/l/') || p.startsWith('/t/') || p === '/accept-invite'
+  return (
+    p.startsWith('/print/') ||
+    p.startsWith('/l/') ||
+    p.startsWith('/t/') ||
+    p === '/accept-invite' ||
+    p === '/get-app' ||
+    p.startsWith('/get-app/')
+  )
 }
 
 export function warmCoreRoutesOnIdle() {
   if (isNonInteractiveRoute()) return
   const run = () => {
     if (isNonInteractiveRoute()) return
-    const core = ['/dashboard', '/e/properties', '/offplan', '/listings', '/pipeline', '/dubai-agency-hub']
+    const core = [
+      '/dashboard',
+      '/chat',
+      '/pipeline',
+      '/crm',
+      '/e/properties',
+      '/offplan',
+      '/listings',
+      '/dubai-agency-hub',
+      '/profile',
+    ]
     core.forEach((p, idx) => {
-      globalThis.setTimeout(() => preloadRoute(p), idx * 140)
+      globalThis.setTimeout(() => preloadRoute(p), idx * 65)
     })
   }
   const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void }
   if (typeof w.requestIdleCallback === 'function') {
-    w.requestIdleCallback(run, { timeout: 2000 })
+    w.requestIdleCallback(run, { timeout: 650 })
   } else {
-    globalThis.setTimeout(run, 1200)
+    globalThis.setTimeout(run, 450)
   }
 }
 
@@ -77,6 +127,10 @@ const PERSIST_PREFIXES = new Set([
   'dashboard',
   'dubai-agency-hub',
   'notifications',
+  'launcher-dash',
+  'home-board',
+  'chat-unread',
+  'custom-modules',
 ])
 
 let activeIdentity: { userId: number; demo: boolean } | null = null
@@ -88,6 +142,7 @@ export function clearFastQueryCache(qc?: QueryClient) {
     globalThis.clearTimeout(flushTimer)
     flushTimer = undefined
   }
+  clearBootMetaCache()
   try {
     sessionStorage.removeItem(CACHE_KEY)
     localStorage.removeItem(LEGACY_CACHE_KEY)
@@ -147,7 +202,7 @@ export function installFastQueryCacheSync(qc: QueryClient) {
         const k0 = String(q.queryKey?.[0] || '')
         if (!PERSIST_PREFIXES.has(k0) || q.state.data === undefined) continue
         entries.push({ key: [...q.queryKey], data: q.state.data })
-        if (entries.length >= 8) break
+        if (entries.length >= 14) break
       }
       const str = JSON.stringify({
         userId: activeIdentity.userId,
@@ -155,7 +210,7 @@ export function installFastQueryCacheSync(qc: QueryClient) {
         savedAt: Date.now(),
         entries,
       })
-      if (str.length < 350_000) sessionStorage.setItem(CACHE_KEY, str)
+      if (str.length < 480_000) sessionStorage.setItem(CACHE_KEY, str)
     } catch {
       /* ignore quota */
     }
@@ -163,7 +218,7 @@ export function installFastQueryCacheSync(qc: QueryClient) {
   qc.getQueryCache().subscribe(() => {
     if (!activeIdentity) return
     if (flushTimer !== undefined) globalThis.clearTimeout(flushTimer)
-    flushTimer = globalThis.setTimeout(flush, 1500)
+    flushTimer = globalThis.setTimeout(flush, 900)
   })
   window.addEventListener('swk:unauthorized', () => {
     clearFastQueryCache(qc)

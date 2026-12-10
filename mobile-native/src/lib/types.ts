@@ -26,6 +26,7 @@ export interface SessionUser {
   initials: string;
   isOwner: boolean;
   isIndependent?: boolean;
+  mustChangePassword?: boolean;
 }
 
 export interface Capabilities {

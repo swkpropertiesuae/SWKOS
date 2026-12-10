@@ -4,9 +4,9 @@ import { Download } from 'lucide-react'
 import { resolveApiUrl } from '../lib/api'
 import { saveBlobNow } from '../lib/previewGate'
 import { useToast } from '../lib/toast'
-import { BRAND } from '@/lib/brand'
+import { Animated3dAppIcon } from './Animated3dAppIcon'
 
-/** Downloads the Android app from SWK OS itself, behind a full black screen while the file is prepared. */
+/** Downloads the Android app from SWK OS itself, behind a sleek obsidian screen while the file is prepared. */
 export default function AndroidDownloadButton({ className = '' }: { className?: string }) {
   const toast = useToast()
   const [pct, setPct] = useState<number | null>(null)
@@ -54,9 +54,9 @@ export default function AndroidDownloadButton({ className = '' }: { className?: 
           <div
             role="status"
             aria-live="polite"
-            className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-5 bg-black text-white"
+            className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-5 bg-[#040d1b] text-white"
           >
-            <img src={BRAND.appIcon} alt="" className="size-24 object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.7)] animate-pulse" />
+            <Animated3dAppIcon size={96} loading interactive={false} priority alt="" />
             <div className="text-[15px] font-semibold tracking-tight">Preparing SWK OS for Android…</div>
             <div className="h-1.5 w-56 overflow-hidden rounded-full bg-white/15">
               <div className="h-full rounded-full bg-white transition-[width] duration-200" style={{ width: `${Math.max(pct, 4)}%` }} />

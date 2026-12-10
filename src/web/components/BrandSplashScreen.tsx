@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { BRAND } from '@/lib/brand'
+import { Animated3dAppIcon } from './Animated3dAppIcon'
 
 /**
- * Zero-Latency Institutional SWK Launch Veil.
- * Dismisses the instant workspace metadata is ready.
+ * Zero-Latency Obsidian-Sapphire SWK Launch Veil featuring the Animated 3D App Icon.
+ * Dismisses the instant workspace metadata hydrates (80ms fade).
  */
 export function BrandSplashScreen({
   ready,
@@ -19,15 +19,15 @@ export function BrandSplashScreen({
     if (!ready) {
       const safety = window.setTimeout(() => {
         setExiting(true)
-        innerTimer = window.setTimeout(onDone, 140)
-      }, 1400)
+        innerTimer = window.setTimeout(onDone, 90)
+      }, 1100)
       return () => {
         clearTimeout(safety)
         if (innerTimer !== null) clearTimeout(innerTimer)
       }
     }
     setExiting(true)
-    const t = window.setTimeout(onDone, 140)
+    const t = window.setTimeout(onDone, 90)
     return () => clearTimeout(t)
   }, [ready, onDone])
 
@@ -35,28 +35,25 @@ export function BrandSplashScreen({
     <div
       role="status"
       aria-label="Opening SWK Properties OS"
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center px-6 transition-opacity duration-150 ${
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center px-6 transition-opacity duration-100 ${
         exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
-      style={{ background: '#f5f4f0' }}
+      style={{
+        background:
+          'radial-gradient(circle at 50% 38%, rgba(36, 96, 144, 0.28) 0%, rgba(6, 20, 40, 0.96) 58%, #040d1b 100%)',
+      }}
     >
-      <div className="relative z-10 flex w-full max-w-[380px] flex-col items-center overflow-hidden rounded-[14px] border border-[#e4e2dc] bg-white px-8 py-9 text-center shadow-[0_14px_38px_-18px_rgba(17,24,36,0.18)]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
-          style={{ background: 'linear-gradient(90deg, #0B1E2E 0%, #215879 55%, #549ECB 100%)' }}
-        />
-        <img
-          src={BRAND.logoLight}
-          alt="SWK Properties"
-          className="h-24 sm:h-28 w-auto object-contain"
-        />
-        <div className="mt-4 inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#4b5d70]">
-          <span className="inline-block h-1.5 w-1.5 rounded-[2px] bg-[#549ECB]" />
+      <div className="relative z-10 flex w-full max-w-[340px] flex-col items-center text-center">
+        <Animated3dAppIcon size={92} loading interactive={false} priority />
+        <div className="mt-6 font-display text-[18px] font-bold tracking-[-0.02em] text-white">
+          SWK Properties OS
+        </div>
+        <div className="mt-1.5 inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#9ec5e6]">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#5e9ed2] shadow-[0_0_8px_#5e9ed2]" />
           <span>Dubai Real Estate Operating System</span>
         </div>
-        <div className="mt-5 h-[2px] w-full overflow-hidden rounded-full bg-[#e2eaf2]">
-          <div className="h-full w-full bg-[#0B1E2E]" />
+        <div className="mt-5 h-[2px] w-40 overflow-hidden rounded-full bg-white/12">
+          <div className="swk-splash-bar h-full w-1/2 rounded-full bg-gradient-to-r from-[#2b85be] via-[#dcebfb] to-[#5e9ed2]" />
         </div>
       </div>
     </div>

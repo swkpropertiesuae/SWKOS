@@ -14,6 +14,7 @@ import {
 import { resolveApiUrl } from '../lib/api'
 import { saveBlobNow } from '../lib/previewGate'
 import { BRAND } from '@/lib/brand'
+import { Animated3dAppIcon } from '../components/Animated3dAppIcon'
 import { SWK_COMPANY_ADDRESS, SWK_COMPANY_NAME, SWK_RERA_ORN } from '@shared/corporate-footer'
 
 type AssetInfo = {
@@ -221,19 +222,9 @@ export default function PublicAppDownloadPage() {
 
         {/* Main Content */}
         <div className="px-6 py-7 flex flex-col items-center text-center gap-5">
-          {/* App Icon + Pulse Ring while Loading */}
-          <div className="relative flex items-center justify-center">
-            {isLoading && (
-              <span
-                aria-hidden="true"
-                className="absolute -inset-2.5 rounded-[28px] border border-[#5e9ed2]/45 animate-pulse"
-              />
-            )}
-            <img
-              src={BRAND.appIcon}
-              alt="SWK Properties OS App Icon"
-              className={`size-24 object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.65)] ${isLoading ? 'animate-pulse' : ''}`}
-            />
+          {/* Animated 3D App Icon + Orbital Loading Ring */}
+          <div className="relative flex items-center justify-center py-1">
+            <Animated3dAppIcon size={96} loading={isLoading} priority alt="SWK Properties OS App Icon" />
           </div>
 
           <div className="space-y-1.5">

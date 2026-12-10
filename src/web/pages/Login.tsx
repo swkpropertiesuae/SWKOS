@@ -33,6 +33,7 @@ import { clearMobileSession, getMobileDeviceAuthPayload, isNativeMobile, setMobi
 import { clearFastQueryCache } from '../lib/prefetch'
 import { BRAND } from '@/lib/brand'
 import { SwkLogo } from '../components/SwkBrand'
+import { Animated3dAppIcon } from '../components/Animated3dAppIcon'
 import { BottomGradient } from '../components/os/ModernAnimatedSignIn'
 
 interface ArchitecturalPlate {
@@ -548,11 +549,7 @@ export function Login() {
               <div className="relative z-10 space-y-6">
                 {/* Vault Card Header + Official SWK 3D Architectural Emblem */}
                 <div className="flex items-start gap-3.5">
-                  <img
-                    src={BRAND.appIcon}
-                    alt="SWK Properties Emblem"
-                    className="size-16 shrink-0 object-contain drop-shadow-[0_10px_18px_rgba(6,20,40,0.45)]"
-                  />
+                  <Animated3dAppIcon size={66} priority alt="SWK Properties Emblem" />
 
                   <div className="min-w-0 space-y-1">
                     <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#144272]">

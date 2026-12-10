@@ -65,6 +65,7 @@ const PASSWORD_SETUP = new Set([
   '/api/v1/auth/me',
   '/api/meta',
   '/api/auth/change-password',
+  '/api/v1/auth/change-password',
   '/api/auth/verify-password',
   '/api/auth/logout',
   '/api/v1/auth/logout',

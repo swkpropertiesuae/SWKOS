@@ -28,6 +28,7 @@ interface AuthState {
   unlock: () => Promise<void>;
   setBiometricEnabled: (on: boolean, password?: string) => Promise<void>;
   confirmWithBiometrics: (reason: string) => Promise<boolean>;
+  changePassword: (current: string, next: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -182,6 +183,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
+  const changePassword = useCallback(
+    async (current: string, next: string) => {
+      const res = await api<{ ok: boolean; user: SessionUser; capabilities?: Capabilities }>('/auth/change-password', {
+        body: { current, next },
+      });
+      if (res.user) {
+        await secure.set(K_USER, JSON.stringify(res.user));
+        setUser(res.user);
+      }
+      if (res.capabilities) {
+        setCapabilities(res.capabilities);
+      }
+      if (bioEnabled && res.user?.email) {
+        try {
+          await secure.set(K_CREDS, JSON.stringify({ email: res.user.email.trim().toLowerCase(), password: next }), true);
+        } catch {
+          /* user declined biometric re-save; password change itself succeeded */
+        }
+      }
+    },
+    [bioEnabled],
+  );
+
   const value = useMemo<AuthState>(
     () => ({
       status,
@@ -213,8 +237,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       setBiometricEnabled,
       confirmWithBiometrics,
+      changePassword,
     }),
-    [status, user, capabilities, locked, bioLabel, bioEnabled, loginRequest, signInWithBiometrics, clearSession, setBiometricEnabled, confirmWithBiometrics],
+    [status, user, capabilities, locked, bioLabel, bioEnabled, loginRequest, signInWithBiometrics, clearSession, setBiometricEnabled, confirmWithBiometrics, changePassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { ArrowUpRight, QrCode, Smartphone } from 'lucide-react'
-import { BRAND } from '@/lib/brand'
+import { Animated3dAppIcon } from './Animated3dAppIcon'
 import AndroidDownloadButton from './AndroidDownloadButton'
 
 /**
@@ -41,11 +41,7 @@ export function MobileAppHomeCard() {
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0 flex-1">
-          <img
-            src={BRAND.appIcon}
-            alt="SWK Properties Mobile App"
-            className="size-14 shrink-0 object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.5)]"
-          />
+          <Animated3dAppIcon size={58} alt="SWK Properties Mobile App" />
           <div className="min-w-0 space-y-0.5">
             <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#c8a870]">
               <Smartphone size={12} /> SWK Properties Mobile App · Android &amp; iPhone

@@ -5,13 +5,14 @@ import type { EntityDef,FieldDef,NavGroup,Action } from '@shared/types'
 import { isRestrictedStaffUser,RESTRICTED_STAFF_PERMISSIONS } from '@shared/swk-staff-access'
 import { get } from './api'
 import { clearMobileSession, hydrateMobileSession } from './mobileBridge'
-import { clearFastQueryCache, setFastCacheIdentity } from './prefetch'
+import { BOOT_META_CACHE_KEY, clearBootMetaCache, clearFastQueryCache, setFastCacheIdentity } from './prefetch'
 import { clearLookupsCache } from './lookups'
 import { clearOfflineQueue, setOfflineQueueUser } from './offlineQueue'
 import { clearChatOutbox } from './chatLive'
 import { clearRecentVisits } from '../swk/nav'
 
 export function clearClientSessionCaches() {
+  clearBootMetaCache()
   clearLookupsCache()
   clearOfflineQueue()
   clearRecentVisits()
@@ -63,11 +64,68 @@ interface Ctx { me: Me | null; meta: Meta | null; loading: boolean; def: (k: str
 const C = createContext<Ctx>(null as any)
 export const useMeta = () => useContext(C)
 
+const BOOT_META_TTL_MS = 5 * 60_000
+
+function translateMetaIfArabic(mt: Meta): Meta {
+  if (lang !== 'ar') return mt
+  for (const e of mt.entities) {
+    e.label = tr(e.label)
+    e.plural = tr(e.plural)
+    for (const f of [...e.fields, ...(e.customFieldDefs ?? [])]) {
+      f.label = tr(f.label)
+      if (f.section) f.section = tr(f.section)
+    }
+    for (const c of e.children ?? []) c.label = tr(c.label)
+  }
+  for (const g of mt.nav) {
+    g.label = tr(g.label)
+    for (const i of g.items) i.label = tr(i.label)
+  }
+  return mt
+}
+
+function readBootSnapshot(): { me: Me; meta: Meta } | null {
+  if (typeof window === 'undefined') return null
+  const p = window.location.pathname || ''
+  if (p === '/login' || isPublicPreAuthPath(p)) return null
+  try {
+    const raw = sessionStorage.getItem(BOOT_META_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { savedAt: number; lang: string; me: Me; meta: Meta }
+    if (
+      !parsed?.me?.id ||
+      !parsed?.meta?.entities ||
+      parsed.me.mustChangePassword ||
+      parsed.lang !== lang ||
+      Date.now() - Number(parsed.savedAt || 0) > BOOT_META_TTL_MS
+    ) {
+      sessionStorage.removeItem(BOOT_META_CACHE_KEY)
+      return null
+    }
+    return { me: parsed.me, meta: parsed.meta }
+  } catch {
+    return null
+  }
+}
+
+function writeBootSnapshot(me: Me, meta: Meta) {
+  if (me.mustChangePassword) {
+    clearBootMetaCache()
+    return
+  }
+  try {
+    const payload = JSON.stringify({ savedAt: Date.now(), lang, me, meta })
+    if (payload.length < 480_000) sessionStorage.setItem(BOOT_META_CACHE_KEY, payload)
+  } catch { /* ignore storage quota */ }
+}
+
 export function MetaProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
-  const [me, setMe] = useState<Me | null>(null)
-  const [meta, setMeta] = useState<Meta | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [initialSnap] = useState(() => readBootSnapshot())
+  const [me, setMe] = useState<Me | null>(() => initialSnap?.me ?? null)
+  const [meta, setMeta] = useState<Meta | null>(() => initialSnap?.meta ?? null)
+  const [loading, setLoading] = useState(() => !initialSnap)
+
   const reload = useCallback(async () => {
     const p = typeof window !== 'undefined' ? window.location.pathname : ''
     if (isPublicPreAuthPath(p)) {
@@ -76,18 +134,43 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     }
     try {
       await hydrateMobileSession()
-      const m = await get<Me>('/api/auth/me')
+      // On /login, check /api/auth/me first to avoid a redundant unauthenticated /api/meta 401.
+      // Everywhere else, eliminate the sequential boot waterfall by fetching /api/auth/me and /api/meta in parallel!
+      let m: Me
+      let rawMt: Meta
+      if (p === '/login') {
+        m = await get<Me>('/api/auth/me')
+        rawMt = await get<Meta>('/api/meta')
+      } else {
+        ;[m, rawMt] = await Promise.all([
+          get<Me>('/api/auth/me'),
+          get<Meta>('/api/meta'),
+        ])
+      }
       setFastCacheIdentity(qc, m)
       setOfflineQueueUser(m.id)
-      const mt = await get<Meta>('/api/meta')
-      if (lang === 'ar') {
-        for (const e of mt.entities) { e.label = tr(e.label); e.plural = tr(e.plural); for (const f of [...e.fields, ...(e.customFieldDefs ?? [])]) { f.label = tr(f.label); if (f.section) f.section = tr(f.section) } for (const c of e.children ?? []) c.label = tr(c.label) }
-        for (const g of mt.nav) { g.label = tr(g.label); for (const i of g.items) i.label = tr(i.label) }
-      }
-      setMe(m); setMeta(mt)
-    } catch { clearFastQueryCache(qc); setOfflineQueueUser(null); setMe(null); setMeta(null) } finally { setLoading(false) }
+      const mt = translateMetaIfArabic(rawMt)
+      writeBootSnapshot(m, mt)
+      setMe(m)
+      setMeta(mt)
+    } catch {
+      clearFastQueryCache(qc)
+      setOfflineQueueUser(null)
+      setMe(null)
+      setMeta(null)
+    } finally {
+      setLoading(false)
+    }
   }, [qc])
-  useEffect(() => { void reload() }, [reload])
+
+  useEffect(() => {
+    if (initialSnap?.me) {
+      setFastCacheIdentity(qc, initialSnap.me)
+      setOfflineQueueUser(initialSnap.me.id)
+    }
+    void reload()
+  }, [initialSnap, qc, reload])
+
   useEffect(() => {
     const h = () => {
       clearFastQueryCache(qc)
@@ -99,6 +182,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     window.addEventListener('swk:unauthorized', h)
     return () => window.removeEventListener('swk:unauthorized', h)
   }, [qc])
+
   const byKey = useMemo(() => new Map((meta?.entities ?? []).map(e => [e.key, e])), [meta])
   const def = useCallback((k: string) => { const e = byKey.get(k); if (!e) throw new Error('Unknown entity ' + k); return e }, [byKey])
   const can = useCallback((module: string, a: Action = 'view') => {

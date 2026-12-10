@@ -23,6 +23,7 @@ import { GlossyBlackCard, ShineButton } from '../../components/ui/PremiumPrimiti
 import { SWK_COMPANY_NAME, SWK_RERA_ORN } from '@shared/corporate-footer'
 import { BRAND } from '@/lib/brand'
 import { SwkLogo } from '../../components/SwkBrand'
+import { Animated3dAppIcon } from '../../components/Animated3dAppIcon'
 import AndroidDownloadButton from '../../components/AndroidDownloadButton'
 
 type MobileReleaseInfo = {
@@ -150,11 +151,7 @@ export default function MobileAppsPage() {
       {/* Instant QR Download Banner (Direct SWK OS Delivery, No External Links) */}
       <div className="card p-5 flex flex-col sm:flex-row items-center justify-between gap-5">
         <div className="flex items-center gap-4">
-          <img
-            src={BRAND.appIcon}
-            alt="SWK Properties OS App"
-            className="size-16 shrink-0 object-contain drop-shadow-[0_8px_16px_rgba(7,23,38,0.25)]"
-          />
+          <Animated3dAppIcon size={64} alt="SWK Properties OS App" />
           <div className="space-y-1">
             <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#134A6E] dark:text-[#72bfe8]">
               Scan with Phone Camera · Direct SWK OS Delivery
@@ -184,11 +181,7 @@ export default function MobileAppsPage() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <img
-                  src={BRAND.appIcon}
-                  alt="SWK OS Android App Icon"
-                  className="size-16 shrink-0 object-contain drop-shadow-[0_10px_22px_rgba(0,0,0,0.55)]"
-                />
+                <Animated3dAppIcon size={64} alt="SWK OS Android App Icon" />
                 <div className="min-w-0">
                   <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#9ec5e6]">
                     Native Android App (APK &amp; Play Store AAB)
@@ -250,11 +243,7 @@ export default function MobileAppsPage() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <img
-                  src={BRAND.appIcon}
-                  alt="SWK OS iOS App Icon"
-                  className="size-16 shrink-0 object-contain drop-shadow-[0_10px_22px_rgba(0,0,0,0.55)]"
-                />
+                <Animated3dAppIcon size={64} alt="SWK OS iOS App Icon" />
                 <div className="min-w-0">
                   <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#9ec5e6]">
                     Native iOS App (iPhone &amp; iPad IPA)
