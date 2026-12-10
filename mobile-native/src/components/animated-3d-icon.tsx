@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 interface Animated3dAppIconProps {
@@ -15,10 +15,10 @@ interface Animated3dAppIconProps {
  * sweeping liquid-glass specular reflection, and tactile spring press physics.
  */
 export function Animated3dAppIcon({ size = 84, glow = true, style }: Animated3dAppIconProps) {
-  const floatVal = useRef(new Animated.Value(0)).current;
-  const sheenVal = useRef(new Animated.Value(0)).current;
-  const haloVal = useRef(new Animated.Value(0)).current;
-  const pressScale = useRef(new Animated.Value(1)).current;
+  const [floatVal] = useState(() => new Animated.Value(0));
+  const [sheenVal] = useState(() => new Animated.Value(0));
+  const [haloVal] = useState(() => new Animated.Value(0));
+  const [pressScale] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     const floatLoop = Animated.loop(
@@ -197,7 +197,11 @@ const styles = StyleSheet.create({
     top: -24,
   },
   rim: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     borderWidth: 1,
     borderColor: 'rgba(216, 238, 255, 0.28)',
   },

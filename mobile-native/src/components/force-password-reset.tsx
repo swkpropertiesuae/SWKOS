@@ -117,7 +117,7 @@ export function ForcePasswordResetScreen() {
                 style={styles.input}
               />
               <Pressable onPress={() => setShowCur((v) => !v)} hitSlop={10} style={styles.eyeBtn}>
-                <Icon name={showCur ? 'eye.slash' : 'eye'} size={18} color="#9EC5E6" />
+                <Icon name={showCur ? 'eyeOff' : 'eye'} size={18} color="#9EC5E6" />
               </Pressable>
             </View>
 
@@ -134,7 +134,7 @@ export function ForcePasswordResetScreen() {
                 style={styles.input}
               />
               <Pressable onPress={() => setShowNext((v) => !v)} hitSlop={10} style={styles.eyeBtn}>
-                <Icon name={showNext ? 'eye.slash' : 'eye'} size={18} color="#9EC5E6" />
+                <Icon name={showNext ? 'eyeOff' : 'eye'} size={18} color="#9EC5E6" />
               </Pressable>
             </View>
 
