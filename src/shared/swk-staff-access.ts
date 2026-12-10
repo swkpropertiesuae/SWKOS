@@ -2,26 +2,25 @@
  * SWK Properties Staff Accounts & Role-Based Access Policy
  *
  * Official Governance & Access Hierarchy:
- * - Tier 1 — Supreme Company Owner (Controls Admin & All Accounts):
+ * - Tier 1 — Supreme Company Owner (Controls Admin, Manager & All Company Operations):
  *   1. Shabib Siraj (Owner & Managing Director — shabib@swk.properties)
  *      - Role: Owner (Full System Access, Final Approver for Recycle Bin Deletions, Deal Withdrawals & Admin Decisions)
- *      - Holds direct supervisory control over admin@swk.properties (can inspect, unlock, reset password, force sign-out, suspend or re-activate admin@swk.properties).
+ *      - Holds direct supervisory control over admin@swk.properties and Operations Manager Mohammad Haseeb.
  * - Tier 2 — Full-Access System & Operations Administrator (Controlled by Owner shabib@swk.properties):
  *   2. SWK Admin (Full-Access Administrator — admin@swk.properties)
  *      - Role: Admin (Dedicated Full-Access Admin account under Owner supervision)
- *      - Full access across all 18+ SWK OS modules (CRM, Sales, Off-Plan, Secondary, Leasing, Properties, Mandates, Finance, HR, Attendance, Studio, Compliance, AI, Reports & System Admin), operating under the direct authority and audit oversight of Owner shabib@swk.properties.
- * - Tier 3 — Operations Manager (Full Operational Access):
- *   3. Mohammad Haseeb (Operations Manager — Haseeb@swk.property)
- *   4. Mohammed Islam "Rex" (Assistant Director — rex@swk.properties): same Manager access as Haseeb.
- * - Tier 4 — Restricted Staff Access (Attendance, Company Manual, Market Pulse & General Only):
- *   - Talha@swk.property
- *   - Fareed@swk.property
- *   - Shahid@swk.property
- *   - Umar@swk.property
- *   - Saifullah@swk.property
- * - Role-based office staff (own roles, not the restricted staff role):
- *   - Rahaba Azeez (HR — rahaba@swk.properties): HR & Payroll module, employee records, leave and attendance approvals.
- *   - Meenakshi (Office Admin — meenakshi@swk.properties): reception, documents, calendar, support tickets, walk-in enquiries.
+ *      - Full access across all 18+ SWK OS modules, operating under the direct authority and audit oversight of Owner shabib@swk.properties.
+ * - Tier 3 — Sole Operations Manager (Hardcoded — Manages All Staff Actions & Reports Directly to Owner):
+ *   3. Mohammad Haseeb (Operations Manager — haseeb@swk.properties)
+ *      - Role: Manager (Hardcoded sole Operations Manager — oversees all operational staff attendance, tasks, field visits, deals & reviews, reporting directly to Owner Shabib Siraj).
+ * - Independent Profile (Outside Company Operations & Management Hierarchy):
+ *   4. Mohammed Islam (Rex) (Independent Advisor — rex@swk.properties)
+ *      - Role: Independent (Completely independent of Manager Haseeb and all company operations; holds all major brokerage & advisory module access without HR, finance, admin, approvals, attendance tracking, or operational supervision).
+ * - Tier 4 — Operational Staff (Managed by Operations Manager Mohammad Haseeb, who reports to Owner):
+ *   - Restricted Staff (Attendance, Company Manual, Market Pulse & General Only):
+ *     Talha@swk.properties, Fareed@swk.rent, Shahid@swk.rent, Umar@swk.rent, Saifullah@swk.properties, Sanket Katariya (sanketh@swk.rent)
+ *   - Role-based office staff (own roles, not the restricted staff role):
+ *     Rahaba Azeez (HR — rahaba@swk.properties): HR & Payroll module, employee records, leave and attendance approvals.
  *   - Fareed, Shahid, Umar, Sanketh sign in with @swk.rent (their @swk.properties address stays as an alias).
  *   - Any other staff account assigned the 'Staff (Attendance & General)' role.
  */
@@ -32,7 +31,7 @@ export interface SwkHardcodedStaffAccount {
   aliases: string[]
   name: string
   empNo: string
-  roleName: 'Owner' | 'Admin' | 'Manager' | 'HR' | 'Office Admin' | 'Staff (Attendance & General)'
+  roleName: 'Owner' | 'Admin' | 'Manager' | 'Independent' | 'HR' | 'Office Admin' | 'Staff (Attendance & General)'
   departmentCode: string
   designation: string
   phone: string
@@ -67,35 +66,38 @@ export const SWK_ADMIN_ACCOUNT: SwkHardcodedStaffAccount = {
   controlledBy: 'shabib@swk.properties',
 }
 
+export const SWK_MANAGER_ACCOUNT: SwkHardcodedStaffAccount = {
+  email: 'haseeb@swk.properties',
+  displayEmail: 'haseeb@swk.properties',
+  aliases: ['haseeb@swk.property', 'haseeb@swkpropertiesuae.com', 'manager@swkpropertiesuae.com'],
+  name: 'Mohammad Haseeb',
+  empNo: 'EMP-HASEEB',
+  roleName: 'Manager',
+  departmentCode: 'OPS',
+  designation: 'Operations Manager',
+  phone: '+971 50 100 0002',
+  fullAccess: true,
+  controlledBy: 'shabib@swk.properties',
+}
+
+export const SWK_INDEPENDENT_ACCOUNT: SwkHardcodedStaffAccount = {
+  email: 'rex@swk.properties',
+  displayEmail: 'rex@swk.properties',
+  aliases: ['rex@swk.property', 'rex@swkpropertiesuae.com'],
+  name: 'Mohammed Islam (Rex)',
+  empNo: 'EMP-REX',
+  roleName: 'Independent',
+  departmentCode: 'SAL',
+  designation: 'Independent Advisor',
+  phone: '+447704302019',
+  fullAccess: false,
+}
+
 export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
   SWK_OWNER_ACCOUNT,
   SWK_ADMIN_ACCOUNT,
-  {
-    email: 'haseeb@swk.properties',
-    displayEmail: 'haseeb@swk.properties',
-    aliases: ['haseeb@swk.property', 'haseeb@swkpropertiesuae.com', 'manager@swkpropertiesuae.com'],
-    name: 'Mohammad Haseeb',
-    empNo: 'EMP-HASEEB',
-    roleName: 'Manager',
-    departmentCode: 'OPS',
-    designation: 'Operations Manager',
-    phone: '+971 50 100 0002',
-    fullAccess: true,
-    controlledBy: 'shabib@swk.properties',
-  },
-  {
-    email: 'rex@swk.properties',
-    displayEmail: 'rex@swk.properties',
-    aliases: ['rex@swk.property', 'rex@swkpropertiesuae.com'],
-    name: 'Mohammed Islam (Rex)',
-    empNo: 'EMP-REX',
-    roleName: 'Manager',
-    departmentCode: 'SAL',
-    designation: 'Assistant Director · UK & Dubai Advisory',
-    phone: '+447704302019',
-    fullAccess: true,
-    controlledBy: 'shabib@swk.properties',
-  },
+  SWK_MANAGER_ACCOUNT,
+  SWK_INDEPENDENT_ACCOUNT,
   {
     email: 'talha@swk.properties',
     displayEmail: 'talha@swk.properties',
@@ -107,7 +109,7 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     designation: 'BDM & Digital Operations',
     phone: '+971 50 100 0003',
     fullAccess: false,
-    controlledBy: 'shabib@swk.properties',
+    controlledBy: 'haseeb@swk.properties',
   },
   {
     email: 'fareed@swk.rent',
@@ -120,7 +122,7 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     designation: 'Property Consultant',
     phone: '+971 50 100 0004',
     fullAccess: false,
-    controlledBy: 'shabib@swk.properties',
+    controlledBy: 'haseeb@swk.properties',
   },
   {
     email: 'shahid@swk.rent',
@@ -133,7 +135,7 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     designation: 'Property Consultant',
     phone: '+971 50 100 0005',
     fullAccess: false,
-    controlledBy: 'shabib@swk.properties',
+    controlledBy: 'haseeb@swk.properties',
   },
   {
     email: 'umar@swk.rent',
@@ -146,7 +148,7 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     designation: 'Property Consultant',
     phone: '+971 50 100 0006',
     fullAccess: false,
-    controlledBy: 'shabib@swk.properties',
+    controlledBy: 'haseeb@swk.properties',
   },
   {
     email: 'saifullah@swk.properties',
@@ -159,7 +161,7 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     designation: 'Property Consultant',
     phone: '+971 50 100 0007',
     fullAccess: false,
-    controlledBy: 'shabib@swk.properties',
+    controlledBy: 'haseeb@swk.properties',
   },
   {
     email: 'sanketh@swk.rent',
@@ -172,7 +174,7 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     designation: 'Property Consultant',
     phone: '+971 50 100 0009',
     fullAccess: false,
-    controlledBy: 'shabib@swk.properties',
+    controlledBy: 'haseeb@swk.properties',
   },
   {
     email: 'rahaba@swk.properties',
@@ -185,7 +187,7 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     designation: 'HR Executive',
     phone: '+971 50 100 0011',
     fullAccess: false,
-    controlledBy: 'shabib@swk.properties',
+    controlledBy: 'haseeb@swk.properties',
   },
 ] as const
 
@@ -201,14 +203,25 @@ export const ADMIN_EMAILS = new Set<string>([
   'admin@swkpropertiesuae.com',
 ])
 
-const QR_PRINT_ALLOWED_EMAILS = new Set<string>([
-  ...OWNER_EMAILS,
-  ...ADMIN_EMAILS,
+/** Sole hardcoded Operations Manager (Mohammad Haseeb) — oversees all staff actions and reports directly to Owner Shabib Siraj. */
+export const MANAGER_EMAILS = new Set<string>([
   'haseeb@swk.properties',
   'haseeb@swk.property',
   'haseeb@swkpropertiesuae.com',
   'manager@swkpropertiesuae.com',
+])
+
+/** Hardcoded Independent profile (Mohammed Islam / Rex) — independent of Manager Haseeb and all company operations. */
+export const INDEPENDENT_EMAILS = new Set<string>([
   'rex@swk.properties',
+  'rex@swk.property',
+  'rex@swkpropertiesuae.com',
+])
+
+const QR_PRINT_ALLOWED_EMAILS = new Set<string>([
+  ...OWNER_EMAILS,
+  ...ADMIN_EMAILS,
+  ...MANAGER_EMAILS,
 ])
 
 const FULL_ACCESS_EMAILS = new Set<string>([
@@ -229,7 +242,6 @@ export const CANONICAL_ELEVATED_EMAILS: ReadonlySet<string> = new Set([
   'shabib@swk.properties',
   'admin@swk.properties',
   'haseeb@swk.properties',
-  'rex@swk.properties',
 ])
 
 export function isElevatedCanonicalEmail(email: string | null | undefined): boolean {
@@ -439,6 +451,49 @@ export function isAdminSwkUser(
   return email === 'demo@swkpropertiesuae.com' && role === 'admin'
 }
 
+/** Hardcoded sole Operations Manager (Mohammad Haseeb) — manages all operational staff actions and reports directly to Owner Shabib Siraj. */
+export function isManagerSwkUser(
+  user: { email?: string | null; role?: string | null; role_name?: string | null; name?: string | null; party_id?: number | null } | null | undefined,
+): boolean {
+  if (!user || user.party_id || isRestrictedStaffUser(user)) return false
+  const email = String(user.email || '').trim().toLowerCase()
+  const role = String(user.role_name || user.role || '').trim().toLowerCase()
+  if (role && role !== 'manager') return false
+  return MANAGER_EMAILS.has(email)
+}
+
+/** Hardcoded Independent profile (Mohammed Islam / Rex) — independent of Manager Haseeb and all company operations; major brokerage access only. */
+export function isIndependentExecutiveUser(
+  user: { email?: string | null; role?: string | null; role_name?: string | null; name?: string | null; emp_no?: string | null; emp_code?: string | null; party_id?: number | null } | null | undefined,
+): boolean {
+  if (!user || user.party_id) return false
+  const email = String(user.email || '').trim().toLowerCase()
+  const role = String(user.role_name || user.role || '').trim().toLowerCase()
+  const empNo = String(user.emp_no || user.emp_code || '').trim().toUpperCase()
+  if (INDEPENDENT_EMAILS.has(email) || empNo === 'EMP-REX') return true
+  return role === 'independent'
+}
+
+/**
+ * Owner Shabib Siraj, system Admin, and Independent profile (Rex) are exempt from staff attendance
+ * contemptor tracking, mandatory daily-report escalations, and Manager Haseeb's staff supervision rosters.
+ */
+export function isExemptFromOperationalTracking(
+  subject: { email?: string | null; name?: string | null; role?: string | null; role_name?: string | null; designation?: string | null; role_title?: string | null; emp_no?: string | null; emp_code?: string | null; party_id?: number | null } | null | undefined,
+): boolean {
+  if (!subject) return false
+  const email = String(subject.email || '').trim().toLowerCase()
+  const name = String(subject.name || '').trim()
+  const role = String(subject.role_name || subject.role || '').trim().toLowerCase()
+  const title = String(subject.designation || subject.role_title || '').trim().toLowerCase()
+  const empNo = String(subject.emp_no || subject.emp_code || '').trim().toUpperCase()
+  if (OWNER_EMAILS.has(email) || ADMIN_EMAILS.has(email) || INDEPENDENT_EMAILS.has(email)) return true
+  if (empNo === 'EMP-OWNER' || empNo === 'EMP-ADMIN' || empNo === 'EMP-REX') return true
+  if (role === 'owner' || role === 'admin' || role === 'independent') return true
+  if (/shabib/i.test(name) || /owner/i.test(title) || /independent/i.test(title)) return true
+  return false
+}
+
 /**
  * Checks whether the user has full operational access (Owner, Admin, Operations Manager Haseeb, or demo admin).
  */
@@ -460,6 +515,7 @@ export function isRestrictedStaffUser(
   const role = String(user.role_name || user.role || '').trim().toLowerCase()
   if (role === 'staff (attendance & general)') return true
   if (isElevatedCanonicalEmail(email)) return false
+  if (INDEPENDENT_EMAILS.has(email) || role === 'independent') return false
   if (email === 'demo@swkpropertiesuae.com' && role === 'admin') return false
   if (isSwkCompanyEmail(email)) {
     const fixed = hardcodedAccountFor(email)
@@ -550,7 +606,7 @@ export function canViewEmployeeRecords(
   if (!user || user.party_id || isRestrictedStaffUser(user)) return false
   const e = String(user.email ?? '').trim().toLowerCase()
   if (String(user.role_name || user.role || '').trim().toLowerCase() === 'hr') return true
-  return canOpenEmployeeRecords(user) || ['haseeb@swk.properties', 'haseeb@swk.property', 'haseeb@swkpropertiesuae.com', 'manager@swkpropertiesuae.com', 'rex@swk.properties'].includes(e)
+  return canOpenEmployeeRecords(user) || MANAGER_EMAILS.has(e)
 }
 
 /**
@@ -620,8 +676,31 @@ export const HR_ROLE_PERMISSIONS: Record<string, string[]> = {
   ai: ['view', 'create'],
 }
 
+const MAJOR_CRUD_EXPORT = ['view', 'create', 'edit', 'delete', 'export']
+/**
+ * Independent profile permissions (Mohammed Islam / Rex):
+ * Full access to all major real estate & brokerage workspaces (CRM, Deals/Sales, Properties, Mandates,
+ * Transactions, Leases, Client Documents, Projects, Compliance, Reports, Masters, AI) without any
+ * company operations (no admin, HR/staff/attendance, finance/expenses/payroll, assets, support, website, or approvals).
+ */
+export const INDEPENDENT_EXECUTIVE_PERMISSIONS: Record<string, string[]> = {
+  dashboard: ['view'],
+  crm: MAJOR_CRUD_EXPORT,
+  sales: MAJOR_CRUD_EXPORT,
+  properties: MAJOR_CRUD_EXPORT,
+  mandates: MAJOR_CRUD_EXPORT,
+  transactions: MAJOR_CRUD_EXPORT,
+  leases: MAJOR_CRUD_EXPORT,
+  documents: ['view', 'create', 'edit', 'export'],
+  projects: MAJOR_CRUD_EXPORT,
+  compliance: ['view', 'create', 'edit', 'export'],
+  reports: ['view', 'export'],
+  masters: ['view'],
+  ai: ['view', 'create'],
+}
+
 const ALL_MOD = ['view', 'create', 'edit', 'delete', 'approve', 'export']
-/** Operations Manager (Haseeb): majority operational access; administration is view-only. */
+/** Operations Manager (Mohammad Haseeb — sole hardcoded manager): full operational access; administration is view-only. */
 export const MANAGER_PERMISSIONS: Record<string, string[]> = {
   dashboard: ALL_MOD, crm: ALL_MOD, sales: ALL_MOD, properties: ALL_MOD, mandates: ALL_MOD,
   transactions: ALL_MOD, leases: ALL_MOD, finance: ALL_MOD, assets: ALL_MOD, hr: ALL_MOD,
@@ -638,6 +717,7 @@ export const HARDCODED_ROLE_PERMISSIONS: Record<SwkHardcodedStaffAccount['roleNa
   Owner: '*',
   Admin: '*',
   Manager: MANAGER_PERMISSIONS,
+  Independent: INDEPENDENT_EXECUTIVE_PERMISSIONS,
   HR: HR_ROLE_PERMISSIONS,
   'Office Admin': OFFICE_ADMIN_PERMISSIONS,
   'Staff (Attendance & General)': RESTRICTED_STAFF_PERMISSIONS,

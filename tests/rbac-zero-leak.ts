@@ -63,7 +63,7 @@ async function run() {
     assert.equal(typeof isElevatedCanonicalEmail, 'function', 'isElevatedCanonicalEmail must be exported from src/shared/swk-staff-access.ts')
     assert.equal(typeof isToolAllowedForUser, 'function', 'isToolAllowedForUser must be exported from src/server/ai/policy.ts')
     assert.deepEqual([...NON_ELEVATED_ASSIGNABLE_ROLES], ['HR', 'Office Admin', 'Staff (Attendance & General)'])
-    assert.deepEqual([...CANONICAL_ELEVATED_EMAILS].sort(), ['admin@swk.properties', 'haseeb@swk.properties', 'rex@swk.properties', 'shabib@swk.properties'])
+    assert.deepEqual([...CANONICAL_ELEVATED_EMAILS].sort(), ['admin@swk.properties', 'haseeb@swk.properties', 'shabib@swk.properties'])
 
     const staffRoleId = q.val<number>(`SELECT id FROM roles WHERE name = 'Staff (Attendance & General)'`)!
     const adminRoleId = q.val<number>(`SELECT id FROM roles WHERE name = 'Admin'`)!

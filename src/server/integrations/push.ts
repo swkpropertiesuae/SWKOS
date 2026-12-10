@@ -358,6 +358,61 @@ async function sendOneFcm(sub: PushSubscriptionRow, payload: PushPayload): Promi
   }
 }
 
+async function sendOneExpoPush(sub: PushSubscriptionRow, payload: PushPayload): Promise<void> {
+  const token = String(sub.endpoint_or_token || '').trim()
+  if (!token) return
+  const isCall = isIncomingCallWake(payload)
+  const channelId = isCall
+    ? 'calls'
+    : payload.channel === 'swk_messages'
+      ? 'chat'
+      : payload.channel === 'swk_calls_sos'
+        ? 'urgent-alerts'
+        : 'case-handoffs'
+  const categoryId = isCall
+    ? 'call'
+    : payload.channel === 'swk_messages'
+      ? 'chat'
+      : 'swk_deal_action'
+  const expoMsg = {
+    to: token,
+    title: payload.title,
+    body: payload.body,
+    sound: 'default',
+    priority: 'high',
+    channelId,
+    categoryId,
+    data: {
+      url: payload.url,
+      tag: payload.tag,
+      channel: payload.channel,
+      ...(payload.threadId ? { threadId: String(payload.threadId) } : {}),
+      ...(payload.data || {}),
+    },
+  }
+  const res = await safeFetch('https://exp.host/--/api/v2/push/send', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(expoMsg),
+    timeoutMs: 10_000,
+    maxRedirects: 0,
+    allowedHostSuffixes: ['exp.host'],
+    label: 'Expo Push send',
+  })
+  const errText = await readBoundedText(res, 32 * 1024).catch(() => '')
+  if (!res.ok) {
+    throw Object.assign(new Error(`Expo Push failed (${res.status}): ${errText.slice(0, 180)}`), {
+      statusCode: res.status,
+    })
+  }
+  if (/DeviceNotRegistered/i.test(errText)) {
+    throw Object.assign(new Error('Expo push token unregistered'), { statusCode: 410 })
+  }
+}
+
 export async function dispatchPushToUser(
   userId: number,
   payload: PushPayload,
@@ -415,6 +470,8 @@ export async function dispatchPushToUser(
 
       if (sub.channel === 'web_push') {
         await sendOneWebPush(sub, effective)
+      } else if (sub.channel === 'expo') {
+        await sendOneExpoPush(sub, effective)
       } else if (sub.channel === 'fcm') {
         await sendOneFcm(sub, effective)
       } else if (sub.channel === 'apns' && testTransport?.sendApns) {

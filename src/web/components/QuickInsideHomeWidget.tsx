@@ -1,0 +1,390 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  ArrowUpRight,
+  Bell,
+  BellRing,
+  CheckCheck,
+  Hash,
+  MessagesSquare,
+  Phone,
+  Send,
+  Users,
+  Video,
+} from 'lucide-react'
+import { get, post } from '../lib/api'
+import { useMeta } from '../lib/meta'
+import { useToast } from '../lib/toast'
+import { previewOf, registerWebPush, subscribeChat } from '../lib/chatLive'
+import { startLiveKitCall } from '../lib/livekitCalls'
+import { StaffPhoto } from './ui/staff-photo'
+
+type ThreadSummary = {
+  id: number
+  kind: 'dm' | 'group'
+  title: string | null
+  unread: number
+  muted: boolean
+  other?: { id: number; name: string; email: string; online?: boolean } | null
+  last_message?: { id: number; user_id: number; name: string; body: string; kind: string; created_at: string } | null
+}
+
+type MsgRow = {
+  id: number
+  user_id: number
+  name: string
+  body: string
+  kind: string
+  created_at: string
+}
+
+function fmtDubaiTime(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Dubai',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    })
+      .format(new Date(iso))
+      .toUpperCase()
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * Highlighted Quick SWK Inside live messaging & calling hub embedded directly on Home (/home).
+ * Matches Betterway OS's QuickInsideHomeWidget: surfaces unread chats/DMs first, refreshes live via SSE,
+ * lets staff turn on browser push alerts in 1 click, place LiveKit voice/video calls, and quick-reply from Home.
+ */
+export function QuickInsideHomeWidget() {
+  const { me } = useMeta()
+  const toast = useToast()
+  const qc = useQueryClient()
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [draft, setDraft] = useState('')
+  const [sending, setSending] = useState(false)
+  const [pushState, setPushState] = useState<'unknown' | 'granted' | 'denied' | 'unsupported'>(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported'
+    return Notification.permission === 'granted' ? 'granted' : Notification.permission === 'denied' ? 'denied' : 'unknown'
+  })
+  const autoPickedRef = useRef(false)
+  const feedRef = useRef<HTMLDivElement>(null)
+
+  const isStaff = Boolean(me?.id && !me?.party_id)
+
+  const threadsQ = useQuery({
+    queryKey: ['chat-threads'],
+    enabled: isStaff,
+    queryFn: () => get<ThreadSummary[]>('/api/chat/threads'),
+    refetchInterval: 10_000,
+  })
+
+  const threads = useMemo(() => {
+    const raw = threadsQ.data ?? []
+    return [...raw].sort((a, b) => {
+      if ((a.unread > 0) !== (b.unread > 0)) return a.unread > 0 ? -1 : 1
+      const at = a.last_message?.created_at || ''
+      const bt = b.last_message?.created_at || ''
+      return bt.localeCompare(at)
+    })
+  }, [threadsQ.data])
+
+  const totalUnread = useMemo(
+    () => threads.reduce((sum, t) => sum + (t.muted ? 0 : Number(t.unread || 0)), 0),
+    [threads],
+  )
+
+  useEffect(() => {
+    if (autoPickedRef.current || !threads.length) return
+    autoPickedRef.current = true
+    setSelectedId(threads[0]!.id)
+  }, [threads])
+
+  const activeThread = useMemo(
+    () => threads.find(t => t.id === selectedId) ?? threads[0] ?? null,
+    [threads, selectedId],
+  )
+
+  const msgsQ = useQuery({
+    queryKey: ['quick-inside-msgs', activeThread?.id],
+    enabled: isStaff && Boolean(activeThread?.id),
+    queryFn: () => get<{ messages: MsgRow[] }>(`/api/chat/threads/${activeThread!.id}/messages`),
+    refetchInterval: 5_000,
+  })
+
+  const recentMsgs = useMemo(() => (msgsQ.data?.messages ?? []).slice(-6), [msgsQ.data?.messages])
+
+  useEffect(() => {
+    if (!isStaff) return
+    return subscribeChat(e => {
+      if (e.type === 'message' || e.type === 'thread' || e.type === 'update') {
+        void qc.invalidateQueries({ queryKey: ['chat-threads'] })
+        if (activeThread && (!e.thread_id || e.thread_id === activeThread.id)) {
+          void qc.invalidateQueries({ queryKey: ['quick-inside-msgs', activeThread.id] })
+        }
+      }
+    })
+  }, [activeThread, isStaff, qc])
+
+  useEffect(() => {
+    const el = feedRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [recentMsgs.length, activeThread?.id])
+
+  const enablePush = useCallback(async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setPushState('unsupported')
+      return
+    }
+    try {
+      const perm = await Notification.requestPermission()
+      setPushState(perm === 'granted' ? 'granted' : perm === 'denied' ? 'denied' : 'unknown')
+      if (perm === 'granted') {
+        await registerWebPush()
+        toast.ok('Live browser push notifications enabled')
+      }
+    } catch {
+      toast.error('Could not enable browser notifications')
+    }
+  }, [toast])
+
+  const selectThread = (t: ThreadSummary) => {
+    setSelectedId(t.id)
+    if (t.unread > 0) {
+      void post(`/api/chat/threads/${t.id}/read`)
+        .then(() => {
+          void qc.invalidateQueries({ queryKey: ['chat-threads'] })
+          void qc.invalidateQueries({ queryKey: ['chat-unread'] })
+        })
+        .catch(() => {})
+    }
+  }
+
+  const launchCall = async (video: boolean) => {
+    if (!activeThread) return
+    try {
+      const label = activeThread.kind === 'dm' ? activeThread.other?.name || 'SWK Team' : activeThread.title || 'SWK Group'
+      await startLiveKitCall({
+        threadId: activeThread.id,
+        title: label,
+        video,
+      })
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not start LiveKit call')
+    }
+  }
+
+  const sendQuick = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const body = draft.trim()
+    if (!body || !activeThread || sending) return
+    setSending(true)
+    try {
+      await post(`/api/chat/threads/${activeThread.id}/messages`, { body })
+      setDraft('')
+      void qc.invalidateQueries({ queryKey: ['quick-inside-msgs', activeThread.id] })
+      void qc.invalidateQueries({ queryKey: ['chat-threads'] })
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not send message')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  if (!isStaff) return null
+
+  const activeTitle = activeThread
+    ? activeThread.kind === 'dm'
+      ? activeThread.other?.name || 'Direct Message'
+      : activeThread.title || 'SWK Properties Team'
+    : 'SWK Inside'
+
+  return (
+    <section
+      aria-label="SWK Inside Quick Live Chat"
+      className="rounded-[18px] border-2 border-[#134A6E]/35 dark:border-[#5e9ed2]/35 bg-white dark:bg-[#111824] shadow-[0_16px_42px_-22px_rgba(7,23,38,0.28)] overflow-hidden"
+    >
+      {/* Top Executive Header */}
+      <div
+        className="px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-white"
+        style={{ background: 'linear-gradient(135deg, #071726 0%, #0E2B4B 62%, #134A6E 100%)' }}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="size-8 rounded-lg bg-white/12 border border-white/18 grid place-items-center shrink-0">
+            <MessagesSquare size={16} className="text-[#72bfe8]" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="m-0 font-display text-sm font-extrabold tracking-tight text-white">
+                SWK Inside · Quick Live Chat &amp; Calls
+              </h2>
+              {totalUnread > 0 && (
+                <span className="inline-flex items-center rounded-full bg-[#dc2626] px-2 py-0.5 text-[10.5px] font-extrabold text-white">
+                  {totalUnread > 99 ? '99+' : totalUnread} unread
+                </span>
+              )}
+            </div>
+            <div className="text-[11px] text-[#b9d9f3]">
+              Live team messages, instant push alerts &amp; 1-tap HD voice/video calls
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {pushState !== 'unsupported' && pushState !== 'granted' && (
+            <button
+              type="button"
+              onClick={() => void enablePush()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#c8a870]/55 bg-[#c8a870]/18 hover:bg-[#c8a870]/30 px-2.5 py-1.5 text-[11px] font-bold text-[#f4e0b8] cursor-pointer transition"
+            >
+              <BellRing size={13} /> Enable Alerts
+            </button>
+          )}
+          {pushState === 'granted' && (
+            <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[10.5px] font-bold text-emerald-200">
+              <Bell size={12} /> Alerts Live
+            </span>
+          )}
+          <Link
+            to={activeThread ? `/chat?t=${activeThread.id}` : '/chat'}
+            className="inline-flex items-center gap-1 rounded-lg bg-white/14 hover:bg-white/22 px-2.5 py-1.5 text-[11px] font-bold text-white no-underline transition"
+          >
+            Open Inside <ArrowUpRight size={13} />
+          </Link>
+        </div>
+      </div>
+
+      {/* Unread-First Channel & DM Strip */}
+      <div className="px-4 py-2.5 border-b border-[var(--line)] bg-[#f7f8fa] dark:bg-[#0d141f] flex items-center gap-2 overflow-x-auto">
+        {threads.slice(0, 8).map(t => {
+          const isSel = activeThread?.id === t.id
+          const label = t.kind === 'dm' ? (t.other?.name || 'Staff').split(' ')[0] : t.title || 'Team'
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => selectThread(t)}
+              className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border cursor-pointer transition ${
+                isSel
+                  ? 'bg-[#071726] text-white border-[#071726] dark:bg-[#2B85BE] dark:border-[#2B85BE]'
+                  : t.unread > 0
+                    ? 'bg-[#eef6fd] text-[#071726] border-[#2B85BE] dark:bg-[#134A6E]/35 dark:text-white dark:border-[#5e9ed2]'
+                    : 'bg-white text-[var(--ink)] border-[var(--line)] hover:border-[#134A6E] dark:bg-[#151e2c]'
+              }`}
+            >
+              {t.kind === 'dm' ? (
+                <span className="relative size-4 rounded-full overflow-hidden bg-[#134A6E] text-[9px] text-white inline-grid place-items-center shrink-0">
+                  <StaffPhoto email={t.other?.email} className="size-full object-cover" fallback={label.slice(0, 1)} />
+                </span>
+              ) : (
+                <Hash size={12} className={isSel ? 'text-[#72bfe8]' : 'text-[#134A6E]'} />
+              )}
+              <span className="max-w-[120px] truncate">{label}</span>
+              {t.unread > 0 && !t.muted && (
+                <span className="rounded-full bg-[#dc2626] px-1.5 py-0.2 text-[10px] font-extrabold text-white">
+                  {t.unread}
+                </span>
+              )}
+            </button>
+          )
+        })}
+        {!threads.length && (
+          <Link to="/chat" className="text-xs font-semibold text-[#134A6E] no-underline hover:underline inline-flex items-center gap-1">
+            <Users size={13} /> Start a team chat or DM in SWK Inside
+          </Link>
+        )}
+      </div>
+
+      {/* Active Quick Thread Bar + 1-Tap Voice & Video Call Controls */}
+      {activeThread && (
+        <div className="p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs font-extrabold text-[var(--ink)] truncate">{activeTitle}</div>
+              <div className="text-[11px] text-[var(--muted)]">
+                {activeThread.kind === 'dm' ? 'Direct conversation' : 'Company Inside group'} · Live sync
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => void launchCall(false)}
+                title={`Voice call ${activeTitle}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#134A6E]/30 bg-[#eef6fd] hover:bg-[#dcebfa] dark:bg-[#134A6E]/35 dark:hover:bg-[#134A6E]/55 px-2.5 py-1.5 text-xs font-bold text-[#071726] dark:text-white cursor-pointer transition"
+              >
+                <Phone size={13} className="text-[#166534] dark:text-[#4ade80]" /> Voice
+              </button>
+              <button
+                type="button"
+                onClick={() => void launchCall(true)}
+                title={`HD Video call ${activeTitle}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border-0 bg-[#134A6E] hover:bg-[#1a5f8c] px-2.5 py-1.5 text-xs font-bold text-white cursor-pointer transition"
+              >
+                <Video size={13} /> Video
+              </button>
+            </div>
+          </div>
+
+          {/* Live Message Feed */}
+          <div
+            ref={feedRef}
+            className="max-h-[168px] overflow-y-auto rounded-xl border border-[var(--line)] bg-[#f8f9fb] dark:bg-[#0b111b] p-3 space-y-2"
+          >
+            {recentMsgs.length ? (
+              recentMsgs.map(m => {
+                const mine = m.user_id === me?.id
+                return (
+                  <div key={m.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                    <div
+                      className={`max-w-[85%] rounded-xl px-3 py-1.5 text-xs leading-relaxed ${
+                        mine
+                          ? 'bg-[#071726] text-white'
+                          : 'bg-white dark:bg-[#172131] text-[var(--ink)] border border-[var(--line)]'
+                      }`}
+                    >
+                      {!mine && (
+                        <div className="text-[10px] font-extrabold text-[#134A6E] dark:text-[#72bfe8] mb-0.5">
+                          {m.name}
+                        </div>
+                      )}
+                      <div>{previewOf(m as any)}</div>
+                      <div className={`mt-0.5 flex items-center justify-end gap-1 text-[9.5px] ${mine ? 'text-white/60' : 'text-[var(--muted)]'}`}>
+                        <span>{fmtDubaiTime(m.created_at)}</span>
+                        {mine && <CheckCheck size={11} />}
+                      </div>
+                    </div>
+                  </div>
+                )
+              })
+            ) : (
+              <div className="py-5 text-center text-xs text-[var(--muted)]">
+                No recent messages yet. Send a quick note or start a voice/video call above.
+              </div>
+            )}
+          </div>
+
+          {/* Inline Quick-Send Bar */}
+          <form onSubmit={e => void sendQuick(e)} className="flex items-center gap-2">
+            <input
+              type="text"
+              value={draft}
+              onChange={e => setDraft(e.target.value)}
+              placeholder={`Message ${activeTitle}…`}
+              className="flex-1 min-w-0 h-10 rounded-xl border border-[var(--line-strong)] bg-white dark:bg-[#151e2c] px-3.5 text-xs text-[var(--ink)] outline-none focus:border-[#134A6E]"
+            />
+            <button
+              type="submit"
+              disabled={!draft.trim() || sending}
+              className="h-10 px-4 rounded-xl border-0 bg-[#071726] hover:bg-[#134A6E] disabled:opacity-45 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+            >
+              <Send size={13} /> Send
+            </button>
+          </form>
+        </div>
+      )}
+    </section>
+  )
+}

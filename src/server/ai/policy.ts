@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import type { SessionUser } from '../engine'
 import { inDemo } from '../db'
-import { canAccessCrmVault, isAdminSwkUser, isOwnerSwkUser, isRestrictedStaffUser } from '../../shared/swk-staff-access'
+import { canAccessCrmVault, isAdminSwkUser, isIndependentExecutiveUser, isOwnerSwkUser, isRestrictedStaffUser } from '../../shared/swk-staff-access'
 import { AGENT_TEMPLATES } from './templates'
 
 /** Only reviewed tool capabilities may execute. New tools fail closed until reviewed here (tests/ai-controls.ts checks every tool is listed). */
@@ -36,6 +36,28 @@ export const ROLE_AI_TOOL_ALLOWLIST: Record<string, ReadonlySet<string>> = {
   Owner: ALL_REVIEWED_TOOLS,
   Admin: ALL_REVIEWED_TOOLS,
   Manager: ALL_REVIEWED_TOOLS,
+  Independent: new Set([
+    'search_deals',
+    'get_deal',
+    'search_parties',
+    'pipeline_summary',
+    'rent_roll',
+    'expiring_leases',
+    'mandate_health',
+    'list_leads',
+    'stale_opportunities',
+    'list_tasks',
+    'expiring_documents',
+    'lookup_listings',
+    'market_pulse_lookup',
+    'search_case_studies',
+    'create_task',
+    'add_note',
+    'create_lead',
+    'add_deal_event',
+    'request_viewing',
+    'request_callback',
+  ]),
   HR: new Set(['expiring_documents', 'list_tasks', 'lookup_listings', 'market_pulse_lookup', 'my_attendance_status', 'my_daily_report_status', 'search_case_studies']),
   'Office Admin': new Set(['lookup_listings', 'list_tasks', 'open_tickets', 'create_lead', 'request_viewing', 'market_pulse_lookup', 'my_attendance_status', 'my_daily_report_status', 'search_case_studies']),
   'Staff (Attendance & General)': new Set(['lookup_listings', 'market_pulse_lookup', 'my_assigned_deals_masked', 'my_attendance_status', 'my_daily_report_status', 'search_case_studies']),
@@ -45,6 +67,7 @@ export type RbacRoleTier =
   | 'Owner'
   | 'Admin'
   | 'Manager'
+  | 'Independent'
   | 'HR'
   | 'Office Admin'
   | 'Staff (Attendance & General)'
@@ -54,6 +77,7 @@ const ROLE_DENIED_SCOPES: Record<RbacRoleTier, string> = {
   Owner: 'No internal data restrictions beyond statutory PDPL/AML audit logging and secret-redaction rules.',
   Admin: 'Must not modify Owner security controls or export raw encrypted secrets/private keys.',
   Manager: 'Must not access Owner-only security/seal approvals, raw system credentials, or HR payroll/salary ledgers.',
+  Independent: 'STRICTLY DENIED: Company operations, HR/employee/attendance/payroll records, company finance/invoices/petty cash/treasury ledgers, CRM Vault unmasked owner controls, staff supervision, and Admin/System settings.',
   HR: 'STRICTLY DENIED: CRM Vault unmasked owner phone numbers/PII, company treasury/bank/invoice ledgers, brokerage commission splits, and Admin system/SIP secrets.',
   'Office Admin': 'STRICTLY DENIED: HR employee payroll/salaries/visas, CRM Vault unmasked owner phone numbers/PII, treasury/bank ledgers, and Admin system/SIP secrets.',
   'Staff (Attendance & General)': 'STRICTLY DENIED: Unmasked CRM Vault owner contacts/phones/emails, other agents\' pipelines or deals, HR/payroll/salary records, finance/invoices/treasury data, company seal/signature templates, and Admin/SIP configurations.',
@@ -70,6 +94,7 @@ export function computeRbacRoleTier(user: SessionUser | null | undefined): RbacR
     if (isAdminSwkUser(user)) return 'Admin'
     return 'Manager'
   }
+  if (isIndependentExecutiveUser(user)) return 'Independent'
   if (role === 'HR') return 'HR'
   if (role === 'Office Admin') return 'Office Admin'
   return 'Staff (Attendance & General)'

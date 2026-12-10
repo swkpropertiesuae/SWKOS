@@ -39,6 +39,8 @@ import {
 import { HomeBoard, HomeTeam } from '../components/HomeBoard'
 import { HomeExpenseSheet } from '../components/HomeExpenseSheet'
 import { HomeNotificationsCard } from '../components/HomeNotificationsCard'
+import { QuickInsideHomeWidget } from '../components/QuickInsideHomeWidget'
+import { MobileAppHomeCard } from '../components/MobileAppHomeCard'
 import { MyWarningsBanner } from './swk/MyWarningsPage'
 import { SovereignWelcomeBanner, type WelcomeMetricPill } from '../components/os/SovereignWelcomeBanner'
 import { ownerDecisionLink, ownerDecisionSummary, type OwnerDecisionCounts } from '@/lib/ownerDecisions'
@@ -48,7 +50,7 @@ import { useToast } from '../lib/toast'
 import { preloadRoute } from '../lib/prefetch'
 import { useUiCustomization } from '../lib/uiCustomization'
 import { LAUNCHER_CATEGORIES, launcherApps, recentItems, type LauncherApp } from '../swk/nav'
-import { isRestrictedStaffUser, isOwnerSwkUser } from '@shared/swk-staff-access'
+import { isRestrictedStaffUser, isOwnerSwkUser, isIndependentExecutiveUser } from '@shared/swk-staff-access'
 import { useNavLayout } from '@/lib/navLayout'
 import { TOGGLE_SWK_PAGE_EDIT } from '../components/PageSectionEditor'
 import { Modal } from '../ui/kit'
@@ -137,6 +139,14 @@ function getStartHereButtons(role: RoleProfile, isOwner: boolean) {
       { step: '02', title: 'CRM & Permanent Ref #', sub: 'Leads, Green Ongoing & Lost', to: '/crm' },
       { step: '03', title: '12-Stage Deals Board', sub: 'Deal Desk, Form F & DLD flow', to: '/pipeline' },
       { step: '04', title: 'Team Today Command', sub: 'Attendance, viewings & field GPS', to: '/command-center' },
+    ]
+  }
+  if (role === 'independent') {
+    return [
+      { step: '01', title: 'Cold Calling & Follow-Ups', sub: 'Call sheet, remarks & Ref #', to: '/cold-calling' },
+      { step: '02', title: 'CRM & Permanent Ref #', sub: 'Leads, contacts, WhatsApp & email', to: '/crm' },
+      { step: '03', title: '12-Stage Deals Board', sub: 'Off-Plan, Secondary & Leasing deals', to: '/pipeline' },
+      { step: '04', title: 'Off-Plan & Properties', sub: 'Launches, listings, portals & matching', to: '/offplan' },
     ]
   }
   if (role === 'hr') {
@@ -335,6 +345,7 @@ export function Launcher() {
   const isStaff = Boolean(me?.id && !me?.party_id)
   const restricted = isRestrictedStaffUser(me)
   const isOwner = isOwnerSwkUser(me)
+  const isIndependent = isIndependentExecutiveUser(me)
   const guideOn = useGuideMode()
   const canCustomise = Boolean(meta?.canCustomise)
 
@@ -472,7 +483,11 @@ export function Launcher() {
   const kpis = dashQ.data?.kpis ?? {}
   const ownerDecisions: OwnerDecisionCounts | null =
     dashQ.data?.role_profile === 'owner' ? (dashQ.data?.role_data?.governance?.owner_decisions ?? null) : null
-  const role: RoleProfile = restricted ? 'restricted' : ((dashQ.data?.role_profile as RoleProfile) || 'agent')
+  const role: RoleProfile = restricted
+    ? 'restricted'
+    : isIndependent
+      ? 'independent'
+      : ((dashQ.data?.role_profile as RoleProfile) || 'agent')
   const startButtons = getStartHereButtons(role, isOwner)
 
   const heroMetrics: WelcomeMetricPill[] = restricted
@@ -561,18 +576,22 @@ export function Launcher() {
 
   return (
     <div className="mx-auto max-w-[1360px] space-y-5 pb-10">
-      <MyWarningsBanner />
+      {!isIndependent && <MyWarningsBanner />}
 
       {/* 12-COLUMN SWK OS HOME SPLIT: Left 8 Cols (Hero + Notifications + Start Here + Sections) | Right 4 Cols (Live Pulse -> Reminders -> Assigned Tasks -> Pinned Workflow) */}
       <div className="grid gap-5 lg:grid-cols-12 items-start">
         {/* LEFT COLUMN (8 COLS) */}
         <div className="lg:col-span-8 flex flex-col gap-5 min-w-0">
           <SovereignWelcomeBanner
-            eyebrow="SWK Properties LLC · Dubai HQ"
+            eyebrow={isIndependent ? 'SWK Properties LLC · Independent Advisory' : 'SWK Properties LLC · Dubai HQ'}
             title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
-            accentText="— Real Estate Command"
+            accentText={isIndependent ? '— Independent Desk' : '— Real Estate Command'}
             roleBadge={me?.role || 'SWK Team'}
-            subtitle="One workspace for Cold Calling, Permanent Ref # Leads, 12-Stage Deals, Property Matching, Form F / DLD, Expenses & Team Attendance."
+            subtitle={
+              isIndependent
+                ? 'Independent workspace for Cold Calling, Permanent Ref # Leads, 12-Stage Deals, Properties, Form F / DLD, Client Documents & Compliance.'
+                : 'One workspace for Cold Calling, Permanent Ref # Leads, 12-Stage Deals, Property Matching, Form F / DLD, Expenses & Team Attendance.'
+            }
             metrics={heroMetrics}
             guideId="home-welcome"
             actions={
@@ -705,6 +724,9 @@ export function Launcher() {
               </div>
             </section>
           )}
+
+          {/* HIGHLIGHTED QUICK SWK INSIDE LIVE CHAT & HD CALLS WIDGET (100% Betterway OS parity) */}
+          {!needle && <QuickInsideHomeWidget />}
 
           {/* ALL SECTIONS GROUPED INTO WORKFLOW-ORDERED LAUNCHER_CATEGORIES */}
           <div className="space-y-4">
@@ -959,8 +981,10 @@ export function Launcher() {
             )}
 
             <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[var(--bw-line)]">
-              <Link to="/reception-qr" className="btn outline sm no-underline"><QrCode size={13} /> Check in</Link>
-              {!restricted && can('finance', 'view') && (
+              {!isIndependent && (
+                <Link to="/reception-qr" className="btn outline sm no-underline"><QrCode size={13} /> Check in</Link>
+              )}
+              {!restricted && !isIndependent && can('finance', 'view') && (
                 <Link to="/expenses" className="btn outline sm no-underline"><Receipt size={13} /> Expenses</Link>
               )}
               <Link to="/chat" className="btn outline sm no-underline"><MessagesSquare size={13} /> Inside {unread > 0 ? `(${unread})` : ''}</Link>
@@ -995,7 +1019,9 @@ export function Launcher() {
                   { step: '03', title: 'CRM & Permanent Ref #', sub: 'Green Ongoing / Red Lost', to: '/crm' },
                   { step: '04', title: '12-Stage Deals Board', sub: 'Off-Plan, Secondary & Leasing', to: '/pipeline' },
                   { step: '05', title: 'Sales, Form F & DLD', sub: 'Viewings, Offers, NOC & Ejari', to: '/e/jobs' },
-                  { step: '06', title: 'Expenses & Reports', sub: 'Petty Cash, 5% VAT & Print', to: '/expenses' },
+                  isIndependent
+                    ? { step: '06', title: 'Client Documents & KYC', sub: 'Client Vault, Files & RERA Compliance', to: '/client-vault' }
+                    : { step: '06', title: 'Expenses & Reports', sub: 'Petty Cash, 5% VAT & Print', to: '/expenses' },
                 ].map(w => (
                   <Link
                     key={w.step}
@@ -1021,9 +1047,10 @@ export function Launcher() {
         </aside>
       </div>
 
-      {/* BOTTOM FULL-WIDTH SECTIONS: Expense & Petty Cash Hub + SWK Team Roster */}
-      {!needle && <HomeExpenseSheet mode="compact" />}
-      {!needle && <HomeTeam />}
+      {/* BOTTOM FULL-WIDTH SECTIONS: Mobile App Download Card + Expense & Petty Cash Hub + SWK Team Roster */}
+      {!needle && <MobileAppHomeCard />}
+      {!needle && !isIndependent && <HomeExpenseSheet mode="compact" />}
+      {!needle && !isIndependent && <HomeTeam />}
 
       {/* Add Custom Module Modal */}
       <Modal open={addModalOpen} onClose={() => setAddModalOpen(false)} title="Add a New Module to All Sections" width={540}>

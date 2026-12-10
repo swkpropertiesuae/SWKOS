@@ -263,7 +263,7 @@ export default function CrmHubPage() {
   return (
     <div className="space-y-5 pb-10">
       <PageHeader
-        eyebrow="SWK Real Estate CRM · Agent (Leads & Permanent Ref #) → Ops Manager (Haseeb / Rex) → 12-Stage Deals Board → Owner Intelligence"
+        eyebrow="SWK Real Estate CRM · Agent (Leads & Permanent Ref #) → Ops Manager (Haseeb) → 12-Stage Deals Board → Owner Intelligence"
         title="CRM: Leads,"
         accent="Enquiries & Permanent Ref #"
         subtitle="Capture Dubai property leads from Cold Calling, portals, and referrals with an immutable Permanent Reference Number carried through Matching, Viewings, Form F / SPA, and 12-Stage Deal Close."
@@ -779,7 +779,7 @@ export default function CrmHubPage() {
               </button>
             </div>
             <p className="m-0 text-[12px] text-[var(--bw-muted)]">
-              Immediately flags this lead in <b>RED ALERT</b> with your Reason on the Dashboard for the Agent, Operations Manager (Haseeb / Rex), and Owner (Shabib Siraj).
+              Immediately flags this lead in <b>RED ALERT</b> with your Reason on the Dashboard for the Agent, Operations Manager (Haseeb), and Owner (Shabib Siraj).
             </p>
             <div className="flex gap-2">
               {(['Lost', 'Cancelled'] as const).map((m) => (

@@ -21,6 +21,7 @@ import {
   canPrintReceptionQr,
   canViewEmployeeRecords,
   isAllowedPathForRestrictedStaff,
+  isIndependentExecutiveUser,
   isRestrictedStaffUser,
 } from './swk-staff-access'
 
@@ -1067,6 +1068,19 @@ export function isRoutePinnableForUser(
   if (clean === '/command-center' || clean.startsWith('/command-center/')) return canAccessSwkAdminLogic(user) || canPrintReceptionQr(user)
   if (clean === '/hr/wps' || clean.startsWith('/hr/wps/')) return canViewEmployeeRecords(user) && canModule('hr', 'view')
 
+  // Independent profile excludes company operations (reception QR, field visits, warnings, withdrawals)
+  if (
+    isIndependentExecutiveUser(user) &&
+    (clean === '/reception-qr' ||
+      clean.startsWith('/reception-qr/') ||
+      clean === '/field-duty' ||
+      clean.startsWith('/field-duty/') ||
+      clean === '/my-warnings' ||
+      clean === '/withdrawals')
+  ) {
+    return false
+  }
+
   // Restricted staff allowlist check
   if (isRestrictedStaffUser(user) && !isAllowedPathForRestrictedStaff(clean)) return false
 
@@ -1130,6 +1144,9 @@ export function isAppKeyAllowedForUser(
 ): boolean {
   if (!user || user.party_id) return false
   if (isRestrictedStaffUser(user)) return RESTRICTED_APP_KEYS.has(key)
+  if (isIndependentExecutiveUser(user) && (key === 'field' || key === 'command' || key === 'admin' || key === 'finance' || key === 'expenses' || key === 'website')) {
+    return false
+  }
   if (key === 'shabib_corner') return canAccessShabibsCorner(user)
   if (key === 'master_log') return canAccessMasterLog(user)
   if (key === 'admin') return canAccessSwkAdminLogic(user) && canModule('admin', 'view')

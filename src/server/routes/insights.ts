@@ -89,18 +89,20 @@ export default async function (app: FastifyInstance) {
 
     const can_ = (mod: string) => can(user, mod, 'view')
     const roleLower = String(user.role_name || '').trim().toLowerCase()
-    const roleProfile: 'owner' | 'admin' | 'manager' | 'hr' | 'office_admin' | 'agent' =
+    const roleProfile: 'owner' | 'admin' | 'manager' | 'independent' | 'hr' | 'office_admin' | 'agent' =
       isOwnerSwkUser(user)
         ? 'owner'
         : isAdminSwkUser(user)
           ? 'admin'
           : roleLower === 'manager'
             ? 'manager'
-            : roleLower === 'hr'
-              ? 'hr'
-              : roleLower === 'office admin'
-                ? 'office_admin'
-                : 'agent'
+            : roleLower === 'independent'
+              ? 'independent'
+              : roleLower === 'hr'
+                ? 'hr'
+                : roleLower === 'office admin'
+                  ? 'office_admin'
+                  : 'agent'
     const data: any = {
       portal: false,
       role_profile: roleProfile,

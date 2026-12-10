@@ -26,7 +26,8 @@ const WEBSITE = 'https://www.swkpropertiesuae.com'
 const ACCESS_SUMMARY: Record<string, string[]> = {
   Owner: ['Full access to every SWK OS module', 'Final approver for deletions, withdrawals and admin decisions', 'Website inventory, hot offers & deploy'],
   Admin: ['Full access to every SWK OS module', 'Website inventory, hot offers & deploy', 'Operates under Owner supervision'],
-  Manager: ['CRM, sales, properties, leases, finance, HR, reports', 'Deletions need Owner approval', 'View-only administration'],
+  Manager: ['Sole Operations Manager (Mohammad Haseeb): manages all staff actions and reports directly to Owner', 'CRM, sales, properties, leases, finance, HR, attendance & reports', 'Deletions need Owner approval; view-only administration'],
+  Independent: ['All major brokerage & advisory modules: CRM, Deals Board, Properties, Mandates, Transactions, Leases, Documents, Compliance, Reports & AI', 'Independent profile outside company operations, HR, finance, and management supervision'],
   HR: ['HR & Payroll: employees, leave, attendance, payroll (with approvals)', 'Employee records', 'HR documents, tasks and HR reports'],
   'Office Admin': ['Reception & walk-in enquiries (create leads)', 'Company documents, calendar and tasks', 'Support tickets; own attendance & leave'],
   'Staff (Attendance & General)': ['Attendance check-in, own leave & daily reports', 'Company manual, Market Pulse and company calendar', 'Assigned deals only'],

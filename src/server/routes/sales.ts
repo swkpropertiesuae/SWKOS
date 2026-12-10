@@ -77,8 +77,8 @@ export default async function (app: FastifyInstance) {
     need(req, 'crm', 'create'); need(req, 'crm', 'edit')
     const id = idOf((req.params as any).id)
     const lead = getRecord(getDef('leads'), id, req.ctx, { children: false })
-    const isLeadership = req.user!.permissions === '*' || req.user!.role_name === 'Manager'
-    if (!isLeadership && lead.owner_id != null && Number(lead.owner_id) !== req.user!.id) {
+    const canConvertAny = req.user!.permissions === '*' || req.user!.role_name === 'Manager' || req.user!.role_name === 'Independent'
+    if (!canConvertAny && lead.owner_id != null && Number(lead.owner_id) !== req.user!.id) {
       throw forbidden('You can only convert leads assigned to you')
     }
     return tx(() => convertLead(id, req.ctx))

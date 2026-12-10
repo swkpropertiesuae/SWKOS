@@ -1,11 +1,39 @@
+import { AudioSession } from '@livekit/react-native';
 import type { MediaStreamTrack as RNMediaStreamTrack } from '@livekit/react-native-webrtc';
 import { MediaStream } from '@livekit/react-native-webrtc';
 import { ConnectionState, Room, RoomEvent, Track, type Participant } from 'livekit-client';
+import { PermissionsAndroid, Platform, type Permission } from 'react-native';
 
 import { setNativeSpeaker } from './native-ring';
 import type { CallMedia, CallMediaHandlers, CallPeer, CallRecord, LiveKitJoin } from './types';
 
 export const callsSupported = true;
+
+export class CallMediaError extends Error {
+  code: 'PERMISSION_DENIED' | 'LIVEKIT_CONNECT_FAILED';
+  constructor(code: 'PERMISSION_DENIED' | 'LIVEKIT_CONNECT_FAILED', message: string) {
+    super(message);
+    this.name = 'CallMediaError';
+    this.code = code;
+  }
+}
+
+async function ensureAndroidCallPermissions(video: boolean): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  const req: Permission[] = [PermissionsAndroid.PERMISSIONS.RECORD_AUDIO];
+  if (video) req.push(PermissionsAndroid.PERMISSIONS.CAMERA);
+  const results = await PermissionsAndroid.requestMultiple(req);
+  const micOk = results[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] === PermissionsAndroid.RESULTS.GRANTED;
+  const camOk = !video || results[PermissionsAndroid.PERMISSIONS.CAMERA] === PermissionsAndroid.RESULTS.GRANTED;
+  if (!micOk || !camOk) {
+    throw new CallMediaError(
+      'PERMISSION_DENIED',
+      video
+        ? 'Allow Camera and Microphone access in Android Settings to join video calls.'
+        : 'Allow Microphone access in Android Settings to join voice calls.',
+    );
+  }
+}
 
 // One stream URL per camera track, so re-renders don't recreate the video surface.
 const urlByTrack = new Map<string, string>();
@@ -23,25 +51,31 @@ const streamUrlOf = (p: Participant): string | null => {
 };
 
 /**
- * One member's side of a call through the self-hosted LiveKit server (SFU): each phone sends one
- * stream up and receives the others, so group size is not limited by the phone, and LiveKit's TURN
- * relay gets through strict Wi-Fi. The system call UI (native-ring) owns the audio session.
+ * One member's side of a real-time LiveKit call (SFU): each phone publishes one stream and
+ * subscribes to remote streams, with built-in TURN relay for strict office/mobile networks.
  */
 export function createCallMedia(call: CallRecord, lk: LiveKitJoin, meId: string, h: CallMediaHandlers): CallMedia {
   const room = new Room({ adaptiveStream: { pixelDensity: 'screen' }, dynacast: true });
   let stopped = false;
+  let audioSessionStarted = false;
+
+  const dropTrackUrl = (track?: { mediaStreamTrack?: { id?: string } }) => {
+    const id = track?.mediaStreamTrack?.id;
+    if (id) urlByTrack.delete(id);
+  };
 
   const report = () => {
     if (stopped) return;
     const peers: CallPeer[] = [...room.remoteParticipants.values()]
       .filter((p) => p.identity !== meId)
-      .map((p) => ({ peerId: p.sid, userId: p.identity, name: p.name || 'Guest', streamUrl: streamUrlOf(p), connected: true }));
+      .map((p) => ({ peerId: p.sid, userId: p.identity, name: p.name || 'Teammate', streamUrl: streamUrlOf(p), connected: true }));
     h.onPeers(peers);
     if (room.state === ConnectionState.Reconnecting || room.state === ConnectionState.SignalReconnecting) h.onState('reconnecting');
-    else if (room.state === ConnectionState.Connected && peers.length) h.onState('connected');
+    else if (room.state === ConnectionState.Connected && (peers.length > 0 || call.status === 'accepted')) h.onState('connected');
     else h.onState('connecting');
   };
   const reportLocal = () => {
+    if (stopped) return;
     const url = call.video ? streamUrlOf(room.localParticipant) : null;
     h.onLocalStream(url);
   };
@@ -51,7 +85,10 @@ export function createCallMedia(call: CallRecord, lk: LiveKitJoin, meId: string,
     .on(RoomEvent.ParticipantConnected, report)
     .on(RoomEvent.ParticipantDisconnected, report)
     .on(RoomEvent.TrackSubscribed, report)
-    .on(RoomEvent.TrackUnsubscribed, report)
+    .on(RoomEvent.TrackUnsubscribed, (track) => {
+      dropTrackUrl(track);
+      report();
+    })
     .on(RoomEvent.TrackMuted, () => {
       report();
       reportLocal();
@@ -61,25 +98,88 @@ export function createCallMedia(call: CallRecord, lk: LiveKitJoin, meId: string,
       reportLocal();
     })
     .on(RoomEvent.LocalTrackPublished, reportLocal)
+    .on(RoomEvent.LocalTrackUnpublished, (pub) => {
+      dropTrackUrl(pub.track);
+      reportLocal();
+    })
     .on(RoomEvent.Reconnecting, report)
     .on(RoomEvent.Reconnected, report)
     .on(RoomEvent.Disconnected, () => !stopped && h.onState('failed'));
 
+  const cleanupAudioSession = async () => {
+    if (audioSessionStarted) {
+      audioSessionStarted = false;
+      await AudioSession.stopAudioSession().catch(() => {});
+    }
+  };
+
   return {
     async start() {
+      if (stopped) return;
       h.onState('connecting');
-      await room.connect(lk.url, lk.token);
-      await room.localParticipant.setMicrophoneEnabled(true);
-      if (call.video) await room.localParticipant.setCameraEnabled(true, { facingMode: 'user' });
-      setNativeSpeaker(call.video); // video calls start on the loudspeaker, voice on the earpiece
+      // 1. Request Android runtime mic/camera permissions BEFORE connecting or enabling tracks
+      await ensureAndroidCallPermissions(call.video);
+      if (stopped) return;
+
+      // 2. On Android, start LiveKit AudioSession for reliable communication audio routing; iOS is owned by CallKit
+      if (Platform.OS === 'android') {
+        await AudioSession.startAudioSession().catch(() => {});
+        audioSessionStarted = true;
+      }
+
+      // 3. Connect to the LiveKit room (LiveKit Cloud or self-hosted SFU)
+      try {
+        await room.connect(lk.url, lk.token);
+      } catch (err) {
+        await cleanupAudioSession();
+        throw new CallMediaError(
+          'LIVEKIT_CONNECT_FAILED',
+          err instanceof Error && err.message ? err.message : 'Could not reach the LiveKit calling server.',
+        );
+      }
+      if (stopped) {
+        await room.disconnect().catch(() => {});
+        await cleanupAudioSession();
+        return;
+      }
+
+      // 4. Publish local audio (and video if video call)
+      try {
+        await room.localParticipant.setMicrophoneEnabled(true);
+        if (stopped) {
+          await room.disconnect().catch(() => {});
+          await cleanupAudioSession();
+          return;
+        }
+        if (call.video) await room.localParticipant.setCameraEnabled(true, { facingMode: 'user' });
+      } catch (err) {
+        await room.disconnect().catch(() => {});
+        await cleanupAudioSession();
+        const msg = err instanceof Error ? err.message : '';
+        const isPerm = /permission|denied|notallowed|blocked/i.test(msg);
+        throw new CallMediaError(
+          isPerm ? 'PERMISSION_DENIED' : 'LIVEKIT_CONNECT_FAILED',
+          isPerm
+            ? call.video
+              ? 'Allow Camera and Microphone access in Settings to join video calls.'
+              : 'Allow Microphone access in Settings to join voice calls.'
+            : msg || 'Could not start call audio.',
+        );
+      }
+      if (stopped) {
+        await room.disconnect().catch(() => {});
+        await cleanupAudioSession();
+        return;
+      }
+      setNativeSpeaker(call.video); // video calls start on loudspeaker, voice on earpiece
       reportLocal();
       report();
     },
     setMuted(muted) {
-      void room.localParticipant.setMicrophoneEnabled(!muted);
+      void room.localParticipant.setMicrophoneEnabled(!muted).catch(() => {});
     },
     setVideoOff(off) {
-      void room.localParticipant.setCameraEnabled(!off).then(reportLocal);
+      void room.localParticipant.setCameraEnabled(!off).then(reportLocal).catch(() => {});
     },
     setSpeaker(on) {
       setNativeSpeaker(on);
@@ -94,13 +194,8 @@ export function createCallMedia(call: CallRecord, lk: LiveKitJoin, meId: string,
       h.onPeers([]);
       h.onLocalStream(null);
       urlByTrack.clear();
-      try {
-        await room.localParticipant.setMicrophoneEnabled(false);
-        await room.localParticipant.setCameraEnabled(false);
-      } catch {
-        // Ignore if never connected
-      }
-      await room.disconnect();
+      await room.disconnect().catch(() => {});
+      await cleanupAudioSession();
     },
   };
 }

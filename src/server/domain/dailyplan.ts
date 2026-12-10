@@ -3,10 +3,10 @@ import { q } from '../db'
 import { notify } from '../notify'
 import { nowLocal, todayStr } from '../util'
 import { config } from '../config'
-import { CANONICAL_ELEVATED_EMAILS, canAccessFieldLiveMap } from '../../shared/swk-staff-access'
+import { CANONICAL_ELEVATED_EMAILS, canAccessFieldLiveMap, isExemptFromOperationalTracking, isIndependentExecutiveUser } from '../../shared/swk-staff-access'
 
 const trim = (s: unknown, n: number) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t }
-/** Owner (Shabib Siraj), Admin, and Operations Manager (Mohammad Haseeb) — aligned with CANONICAL_ELEVATED_EMAILS. */
+/** Owner (Shabib Siraj), Admin, and sole Operations Manager (Mohammad Haseeb) — aligned with CANONICAL_ELEVATED_EMAILS. */
 export function leadershipUserIds(): number[] {
   const emails = [...new Set([
     config.accounts.ownerEmail,
@@ -14,10 +14,10 @@ export function leadershipUserIds(): number[] {
     config.accounts.managerEmail,
     ...CANONICAL_ELEVATED_EMAILS,
   ].filter(Boolean).map(e => String(e).toLowerCase()))]
-  const rows = q.all<{ id: number }>(
-    `SELECT DISTINCT u.id FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE u.deleted_at IS NULL AND u.active = 1 AND u.party_id IS NULL AND (lower(u.email) IN (${emails.map(() => '?').join(',')}) OR r.name IN ('Owner','Admin','Manager'))`,
+  const rows = q.all<{ id: number; email?: string }>(
+    `SELECT DISTINCT u.id, u.email FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE u.deleted_at IS NULL AND u.active = 1 AND u.party_id IS NULL AND (lower(u.email) IN (${emails.map(() => '?').join(',')}) OR r.name IN ('Owner','Admin','Manager'))`,
     ...emails,
-  )
+  ).filter(r => !isIndependentExecutiveUser(r))
   return rows.map(r => r.id)
 }
 export const alertLeadership = (title: string, body: string, link: string, kind: string, dedupe?: string) => {
@@ -40,9 +40,10 @@ export function closingHHMM(day = todayStr()): string | null {
 const addMin = (hhmm: string, m: number) => { const [h, mm] = hhmm.split(':').map(Number), t = h * 60 + mm + m; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` }
 
 function missingToday(day: string) {
-  return q.all<any>(`SELECT e.id, e.name, e.user_id, e.emp_no FROM employees e WHERE e.status = 'Active' AND e.deleted_at IS NULL
+  return q.all<any>(`SELECT e.id, e.name, e.user_id, e.emp_no, e.email, e.designation FROM employees e WHERE e.status = 'Active' AND e.deleted_at IS NULL
     AND NOT EXISTS (SELECT 1 FROM leave_requests l WHERE l.employee_id = e.id AND l.status = 'Approved' AND l.from_date <= ? AND l.to_date >= ? AND l.deleted_at IS NULL)
     AND NOT EXISTS (SELECT 1 FROM daily_reports d WHERE d.employee_id = e.id AND d.report_date = ? AND d.deleted_at IS NULL AND d.status IN ('Submitted (Frozen)','Approved by Manager','Exemption Logged'))`, day, day, day)
+    .filter(e => !isExemptFromOperationalTracking(e))
 }
 /** Run every few minutes. 30 min before closing: remind staff. 30 min after closing: escalate to Owner + Manager, once per day. */
 export function dailyPlanSweep(now = nowLocal()) {
@@ -64,6 +65,8 @@ export function dailyPlanSweep(now = nowLocal()) {
   return out
 }
 export function reportSubmittedOrExempt(userId: number, day = todayStr()): boolean {
+  const u = q.get<any>(`SELECT id, email, name, designation FROM users WHERE id = ? AND deleted_at IS NULL LIMIT 1`, userId)
+  if (u && isExemptFromOperationalTracking(u)) return true
   return !!q.get(
     `SELECT 1 FROM daily_reports d LEFT JOIN employees e ON e.id = d.employee_id AND e.deleted_at IS NULL WHERE (d.user_id = ? OR e.user_id = ?) AND d.report_date = ? AND d.deleted_at IS NULL AND d.status IN ('Submitted (Frozen)','Approved by Manager','Exemption Logged')`,
     userId,
@@ -72,14 +75,15 @@ export function reportSubmittedOrExempt(userId: number, day = todayStr()): boole
   )
 }
 
-/** Live roster for Owner / Manager: where every active employee is right now. GPS coordinates require canAccessFieldLiveMap(user) and active duty window. */
+/** Live roster for Owner / Manager: where every operational staff member is right now. Independent profile (Rex) is excluded. GPS coordinates require canAccessFieldLiveMap(user) and active duty window. */
 export function liveRoster(
   day = todayStr(),
   user?: { email?: string | null; role_name?: string | null; role?: string | null } | null,
 ) {
   const canSeeGps = !!user && canAccessFieldLiveMap(user)
   const nowMin = nowLocal().slice(0, 16)
-  const emps = q.all<any>(`SELECT id, name, emp_no, user_id FROM employees WHERE status = 'Active' AND deleted_at IS NULL ORDER BY name`)
+  const emps = q.all<any>(`SELECT id, name, emp_no, user_id, email, designation FROM employees WHERE status = 'Active' AND deleted_at IS NULL ORDER BY name`)
+    .filter(e => !isIndependentExecutiveUser(e))
   const att = new Map(q.all<any>(`SELECT * FROM attendance_events WHERE work_date = ? AND deleted_at IS NULL ORDER BY id`, day).map(a => [a.employee_id, a]))
   const field = new Map(q.all<any>(`SELECT * FROM field_sessions WHERE duty_date = ? AND deleted_at IS NULL AND status IN ('Active (On Duty)','SOS Emergency Active') ORDER BY id`, day).map(f => [f.employee_id, f]))
   const leave = new Set(q.all<any>(`SELECT employee_id FROM leave_requests WHERE status = 'Approved' AND from_date <= ? AND to_date >= ? AND deleted_at IS NULL`, day, day).map(l => l.employee_id))

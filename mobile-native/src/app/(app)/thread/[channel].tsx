@@ -68,10 +68,10 @@ export default function Thread() {
   const live = useLiveConnected();
   // Live pings refresh instantly; the poll is only a safety net while live is up.
   const { data, error, reload, mutate } = useApi<ThreadResponse>(path, {
-    pollMs: live ? 15_000 : 3_000,
+    pollMs: live ? 8_000 : 2_500,
   });
   useLive((e) => {
-    if (e.channel === channel && e.event !== 'call') reload();
+    if ((!e.channel || e.channel === channel) && e.event !== 'call') reload();
   });
   const [text, setText] = useState('');
   const [pending, setPending] = useState<Outgoing[]>([]);
@@ -129,6 +129,7 @@ export default function Thread() {
     useCallback(() => {
       focused.current = true;
       setActiveThread(channel);
+      reload();
       return () => {
         focused.current = false;
         setActiveThread(null);
@@ -137,7 +138,7 @@ export default function Thread() {
           void api('/chat/state', { body: { channel, typing: false } }).catch(() => {});
         }
       };
-    }, [channel]),
+    }, [channel, reload]),
   );
   const newestIncoming = server.filter((m) => m.sender_id !== user?.id).at(-1)?.id;
   useEffect(() => {

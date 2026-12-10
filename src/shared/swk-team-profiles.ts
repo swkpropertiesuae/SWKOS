@@ -86,16 +86,16 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
   },
   {
     "slug": "mohammed-islam-rex",
-    "email": null,
+    "email": "rex@swk.properties",
     "name": "Mohammed Islam (Rex)",
-    "title": "Assistant Director · UK & Dubai Advisory",
+    "title": "Independent Advisor",
     "photo": "/img/team/mohammed-islam-2026.webp",
     "phone": "+447704302019",
     "phoneDisplay": "+44 7704 302019",
     "whatsappUrl": "https://wa.me/447704302019",
-    "bio": "Brings over a decade of international real estate experience across the United Kingdom and Dubai, with a proven track record in sales, investment advisory, and client relationships. With extensive market knowledge and a client-focused approach, he is committed to delivering trusted advice, personalised service, and exceptional results.",
+    "bio": "Independent senior real estate advisor bringing over a decade of international real estate experience, with a proven track record in sales, investment advisory, and private client relationships. With extensive market knowledge and a client-focused approach, he is committed to delivering trusted advice, personalised service, and exceptional results.",
     "deals": "165+ Verified Transactions",
-    "experience": "14+ Years (UK & Dubai)",
+    "experience": "14+ Years in Real Estate",
     "developers": [
       "Emaar",
       "Sobha Realty",
@@ -111,7 +111,7 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
       "Saadiyat Island"
     ],
     "specialties": [
-      "UK & Overseas Investor Structuring",
+      "Private Client Structuring",
       "Family Office Advisory",
       "Branded & Waterfront Masterplans"
     ],

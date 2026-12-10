@@ -22,6 +22,7 @@ import {
   canAccessShabibsCorner,
   canAccessSwkAdminLogic,
   isAdminSwkUser,
+  isIndependentExecutiveUser,
   isOfficeAdminMeenakshi,
   isOwnerSwkUser,
   isRestrictedStaffUser,
@@ -793,8 +794,9 @@ export default async function (app: FastifyInstance) {
           },
         }
 
-    // Live Office Attendance Today
-    const employees = q.all<any>(`SELECT id, name, designation FROM employees WHERE deleted_at IS NULL AND COALESCE(status, 'Active') = 'Active' ORDER BY name`)
+    // Live Office Attendance Today (operational staff only; Independent profile Rex is excluded)
+    const employees = q.all<any>(`SELECT id, emp_no, name, email, designation FROM employees WHERE deleted_at IS NULL AND COALESCE(status, 'Active') = 'Active' ORDER BY name`)
+      .filter(e => !isIndependentExecutiveUser(e))
     const attToday = q.all<any>(`SELECT employee_id, status, check_in, check_out, checkin_mode FROM attendance WHERE deleted_at IS NULL AND att_date = ?`, today)
     const attMap = new Map(attToday.map(a => [a.employee_id, a]))
     const attendanceBoard = employees.map(e => {

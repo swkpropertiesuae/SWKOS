@@ -409,7 +409,13 @@ export function UiCustomizationProvider({ children }: { children: ReactNode }) {
     loc.pathname === '/swk/reception-qr' ||
     loc.pathname.startsWith('/swk/reception-qr/') ||
     loc.pathname === '/qr-reception' ||
-    loc.pathname.startsWith('/qr-reception/')
+    loc.pathname.startsWith('/qr-reception/') ||
+    loc.pathname === '/get-app' ||
+    loc.pathname.startsWith('/get-app/') ||
+    loc.pathname === '/download-app' ||
+    loc.pathname.startsWith('/download-app/') ||
+    loc.pathname === '/app' ||
+    loc.pathname.startsWith('/app/')
   const isPrintRouteRef = useRef(isPrintRoute)
   isPrintRouteRef.current = isPrintRoute
 

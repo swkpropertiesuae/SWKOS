@@ -41,6 +41,7 @@ export default function CallScreen() {
   const [now, setNow] = useState(() => Date.now());
   const engine = useRef<CallMedia | null>(null);
   const closing = useRef(false);
+  const backTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rang = useRef(false); // status polls re-run effects; ring and auto-answer only once
 
   const isCaller = !!call && call.callerId === user?.id;
@@ -88,7 +89,10 @@ export default function CallScreen() {
       if (!livekit) {
         if (closing.current) return;
         closing.current = true;
-        Alert.alert('Calls are not set up', 'The call server is not configured yet. Ask your admin to finish the LiveKit setup.');
+        Alert.alert(
+          'LiveKit calling not connected',
+          'LiveKit credentials are not configured yet. Ask an Owner, Manager, or Office Admin to connect LiveKit in SWK Web OS → Integrations → LiveKit.',
+        );
         void act('end');
         if (router.canGoBack()) router.back();
         else router.replace('/');
@@ -111,10 +115,11 @@ export default function CallScreen() {
         void nativeFailed(c.id);
         engine.current = null;
         void m.stop().catch(() => {});
-        const msg = err instanceof Error ? err.message : String(err ?? '');
-        const isPerm = /permission|denied|notallowed|notfound|microphone|camera|device/i.test(msg);
+        const code = (err as { code?: string } | null)?.code;
+        const msg = err instanceof Error && err.message ? err.message : String(err ?? '');
+        const isPerm = code === 'PERMISSION_DENIED' || /permission|denied|notallowed|notfound|microphone|camera|device/i.test(msg);
         if (isPerm) {
-          Alert.alert(c.video ? 'Camera or microphone blocked' : 'Microphone blocked', 'Allow access in Settings to make calls.');
+          Alert.alert(c.video ? 'Camera or microphone needed' : 'Microphone needed', msg || 'Allow access in Settings to make calls.');
         } else {
           Alert.alert('Could not connect call', msg || 'Check your internet connection or LiveKit server settings.');
         }
@@ -136,7 +141,7 @@ export default function CallScreen() {
       engine.current = null;
       if (!closing.current) {
         closing.current = true;
-        setTimeout(() => (router.canGoBack() ? router.back() : router.replace('/')), 1_400);
+        backTimer.current = setTimeout(() => (router.canGoBack() ? router.back() : router.replace('/')), 1_400);
       }
       return;
     }
@@ -159,6 +164,7 @@ export default function CallScreen() {
   // Leaving the screen any other way hangs up.
   useEffect(
     () => () => {
+      if (backTimer.current) clearTimeout(backTimer.current);
       ringtone.stop();
       if (engine.current) {
         void engine.current.stop();

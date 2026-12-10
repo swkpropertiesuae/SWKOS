@@ -17,7 +17,8 @@ import {
   Volume2,
   X,
 } from 'lucide-react'
-import { get, post } from '../lib/api'
+import { canPrintReceptionQr, isOfficeAdminUser } from '@shared/swk-staff-access'
+import { get, patch, post } from '../lib/api'
 import { subscribeChat } from '../lib/chatLive'
 import {
   isTerminalCall,
@@ -162,6 +163,12 @@ export function LiveKitCallOverlay() {
   const [localVideoTrack, setLocalVideoTrack] = useState<Track | null>(null)
   const [peers, setPeers] = useState<ParticipantTile[]>([])
   const [nowMs, setNowMs] = useState(() => Date.now())
+  const [lkQuickOpen, setLkQuickOpen] = useState(false)
+  const [lkUrl, setLkUrl] = useState('')
+  const [lkKey, setLkKey] = useState('')
+  const [lkSecret, setLkSecret] = useState('')
+  const [lkBusy, setLkBusy] = useState(false)
+  const [lkFeedback, setLkFeedback] = useState<{ ok: boolean; text: string } | null>(null)
 
   const roomRef = useRef<Room | null>(null)
   const audioHostRef = useRef<HTMLDivElement | null>(null)
@@ -646,6 +653,33 @@ export function LiveKitCallOverlay() {
   })()
 
   const canManageIntegrations = can('admin', 'edit')
+  const canConfigureLiveKit = canManageIntegrations || canPrintReceptionQr(me) || isOfficeAdminUser(me)
+
+  const saveAndTestLiveKit = async () => {
+    setLkBusy(true)
+    setLkFeedback(null)
+    try {
+      await patch('/api/v1/settings/livekit', {
+        url: lkUrl.trim(),
+        apiKey: lkKey.trim(),
+        apiSecret: lkSecret.trim(),
+      })
+      const testRes = await post<{ ok?: boolean; error?: string; latencyMs?: number }>('/api/v1/settings/livekit', {})
+      if (testRes?.ok) {
+        setLkFeedback({
+          ok: true,
+          text: `LiveKit connected${typeof testRes.latencyMs === 'number' ? ` (${testRes.latencyMs}ms)` : ''}. Calls are now live across Web, iOS & Android.`,
+        })
+        toast.ok('LiveKit connected — voice & video calls are live')
+      } else {
+        setLkFeedback({ ok: false, text: testRes?.error || 'Saved, but connection handshake failed.' })
+      }
+    } catch (err: any) {
+      setLkFeedback({ ok: false, text: err?.message || 'Could not save LiveKit settings' })
+    } finally {
+      setLkBusy(false)
+    }
+  }
 
   return createPortal(
     <>
@@ -673,30 +707,94 @@ export function LiveKitCallOverlay() {
               <button
                 type="button"
                 aria-label="Close"
-                onClick={() => setUnconfiguredNotice(null)}
+                onClick={() => {
+                  setUnconfiguredNotice(null)
+                  setLkQuickOpen(false)
+                  setLkFeedback(null)
+                }}
                 className="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-[var(--bw-soft)] text-[var(--bw-ink)] cursor-pointer"
               >
                 <X size={15} />
               </button>
             </div>
+
+            {canConfigureLiveKit && lkQuickOpen && (
+              <div className="mt-3.5 space-y-2.5 rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3">
+                <input
+                  type="text"
+                  value={lkUrl}
+                  onChange={e => setLkUrl(e.target.value)}
+                  placeholder="LiveKit Server URL (wss://your-project.livekit.cloud)"
+                  className="input w-full text-xs"
+                />
+                <input
+                  type="text"
+                  value={lkKey}
+                  onChange={e => setLkKey(e.target.value)}
+                  placeholder="LiveKit API Key (API…)"
+                  className="input w-full text-xs"
+                />
+                <input
+                  type="password"
+                  value={lkSecret}
+                  onChange={e => setLkSecret(e.target.value)}
+                  placeholder="LiveKit API Secret"
+                  className="input w-full text-xs"
+                />
+                {lkFeedback && (
+                  <div
+                    className={`rounded-lg px-2.5 py-2 text-xs font-medium ${
+                      lkFeedback.ok
+                        ? 'bg-[#ecfdf5] text-[#166534] border border-[#bbf7d0]'
+                        : 'bg-[#fff1f2] text-[#9f1239] border border-[#fecdd3]'
+                    }`}
+                  >
+                    {lkFeedback.text}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={lkBusy || !lkUrl.trim() || !lkKey.trim() || !lkSecret.trim()}
+                  onClick={() => void saveAndTestLiveKit()}
+                  className="btn green sm w-full"
+                >
+                  {lkBusy ? 'Connecting & testing…' : 'Save & Test LiveKit Connection'}
+                </button>
+              </div>
+            )}
+
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 className="btn outline sm"
-                onClick={() => setUnconfiguredNotice(null)}
+                onClick={() => {
+                  setUnconfiguredNotice(null)
+                  setLkQuickOpen(false)
+                  setLkFeedback(null)
+                }}
               >
                 Close
               </button>
+              {canConfigureLiveKit && !lkQuickOpen && (
+                <button
+                  type="button"
+                  className="btn outline sm"
+                  onClick={() => setLkQuickOpen(true)}
+                >
+                  <Settings size={14} /> Quick Connect Here
+                </button>
+              )}
               {canManageIntegrations && (
                 <button
                   type="button"
                   className="btn green sm"
                   onClick={() => {
                     setUnconfiguredNotice(null)
+                    setLkQuickOpen(false)
                     nav('/admin/integrations?open=livekit')
                   }}
                 >
-                  <Settings size={14} /> Configure LiveKit
+                  <Settings size={14} /> Open Integrations
                 </button>
               )}
             </div>

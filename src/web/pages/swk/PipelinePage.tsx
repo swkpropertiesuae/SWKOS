@@ -82,7 +82,7 @@ const PHASES: { key: string; label: string; codes: string[] }[] = [
 
 const DEAL_DESK_STEPS = [
   { num: '01', title: 'Agent Opens Deal', desc: 'Permanent Ref # from CRM / Cold Call', to: '/e/jobs?new=1' },
-  { num: '02', title: 'Ops Check (Haseeb / Rex)', desc: 'Verify Form A/B, KYC & terms', to: '/e/universal_approvals' },
+  { num: '02', title: 'Ops Check (Haseeb)', desc: 'Verify Form A/B, KYC & terms', to: '/e/universal_approvals' },
   { num: '03', title: 'Form F / SPA & Vault', desc: 'Signed contract + 13-doc KYC vault', to: '/client-vault' },
   { num: '04', title: 'NOC · Bank · DLD / Ejari', desc: 'Mortgage Desk, Dev NOC & Trustee', to: '/mortgage-desk' },
   { num: '05', title: 'Commission & Owner Brief', desc: '50/50 split & Shabib Siraj live view', to: '/commissions' },
@@ -202,7 +202,7 @@ export default function PipelinePage() {
   return (
     <div className="space-y-5 pb-10">
       <PageHeader
-        eyebrow="Corporate Real Estate Pipeline · Agent → Operations Manager (Haseeb / Rex) → Developer / DLD / Bank → Owner Intelligence"
+        eyebrow="Corporate Real Estate Pipeline · Agent → Operations Manager (Haseeb) → Developer / DLD / Bank → Owner Intelligence"
         title="12-Stage Deals"
         accent="Board & Deal Desk"
         subtitle={DEPTS.find((d) => d.key === dept)?.hint || 'Track every Off-Plan, Secondary, and Leasing transaction from Inventory to Commission Split.'}
@@ -251,7 +251,7 @@ export default function PipelinePage() {
             <span>Guided Real Estate Deal Desk · Where is the deal → Who acts next → One button</span>
           </div>
           <span className="text-[11px] text-[#9ec5e6] font-semibold">
-            Agent → Haseeb / Rex (Ops) → DLD / Developer / Bank → Shabib Siraj (Owner)
+            Agent → Haseeb (Ops) → DLD / Developer / Bank → Shabib Siraj (Owner)
           </span>
         </div>
         <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">

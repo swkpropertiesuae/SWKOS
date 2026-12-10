@@ -4,6 +4,7 @@ export type UserRole =
   | 'OWNER'
   | 'TEAM_MANAGER'
   | 'OPERATIONS_MANAGER'
+  | 'INDEPENDENT'
   | 'OFFICE_ADMIN'
   | 'ADVISOR'
   | 'COORDINATOR'
@@ -24,11 +25,13 @@ export interface SessionUser {
   portraitUrl: string | null;
   initials: string;
   isOwner: boolean;
+  isIndependent?: boolean;
 }
 
 export interface Capabilities {
   pipelineScope: 'ALL' | 'TEAM' | 'OWN' | 'NONE';
   canViewFieldGpsAll?: boolean;
+  isIndependent?: boolean;
   [k: string]: unknown;
 }
 
@@ -79,6 +82,7 @@ export interface TeamMemberSummary {
   criticalCount: number;
   doneCount: number;
   checkedInToday: boolean;
+  isIndependent?: boolean;
 }
 
 export interface NotificationItem {

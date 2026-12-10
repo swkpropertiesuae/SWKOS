@@ -5,8 +5,9 @@ import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notificat
 import { Platform } from 'react-native';
 
 import { api } from './api';
-import { CALL_ANSWER, CALL_CATEGORY, CALL_DECLINE, CHAT_CATEGORY, CHAT_READ, CHAT_REPLY } from './chat-notify';
-import type { NotificationItem } from './types';
+import { CHANNELS, dmChannel } from './channels';
+import { CALL_ANSWER, CALL_CATEGORY, CALL_DECLINE, CHAT_CATEGORY, CHAT_READ, CHAT_REPLY, isActiveThread } from './chat-notify';
+import type { ChannelSummary, NotificationItem } from './types';
 
 export type NativeChannelId =
   | 'urgent-alerts'
@@ -61,7 +62,7 @@ export const NOTIFICATION_CHANNELS: readonly {
     // Android channel importance is fixed once created, so heads-up chat needs its own channel.
     id: 'chat',
     name: 'Messages',
-    description: 'Inside chat messages, shown as heads-up banners with Reply',
+    description: 'SWK Inside chat messages, shown as heads-up banners with Reply',
     importance: AndroidImportance.HIGH,
     lightColor: '#144272',
     vibrationPattern: [0, 140, 80, 140],
@@ -77,7 +78,7 @@ export const NOTIFICATION_CHANNELS: readonly {
   {
     id: 'attendance',
     name: 'Office Check-In & Daily Close',
-    description: 'SWK_Properties Wi-Fi geofence arrivals and EOD report reminders',
+    description: 'Al Saqr HQ Office Wi-Fi arrivals and EOD report reminders',
     importance: AndroidImportance.HIGH,
     lightColor: '#061428',
     vibrationPattern: [0, 140],
@@ -86,12 +87,13 @@ export const NOTIFICATION_CHANNELS: readonly {
 
 let registeredExpoToken: string | null = null;
 const seenNotificationIds = new Set<string>();
+const seenChatMessageByChannel = new Map<string, string>();
 let initialSyncDone = false;
 
 /** Maps SWK web OS hrefs (/decisions, /pipeline, /chat, /e/tasks, etc.) to native Expo Router paths. */
 export function mapWebHrefToNativeRoute(
   href: string | undefined | null,
-  opts?: { isOwner?: boolean },
+  opts?: { isOwner?: boolean; currentUserId?: string },
 ): string {
   const clean = String(href || '').trim();
   if (!clean) return '/notifications';
@@ -100,7 +102,19 @@ export function mapWebHrefToNativeRoute(
   }
   if (clean.startsWith('/check-in') || clean.startsWith('/os/qr-scanner') || clean.startsWith('/reception-qr')) return '/check-in';
   if (clean.startsWith('/day-close')) return '/day-close';
-  if (clean.startsWith('/os/inside') || clean.startsWith('/inbox') || clean.startsWith('/chat')) return '/inbox';
+  if (clean.startsWith('/os/inside') || clean.startsWith('/inbox') || clean.startsWith('/chat')) {
+    const queryIdx = clean.indexOf('?');
+    if (queryIdx >= 0) {
+      const params = new URLSearchParams(clean.slice(queryIdx + 1));
+      const tab = params.get('tab');
+      if (tab) return `/thread/${encodeURIComponent(tab)}`;
+      const dm = params.get('dm');
+      if (dm && opts?.currentUserId && dm !== opts.currentUserId) {
+        return `/thread/${encodeURIComponent(dmChannel(opts.currentUserId, dm))}`;
+      }
+    }
+    return '/inbox';
+  }
   if (clean.startsWith('/os/coordinator') || clean.startsWith('/os/pipeline') || clean.startsWith('/pipeline') || clean.startsWith('/e/jobs') || clean.startsWith('/e/leads')) return '/pipeline';
   if (clean.startsWith('/os/digital-cards') || clean.startsWith('/digital-card')) return '/digital-card';
   if (clean.startsWith('/os/calculator') || clean.startsWith('/calculator')) return '/calculator';
@@ -174,7 +188,7 @@ export async function setupNativeNotificationChannelsAndCategories(): Promise<vo
     Notifications.setNotificationCategoryAsync('swk_attendance_action', [
       {
         identifier: 'OPEN_CHECKIN',
-        buttonTitle: 'Scan Office QR',
+        buttonTitle: 'Open Office Check-In',
         options: { opensAppToForeground: true },
       },
     ]).catch(() => {}),
@@ -246,42 +260,94 @@ export async function registerDeviceForPushNotifications(): Promise<{
 }
 
 export async function unregisterDevicePushToken(): Promise<void> {
+  seenNotificationIds.clear();
+  seenChatMessageByChannel.clear();
+  initialSyncDone = false;
   if (Platform.OS !== 'web') {
     await Notifications.setBadgeCountAsync(0).catch(() => {});
   }
   if (!registeredExpoToken) return;
   const tok = registeredExpoToken;
   registeredExpoToken = null;
-  seenNotificationIds.clear();
-  initialSyncDone = false;
   await api('/notifications/device-token', {
     method: 'DELETE',
     body: { token: tok },
   }).catch(() => {});
 }
 
+function channelDisplayTitle(channel: string, senderName: string): string {
+  if (channel.startsWith('dm:')) return senderName;
+  const found = CHANNELS.find((c) => c.id === channel.toLowerCase());
+  return found ? found.label : channel;
+}
+
 /**
- * Syncs unread notifications from SWK OS, updates the native app icon badge count,
- * and fires an immediate native banner (with sound) whenever a brand-new alert arrives!
+ * Syncs unread notifications & live SWK Inside chat summaries, updates the native app icon badge count,
+ * and fires an immediate native heads-up banner (with sound + inline Reply on chat messages)
+ * whenever a brand-new message or alert arrives.
  */
-export async function syncLiveNotificationsAndBadge(): Promise<number> {
+export async function syncLiveNotificationsAndBadge(currentUserId?: string): Promise<number> {
   if (Platform.OS === 'web') return 0;
   try {
     const [res, chat] = await Promise.all([
       api<{ notifications: NotificationItem[] }>('/notifications'),
-      api<{ totalUnread?: number }>('/chat?summary=1').catch(() => ({ totalUnread: 0 })),
+      api<{ totalUnread?: number; channels?: Record<string, ChannelSummary> }>('/chat?summary=1').catch(() => ({
+        totalUnread: 0,
+        channels: {} as Record<string, ChannelSummary>,
+      })),
     ]);
     const items = res.notifications ?? [];
     const unread = items.filter((n) => !n.is_read);
+    const chatChannels = chat.channels ?? {};
+    const totalBadge = unread.length + (chat.totalUnread ?? 0);
     // App icon badge = unread alerts + unread chat messages (muted chats excluded server-side).
-    await Notifications.setBadgeCountAsync(unread.length + (chat.totalUnread ?? 0)).catch(() => {});
+    await Notifications.setBadgeCountAsync(totalBadge).catch(() => {});
 
     if (!initialSyncDone) {
       for (const n of items) seenNotificationIds.add(n.id);
+      for (const [ch, info] of Object.entries(chatChannels)) {
+        if (info?.id) seenChatMessageByChannel.set(ch, info.id);
+      }
       initialSyncDone = true;
       return unread.length;
     }
 
+    // 1. Instant native heads-up chat push banners for every brand-new unmuted Inside message
+    for (const [ch, info] of Object.entries(chatChannels)) {
+      if (!info?.id) continue;
+      const prevId = seenChatMessageByChannel.get(ch);
+      if (prevId === info.id) continue;
+      seenChatMessageByChannel.set(ch, info.id);
+
+      if (info.muted) continue;
+      if (currentUserId && info.sender_id === currentUserId) continue;
+      if (isActiveThread(ch)) continue;
+
+      const isDm = ch.startsWith('dm:');
+      const title = channelDisplayTitle(ch, info.sender_name);
+      const preview = info.body || '📎 Attachment';
+      const body = isDm ? preview : `${info.sender_name.split(' ')[0]}: ${preview}`;
+      const urgent = info.message_kind === 'ALERT' || info.message_kind === 'SOS';
+      const channelId: NativeChannelId = urgent ? 'urgent-alerts' : 'chat';
+
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title,
+          body,
+          sound: 'default',
+          badge: totalBadge,
+          categoryIdentifier: CHAT_CATEGORY,
+          data: {
+            url: `/thread/${encodeURIComponent(ch)}`,
+            channel: ch,
+            messageId: info.id,
+          },
+        },
+        trigger: Platform.OS === 'android' ? { channelId } : null,
+      }).catch(() => {});
+    }
+
+    // 2. Instant native banners for newly created OS alerts
     for (const n of unread) {
       if (seenNotificationIds.has(n.id)) continue;
       seenNotificationIds.add(n.id);
@@ -292,17 +358,14 @@ export async function syncLiveNotificationsAndBadge(): Promise<number> {
           title: n.title,
           body: n.body || 'Tap to view inside SWK OS',
           sound: 'default',
-          badge: unread.length,
+          badge: totalBadge,
           categoryIdentifier: 'swk_deal_action',
           data: {
-            url: mapWebHrefToNativeRoute(n.href),
+            url: mapWebHrefToNativeRoute(n.href, { currentUserId }),
             notificationId: n.id,
           },
         },
-        trigger:
-          Platform.OS === 'android'
-            ? { channelId }
-            : null,
+        trigger: Platform.OS === 'android' ? { channelId } : null,
       }).catch(() => {});
     }
     return unread.length;
@@ -324,10 +387,7 @@ export async function sendInstantTestNotification(): Promise<void> {
       categoryIdentifier: 'swk_deal_action',
       data: { url: '/notifications' },
     },
-    trigger:
-      Platform.OS === 'android'
-        ? { channelId: 'urgent-alerts' }
-        : null,
+    trigger: Platform.OS === 'android' ? { channelId: 'urgent-alerts' } : null,
   });
   await api('/notifications/device-token', { body: { action: 'send_test' } }).catch(() => {});
 }

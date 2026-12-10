@@ -3,7 +3,9 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
+import { AppUpdateBanner } from '@/components/app-update-banner';
 import { Icon, type IconName } from '@/components/icon';
+import { QuickInsideHome } from '@/components/quick-inside-home';
 import { TaskRow } from '@/components/task-row';
 import {
   Avatar,
@@ -63,6 +65,7 @@ export default function Home() {
 
   const unread = data?.criticalAlerts.filter((n) => !n.is_read).length ?? 0;
   const checkedIn = !!data?.teamTaskSummary.find((m) => m.userId === user?.id)?.checkedInToday;
+  const independent = user?.role === 'INDEPENDENT' || !!user?.isIndependent;
   const pending = data?.kpis.pendingApprovalsCount ?? 0;
   const suggestions: Suggestion[] = owner
     ? [
@@ -75,18 +78,27 @@ export default function Home() {
         { icon: 'card', label: 'My card', onPress: () => router.push('/digital-card') },
         { icon: 'bolt', label: 'Utilities', onPress: () => router.push('/utilities') },
       ]
-    : [
-        checkedIn
-          ? { icon: 'clock', label: 'Close day', onPress: () => router.push('/day-close') }
-          : { icon: 'qr', label: 'Check in', onPress: () => router.push('/check-in') },
-        { icon: 'personAdd', label: 'Enquiry', onPress: () => router.push('/new-lead') },
-        { icon: 'plus', label: 'Task', onPress: () => router.push('/new-task') },
-        { icon: 'pin', label: 'Field duty', onPress: () => router.push('/field-duty') },
-        { icon: 'calculator', label: 'Calculator', onPress: () => router.push('/calculator') },
-        { icon: 'doc', label: 'Letters', onPress: () => router.push('/letters') },
-        { icon: 'card', label: 'My card', onPress: () => router.push('/digital-card') },
-        { icon: 'bolt', label: 'Utilities', onPress: () => router.push('/utilities') },
-      ];
+    : independent
+      ? [
+          { icon: 'pipeline', label: 'Pipeline', onPress: () => router.navigate('/pipeline') },
+          { icon: 'personAdd', label: 'Enquiry', onPress: () => router.push('/new-lead') },
+          { icon: 'plus', label: 'Task', onPress: () => router.push('/new-task') },
+          { icon: 'calculator', label: 'Calculator', onPress: () => router.push('/calculator') },
+          { icon: 'card', label: 'My card', onPress: () => router.push('/digital-card') },
+          { icon: 'bolt', label: 'Utilities', onPress: () => router.push('/utilities') },
+        ]
+      : [
+          checkedIn
+            ? { icon: 'clock', label: 'Close day', onPress: () => router.push('/day-close') }
+            : { icon: 'qr', label: 'Check in', onPress: () => router.push('/check-in') },
+          { icon: 'personAdd', label: 'Enquiry', onPress: () => router.push('/new-lead') },
+          { icon: 'plus', label: 'Task', onPress: () => router.push('/new-task') },
+          { icon: 'pin', label: 'Field duty', onPress: () => router.push('/field-duty') },
+          { icon: 'calculator', label: 'Calculator', onPress: () => router.push('/calculator') },
+          { icon: 'doc', label: 'Letters', onPress: () => router.push('/letters') },
+          { icon: 'card', label: 'My card', onPress: () => router.push('/digital-card') },
+          { icon: 'bolt', label: 'Utilities', onPress: () => router.push('/utilities') },
+        ];
 
   return (
     <ScrollView
@@ -123,6 +135,7 @@ export default function Home() {
       />
       <View style={{ paddingHorizontal: space.xl, paddingBottom: space.xxl + space.lg }}>
         {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
+        <AppUpdateBanner />
         <SearchBar />
         <Suggestions items={suggestions} />
         {loading && !data ? (
@@ -201,6 +214,8 @@ function OwnerHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTa
 
       <Alerts data={data} onMarkRead={onMarkRead} />
 
+      <QuickInsideHome team={data.teamTaskSummary} />
+
       {k.pendingApprovalsCount > 0 || critical.length > 0 || k.activeFieldVisitsCount > 0 ? (
         <>
           <SectionHeader title="Needs you now" />
@@ -268,7 +283,7 @@ function OwnerHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTa
 
       <SectionHeader title="Team pulse" action="All" onAction={() => router.navigate('/team')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md, paddingRight: space.xl }} style={{ marginHorizontal: -space.xl, paddingLeft: space.xl }}>
-        {data.teamTaskSummary.map((m) => (
+        {data.teamTaskSummary.filter((m) => !m.isIndependent).map((m) => (
           <Card key={m.userId} style={{ width: 128, alignItems: 'center' }} onPress={() => router.push({ pathname: '/staff/[id]', params: { id: m.userId } })}>
             <Avatar name={m.name} initials={m.initials} url={m.avatarUrl} size={52} online={m.checkedInToday} />
             <Txt variant="bodyStrong" numberOfLines={1} style={{ marginTop: space.sm }}>
@@ -300,6 +315,7 @@ function OwnerHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTa
 function StaffHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTask: (t: Task) => void; onMarkRead: (id?: string) => void }) {
   const t = useTheme();
   const { user } = useAuth();
+  const independent = user?.role === 'INDEPENDENT' || !!user?.isIndependent;
   const me = data.teamTaskSummary.find((m) => m.userId === user?.id);
   const todays = data.myTasks.filter((x) => !!x.due_date && x.due_date <= data.todayDubai);
   const done = todays.filter((x) => x.status === 'Done').length;
@@ -307,12 +323,12 @@ function StaffHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTa
   return (
     <View>
       <Hero
-        eyebrow="Today"
+        eyebrow={independent ? 'Independent Advisory' : 'Today'}
         value={`${done}/${todays.length || 0} done`}
         caption={todays.length ? `${todays.length - done} task${todays.length - done === 1 ? '' : 's'} left for today` : 'No tasks due today'}
         chips={[
-          ['My deals', String(data.kpis.activeCasesCount)],
-          ['My leads', String(data.kpis.totalLeadsCount)],
+          [independent ? 'Active deals' : 'My deals', String(data.kpis.activeCasesCount)],
+          [independent ? 'Leads' : 'My leads', String(data.kpis.totalLeadsCount)],
           ['3M EIBOR', `${Number(data.kpis.eibor3m).toFixed(2)}%`],
         ]}
       />
@@ -324,18 +340,22 @@ function StaffHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTa
 
       <Alerts data={data} onMarkRead={onMarkRead} />
 
-      <Card style={{ marginTop: space.lg }}>
-        <Row style={{ flexWrap: 'wrap', rowGap: space.sm }}>
-          <IconBubble name={me?.checkedInToday ? 'checkCircle' : 'qr'} color={me?.checkedInToday ? t.success : t.accent} />
-          <View style={{ flex: 1, minWidth: 140 }}>
-            <Txt variant="bodyStrong">{me?.checkedInToday ? 'Checked in at the office' : 'Not checked in yet'}</Txt>
-            <Txt variant="caption" tone="muted">
-              {me?.checkedInToday ? 'Submit your daily close before you leave.' : 'Scan the reception QR to start your day.'}
-            </Txt>
-          </View>
-          <Button small title={me?.checkedInToday ? 'Close day' : 'Check in'} kind={me?.checkedInToday ? 'secondary' : 'primary'} onPress={() => router.push(me?.checkedInToday ? '/day-close' : '/check-in')} />
-        </Row>
-      </Card>
+      {!independent ? (
+        <Card style={{ marginTop: space.lg }}>
+          <Row style={{ flexWrap: 'wrap', rowGap: space.sm }}>
+            <IconBubble name={me?.checkedInToday ? 'checkCircle' : 'qr'} color={me?.checkedInToday ? t.success : t.accent} />
+            <View style={{ flex: 1, minWidth: 140 }}>
+              <Txt variant="bodyStrong">{me?.checkedInToday ? 'Checked in at the office' : 'Not checked in yet'}</Txt>
+              <Txt variant="caption" tone="muted">
+                {me?.checkedInToday ? 'Submit your daily close before you leave.' : 'Tap to check in on Office Wi-Fi or scan Reception QR.'}
+              </Txt>
+            </View>
+            <Button small title={me?.checkedInToday ? 'Close day' : 'Check in'} kind={me?.checkedInToday ? 'secondary' : 'primary'} onPress={() => router.push(me?.checkedInToday ? '/day-close' : '/check-in')} />
+          </Row>
+        </Card>
+      ) : null}
+
+      <QuickInsideHome team={data.teamTaskSummary} />
 
       <MyTasks data={data} onTask={onTask} />
 

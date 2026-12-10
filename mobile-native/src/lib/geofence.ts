@@ -1,13 +1,14 @@
 import * as Location from 'expo-location';
+import * as Network from 'expo-network';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
-import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 
-import { distanceMeters } from './geo';
+import { distanceMeters, isOfficeWifiLanIp } from './geo';
 import { useApi } from './use-api';
 
-export { distanceMeters };
+export { distanceMeters, isOfficeWifiLanIp };
 
 export const GEOFENCE_TASK = 'swk-office-geofence';
 
@@ -25,6 +26,9 @@ export interface OfficeBranch {
 export interface AttendanceToday {
   todayDubai: string;
   branch: OfficeBranch | null;
+  onOfficeWifiIp?: boolean;
+  officeLanCidr?: string;
+  officeWifiSsid?: string;
   events: { event_kind: 'CHECK_IN' | 'CHECK_OUT' | string; dubai_time_str: string; created_at: string }[];
 }
 
@@ -37,7 +41,7 @@ if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(GEOFENCE_TASK)) {
       content: entered
         ? {
             title: 'Arrived at SWK Properties HQ (Al Saqr Tower)',
-            body: 'Connect to SWK_Properties Wi-Fi and tap to scan Reception QR or show your Staff Badge.',
+            body: 'Connect to the Office Wi-Fi and tap to check in instantly.',
             sound: 'default',
             categoryIdentifier: 'swk_attendance_action',
             data: { url: '/check-in' },
@@ -54,7 +58,7 @@ if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(GEOFENCE_TASK)) {
   });
 }
 
-/** Opt-in arrival / leaving reminders. Needs "Always" location; the server still enforces the real geofence. */
+/** Opt-in arrival / leaving reminders. Needs "Always" location; office Wi-Fi check-in works indoors regardless of GPS drift. */
 export async function startOfficeReminders(branch: OfficeBranch): Promise<{ ok: boolean; reason?: string }> {
   const notif = await Notifications.requestPermissionsAsync();
   if (!notif.granted) return { ok: false, reason: 'Allow notifications to get arrival reminders.' };
@@ -82,12 +86,73 @@ export async function stopOfficeReminders() {
 
 export const officeRemindersOn = () => Location.hasStartedGeofencingAsync(GEOFENCE_TASK).catch(() => false);
 
-/** Live foreground position against the office geofence while a screen is open. */
+/** Live Office Wi-Fi (configured LAN subnet + server locked office IP) & foreground GPS position. */
 export function useOfficeDistance() {
-  const { data } = useApi<AttendanceToday>('/attendance/checkin');
+  const { data, reload } = useApi<AttendanceToday>('/attendance/checkin', { pollMs: 10_000 });
   const branch = data?.branch ?? null;
   const [pos, setPos] = useState<Location.LocationObjectCoords | null>(null);
   const [denied, setDenied] = useState(false);
+  const [onWifi, setOnWifi] = useState(false);
+  const [localIp, setLocalIp] = useState<string | null>(null);
+  const [checkingWifi, setCheckingWifi] = useState(Platform.OS !== 'web');
+
+  const probeWifi = useCallback(async () => {
+    if (Platform.OS === 'web') return;
+    try {
+      const state = await Network.getNetworkStateAsync();
+      const wifi = state.type === Network.NetworkStateType.WIFI && Boolean(state.isConnected);
+      const ip = wifi ? await Network.getIpAddressAsync().catch(() => null) : null;
+      setOnWifi(wifi);
+      setLocalIp(ip && ip !== '0.0.0.0' ? ip : null);
+    } catch {
+      setOnWifi(false);
+      setLocalIp(null);
+    } finally {
+      setCheckingWifi(false);
+    }
+  }, []);
+
+  const refreshNetwork = useCallback(() => {
+    if (Platform.OS !== 'web') setCheckingWifi(true);
+    void probeWifi();
+    reload();
+  }, [probeWifi, reload]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let alive = true;
+    const check = async () => {
+      try {
+        const state = await Network.getNetworkStateAsync();
+        const wifi = state.type === Network.NetworkStateType.WIFI && Boolean(state.isConnected);
+        const ip = wifi ? await Network.getIpAddressAsync().catch(() => null) : null;
+        if (!alive) return;
+        setOnWifi(wifi);
+        setLocalIp(ip && ip !== '0.0.0.0' ? ip : null);
+      } catch {
+        if (!alive) return;
+        setOnWifi(false);
+        setLocalIp(null);
+      } finally {
+        if (alive) setCheckingWifi(false);
+      }
+    };
+    void check();
+    const timer = setInterval(() => {
+      void check();
+    }, 3_500);
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void check();
+        reload();
+      }
+    });
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [reload]);
 
   useEffect(() => {
     let sub: Location.LocationSubscription | null = null;
@@ -116,6 +181,10 @@ export function useOfficeDistance() {
   }, []);
 
   const distance = branch && pos ? distanceMeters(pos, branch) : null;
+  const lanVerified = onWifi && isOfficeWifiLanIp(localIp, data?.officeLanCidr);
+  const wifiVerified = lanVerified || Boolean(data?.onOfficeWifiIp);
+  const checkedInToday = Boolean(data?.events?.some((e) => e.event_kind === 'CHECK_IN'));
+
   return {
     data,
     branch,
@@ -123,5 +192,11 @@ export function useOfficeDistance() {
     denied,
     distance,
     inside: distance !== null && branch ? distance <= branch.geofence_radius_m : null,
+    onWifi,
+    localIp,
+    checkingWifi,
+    wifiVerified,
+    checkedInToday,
+    refreshNetwork,
   };
 }

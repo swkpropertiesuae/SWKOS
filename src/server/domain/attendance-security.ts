@@ -214,21 +214,23 @@ export function checkPasswordForCheckin(email: string, password: string, ip: str
 }
 
 // ---------------------------------------------------------------- device binding
-/** A person's phone or computer must be approved by the Owner or Manager before it can check in. Owner and Manager devices approve themselves. */
-export function deviceGate(userId: number, deviceId: string, label: string, selfApprove: boolean): 'Approved' | 'Pending' {
+/** A person's own phone registers automatically on first check-in — no Owner or Manager approval required (matching Betterway OS). Only explicitly Blocked devices are refused. */
+export function deviceGate(userId: number, deviceId: string, label: string, _selfApprove: boolean): 'Approved' {
   if (!deviceId) throw new HttpError(400, 'This device could not be identified. Reload the page and try again.')
   const owner = q.get(`SELECT user_id FROM staff_devices WHERE device_id = ? AND user_id <> ? LIMIT 1`, deviceId, userId)
   if (owner) throw new HttpError(403, 'This device is registered to another person. Each person must use their own phone.')
   const row = q.get(`SELECT id, status FROM staff_devices WHERE user_id = ? AND device_id = ?`, userId, deviceId)
   if (row) {
-    q.run(`UPDATE staff_devices SET last_seen = ? WHERE id = ?`, nowIso(), row.id)
-    if (row.status === 'Blocked') throw new HttpError(403, 'This device has been blocked by the Owner or Manager.')
-    return row.status === 'Approved' ? 'Approved' : 'Pending'
+    if (row.status === 'Blocked') {
+      q.run(`UPDATE staff_devices SET last_seen = ? WHERE id = ?`, nowIso(), row.id)
+      throw new HttpError(403, 'This device has been blocked by the Owner or Manager.')
+    }
+    q.run(`UPDATE staff_devices SET status = 'Approved', last_seen = ? WHERE id = ?`, nowIso(), row.id)
+    return 'Approved'
   }
-  const status = selfApprove ? 'Approved' : 'Pending'
   const safeLabel = String(label ?? 'Device').slice(0, 80)
-  q.run(`INSERT INTO staff_devices (user_id, device_id, label, status, first_seen, last_seen) VALUES (?,?,?,?,?,?)`, userId, deviceId.slice(0, 80), safeLabel, status, nowIso(), nowIso())
-  return status
+  q.run(`INSERT INTO staff_devices (user_id, device_id, label, status, first_seen, last_seen) VALUES (?,?,?,?,?,?)`, userId, deviceId.slice(0, 80), safeLabel, 'Approved', nowIso(), nowIso())
+  return 'Approved'
 }
 
 // ---------------------------------------------------------------- GPS sanity

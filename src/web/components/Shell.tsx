@@ -73,7 +73,7 @@ import { clearFastQueryCache, preloadRoute } from '../lib/prefetch'
 import { clearMobileSession, lockScreenNow, openManageLockPin, registerNativePush, stopNativeFieldDuty, unregisterNativePush } from '../lib/mobileBridge'
 import { sipClient, useSipClient } from '../lib/sipClient'
 import { QUICK_CREATE, findNav, isNavItemVisible, launcherApps, rememberVisit, type NavItem } from '../swk/nav'
-import { canAccessFieldLiveMap, canPrintReceptionQr, isAllowedPathForRestrictedStaff, isRestrictedStaffUser, isOwnerSwkUser } from '@shared/swk-staff-access'
+import { canAccessFieldLiveMap, canPrintReceptionQr, isAllowedPathForRestrictedStaff, isIndependentExecutiveUser, isRestrictedStaffUser, isOwnerSwkUser } from '@shared/swk-staff-access'
 import { BRAND } from '@/lib/brand'
 import { SwkEmblem, SwkLogo } from './SwkBrand'
 import { SWK_COMPANY_ADDRESS_LINE1, SWK_COMPANY_NAME, SWK_COMPANY_PRIMARY_WEBSITE, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '@shared/corporate-footer'
@@ -698,6 +698,7 @@ export function Shell() {
   const loc = useLocation()
   const sipSnap = useSipClient()
   const isStaff = Boolean(me?.id && !me?.party_id)
+  const isIndependent = isIndependentExecutiveUser(me)
   const mustChangePw = Boolean(me?.mustChangePassword)
   const canFieldLive = canAccessFieldLiveMap(me)
   const canAi = isStaff && can('ai', 'view')
@@ -1026,7 +1027,7 @@ export function Shell() {
                 <Link to="/reception-display" onClick={() => setUserMenu(false)}>
                   <span className="ic"><QrCode size={16} /></span>Reception check-in code screen
                 </Link>
-              ) : isStaff ? (
+              ) : isStaff && !isIndependent ? (
                 <Link to="/reception-qr" onClick={() => setUserMenu(false)}>
                   <span className="ic"><Camera size={16} /></span>Scan &amp; Check-In Attendance
                 </Link>
@@ -1234,7 +1235,9 @@ export function Shell() {
             tabs={[
               { key: 'home', label: 'Home', icon: <LayoutGrid size={20} />, to: startPage, active: !opsSheet && (loc.pathname === startPage || loc.pathname === '/home') },
               { key: 'inside', label: 'Inside', icon: <MessagesSquare size={20} />, to: '/chat', active: !opsSheet && loc.pathname.startsWith('/chat'), badge: chatUnread, ariaLabel: `Inside messenger${chatUnread > 0 ? `, ${chatUnread} unread` : ''}` },
-              { key: 'checkin', label: 'Check-in', icon: <QrCode size={20} />, to: '/reception-qr', active: !opsSheet && (loc.pathname.startsWith('/reception-qr') || loc.pathname.startsWith('/qr-checkin')), ariaLabel: 'Office QR Check-In' },
+              isIndependent
+                ? { key: 'crm', label: 'CRM', icon: <Users size={20} />, to: '/crm', active: !opsSheet && (loc.pathname.startsWith('/crm') || loc.pathname.startsWith('/pipeline')), ariaLabel: 'CRM & Deals' }
+                : { key: 'checkin', label: 'Check-in', icon: <QrCode size={20} />, to: '/reception-qr', active: !opsSheet && (loc.pathname.startsWith('/reception-qr') || loc.pathname.startsWith('/qr-checkin')), ariaLabel: 'Office QR Check-In' },
               { key: 'ai', label: canAi ? 'AI' : 'Calendar', icon: <Sparkles size={20} />, to: canAi ? '/ai' : '/calendar', active: !opsSheet && loc.pathname.startsWith(canAi ? '/ai' : '/calendar') },
               { key: 'apps', label: 'Apps', icon: <Wrench size={20} />, onClick: () => setOpsSheet(o => !o), active: opsSheet || (isFieldOrVoicePath && !loc.pathname.startsWith('/reception-qr')), dot: sipSnap.activeCall ? 'green' : sipSnap.registration === 'registered' ? 'gold' : null, ariaLabel: 'Field, Calling and All Company Ops' },
             ]}
@@ -1290,9 +1293,9 @@ export function Shell() {
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--bw-gold-deep)]">
                     <span className="inline-block size-[5px] bg-[#5e9ed2]" />
-                    SWK Field · Voice · All Ops
+                    {isIndependent ? 'SWK Voice · Advisory Apps' : 'SWK Field · Voice · All Ops'}
                   </div>
-                  <h2 className="m-0 mt-1 text-base font-semibold tracking-[-0.02em] text-[var(--bw-ink)]">Quick Actions &amp; Company Apps</h2>
+                  <h2 className="m-0 mt-1 text-base font-semibold tracking-[-0.02em] text-[var(--bw-ink)]">Quick Actions &amp; Apps</h2>
                 </div>
                 <button
                   type="button"
@@ -1305,14 +1308,18 @@ export function Shell() {
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <Link to="/reception-qr" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                  <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><QrCode size={17} /></span>
-                  <span className="min-w-0"><b className="block text-xs truncate">Office QR Scan</b><small className="text-[11px] text-[var(--bw-muted)]">Attendance check-in</small></span>
-                </Link>
-                <Link to="/field-duty" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                  <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><Navigation size={17} /></span>
-                  <span className="min-w-0"><b className="block text-xs truncate">Field Duty GPS</b><small className="text-[11px] text-[var(--bw-muted)]">Viewing tracking &amp; SOS</small></span>
-                </Link>
+                {!isIndependent && (
+                  <>
+                    <Link to="/reception-qr" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
+                      <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><QrCode size={17} /></span>
+                      <span className="min-w-0"><b className="block text-xs truncate">Office QR Scan</b><small className="text-[11px] text-[var(--bw-muted)]">Attendance check-in</small></span>
+                    </Link>
+                    <Link to="/field-duty" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
+                      <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><Navigation size={17} /></span>
+                      <span className="min-w-0"><b className="block text-xs truncate">Field Duty GPS</b><small className="text-[11px] text-[var(--bw-muted)]">Viewing tracking &amp; SOS</small></span>
+                    </Link>
+                  </>
+                )}
                 <Link to="/phone" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
                   <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><PhoneCall size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">SIP Softphone</b><small className="text-[11px] text-[var(--bw-muted)]">{sipSnap.configured ? `Ext ${sipSnap.extensionNo}` : 'Dialer & Vault call'}</small></span>

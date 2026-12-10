@@ -8,7 +8,17 @@ import { seedCompanyDocuments } from './company-documents'
 import { seedCompliance } from './compliance'
 import { syncStudioLibrary } from '../studio/library'
 import { hashPassword,verifyPassword } from '../auth'
-import { SWK_STAFF_ACCOUNTS,RETIRED_STAFF_EMAILS,RESTRICTED_STAFF_PERMISSIONS,OFFICE_ADMIN_PERMISSIONS,HR_ROLE_PERMISSIONS,hardcodedAccountFor,type SwkHardcodedStaffAccount } from '../../shared/swk-staff-access'
+import {
+  SWK_STAFF_ACCOUNTS,
+  RETIRED_STAFF_EMAILS,
+  RESTRICTED_STAFF_PERMISSIONS,
+  OFFICE_ADMIN_PERMISSIONS,
+  HR_ROLE_PERMISSIONS,
+  INDEPENDENT_EXECUTIVE_PERMISSIONS,
+  MANAGER_PERMISSIONS,
+  hardcodedAccountFor,
+  type SwkHardcodedStaffAccount,
+} from '../../shared/swk-staff-access'
 import { SWK_COMPANY_ADDRESS,SWK_COMPANY_EMAIL,SWK_COMPANY_PHONE,SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
 import { seedUaeDevelopersAndCommunities } from '../domain/uae-catalog-sync'
 import crypto from 'node:crypto'
@@ -19,11 +29,11 @@ function generateInitialPassword(): string {
 
 function resolveStaffAccountPassword(acc: SwkHardcodedStaffAccount): string {
   // Production: NEVER use repo-disclosed pattern passwords (Firstname@swk2026).
-  // Leadership reads from env secrets (or random generated in config); non-leadership staff receive a per-user random initial password and must change it on first sign-in / invite reset.
+  // Leadership reads from env secrets (or random generated in config); Independent & non-leadership accounts receive a per-user random initial password and change it on first sign-in / invite reset.
   if (acc.roleName === 'Owner') return config.accounts.ownerPassword
   if (acc.roleName === 'Admin') return config.accounts.adminSwkPassword
   if (process.env.SWK_DEV_FIXTURE_PASSWORD && !config.isProd) return process.env.SWK_DEV_FIXTURE_PASSWORD
-  // MANAGER_PASSWORD belongs to Haseeb only; other Manager-tier accounts (Rex) get their own password via invite link.
+  // MANAGER_PASSWORD belongs exclusively to Mohammad Haseeb (the sole hardcoded Operations Manager).
   if (acc.email === 'haseeb@swk.properties') return config.accounts.managerPassword
   if (config.isProd) return generateInitialPassword()
   return config.accounts.bdmPassword
@@ -424,9 +434,13 @@ export function retireDeletedSwkStaff() {
 export function syncSwkStaffRoster() {
   retireDeletedSwkStaff()
   const staffRoleId = idOf('roles', 'name', 'Staff (Attendance & General)')
+  const independentRoleId = idOf('roles', 'name', 'Independent')
+  const managerRoleId = idOf('roles', 'name', 'Manager')
   const dxb = idOf('branches', 'code', 'DXB') ?? 1
   const dept = (code: string) => idOf('departments', 'code', code) ?? idOf('departments', 'code', 'MGT') ?? 1
   const userIdBy = (email: string) => q.val<number>(`SELECT id FROM users WHERE lower(email) = ? AND deleted_at IS NULL LIMIT 1`, email.toLowerCase())
+  const shabibEmpId = q.val<number>(`SELECT id FROM employees WHERE (emp_no = 'EMP-OWNER' OR lower(email) = 'shabib@swk.properties') AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`) ?? null
+  let haseebEmpId = q.val<number>(`SELECT id FROM employees WHERE (emp_no = 'EMP-HASEEB' OR lower(email) = 'haseeb@swk.properties') AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`) ?? null
   for (const acc of SWK_STAFF_ACCOUNTS) {
     let userId = userIdBy(acc.email)
     if (!userId) {
@@ -441,6 +455,14 @@ export function syncSwkStaffRoster() {
       // Sync Sanket Katariya display name without touching email or password
       q.run(`UPDATE users SET name = ?, updated_at = ? WHERE id = ? AND name <> ?`, acc.name, nowIso(), userId, acc.name)
       q.run(`UPDATE employees SET name = ?, updated_at = ? WHERE (user_id = ? OR emp_no = 'EMP-SANKETH') AND deleted_at IS NULL AND name <> ?`, acc.name, nowIso(), userId, acc.name)
+    } else if (acc.empNo === 'EMP-REX' && independentRoleId) {
+      // Keep Rex independent (never Manager, no UK/regional description, no manager_id) without touching password or active status
+      q.run(`UPDATE users SET name = ?, role_id = ?, designation = ?, updated_at = ? WHERE id = ?`, acc.name, independentRoleId, acc.designation, nowIso(), userId)
+      q.run(`UPDATE employees SET name = ?, designation = ?, manager_id = NULL, updated_at = ? WHERE (user_id = ? OR emp_no = 'EMP-REX') AND deleted_at IS NULL`, acc.name, acc.designation, nowIso(), userId)
+    } else if (acc.empNo === 'EMP-HASEEB' && managerRoleId) {
+      // Keep Mohammad Haseeb hardcoded as sole Operations Manager reporting to Owner Shabib
+      q.run(`UPDATE users SET name = ?, role_id = ?, designation = ?, updated_at = ? WHERE id = ?`, acc.name, managerRoleId, acc.designation, nowIso(), userId)
+      q.run(`UPDATE employees SET name = ?, designation = ?, manager_id = ?, updated_at = ? WHERE (user_id = ? OR emp_no = 'EMP-HASEEB') AND deleted_at IS NULL`, acc.name, acc.designation, shabibEmpId, nowIso(), userId)
     }
     const roleId = idOf('roles', 'name', acc.roleName) ?? staffRoleId
     if (userId || !roleId) continue
@@ -448,21 +470,32 @@ export function syncSwkStaffRoster() {
     const isLeadership = acc.fullAccess || acc.roleName === 'Manager'
     userId = createRecord(getDef('users'), {
       name: acc.name, email: acc.displayEmail, password: pw, role_id: roleId, branch_id: dxb,
-      department_id: dept(acc.departmentCode), designation: acc.designation, active: true, must_change_password: !isLeadership,
+      department_id: dept(acc.departmentCode), designation: acc.designation, active: true, must_change_password: !isLeadership && acc.roleName !== 'Independent',
     }, SYSTEM_CTX).id
     const envKey = acc.roleName === 'Owner' ? 'OWNER_PASSWORD' : acc.roleName === 'Admin' ? 'ADMIN_SWK_PASSWORD' : acc.roleName === 'Manager' ? 'MANAGER_PASSWORD' : 'BDM_PASSWORD'
     if (isLeadership && config.isProd && !process.env[envKey]?.trim() && !(acc.roleName === 'Admin' && process.env.ADMIN_PASSWORD?.trim())) {
       console.warn(`[staff] ${acc.email} created with a random initial password because ${envKey} is not set. Configure ${envKey} in environment secrets or reset via Owner/Admin control.`)
     }
+    const managerForEmp =
+      acc.roleName === 'Owner' || acc.roleName === 'Independent'
+        ? null
+        : acc.roleName === 'Admin' || acc.roleName === 'Manager'
+          ? shabibEmpId
+          : (haseebEmpId ?? shabibEmpId)
     const empId = q.val<number>(`SELECT id FROM employees WHERE (emp_no = ? OR lower(email) = ?) AND deleted_at IS NULL LIMIT 1`, acc.empNo, acc.email.toLowerCase())
-    if (empId) q.run(`UPDATE employees SET user_id = ?, email = ?, updated_at = ? WHERE id = ?`, userId, acc.displayEmail, nowIso(), empId)
-    else createRecord(getDef('employees'), {
-      emp_no: acc.empNo, name: acc.name, user_id: userId, department_id: dept(acc.departmentCode), designation: acc.designation,
-      branch_id: dxb, status: 'Active', join_date: nowIso().slice(0, 10), contract_type: 'Unlimited', phone: acc.phone, email: acc.displayEmail,
-      compensation_model: acc.fullAccess || acc.roleName === 'HR' || acc.roleName === 'Office Admin' ? 'Salaried Management / Operations' : 'Commission Only (50/50 Company Visa – 0 Basic)',
-      company_visa_sponsored: true,
-      commission_split_company_pct: 50, commission_split_agent_pct: 50, basic_salary: 0,
-    }, SYSTEM_CTX)
+    if (empId) {
+      q.run(`UPDATE employees SET user_id = ?, email = ?, designation = ?, manager_id = ?, updated_at = ? WHERE id = ?`, userId, acc.displayEmail, acc.designation, managerForEmp, nowIso(), empId)
+      if (acc.empNo === 'EMP-HASEEB') haseebEmpId = empId
+    } else {
+      const createdEmp = createRecord(getDef('employees'), {
+        emp_no: acc.empNo, name: acc.name, user_id: userId, department_id: dept(acc.departmentCode), designation: acc.designation,
+        branch_id: dxb, manager_id: managerForEmp, status: 'Active', join_date: nowIso().slice(0, 10), contract_type: 'Unlimited', phone: acc.phone, email: acc.displayEmail,
+        compensation_model: acc.fullAccess || acc.roleName === 'HR' || acc.roleName === 'Office Admin' ? 'Salaried Management / Operations' : 'Commission Only (50/50 Company Visa – 0 Basic)',
+        company_visa_sponsored: acc.roleName !== 'Independent',
+        commission_split_company_pct: 50, commission_split_agent_pct: 50, basic_salary: 0,
+      }, SYSTEM_CTX)
+      if (acc.empNo === 'EMP-HASEEB') haseebEmpId = createdEmp.id
+    }
     console.log(`[staff] ${acc.email} created.`)
   }
 }
@@ -473,8 +506,8 @@ export function ensureHardcodedSwkStaffAccounts() {
   const dxb = idOf('branches', 'code', 'DXB') ?? 1
   const dept = (code: string) => idOf('departments', 'code', code) ?? idOf('departments', 'code', 'MGT') ?? 1
 
-  // 1. Ensure Owner, Admin, and restricted 'Staff (Attendance & General)' roles exist with clear descriptions
-  const ownerDesc = 'Company Owner & Managing Director (shabib@swk.properties – Shabib Siraj) – Supreme authority over all company operations, approvals, deletions, and direct supervisory control over admin@swk.properties'
+  // 1. Ensure Owner, Admin, Manager (Haseeb), Independent (Rex), HR, Office Admin, and restricted Staff roles exist
+  const ownerDesc = 'Company Owner & Managing Director (shabib@swk.properties – Shabib Siraj) – Supreme authority over all company operations, approvals, deletions, and direct supervisory control over admin@swk.properties and Operations Manager Mohammad Haseeb'
   const adminDesc = 'Full-Access System & Operations Administrator (admin@swk.properties) – Complete operational, CRM, ERP, finance, HR, portal & system administration access across SWK Properties OS, operating under the direct supervisory control of Owner Shabib Siraj (shabib@swk.properties)'
 
   let ownerRoleId = idOf('roles', 'name', 'Owner')
@@ -518,18 +551,26 @@ export function ensureHardcodedSwkStaffAccounts() {
     )
   }
 
-  const managerRoleId = idOf('roles', 'name', 'Manager') ?? adminRoleId
-
-  // HR (Rahaba Azeez) and Office Admin get their own roles; permissions are kept in sync on every start.
   const upsertRole = (name: string, description: string, permissions: Record<string, string[]>) => {
     const id = idOf('roles', 'name', name)
     if (!id) return mk('roles', { name, description, is_system: true, permissions }).id as number
     q.run(`UPDATE roles SET description = ?, permissions = ?, is_system = 1, updated_at = ? WHERE id = ?`, description, JSON.stringify(permissions), nowIso(), id)
     return id
   }
+  const managerRoleId = upsertRole(
+    'Manager',
+    'Operations Manager (Mohammad Haseeb) – Sole hardcoded manager handling all staff actions and reporting directly to Owner Shabib Siraj',
+    MANAGER_PERMISSIONS,
+  )
+  const independentRoleId = upsertRole(
+    'Independent',
+    'Independent Advisory (Mohammed Islam / Rex) – All major brokerage & advisory workspaces, completely independent of company operations and management',
+    INDEPENDENT_EXECUTIVE_PERMISSIONS,
+  )
   const hrRoleId = upsertRole('HR', 'HR (Rahaba Azeez) – Employees, leave, attendance, payroll and HR documents with approvals', HR_ROLE_PERMISSIONS)
   const officeAdminRoleId = upsertRole('Office Admin', 'Office Admin – Reception, documents, calendar, support tickets and walk-in enquiries', OFFICE_ADMIN_PERMISSIONS)
   const officeRoleDone = Boolean(q.val(`SELECT 1 FROM settings WHERE key = 'seed:swk_hr_office_admin_roles_v1'`))
+  const rexHierarchyDone = Boolean(q.val(`SELECT 1 FROM settings WHERE key = 'seed:swk_rex_independent_haseeb_mgr_v1'`))
 
   // Convert legacy Shabib@swk.property Admin account into admin@swk.properties (preserving existing password & active state)
   const legacyShabibAdminId = q.val<number>(`SELECT id FROM users WHERE lower(email) = 'shabib@swk.property' AND deleted_at IS NULL LIMIT 1`)
@@ -560,8 +601,10 @@ export function ensureHardcodedSwkStaffAccounts() {
 
   let shabibEmpId =
     q.val<number>(`SELECT id FROM employees WHERE lower(name) LIKE '%shabib%' AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`) ?? null
+  let haseebEmpId =
+    q.val<number>(`SELECT id FROM employees WHERE (emp_no = 'EMP-HASEEB' OR lower(email) = 'haseeb@swk.properties') AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`) ?? null
 
-  // 2. Sync Owner (shabib@swk.properties), Admin (admin@swk.properties), and official staff accounts.
+  // 2. Sync Owner (shabib@swk.properties), Admin (admin@swk.properties), sole Manager (haseeb@swk.properties), Independent (rex@swk.properties), and official staff accounts.
   //    Security invariant: NEVER overwrite password_hash, clear lockouts, or re-enable disabled users on existing rows.
   for (const acc of SWK_STAFF_ACCOUNTS) {
     const targetRoleId =
@@ -571,11 +614,13 @@ export function ensureHardcodedSwkStaffAccounts() {
           ? adminRoleId
           : acc.roleName === 'Manager'
             ? managerRoleId
-            : acc.roleName === 'HR'
-              ? hrRoleId
-              : acc.roleName === 'Office Admin'
-                ? officeAdminRoleId
-                : staffRoleId
+            : acc.roleName === 'Independent'
+              ? independentRoleId
+              : acc.roleName === 'HR'
+                ? hrRoleId
+                : acc.roleName === 'Office Admin'
+                  ? officeAdminRoleId
+                  : staffRoleId
 
     const initialRoleSeedDone = Boolean(q.val(`SELECT 1 FROM settings WHERE key = 'seed:swk_staff_roles_v3'`))
     let userId = q.val<number>(`SELECT id FROM users WHERE lower(email) = ? AND deleted_at IS NULL LIMIT 1`, acc.email.toLowerCase())
@@ -592,7 +637,7 @@ export function ensureHardcodedSwkStaffAccounts() {
         department_id: dept(acc.departmentCode),
         designation: acc.designation,
         active: true,
-        must_change_password: config.isProd && !isLeadership,
+        must_change_password: config.isProd && !isLeadership && acc.roleName !== 'Independent',
       })
       userId = created.id
       const envKey = acc.roleName === 'Owner' ? 'OWNER_PASSWORD' : acc.roleName === 'Admin' ? 'ADMIN_SWK_PASSWORD' : acc.roleName === 'Manager' ? 'MANAGER_PASSWORD' : 'BDM_PASSWORD'
@@ -607,7 +652,7 @@ export function ensureHardcodedSwkStaffAccounts() {
       if (wasGenerated && config.isProd) {
         console.warn(`[first start] ${acc.email} initialized with a random password (${envKey} not set in env). Use environment secrets or Admin invite reset to provision access.`)
       }
-    } else if (!initialRoleSeedDone || acc.fullAccess) {
+    } else if (!initialRoleSeedDone || acc.fullAccess || acc.roleName === 'Independent') {
       q.run(
         `UPDATE users SET name = ?, email = ?, role_id = ?, department_id = ?, designation = ?, updated_at = ? WHERE id = ?`,
         acc.name,
@@ -636,6 +681,13 @@ export function ensureHardcodedSwkStaffAccounts() {
       for (const alias of acc.aliases) q.run(`UPDATE users SET role_id = ? WHERE lower(email) = ? AND deleted_at IS NULL`, targetRoleId, alias.toLowerCase())
     }
 
+    // One-time migration moving Rex aliases cleanly off Manager to Independent (preserves password & active state).
+    if (!rexHierarchyDone && acc.roleName === 'Independent') {
+      for (const alias of acc.aliases) {
+        q.run(`UPDATE users SET role_id = ?, designation = ?, updated_at = ? WHERE lower(email) = ? AND deleted_at IS NULL`, independentRoleId, acc.designation, nowIso(), alias.toLowerCase())
+      }
+    }
+
     // If this staff account is restricted (e.g., Talha), sync role metadata on legacy aliases without modifying password or active status
     if (!acc.fullAccess && acc.roleName === 'Staff (Attendance & General)') {
       for (const alias of acc.aliases) {
@@ -657,8 +709,18 @@ export function ensureHardcodedSwkStaffAccounts() {
       }
     }
 
-    // Ensure matching Employee profile exists and is linked to this userId (with Owner Shabib Siraj as manager of Admin & Staff)
-    const managerForEmp = acc.roleName === 'Owner' ? null : shabibEmpId
+    // Official SWK Reporting Hierarchy:
+    // - Owner (Shabib): manager_id = NULL (Supreme Owner)
+    // - Independent (Rex): manager_id = NULL (Completely independent of Manager & company operations)
+    // - Admin & Operations Manager (Haseeb): manager_id = shabibEmpId (Report directly to Owner Shabib)
+    // - All Operational Staff (Talha, Fareed, Shahid, Umar, Saifullah, Sanket, Rahaba, etc.): manager_id = haseebEmpId (Managed by Haseeb)
+    const managerForEmp =
+      acc.roleName === 'Owner' || acc.roleName === 'Independent'
+        ? null
+        : acc.roleName === 'Admin' || acc.roleName === 'Manager'
+          ? shabibEmpId
+          : (haseebEmpId ?? shabibEmpId)
+
     let emp = q.get(
       `SELECT * FROM employees WHERE (emp_no = ? OR user_id = ? OR lower(email) = ? OR lower(name) = ?) AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`,
       acc.empNo,
@@ -681,7 +743,7 @@ export function ensureHardcodedSwkStaffAccounts() {
         phone: acc.phone,
         email: acc.displayEmail,
         compensation_model: acc.fullAccess || acc.roleName === 'HR' || acc.roleName === 'Office Admin' ? 'Salaried Management / Operations' : 'Commission Only (50/50 Company Visa – 0 Basic)',
-        company_visa_sponsored: true,
+        company_visa_sponsored: acc.roleName !== 'Independent',
         commission_split_company_pct: 50,
         commission_split_agent_pct: 50,
         basic_salary: 0,
@@ -701,17 +763,34 @@ export function ensureHardcodedSwkStaffAccounts() {
     if (acc.roleName === 'Owner' && emp?.id) {
       shabibEmpId = emp.id
     }
+    if (acc.roleName === 'Manager' && acc.empNo === 'EMP-HASEEB' && emp?.id) {
+      haseebEmpId = emp.id
+    }
   }
 
-  // Ensure Admin (admin@swk.properties) employee record always has manager_id = shabibEmpId (Owner control)
+  // Enforce canonical reporting hierarchy across existing DB records:
+  // - Admin & Manager Haseeb report directly to Owner Shabib
+  // - All operational staff report to Operations Manager Mohammad Haseeb
+  // - Owner Shabib & Independent profile Rex have manager_id = NULL
   if (shabibEmpId) {
     q.run(
-      `UPDATE employees SET manager_id = ? WHERE lower(email) = 'admin@swk.properties' AND id <> ?`,
+      `UPDATE employees SET manager_id = ? WHERE lower(email) IN ('admin@swk.properties', 'haseeb@swk.properties') AND id <> ?`,
       shabibEmpId,
       shabibEmpId,
     )
+    q.run(`UPDATE employees SET manager_id = NULL WHERE id = ?`, shabibEmpId)
   }
+  q.run(`UPDATE employees SET manager_id = NULL, designation = 'Independent Advisor' WHERE (emp_no = 'EMP-REX' OR lower(email) IN ('rex@swk.properties', 'rex@swk.property', 'rex@swkpropertiesuae.com')) AND deleted_at IS NULL`)
+  if (haseebEmpId && !rexHierarchyDone) {
+    q.run(
+      `UPDATE employees SET manager_id = ? WHERE deleted_at IS NULL AND id <> ? AND COALESCE(emp_no, '') NOT IN ('EMP-OWNER', 'EMP-ADMIN', 'EMP-HASEEB', 'EMP-REX') AND lower(COALESCE(email, '')) NOT IN ('shabib@swk.properties', 'admin@swk.properties', 'haseeb@swk.properties', 'rex@swk.properties', 'rex@swk.property', 'rex@swkpropertiesuae.com')`,
+      haseebEmpId,
+      haseebEmpId,
+    )
+  }
+
   q.run(`INSERT INTO settings(key, value, updated_at) VALUES ('seed:swk_hr_office_admin_roles_v1', '1', ?) ON CONFLICT(key) DO UPDATE SET value = '1', updated_at = excluded.updated_at`, nowIso())
+  q.run(`INSERT INTO settings(key, value, updated_at) VALUES ('seed:swk_rex_independent_haseeb_mgr_v1', '1', ?) ON CONFLICT(key) DO UPDATE SET value = '1', updated_at = excluded.updated_at`, nowIso())
   q.run(
     `INSERT INTO settings(key, value, updated_at) VALUES ('seed:swk_staff_roles_v3', '1', ?) ON CONFLICT(key) DO UPDATE SET value = '1', updated_at = excluded.updated_at`,
     nowIso(),

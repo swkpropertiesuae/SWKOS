@@ -13,7 +13,9 @@ function TeamGap() {
 export default function Team() {
   const t = useTheme();
   const { data, error, loading, refreshing, refresh, reload } = useApi<DashboardOverview>('/dashboard/overview', { pollMs: 60_000 });
-  const team = [...(data?.teamTaskSummary ?? [])].sort((a, b) => Number(b.checkedInToday) - Number(a.checkedInToday) || b.criticalCount - a.criticalCount);
+  const team = [...(data?.teamTaskSummary ?? [])]
+    .filter((m) => !m.isIndependent)
+    .sort((a, b) => Number(b.checkedInToday) - Number(a.checkedInToday) || b.criticalCount - a.criticalCount);
   const inOffice = team.filter((m) => m.checkedInToday).length;
 
   return (

@@ -52,7 +52,9 @@ type Step = 'scan' | 'signin' | 'done'
  * on the reception display with the live browser camera from this person's own registered device.
  */
 export default function ReceptionQrPage() {
-  const { me } = useMeta()
+  const { me: ctxMe, setMe } = useMeta()
+  const [localMe, setLocalMe] = useState<typeof ctxMe>(ctxMe)
+  const me = ctxMe ?? localMe
   const [net, setNet] = useState<Net | null>(null)
   const [step, setStep] = useState<Step>('scan')
   const [payload, setPayload] = useState('')
@@ -72,6 +74,26 @@ export default function ReceptionQrPage() {
   const video = useRef<HTMLVideoElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const canSetup = canPrintReceptionQr(me)
+
+  // Standalone /reception-qr skips MetaProvider auth preload so unauthenticated scans load instantly.
+  // Silently check existing cookie session via raw fetch (never triggers 401 redirect) so signed-in
+  // staff opening /reception-qr directly get 1-tap Wi-Fi check-in and auto-submit on Fixed QR scans.
+  useEffect(() => {
+    if (ctxMe) {
+      setLocalMe(ctxMe)
+      return
+    }
+    let alive = true
+    void fetch('/api/auth/me', { credentials: 'include', headers: { Accept: 'application/json' } })
+      .then(async (r) => (r.ok ? r.json() : null))
+      .then((m) => {
+        if (!alive || !m?.id) return
+        setLocalMe(m)
+        setMe?.(m)
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [ctxMe, setMe])
 
   // Opened from a phone camera link (#c=…): extract code and strip hash from URL immediately
   useEffect(() => {
@@ -211,13 +233,36 @@ export default function ReceptionQrPage() {
     }
   }
 
+  const submitWifiCheckIn = async () => {
+    setError('')
+    setBusy(true)
+    try {
+      const { challenge } = await get<{ challenge: string }>('/api/public/reception-qr/challenge')
+      const proof = await signProof(`${challenge}.WIFI_CHECKIN`)
+      const r = await post<any>('/api/attendance/wifi-checkin', {
+        challenge,
+        device_pub: proof.pub,
+        device_sig: proof.sig,
+        device_name: navigator.platform || 'Phone',
+        wifi_ssid: net?.ssid || undefined,
+      })
+      setResult(r)
+      setStep('done')
+    } catch (err: any) {
+      setError(err?.message || 'Office Wi-Fi check-in failed.')
+      setShakeCount(c => c + 1)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const onOffice = Boolean(net?.office_ip_locked && net?.ip_matches_office)
   const linkBlockedInRotating = net?.qr_mode === 'rotating' && net?.qr_require_live_camera !== false && captureSource !== 'live_camera'
   const stepS = net?.qr_step_s ?? 20
 
   const steps = [
     { id: 'wifi', label: 'Office Wi-Fi', done: onOffice, active: !onOffice },
-    { id: 'scan', label: 'Live QR', done: step !== 'scan', active: step === 'scan' && onOffice },
+    { id: 'scan', label: 'Wi-Fi / QR', done: step !== 'scan', active: step === 'scan' && onOffice },
     { id: 'verify', label: 'Verify', done: step === 'done', active: step === 'signin' },
     { id: 'done', label: 'Checked In', done: step === 'done', active: step === 'done' },
   ]
@@ -338,6 +383,41 @@ export default function ReceptionQrPage() {
 
           {step === 'scan' && (
             <div className="space-y-3">
+              {me && !me.party_id && (
+                <div className="rounded-[12px] border border-[#bbf7d0] bg-[#ecfdf5] p-3.5 space-y-2.5">
+                  <div className="flex items-start gap-2.5">
+                    <Wifi size={17} className="shrink-0 text-[#166534] mt-0.5" />
+                    <div className="min-w-0 flex-1 text-left">
+                      <div className="text-[12.5px] font-bold text-[#14532d]">
+                        Instant Office Wi-Fi Check-In (No Manager Approval Needed)
+                      </div>
+                      <p className="m-0 mt-0.5 text-[11.5px] leading-snug text-[#166534]">
+                        {onOffice
+                          ? `Signed in as ${me.name} on ${net?.ssid || 'Office Wi-Fi'}. Tap below to check in immediately — bypasses indoor GPS drift.`
+                          : `Connect to ${net?.ssid || 'the office Wi-Fi'} to unlock instant 1-tap check-in.`}
+                      </p>
+                    </div>
+                  </div>
+                  <CorporateActionButton
+                    type="button"
+                    disabled={busy || !onOffice}
+                    onClick={() => void submitWifiCheckIn()}
+                    className="w-full"
+                    data-testid="wifi-checkin-btn"
+                  >
+                    {busy ? (
+                      <>
+                        <Loader2 size={16} className="animate-spin" /> Recording Attendance…
+                      </>
+                    ) : (
+                      <>
+                        <Wifi size={15} /> Check In Now on Office Wi-Fi
+                      </>
+                    )}
+                  </CorporateActionButton>
+                </div>
+              )}
+
               <div className="relative rounded-[14px] overflow-hidden bg-[#0e1116] aspect-square border border-[#2b303a]">
                 <video ref={video} muted playsInline className="w-full h-full object-cover" />
                 <canvas ref={canvas} className="hidden" />
@@ -359,7 +439,9 @@ export default function ReceptionQrPage() {
               </div>
               <p className="text-xs text-[#525b66] m-0 leading-relaxed">
                 {camErr ||
-                  `Point your live camera at the rotating ${stepS}s reception display. Screenshots, gallery uploads, and forwarded links are blocked.`}
+                  (net?.qr_mode === 'fixed'
+                    ? 'Or point your camera at the fixed reception QR poster at the front desk while connected to the office Wi-Fi.'
+                    : `Or point your live camera at the rotating ${stepS}s reception display. Screenshots, gallery uploads, and forwarded links are blocked.`)}
               </p>
             </div>
           )}
@@ -412,7 +494,9 @@ export default function ReceptionQrPage() {
           {step === 'signin' && !(me && !me.party_id) && (
             <form onSubmit={(e) => void submit(e)} className="space-y-3.5">
               <p className="text-xs font-medium text-[#7a5f39] bg-[#f7f3eb] border border-[#e3d9c6] rounded-[8px] px-3 py-2 m-0">
-                Code read ({captureSource === 'live_camera' ? 'live camera verified' : 'link capture'}). Sign in within {stepS * 2} seconds.
+                {net?.qr_mode === 'fixed'
+                  ? 'Code read (fixed reception poster). Sign in with your work email and password to record attendance.'
+                  : `Code read (${captureSource === 'live_camera' ? 'live camera verified' : 'link capture'}). Sign in within ${stepS * 2} seconds.`}
               </p>
               <InteractiveField
                 id="qr-email"
@@ -574,8 +658,10 @@ function SetupPanel({ onChange }: { onChange: () => void }) {
   }
   return (
     <div className="mt-4 rounded-[12px] border border-[#e4e1d8] bg-[#faf9f6] p-3.5 text-xs text-[#525b66] space-y-2">
-      <div className="font-semibold text-[#111824]">Attendance control (Owner / Manager)</div>
-      <div>The office network is locked by the Admin in Settings, Attendance Wi-Fi.</div>
+      <div className="font-semibold text-[#111824]">Attendance control (Owner / Manager / Office Admin)</div>
+      <div>
+        The office network is locked by the Admin in Settings, Attendance Wi-Fi. New personal staff phones auto-register on first check-in with no manager approval required — use Block below only for a lost or unauthorized phone.
+      </div>
       {msg && <div>{msg}</div>}
       <a href="/reception-display" className="inline-block font-semibold text-[#7a5f39] hover:text-[#111824] underline">
         Open the reception code screen

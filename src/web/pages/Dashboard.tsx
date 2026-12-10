@@ -333,7 +333,7 @@ export function Dashboard() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-bold text-slate-200">
-              Agent → Ops Manager (Haseeb / Rex) → DLD / Developer / Bank → Owner (Shabib)
+              Agent → Ops Manager (Haseeb) → DLD / Developer / Bank → Owner (Shabib)
             </span>
             <Link
               to="/pipeline"

@@ -103,6 +103,7 @@ import {
   canAccessSwkAdminLogic,
   canPrintReceptionQr,
   isAllowedPathForRestrictedStaff,
+  isIndependentExecutiveUser,
   isRestrictedStaffUser,
 } from '@shared/swk-staff-access'
 
@@ -659,6 +660,28 @@ export function isAdminOnlyItem(item: NavItem): boolean {
   )
 }
 
+const INDEPENDENT_HIDDEN_PATHS = new Set([
+  '/reception-qr',
+  '/field-duty',
+  '/my-warnings',
+  '/withdrawals',
+  '/my-deals',
+  '/e/lead_routing_rules',
+  '/command-center',
+  '/master-log',
+])
+
+const INDEPENDENT_HIDDEN_SECTIONS = new Set([
+  'command',
+  'field',
+  'expenses',
+  'finance',
+  'website',
+  'admin',
+  'shabib_corner',
+  'master_log',
+])
+
 export function isNavItemVisible(
   item: NavItem,
   can: (module: string, action?: 'view') => boolean,
@@ -672,6 +695,7 @@ export function isNavItemVisible(
   if (clean === '/crm-vault' && !canAccessCrmVault(user)) return false
   if (clean === '/field-live' && !canAccessFieldLiveMap(user)) return false
   if ((clean === '/studio' || clean === '/e/doc_templates') && !canAccessDocumentTemplates(user)) return false
+  if (isIndependentExecutiveUser(user) && INDEPENDENT_HIDDEN_PATHS.has(clean)) return false
   const adminOk = canAccessSwkAdminLogic(user)
   if (!adminOk && isAdminOnlyItem(item)) return false
   if (item.module && !can(item.module, 'view')) return false
@@ -696,10 +720,12 @@ export function launcherApps(can: (module: string, action?: 'view') => boolean, 
     return apps
   }
   const out: LauncherApp[] = []
+  const isIndependent = Boolean(user && isIndependentExecutiveUser(user))
   for (const s of navSections()) {
     if (s.key === 'shabib_corner' && !canAccessShabibsCorner(user)) continue
     if (s.key === 'master_log' && !canAccessMasterLog(user)) continue
     if (s.key === 'admin' && !canAccessSwkAdminLogic(user)) continue
+    if (isIndependent && INDEPENDENT_HIDDEN_SECTIONS.has(s.key)) continue
     const items = s.items.filter(i => isNavItemVisible(i, can, user))
     const meta = APP_META[s.key] ?? (s.key.startsWith('custom_')
       ? { blurb: getNavLayout().custom_sections?.find(c => c.key === s.key)?.blurb || items.map(i => i.label).slice(0, 4).join(', '), icon: LayoutList, tone: 'navy' as AppTone }

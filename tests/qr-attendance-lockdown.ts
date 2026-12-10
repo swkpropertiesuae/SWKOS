@@ -93,12 +93,18 @@ async function main() {
     }
 
     const devKey = mkDeviceKey()
-    const attemptCheckIn = async (payload: string, overrides: Record<string, any> = {}, headers: Record<string, string> = {}) => {
-      const ch = (await app.inject({ method: 'GET', url: '/api/public/reception-qr/challenge', headers })).json().challenge
+    const attemptCheckIn = async (
+      payload: string,
+      overrides: Record<string, any> = {},
+      headers: Record<string, string> = {},
+      remoteAddress?: string,
+    ) => {
+      const ch = (await app.inject({ method: 'GET', url: '/api/public/reception-qr/challenge', headers, remoteAddress })).json().challenge
       const sig = crypto.sign('sha256', Buffer.from(`${ch}.${payload}`), { key: devKey.priv, dsaEncoding: 'ieee-p1363' }).toString('base64url')
       return app.inject({
         method: 'POST',
         url: '/api/public/reception-qr/scan-login-checkin',
+        remoteAddress,
         headers: { 'content-type': 'application/json', ...headers },
         payload: {
           email: 'saifullah@swk.properties',
@@ -116,7 +122,7 @@ async function main() {
     }
 
     // 4. Reject off-office network (mobile data / remote Wi-Fi IP)
-    const offNet = await attemptCheckIn(await getToken(), {}, { 'cf-connecting-ip': '203.0.113.88' })
+    const offNet = await attemptCheckIn(await getToken(), {}, { 'cf-connecting-ip': '203.0.113.88' }, '203.0.113.88')
     assert.equal(offNet.statusCode, 403, `Non-office Wi-Fi must be rejected 403: ${offNet.body}`)
 
     // 5. Reject static screenshot / forwarded #c= link (missing live_camera capture attestation)
@@ -128,29 +134,11 @@ async function main() {
     const staleCap = await attemptCheckIn(await getToken(), { captured_at: new Date(Date.now() - 60_000).toISOString() })
     assert.equal(staleCap.statusCode, 400, `Stale capture must be rejected 400, got ${staleCap.statusCode}`)
 
-    // First valid attempt triggers pending device approval -> approve device as Manager
-    const pendingRes = await attemptCheckIn(await getToken())
-    assert.equal(pendingRes.statusCode, 403)
-    const devices = (
-      await app.inject({
-        method: 'GET',
-        url: '/api/swk-ops/attendance-control',
-        headers: { cookie: cookieManager, 'x-swk-client': 'web' },
-      })
-    ).json().devices
-    const pend = devices.find((d: any) => d.status === 'Pending')
-    assert.ok(pend, 'Pending device must appear for Manager approval')
-    await app.inject({
-      method: 'POST',
-      url: `/api/swk-ops/attendance-control/device/${pend.id}`,
-      headers: { cookie: cookieManager, 'x-swk-client': 'web', 'content-type': 'application/json' },
-      payload: { approve: true },
-    })
-
-    // 7. Valid rotating QR + live_camera + locked Office Wi-Fi (ZERO GPS needed!) -> 200 OK!
+    // 7. Brand-new personal staff phone auto-approves immediately (ZERO manager approval required!)
+    //    Valid rotating QR + live_camera + locked Office Wi-Fi (ZERO GPS needed!) -> 200 OK on first try!
     const validTok = await getToken()
     const okRes = await attemptCheckIn(validTok)
-    assert.equal(okRes.statusCode, 200, `Valid Wi-Fi-only check-in failed: ${okRes.body}`)
+    assert.equal(okRes.statusCode, 200, `First check-in on new phone must auto-approve 200 without manager approval: ${okRes.body}`)
     const okJson = okRes.json()
     assert.equal(okJson.verified, true)
     assert.equal(okJson.verification_summary.office_network_verified, true)
@@ -158,12 +146,32 @@ async function main() {
     assert.equal(okJson.verification_summary.qr_mode, 'rotating')
     assert.equal(okJson.verification_summary.capture_source, 'live_camera')
 
+    const devices = (
+      await app.inject({
+        method: 'GET',
+        url: '/api/swk-ops/attendance-control',
+        headers: { cookie: cookieManager, 'x-swk-client': 'web' },
+      })
+    ).json().devices
+    const registered = devices.find((d: any) => d.status === 'Approved')
+    assert.ok(registered, 'New personal phone must be automatically recorded as Approved')
+
     // 8. Single-use rotating QR nonce burn: replaying exact same rotating token MUST fail 400!
     const replayRes = await attemptCheckIn(validTok)
     assert.equal(replayRes.statusCode, 400, `Replaying burned rotating QR frame must fail 400, got ${replayRes.statusCode}: ${replayRes.body}`)
     assert.match(replayRes.json().error, /already been used/i)
 
-    console.log('✅ QR Camera Attendance Lockdown (Office Wi-Fi Lock + 20s Rotating QR + Live Camera + Nonce Burn) Test PASSED!')
+    // 9. Explicitly blocked device is still rejected 403
+    await app.inject({
+      method: 'POST',
+      url: `/api/swk-ops/attendance-control/device/${registered.id}`,
+      headers: { cookie: cookieManager, 'x-swk-client': 'web', 'content-type': 'application/json' },
+      payload: { approve: false },
+    })
+    const blockedRes = await attemptCheckIn(await getToken())
+    assert.equal(blockedRes.statusCode, 403, `Explicitly blocked device must be rejected 403, got ${blockedRes.statusCode}: ${blockedRes.body}`)
+
+    console.log('✅ QR Camera Attendance Lockdown (Office Wi-Fi Lock + Auto-Approved Device + 20s Rotating QR + Live Camera + Nonce Burn + Explicit Block) Test PASSED!')
   } finally {
     await app.close()
     if (!process.env.DATABASE_URL) {

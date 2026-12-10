@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import QRCode from 'qrcode'
 import {
   CheckCircle2,
   Copy,
@@ -30,7 +31,6 @@ type MobileReleaseInfo = {
   title?: string
   build?: string
   published_at?: string
-  release_url?: string
   assets?: {
     androidApk?: { name: string; size: number; downloadPath: string } | null
     androidAab?: { name: string; size: number; downloadPath: string } | null
@@ -45,19 +45,8 @@ export default function MobileAppsPage() {
   const toast = useToast()
   const [copied, setCopied] = useState(false)
   const [release, setRelease] = useState<MobileReleaseInfo | null>(null)
+  const [appQr, setAppQr] = useState('')
   const copyTimerRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    let alive = true
-    fetch(resolveApiUrl('/api/public/app/mobile-release.json'))
-      .then(r => (r.ok ? r.json() : null))
-      .then(d => { if (alive && d) setRelease(d) })
-      .catch(() => {})
-    return () => {
-      alive = false
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
-    }
-  }, [])
 
   const appUrl =
     getApiBaseUrl() ||
@@ -67,11 +56,31 @@ export default function MobileAppsPage() {
       ? window.location.origin
       : 'https://os.swk.properties')
 
+  const getAppUrl = `${appUrl.replace(/\/$/, '')}/get-app`
+
+  useEffect(() => {
+    let alive = true
+    fetch(resolveApiUrl('/api/public/app/mobile-release.json'))
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (alive && d) setRelease(d) })
+      .catch(() => {})
+    void QRCode.toDataURL(getAppUrl, {
+      width: 320,
+      margin: 2,
+      errorCorrectionLevel: 'Q',
+      color: { dark: '#071726', light: '#ffffff' },
+    }).then(url => { if (alive) setAppQr(url) }).catch(() => {})
+    return () => {
+      alive = false
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    }
+  }, [getAppUrl])
+
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(appUrl)
+      await navigator.clipboard.writeText(getAppUrl)
       setCopied(true)
-      toast.ok('App link copied — open on Android or iPhone')
+      toast.ok('Direct download link copied — open on Android or iPhone')
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
       copyTimerRef.current = window.setTimeout(() => setCopied(false), 2500)
     } catch {
@@ -92,7 +101,7 @@ export default function MobileAppsPage() {
         subtitle="Full native iOS & Android app matching SWK OS workflows: WhatsApp-style Inside chat with voice notes, native ringing calls (CallKit / LiveKit), Face ID & Fingerprint approvals, Al Saqr Tower QR + geofenced check-in, 12-stage deals board, field duty GPS & SOS, scan-to-PDF, and corporate letterhead reports."
         actions={
           <ShineButton variant="gold" size="sm" onClick={() => void copyLink()}>
-            <Copy size={14} /> {copied ? 'Link Copied!' : 'Copy Mobile App Link'}
+            <Copy size={14} /> {copied ? 'Download Link Copied!' : 'Copy Direct App QR Link'}
           </ShineButton>
         }
       />
@@ -137,6 +146,36 @@ export default function MobileAppsPage() {
           </button>
         </div>
       </GlossyBlackCard>
+
+      {/* Instant QR Download Banner (Direct SWK OS Delivery, No External Links) */}
+      <div className="card p-5 flex flex-col sm:flex-row items-center justify-between gap-5">
+        <div className="flex items-center gap-4">
+          <img
+            src={BRAND.appIcon}
+            alt="SWK Properties OS App"
+            className="size-16 shrink-0 object-contain drop-shadow-[0_8px_16px_rgba(7,23,38,0.25)]"
+          />
+          <div className="space-y-1">
+            <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#134A6E] dark:text-[#72bfe8]">
+              Scan with Phone Camera · Direct SWK OS Delivery
+            </div>
+            <h2 className="m-0 font-display text-lg font-bold text-ink">
+              Instant Mobile App Download QR
+            </h2>
+            <p className="m-0 text-xs text-muted max-w-[540px] leading-relaxed">
+              Point any Android or iPhone camera at this QR code to open the clean SWK OS loading &amp; installer screen directly at{' '}
+              <code className="font-mono text-[11px] font-semibold text-ink">{getAppUrl.replace(/^https?:\/\//, '')}</code> — no login or external links shown.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          {appQr && (
+            <div className="rounded-xl border border-[#d6e0ec] bg-white p-2 shadow-sm">
+              <img src={appQr} alt="Scan to download SWK Properties Mobile App" className="size-24 block rounded-lg" />
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Native Android & iOS Download Cards */}
       <div className="grid gap-5 lg:grid-cols-2">
@@ -261,7 +300,7 @@ export default function MobileAppsPage() {
                 </a>
               ) : (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-[11px] text-white/80">
-                  iOS IPA building in GitHub Actions…
+                  Preparing latest iOS package…
                 </span>
               )}
               {release?.assets?.iosSim && (

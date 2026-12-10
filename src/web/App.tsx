@@ -106,6 +106,7 @@ const CustomModulePage = lazy(() => import('./pages/swk/CustomModulePage'))
 const SidebarPage = lazy(() => import('./pages/swk/SidebarPage'))
 const ExpensesPage = lazy(() => import('./pages/swk/ExpensesPage'))
 const CrmHubPage = lazy(() => import('./pages/swk/CrmHubPage'))
+const PublicAppDownloadPage = lazy(() => import('./pages/PublicAppDownloadPage'))
 
 function Guard({ module, children }: { module: string; children: ReactNode }) {
   const { can, me } = useMeta()
@@ -196,7 +197,18 @@ export default function App() {
     // Native Android/iOS already renders a hardware SplashScreen; skip the secondary web splash for instant boot
     if ((window as any).Capacitor?.isNativePlatform?.() || (window as any).__SWK_CONFIG__?.MOBILE_SHELL) return false
     if (isInsideHost || isInsidePath) return false
-    if (loc.pathname.startsWith('/l/') || loc.pathname.startsWith('/p/') || loc.pathname.startsWith('/t/') || loc.pathname.startsWith('/print/')) return false
+    if (
+      loc.pathname.startsWith('/l/') ||
+      loc.pathname.startsWith('/p/') ||
+      loc.pathname.startsWith('/t/') ||
+      loc.pathname.startsWith('/print/') ||
+      loc.pathname === '/get-app' ||
+      loc.pathname.startsWith('/get-app/') ||
+      loc.pathname === '/download-app' ||
+      loc.pathname.startsWith('/download-app/') ||
+      loc.pathname === '/app' ||
+      loc.pathname.startsWith('/app/')
+    ) return false
     try {
       if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
       if (sessionStorage.getItem('swk.splash.shown') === '1') return false
@@ -211,6 +223,20 @@ export default function App() {
   if (loc.pathname.startsWith('/t/')) return <Suspense fallback={<Loading />}><Routes><Route path="/t/:token" element={<PublicTrack />} /></Routes></Suspense>
   if (loc.pathname.startsWith('/l/')) return <Suspense fallback={<Loading />}><Routes><Route path="/l/:token" element={<PublicListing />} /></Routes></Suspense>
   if (loc.pathname.startsWith('/p/')) return <Suspense fallback={<Loading />}><Routes><Route path="/p/:slug" element={<PromoterShowcasePage />} /></Routes></Suspense>
+  const isPublicAppDownload =
+    loc.pathname === '/get-app' ||
+    loc.pathname.startsWith('/get-app/') ||
+    loc.pathname === '/download-app' ||
+    loc.pathname.startsWith('/download-app/') ||
+    loc.pathname === '/app' ||
+    loc.pathname.startsWith('/app/')
+  if (isPublicAppDownload) {
+    return (
+      <Suspense fallback={<div className="min-h-[100dvh] grid place-items-center bg-[#061322] text-white"><Loading label="Preparing SWK Properties Mobile App…" /></div>}>
+        <PublicAppDownloadPage />
+      </Suspense>
+    )
+  }
   const isStandaloneReceptionQr =
     loc.pathname === '/qr-checkin' ||
     loc.pathname.startsWith('/qr-checkin/') ||

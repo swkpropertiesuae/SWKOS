@@ -14,7 +14,7 @@ import '@/lib/geofence'; // registers the background geofence task before the OS
 import '@/lib/calls/globals'; // LiveKit WebRTC globals + system call UI listeners, before anything rings
 import { takePendingAnswer, unregisterVoipToken, useVoipTokenSync } from '@/lib/calls/native-ring';
 import { openIncomingCall, useIncomingCalls } from '@/lib/incoming-calls';
-import { startLive, stopLive } from '@/lib/live';
+import { startLive, stopLive, useLive } from '@/lib/live';
 import {
   mapWebHrefToNativeRoute,
   registerDeviceForPushNotifications,
@@ -53,8 +53,9 @@ function Gate() {
     if (status !== 'loading' && fontsReady) SplashScreen.hideAsync().catch(() => {});
   }, [status, fontsReady]);
 
-  // Register Expo Push token, native channels & interactive categories on sign-in, and keep badge live
+  // Register Expo Push token, native channels & interactive categories on sign-in, and keep badge + instant local push live
   useEffect(() => {
+    if (status === 'loading') return;
     if (status !== 'signedIn') {
       void unregisterDevicePushToken();
       void unregisterVoipToken();
@@ -63,15 +64,16 @@ function Gate() {
     }
     void registerDeviceForPushNotifications();
     void startLive();
-    void syncLiveNotificationsAndBadge();
+    void syncLiveNotificationsAndBadge(user?.id);
 
     const timer = setInterval(() => {
-      void syncLiveNotificationsAndBadge();
-    }, 30_000);
+      void syncLiveNotificationsAndBadge(user?.id);
+    }, 5_000);
 
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
-        void syncLiveNotificationsAndBadge();
+        void startLive();
+        void syncLiveNotificationsAndBadge(user?.id);
       }
     });
 
@@ -79,7 +81,14 @@ function Gate() {
       clearInterval(timer);
       sub.remove();
     };
-  }, [status]);
+  }, [status, user?.id]);
+
+  // Instant heads-up native push banner whenever live events deliver a new Inside chat message.
+  useLive((e) => {
+    if (status === 'signedIn' && e.event === 'chat') {
+      void syncLiveNotificationsAndBadge(user?.id);
+    }
+  });
 
   // Handle taps & interactive notification action buttons (Open Case Desk, Review Approval, Scan QR, Mark Read)
   useIncomingCalls(status === 'signedIn' && !locked, user?.id);

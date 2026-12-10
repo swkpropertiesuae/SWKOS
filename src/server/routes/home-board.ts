@@ -4,7 +4,7 @@ import { q, tableExists } from '../db'
 import { HttpError, forbidden, fromCents, monthStart, nowIso, safeJson, todayStr } from '../util'
 import { notify } from '../notify'
 import { getDef, patchRecord } from '../engine'
-import { canAccessSwkAdminLogic, hardcodedAccountFor } from '../../shared/swk-staff-access'
+import { canAccessSwkAdminLogic, hardcodedAccountFor, isIndependentExecutiveUser } from '../../shared/swk-staff-access'
 import { dubaiNowFrom, dueOccurrence, minutesBetween } from '../../shared/note-alarms'
 import { isOwnerUser } from '../domain/owner-custom'
 
@@ -36,7 +36,7 @@ function readAssignments(): Record<string, DeptKey> {
 export function buildBoard(viewer: any) {
   const today = todayStr(), mStart = monthStart(today)
   const users = q.all<any>(`SELECT id, name, email, designation, work_phone FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL ORDER BY name`)
-    .filter(u => !/^demo@|^admin@|^system@/i.test(String(u.email)))
+    .filter(u => !/^demo@|^admin@|^system@/i.test(String(u.email)) && !isIndependentExecutiveUser(u))
   const agents = safeAll<any>('agents', `SELECT a.id, a.name, lower(a.email) AS email, a.department_division, e.user_id FROM agents a LEFT JOIN employees e ON e.id = a.employee_id WHERE a.deleted_at IS NULL`)
   const assigned = readAssignments()
   const agentOf = (u: any) => agents.find(a => (a.user_id && Number(a.user_id) === Number(u.id)) || (a.email && a.email === String(u.email).toLowerCase()))

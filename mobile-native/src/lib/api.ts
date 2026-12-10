@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 import {
@@ -10,6 +11,25 @@ import {
 import { secure } from './secure';
 
 const K_API_BASE_URL = 'swk.apiBaseUrl';
+
+/** The build this install runs (Android versionCode / iOS build number). The server compares it with the latest release. */
+export function getAppBuildNumber(): number | null {
+  const cfg = Constants.expoConfig;
+  const raw = Platform.OS === 'ios' ? cfg?.ios?.buildNumber : cfg?.android?.versionCode;
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** Headers every request to the SWK server carries: native client, app build and version. */
+export function nativeClientHeaders(): Record<string, string> {
+  const build = getAppBuildNumber();
+  return {
+    'X-SWK-Client': 'native',
+    ...(build ? { 'X-SWK-Build': String(build), 'X-SWK-App-Build': String(build) } : {}),
+    'X-SWK-App-Version': String(Constants.expoConfig?.version ?? ''),
+    'X-SWK-App-Platform': Platform.OS === 'ios' ? 'ios' : 'android',
+  };
+}
 
 export class ApiError extends Error {
   constructor(
@@ -87,7 +107,7 @@ export async function pingServerUrl(rawUrl?: string): Promise<{ ok: boolean; url
       `${target}/api/v1/auth/me`,
       {
         method: 'GET',
-        headers: { Accept: 'application/json', 'X-SWK-Client': 'native' },
+        headers: { Accept: 'application/json', ...nativeClientHeaders() },
       },
       undefined,
       8000,
@@ -115,7 +135,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
     headers: {
       Accept: 'application/json',
-      'X-SWK-Client': 'native',
+      ...nativeClientHeaders(),
       ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
     },

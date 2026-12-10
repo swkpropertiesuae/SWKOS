@@ -225,9 +225,9 @@ export function resolveBoxGuide(b: BoxInfo): GuideEntry {
 }
 
 /* ------------------------------------------------------------------ Home: role's 4 main buttons */
-export type RoleProfile = 'owner' | 'admin' | 'manager' | 'hr' | 'office_admin' | 'agent' | 'restricted'
+export type RoleProfile = 'owner' | 'admin' | 'manager' | 'independent' | 'hr' | 'office_admin' | 'agent' | 'restricted'
 export interface MainButton { title: string; hint: string; to: string }
-export const ROLE_LABEL: Record<RoleProfile, string> = { owner: 'Owner', admin: 'Admin', manager: 'Team manager', hr: 'HR', office_admin: 'Office admin', agent: 'Agent', restricted: 'Staff' }
+export const ROLE_LABEL: Record<RoleProfile, string> = { owner: 'Owner', admin: 'Admin', manager: 'Operations Manager', independent: 'Independent', hr: 'HR', office_admin: 'Office admin', agent: 'Agent', restricted: 'Staff' }
 
 export const ROLE_MAIN_BUTTONS: Record<RoleProfile, MainButton[]> = {
   owner: [
@@ -247,6 +247,12 @@ export const ROLE_MAIN_BUTTONS: Record<RoleProfile, MainButton[]> = {
     { title: 'Leads & enquiries', hint: 'New leads and who is following up', to: '/e/leads' },
     { title: 'Deals board', hint: 'Every deal by stage', to: '/pipeline' },
     { title: 'Manager approvals', hint: 'Leave, expenses and other requests', to: '/e/universal_approvals' },
+  ],
+  independent: [
+    { title: 'CRM & Permanent Ref #', hint: 'Leads, contacts, WhatsApp & follow-ups', to: '/crm' },
+    { title: 'Deals board', hint: '12-stage Off-Plan, Secondary & Leasing deals', to: '/pipeline' },
+    { title: 'Off-Plan & Properties', hint: 'Launches, portals, listings & matching', to: '/offplan' },
+    { title: 'Client Documents & KYC', hint: 'Client vault, files & RERA compliance', to: '/client-vault' },
   ],
   hr: [
     { title: 'Staff & HR records', hint: 'Every employee file', to: '/e/employees' },

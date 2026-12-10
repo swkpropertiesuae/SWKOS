@@ -20,10 +20,10 @@ export default function TabsLayout() {
   const showInbox = !isNavHidden(['/chat', 'app:inside', '/os/inside']);
   const { data } = useApi<DashboardOverview>('/dashboard/overview', { pollMs: 60_000 });
   const pending = data?.kpis.pendingApprovalsCount ?? 0;
-  const chatSummary = useApi<{ totalUnread?: number }>('/chat?summary=1', { pollMs: 15_000 });
+  const chatSummary = useApi<{ totalUnread?: number }>('/chat?summary=1', { pollMs: 5_000 });
   const chatUnread = chatSummary.data?.totalUnread ?? 0;
   useLive((e) => {
-    if (e.event === 'chat') chatSummary.reload();
+    if (e.event === 'chat' || e.event === 'receipt') chatSummary.reload();
   });
   const myOpen = data?.myTasks.filter((x) => x.status !== 'Done' && x.due_date <= data.todayDubai).length ?? 0;
 

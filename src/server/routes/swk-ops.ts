@@ -12,7 +12,7 @@ import { burnQrNonce, checkPasswordForCheckin, currentQrToken, deviceGate, inspe
 import { config } from '../config'
 import { isPrivateIp } from '../lib/net-guard'
 import { idOf, need } from './helpers'
-import { canAccessSwkAdminLogic, canPrintReceptionQr, isAdminSwkUser, isElevatedCanonicalEmail, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { canAccessSwkAdminLogic, canPrintReceptionQr, isAdminSwkUser, isElevatedCanonicalEmail, isExemptFromOperationalTracking, isOwnerSwkUser } from '../../shared/swk-staff-access'
 import { attendanceClock, ensureTeamGroup, postAutomationMessage } from './chat'
 import { checkEmployeeAndDocumentExpiries, computeMonthlyTargetSummaries, notifyEmployeeTargets } from '../domain/compliance'
 import { UAE_COMMUNITIES } from '../../shared/uae-catalog/communities'
@@ -245,7 +245,7 @@ export async function sendOwnerMorningBriefing() {
 export async function sendOwner1030AttendanceReport() {
   const today = todayStr()
   const shift = computeDubaiShiftInfo(new Date())
-  const employees = q.all(`SELECT id, emp_no as emp_code, name, designation as role_title, user_id FROM employees WHERE status = 'Active' AND deleted_at IS NULL ORDER BY id`)
+  const employees = q.all(`SELECT id, emp_no as emp_code, name, email, designation as role_title, user_id FROM employees WHERE status = 'Active' AND deleted_at IS NULL ORDER BY id`)
   const attRows = q.all(`SELECT * FROM attendance WHERE att_date = ? AND deleted_at IS NULL`, today)
   const attByEmp = new Map<number, any>(attRows.map((r: any) => [Number(r.employee_id), r]))
 
@@ -261,8 +261,8 @@ export async function sendOwner1030AttendanceReport() {
   const cutoff7d = d7.toISOString().slice(0, 10)
 
   for (const emp of employees) {
-    // Owner Shabib Siraj is exempt from staff attendance contemptor tracking
-    if (/shabib/i.test(emp.name) || /owner/i.test(emp.role_title ?? '')) continue
+    // Owner Shabib Siraj, system Admin, and Independent profile (Rex) are exempt from staff attendance & contemptor tracking
+    if (isExemptFromOperationalTracking(emp)) continue
     const row = attByEmp.get(emp.id)
     const rowStatus = String(row?.status || '')
     if (row && /leave|holiday|off/i.test(rowStatus)) {
@@ -1188,15 +1188,12 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
     qrCheck: ReturnType<typeof inspectQrToken>,
     captureSource: string,
   ) => {
-    const device = deviceGate(authUser.id, deviceId, String(b.device_name || ua), isElevatedCanonicalEmail(authUser.email))
-    if (device === 'Pending') {
-      for (const em of ['shabib@swk.properties', 'haseeb@swk.properties']) { const u = q.get<any>(`SELECT id FROM users WHERE lower(email) = ? AND deleted_at IS NULL`, em); if (u) notify(u.id, `New device waiting: ${authUser.name}`, 'Approve it on the reception check-in page under Attendance control', '/reception-qr', 'approval', `dev-${authUser.id}-${deviceId.slice(0, 12)}`) }
-      throw new HttpError(403, 'This device is new. The Owner or Manager must approve it before you can check in. They have been notified.')
-    }
+    // Auto-approve personal staff devices on first check-in (no Manager approval gate, matching Betterway OS).
+    deviceGate(authUser.id, deviceId, String(b.device_name || ua), true)
     const reuse = q.get<any>(`SELECT id FROM attendance_events WHERE device_id = ? AND work_date = ? AND user_id <> ? AND deleted_at IS NULL LIMIT 1`, deviceId, todayStr(), authUser.id)
     if (reuse) throw new HttpError(403, 'This device has already checked in another person today. One device, one person.')
 
-    // Office check-in relies on locked Office Wi-Fi + rotating live camera QR + device key (GPS only if explicitly enabled by Admin)
+    // Office check-in relies on locked Office Wi-Fi (no indoor GPS drift block unless explicitly enabled by Admin)
     const enforceGps = Boolean(getSetting('office_gps_enforce') ?? false)
     const gpsVerified = enforceGps
       ? verifyOfficeGeofence(authUser.id, { lat: b.gps_lat, lng: b.gps_lng, accuracy_m: b.gps_accuracy_m })
@@ -1222,8 +1219,8 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
             work_date: todayStr(),
             shift_name: shiftInfo.shiftName,
             grace_minutes: 5,
-            terminal_type: 'Dynamic QR',
-            qr_token_ref: qrCheck.mode === 'rotating' ? `rotating-${wifiConfig.qr_step_s}s-${captureSource}` : 'fixed-office-qr',
+            terminal_type: captureSource === 'office_wifi' ? 'Office Wi-Fi' : 'Dynamic QR',
+            qr_token_ref: captureSource === 'office_wifi' ? 'office-wifi-direct' : qrCheck.mode === 'rotating' ? `rotating-${wifiConfig.qr_step_s}s-${captureSource}` : 'fixed-office-qr',
             check_in_at: now,
             duty_status: shiftInfo.isLate ? 'Late Arrival' : 'On Duty',
             late_minutes: shiftInfo.lateMinutes,
@@ -1236,11 +1233,11 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
             gps_lng: gpsVerified ? String(gpsVerified.lng) : undefined,
             gps_accuracy_m: gpsVerified ? gpsVerified.accuracy_m : undefined,
             security_flags: gpsVerified?.flags.length ? gpsVerified.flags.join('; ') : undefined,
-            notes: `Verified on ${wifiConfig.ssid} · IP ${wifiConfig.detected_client_ip} · ${qrCheck.mode} QR (${captureSource})${gpsVerified ? ` · GPS ${gpsVerified.distance_m}m from ${gpsVerified.office_name} (±${gpsVerified.accuracy_m}m)` : ''} · device ${deviceId.slice(0, 8)}`,
+            notes: `Verified on ${wifiConfig.ssid} · IP ${wifiConfig.detected_client_ip} · ${captureSource === 'office_wifi' ? 'Direct Office Wi-Fi' : `${qrCheck.mode} QR (${captureSource})`}${gpsVerified ? ` · GPS ${gpsVerified.distance_m}m from ${gpsVerified.office_name} (±${gpsVerified.accuracy_m}m)` : ''} · device ${deviceId.slice(0, 8)}`,
           }, SYSTEM_CTX)
 
       if (!q.get(`SELECT 1 AS x FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL`, emp.id, todayStr())) {
-        createRecord(getDef('attendance'), { employee_id: emp.id, att_date: todayStr(), check_in: now, checkin_mode: 'Office QR Scan', status: shiftInfo.isLate ? 'Late' : 'Present', note: `Reception QR Check-in (${eventRecord.event_no})` }, SYSTEM_CTX)
+        createRecord(getDef('attendance'), { employee_id: emp.id, att_date: todayStr(), check_in: now, checkin_mode: captureSource === 'office_wifi' ? 'Office Wi-Fi' : 'Office QR Scan', status: shiftInfo.isLate ? 'Late' : 'Present', note: `${captureSource === 'office_wifi' ? 'Office Wi-Fi Check-In' : 'Reception QR Check-in'} (${eventRecord.event_no})` }, SYSTEM_CTX)
       }
       // Auto-post live check-in status into the SWK Properties Team Inside group
       if (!existingToday) {
@@ -1293,6 +1290,31 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
     if (!req.user || req.user.party_id) throw new HttpError(401, 'Sign in first')
     req.sessionUserForCheckin = req.user
     return handlePublicQrCheckIn(req, reply)
+  })
+  // Betterway-identical 1-tap Office Wi-Fi check-in for signed-in staff on locked office Wi-Fi (bypasses indoor GPS drift & requires zero manager approval).
+  app.post('/api/attendance/wifi-checkin', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req: any) => {
+    if (!req.user || req.user.party_id) throw new HttpError(401, 'Sign in first')
+    const b = (req.body ?? {}) as Record<string, any>
+    const clientIp = resolveClientIp(req)
+    const ua = String(req.headers?.['user-agent'] || '').slice(0, 160)
+    const wifiConfig = getWifiCfg(clientIp)
+    if (!wifiConfig.office_ip_locked) throw new HttpError(403, 'Check-in is not set up yet. The Admin must lock the office Wi-Fi network first.')
+    if (!wifiConfig.ip_matches_office) {
+      throw new HttpError(403, `Connect to the office Wi-Fi (${wifiConfig.ssid}) to check in. Your connection (${wifiConfig.detected_client_ip}) is not on the office network.`)
+    }
+    const deviceId = b.challenge && b.device_pub && b.device_sig
+      ? verifyDeviceProof({ challenge: String(b.challenge), payload: 'WIFI_CHECKIN', pub: b.device_pub, sig: String(b.device_sig) }, clientIp)
+      : `web-${req.user.id}`
+    return finishCheckIn(
+      req.user,
+      b,
+      clientIp,
+      ua,
+      wifiConfig,
+      deviceId,
+      { valid: true, mode: 'fixed', windowId: null, nonceHash: null },
+      'office_wifi',
+    )
   })
 
   // ------------------------------------------------------------------ 8. Owner (shabib@swk.properties) Direct Control Over Admin (admin@swk.properties)

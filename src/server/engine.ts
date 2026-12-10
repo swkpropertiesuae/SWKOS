@@ -36,9 +36,9 @@ export function can(user: SessionUser | null, module: string, action: Action): b
   // Hard workspace isolation: demo presenter account can NEVER pass authorization checks outside demo DB.
   if (String(user.email || '').trim().toLowerCase() === 'demo@swkpropertiesuae.com' && !inDemo()) return false
   const p = user.permissions
-  // Current AI tools read company-wide data. Limit them to company-wide users
-  // until every tool carries the caller's record/branch scope.
-  if (module === 'ai' && ((p !== '*' && user.role_name !== 'Manager') || user.party_id || isRestrictedStaffUser(user))) return false
+  // Current AI tools read company-wide data. Limit them to company-wide users,
+  // Operations Manager, and Independent brokerage advisor (scoped via ai/policy.ts).
+  if (module === 'ai' && ((p !== '*' && user.role_name !== 'Manager' && user.role_name !== 'Independent') || user.party_id || isRestrictedStaffUser(user))) return false
   if (!user.party_id && isRestrictedStaffUser(user)) {
     const allowed = RESTRICTED_STAFF_PERMISSIONS[module]
     return !!allowed && (allowed.includes('*') || allowed.includes(action))

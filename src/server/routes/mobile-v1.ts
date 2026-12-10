@@ -1,5 +1,6 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
+import net from 'node:net'
 import path from 'node:path'
 import type { FastifyInstance } from 'fastify'
 import QRCode from 'qrcode'
@@ -9,12 +10,24 @@ import { attemptLogin, createSession, destroySessionByHash, loadUser } from '../
 import { config, dirs } from '../config'
 import { getDemoDb } from '../demo/workspace'
 import { inDemo, q, runInDb } from '../db'
+import { inspectQrToken } from '../domain/attendance-security'
 import { dispatchPushToUser } from '../integrations/push'
 import { persistUpload } from '../integrations/storage'
-import { getLiveKitConfig, livekitConfigured, mintLiveKitJoin } from '../lib/livekit'
+import {
+  clearLiveKitConfig,
+  closeLiveKitRoom,
+  getLiveKitConfig,
+  getLiveKitPublicStatus,
+  livekitConfigured,
+  mintLiveKitJoin,
+  saveLiveKitConfig,
+  testLiveKitConnection,
+} from '../lib/livekit'
+import { isPrivateIp } from '../lib/net-guard'
 import { liveBus, liveScope } from '../notify'
 import { getSetting } from '../settings'
-import { bad, fromCents, HttpError, notFound, nowIso, toCents, toCsv } from '../util'
+import { bad, fromCents, HttpError, notFound, nowIso, nowLocal, toCents, toCsv } from '../util'
+import { attendanceClock, ensureTeamGroup, postAutomationMessage } from './chat'
 import { cleanWordHtml } from './utilities'
 import { sendStoredAttachment } from './files'
 import {
@@ -27,8 +40,9 @@ import {
   SWK_TRADE_LICENSE,
   SWK_RERA_ORN,
 } from '../../shared/corporate-footer'
+import { qrCodeFrom } from '../../shared/qr-payload'
 import { PIPELINE_12_STAGES, legacyStageFor12, resolveStage12Code } from '../../shared/swk-pipeline'
-import { isFullAccessSwkUser, isOwnerSwkUser, isRestrictedStaffUser } from '../../shared/swk-staff-access'
+import { canPrintReceptionQr, isFullAccessSwkUser, isIndependentExecutiveUser, isOfficeAdminUser, isOwnerSwkUser, isRestrictedStaffUser } from '../../shared/swk-staff-access'
 
 function dubaiToday(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date())
@@ -52,6 +66,7 @@ function initialsOf(name: string | null | undefined): string {
 
 function mapNativeRole(u: { email?: string; role_name?: string; is_owner?: boolean }): string {
   if (isOwnerSwkUser(u as any) || u.is_owner) return 'OWNER'
+  if (isIndependentExecutiveUser(u as any)) return 'INDEPENDENT'
   const r = String(u.role_name || '').toLowerCase()
   if (r.includes('admin')) return 'OFFICE_ADMIN'
   if (r.includes('manager') || r.includes('operations')) return 'OPERATIONS_MANAGER'
@@ -105,7 +120,7 @@ function dealsForUser(u: any, full: boolean, limit = 200): any[] {
 }
 
 function canAccessDeal(d: any, u: any): boolean {
-  if (isFullAccessSwkUser(u)) return true
+  if (isFullAccessSwkUser(u) || isIndependentExecutiveUser(u)) return true
   if (Number(d.owner_id) === Number(u.id) || Number(d.created_by) === Number(u.id)) return true
   const agIds = agentIdsForUser(u)
   return agIds.includes(Number(d.agent_id))
@@ -121,6 +136,7 @@ function formatNativeUser(u: any) {
     ? q.val<string>(`SELECT name FROM departments WHERE id = ?`, deptId)
     : null
   const isOwner = isOwnerSwkUser(u)
+  const isIndependent = isIndependentExecutiveUser(u)
   const role = mapNativeRole({ email: u.email, role_name: u.role_name, is_owner: isOwner })
   const avatar = u.photo_stored ? `/api/users/${u.id}/photo` : null
   return {
@@ -130,21 +146,24 @@ function formatNativeUser(u: any) {
     email: u.email || '',
     phone: emp?.phone || u.phone || SWK_COMPANY_PHONE,
     role,
-    designation: emp?.designation || u.designation || (isOwner ? 'Managing Director' : 'Property Advisor'),
-    department: dept || 'Real Estate Brokerage',
+    designation: emp?.designation || u.designation || (isOwner ? 'Managing Director' : isIndependent ? 'Independent Advisor' : 'Property Advisor'),
+    department: isIndependent ? 'Independent Advisory' : (dept || 'Real Estate Brokerage'),
     avatarUrl: avatar,
     portraitUrl: avatar,
     initials: initialsOf(u.name || u.email),
     isOwner,
+    isIndependent,
   }
 }
 
 function capabilitiesFor(u: any) {
   const full = isFullAccessSwkUser(u)
+  const independent = isIndependentExecutiveUser(u)
   return {
-    pipelineScope: full ? 'ALL' : 'OWN',
+    pipelineScope: full || independent ? 'ALL' : 'OWN',
     canViewFieldGpsAll: full,
     canApprove: isOwnerSwkUser(u) || full,
+    isIndependent: independent,
   }
 }
 
@@ -291,10 +310,11 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   app.get('/api/v1/dashboard/overview', async (req) => {
     const u = ensureStaff(req)
     const full = isFullAccessSwkUser(u)
+    const brokerageWide = full || isIndependentExecutiveUser(u)
     const today = dubaiToday()
     const myAgIds = agentIdsForUser(u)
 
-    const deals = dealsForUser(u, full, 300)
+    const deals = dealsForUser(u, brokerageWide, 300)
     const activeDeals = deals.filter(d => !['Cancelled', 'Lost'].includes(String(d.job_status || '')))
     const loanBookAed = activeDeals.reduce((s, d) => s + fromCents(d.deal_value || d.total_revenue || 0), 0)
     const expectedDsaAed = activeDeals.reduce((s, d) => s + fromCents(d.commission_amount || d.profit || 0), 0)
@@ -312,7 +332,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       }
     })
 
-    const leads = full
+    const leads = brokerageWide
       ? q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 200`)
       : q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) ORDER BY created_at DESC LIMIT 120`, u.id, u.id)
 
@@ -358,24 +378,31 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       const uid = String(su.id)
       const uTasks = mappedTasks.filter(t => t.assigned_to === uid)
       const emp = empByUserId.get(Number(su.id))
+      const independentMember = isIndependentExecutiveUser(su)
       return {
         userId: uid,
         name: su.name || su.email,
-        designation: emp?.designation || su.designation || 'Property Advisor',
+        designation: emp?.designation || su.designation || (independentMember ? 'Independent Advisor' : 'Property Advisor'),
         avatarUrl: su.photo_stored ? `/api/users/${su.id}/photo` : null,
         initials: initialsOf(su.name || su.email),
         openCount: uTasks.filter(t => t.status !== 'Done').length,
         criticalCount: uTasks.filter(t => t.status !== 'Done' && (t.priority === 'Critical' || t.due_date < today)).length,
         doneCount: uTasks.filter(t => t.status === 'Done').length,
-        checkedInToday: emp ? checkedInEmpIds.has(Number(emp.id)) : false,
+        checkedInToday: independentMember ? false : (emp ? checkedInEmpIds.has(Number(emp.id)) : false),
+        isIndependent: independentMember,
       }
     })
+    const operationalStaffSummary = teamTaskSummary.filter(m => !m.isIndependent)
 
-    const activeFieldVisitsCount = q.val<number>(
-      `SELECT COUNT(*) FROM field_sessions WHERE deleted_at IS NULL AND status IN ('Active', 'ACTIVE', 'Active (On Duty)', 'SOS', 'SOS Emergency Active')`,
-    ) ?? 0
+    const activeFieldVisitsCount = full
+      ? (q.val<number>(
+          `SELECT COUNT(*) FROM field_sessions WHERE deleted_at IS NULL AND status IN ('Active', 'ACTIVE', 'Active (On Duty)', 'SOS', 'SOS Emergency Active')`,
+        ) ?? 0)
+      : 0
 
-    const pendingApprovals = listUnifiedApprovals(u).filter(a => a.status === 'PENDING' || a.status === 'OWNER_1_APPROVED')
+    const pendingApprovals = isIndependentExecutiveUser(u)
+      ? []
+      : listUnifiedApprovals(u).filter(a => a.status === 'PENDING' || a.status === 'OWNER_1_APPROVED')
 
     const notifs = q.all<any>(
       `SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 20`,
@@ -390,7 +417,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       created_at: String(n.created_at || nowIso()),
     }))
 
-    const upcomingViewingsRows = full
+    const upcomingViewingsRows = brokerageWide
       ? q.all<any>(
           `SELECT id, viewing_no, property_title, scheduled_at, meeting_point, status FROM viewings WHERE deleted_at IS NULL AND scheduled_at >= ? ORDER BY scheduled_at ASC LIMIT 12`,
           today,
@@ -425,8 +452,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         activeCasesCount: activeDeals.length,
         totalLeadsCount: leads.length,
         todayEnquiriesCount,
-        checkedInCount: teamTaskSummary.filter(m => m.checkedInToday).length,
-        totalStaffCount: teamTaskSummary.length,
+        checkedInCount: operationalStaffSummary.filter(m => m.checkedInToday).length,
+        totalStaffCount: operationalStaffSummary.length,
         activeFieldVisitsCount,
         pendingApprovalsCount: pendingApprovals.length,
         eibor3m: 4.18,
@@ -497,8 +524,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.get('/api/v1/pipeline/cases', async (req) => {
     const u = ensureStaff(req)
-    const full = isFullAccessSwkUser(u)
-    const rows = dealsForUser(u, full, 200)
+    const brokerageWide = isFullAccessSwkUser(u) || isIndependentExecutiveUser(u)
+    const rows = dealsForUser(u, brokerageWide, 200)
     return { cases: rows.map(r => mapDealToCase(r, u)), stages: PIPELINE_12_STAGES }
   })
 
@@ -552,9 +579,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.get('/api/v1/crm/leads', async (req) => {
     const u = ensureStaff(req)
-    const full = isFullAccessSwkUser(u)
+    const brokerageWide = isFullAccessSwkUser(u) || isIndependentExecutiveUser(u)
     const today = dubaiToday()
-    const rows = full
+    const rows = brokerageWide
       ? q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 200`)
       : q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) ORDER BY created_at DESC LIMIT 150`, u.id, u.id)
     const leads = rows.map(l => ({
@@ -968,13 +995,74 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       stored,
       now,
     )
+    const senderName = u.name || u.email || 'SWK Team'
+    const isDm = b.channel.startsWith('dm:')
+    const recipientIds = new Set<number>()
+    if (isDm) {
+      for (const part of b.channel.split(':').slice(1)) {
+        const num = Number(part)
+        if (Number.isInteger(num) && num > 0 && num !== u.id) recipientIds.add(num)
+      }
+    } else if (b.channel === 'owners-private') {
+      for (const row of q.all<{ id: number; email: string }>(`SELECT id, email FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL`)) {
+        if (row.id !== u.id && isOwnerSwkUser({ email: row.email })) recipientIds.add(row.id)
+      }
+    } else {
+      for (const row of q.all<{ id: number }>(`SELECT id FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL`)) {
+        if (row.id !== u.id) recipientIds.add(row.id)
+      }
+    }
+    const scope = liveScope()
+    const previewBody = b.body.trim() || (normalizedMeta?.attachments?.length ? '📎 Attachment' : 'New message')
+    for (const rid of recipientIds) {
+      const rState = readJsonStore<Record<string, any>>(`mobile_chat_state_${rid}`, {})
+      const muted = Boolean(rState[b.channel]?.muted)
+      liveBus.emit(`chat:${scope}:${rid}`, {
+        type: 'message',
+        thread_id: threadId,
+        thread_title: isDm ? senderName : b.channel,
+        channel: b.channel,
+        group: !isDm,
+        muted,
+        message: {
+          id,
+          user_id: u.id,
+          name: senderName,
+          kind: 'text',
+          body: previewBody,
+          created_at: now,
+          edited: false,
+          forwarded: false,
+          file: null,
+          reply: null,
+          reactions: [],
+          status: 'sent',
+        },
+      })
+      if (!muted) {
+        void dispatchPushToUser(rid, {
+          title: isDm ? senderName : `#${b.channel}`,
+          body: isDm ? previewBody.slice(0, 220) : `${senderName}: ${previewBody}`.slice(0, 220),
+          url: `/thread/${encodeURIComponent(b.channel)}`,
+          tag: `swk-v1-chat-${b.channel}`,
+          channel: b.messageKind === 'ALERT' || b.messageKind === 'SOS' ? 'swk_calls_sos' : 'swk_messages',
+          threadId,
+          data: {
+            type: 'chat',
+            channel: b.channel,
+            messageId: String(id),
+            url: `/thread/${encodeURIComponent(b.channel)}`,
+          },
+        }).catch(() => {})
+      }
+    }
     return {
       ok: true,
       message: {
         id: String(id),
         channel: b.channel,
         sender_id: String(u.id),
-        sender_name: u.name || u.email,
+        sender_name: senderName,
         sender_role: mapNativeRole(u),
         message_kind: b.messageKind,
         body: b.body,
@@ -1069,7 +1157,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       void dispatchPushToUser(uid, {
         title,
         body,
-        url: call.threadId ? `/chat?t=${call.threadId}` : '/chat',
+        url: call.threadId ? `/chat?t=${call.threadId}` : `/call/${encodeURIComponent(String(call.id))}`,
         tag: `swk-call-${call.id}`,
         channel: 'swk_calls_sos',
         threadId: call.threadId ? Number(call.threadId) : undefined,
@@ -1078,6 +1166,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           callId: String(call.id),
           video: isVideo ? '1' : '0',
           callerName: String(call.callerName || 'SWK Team'),
+          url: `/call/${encodeURIComponent(String(call.id))}`,
         },
       }).catch(() => {})
     }
@@ -1461,6 +1550,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       logCallToChatIfNeeded(calls[idx])
       writeJsonStore('mobile_calls_v1', calls)
       emitCallSignal(calls[idx], 'decline')
+      void closeLiveKitRoom(String(target.roomId || ''))
       return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
     }
 
@@ -1474,7 +1564,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           ...(fullyEnded ? { endedAt: now } : {}),
           group: { ...target.group, joined: remaining },
         }
-        if (fullyEnded) logCallToChatIfNeeded(calls[idx])
+        if (fullyEnded) {
+          logCallToChatIfNeeded(calls[idx])
+          void closeLiveKitRoom(String(target.roomId || ''))
+        }
         writeJsonStore('mobile_calls_v1', calls)
         emitCallSignal(calls[idx], fullyEnded ? 'end' : 'leave')
         return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
@@ -1484,6 +1577,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       logCallToChatIfNeeded(calls[idx])
       writeJsonStore('mobile_calls_v1', calls)
       emitCallSignal(calls[idx], nextStatus)
+      void closeLiveKitRoom(String(target.roomId || ''))
       return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
     }
 
@@ -1493,6 +1587,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     logCallToChatIfNeeded(calls[idx])
     writeJsonStore('mobile_calls_v1', calls)
     emitCallSignal(calls[idx], b.action)
+    void closeLiveKitRoom(String(target.roomId || ''))
     return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
   })
 
@@ -1507,6 +1602,55 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const u = ensureStaff(req)
     deleteJsonStore(`mobile_voip_token_${u.id}`)
     return { ok: true }
+  })
+
+  /* ------------------------------------------------------------------ LiveKit Settings (Owner, Admin, Manager & Office Admin — Betterway OS Parity) */
+
+  const requireLiveKitAdmin = (req: any) => {
+    const u = ensureStaff(req)
+    if (!isFullAccessSwkUser(u) && !canPrintReceptionQr(u) && !isOfficeAdminUser(u)) {
+      throw new HttpError(403, 'LiveKit calling configuration is restricted to Owners, Admin, Manager, and Office Admin.')
+    }
+    return u
+  }
+
+  app.get('/api/v1/settings/livekit', async (req) => {
+    requireLiveKitAdmin(req)
+    return {
+      ...getLiveKitPublicStatus(),
+      canEdit: !inDemo(),
+    }
+  })
+
+  app.patch('/api/v1/settings/livekit', async (req) => {
+    requireLiveKitAdmin(req)
+    if (inDemo()) throw new HttpError(403, 'Demo sandbox cannot modify live LiveKit calling credentials.')
+    const b = (req.body || {}) as { action?: string; url?: string; apiKey?: string; apiSecret?: string }
+    if (b.action === 'clear') {
+      return { ok: true, ...clearLiveKitConfig(), canEdit: true }
+    }
+    try {
+      const status = saveLiveKitConfig({
+        url: String(b.url ?? ''),
+        apiKey: String(b.apiKey ?? ''),
+        apiSecret: typeof b.apiSecret === 'string' ? b.apiSecret : undefined,
+      })
+      return { ok: true, ...status, canEdit: true }
+    } catch (err: any) {
+      throw bad(err?.message || 'Failed to save LiveKit credentials.')
+    }
+  })
+
+  app.post('/api/v1/settings/livekit', async (req, reply) => {
+    requireLiveKitAdmin(req)
+    if (inDemo()) throw new HttpError(403, 'Demo sandbox cannot test external LiveKit servers.')
+    const b = (req.body || {}) as { url?: string; apiKey?: string; apiSecret?: string }
+    const result = await testLiveKitConnection({
+      url: typeof b.url === 'string' ? b.url : undefined,
+      apiKey: typeof b.apiKey === 'string' ? b.apiKey : undefined,
+      apiSecret: typeof b.apiSecret === 'string' ? b.apiSecret : undefined,
+    })
+    return reply.status(result.ok ? 200 : 422).send(result)
   })
 
   /* ------------------------------------------------------------------ Biometric Approvals */
@@ -1628,19 +1772,74 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     return { ok: true }
   })
 
-  /* ------------------------------------------------------------------ Attendance & Reception QR */
+  /* ------------------------------------------------------------------ Attendance & Reception QR (Betterway OS Build 48 Parity) */
+
+  function resolveMobileClientIp(req: any): string {
+    const peer = String(req.raw?.socket?.remoteAddress || req.ip || '').replace(/^::ffff:/i, '').trim()
+    const trustedProxy = config.trustProxy && (!peer || peer === '127.0.0.1' || peer === '::1' || isPrivateIp(peer))
+    if (trustedProxy || !config.isProd) {
+      const cf = req.headers?.['cf-connecting-ip']
+      if (typeof cf === 'string' && cf.trim() && net.isIP(cf.trim().replace(/^::ffff:/i, ''))) {
+        return cf.trim().replace(/^::ffff:/i, '')
+      }
+      const xff = req.headers?.['x-forwarded-for']
+      if (typeof xff === 'string' && xff.trim()) {
+        const parts = xff.split(',').map((s: string) => s.trim().replace(/^::ffff:/i, '')).filter((s: string) => net.isIP(s) !== 0)
+        for (let i = parts.length - 1; i >= 0; i--) {
+          if (!isPrivateIp(parts[i]!)) return parts[i]!
+        }
+        if (parts[0]) return parts[0]!
+      }
+    }
+    return peer || '127.0.0.1'
+  }
+
+  function ipMatchesRule(ip: string, rule: string): boolean {
+    const cleanIp = ip.replace(/^::ffff:/i, '').trim()
+    const cleanRule = rule.trim()
+    if (!cleanIp || !cleanRule) return false
+    if (cleanIp === cleanRule) return true
+    if (cleanRule.includes('/') && net.isIPv4(cleanIp)) {
+      const [baseIp, bitsRaw] = cleanRule.split('/')
+      const bits = Number(bitsRaw)
+      if (!baseIp || !net.isIPv4(baseIp) || !Number.isInteger(bits) || bits < 8 || bits > 32) return false
+      const toNum = (a: string) => a.split('.').reduce((acc, part) => ((acc << 8) | Number(part)) >>> 0, 0)
+      const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0
+      return (toNum(cleanIp) & mask) === (toNum(baseIp) & mask)
+    }
+    return false
+  }
+
+  function officeNetworkStatus(req: any, localIp?: string) {
+    const ssidRaw = String(getSetting('office_wifi_ssid') || 'XAVIER BUSINESS').trim()
+    const ssid = ssidRaw.split(',').map(s => s.trim()).filter(Boolean)[0] || 'XAVIER BUSINESS'
+    const publicIps = String(getSetting('office_wifi_public_ips') || '').split(',').map(s => s.trim()).filter(Boolean)
+    const gatewayIp = String(getSetting('office_wifi_gateway_ip') || '192.168.0.1').trim()
+    const lanCidr = net.isIPv4(gatewayIp) ? `${gatewayIp.split('.').slice(0, 3).join('.')}.0/24` : '192.168.0.0/24'
+    const clientIp = resolveMobileClientIp(req)
+    const isLocalDev = !config.isProd && (!clientIp || clientIp === '127.0.0.1' || clientIp === '::1' || isPrivateIp(clientIp))
+    const publicIpLocked = publicIps.length > 0
+    const publicIpMatches = isLocalDev || (publicIpLocked && publicIps.some(rule => ipMatchesRule(clientIp, rule)))
+    const cleanLocal = String(localIp || '').replace(/^::ffff:/i, '').trim()
+    const lanIpMatches = Boolean(cleanLocal && net.isIPv4(cleanLocal) && ipMatchesRule(cleanLocal, lanCidr))
+    const onOfficeWifiIp = publicIpLocked ? (publicIpMatches || lanIpMatches) : (isLocalDev || lanIpMatches || Boolean(cleanLocal && isPrivateIp(cleanLocal)))
+    return { ssid, lanCidr, clientIp, publicIpLocked, publicIpMatches, lanIpMatches, onOfficeWifiIp }
+  }
 
   function officeBranch() {
     const b = q.get<any>(`SELECT * FROM branches WHERE deleted_at IS NULL AND active = 1 ORDER BY is_head_office DESC, id ASC LIMIT 1`)
+    const ssidRaw = String(getSetting('office_wifi_ssid') || b?.wifi_ssid || 'XAVIER BUSINESS').trim()
+    const wifiSsid = ssidRaw.split(',').map(s => s.trim()).filter(Boolean)[0] || 'XAVIER BUSINESS'
+    const publicIpsLocked = Boolean(String(getSetting('office_wifi_public_ips') || '').trim())
     return {
       id: String(b?.id || 'swk-hq'),
-      name: b?.name || 'Al Saqr Business Tower, 25th Floor, SZR, Dubai',
-      latitude: Number(b?.gps_lat || getSetting('office_gps_lat') || 25.2131),
-      longitude: Number(b?.gps_lng || getSetting('office_gps_lng') || 55.2816),
-      geofence_radius_m: Number(b?.geofence_radius_m || 250),
-      geofence_lock_enabled: false,
-      wifi_ssid: b?.wifi_ssid || 'SWK_Properties',
-      wifi_lock_enabled: false,
+      name: String(getSetting('office_gps_name') || b?.name || 'Al Saqr Business Tower, 25th Floor, SZR, Dubai'),
+      latitude: Number(getSetting('office_gps_lat') || b?.gps_lat || 25.2131),
+      longitude: Number(getSetting('office_gps_lng') || b?.gps_lng || 55.2768),
+      geofence_radius_m: Number(getSetting('office_gps_radius_m') || b?.geofence_radius_m || 200),
+      geofence_lock_enabled: Boolean(getSetting('office_gps_enforce') ?? false),
+      wifi_ssid: wifiSsid,
+      wifi_lock_enabled: publicIpsLocked,
     }
   }
 
@@ -1650,18 +1849,31 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const empId = q.val<number>(`SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL LIMIT 1`, u.id)
     const row = empId ? q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, today) : null
     const events: any[] = []
-    if (row?.check_in) events.push({ event_kind: 'CHECK_IN', dubai_time_str: String(row.check_in).slice(0, 5), created_at: row.created_at || nowIso() })
-    if (row?.check_out) events.push({ event_kind: 'CHECK_OUT', dubai_time_str: String(row.check_out).slice(0, 5), created_at: row.updated_at || nowIso() })
-    return { todayDubai: today, branch: officeBranch(), events }
+    if (row?.check_in) events.push({ event_kind: 'CHECK_IN', dubai_time_str: attendanceClock(String(row.check_in)), created_at: row.created_at || nowIso() })
+    if (row?.check_out) events.push({ event_kind: 'CHECK_OUT', dubai_time_str: attendanceClock(String(row.check_out)), created_at: row.updated_at || nowIso() })
+    const branch = officeBranch()
+    const netInfo = officeNetworkStatus(req)
+    return {
+      todayDubai: today,
+      branch,
+      onOfficeWifiIp: netInfo.onOfficeWifiIp,
+      officeLanCidr: netInfo.lanCidr,
+      officeWifiSsid: branch.wifi_ssid,
+      events,
+    }
   })
 
   app.post('/api/v1/attendance/checkin', async (req) => {
     const u = ensureStaff(req)
     const b = z.object({
       eventKind: z.enum(['CHECK_IN', 'CHECK_OUT']).optional(),
-      action: z.enum(['checkin', 'checkout', 'daily_close']).optional(),
+      action: z.enum(['wifi_checkin', 'checkin', 'checkout', 'daily_close', 'kiosk_badge_scan']).optional(),
       qrToken: z.string().max(400).optional(),
+      badgeToken: z.string().max(400).optional(),
       wifiSsid: z.string().max(120).optional(),
+      localIp: z.string().max(64).optional(),
+      latitude: z.coerce.number().optional(),
+      longitude: z.coerce.number().optional(),
       dailyReport: z.string().max(4000).optional(),
       summaryToday: z.string().max(2000).optional(),
       planTomorrow: z.string().max(2000).optional(),
@@ -1681,9 +1893,38 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     ].filter(Boolean)
     const compiledEod = eodParts.join(' | ')
     const today = dubaiToday()
-    const time = dubaiTimeStr()
+    const time24 = dubaiTimeStr()
+    const clockPretty = attendanceClock(time24)
     const now = nowIso()
-    let empId = q.val<number>(`SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL LIMIT 1`, u.id)
+    const nowWall = nowLocal()
+    const netInfo = officeNetworkStatus(req, b.localIp)
+
+    if (!isCheckout) {
+      if (b.action === 'wifi_checkin') {
+        if (netInfo.publicIpLocked && !netInfo.onOfficeWifiIp) {
+          throw new HttpError(
+            403,
+            `Connect to Office Wi-Fi (${netInfo.ssid}) to check in. Mobile data and external Wi-Fi are not accepted.`,
+          )
+        }
+      } else if (b.qrToken) {
+        const extracted = qrCodeFrom(b.qrToken)
+        if (extracted) {
+          const check = inspectQrToken(extracted)
+          if (!check.valid) {
+            throw new HttpError(400, check.reason || 'Scan the current SWK Reception QR code.')
+          }
+        }
+        if (netInfo.publicIpLocked && !netInfo.onOfficeWifiIp) {
+          throw new HttpError(
+            403,
+            `Connect to Office Wi-Fi (${netInfo.ssid}) before scanning the reception QR.`,
+          )
+        }
+      }
+    }
+
+    let empId = q.val<number>(`SELECT id FROM employees WHERE (user_id = ? OR lower(email) = lower(?)) AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`, u.id, u.email)
     if (!empId) {
       empId = q.insert(
         `INSERT INTO employees (emp_no, name, user_id, email, designation, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)`,
@@ -1697,19 +1938,50 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         now,
       )
     }
+    const [hh, mm] = time24.split(':').map(Number)
+    const lateMinutes = Math.max(0, (hh || 0) * 60 + (mm || 0) - (10 * 60 + 5))
     const existing = q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, today)
     if (isCheckout) {
       if (existing) {
-        q.run(`UPDATE attendance SET check_out = ?, note = COALESCE(note, '') || ?, daily_report_verified = 1, updated_at = ? WHERE id = ?`, time, compiledEod ? `\nEOD: ${compiledEod}` : '', now, existing.id)
+        q.run(`UPDATE attendance SET check_out = ?, note = COALESCE(note, '') || ?, daily_report_verified = 1, updated_at = ? WHERE id = ?`, nowWall, compiledEod ? `\nEOD: ${compiledEod}` : '', now, existing.id)
       } else {
-        q.insert(`INSERT INTO attendance (employee_id, att_date, check_in, check_out, status, checkin_mode, note, daily_report_verified, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)`, empId, today, time, time, 'Present', 'Mobile QR', compiledEod || '', 1, now, now)
+        q.insert(`INSERT INTO attendance (employee_id, att_date, check_in, check_out, status, checkin_mode, note, daily_report_verified, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)`, empId, today, nowWall, nowWall, lateMinutes > 0 ? 'Late' : 'Present', 'Office Wi-Fi', compiledEod || '', 1, now, now)
       }
     } else if (!existing) {
-      q.insert(`INSERT INTO attendance (employee_id, att_date, check_in, status, checkin_mode, note, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)`, empId, today, time, 'Present', b.qrToken ? 'Reception QR' : 'Mobile App', b.note || '', now, now)
+      const modeLabel = b.action === 'wifi_checkin' ? 'Office Wi-Fi' : b.qrToken ? 'Office QR Scan' : 'Mobile App'
+      const noteText = b.note || `Verified on ${netInfo.ssid}${b.localIp ? ` · LAN ${b.localIp}` : ` · IP ${netInfo.clientIp}`}`
+      q.insert(
+        `INSERT INTO attendance (employee_id, att_date, check_in, status, checkin_mode, note, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)`,
+        empId,
+        today,
+        nowWall,
+        lateMinutes > 0 ? 'Late' : 'Present',
+        modeLabel,
+        noteText,
+        now,
+        now,
+      )
+      // Auto-post live check-in card into the SWK Properties Team Inside group (matching Betterway OS)
+      try {
+        ensureTeamGroup()
+        const teamTid = q.val<number>(`SELECT id FROM chat_threads WHERE system_key = 'team' LIMIT 1`)
+        if (teamTid) {
+          const statusLabel = lateMinutes > 0 ? `Late (${lateMinutes}m)` : 'On Duty'
+          const msg = `✅ *Office Check-In* · *${u.name || u.email}* checked in at *${clockPretty} GST* (${statusLabel} · Al Saqr Building SZR · ${netInfo.ssid})`
+          postAutomationMessage(teamTid, u.id, msg)
+        }
+      } catch {
+        /* never fail check-in if chat post fails */
+      }
     }
-    const [hh, mm] = time.split(':').map(Number)
-    const lateMinutes = Math.max(0, (hh || 0) * 60 + (mm || 0) - (10 * 60 + 5))
-    return { ok: true, dubaiTimeStr: time, lateMinutes }
+    return {
+      ok: true,
+      mode: b.action || (b.qrToken ? 'qr_checkin' : 'checkin'),
+      dubaiTimeStr: clockPretty,
+      lateMinutes,
+      wifiSsid: netInfo.ssid,
+      verificationMethod: netInfo.lanIpMatches ? 'office_wifi_lan' : 'office_public_ip',
+    }
   })
 
   app.get('/api/v1/attendance/qr-terminal', async (req) => {
@@ -2062,17 +2334,75 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         'info',
         now,
       )
+      await dispatchPushToUser(u.id, {
+        title: 'SWK Properties OS · Notifications Active',
+        body: 'Live calls, Inside messages, and alerts are connected on this device.',
+        url: '/notifications',
+        tag: `swk-test-${Date.now()}`,
+        channel: 'swk_ops_alerts',
+      }).catch(() => {})
       return { ok: true, sent: true }
     }
     const b = z.object({ token: z.string().min(4).max(500), platform: z.string().max(40).optional() }).parse(raw)
-    writeJsonStore(`mobile_push_token_${u.id}`, { token: b.token, platform: b.platform || 'unknown', updatedAt: nowIso() })
+    const now = nowIso()
+    writeJsonStore(`mobile_push_token_${u.id}`, { token: b.token, platform: b.platform || 'unknown', updatedAt: now })
+    // Persist directly into push_subscriptions (channel = 'expo') and cleanly hand over ownership if another user signs in on this device
+    try {
+      q.run(
+        `INSERT INTO push_subscriptions (user_id, device_id, channel, endpoint_or_token, p256dh, auth_secret, user_agent, active, created_at, last_used_at)
+         VALUES (?,?,?,?,NULL,NULL,?,1,?,?)
+         ON CONFLICT(endpoint_or_token) DO UPDATE SET
+           user_id = excluded.user_id,
+           device_id = COALESCE(excluded.device_id, push_subscriptions.device_id),
+           channel = excluded.channel,
+           user_agent = excluded.user_agent,
+           active = 1,
+           last_used_at = excluded.last_used_at`,
+        u.id,
+        req.sessionDeviceId ?? null,
+        'expo',
+        b.token,
+        String(b.platform || req.headers['user-agent'] || 'SWK Mobile').slice(0, 180),
+        now,
+        now,
+      )
+    } catch {
+      /* ignore if schema lacks push_subscriptions */
+    }
     return { ok: true }
   })
 
   app.delete('/api/v1/notifications/device-token', async (req) => {
     const u = ensureStaff(req)
+    const raw = (req.body || {}) as Record<string, any>
+    const tok = typeof raw.token === 'string' ? raw.token.trim() : ''
     deleteJsonStore(`mobile_push_token_${u.id}`)
+    try {
+      if (tok) {
+        q.run(`UPDATE push_subscriptions SET active = 0 WHERE endpoint_or_token = ?`, tok)
+      } else {
+        q.run(`UPDATE push_subscriptions SET active = 0 WHERE user_id = ? AND channel = 'expo'`, u.id)
+      }
+    } catch {
+      /* ignore */
+    }
     return { ok: true }
+  })
+
+  app.get('/api/v1/mobile/update-status', async (req) => {
+    ensureStaff(req)
+    const latestBuild = 48
+    const rawBuild = Number((req.query as any)?.build ?? req.headers['x-swk-build'] ?? req.headers['x-swk-app-build'] ?? 0)
+    const myBuild = Number.isFinite(rawBuild) && rawBuild > 0 ? Math.round(rawBuild) : null
+    const baseUrl = (config.baseUrl || 'https://os.swk.properties').replace(/\/$/, '')
+    const cleanGetAppUrl = `${baseUrl}/get-app`
+    return {
+      latestBuild,
+      myBuild,
+      needsUpdate: myBuild !== null && myBuild < latestBuild,
+      downloadUrl: cleanGetAppUrl,
+      releasePageUrl: cleanGetAppUrl,
+    }
   })
 
   /* ------------------------------------------------------------------ Attachments */

@@ -129,6 +129,16 @@ async function ensureAssetFile(a: AssetMeta, ext: string): Promise<string> {
   return promise
 }
 
+function publicAssetMeta(a: AssetMeta | null, downloadPath: string) {
+  if (!a) return null
+  return {
+    name: a.name,
+    size: a.size,
+    updatedAt: a.updatedAt,
+    downloadPath,
+  }
+}
+
 export default async function appDownloadRoutes(app: FastifyInstance) {
   app.get('/api/public/app/mobile-release.json', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async () => {
     const rel = await latestRelease()
@@ -137,15 +147,13 @@ export default async function appDownloadRoutes(app: FastifyInstance) {
       available: true,
       tag: rel.tag,
       title: rel.title,
-      notes: rel.notes,
       published_at: rel.publishedAt,
-      release_url: rel.releaseUrl,
       build: rel.sha,
       assets: {
-        androidApk: rel.androidApk ? { ...rel.androidApk, downloadPath: '/api/public/app/android.apk' } : null,
-        androidAab: rel.androidAab ? { ...rel.androidAab, downloadPath: '/api/public/app/android.aab' } : null,
-        iosIpa: rel.iosIpa ? { ...rel.iosIpa, downloadPath: '/api/public/app/ios.ipa' } : null,
-        iosSim: rel.iosSim ? { ...rel.iosSim, downloadPath: '/api/public/app/ios-simulator.zip' } : null,
+        androidApk: publicAssetMeta(rel.androidApk, '/api/public/app/android.apk'),
+        androidAab: publicAssetMeta(rel.androidAab, '/api/public/app/android.aab'),
+        iosIpa: publicAssetMeta(rel.iosIpa, '/api/public/app/ios.ipa'),
+        iosSim: publicAssetMeta(rel.iosSim, '/api/public/app/ios-simulator.zip'),
       },
     }
   })

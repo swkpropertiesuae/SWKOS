@@ -46,7 +46,13 @@ function isPublicPreAuthPath(p: string): boolean {
     p === '/swk/reception-qr' ||
     p.startsWith('/swk/reception-qr/') ||
     p === '/qr-reception' ||
-    p.startsWith('/qr-reception/')
+    p.startsWith('/qr-reception/') ||
+    p === '/get-app' ||
+    p.startsWith('/get-app/') ||
+    p === '/download-app' ||
+    p.startsWith('/download-app/') ||
+    p === '/app' ||
+    p.startsWith('/app/')
   )
 }
 
@@ -97,8 +103,8 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   const def = useCallback((k: string) => { const e = byKey.get(k); if (!e) throw new Error('Unknown entity ' + k); return e }, [byKey])
   const can = useCallback((module: string, a: Action = 'view') => {
     if (!me) return false
-    // Mirrors the server (src/server/engine.ts can): AI tools read company-wide data, so only full-access users and the Manager get them.
-    if (module === 'ai' && ((me.permissions !== '*' && me.role !== 'Manager') || me.party_id)) return false
+    // Mirrors the server (src/server/engine.ts can): AI tools are open to full-access leadership, Operations Manager, and Independent advisor.
+    if (module === 'ai' && ((me.permissions !== '*' && me.role !== 'Manager' && me.role !== 'Independent') || me.party_id)) return false
     if (isRestrictedStaffUser(me)) {
       const rp = RESTRICTED_STAFF_PERMISSIONS[module]
       return !!rp && (rp.includes('*') || rp.includes(a))

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { getSetting } from '../settings'
+import { getSetting, setSettings } from '../settings'
 import { readBoundedText, safeFetch } from './net-guard'
 
 export interface LiveKitConfig {
@@ -223,21 +223,126 @@ export function mintLiveKitJoin(opts: {
   }
 }
 
+export interface LiveKitPublicStatus {
+  configured: boolean
+  source: 'env' | 'settings' | 'none'
+  url: string
+  apiKeyPreview: string
+  envLocked: boolean
+}
+
+function maskLiveKitKey(key: string): string {
+  const clean = String(key || '').trim()
+  if (!clean) return ''
+  if (clean.length <= 6) return '••••••'
+  return `${clean.slice(0, 4)}••••${clean.slice(-4)}`
+}
+
+export function getLiveKitPublicStatus(): LiveKitPublicStatus {
+  const cfg = getLiveKitConfig()
+  if (!cfg) {
+    return { configured: false, source: 'none', url: '', apiKeyPreview: '', envLocked: false }
+  }
+  return {
+    configured: true,
+    source: cfg.source,
+    url: cfg.wsUrl,
+    apiKeyPreview: maskLiveKitKey(cfg.apiKey),
+    envLocked: cfg.source === 'env',
+  }
+}
+
+export function saveLiveKitConfig(input: { url: string; apiKey: string; apiSecret?: string }): LiveKitPublicStatus {
+  const urls = normalizeLiveKitUrls(input.url)
+  if (!urls) {
+    throw new Error('Enter a valid LiveKit WebSocket URL (e.g. wss://your-project.livekit.cloud).')
+  }
+  const apiKey = String(input.apiKey ?? '').trim()
+  if (apiKey.length < 4 || apiKey.length > 256) {
+    throw new Error('Enter a valid LiveKit API Key.')
+  }
+  const existing = getLiveKitConfig()
+  const apiSecret = String(input.apiSecret ?? '').trim() || existing?.apiSecret || ''
+  if (apiSecret.length < 16 || apiSecret.length > 512) {
+    throw new Error('Enter a valid LiveKit API Secret (at least 16 characters).')
+  }
+  setSettings({
+    livekit_url: urls.wsUrl,
+    livekit_api_key: apiKey,
+    livekit_api_secret: apiSecret,
+  })
+  return getLiveKitPublicStatus()
+}
+
+export function clearLiveKitConfig(): LiveKitPublicStatus {
+  setSettings({ livekit_url: '', livekit_api_key: '', livekit_api_secret: '' })
+  return getLiveKitPublicStatus()
+}
+
+/**
+ * Deletes an ended LiveKit SFU room immediately so disconnected peers never linger in ghost rooms.
+ */
+export async function closeLiveKitRoom(room: string): Promise<void> {
+  const cfg = getLiveKitConfig()
+  if (!cfg || !room) return
+  try {
+    const token = mintLiveKitToken({
+      apiKey: cfg.apiKey,
+      apiSecret: cfg.apiSecret,
+      ttlSeconds: 60,
+      grants: { roomCreate: true, roomAdmin: true, room },
+    })
+    await safeFetch(`${cfg.httpUrl}/twirp/livekit.RoomService/DeleteRoom`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ room }),
+      timeoutMs: 6_000,
+      allowHttpInDev: true,
+      label: 'LiveKit DeleteRoom',
+    })
+  } catch {
+    /* ignore if room already auto-closed */
+  }
+}
+
 /**
  * Tests LiveKit connectivity and credentials by calling the LiveKit Twirp RoomService/ListRooms RPC.
+ * Optionally accepts draft `{ url, apiKey, apiSecret }` overrides to test before saving.
  */
-export async function testLiveKitConnection(): Promise<{
+export async function testLiveKitConnection(override?: {
+  url?: string
+  apiKey?: string
+  apiSecret?: string
+}): Promise<{
   ok: boolean
   url?: string
+  normalizedUrl?: string
   provider?: string
   rooms?: number
+  activeRoomsCount?: number
+  latencyMs?: number
   source?: 'env' | 'settings'
   error?: string
 }> {
-  const cfg = getLiveKitConfig()
+  const started = Date.now()
+  const existing = getLiveKitConfig()
+  const hasDraft = Boolean(override?.url?.trim() || override?.apiKey?.trim() || override?.apiSecret?.trim())
+  let cfg = existing
+  if (hasDraft) {
+    const urls = normalizeLiveKitUrls(override?.url || existing?.wsUrl || '')
+    const apiKey = String(override?.apiKey ?? '').trim() || existing?.apiKey || ''
+    const apiSecret = String(override?.apiSecret ?? '').trim() || existing?.apiSecret || ''
+    cfg = urls && apiKey && apiSecret
+      ? { wsUrl: urls.wsUrl, httpUrl: urls.httpUrl, apiKey, apiSecret, source: 'settings' }
+      : null
+  }
   if (!cfg) {
     return {
       ok: false,
+      latencyMs: Date.now() - started,
       error: 'LiveKit is not configured yet. Enter your LiveKit URL (wss://…), API Key, and API Secret, or set LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET.',
     }
   }
@@ -261,11 +366,12 @@ export async function testLiveKitConnection(): Promise<{
       label: 'LiveKit Server',
     })
     const body = await readBoundedText(res, 256 * 1024)
+    const latencyMs = Date.now() - started
     if (res.status === 401 || res.status === 403) {
-      return { ok: false, url: cfg.wsUrl, error: 'LiveKit rejected the API Key or API Secret (HTTP 401/403). Check both values and try again.' }
+      return { ok: false, url: cfg.wsUrl, normalizedUrl: cfg.wsUrl, latencyMs, error: 'LiveKit rejected the API Key or API Secret (HTTP 401/403). Check both values and try again.' }
     }
     if (!res.ok) {
-      return { ok: false, url: cfg.wsUrl, error: `LiveKit returned HTTP ${res.status}${body ? `: ${body.slice(0, 180)}` : ''}` }
+      return { ok: false, url: cfg.wsUrl, normalizedUrl: cfg.wsUrl, latencyMs, error: `LiveKit returned HTTP ${res.status}${body ? `: ${body.slice(0, 180)}` : ''}` }
     }
     let rooms = 0
     try {
@@ -275,11 +381,13 @@ export async function testLiveKitConnection(): Promise<{
       /* ignore non-JSON body */
     }
     const provider = cfg.wsUrl.includes('.livekit.cloud') ? 'LiveKit Cloud' : 'Self-Hosted LiveKit'
-    return { ok: true, url: cfg.wsUrl, provider, rooms, source: cfg.source }
+    return { ok: true, url: cfg.wsUrl, normalizedUrl: cfg.wsUrl, provider, rooms, activeRoomsCount: rooms, latencyMs, source: cfg.source }
   } catch (err: any) {
     return {
       ok: false,
       url: cfg.wsUrl,
+      normalizedUrl: cfg.wsUrl,
+      latencyMs: Date.now() - started,
       error: String(err?.message || err || 'Could not reach LiveKit server'),
     }
   }
