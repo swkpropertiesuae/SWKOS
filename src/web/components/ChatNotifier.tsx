@@ -36,7 +36,7 @@ type Banner = {
  * banner with sender avatar, preview, tap-to-open AND inline Quick Reply, a desktop notification when
  * the tab is in the background, and live unread badges in the tab title, OS app icon, and top bar.
  */
-export function ChatNotifier() {
+export function ChatNotifier({ headless = false }: { headless?: boolean } = {}) {
   const qc = useQueryClient()
   const nav = useNavigate()
   const loc = useLocation()
@@ -196,7 +196,7 @@ export function ChatNotifier() {
                 className="flex min-w-0 flex-1 items-start gap-3 border-0 bg-transparent p-0 text-left cursor-pointer"
                 onClick={() => {
                   setBanners(a => a.filter(x => x.thread_id !== b.thread_id))
-                  nav(`/chat?t=${b.thread_id}`)
+                  nav(headless ? `/inside?tab=chat&t=${b.thread_id}` : `/chat?t=${b.thread_id}`)
                 }}
               >
                 <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0A192F] text-[13px] font-semibold text-[#72bfe8]">
@@ -267,14 +267,16 @@ export function ChatNotifier() {
 
   return (
     <>
-      <Link to="/chat" className="swk-tbtn relative !hidden md:!grid" aria-label={`Inside messenger, ${unread} unread`} title="Inside messenger">
-        <MessagesSquare size={17} />
-        {unread > 0 && (
-          <span className="count">
-            {unread > 99 ? '99+' : unread}
-          </span>
-        )}
-      </Link>
+      {!headless && (
+        <Link to="/chat" className="swk-tbtn relative !hidden md:!grid" aria-label={`Inside messenger, ${unread} unread`} title="Inside messenger">
+          <MessagesSquare size={17} />
+          {unread > 0 && (
+            <span className="count">
+              {unread > 99 ? '99+' : unread}
+            </span>
+          )}
+        </Link>
+      )}
       {typeof document !== 'undefined' ? createPortal(bannerStack, document.body) : bannerStack}
     </>
   )

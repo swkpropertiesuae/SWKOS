@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { CustomSelect } from '../../components/CustomSelect'
 import {
   Check,
@@ -91,7 +92,7 @@ function fmtDuration(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-export default function PhonePage() {
+export default function PhonePage({ embeddedInInside = false }: { embeddedInInside?: boolean } = {}) {
   const { me } = useMeta()
   const snap = useSipClient()
   const toast = useToast()
@@ -461,6 +462,15 @@ export default function PhonePage() {
                   {snap.turnConfigured ? `TURN · ${snap.turnRegion || 'UAE'}` : 'TURN Relay Pending'}
                 </Pill>
               </>
+            )}
+            {!embeddedInInside && (
+              <Link
+                to="/inside?tab=phone"
+                target="_blank"
+                className="btn green sm no-underline"
+              >
+                <PhoneCall size={14} /> Open Inside App · Cloud PBX
+              </Link>
             )}
             <button
               type="button"

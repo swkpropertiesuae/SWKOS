@@ -1,0 +1,271 @@
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { ArrowLeft, ExternalLink, Loader2, Lock, MessageCircle, PhoneCall, Plus, Send, Settings2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { get, post } from '../../lib/api'
+import { useToast } from '../../lib/toast'
+
+const EmailPage = lazy(() => import('../EmailPage'))
+const PhonePage = lazy(() => import('../swk/PhonePage'))
+
+function isVaultWaId(id: string | null | undefined): boolean {
+  return String(id || '').toLowerCase().startsWith('vault:')
+}
+
+/**
+ * Native WhatsApp Business (Meta Cloud API) 2-pane workspace embedded cleanly inside the Standalone Inside App.
+ * Handles both normal WhatsApp clients and hardcoded-masked Vault Lead threads ('vault:VL-0001').
+ */
+export function InsideWhatsAppPanel({
+  canAdmin,
+  onCallViaPbx,
+}: {
+  canAdmin: boolean
+  onCallViaPbx: (phone: string) => void
+}) {
+  const toast = useToast()
+  const th = useQuery({ queryKey: ['wa-threads'], queryFn: () => get<any>('/api/whatsapp/threads'), refetchInterval: 8000 })
+  const [sel, setSel] = useState<string | null>(null)
+  const [text, setText] = useState('')
+  const [newNo, setNewNo] = useState('')
+  const [busy, setBusy] = useState(false)
+  const endRef = useRef<HTMLDivElement>(null)
+
+  const msgs = useQuery({
+    queryKey: ['wa-thread', sel],
+    enabled: Boolean(sel),
+    queryFn: () => get<any[]>(`/api/whatsapp/thread/${encodeURIComponent(sel!)}`),
+    refetchInterval: 5000,
+  })
+
+  useEffect(() => {
+    if (!sel && th.data?.threads?.length) setSel(th.data.threads[0].wa_id)
+  }, [th.data, sel])
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [msgs.data?.length])
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!sel || !text.trim() || busy) return
+    setBusy(true)
+    try {
+      await post('/api/whatsapp/send', { to: sel, text: text.trim() })
+      setText('')
+      void msgs.refetch()
+      void th.refetch()
+    } catch (err: any) {
+      toast.error(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const cur = (th.data?.threads ?? []).find((t: any) => t.wa_id === sel)
+  const selIsVault = isVaultWaId(sel) || Boolean(cur?.is_vault_masked)
+
+  return (
+    <div className="grid h-full min-h-0 grid-cols-1 md:grid-cols-[330px_minmax(0,1fr)] bg-[#F5F4F0] dark:bg-[#0E1116]">
+      <aside className={`flex min-h-0 flex-col border-r border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] ${sel ? 'hidden md:flex' : 'flex'}`}>
+        <div className="border-b border-[#E2E4E8] dark:border-[#242B38] p-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">External Line</div>
+              <h2 className="m-0 text-[20px] font-semibold tracking-tight text-[#111824] dark:text-[#F1F3F5]">WhatsApp Business</h2>
+            </div>
+            {canAdmin && (
+              <Link
+                to="/admin/integrations"
+                target="_blank"
+                className="inline-flex size-8 items-center justify-center rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] text-[#4B5563] dark:text-slate-300 no-underline hover:bg-[#F5F4F0]"
+                title="WhatsApp Cloud API settings"
+              >
+                <Settings2 size={15} />
+              </Link>
+            )}
+          </div>
+          <div className="flex gap-1.5">
+            <input
+              value={newNo}
+              onChange={e => setNewNo(e.target.value)}
+              placeholder="New chat: 97150…"
+              className="h-9 min-w-0 flex-1 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5] outline-none"
+            />
+            <button
+              type="button"
+              disabled={newNo.replace(/\D/g, '').length < 7}
+              onClick={() => {
+                setSel(newNo.replace(/\D/g, ''))
+                setNewNo('')
+              }}
+              className="inline-flex h-9 items-center gap-1 rounded-xl border-0 bg-[#166534] px-3 text-[12.5px] font-semibold text-white cursor-pointer disabled:opacity-45"
+            >
+              <Plus size={14} /> Open
+            </button>
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {th.isLoading && <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[#6B7280]" /></div>}
+          {!th.isLoading && (th.data?.threads ?? []).length === 0 && (
+            <div className="p-6 text-center text-[13px] text-[#6B7280]">
+              No WhatsApp Business conversations yet.
+            </div>
+          )}
+          {(th.data?.threads ?? []).map((t: any) => {
+            const isVault = isVaultWaId(t.wa_id) || Boolean(t.is_vault_masked)
+            return (
+              <button
+                key={t.wa_id}
+                type="button"
+                onClick={() => setSel(t.wa_id)}
+                className={`block w-full border-0 border-b border-[#F0F1F4] dark:border-[#242B38] px-4 py-3 text-left transition cursor-pointer ${
+                  sel === t.wa_id ? 'bg-[#EEF2F7] dark:bg-[#1C222D]' : 'bg-transparent hover:bg-[#FAFAF8] dark:hover:bg-[#1C222D]/60'
+                }`}
+              >
+                <div className="flex items-center gap-1.5">
+                  {isVault && <Lock size={12} className="shrink-0 text-[#9A7B4F]" />}
+                  <span className="truncate text-[14.5px] font-semibold text-[#111824] dark:text-[#F1F3F5]">
+                    {t.name || (isVault ? `Vault Lead ${String(t.wa_id).slice(6)}` : '+' + t.wa_id)}
+                  </span>
+                  <span className="ml-auto shrink-0 text-[11px] text-[#6B7280]">{t.at?.slice(5, 16).replace('T', ' ')}</span>
+                </div>
+                <div className="mt-0.5 truncate text-[12.5px] text-[#6B7280] dark:text-[#9CA3AF]">
+                  {t.direction === 'out' ? '✓ ' : ''}{t.last}
+                </div>
+              </button>
+            )
+          })}
+        </div>
+      </aside>
+
+      <section className={`flex min-h-0 flex-col overflow-hidden ${sel ? 'flex' : 'hidden md:flex'}`}>
+        {th.data && !th.data.configured && (
+          <div className="flex items-center justify-between gap-2 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800 px-4 py-2.5 text-[12.5px] text-amber-900 dark:text-amber-200">
+            <span>WhatsApp Cloud API is not connected yet.</span>
+            {canAdmin && (
+              <Link to="/admin/integrations" target="_blank" className="inline-flex items-center gap-1 text-amber-900 dark:text-amber-200 font-semibold underline">
+                Connect in Integrations <ExternalLink size={12} />
+              </Link>
+            )}
+          </div>
+        )}
+
+        {sel ? (
+          <>
+            <header className="flex items-center gap-3 border-b border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] px-4 py-3">
+              <button
+                type="button"
+                onClick={() => setSel(null)}
+                className="md:hidden flex size-8 items-center justify-center rounded-lg border border-[#E2E4E8] bg-transparent text-[#111824] dark:text-white cursor-pointer"
+                aria-label="Back to WhatsApp threads"
+              >
+                <ArrowLeft size={16} />
+              </button>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-[15.5px] font-semibold text-[#111824] dark:text-[#F1F3F5]">
+                    {cur?.name || (selIsVault ? `Vault Lead ${sel.slice(6)}` : '+' + sel)}
+                  </span>
+                  {selIsVault && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#C8A870]/20 px-2 py-0.5 text-[10.5px] font-semibold text-[#7c5d2f] dark:text-[#f5dfb4]">
+                      <Lock size={10} /> Hardcoded Masked
+                    </span>
+                  )}
+                </div>
+                <div className="font-mono text-[12px] text-[#6B7280]">
+                  {selIsVault ? '•••••••••• (Vault Masked)' : `+${sel}${cur?.party ? ` · ${cur.party}` : ''}`}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onCallViaPbx(selIsVault ? sel : `+${sel}`)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border-0 bg-[#166534] px-3 text-[12.5px] font-semibold text-white hover:bg-[#14532d] cursor-pointer"
+              >
+                <PhoneCall size={14} /> {selIsVault ? 'Masked Call' : 'Call via SWK Line'}
+              </button>
+            </header>
+
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-2">
+              {(msgs.data ?? []).map((m: any) => (
+                <div key={m.id} className={`flex ${m.direction === 'out' ? 'justify-end' : 'justify-start'}`}>
+                  <div
+                    className={`max-w-[min(520px,82%)] rounded-2xl px-3.5 py-2 text-[14px] whitespace-pre-wrap ${
+                      m.direction === 'out'
+                        ? 'rounded-tr-sm bg-[#dcfce9] text-[#0A192F]'
+                        : 'rounded-tl-sm border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] text-[#111824] dark:text-[#F1F3F5]'
+                    }`}
+                  >
+                    {m.body}
+                    <div className="mt-1 flex justify-end gap-2 text-[10.5px] text-[#6B7280]">
+                      <span>{m.at?.slice(11, 16)}</span>
+                      {m.direction === 'out' && <span className={m.status === 'failed' ? 'text-rose-600 font-semibold' : ''}>{m.status}</span>}
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <div ref={endRef} />
+            </div>
+
+            <form onSubmit={e => void send(e)} className="flex items-end gap-2 border-t border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] p-3">
+              <textarea
+                rows={2}
+                maxLength={4096}
+                value={text}
+                onChange={e => setText(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    void send(e)
+                  }
+                }}
+                placeholder={selIsVault ? 'Send blind masked WhatsApp reply…' : 'Reply on WhatsApp Business…'}
+                className="min-h-[44px] max-h-[120px] flex-1 resize-none rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3.5 py-2.5 text-[14px] text-[#111824] dark:text-[#F1F3F5] outline-none"
+              />
+              <button
+                type="submit"
+                disabled={busy || !th.data?.configured || !text.trim()}
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl border-0 bg-[#166534] px-4 text-[13.5px] font-semibold text-white cursor-pointer disabled:opacity-45"
+              >
+                <Send size={15} /> Send
+              </button>
+            </form>
+          </>
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center p-10 text-center">
+            <MessageCircle size={36} className="text-emerald-700 mb-3" />
+            <h3 className="m-0 text-[20px] font-semibold text-[#111824] dark:text-[#F1F3F5]">WhatsApp Business Client Line</h3>
+            <p className="mt-1.5 max-w-md text-[13.5px] text-[#6B7280]">
+              Select a customer thread or enter a phone number to communicate through your official SWK WhatsApp Business API line.
+            </p>
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
+
+export function InsideEmailPanel() {
+  return (
+    <div className="h-full overflow-y-auto bg-[#F5F4F0] dark:bg-[#0E1116] p-4 sm:p-6">
+      <div className="mx-auto max-w-5xl rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] p-5 sm:p-6">
+        <Suspense fallback={<div className="flex justify-center py-12"><Loader2 className="animate-spin text-[#6B7280]" /></div>}>
+          <EmailPage />
+        </Suspense>
+      </div>
+    </div>
+  )
+}
+
+export function InsideSipVaultPanel() {
+  return (
+    <div className="h-full overflow-y-auto bg-[#F5F4F0] dark:bg-[#0E1116] p-4 sm:p-6">
+      <div className="mx-auto max-w-6xl">
+        <Suspense fallback={<div className="flex justify-center py-12"><Loader2 className="animate-spin text-[#6B7280]" /></div>}>
+          <PhonePage embeddedInInside />
+        </Suspense>
+      </div>
+    </div>
+  )
+}

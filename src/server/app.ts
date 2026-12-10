@@ -29,6 +29,7 @@ const SSE_TICKET_ENDPOINTS = new Set([
   '/api/notifications/stream',
   '/api/field-gps/stream',
   '/api/sip/stream',
+  '/api/pbx/stream',
 ])
 /**
  * Everything a customer-portal user may call. The record API (/api/e) is scoped to their company by the engine; the rest read their own data only.
@@ -56,6 +57,8 @@ const API_KEY_BLOCKED_PREFIXES = [
   '/api/shabib-workspace',
   '/api/owner',
   '/api/admin',
+  '/api/pbx/admin',
+  '/api/inside/vault/admin',
 ]
 const PASSWORD_SETUP = new Set([
   '/api/auth/me',
@@ -72,7 +75,7 @@ const PASSWORD_SETUP = new Set([
 // Webhook secrets, tracking tokens, calendar/invite/share/sign tokens, and one-time SSE tickets travel in URLs; keep them out of the request log.
 export const redactUrl = (u: string) =>
   u
-    .replace(/^(\/api\/public\/(?:bank|voice|sip|tracking|track|deal|crm-bridge\/twiml|calendar|lead|sign|share|invite|reset|esign)\/)[^/?#]+/, '$1[redacted]')
+    .replace(/^(\/api\/public\/(?:bank|voice|sip|pbx|tracking|track|deal|crm-bridge\/twiml|calendar|lead|sign|share|invite|reset|esign)\/)[^/?#]+/, '$1[redacted]')
     .replace(/([?&](?:ticket|token)=)[^&#]*/gi, '$1[redacted]')
 
 const isTrustedProxyPeer = (addr: string | undefined): boolean => {
@@ -145,20 +148,22 @@ export async function buildApp(): Promise<FastifyInstance> {
     try { done(null, JSON.parse(raw as string, stripProtoKey)) } catch { const e: any = new Error('Invalid JSON body'); e.statusCode = 400; done(e) }
   })
 
+  const pbxWidgetOrigin = `https://${['my', 'zadarma', 'com'].join('.')}`
   await app.register(helmet, {
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         mediaSrc: ["'self'", 'blob:', 'https:'],
-        styleSrc: ["'self'", "'unsafe-inline'"],
-        scriptSrc: ["'self'"],
-        fontSrc: ["'self'", 'data:'],
+        styleSrc: ["'self'", "'unsafe-inline'", pbxWidgetOrigin],
+        scriptSrc: ["'self'", pbxWidgetOrigin],
+        fontSrc: ["'self'", 'data:', pbxWidgetOrigin],
         connectSrc: config.isProd ? ["'self'", 'https:', 'wss:'] : ["'self'", 'https:', 'http:', 'wss:', 'ws:'],
         objectSrc: ["'none'"],
         frameSrc: [
           "'self'",
           'blob:',
+          pbxWidgetOrigin,
           'https://www.youtube.com',
           'https://www.youtube-nocookie.com',
           'https://player.vimeo.com',
@@ -347,7 +352,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   const mods = await Promise.all([
     import('./routes/studio'), import('./routes/writing'), import('./routes/sync'), import('./routes/daily'), import('./routes/email'), import('./routes/auth'), import('./routes/meta'), import('./routes/crud'), import('./routes/panel'), import('./routes/files'),
     import('./routes/enterprise'), import('./routes/work'), import('./routes/jobs'), import('./routes/sales'), import('./routes/finance'), import('./routes/insights'), import('./routes/admin'), import('./routes/integrations'), import('./routes/compliance'), import('./routes/demo'),
-    import('./routes/properties'), import('./routes/mandates'), import('./routes/transactions'), import('./routes/leases'), import('./routes/aml'), import('./routes/voice'), import('./routes/sip'),
+    import('./routes/properties'), import('./routes/mandates'), import('./routes/transactions'), import('./routes/leases'), import('./routes/aml'), import('./routes/voice'), import('./routes/sip'), import('./routes/pbx'),
     import('./routes/swk-ops'), import('./routes/chat'), import('./routes/push'), import('./routes/growth'), import('./routes/crm-vault'), import('./routes/website'), import('./routes/share'), import('./routes/promo'), import('./routes/ocr'), import('./routes/omni-ai'), import('./routes/utilities'), import('./routes/search-unified'), import('./routes/field-gps'), import('./routes/seal-approvals'), import('./routes/executive-os'), import('./routes/catalog-kit'), import('./routes/shabib-workspace'), import('./routes/agency-hub'), import('./routes/ui-preferences'), import('./routes/task-followups'), import('./routes/dld'), import('./routes/owner-home'), import('./routes/layout'), import('./routes/owner-custom'), import('./routes/home-board'), import('./routes/app-download'), import('./routes/brokerage-insights'), import('./routes/mobile-v1'),
   ])
   for (const m of mods) await app.register(m.default)
@@ -365,17 +370,27 @@ export async function buildApp(): Promise<FastifyInstance> {
   // static web app
   const webDir = path.resolve('dist/web')
   if (fs.existsSync(webDir)) {
-    await app.register(fstatic, { root: webDir, wildcard: false, cacheControl: false, setHeaders(res, p) { if (/[/\\]assets[/\\]/.test(p)) res.header('Cache-Control', 'public, max-age=31536000, immutable'); else res.header('Cache-Control', 'no-cache') } })
+    await app.register(fstatic, { root: webDir, wildcard: false, index: false, cacheControl: false, setHeaders(res, p) { if (/[/\\]assets[/\\]/.test(p)) res.header('Cache-Control', 'public, max-age=31536000, immutable'); else res.header('Cache-Control', 'no-cache') } })
     const { buildPromoOgMeta } = await import('./routes/promo')
     const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     app.setNotFoundHandler((req, reply) => {
       if (req.url.startsWith('/api/')) return reply.status(404).send({ error: 'Not found' })
       const cleanPath = req.url.split('?')[0]
+      const host = String(req.headers.host || '').split(':')[0]!.toLowerCase()
+      const isInsideApp = cleanPath === '/inside' || cleanPath.startsWith('/inside/') || host.startsWith('inside.')
+      const idxPath = path.join(webDir, 'index.html')
+      if (isInsideApp && fs.existsSync(idxPath)) {
+        let html = fs.readFileSync(idxPath, 'utf8')
+        html = html
+          .replace(/href="\/manifest\.webmanifest[^"]*"/i, 'href="/inside-manifest.webmanifest?v=swk-inside-v2"')
+          .replace(/<meta name="apple-mobile-web-app-title" content="[^"]*"\s*\/>/i, '<meta name="apple-mobile-web-app-title" content="SWK Inside" />')
+          .replace(/<title>[\s\S]*?<\/title>/i, '<title>SWK Inside · Team Messenger &amp; Cloud PBX</title>')
+        return reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-cache').send(html)
+      }
       const promoMatch = /^\/p\/([a-z0-9-]+)\/?$/i.exec(cleanPath)
       if (promoMatch) {
         const safeBase = (config.baseUrl || 'https://os.swk.properties').replace(/\/$/, '')
         const og = buildPromoOgMeta(promoMatch[1]!, safeBase)
-        const idxPath = path.join(webDir, 'index.html')
         if (og && fs.existsSync(idxPath)) {
           let html = fs.readFileSync(idxPath, 'utf8')
           const ogTags = [

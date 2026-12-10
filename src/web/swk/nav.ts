@@ -123,6 +123,7 @@ export const SWK_NAV: NavSection[] = [
     key: 'messages',
     label: 'SWK Inside',
     items: [
+      { label: 'SWK Inside App (Standalone)', to: '/inside', icon: Radio, isNew: true, desc: 'Standalone Internal Messenger, Leads Vault, Cloud PBX extensions, SMS, WhatsApp Business & Email' },
       { label: 'SWK Inside Messenger', to: '/chat', icon: MessagesSquare, isNew: true, desc: 'Team chats, attendance check-in group & broadcasts' },
     ],
   },

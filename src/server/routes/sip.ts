@@ -6,6 +6,14 @@ import { canAccessCrmVault, canOpenEmployeeRecords } from '../../shared/swk-staf
 import { config } from '../config'
 import { q, tx } from '../db'
 import { initiateMaskedBridgeCall, resolveVaultOwnerForMaskedCall } from '../domain/crm-vault'
+import {
+  canSeeUnmaskedVaultMatch,
+  getVaultLeadSecretsForServerMemory,
+  lookupVaultMatchByPhone,
+  MASKED_PHONE,
+  scrubLeadSecretsFromText,
+} from '../domain/lead-vault'
+import { loadUser } from '../auth'
 import { audit, getDef } from '../engine'
 import { dispatchPushToUser } from '../integrations/push'
 import { liveBus, liveScope } from '../notify'
@@ -804,28 +812,38 @@ export default async function sipRoutes(app: FastifyInstance) {
       ...(leadership ? [] : [user.id]),
     )
 
-    const shaped = rows.map((r) => {
+    const shaped: any[] = []
+    for (const r of rows) {
       const custom = safeJson<Record<string, any>>(r.custom, {})
-      const masked = Boolean(custom?.is_vault_masked)
-      return {
+      const mFrom = lookupVaultMatchByPhone(r.from_number)
+      const mTo = lookupVaultMatchByPhone(r.to_number)
+      const vaultMatch = mFrom || mTo
+      const hideForVault = Boolean(vaultMatch && !canSeeUnmaskedVaultMatch(user, vaultMatch))
+      if (hideForVault && r.user_id !== user.id && vaultMatch?.assigned_user_id !== user.id) {
+        continue
+      }
+      const masked = Boolean(custom?.is_vault_masked || hideForVault)
+      const secrets = vaultMatch?.kind === 'inside_vault_lead' ? getVaultLeadSecretsForServerMemory(vaultMatch.id) : null
+      const vaultLabel = vaultMatch ? `Vault Lead ${vaultMatch.vault_ref}` : MASKED_OWNER_LABEL
+      shaped.push({
         id: r.id,
         call_id: r.call_id,
         started_at: r.started_at,
         ended_at: r.ended_at,
         direction: r.direction,
-        from_number: masked && r.direction === 'in' ? MASKED_OWNER_LABEL : maskVaultStrings(String(r.from_number || '')),
-        to_number: masked && r.direction === 'out' ? MASKED_OWNER_LABEL : maskVaultStrings(String(r.to_number || '')),
-        caller_name: masked ? MASKED_OWNER_LABEL : maskVaultStrings(String(r.caller_name || '')),
+        from_number: (masked && r.direction === 'in') || (hideForVault && mFrom) ? MASKED_PHONE : maskVaultStrings(String(r.from_number || '')),
+        to_number: (masked && r.direction === 'out') || (hideForVault && mTo) ? MASKED_PHONE : maskVaultStrings(String(r.to_number || '')),
+        caller_name: masked ? vaultLabel : maskVaultStrings(String(r.caller_name || '')),
         status: r.status,
         outcome: custom?.raw_outcome || r.outcome,
         duration_sec: Number(r.duration_sec || 0),
-        summary: maskVaultStrings(String(r.summary || '')),
+        summary: hideForVault ? scrubLeadSecretsFromText(maskVaultStrings(String(r.summary || '')), secrets) : maskVaultStrings(String(r.summary || '')),
         user_id: r.user_id,
         user_name: r.user_name || custom?.user_name || '',
         extension_no: custom?.extension_no || '',
         is_vault_masked: masked,
-      }
-    })
+      })
+    }
 
     return { total: shaped.length, rows: shaped }
   })
@@ -1250,18 +1268,24 @@ export default async function sipRoutes(app: FastifyInstance) {
     if (!ext) throw notFound('Active SIP extension not found')
 
     const callId = b.call_id || `wake-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`
-    const callerLabel = b.caller_name || b.caller_id || 'Unknown Caller'
+    const vaultMatch = lookupVaultMatchByPhone(b.caller_id)
+    const targetUser = loadUser(ext.user_id)
+    const maskForVault = Boolean(vaultMatch && !canSeeUnmaskedVaultMatch(targetUser, vaultMatch))
+    const safeCallerId = maskForVault ? MASKED_PHONE : (b.caller_id || '')
+    const safeCallerName = maskForVault ? `Vault Lead ${vaultMatch!.vault_ref}` : (b.caller_name || '')
+    const callerLabel = safeCallerName || safeCallerId || 'Unknown Caller'
     const body =
-      b.caller_name && b.caller_id
-        ? `${b.caller_name} (${b.caller_id}) · Ext ${ext.extension_no}`
+      safeCallerName && safeCallerId
+        ? `${safeCallerName} (${safeCallerId}) · Ext ${ext.extension_no}`
         : `${callerLabel} · Ext ${ext.extension_no}`
 
     liveBus.emit(`sip:${liveScope()}:${ext.user_id}`, {
       type: 'incoming_wake',
       extension_no: ext.extension_no,
       call_id: callId,
-      caller_id: b.caller_id || '',
-      caller_name: b.caller_name || '',
+      caller_id: safeCallerId,
+      caller_name: safeCallerName,
+      is_vault_masked: maskForVault,
       at: nowIso(),
     })
 
@@ -1274,8 +1298,8 @@ export default async function sipRoutes(app: FastifyInstance) {
       data: {
         type: 'incoming_call',
         call_id: callId,
-        caller_id: b.caller_id || '',
-        caller_name: b.caller_name || '',
+        caller_id: safeCallerId,
+        caller_name: safeCallerName,
       },
     })
 

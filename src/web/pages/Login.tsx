@@ -1,5 +1,5 @@
 import React, { useEffect, useState, type FormEvent, type MouseEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, MotionConfig, motion, useMotionTemplate, useMotionValue } from 'motion/react'
 import {
@@ -99,6 +99,14 @@ export function Login() {
   const { reload } = useMeta()
   const qc = useQueryClient()
   const nav = useNavigate()
+  const location = useLocation()
+  const fromPath = typeof (location.state as any)?.from === 'string' ? String((location.state as any).from) : ''
+  const postLoginDest =
+    fromPath.startsWith('/inside')
+      ? fromPath
+      : typeof window !== 'undefined' && window.location.hostname.toLowerCase().startsWith('inside.')
+        ? '/inside'
+        : '/home'
 
   const [mode, setMode] = useState<'password' | 'qr'>('password')
   const [plateIdx, setPlateIdx] = useState(0)
@@ -173,7 +181,7 @@ export function Login() {
     }
     clearFastQueryCache(qc)
     await reload()
-    nav('/home', { replace: true })
+    nav(postLoginDest, { replace: true })
   }
 
   const onSubmit = async (e: FormEvent) => {

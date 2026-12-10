@@ -1022,6 +1022,140 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     CREATE INDEX IF NOT EXISTS ix_sticky_notes_owner ON sticky_notes(owner_id, deleted_at);
     CREATE INDEX IF NOT EXISTS ix_sticky_notes_for ON sticky_notes(for_user_id, deleted_at);
   ` },
+  { id: '023_pbx_inside', sql: `
+    CREATE TABLE IF NOT EXISTS pbx_extensions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL UNIQUE,
+      extension_no TEXT NOT NULL UNIQUE,
+      pbx_id TEXT NOT NULL DEFAULT '',
+      sip_login TEXT NOT NULL DEFAULT '',
+      display_name TEXT NOT NULL DEFAULT '',
+      caller_id TEXT NOT NULL DEFAULT '',
+      recording_enabled INTEGER NOT NULL DEFAULT 1,
+      is_default_responsible INTEGER NOT NULL DEFAULT 0,
+      is_online INTEGER NOT NULL DEFAULT 0,
+      webrtc_key_enc TEXT NOT NULL DEFAULT '',
+      webrtc_key_expires_at TEXT,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_pbx_ext_user ON pbx_extensions(user_id);
+    CREATE INDEX IF NOT EXISTS ix_pbx_ext_no ON pbx_extensions(extension_no);
+
+    CREATE TABLE IF NOT EXISTS pbx_calls (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      pbx_call_id TEXT NOT NULL UNIQUE,
+      call_id_with_rec TEXT,
+      direction TEXT NOT NULL DEFAULT 'in',
+      event_state TEXT NOT NULL DEFAULT 'ringing',
+      caller_id TEXT NOT NULL DEFAULT '',
+      called_did TEXT NOT NULL DEFAULT '',
+      destination TEXT NOT NULL DEFAULT '',
+      internal_ext TEXT NOT NULL DEFAULT '',
+      user_id INTEGER,
+      contact_name TEXT,
+      party_id INTEGER,
+      lead_id INTEGER,
+      is_vault_masked INTEGER NOT NULL DEFAULT 0,
+      vault_lead_id INTEGER,
+      vault_ref TEXT NOT NULL DEFAULT '',
+      disposition TEXT NOT NULL DEFAULT '',
+      duration_sec INTEGER NOT NULL DEFAULT 0,
+      is_recorded INTEGER NOT NULL DEFAULT 0,
+      recording_url TEXT,
+      recording_expires_at TEXT,
+      started_at TEXT NOT NULL,
+      answered_at TEXT,
+      ended_at TEXT,
+      notes TEXT NOT NULL DEFAULT '',
+      raw_json TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_pbx_calls_user ON pbx_calls(user_id, started_at);
+    CREATE INDEX IF NOT EXISTS ix_pbx_calls_ext ON pbx_calls(internal_ext, started_at);
+    CREATE INDEX IF NOT EXISTS ix_pbx_calls_started ON pbx_calls(started_at);
+    CREATE INDEX IF NOT EXISTS ix_pbx_calls_vault ON pbx_calls(is_vault_masked, vault_lead_id);
+
+    CREATE TABLE IF NOT EXISTS pbx_sms (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      direction TEXT NOT NULL DEFAULT 'out',
+      phone TEXT NOT NULL,
+      sender_id TEXT NOT NULL DEFAULT '',
+      body TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'sent',
+      cost REAL,
+      parts INTEGER DEFAULT 1,
+      error TEXT,
+      user_id INTEGER,
+      contact_name TEXT,
+      party_id INTEGER,
+      lead_id INTEGER,
+      is_vault_masked INTEGER NOT NULL DEFAULT 0,
+      vault_lead_id INTEGER,
+      vault_ref TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_pbx_sms_phone ON pbx_sms(phone, id);
+    CREATE INDEX IF NOT EXISTS ix_pbx_sms_user ON pbx_sms(user_id, id);
+    CREATE INDEX IF NOT EXISTS ix_pbx_sms_vault ON pbx_sms(is_vault_masked, vault_lead_id);
+
+    CREATE TABLE IF NOT EXISTS pbx_blacklist (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      phone TEXT NOT NULL UNIQUE,
+      reason TEXT NOT NULL DEFAULT '',
+      created_by INTEGER,
+      created_at TEXT NOT NULL
+    );
+  ` },
+  { id: '024_inside_leads_vault', sql: `
+    CREATE TABLE IF NOT EXISTS inside_vault_leads (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      vault_ref TEXT NOT NULL UNIQUE,
+      lead_category TEXT NOT NULL DEFAULT 'Buyer',
+      client_name_enc TEXT NOT NULL DEFAULT '',
+      phone_enc TEXT NOT NULL DEFAULT '',
+      phone_hash TEXT NOT NULL DEFAULT '',
+      secondary_phone_enc TEXT NOT NULL DEFAULT '',
+      secondary_phone_hash TEXT NOT NULL DEFAULT '',
+      email_enc TEXT NOT NULL DEFAULT '',
+      email_hash TEXT NOT NULL DEFAULT '',
+      exact_unit_enc TEXT NOT NULL DEFAULT '',
+      private_details_enc TEXT NOT NULL DEFAULT '',
+      community_area TEXT NOT NULL DEFAULT '',
+      property_interest TEXT NOT NULL DEFAULT '',
+      budget_band TEXT NOT NULL DEFAULT '',
+      source TEXT NOT NULL DEFAULT 'Direct',
+      agent_brief TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'In Vault',
+      assigned_user_id INTEGER,
+      assigned_by_user_id INTEGER,
+      assigned_at TEXT,
+      agent_notes TEXT NOT NULL DEFAULT '',
+      last_contacted_at TEXT,
+      created_by INTEGER,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS ix_ivl_assigned ON inside_vault_leads(assigned_user_id, deleted_at);
+    CREATE INDEX IF NOT EXISTS ix_ivl_phone_hash ON inside_vault_leads(phone_hash);
+    CREATE INDEX IF NOT EXISTS ix_ivl_sec_phone_hash ON inside_vault_leads(secondary_phone_hash);
+    CREATE INDEX IF NOT EXISTS ix_ivl_email_hash ON inside_vault_leads(email_hash);
+
+    CREATE TABLE IF NOT EXISTS inside_vault_lead_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      vault_lead_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      user_name TEXT NOT NULL,
+      channel TEXT NOT NULL,
+      status TEXT NOT NULL,
+      summary TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_ivll_lead ON inside_vault_lead_logs(vault_lead_id, id);
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */

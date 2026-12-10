@@ -44,6 +44,19 @@ import { LEAD_SOURCES,MODES } from '../../shared/entities/crm'
 import { leadByPhone } from '../ai/tools'
 import { safeFetch,readBoundedText } from '../lib/net-guard'
 import { livekitConfigured,testLiveKitConnection } from '../lib/livekit'
+import { pbxConfigured,testPbxConnection } from '../integrations/pbx'
+import {
+  canSeeUnmaskedVaultMatch,
+  getVaultLeadSecretsForServerMemory,
+  isOpaqueVaultToken,
+  logVaultLeadActivity,
+  lookupVaultMatchByPhone,
+  lookupVaultMatchByRef,
+  resolveVaultTargetForUser,
+  scrubLeadSecretsFromText,
+  scrubUpstreamError,
+  VAULT_REF_PREFIX,
+} from '../domain/lead-vault'
 
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y) }
 const origin = () => safePublicBaseUrl()
@@ -143,7 +156,7 @@ export default async function (app: FastifyInstance) {
     const base = origin()
     return {
       sections: CATALOG.map(sec => ({ ...sec, values: Object.fromEntries(sec.fields.map(f => [f.key, s[f.key] ?? (f.type === 'bool' ? false : '')])), webhooks: sec.webhooks?.map(w => ({ ...w, url: w.secret ? (getSetting(w.key) ? base + w.path + '••••••••' : null) : base + w.path })) })),
-      status: { mail: mailProvider(), r2: r2Configured(), storage_in_r2: useR2(), whatsapp: waConfigured(), ai: aiConfigured(), pdf: pdfAvailable(), supabase: !!getSetting('supabase_url') && !!getSetting('supabase_service_key'), livekit: livekitConfigured() },
+      status: { mail: mailProvider(), r2: r2Configured(), storage_in_r2: useR2(), whatsapp: waConfigured(), ai: aiConfigured(), pdf: pdfAvailable(), supabase: !!getSetting('supabase_url') && !!getSetting('supabase_service_key'), livekit: livekitConfigured(), pbx: pbxConfigured() },
       presets: PRESETS,
     }
   })
@@ -192,7 +205,7 @@ export default async function (app: FastifyInstance) {
       const enabled = conn.fields.some(f => f.type === 'bool' && getSetting(f.key))
       return { ok: enabled && !missing.length, message: !enabled ? 'Not enabled yet' : missing.length ? `Still needed: ${missing.join(', ')}` : 'Credentials saved. Live exchange starts when the partner confirms access.' }
     }
-    const r = k === 'mail' ? await verifySmtp() : k === 'storage' ? await r2Test() : k === 'supabase' ? await testSupabase() : k === 'whatsapp' ? await testWhatsApp() : k === 'ai' ? await testLlm() : k === 'livekit' ? await testLiveKitConnection() : null
+    const r = k === 'mail' ? await verifySmtp() : k === 'storage' ? await r2Test() : k === 'supabase' ? await testSupabase() : k === 'whatsapp' ? await testWhatsApp() : k === 'ai' ? await testLlm() : k === 'livekit' ? await testLiveKitConnection() : k === 'pbx' ? await testPbxConnection() : null
     if (!r) throw bad('No test available for this integration')
     logIntegration(k, 'test', !!(r as any).ok, `Connection test: ${(r as any).ok ? 'OK' : (r as any).error}`)
     return r
@@ -200,7 +213,7 @@ export default async function (app: FastifyInstance) {
   app.post('/api/integrations/webhook-secret/:which', async (req) => {
     need(req, 'admin', 'edit')
     const which = (req.params as any).which
-    const key = which === 'tracking' ? 'tracking_webhook_secret' : which === 'bank' ? 'bank_webhook_secret' : which === 'voice' ? 'voice_secret' : which === 'lead' ? 'lead_webhook_secret' : null
+    const key = which === 'tracking' ? 'tracking_webhook_secret' : which === 'bank' ? 'bank_webhook_secret' : which === 'voice' ? 'voice_secret' : which === 'lead' ? 'lead_webhook_secret' : which === 'pbx' ? 'pbx_webhook_secret' : null
     if (!key) throw bad('Unknown webhook')
     const secret = crypto.randomBytes(20).toString('hex')
     setSettings({ [key]: secret })
@@ -471,25 +484,104 @@ export default async function (app: FastifyInstance) {
     return { ok: true, id }
   })
 
-  // =================================================================== WhatsApp inbox
+  // =================================================================== WhatsApp inbox (Hardened for Leads Vault Zero-Leak)
   app.get('/api/whatsapp/threads', async (req) => {
     need(req, 'crm', 'view')
+    const uid = req.user!.id
     const rows = q.all(`SELECT m.wa_id, m.contact_name, m.party_id, p.name AS party_name, m.direction, m.body, m.at FROM whatsapp_messages m LEFT JOIN parties p ON p.id = m.party_id WHERE m.deleted_at IS NULL AND m.id IN (SELECT MAX(id) FROM whatsapp_messages WHERE deleted_at IS NULL GROUP BY wa_id) ORDER BY m.id DESC LIMIT 100`)
+    const threads: any[] = []
+    for (const r of rows) {
+      const vaultMatch = lookupVaultMatchByPhone(r.wa_id)
+      if (!vaultMatch) {
+        threads.push({
+          wa_id: r.wa_id,
+          name: r.contact_name || r.party_name || '',
+          party: r.party_name || '',
+          direction: r.direction,
+          last: r.body,
+          at: r.at,
+          is_vault_masked: false,
+        })
+        continue
+      }
+      const allowUnmasked = canSeeUnmaskedVaultMatch(req.user, vaultMatch)
+      if (!allowUnmasked && vaultMatch.assigned_user_id !== uid) {
+        // Hide unassigned Vault Lead threads completely from non-custodians
+        continue
+      }
+      const secrets = vaultMatch.kind === 'inside_vault_lead' ? getVaultLeadSecretsForServerMemory(vaultMatch.id) : null
+      threads.push({
+        wa_id: `${VAULT_REF_PREFIX}${vaultMatch.vault_ref}`,
+        name: `Vault Lead ${vaultMatch.vault_ref}`,
+        party: '',
+        direction: r.direction,
+        last: allowUnmasked ? r.body : scrubLeadSecretsFromText(r.body, secrets),
+        at: r.at,
+        is_vault_masked: true,
+        vault_lead_id: vaultMatch.kind === 'inside_vault_lead' ? vaultMatch.id : null,
+        vault_ref: vaultMatch.vault_ref,
+      })
+    }
     return {
       configured: waConfigured(),
       webhook: `${origin()}/api/public/whatsapp`,
-      threads: rows.map(r => ({ wa_id: r.wa_id, name: r.contact_name || r.party_name || '', party: r.party_name || '', direction: r.direction, last: r.body, at: r.at })),
+      threads,
     }
   })
   app.get('/api/whatsapp/thread/:waId', async (req) => {
     need(req, 'crm', 'view')
-    const waId = normalizePhone(String((req.params as any).waId ?? ''))
+    const uid = req.user!.id
+    const rawWaId = String((req.params as any).waId ?? '').trim()
+
+    if (isOpaqueVaultToken(rawWaId)) {
+      const match = lookupVaultMatchByRef(rawWaId)
+      if (!match) return []
+      const allowUnmasked = canSeeUnmaskedVaultMatch(req.user, match)
+      if (!allowUnmasked && match.assigned_user_id !== uid) {
+        throw forbidden('This Vault Lead WhatsApp thread is not shared with your account.')
+      }
+      const token = `${VAULT_REF_PREFIX}${match.vault_ref}`
+      const secrets = match.kind === 'inside_vault_lead' ? getVaultLeadSecretsForServerMemory(match.id) : null
+      const rows = q.all(
+        `SELECT id, direction, body, status, origin, error, at FROM whatsapp_messages WHERE wa_id = ? AND deleted_at IS NULL ORDER BY id ASC LIMIT 200`,
+        token,
+      )
+      return rows.map((m: any) => ({
+        ...m,
+        body: allowUnmasked ? m.body : scrubLeadSecretsFromText(m.body, secrets),
+        error: m.error ? scrubUpstreamError(m.error) : m.error,
+      }))
+    }
+
+    const waId = normalizePhone(rawWaId)
+    const vaultMatch = lookupVaultMatchByPhone(waId)
+    if (vaultMatch && !canSeeUnmaskedVaultMatch(req.user, vaultMatch)) {
+      throw forbidden('This number is protected in Leads Vault. Access assigned conversations via Leads Vault.')
+    }
     return q.all(`SELECT id, direction, body, status, origin, error, at FROM whatsapp_messages WHERE wa_id = ? AND deleted_at IS NULL ORDER BY id ASC LIMIT 200`, waId)
   })
   app.post('/api/whatsapp/send', async (req) => {
     need(req, 'crm', 'edit')
-    const b = z.object({ to: z.string().min(5), text: z.string().min(1).max(4096) }).parse(req.body)
-    return sendWhatsApp(b.to, b.text, { origin: req.user!.name })
+    const b = z.object({ to: z.string().min(5).max(80), text: z.string().min(1).max(4096) }).parse(req.body)
+
+    if (isOpaqueVaultToken(b.to)) {
+      const { lead, phoneDigits } = resolveVaultTargetForUser(req.user!, b.to)
+      const res = await sendWhatsApp(phoneDigits, b.text, {
+        origin: `${VAULT_REF_PREFIX}${lead.vault_ref}`,
+        vaultMask: { vaultRef: lead.vault_ref, vaultLeadId: lead.id },
+      })
+      logVaultLeadActivity(lead.id, req.user!, 'whatsapp', res.ok ? 'Sent' : 'Failed', `Blind WhatsApp message via inbox (${b.text.length} chars)`)
+      return res
+    }
+
+    const vaultMatch = lookupVaultMatchByPhone(b.to)
+    if (vaultMatch && !canSeeUnmaskedVaultMatch(req.user, vaultMatch)) {
+      throw forbidden('This number is protected in Leads Vault. Send messages through your shared Vault Lead card.')
+    }
+    return sendWhatsApp(b.to, b.text, {
+      origin: req.user!.name,
+      vaultMask: vaultMatch?.kind === 'inside_vault_lead' ? { vaultRef: vaultMatch.vault_ref, vaultLeadId: vaultMatch.id } : null,
+    })
   })
 
   // =================================================================== AI employees

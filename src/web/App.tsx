@@ -44,6 +44,7 @@ const IntegrationsPage = lazy(() => import('./pages/IntegrationsPage').then(m =>
 const AiPage = lazy(() => import('./pages/AiPage').then(m => ({ default: m.AiPage })))
 const WhatsAppPage = lazy(() => import('./pages/WhatsAppPage').then(m => ({ default: m.WhatsAppPage })))
 const ChatPage = lazy(() => import('./pages/ChatPage').then(m => ({ default: m.ChatPage })))
+const InsideApp = lazy(() => import('./pages/inside/InsideApp'))
 const PortalPage = lazy(() => import('./pages/PortalPage').then(m => ({ default: m.PortalPage })))
 const ReceptionDisplayPage = lazy(() => import('./pages/ReceptionDisplayPage').then(m => ({ default: m.ReceptionDisplayPage })))
 const InspectList = lazy(() => import('./pages/InspectPage').then(m => ({ default: m.InspectList })))
@@ -186,12 +187,15 @@ const Statements = () => <ReportsPage fixed={['trial_balance', 'profit_loss', 'b
 export default function App() {
   const { me, loading } = useMeta()
   const loc = useLocation()
-  // The Owner starts on Owner Home (decisions first); everyone else on the app launcher.
-  const defaultLanding = me && isOwnerSwkUser(me) ? '/owner' : '/home'
+  const isInsideHost = typeof window !== 'undefined' && window.location.hostname.toLowerCase().startsWith('inside.')
+  const isInsidePath = loc.pathname === '/inside' || loc.pathname.startsWith('/inside/')
+  // The Owner starts on Owner Home (decisions first); inside.* subdomain starts in the standalone Inside App; everyone else on the app launcher.
+  const defaultLanding = isInsideHost ? '/inside' : me && isOwnerSwkUser(me) ? '/owner' : '/home'
   const [showSplash, setShowSplash] = useState(() => {
     if (typeof window === 'undefined') return false
     // Native Android/iOS already renders a hardware SplashScreen; skip the secondary web splash for instant boot
     if ((window as any).Capacitor?.isNativePlatform?.() || (window as any).__SWK_CONFIG__?.MOBILE_SHELL) return false
+    if (isInsideHost || isInsidePath) return false
     if (loc.pathname.startsWith('/l/') || loc.pathname.startsWith('/p/') || loc.pathname.startsWith('/t/') || loc.pathname.startsWith('/print/')) return false
     try {
       if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
@@ -224,8 +228,8 @@ export default function App() {
     )
   }
   if (showSplash) return <BrandSplashScreen ready={!loading} onDone={handleSplashDone} />
-  if (loading) return <div className="h-full grid place-items-center"><Loading label="Starting SWK OS…" /></div>
-  if (!me) return <Routes><Route path="/login" element={<Login />} /><Route path="*" element={<Navigate to="/login" replace state={{ from: loc.pathname }} />} /></Routes>
+  if (loading) return <div className="h-full grid place-items-center"><Loading label={isInsidePath || isInsideHost ? 'Starting SWK Inside…' : 'Starting SWK OS…'} /></div>
+  if (!me) return <Routes><Route path="/login" element={<Login />} /><Route path="*" element={<Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />} /></Routes>
   if (me.mustChangePassword && !loc.pathname.startsWith('/profile')) return <Navigate to="/profile" replace />
   if (isRestrictedStaffUser(me) && !isAllowedPathForRestrictedStaff(loc.pathname)) {
     return (
@@ -249,6 +253,7 @@ export default function App() {
                       <BracketLink to="/reception-qr?scan=1" variant="dark" size="sm">
                         <QrCode size={14} className="text-[#72bfe8] dark:text-[#0A192F]" /> Scan &amp; Check In Attendance
                       </BracketLink>
+                      <Link to="/inside" className="btn outline sm no-underline">SWK Inside App</Link>
                       <Link to="/market" className="btn outline sm no-underline">Market Pulse</Link>
                       <Link to="/home" className="btn outline sm no-underline">All Apps</Link>
                     </div>
@@ -261,15 +266,22 @@ export default function App() {
       </Suspense>
     )
   }
+  const loginRedirectTarget =
+    typeof (loc.state as any)?.from === 'string' && String((loc.state as any).from).startsWith('/inside')
+      ? String((loc.state as any).from)
+      : defaultLanding
   return (
     <Suspense fallback={<Loading />}>
       <Routes>
-        <Route path="/login" element={<Navigate to={defaultLanding} replace />} />
+        <Route path="/login" element={<Navigate to={loginRedirectTarget} replace />} />
+        {/* Standalone SWK Inside App (Internal Messenger + Leads Vault + Cloud PBX Extensions + External Lines) runs full-screen outside OS Shell */}
+        <Route path="/inside" element={<StaffGuard><InsideApp /></StaffGuard>} />
+        <Route path="/inside/*" element={<StaffGuard><InsideApp /></StaffGuard>} />
         {/* the brokerage dashboard has its own navigation and dock, so it fills the screen outside the OS frame */}
         <Route path="/brokerage" element={<Navigate to="/pipeline" replace />} />
         <Route element={<Shell />}>
           <Route index element={<Navigate to={defaultLanding} replace />} />
-          <Route path="/home" element={<Launcher />} />
+          <Route path="/home" element={isInsideHost ? <Navigate to="/inside" replace /> : <Launcher />} />
           <Route path="/sidebar" element={<StaffGuard><SidebarPage /></StaffGuard>} />
           <Route path="/expenses" element={<Guard module="finance"><ExpensesPage /></Guard>} />
           <Route path="/crm" element={<Guard module="crm"><CrmHubPage /></Guard>} />

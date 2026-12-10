@@ -10,6 +10,7 @@ import { bad,HttpError,forbidden,notFound,parseCsv,toCsv,nowLocal,nowIso,todaySt
 import { body,idOf,parseListParams } from './helpers'
 import { checkBulkExportDlp } from '../domain/enterprise'
 import { hydrateTasksWithFollowUps } from './task-followups'
+import { sanitizeCrudRowsForVault } from '../domain/lead-vault'
 
 const AI_ADMIN_ENTITIES = new Set(['ai_agents', 'ai_runs', 'ai_actions', 'voice_calls'])
 const DLP_TRACKED_ENTITIES = new Set(['parties', 'contacts', 'leads', 'opportunities', 'employees', 'investors', 'transactions'])
@@ -237,6 +238,7 @@ export default async function (app: FastifyInstance) {
       if (vol > 200) checkBulkExportDlp(def.key, vol, req.ctx)
     }
     maskRecs(def, res.rows, req.ctx)
+    res.rows = sanitizeCrudRowsForVault(def.key, res.rows, req.user)
     if (def.key === 'tasks') {
       res.rows = hydrateTasksWithFollowUps(res.rows)
     }
@@ -253,6 +255,7 @@ export default async function (app: FastifyInstance) {
     const cumRows = req.user ? trackDlpVolume(req.user.id, def.key, 'csv', res.rows.length) : res.rows.length
     checkBulkExportDlp(def.key, Math.max(res.rows.length, cumRows), req.ctx)
     maskRecs(def, res.rows, req.ctx)
+    res.rows = sanitizeCrudRowsForVault(def.key, res.rows, req.user)
     const fields = def.fields.filter(f => !f.secret && !f.virtual && f.type !== 'json' && !f.hidden || f.list)
     const csv = toCsv(['ID', ...fields.map(f => f.label)], res.rows.map(r => [r.id, ...fields.map(f => cell(f, r))]))
     reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="${def.key}-${todayStr()}.csv"`)
@@ -352,7 +355,10 @@ export default async function (app: FastifyInstance) {
     const p = req.params as any
     const def = guard(getDef(p.entity))
     assertHrPiiRouteAccess(def, req.ctx)
-    const rec = maskRecs(def, [getRecord(def, idOf(p.id), req.ctx)], req.ctx)[0]
+    const masked = maskRecs(def, [getRecord(def, idOf(p.id), req.ctx)], req.ctx)
+    const sanitized = sanitizeCrudRowsForVault(def.key, masked, req.user)
+    if (!sanitized.length) throw forbidden('This record is protected in Leads Vault')
+    const rec = sanitized[0]
     if (def.key === 'tasks' && rec) {
       return hydrateTasksWithFollowUps([rec])[0]
     }

@@ -1,7 +1,7 @@
 import { Fragment,useEffect,useMemo,useRef,useState,type ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link,useSearchParams } from 'react-router-dom'
 import { useQuery,useQueryClient } from '@tanstack/react-query'
-import { AlertCircle,ArrowLeft,Archive,Ban,BellOff,BellRing,Check,CheckCheck,ChevronDown,ClipboardList,Clock,Copy,CornerUpLeft,Crown,Download,ExternalLink,FileText,FolderOpen,Forward,Info,Loader2,Lock,LogOut,MapPin,Megaphone,MessageSquarePlus,Mic,MoreVertical,Paperclip,Pencil,Phone,Pin,RefreshCw,Search,Send,Smile,Trash2,UserPlus,Users,Video,X } from 'lucide-react'
+import { AlertCircle,ArrowLeft,Archive,Ban,BellOff,BellRing,Check,CheckCheck,ChevronDown,ClipboardList,Clock,Copy,CornerUpLeft,Crown,Download,ExternalLink,FileText,FolderOpen,Forward,Info,Loader2,Lock,LogOut,MapPin,Megaphone,MessageSquarePlus,Mic,MoreVertical,Paperclip,Pencil,Phone,PhoneCall,Pin,RefreshCw,Search,Send,Smile,Trash2,UserPlus,Users,Video,X } from 'lucide-react'
 import { get,post,del,api,upload,downloadAuthFile,openAuthFile,resolveApiUrl } from '../lib/api'
 import { useToast } from '../lib/toast'
 import { useMeta } from '../lib/meta'
@@ -117,7 +117,15 @@ const MenuItem = ({ icon: I, children, onClick, danger }: { icon: typeof Check; 
   <button role="menuitem" type="button" onClick={onClick} className={`flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-3 py-2 text-left text-[13.5px] hover:bg-[#eef3f8] ${danger ? 'text-[#a3263a]' : 'text-[#0A192F]'}`}><I size={16} className={danger ? '' : 'text-[#5b676e]'} />{children}</button>
 )
 
-export function ChatPage() {
+export function ChatPage({
+  standalone = false,
+  userExtensions,
+  onPbxCall,
+}: {
+  standalone?: boolean
+  userExtensions?: Record<number, { extension_no: string; is_online: boolean }>
+  onPbxCall?: (ext: string, name: string) => void
+} = {}) {
   const toast = useToast(), qc = useQueryClient(), dlg = useDialogs(), { me } = useMeta()
   const [sp, setSp] = useSearchParams()
   const sel = Number(sp.get('t')) || null
@@ -181,11 +189,22 @@ export function ChatPage() {
   }
 
   return (
-    <div className="mx-auto grid h-[calc(100dvh-164px)] min-h-[440px] max-md:h-[calc(100dvh-152px-var(--swk-sb,env(safe-area-inset-bottom,0px)))] max-md:min-h-[360px] max-w-[1400px] overflow-hidden rounded-xl border border-line bg-white dark:bg-[var(--bw-card)] shadow-[0_14px_36px_-18px_rgba(15,42,51,0.14)] md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
+    <div
+      className={
+        standalone
+          ? 'grid h-full min-h-0 w-full overflow-hidden bg-white dark:bg-[#151921] md:grid-cols-[minmax(280px,350px)_minmax(0,1fr)]'
+          : 'mx-auto grid h-[calc(100dvh-164px)] min-h-[440px] max-md:h-[calc(100dvh-152px-var(--swk-sb,env(safe-area-inset-bottom,0px)))] max-md:min-h-[360px] max-w-[1400px] overflow-hidden rounded-xl border border-line bg-white dark:bg-[var(--bw-card)] shadow-[0_14px_36px_-18px_rgba(15,42,51,0.14)] md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]'
+      }
+    >
       {/* ------------------------------------------------ chat list */}
       <aside className={`flex min-h-0 flex-col border-r border-[#e2e8f0] dark:border-[var(--bw-line)] ${sel ? 'hidden md:flex' : 'flex'}`} aria-label="Chats">
         <header className="flex items-center gap-2 px-5 pb-3 pt-5">
-          <div className="min-w-0 flex-1"><div className="web-eyebrow">SWK internal</div><h1 className="m-0 text-[24px] font-medium tracking-[-0.035em]">Inside</h1></div>
+          <div className="min-w-0 flex-1"><div className="web-eyebrow">SWK internal</div><h1 className="m-0 text-[24px] font-medium tracking-[-0.035em]">{standalone ? 'Team Chat' : 'Inside'}</h1></div>
+          {!standalone && (
+            <Link to="/inside" target="_blank" className="inline-flex h-8 items-center gap-1 rounded-full bg-[#0A192F] px-2.5 text-[11.5px] font-semibold text-[#C8A870] no-underline hover:bg-[#12284a]" title="Open Standalone Inside App with Cloud PBX & Leads Vault">
+              <ExternalLink size={12} /> Standalone
+            </Link>
+          )}
           <button type="button" className="swk-tbtn" title="New chat" aria-label="New chat" onClick={() => setNewChat('dm')}><MessageSquarePlus size={17} /></button>
           <button type="button" className="swk-tbtn" title="New group" aria-label="New group" onClick={() => setNewChat('group')}><Users size={17} /></button>
         </header>
@@ -209,12 +228,17 @@ export function ChatPage() {
           {threadsQ.isLoading && <div className="flex justify-center p-8"><Loader2 className="animate-spin text-[#5b676e]" /></div>}
           {shown.map(t => {
             const ty = typing[t.id]
+            const peerExt = t.kind === 'dm' && t.peer ? userExtensions?.[t.peer.id] : undefined
             return (
               <div key={t.id} className={`group relative flex items-center gap-3 px-4 py-3 transition-colors ${sel === t.id ? 'bg-[#f0f2f5] dark:bg-[var(--bw-soft)]' : 'hover:bg-[#f4f8fc] dark:hover:bg-[var(--bw-soft)]/60'}`}>
                 <button type="button" className="absolute inset-0 border-0 bg-transparent" aria-label={`Open chat with ${t.title}`} onClick={() => { setSel(t.id); setShowInfo(false) }} />
                 <Avatar name={t.title} email={t.peer?.email} group={t.kind === 'group'} online={t.peer?.online} />
                 <div className="pointer-events-none min-w-0 flex-1 border-b border-[#f0f0f0] dark:border-[var(--bw-line)] pb-3 group-last:border-0">
-                  <div className="flex items-baseline gap-2"><b className="truncate text-[15px] font-medium text-[#0A192F] dark:text-[var(--bw-ink)]">{t.title}</b>{t.last && <span className={`ml-auto shrink-0 text-[11.5px] ${t.unread ? 'font-semibold text-[#144272] dark:text-[#7fb8e8]' : 'text-[#5b676e] dark:text-[var(--bw-muted)]'}`}>{listTime(t.last.created_at)}</span>}</div>
+                  <div className="flex items-baseline gap-2">
+                    <b className="truncate text-[15px] font-medium text-[#0A192F] dark:text-[var(--bw-ink)]">{t.title}</b>
+                    {peerExt && <span className="shrink-0 rounded bg-[#0A192F]/8 dark:bg-[#C8A870]/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#1E3A5F] dark:text-[#C8A870]">Ext {peerExt.extension_no}</span>}
+                    {t.last && <span className={`ml-auto shrink-0 text-[11.5px] ${t.unread ? 'font-semibold text-[#144272] dark:text-[#7fb8e8]' : 'text-[#5b676e] dark:text-[var(--bw-muted)]'}`}>{listTime(t.last.created_at)}</span>}
+                  </div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[#5b676e] dark:text-[var(--bw-muted)]">
                     {ty ? <span className="truncate text-[#144272] dark:text-[#7fb8e8]">{t.kind === 'group' ? `${ty.name.split(' ')[0]} is ` : ''}{ty.recording ? 'recording audio…' : 'typing…'}</span> : t.last ? <>
                       {t.last.user_id === me?.id && <Ticks status={t.last.status} />}
@@ -262,12 +286,23 @@ export function ChatPage() {
 
       {/* ------------------------------------------------ conversation */}
       {current ? (
-        <Conversation key={current.id} thread={current} typing={typing[current.id]} onBack={() => setSel(null)} showInfo={showInfo} setShowInfo={setShowInfo} threads={threads} people={peopleQ.data ?? []} />
+        <Conversation
+          key={current.id}
+          thread={current}
+          typing={typing[current.id]}
+          onBack={() => setSel(null)}
+          showInfo={showInfo}
+          setShowInfo={setShowInfo}
+          threads={threads}
+          people={peopleQ.data ?? []}
+          peerExtension={current.kind === 'dm' && current.peer ? userExtensions?.[current.peer.id]?.extension_no : undefined}
+          onPbxCall={onPbxCall}
+        />
       ) : (
-        <section className="hidden flex-col items-center justify-center gap-4 bg-[#f4f8fc] p-10 text-center md:flex" style={{ backgroundImage: 'repeating-linear-gradient(to right, rgba(15,42,51,0.04) 0px, rgba(15,42,51,0.04) 1px, transparent 1px, transparent 24px)' }}>
-          <img src="/brand/apps/messages.svg" alt="" className="size-28" />
-          <h2 className="m-0 text-[30px] font-medium tracking-[-0.035em]">Inside by SWK</h2>
-          <p className="m-0 max-w-md text-[14px] text-[#5b676e]">Message colleagues, run project groups and share files with the team. Messages stay inside SWK OS and are only visible to people in the chat.</p>
+        <section className="hidden flex-col items-center justify-center gap-4 bg-[#f4f8fc] dark:bg-[#0E1116] p-10 text-center md:flex" style={{ backgroundImage: 'repeating-linear-gradient(to right, rgba(15,42,51,0.04) 0px, rgba(15,42,51,0.04) 1px, transparent 1px, transparent 24px)' }}>
+          <img src={standalone ? '/brand/apps/inside-icon.svg' : '/brand/apps/messages.svg'} alt="" className="size-24 rounded-2xl" />
+          <h2 className="m-0 text-[28px] font-medium tracking-[-0.035em] text-[#0A192F] dark:text-[#F1F3F5]">{standalone ? 'SWK Inside' : 'Inside by SWK'}</h2>
+          <p className="m-0 max-w-md text-[14px] text-[#5b676e] dark:text-[#9CA3AF]">Message colleagues, run project groups and share files with the team. Messages stay inside SWK OS and are only visible to people in the chat.</p>
           <div className="mt-2 flex gap-3"><button type="button" className="web-btn" onClick={() => setNewChat('dm')}><MessageSquarePlus size={14} /> New chat</button><button type="button" className="web-btn light" onClick={() => setNewChat('group')}><Users size={14} /> New group</button></div>
         </section>
       )}
@@ -313,7 +348,27 @@ function NewChatModal({ mode, people, onClose, onOpen }: { mode: null | 'dm' | '
   )
 }
 
-function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, people }: { thread: Thread; typing?: { name: string; recording?: boolean }; onBack: () => void; showInfo: boolean; setShowInfo: (v: boolean) => void; threads: Thread[]; people: Person[] }) {
+function Conversation({
+  thread,
+  typing,
+  onBack,
+  showInfo,
+  setShowInfo,
+  threads,
+  people,
+  peerExtension,
+  onPbxCall,
+}: {
+  thread: Thread
+  typing?: { name: string; recording?: boolean }
+  onBack: () => void
+  showInfo: boolean
+  setShowInfo: (v: boolean) => void
+  threads: Thread[]
+  people: Person[]
+  peerExtension?: string
+  onPbxCall?: (ext: string, name: string) => void
+}) {
   const toast = useToast(), qc = useQueryClient(), dlg = useDialogs(), { me } = useMeta()
   const [older, setOlder] = useState<ChatMessage[]>([]), [hasOlder, setHasOlder] = useState(false)
   const [optimistic, setOptimistic] = useState<ChatMessage[]>([]), [queued, setQueued] = useState<QueuedChatMessage[]>([])
@@ -628,6 +683,16 @@ function Conversation({ thread, typing, onBack, showInfo, setShowInfo, threads, 
             <span className="min-w-0"><b className="block truncate text-[15px] sm:text-[15.5px] font-medium text-[#0A192F] dark:text-[var(--bw-ink)]">{thread.title}</b><span className={`block truncate text-[12px] sm:text-[12.5px] ${typing || (thread.kind === 'dm' && peer?.online) ? 'text-[#144272] dark:text-[#7dd3fc]' : 'text-[#5b676e] dark:text-[var(--bw-muted)]'}`}>{subtitle}</span></span>
           </button>
           {thread.kind === 'group' && info?.can_report && !showInfo && <button type="button" className="web-btn light hidden sm:inline-flex shrink-0" style={{ height: 36, padding: '0 14px' }} onClick={() => void report()} title="Post today's attendance in this group"><ClipboardList size={14} /> Attendance report</button>}
+          {peerExtension && onPbxCall && (
+            <button
+              type="button"
+              onClick={() => onPbxCall(peerExtension, thread.title)}
+              title={`Call ${thread.title} on SWK Ext ${peerExtension}`}
+              className="inline-flex h-8 items-center gap-1 rounded-full border-0 bg-[#166534] px-2.5 text-[12px] font-semibold text-white hover:bg-[#14532d] cursor-pointer shrink-0"
+            >
+              <PhoneCall size={13} /> Ext {peerExtension}
+            </button>
+          )}
           <button type="button" className="swk-tbtn shrink-0" aria-label="Voice call" title="Voice call (LiveKit)" onClick={() => void startCall(false)}><Phone size={16} /></button>
           <button type="button" className="swk-tbtn shrink-0" aria-label="Video call" title="Video call (LiveKit)" onClick={() => void startCall(true)}><Video size={16} /></button>
           <button type="button" className="swk-tbtn shrink-0" aria-label="Chat info" onClick={() => setShowInfo(!showInfo)}><Info size={17} /></button>

@@ -6,7 +6,14 @@ import { findCanonicalElevatedUser } from '../auth'
 import { nowLocal,todayStr,fromCents,addDays } from '../util'
 import { http,logIntegration } from './log'
 import { businessSnapshot } from './snapshot'
-import { notifyRole } from '../notify'
+import { notify, notifyRole } from '../notify'
+import {
+  getVaultLeadSecretsForServerMemory,
+  lookupVaultMatchByPhone,
+  scrubLeadSecretsFromText,
+  scrubUpstreamError,
+  VAULT_REF_PREFIX,
+} from '../domain/lead-vault'
 
 const GRAPH = process.env.WA_GRAPH_URL || 'https://graph.facebook.com/v21.0'
 const WA_PHONE_ID_RE = /^\d{6,25}$/
@@ -36,13 +43,34 @@ export function normalizePhone(raw: string | null | undefined): string {
 }
 export const ownerNumbers = (): string[] => String(getSetting('wa_owner_numbers') || '').split(/[,;\s]+/).map(normalizePhone).filter(Boolean)
 
-interface SendOpts { origin?: string; party_id?: number | null; lead_id?: number | null; name?: string | null; template?: boolean }
+interface SendOpts {
+  origin?: string
+  party_id?: number | null
+  lead_id?: number | null
+  name?: string | null
+  template?: boolean
+  vaultMask?: { vaultRef: string; vaultLeadId?: number } | null
+}
 const tplSafe = (t: string) => t.replace(/[\r\n\t]+/g, ' | ').replace(/ {4,}/g, '   ').slice(0, 1000)
 
 /** Send a WhatsApp message. Business-initiated messages outside the 24h window need an approved template (configure its name in Integrations). */
 export async function sendWhatsApp(toRaw: string, text: string, o: SendOpts & { tpl?: string } = {}): Promise<{ ok: boolean; error?: string }> {
   const to = normalizePhone(toRaw)
-  const base = { at: nowLocal(), direction: 'out', wa_id: to, contact_name: o.name ?? null, body: text, origin: o.origin ?? 'manual', party_id: o.party_id ?? null, lead_id: o.lead_id ?? null }
+  const detectedVault = o.vaultMask
+    ? { vault_ref: o.vaultMask.vaultRef }
+    : lookupVaultMatchByPhone(to)
+  const storedWaId = detectedVault ? `${VAULT_REF_PREFIX}${detectedVault.vault_ref}` : to
+  const storedName = detectedVault ? `Vault Lead ${detectedVault.vault_ref}` : (o.name ?? null)
+  const base = {
+    at: nowLocal(),
+    direction: 'out',
+    wa_id: storedWaId,
+    contact_name: storedName,
+    body: text,
+    origin: detectedVault ? `${VAULT_REF_PREFIX}${detectedVault.vault_ref}` : (o.origin ?? 'manual'),
+    party_id: detectedVault ? null : (o.party_id ?? null),
+    lead_id: detectedVault ? null : (o.lead_id ?? null),
+  }
   if (!to) return { ok: false, error: 'No valid phone number' }
   const phoneNumberId = validatedPhoneNumberId()
   if (!getSetting('wa_enabled') || !phoneNumberId || !getSetting('wa_access_token')) {
@@ -62,16 +90,17 @@ export async function sendWhatsApp(toRaw: string, text: string, o: SendOpts & { 
       label: 'WhatsApp Graph API',
     })
     if (!r.ok) {
-      const err = r.data?.error?.message ?? r.text.slice(0, 200)
+      const err = scrubUpstreamError(r.data?.error?.message ?? r.text.slice(0, 200))
       insertRow(getDef('whatsapp_messages'), { ...base, status: 'failed', error: err })
-      logIntegration('whatsapp', 'send', false, `Send to ${to} failed: ${err}`, r.data ?? r.text)
+      logIntegration('whatsapp', 'send', false, `Send to ${storedWaId} failed: ${err}`, detectedVault ? undefined : (r.data ?? r.text))
       return { ok: false, error: err }
     }
     insertRow(getDef('whatsapp_messages'), { ...base, status: 'sent', wa_message_id: r.data?.messages?.[0]?.id ?? null })
     return { ok: true }
   } catch (e: any) {
-    insertRow(getDef('whatsapp_messages'), { ...base, status: 'failed', error: String(e?.message ?? e) })
-    return { ok: false, error: String(e?.message ?? e) }
+    const err = scrubUpstreamError(e?.message ?? e)
+    insertRow(getDef('whatsapp_messages'), { ...base, status: 'failed', error: err })
+    return { ok: false, error: err }
   }
 }
 
@@ -185,6 +214,36 @@ async function onMessage(m: any, profile: string) {
   if (q.get(`SELECT id FROM whatsapp_messages WHERE wa_message_id = ?`, m.id)) return
   const text: string = m.type === 'text' ? m.text?.body ?? '' : m.type === 'button' ? m.button?.text ?? '' : m.type === 'interactive' ? (m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? '') : `[${m.type}]`
   const staff = ownerNumbers().includes(from)
+
+  // HARDCODED VAULT INTERCEPT: Never store raw wa_id, never auto-create public CRM lead, never broadcast real profile/phone
+  const vaultMatch = !staff ? lookupVaultMatchByPhone(from) : null
+  if (vaultMatch) {
+    const token = `${VAULT_REF_PREFIX}${vaultMatch.vault_ref}`
+    insertRow(getDef('whatsapp_messages'), {
+      at: nowLocal(),
+      direction: 'in',
+      wa_id: token,
+      contact_name: `Vault Lead ${vaultMatch.vault_ref}`,
+      body: text,
+      status: 'received',
+      wa_message_id: m.id,
+      party_id: null,
+      lead_id: null,
+      origin: token,
+    })
+    if (vaultMatch.assigned_user_id) {
+      const secrets = vaultMatch.kind === 'inside_vault_lead' ? getVaultLeadSecretsForServerMemory(vaultMatch.id) : null
+      notify(
+        vaultMatch.assigned_user_id,
+        `WhatsApp · Vault Lead ${vaultMatch.vault_ref}`,
+        scrubLeadSecretsFromText(text, secrets).slice(0, 160),
+        '/inside?tab=vault',
+        'info',
+      )
+    }
+    return
+  }
+
   const known = staff ? null : findPartyByPhone(from)
   const rowBase = { at: nowLocal(), direction: 'in', wa_id: from, contact_name: profile || known?.contact || null, body: text, status: 'received', wa_message_id: m.id, party_id: known?.party_id ?? null, origin: staff ? 'staff' : known ? 'customer' : 'unknown' }
   const rowId = insertRow(getDef('whatsapp_messages'), rowBase)

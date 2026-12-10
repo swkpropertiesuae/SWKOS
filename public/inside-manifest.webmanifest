@@ -1,0 +1,47 @@
+{
+  "name": "SWK Inside · Unified Communications",
+  "short_name": "SWK Inside",
+  "description": "Standalone SWK Properties internal messenger, SWK Cloud PBX extensions, Leads Vault, Business SMS, WhatsApp Business, and corporate email lines.",
+  "id": "/inside",
+  "start_url": "/inside?tab=chat",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0A192F",
+  "theme_color": "#0A192F",
+  "icons": [
+    {
+      "src": "/brand/apps/inside-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Team Chat",
+      "short_name": "Chat",
+      "url": "/inside?tab=chat"
+    },
+    {
+      "name": "Leads Vault",
+      "short_name": "Vault",
+      "url": "/inside?tab=vault"
+    },
+    {
+      "name": "SWK Phone",
+      "short_name": "Phone",
+      "url": "/inside?tab=phone"
+    },
+    {
+      "name": "Business SMS",
+      "short_name": "SMS",
+      "url": "/inside?tab=sms"
+    },
+    {
+      "name": "WhatsApp Business",
+      "short_name": "WhatsApp",
+      "url": "/inside?tab=whatsapp"
+    }
+  ]
+}

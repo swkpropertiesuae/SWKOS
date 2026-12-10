@@ -497,6 +497,7 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/profile',
     '/team',
     '/chat',
+    '/inside',
     '/my-deals',
     '/my-warnings',
     '/workspace-tools',
@@ -513,6 +514,7 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
   ])
   if (exactAllowed.has(clean)) return true
   if (
+    clean.startsWith('/inside/') ||
     clean.startsWith('/reception-qr/') ||
     clean.startsWith('/swk/reception-qr/') ||
     clean.startsWith('/qr-reception/') ||

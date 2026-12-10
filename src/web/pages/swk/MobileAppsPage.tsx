@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   CheckCircle2,
   Copy,
   Download,
+  ExternalLink,
   Fingerprint,
   Image as ImageIcon,
   MapPin,
@@ -94,6 +96,47 @@ export default function MobileAppsPage() {
           </ShineButton>
         }
       />
+
+      {/* Standalone SWK Inside App (Internal Messenger + Leads Vault + Cloud PBX + External Lines PWA) */}
+      <GlossyBlackCard accent="gold" className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div className="flex items-start gap-4 min-w-0">
+          <img
+            src="/brand/apps/inside-icon.svg"
+            alt="SWK Inside App Icon"
+            className="size-16 shrink-0 rounded-2xl shadow-lg"
+          />
+          <div className="min-w-0">
+            <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#C8A870]">
+              Standalone Installable App (PWA · Desktop, iOS &amp; Android)
+            </div>
+            <h2 className="m-0 mt-0.5 font-display text-xl font-bold text-white">
+              SWK Inside · Internal Messenger, Leads Vault &amp; Cloud PBX
+            </h2>
+            <p className="m-0 mt-1 text-xs text-white/80 leading-relaxed max-w-2xl">
+              Dedicated standalone communication app uniting internal team messenger, hardcoded-masked Leads Vault, SWK Cloud PBX extensions with in-browser WebRTC calling &amp; recordings, Business SMS, WhatsApp Business client threads, corporate email, and SIP lines.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap shrink-0 items-center gap-2.5">
+          <Link
+            to="/inside"
+            target="_blank"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#C8A870] px-4 text-xs font-bold text-[#0A192F] no-underline hover:bg-[#d8bb86]"
+          >
+            <ExternalLink size={14} /> Launch SWK Inside App
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(`${appUrl.replace(/\/$/, '')}/inside`)
+              toast.ok('SWK Inside App link copied')
+            }}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer"
+          >
+            <Copy size={13} /> Copy /inside Link
+          </button>
+        </div>
+      </GlossyBlackCard>
 
       {/* Native Android & iOS Download Cards */}
       <div className="grid gap-5 lg:grid-cols-2">
