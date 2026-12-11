@@ -279,7 +279,7 @@ function Kanban({ def, field, rows, onOpen, onMoved, onAdd, onFollowUp }: { def:
   const money = def.fields.find(f => f.type === 'money' && f.list)
   const move = async (id: number, to: string) => {
     const r = rows.find(x => x.id === id); if (!r || r[field.name] === to || (!to && field.required)) return
-    try { await put(`/api/e/${def.key}/${id}`, { [field.name]: to || null, version: r.version }, { 'x-swk-audit-reason': `Kanban board moved ${field.label} to ${to || 'empty'}` }); onMoved() } catch (e: any) { toast.error(e.message) }
+    try { await put(`/api/e/${def.key}/${id}`, { [field.name]: to || null, version: r.version }, { 'x-swk-audit-reason': encodeURIComponent(`Kanban board moved ${field.label} to ${to || 'empty'}`) }); onMoved() } catch (e: any) { toast.error(e.message) }
   }
   return (
     <div className="flex gap-3 p-3 overflow-x-auto items-start" style={{ minHeight: 320 }}>
@@ -374,7 +374,7 @@ function InlineCell({ entity, f, rec, statusField, onSaved }: { entity: string; 
     const next = v === '' ? null : ['int', 'number', 'money', 'percent'].includes(f.type) ? Number(v) : v
     if (next === (rec[f.name] ?? null)) return
     if (f.required && next === null) { toast.error(`${f.label} is required`); return }
-    try { await put(`/api/e/${entity}/${rec.id}`, { [f.name]: next, version: rec.version }, { 'x-swk-audit-reason': `Inline edit of ${f.label}` }); onSaved() } catch (e: any) { toast.error(e.message) }
+    try { await put(`/api/e/${entity}/${rec.id}`, { [f.name]: next, version: rec.version }, { 'x-swk-audit-reason': encodeURIComponent(`Inline edit of ${f.label}`) }); onSaved() } catch (e: any) { toast.error(e.message) }
   }
   if (f.type === 'bool') return <input type="checkbox" aria-label={f.label} checked={!!rec[f.name]} onClick={e => e.stopPropagation()} onChange={e => void save(e.target.checked)} />
   if (!edit) return <span role="button" tabIndex={0} title="Double-click to edit" className="block min-h-[20px] rounded px-1 -mx-1 hover:bg-hover hover:outline hover:outline-1 hover:outline-line" onClick={e => e.stopPropagation()} onDoubleClick={() => { setVal(rec[f.name] ?? ''); setEdit(true) }} onKeyDown={e => { if (e.key === 'Enter') { e.stopPropagation(); setVal(rec[f.name] ?? ''); setEdit(true) } }}><CellValue f={f} rec={rec} statusField={statusField} /></span>
@@ -396,7 +396,7 @@ function CalendarView({ def, field, month, rows, onMonth, onOpen, onMoved, onAdd
   const move = async (id: number, day: string) => {
     const r = rows.find(x => x.id === id); if (!r || dayOf(r) === day) return
     const v = field.type === 'datetime' && r[field.name] ? day + String(r[field.name]).slice(10) : day
-    try { await put(`/api/e/${def.key}/${id}`, { [field.name]: v, version: r.version }, { 'x-swk-audit-reason': `Calendar rescheduled ${field.label} to ${v}` }); onMoved() } catch (e: any) { toast.error(e.message) }
+    try { await put(`/api/e/${def.key}/${id}`, { [field.name]: v, version: r.version }, { 'x-swk-audit-reason': encodeURIComponent(`Calendar rescheduled ${field.label} to ${v}`) }); onMoved() } catch (e: any) { toast.error(e.message) }
   }
   const statusOpts = def.statusField ? (def.fields.find(f => f.name === def.statusField)?.options ?? []).map(optValue) : []
   const tone = (r: any) => { const i = statusOpts.indexOf(r[def.statusField ?? '']); return ['#0A192F', '#166534', '#144272', '#144272', '#b45309', '#5b676e', '#9f1239'][i < 0 ? 0 : i % 7] }

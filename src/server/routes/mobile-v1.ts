@@ -31,7 +31,7 @@ import { attendanceClock, ensureTeamGroup, postAutomationMessage } from './chat'
 import { cleanWordHtml } from './utilities'
 import { BLOCKED_UPLOAD_EXTS, INLINE_MEDIA_MIMES, OWNER_ONLY_WORKSPACE_SCOPES, sendStoredAttachment, verifyFileMagicBytes } from './files'
 import { escapeLike, idOf } from './helpers'
-import { ipMatchesConfiguredRule } from './swk-ops'
+import { computeDubaiShiftInfo,ipMatchesConfiguredRule } from './swk-ops'
 import {
   SWK_COMPANY_ADDRESS_LINE1,
   SWK_COMPANY_ADDRESS_LINE2,
@@ -1881,7 +1881,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const trustedProxy = config.trustProxy && (!peer || peer === '127.0.0.1' || peer === '::1' || isPrivateIp(peer))
     if (trustedProxy || !config.isProd) {
       const cf = req.headers?.['cf-connecting-ip']
-      if (typeof cf === 'string' && cf.trim() && net.isIP(cf.trim().replace(/^::ffff:/i, ''))) {
+      if (typeof cf === 'string' && cf.trim() && (!config.isProd || config.behindCloudflare) && net.isIP(cf.trim().replace(/^::ffff:/i, ''))) {
         return cf.trim().replace(/^::ffff:/i, '')
       }
       const xff = req.headers?.['x-forwarded-for']
@@ -2040,8 +2040,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         now,
       )
     }
-    const [hh, mm] = time24.split(':').map(Number)
-    const lateMinutes = Math.max(0, (hh || 0) * 60 + (mm || 0) - (10 * 60 + 5))
+    // Same rule as the reception QR / web check-in: late after 10:05 (minutes counted from the 10:00 start), never on Sunday.
+    const lateMinutes = computeDubaiShiftInfo(new Date()).lateMinutes
     const existing = q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, today)
     if (isCheckout) {
       if (existing) {

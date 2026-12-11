@@ -33,6 +33,21 @@ const done = new Map<string, string>()
 const once = (key: string, stamp: string) => { if (done.get(key) === stamp) return false; done.set(key, stamp); return true }
 /** Record that a once-per-period scheduled task has already completed (e.g. demo rebuild at server boot). */
 export function markScheduledDone(key: string, stamp = todayStr()) { done.set(key, stamp) }
+/**
+ * Once per day, remembered in the database: messages sent to people (Owner briefings, reminders) must not repeat when
+ * the server restarts inside their time window (deploys, or the container waking from sleep).
+ */
+export function oncePerDayPersistent(key: string, day: string): boolean {
+  if (!once(key, day)) return false
+  const stamp = Number(day.replace(/-/g, ''))
+  const k = `sched:${key}`
+  try {
+    const prev = Number(q.val(`SELECT value FROM sequences WHERE key = ?`, k) ?? 0)
+    if (prev >= stamp) return false
+    q.run(`INSERT INTO sequences(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, k, stamp)
+  } catch (e) { console.error('scheduler marker', key, e) }
+  return true
+}
 
 async function periodic() {
   const now = nowLocal(), hhmm = now.slice(11, 16), day = now.slice(0, 10)
@@ -48,11 +63,11 @@ async function periodic() {
   if (hhmm >= '02:00' && hhmm < '05:00' && once('gps-retention', day)) await safe('gps-retention', async () => (await import('./routes/field-gps')).purgeOldGpsBatches())
   // Morning messages are only sent in the morning: if the server starts later in the day they are skipped, not sent at night.
   const officeClosed = new Date(`${day}T12:00:00Z`).getUTCDay() === 0 // Sunday: office closed (Mon–Fri 10–7, Sat 10–4)
-  if (hhmm >= '07:30' && hhmm < '12:00' && once('wa-report', day)) await safe('wa-report', async () => (await import('./integrations/whatsapp')).ownerDailyReport())
-  if (hhmm >= '08:30' && hhmm < '12:00' && once('swk-morning-brief', day)) await safe('swk-morning-brief', async () => (await import('./routes/swk-ops')).sendOwnerMorningBriefing())
-  if (!officeClosed && hhmm >= '10:30' && hhmm < '13:00' && once('swk-att-1030', day)) await safe('swk-att-1030', async () => (await import('./routes/swk-ops')).sendOwner1030AttendanceReport())
+  if (hhmm >= '07:30' && hhmm < '12:00' && oncePerDayPersistent('wa-report', day)) await safe('wa-report', async () => (await import('./integrations/whatsapp')).ownerDailyReport())
+  if (hhmm >= '08:30' && hhmm < '12:00' && oncePerDayPersistent('swk-morning-brief', day)) await safe('swk-morning-brief', async () => (await import('./routes/swk-ops')).sendOwnerMorningBriefing())
+  if (!officeClosed && hhmm >= '10:30' && hhmm < '13:00' && oncePerDayPersistent('swk-att-1030', day)) await safe('swk-att-1030', async () => (await import('./routes/swk-ops')).sendOwner1030AttendanceReport())
   if (hhmm >= '06:00' && once('swk-dld-daily', day)) await safe('swk-dld-daily', async () => (await import('./routes/swk-ops')).syncDailyDldTransactionsAndNews())
-  if (hhmm >= '10:00' && once('wa-overdue', day)) await safe('wa-overdue', async () => (await import('./integrations/whatsapp')).overdueReminders())
+  if (hhmm >= '10:00' && oncePerDayPersistent('wa-overdue', day)) await safe('wa-overdue', async () => (await import('./integrations/whatsapp')).overdueReminders())
   if (process.uptime() >= 60 && hhmm >= '02:30' && hhmm < '05:00' && once('swk-daily-full-backup', day)) await safe('swk-daily-full-backup', async () => {
     const eb = await import('./domain/excel-backup')
     await eb.runDailyFullBackup('daily-auto')
@@ -68,8 +83,8 @@ export function daily() {
   const due = q.val<number>(`SELECT COUNT(*) FROM invoices WHERE status IN ('Posted','Partially paid') AND doc_type IN ('Tax Invoice','Debit Note') AND balance > 0 AND due_date < ? AND deleted_at IS NULL`, today) ?? 0
   if (due) notifyRole('finance', `${due} invoices are overdue`, 'Review the receivables ageing report', '/reports?r=ar_aging', 'info', `overdue-${today}`)
   // Lease expiries
-  const exp = q.all(`SELECT l.id, l.unit_id, l.end_date, p.name as tenant, u.id as agent_user_id FROM leases l JOIN parties p ON p.id = l.tenant_id LEFT JOIN agents a ON a.id = l.agent_id LEFT JOIN employees e ON e.id = a.employee_id LEFT JOIN users u ON u.id = COALESCE(e.user_id, l.prepared_by_id) WHERE l.status IN ('Active','Ejari Registered') AND l.end_date BETWEEN ? AND ? AND l.deleted_at IS NULL`, today, addDays(today, 90))
-  for (const l of exp) { if (l.agent_user_id) notify(Number(l.agent_user_id), `Lease expiring: Unit ${l.unit_id}`, `Expires ${l.end_date} for ${l.tenant}`, `/e/leases/${l.id}`, 'info', `lease-exp-${l.id}-${l.end_date}`) }
+  const exp = q.all(`SELECT l.id, l.unit_id, l.unit_title, l.end_date, p.name as tenant, u.id as agent_user_id FROM leases l JOIN parties p ON p.id = l.tenant_id LEFT JOIN agents a ON a.id = l.agent_id LEFT JOIN employees e ON e.id = a.employee_id LEFT JOIN users u ON u.id = COALESCE(e.user_id, l.prepared_by_id) WHERE l.status IN ('Active','Ejari Registered') AND l.end_date BETWEEN ? AND ? AND l.deleted_at IS NULL`, today, addDays(today, 90))
+  for (const l of exp) { if (l.agent_user_id) notify(Number(l.agent_user_id), `Lease expiring: Unit ${l.unit_title || l.unit_id}`, `Expires ${l.end_date} for ${l.tenant}`, `/e/leases/${l.id}`, 'info', `lease-exp-${l.id}-${l.end_date}`) }
   // Contract expiries
   const cexp = q.all(`SELECT id, title, end_date FROM contracts WHERE status = 'Active' AND end_date BETWEEN ? AND ? AND deleted_at IS NULL`, today, addDays(today, 60))
   for (const c of cexp) notifyRole('sales', `Contract expiring: ${c.title}`, `Ends ${c.end_date}`, `/e/contracts/${c.id}`, 'info', `contract-exp-${c.id}-${c.end_date}`)

@@ -92,7 +92,7 @@ const isTrustedProxyPeer = (addr: string | undefined): boolean => {
 export function extractProxyClientIp(headers: Record<string, any> | undefined): string | null {
   if (!headers) return null
   const cf = headers['cf-connecting-ip']
-  if (typeof cf === 'string' && cf.trim()) {
+  if (typeof cf === 'string' && cf.trim() && (!config.isProd || config.behindCloudflare)) {
     const clean = cf.trim().replace(/^::ffff:/i, '')
     if (net.isIP(clean)) return clean
   }
@@ -129,6 +129,14 @@ export const rateLimitKey = (req: FastifyRequest): string => {
   }
   return peer
 }
+
+/**
+ * Key for the per-route rate limits. Signed-in requests are counted per account (and workspace), so a whole office
+ * behind one NAT address does not share a single budget for endpoints every page load calls (e.g. /api/sip/my-config).
+ * Anonymous requests (sign-in, public links) stay keyed by client address.
+ */
+export const rateLimitClientKey = (req: FastifyRequest): string =>
+  req.user?.id ? `user:${req.isDemo ? 'demo:' : ''}${req.user.id}${req.user.apiKey ? ':key' : ''}` : rateLimitKey(req)
 
 const stripProtoKey = (k: string, v: any) => (k === '__proto__' || k === 'constructor' || k === 'prototype' ? undefined : v)
 
@@ -184,7 +192,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   })
   await app.register(cookie)
   await app.register(multipart, { limits: { fileSize: Math.max(1, config.maxUploadMb) * 1024 * 1024, files: 25 } })
-  await app.register(rateLimit, { global: false, keyGenerator: rateLimitKey })
+  await app.register(rateLimit, { global: false, keyGenerator: rateLimitClientKey })
 
   app.decorateRequest('user', null)
   app.decorateRequest('ctx', null as any)

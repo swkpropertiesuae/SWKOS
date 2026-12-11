@@ -933,7 +933,7 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
     const trustedProxy = config.trustProxy && isTrustedProxyPeer(peer)
     const extractHeaderIp = (): string | null => {
       const cf = req.headers?.['cf-connecting-ip']
-      if (typeof cf === 'string' && cf.trim()) {
+      if (typeof cf === 'string' && cf.trim() && (!config.isProd || config.behindCloudflare)) {
         const clean = cf.trim().replace(/^::ffff:/i, '')
         if (net.isIP(clean)) return clean
       }

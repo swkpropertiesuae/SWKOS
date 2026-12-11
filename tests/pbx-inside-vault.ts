@@ -639,6 +639,13 @@ try {
   check('WebRTC asset proxy rejects path traversal (400)', (await app.inject({ method: 'GET', url: '/api/pbx/webrtc-assets/..%2F..%2Fetc%2Fpasswd', headers: staffH })).statusCode === 400)
   check('WebRTC asset proxy blocks portal user (403)', (await app.inject({ method: 'GET', url: '/api/pbx/webrtc-assets/v8/js/loader-phone-lib.js', headers: portalH })).statusCode === 403)
 
+  // 16. Caller lookup for a known customer (party) resolves the name and its salesperson instead of failing on a missing column
+  const { lookupCrmContactByPhone } = await import('../src/server/integrations/pbx')
+  const salespersonId = q.val<number>(`SELECT id FROM users WHERE lower(email) = 'haseeb@swk.properties'`)!
+  const knownParty = createRecord(getDef('parties'), { name: 'Known Caller LLC', is_customer: true, status: 'Active', phone: '+971 50 765 4321', salesperson_id: salespersonId }, SYSTEM_CTX)
+  const callerHit = lookupCrmContactByPhone('+971507654321')
+  check('PBX caller lookup matches a customer by phone and returns its salesperson', callerHit.party_id === knownParty.id && callerHit.contact_name === 'Known Caller LLC' && callerHit.owner_user_id === salespersonId)
+
   console.log(`\nWhite-Label Cloud PBX & Hardcoded Zero-Leak Leads Vault suite passed (${passed} checks).`)
 } finally {
   await app.close()

@@ -37,6 +37,7 @@ export async function runStartupDataTasks() {
     console.log(`Business data cleared (${r.total} rows). Backup: ${r.backup}`)
   }
   syncSwkStaffRoster()
+  try { (await import('./domain/uae')).backfillLeaseDerivedFields() } catch (e) { console.warn('[leases] backfill skipped:', (e as Error).message) }
   try { ensureTeamGroup() } catch (e) { console.warn('[inside] team group skipped:', (e as Error).message) }
   try { seedWebsiteContent() } catch (e) { console.warn('[website] seed skipped:', (e as Error).message) }
   recoverFromRetiredPatternPasswords()

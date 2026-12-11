@@ -5,11 +5,42 @@ import { bad,forbidden,todayStr,addDays } from '../util'
 import { getSetting } from '../settings'
 import { noticeDeadline,reraIncrease } from '../../shared/uae-rules'
 import { isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { q } from '../db'
+import { resolveA2AAmount,splitNetPool } from './commission-split'
 
 const day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : '')
 
+/** Whole months covered by a lease from its start date to its end date (inclusive), e.g. 2026-01-01 → 2026-12-31 is 12. */
+export function leaseTermMonths(start: unknown, end: unknown): number | null {
+  const s = day(start), e = day(end)
+  if (!s || !e || e < s) return null
+  const [sy, sm, sd] = s.split('-').map(Number) as [number, number, number]
+  // Count whole months up to the day after the end date, so a lease ending the day before its anniversary is a full term.
+  const after = new Date(`${e}T00:00:00Z`)
+  after.setUTCDate(after.getUTCDate() + 1)
+  const months = (after.getUTCFullYear() - sy) * 12 + (after.getUTCMonth() + 1 - sm) - (after.getUTCDate() < sd ? 1 : 0)
+  return Math.max(0, months)
+}
+
+/** Fills unit title and term on leases saved before these were computed (display fields only; amounts are left as they are). */
+export function backfillLeaseDerivedFields(): number {
+  let n = 0
+  for (const l of q.all<{ id: number; unit_id: number | null; start_date: string | null; end_date: string | null; unit_title: string | null; term_months: number | null }>(
+    `SELECT id, unit_id, start_date, end_date, unit_title, term_months FROM leases WHERE (term_months IS NULL OR unit_title IS NULL OR unit_title = '') AND deleted_at IS NULL`,
+  )) {
+    const unitTitle = l.unit_title || (l.unit_id ? q.val<string>(`SELECT unit_no FROM units WHERE id = ?`, l.unit_id) ?? '' : '')
+    const term = l.term_months ?? leaseTermMonths(l.start_date, l.end_date)
+    if (unitTitle !== (l.unit_title ?? '') || term !== l.term_months) { q.run(`UPDATE leases SET unit_title = ?, term_months = ? WHERE id = ?`, unitTitle, term, l.id); n++ }
+  }
+  return n
+}
+
 export const leaseHooks: Hooks = {
-  beforeSave({ rec }) {
+  beforeSave({ rec, old }) {
+    const start = day(rec.start_date), end = day(rec.end_date)
+    if (start && end && end < start) throw bad('End date cannot be before the start date')
+    rec.term_months = leaseTermMonths(start, end)
+    rec.unit_title = rec.unit_id ? (q.val<string>(`SELECT unit_no FROM units WHERE id = ?`, rec.unit_id) ?? '') : ''
     const days = Number(rec.renewal_notice_days) > 0 ? Number(rec.renewal_notice_days) : 90
     rec.notice_deadline = noticeDeadline(rec.end_date, days)
     const rent = Number(rec.annual_rent) || 0, index = Number(rec.rera_average_rent) || 0
@@ -18,14 +49,19 @@ export const leaseHooks: Hooks = {
       rec.allowed_increase_pct = r.maxIncreasePct
       rec.max_renewal_rent = Math.round(r.maxRent * 100) / 100
     } else { rec.allowed_increase_pct = null; rec.max_renewal_rent = null }
-    const fee = Number(rec.agency_fee) || 0
-    if (fee > 0) {
-      const a2a = rec.is_third_party_a2a ? (Number(rec.third_party_a2a_amount) || 0) : 0
-      const netPool = Math.max(0, fee - a2a)
-      const advisor = Math.round(netPool * 50) / 100
-      rec.advisor_50_share = advisor
-      rec.company_50_share = Math.round((netPool - advisor) * 100) / 100
-    }
+    // 50/50 net split of the agency fee after the 3rd-party (A2A) partner's share.
+    const fee = Math.max(0, Number(rec.agency_fee) || 0)
+    const isA2A = Boolean(rec.is_third_party_agent)
+    rec.a2a_commission_amount = resolveA2AAmount({
+      gross: fee,
+      isA2A,
+      pct: Number(rec.a2a_commission_split_pct) || 0,
+      amount: Number(rec.a2a_commission_amount) || 0,
+      old: old ? { gross: Number(old.agency_fee) || 0, pct: Number(old.a2a_commission_split_pct) || 0, amount: Number(old.a2a_commission_amount) || 0 } : null,
+    })
+    const split = splitNetPool(fee, isA2A ? rec.a2a_commission_amount : 0)
+    rec.advisor_50_share = split.advisor
+    rec.company_50_share = split.company
   },
 }
 
@@ -81,14 +117,22 @@ const OWNER_APPROVED_WITHDRAWAL_STATUSES = new Set([
 
 export const dealWithdrawalHooks: Hooks = {
   beforeSave({ rec, old, isNew, ctx }) {
-    if (/personal\s*(bank|account|iban)|agent\s*personal|advisor\s*personal/i.test(`${rec.refund_payment_mode ?? ''} ${rec.payment_mode ?? ''} ${rec.notes ?? ''} ${rec.owner_notes ?? ''}`)) {
+    if (/personal\s*(bank|account|iban)|agent\s*personal|advisor\s*personal/i.test(`${rec.original_payment_mode ?? ''} ${rec.refund_settlement_channel ?? ''} ${rec.refund_bank_reference ?? ''} ${rec.notes ?? ''}`)) {
       throw bad('UAE Compliance Violation: Client refunds and payments cannot pass through a Sales Advisor personal account.')
     }
-    const paid = Number(rec.total_paid_amount ?? rec.amount_paid_by_client) || 0
-    const retained = Number(rec.forfeited_or_retained_amount ?? rec.forfeited_or_deducted_amount) || 0
-    if (rec.approved_refund_amount === undefined || rec.approved_refund_amount === null) {
-      rec.approved_refund_amount = Math.max(0, Math.round((paid - retained) * 100) / 100)
-    }
+    // Net refundable = amount paid − contractual deduction, unless a different refundable amount was entered.
+    const r2 = (n: number) => Math.round(n * 100) / 100
+    const paid = r2(Number(rec.amount_paid_by_client) || 0)
+    const deducted = r2(Number(rec.forfeited_or_deducted_amount) || 0)
+    if (paid < 0 || deducted < 0) throw bad('Amounts cannot be negative')
+    if (deducted > paid) throw bad('The deduction / forfeiture cannot be more than the amount paid by the client')
+    const auto = r2(paid - deducted)
+    const refundable = r2(Number(rec.refundable_amount_to_client) || 0)
+    const inputsChanged = !!old && (r2(Number(old.amount_paid_by_client) || 0) !== paid || r2(Number(old.forfeited_or_deducted_amount) || 0) !== deducted)
+    const typedNow = !!old && refundable !== r2(Number(old.refundable_amount_to_client) || 0)
+    const approvedAlready = !!old && OWNER_APPROVED_WITHDRAWAL_STATUSES.has(String(old.status ?? ''))
+    if (!approvedAlready && (!(refundable > 0) || (inputsChanged && !typedNow))) rec.refundable_amount_to_client = auto
+    if (Number(rec.refundable_amount_to_client) + deducted > paid + 0.01) throw bad('Deduction plus refundable amount cannot exceed the amount paid by the client')
     if (!ctx.system) {
       const owner = isOwnerSwkUser(ctx.user)
       const nextStatus = String(rec.status ?? '')
@@ -108,7 +152,7 @@ export const dealWithdrawalHooks: Hooks = {
         }
         // Lock financial determination fields after Owner approval unless modified by Supreme Owner
         if (OWNER_APPROVED_WITHDRAWAL_STATUSES.has(prevStatus) && !owner) {
-          for (const f of ['approved_refund_amount', 'refundable_amount_to_client', 'forfeited_or_retained_amount', 'forfeited_or_deducted_amount', 'total_paid_amount', 'amount_paid_by_client']) {
+          for (const f of ['refundable_amount_to_client', 'forfeited_or_deducted_amount', 'amount_paid_by_client', 'commission_clawback_amount']) {
             if (JSON.stringify(rec[f] ?? null) !== JSON.stringify(old[f] ?? null)) {
               throw forbidden('Only Supreme Owner Shabib Siraj may alter financial amounts on an Owner-approved withdrawal.')
             }

@@ -142,7 +142,7 @@ try {
       payment_plan: '60/40',
       is_off_plan: true,
       rera_permit_no: '7145891200',
-      permit_expiry: '2026-12-10',
+      permit_expiry: '2030-12-10',
       description: 'Luxury 2-bedroom waterfront residence in Dubai Marina with full skyline and yacht views.',
       amenities: 'Infinity pool, Private gym, Concierge, Marina promenade',
       video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',

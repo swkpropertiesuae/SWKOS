@@ -88,7 +88,7 @@ function FollowUps({ entity, id, title, refresh }: any) {
       <FormAttachmentField compact files={files} onChange={setFiles} label="Attach file" />
       <button className="btn green sm self-end" disabled={!t.trim()} onClick={() => void add()}><Plus /> Add follow-up</button></div>
     <div className="mt-3">{!q.data ? <Loading /> : q.data.rows.length === 0 ? <p className="text-sm text-muted text-center py-6">No follow-ups.</p> : q.data.rows.map(r => (
-      <Row key={r.id}><div className="flex items-start gap-2"><input type="checkbox" className="mt-1 accent-emerald" checked={r.status === 'Done'} onChange={async e => { try { await put(`/api/e/tasks/${r.id}`, { status: e.target.checked ? 'Done' : 'To do', version: r.version }, { 'x-swk-audit-reason': 'Follow-up completion toggled in side panel' }); inv() } catch (err: any) { toast.error(err.message || 'Could not update follow-up') } }} aria-label="Done" />
+      <Row key={r.id}><div className="flex items-start gap-2"><input type="checkbox" className="mt-1 accent-emerald" checked={r.status === 'Done'} onChange={async e => { try { await put(`/api/e/tasks/${r.id}`, { status: e.target.checked ? 'Done' : 'To do', version: r.version }, { 'x-swk-audit-reason': encodeURIComponent('Follow-up completion toggled in side panel') }); inv() } catch (err: any) { toast.error(err.message || 'Could not update follow-up') } }} aria-label="Done" />
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className={cls('font-semibold text-ink', r.status === 'Done' && 'line-through text-muted')}>{r.title}</div>
