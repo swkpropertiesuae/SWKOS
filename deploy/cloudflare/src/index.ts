@@ -37,6 +37,7 @@ export class SwkOs extends Container<Env> {
       NODE_ENV: 'production',
       REQUIRE_DATABASE_URL: 'true', // the app refuses to start rather than use a throw-away local database
       TRUST_PROXY: 'true',
+      BEHIND_CLOUDFLARE: 'true', // Cloudflare sets CF-Connecting-IP itself, so the app may trust it for the client address
       COOKIE_SECURE: 'true',
       APP_TIMEZONE: 'Asia/Dubai',
       DEMO_ENABLED: env.DEMO_ENABLED ?? 'false',

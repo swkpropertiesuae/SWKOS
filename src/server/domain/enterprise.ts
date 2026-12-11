@@ -236,6 +236,7 @@ export const dailyReportHooks: Hooks = {
 }
 
 import * as dailyplan from './dailyplan'
+import { resolveA2AAmount,splitNetPool } from './commission-split'
 const require_dailyplan = () => dailyplan
 export function submitDailyReport(id: number, ctx: Ctx) {
   assertCan(ctx, 'hr', 'edit')
@@ -691,12 +692,14 @@ export const transactionHooks: Hooks = {
     if (/personal\s*(bank|account|iban)|agent\s*personal|advisor\s*personal/i.test(`${rec.legal_payment_mode ?? ''} ${rec.notes ?? ''}`)) {
       throw bad('UAE Compliance Violation: Client payments cannot be received into a Sales Advisor personal account.')
     }
-    const gross = Number(rec.expected_commission ?? rec.gross_commission ?? 0) || 0
+    // The transaction's commission field is projected_commission; with it set, the 50/50 net split is computed after the A2A share.
+    const gross = Math.max(0, Number(rec.projected_commission) || 0)
     if (gross > 0) {
-      const a2a = rec.is_third_party_agent ? (Number(rec.a2a_commission_amount) || 0) : 0
-      const netPool = Math.max(0, Math.round((gross - a2a) * 100) / 100)
-      rec.company_50_share = Math.round(netPool * 50) / 100
-      rec.advisor_50_share = Math.round((netPool - rec.company_50_share) * 100) / 100
+      const isA2A = Boolean(rec.is_third_party_agent)
+      rec.a2a_commission_amount = resolveA2AAmount({ gross, isA2A, pct: 0, amount: Number(rec.a2a_commission_amount) || 0 })
+      const split = splitNetPool(gross, isA2A ? rec.a2a_commission_amount : 0)
+      rec.company_50_share = split.company
+      rec.advisor_50_share = split.advisor
     }
     if (!old) {
       rec.stage = ctx.system ? (rec.stage || 'Lead Qualified') : 'Lead Qualified'

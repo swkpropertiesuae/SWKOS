@@ -478,8 +478,9 @@ export function lookupCrmContactByPhone(rawPhone: string): {
   }
   const partyHit = findPartyByPhone(rawPhone)
   if (partyHit) {
+    // Parties record the responsible staff member as salesperson_id (there is no owner_id column on parties).
     const partyRow = q.get<{ name: string; owner_id?: number | null }>(
-      `SELECT name, owner_id FROM parties WHERE id = ? AND deleted_at IS NULL`,
+      `SELECT name, salesperson_id AS owner_id FROM parties WHERE id = ? AND deleted_at IS NULL`,
       partyHit.party_id,
     )
     return {

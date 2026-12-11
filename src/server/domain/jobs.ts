@@ -3,6 +3,7 @@ import { bad,r2,nowLocal,todayStr } from '../util'
 import { createRecord,getDef,getRecord,insertRow,patchRecord,type Ctx,type Rec } from '../engine'
 import { fxRate,BASE } from './accounting'
 import { notify } from '../notify'
+import { resolveA2AAmount,splitNetPool } from './commission-split'
 
 const vatPct = (id: number | null | undefined) => (id ? q.val<number>(`SELECT rate FROM vat_codes WHERE id = ?`, id) ?? 0 : 0)
 
@@ -68,19 +69,25 @@ export const jobHooks = {
     if (/personal\s*(bank|account|iban)|agent\s*personal|advisor\s*personal/i.test(`${rec.legal_payment_mode ?? ''} ${rec.notes ?? ''}`)) {
       throw bad('UAE Compliance Violation: Client payments cannot be received into a Sales Advisor personal account.')
     }
-    const grossComm = r2(Number(rec.commission_amount) > 0 ? Number(rec.commission_amount) : ((Number(rec.deal_value) || 0) * (Number(rec.commission_pct) || 0) / 100))
-    if (grossComm > 0) {
-      rec.commission_amount = grossComm
-      const isA2A = Boolean(rec.is_third_party_agent || rec.is_third_party_a2a)
-      const a2aPct = Number(rec.a2a_commission_split_pct ?? rec.third_party_a2a_pct ?? 0)
-      if (isA2A && a2aPct > 0 && !(Number(rec.a2a_commission_amount) > 0)) {
-        rec.a2a_commission_amount = r2(grossComm * a2aPct / 100)
-      }
-      const a2aAmt = isA2A ? (Number(rec.a2a_commission_amount ?? rec.third_party_a2a_amount) || 0) : 0
-      const netPool = Math.max(0, r2(grossComm - a2aAmt))
-      rec.company_50_share = r2(netPool * 0.5)
-      rec.advisor_50_share = r2(netPool * 0.5)
-    }
+    // Commission (AED) is computed from deal value × commission %, so it follows edits to either.
+    // A stored amount is kept only when no % is set (e.g. deals created by server logic with a fixed amount).
+    const commPct = Number(rec.commission_pct) || 0
+    const derivedComm = r2((Number(rec.deal_value) || 0) * commPct / 100)
+    const grossComm = commPct > 0
+      ? derivedComm
+      : Number(old?.commission_pct) > 0 ? 0 : r2(Math.max(0, Number(rec.commission_amount) || 0))
+    rec.commission_amount = grossComm
+    const isA2A = Boolean(rec.is_third_party_agent)
+    rec.a2a_commission_amount = resolveA2AAmount({
+      gross: grossComm,
+      isA2A,
+      pct: Number(rec.a2a_commission_split_pct) || 0,
+      amount: Number(rec.a2a_commission_amount) || 0,
+      old: old ? { gross: Number(old.commission_amount) || 0, pct: Number(old.a2a_commission_split_pct) || 0, amount: Number(old.a2a_commission_amount) || 0 } : null,
+    })
+    const split = splitNetPool(grossComm, isA2A ? rec.a2a_commission_amount : 0)
+    rec.company_50_share = split.company
+    rec.advisor_50_share = split.advisor
     if (children.charges) computeCharges(children.charges)
     if (old && old.job_status !== rec.job_status) {
       if (rec.job_status === 'Completed') {

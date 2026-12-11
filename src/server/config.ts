@@ -44,6 +44,8 @@ export const config = {
   cookieSecure: env.COOKIE_SECURE === undefined ? undefined : bool(env.COOKIE_SECURE, true),
   sessionHours: Number(env.SESSION_HOURS ?? 12),
   trustProxy: bool(env.TRUST_PROXY, false),
+  /** Only Cloudflare overwrites CF-Connecting-IP. Elsewhere (AWS CloudFront / ALB) a client can send that header itself, so it is honoured in production only when this is set. */
+  behindCloudflare: bool(env.BEHIND_CLOUDFLARE, false),
   corsAllowedOrigins: (env.CORS_ALLOWED_ORIGINS ?? '')
     .split(',')
     .map(s => s.trim().replace(/\/+$/, '').toLowerCase())
