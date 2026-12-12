@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "SWK Inside",
+    "slug": "swk-inside",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "swkinside",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#071726",
+    "primaryColor": "#144272",
+    "ios": {
+      "bundleIdentifier": "ae.swkproperties.inside",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Use Face ID to unlock SWK Inside.",
+        "UIBackgroundModes": ["remote-notification"]
+      }
+    },
+    "android": {
+      "package": "ae.swkproperties.inside",
+      "versionCode": 1,
+      "allowBackup": false,
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "backgroundColor": "#071726",
+        "foregroundImage": "./assets/adaptive-foreground.png"
+      },
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE"
+      ],
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.RECORD_AUDIO"],
+      "predictiveBackGestureEnabled": true
+    },
+    "web": { "favicon": "./assets/favicon.png" },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      ["expo-local-authentication", { "faceIDPermission": "Use Face ID to unlock SWK Inside." }],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#071726",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "dark": { "backgroundColor": "#071726", "image": "./assets/splash-icon.png" }
+        }
+      ],
+      [
+        "expo-build-properties",
+        { "android": { "enableMinifyInReleaseBuilds": true, "enableShrinkResourcesInReleaseBuilds": true, "minSdkVersion": 26 } }
+      ],
+      ["expo-notifications", { "color": "#144272" }],
+      "expo-font",
+      "./plugins/with-release-signing"
+    ],
+    "experiments": { "typedRoutes": false },
+    "extra": {
+      "apiBaseUrl": "https://os.swk.properties",
+      "fallbackApiBaseUrls": ["https://os.swkpropertiesuae.com"]
+    }
+  }
+}

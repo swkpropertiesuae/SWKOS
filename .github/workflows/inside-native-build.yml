@@ -1,0 +1,156 @@
+name: SWK Inside native app (Android & iOS)
+
+# The standalone SWK Inside messenger (mobile-inside/): team chat, WhatsApp, Cloud PBX calling,
+# assigned Vault leads with remarks, the Sales Desk and the Academy, live with SWK OS.
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'SWK OS URL baked into the app'
+        required: false
+        default: 'https://os.swk.properties'
+  push:
+    branches: [main, 'feat/**', 'release/**']
+    paths:
+      - 'mobile-inside/**'
+      - 'src/server/routes/inside-app.ts'
+      - 'src/server/routes/sales-desk.ts'
+      - 'src/server/routes/academy.ts'
+      - '.github/workflows/inside-native-build.yml'
+  pull_request:
+    paths:
+      - 'mobile-inside/**'
+      - '.github/workflows/inside-native-build.yml'
+
+concurrency:
+  group: inside-native-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  APP_VERSION: '1.0.0'
+
+jobs:
+  verify:
+    name: Typecheck, test, lint & Expo bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile-inside
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile-inside/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npx expo lint
+      - run: npx expo export --platform ios --platform android --output-dir dist
+
+  build-android:
+    name: Android APK & AAB
+    needs: verify
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile-inside/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            mobile-inside/package-lock.json
+            mobile-inside/app.json
+      - name: Install & generate native Android project
+        working-directory: mobile-inside
+        env:
+          EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.SWK_OS_URL || 'https://os.swk.properties' }}
+        run: |
+          npm ci
+          npx expo prebuild --platform android --no-install --clean
+      - name: Build APK + AAB
+        working-directory: mobile-inside/android
+        env:
+          EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.SWK_OS_URL || 'https://os.swk.properties' }}
+          ANDROID_KEYSTORE_BASE64: ${{ github.ref == 'refs/heads/main' && secrets.INSIDE_ANDROID_KEYSTORE_BASE64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.INSIDE_ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ github.ref == 'refs/heads/main' && secrets.INSIDE_ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.INSIDE_ANDROID_KEY_PASSWORD || '' }}
+        run: |
+          set -eo pipefail
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            umask 077
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/inside-release.jks"
+            export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/inside-release.jks"
+          else
+            echo "::warning::INSIDE_ANDROID_KEYSTORE_BASE64 not set (or non-main branch): signed with the debug key (sideload preview only)."
+          fi
+          ./gradlew assembleRelease bundleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/SWK-Inside-Android-v${APP_VERSION}.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/out/SWK-Inside-Android-v${APP_VERSION}.aab"
+      - name: Cleanup signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/inside-release.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SWK-Inside-Android
+          path: out/*
+          retention-days: 30
+
+  build-ios:
+    name: iOS IPA (unsigned)
+    needs: verify
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile-inside/package-lock.json
+      - name: Install & generate native iOS project
+        working-directory: mobile-inside
+        env:
+          EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.SWK_OS_URL || 'https://os.swk.properties' }}
+        run: |
+          npm ci
+          npx expo prebuild --platform ios --clean
+      - name: Build device app & package IPA
+        working-directory: mobile-inside/ios
+        env:
+          EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.SWK_OS_URL || 'https://os.swk.properties' }}
+        run: |
+          set -eo pipefail
+          WS=$(ls -d *.xcworkspace | head -n1); SCHEME="${WS%.xcworkspace}"
+          if ! xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNING_IDENTITY="" \
+            CLANG_ENABLE_EXPLICIT_MODULES=NO build > "$RUNNER_TEMP/xcode.log" 2>&1; then
+            grep -E "error:|fatal error:|BUILD FAILED" "$RUNNER_TEMP/xcode.log" | tail -n 60 || true
+            tail -n 100 "$RUNNER_TEMP/xcode.log"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/Payload" "$GITHUB_WORKSPACE/out"
+          cp -R build-device/Build/Products/Release-iphoneos/*.app "$RUNNER_TEMP/Payload/"
+          (cd "$RUNNER_TEMP" && zip -qry "$GITHUB_WORKSPACE/out/SWK-Inside-iOS-v${APP_VERSION}.ipa" Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SWK-Inside-iOS
+          path: out/*
+          retention-days: 30
