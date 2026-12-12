@@ -1642,7 +1642,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       logCallToChatIfNeeded(calls[idx])
       writeJsonStore('mobile_calls_v1', calls)
       emitCallSignal(calls[idx], 'decline')
-      void closeLiveKitRoom(String(target.roomId || ''))
+      void closeLiveKitRoom(String(target.roomId || '')).catch(() => {})
       return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
     }
 
@@ -1658,7 +1658,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         }
         if (fullyEnded) {
           logCallToChatIfNeeded(calls[idx])
-          void closeLiveKitRoom(String(target.roomId || ''))
+          void closeLiveKitRoom(String(target.roomId || '')).catch(() => {})
         }
         writeJsonStore('mobile_calls_v1', calls)
         emitCallSignal(calls[idx], fullyEnded ? 'end' : 'leave')
@@ -1669,7 +1669,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       logCallToChatIfNeeded(calls[idx])
       writeJsonStore('mobile_calls_v1', calls)
       emitCallSignal(calls[idx], nextStatus)
-      void closeLiveKitRoom(String(target.roomId || ''))
+      void closeLiveKitRoom(String(target.roomId || '')).catch(() => {})
       return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
     }
 
@@ -1679,7 +1679,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     logCallToChatIfNeeded(calls[idx])
     writeJsonStore('mobile_calls_v1', calls)
     emitCallSignal(calls[idx], b.action)
-    void closeLiveKitRoom(String(target.roomId || ''))
+    void closeLiveKitRoom(String(target.roomId || '')).catch(() => {})
     return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
   })
 

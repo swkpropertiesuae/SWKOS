@@ -69,11 +69,11 @@ export async function processOutbox() {
       }
     }
   } finally { running.delete(workspace) }
-  if (q.val(`SELECT 1 FROM email_outbox WHERE status = 'Queued' AND deleted_at IS NULL LIMIT 1`)) setTimeout(() => { void processOutbox() }, 200)
+  if (q.val(`SELECT 1 FROM email_outbox WHERE status = 'Queued' AND deleted_at IS NULL LIMIT 1`)) setTimeout(() => { void processOutbox().catch(e => console.error('outbox', e)) }, 200)
 }
 export function retryOutbox() {
   q.run(`UPDATE email_outbox SET status = 'Queued', error = NULL WHERE status IN ('Failed','Not configured') AND deleted_at IS NULL`)
-  void processOutbox()
+  void processOutbox().catch(e => console.error('outbox', e))
 }
 export async function verifySmtp(): Promise<{ ok: boolean; error?: string; provider?: string }> {
   if (inDemo()) return { ok: false, error: 'E-mail verification is disabled in the demo workspace' }

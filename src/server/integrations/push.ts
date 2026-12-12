@@ -413,7 +413,23 @@ async function sendOneExpoPush(sub: PushSubscriptionRow, payload: PushPayload): 
   }
 }
 
+/**
+ * Sends a push to every active device of a user. Callers fire and forget (`void dispatchPushToUser(...)`), so this never
+ * rejects: a failed push must not crash the server with an unhandled rejection.
+ */
 export async function dispatchPushToUser(
+  userId: number,
+  payload: PushPayload,
+): Promise<{ sent: number; failed: number }> {
+  try {
+    return await dispatchPushToUserInner(userId, payload)
+  } catch (e) {
+    console.error('push dispatch', e)
+    return { sent: 0, failed: 0 }
+  }
+}
+
+async function dispatchPushToUserInner(
   userId: number,
   payload: PushPayload,
 ): Promise<{ sent: number; failed: number }> {

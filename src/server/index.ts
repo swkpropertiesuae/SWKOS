@@ -6,6 +6,12 @@ import { buildApp } from './app'
 import { markScheduledDone, startScheduler } from './scheduler'
 import { db } from './db'
 
+// Last line of defence: a background promise that rejects without a handler must be logged, not take the whole
+// server down (Node exits on unhandled rejections by default).
+process.on('unhandledRejection', reason => {
+  console.error('Unhandled promise rejection (server kept running):', reason)
+})
+
 async function main() {
   const t0 = Date.now()
   const errs = validateMeta()

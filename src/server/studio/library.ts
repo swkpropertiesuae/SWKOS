@@ -12,7 +12,14 @@ export const STUDIO_LIBRARY_VERSION = crypto.createHash('sha256').update(JSON.st
 
 /** Installs the built-in templates, and refreshes them when the shipped library changes. Templates the company created itself are never touched. */
 export function syncStudioLibrary() {
-  if (JSON.parse(q.val<string>(`SELECT value FROM settings WHERE key = ?`, KEY) ?? 'null') === STUDIO_LIBRARY_VERSION) return
+  // A damaged settings value must not stop the server from starting: treat it as "not installed yet".
+  let installed: unknown = null
+  try {
+    installed = JSON.parse(q.val<string>(`SELECT value FROM settings WHERE key = ?`, KEY) ?? 'null')
+  } catch {
+    installed = null
+  }
+  if (installed === STUDIO_LIBRARY_VERSION) return
   tx(() => {
     const def = getDef('doc_templates')
     const codes = new Set<string>()

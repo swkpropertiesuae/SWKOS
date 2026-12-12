@@ -633,7 +633,10 @@ export default async function (app: FastifyInstance) {
       try { res.write(': ping\n\n') } catch { /* closed */ }
     }, 25_000)
 
+    let closed = false
     const cleanup = () => {
+      if (closed) return
+      closed = true
       clearInterval(heartbeat)
       liveBus.off(channel, onEvent)
       const n = (activeStreams.get(key) ?? 1) - 1
