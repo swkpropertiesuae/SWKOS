@@ -1156,6 +1156,65 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     );
     CREATE INDEX IF NOT EXISTS ix_ivll_lead ON inside_vault_lead_logs(vault_lead_id, id);
   ` },
+  { id: '025_inside_remarks_sales_desk_academy', sql: `
+    ALTER TABLE inside_vault_leads ADD COLUMN share_mode TEXT NOT NULL DEFAULT 'masked';
+
+    CREATE TABLE IF NOT EXISTS inside_vault_lead_remarks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      vault_lead_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      user_name TEXT NOT NULL DEFAULT '',
+      outcome TEXT NOT NULL DEFAULT '',
+      body TEXT NOT NULL DEFAULT '',
+      next_follow_up_at TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_ivlr_lead ON inside_vault_lead_remarks(vault_lead_id, id);
+
+    CREATE TABLE IF NOT EXISTS sales_desk_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL,
+      user_id INTEGER NOT NULL,
+      title TEXT NOT NULL DEFAULT '',
+      purpose TEXT NOT NULL DEFAULT '',
+      stage TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Open',
+      contact_name TEXT NOT NULL DEFAULT '',
+      contact_phone TEXT NOT NULL DEFAULT '',
+      contact_email TEXT NOT NULL DEFAULT '',
+      community TEXT NOT NULL DEFAULT '',
+      project TEXT NOT NULL DEFAULT '',
+      unit_ref TEXT NOT NULL DEFAULT '',
+      property_type TEXT NOT NULL DEFAULT '',
+      bedrooms TEXT NOT NULL DEFAULT '',
+      size_sqft REAL,
+      price_aed REAL,
+      developer TEXT NOT NULL DEFAULT '',
+      noc_type TEXT NOT NULL DEFAULT '',
+      noc_ref TEXT NOT NULL DEFAULT '',
+      scheduled_at TEXT,
+      context TEXT NOT NULL DEFAULT '',
+      outcome TEXT NOT NULL DEFAULT '',
+      next_step TEXT NOT NULL DEFAULT '',
+      next_step_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS ix_sde_user ON sales_desk_entries(user_id, kind, deleted_at);
+    CREATE INDEX IF NOT EXISTS ix_sde_created ON sales_desk_entries(created_at);
+
+    CREATE TABLE IF NOT EXISTS academy_progress (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      course_id TEXT NOT NULL,
+      lesson_id TEXT NOT NULL,
+      quiz_score INTEGER,
+      completed_at TEXT NOT NULL,
+      UNIQUE (user_id, lesson_id)
+    );
+    CREATE INDEX IF NOT EXISTS ix_academy_user ON academy_progress(user_id, course_id);
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */

@@ -212,9 +212,10 @@ export function fullPbxSipLogin(extensionNo: string, pbxId?: string | null): str
   return pbx ? `${pbx}-${ext}` : ext
 }
 
+/** Connectivity probe only: callers must never expose the balance to users. */
 export async function fetchPbxBalance(overrideCreds?: { apiKey: string; apiSecret: string }) {
   const r = await pbxRequest<{ status: string; balance: number; currency: string }>('GET', '/v1/info/balance/', {}, overrideCreds)
-  if (!r.ok || !r.data) return { ok: false as const, error: r.error || 'Failed to read Cloud PBX balance' }
+  if (!r.ok || !r.data) return { ok: false as const, error: r.error || 'Cloud PBX did not answer the connection check' }
   return { ok: true as const, balance: Number(r.data.balance ?? 0), currency: String(r.data.currency || 'USD') }
 }
 
@@ -273,16 +274,16 @@ export async function testPbxConnection(overrideCreds?: { apiKey: string; apiSec
   }
   const pbx = await fetchPbxExtensions(overrideCreds)
   const dids = await fetchPbxDirectNumbers(overrideCreds)
+  // The account balance call is used only as a connectivity probe. The balance itself is
+  // never returned or shown anywhere in SWK OS or SWK Inside (owner policy).
   return {
     ok: true,
-    balance: bal.balance,
-    currency: bal.currency,
     pbx_id: pbx.ok ? pbx.pbx_id : String(getSetting('pbx_id') || ''),
     pbx_numbers: pbx.ok ? pbx.numbers : [],
     direct_numbers: dids.ok ? dids.numbers : [],
     message: pbx.ok
-      ? `Connected · Balance ${bal.balance} ${bal.currency} · SWK Cloud PBX ${pbx.pbx_id || 'Active'} (${pbx.numbers.length} extensions)`
-      : `Connected · Balance ${bal.balance} ${bal.currency}`,
+      ? `Connected · SWK Cloud PBX ${pbx.pbx_id || 'Active'} (${pbx.numbers.length} extensions)`
+      : 'Connected · SWK Cloud PBX',
   }
 }
 
@@ -337,8 +338,6 @@ export async function syncPbxInventory() {
 
   return {
     ok: true as const,
-    balance: bal.balance,
-    currency: bal.currency,
     pbx_id: pbxId,
     pbx_numbers: pbxNumbers,
     direct_numbers: directNumbers,

@@ -1,0 +1,315 @@
+import type { AcademyCourse } from './types'
+
+export const MORE_COURSES: AcademyCourse[] = [
+  {
+    id: 'secondary-leasing',
+    title: 'Secondary Sales & Leasing Operations',
+    track: 'Leasing',
+    level: 'Intermediate',
+    tagline: 'Form F to transfer day, NOCs, Ejari, cheques and renewals.',
+    description: 'The paperwork side of resale and rental deals, step by step, so nothing is missed on transfer or move-in day.',
+    color: '#12284a',
+    lessons: [
+      {
+        id: 'secondary-1',
+        title: 'Resale transfer: from Form F to title deed',
+        minutes: 13,
+        summary: 'The order of events in a resale and who pays what.',
+        sections: [
+          {
+            heading: 'Sequence',
+            paragraphs: ['Every resale follows this order. Put each step on the Sales Desk with a date.'],
+            points: ['Form F signed; buyer\'s deposit cheque (commonly 10%) held as agreed', 'Buyer\'s mortgage approval and valuation (if financed)', 'Seller settles any existing mortgage (liability letter from their bank)', 'Developer NOC applied for and issued', 'Transfer appointment booked at a Registration Trustee', 'Transfer day: manager\'s cheques exchanged, DLD fees paid, new title deed issued'],
+          },
+          { heading: 'Fees to explain', paragraphs: ['The DLD transfer fee is a percentage of the price (currently 4%) plus trustee and admin charges, usually paid by the buyer unless agreed otherwise. Confirm current amounts with the trustee before quoting.'] },
+        ],
+        keyTakeaways: ['Follow the order: Form F, finance, NOC, transfer.', 'Quote fees only after confirming current amounts.', 'Track each step on the Sales Desk.'],
+        quiz: [
+          { q: 'Who issues the NOC needed for a resale transfer?', options: ['RERA', 'The developer', 'The buyer', 'DEWA'], answer: 1, why: 'The developer confirms no dues are outstanding.' },
+          { q: 'Where is the transfer completed?', options: ['At a Registration Trustee office', 'At the bank only', 'Online by the agent', 'At the building'], answer: 0, why: 'Trustee offices complete transfers for DLD.' },
+          { q: 'Before quoting DLD fees you should…', options: ['Guess', 'Confirm current amounts', 'Use last year\'s figures', 'Skip it'], answer: 1, why: 'Fees and admin charges change.' },
+        ],
+      },
+      {
+        id: 'leasing-1',
+        title: 'Leasing: tenancy contracts, Ejari and cheques',
+        minutes: 11,
+        summary: 'Unified tenancy contract, deposits, cheques and Ejari registration.',
+        sections: [
+          { heading: 'The contract', paragraphs: ['Dubai uses a unified tenancy contract. Add special terms in the addendum, signed by both sides. Rent is commonly paid by post-dated cheques; agree the number of cheques upfront.'] },
+          { heading: 'Ejari', paragraphs: ['The tenancy must be registered on Ejari. Ejari is needed for DEWA connection, visas for family and many government services.'] },
+          { heading: 'Deposits and fees', paragraphs: ['A refundable security deposit is usually taken (often around 5% of annual rent for unfurnished units, more for furnished). Agency fees are agreed in writing in advance.'] },
+        ],
+        keyTakeaways: ['Unified contract plus signed addendum.', 'Register on Ejari.', 'Agree cheques, deposit and fees in writing.'],
+        quiz: [
+          { q: 'What must a tenancy be registered on?', options: ['Oqood', 'Ejari', 'Trakheesi', 'goAML'], answer: 1, why: 'Ejari registers tenancies.' },
+          { q: 'Where do special terms go?', options: ['A WhatsApp message', 'A signed addendum', 'Verbal agreement', 'Nowhere'], answer: 1, why: 'Special terms belong in the signed addendum.' },
+          { q: 'Ejari is needed for…', options: ['DEWA connection and many services', 'Buying furniture', 'Nothing', 'Parking'], answer: 0, why: 'Many services require a registered tenancy.' },
+        ],
+      },
+      {
+        id: 'leasing-2',
+        title: 'Renewals, rent increases and notices',
+        minutes: 10,
+        summary: 'How rent changes are governed and the notice periods that apply.',
+        sections: [
+          { heading: 'Rent increases', paragraphs: ['Rent increases on renewal are linked to the RERA Rental Index for the area and unit type. Use the official calculator to show both sides the allowed increase.'] },
+          { heading: 'Notices', paragraphs: ['Any change to the contract terms on renewal (such as rent) must be notified 90 days before expiry. Eviction for reasons such as the owner\'s own use or sale requires 12 months\' notice served through a notary public or registered mail. Confirm current rules before advising.'] },
+        ],
+        keyTakeaways: ['Use the RERA Rental Index calculator.', '90 days\' notice for changes on renewal.', '12 months\' notarised notice for eviction on permitted grounds.'],
+        quiz: [
+          { q: 'What guides allowed rent increases?', options: ['The landlord\'s wish', 'The RERA Rental Index', 'Bayut prices', 'The agent'], answer: 1, why: 'The Rental Index sets the allowed increase.' },
+          { q: 'Notice for changing terms on renewal?', options: ['30 days', '60 days', '90 days', '1 year'], answer: 2, why: '90 days before expiry.' },
+          { q: 'Notice for eviction for owner\'s own use?', options: ['1 month', '3 months', '12 months, notarised or registered mail', 'None'], answer: 2, why: '12 months via notary or registered mail.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'mortgage-finance',
+    title: 'Mortgage & Finance Essentials',
+    track: 'Finance',
+    level: 'Intermediate',
+    tagline: 'Loan-to-value, debt burden, costs to buy and how to talk money with clients.',
+    description: 'Help clients understand what they can afford and the true cost of buying. Always refer formal advice to a bank or licensed mortgage adviser.',
+    color: '#2C74B3',
+    lessons: [
+      {
+        id: 'finance-1',
+        title: 'Loan-to-value and debt burden',
+        minutes: 12,
+        summary: 'Central Bank limits that decide how much a client can borrow.',
+        sections: [
+          {
+            heading: 'Loan-to-value (LTV)',
+            paragraphs: ['UAE Central Bank rules cap how much a bank may lend against a property. For a first home, the cap is commonly higher for UAE nationals than expatriates, lower for properties above AED 5 million, and lower again for off-plan. Use the SWK mortgage calculator and confirm with the bank.'],
+            points: ['Expat first home up to AED 5M: commonly up to 80% LTV', 'UAE national first home up to AED 5M: commonly up to 85% LTV', 'Higher-value and second properties: lower caps', 'Off-plan: commonly up to 50%'],
+          },
+          { heading: 'Debt burden ratio (DBR)', paragraphs: ['Total monthly debt payments, including the new mortgage, generally may not exceed 50% of monthly income. Car loans and credit-card limits count.'] },
+        ],
+        keyTakeaways: ['LTV depends on nationality, value, and first or second home.', 'DBR cap is 50% of income.', 'Confirm with the bank; we do not give formal mortgage advice.'],
+        quiz: [
+          { q: 'Typical maximum DBR?', options: ['25%', '50%', '75%', '100%'], answer: 1, why: 'Monthly debt usually cannot exceed half of income.' },
+          { q: 'Which counts towards DBR?', options: ['Gym membership', 'Credit-card limits and car loans', 'Rent paid today', 'Groceries'], answer: 1, why: 'Banks count existing credit commitments.' },
+          { q: 'Off-plan LTV is usually…', options: ['Higher than ready', 'Lower than ready', 'The same', '100%'], answer: 1, why: 'Off-plan financing is more restricted.' },
+        ],
+      },
+      {
+        id: 'finance-2',
+        title: 'Total cost of buying',
+        minutes: 9,
+        summary: 'Down payment plus fees: give clients the full number up front.',
+        sections: [
+          {
+            heading: 'Costs to include',
+            paragraphs: ['Clients trust advisors who show the full picture early.'],
+            points: ['Down payment (price minus loan)', 'DLD transfer fee (currently 4%) and admin fees', 'Registration Trustee fee', 'Mortgage registration fee (a percentage of the loan plus admin)', 'Bank arrangement and valuation fees', 'Agency commission plus 5% VAT on the commission'],
+          },
+        ],
+        keyTakeaways: ['Show the full cost, not just the down payment.', 'Commission attracts 5% VAT.', 'Use the SWK calculator and confirm fees.'],
+        quiz: [
+          { q: 'VAT on agency commission?', options: ['0%', '5%', '10%', '15%'], answer: 1, why: 'Standard UAE VAT of 5% applies to commission.' },
+          { q: 'Which is part of the cost to buy?', options: ['DLD transfer fee', 'Ejari fee', 'Trakheesi fee', 'None'], answer: 0, why: 'The DLD fee is paid on transfer.' },
+          { q: 'When should you show total costs?', options: ['At transfer', 'Early, before the offer', 'Never', 'After handover'], answer: 1, why: 'No surprises builds trust.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'language',
+    title: 'Language & Client Communication',
+    track: 'Language',
+    level: 'Beginner',
+    tagline: 'Professional English, Arabic essentials and greetings for Dubai\'s international clients.',
+    description: 'Dubai buyers come from everywhere. Speak clearly, write professionally and greet clients in their language.',
+    color: '#72BFE8',
+    lessons: [
+      {
+        id: 'language-1',
+        title: 'Professional English for calls and WhatsApp',
+        minutes: 10,
+        summary: 'Short, polite, clear. Templates that sound like SWK.',
+        sections: [
+          { heading: 'Rules', paragraphs: ['Clients judge the company by your messages.'], points: ['Greet and use the client\'s name', 'One idea per message', 'No slang, no voice notes to new clients unless they send one first', 'Confirm times with the day, date and time: "Saturday 14 June, 11:00"', 'Sign off with your name and SWK Properties'] },
+          { heading: 'Useful phrases', paragraphs: ['Use these to sound confident.'], points: ['"Thank you for your time today."', '"May I confirm a few details?"', '"I will send you the floor plan and recent sales in the building."', '"Would Saturday at 11:00 or Sunday at 4:00 suit you better?"'] },
+        ],
+        keyTakeaways: ['Short, polite and clear.', 'Always confirm day, date and time.', 'Offer two time choices.'],
+        practice: { title: 'Follow-up message', lines: ['"Good morning Mr Ahmed, thank you for viewing the Marina apartment yesterday. As promised, here are the service charges and two recent sales in the tower. Would you like to discuss an offer today at 5:00 or tomorrow at 11:00? — Sara, SWK Properties"'] },
+        quiz: [
+          { q: 'Best way to confirm a viewing time?', options: ['"See you soon"', '"Saturday 14 June, 11:00"', '"Tomorrow maybe"', '"Morning"'], answer: 1, why: 'Day, date and time avoids confusion.' },
+          { q: 'Voice notes to a brand-new client?', options: ['Always', 'Only if they send one first', 'Never write', 'Only long ones'], answer: 1, why: 'Follow the client\'s lead.' },
+          { q: 'Good closing question?', options: ['"Any questions?"', '"Would 5:00 today or 11:00 tomorrow suit you?"', '"Bye"', '"Call me"'], answer: 1, why: 'Two choices move the client forward.' },
+        ],
+      },
+      {
+        id: 'language-2',
+        title: 'Arabic essentials for advisors',
+        minutes: 12,
+        summary: 'Greetings and property words that show respect and build rapport.',
+        sections: [
+          {
+            heading: 'Greetings and courtesy',
+            paragraphs: ['A few words of Arabic go a long way with Emirati and Arab clients.'],
+            points: [
+              'السلام عليكم As-salamu alaykum: peace be upon you (reply: وعليكم السلام Wa alaykum as-salam)',
+              'مرحبا Marhaba: hello',
+              'صباح الخير Sabah al-khair: good morning (reply: صباح النور Sabah an-noor)',
+              'مساء الخير Masa\' al-khair: good evening',
+              'شكرا Shukran: thank you · عفوا Afwan: you\'re welcome',
+              'إن شاء الله Inshallah: God willing · ما شاء الله Mashallah: expression of admiration',
+              'مع السلامة Ma\'a as-salama: goodbye',
+            ],
+          },
+          {
+            heading: 'Property words',
+            paragraphs: ['Recognise these in conversations and documents.'],
+            points: ['شقة Shaqqa: apartment', 'فيلا Villa: villa', 'غرفة Ghurfa: room', 'إيجار Eejar: rent (Ejari means "my rent")', 'بيع Bay\': sale', 'سعر Si\'r: price', 'مالك Malik: owner', 'عقد \'Aqd: contract'],
+          },
+          { heading: 'Etiquette', paragraphs: ['Offer and receive documents with the right hand. Avoid scheduling during prayer times when possible, and be flexible during Ramadan when working hours are shorter.'] },
+        ],
+        keyTakeaways: ['Greet with As-salamu alaykum or Marhaba.', 'Know the core property words.', 'Respect prayer times and Ramadan hours.'],
+        quiz: [
+          { q: 'Correct reply to "As-salamu alaykum"?', options: ['Shukran', 'Wa alaykum as-salam', 'Marhaba', 'Yalla'], answer: 1, why: 'The standard reply returns the greeting.' },
+          { q: 'What does "Shaqqa" mean?', options: ['Villa', 'Apartment', 'Price', 'Owner'], answer: 1, why: 'Shaqqa means apartment.' },
+          { q: '"Ejari" comes from the word for…', options: ['Sale', 'Rent', 'Owner', 'Contract'], answer: 1, why: 'Eejar means rent; Ejari means "my rent".' },
+        ],
+      },
+      {
+        id: 'language-3',
+        title: 'Greeting international buyers',
+        minutes: 6,
+        summary: 'Hello and thank you in the languages of Dubai\'s biggest buyer groups.',
+        sections: [
+          {
+            heading: 'Hello / thank you',
+            paragraphs: ['Use them warmly; switch to English for the details unless you are fluent.'],
+            points: [
+              'Hindi: नमस्ते Namaste · धन्यवाद Dhanyavaad',
+              'Urdu: السلام علیکم As-salamu alaykum · شکریہ Shukriya',
+              'Russian: Здравствуйте Zdravstvuyte · Спасибо Spasibo',
+              'Mandarin: 你好 Nǐ hǎo · 谢谢 Xièxie',
+              'French: Bonjour · Merci',
+              'German: Guten Tag · Danke',
+              'Persian: سلام Salaam · مرسی Merci / ممنون Mamnoon',
+            ],
+          },
+        ],
+        keyTakeaways: ['A greeting in the client\'s language builds rapport.', 'Switch to English for details unless fluent.', 'Note the client\'s preferred language in the lead remark.'],
+        quiz: [
+          { q: '"Spasibo" means thank you in…', options: ['Mandarin', 'Russian', 'Hindi', 'French'], answer: 1, why: 'Spasibo is Russian.' },
+          { q: '"Nǐ hǎo" is…', options: ['Hello in Mandarin', 'Thank you in Hindi', 'Goodbye in French', 'Hello in German'], answer: 0, why: 'Nǐ hǎo is hello in Mandarin.' },
+          { q: 'Where do you record a client\'s preferred language?', options: ['Nowhere', 'In the lead remark', 'On a sticky note', 'In your memory'], answer: 1, why: 'The team should know too.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'market',
+    title: 'Dubai Market Knowledge',
+    track: 'Market',
+    level: 'Intermediate',
+    tagline: 'Communities, yields, data sources and how to brief a client like an expert.',
+    description: 'Know the main communities, read DLD data and turn numbers into a clear recommendation.',
+    color: '#0f6266',
+    lessons: [
+      {
+        id: 'market-1',
+        title: 'Community profiles that clients ask about',
+        minutes: 12,
+        summary: 'Who buys where, and why.',
+        sections: [
+          {
+            heading: 'Quick profiles',
+            paragraphs: ['Learn one strength and one consideration for each.'],
+            points: [
+              'Downtown Dubai: landmark address and short-term rental demand; premium prices.',
+              'Dubai Marina & JBR: waterfront lifestyle, strong rental demand; traffic at peak hours.',
+              'Palm Jumeirah: trophy villas and apartments; high entry price.',
+              'Business Bay: central and good value versus Downtown; mixed building quality.',
+              'Dubai Hills Estate: family community with park and schools; newer, larger supply.',
+              'JVC: affordable entry and strong yields; check building quality carefully.',
+              'Dubai Creek Harbour: waterfront master plan; many off-plan phases.',
+              'Arabian Ranches & DAMAC Hills: established villa communities for families.',
+            ],
+          },
+          { heading: 'Use SWK Market Pulse', paragraphs: ['Market Pulse in SWK OS shows reference prices, rents and yields per community, and the Site-Visit Companion gives landmarks and talking points while you are on a viewing.'] },
+        ],
+        keyTakeaways: ['One strength, one consideration per community.', 'Match the community to the client\'s need.', 'Use Market Pulse before every briefing.'],
+        quiz: [
+          { q: 'Which community is known for affordable entry and strong yields?', options: ['Palm Jumeirah', 'JVC', 'Downtown', 'Emirates Hills'], answer: 1, why: 'JVC is a popular yield play.' },
+          { q: 'A family wants parks and schools. Suggest…', options: ['Dubai Hills Estate', 'DIFC', 'Bluewaters', 'Business Bay'], answer: 0, why: 'Dubai Hills is a family master community.' },
+          { q: 'Where do you find SWK reference prices and yields?', options: ['Market Pulse', 'Instagram', 'A taxi driver', 'Ejari'], answer: 0, why: 'Market Pulse holds SWK reference figures.' },
+        ],
+      },
+      {
+        id: 'market-2',
+        title: 'Reading DLD data and calculating yield',
+        minutes: 10,
+        summary: 'Gross yield, net yield and price per square foot from real transactions.',
+        sections: [
+          { heading: 'Formulas', paragraphs: ['Keep the maths simple and show your working.'], points: ['Gross yield = annual rent ÷ price × 100', 'Net yield = (annual rent − service charges − maintenance) ÷ price × 100', 'Price per sq ft = price ÷ size in sq ft (1 sq m = 10.764 sq ft)'] },
+          { heading: 'Worked example', paragraphs: ['A 1,000 sq ft apartment at AED 1,500,000 rents for AED 105,000 a year with AED 15,000 service charges. Gross yield = 7.0%. Net yield = (105,000 − 15,000) ÷ 1,500,000 = 6.0%. Price per sq ft = AED 1,500.'] },
+        ],
+        keyTakeaways: ['Gross yield ignores costs; net yield is the real return.', 'Convert sq m to sq ft with 10.764.', 'Use registered DLD transactions, not asking prices.'],
+        quiz: [
+          { q: 'Rent 105,000, price 1,500,000. Gross yield?', options: ['5%', '6%', '7%', '8%'], answer: 2, why: '105,000 ÷ 1,500,000 = 7%.' },
+          { q: 'Net yield subtracts…', options: ['Nothing', 'Service charges and maintenance', 'The agent\'s fee only', 'The down payment'], answer: 1, why: 'Net yield accounts for running costs.' },
+          { q: '1 square metre equals about…', options: ['3.28 sq ft', '10.764 sq ft', '100 sq ft', '1.2 sq ft'], answer: 1, why: '1 m² ≈ 10.764 ft².' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'marketing',
+    title: 'Listings, Portals & Personal Brand',
+    track: 'Marketing',
+    level: 'Beginner',
+    tagline: 'Listings that rank, photos that sell and a professional online presence.',
+    description: 'Create portal listings that get leads, and build a personal brand that stays inside SWK rules.',
+    color: '#144272',
+    lessons: [
+      {
+        id: 'marketing-1',
+        title: 'Writing a listing that gets leads',
+        minutes: 9,
+        summary: 'Title, first line, facts and photos.',
+        sections: [
+          { heading: 'Structure', paragraphs: ['Portals reward complete, accurate listings.'], points: ['Title: type, size, key feature, location ("Upgraded 2BR | Full Marina View | Vacant")', 'First line: the strongest reason to call', 'Facts: size, view, floor, parking, service charges, status (vacant / tenanted)', 'At least 15 real photos, the first one the best', 'Permit number and correct price'] },
+        ],
+        keyTakeaways: ['Lead with the strongest feature.', 'Complete facts and 15+ real photos.', 'Permit and true price always.'],
+        quiz: [
+          { q: 'Which is the best listing title?', options: ['"Nice flat"', '"Upgraded 2BR | Full Marina View | Vacant"', '"Call now!!!"', '"Apartment"'], answer: 1, why: 'Specific and searchable.' },
+          { q: 'Minimum photo count recommended?', options: ['1', '5', '15', '100'], answer: 2, why: 'Complete galleries convert better.' },
+          { q: 'Must a listing show the permit?', options: ['Yes', 'No', 'Only on weekends', 'Only villas'], answer: 0, why: 'Permits are required for adverts.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'client-care',
+    title: 'Client Care, Ethics & Referrals',
+    track: 'Client care',
+    level: 'Beginner',
+    tagline: 'Turn every closed deal into the next three.',
+    description: 'How SWK treats clients after the deal, handles complaints and earns referrals honestly.',
+    color: '#0A192F',
+    lessons: [
+      {
+        id: 'care-1',
+        title: 'After the deal: the referral engine',
+        minutes: 7,
+        summary: 'Thank, check in, ask.',
+        sections: [
+          { heading: 'The 3-touch rule', paragraphs: ['Satisfied clients refer when you stay in touch.'], points: ['Day 1 after handover: thank-you message and handover pack', 'Day 30: check everything is working; help with DEWA, internet, maintenance contacts', 'Day 90: ask for a review and if anyone they know is looking'] },
+          { heading: 'Ethics', paragraphs: ['Always disclose your role and commission honestly, put the client\'s interest first and never pressure anyone into a decision.'] },
+        ],
+        keyTakeaways: ['Three touches: day 1, 30 and 90.', 'Ask for reviews and referrals at day 90.', 'Honesty and disclosure always.'],
+        quiz: [
+          { q: 'When do you ask for a referral?', options: ['Before the viewing', 'Around day 90 after handover', 'Never', 'On transfer day'], answer: 1, why: 'After the client has settled in.' },
+          { q: 'What do you send on day 1?', options: ['An invoice', 'A thank-you message and handover pack', 'Nothing', 'New listings'], answer: 1, why: 'Start the relationship well.' },
+          { q: 'Must you disclose your role and commission?', options: ['Yes', 'No', 'Only if asked twice', 'Only to cash buyers'], answer: 0, why: 'Transparency is part of the SWK code.' },
+        ],
+      },
+    ],
+  },
+]

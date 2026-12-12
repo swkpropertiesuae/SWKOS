@@ -535,6 +535,39 @@ export function isRestrictedStaffUser(
   return false
 }
 
+/**
+ * Sales agents with the Sales Desk: their own deal board, inventory, viewings, NOC applications,
+ * new contacts and day pipeline (in SWK OS, the SWK OS app and SWK Inside). Each agent sees and
+ * edits only their own entries; the Owner, Admin and Operations Manager see everyone's.
+ */
+export const SALES_DESK_AGENT_EMAILS: ReadonlySet<string> = new Set([
+  'fareed@swk.rent',
+  'shahid@swk.rent',
+  'talha@swk.properties',
+  'saifullah@swk.properties',
+  'sanketh@swk.rent',
+])
+
+type AccessUser = { email?: string | null; role?: string | null; role_name?: string | null; name?: string | null; party_id?: number | null } | null | undefined
+
+/** True for the five named sales agents (by primary email or any alias). */
+export function isSalesDeskAgent(user: AccessUser): boolean {
+  if (!user || user.party_id) return false
+  const fixed = hardcodedAccountFor(user.email)
+  return Boolean(fixed && SALES_DESK_AGENT_EMAILS.has(fixed.email.toLowerCase()))
+}
+
+/** Owner, Admin and Operations Manager oversee every agent's Sales Desk. */
+export function canSuperviseSalesDesk(user: AccessUser): boolean {
+  if (!user || user.party_id || isRestrictedStaffUser(user)) return false
+  const email = String(user.email || '').trim().toLowerCase()
+  return isElevatedCanonicalEmail(email) || MANAGER_EMAILS.has(email) || (email === 'demo@swkpropertiesuae.com')
+}
+
+export function canUseSalesDesk(user: AccessUser): boolean {
+  return isSalesDeskAgent(user) || canSuperviseSalesDesk(user)
+}
+
 export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
   const clean = String(pathname || '/').split('?')[0] || '/'
   const exactAllowed = new Set([
@@ -567,6 +600,10 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/sidebar',
     // Custom lists the Owner shared with all staff (the server still checks each list's visibility).
     '/lists',
+    // Sales Desk (each agent's own deal board, inventory, viewings, NOCs and contacts; the server checks who may use it).
+    '/sales-desk',
+    // SWK Real Estate Academy is open to every staff member.
+    '/academy',
   ])
   if (exactAllowed.has(clean)) return true
   if (
@@ -580,7 +617,8 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     clean.startsWith('/utilities/') ||
     clean.startsWith('/phone/') ||
     clean.startsWith('/field-duty/') ||
-    clean.startsWith('/lists/')
+    clean.startsWith('/lists/') ||
+    clean.startsWith('/academy/')
   ) {
     return true
   }

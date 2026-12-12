@@ -77,7 +77,7 @@ export function PbxAdminPanel() {
     pbx_recording_default: true,
   })
   const [generatedUrl, setGeneratedUrl] = useState<string | null>(null)
-  const [testInfo, setTestInfo] = useState<{ ok: boolean; message?: string; error?: string; balance?: number; currency?: string } | null>(null)
+  const [testInfo, setTestInfo] = useState<{ ok: boolean; message?: string; error?: string; } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
   const [extForm, setExtForm] = useState({
@@ -153,8 +153,8 @@ export function PbxAdminPanel() {
   const syncPbx = async () => {
     setBusy('sync')
     try {
-      const r = await post<{ ok: boolean; pbx_id: string; pbx_numbers: string[]; direct_numbers: any[]; balance: number; currency: string }>('/api/pbx/admin/sync-pbx', {})
-      toast.ok(`Synced PBX ${r.pbx_id || '—'}: ${r.pbx_numbers.length} extensions & ${r.direct_numbers.length} DIDs (Balance: ${r.balance} ${r.currency})`)
+      const r = await post<{ ok: boolean; pbx_id: string; pbx_numbers: string[]; direct_numbers: any[] }>('/api/pbx/admin/sync-pbx', {})
+      toast.ok(`Synced PBX ${r.pbx_id || '—'}: ${r.pbx_numbers.length} extensions & ${r.direct_numbers.length} DIDs`)
       refreshAll()
     } catch (e: any) {
       toast.error(e.message)
