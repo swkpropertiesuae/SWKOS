@@ -120,13 +120,13 @@ try {
     assert.equal(doc.getPageCount(), 2, `Expected exactly 2 pages for A4 duplex poster, got ${doc.getPageCount()}`)
     console.log('  ✓ /reception-display renders 2-sided A4 duplex poster (zero approval copy) and prints to exactly 2 pages')
 
-    // 4. Web Home (/home) renders QuickInsideHomeWidget + MobileAppHomeCard cleanly with zero GitHub links
+    // 4. Web Home (/home) renders the SWK Inside app card + MobileAppHomeCard cleanly with zero GitHub links
     await page.goto(`${base}/home`, { waitUntil: 'networkidle' })
-    await page.getByRole('region', { name: 'SWK Inside Quick Live Chat' }).waitFor({ timeout: 15000 })
+    await page.getByRole('region', { name: 'SWK Inside app' }).waitFor({ timeout: 15000 })
     await page.getByRole('region', { name: 'SWK Properties Mobile App Download' }).waitFor({ timeout: 15000 })
     const homeText = await page.locator('body').innerText()
     assert.ok(!/github\.com/i.test(homeText), 'Web Home must never expose GitHub URLs')
-    console.log('  ✓ /home renders QuickInsideHomeWidget & MobileAppHomeCard cleanly')
+    console.log('  ✓ /home renders the SWK Inside app card & MobileAppHomeCard cleanly')
 
     // 5. /reception-qr renders 1-Tap Office Wi-Fi Check-In button and completes check-in with zero manager approval
     await page.goto(`${base}/reception-qr`, { waitUntil: 'networkidle' })
