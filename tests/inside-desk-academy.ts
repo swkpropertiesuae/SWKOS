@@ -126,6 +126,17 @@ try {
   check('Another agent cannot add remarks', (await app.inject({ method: 'POST', url: `/api/inside/leads/${leadId}/remarks`, headers: json(fareedH), payload: { body: 'x' } })).statusCode === 403)
   const tl = (await app.inject({ method: 'GET', url: `/api/inside/leads/${leadId}/timeline`, headers: talhaH })).json() as any
   check('Timeline lists the remark and the activity log', tl.remarks.some((r: any) => r.outcome === 'Interested') && tl.activity.length > 0)
+  check('Follow-up is stored as UTC ISO', q.val<string>(`SELECT next_follow_up_at FROM inside_vault_lead_remarks WHERE vault_lead_id = ? AND outcome = 'Interested'`, leadId) === '2026-12-20T07:00:00.000Z')
+  // The first SWK Inside build sends 'Called' after a call: it must save, and count as a contact attempt.
+  q.run(`UPDATE inside_vault_leads SET last_contacted_at = NULL WHERE id = ?`, leadId)
+  const called = await app.inject({ method: 'POST', url: `/api/inside/leads/${leadId}/remarks`, headers: json(talhaH), payload: { outcome: 'Called', body: '' } })
+  check("'Called' remark from the shipped app is accepted", called.statusCode === 200 && Number((called.json() as any).id) > 0)
+  check("'Called' updates last contacted", Boolean(q.val(`SELECT last_contacted_at FROM inside_vault_leads WHERE id = ?`, leadId)))
+  const remarksBefore = Number(q.val(`SELECT COUNT(*) FROM inside_vault_lead_remarks WHERE vault_lead_id = ?`, leadId))
+  const mgrStatus = await app.inject({ method: 'POST', url: `/api/inside/leads/${leadId}/remarks`, headers: json(managerH), payload: { outcome: 'Note', body: 'Chase this', status: 'Qualified' } })
+  check('Manager cannot change the status of an agent\'s lead', mgrStatus.statusCode === 403)
+  check('A refused status leaves no half-saved remark', Number(q.val(`SELECT COUNT(*) FROM inside_vault_lead_remarks WHERE vault_lead_id = ?`, leadId)) === remarksBefore)
+  check('Manager can still add a plain remark', (await app.inject({ method: 'POST', url: `/api/inside/leads/${leadId}/remarks`, headers: json(managerH), payload: { outcome: 'Note', body: 'Chase this' } })).statusCode === 200)
 
   // recall resets to masked
   const rc = await app.inject({ method: 'POST', url: `/api/inside/assign/leads/${leadId}/recall`, headers: json(managerH), payload: { reason: 'Rebalancing' } })
@@ -145,6 +156,13 @@ try {
   check('Agent adds inventory', inv.statusCode === 200 && (inv.json() as any).row.status === 'Available')
   const viewing = await add(fareedH, { kind: 'viewing', contact_name: 'Mr Rahman', scheduled_at: new Date().toISOString(), community: 'JVC' })
   check('Agent logs a viewing', viewing.statusCode === 200)
+  const offsetViewing = await add(fareedH, { kind: 'viewing', contact_name: 'Ms Noor', scheduled_at: '2026-12-31T15:30:00+04:00', next_step_at: '2026-12-31 18:00' })
+  check('Viewing times are stored as UTC ISO', offsetViewing.statusCode === 200 && (offsetViewing.json() as any).row.scheduled_at === '2026-12-31T11:30:00.000Z' && /Z$/.test((offsetViewing.json() as any).row.next_step_at))
+  q.run(`DELETE FROM sales_desk_entries WHERE id = ?`, (offsetViewing.json() as any).row.id)
+  check('Management cannot file entries for someone off the Sales Desk', (await add(managerH, { kind: 'contact', contact_name: 'Y', for_user_id: uidOf('umar@swk.rent') })).statusCode === 400)
+  const forFareed = await add(managerH, { kind: 'contact', contact_name: 'Walk-in', for_user_id: fareedId })
+  check('Management files an entry for a desk agent', forFareed.statusCode === 200 && (forFareed.json() as any).row.user_id === fareedId)
+  q.run(`DELETE FROM sales_desk_entries WHERE id = ?`, (forFareed.json() as any).row.id)
   check('Viewing without a time is rejected', (await add(fareedH, { kind: 'viewing', contact_name: 'X' })).statusCode === 400)
   check('Agent logs a NOC application', (await add(fareedH, { kind: 'noc', noc_type: 'Developer NOC (transfer)', project: 'Binghatti Hills', status: 'Applied' })).statusCode === 200)
   check('Agent adds a new contact', (await add(fareedH, { kind: 'contact', contact_name: 'Ali Khan', contact_phone: '+971 55 123 4567', context: 'Met at Expo, wants 1BR off-plan' })).statusCode === 200)
@@ -192,6 +210,11 @@ try {
   check('Team progress is for management only', (await app.inject({ method: 'GET', url: '/api/academy/team', headers: umarH })).statusCode === 403)
   const team = (await app.inject({ method: 'GET', url: '/api/academy/team', headers: ownerH })).json() as any
   check('Owner sees team progress', team.rows.some((r: any) => r.lessons_done === 1))
+  // Progress on a lesson that was removed from the course content no longer counts.
+  q.run(`INSERT INTO academy_progress (user_id, course_id, lesson_id, quiz_score, completed_at) VALUES (?,?,?,?,?)`, uidOf('umar@swk.rent'), 'retired', 'retired-lesson', 100, new Date().toISOString())
+  const afterStale = (await app.inject({ method: 'GET', url: '/api/academy', headers: umarH })).json() as any
+  const teamStale = (await app.inject({ method: 'GET', url: '/api/academy/team', headers: ownerH })).json() as any
+  check('Removed lessons are ignored in progress', afterStale.me.lessons_done === 1 && teamStale.rows.find((r: any) => r.user_id === uidOf('umar@swk.rent')).lessons_done === 1)
   for (const c of ACADEMY_COURSES) for (const l of c.lessons) {
     assert.ok(l.quiz.length >= 3 && l.quiz.every(qq => qq.answer >= 0 && qq.answer < qq.options.length), `Quiz broken in ${l.id}`)
   }

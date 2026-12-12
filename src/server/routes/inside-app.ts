@@ -12,7 +12,7 @@
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { q } from '../db'
+import { q, tx } from '../db'
 import { can } from '../engine'
 import { liveBus, liveScope } from '../notify'
 import { getSetting } from '../settings'
@@ -59,6 +59,8 @@ export function emitInside(userId: number, event: Record<string, unknown>) {
 }
 
 export const REMARK_OUTCOMES = [
+  // 'Called' is what the first SWK Inside build sends after a call: keep it valid.
+  'Called',
   'Connected',
   'No answer',
   'Busy',
@@ -72,6 +74,15 @@ export const REMARK_OUTCOMES = [
   'Follow-up',
   'Note',
 ] as const
+
+/** Outcomes that mean the agent tried to reach the client (updates last_contacted_at). */
+const CONTACT_OUTCOMES = new Set<string>(['Called', 'Connected', 'No answer', 'Busy', 'Switched off', 'Wrong number', 'Call back later'])
+
+/** End of today in Dubai (UTC+4, no DST) as a UTC ISO string. */
+function endOfDubaiDayIso(now = new Date()): string {
+  const day = new Date(now.getTime() + 4 * 3600_000).toISOString().slice(0, 10)
+  return new Date(new Date(`${day}T00:00:00+04:00`).getTime() + 24 * 3600_000 - 1).toISOString()
+}
 
 const activeStreams = new Map<string, number>()
 
@@ -99,15 +110,16 @@ export default async function (app: FastifyInstance) {
         uid,
       ) ?? 0,
     )
-    const today = new Date().toISOString().slice(0, 10)
+    // Follow-ups are stored as UTC ISO strings; "due" means on or before the end of today in Dubai.
     const followUpsDue = Number(
       q.val<number>(
         `SELECT COUNT(DISTINCT r.vault_lead_id) FROM inside_vault_lead_remarks r
          JOIN inside_vault_leads l ON l.id = r.vault_lead_id
-         WHERE l.assigned_user_id = ? AND l.deleted_at IS NULL AND r.next_follow_up_at IS NOT NULL AND r.next_follow_up_at <= ?
+         WHERE l.assigned_user_id = ? AND l.deleted_at IS NULL AND l.status NOT IN ('Closed Won','Closed Lost')
+           AND r.next_follow_up_at IS NOT NULL AND r.next_follow_up_at <= ?
            AND r.id = (SELECT MAX(r2.id) FROM inside_vault_lead_remarks r2 WHERE r2.vault_lead_id = r.vault_lead_id)`,
         uid,
-        `${today}T23:59:59`,
+        endOfDubaiDayIso(),
       ) ?? 0,
     )
     return {
@@ -237,6 +249,8 @@ export default async function (app: FastifyInstance) {
     }).parse(req.body ?? {})
     if (!b.body && b.outcome === 'Note') throw bad('Write a remark or choose an outcome')
     if (b.next_follow_up_at && Number.isNaN(Date.parse(b.next_follow_up_at))) throw bad('Follow-up date is not valid')
+    // Store follow-ups as UTC ISO so the "due today" count compares like with like.
+    const followUp = b.next_follow_up_at ? new Date(b.next_follow_up_at).toISOString() : null
     const lead = q.get<{ id: number; vault_ref: string; assigned_user_id: number | null; assigned_by_user_id: number | null }>(
       `SELECT id, vault_ref, assigned_user_id, assigned_by_user_id FROM inside_vault_leads WHERE id = ? AND deleted_at IS NULL`,
       id,
@@ -244,27 +258,35 @@ export default async function (app: FastifyInstance) {
     if (!lead) throw notFound('Lead not found')
     if (!canAssignVaultLeads(req.user) && lead.assigned_user_id !== uid) throw forbidden('This lead is not assigned to you')
     if (b.status && !(VAULT_LEAD_STATUSES as readonly string[]).includes(b.status)) throw bad(`Invalid status: ${b.status}`)
-    const now = nowIso()
-    const r = q.run(
-      `INSERT INTO inside_vault_lead_remarks (vault_lead_id, user_id, user_name, outcome, body, next_follow_up_at, created_at) VALUES (?,?,?,?,?,?,?)`,
-      id,
-      uid,
-      req.user!.name,
-      b.outcome,
-      b.body,
-      b.next_follow_up_at || null,
-      now,
-    )
-    if (b.status) updateSharedVaultLeadProgress(req.user!, id, { status: b.status })
-    if (['Connected', 'No answer', 'Busy', 'Switched off', 'Wrong number', 'Call back later'].includes(b.outcome)) {
-      q.run(`UPDATE inside_vault_leads SET last_contacted_at = ?, updated_at = ? WHERE id = ?`, now, now, id)
+    // Only the assigned agent or a custodian may change the status (same rule as the Vault itself).
+    // Checked before anything is written, so a refused status never leaves a half-saved remark behind.
+    if (b.status && !isLeadVaultCustodian(req.user) && lead.assigned_user_id !== uid) {
+      throw forbidden('Only the agent working this lead (or the Owner/Admin) can change its status')
     }
-    logVaultLeadActivity(id, req.user!, 'remark', b.outcome, `Remark: ${b.outcome}${b.next_follow_up_at ? ` · follow-up ${b.next_follow_up_at.slice(0, 16)}` : ''}`)
+    const now = nowIso()
+    const remarkId = tx(() => {
+      const newId = q.insert(
+        `INSERT INTO inside_vault_lead_remarks (vault_lead_id, user_id, user_name, outcome, body, next_follow_up_at, created_at) VALUES (?,?,?,?,?,?,?)`,
+        id,
+        uid,
+        req.user!.name,
+        b.outcome,
+        b.body,
+        followUp,
+        now,
+      )
+      if (b.status) updateSharedVaultLeadProgress(req.user!, id, { status: b.status })
+      if (CONTACT_OUTCOMES.has(b.outcome)) {
+        q.run(`UPDATE inside_vault_leads SET last_contacted_at = ?, updated_at = ? WHERE id = ?`, now, now, id)
+      }
+      logVaultLeadActivity(id, req.user!, 'remark', b.outcome, `Remark: ${b.outcome}${followUp ? ` · follow-up ${followUp.slice(0, 16)}` : ''}`)
+      return newId
+    })
     if (lead.assigned_by_user_id && lead.assigned_by_user_id !== uid) {
       emitInside(lead.assigned_by_user_id, { type: 'lead_remark', lead_id: id, vault_ref: lead.vault_ref })
     }
     emitInside(uid, { type: 'lead_remark', lead_id: id, vault_ref: lead.vault_ref })
-    return { ok: true, id: Number((r as any)?.lastInsertRowid ?? 0) }
+    return { ok: true, id: remarkId }
   })
 
   // ------------------------------------------------------------------ Assign (Owner / Admin / Manager)
@@ -283,6 +305,7 @@ export default async function (app: FastifyInstance) {
     const where: string[] = ['l.deleted_at IS NULL']
     const args: any[] = []
     if (params.status && params.status !== 'all') { where.push('l.status = ?'); args.push(params.status) }
+    if (params.category && params.category !== 'all') { where.push('l.lead_category = ?'); args.push(params.category) }
     if (params.assigned_user_id === 'unassigned') where.push('l.assigned_user_id IS NULL')
     else if (params.assigned_user_id && /^\d+$/.test(params.assigned_user_id)) { where.push('l.assigned_user_id = ?'); args.push(Number(params.assigned_user_id)) }
     const rows = q.all<any>(

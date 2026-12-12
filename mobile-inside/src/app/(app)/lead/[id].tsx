@@ -28,7 +28,7 @@ export default function LeadDetail() {
   const tl = useApi<{ vault_ref: string; remarks: LeadRemark[]; activity: LeadActivity[] }>(`/api/inside/leads/${id}/timeline`);
   const lead = list.data?.rows.find((r) => String(r.id) === String(id));
   const [sheet, setSheet] = useState<null | 'remark' | 'sms' | 'whatsapp'>(null);
-  const [outcome, setOutcome] = useState('Called');
+  const [outcome, setOutcome] = useState('Note');
   const [body, setBody] = useState('');
   const [status, setStatus] = useState('');
   const [follow, setFollow] = useState<(typeof FOLLOW_UPS)[number]['label']>('None');
@@ -110,6 +110,7 @@ export default function LeadDetail() {
       setBody('');
       setStatus('');
       setFollow('None');
+      setOutcome('Note');
       setSheet(null);
       void tl.reload();
       void list.reload();
@@ -207,7 +208,7 @@ export default function LeadDetail() {
       </ScrollView>
 
       <Sheet visible={sheet === 'remark'} onClose={() => setSheet(null)} title="Add remark">
-        <Chips label="What happened?" options={boot?.remark_outcomes ?? ['Called', 'Note']} value={outcome} onChange={setOutcome} />
+        <Chips label="What happened?" options={boot?.remark_outcomes ?? ['Called', 'Connected', 'No answer', 'Note']} value={outcome} onChange={setOutcome} />
         <Field label="Remark" placeholder="What did the client say?" value={body} onChangeText={setBody} multiline style={{ minHeight: 96, textAlignVertical: 'top' }} />
         <Chips label="Update status (optional)" options={boot?.lead_statuses ?? []} value={status} onChange={(v) => setStatus(v === status ? '' : v)} />
         <Chips label="Follow up" options={FOLLOW_UPS.map((f) => f.label)} value={follow} onChange={setFollow} />

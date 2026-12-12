@@ -67,12 +67,12 @@ function ChangePasswordScreen() {
       <Txt variant="title">Set your own password</Txt>
       <Txt variant="muted">Your account still has a temporary password. Choose a new one to continue.</Txt>
       <Field label="Temporary password" secureTextEntry value={current} onChangeText={setCurrent} autoCapitalize="none" />
-      <Field label="New password" secureTextEntry value={next} onChangeText={setNext} autoCapitalize="none" hint="At least 10 characters with letters and numbers." />
+      <Field label="New password" secureTextEntry value={next} onChangeText={setNext} autoCapitalize="none" hint="At least 10 characters, with upper- and lower-case letters and a number or symbol." />
       {err ? <Txt color={t.danger}>{err}</Txt> : null}
       <Button
         label="Save and continue"
         loading={busy}
-        disabled={!current || next.length < 8}
+        disabled={!current || next.length < 10}
         onPress={async () => {
           setBusy(true);
           setErr(null);

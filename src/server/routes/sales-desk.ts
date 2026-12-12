@@ -10,7 +10,7 @@ import { q } from '../db'
 import { liveBus, liveScope, notify } from '../notify'
 import { bad, forbidden, notFound, nowIso } from '../util'
 import { escapeLike, idOf } from './helpers'
-import { canSuperviseSalesDesk, canUseSalesDesk, isSalesDeskAgent, MANAGER_EMAILS } from '../../shared/swk-staff-access'
+import { canSuperviseSalesDesk, canUseSalesDesk, isSalesDeskAgent } from '../../shared/swk-staff-access'
 import {
   DEFAULT_DEAL_STAGE,
   SALES_DESK_KINDS,
@@ -79,6 +79,17 @@ function validDate(v: string | null | undefined, label: string) {
   if (v && Number.isNaN(Date.parse(v))) throw bad(`${label} is not a valid date`)
 }
 
+/**
+ * Dates are compared as text against UTC ISO ranges (today's viewings, what is due), so every stored
+ * date must be a UTC ISO string. "2026-12-12T15:00+04:00" or a bare "2026-12-12 15:00" would otherwise
+ * sort wrongly and drop out of "today".
+ */
+function isoOrNull(v: string | null | undefined): string | null {
+  if (!v) return null
+  const t = Date.parse(v)
+  return Number.isNaN(t) ? null : new Date(t).toISOString()
+}
+
 function validate(kind: SalesDeskKind, b: EntryInput, creating: boolean) {
   const def = salesDeskKind(kind)!
   if (b.status !== undefined && !def.statuses.includes(b.status)) throw bad(`Status must be one of: ${def.statuses.join(', ')}`)
@@ -114,10 +125,9 @@ function getEntry(id: number) {
 function emitDesk(userId: number, payload: Record<string, unknown>) {
   const scope = liveScope()
   liveBus.emit(`inside:${scope}:${userId}`, { type: 'sales_desk', ...payload, at: nowIso() })
-  // Supervisors' boards refresh too.
-  for (const m of q.all<{ id: number; email: string }>(`SELECT id, email FROM users WHERE active = 1 AND deleted_at IS NULL AND party_id IS NULL`)) {
-    const e = String(m.email || '').toLowerCase()
-    if (m.id !== userId && (e === 'shabib@swk.properties' || e === 'admin@swk.properties' || MANAGER_EMAILS.has(e))) {
+  // Supervisors' boards refresh too (same rule as who may supervise, so the two never drift apart).
+  for (const m of q.all<{ id: number; email: string; party_id: number | null }>(`SELECT id, email, party_id FROM users WHERE active = 1 AND deleted_at IS NULL AND party_id IS NULL`)) {
+    if (m.id !== userId && canSuperviseSalesDesk(m)) {
       liveBus.emit(`inside:${scope}:${m.id}`, { type: 'sales_desk', ...payload, at: nowIso() })
     }
   }
@@ -188,13 +198,18 @@ export default async function (app: FastifyInstance) {
     }).parse(req.body ?? {})
     validate(b.kind, b, true)
     const owner = supervisor && b.for_user_id ? b.for_user_id : uid
-    if (owner !== uid && !q.val<number>(`SELECT 1 FROM users WHERE id = ? AND active = 1 AND deleted_at IS NULL AND party_id IS NULL`, owner)) {
-      throw bad('That agent was not found')
+    if (owner !== uid) {
+      const target = q.get<{ id: number; email: string; party_id: number | null }>(
+        `SELECT id, email, party_id FROM users WHERE id = ? AND active = 1 AND deleted_at IS NULL AND party_id IS NULL`,
+        owner,
+      )
+      // Entries can only be filed for someone who can open the Sales Desk, or they would vanish from view.
+      if (!target || !canUseSalesDesk(target)) throw bad('That agent was not found on the Sales Desk')
     }
     const def = salesDeskKind(b.kind)!
     const now = nowIso()
     const stage = b.kind === 'deal' ? b.stage || DEFAULT_DEAL_STAGE : b.stage || ''
-    q.run(
+    const id = q.insert(
       `INSERT INTO sales_desk_entries (kind, user_id, title, purpose, stage, status, contact_name, contact_phone, contact_email, community, project,
          unit_ref, property_type, bedrooms, size_sqft, price_aed, developer, noc_type, noc_ref, scheduled_at, context, outcome, next_step, next_step_at,
          created_at, updated_at)
@@ -202,10 +217,9 @@ export default async function (app: FastifyInstance) {
       b.kind, owner, autoTitle(b.kind, b), b.purpose || '', stage, b.status || def.defaultStatus,
       b.contact_name || '', b.contact_phone || '', b.contact_email || '', b.community || '', b.project || '',
       b.unit_ref || '', b.property_type || '', b.bedrooms || '', b.size_sqft ?? null, b.price_aed ?? null, b.developer || '',
-      b.noc_type || '', b.noc_ref || '', b.scheduled_at || null, b.context || '', b.outcome || '', b.next_step || '', b.next_step_at || null,
+      b.noc_type || '', b.noc_ref || '', isoOrNull(b.scheduled_at), b.context || '', b.outcome || '', b.next_step || '', isoOrNull(b.next_step_at),
       now, now,
     )
-    const id = q.val<number>(`SELECT id FROM sales_desk_entries WHERE user_id = ? AND created_at = ? ORDER BY id DESC LIMIT 1`, owner, now)!
     if (owner !== uid) notify(owner, `${def.label} added for you`, autoTitle(b.kind, b), '/sales-desk', 'info')
     emitDesk(owner, { action: 'created', kind: b.kind, id })
     return { ok: true, row: getEntry(id) }
@@ -223,7 +237,7 @@ export default async function (app: FastifyInstance) {
     for (const [k, v] of Object.entries(b)) {
       if (v === undefined) continue
       sets.push(`${k} = ?`)
-      args.push(v === '' && (k === 'scheduled_at' || k === 'next_step_at') ? null : v)
+      args.push(k === 'scheduled_at' || k === 'next_step_at' ? isoOrNull(v as string | null) : v)
     }
     if (!sets.length) return { ok: true, row }
     sets.push('updated_at = ?')

@@ -13,6 +13,9 @@ export default function SignIn() {
   const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // Shown once the server says this account has two-step verification turned on.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -20,9 +23,15 @@ export default function SignIn() {
     setBusy(true);
     setErr(null);
     try {
-      await signIn(email, password);
+      await signIn(email, password, needsCode ? code : undefined);
     } catch (e) {
-      setErr(errorText(e));
+      const msg = errorText(e);
+      // The server asks for the code only after the password is right; a wrong code comes back as its own error.
+      if (/two-step verification/i.test(msg)) {
+        setNeedsCode(true);
+        return;
+      }
+      setErr(msg);
     } finally {
       setBusy(false);
     }
@@ -41,8 +50,20 @@ export default function SignIn() {
         <View style={{ backgroundColor: t.bg, borderRadius: 24, padding: space.xl, gap: space.lg }}>
           <Field label="Work email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" placeholder="name@swk.properties" textContentType="username" />
           <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" textContentType="password" onSubmitEditing={submit} />
+          {needsCode ? (
+            <Field
+              label="6-digit code from your authenticator app"
+              value={code}
+              onChangeText={setCode}
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+              textContentType="oneTimeCode"
+              maxLength={7}
+              onSubmitEditing={submit}
+            />
+          ) : null}
           {err ? <Txt color={t.danger}>{err}</Txt> : null}
-          <Button label="Sign in" loading={busy} disabled={!email || !password} onPress={submit} />
+          <Button label="Sign in" loading={busy} disabled={!email || !password || (needsCode && code.replace(/\s/g, '').length < 6)} onPress={submit} />
           <Txt variant="small" style={{ textAlign: 'center' }}>
             Use the same email and password as SWK OS.
           </Txt>

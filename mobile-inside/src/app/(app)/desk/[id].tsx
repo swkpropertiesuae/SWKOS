@@ -15,15 +15,18 @@ const TEXT_KEYS = ['title', 'purpose', 'stage', 'status', 'contact_name', 'conta
 /** "2026-12-12 14:30" (Dubai) <-> ISO */
 function toLocal(iso: string | null): string {
   if (!iso) return '';
-  const d = new Date(new Date(iso).getTime() + 4 * 3600_000);
-  return d.toISOString().slice(0, 16).replace('T', ' ');
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return '';
+  return new Date(t + 4 * 3600_000).toISOString().slice(0, 16).replace('T', ' ');
 }
 function fromLocal(s: string): string | null | undefined {
   const v = s.trim();
   if (!v) return null;
   const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})$/.exec(v);
   if (!m) return undefined;
-  return new Date(`${m[1]}T${m[2]!.padStart(2, '0')}:${m[3]}:00+04:00`).toISOString();
+  const d = new Date(`${m[1]}T${m[2]!.padStart(2, '0')}:${m[3]}:00+04:00`);
+  // "2026-02-30 25:00" matches the pattern but is not a real time: treat it as a typo, do not crash.
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
 }
 
 export default function DeskEntryScreen() {

@@ -18,12 +18,18 @@ interface Meta {
 }
 type Form = Record<string, string>;
 const TEXT = ['title', 'purpose', 'stage', 'status', 'contact_name', 'contact_phone', 'contact_email', 'community', 'project', 'unit_ref', 'property_type', 'bedrooms', 'developer', 'noc_type', 'noc_ref', 'context', 'outcome', 'next_step'];
-const toLocal = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() + 4 * 3600_000).toISOString().slice(0, 16).replace('T', ' ') : '');
+const toLocal = (iso: string | null) => {
+  const t = iso ? new Date(iso).getTime() : NaN;
+  return Number.isNaN(t) ? '' : new Date(t + 4 * 3600_000).toISOString().slice(0, 16).replace('T', ' ');
+};
 function fromLocal(s: string): string | null | undefined {
   const v = s.trim();
   if (!v) return null;
   const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})$/.exec(v);
-  return m ? new Date(`${m[1]}T${m[2]!.padStart(2, '0')}:${m[3]}:00+04:00`).toISOString() : undefined;
+  if (!m) return undefined;
+  const d = new Date(`${m[1]}T${m[2]!.padStart(2, '0')}:${m[3]}:00+04:00`);
+  // "2026-02-30 25:00" matches the pattern but is not a real time: ask again instead of crashing.
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
 }
 
 function Pick({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (v: string) => void }) {
@@ -78,7 +84,11 @@ export default function DeskEntry() {
 
   const save = async () => {
     const body: Record<string, unknown> = {};
-    for (const k of TEXT) if (f[k] !== undefined && f[k] !== '') body[k] = f[k];
+    // Send cleared fields too, so wiping a note or a next step on an existing entry is saved.
+    for (const k of TEXT) if (f[k] !== undefined && (f[k] !== '' || !isNew)) body[k] = f[k];
+    // An empty status or deal stage is not a valid choice: leave those unchanged.
+    if (body.status === '') delete body.status;
+    if (body.stage === '' && kind === 'deal') delete body.stage;
     for (const k of ['price_aed', 'size_sqft']) {
       if (f[k] === undefined) continue;
       const n = Number(String(f[k]).replace(/[, ]/g, ''));
