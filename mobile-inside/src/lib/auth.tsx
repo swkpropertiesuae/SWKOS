@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 
 import { api, ApiError, setAuthToken, setMustChangePasswordHandler, setUnauthorizedHandler } from './api';
 import { startLive, stopLive } from './live';
+import { unregisterPush } from './push';
 import { secure } from './secure';
 import { clearApiCache } from './use-api';
 import type { Bootstrap } from './types';
@@ -21,7 +22,7 @@ interface AuthState {
   mustChangePassword: boolean;
   biometricLabel: string | null;
   biometricEnabled: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string, totp?: string) => Promise<void>;
   signOut: () => Promise<void>;
   unlock: () => Promise<void>;
   refreshBoot: () => Promise<void>;
@@ -117,8 +118,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [bioEnabled, status]);
 
   const signIn = useCallback(
-    async (email: string, password: string) => {
-      const res = await api<{ token?: string }>('/api/v1/auth/login', { body: { email: email.trim(), password } });
+    async (email: string, password: string, totp?: string) => {
+      const code = totp?.replace(/\s/g, '');
+      const res = await api<{ token?: string }>('/api/v1/auth/login', { body: { email: email.trim(), password, ...(code ? { totp: code } : {}) } });
       if (!res.token) throw new ApiError('This server does not support SWK Inside yet.', 500);
       setAuthToken(res.token);
       await secure.set(K_TOKEN, res.token);
@@ -130,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    await unregisterPush();
     try {
       await api('/api/v1/auth/logout', { method: 'POST', body: {} });
     } catch {

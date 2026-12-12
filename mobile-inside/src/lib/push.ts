@@ -5,6 +5,9 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
 import { api } from './api';
+import { secure } from './secure';
+
+const K_PUSH = 'swk.inside.pushToken';
 
 /** Android channels the SWK server targets (`channel` in dispatchPushToUser). */
 async function ensureChannels() {
@@ -31,8 +34,25 @@ export async function registerForPush(): Promise<void> {
     const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
     const token = (await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
     await api('/api/v1/notifications/device-token', { body: { token, platform: `inside-${Platform.OS}` } });
+    await secure.set(K_PUSH, token).catch(() => {});
   } catch {
     /* push is optional: the live stream still delivers while the app is open */
+  }
+}
+
+/**
+ * Stops this device receiving the signed-out user's pushes (chat messages, lead alerts).
+ * Must run while the session is still valid, i.e. before /logout.
+ */
+export async function unregisterPush(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    const token = await secure.get(K_PUSH).catch(() => null);
+    if (!token) return;
+    await api('/api/v1/notifications/device-token', { method: 'DELETE', body: { token } });
+    await secure.del(K_PUSH);
+  } catch {
+    /* best effort: signing out must never get stuck on this */
   }
 }
 

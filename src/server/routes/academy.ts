@@ -25,12 +25,15 @@ function staff(req: FastifyRequest): number {
   return req.user.id
 }
 
+/** Lesson ids in the current course content. Progress on lessons since removed is ignored. */
+const LIVE_LESSON_IDS = new Set(ACADEMY_COURSES.flatMap(c => c.lessons.map(l => l.id)))
+
 function progressFor(uid: number) {
   const rows = q.all<{ course_id: string; lesson_id: string; quiz_score: number | null; completed_at: string }>(
     `SELECT course_id, lesson_id, quiz_score, completed_at FROM academy_progress WHERE user_id = ?`,
     uid,
   )
-  return new Map(rows.map(r => [r.lesson_id, r]))
+  return new Map(rows.filter(r => LIVE_LESSON_IDS.has(r.lesson_id)).map(r => [r.lesson_id, r]))
 }
 
 const courseCard = (c: (typeof ACADEMY_COURSES)[number], done: Map<string, any>) => {
@@ -211,22 +214,35 @@ export default async function (app: FastifyInstance) {
     staff(req)
     if (!canSuperviseSalesDesk(req.user)) throw forbidden('Team progress is for the Owner, Admin and Operations Manager')
     const total = ACADEMY_COURSES.reduce((s, c) => s + c.lessons.length, 0)
-    const rows = q.all<{ id: number; name: string; done: number; avg_score: number | null; last_at: string | null }>(
-      `SELECT u.id, u.name, COUNT(p.id) AS done, AVG(p.quiz_score) AS avg_score, MAX(p.completed_at) AS last_at
-       FROM users u LEFT JOIN academy_progress p ON p.user_id = u.id
-       WHERE u.active = 1 AND u.deleted_at IS NULL AND u.party_id IS NULL
-       GROUP BY u.id, u.name ORDER BY COUNT(p.id) DESC, u.name ASC`,
+    const people = q.all<{ id: number; name: string }>(
+      `SELECT u.id, u.name FROM users u WHERE u.active = 1 AND u.deleted_at IS NULL AND u.party_id IS NULL`,
     )
-    return {
-      lessons_total: total,
-      rows: rows.map(r => ({
-        user_id: r.id,
-        name: r.name,
-        lessons_done: Number(r.done),
-        percent: Math.round((Number(r.done) / Math.max(1, total)) * 100),
-        average_score: r.avg_score == null ? null : Math.round(Number(r.avg_score)),
-        last_activity: r.last_at,
-      })),
+    const progress = q.all<{ user_id: number; lesson_id: string; quiz_score: number | null; completed_at: string }>(
+      `SELECT user_id, lesson_id, quiz_score, completed_at FROM academy_progress`,
+    )
+    // Count only lessons that still exist, so nobody shows more than 100%.
+    const byUser = new Map<number, { done: number; scores: number[]; last: string | null }>()
+    for (const p of progress) {
+      if (!LIVE_LESSON_IDS.has(p.lesson_id)) continue
+      const agg = byUser.get(p.user_id) ?? { done: 0, scores: [], last: null }
+      agg.done += 1
+      if (typeof p.quiz_score === 'number') agg.scores.push(p.quiz_score)
+      if (!agg.last || p.completed_at > agg.last) agg.last = p.completed_at
+      byUser.set(p.user_id, agg)
     }
+    const rows = people
+      .map(u => {
+        const a = byUser.get(u.id) ?? { done: 0, scores: [], last: null }
+        return {
+          user_id: u.id,
+          name: u.name,
+          lessons_done: a.done,
+          percent: Math.round((a.done / Math.max(1, total)) * 100),
+          average_score: a.scores.length ? Math.round(a.scores.reduce((x, y) => x + y, 0) / a.scores.length) : null,
+          last_activity: a.last,
+        }
+      })
+      .sort((x, y) => y.lessons_done - x.lessons_done || x.name.localeCompare(y.name))
+    return { lessons_total: total, rows }
   })
 }
