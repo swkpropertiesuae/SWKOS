@@ -5,7 +5,7 @@ import { bad, forbidden, notFound, nowIso } from '../util'
 import { liveBus, liveScope, notify } from '../notify'
 import { dispatchPushToUser } from '../integrations/push'
 import { normalizePhone } from '../integrations/whatsapp'
-import { canAccessCrmVault, isAdminSwkUser, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { canAccessCrmVault, isAdminSwkUser, isManagerSwkUser, isOwnerSwkUser } from '../../shared/swk-staff-access'
 import type { SessionUser } from '../engine'
 
 export const MASKED_PHONE = '•••••••••• (Vault Masked)'
@@ -40,7 +40,14 @@ export interface VaultPhoneMatch {
   id: number
   vault_ref: string
   assigned_user_id: number | null
+  /** 'unmasked' when Management shared the lead with its contact details visible to the assigned agent. */
+  share_mode?: 'masked' | 'unmasked'
 }
+
+export type VaultShareMode = 'masked' | 'unmasked'
+export const VAULT_SHARE_MODES: readonly VaultShareMode[] = ['masked', 'unmasked']
+
+const shareModeOf = (v: unknown): VaultShareMode => (v === 'unmasked' ? 'unmasked' : 'masked')
 
 export interface VaultLeadSecrets {
   id: number
@@ -98,7 +105,11 @@ export function canSeeUnmaskedVaultMatch(
 ): boolean {
   if (!user || user.party_id) return false
   if (!match) return true
-  if (match.kind === 'inside_vault_lead') return isLeadVaultCustodian(user)
+  if (match.kind === 'inside_vault_lead') {
+    if (isLeadVaultCustodian(user)) return true
+    // Unmasked assignment: only the agent the lead is shared with sees its contact details.
+    return match.share_mode === 'unmasked' && match.assigned_user_id != null && match.assigned_user_id === (user as any).id
+  }
   return canAccessCrmVault(user)
 }
 
@@ -234,12 +245,12 @@ export function parseVaultRefToken(raw: string | null | undefined): string | nul
 export function lookupVaultMatchByRef(refOrToken: string | null | undefined): VaultPhoneMatch | null {
   const ref = parseVaultRefToken(refOrToken)
   if (!ref) return null
-  const row = q.get<{ id: number; vault_ref: string; assigned_user_id: number | null }>(
-    `SELECT id, vault_ref, assigned_user_id FROM inside_vault_leads WHERE deleted_at IS NULL AND upper(vault_ref) = ? LIMIT 1`,
+  const row = q.get<{ id: number; vault_ref: string; assigned_user_id: number | null; share_mode: string | null }>(
+    `SELECT id, vault_ref, assigned_user_id, share_mode FROM inside_vault_leads WHERE deleted_at IS NULL AND upper(vault_ref) = ? LIMIT 1`,
     ref,
   )
   if (row) {
-    return { kind: 'inside_vault_lead', id: row.id, vault_ref: row.vault_ref, assigned_user_id: row.assigned_user_id }
+    return { kind: 'inside_vault_lead', id: row.id, vault_ref: row.vault_ref, assigned_user_id: row.assigned_user_id, share_mode: shareModeOf(row.share_mode) }
   }
   const crmRow = q.get<{ id: number; external_deal_id: string; assigned_user_id: number | null }>(
     `SELECT id, external_deal_id, assigned_user_id FROM crm_vault_properties WHERE upper(external_deal_id) = ? LIMIT 1`,
@@ -267,8 +278,8 @@ export function lookupVaultMatchByPhone(rawPhone: string | null | undefined): Va
 
   const h = vaultPhoneHash(s)
   if (h) {
-    const ivl = q.get<{ id: number; vault_ref: string; assigned_user_id: number | null }>(
-      `SELECT id, vault_ref, assigned_user_id
+    const ivl = q.get<{ id: number; vault_ref: string; assigned_user_id: number | null; share_mode: string | null }>(
+      `SELECT id, vault_ref, assigned_user_id, share_mode
        FROM inside_vault_leads
        WHERE deleted_at IS NULL AND (phone_hash = ? OR secondary_phone_hash = ?)
        ORDER BY id DESC LIMIT 1`,
@@ -281,6 +292,7 @@ export function lookupVaultMatchByPhone(rawPhone: string | null | undefined): Va
         id: ivl.id,
         vault_ref: ivl.vault_ref,
         assigned_user_id: ivl.assigned_user_id,
+        share_mode: shareModeOf(ivl.share_mode),
       }
     }
   }
@@ -586,6 +598,20 @@ export interface VaultLeadCreateInput {
   send_chat_dm?: boolean
 }
 
+/**
+ * Who may ASSIGN (share / recall) Vault leads to agents: the Owner, the Admin and the Operations
+ * Manager. The Manager assigns without ever seeing raw contact details: only the Owner and the
+ * Admin (custodians) create leads or read their secrets.
+ */
+export function canAssignVaultLeads(user: SessionUser | null | undefined): boolean {
+  if (!user || user.party_id) return false
+  return isLeadVaultCustodian(user) || isManagerSwkUser(user)
+}
+
+export function requireVaultAssigner(user: SessionUser | null | undefined) {
+  if (!canAssignVaultLeads(user)) throw forbidden('Only the Owner, Admin or Operations Manager can assign Vault leads')
+}
+
 export function requireLeadVaultCustodian(user: SessionUser | null | undefined) {
   if (!isLeadVaultCustodian(user)) {
     throw forbidden('Leads Vault administration is strictly restricted to the Company Owner and System Administrator.')
@@ -761,10 +787,11 @@ export function shareVaultLeadWithAgent(
   user: SessionUser,
   vaultLeadId: number,
   targetUserId: number,
-  opts: { sendChatDm?: boolean; note?: string } = {},
+  opts: { sendChatDm?: boolean; note?: string; shareMode?: VaultShareMode } = {},
   ctx?: any,
 ) {
-  requireLeadVaultCustodian(user)
+  requireVaultAssigner(user)
+  const shareMode = shareModeOf(opts.shareMode)
   const lead = q.get<any>(`SELECT * FROM inside_vault_leads WHERE id = ? AND deleted_at IS NULL`, vaultLeadId)
   if (!lead) throw notFound('Vault lead not found')
 
@@ -778,12 +805,13 @@ export function shareVaultLeadWithAgent(
   const nextStatus = lead.status === 'In Vault' ? 'Shared' : lead.status
   q.run(
     `UPDATE inside_vault_leads
-     SET assigned_user_id = ?, assigned_by_user_id = ?, assigned_at = ?, status = ?, updated_at = ?
+     SET assigned_user_id = ?, assigned_by_user_id = ?, assigned_at = ?, status = ?, share_mode = ?, updated_at = ?
      WHERE id = ?`,
     staff.id,
     user.id,
     now,
     nextStatus,
+    shareMode,
     now,
     vaultLeadId,
   )
@@ -794,14 +822,14 @@ export function shareVaultLeadWithAgent(
   const safeInterest = scrubLeadSecretsFromText(lead.property_interest || 'Property enquiry', secrets)
   const safeBudget = scrubLeadSecretsFromText(lead.budget_band || 'See brief', secrets)
 
-  logVaultLeadActivity(vaultLeadId, user, 'share', 'Shared', `Shared ${lead.vault_ref} with ${staff.name} (hardcoded masked)`)
+  logVaultLeadActivity(vaultLeadId, user, 'share', 'Shared', `Shared ${lead.vault_ref} with ${staff.name} (${shareMode === 'unmasked' ? 'contact details visible' : 'masked'})`)
   if (ctx) {
     audit(
       ctx,
       getDef('branches'),
       vaultLeadId,
       'vault_lead_share',
-      { vault_ref: lead.vault_ref, assigned_user_id: staff.id, staff_name: staff.name },
+      { vault_ref: lead.vault_ref, assigned_user_id: staff.id, staff_name: staff.name, share_mode: shareMode },
       `Shared ${lead.vault_ref} with ${staff.name}`,
     )
   }
@@ -809,7 +837,9 @@ export function shareVaultLeadWithAgent(
   notify(
     staff.id,
     `Protected Vault Lead Shared · ${lead.vault_ref}`,
-    `${lead.lead_category} · ${safeArea} · ${safeInterest}. Number & private details are strictly masked — open Leads Vault in SWK Inside to call or message.`,
+    shareMode === 'unmasked'
+      ? `${lead.lead_category} · ${safeArea} · ${safeInterest}. Open Leads in SWK Inside to call, message and add remarks.`
+      : `${lead.lead_category} · ${safeArea} · ${safeInterest}. Number & private details are strictly masked — open Leads in SWK Inside to call or message.`,
     '/inside?tab=vault',
     'info',
   )
@@ -822,7 +852,7 @@ export function shareVaultLeadWithAgent(
       `• Area: ${safeArea}`,
       `• Requirement: ${safeInterest}`,
       `• Budget: ${safeBudget}`,
-      `• Contact Details: ${MASKED_PHONE} (Hardcoded Masked)`,
+      shareMode === 'unmasked' ? '• Contact Details: visible in your Leads tab' : `• Contact Details: ${MASKED_PHONE} (Masked)`,
       safeNote ? `• Note: ${safeNote}` : '',
       `Open the *Vault* tab in SWK Inside to place a Masked Call, SMS, or WhatsApp message.`,
     ]
@@ -837,12 +867,13 @@ export function shareVaultLeadWithAgent(
     vault_ref: lead.vault_ref,
     assigned_user_id: staff.id,
     assigned_user_name: staff.name,
+    share_mode: shareMode,
     chat_thread_id: chatThreadId,
   }
 }
 
 export function recallVaultLead(user: SessionUser, vaultLeadId: number, reason?: string, ctx?: any) {
-  requireLeadVaultCustodian(user)
+  requireVaultAssigner(user)
   const lead = q.get<{ id: number; vault_ref: string; assigned_user_id: number | null }>(
     `SELECT id, vault_ref, assigned_user_id FROM inside_vault_leads WHERE id = ? AND deleted_at IS NULL`,
     vaultLeadId,
@@ -852,7 +883,7 @@ export function recallVaultLead(user: SessionUser, vaultLeadId: number, reason?:
   const now = nowIso()
   q.run(
     `UPDATE inside_vault_leads
-     SET assigned_user_id = NULL, assigned_at = NULL, status = 'In Vault', updated_at = ?
+     SET assigned_user_id = NULL, assigned_at = NULL, status = 'In Vault', share_mode = 'masked', updated_at = ?
      WHERE id = ?`,
     now,
     vaultLeadId,
@@ -906,6 +937,7 @@ function shapeCustodianLead(r: any) {
     assigned_by_name: r.assigned_by_name || '',
     assigned_at: r.assigned_at || null,
     agent_notes: r.agent_notes || '',
+    share_mode: shareModeOf(r.share_mode),
     last_contacted_at: r.last_contacted_at || null,
     created_at: r.created_at,
     updated_at: r.updated_at,
@@ -1102,7 +1134,7 @@ export function listSharedVaultLeadsForAgent(
             CASE WHEN l.email_enc <> '' THEN 1 ELSE 0 END AS has_email,
             l.community_area, l.property_interest, l.budget_band, l.source,
             l.agent_brief, l.status, l.assigned_at, l.agent_notes, l.last_contacted_at, l.updated_at,
-            ab.name AS shared_by_name
+            l.share_mode, ab.name AS shared_by_name
      FROM inside_vault_leads l
      LEFT JOIN users ab ON ab.id = l.assigned_by_user_id
      WHERE ${where.join(' AND ')}
@@ -1114,31 +1146,34 @@ export function listSharedVaultLeadsForAgent(
   return {
     rows: rows.map(r => {
       const secrets = getVaultLeadSecretsForServerMemory(r.id)
+      // Unmasked only when Management chose to share this lead with its contact details visible
+      // AND it is shared with this exact agent. Everything else keeps the fixed masked constants.
+      const open = shareModeOf(r.share_mode) === 'unmasked' && secrets != null && secrets.assigned_user_id === user.id
       return {
         id: r.id,
         vault_ref: r.vault_ref,
         lead_category: r.lead_category,
-        // HARDCODED MASKED FIELDS — never configurable, zero partial digits, zero PII
-        client_name: `Protected Lead (${r.vault_ref})`,
-        phone_display: r.has_phone ? MASKED_PHONE : 'No Phone on File',
-        secondary_phone_display: r.has_secondary_phone ? MASKED_PHONE : '',
-        email_display: r.has_email ? MASKED_EMAIL : '',
-        exact_unit_display: MASKED_DETAIL,
-        private_details_display: MASKED_DETAIL,
+        share_mode: open ? 'unmasked' : 'masked',
+        client_name: open && secrets!.client_name ? secrets!.client_name : `Protected Lead (${r.vault_ref})`,
+        phone_display: r.has_phone ? (open ? secrets!.phone : MASKED_PHONE) : 'No Phone on File',
+        secondary_phone_display: r.has_secondary_phone ? (open ? secrets!.secondary_phone : MASKED_PHONE) : '',
+        email_display: r.has_email ? (open ? secrets!.email : MASKED_EMAIL) : '',
+        exact_unit_display: open && secrets!.exact_unit ? secrets!.exact_unit : MASKED_DETAIL,
+        private_details_display: open && secrets!.private_details ? secrets!.private_details : MASKED_DETAIL,
         has_phone: Boolean(r.has_phone),
         has_secondary_phone: Boolean(r.has_secondary_phone),
         has_email: Boolean(r.has_email),
-        is_hardcoded_masked: true,
+        is_hardcoded_masked: !open,
         // Safe scrubbed requirement fields
-        community_area: scrubLeadSecretsFromText(r.community_area || '', secrets),
-        property_interest: scrubLeadSecretsFromText(r.property_interest || '', secrets),
-        budget_band: scrubLeadSecretsFromText(r.budget_band || '', secrets),
-        source: scrubLeadSecretsFromText(r.source || '', secrets),
-        agent_brief: scrubLeadSecretsFromText(r.agent_brief || '', secrets),
+        community_area: open ? r.community_area || '' : scrubLeadSecretsFromText(r.community_area || '', secrets),
+        property_interest: open ? r.property_interest || '' : scrubLeadSecretsFromText(r.property_interest || '', secrets),
+        budget_band: open ? r.budget_band || '' : scrubLeadSecretsFromText(r.budget_band || '', secrets),
+        source: open ? r.source || '' : scrubLeadSecretsFromText(r.source || '', secrets),
+        agent_brief: open ? r.agent_brief || '' : scrubLeadSecretsFromText(r.agent_brief || '', secrets),
         status: r.status || 'Shared',
         shared_by_name: r.shared_by_name || 'Management',
         assigned_at: r.assigned_at,
-        agent_notes: scrubLeadSecretsFromText(r.agent_notes || '', secrets),
+        agent_notes: open ? r.agent_notes || '' : scrubLeadSecretsFromText(r.agent_notes || '', secrets),
         last_contacted_at: r.last_contacted_at,
         updated_at: r.updated_at,
       }

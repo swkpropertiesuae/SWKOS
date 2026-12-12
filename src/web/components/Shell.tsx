@@ -31,6 +31,8 @@ import {
   Palette,
   Phone,
   PhoneCall,
+  GraduationCap,
+  ClipboardList,
   PhoneOff,
   Plus,
   QrCode,
@@ -57,7 +59,6 @@ import { AlarmCenter } from './AlarmCenter'
 import { ChatNotifier } from './ChatNotifier'
 import { SipSoftphoneDock } from './SipSoftphoneDock'
 import { BiometricLockOverlay } from './BiometricLockOverlay'
-import { ChatDock } from './ChatDock'
 import { LiveKitCallOverlay } from './LiveKitCallOverlay'
 import { StaffPhoto } from './ui/staff-photo'
 import { LogoAmbientBackground } from './os/LogoAmbientBackground'
@@ -74,7 +75,7 @@ import { clearMobileSession, lockScreenNow, openManageLockPin, registerNativePus
 import { sipClient, useSipClient } from '../lib/sipClient'
 import { Animated3dAppIcon } from './Animated3dAppIcon'
 import { QUICK_CREATE, findNav, isNavItemVisible, launcherApps, rememberVisit, type NavItem } from '../swk/nav'
-import { canAccessFieldLiveMap, canPrintReceptionQr, isAllowedPathForRestrictedStaff, isIndependentExecutiveUser, isRestrictedStaffUser, isOwnerSwkUser } from '@shared/swk-staff-access'
+import { canAccessFieldLiveMap, canPrintReceptionQr, isAllowedPathForRestrictedStaff, isIndependentExecutiveUser, isRestrictedStaffUser, isOwnerSwkUser, canUseSalesDesk } from '@shared/swk-staff-access'
 import { SwkEmblem, SwkLogo } from './SwkBrand'
 import { SWK_COMPANY_ADDRESS_LINE1, SWK_COMPANY_NAME, SWK_COMPANY_PRIMARY_WEBSITE, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '@shared/corporate-footer'
 import { useNavLayout } from '../lib/navLayout'
@@ -1239,7 +1240,9 @@ export function Shell() {
             label="Mobile quick navigation"
             tabs={[
               { key: 'home', label: 'Home', icon: <LayoutGrid size={20} />, to: startPage, active: !opsSheet && (loc.pathname === startPage || loc.pathname === '/home') },
-              { key: 'inside', label: 'Inside', icon: <MessagesSquare size={20} />, to: '/chat', active: !opsSheet && loc.pathname.startsWith('/chat'), badge: chatUnread, ariaLabel: `Inside messenger${chatUnread > 0 ? `, ${chatUnread} unread` : ''}` },
+              canUseSalesDesk(me)
+                ? { key: 'desk', label: 'Desk', icon: <ClipboardList size={20} />, to: '/sales-desk', active: !opsSheet && loc.pathname.startsWith('/sales-desk'), ariaLabel: 'Sales Desk' }
+                : { key: 'academy', label: 'Academy', icon: <GraduationCap size={20} />, to: '/academy', active: !opsSheet && loc.pathname.startsWith('/academy'), ariaLabel: 'SWK Real Estate Academy' },
               isIndependent
                 ? { key: 'crm', label: 'CRM', icon: <Users size={20} />, to: '/crm', active: !opsSheet && (loc.pathname.startsWith('/crm') || loc.pathname.startsWith('/pipeline')), ariaLabel: 'CRM & Deals' }
                 : { key: 'checkin', label: 'Check-in', icon: <QrCode size={20} />, to: '/reception-qr', active: !opsSheet && (loc.pathname.startsWith('/reception-qr') || loc.pathname.startsWith('/qr-checkin')), ariaLabel: 'Office QR Check-In' },
@@ -1325,9 +1328,9 @@ export function Shell() {
                     </Link>
                   </>
                 )}
-                <Link to="/phone" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                  <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><PhoneCall size={17} /></span>
-                  <span className="min-w-0"><b className="block text-xs truncate">SIP Softphone</b><small className="text-[11px] text-[var(--bw-muted)]">{sipSnap.configured ? `Ext ${sipSnap.extensionNo}` : 'Dialer & Vault call'}</small></span>
+                <Link to="/academy" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
+                  <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><GraduationCap size={17} /></span>
+                  <span className="min-w-0"><b className="block text-xs truncate">Academy</b><small className="text-[11px] text-[var(--bw-muted)]">Courses &amp; scripts</small></span>
                 </Link>
                 <Link to="/sidebar" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
                   <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><LayoutGrid size={17} /></span>
@@ -1386,17 +1389,13 @@ export function Shell() {
         )}
       </AnimatePresence>
 
-      {isStaff && !mustChangePw && (
+      {/* Chat and calling live in the SWK Inside app. The softphone stays only where SWK OS still dials (cold calling) or while a call is live. */}
+      {isStaff && !mustChangePw && (activeCall || loc.pathname.startsWith('/cold-calling')) && (
         <div className="swk-dock-rail no-print">
           <SipSoftphoneDock
             docked
             open={activeDock === 'sip'}
             onOpenChange={v => setActiveDock(prev => (v ? 'sip' : prev === 'sip' ? null : prev))}
-          />
-          <ChatDock
-            docked
-            forceClosed={activeDock === 'sip'}
-            onOpenChange={v => setActiveDock(prev => (v ? 'chat' : prev === 'chat' ? null : prev))}
           />
         </div>
       )}

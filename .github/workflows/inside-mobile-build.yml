@@ -3,18 +3,9 @@ name: SWK Inside Standalone Mobile Build (Android APK & AAB)
 permissions:
   contents: read
 
+# Legacy Capacitor wrapper. The native app in mobile-inside/ (inside-native-build.yml) now publishes
+# inside-latest, so this build only runs when started by hand.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/web/pages/inside/**'
-      - 'src/web/components/Animated3dAppIcon.tsx'
-      - 'public/brand/apps/**'
-      - 'public/inside-manifest.webmanifest'
-      - 'mobile/android/app/src/inside/**'
-      - 'mobile/android/app/build.gradle'
-      - 'mobile/scripts/sync-web.mjs'
-      - '.github/workflows/inside-mobile-build.yml'
   workflow_dispatch:
     inputs:
       api_base:

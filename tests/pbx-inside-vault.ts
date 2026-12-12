@@ -282,13 +282,13 @@ try {
 
   const testRes = await app.inject({ method: 'POST', url: '/api/pbx/admin/test', headers: { ...ownerH, 'content-type': 'application/json' }, payload: {} })
   assert.equal(testRes.statusCode, 200, testRes.body)
-  check('POST /api/pbx/admin/test succeeds with balance & PBX', (testRes.json() as any).ok === true && (testRes.json() as any).balance === 142.75)
+  check('POST /api/pbx/admin/test succeeds and never exposes the PBX balance', (testRes.json() as any).ok === true && !('balance' in (testRes.json() as any)) && !/balance|142\.75/i.test(JSON.stringify(testRes.json())))
   assertZeroSecrets('POST /api/pbx/admin/test white-label', testRes.body, ['zadarma'])
 
   const syncRes = await app.inject({ method: 'POST', url: '/api/pbx/admin/sync-pbx', headers: { ...ownerH, 'content-type': 'application/json' }, payload: {} })
   assert.equal(syncRes.statusCode, 200, syncRes.body)
   const syncBody = syncRes.json() as any
-  check('POST /api/pbx/admin/sync-pbx discovers PBX ID, extensions & DIDs', syncBody.pbx_id === '987654' && syncBody.pbx_numbers.length === 3 && syncBody.direct_numbers.length === 1)
+  check('POST /api/pbx/admin/sync-pbx discovers PBX ID, extensions & DIDs without the balance', !('balance' in syncBody) && syncBody.pbx_id === '987654' && syncBody.pbx_numbers.length === 3 && syncBody.direct_numbers.length === 1)
 
   const ownerId = q.val<number>(`SELECT id FROM users WHERE lower(email) = 'shabib@swk.properties'`)!
   const fareedId = q.val<number>(`SELECT id FROM users WHERE lower(email) = 'fareed@swk.rent'`)!

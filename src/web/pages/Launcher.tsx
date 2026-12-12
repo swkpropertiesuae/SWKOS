@@ -39,7 +39,6 @@ import {
 import { HomeBoard, HomeTeam } from '../components/HomeBoard'
 import { HomeExpenseSheet } from '../components/HomeExpenseSheet'
 import { HomeNotificationsCard } from '../components/HomeNotificationsCard'
-import { QuickInsideHomeWidget } from '../components/QuickInsideHomeWidget'
 import { MobileAppHomeCard } from '../components/MobileAppHomeCard'
 import { MyWarningsBanner } from './swk/MyWarningsPage'
 import { SovereignWelcomeBanner, type WelcomeMetricPill } from '../components/os/SovereignWelcomeBanner'
@@ -50,7 +49,7 @@ import { useToast } from '../lib/toast'
 import { preloadRoute } from '../lib/prefetch'
 import { useUiCustomization } from '../lib/uiCustomization'
 import { LAUNCHER_CATEGORIES, launcherApps, recentItems, type LauncherApp } from '../swk/nav'
-import { isRestrictedStaffUser, isOwnerSwkUser, isIndependentExecutiveUser } from '@shared/swk-staff-access'
+import { isRestrictedStaffUser, isOwnerSwkUser, isIndependentExecutiveUser, canUseSalesDesk } from '@shared/swk-staff-access'
 import { useNavLayout } from '@/lib/navLayout'
 import { TOGGLE_SWK_PAGE_EDIT } from '../components/PageSectionEditor'
 import { Modal } from '../ui/kit'
@@ -124,7 +123,7 @@ type DisplayApp = Omit<LauncherApp, 'tone'> & {
   customDef?: CustomModuleDef
 }
 
-function getStartHereButtons(role: RoleProfile, isOwner: boolean) {
+function getStartHereButtons(role: RoleProfile, isOwner: boolean, salesDesk = false) {
   if (isOwner || role === 'owner') {
     return [
       { step: '01', title: 'Owner Decisions', sub: 'Approvals, seals & withdrawals', to: '/decisions' },
@@ -155,6 +154,14 @@ function getStartHereButtons(role: RoleProfile, isOwner: boolean) {
       { step: '02', title: 'Attendance & QR Check-In', sub: 'Daily check-in & check-out log', to: '/e/attendance' },
       { step: '03', title: 'Visas & Emirates IDs', sub: 'Expiry alerts & renewals', to: '/e/immigration_cases' },
       { step: '04', title: 'Payroll (MOHRE WPS)', sub: 'Monthly salary slips & SIF', to: '/e/payslips' },
+    ]
+  }
+  if (role === 'restricted' && salesDesk) {
+    return [
+      { step: '01', title: 'Office check-in', sub: 'Scan the reception QR each morning', to: '/reception-qr' },
+      { step: '02', title: 'Sales Desk', sub: 'Deals, listings, viewings, NOCs and contacts', to: '/sales-desk' },
+      { step: '03', title: 'My assigned deals', sub: 'Call your clients privately', to: '/my-deals' },
+      { step: '04', title: 'Academy', sub: 'Short lessons and quizzes', to: '/academy' },
     ]
   }
   if (role === 'restricted') {
@@ -489,12 +496,15 @@ export function Launcher() {
     : isIndependent
       ? 'independent'
       : ((dashQ.data?.role_profile as RoleProfile) || 'agent')
-  const startButtons = getStartHereButtons(role, isOwner)
+  const salesDesk = canUseSalesDesk(me)
+  const startButtons = getStartHereButtons(role, isOwner, salesDesk)
 
   const heroMetrics: WelcomeMetricPill[] = restricted
     ? [
         { label: 'My Apps', value: apps.length, sub: 'Permitted workspaces', tone: 'gold', href: '/sidebar' },
-        { label: 'Unread Inside', value: unread, sub: 'Team messenger', tone: 'emerald', href: '/chat' },
+        salesDesk
+          ? { label: 'Sales Desk', value: 'Today', sub: 'Your day in one place', tone: 'emerald', href: '/sales-desk' }
+          : { label: 'Academy', value: 'Learn', sub: 'Courses & quizzes', tone: 'emerald', href: '/academy' },
         { label: 'My Deals', value: dashQ.data?.role_data?.agent_desk?.assigned_vault_deals ?? '—', sub: 'Assigned clients', tone: 'neutral', href: '/my-deals' },
         { label: 'Office Check-In', value: 'QR Live', sub: 'Al Saqr Tower SZR', tone: 'emerald', href: '/reception-qr' },
       ]
@@ -590,8 +600,10 @@ export function Launcher() {
             roleBadge={me?.role || 'SWK Team'}
             subtitle={
               isIndependent
-                ? 'Independent workspace for Cold Calling, Permanent Ref # Leads, 12-Stage Deals, Properties, Form F / DLD, Client Documents & Compliance.'
-                : 'One workspace for Cold Calling, Permanent Ref # Leads, 12-Stage Deals, Property Matching, Form F / DLD, Expenses & Team Attendance.'
+                ? 'Your leads, deals, properties and client documents in one place.'
+                : restricted
+                  ? 'Check in, work your day on the Sales Desk and learn in the Academy.'
+                  : 'Your leads, deals, team and money in one calm place.'
             }
             metrics={heroMetrics}
             guideId="home-welcome"
@@ -726,8 +738,17 @@ export function Launcher() {
             </section>
           )}
 
-          {/* HIGHLIGHTED QUICK SWK INSIDE LIVE CHAT & HD CALLS WIDGET (100% Betterway OS parity) */}
-          {!needle && <QuickInsideHomeWidget />}
+          {/* Chat, WhatsApp and calling live in the separate SWK Inside app. */}
+          {!needle && (
+            <section aria-label="SWK Inside app" className="card p-5 flex items-center gap-4 flex-wrap">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#0A192F] text-[#b8d8f4]"><MessagesSquare size={20} /></span>
+              <span className="min-w-0 flex-1">
+                <b className="block text-[15px] text-[var(--bw-ink)]">SWK Inside</b>
+                <span className="block text-[13px] text-[var(--bw-muted)] mt-0.5">Team chat, WhatsApp, Cloud PBX calls and your assigned leads now live in the SWK Inside app for Android and iPhone.</span>
+              </span>
+              <Link to="/get-inside" className="btn no-underline">Get the app</Link>
+            </section>
+          )}
 
           {/* ALL SECTIONS GROUPED INTO WORKFLOW-ORDERED LAUNCHER_CATEGORIES */}
           <div className="space-y-4">
@@ -988,7 +1009,7 @@ export function Launcher() {
               {!restricted && !isIndependent && can('finance', 'view') && (
                 <Link to="/expenses" className="btn outline sm no-underline"><Receipt size={13} /> Expenses</Link>
               )}
-              <Link to="/chat" className="btn outline sm no-underline"><MessagesSquare size={13} /> Inside {unread > 0 ? `(${unread})` : ''}</Link>
+              {salesDesk ? <Link to="/sales-desk" className="btn outline sm no-underline">Sales Desk</Link> : <Link to="/academy" className="btn outline sm no-underline">Academy</Link>}
               <button type="button" onClick={uiCustom.openDrawer} className="btn outline sm"><Palette size={13} /> Customise</button>
             </div>
           </div>

@@ -472,7 +472,8 @@ export default async function (app: FastifyInstance) {
     const { code } = z.object({ code: z.string().regex(/^\d{6}$/) }).parse(req.body)
     const raw = q.val<string>(`SELECT value FROM settings WHERE key = ?`, `totp-pending:${req.user!.id}`)
     if (!raw) throw bad('Start the setup first')
-    const pending = JSON.parse(raw)
+    let pending: any = null
+    try { pending = JSON.parse(raw) } catch { pending = null }
     if (!pending || typeof pending !== 'object' || pending.session !== req.sessionHash || !Number.isFinite(pending.expires) || pending.expires < Date.now()) throw bad('Authenticator setup expired or belongs to another session. Start setup again.')
     if (q.val('SELECT totp_secret FROM users WHERE id = ?', req.user!.id)) throw bad('Two-step verification is already enabled')
     const secret = decryptSecret(pending.secret)

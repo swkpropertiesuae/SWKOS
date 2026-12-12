@@ -26,6 +26,9 @@
           "audio",
           "voip",
           "remote-notification"
+        ],
+        "LSApplicationQueriesSchemes": [
+          "swkinside"
         ]
       }
     },

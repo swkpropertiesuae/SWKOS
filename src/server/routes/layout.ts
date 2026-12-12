@@ -235,7 +235,9 @@ export default async function layoutRoutes(app: FastifyInstance) {
     if (!cur) throw new HttpError(404, 'Row not found')
     if (Number(cur.created_by) !== Number(req.user!.id) && !canManageLists(req.user)) throw new HttpError(403, 'You can delete only the rows you added. Ask a Manager to delete this one.')
     q.run(`UPDATE custom_list_rows SET deleted_at = ? WHERE id = ?`, nowIso(), rowId)
-    auditList(req, list.id, 'delete-row', `${list.name} row ${rowId}`, JSON.parse(cur.data_json))
+    let before: unknown = null
+    try { before = JSON.parse(cur.data_json || 'null') } catch { before = cur.data_json }
+    auditList(req, list.id, 'delete-row', `${list.name} row ${rowId}`, before)
     return { ok: true }
   })
 }

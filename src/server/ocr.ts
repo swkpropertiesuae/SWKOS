@@ -168,7 +168,15 @@ async function mapByAi(text: string, def: EntityDef): Promise<Record<string, any
     { role: 'user', content: `Record type: ${def.plural}\nFields:\n${spec}\n\n<untrusted_document>\n${safeText}\n</untrusted_document>` },
   ], undefined, undefined, { maxTokens: 1800, temperature: 0 })
   const json = /\{[\s\S]*\}/.exec(r.content)?.[0]
-  const parsed = json ? JSON.parse(json) : { records: [] }
+  let parsed: { records?: unknown } = { records: [] }
+  if (json) {
+    try {
+      parsed = JSON.parse(json)
+    } catch {
+      // The AI sometimes returns almost-JSON; report it plainly instead of a server error.
+      throw new HttpError(422, 'Could not read the document fields. Try a clearer scan or fill the form by hand.')
+    }
+  }
   return (Array.isArray(parsed.records) ? parsed.records : []).slice(0, 50).map((x: Record<string, any>) => {
     const out: Record<string, any> = {}
     for (const f of fields) if (x[f.name] !== undefined && x[f.name] !== null && x[f.name] !== '') { const v = coerce(f, String(x[f.name])); if (v !== undefined) out[f.name] = v }

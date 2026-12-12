@@ -1,7 +1,7 @@
 import { Navigate,Route,Routes,useLocation,useParams,Link } from 'react-router-dom'
 import { Suspense,lazy,useCallback,useState,type ReactNode } from 'react'
 import { useMeta } from './lib/meta'
-import { canAccessSwkAdminLogic,canAccessMasterLog,canAccessShabibsCorner,canPrintReceptionQr,canAccessCrmVault,canAccessDocumentTemplates,canAccessFieldLiveMap,isRestrictedStaffUser,isAllowedPathForRestrictedStaff,isOwnerSwkUser } from '@shared/swk-staff-access'
+import { canAccessSwkAdminLogic,canAccessMasterLog,canAccessShabibsCorner,canPrintReceptionQr,canAccessCrmVault,canAccessDocumentTemplates,canAccessFieldLiveMap,isRestrictedStaffUser,isAllowedPathForRestrictedStaff,isOwnerSwkUser,canUseSalesDesk } from '@shared/swk-staff-access'
 import { Shell } from './components/Shell'
 import { BrandSplashScreen } from './components/BrandSplashScreen'
 import { Login } from './pages/Login'
@@ -108,6 +108,8 @@ const ExpensesPage = lazy(() => import('./pages/swk/ExpensesPage'))
 const CrmHubPage = lazy(() => import('./pages/swk/CrmHubPage'))
 const PublicAppDownloadPage = lazy(() => import('./pages/PublicAppDownloadPage'))
 const PublicInsideDownloadPage = lazy(() => import('./pages/PublicInsideDownloadPage'))
+const SalesDeskPage = lazy(() => import('./pages/swk/SalesDeskPage'))
+const AcademyPage = lazy(() => import('./pages/swk/AcademyPage'))
 
 function Guard({ module, children }: { module: string; children: ReactNode }) {
   const { can, me } = useMeta()
@@ -133,6 +135,12 @@ function QrGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
   if (!me) return <Loading />
   return canPrintReceptionQr(me) ? <>{children}</> : <Navigate to="/home" replace />
+}
+/** Sales Desk: the five sales agents plus Owner, Admin and the Operations Manager. */
+function SalesDeskGuard({ children }: { children: ReactNode }) {
+  const { me } = useMeta()
+  if (!me) return <Loading />
+  return canUseSalesDesk(me) ? <>{children}</> : <ErrorBox error={new Error('The Sales Desk is for the sales team and management.')} />
 }
 function CrmVaultGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
@@ -304,7 +312,9 @@ export default function App() {
                       <BracketLink to="/reception-qr?scan=1" variant="dark" size="sm">
                         <QrCode size={14} className="text-[#72bfe8] dark:text-[#0A192F]" /> Scan &amp; Check In Attendance
                       </BracketLink>
-                      <Link to="/inside" className="btn outline sm no-underline">SWK Inside App</Link>
+                      <Link to="/get-inside" className="btn outline sm no-underline">SWK Inside App</Link>
+                      {canUseSalesDesk(me) && <Link to="/sales-desk" className="btn outline sm no-underline">Sales Desk</Link>}
+                      <Link to="/academy" className="btn outline sm no-underline">Academy</Link>
                       <Link to="/market" className="btn outline sm no-underline">Market Pulse</Link>
                       <Link to="/home" className="btn outline sm no-underline">All Apps</Link>
                     </div>
@@ -357,6 +367,9 @@ export default function App() {
           <Route path="/withdrawals" element={<Guard module="admin"><WithdrawalsPage /></Guard>} />
           <Route path="/crm-vault" element={<CrmVaultGuard><CrmVaultPage /></CrmVaultGuard>} />
           <Route path="/my-deals" element={<StaffGuard><MyAssignedDealsPage /></StaffGuard>} />
+          <Route path="/sales-desk" element={<SalesDeskGuard><SalesDeskPage /></SalesDeskGuard>} />
+          <Route path="/academy" element={<StaffGuard><AcademyPage /></StaffGuard>} />
+          <Route path="/academy/*" element={<StaffGuard><AcademyPage /></StaffGuard>} />
           <Route path="/utilities" element={<StaffGuard><UtilitiesHubPage /></StaffGuard>} />
           <Route path="/utilities/word" element={<StaffGuard><WordStudioPage /></StaffGuard>} />
           <Route path="/utilities/translator" element={<StaffGuard><TranslatorPage /></StaffGuard>} />
