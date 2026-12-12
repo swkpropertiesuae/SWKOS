@@ -201,8 +201,8 @@ export function ChatPage({
         <header className="flex items-center gap-2 px-5 pb-3 pt-5">
           <div className="min-w-0 flex-1"><div className="web-eyebrow">SWK internal</div><h1 className="m-0 text-[24px] font-medium tracking-[-0.035em]">{standalone ? 'Team Chat' : 'Inside'}</h1></div>
           {!standalone && (
-            <Link to="/inside" target="_blank" className="inline-flex h-8 items-center gap-1 rounded-full bg-[#0A192F] px-2.5 text-[11.5px] font-semibold text-[#C8A870] no-underline hover:bg-[#12284a]" title="Open Standalone Inside App with Cloud PBX & Leads Vault">
-              <ExternalLink size={12} /> Standalone
+            <Link to="/get-inside" className="inline-flex h-8 items-center gap-1 rounded-full bg-[#0A192F] px-2.5 text-[11.5px] font-semibold text-[#C8A870] no-underline hover:bg-[#12284a]" title="Get the SWK Inside app for Android and iPhone">
+              <ExternalLink size={12} /> Get the app
             </Link>
           )}
           <button type="button" className="swk-tbtn" title="New chat" aria-label="New chat" onClick={() => setNewChat('dm')}><MessageSquarePlus size={17} /></button>

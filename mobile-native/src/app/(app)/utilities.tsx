@@ -1,18 +1,36 @@
 import { router, type Href } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 
 import type { IconName } from '@/components/icon';
 import { Card, Divider, IconBubble, ListRow, SectionHeader, Txt } from '@/components/ui';
 import { isSupervisor, useAuth } from '@/lib/auth';
 import { CALCULATORS } from '@/lib/calculators';
+import { useApi } from '@/lib/use-api';
+import { getActiveApiBaseUrl } from '@/lib/config';
 import { Brand, space, useTheme } from '@/lib/theme';
 
 type Item = { icon: IconName; title: string; subtitle: string; href: Href; color?: string };
+
+/** Opens the SWK Inside app if it is installed, otherwise its download page. */
+async function openInside() {
+  const deep = 'swkinside://';
+  try {
+    if (await Linking.canOpenURL(deep)) return void (await Linking.openURL(deep));
+  } catch {
+    /* fall through to the download page */
+  }
+  await Linking.openURL(`${getActiveApiBaseUrl()}/get-inside`);
+}
 
 export default function Utilities() {
   const t = useTheme();
   const { user } = useAuth();
 
+  const desk = useApi<{ supervisor: boolean }>('/api/sales-desk/meta');
+  const sales: Item[] = [
+    ...(desk.data ? [{ icon: 'pipeline' as IconName, title: 'Sales Desk', subtitle: 'Deal board, inventory, viewings, NOCs & new contacts', href: '/sales-desk' as Href, color: t.success }] : []),
+    { icon: 'doc', title: 'SWK Real Estate Academy', subtitle: 'Courses, scripts, compliance & encyclopedia', href: '/academy' as Href, color: Brand.gold },
+  ];
   const field: Item[] = [
     { icon: 'qr', title: 'Office check-in', subtitle: 'Geofenced reception QR', href: '/check-in' },
     { icon: 'pin', title: 'Field duty & SOS', subtitle: 'Property viewings, developer & DLD trustee visits', href: '/field-duty', color: t.info },
@@ -41,6 +59,19 @@ export default function Utilities() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, paddingBottom: 80 }}>
       <Txt tone="muted">Every SWK tool, on your phone.</Txt>
+      <Card onPress={() => void openInside()} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.lg }}>
+        <IconBubble name="chat" color={t.success} />
+        <View style={{ flex: 1 }}>
+          <Txt variant="bodyStrong">SWK Inside</Txt>
+          <Txt variant="caption" tone="muted">
+            Team chat, WhatsApp, calls and your leads now live in the SWK Inside app
+          </Txt>
+        </View>
+      </Card>
+
+      <SectionHeader title="Sales & learning" />
+      {list(sales)}
+
       <SectionHeader title="Field day" />
       {list(field)}
 

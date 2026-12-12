@@ -149,7 +149,8 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     const base = candidates[i]!;
     try {
       const attempt = await fetchWithTimeout(
-        `${base}/api/v1${path}`,
+        // Full '/api/...' paths reach shared SWK OS routes (Sales Desk, Academy); short paths go to the mobile v1 API.
+        `${base}${path.startsWith('/api/') ? path : `/api/v1${path}`}`,
         reqInit,
         init.signal,
         i === 0 ? REQUEST_TIMEOUT_MS : 10_000,

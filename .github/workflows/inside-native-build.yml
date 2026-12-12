@@ -154,3 +154,35 @@ jobs:
           name: SWK-Inside-iOS
           path: out/*
           retention-days: 30
+
+  publish:
+    name: Publish inside-latest for /get-inside
+    needs: [build-android, build-ios]
+    if: always() && needs.build-android.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SWK-Inside-Android
+          path: dist
+      - uses: actions/download-artifact@v4
+        if: needs.build-ios.result == 'success'
+        with:
+          name: SWK-Inside-iOS
+          path: dist
+      - name: Replace the inside-latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eo pipefail
+          ASSETS=()
+          for f in dist/*.apk dist/*.aab dist/*.ipa; do [ -f "$f" ] && ASSETS+=("$f"); done
+          if [ ${#ASSETS[@]} -eq 0 ]; then echo "::warning::No build files found"; exit 0; fi
+          gh release delete inside-latest --cleanup-tag --yes 2>/dev/null || true
+          gh release create inside-latest "${ASSETS[@]}" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "SWK Inside (native app, latest main build)" \
+            --notes "Native SWK Inside for Android and iOS from $GITHUB_SHA. Served to staff at /get-inside."

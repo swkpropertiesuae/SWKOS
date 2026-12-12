@@ -17,7 +17,8 @@ export default function TabsLayout() {
   const supervisor = isSupervisor(user);
   const hasPipeline = capabilities?.pipelineScope !== 'NONE' && !isNavHidden(['/pipeline', 'app:pipeline', '/os/pipeline']);
   const showTeam = supervisor && !isNavHidden(['/e/employees', 'app:employees', '/os/employees']);
-  const showInbox = !isNavHidden(['/chat', 'app:inside', '/os/inside']);
+  // Messaging and calling moved to the separate SWK Inside app; the OS app links to it from Utilities.
+  const showInbox = false && !isNavHidden(['/chat', 'app:inside', '/os/inside']);
   const { data } = useApi<DashboardOverview>('/dashboard/overview', { pollMs: 60_000 });
   const pending = data?.kpis.pendingApprovalsCount ?? 0;
   const chatSummary = useApi<{ totalUnread?: number }>('/chat?summary=1', { pollMs: 5_000 });

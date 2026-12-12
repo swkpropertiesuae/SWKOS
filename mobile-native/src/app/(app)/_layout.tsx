@@ -34,6 +34,11 @@ export default function AppLayout() {
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       <Stack.Screen name="all-tasks" options={{ title: 'Team tasks' }} />
       <Stack.Screen name="utilities" options={{ title: 'Utilities' }} />
+      <Stack.Screen name="sales-desk" options={{ title: 'Sales Desk' }} />
+      <Stack.Screen name="desk/[id]" options={{ title: '' }} />
+      <Stack.Screen name="academy/index" options={{ title: 'Academy' }} />
+      <Stack.Screen name="academy/course/[id]" options={{ title: '' }} />
+      <Stack.Screen name="academy/lesson/[id]" options={{ title: '' }} />
       <Stack.Screen name="tool/[id]" options={{ title: '' }} />
       <Stack.Screen name="qr" options={{ title: 'QR generator' }} />
       <Stack.Screen name="search" options={{ title: 'Search' }} />

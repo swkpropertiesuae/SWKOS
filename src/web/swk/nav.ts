@@ -93,6 +93,9 @@ import {
   Table2,
   Link2,
   LayoutList,
+  GraduationCap,
+  Smartphone,
+  ClipboardList,
 } from 'lucide-react'
 import {
   canAccessCrmVault,
@@ -102,6 +105,7 @@ import {
   canAccessShabibsCorner,
   canAccessSwkAdminLogic,
   canPrintReceptionQr,
+  canUseSalesDesk,
   isAllowedPathForRestrictedStaff,
   isIndependentExecutiveUser,
   isRestrictedStaffUser,
@@ -115,17 +119,24 @@ export type NavSection = { key: string; label: string; items: NavItem[] }
  * Owner (Unified Shelter), Internal Dashboard, Team Today, CRM, Deals Board, Sales & Leasing,
  * Mortgage & Bank Desk, ERP (Accounts, Company Records, Documents, Compliance),
  * HRM (Team & Payroll, Field Visits), Social Media & Website, Utility Tools, AI Assistant, Settings
- * + SWK Core Suite (Inside, Work, Phone).
+ * + SWK Core Suite (Inside app, Sales Desk, Work). Chat, WhatsApp and calling live in the separate SWK Inside mobile app.
  */
-export const SWK_CORE_SUITE_KEYS = new Set(['messages', 'work', 'phone'])
+export const SWK_CORE_SUITE_KEYS = new Set(['messages', 'sales_desk', 'work'])
 
 export const SWK_NAV: NavSection[] = [
   {
     key: 'messages',
     label: 'SWK Inside',
     items: [
-      { label: 'SWK Inside App (Standalone)', to: '/inside', icon: Radio, isNew: true, desc: 'Standalone Internal Messenger, Leads Vault, Cloud PBX extensions, SMS, WhatsApp Business & Email' },
-      { label: 'SWK Inside Messenger', to: '/chat', icon: MessagesSquare, isNew: true, desc: 'Team chats, attendance check-in group & broadcasts' },
+      { label: 'Get the SWK Inside app', to: '/get-inside', icon: Smartphone, isNew: true, desc: 'Team chat, WhatsApp, Cloud PBX calling and your assigned leads, on Android and iPhone' },
+    ],
+  },
+  {
+    key: 'sales_desk',
+    label: 'Sales Desk',
+    items: [
+      { label: 'Sales Desk', to: '/sales-desk', icon: ClipboardList, isNew: true, desc: 'Your day: deal board, inventory, viewings, NOCs and new contacts' },
+      { label: 'SWK Real Estate Academy', to: '/academy', icon: GraduationCap, isNew: true, desc: 'Courses, scripts, compliance, language, slides, handbook and encyclopedia' },
     ],
   },
   {
@@ -137,13 +148,6 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Projects', to: '/e/projects', icon: FolderKanban, module: 'projects', desc: 'Projects with owners, budgets & dates' },
       { label: 'Automations', to: '/automations', icon: Zap, module: 'admin', isNew: true, desc: 'No-code workflow rules' },
       { label: 'Automation Runs', to: '/e/workflow_runs', icon: Workflow, module: 'admin', desc: 'Execution history' },
-    ],
-  },
-  {
-    key: 'phone',
-    label: 'SWK Phone',
-    items: [
-      { label: 'SWK Phone & Dialer', to: '/phone', icon: PhoneCall, isNew: true, desc: 'WebRTC SIP extension, directory & Masked Vault calling' },
     ],
   },
   {
@@ -455,14 +459,14 @@ export const LAUNCHER_CATEGORIES: LauncherCategory[] = [
     title: '1. Pinned Real Estate Workflow (Start Here Daily)',
     shortLabel: 'Real Estate Flow',
     subtitle: 'Step-by-step brokerage chain: Cold Calling & Follow-Ups → Permanent Ref # CRM → 12-Step Deals Board → Sales & Leasing → Mortgage Desk',
-    keys: ['cold_calling', 'clients', 'pipeline', 'sales', 'mortgage_desk'],
+    keys: ['sales_desk', 'cold_calling', 'clients', 'pipeline', 'sales', 'mortgage_desk'],
   },
   {
     id: 'executive',
     title: '2. Executive Dashboard, Owner Suite & Internal Comms',
     shortLabel: 'Dashboards & Chat',
-    subtitle: 'Live Green/Red lead monitor, Owner Shabib Siraj command suite, Team Today, SWK Inside, Work & Phone',
-    keys: ['dashboard', 'shabib_corner', 'command', 'messages', 'work', 'phone'],
+    subtitle: 'Live Green/Red lead monitor, Owner Shabib Siraj command suite, Team Today, SWK Inside app & Work',
+    keys: ['dashboard', 'shabib_corner', 'command', 'messages', 'work'],
   },
   {
     id: 'finance_docs',
@@ -529,9 +533,9 @@ export function findNav(pathname: string, search = '') {
 
 export type AppTone = 'navy' | 'champ' | 'oasis' | 'ocean' | 'dune' | 'plum'
 export const APP_META: Record<string, { blurb: string; icon: LucideIcon; tone: AppTone }> = {
-  messages: { blurb: 'Team chats, check-in updates and announcements', icon: MessageCircleMore, tone: 'oasis' },
+  messages: { blurb: 'Chat, WhatsApp and calls now live in the SWK Inside mobile app', icon: Smartphone, tone: 'oasis' },
+  sales_desk: { blurb: 'Your day: deal board, inventory, viewings, NOCs, contacts and the Academy', icon: ClipboardList, tone: 'champ' },
   work: { blurb: 'My tasks today, team tasks, projects and automatic rules', icon: SquareCheckBig, tone: 'champ' },
-  phone: { blurb: 'Office phone extension and private-number calling', icon: PhoneCall, tone: 'dune' },
   shabib_corner: { blurb: 'Owner Home, decisions, private deals and combined accounts', icon: Crown, tone: 'champ' },
   command: { blurb: 'Who is in, deals by stage, tasks, alerts and field visits', icon: Radio, tone: 'navy' },
   dashboard: { blurb: 'Live Green/Red lead monitor, day-by-day ledger, Market Pulse & reports', icon: Gauge, tone: 'ocean' },
@@ -557,22 +561,31 @@ export type LauncherApp = { key: string; label: string; blurb: string; icon: Luc
 
 export const RESTRICTED_STAFF_LAUNCHER_APPS: LauncherApp[] = [
   {
-    key: 'messages',
-    label: 'SWK Inside',
-    blurb: 'Team chats, live check-in updates & broadcasts',
-    icon: MessageCircleMore,
-    tone: 'oasis',
-    landing: '/chat',
-    items: [{ label: 'SWK Inside Messenger', to: '/chat', icon: MessagesSquare, desc: 'Team chats, groups & announcements' }],
+    key: 'sales_desk',
+    label: 'Sales Desk',
+    blurb: 'Deal board, inventory, viewings, NOCs and new contacts for the day',
+    icon: ClipboardList,
+    tone: 'champ',
+    landing: '/sales-desk',
+    items: [{ label: 'Sales Desk', to: '/sales-desk', icon: ClipboardList, desc: 'Your day in one place' }],
   },
   {
-    key: 'phone',
-    label: 'SWK Phone',
-    blurb: 'Office phone extension and private-number calling',
-    icon: PhoneCall,
-    tone: 'dune',
-    landing: '/phone',
-    items: [{ label: 'SWK Phone & Dialer', to: '/phone', icon: PhoneCall, desc: 'SIP extension & Masked Vault calling' }],
+    key: 'academy',
+    label: 'Academy',
+    blurb: 'Real estate courses, scripts, compliance and the encyclopedia',
+    icon: GraduationCap,
+    tone: 'plum',
+    landing: '/academy',
+    items: [{ label: 'SWK Real Estate Academy', to: '/academy', icon: GraduationCap, desc: 'Learn, take quizzes, download slides' }],
+  },
+  {
+    key: 'messages',
+    label: 'SWK Inside app',
+    blurb: 'Team chat, WhatsApp, calls and your leads on your phone',
+    icon: Smartphone,
+    tone: 'oasis',
+    landing: '/get-inside',
+    items: [{ label: 'Get the SWK Inside app', to: '/get-inside', icon: Smartphone, desc: 'Android and iPhone' }],
   },
   {
     key: 'attendance',
@@ -691,6 +704,8 @@ export function isNavItemVisible(
   const clean = item.to.split('?')[0] || ''
   if (clean === '/shabibs-corner' || clean === '/owner' || clean === '/decisions' || item.to.includes('from=owner')) return canAccessShabibsCorner(user)
   if (clean === '/master-log') return canAccessMasterLog(user)
+  if (clean === '/sales-desk') return canUseSalesDesk(user)
+  if (clean === '/get-inside' || clean === '/academy') return true
   if (clean === '/command-center') return canAccessSwkAdminLogic(user) || canPrintReceptionQr(user)
   if (clean === '/crm-vault' && !canAccessCrmVault(user)) return false
   if (clean === '/field-live' && !canAccessFieldLiveMap(user)) return false
@@ -708,7 +723,12 @@ export function launcherApps(can: (module: string, action?: 'view') => boolean, 
   if (user && isRestrictedStaffUser(user)) {
     const apps = RESTRICTED_STAFF_LAUNCHER_APPS
       .map(app => {
-        const items = app.items.filter(i => (!i.module || can(i.module, 'view')) && isAllowedPathForRestrictedStaff(i.to.split('?')[0] || ''))
+        const items = app.items.filter(i => {
+          const clean = i.to.split('?')[0] || ''
+          if (clean === '/sales-desk') return canUseSalesDesk(user)
+          if (clean === '/get-inside') return true
+          return (!i.module || can(i.module, 'view')) && isAllowedPathForRestrictedStaff(clean)
+        })
         return items.length ? { ...app, items, landing: items[0]!.to } : null
       })
       .filter((app): app is LauncherApp => Boolean(app))
