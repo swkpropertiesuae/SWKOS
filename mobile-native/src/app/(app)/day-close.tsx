@@ -34,8 +34,14 @@ export default function DayClose() {
           planTomorrow: plan.trim(),
         },
       });
-      if (checkout) await api('/attendance/checkin', { body: { action: 'checkout' } });
-      success();
+      if (checkout) {
+        const res = await api<{ dubaiTimeStr?: string }>('/attendance/checkin', { body: { action: 'checkout' } });
+        success();
+        Alert.alert('Checked out', res?.dubaiTimeStr ? `You checked out at ${res.dubaiTimeStr}. See you tomorrow.` : 'You are checked out for today.');
+      } else {
+        success();
+        Alert.alert('Daily close saved', 'You are still checked in. Use "Submit & check out" when you leave.');
+      }
       router.back();
     } catch (err) {
       warn();

@@ -224,6 +224,26 @@ function deleteJsonStore(key: string) {
   q.run(`DELETE FROM settings WHERE key = ?`, key)
 }
 
+/**
+ * The employee record behind a staff login: linked by user id, else matched on the work e-mail.
+ * An e-mail match with no user link is linked now, so check-in, check-out and the home screen
+ * all read the same attendance row.
+ */
+function employeeIdForUser(u: { id: number; email?: string | null }): number | null {
+  const byUser = q.val<number>(`SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`, u.id)
+  if (byUser) return Number(byUser)
+  const email = String(u.email || '').trim()
+  if (!email) return null
+  const byEmail = q.get<{ id: number; user_id: number | null }>(
+    `SELECT id, user_id FROM employees WHERE lower(email) = lower(?) AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`,
+    email,
+  )
+  // Never borrow a record that already belongs to another login.
+  if (!byEmail || (byEmail.user_id && Number(byEmail.user_id) !== Number(u.id))) return null
+  if (!byEmail.user_id) q.run(`UPDATE employees SET user_id = ?, updated_at = ? WHERE id = ?`, u.id, nowIso(), byEmail.id)
+  return Number(byEmail.id)
+}
+
 function ensureStaff(req: any) {
   const u = req.user
   if (!u) throw new HttpError(401, 'Please sign in')
@@ -412,18 +432,26 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const mappedTasks = allTasks.map(mapTask)
     const myTasks = mappedTasks.filter(t => t.assigned_to === String(u.id))
 
-    const checkedInEmpIds = new Set<number>(
-      q.all<{ employee_id: number }>(`SELECT DISTINCT employee_id FROM attendance WHERE att_date = ? AND check_in IS NOT NULL AND deleted_at IS NULL`, today).map(r => Number(r.employee_id)),
+    const attToday = q.all<{ employee_id: number; check_out: string | null }>(
+      `SELECT employee_id, check_out FROM attendance WHERE att_date = ? AND check_in IS NOT NULL AND deleted_at IS NULL`,
+      today,
     )
+    const checkedInEmpIds = new Set<number>(attToday.map(r => Number(r.employee_id)))
+    const checkedOutEmpIds = new Set<number>(attToday.filter(r => r.check_out).map(r => Number(r.employee_id)))
     const empByUserId = new Map<number, any>()
-    for (const e of q.all<any>(`SELECT id, user_id, designation FROM employees WHERE deleted_at IS NULL`)) {
-      if (e.user_id) empByUserId.set(Number(e.user_id), e)
+    const empByEmail = new Map<string, any>()
+    for (const e of q.all<any>(`SELECT id, user_id, email, designation FROM employees WHERE deleted_at IS NULL ORDER BY id ASC`)) {
+      if (e.user_id && !empByUserId.has(Number(e.user_id))) empByUserId.set(Number(e.user_id), e)
+      const em = String(e.email || '').trim().toLowerCase()
+      if (em && !empByEmail.has(em)) empByEmail.set(em, e)
     }
 
     const teamTaskSummary = staffUsers.map(su => {
       const uid = String(su.id)
       const uTasks = mappedTasks.filter(t => t.assigned_to === uid)
-      const emp = empByUserId.get(Number(su.id))
+      // Same lookup as check-in: by user, else by work e-mail.
+      const byEmail = empByEmail.get(String(su.email || '').trim().toLowerCase())
+      const emp = empByUserId.get(Number(su.id)) ?? (byEmail && !byEmail.user_id ? byEmail : undefined)
       const independentMember = isIndependentExecutiveUser(su)
       return {
         userId: uid,
@@ -435,6 +463,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         criticalCount: uTasks.filter(t => t.status !== 'Done' && (t.priority === 'Critical' || t.due_date < today)).length,
         doneCount: uTasks.filter(t => t.status === 'Done').length,
         checkedInToday: independentMember ? false : (emp ? checkedInEmpIds.has(Number(emp.id)) : false),
+        checkedOutToday: independentMember ? false : (emp ? checkedOutEmpIds.has(Number(emp.id)) : false),
         isIndependent: independentMember,
       }
     })
@@ -1952,7 +1981,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   app.get('/api/v1/attendance/checkin', async (req) => {
     const u = ensureStaff(req)
     const today = dubaiToday()
-    const empId = q.val<number>(`SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL LIMIT 1`, u.id)
+    const empId = employeeIdForUser(u)
     const row = empId ? q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, today) : null
     const events: any[] = []
     if (row?.check_in) events.push({ event_kind: 'CHECK_IN', dubai_time_str: attendanceClock(String(row.check_in)), created_at: row.created_at || nowIso() })
@@ -1988,7 +2017,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       casesProgressed: z.coerce.number().int().min(0).optional(),
       note: z.string().max(1000).optional(),
     }).parse(req.body || {})
-    const isCheckout = b.eventKind === 'CHECK_OUT' || b.action === 'checkout' || b.action === 'daily_close'
+    // "Submit only" sends daily_close and must NOT check the person out; only an explicit check-out does.
+    const isCheckout = b.eventKind === 'CHECK_OUT' || b.action === 'checkout'
+    const isDailyClose = b.action === 'daily_close' && !isCheckout
     const eodParts = [
       b.dailyReport,
       b.callsMade !== undefined || b.enquiriesLogged !== undefined || b.casesProgressed !== undefined
@@ -2005,7 +2036,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const nowWall = nowLocal()
     const netInfo = officeNetworkStatus(req, b.localIp)
 
-    if (!isCheckout) {
+    if (!isCheckout && !isDailyClose) {
       if (b.qrToken !== undefined && String(b.qrToken).trim() !== '') {
         const extracted = qrCodeFrom(b.qrToken)
         if (!extracted) {
@@ -2026,7 +2057,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       }
     }
 
-    let empId = q.val<number>(`SELECT id FROM employees WHERE (user_id = ? OR lower(email) = lower(?)) AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`, u.id, u.email)
+    let empId = employeeIdForUser(u)
     if (!empId) {
       empId = q.insert(
         `INSERT INTO employees (emp_no, name, user_id, email, designation, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)`,
@@ -2043,12 +2074,18 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     // Same rule as the reception QR / web check-in: late after 10:05 (minutes counted from the 10:00 start), never on Sunday.
     const lateMinutes = computeDubaiShiftInfo(new Date()).lateMinutes
     const existing = q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, today)
-    if (isCheckout) {
+    if (isDailyClose) {
+      if (!existing) throw new HttpError(400, 'Check in first, then submit your daily close.')
+      q.run(`UPDATE attendance SET note = COALESCE(note, '') || ?, daily_report_verified = 1, updated_at = ? WHERE id = ?`, compiledEod ? `\nEOD: ${compiledEod}` : '', now, existing.id)
+    } else if (isCheckout) {
       if (existing) {
         q.run(`UPDATE attendance SET check_out = ?, note = COALESCE(note, '') || ?, daily_report_verified = 1, updated_at = ? WHERE id = ?`, nowWall, compiledEod ? `\nEOD: ${compiledEod}` : '', now, existing.id)
       } else {
         q.insert(`INSERT INTO attendance (employee_id, att_date, check_in, check_out, status, checkin_mode, note, daily_report_verified, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)`, empId, today, nowWall, nowWall, lateMinutes > 0 ? 'Late' : 'Present', 'Office Wi-Fi', compiledEod || '', 1, now, now)
       }
+    } else if (existing?.check_out) {
+      // Back in the office after checking out ("Log office re-entry"): the day is open again.
+      q.run(`UPDATE attendance SET check_out = NULL, note = COALESCE(note, '') || ?, updated_at = ? WHERE id = ?`, `\nRe-entry ${clockPretty}`, now, existing.id)
     } else if (!existing) {
       const modeLabel = b.action === 'wifi_checkin' ? 'Office Wi-Fi' : b.qrToken ? 'Office QR Scan' : 'Mobile App'
       const noteText = b.note || `Verified on ${netInfo.ssid}${b.localIp ? ` · LAN ${b.localIp}` : ` · IP ${netInfo.clientIp}`}`

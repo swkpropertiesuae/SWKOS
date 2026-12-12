@@ -83,6 +83,8 @@ export interface TeamMemberSummary {
   criticalCount: number;
   doneCount: number;
   checkedInToday: boolean;
+  /** Checked out of the office today (older servers leave this out). */
+  checkedOutToday?: boolean;
   isIndependent?: boolean;
 }
 

@@ -169,6 +169,24 @@ async function main() {
     })
     assert.equal(attPost.statusCode, 200)
 
+    // Daily close and check-out: "Submit only" keeps you checked in, check-out shows on the home screen,
+    // and coming back re-opens the day.
+    const myDay = async () => {
+      const d = (await app.inject({ method: 'GET', url: '/api/v1/dashboard/overview', headers: authHeaders })).json() as any
+      return d.teamTaskSummary.find((m: any) => String(m.userId) === String(loginJson.user.id))
+    }
+    const att = (payload: any) => app.inject({ method: 'POST', url: '/api/v1/attendance/checkin', headers: authHeaders, payload })
+    assert.equal((await myDay()).checkedInToday, true, 'checked in after CHECK_IN')
+    assert.equal((await att({ action: 'daily_close', summaryToday: 'Two viewings', planTomorrow: 'Offers' })).statusCode, 200)
+    assert.equal((await myDay()).checkedOutToday, false, 'Submit only must not check the person out')
+    const out = await att({ action: 'checkout' })
+    assert.equal(out.statusCode, 200, out.body)
+    assert.equal((await myDay()).checkedOutToday, true, 'home screen must see the check-out')
+    const todayAfterOut = (await app.inject({ method: 'GET', url: '/api/v1/attendance/checkin', headers: authHeaders })).json() as any
+    assert.ok(todayAfterOut.events.some((e: any) => e.event_kind === 'CHECK_OUT'), 'today shows the check-out event')
+    assert.equal((await att({ action: 'wifi_checkin' })).statusCode, 200)
+    assert.equal((await myDay()).checkedOutToday, false, 'checking in again re-opens the day')
+
     const gpsStart = await app.inject({
       method: 'POST',
       url: '/api/v1/field-gps',
