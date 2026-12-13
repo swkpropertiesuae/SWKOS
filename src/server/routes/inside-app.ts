@@ -219,12 +219,9 @@ export default async function (app: FastifyInstance) {
     const b = z
       .object({ token: z.string().min(4).max(4096), keys: z.array(z.string().min(1).max(120)).min(1).max(50) })
       .parse(req.body || {})
-    const owned = q.get(
-      `SELECT 1 AS x FROM push_subscriptions WHERE endpoint_or_token = ? AND user_id = ? AND active = 1`,
-      b.token.trim(),
-      uid,
-    )
-    if (owned) ackLiveDelivery(b.token, b.keys)
+    const token = b.token.trim()
+    const owned = q.get(`SELECT 1 AS x FROM push_subscriptions WHERE endpoint_or_token = ? AND user_id = ? AND active = 1`, token, uid)
+    if (owned) ackLiveDelivery(token, b.keys)
     return { ok: true }
   })
 
