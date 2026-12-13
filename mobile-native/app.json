@@ -2,16 +2,16 @@
   "expo": {
     "name": "SWK OS",
     "slug": "swk-properties",
-    "version": "4.0.0",
+    "version": "4.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "swkos",
-    "userInterfaceStyle": "automatic",
-    "backgroundColor": "#071726",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#EEF2F7",
     "primaryColor": "#134A6E",
     "android": {
       "package": "ae.swkproperties.os",
-      "versionCode": 48,
+      "versionCode": 49,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
@@ -70,13 +70,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#071726",
+          "backgroundColor": "#EEF2F7",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 240,
-          "dark": {
-            "backgroundColor": "#071726",
-            "image": "./assets/splash-icon.png"
-          }
+          "imageWidth": 200
         }
       ],
       [

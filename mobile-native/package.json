@@ -1,6 +1,6 @@
 {
   "name": "swk-properties-mobile",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^15.0.2",
