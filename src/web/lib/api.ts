@@ -5,7 +5,9 @@ import { OFFLINE_MESSAGE, errorMessageFor, friendlyStatusMessage } from '@shared
 
 export class ApiError extends Error {
   status: number; details?: any
-  constructor(status: number, message: string, details?: any) { super(message); this.status = status; this.details = details }
+  /** Field name → plain sentence, when the server checked a form and found problems. */
+  fields?: Record<string, string>
+  constructor(status: number, message: string, details?: any, fields?: Record<string, string>) { super(message); this.status = status; this.details = details; this.fields = fields }
 }
 
 export { getApiBaseUrl, resolveApiUrl }
@@ -63,7 +65,8 @@ async function rawApi<T = any>(method: string, path: string, body?: unknown, sig
     if (res.status === 401 && !path.startsWith('/api/auth/login') && !path.startsWith('/api/auth/verify-password')) {
       window.dispatchEvent(new Event('swk:unauthorized'))
     }
-    throw new ApiError(res.status, errorMessageFor(res.status, data), data?.details)
+    const fields = data && typeof data === 'object' && data.fields && typeof data.fields === 'object' ? data.fields as Record<string, string> : undefined
+    throw new ApiError(res.status, errorMessageFor(res.status, data), data?.details, fields)
   }
   return data as T
 }

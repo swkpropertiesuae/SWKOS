@@ -195,7 +195,15 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
     } catch (e: any) {
       setBanner(e.message ?? 'Could not save')
       setShakeCount(c => c + 1)
-      if (e.details?.field) setErrors({ [e.details.field]: true })
+      // Mark every field the server found a problem with (custom fields arrive as "custom.<name>").
+      const marks: Record<string, boolean> = {}
+      if (e.details?.field) marks[e.details.field] = true
+      for (const key of Object.keys(e.fields ?? {})) {
+        const [head, sub] = key.split('.')
+        if (head === 'custom' && sub) marks['cf:' + sub] = true
+        else if (head && def.fields.some(f => f.name === head)) marks[head] = true
+      }
+      if (Object.keys(marks).length) setErrors(marks)
     }
     finally { setSaving(false) }
   }
