@@ -19,6 +19,7 @@ import { getSetting } from '../settings'
 import { bad, forbidden, HttpError, notFound, nowIso } from '../util'
 import { idOf } from './helpers'
 import { pbxConfigured } from '../integrations/pbx'
+import { ackLiveDelivery, markLiveServiceStream } from '../integrations/push'
 import { normalizePhone, sendWhatsApp, waConfigured } from '../integrations/whatsapp'
 import {
   VAULT_LEAD_CATEGORIES,
@@ -155,6 +156,14 @@ export default async function (app: FastifyInstance) {
     if (open >= 6) throw new HttpError(429, 'Too many SWK Inside live connections')
     activeStreams.set(key, open + 1)
     const sessHash = req.sessionHash ?? null
+    // The Android app's background connection names the push token of its phone, so pushes to that phone pause while
+    // the connection itself delivers. Only a token this user registered counts.
+    const rawLiveToken = req.headers['x-swk-live-push-token']
+    const liveToken = req.headers['x-swk-live-service'] === '1' && typeof rawLiveToken === 'string' ? rawLiveToken.trim().slice(0, 4096) : ''
+    const liveTokenOwned =
+      !!liveToken &&
+      !!q.get(`SELECT 1 AS x FROM push_subscriptions WHERE endpoint_or_token = ? AND user_id = ? AND active = 1`, liveToken, uid)
+    if (liveTokenOwned) markLiveServiceStream(liveToken, true)
     reply.hijack()
     const res = reply.raw
     const baseHeaders = reply.getHeaders() as Record<string, string | string[] | number | undefined>
@@ -182,6 +191,7 @@ export default async function (app: FastifyInstance) {
       if (closed) return
       closed = true
       clearInterval(ping)
+      if (liveTokenOwned) markLiveServiceStream(liveToken, false)
       for (const [ch, fn] of channels) liveBus.off(ch, fn)
       liveBus.off(`revoke:${scope}:${uid}`, onRevoke)
       const n = (activeStreams.get(key) ?? 1) - 1
@@ -201,6 +211,21 @@ export default async function (app: FastifyInstance) {
     }, 20_000)
     req.raw.on('close', cleanup)
     res.on('close', cleanup)
+  })
+
+  // The background connection confirms which live events it showed, so the matching push to that phone is skipped.
+  app.post('/api/inside/live-ack', async (req) => {
+    const uid = staffId(req)
+    const b = z
+      .object({ token: z.string().min(4).max(4096), keys: z.array(z.string().min(1).max(120)).min(1).max(50) })
+      .parse(req.body || {})
+    const owned = q.get(
+      `SELECT 1 AS x FROM push_subscriptions WHERE endpoint_or_token = ? AND user_id = ? AND active = 1`,
+      b.token.trim(),
+      uid,
+    )
+    if (owned) ackLiveDelivery(b.token, b.keys)
+    return { ok: true }
   })
 
   // ------------------------------------------------------------------ Leads (assigned agent)

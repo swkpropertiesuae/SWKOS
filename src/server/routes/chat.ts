@@ -218,6 +218,7 @@ export default async function (app: FastifyInstance) {
           channel: 'swk_messages',
           threadId: tid,
           silent: !!prefs?.muted,
+          liveKey: `chat:${id}`,
         })
       }
     }
