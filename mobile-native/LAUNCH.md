@@ -56,8 +56,8 @@ keep the in-app ringing screen and still get the high-priority call notification
   short video of the reminder. If Google refuses it, remove it from `app.json` (`android.permissions`)
   and set `isAndroidBackgroundLocationEnabled` to `false`: check-in and field visits keep working, only
   the arrival reminder stops.
-- Listing graphics: 512 × 512 icon (`assets/icon.png` resized), 1024 × 500 feature graphic and phone
-  screenshots, as for SWK Inside (see `mobile-inside/PLAY-STORE.md`, which also has the full checklist).
+- Listing graphics: `store/icon-512.png` and `store/feature-graphic-1024x500.png`, plus 2–8 phone
+  screenshots taken on a test account (see `mobile-inside/PLAY-STORE.md` for the full checklist).
 
 ## 4. Build and submit
 
