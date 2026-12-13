@@ -303,11 +303,14 @@ export default function App() {
                   <TonePanel
                     tone="gold"
                     icon={<ShieldCheck size={17} />}
-                    eyebrow="Staff Access Policy · SWK Properties OS"
-                    title="Restricted Module — Attendance, Manual, Market Pulse & General Only"
+                    eyebrow="Your SWK OS account"
+                    title="This page isn’t part of your account"
                   >
-                    <p className="m-0 mb-5 text-sm text-body leading-relaxed">
-                      Signed in as <b className="text-ink">{me.name}</b> (<code className="text-ink">{me.email}</code>). Per company security policy, full OS operational modules are restricted exclusively to <b className="text-ink">Company Owner</b>, <b className="text-ink">System Administration</b>, and <b className="text-ink">Operations Management</b>. Your account is authorised for <b className="text-ink">Attendance &amp; QR Check-In</b>, <b className="text-ink">Company Manual</b>, <b className="text-ink">Market Pulse</b>, and <b className="text-ink">General Workspace</b>.
+                    <p className="m-0 mb-2 text-sm text-body leading-relaxed">
+                      You’re signed in as <b className="text-ink">{me.name}</b>. Your account opens <b className="text-ink">Check-in</b>, the <b className="text-ink">Company Manual</b>, <b className="text-ink">Market Pulse</b>, the <b className="text-ink">Academy</b> and the <b className="text-ink">General workspace</b>.
+                    </p>
+                    <p className="m-0 mb-5 text-sm text-muted leading-relaxed">
+                      Other pages are for the Owner, Admin and Operations Manager. If you need one for your work, ask your manager.
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <BracketLink to="/reception-qr?scan=1" variant="dark" size="sm">
