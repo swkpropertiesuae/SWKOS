@@ -9,6 +9,10 @@ There is no native iPhone build any more: the iPhone app is the installed web ap
 up to date and needs no App Store review. The steps are shown on `/get-app`, `/get-inside`, the
 Mobile apps page and in a banner on Home when an iPhone opens SWK in Safari.
 
+Google Play: SWK OS → [`mobile-native/LAUNCH.md`](../mobile-native/LAUNCH.md), SWK Inside →
+[`mobile-inside/PLAY-STORE.md`](../mobile-inside/PLAY-STORE.md). Both apps link the public privacy
+policy at `/privacy` (`public/privacy.html`), which Google Play requires.
+
 This page describes the older Capacitor wrapper in `mobile/` (Android only now). It is the same SWK
 OS that runs at os.swk.properties: every screen, role and permission is identical to the website
 because the app ships the website's own build (`dist/web`) and talks to the same server. What the

@@ -44,6 +44,20 @@ keep the in-app ringing screen and still get the high-priority call notification
 
 - Google Play: app with package `ae.swkproperties.os`. In the Play Console declaration for
   `USE_FULL_SCREEN_INTENT`, choose "calling" (the app shows incoming calls).
+- Privacy policy URL: `https://os.swk.properties/privacy`; account deletion URL:
+  `https://os.swk.properties/privacy#delete`. App access: give Google a test staff account with no real
+  client data. Target audience 18+, no ads.
+- Data safety: name, email, user IDs, messages, photos/files you send, audio (voice messages), device
+  IDs and **precise location** are collected for app functionality and security, encrypted in transit,
+  not shared or sold, deletion on request. Location: only at check-in, during a field visit the person
+  started, and the office-arrival reminder that runs on the phone.
+- `ACCESS_BACKGROUND_LOCATION` is used only for the office-arrival reminder (a geofence around the
+  office that the phone checks itself; nothing is sent to SWK). It needs its own declaration with a
+  short video of the reminder. If Google refuses it, remove it from `app.json` (`android.permissions`)
+  and set `isAndroidBackgroundLocationEnabled` to `false`: check-in and field visits keep working, only
+  the arrival reminder stops.
+- Listing graphics: 512 × 512 icon (`assets/icon.png` resized), 1024 × 500 feature graphic and phone
+  screenshots, as for SWK Inside (see `mobile-inside/PLAY-STORE.md`, which also has the full checklist).
 
 ## 4. Build and submit
 
