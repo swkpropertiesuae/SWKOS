@@ -38,7 +38,7 @@ import {
   Brain,
 } from 'lucide-react'
 import { canAccessCrmVault, canOpenEmployeeRecords } from '@shared/swk-staff-access'
-import { api, buildClientHeaders, del, get, getFetchCredentials, post, put, resolveApiUrl } from '../lib/api'
+import { api, apiFetch, buildClientHeaders, del, errorMessageFor, get, getFetchCredentials, post, put, resolveApiUrl } from '../lib/api'
 import { cls, fmtIsoStamp } from '../lib/format'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
@@ -744,7 +744,7 @@ function AiBrainWorkbench({
         })
       }
 
-      const res = await fetch(resolveApiUrl('/api/omni-ai/chat/stream'), {
+      const res = await apiFetch(resolveApiUrl('/api/omni-ai/chat/stream'), {
         method: 'POST',
         credentials: getFetchCredentials(),
         headers,
@@ -755,9 +755,9 @@ function AiBrainWorkbench({
       if (!res.ok) {
         if (res.status === 401) window.dispatchEvent(new Event('swk:unauthorized'))
         const errBody = await res.json().catch(() => ({}))
-        throw new Error(errBody?.error || res.statusText || `HTTP ${res.status}`)
+        throw new Error(errorMessageFor(res.status, errBody))
       }
-      if (!res.body) throw new Error('Streaming response body unavailable')
+      if (!res.body) throw new Error('The answer could not be shown. Please try again.')
 
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
@@ -852,7 +852,7 @@ function AiBrainWorkbench({
           prev.map(m => (m.id === assistantId ? { ...m, streaming: false } : m)),
         )
       } else {
-        const msg = String(err?.message ?? err ?? 'Request failed')
+        const msg = String(err?.message || 'The answer could not be shown. Please try again.')
         toast.error(msg)
         setMessages(prev =>
           prev.map(m =>

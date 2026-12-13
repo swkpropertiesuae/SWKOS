@@ -1,4 +1,6 @@
-# SWK Properties — native mobile app (Android & iOS)
+# SWK Properties — native mobile app (Android)
+
+iPhone users install SWK from Safari with **Add to Home Screen** (same screens; see `/get-app`). There is no native iOS build.
 
 A true native app (React Native + Expo SDK 58, Expo Router, native tab bars, SF Symbols / Material Symbols, Face ID / fingerprint) for the SWK team. It talks to the same SWK OS API (`/api/v1`) as the web app, so owners and staff see one live system.
 
@@ -43,21 +45,20 @@ Open **Utilities** from the ⚡ icon on Command/Today or from Me/Profile.
 ```bash
 cd mobile
 npm install
-npx expo run:android   # or: npx expo run:ios (macOS + Xcode)
+npx expo run:android
 ```
 
 Point at another server with `EXPO_PUBLIC_API_URL=https://staging.example.com`. `npx expo start --web` renders a browser preview for UI work only (no keychain).
 
-Checks: `npx tsc --noEmit`, `npx expo lint`, `npx expo export --platform ios --platform android`.
+Checks: `npx tsc --noEmit`, `npx expo lint`, `npx expo export --platform android`.
 
 ## Builds
 
-`.github/workflows/mobile-android-ios.yml` runs on pushes touching `mobile/**`:
+`.github/workflows/mobile-android.yml` runs on pushes touching `mobile/**`:
 - **Android**: `expo prebuild` → Gradle → `SWK-Mortgages-Android-v4.0.0.apk` (sideload) and `.aab` (Play Store). Signed with the `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD` secrets (`plugins/with-release-signing.js`); without them it falls back to the debug key.
-- **iOS**: unsigned `.ipa` and a Simulator `.app.zip`. App Store / TestFlight needs an Apple Developer account: sign in Xcode, or use `npx eas-cli build -p ios`.
 - On `main`, artifacts are published to the `mobile-latest` GitHub release.
 
-`android/` and `ios/` are generated (Continuous Native Generation) and not committed; change native config in `app.json` or `plugins/`.
+`android/` is generated (Continuous Native Generation) and not committed; change native config in `app.json` or `plugins/`.
 
 ## Server contract
 

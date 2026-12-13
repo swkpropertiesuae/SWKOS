@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { useColorScheme } from 'react-native';
 
 import { DEFAULT_OWNER_UI_CONFIG, useOwnerConfig } from './owner-config';
 
@@ -78,7 +77,9 @@ export type Theme = typeof light;
  * company-wide colors and corner radius from `/api/v1/office/ui-config`.
  */
 export function useTheme(): Theme {
-  const scheme = useColorScheme();
+  // SWK OS always uses its light corporate look, whatever the phone's dark-mode setting, so every screen looks the same
+  // on every phone (and matches SWK Inside and the iPhone Home Screen app). The dark palette stays for reference.
+  const scheme = 'light' as Theme['scheme'];
   const { config } = useOwnerConfig();
 
   return useMemo(() => {

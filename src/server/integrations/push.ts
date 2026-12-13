@@ -27,6 +27,11 @@ export type PushPayload = {
   threadId?: number
   silent?: boolean
   data?: Record<string, string>
+  /**
+   * Names the live event this push repeats (`chat:<messageId>`, `ops:<notificationId>`, `call:<callId>`). When the
+   * phone's own live connection confirms it showed that event, the push to that phone is skipped.
+   */
+  liveKey?: string
 }
 
 export interface PushSubscriptionRow {
@@ -91,6 +96,92 @@ export function setActiveChatThread(userId: number, threadId: number | null): vo
     return
   }
   map.set(userId, { threadId, expiresAt: Date.now() + ACTIVE_THREAD_TTL_MS })
+}
+
+/**
+ * SWK Inside on Android keeps its own always-on live connection (a foreground service) and shows messages and calls
+ * itself. A push to that phone would only repeat the alert, so it waits a few seconds for the phone to confirm
+ * ("ack") that it showed the event, and is skipped only then. A connection the server still believes open can be
+ * dead (dozing phone, lost signal behind a proxy), so without the confirmation the push always goes out.
+ * Keyed by the phone's push token, counted per open stream.
+ */
+const liveServiceTokens = new Map<string, number>()
+/** How long a push waits for the phone's confirmation (SWK_LIVE_ACK_WAIT_MS overrides it, e.g. in tests). */
+const liveAckWaitMs = () => {
+  const v = Number(process.env.SWK_LIVE_ACK_WAIT_MS)
+  return Number.isFinite(v) && v > 0 ? Math.min(v, 30_000) : 6_000
+}
+const LIVE_ACK_KEEP_MS = 120_000
+const liveAcks = new Map<string, number>() // `${token}\n${liveKey}` -> expires at
+const liveAckWaiters = new Map<string, Set<() => void>>()
+
+export function markLiveServiceStream(token: string, open: boolean): void {
+  const key = String(token || '').trim()
+  if (!key) return
+  const n = (liveServiceTokens.get(key) ?? 0) + (open ? 1 : -1)
+  if (n > 0) liveServiceTokens.set(key, n)
+  else liveServiceTokens.delete(key)
+}
+
+export function isDeliveredByLiveService(token: string): boolean {
+  return (liveServiceTokens.get(String(token || '').trim()) ?? 0) > 0
+}
+
+/** The phone's live connection confirms it showed (or deliberately hid) these events. */
+export function ackLiveDelivery(token: string, keys: string[]): void {
+  const t = String(token || '').trim()
+  if (!t) return
+  const now = Date.now()
+  if (liveAcks.size > 5_000) {
+    for (const [k, exp] of liveAcks) if (exp <= now) liveAcks.delete(k)
+  }
+  for (const raw of keys.slice(0, 50)) {
+    const key = String(raw || '').trim().slice(0, 120)
+    if (!key) continue
+    const k = `${t}\n${key}`
+    liveAcks.set(k, now + LIVE_ACK_KEEP_MS)
+    const waiters = liveAckWaiters.get(k)
+    if (waiters) {
+      liveAckWaiters.delete(k)
+      for (const wake of waiters) wake()
+    }
+  }
+}
+
+function liveAcked(token: string, key: string): boolean {
+  const k = `${String(token || '').trim()}\n${key}`
+  const exp = liveAcks.get(k)
+  if (!exp) return false
+  if (exp <= Date.now()) {
+    liveAcks.delete(k)
+    return false
+  }
+  return true
+}
+
+/** Resolves true as soon as the phone confirms `key`, or false after `ms`. */
+function waitForLiveAck(token: string, key: string, ms = liveAckWaitMs()): Promise<boolean> {
+  if (liveAcked(token, key)) return Promise.resolve(true)
+  const k = `${String(token || '').trim()}\n${key}`
+  return new Promise((resolve) => {
+    let done = false
+    const finish = (ok: boolean) => {
+      if (done) return
+      done = true
+      clearTimeout(timer)
+      const set = liveAckWaiters.get(k)
+      if (set) {
+        set.delete(wake)
+        if (!set.size) liveAckWaiters.delete(k)
+      }
+      resolve(ok)
+    }
+    const wake = () => finish(true)
+    const timer = setTimeout(() => finish(false), ms)
+    const set = liveAckWaiters.get(k) ?? new Set<() => void>()
+    set.add(wake)
+    liveAckWaiters.set(k, set)
+  })
 }
 
 export function isThreadActiveForUser(userId: number, threadId: number): boolean {
@@ -321,8 +412,10 @@ async function sendOneWebPush(sub: PushSubscriptionRow, payload: PushPayload): P
     wirePayload,
     {
       vapidDetails: { subject, publicKey: vapid.publicKey, privateKey: vapid.privateKey },
-      TTL: 60 * 60 * 12,
-      urgency: payload.channel === 'swk_calls_sos' ? 'high' : 'normal',
+      // A ringing call is useless minutes later; messages and alerts stay deliverable for 12 hours.
+      TTL: isIncomingCallWake(payload) ? 60 : 60 * 60 * 12,
+      // Messages and calls must wake a phone in power-saving mode immediately, like WhatsApp.
+      urgency: payload.channel === 'swk_calls_sos' || payload.channel === 'swk_messages' ? 'high' : 'normal',
     },
   )
 }
@@ -333,6 +426,31 @@ async function sendOneFcm(sub: PushSubscriptionRow, payload: PushPayload): Promi
     await testTransport.sendFcm(sub, fcmMessage, payload)
     return
   }
+  await postFcmMessage(fcmMessage)
+}
+
+/** True when an FCM service account is set up, so Android phones can be woken by data pushes (e.g. the native call ring). */
+export function fcmConfigured(): boolean {
+  return Boolean(testTransport?.sendFcm) || parseFcmServiceAccount() !== null
+}
+
+/**
+ * Sends an FCM data-only message (no notification block) at high priority. Used for the native incoming-call ring
+ * on Android (`messageType: incomingCall` / `callEnded`), which the app handles itself even when it is closed.
+ */
+export async function sendFcmData(token: string, data: Record<string, string>, ttlSeconds = 60): Promise<void> {
+  const clean = String(token || '').trim()
+  if (!clean) return
+  const message = { message: { token: clean, data, android: { priority: 'HIGH', ttl: `${Math.max(0, Math.round(ttlSeconds))}s` } } }
+  if (testTransport?.sendFcm) {
+    const sub: PushSubscriptionRow = { id: 0, user_id: 0, device_id: null, channel: 'fcm_data', endpoint_or_token: clean, p256dh: null, auth_secret: null }
+    await testTransport.sendFcm(sub, message, { title: '', body: '', url: '', tag: data.messageType || 'data', channel: 'swk_calls_sos', data })
+    return
+  }
+  await postFcmMessage(message)
+}
+
+async function postFcmMessage(fcmMessage: Record<string, any>): Promise<void> {
   const sa = parseFcmServiceAccount()
   if (!sa) throw new Error('FCM service account not configured')
   const accessToken = await getFcmAccessToken(sa)
@@ -461,6 +579,44 @@ async function dispatchPushToUserInner(
   const effective = maskPayloadForPrivacy(payload)
   let sent = 0
   let failed = 0
+  const waits: Promise<void>[] = []
+
+  const deliver = async (sub: PushSubscriptionRow): Promise<void> => {
+    try {
+      if (sub.channel === 'web_push') {
+        await sendOneWebPush(sub, effective)
+      } else if (sub.channel === 'expo') {
+        await sendOneExpoPush(sub, effective)
+      } else if (sub.channel === 'fcm') {
+        await sendOneFcm(sub, effective)
+      } else if (sub.channel === 'apns' && testTransport?.sendApns) {
+        await testTransport.sendApns(sub, effective, { isVoip: false, channel: 'apns' })
+      } else if (sub.channel === 'apns_voip') {
+        // Apple PushKit strictly requires every VoIP push to report a CallKit call; skip routine/SOS alerts here.
+        if (!isIncomingCallWake(effective)) return
+        if (testTransport?.sendApns) {
+          await testTransport.sendApns(sub, effective, { isVoip: true, channel: 'apns_voip' })
+        } else {
+          failed++
+          return
+        }
+      } else {
+        failed++
+        return
+      }
+      q.run(`UPDATE push_subscriptions SET last_used_at = ? WHERE id = ?`, nowIso(), sub.id)
+      sent++
+    } catch (err) {
+      failed++
+      if (isGoneError(err)) {
+        try {
+          q.run(`UPDATE push_subscriptions SET active = 0 WHERE id = ?`, sub.id)
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  }
 
   for (const sub of subs) {
     try {
@@ -484,40 +640,29 @@ async function dispatchPushToUserInner(
         }
       }
 
-      if (sub.channel === 'web_push') {
-        await sendOneWebPush(sub, effective)
-      } else if (sub.channel === 'expo') {
-        await sendOneExpoPush(sub, effective)
-      } else if (sub.channel === 'fcm') {
-        await sendOneFcm(sub, effective)
-      } else if (sub.channel === 'apns' && testTransport?.sendApns) {
-        await testTransport.sendApns(sub, effective, { isVoip: false, channel: 'apns' })
-      } else if (sub.channel === 'apns_voip') {
-        // Apple PushKit strictly requires every VoIP push to report a CallKit call; skip routine/SOS alerts here.
-        if (!isIncomingCallWake(effective)) continue
-        if (testTransport?.sendApns) {
-          await testTransport.sendApns(sub, effective, { isVoip: true, channel: 'apns_voip' })
-        } else {
-          failed++
-          continue
-        }
-      } else {
-        failed++
+      if (
+        (sub.channel === 'fcm' || sub.channel === 'expo') &&
+        effective.liveKey &&
+        isDeliveredByLiveService(sub.endpoint_or_token)
+      ) {
+        // The phone's live connection normally shows this itself: wait briefly for its confirmation, push otherwise.
+        const held = sub
+        const key = effective.liveKey
+        waits.push(
+          waitForLiveAck(held.endpoint_or_token, key).then(async (shown) => {
+            if (shown) return
+            await deliver(held)
+          }),
+        )
         continue
       }
-      q.run(`UPDATE push_subscriptions SET last_used_at = ? WHERE id = ?`, nowIso(), sub.id)
-      sent++
-    } catch (err) {
-      failed++
-      if (isGoneError(err)) {
-        try {
-          q.run(`UPDATE push_subscriptions SET active = 0 WHERE id = ?`, sub.id)
-        } catch {
-          /* ignore */
-        }
-      }
+
+      await deliver(sub)
+    } catch {
+      failed++ // the device check itself failed: skip this device
     }
   }
 
+  if (waits.length) await Promise.all(waits)
   return { sent, failed }
 }

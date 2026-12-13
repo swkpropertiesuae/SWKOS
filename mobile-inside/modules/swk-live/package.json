@@ -1,0 +1,7 @@
+{
+  "name": "swk-live",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "description": "SWK Inside always-on Android connection: instant messages and full-screen calls even when the app is closed."
+}

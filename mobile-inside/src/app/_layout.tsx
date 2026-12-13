@@ -1,3 +1,4 @@
+import '@/lib/calls/globals';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { DarkTheme, DefaultTheme, Redirect, Stack, ThemeProvider, router, useSegments } from 'expo-router';
@@ -30,6 +31,10 @@ function useNotificationRouting(enabled: boolean) {
     if (!enabled || !last) return;
     const data = (last.notification.request.content.data ?? {}) as Record<string, unknown>;
     const url = String(data.url ?? data.link ?? '');
+    if (data.type === 'call' && typeof data.callId === 'string' && data.callId) {
+      router.push({ pathname: '/call/[id]', params: { id: data.callId } });
+      return;
+    }
     const threadId = Number(data.threadId ?? (url.match(/[?&]t=(\d+)/)?.[1] ?? 0));
     if (threadId) router.push(`/chat/${threadId}`);
     else if (/vault|leads|inside/.test(url)) router.push('/leads');
@@ -44,9 +49,9 @@ function LockScreen() {
     void unlock();
   }, [unlock]);
   return (
-    <View style={{ flex: 1, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center', gap: space.xl, padding: space.xl }}>
-      <Icon name="lock" size={42} color={t.onHeader} />
-      <Txt variant="title" color={t.onHeader}>
+    <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', gap: space.xl, padding: space.xl }}>
+      <Icon name="lock" size={42} color={t.brand} />
+      <Txt variant="title">
         SWK Inside is locked
       </Txt>
       <Button label={`Unlock with ${biometricLabel ?? 'passcode'}`} icon="faceid" onPress={() => void unlock()} style={{ alignSelf: 'stretch' }} />
@@ -102,7 +107,7 @@ function Gate() {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
 
-  if (!ready) return <View style={{ flex: 1, backgroundColor: t.header }} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   const onSignIn = segments[0] === 'sign-in';
   if (status === 'signedOut' && !onSignIn) return <Redirect href="/sign-in" />;
   if (status === 'signedIn' && onSignIn) return <Redirect href="/" />;
@@ -118,7 +123,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ThemeProvider value={t.scheme === 'dark' ? DarkTheme : DefaultTheme}>
           <AuthProvider>
-            <StatusBar style="light" />
+            <StatusBar style="dark" />
             <Gate />
           </AuthProvider>
         </ThemeProvider>

@@ -355,12 +355,11 @@ try {
   const ctx = await browser.newContext({ deviceScaleFactor: 1 })
   const page = await ctx.newPage()
 
-  // 1. Full-bleed square 3D app icons (iOS, Capacitor iOS, Expo, PWA any, Apple Touch Icon)
+  // 1. Full-bleed square 3D app icons (Expo, PWA any, Apple Touch Icon for iPhone Home Screen)
   await renderPng(page, svgSquare, 1024, [
     'public/app-icon-1024.png',
     'public/brand/swk-app-icon.png',
     'mobile-native/assets/icon.png',
-    'mobile/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png',
   ])
   await renderPng(page, svgSquare, 512, [
     'public/android-chrome-512x512.png',

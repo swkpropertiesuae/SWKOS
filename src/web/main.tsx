@@ -22,6 +22,25 @@ import { startOfflineSync } from './lib/offlineQueue';
 import { installFastQueryCacheSync, warmCoreRoutesOnIdle } from './lib/prefetch';
 import { installNativeShell } from './lib/nativeShell';
 
+// After a new version is deployed, an open page can ask for page code that no longer exists. Reload once, quietly, to
+// pick up the new version instead of showing an error.
+const STALE_CODE = /dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk [\w-]+ failed|Unable to preload CSS/i
+function reloadOnceForNewVersion(): boolean {
+  try {
+    const key = 'swk.reloaded-for-update'
+    const last = Number(sessionStorage.getItem(key) || 0)
+    if (Date.now() - last < 60_000) return false
+    sessionStorage.setItem(key, String(Date.now()))
+  } catch {
+    return false
+  }
+  window.location.reload()
+  return true
+}
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadOnceForNewVersion()) event.preventDefault()
+})
+
 class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null }
   static getDerivedStateFromError(error: Error) {
@@ -29,29 +48,32 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error
   }
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[SWK OS] Unhandled UI error:', error, info?.componentStack)
+    if (STALE_CODE.test(String(error?.message || ''))) reloadOnceForNewVersion()
   }
   render() {
     if (!this.state.error) return this.props.children
+    const btn = { flex: '1 1 140px', minHeight: 44, borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: 'pointer' } as const
     return (
-      <div style={{ minHeight: '100svh', display: 'grid', placeItems: 'center', padding: 24, background: '#0A192F', color: '#f4f8fc', fontFamily: 'system-ui, sans-serif' }}>
-        <div style={{ maxWidth: 420, width: '100%', background: '#163742', border: '1px solid rgba(114, 191, 232,0.35)', borderRadius: 18, padding: 24 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#72bfe8', marginBottom: 8 }}>SWK Properties OS</div>
-          <h2 style={{ margin: '0 0 8px', fontSize: 19 }}>App hit an unexpected screen error</h2>
-          <p style={{ margin: '0 0 14px', fontSize: 13, color: 'rgba(248,245,239,0.78)', lineHeight: 1.5 }}>
-            Your session is safe. Tap Reload below to recover cleanly.
+      <div style={{ minHeight: '100svh', display: 'grid', placeItems: 'center', padding: 20, background: '#F3F6FA', color: '#0A192F', fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' }}>
+        <div role="alert" style={{ maxWidth: 420, width: '100%', background: '#FFFFFF', border: '1px solid #D5E3EE', borderRadius: 16, padding: 24, boxShadow: '0 6px 24px rgba(10, 25, 47, 0.06)' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#144272', marginBottom: 8 }}>SWK OS</div>
+          <h2 style={{ margin: '0 0 8px', fontSize: 20, lineHeight: 1.3 }}>Something went wrong on this screen</h2>
+          <p style={{ margin: '0 0 18px', fontSize: 14, color: '#4D6280', lineHeight: 1.55 }}>
+            Nothing you saved was lost. Reload to carry on, or go back to Home.
           </p>
           {import.meta.env.DEV && (
-            <pre style={{ margin: '0 0 16px', padding: 10, borderRadius: 10, background: 'rgba(0,0,0,0.35)', fontSize: 11, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: '#fca5a5' }}>
+            <pre style={{ margin: '0 0 16px', padding: 10, borderRadius: 10, background: '#FFF1F2', fontSize: 11, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: '#9F1239' }}>
               {this.state.error.message || 'Unknown error'}
             </pre>
           )}
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            style={{ width: '100%', height: 42, borderRadius: 10, border: 0, background: '#72bfe8', color: '#0a1624', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
-          >
-            Reload SWK OS
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button type="button" onClick={() => window.location.reload()} style={{ ...btn, border: 0, background: '#0A192F', color: '#FFFFFF' }}>
+              Reload
+            </button>
+            <button type="button" onClick={() => window.location.assign('/home')} style={{ ...btn, border: '1px solid #D5E3EE', background: '#FFFFFF', color: '#0A192F' }}>
+              Go to Home
+            </button>
+          </div>
         </div>
       </div>
     )

@@ -40,6 +40,7 @@ export function notify(
             body,
             url: link || '/home',
             tag: opts?.pushTag || 'swk-ops-' + row.id,
+            liveKey: 'ops:' + row.id,
             channel: kind === 'sos' || kind === 'call' ? 'swk_calls_sos' : 'swk_ops_alerts',
           })
         }

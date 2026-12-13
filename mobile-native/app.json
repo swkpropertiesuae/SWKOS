@@ -2,39 +2,16 @@
   "expo": {
     "name": "SWK OS",
     "slug": "swk-properties",
-    "version": "4.0.0",
+    "version": "4.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "swkos",
-    "userInterfaceStyle": "automatic",
-    "backgroundColor": "#071726",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#EEF2F7",
     "primaryColor": "#134A6E",
-    "ios": {
-      "bundleIdentifier": "ae.swkproperties.os",
-      "buildNumber": "48",
-      "supportsTablet": true,
-      "config": {
-        "usesNonExemptEncryption": false
-      },
-      "infoPlist": {
-        "NSFaceIDUsageDescription": "Use Face ID to unlock SWK OS and confirm owner approvals.",
-        "NSCameraUsageDescription": "Scan the Al Saqr reception QR code to check in, capture property documents, and turn on your camera for video calls.",
-        "NSLocationWhenInUseUsageDescription": "Confirm you are at Al Saqr Business Tower when you check in and pin Dubai site visits.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Remind you to check in when you arrive at the SWK Properties office and to submit your daily close when you leave.",
-        "NSMicrophoneUsageDescription": "Record voice messages and talk on SWK OS calls.",
-        "UIBackgroundModes": [
-          "audio",
-          "voip",
-          "remote-notification"
-        ],
-        "LSApplicationQueriesSchemes": [
-          "swkinside"
-        ]
-      }
-    },
     "android": {
       "package": "ae.swkproperties.os",
-      "versionCode": 48,
+      "versionCode": 49,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
@@ -74,12 +51,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      [
-        "expo-local-authentication",
-        {
-          "faceIDPermission": "Use Face ID to unlock SWK OS and confirm owner approvals."
-        }
-      ],
+      "expo-local-authentication",
       [
         "expo-camera",
         {
@@ -98,13 +70,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#071726",
+          "backgroundColor": "#EEF2F7",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 240,
-          "dark": {
-            "backgroundColor": "#071726",
-            "image": "./assets/splash-icon.png"
-          }
+          "imageWidth": 200
         }
       ],
       [
@@ -150,7 +118,6 @@
       [
         "expo-callkit-telecom",
         {
-          "iconTemplateIos": "./assets/adaptive-monochrome.png",
           "notificationIconAndroid": "./assets/adaptive-monochrome.png",
           "incomingCallTimeout": 45,
           "outgoingCallTimeout": 60,
@@ -169,6 +136,10 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "platforms": [
+      "android",
+      "web"
+    ]
   }
 }

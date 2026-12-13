@@ -11,7 +11,7 @@ import { config, dirs } from '../config'
 import { getDemoDb } from '../demo/workspace'
 import { inDemo, q, runInDb } from '../db'
 import { inspectQrToken } from '../domain/attendance-security'
-import { dispatchPushToUser } from '../integrations/push'
+import { dispatchPushToUser, fcmConfigured, sendFcmData } from '../integrations/push'
 import { persistUpload, removeStored } from '../integrations/storage'
 import {
   clearLiveKitConfig,
@@ -1140,6 +1140,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           tag: `swk-v1-chat-${b.channel}`,
           channel: b.messageKind === 'ALERT' || b.messageKind === 'SOS' ? 'swk_calls_sos' : 'swk_messages',
           threadId,
+          liveKey: `chat:${id}`,
           data: {
             type: 'chat',
             channel: b.channel,
@@ -1236,6 +1237,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     for (const uid of collectCallUserIds(call)) {
       liveBus.emit(`chat:${scope}:${uid}`, payload)
     }
+    if (isTerminalStatus(String(call.status || ''))) {
+      const s = String(call.status)
+      stopNativeRing(call, s === 'missed' ? 'unanswered' : s === 'declined' ? 'declinedElsewhere' : 'remoteEnded')
+    }
   }
 
   function notifyCallTargets(call: any, targetIds: number[]) {
@@ -1254,6 +1259,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         tag: `swk-call-${call.id}`,
         channel: 'swk_calls_sos',
         threadId: call.threadId ? Number(call.threadId) : undefined,
+        liveKey: `call:${call.id}`,
         data: {
           type: 'call',
           callId: String(call.id),
@@ -1262,6 +1268,50 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           url: `/call/${encodeURIComponent(String(call.id))}`,
         },
       }).catch(() => {})
+    }
+  }
+
+  /**
+   * Android phones with a registered call token ring through the phone's own call screen (full-screen, lock screen,
+   * system ringtone) even when the app is closed. Needs FCM; without it the normal high-priority push still alerts.
+   */
+  function nativeRingTokenOf(uid: number): string | null {
+    const rec = readJsonStore<{ token?: string; platform?: string; type?: string } | null>(`mobile_voip_token_${uid}`, null)
+    const token = String(rec?.token || '').trim()
+    if (!token) return null
+    const kind = String(rec?.type || rec?.platform || '').toLowerCase()
+    // APNs VoIP tokens (64 hex chars) belong to the retired iPhone build: never send those to FCM.
+    if (kind.includes('apns') || kind === 'ios' || /^[0-9a-f]{64}$/i.test(token)) return null
+    return token
+  }
+
+  function ringNativePhones(call: any, targetIds: number[]) {
+    if (!fcmConfigured()) return
+    for (const uid of targetIds) {
+      if (String(uid) === String(call.callerId)) continue
+      const token = nativeRingTokenOf(uid)
+      if (!token) continue
+      const event = {
+        eventId: crypto.randomUUID(),
+        serverCallId: String(call.id),
+        hasVideo: Boolean(call.video),
+        startedAt: call.createdAt || nowIso(),
+        caller: { id: String(call.callerId), displayName: String(call.group?.title || call.callerName || 'SWK Team') },
+        metadata: { ...(call.threadId ? { threadId: String(call.threadId) } : {}), group: call.group ? '1' : '0' },
+      }
+      void sendFcmData(token, { messageType: 'incomingCall', incomingCall: JSON.stringify(event) }, 60).catch(() => {})
+    }
+  }
+
+  /** Stops the native ring on everyone else's phone once a call is over (or answered on another device). */
+  function stopNativeRing(call: any, reason: 'remoteEnded' | 'unanswered' | 'answeredElsewhere' | 'declinedElsewhere') {
+    if (!fcmConfigured()) return
+    for (const uid of collectCallUserIds(call)) {
+      if (String(uid) === String(call.callerId)) continue
+      const token = nativeRingTokenOf(uid)
+      if (!token) continue
+      const ended = { eventId: crypto.randomUUID(), serverCallId: String(call.id), reason }
+      void sendFcmData(token, { messageType: 'callEnded', callEnded: JSON.stringify(ended) }, 60).catch(() => {})
     }
   }
 
@@ -1572,7 +1622,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         : calleeId && Number.isInteger(Number(calleeId))
           ? [Number(calleeId)]
           : []
-      if (pushTargets.length) notifyCallTargets(call, pushTargets)
+      if (pushTargets.length) {
+        notifyCallTargets(call, pushTargets)
+        ringNativePhones(call, pushTargets)
+      }
 
       const livekit = mintLiveKitJoin({ room: call.roomId, identity: uid, name: displayName })
       return { ok: true, call, livekit, livekitConfigured: livekitConfigured() }
@@ -1583,6 +1636,11 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const target = calls[idx]
     if (!isCallParticipant(target, u)) {
       throw new HttpError(403, 'Not a participant in this call')
+    }
+    if (isTerminalStatus(String(target.status || ''))) {
+      // Already over (missed, declined, cancelled or ended). A late tap on a stale notification or lock-screen button
+      // must not bring the call back to life or change how it was logged.
+      return { ok: true, call: target, livekit: null, livekitConfigured: livekitConfigured() }
     }
 
     if (b.action === 'invite') {
@@ -1629,7 +1687,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       calls[idx] = { ...target, group }
       writeJsonStore('mobile_calls_v1', calls)
       emitCallSignal(calls[idx], 'invite')
-      if (newlyInvited.length) notifyCallTargets(calls[idx], newlyInvited)
+      if (newlyInvited.length) {
+        notifyCallTargets(calls[idx], newlyInvited)
+        ringNativePhones(calls[idx], newlyInvited)
+      }
       return { ok: true, call: calls[idx], livekitConfigured: livekitConfigured() }
     }
 
@@ -1714,9 +1775,13 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.post('/api/v1/calls/voip-token', async (req) => {
     const u = ensureStaff(req)
-    const b = z.object({ token: z.string().min(4).max(500), platform: z.string().max(40).optional() }).parse(req.body || {})
-    writeJsonStore(`mobile_voip_token_${u.id}`, { token: b.token, platform: b.platform || 'unknown', updatedAt: nowIso() })
-    return { ok: true }
+    const b = z
+      .object({ token: z.string().min(4).max(500), platform: z.string().max(40).optional(), type: z.string().max(20).optional() })
+      .parse(req.body || {})
+    writeJsonStore(`mobile_voip_token_${u.id}`, { token: b.token, platform: b.platform || 'unknown', type: b.type || '', updatedAt: nowIso() })
+    // `ring` tells the app whether the server can actually wake this phone with a native ring. Without it the app keeps
+    // showing its own in-app ringing screen, so a call is never silently lost.
+    return { ok: true, ring: fcmConfigured() && nativeRingTokenOf(u.id) !== null }
   })
 
   app.delete('/api/v1/calls/voip-token', async (req) => {

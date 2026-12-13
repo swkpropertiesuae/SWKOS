@@ -23,6 +23,7 @@ import { GlossyBlackCard, ShineButton } from '../../components/ui/PremiumPrimiti
 import { SWK_COMPANY_NAME, SWK_RERA_ORN } from '@shared/corporate-footer'
 import { BRAND } from '@/lib/brand'
 import { SwkLogo } from '../../components/SwkBrand'
+import { IphoneInstallSteps } from '../../components/InstallGuide'
 import { Animated3dAppIcon } from '../../components/Animated3dAppIcon'
 import AndroidDownloadButton from '../../components/AndroidDownloadButton'
 
@@ -35,8 +36,6 @@ type MobileReleaseInfo = {
   assets?: {
     androidApk?: { name: string; size: number; downloadPath: string } | null
     androidAab?: { name: string; size: number; downloadPath: string } | null
-    iosIpa?: { name: string; size: number; downloadPath: string } | null
-    iosSim?: { name: string; size: number; downloadPath: string } | null
   }
 }
 
@@ -100,14 +99,14 @@ export default function MobileAppsPage() {
   return (
     <div className="mx-auto max-w-[1340px] space-y-6 pb-12">
       <SwissHeroHeader
-        eyebrow="Native React Native (Expo 58) · Android APK/AAB · iOS IPA & Simulator"
+        eyebrow="Android app · iPhone Home Screen app"
         badge={
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#061428] border border-[#5e9ed2]/55 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#b8d8f4]">
             <Smartphone size={12} /> Native v4.0.0 {release?.build ? `· ${release.build}` : ''}
           </span>
         }
         title="SWK OS Native Mobile Apps"
-        subtitle="Full native iOS & Android app matching SWK OS workflows: WhatsApp-style Inside chat with voice notes, native ringing calls (CallKit / LiveKit), Face ID & Fingerprint approvals, Al Saqr Tower QR + geofenced check-in, 12-stage deals board, field duty GPS & SOS, scan-to-PDF, and corporate letterhead reports."
+        subtitle="Install SWK OS on staff phones. Android: download the app. iPhone: add it to the Home Screen from Safari. Both get check-in, tasks, deals, chat, calls and notifications."
         actions={
           <ShineButton variant="gold" size="sm" onClick={() => void copyLink()}>
             <Copy size={14} /> {copied ? 'Download Link Copied!' : 'Copy Direct App QR Link'}
@@ -115,14 +114,14 @@ export default function MobileAppsPage() {
         }
       />
 
-      {/* Standalone SWK Inside App (Dedicated 3D Icon · Android APK + Desktop/iOS Standalone Install + QR) */}
+      {/* Standalone SWK Inside App (Android APK, iPhone Home Screen, QR) */}
       <GlossyBlackCard accent="gold" className="p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="flex items-start gap-4 min-w-0 flex-1">
             <Animated3dAppIcon src={BRAND.insideIcon} size={68} priority alt="SWK Inside Standalone App Icon" />
             <div className="min-w-0">
               <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#C8A870]">
-                Standalone App (Android APK · Desktop, iOS &amp; Android Install)
+                Android app · iPhone Home Screen
               </div>
               <h2 className="m-0 mt-0.5 font-display text-xl font-bold text-white">
                 SWK Inside · Internal Messenger, Leads Vault &amp; Cloud PBX
@@ -198,7 +197,7 @@ export default function MobileAppsPage() {
         </div>
       </div>
 
-      {/* Native Android & iOS Download Cards */}
+      {/* Android download and iPhone Home Screen cards */}
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Android App Card */}
         <GlossyBlackCard accent="emerald" className="p-6 flex flex-col justify-between gap-5">
@@ -262,79 +261,23 @@ export default function MobileAppsPage() {
           </div>
         </GlossyBlackCard>
 
-        {/* iOS App Card */}
-        <GlossyBlackCard accent="gold" className="p-6 flex flex-col justify-between gap-5">
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <Animated3dAppIcon size={64} alt="SWK OS iOS App Icon" />
-                <div className="min-w-0">
-                  <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#9ec5e6]">
-                    Native iOS App (iPhone &amp; iPad IPA)
-                  </div>
-                  <h2 className="m-0 font-display text-xl font-bold text-white">SWK Properties for iOS</h2>
-                </div>
-              </div>
-              <span className="shrink-0 whitespace-nowrap rounded-full bg-[#144272] border border-[#5e9ed2]/45 px-3 py-1 text-[10.5px] font-bold text-white">
-                IPA · Simulator
-              </span>
-            </div>
-
-            <p className="m-0 text-xs text-white/80 leading-relaxed">
-              Native iOS React Native (Expo 58) build with CallKit native ringing, Face ID vault lock, GPS field duty &amp; SOS, scan-to-PDF, and instant Safari Home Screen access.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-white/90">
-              {[
-                [MapPin, 'Live GPS Field Duty & SOS'],
-                [Fingerprint, 'Face ID Owner Sign-Offs'],
-                [PhoneCall, 'CallKit Native Incoming Ring'],
-                [ShieldCheck, 'Multi-Origin Server Switcher'],
-              ].map(([Icon, txt]: any) => (
-                <div key={txt} className="flex items-center gap-2 rounded-xl border border-white/12 bg-white/[0.06] px-3 py-2">
-                  <Icon size={14} className="text-[#9ec5e6] shrink-0" />
-                  <span>{txt}</span>
-                </div>
-              ))}
+        {/* iPhone & iPad: installed from Safari (Add to Home Screen); there is no iPhone app file */}
+        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6 flex flex-col gap-4">
+          <div className="flex items-center gap-3">
+            <Animated3dAppIcon size={56} alt="SWK OS on iPhone" />
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">iPhone and iPad</div>
+              <h2 className="m-0 font-display text-xl font-bold text-[var(--ink)]">Add SWK OS to the Home Screen</h2>
             </div>
           </div>
-
-          <div className="space-y-2.5 border-t border-white/12 pt-4">
-            <div className="text-[11px] font-semibold text-[#b8d8f4]">iOS Native Packages &amp; Safari Install:</div>
-            <div className="flex flex-wrap items-center gap-2">
-              {release?.assets?.iosIpa ? (
-                <a
-                  href={resolveApiUrl(release.assets.iosIpa.downloadPath)}
-                  download="SWK-Properties-iOS.ipa"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#144272] border border-[#5e9ed2]/55 px-4 py-2 text-xs font-bold text-white no-underline hover:bg-[#1b5288]"
-                >
-                  <Download size={13} className="text-[#b8d8f4]" />
-                  Download iOS IPA ({fmtMb(release.assets.iosIpa.size)})
-                </a>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-[11px] text-white/80">
-                  Preparing latest iOS package…
-                </span>
-              )}
-              {release?.assets?.iosSim && (
-                <a
-                  href={resolveApiUrl(release.assets.iosSim.downloadPath)}
-                  download="SWK-Properties-iOS-Simulator.app.zip"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white no-underline hover:bg-white/15"
-                >
-                  <Download size={13} /> Simulator ({fmtMb(release.assets.iosSim.size)})
-                </a>
-              )}
-              <button
-                type="button"
-                onClick={() => void copyLink()}
-                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-white/15"
-              >
-                <Copy size={13} /> Safari URL
-              </button>
-            </div>
-          </div>
-        </GlossyBlackCard>
+          <p className="m-0 text-sm text-[var(--body)] leading-relaxed">
+            No download needed. The Home Screen app looks and works like the Android app, opens full screen, and gets message, call and lead notifications on iOS 16.4 or later.
+          </p>
+          <IphoneInstallSteps appName="SWK OS" />
+          <button type="button" onClick={() => void copyLink()} className="btn outline self-start inline-flex items-center gap-2">
+            <Copy size={14} /> Copy the link to send to an iPhone
+          </button>
+        </section>
       </div>
 
       {/* Official SWK Brand, Watermark & Favicon Asset Kit */}

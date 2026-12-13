@@ -571,6 +571,7 @@ function sendMaskedVaultShareDm(fromUser: SessionUser, targetUserId: number, bod
         tag: `swk-vault-share-${tid}`,
         channel: 'swk_messages',
         threadId: tid,
+        liveKey: `chat:${msgId}`,
       })
     }
   }

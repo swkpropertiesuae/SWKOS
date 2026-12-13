@@ -1,8 +1,6 @@
-import { useColorScheme } from 'react-native';
-
 /**
- * SWK Inside palette: SWK navy and sapphire with a calm, spacious messenger layout.
- * Outgoing bubbles use the brand sapphire; incoming use the surface colour.
+ * SWK Inside palette: a bright, corporate light theme (white headers, SWK navy text and sapphire accents) that matches
+ * the SWK OS app on every phone. Outgoing bubbles use the brand sapphire; incoming use white.
  */
 const light = {
   scheme: 'light' as 'light' | 'dark',
@@ -17,9 +15,11 @@ const light = {
   brandSoft: '#e3edf8',
   onBrand: '#ffffff',
   accent: '#2c74b3',
-  header: '#0a192f',
-  onHeader: '#ffffff',
-  onHeaderMuted: '#b8d0ea',
+  header: '#ffffff',
+  onHeader: '#0a192f',
+  onHeaderMuted: '#4d6280',
+  headerButton: '#eef3f9',
+  headerButtonPressed: '#dbe4ef',
   bubbleOut: '#144272',
   bubbleOutText: '#ffffff',
   bubbleIn: '#ffffff',
@@ -47,6 +47,8 @@ const dark: typeof light = {
   header: '#0a192f',
   onHeader: '#ffffff',
   onHeaderMuted: '#9fb9d6',
+  headerButton: 'rgba(255,255,255,0.08)',
+  headerButtonPressed: 'rgba(255,255,255,0.18)',
   bubbleOut: '#1d5a96',
   bubbleOutText: '#ffffff',
   bubbleIn: '#132842',
@@ -60,8 +62,11 @@ const dark: typeof light = {
 
 export type Theme = typeof light;
 
+/** Dark palette kept for a possible future switch; the app ships in the light theme on every phone. */
+export const darkTheme = dark;
+
 export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? dark : light;
+  return light;
 }
 
 /** Generous spacing scale: the app should feel calm, never crowded. */

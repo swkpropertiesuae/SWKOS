@@ -111,6 +111,17 @@ export default function InsideApp() {
   useEffect(() => {
     const prevTitle = document.title
     document.title = 'SWK Inside · Team Messenger & Cloud PBX'
+    // iPhone "Add to Home Screen" and Android "Install" read these: install SWK Inside, not SWK OS, from /inside.
+    const swap: Array<[Element, string, string]> = []
+    const setAttr = (sel: string, attr: string, value: string) => {
+      const el = document.head.querySelector(sel)
+      if (!el) return
+      swap.push([el, attr, el.getAttribute(attr) ?? ''])
+      el.setAttribute(attr, value)
+    }
+    setAttr('link[rel="manifest"]', 'href', '/inside-manifest.webmanifest?v=swk-inside-v4')
+    setAttr('meta[name="apple-mobile-web-app-title"]', 'content', 'SWK Inside')
+    setAttr('link[rel="apple-touch-icon"]', 'href', '/brand/apps/inside-apple-touch-icon.png?v=swk-inside-v4')
     const onBip = (e: Event) => {
       e.preventDefault()
       setInstallEvt(e)
@@ -118,6 +129,7 @@ export default function InsideApp() {
     window.addEventListener('beforeinstallprompt', onBip)
     return () => {
       document.title = prevTitle
+      for (const [el, attr, value] of swap) el.setAttribute(attr, value)
       window.removeEventListener('beforeinstallprompt', onBip)
     }
   }, [])

@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { api, ApiError, setAuthToken, setMustChangePasswordHandler, setUnauthorizedHandler } from './api';
 import { startLive, stopLive } from './live';
 import { unregisterPush } from './push';
+import { SwkLive } from '../../modules/swk-live';
 import { secure } from './secure';
 import { clearApiCache } from './use-api';
 import type { Bootstrap } from './types';
@@ -55,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(async () => {
     stopLive();
+    SwkLive.stop(); // session over: the background connection and its notifications stop too
     setAuthToken(null);
     clearApiCache();
     await secure.del(K_TOKEN);

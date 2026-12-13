@@ -3,16 +3,18 @@ import { useState } from 'react';
 import { Alert, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
-import { Avatar, Button, Divider, Empty, ErrorNote, Header, ListRow, Loading, Screen, Segmented, Sheet, tap, Txt } from '@/components/ui';
+import { Avatar, Button, Divider, Empty, ErrorNote, Header, ListRow, Loading, Screen, SearchBar, Segmented, Sheet, tap, Txt } from '@/components/ui';
 import { apiPost, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { duration, timeShort } from '@/lib/format';
 import { useLive } from '@/lib/live';
 import { font, space, useTheme } from '@/lib/theme';
-import type { PbxCall } from '@/lib/types';
+import { startTeamCall } from '@/lib/calls/actions';
+import type { PbxCall, Person } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
 type Filter = 'all' | 'missed';
+type Mode = 'team' | 'line';
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '0', '⌫'] as const;
 
 function callIcon(c: PbxCall): { icon: IconName; missed: boolean } {
@@ -21,9 +23,79 @@ function callIcon(c: PbxCall): { icon: IconName; missed: boolean } {
   return { icon: c.direction === 'out' ? 'callOut' : 'callIn', missed };
 }
 
+/** Free voice and video calls to colleagues over the internet (SWK team calls). */
+function TeamCalls() {
+  const { boot } = useAuth();
+  const myId = boot?.user.id;
+  const people = useApi<Person[]>('/api/chat/people', { pollMs: 60_000 });
+  const [q, setQ] = useState('');
+  const s = q.trim().toLowerCase();
+  const rows = (people.data ?? [])
+    .filter((p) => p.id !== myId && (!s || `${p.name} ${p.designation ?? ''}`.toLowerCase().includes(s)))
+    .sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name));
+
+  return (
+    <>
+      <View style={{ paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.md }}>
+        <SearchBar value={q} onChangeText={setQ} placeholder="Search colleagues" />
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <Button label="Group voice call" icon="call" tone="secondary" onPress={() => router.push({ pathname: '/call-people', params: { video: '0' } })} style={{ flex: 1 }} />
+          <Button label="Group video call" icon="video" tone="secondary" onPress={() => router.push({ pathname: '/call-people', params: { video: '1' } })} style={{ flex: 1 }} />
+        </View>
+      </View>
+      {people.loading ? (
+        <Loading />
+      ) : people.error && !people.data ? (
+        <ErrorNote text={people.error} onRetry={() => void people.reload()} />
+      ) : (
+        <FlatList
+          data={rows}
+          keyExtractor={(p) => String(p.id)}
+          ItemSeparatorComponent={() => <Divider />}
+          refreshControl={<RefreshControl refreshing={people.refreshing} onRefresh={people.refresh} />}
+          contentContainerStyle={{ paddingBottom: 48 }}
+          ListEmptyComponent={<Empty icon="team" title={q ? 'Nobody found' : 'No colleagues yet'} body="Team calls are free and work over Wi-Fi or mobile data." />}
+          renderItem={({ item }) => (
+            <ListRow
+              title={item.name}
+              subtitle={item.designation || (item.online ? 'online' : 'SWK team')}
+              left={<Avatar name={item.name} online={item.online} />}
+              right={
+                <View style={{ flexDirection: 'row', gap: space.sm }}>
+                  <RoundIcon icon="call" label={`Voice call ${item.name}`} onPress={() => void startTeamCall({ calleeId: item.id }, false)} />
+                  <RoundIcon icon="video" label={`Video call ${item.name}`} onPress={() => void startTeamCall({ calleeId: item.id }, true)} />
+                </View>
+              }
+            />
+          )}
+        />
+      )}
+    </>
+  );
+}
+
+function RoundIcon({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? t.brandSoft : t.surfaceAlt })}
+    >
+      <Icon name={icon} size={20} color={t.brand} />
+    </Pressable>
+  );
+}
+
 export default function Calls() {
   const t = useTheme();
   const { boot } = useAuth();
+  const [mode, setMode] = useState<Mode>('team');
   const [filter, setFilter] = useState<Filter>('all');
   const [pad, setPad] = useState(false);
   const [num, setNum] = useState('');
@@ -57,18 +129,33 @@ export default function Calls() {
 
   return (
     <Screen>
-      <Header title="Calls" subtitle={ext ? `Extension ${ext.number}` : boot?.line.pbx_configured ? 'No extension assigned' : 'Cloud PBX not connected'} />
-      <View style={{ padding: space.lg }}>
-        <Segmented<Filter>
-          value={filter}
-          onChange={setFilter}
+      <Header
+        title="Calls"
+        subtitle={mode === 'team' ? 'Free voice and video calls with colleagues' : ext ? `Phone line · extension ${ext.number}` : boot?.line.pbx_configured ? 'No extension assigned yet' : 'Phone line not connected'}
+      />
+      <View style={{ padding: space.lg, gap: space.md }}>
+        <Segmented<Mode>
+          value={mode}
+          onChange={setMode}
           options={[
-            { value: 'all', label: 'All' },
-            { value: 'missed', label: 'Missed' },
+            { value: 'team', label: 'Team' },
+            { value: 'line', label: 'Phone line' },
           ]}
         />
+        {mode === 'line' ? (
+          <Segmented<Filter>
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: 'All calls' },
+              { value: 'missed', label: 'Missed' },
+            ]}
+          />
+        ) : null}
       </View>
-      {calls.loading ? (
+      {mode === 'team' ? (
+        <TeamCalls />
+      ) : calls.loading ? (
         <Loading />
       ) : calls.error && !calls.data ? (
         <ErrorNote text={calls.error} onRetry={() => void calls.reload()} />
@@ -100,6 +187,7 @@ export default function Calls() {
           }}
         />
       )}
+      {mode === 'line' ? (
       <Pressable
         accessibilityLabel="Open dial pad"
         onPress={() => {
@@ -110,6 +198,7 @@ export default function Calls() {
       >
         <Icon name="dialpad" size={26} color={t.onBrand} />
       </Pressable>
+      ) : null}
 
       <Sheet visible={pad} onClose={() => setPad(false)} title="Dial">
         <Text style={{ fontFamily: font.semibold, fontSize: 32, textAlign: 'center', color: t.text, minHeight: 44, letterSpacing: 1 }}>{num || ' '}</Text>

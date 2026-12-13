@@ -16,7 +16,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useIsFetching, useQuery } from '@tanstack/react-query'
 import QRCode from 'qrcode'
 import { ArrowLeft, Eye, FileDown, FileEdit, Mail, Printer, SlidersHorizontal } from 'lucide-react'
-import { buildClientHeaders, get, getFetchCredentials, resolveApiUrl } from '../lib/api'
+import { apiFetch, buildClientHeaders, errorMessageFor, get, getFetchCredentials, resolveApiUrl } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
 import { ErrorBox } from '../ui/kit'
@@ -958,7 +958,7 @@ export function PrintPage() {
     setPdfBusy(true)
     try {
       const apiEntity = entity === 'statement' ? 'parties' : entity
-      const res = await fetch(resolveApiUrl(`/api/pdf/${encodeURIComponent(apiEntity)}/${encodeURIComponent(String(rid))}`), {
+      const res = await apiFetch(resolveApiUrl(`/api/pdf/${encodeURIComponent(apiEntity)}/${encodeURIComponent(String(rid))}`), {
         method: 'POST',
         credentials: getFetchCredentials(),
         headers: { ...buildClientHeaders(), 'content-type': 'application/json' },
@@ -973,7 +973,7 @@ export function PrintPage() {
       })
       if (!res.ok) {
         const data = await res.json().catch(() => null)
-        throw new Error(data?.error || res.statusText || 'PDF download failed')
+        throw new Error(errorMessageFor(res.status, data))
       }
       deliverBlob(await res.blob(), res.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/)?.[1] ?? `${apiEntity}-${rid}.pdf`)
     } catch (e: any) {

@@ -1,6 +1,6 @@
 import { deliverBlob } from '../../lib/previewGate'
 import { useMeta } from '../../lib/meta'
-import { buildClientHeaders, getFetchCredentials, resolveApiUrl } from '../../lib/api'
+import { apiFetch, buildClientHeaders, errorMessageFor, getFetchCredentials, resolveApiUrl } from '../../lib/api'
 import { useDocumentSeal } from '@shared/document-presentation'
 import type { DocumentCustomization } from '@shared/document-customization'
 import { canUseCompanySealDirectly } from '@shared/swk-staff-access'
@@ -34,17 +34,17 @@ export function PdfDownload({
     setBusy(true)
     try {
       const res = customization
-        ? await fetch(resolveApiUrl(`/api/pdf/${encodeURIComponent(entity)}/${encodeURIComponent(String(id))}`), {
+        ? await apiFetch(resolveApiUrl(`/api/pdf/${encodeURIComponent(entity)}/${encodeURIComponent(String(id))}`), {
             method: 'POST',
             credentials: getFetchCredentials(),
             headers: { ...buildClientHeaders(), 'content-type': 'application/json' },
             body: JSON.stringify({ seal, download: true, customization }),
           })
-        : await fetch(resolveApiUrl(`/api/pdf/${encodeURIComponent(entity)}/${encodeURIComponent(String(id))}?download=1&seal=${seal ? '1' : '0'}`), {
+        : await apiFetch(resolveApiUrl(`/api/pdf/${encodeURIComponent(entity)}/${encodeURIComponent(String(id))}?download=1&seal=${seal ? '1' : '0'}`), {
             credentials: getFetchCredentials(),
             headers: buildClientHeaders(),
           })
-      if (!res.ok) { const data = await res.json().catch(() => null); throw new Error(data?.error || res.statusText || 'Request failed') }
+      if (!res.ok) { const data = await res.json().catch(() => null); throw new Error(errorMessageFor(res.status, data)) }
       deliverBlob(await res.blob(), res.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/)?.[1] ?? `${entity}-${id}.pdf`)
     } catch (e: any) { toast.error(e.message) } finally { setBusy(false) }
   }

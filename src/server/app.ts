@@ -16,6 +16,7 @@ import { getDemoDb } from './demo/workspace'
 import type { Ctx,SessionUser } from './engine'
 import { ZodError } from 'zod'
 import { isPrivateIp } from './lib/net-guard'
+import { friendlyValidation } from './lib/friendly-errors'
 
 declare module 'fastify' {
   interface FastifyRequest { user: SessionUser | null; ctx: Ctx; sessionHash?: string; sessionDeviceId?: string | null; isDemo?: boolean; _demoDb?: any }
@@ -349,8 +350,22 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.setErrorHandler((err: any, req, reply) => {
     if (err instanceof HttpError) return reply.status(err.status).send({ error: err.message, details: err.details })
-    if (err instanceof ZodError) return reply.status(400).send({ error: err.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; ') })
+    if (err instanceof ZodError) {
+      // Plain sentences ("Email must be a valid email address"), plus each problem by field for forms that mark fields.
+      const v = friendlyValidation(err.issues as any)
+      return reply.status(400).send({ error: v.error, fields: v.fields })
+    }
     const errStatus = typeof err?.statusCode === 'number' ? err.statusCode : (typeof err?.status === 'number' ? err.status : 0)
+    if (errStatus === 413) {
+      // The upload library's own wording ("request file too large") means nothing to most people: say what the limit is.
+      const tooMany = err?.code === 'FST_FILES_LIMIT' || err?.code === 'FST_PARTS_LIMIT'
+      const body = err?.code === 'FST_ERR_CTP_BODY_TOO_LARGE'
+      return reply.status(413).send({
+        error: tooMany ? 'Too many files at once. Send up to 25 files at a time.'
+          : body ? 'This is too much to send at once. Try a smaller file or fewer items.'
+          : `This file is too large. The limit is ${Math.max(1, config.maxUploadMb)} MB per file.`,
+      })
+    }
     if (errStatus >= 400 && errStatus < 500) return reply.status(errStatus).send({ error: err.message })
     if (typeof err?.code === 'string' && (err.code.startsWith('SQLITE_CONSTRAINT') || /^23\d{3}$/.test(err.code))) {
       req.log.warn({ err }, 'constraint')
@@ -388,6 +403,11 @@ export async function buildApp(): Promise<FastifyInstance> {
     app.setNotFoundHandler((req, reply) => {
       if (req.url.startsWith('/api/')) return reply.status(404).send({ error: 'Not found' })
       const cleanPath = req.url.split('?')[0]
+      // The apps' public privacy policy (linked from Google Play), a plain page that works without JavaScript.
+      if (cleanPath === '/privacy' || cleanPath === '/privacy/' || cleanPath === '/privacy-policy') {
+        const policy = path.join(webDir, 'privacy.html')
+        if (fs.existsSync(policy)) return reply.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(fs.readFileSync(policy, 'utf8'))
+      }
       const host = String(req.headers.host || '').split(':')[0]!.toLowerCase()
       const isInsideApp =
         cleanPath === '/inside' ||

@@ -129,6 +129,26 @@ export async function pingServerUrl(rawUrl?: string): Promise<{ ok: boolean; url
   }
 }
 
+// Server texts that are technical placeholders rather than an explanation.
+const GENERIC_SERVER_TEXT = /^(unexpected server error|internal server error|not found|bad request|bad gateway|service unavailable|gateway timeout|request failed|forbidden|unauthorized|rate limit exceeded.*)$/i;
+
+/** The sentence to show for a failed request: the server's own when it gave one, otherwise a plain one (never "Request failed (502)"). */
+export function httpErrorText(status: number, serverText?: unknown): string {
+  const raw = typeof serverText === 'string' ? serverText.trim() : '';
+  if (raw && !GENERIC_SERVER_TEXT.test(raw)) return raw;
+  if (status === 400) return 'Some details are missing or not valid. Check and try again.';
+  if (status === 401) return 'Your session has ended. Please sign in again.';
+  if (status === 403) return 'You don’t have access to this. Ask your Admin if you need it.';
+  if (status === 404) return 'This item no longer exists or was moved. Pull down to refresh.';
+  if (status === 409) return 'This was just changed by someone else. Refresh and try again.';
+  if (status === 413) return 'This file is too large. Try a smaller file.';
+  if (status === 429) return 'Too many tries in a short time. Wait a minute, then try again.';
+  if (status === 408 || status === 504) return 'The server took too long to answer. Please try again.';
+  if (status === 502 || status === 503) return 'The server is updating or briefly unavailable. Try again in a minute.';
+  if (status >= 500) return 'Something went wrong on our side. Please try again in a moment.';
+  return 'Something went wrong. Please try again.';
+}
+
 export async function api<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
   const candidates = getApiBaseUrlCandidates();
   const reqInit: RequestInit = {
@@ -183,7 +203,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
     if (res.status === 401 && authToken) onUnauthorized?.();
-    throw new ApiError(data?.error || `Request failed (${res.status})`, res.status);
+    throw new ApiError(httpErrorText(res.status, data?.error), res.status);
   }
   return data;
 }
@@ -267,7 +287,7 @@ export async function uploadAttachments(
   const data = (await res.json().catch(() => ({}))) as { attachments?: UploadedAttachment[]; error?: string };
   if (!res.ok) {
     if (res.status === 401 && authToken) onUnauthorized?.();
-    throw new ApiError(data?.error || `Upload failed (${res.status})`, res.status);
+    throw new ApiError(httpErrorText(res.status, data?.error), res.status);
   }
   return data.attachments ?? [];
 }

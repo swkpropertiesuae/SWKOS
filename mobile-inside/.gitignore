@@ -45,3 +45,8 @@ example
 # Generated native projects (Continuous Native Generation)
 /android
 /ios
+
+# native module build output
+modules/*/android/build/
+modules/*/android/.cxx/
+modules/*/android/.gradle/

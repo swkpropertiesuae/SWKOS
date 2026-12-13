@@ -11,7 +11,6 @@ const config: CapacitorConfig = {
   backgroundColor: PETROL,
   server: {
     androidScheme: 'https',
-    iosScheme: 'capacitor',
     // Only the SWK API host may load inside the app WebView. Every other http(s) link opens in the
     // system browser / in-app browser sheet (see src/web/lib/nativeShell.ts).
     allowNavigation: ['os.swk.properties'],
@@ -20,13 +19,6 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
     captureInput: true,
     webContentsDebuggingEnabled: false,
-  },
-  ios: {
-    // The web layer pads itself with env(safe-area-inset-*) (viewport-fit=cover), so the scroll view
-    // must not add its own automatic inset on top of that.
-    contentInset: 'never',
-    allowsLinkPreview: false,
-    scrollEnabled: true,
   },
   plugins: {
     // Keep CapacitorHttp disabled so WebView fetch() + ReadableStream SSE streaming
@@ -57,7 +49,7 @@ const config: CapacitorConfig = {
       splashImmersive: false,
     },
     Keyboard: {
-      // Inputs stay visible above the keyboard; the accessory bar adds Done on iOS.
+      // Inputs stay visible above the keyboard.
       resize: 'native',
     },
   },

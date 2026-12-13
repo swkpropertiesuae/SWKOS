@@ -158,9 +158,11 @@ export function useVoipTokenSync(enabled: boolean) {
   const voip = Calls.useVoIPPushToken();
   useEffect(() => {
     if (!enabled || !voip) return;
-    api('/calls/voip-token', { body: voip })
-      .then(() => (tokenSynced = true))
-      .catch(() => {});
+    // Only hand ringing over to the system call screen when the server says it can wake this phone (FCM set up);
+    // otherwise the in-app ringing screen stays in charge so no call is missed.
+    api<{ ring?: boolean }>('/calls/voip-token', { body: { token: voip.token, type: voip.type, platform: 'android' } })
+      .then((res) => (tokenSynced = res?.ring === true))
+      .catch(() => (tokenSynced = false));
   }, [enabled, voip]);
 }
 
