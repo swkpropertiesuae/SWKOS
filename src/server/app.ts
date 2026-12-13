@@ -16,6 +16,7 @@ import { getDemoDb } from './demo/workspace'
 import type { Ctx,SessionUser } from './engine'
 import { ZodError } from 'zod'
 import { isPrivateIp } from './lib/net-guard'
+import { friendlyValidation } from './lib/friendly-errors'
 
 declare module 'fastify' {
   interface FastifyRequest { user: SessionUser | null; ctx: Ctx; sessionHash?: string; sessionDeviceId?: string | null; isDemo?: boolean; _demoDb?: any }
@@ -349,7 +350,11 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.setErrorHandler((err: any, req, reply) => {
     if (err instanceof HttpError) return reply.status(err.status).send({ error: err.message, details: err.details })
-    if (err instanceof ZodError) return reply.status(400).send({ error: err.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; ') })
+    if (err instanceof ZodError) {
+      // Plain sentences ("Email must be a valid email address"), plus each problem by field for forms that mark fields.
+      const v = friendlyValidation(err.issues as any)
+      return reply.status(400).send({ error: v.error, fields: v.fields })
+    }
     const errStatus = typeof err?.statusCode === 'number' ? err.statusCode : (typeof err?.status === 'number' ? err.status : 0)
     if (errStatus >= 400 && errStatus < 500) return reply.status(errStatus).send({ error: err.message })
     if (typeof err?.code === 'string' && (err.code.startsWith('SQLITE_CONSTRAINT') || /^23\d{3}$/.test(err.code))) {
