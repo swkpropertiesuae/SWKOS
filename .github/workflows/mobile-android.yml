@@ -1,4 +1,4 @@
-name: SWK Properties Mobile (native Android & iOS)
+name: SWK Properties Mobile (native Android)
 
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ on:
       - 'src/server/routes/mobile-v1.ts'
       - 'src/server/app.ts'
       - 'src/shared/swk-pipeline.ts'
-      - '.github/workflows/mobile-android-ios.yml'
+      - '.github/workflows/mobile-android.yml'
 
 concurrency:
   group: mobile-native-build-${{ github.ref }}
@@ -56,7 +56,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm test
       - run: npx expo lint
-      - run: npx expo export --platform ios --platform android --output-dir dist
+      - run: npx expo export --platform android --output-dir dist
 
   build-android:
     name: Android APK & Play Store AAB
@@ -139,72 +139,9 @@ jobs:
           path: out/*
           retention-days: 30
 
-  build-ios:
-    name: iOS IPA (unsigned) & Simulator app
-    needs: verify
-    runs-on: macos-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: mobile-native/package-lock.json
-      - name: Install & generate native iOS project
-        working-directory: mobile-native
-        env:
-          EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.SWK_OS_URL || 'https://os.swk.properties' }}
-        run: |
-          npm ci
-          npx expo prebuild --platform ios --clean
-      - name: Build device app & package IPA
-        working-directory: mobile-native/ios
-        env:
-          EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.SWK_OS_URL || 'https://os.swk.properties' }}
-        run: |
-          set -eo pipefail
-          WS=$(ls -d *.xcworkspace | head -n1); SCHEME="${WS%.xcworkspace}"
-          if ! xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNING_IDENTITY="" \
-            CLANG_ENABLE_EXPLICIT_MODULES=NO build > "$RUNNER_TEMP/xcode-device.log" 2>&1; then
-            grep -E "error:|fatal error:|BUILD FAILED" "$RUNNER_TEMP/xcode-device.log" | tail -n 60 || true
-            tail -n 100 "$RUNNER_TEMP/xcode-device.log"
-            exit 1
-          fi
-          tail -n 40 "$RUNNER_TEMP/xcode-device.log"
-          mkdir -p "$RUNNER_TEMP/Payload" "$GITHUB_WORKSPACE/out"
-          cp -R build-device/Build/Products/Release-iphoneos/*.app "$RUNNER_TEMP/Payload/"
-          (cd "$RUNNER_TEMP" && zip -qry "$GITHUB_WORKSPACE/out/SWK-Properties-iOS-v${APP_VERSION}.ipa" Payload)
-          rm -rf build-device "$RUNNER_TEMP/Payload" "$RUNNER_TEMP/xcode-device.log"
-      - name: Build Simulator app
-        working-directory: mobile-native/ios
-        env:
-          EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.SWK_OS_URL || 'https://os.swk.properties' }}
-        run: |
-          set -eo pipefail
-          WS=$(ls -d *.xcworkspace | head -n1); SCHEME="${WS%.xcworkspace}"
-          if ! xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO ARCHS=arm64 EXCLUDED_ARCHS=x86_64 \
-            CLANG_ENABLE_EXPLICIT_MODULES=NO build > "$RUNNER_TEMP/xcode-sim.log" 2>&1; then
-            grep -E "error:|fatal error:|BUILD FAILED" "$RUNNER_TEMP/xcode-sim.log" | tail -n 60 || true
-            tail -n 100 "$RUNNER_TEMP/xcode-sim.log"
-            exit 1
-          fi
-          tail -n 20 "$RUNNER_TEMP/xcode-sim.log"
-          (cd build-sim/Build/Products/Release-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/out/SWK-Properties-iOS-Simulator-v${APP_VERSION}.app.zip" *.app)
-          rm -rf build-sim "$RUNNER_TEMP/xcode-sim.log"
-          ls -lh "$GITHUB_WORKSPACE/out"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SWK-Properties-iOS
-          path: out/*
-          retention-days: 30
 
   publish:
-    name: Publish Android APK/AAB & iOS IPA to mobile-latest release
+    name: Publish Android APK/AAB to mobile-latest release
     if: >-
       always() &&
       needs.verify.result == 'success' &&
@@ -213,8 +150,8 @@ jobs:
         github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.head_branch == 'main' &&
         github.event.workflow_run.head_repository.full_name == github.repository)) &&
-      (needs.build-android.result == 'success' || needs.build-ios.result == 'success')
-    needs: [verify, build-android, build-ios]
+      needs.build-android.result == 'success'
+    needs: [verify, build-android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -223,12 +160,11 @@ jobs:
         with:
           path: out
           merge-multiple: true
-      - name: Publish Android APK/AAB & iOS IPA to mobile-latest release
+      - name: Publish Android APK/AAB to mobile-latest release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           ANDROID_STATUS: ${{ needs.build-android.result }}
-          IOS_STATUS: ${{ needs.build-ios.result }}
           COMMIT_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -eo pipefail
@@ -236,8 +172,8 @@ jobs:
           REPO="$GH_REPO"
           SHORT_SHA="${COMMIT_SHA:0:7}"
           PUBLISHED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-          TITLE="SWK Properties OS app v${APP_VERSION} (Android APK/AAB & iOS · ${SHORT_SHA})"
-          NOTES="Native React Native (Expo 58) app for SWK Properties L.L.C (RERA ORN 51517) automatically rebuilt on verified merge (${SHORT_SHA}) at ${PUBLISHED_AT}. Android build: ${ANDROID_STATUS} · iOS build: ${IOS_STATUS}. Includes Command dashboard, QR scan check-in at Al Saqr Business Tower, biometric Face ID / Fingerprint approvals, 12-stage real estate deals board, team tasks, WhatsApp-style Inside chat with voice notes, native ringing calls (CallKit / ConnectionService + LiveKit), geofenced office check-in, field duty GPS & SOS, calculators, scan-to-PDF, corporate letterhead letters, and Excel reports."
+          TITLE="SWK Properties OS app v${APP_VERSION} (Android APK/AAB · ${SHORT_SHA})"
+          NOTES="Native React Native (Expo 58) app for SWK Properties L.L.C (RERA ORN 51517) automatically rebuilt on verified merge (${SHORT_SHA}) at ${PUBLISHED_AT}. Android build: ${ANDROID_STATUS}. iPhone: open the site in Safari and Add to Home Screen. Includes Command dashboard, QR scan check-in at Al Saqr Business Tower, biometric fingerprint approvals, 12-stage real estate deals board, team tasks, WhatsApp-style Inside chat with voice notes, native ringing calls (ConnectionService + LiveKit), geofenced office check-in, field duty GPS & SOS, calculators, scan-to-PDF, corporate letterhead letters, and Excel reports."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --repo "$REPO" --clobber
             gh release edit "$TAG" --repo "$REPO" --latest --title "$TITLE" --notes "$NOTES"
@@ -247,9 +183,6 @@ jobs:
           # Remove older versioned files for platforms that succeeded in this run.
           gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name' | while read -r NAME; do
             if [ "$ANDROID_STATUS" = "success" ] && [[ "$NAME" == *Android* ]] && [ ! -f "out/$NAME" ]; then
-              gh release delete-asset "$TAG" "$NAME" --repo "$REPO" --yes
-            fi
-            if [ "$IOS_STATUS" = "success" ] && [[ "$NAME" == *iOS* ]] && [ ! -f "out/$NAME" ]; then
               gh release delete-asset "$TAG" "$NAME" --repo "$REPO" --yes
             fi
           done

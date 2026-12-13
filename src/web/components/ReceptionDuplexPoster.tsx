@@ -836,7 +836,7 @@ export function ReceptionDuplexPoster({
                   </div>
                   <div>
                     <strong style={{ color: '#F3DFB8' }}>iPhone / iPad:</strong> Scan QR → Open in{' '}
-                    <strong>Safari</strong> → Tap <strong>Share (↑)</strong> → <strong>Add to Home Screen</strong> (or install iOS package when shown) → Sign in.
+                    <strong>Safari</strong> → Tap <strong>Share (↑)</strong> → <strong>Add to Home Screen</strong> → Sign in → Turn on notifications.
                   </div>
                   <div
                     style={{

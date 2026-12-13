@@ -57,6 +57,7 @@ import { clearRefCache } from './RefSelect'
 import { LiveNotifications } from './LiveNotifications'
 import { AlarmCenter } from './AlarmCenter'
 import { ChatNotifier } from './ChatNotifier'
+import { InstallAppBanner } from './InstallGuide'
 import { SipSoftphoneDock } from './SipSoftphoneDock'
 import { BiometricLockOverlay } from './BiometricLockOverlay'
 import { LiveKitCallOverlay } from './LiveKitCallOverlay'
@@ -1192,6 +1193,7 @@ export function Shell() {
                 </div>
               )}
               <div className="w-full max-w-[1380px] mx-auto">
+                {(isHome || loc.pathname === '/owner') && isStaff && <InstallAppBanner appName="SWK OS" />}
                 {!isHome && !isSidebarPage && isStaff && <PageGuideBar />}
                 <motion.div key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
                   <PageSectionEditor>

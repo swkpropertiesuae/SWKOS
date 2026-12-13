@@ -1,4 +1,4 @@
-name: SWK Inside native app (Android & iOS)
+name: SWK Inside native app (Android)
 
 # The standalone SWK Inside messenger (mobile-inside/): team chat, WhatsApp, Cloud PBX calling,
 # assigned Vault leads with remarks, the Sales Desk and the Academy, live with SWK OS.
@@ -52,7 +52,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm test
       - run: npx expo lint
-      - run: npx expo export --platform ios --platform android --output-dir dist
+      - run: npx expo export --platform android --output-dir dist
 
   build-android:
     name: Android APK & AAB
@@ -112,52 +112,10 @@ jobs:
           path: out/*
           retention-days: 30
 
-  build-ios:
-    name: iOS IPA (unsigned)
-    needs: verify
-    if: github.event_name != 'pull_request'
-    runs-on: macos-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: mobile-inside/package-lock.json
-      - name: Install & generate native iOS project
-        working-directory: mobile-inside
-        env:
-          EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.SWK_OS_URL || 'https://os.swk.properties' }}
-        run: |
-          npm ci
-          npx expo prebuild --platform ios --clean
-      - name: Build device app & package IPA
-        working-directory: mobile-inside/ios
-        env:
-          EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.SWK_OS_URL || 'https://os.swk.properties' }}
-        run: |
-          set -eo pipefail
-          WS=$(ls -d *.xcworkspace | head -n1); SCHEME="${WS%.xcworkspace}"
-          if ! xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNING_IDENTITY="" \
-            CLANG_ENABLE_EXPLICIT_MODULES=NO build > "$RUNNER_TEMP/xcode.log" 2>&1; then
-            grep -E "error:|fatal error:|BUILD FAILED" "$RUNNER_TEMP/xcode.log" | tail -n 60 || true
-            tail -n 100 "$RUNNER_TEMP/xcode.log"
-            exit 1
-          fi
-          mkdir -p "$RUNNER_TEMP/Payload" "$GITHUB_WORKSPACE/out"
-          cp -R build-device/Build/Products/Release-iphoneos/*.app "$RUNNER_TEMP/Payload/"
-          (cd "$RUNNER_TEMP" && zip -qry "$GITHUB_WORKSPACE/out/SWK-Inside-iOS-v${APP_VERSION}.ipa" Payload)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SWK-Inside-iOS
-          path: out/*
-          retention-days: 30
 
   publish:
     name: Publish inside-latest for /get-inside
-    needs: [build-android, build-ios]
+    needs: [build-android]
     if: always() && needs.build-android.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -167,11 +125,6 @@ jobs:
         with:
           name: SWK-Inside-Android
           path: dist
-      - uses: actions/download-artifact@v4
-        if: needs.build-ios.result == 'success'
-        with:
-          name: SWK-Inside-iOS
-          path: dist
       - name: Replace the inside-latest release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -179,10 +132,10 @@ jobs:
         run: |
           set -eo pipefail
           ASSETS=()
-          for f in dist/*.apk dist/*.aab dist/*.ipa; do [ -f "$f" ] && ASSETS+=("$f"); done
+          for f in dist/*.apk dist/*.aab; do [ -f "$f" ] && ASSETS+=("$f"); done
           if [ ${#ASSETS[@]} -eq 0 ]; then echo "::warning::No build files found"; exit 0; fi
           gh release delete inside-latest --cleanup-tag --yes 2>/dev/null || true
           gh release create inside-latest "${ASSETS[@]}" \
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "SWK Inside (native app, latest main build)" \
-            --notes "Native SWK Inside for Android and iOS from $GITHUB_SHA. Served to staff at /get-inside."
+            --notes "Native SWK Inside for Android from $GITHUB_SHA. Served to staff at /get-inside. iPhone: open /inside in Safari and Add to Home Screen."

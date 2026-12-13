@@ -2,41 +2,87 @@
   "id": "/",
   "name": "SWK Properties OS",
   "short_name": "SWK OS",
-  "description": "Unified SWK Properties operating system: CRM, sales, leasing, finance, Inside messenger, AI Brain, and field operations.",
+  "description": "SWK Properties workspace: check-in, tasks, leads, deals, chat, calls and documents.",
   "start_url": "/home",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
-  "background_color": "#0B1E2E",
-  "theme_color": "#0B1E2E",
+  "background_color": "#F5F7FA",
+  "theme_color": "#FFFFFF",
   "lang": "en",
-  "categories": ["business", "productivity"],
+  "categories": [
+    "business",
+    "productivity"
+  ],
   "icons": [
-    { "src": "/android-chrome-192x192.png?v=swk-brand-v12", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/android-chrome-512x512.png?v=swk-brand-v12", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/pwa-maskable-192x192.png?v=swk-brand-v12", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/pwa-maskable-512x512.png?v=swk-brand-v12", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "/app-icon-1024.png?v=swk-brand-v12", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+    {
+      "src": "/android-chrome-192x192.png?v=swk-brand-v12",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-512x512.png?v=swk-brand-v12",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-192x192.png?v=swk-brand-v12",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png?v=swk-brand-v12",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/app-icon-1024.png?v=swk-brand-v12",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ],
   "shortcuts": [
     {
-      "name": "Inside Messenger",
-      "short_name": "Inside",
+      "name": "Team chat",
+      "short_name": "Chat",
       "url": "/chat",
-      "icons": [{ "src": "/android-chrome-192x192.png?v=swk-brand-v12", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/android-chrome-192x192.png?v=swk-brand-v12",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
-      "name": "SWK AI Brain",
-      "short_name": "AI Brain",
+      "name": "AI assistant",
+      "short_name": "AI",
       "url": "/ai",
-      "icons": [{ "src": "/android-chrome-192x192.png?v=swk-brand-v12", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/android-chrome-192x192.png?v=swk-brand-v12",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
-      "name": "Attendance QR",
-      "short_name": "Check-In",
+      "name": "Office check-in",
+      "short_name": "Check-in",
       "url": "/reception-qr",
-      "icons": [{ "src": "/android-chrome-192x192.png?v=swk-brand-v12", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/android-chrome-192x192.png?v=swk-brand-v12",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
-  ]
+  ],
+  "dir": "ltr"
 }

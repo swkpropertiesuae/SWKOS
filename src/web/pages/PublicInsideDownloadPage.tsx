@@ -12,7 +12,6 @@ import {
   PhoneCall,
   QrCode,
   RefreshCw,
-  Share,
   ShieldCheck,
   Smartphone,
 } from 'lucide-react'
@@ -20,6 +19,7 @@ import { resolveApiUrl } from '../lib/api'
 import { saveBlobNow } from '../lib/previewGate'
 import { BRAND } from '@/lib/brand'
 import { Animated3dAppIcon } from '../components/Animated3dAppIcon'
+import { IphoneInstallSteps } from '../components/InstallGuide'
 import { SWK_COMPANY_ADDRESS, SWK_COMPANY_NAME, SWK_RERA_ORN } from '@shared/corporate-footer'
 
 type AssetInfo = {
@@ -39,7 +39,6 @@ type InsideReleasePayload = {
   assets?: {
     androidApk?: AssetInfo | null
     androidAab?: AssetInfo | null
-    iosIpa?: AssetInfo | null
   }
 }
 
@@ -71,7 +70,7 @@ export default function PublicInsideDownloadPage() {
   const [pct, setPct] = useState(0)
   const [loadedBytes, setLoadedBytes] = useState(0)
   const [totalBytes, setTotalBytes] = useState(0)
-  const [statusLine, setStatusLine] = useState('Connecting to SWK Inside App Server…')
+  const [statusLine, setStatusLine] = useState('Checking for the latest version…')
   const [errorMsg, setErrorMsg] = useState('')
   const [installPrompt, setInstallPrompt] = useState<any>(null)
   const [installedPwa, setInstalledPwa] = useState(false)
@@ -180,10 +179,10 @@ export default function PublicInsideDownloadPage() {
   const checkRelease = useCallback(async () => {
     setStage('checking')
     setErrorMsg('')
-    setStatusLine('Connecting to SWK Inside App Server…')
+    setStatusLine('Checking for the latest version…')
     try {
       const res = await fetch(resolveApiUrl('/api/public/app/inside-release.json'), { cache: 'no-store' })
-      if (!res.ok) throw new Error('Unable to reach SWK Inside App Server.')
+      if (!res.ok) throw new Error('Could not reach SWK.')
       const data = (await res.json()) as InsideReleasePayload
       releaseRef.current = data
       setRelease(data)
@@ -191,7 +190,7 @@ export default function PublicInsideDownloadPage() {
       const hasApk = Boolean(data?.available && data?.assets?.androidApk)
       if (platform === 'android' && hasApk && !autoStartedRef.current) {
         autoStartedRef.current = true
-        setStatusLine('Standalone Android APK verified — starting download…')
+        setStatusLine('Latest version found. Starting download…')
         autoTimerRef.current = window.setTimeout(() => {
           void startApkDownload(data)
         }, 450)
@@ -199,14 +198,10 @@ export default function PublicInsideDownloadPage() {
       }
 
       setStage('idle')
-      setStatusLine(
-        platform === 'ios'
-          ? 'Standalone SWK Inside for iPhone & iPad'
-          : 'Official Standalone SWK Inside Communications App',
-      )
+      setStatusLine(platform === 'ios' ? 'Install SWK Inside on your iPhone' : 'Chat, calls and leads for the SWK team')
     } catch {
       setStage('idle')
-      setStatusLine('Official Standalone SWK Inside Communications App')
+      setStatusLine('Chat, calls and leads for the SWK team')
     }
   }, [platform, startApkDownload])
 
@@ -241,289 +236,119 @@ export default function PublicInsideDownloadPage() {
   const apkMeta = release?.assets?.androidApk || null
 
   return (
-    <div
-      className="min-h-[100dvh] w-full flex flex-col items-center justify-center px-4 py-8 text-white"
-      style={{
-        background:
-          'radial-gradient(circle at 20% 10%, rgba(200, 168, 112, 0.20), transparent 42%), radial-gradient(circle at 82% 85%, rgba(16, 185, 129, 0.16), transparent 44%), linear-gradient(160deg, #050E1B 0%, #0A192F 54%, #0E2642 100%)',
-      }}
-    >
-      <div className="w-full max-w-[476px] rounded-[24px] border border-[#c8a870]/28 bg-[#071526]/92 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.82)] overflow-hidden backdrop-blur-xl">
-        {/* Top Metallic Gold-Sapphire Accent Bar */}
-        <div
-          aria-hidden="true"
-          className="h-[4px] w-full"
-          style={{ background: 'linear-gradient(90deg, #0A192F 0%, #144272 32%, #C8A870 72%, #22C55E 100%)' }}
-        />
-
-        {/* Header */}
-        <div className="px-6 pt-5 pb-4 flex items-center justify-between gap-3 border-b border-white/10">
-          <img
-            src={BRAND.logoDark}
-            alt={SWK_COMPANY_NAME}
-            className="h-9 w-auto object-contain"
-          />
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c8a870]/45 bg-[#c8a870]/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#f5dfb4]">
-            <ShieldCheck size={12} /> Standalone App
-          </span>
+    <div className="swk-getapp">
+      <div className="swk-getapp-card">
+        <div className="swk-getapp-head">
+          <img src={BRAND.logoLight} alt={SWK_COMPANY_NAME} className="h-8 w-auto object-contain" />
+          <span className="swk-getapp-badge"><ShieldCheck size={12} /> Official app</span>
         </div>
 
-        {/* Main Content */}
-        <div className="px-6 py-7 flex flex-col items-center text-center gap-5">
-          {/* Dedicated Sculpted 3D SWK Inside App Icon */}
-          <div className="relative flex items-center justify-center py-1">
-            <Animated3dAppIcon
-              src={BRAND.insideIcon}
-              size={98}
-              loading={isLoading}
-              priority
-              alt="SWK Inside Standalone App Icon"
-            />
+        <div className="swk-getapp-main">
+          <Animated3dAppIcon src={BRAND.insideIcon} size={84} loading={isLoading} priority alt="SWK Inside app icon" />
+          <div className="text-center">
+            <h1 className="swk-getapp-title">SWK Inside</h1>
+            <p className="swk-getapp-status" role="status" aria-live="polite">{statusLine}</p>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#c8a870]">
-              Unified Communications · Direct SWK Delivery
-            </div>
-            <h1 className="m-0 font-display text-[24px] font-extrabold tracking-[-0.025em] text-white">
-              SWK Inside
-            </h1>
-            <p className="m-0 text-xs font-medium text-[#b9d4ec]" role="status" aria-live="polite">
-              {statusLine}
-            </p>
+          <div className="grid grid-cols-3 gap-2 w-full text-[12px] font-semibold text-[var(--ink)]">
+            <div className="swk-getapp-panel !gap-1 !p-2.5 justify-items-center"><MessageSquare size={15} className="text-[var(--primary)]" /><span>Chat</span></div>
+            <div className="swk-getapp-panel !gap-1 !p-2.5 justify-items-center"><PhoneCall size={15} className="text-[var(--primary)]" /><span>Calls</span></div>
+            <div className="swk-getapp-panel !gap-1 !p-2.5 justify-items-center"><Lock size={15} className="text-[var(--primary)]" /><span>My leads</span></div>
           </div>
 
-          {/* Capability Chips */}
-          <div className="grid grid-cols-3 gap-2 w-full text-[11px] font-semibold text-white/90">
-            <div className="rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2 flex flex-col items-center gap-1">
-              <MessageSquare size={14} className="text-[#c8a870]" />
-              <span>Team Chat</span>
-            </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2 flex flex-col items-center gap-1">
-              <PhoneCall size={14} className="text-emerald-400" />
-              <span>Cloud PBX</span>
-            </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2 flex flex-col items-center gap-1">
-              <Lock size={14} className="text-[#72bfe8]" />
-              <span>Leads Vault</span>
-            </div>
-          </div>
-
-          {/* Active Loading / Downloading Panel */}
           {isLoading && (
-            <div className="w-full rounded-2xl border border-white/12 bg-white/[0.05] p-4 space-y-3">
-              <div className="flex items-center justify-center gap-2 text-xs font-semibold text-white">
-                <Loader2 size={15} className="animate-spin text-[#c8a870]" />
-                <span>
-                  {stage === 'checking'
-                    ? 'Verifying official SWK Inside build…'
-                    : stage === 'preparing'
-                      ? 'Preparing standalone Android installer…'
-                      : pct > 0
-                        ? `Downloading… ${pct}%`
-                        : 'Downloading SWK Inside APK…'}
-                </span>
+            <div className="swk-getapp-panel">
+              <div className="flex items-center justify-center gap-2 text-sm font-semibold text-[var(--ink)]">
+                <Loader2 size={16} className="animate-spin text-[var(--primary)]" />
+                <span>{stage === 'checking' ? 'Checking…' : stage === 'preparing' ? 'Preparing…' : pct > 0 ? `Downloading… ${pct}%` : 'Downloading…'}</span>
               </div>
-
-              <div className="h-2 w-full overflow-hidden rounded-full bg-white/12">
-                <div
-                  className="h-full rounded-full transition-[width] duration-200"
-                  style={{
-                    width: `${stage === 'downloading' ? Math.max(pct, 8) : stage === 'preparing' ? 22 : 14}%`,
-                    background: 'linear-gradient(90deg, #C8A870 0%, #34D399 65%, #72BFE8 100%)',
-                  }}
-                />
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] text-white/60">
-                <span>Direct SWK OS Delivery</span>
-                <span>
-                  {loadedBytes > 0 && totalBytes > 0
-                    ? `${fmtMb(loadedBytes)} / ${fmtMb(totalBytes)}`
-                    : totalBytes > 0
-                      ? fmtMb(totalBytes)
-                      : 'Please wait a moment…'}
-                </span>
+              <div className="swk-getapp-bar"><div style={{ width: `${stage === 'downloading' ? Math.max(pct, 8) : stage === 'preparing' ? 22 : 14}%` }} /></div>
+              <div className="flex items-center justify-between text-xs text-[var(--muted)]">
+                <span>From SWK directly</span>
+                <span>{loadedBytes > 0 && totalBytes > 0 ? `${fmtMb(loadedBytes)} of ${fmtMb(totalBytes)}` : totalBytes > 0 ? fmtMb(totalBytes) : 'One moment…'}</span>
               </div>
             </div>
           )}
 
-          {/* APK Downloaded & Ready */}
           {stage === 'ready' && (
-            <div className="w-full space-y-3.5">
-              <div className="rounded-2xl border border-emerald-400/35 bg-emerald-500/12 p-4 text-left space-y-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-emerald-300">
-                  <CheckCircle2 size={17} className="shrink-0" />
-                  <span>SWK Inside Installer Ready</span>
-                </div>
-                <ol className="m-0 pl-4 space-y-1.5 text-xs text-white/85 leading-relaxed">
-                  <li>Open <b>SWK-Inside-Android.apk</b> from your browser Downloads bar.</li>
-                  <li>Tap <b>Install</b> (if asked, enable <b>Allow from this source</b>).</li>
-                  <li>Launch <b>SWK Inside</b> from your home screen and sign in with your company email.</li>
+            <div className="w-full grid gap-3">
+              <div className="swk-getapp-panel ok">
+                <div className="flex items-center gap-2 text-sm font-bold text-[#166534]"><CheckCircle2 size={17} /> Downloaded</div>
+                <ol className="swk-getapp-list">
+                  <li>Open <b>SWK-Inside-Android.apk</b> from your notifications or Downloads.</li>
+                  <li>If your phone asks, allow <b>Install unknown apps</b> for your browser, then go back.</li>
+                  <li>Tap <b>Install</b>, then <b>Open</b>, sign in, and allow notifications.</li>
                 </ol>
               </div>
-              <button
-                type="button"
-                onClick={triggerReadySave}
-                className="w-full h-11 rounded-xl border-0 bg-[#166534] hover:bg-[#15803d] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition shadow-lg"
-              >
-                <Download size={16} /> Save SWK-Inside-Android.apk Again
-              </button>
+              <button type="button" onClick={triggerReadySave} className="swk-getapp-btn primary"><Download size={16} /> Save again</button>
             </div>
           )}
 
-          {/* Error Notice */}
           {stage === 'error' && (
-            <div className="w-full rounded-2xl border border-amber-400/35 bg-amber-500/12 p-3.5 text-left text-xs text-amber-100 space-y-2">
-              <div className="font-bold text-amber-200">{errorMsg}</div>
-              <button
-                type="button"
-                onClick={() => void checkRelease()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
-              >
-                <RefreshCw size={12} /> Check Again
-              </button>
+            <div className="w-full grid gap-3">
+              <div className="swk-getapp-panel bad">{errorMsg}</div>
+              <button type="button" onClick={() => void startApkDownload()} className="swk-getapp-btn primary"><RefreshCw size={15} /> Try again</button>
             </div>
           )}
 
-          {/* Installed Confirmation */}
           {installedPwa && (
-            <div className="w-full rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-3 text-xs font-bold text-emerald-200 flex items-center justify-center gap-2">
-              <CheckCircle2 size={16} /> SWK Inside is now installed on your device!
-            </div>
+            <div className="swk-getapp-panel ok"><span className="flex items-center gap-2 font-bold text-[#166534]"><CheckCircle2 size={16} /> SWK Inside is installed.</span></div>
           )}
 
-          {/* Action Cards (Android APK + 1-Tap Standalone Install + iOS Safari) */}
           {!isLoading && (
-            <div className="w-full space-y-3 text-left">
-              {/* Primary 1-Tap Standalone Install (Desktop & Android Chrome/Edge) */}
+            <div className="w-full grid gap-3 text-left">
               {platform !== 'ios' && (
-                <div className="rounded-2xl border border-[#c8a870]/35 bg-white/[0.05] p-4 space-y-3">
+                <section className="swk-getapp-panel">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
-                      <Smartphone size={14} className="text-[#c8a870]" />
-                      {platform === 'android' ? 'Android Standalone App' : 'Desktop & Android Standalone App'}
-                    </span>
-                    <span className="rounded-full bg-[#c8a870]/20 border border-[#c8a870]/40 px-2 py-0.5 text-[10px] font-bold text-[#f5dfb4]">
-                      {apkMeta ? `APK · ${fmtMb(apkMeta.size)}` : 'Instant Install'}
-                    </span>
+                    <span className="flex items-center gap-2 text-sm font-bold text-[var(--ink)]"><Smartphone size={16} className="text-[var(--primary)]" /> {platform === 'android' ? 'Android phone' : 'Android or computer'}</span>
+                    {apkMeta && <span className="text-xs text-[var(--muted)]">{fmtMb(apkMeta.size)}</span>}
                   </div>
-
-                  <p className="m-0 text-[11.5px] text-white/75 leading-relaxed">
-                    Installs <b>SWK Inside</b> as its own standalone app with the 3D icon, separate window, live chat, Cloud PBX softphone, and Leads Vault — works side-by-side with SWK OS.
-                  </p>
-
-                  <div className="flex flex-col gap-2">
-                    {apkMeta && (
-                      <button
-                        type="button"
-                        onClick={() => void startApkDownload()}
-                        className="w-full h-11 rounded-xl border-0 bg-[#166534] hover:bg-[#15803d] text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition shadow-md"
-                      >
-                        <Download size={15} /> Download SWK Inside Android APK ({fmtMb(apkMeta.size)})
-                      </button>
-                    )}
-
-                    {installPrompt ? (
-                      <button
-                        type="button"
-                        onClick={() => void triggerPwaInstall()}
-                        className="w-full h-11 rounded-xl border-0 bg-[#C8A870] hover:bg-[#d8bb86] text-[#071726] text-xs font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition shadow-md"
-                      >
-                        <Download size={15} /> Install Standalone SWK Inside Now
-                      </button>
-                    ) : (
-                      <a
-                        href="/inside?tab=chat"
-                        className="w-full h-11 rounded-xl border-0 bg-[#C8A870] hover:bg-[#d8bb86] text-[#071726] text-xs font-extrabold inline-flex items-center justify-center gap-2 no-underline transition shadow-md"
-                      >
-                        <ExternalLink size={15} /> Open &amp; Install SWK Inside App
-                      </a>
-                    )}
-                  </div>
-
-                  {!installPrompt && !apkMeta && (
-                    <div className="text-[11px] text-white/65 leading-relaxed">
-                      In Chrome or Edge: open the link above, then click the <b>Install</b> icon in the address bar (Desktop) or tap <b>⋮ → Install app</b> (Android).
-                    </div>
+                  <p className="m-0 text-[13px] text-[var(--body)] leading-relaxed">Messages and calls ring even when the app is closed, like WhatsApp.</p>
+                  {apkMeta && (
+                    <button type="button" onClick={() => void startApkDownload()} className="swk-getapp-btn primary"><Download size={15} /> Download for Android</button>
                   )}
-                </div>
+                  {installPrompt ? (
+                    <button type="button" onClick={() => void triggerPwaInstall()} className="swk-getapp-btn outline"><Download size={15} /> Install on this device</button>
+                  ) : (
+                    <a href="/inside?tab=chat" className="swk-getapp-btn outline"><ExternalLink size={15} /> Open SWK Inside</a>
+                  )}
+                </section>
               )}
 
-              {/* iPhone & iPad Standalone Install Card */}
-              <div className="rounded-2xl border border-white/14 bg-white/[0.04] p-4 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
-                    <Smartphone size={14} className="text-[#72bfe8]" /> iPhone &amp; iPad (Safari)
-                  </span>
-                  <span className="rounded-full bg-[#144272]/60 border border-[#5e9ed2]/35 px-2 py-0.5 text-[10px] font-bold text-[#c7e3fa]">
-                    3D Home Icon
-                  </span>
-                </div>
-                <ol className="m-0 pl-4 space-y-1 text-[11.5px] text-white/80 leading-relaxed">
-                  <li>Open <b>SWK Inside</b> in <b>Safari</b> using the button below.</li>
-                  <li>Tap the <Share size={11} className="inline -mt-0.5 text-[#72bfe8]" /> <b>Share</b> button at the bottom of Safari.</li>
-                  <li>Tap <b>Add to Home Screen</b> → <b>Add</b> for a full-screen standalone app.</li>
-                </ol>
-                <a
-                  href="/inside?tab=chat"
-                  className="mt-1 w-full h-10 rounded-xl bg-[#144272] hover:bg-[#1a528a] border border-[#5e9ed2]/40 text-white text-xs font-bold inline-flex items-center justify-center gap-2 no-underline transition"
-                >
-                  Open SWK Inside in Safari <ArrowRight size={14} />
-                </a>
-              </div>
+              {(platform === 'ios' || platform === 'desktop') && (
+                <section className="swk-getapp-panel">
+                  <span className="flex items-center gap-2 text-sm font-bold text-[var(--ink)]"><Smartphone size={16} className="text-[var(--primary)]" /> iPhone or iPad</span>
+                  <p className="m-0 text-[13px] text-[var(--body)] leading-relaxed">No download needed. Add SWK Inside to your Home Screen:</p>
+                  <IphoneInstallSteps appName="SWK Inside" compact />
+                  <a href="/inside?tab=chat" className="swk-getapp-btn primary">Open SWK Inside <ArrowRight size={15} /></a>
+                </section>
+              )}
 
-              {/* Phone QR Toggle (helpful when viewing on desktop) */}
               {platform === 'desktop' && (
-                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowQr(s => !s)}
-                    className="w-full flex items-center justify-between text-xs font-bold text-[#c7e3fa] bg-transparent border-0 cursor-pointer px-1"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <QrCode size={14} className="text-[#c8a870]" /> Scan QR on Your Phone
-                    </span>
-                    <span className="text-[11px] text-white/55">{showQr ? 'Hide' : 'Show QR'}</span>
+                <section className="swk-getapp-panel">
+                  <button type="button" onClick={() => setShowQr(s => !s)} className="w-full flex items-center justify-between text-sm font-bold text-[var(--ink)] bg-transparent border-0 cursor-pointer p-0">
+                    <span className="inline-flex items-center gap-2"><QrCode size={15} className="text-[var(--primary)]" /> Open on your phone</span>
+                    <span className="text-xs text-[var(--muted)]">{showQr ? 'Hide' : 'Show QR code'}</span>
                   </button>
                   {showQr && qrUrl && (
-                    <div className="mt-3 flex items-center gap-3.5 pt-3 border-t border-white/10">
-                      <div className="rounded-xl bg-white p-2 shrink-0">
-                        <img src={qrUrl} alt="Scan to get SWK Inside App" className="size-24 block rounded-md" />
-                      </div>
-                      <div className="text-[11px] text-white/75 leading-relaxed">
-                        Point any Android or iPhone camera at this QR code to open{' '}
-                        <code className="font-mono text-[#f5dfb4]">{pageUrl.replace(/^https?:\/\//, '')}</code> directly.
-                      </div>
+                    <div className="flex items-center gap-3 pt-2">
+                      <img src={qrUrl} alt="QR code for SWK Inside" className="size-24 block rounded-md border border-[var(--line)] bg-white p-1 shrink-0" />
+                      <span className="text-[13px] text-[var(--body)]">Point your phone camera at this code to open <b>{pageUrl.replace(/^https?:\/\//, '')}</b>.</span>
                     </div>
                   )}
-                </div>
+                </section>
               )}
-
-              {/* Quick Footer Links */}
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <Link
-                  to="/get-app"
-                  className="h-9 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] text-white/85 text-[11.5px] font-semibold inline-flex items-center justify-center gap-1.5 no-underline transition"
-                >
-                  <Smartphone size={13} className="text-[#72bfe8]" /> Full SWK OS App
-                </Link>
-                <Link
-                  to="/login"
-                  className="h-9 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/[0.09] text-white/85 text-[11.5px] font-semibold inline-flex items-center justify-center gap-1.5 no-underline transition"
-                >
-                  Sign In to OS <ArrowRight size={13} className="text-[#c8a870]" />
-                </Link>
-              </div>
             </div>
           )}
+
+          <div className="swk-getapp-links">
+            <Link to="/get-app" className="swk-getapp-btn outline"><Smartphone size={15} /> SWK OS app</Link>
+            <Link to="/login" className="swk-getapp-btn outline">Sign in <ArrowRight size={14} /></Link>
+          </div>
         </div>
 
-        {/* Clean Corporate Footer (zero third-party links) */}
-        <div className="px-6 py-3.5 border-t border-white/10 bg-black/25 text-center text-[10.5px] text-white/55 leading-relaxed">
-          <div className="font-semibold text-white/75">
-            {SWK_COMPANY_NAME} · RERA ORN {SWK_RERA_ORN}
-          </div>
+        <div className="swk-getapp-foot">
+          <div className="font-semibold text-[var(--body)]">{SWK_COMPANY_NAME} · RERA ORN {SWK_RERA_ORN}</div>
           <div>{SWK_COMPANY_ADDRESS}</div>
         </div>
       </div>

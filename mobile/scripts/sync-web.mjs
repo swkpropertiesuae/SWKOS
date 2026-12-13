@@ -81,6 +81,8 @@ export function syncWeb() {
     /^brand\/os\/SWK_OS_Horizontal_Logo_Transparent_2048\.png$/i,
     /^brand\/site\/.*(2048|4096)\.png$/i,
     /^fonts\/(clash-display|general-sans|instrument-sans|plus-jakarta-sans)/i,
+    // iPhone Home Screen launch images: only Safari uses them, never the Android app.
+    /^splash\//i,
   ]
   // Launch films, decks, brochures and payment plans (tens of MB each) are not packed into the app.
   // They stay on the live server (public, served from the web root) and the app streams or opens them

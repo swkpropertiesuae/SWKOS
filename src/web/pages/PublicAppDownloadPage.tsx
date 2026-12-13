@@ -1,20 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  ArrowRight,
-  CheckCircle2,
-  Download,
-  Loader2,
-  QrCode,
-  RefreshCw,
-  Share,
-  ShieldCheck,
-  Smartphone,
-} from 'lucide-react'
+import { ArrowRight, CheckCircle2, Download, Loader2, QrCode, RefreshCw, ShieldCheck, Smartphone } from 'lucide-react'
 import { resolveApiUrl } from '../lib/api'
 import { saveBlobNow } from '../lib/previewGate'
 import { BRAND } from '@/lib/brand'
 import { Animated3dAppIcon } from '../components/Animated3dAppIcon'
+import { IphoneInstallSteps } from '../components/InstallGuide'
 import { SWK_COMPANY_ADDRESS, SWK_COMPANY_NAME, SWK_RERA_ORN } from '@shared/corporate-footer'
 
 type AssetInfo = {
@@ -32,8 +23,6 @@ type ReleasePayload = {
   assets?: {
     androidApk?: AssetInfo | null
     androidAab?: AssetInfo | null
-    iosIpa?: AssetInfo | null
-    iosSim?: AssetInfo | null
   }
 }
 
@@ -54,9 +43,9 @@ function fmtMb(bytes?: number): string {
 }
 
 /**
- * Public, login-free SWK Properties Mobile App download page (/get-app, /download-app, /app).
- * Encoded in reception posters so staff see only SWK OS branding and a clean loading screen —
- * never any third-party repository or developer URLs.
+ * Public, login-free SWK Properties app page (/get-app, /download-app, /app), encoded in reception posters.
+ * Android: downloads the official APK. iPhone: the web app is installed from Safari (Add to Home Screen).
+ * Never shows third-party repository or developer URLs.
  */
 export default function PublicAppDownloadPage() {
   const [platform] = useState<PlatformKind>(detectPlatform)
@@ -65,9 +54,8 @@ export default function PublicAppDownloadPage() {
   const [pct, setPct] = useState(0)
   const [loadedBytes, setLoadedBytes] = useState(0)
   const [totalBytes, setTotalBytes] = useState(0)
-  const [statusLine, setStatusLine] = useState('Connecting to SWK Properties App Server…')
+  const [statusLine, setStatusLine] = useState('Checking for the latest version…')
   const [errorMsg, setErrorMsg] = useState('')
-  const [activeTarget, setActiveTarget] = useState<'android' | 'ios'>('android')
 
   const releaseRef = useRef<ReleasePayload | null>(null)
   const readyBlobRef = useRef<{ blob: Blob; filename: string } | null>(null)
@@ -75,35 +63,34 @@ export default function PublicAppDownloadPage() {
   const autoTimerRef = useRef<number | null>(null)
   const abortRef = useRef<AbortController | null>(null)
 
-  const startStreamDownload = useCallback(async (target: 'android' | 'ios', relOverride?: ReleasePayload | null) => {
+  const startStreamDownload = useCallback(async (relOverride?: ReleasePayload | null) => {
     const rel = relOverride ?? releaseRef.current
-    const asset = target === 'android' ? rel?.assets?.androidApk : rel?.assets?.iosIpa
-    const downloadPath = asset?.downloadPath || (target === 'android' ? '/api/public/app/android.apk' : '/api/public/app/ios.ipa')
-    const filename = target === 'android' ? 'SWK-Properties-Android.apk' : 'SWK-Properties-iOS.ipa'
-    const mime = target === 'android' ? 'application/vnd.android.package-archive' : 'application/octet-stream'
+    const asset = rel?.assets?.androidApk
+    const downloadPath = asset?.downloadPath || '/api/public/app/android.apk'
+    const filename = 'SWK-Properties-Android.apk'
+    const mime = 'application/vnd.android.package-archive'
 
     abortRef.current?.abort()
     const ctrl = new AbortController()
     abortRef.current = ctrl
 
-    setActiveTarget(target)
     setErrorMsg('')
     setPct(0)
     setLoadedBytes(0)
     setTotalBytes(asset?.size || 0)
     setStage('preparing')
-    setStatusLine(target === 'android' ? 'Preparing SWK Properties for Android…' : 'Preparing SWK Properties for iOS…')
+    setStatusLine('Preparing the Android app…')
 
     try {
       const res = await fetch(resolveApiUrl(downloadPath), { signal: ctrl.signal })
       if (!res.ok || !res.body) {
         const msg = await res.json().then((j: any) => j?.error || j?.message).catch(() => null)
-        throw new Error(msg || 'The official app package is being prepared. Please try again shortly.')
+        throw new Error(msg || 'The app is being updated. Please try again in a few minutes.')
       }
       const headerTotal = Number(res.headers.get('content-length')) || asset?.size || 0
       setTotalBytes(headerTotal)
       setStage('downloading')
-      setStatusLine(target === 'android' ? 'Downloading official Android installer…' : 'Downloading official iOS package…')
+      setStatusLine('Downloading the Android app…')
 
       const reader = res.body.getReader()
       const parts: BlobPart[] = []
@@ -125,50 +112,48 @@ export default function PublicAppDownloadPage() {
       readyBlobRef.current = { blob, filename }
       setPct(100)
       setStage('ready')
-      setStatusLine(`Ready — ${filename} downloaded`)
+      setStatusLine('Downloaded. Open it to install.')
       saveBlobNow(blob, filename)
     } catch (e: any) {
       if (e?.name === 'AbortError') return
       setStage('error')
-      setErrorMsg(e?.message || 'Unable to prepare the app installer right now. Please try again.')
-      setStatusLine('Download interrupted')
+      setErrorMsg(e?.message || 'The download stopped. Check your internet and try again.')
+      setStatusLine('Download stopped')
     }
   }, [])
 
   const checkRelease = useCallback(async () => {
     setStage('checking')
     setErrorMsg('')
-    setStatusLine('Connecting to SWK Properties App Server…')
+    setStatusLine('Checking for the latest version…')
     try {
       const res = await fetch(resolveApiUrl('/api/public/app/mobile-release.json'), { cache: 'no-store' })
-      if (!res.ok) throw new Error('Unable to reach SWK Properties App Server.')
+      if (!res.ok) throw new Error('Could not reach SWK.')
       const data = (await res.json()) as ReleasePayload
       releaseRef.current = data
       setRelease(data)
 
       const hasAndroid = Boolean(data?.available && data?.assets?.androidApk)
-      const hasIos = Boolean(data?.available && data?.assets?.iosIpa)
-
-      if (!hasAndroid && !hasIos) {
-        setStage('unavailable')
-        setStatusLine('Official mobile package is currently updating')
-        return
-      }
 
       if (platform === 'android' && hasAndroid && !autoStartedRef.current) {
         autoStartedRef.current = true
-        setStatusLine('Latest Android build verified — starting download…')
+        setStatusLine('Latest version found. Starting download…')
         autoTimerRef.current = window.setTimeout(() => {
-          void startStreamDownload('android', data)
+          void startStreamDownload(data)
         }, 450)
+        return
+      }
+      if (platform === 'android' && !hasAndroid) {
+        setStage('unavailable')
+        setStatusLine('The Android app is being updated')
         return
       }
 
       setStage('idle')
-      setStatusLine(platform === 'ios' ? 'SWK Properties OS for iPhone & iPad' : 'Official SWK Properties OS Mobile App')
+      setStatusLine(platform === 'ios' ? 'Install SWK OS on your iPhone' : 'Get SWK OS on your phone')
     } catch {
-      setStage('unavailable')
-      setStatusLine('Official mobile package is currently updating')
+      setStage(platform === 'ios' ? 'idle' : 'unavailable')
+      setStatusLine(platform === 'ios' ? 'Install SWK OS on your iPhone' : 'The Android app is being updated')
     }
   }, [platform, startStreamDownload])
 
@@ -185,261 +170,104 @@ export default function PublicAppDownloadPage() {
       saveBlobNow(readyBlobRef.current.blob, readyBlobRef.current.filename)
       return
     }
-    void startStreamDownload(activeTarget)
+    void startStreamDownload()
   }
 
   const isLoading = stage === 'checking' || stage === 'preparing' || stage === 'downloading'
   const apkMeta = release?.assets?.androidApk || null
-  const ipaMeta = release?.assets?.iosIpa || null
+  const showIphone = platform === 'ios' || platform === 'desktop'
+  const showAndroid = (platform === 'android' || platform === 'desktop') && Boolean(apkMeta)
 
   return (
-    <div
-      className="min-h-[100dvh] w-full flex flex-col items-center justify-center px-4 py-8 text-white"
-      style={{
-        background:
-          'radial-gradient(circle at 18% 12%, rgba(43, 133, 190, 0.24), transparent 44%), radial-gradient(circle at 86% 88%, rgba(200, 168, 112, 0.14), transparent 42%), linear-gradient(160deg, #061322 0%, #0A192F 54%, #0E223D 100%)',
-      }}
-    >
-      <div className="w-full max-w-[460px] rounded-[22px] border border-white/14 bg-[#081627]/92 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.75)] overflow-hidden backdrop-blur-xl">
-        {/* Top Brand Accent Bar */}
-        <div
-          aria-hidden="true"
-          className="h-[4px] w-full"
-          style={{ background: 'linear-gradient(90deg, #0A192F 0%, #144272 55%, #2B85BE 82%, #C8A870 100%)' }}
-        />
-
-        {/* Header */}
-        <div className="px-6 pt-6 pb-4 flex items-center justify-between gap-3 border-b border-white/10">
-          <img
-            src={BRAND.logoDark}
-            alt="SWK Properties LLC"
-            className="h-9 w-auto object-contain"
-          />
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5e9ed2]/40 bg-[#144272]/45 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#c7e3fa]">
-            <ShieldCheck size={12} /> Official App
-          </span>
+    <div className="swk-getapp">
+      <div className="swk-getapp-card">
+        <div className="swk-getapp-head">
+          <img src={BRAND.logoLight} alt="SWK Properties LLC" className="h-8 w-auto object-contain" />
+          <span className="swk-getapp-badge"><ShieldCheck size={12} /> Official app</span>
         </div>
 
-        {/* Main Content */}
-        <div className="px-6 py-7 flex flex-col items-center text-center gap-5">
-          {/* Animated 3D App Icon + Orbital Loading Ring */}
-          <div className="relative flex items-center justify-center py-1">
-            <Animated3dAppIcon size={96} loading={isLoading} priority alt="SWK Properties OS App Icon" />
+        <div className="swk-getapp-main">
+          <Animated3dAppIcon size={84} loading={isLoading} priority alt="SWK OS app icon" />
+          <div className="text-center">
+            <h1 className="swk-getapp-title">SWK OS</h1>
+            <p className="swk-getapp-status" role="status" aria-live="polite">{statusLine}</p>
           </div>
 
-          <div className="space-y-1.5">
-            <h1 className="m-0 font-display text-[22px] font-extrabold tracking-[-0.02em] text-white">
-              SWK Properties OS
-            </h1>
-            <p className="m-0 text-xs font-medium text-[#b9d4ec]" role="status" aria-live="polite">
-              {statusLine}
-            </p>
-          </div>
-
-          {/* Active Loading / Preparing / Downloading Progress Panel */}
           {isLoading && (
-            <div className="w-full rounded-2xl border border-white/12 bg-white/[0.05] p-4 space-y-3">
-              <div className="flex items-center justify-center gap-2 text-xs font-semibold text-white">
-                <Loader2 size={15} className="animate-spin text-[#72bfe8]" />
-                <span>
-                  {stage === 'checking'
-                    ? 'Verifying official SWK Properties release…'
-                    : stage === 'preparing'
-                      ? 'Preparing secure download…'
-                      : pct > 0
-                        ? `Downloading… ${pct}%`
-                        : 'Downloading official installer…'}
-                </span>
+            <div className="swk-getapp-panel">
+              <div className="flex items-center justify-center gap-2 text-sm font-semibold text-[var(--ink)]">
+                <Loader2 size={16} className="animate-spin text-[var(--primary)]" />
+                <span>{stage === 'checking' ? 'Checking…' : stage === 'preparing' ? 'Preparing…' : pct > 0 ? `Downloading… ${pct}%` : 'Downloading…'}</span>
               </div>
-
-              <div className="h-2 w-full overflow-hidden rounded-full bg-white/12">
-                <div
-                  className="h-full rounded-full transition-[width] duration-200"
-                  style={{
-                    width: `${stage === 'downloading' ? Math.max(pct, 8) : stage === 'preparing' ? 22 : 14}%`,
-                    background: 'linear-gradient(90deg, #2B85BE 0%, #72BFE8 65%, #C8A870 100%)',
-                  }}
-                />
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] text-white/60">
-                <span>Direct SWK OS Delivery</span>
-                <span>
-                  {loadedBytes > 0 && totalBytes > 0
-                    ? `${fmtMb(loadedBytes)} / ${fmtMb(totalBytes)}`
-                    : totalBytes > 0
-                      ? fmtMb(totalBytes)
-                      : 'Please wait a moment…'}
-                </span>
+              <div className="swk-getapp-bar"><div style={{ width: `${stage === 'downloading' ? Math.max(pct, 8) : stage === 'preparing' ? 22 : 14}%` }} /></div>
+              <div className="flex items-center justify-between text-xs text-[var(--muted)]">
+                <span>From SWK directly</span>
+                <span>{loadedBytes > 0 && totalBytes > 0 ? `${fmtMb(loadedBytes)} of ${fmtMb(totalBytes)}` : totalBytes > 0 ? fmtMb(totalBytes) : 'One moment…'}</span>
               </div>
             </div>
           )}
 
-          {/* Download Ready State */}
           {stage === 'ready' && (
-            <div className="w-full space-y-4">
-              <div className="rounded-2xl border border-emerald-400/35 bg-emerald-500/12 p-4 text-left space-y-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-emerald-300">
-                  <CheckCircle2 size={17} className="shrink-0" />
-                  <span>Installer Ready</span>
-                </div>
-                <ol className="m-0 pl-4 space-y-1.5 text-xs text-white/85 leading-relaxed">
-                  <li>Open <b>{readyBlobRef.current?.filename || 'SWK-Properties-Android.apk'}</b> from your browser Downloads bar.</li>
-                  <li>If prompted, tap <b>Settings → Allow from this source</b>, then tap <b>Install</b>.</li>
-                  <li>Launch <b>SWK Properties OS</b> and sign in with your <code>@swk.properties</code> email.</li>
+            <div className="w-full grid gap-3">
+              <div className="swk-getapp-panel ok">
+                <div className="flex items-center gap-2 text-sm font-bold text-[#166534]"><CheckCircle2 size={17} /> Downloaded</div>
+                <ol className="swk-getapp-list">
+                  <li>Open <b>SWK-Properties-Android.apk</b> from your notifications or Downloads.</li>
+                  <li>If your phone asks, tap <b>Settings</b>, allow <b>Install unknown apps</b> for your browser, then go back.</li>
+                  <li>Tap <b>Install</b>, then <b>Open</b>, and sign in with your work email.</li>
                 </ol>
               </div>
-
-              <button
-                type="button"
-                onClick={triggerReadySave}
-                className="w-full h-12 rounded-xl border-0 bg-[#166534] hover:bg-[#15803d] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition shadow-lg"
-              >
-                <Download size={16} /> Save Installer Again
-              </button>
-
-              <a
-                href={resolveApiUrl(activeTarget === 'android' ? '/api/public/app/android.apk' : '/api/public/app/ios.ipa')}
-                download={activeTarget === 'android' ? 'SWK-Properties-Android.apk' : 'SWK-Properties-iOS.ipa'}
-                className="block text-[11.5px] font-semibold text-[#9ec5e6] hover:text-white underline"
-              >
-                Didn&apos;t start? Tap for direct browser download
-              </a>
+              <button type="button" onClick={triggerReadySave} className="swk-getapp-btn primary"><Download size={16} /> Save again</button>
+              <a href={resolveApiUrl('/api/public/app/android.apk')} download="SWK-Properties-Android.apk" className="swk-getapp-link">Download did not start? Tap here</a>
             </div>
           )}
 
-          {/* Error State */}
           {stage === 'error' && (
-            <div className="w-full space-y-3">
-              <div className="rounded-2xl border border-rose-400/30 bg-rose-500/12 p-4 text-xs text-rose-100 leading-relaxed">
-                {errorMsg}
-              </div>
-              <div className="flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={() => void startStreamDownload(activeTarget)}
-                  className="w-full h-11 rounded-xl border-0 bg-[#144272] hover:bg-[#1c5691] text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition"
-                >
-                  <RefreshCw size={14} /> Retry Download
-                </button>
-                <a
-                  href={resolveApiUrl(activeTarget === 'android' ? '/api/public/app/android.apk' : '/api/public/app/ios.ipa')}
-                  download={activeTarget === 'android' ? 'SWK-Properties-Android.apk' : 'SWK-Properties-iOS.ipa'}
-                  className="w-full h-10 rounded-xl border border-white/18 bg-white/[0.07] hover:bg-white/[0.12] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 no-underline transition"
-                >
-                  <Download size={14} /> Direct Browser Download
-                </a>
-              </div>
+            <div className="w-full grid gap-3">
+              <div className="swk-getapp-panel bad">{errorMsg}</div>
+              <button type="button" onClick={() => void startStreamDownload()} className="swk-getapp-btn primary"><RefreshCw size={15} /> Try again</button>
+              <a href={resolveApiUrl('/api/public/app/android.apk')} download="SWK-Properties-Android.apk" className="swk-getapp-btn outline"><Download size={15} /> Download with the browser</a>
             </div>
           )}
 
-          {/* Idle / Platform-specific Action Cards (iOS, Desktop, or Manual Android) */}
           {stage === 'idle' && (
-            <div className="w-full space-y-3.5 text-left">
-              {(platform === 'android' || platform === 'desktop') && apkMeta && (
-                <div className="rounded-2xl border border-white/14 bg-white/[0.05] p-4 space-y-3">
+            <div className="w-full grid gap-3 text-left">
+              {showAndroid && (
+                <section className="swk-getapp-panel">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Smartphone size={16} className="text-[#72bfe8]" />
-                      <span className="text-sm font-bold text-white">Android App</span>
-                    </div>
-                    <span className="rounded-full bg-[#166534]/40 border border-emerald-400/35 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200">
-                      {fmtMb(apkMeta.size) || 'Official APK'}
-                    </span>
+                    <span className="flex items-center gap-2 text-sm font-bold text-[var(--ink)]"><Smartphone size={16} className="text-[var(--primary)]" /> Android phone</span>
+                    {apkMeta && <span className="text-xs text-[var(--muted)]">{fmtMb(apkMeta.size)}</span>}
                   </div>
-                  <p className="m-0 text-[11.5px] text-white/75 leading-relaxed">
-                    Direct official installer for Android phones with live QR Check-In, Inside Chat, Voice Calls, and Field Duty GPS.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => void startStreamDownload('android')}
-                    className="w-full h-11 rounded-xl border-0 bg-[#166534] hover:bg-[#15803d] text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition shadow-md"
-                  >
-                    <Download size={15} /> Download SWK OS for Android
-                  </button>
-                </div>
+                  <p className="m-0 text-[13px] text-[var(--body)] leading-relaxed">Check-in, tasks, leads, chat and calls, with notifications even when the app is closed.</p>
+                  <button type="button" onClick={() => void startStreamDownload()} className="swk-getapp-btn primary"><Download size={15} /> Download for Android</button>
+                </section>
               )}
-
-              {(platform === 'ios' || platform === 'desktop') && (
-                <div className="rounded-2xl border border-white/14 bg-white/[0.05] p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Smartphone size={16} className="text-[#c8a870]" />
-                      <span className="text-sm font-bold text-white">iPhone &amp; iPad (iOS)</span>
-                    </div>
-                    <span className="rounded-full bg-[#c8a870]/20 border border-[#c8a870]/40 px-2.5 py-0.5 text-[10px] font-bold text-[#f0dab0]">
-                      Instant Install
-                    </span>
-                  </div>
-                  <ol className="m-0 pl-4 space-y-1.5 text-[11.5px] text-white/80 leading-relaxed">
-                    <li>Open SWK OS in <b>Safari</b> using the button below.</li>
-                    <li>
-                      Tap the <b>Share</b> button (<Share size={11} className="inline -mt-0.5 text-[#72bfe8]" />) at the bottom of Safari.
-                    </li>
-                    <li>
-                      Choose <b>Add to Home Screen</b> → tap <b>Add</b> for full-screen app access.
-                    </li>
-                  </ol>
-                  <div className="flex flex-wrap gap-2 pt-0.5">
-                    <Link
-                      to="/login"
-                      className="flex-1 min-w-[140px] h-10 rounded-xl bg-[#144272] hover:bg-[#1b5288] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 no-underline transition"
-                    >
-                      Open SWK OS <ArrowRight size={14} />
-                    </Link>
-                    {ipaMeta && (
-                      <button
-                        type="button"
-                        onClick={() => void startStreamDownload('ios')}
-                        className="h-10 px-3.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
-                      >
-                        <Download size={13} /> iOS IPA ({fmtMb(ipaMeta.size)})
-                      </button>
-                    )}
-                  </div>
-                </div>
+              {showIphone && (
+                <section className="swk-getapp-panel">
+                  <span className="flex items-center gap-2 text-sm font-bold text-[var(--ink)]"><Smartphone size={16} className="text-[var(--primary)]" /> iPhone or iPad</span>
+                  <p className="m-0 text-[13px] text-[var(--body)] leading-relaxed">No download needed. Add SWK OS to your Home Screen in four taps:</p>
+                  <IphoneInstallSteps appName="SWK OS" compact />
+                  <Link to="/login" className="swk-getapp-btn primary">Open SWK OS <ArrowRight size={15} /></Link>
+                </section>
               )}
             </div>
           )}
 
-          {/* Temporarily Unavailable Fallback (Never mentions external repositories) */}
           {stage === 'unavailable' && (
-            <div className="w-full space-y-3">
-              <div className="rounded-2xl border border-[#c8a870]/35 bg-[#c8a870]/10 p-4 text-xs text-[#f5e6c8] leading-relaxed">
-                The latest SWK Properties Mobile App installer is currently updating. Tap <b>Retry</b> in a moment, or sign in immediately via SWK OS Web below.
-              </div>
-              <button
-                type="button"
-                onClick={() => void checkRelease()}
-                className="w-full h-11 rounded-xl border-0 bg-[#144272] hover:bg-[#1b5288] text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition"
-              >
-                <RefreshCw size={14} /> Check Again
-              </button>
+            <div className="w-full grid gap-3">
+              <div className="swk-getapp-panel warn">The Android app is being updated. Try again in a few minutes, or sign in on the web below.</div>
+              <button type="button" onClick={() => void checkRelease()} className="swk-getapp-btn primary"><RefreshCw size={15} /> Check again</button>
             </div>
           )}
 
-          {/* Always-Available Quick Links */}
-          <div className="w-full pt-3 border-t border-white/10 grid grid-cols-2 gap-2.5">
-            <Link
-              to="/reception-qr"
-              className="h-10 rounded-xl border border-white/16 bg-white/[0.06] hover:bg-white/[0.12] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 no-underline transition"
-            >
-              <QrCode size={14} className="text-[#72bfe8]" /> Office Check-In
-            </Link>
-            <Link
-              to="/login"
-              className="h-10 rounded-xl border border-white/16 bg-white/[0.06] hover:bg-white/[0.12] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 no-underline transition"
-            >
-              Sign In to OS <ArrowRight size={13} className="text-[#c8a870]" />
-            </Link>
+          <div className="swk-getapp-links">
+            <Link to="/reception-qr" className="swk-getapp-btn outline"><QrCode size={15} /> Office check-in</Link>
+            <Link to="/login" className="swk-getapp-btn outline">Sign in <ArrowRight size={14} /></Link>
           </div>
         </div>
 
-        {/* Corporate Footer */}
-        <div className="px-6 py-3.5 bg-[#050f1c] border-t border-white/8 text-center text-[10.5px] text-white/55 space-y-0.5">
-          <div className="font-semibold text-white/75">
-            {SWK_COMPANY_NAME} · RERA ORN {SWK_RERA_ORN}
-          </div>
+        <div className="swk-getapp-foot">
+          <div className="font-semibold text-[var(--body)]">{SWK_COMPANY_NAME} · RERA ORN {SWK_RERA_ORN}</div>
           <div>{SWK_COMPANY_ADDRESS}</div>
         </div>
       </div>

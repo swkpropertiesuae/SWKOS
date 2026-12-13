@@ -98,7 +98,6 @@ try {
     'public/brand/swk-watermark.png',
     'public/brand/os/SWK_Emblem_Transparent_1024.png',
     'mobile/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
-    'mobile/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png',
   ]) {
     const full = path.resolve(rel)
     assert.ok(fs.existsSync(full), `Required brand/mobile asset missing: ${rel}`)

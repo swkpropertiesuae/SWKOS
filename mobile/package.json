@@ -5,7 +5,7 @@
   "license": "UNLICENSED",
   "author": "SWK Properties LLC",
   "type": "module",
-  "description": "SWK Properties OS unified Capacitor 8 Android (APK/AAB) & iOS mobile shell wrapping SWKOS/dist/web",
+  "description": "SWK Properties OS Capacitor 8 Android (APK/AAB) shell wrapping SWKOS/dist/web. iPhone uses the web app from Safari (Add to Home Screen).",
   "scripts": {
     "sync:web": "node scripts/sync-web.mjs",
     "nsc:gen": "node scripts/gen-nsc.mjs",
@@ -13,8 +13,7 @@
     "android:debug": "npm run android:sync && cd android && ./gradlew assembleDebug",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleRelease",
     "android:aab": "npm run android:sync && cd android && ./gradlew bundleRelease",
-    "android:release": "npm run android:sync && cd android && ./gradlew assembleRelease bundleRelease",
-    "ios:sync": "node scripts/sync-web.mjs && cap sync ios"
+    "android:release": "npm run android:sync && cd android && ./gradlew assembleRelease bundleRelease"
   },
   "engines": {
     "node": ">=22"
@@ -26,7 +25,6 @@
     "@capacitor/camera": "^8.2.7",
     "@capacitor/core": "^8.6.3",
     "@capacitor/haptics": "^8.0.2",
-    "@capacitor/ios": "^8.6.3",
     "@capacitor/keyboard": "^8.0.6",
     "@capacitor/network": "^8.0.1",
     "@capacitor/push-notifications": "^8.1.3",

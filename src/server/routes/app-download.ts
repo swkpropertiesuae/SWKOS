@@ -7,9 +7,10 @@ import { config } from '../config'
 import { HttpError } from '../util'
 
 /**
- * Native Mobile App Downloads served directly by SWK OS.
- * Prefers the native React Native (Expo 58) "mobile-latest" release (Android APK, Google Play AAB,
- * iOS IPA, and iOS Simulator .app.zip), falling back to "android-latest" if mobile-latest is still building.
+ * Android app downloads served directly by SWK OS.
+ * Prefers the native React Native (Expo 58) "mobile-latest" release (Android APK and Google Play AAB),
+ * falling back to "android-latest" if mobile-latest is still building.
+ * iPhone has no app file: staff open the web app in Safari and use Share → Add to Home Screen (IPHONE_INSTALL).
  */
 const REPO = process.env.SWK_APP_REPO || 'swkpropertiesuae/SWKOS'
 const PRIMARY_TAG = 'mobile-latest'
@@ -36,9 +37,20 @@ type ReleaseMeta = {
   sha: string
   androidApk: AssetMeta | null
   androidAab: AssetMeta | null
-  iosIpa: AssetMeta | null
-  iosSim: AssetMeta | null
 }
+
+/** iPhone installs the web app from Safari; the same steps are shown on every download page. */
+export const IPHONE_INSTALL = {
+  method: 'home-screen',
+  browser: 'Safari',
+  steps: [
+    'Open the link in Safari (not Chrome or the Instagram/WhatsApp browser).',
+    'Tap the Share button (the square with an arrow) at the bottom of the screen.',
+    'Scroll down and tap "Add to Home Screen", then tap "Add".',
+    'Open SWK from your Home Screen and sign in. Allow notifications when asked.',
+  ],
+  minIos: '16.4',
+} as const
 
 let cached: { at: number; value: ReleaseMeta | null } | null = null
 const inflight = new Map<string, Promise<string>>()
@@ -68,9 +80,7 @@ async function fetchReleaseTag(tag: string): Promise<ReleaseMeta | null> {
   const assets = Array.isArray(rel.assets) ? rel.assets : []
   const androidApk = pickAsset(assets, /\.apk$/i)
   const androidAab = pickAsset(assets, /\.aab$/i)
-  const iosIpa = pickAsset(assets, /\.ipa$/i)
-  const iosSim = pickAsset(assets, /simulator.*\.zip$|\.app\.zip$/i)
-  if (!androidApk && !androidAab && !iosIpa && !iosSim) return null
+  if (!androidApk && !androidAab) return null
   return {
     tag,
     title: String(rel.name || 'SWK Properties OS Mobile App'),
@@ -80,8 +90,6 @@ async function fetchReleaseTag(tag: string): Promise<ReleaseMeta | null> {
     sha: String(rel.target_commitish || '').slice(0, 7),
     androidApk,
     androidAab,
-    iosIpa,
-    iosSim,
   }
 }
 
@@ -192,9 +200,11 @@ async function ensureInsideAssetFile(a: AssetMeta, ext: string): Promise<string>
 export default async function appDownloadRoutes(app: FastifyInstance) {
   app.get('/api/public/app/mobile-release.json', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async () => {
     const rel = await latestRelease()
-    if (!rel) return { available: false }
+    const iphone = { ...IPHONE_INSTALL, launchPath: '/home' }
+    if (!rel) return { available: false, iphone }
     return {
       available: true,
+      iphone,
       tag: rel.tag,
       title: rel.title,
       published_at: rel.publishedAt,
@@ -202,8 +212,6 @@ export default async function appDownloadRoutes(app: FastifyInstance) {
       assets: {
         androidApk: publicAssetMeta(rel.androidApk, '/api/public/app/android.apk'),
         androidAab: publicAssetMeta(rel.androidAab, '/api/public/app/android.aab'),
-        iosIpa: publicAssetMeta(rel.iosIpa, '/api/public/app/ios.ipa'),
-        iosSim: publicAssetMeta(rel.iosSim, '/api/public/app/ios-simulator.zip'),
       },
     }
   })
@@ -216,6 +224,7 @@ export default async function appDownloadRoutes(app: FastifyInstance) {
         pwaAvailable: true,
         launchPath: '/inside',
         manifestPath: '/inside-manifest.webmanifest?v=swk-inside-v3',
+        iphone: { ...IPHONE_INSTALL, launchPath: '/inside' },
       }
     }
     return {
@@ -223,6 +232,7 @@ export default async function appDownloadRoutes(app: FastifyInstance) {
       pwaAvailable: true,
       launchPath: '/inside',
       manifestPath: '/inside-manifest.webmanifest?v=swk-inside-v3',
+      iphone: { ...IPHONE_INSTALL, launchPath: '/inside' },
       tag: rel.tag,
       title: rel.title || 'SWK Inside Standalone App',
       published_at: rel.publishedAt,
@@ -230,7 +240,6 @@ export default async function appDownloadRoutes(app: FastifyInstance) {
       assets: {
         androidApk: publicAssetMeta(rel.androidApk, '/api/public/app/inside-android.apk'),
         androidAab: publicAssetMeta(rel.androidAab, '/api/public/app/inside-android.aab'),
-        iosIpa: publicAssetMeta(rel.iosIpa, '/api/public/app/inside-ios.ipa'),
       },
     }
   })
@@ -238,7 +247,7 @@ export default async function appDownloadRoutes(app: FastifyInstance) {
   app.get('/api/public/app/inside-android.apk', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (_req, reply) => {
     const rel = await latestInsideRelease()
     const apk = rel?.androidApk
-    if (!apk) throw new HttpError(404, 'The standalone SWK Inside Android APK is being prepared. You can install the instant standalone app now from /get-inside.')
+    if (!apk) throw new HttpError(404, 'The standalone SWK Inside Android APK is being prepared. On iPhone, open /inside in Safari and tap Share, Add to Home Screen.')
     const file = await ensureInsideAssetFile(apk, '.apk')
     reply
       .header('content-type', 'application/vnd.android.package-archive')
@@ -261,18 +270,6 @@ export default async function appDownloadRoutes(app: FastifyInstance) {
     return reply.send(fs.createReadStream(file))
   })
 
-  app.get('/api/public/app/inside-ios.ipa', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (_req, reply) => {
-    const rel = await latestInsideRelease()
-    const ipa = rel?.iosIpa
-    if (!ipa) throw new HttpError(404, 'Use Safari Add to Home Screen at /get-inside for instant standalone SWK Inside on iPhone & iPad.')
-    const file = await ensureInsideAssetFile(ipa, '.ipa')
-    reply
-      .header('content-type', 'application/octet-stream')
-      .header('content-length', String(fs.statSync(file).size))
-      .header('content-disposition', 'attachment; filename="SWK-Inside-iOS.ipa"')
-      .header('cache-control', 'no-cache')
-    return reply.send(fs.createReadStream(file))
-  })
 
   app.get('/api/public/app/android.json', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async () => {
     const rel = await latestRelease()
@@ -306,29 +303,5 @@ export default async function appDownloadRoutes(app: FastifyInstance) {
     return reply.send(fs.createReadStream(file))
   })
 
-  app.get('/api/public/app/ios.ipa', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (_req, reply) => {
-    const rel = await latestRelease()
-    const ipa = rel?.iosIpa
-    if (!ipa) throw new HttpError(404, 'The iOS IPA build is not available yet.')
-    const file = await ensureAssetFile(ipa, '.ipa')
-    reply
-      .header('content-type', 'application/octet-stream')
-      .header('content-length', String(fs.statSync(file).size))
-      .header('content-disposition', 'attachment; filename="SWK-Properties-iOS.ipa"')
-      .header('cache-control', 'no-cache')
-    return reply.send(fs.createReadStream(file))
-  })
 
-  app.get('/api/public/app/ios-simulator.zip', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (_req, reply) => {
-    const rel = await latestRelease()
-    const sim = rel?.iosSim
-    if (!sim) throw new HttpError(404, 'The iOS Simulator build is not available yet.')
-    const file = await ensureAssetFile(sim, '.sim.zip')
-    reply
-      .header('content-type', 'application/zip')
-      .header('content-length', String(fs.statSync(file).size))
-      .header('content-disposition', 'attachment; filename="SWK-Properties-iOS-Simulator.app.zip"')
-      .header('cache-control', 'no-cache')
-    return reply.send(fs.createReadStream(file))
-  })
 }
