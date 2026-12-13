@@ -110,6 +110,7 @@ export function postAutomationMessage(tid: number, authorId: number | null, body
         channel: 'swk_messages',
         threadId: tid,
         silent: !!m.muted,
+        liveKey: `chat:${id}`,
       })
     }
   }
