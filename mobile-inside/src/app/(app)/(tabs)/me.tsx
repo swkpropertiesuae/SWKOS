@@ -1,11 +1,15 @@
 import { router } from 'expo-router';
-import { Alert, Linking, ScrollView, Switch, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, AppState, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+
+import { SwkLive } from '../../../../modules/swk-live';
 
 import { Avatar, Card, Header, ListRow, Pill, Screen, SectionTitle, Txt } from '@/components/ui';
 import { Icon } from '@/components/icon';
 import { getActiveApiBaseUrl } from '@/lib/config';
 import { useAuth } from '@/lib/auth';
 import { useLiveConnected } from '@/lib/live';
+import { deliveryHealth, registerForPush, type DeliveryHealth } from '@/lib/push';
 import { space, useTheme } from '@/lib/theme';
 
 export default function Me() {
@@ -17,7 +21,7 @@ export default function Me() {
 
   return (
     <Screen>
-      <Header title="Me" />
+      <Header title="You" />
       <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
         <View style={{ alignItems: 'center', padding: space.xl, gap: space.sm }}>
           <Avatar name={user.name} size={84} />
@@ -32,6 +36,8 @@ export default function Me() {
           <Row label="WhatsApp" ok={line.whatsapp_configured} text={line.whatsapp_configured ? 'Connected' : 'Not connected'} />
           <Row label="SMS" ok={line.sms_enabled} text={line.sms_enabled ? 'Available' : 'Not available'} />
         </Card>
+
+        {Platform.OS === 'android' && SwkLive.available ? <InstantAlerts userId={user.id} /> : null}
 
         <SectionTitle>Learn</SectionTitle>
         <Card style={{ marginHorizontal: space.lg, padding: 0, overflow: 'hidden' }}>
@@ -72,6 +78,62 @@ export default function Me() {
         </Txt>
       </ScrollView>
     </Screen>
+  );
+}
+
+/** The three phone settings that make calls ring and messages arrive when the app is closed, each with one fix button. */
+function InstantAlerts({ userId }: { userId: number }) {
+  const [h, setH] = useState<DeliveryHealth | null>(null);
+  const check = useCallback(() => {
+    void deliveryHealth().then(setH);
+  }, []);
+  useEffect(() => {
+    check();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
+    return () => sub.remove();
+  }, [check]);
+  if (!h) return null;
+  return (
+    <>
+      <SectionTitle>Instant alerts</SectionTitle>
+      <Card style={{ marginHorizontal: space.lg, gap: space.md }}>
+        <FixRow
+          label="Notifications"
+          ok={h.notifications}
+          okText="On"
+          fixText="Turn on"
+          onFix={() =>
+            void registerForPush(userId).then((allowed) => {
+              if (!allowed) SwkLive.openNotificationSettings(); // blocked earlier: only Settings can turn it back on
+              check();
+            })
+          }
+        />
+        <FixRow label="Works when app is closed" ok={h.background && h.liveRunning} okText="Yes" fixText="Allow" onFix={() => (h.liveRunning ? SwkLive.openBatterySettings() : void registerForPush(userId).then(check))} />
+        <FixRow label="Full-screen calls" ok={h.fullScreenCalls} okText="On" fixText="Allow" onFix={() => SwkLive.openFullScreenSettings()} />
+        <Txt variant="small">With all three on, team calls ring like a normal phone call and messages arrive instantly, even when SWK Inside is closed.</Txt>
+      </Card>
+    </>
+  );
+}
+
+function FixRow({ label, ok, okText, fixText, onFix }: { label: string; ok: boolean; okText: string; fixText: string; onFix: () => void }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+      <Txt variant="label" style={{ flex: 1 }}>
+        {label}
+      </Txt>
+      {ok ? (
+        <Pill label={okText} tone={t.success} />
+      ) : (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${fixText}: ${label}`} onPress={onFix} hitSlop={8} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: pressed ? t.accent : t.brand })}>
+          <Txt variant="label" color={t.onBrand}>
+            {fixText}
+          </Txt>
+        </Pressable>
+      )}
+    </View>
   );
 }
 

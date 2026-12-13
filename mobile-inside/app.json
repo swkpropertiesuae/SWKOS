@@ -2,31 +2,22 @@
   "expo": {
     "name": "SWK Inside",
     "slug": "swk-inside",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "swkinside",
-    "userInterfaceStyle": "automatic",
-    "backgroundColor": "#071726",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F3F6FA",
     "primaryColor": "#144272",
-    "ios": {
-      "bundleIdentifier": "ae.swkproperties.inside",
-      "buildNumber": "1",
-      "supportsTablet": true,
-      "config": { "usesNonExemptEncryption": false },
-      "infoPlist": {
-        "NSFaceIDUsageDescription": "Use Face ID to unlock SWK Inside.",
-        "UIBackgroundModes": ["remote-notification"]
-      }
-    },
     "android": {
       "package": "ae.swkproperties.inside",
-      "versionCode": 1,
+      "versionCode": 2,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#071726",
-        "foregroundImage": "./assets/adaptive-foreground.png"
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png"
       },
       "permissions": [
         "android.permission.INTERNET",
@@ -34,37 +25,91 @@
         "android.permission.USE_BIOMETRIC",
         "android.permission.USE_FINGERPRINT",
         "android.permission.POST_NOTIFICATIONS",
-        "android.permission.VIBRATE"
+        "android.permission.VIBRATE",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.WAKE_LOCK",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.USE_FULL_SCREEN_INTENT",
+        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
       ],
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.RECORD_AUDIO"],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_PHONE_STATE",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "predictiveBackGestureEnabled": true
     },
-    "web": { "favicon": "./assets/favicon.png" },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-local-authentication", { "faceIDPermission": "Use Face ID to unlock SWK Inside." }],
+      "expo-local-authentication",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#071726",
+          "backgroundColor": "#F3F6FA",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 200,
-          "dark": { "backgroundColor": "#071726", "image": "./assets/splash-icon.png" }
+          "imageWidth": 180
         }
       ],
       [
         "expo-build-properties",
-        { "android": { "enableMinifyInReleaseBuilds": true, "enableShrinkResourcesInReleaseBuilds": true, "minSdkVersion": 26 } }
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "minSdkVersion": 26
+          }
+        }
       ],
-      ["expo-notifications", { "color": "#144272" }],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#144272"
+        }
+      ],
       "expo-font",
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "Turn on your camera for SWK Inside video calls.",
+          "microphonePermission": "Talk on SWK Inside calls."
+        }
+      ],
+      [
+        "@livekit/react-native-expo-plugin",
+        {
+          "android": {
+            "audioType": "communication"
+          }
+        }
+      ],
       "./plugins/with-release-signing"
     ],
-    "experiments": { "typedRoutes": false },
+    "experiments": {
+      "typedRoutes": false
+    },
     "extra": {
       "apiBaseUrl": "https://os.swk.properties",
-      "fallbackApiBaseUrls": ["https://os.swkpropertiesuae.com"]
-    }
+      "fallbackApiBaseUrls": [
+        "https://os.swkpropertiesuae.com"
+      ]
+    },
+    "platforms": [
+      "android",
+      "web"
+    ]
   }
 }

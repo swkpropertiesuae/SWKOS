@@ -52,3 +52,4 @@ mobile-native/dist/
 mobile-native/android/
 mobile-native/ios/
 mobile-native/google-services.json
+mobile-inside/google-services.json

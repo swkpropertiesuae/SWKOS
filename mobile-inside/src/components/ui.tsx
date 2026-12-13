@@ -42,12 +42,12 @@ export function Txt({ variant = 'body', style, color, ...rest }: TextProps & { v
   return <Text {...rest} style={[v, color ? { color } : null, style]} />;
 }
 
-/** Big navy header like a messenger app, with an optional action on the right. */
+/** Clean white header like a messenger app, with an optional action on the right. */
 export function Header({ title, subtitle, right, onBack }: { title: string; subtitle?: string; right?: ReactNode; onBack?: () => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ backgroundColor: t.header, paddingTop: insets.top + space.sm, paddingBottom: space.lg, paddingHorizontal: space.lg }}>
+    <View style={{ backgroundColor: t.header, paddingTop: insets.top + space.sm, paddingBottom: space.md, paddingHorizontal: space.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.border }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
         {onBack ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} onPress={onBack} style={{ padding: 4 }}>
@@ -81,7 +81,7 @@ export function HeaderButton({ icon, label, onPress }: { icon: IconName; label: 
         tap();
         onPress();
       }}
-      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.08)' })}
+      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? t.headerButtonPressed : t.headerButton })}
     >
       <Icon name={icon} size={20} color={t.onHeader} />
     </Pressable>

@@ -1,56 +1,83 @@
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
-import Constants from 'expo-constants';
 
-import { api } from './api';
+import { SwkLive } from '../../modules/swk-live';
+import { api, clientHeaders, getAuthToken } from './api';
+import { getApiBaseUrlCandidates } from './config';
 import { secure } from './secure';
 
-const K_PUSH = 'swk.inside.pushToken';
+/** Older builds stored an Expo push token here; kept only so sign-out can remove it from the server. */
+const K_EXPO_PUSH = 'swk.inside.pushToken';
+const K_FCM = 'swk.inside.fcmToken';
 
-/** Android channels the SWK server targets (`channel` in dispatchPushToUser). */
-async function ensureChannels() {
-  if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync('swk_messages', {
-    name: 'Messages',
-    importance: AndroidImportance.HIGH,
-    vibrationPattern: [0, 180, 120, 180],
-    lightColor: '#2c74b3',
-  });
-  await Notifications.setNotificationChannelAsync('swk_calls', { name: 'Calls', importance: AndroidImportance.MAX });
-  await Notifications.setNotificationChannelAsync('swk_ops_alerts', { name: 'Leads & alerts', importance: AndroidImportance.HIGH });
+/**
+ * Notification channels (Android). The native module creates them with the right sounds: messages, a ringing
+ * full-screen channel for calls, leads & alerts, missed calls. IDs match what SWK OS sends in pushes.
+ */
+export function ensureChannels() {
+  if (Platform.OS === 'android') SwkLive.ensureChannels();
 }
 
-/** Ask once, then register this device's Expo push token with SWK OS so messages and lead alerts arrive when the app is closed. */
-export async function registerForPush(): Promise<void> {
-  if (Platform.OS === 'web' || !Device.isDevice) return;
-  try {
-    await ensureChannels();
-    const current = await Notifications.getPermissionsAsync();
-    let granted = current.granted;
-    if (!granted && current.canAskAgain) granted = (await Notifications.requestPermissionsAsync()).granted;
-    if (!granted) return;
-    const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
-    const token = (await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
-    await api('/api/v1/notifications/device-token', { body: { token, platform: `inside-${Platform.OS}` } });
-    await secure.set(K_PUSH, token).catch(() => {});
-  } catch {
-    /* push is optional: the live stream still delivers while the app is open */
-  }
+async function notificationsAllowed(): Promise<boolean> {
+  const current = await Notifications.getPermissionsAsync();
+  if (current.granted) return true;
+  if (!current.canAskAgain) return false;
+  return (await Notifications.requestPermissionsAsync()).granted;
 }
 
 /**
- * Stops this device receiving the signed-out user's pushes (chat messages, lead alerts).
+ * Turns on instant delivery for this phone:
+ *  1. asks for notification permission (once),
+ *  2. registers the phone's Firebase push token with SWK OS when the build includes Firebase (backup path),
+ *  3. starts the always-on connection, which shows messages and rings for calls even when the app is closed.
+ * Returns false when notifications are blocked.
+ */
+export async function registerForPush(userId: number): Promise<boolean> {
+  if (Platform.OS === 'web' || !Device.isDevice) return false;
+  ensureChannels();
+  const allowed = await notificationsAllowed().catch(() => false);
+  let pushToken: string | null = null;
+  try {
+    // Throws when the app was built without google-services.json: the live connection then carries everything.
+    const dev = await Notifications.getDevicePushTokenAsync();
+    if (dev.type === 'android' && typeof dev.data === 'string' && dev.data) {
+      await api('/api/push/subscribe', { body: { channel: 'fcm', token: dev.data } });
+      await secure.set(K_FCM, dev.data).catch(() => {});
+      pushToken = dev.data;
+    }
+  } catch {
+    /* no Firebase in this build */
+  }
+  startBackgroundConnection(userId, pushToken);
+  return allowed;
+}
+
+/** Starts (or refreshes) the native always-on connection with the current session. */
+export function startBackgroundConnection(userId: number, pushToken?: string | null) {
+  const token = getAuthToken();
+  if (!token || !SwkLive.available) return;
+  SwkLive.start({ baseUrls: getApiBaseUrlCandidates(), token, userId, headers: clientHeaders(), pushToken: pushToken ?? null });
+}
+
+/**
+ * Stops this phone receiving the signed-out user's messages and calls.
  * Must run while the session is still valid, i.e. before /logout.
  */
 export async function unregisterPush(): Promise<void> {
   if (Platform.OS === 'web') return;
+  SwkLive.stop();
   try {
-    const token = await secure.get(K_PUSH).catch(() => null);
-    if (!token) return;
-    await api('/api/v1/notifications/device-token', { method: 'DELETE', body: { token } });
-    await secure.del(K_PUSH);
+    const fcm = await secure.get(K_FCM).catch(() => null);
+    if (fcm) {
+      await api('/api/push/unsubscribe', { method: 'DELETE', body: { token: fcm } }).catch(() => {});
+      await secure.del(K_FCM);
+    }
+    const expo = await secure.get(K_EXPO_PUSH).catch(() => null);
+    if (expo) {
+      await api('/api/v1/notifications/device-token', { method: 'DELETE', body: { token: expo } }).catch(() => {});
+      await secure.del(K_EXPO_PUSH);
+    }
   } catch {
     /* best effort: signing out must never get stuck on this */
   }
@@ -59,4 +86,22 @@ export async function unregisterPush(): Promise<void> {
 export async function setBadge(n: number) {
   if (Platform.OS === 'web') return;
   await Notifications.setBadgeCountAsync(Math.max(0, n)).catch(() => {});
+}
+
+/** What the "Instant alerts" card shows, in plain words. */
+export interface DeliveryHealth {
+  notifications: boolean;
+  background: boolean;
+  fullScreenCalls: boolean;
+  liveRunning: boolean;
+}
+
+export async function deliveryHealth(): Promise<DeliveryHealth> {
+  const perm = Platform.OS === 'web' ? { granted: false } : await Notifications.getPermissionsAsync().catch(() => ({ granted: false }));
+  return {
+    notifications: perm.granted,
+    background: SwkLive.batteryUnrestricted(),
+    fullScreenCalls: SwkLive.canUseFullScreen(),
+    liveRunning: SwkLive.isRunning(),
+  };
 }

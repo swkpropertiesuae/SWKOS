@@ -5,7 +5,9 @@ import { ActionSheetIOS, Alert, type AlertButton, FlatList, KeyboardAvoidingView
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Header, Loading, tap, Txt } from '@/components/ui';
+import { Header, HeaderButton, Loading, tap, Txt } from '@/components/ui';
+import { SwkLive } from '../../../../modules/swk-live';
+import { startTeamCall } from '@/lib/calls/actions';
 import { api, apiPost, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { clock, dateTime } from '@/lib/format';
@@ -56,7 +58,9 @@ export default function ChatThreadScreen() {
     Promise.resolve().then(load);
     api<ThreadInfo>(`/api/chat/threads/${tid}`).then(setInfo).catch(() => {});
     void apiPost('/api/chat/active-thread', { thread_id: tid }).catch(() => {});
+    SwkLive.setActiveThread(tid); // no notification for the chat you are reading; clears its old one
     return () => {
+      SwkLive.setActiveThread(null);
       void apiPost('/api/chat/active-thread', { thread_id: null }).catch(() => {});
     };
   }, [tid, load]);
@@ -132,7 +136,19 @@ export default function ChatThreadScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.chatBg }}>
-      <Header title={title} subtitle={subtitle} onBack={() => router.back()} />
+      <Header
+        title={title}
+        subtitle={subtitle}
+        onBack={() => router.back()}
+        right={
+          info ? (
+            <View style={{ flexDirection: 'row', gap: space.sm }}>
+              <HeaderButton icon="call" label={`Voice call ${title}`} onPress={() => void startTeamCall({ threadId: tid }, false)} />
+              <HeaderButton icon="video" label={`Video call ${title}`} onPress={() => void startTeamCall({ threadId: tid }, true)} />
+            </View>
+          ) : null
+        }
+      />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {msgs === null ? (
           <Loading />
