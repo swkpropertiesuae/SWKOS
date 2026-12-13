@@ -52,4 +52,46 @@ for (const status of [400, 401, 403, 404, 409, 413, 429, 500, 502, 503, 504, 418
 }
 assert.ok(!/fetch|network error/i.test(OFFLINE_MESSAGE))
 
+// A file over the upload limit gets a sentence with the limit, not the upload library's "request file too large".
+{
+  const fs = await import('node:fs')
+  const os = await import('node:os')
+  const path = await import('node:path')
+  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'swk-friendly-errors-'))
+  process.env.DATABASE_URL = ''
+  process.env.REQUIRE_DATABASE_URL = 'false'
+  process.env.DEMO_ENABLED = 'false'
+  process.env.MAX_UPLOAD_MB = '1'
+  const { syncSchema } = await import('../src/server/schema')
+  const { seedReference } = await import('../src/server/seed')
+  const { buildApp } = await import('../src/server/app')
+  const { config } = await import('../src/server/config')
+  syncSchema()
+  await seedReference()
+  const app = await buildApp()
+  try {
+    const login = await app.inject({
+      method: 'POST', url: '/api/v1/auth/login',
+      headers: { 'content-type': 'application/json', 'x-swk-client': 'native' },
+      payload: { email: config.accounts.ownerEmail, password: config.accounts.ownerPassword },
+    })
+    assert.equal(login.statusCode, 200, login.body)
+    const boundary = 'swkboundary'
+    const big = Buffer.alloc(1024 * 1024 + 2048, 0x41)
+    const payload = Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="big.txt"\r\nContent-Type: text/plain\r\n\r\n`),
+      big,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ])
+    const headers = { authorization: `Bearer ${login.json().token}`, 'x-swk-client': 'native', 'content-type': `multipart/form-data; boundary=${boundary}` }
+    const phone = await app.inject({ method: 'POST', url: '/api/v1/attachments', payload, headers })
+    assert.equal(phone.statusCode, 413, phone.body)
+    assert.equal(phone.json().error, 'This file is too large. The limit is 1 MB per file.')
+    const web = await app.inject({ method: 'POST', url: '/api/files', payload, headers })
+    assert.ok(web.statusCode >= 400 && /1 MB limit/.test(web.json().error), web.body)
+  } finally {
+    await app.close()
+  }
+}
+
 console.log('Friendly validation messages: passed')

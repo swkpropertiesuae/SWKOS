@@ -356,6 +356,16 @@ export async function buildApp(): Promise<FastifyInstance> {
       return reply.status(400).send({ error: v.error, fields: v.fields })
     }
     const errStatus = typeof err?.statusCode === 'number' ? err.statusCode : (typeof err?.status === 'number' ? err.status : 0)
+    if (errStatus === 413) {
+      // The upload library's own wording ("request file too large") means nothing to most people: say what the limit is.
+      const tooMany = err?.code === 'FST_FILES_LIMIT' || err?.code === 'FST_PARTS_LIMIT'
+      const body = err?.code === 'FST_ERR_CTP_BODY_TOO_LARGE'
+      return reply.status(413).send({
+        error: tooMany ? 'Too many files at once. Send up to 25 files at a time.'
+          : body ? 'This is too much to send at once. Try a smaller file or fewer items.'
+          : `This file is too large. The limit is ${Math.max(1, config.maxUploadMb)} MB per file.`,
+      })
+    }
     if (errStatus >= 400 && errStatus < 500) return reply.status(errStatus).send({ error: err.message })
     if (typeof err?.code === 'string' && (err.code.startsWith('SQLITE_CONSTRAINT') || /^23\d{3}$/.test(err.code))) {
       req.log.warn({ err }, 'constraint')
