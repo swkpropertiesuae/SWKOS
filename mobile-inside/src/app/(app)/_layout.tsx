@@ -46,11 +46,11 @@ function InstantAlertsSheet() {
   return (
     <Sheet visible={show && (!battery || !fullScreen)} onClose={close} title="Get every call and message instantly">
       <View style={{ gap: space.md }}>
-        <Txt variant="muted">Like WhatsApp, SWK Inside stays connected so your phone rings for team calls and shows new messages even when the app is closed.</Txt>
+        <Txt variant="muted">SWK Inside stays connected, so your phone rings for team calls and shows new messages even when the app is closed.</Txt>
         {!battery ? (
           <View style={{ gap: space.sm }}>
             <Txt variant="label">1. Let SWK Inside run in the background</Txt>
-            <Txt variant="small">Tap below, then choose “Allow”. This does not noticeably affect your battery.</Txt>
+            <Txt variant="small">Tap below, then choose “Allow” (on some phones: SWK Inside → Unrestricted). It keeps one light connection open.</Txt>
             <Button label="Allow background" icon="bolt" onPress={() => SwkLive.openBatterySettings()} />
           </View>
         ) : null}

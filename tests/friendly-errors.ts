@@ -37,4 +37,19 @@ assert.equal(fieldLabel([]), '')
 const top = friendlyValidation(z.string().min(3).safeParse('a').error!.issues as any)
 assert.equal(top.error, 'This value must be at least 3 characters')
 
+// The web app's request errors: the server's sentence is kept, technical placeholders become plain sentences.
+const { errorMessageFor, friendlyStatusMessage, OFFLINE_MESSAGE } = await import('../src/shared/http-messages')
+assert.equal(errorMessageFor(400, { error: 'Email must be a valid email address' }), 'Email must be a valid email address')
+assert.equal(errorMessageFor(500, { error: 'Unexpected server error' }), friendlyStatusMessage(500))
+assert.equal(errorMessageFor(404, { error: 'Not found' }), friendlyStatusMessage(404))
+assert.equal(errorMessageFor(429, { error: 'Rate limit exceeded, retry in 1 minute' }), friendlyStatusMessage(429))
+assert.equal(errorMessageFor(502, '<html><body>502 Bad Gateway</body></html>'), friendlyStatusMessage(502))
+assert.equal(errorMessageFor(503, null), friendlyStatusMessage(503))
+assert.equal(errorMessageFor(403, { error: '   ' }), friendlyStatusMessage(403))
+for (const status of [400, 401, 403, 404, 409, 413, 429, 500, 502, 503, 504, 418]) {
+  const m = friendlyStatusMessage(status)
+  assert.ok(m.length > 10 && !/\b(HTTP|\d{3}|gateway|fetch)\b/i.test(m), `plain sentence for ${status}: ${m}`)
+}
+assert.ok(!/fetch|network error/i.test(OFFLINE_MESSAGE))
+
 console.log('Friendly validation messages: passed')

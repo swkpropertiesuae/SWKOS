@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { api, buildClientHeaders, get, getFetchCredentials, post, resolveApiUrl } from '../../lib/api'
+import { api, apiFetch, buildClientHeaders, errorMessageFor, get, getFetchCredentials, post, resolveApiUrl } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { canAccessCrmVault } from '@shared/swk-staff-access'
@@ -225,14 +225,14 @@ export default function CrmVaultPage() {
     try {
       const fd = new FormData()
       for (const f of Array.from(fileList)) fd.append('file', f)
-      const res = await fetch(resolveApiUrl('/api/crm-vault/import'), {
+      const res = await apiFetch(resolveApiUrl('/api/crm-vault/import'), {
         method: 'POST',
         body: fd,
         headers: buildClientHeaders(),
         credentials: getFetchCredentials(),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Import failed')
+      if (!res.ok) throw new Error(errorMessageFor(res.status, data))
       toast.ok(`Imported ${data.properties?.total || 0} properties & ${data.routes?.total || 0} route rows from ${data.files_processed} file(s)`)
       loadMeta()
       loadVault()

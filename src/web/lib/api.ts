@@ -1,6 +1,7 @@
 import { deliverBlob, saveBlobNow } from './previewGate'
 import { useEffect, useRef, useState } from 'react'
 import { getApiBaseUrl, getMobileSessionToken, isNativeMobile, resolveApiUrl } from './mobileBridge'
+import { OFFLINE_MESSAGE, errorMessageFor, friendlyStatusMessage } from '@shared/http-messages'
 
 export class ApiError extends Error {
   status: number; details?: any
@@ -8,6 +9,23 @@ export class ApiError extends Error {
 }
 
 export { getApiBaseUrl, resolveApiUrl }
+
+export { OFFLINE_MESSAGE, errorMessageFor, friendlyStatusMessage }
+
+function parseErrorBody(text: string): unknown {
+  if (!text) return null
+  try { return JSON.parse(text) } catch { return null }
+}
+
+/** fetch() that turns "Failed to fetch" into a sentence people understand; a cancelled request is passed on untouched. */
+export async function apiFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch (e: any) {
+    if (e?.name === 'AbortError') throw e
+    throw new ApiError(0, OFFLINE_MESSAGE)
+  }
+}
 
 export function getFetchCredentials(): RequestCredentials {
   if (isNativeMobile()) return 'omit'
@@ -31,7 +49,7 @@ export function buildClientHeaders(extra?: Record<string, string>, opts?: { forc
 
 async function rawApi<T = any>(method: string, path: string, body?: unknown, signal?: AbortSignal, extraHeaders?: Record<string, string>): Promise<T> {
   const forceWeb = path.startsWith('/api/auth/login') && !isNativeMobile()
-  const res = await fetch(resolveApiUrl(path), {
+  const res = await apiFetch(resolveApiUrl(path), {
     method,
     signal,
     credentials: getFetchCredentials(),
@@ -45,7 +63,7 @@ async function rawApi<T = any>(method: string, path: string, body?: unknown, sig
     if (res.status === 401 && !path.startsWith('/api/auth/login') && !path.startsWith('/api/auth/verify-password')) {
       window.dispatchEvent(new Event('swk:unauthorized'))
     }
-    throw new ApiError(res.status, (data && data.error) || res.statusText || 'Request failed', data?.details)
+    throw new ApiError(res.status, errorMessageFor(res.status, data), data?.details)
   }
   return data as T
 }
@@ -68,7 +86,7 @@ export async function upload(files: File[], fields: Record<string, string | numb
   const fd = new FormData()
   for (const [k, v] of Object.entries(fields)) if (v !== undefined && v !== '') fd.append(k, String(v))
   for (const f of files) fd.append('file', f)
-  const res = await fetch(resolveApiUrl(path), {
+  const res = await apiFetch(resolveApiUrl(path), {
     method: 'POST',
     body: fd,
     headers: buildClientHeaders(),
@@ -78,7 +96,7 @@ export async function upload(files: File[], fields: Record<string, string | numb
   if (res.status === 401 && !path.startsWith('/api/auth/')) {
     window.dispatchEvent(new Event('swk:unauthorized'))
   }
-  if (!res.ok) throw new ApiError(res.status, data.error || 'Upload failed')
+  if (!res.ok) throw new ApiError(res.status, errorMessageFor(res.status, data))
   return data
 }
 export function buildApiPath(path: string, params?: Record<string, any>): string {
@@ -120,7 +138,7 @@ export async function fetchAuthBlob(
   signal?: AbortSignal,
   fallbackFilename?: string,
 ): Promise<{ blob: Blob; filename: string; contentType: string }> {
-  const res = await fetch(resolveApiUrl(path), {
+  const res = await apiFetch(resolveApiUrl(path), {
     signal,
     credentials: getFetchCredentials(),
     headers: buildClientHeaders(),
@@ -130,15 +148,7 @@ export async function fetchAuthBlob(
       window.dispatchEvent(new Event('swk:unauthorized'))
     }
     const text = await res.text().catch(() => '')
-    let msg = res.statusText || 'Request failed'
-    if (text) {
-      try {
-        msg = JSON.parse(text)?.error || msg
-      } catch {
-        msg = text
-      }
-    }
-    throw new ApiError(res.status, msg)
+    throw new ApiError(res.status, errorMessageFor(res.status, parseErrorBody(text)))
   }
   const blob = await res.blob()
   return {
@@ -163,7 +173,7 @@ export async function downloadAuthPostFile(
   body: unknown,
   fallbackFilename?: string,
 ): Promise<void> {
-  const res = await fetch(resolveApiUrl(path), {
+  const res = await apiFetch(resolveApiUrl(path), {
     method: 'POST',
     credentials: getFetchCredentials(),
     headers: buildClientHeaders({ 'content-type': 'application/json' }),
@@ -174,15 +184,7 @@ export async function downloadAuthPostFile(
       window.dispatchEvent(new Event('swk:unauthorized'))
     }
     const text = await res.text().catch(() => '')
-    let msg = res.statusText || 'Export failed'
-    if (text) {
-      try {
-        msg = JSON.parse(text)?.error || msg
-      } catch {
-        msg = text
-      }
-    }
-    throw new ApiError(res.status, msg)
+    throw new ApiError(res.status, errorMessageFor(res.status, parseErrorBody(text)))
   }
   const blob = await res.blob()
   const filename = filenameFromDisposition(res) || fallbackFilename || 'download'

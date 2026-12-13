@@ -23,7 +23,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
-import { resolveApiUrl } from '../lib/api'
+import { apiFetch, errorMessageFor, resolveApiUrl } from '../lib/api'
 import { safeExternalUrl } from '../lib/format'
 import { MediaTour3DEmbed } from '../components/AuthMedia'
 import { Property3DViewer } from '../components/brochure/Property3DViewer'
@@ -294,10 +294,10 @@ export function PublicListing() {
 
   useEffect(() => {
     const ac = new AbortController()
-    fetch(resolveApiUrl(`/api/public/share/${encodeURIComponent(token)}`), { signal: ac.signal })
+    apiFetch(resolveApiUrl(`/api/public/share/${encodeURIComponent(token)}`), { signal: ac.signal })
       .then(async r => {
         const j = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`)
+        if (!r.ok) throw new Error(errorMessageFor(r.status, j))
         setData(j)
         document.title = `${j.title || 'Private Property Dossier'} | SWK Properties Dubai`
       })
@@ -310,13 +310,13 @@ export function PublicListing() {
     setEnquiryErr('')
     setBusy(true)
     try {
-      const r = await fetch(resolveApiUrl(`/api/public/share/${encodeURIComponent(token)}/enquiry`), {
+      const r = await apiFetch(resolveApiUrl(`/api/public/share/${encodeURIComponent(token)}/enquiry`), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ...form, consent: true }),
       })
       const j = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`)
+      if (!r.ok) throw new Error(errorMessageFor(r.status, j))
       setSent(true)
     } catch (er: any) {
       setEnquiryErr(er?.message || 'Could not submit enquiry. Please try again.')

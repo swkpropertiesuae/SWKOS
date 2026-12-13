@@ -1,5 +1,5 @@
 import { deliverBlob } from './previewGate'
-import { ApiError, buildClientHeaders, getFetchCredentials, resolveApiUrl } from './api'
+import { ApiError, apiFetch, buildClientHeaders, errorMessageFor, getFetchCredentials, resolveApiUrl } from './api'
 
 /** Extract filename from Content-Disposition header when present. */
 export function filenameFromDisposition(header: string | null, fallback: string): string {
@@ -39,7 +39,7 @@ export async function postForDownload(
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData
   const headers = buildClientHeaders(isForm ? undefined : { 'content-type': 'application/json' })
 
-  const res = await fetch(resolveApiUrl(path), {
+  const res = await apiFetch(resolveApiUrl(path), {
     method: 'POST',
     credentials: getFetchCredentials(),
     headers,
@@ -49,16 +49,9 @@ export async function postForDownload(
   if (!res.ok) {
     if (res.status === 401) window.dispatchEvent(new Event('swk:unauthorized'))
     const text = await res.text().catch(() => '')
-    let msg = res.statusText || 'Download failed'
-    if (text) {
-      try {
-        const parsed = JSON.parse(text)
-        if (parsed?.error) msg = String(parsed.error)
-      } catch {
-        msg = text.slice(0, 200)
-      }
-    }
-    throw new ApiError(res.status, msg)
+    let parsed: unknown = null
+    try { parsed = text ? JSON.parse(text) : null } catch { /* not JSON, e.g. a proxy error page */ }
+    throw new ApiError(res.status, errorMessageFor(res.status, parsed))
   }
 
   const blob = await res.blob()
