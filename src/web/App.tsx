@@ -3,10 +3,11 @@ import { Suspense,lazy,useCallback,useState,type ReactNode } from 'react'
 import { useMeta } from './lib/meta'
 import { canAccessSwkAdminLogic,canAccessMasterLog,canAccessShabibsCorner,canPrintReceptionQr,canAccessCrmVault,canAccessDocumentTemplates,canAccessFieldLiveMap,isRestrictedStaffUser,isAllowedPathForRestrictedStaff,isOwnerSwkUser,canUseSalesDesk } from '@shared/swk-staff-access'
 import { Shell } from './components/Shell'
+import { NoticePanel } from './components/NoticePanel'
 import { BrandSplashScreen } from './components/BrandSplashScreen'
 import { Login } from './pages/Login'
 import { Launcher } from './pages/Launcher'
-import { Loading,ErrorBox } from './ui/kit'
+import { Loading } from './ui/kit'
 import { QrCode, ShieldCheck } from 'lucide-react'
 import { TonePanel } from './components/ui/TonePanel'
 import { BracketLink } from './components/ui/SwissPrimitives'
@@ -114,9 +115,9 @@ const AcademyPage = lazy(() => import('./pages/swk/AcademyPage'))
 function Guard({ module, children }: { module: string; children: ReactNode }) {
   const { can, me } = useMeta()
   if (module === 'admin' && !canAccessSwkAdminLogic(me)) {
-    return <ErrorBox error={new Error('Administration access is restricted until proper role access is granted by the Owner.')} />
+    return <NoticePanel kind="no-access" message="Administration is only for the Owner and the people the Owner chooses." />
   }
-  return can(module, 'view') ? <>{children}</> : <ErrorBox error={new Error('You do not have access to this page. Ask an administrator to grant the permission.')} />
+  return can(module, 'view') ? <>{children}</> : <NoticePanel kind="no-access" />
 }
 function JobAliasRedirect() {
   const { id } = useParams()
@@ -127,7 +128,7 @@ function StaffGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
   if (!me) return <Loading />
   return me.party_id
-    ? <ErrorBox error={new Error('This module is restricted to company staff.')} />
+    ? <NoticePanel kind="no-access" message="This part of SWK OS is for company staff only." />
     : <>{children}</>
 }
 /** The reception code screen exists only for Owner, Admin and Haseeb: everyone else is sent home and never loads the page code. */
@@ -140,12 +141,12 @@ function QrGuard({ children }: { children: ReactNode }) {
 function SalesDeskGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
   if (!me) return <Loading />
-  return canUseSalesDesk(me) ? <>{children}</> : <ErrorBox error={new Error('The Sales Desk is for the sales team and management.')} />
+  return canUseSalesDesk(me) ? <>{children}</> : <NoticePanel kind="no-access" message="The Sales Desk is for the sales team and management." />
 }
 function CrmVaultGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
   if (!me) return <Loading />
-  return canAccessCrmVault(me) ? <>{children}</> : <ErrorBox error={new Error('CRM Property Vault is restricted exclusively to authorized executive leadership.')} />
+  return canAccessCrmVault(me) ? <>{children}</> : <NoticePanel kind="no-access" message="The Property Vault is open to company leadership only." />
 }
 /** Live Field GPS Map is restricted strictly to authorized leadership via canAccessFieldLiveMap. */
 function FieldLiveGuard({ children }: { children: ReactNode }) {
@@ -153,28 +154,28 @@ function FieldLiveGuard({ children }: { children: ReactNode }) {
   if (!me) return <Loading />
   return canAccessFieldLiveMap(me)
     ? <>{children}</>
-    : <ErrorBox error={new Error('Live Field GPS Map is restricted exclusively to authorized executive leadership.')} />
+    : <NoticePanel kind="no-access" message="The live team map is open to company leadership only." />
 }
 function DocTemplateGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
   if (!me) return <Loading />
   return canAccessDocumentTemplates(me)
     ? <>{children}</>
-    : <ErrorBox error={new Error('Document Templates & Letter Studio are restricted strictly to Owner, Admin, HR, and Office Admin.')} />
+    : <NoticePanel kind="no-access" message="Document templates are open to the Owner, Admin, HR and Office Admin." />
 }
 function OwnerOnlyGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
   if (!me) return <Loading />
   return canAccessShabibsCorner(me)
     ? <>{children}</>
-    : <ErrorBox error={new Error('This page is for the Company Owner only.')} />
+    : <NoticePanel kind="no-access" message="This page is for the Company Owner only." />
 }
 function MasterLogGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
   if (!me) return <Loading />
   return canAccessMasterLog(me)
     ? <>{children}</>
-    : <ErrorBox error={new Error('Company records are open to the Owner, Admin, Operations Manager and Office Admin only.')} />
+    : <NoticePanel kind="no-access" message="Company records are open to the Owner, Admin, Operations Manager and Office Admin only." />
 }
 
 function CommandCenterGuard({ children }: { children: ReactNode }) {
@@ -182,15 +183,15 @@ function CommandCenterGuard({ children }: { children: ReactNode }) {
   if (!me) return <Loading />
   return canAccessSwkAdminLogic(me) || canPrintReceptionQr(me)
     ? <>{children}</>
-    : <ErrorBox error={new Error('Team today is open to management and reception only.')} />
+    : <NoticePanel kind="no-access" message="Team today is open to management and reception only." />
 }
 function EmailGuard({ children }: { children: ReactNode }) {
   const { me, can } = useMeta()
   if (!me) return <Loading />
-  if (me.party_id) return <ErrorBox error={new Error('Email module is restricted to company staff.')} />
+  if (me.party_id) return <NoticePanel kind="no-access" message="Email is for company staff only." />
   return can('crm', 'view') || can('finance', 'view') || can('admin', 'view')
     ? <>{children}</>
-    : <ErrorBox error={new Error('You do not have access to the Email module.')} />
+    : <NoticePanel kind="no-access" message="Your account does not have Email yet." />
 }
 const Statements = () => <ReportsPage fixed={['trial_balance', 'profit_loss', 'balance_sheet', 'general_ledger', 'vat_return', 'ar_aging', 'ap_aging', 'tax_invoice_register']} />
 
@@ -437,7 +438,7 @@ export default function App() {
           <Route path="/admin/backup" element={<Guard module="admin"><BackupPage /></Guard>} />
           <Route path="/custom/:slug" element={<StaffGuard><CustomModulePage /></StaffGuard>} />
           <Route path="/print/:entity/:id" element={<PrintPage />} />
-          <Route path="*" element={<ErrorBox error={new Error('Page not found')} />} />
+          <Route path="*" element={<NoticePanel kind="not-found" />} />
         </Route>
       </Routes>
     </Suspense>
