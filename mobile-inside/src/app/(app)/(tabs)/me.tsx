@@ -6,6 +6,7 @@ import { SwkLive } from '../../../../modules/swk-live';
 
 import { Avatar, Card, Header, ListRow, Pill, Screen, SectionTitle, Txt } from '@/components/ui';
 import { Icon } from '@/components/icon';
+import { UpdateBanner } from '@/components/update-notice';
 import { getActiveApiBaseUrl } from '@/lib/config';
 import { useAuth } from '@/lib/auth';
 import { useLiveConnected } from '@/lib/live';
@@ -23,6 +24,7 @@ export default function Me() {
     <Screen>
       <Header title="You" />
       <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
+        <UpdateBanner />
         <View style={{ alignItems: 'center', padding: space.xl, gap: space.sm }}>
           <Avatar name={user.name} size={84} />
           <Txt variant="title">{user.name}</Txt>

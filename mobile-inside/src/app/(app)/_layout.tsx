@@ -4,6 +4,7 @@ import { AppState, Platform, View } from 'react-native';
 
 import { SwkLive } from '../../../modules/swk-live';
 import { Button, Sheet, Txt } from '@/components/ui';
+import { UpdatePrompt } from '@/components/update-notice';
 import { useAuth } from '@/lib/auth';
 import { useIncomingCalls } from '@/lib/incoming-calls';
 import { useLive } from '@/lib/live';
@@ -98,6 +99,7 @@ export default function AppLayout() {
         <Stack.Screen name="call/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack>
       <InstantAlertsSheet />
+      <UpdatePrompt />
     </>
   );
 }
