@@ -388,6 +388,11 @@ export async function buildApp(): Promise<FastifyInstance> {
     app.setNotFoundHandler((req, reply) => {
       if (req.url.startsWith('/api/')) return reply.status(404).send({ error: 'Not found' })
       const cleanPath = req.url.split('?')[0]
+      // The apps' public privacy policy (linked from Google Play), a plain page that works without JavaScript.
+      if (cleanPath === '/privacy' || cleanPath === '/privacy/' || cleanPath === '/privacy-policy') {
+        const policy = path.join(webDir, 'privacy.html')
+        if (fs.existsSync(policy)) return reply.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(fs.readFileSync(policy, 'utf8'))
+      }
       const host = String(req.headers.host || '').split(':')[0]!.toLowerCase()
       const isInsideApp =
         cleanPath === '/inside' ||

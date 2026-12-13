@@ -269,6 +269,7 @@ export default function PublicAppDownloadPage() {
         <div className="swk-getapp-foot">
           <div className="font-semibold text-[var(--body)]">{SWK_COMPANY_NAME} · RERA ORN {SWK_RERA_ORN}</div>
           <div>{SWK_COMPANY_ADDRESS}</div>
+          <div><a href="/privacy" className="underline">Privacy policy</a></div>
         </div>
       </div>
     </div>

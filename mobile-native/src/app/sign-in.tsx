@@ -486,6 +486,15 @@ export default function SignIn() {
             <Txt variant="caption" tone="faint" style={{ textAlign: 'center', marginTop: 4 }}>
               {COMPANY.legalName} · {COMPANY.licence}
             </Txt>
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={12}
+              style={{ alignSelf: 'center', paddingVertical: space.sm }}
+              onPress={() => void Linking.openURL(`${serverUrl.replace(/\/$/, '')}/privacy`).catch(() => {})}>
+              <Txt variant="caption" tone="muted" style={{ textDecorationLine: 'underline' }}>
+                Privacy policy
+              </Txt>
+            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
