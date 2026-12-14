@@ -29,6 +29,8 @@ permissions:
 
 env:
   APP_VERSION: '4.1.0'
+  # Android versionCode; equal to mobile-native/app.json. The server reads it from the release title to know when to ask phones to update.
+  APP_BUILD: '49'
 
 jobs:
   verify:
@@ -172,7 +174,7 @@ jobs:
           REPO="$GH_REPO"
           SHORT_SHA="${COMMIT_SHA:0:7}"
           PUBLISHED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-          TITLE="SWK Properties OS app v${APP_VERSION} (Android APK/AAB · ${SHORT_SHA})"
+          TITLE="SWK Properties OS app v${APP_VERSION} build ${APP_BUILD} (Android APK/AAB · ${SHORT_SHA})"
           NOTES="Native React Native (Expo 58) app for SWK Properties L.L.C (RERA ORN 51517) automatically rebuilt on verified merge (${SHORT_SHA}) at ${PUBLISHED_AT}. Android build: ${ANDROID_STATUS}. iPhone: open the site in Safari and Add to Home Screen. Includes Command dashboard, QR scan check-in at Al Saqr Business Tower, biometric fingerprint approvals, 12-stage real estate deals board, team tasks, WhatsApp-style Inside chat with voice notes, native ringing calls (ConnectionService + LiveKit), geofenced office check-in, field duty GPS & SOS, calculators, scan-to-PDF, corporate letterhead letters, and Excel reports."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --repo "$REPO" --clobber
@@ -183,6 +185,10 @@ jobs:
           # Remove older versioned files for platforms that succeeded in this run.
           gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name' | while read -r NAME; do
             if [ "$ANDROID_STATUS" = "success" ] && [[ "$NAME" == *Android* ]] && [ ! -f "out/$NAME" ]; then
+              gh release delete-asset "$TAG" "$NAME" --repo "$REPO" --yes
+            fi
+            # iPhone now installs from Safari (Add to Home Screen): drop the old iOS files.
+            if [[ "$NAME" == *iOS* ]]; then
               gh release delete-asset "$TAG" "$NAME" --repo "$REPO" --yes
             fi
           done

@@ -132,8 +132,8 @@ export function Pill({ label, tone, soft = true }: { label: string; tone?: strin
   const t = useTheme();
   const c = tone ?? t.brand;
   return (
-    <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: soft ? `${c}1f` : c }}>
-      <Text style={{ fontFamily: font.semibold, fontSize: 12, color: soft ? c : '#fff' }}>{label}</Text>
+    <View style={{ alignSelf: 'flex-start', flexShrink: 0, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: soft ? `${c}1f` : c }}>
+      <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 12, color: soft ? c : '#fff' }}>{label}</Text>
     </View>
   );
 }
@@ -225,7 +225,7 @@ export function Button({
       ]}
     >
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} size={18} color={fg} /> : null}
-      <Text style={{ fontFamily: font.bold, fontSize: 16, color: fg }}>{label}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1, fontFamily: font.bold, fontSize: 16, color: fg }}>{label}</Text>
     </Pressable>
   );
 }
@@ -387,7 +387,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable onPress={onClose} style={{ ...StyleSheet.absoluteFill, backgroundColor: 'rgba(3,10,22,0.45)' }} />
         <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '88%', paddingBottom: insets.bottom + space.md }}>
           <View style={{ alignItems: 'center', paddingTop: 10 }}>
@@ -424,9 +424,10 @@ export function SectionTitle({ children, right }: { children: string; right?: Re
 export function Stat({ label, value, tone }: { label: string; value: string | number; tone?: string }) {
   const t = useTheme();
   return (
-    <View style={{ flex: 1, minWidth: 96, backgroundColor: t.surface, borderRadius: radius.md, padding: space.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: t.border, gap: 4 }}>
-      <Text style={{ fontFamily: font.heavy, fontSize: 24, color: tone ?? t.text }}>{value}</Text>
-      <Text style={{ fontFamily: font.medium, fontSize: 13, color: t.textMuted }}>{label}</Text>
+    <View style={{ flex: 1, minWidth: 84, backgroundColor: t.surface, borderRadius: radius.md, padding: space.md, borderWidth: StyleSheet.hairlineWidth, borderColor: t.border, gap: 4 }}>
+      {/* Big numbers (AED 12.5M) shrink to fit the tile instead of being cut off. */}
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: font.heavy, fontSize: 24, color: tone ?? t.text }}>{value}</Text>
+      <Text numberOfLines={2} style={{ fontFamily: font.medium, fontSize: 13, color: t.textMuted }}>{label}</Text>
     </View>
   );
 }

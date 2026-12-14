@@ -279,6 +279,9 @@ export default function PublicInsideDownloadPage() {
                   <li>If your phone asks, allow <b>Install unknown apps</b> for your browser, then go back.</li>
                   <li>Tap <b>Install</b>, then <b>Open</b>, sign in, and allow notifications.</li>
                 </ol>
+                <p className="text-xs text-slate-600 mt-2">
+                  If the phone says <b>App not installed</b>, uninstall the old SWK Inside first (press and hold its icon, then Uninstall), then open the file again. This is needed only once. Your chats are kept on SWK OS.
+                </p>
               </div>
               <button type="button" onClick={triggerReadySave} className="swk-getapp-btn primary"><Download size={16} /> Save again</button>
             </div>

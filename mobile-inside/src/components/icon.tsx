@@ -74,6 +74,7 @@ const ICONS = {
   edit: ['pencil', 'edit'],
   doneAll: ['checkmark.circle', 'done_all'],
   wifi: ['dot.radiowaves.left.and.right', 'sensors'],
+  download: ['arrow.down.circle.fill', 'download'],
 } satisfies Record<string, [SFSymbol, AndroidSymbol]>;
 
 export type IconName = keyof typeof ICONS;

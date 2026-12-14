@@ -5,6 +5,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { config } from '../config'
 import { HttpError } from '../util'
+import { buildFromReleaseTitle } from '../../shared/app-builds'
 
 /**
  * Android app downloads served directly by SWK OS.
@@ -195,6 +196,26 @@ async function ensureInsideAssetFile(a: AssetMeta, ext: string): Promise<string>
   })().finally(() => { inflight.delete(file) })
   inflight.set(file, promise)
   return promise
+}
+
+let publishedBuildsForTests: { os: number | null; inside: number | null } | null = null
+/** Tests set the published builds instead of asking GitHub; pass null to go back to GitHub. */
+export function setPublishedBuildsForTests(v: { os: number | null; inside: number | null } | null): void {
+  publishedBuildsForTests = v
+}
+
+/**
+ * The newest Android build staff can actually download (os = SWK OS, inside = SWK Inside), read from the published
+ * release title ("... build 49 ..."). Null while it is unknown (no release yet, GitHub unreachable, or an older
+ * release title without a build number): then nobody is asked to update, so no one is sent to download a build that
+ * is not there yet.
+ */
+export async function publishedAndroidBuild(kind: 'os' | 'inside'): Promise<number | null> {
+  if (publishedBuildsForTests) return publishedBuildsForTests[kind]
+  const lookup = (kind === 'os' ? latestRelease() : latestInsideRelease()).catch(() => null)
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000).unref())
+  const rel = await Promise.race([lookup, timeout])
+  return buildFromReleaseTitle(rel?.title)
 }
 
 export default async function appDownloadRoutes(app: FastifyInstance) {

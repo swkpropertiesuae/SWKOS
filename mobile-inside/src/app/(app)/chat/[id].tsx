@@ -149,7 +149,7 @@ export default function ChatThreadScreen() {
           ) : null
         }
       />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {msgs === null ? (
           <Loading />
         ) : (
@@ -219,7 +219,7 @@ export default function ChatThreadScreen() {
             </Pressable>
           </View>
         ) : null}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, padding: space.sm, paddingBottom: Math.max(insets.bottom, space.sm), backgroundColor: t.chatBg }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.sm), backgroundColor: t.chatBg }}>
           <TextInput
             value={text}
             onChangeText={onType}

@@ -6,6 +6,7 @@ import { SwkLive } from '../../../../modules/swk-live';
 
 import { Avatar, Card, Header, ListRow, Pill, Screen, SectionTitle, Txt } from '@/components/ui';
 import { Icon } from '@/components/icon';
+import { UpdateBanner } from '@/components/update-notice';
 import { getActiveApiBaseUrl } from '@/lib/config';
 import { useAuth } from '@/lib/auth';
 import { useLiveConnected } from '@/lib/live';
@@ -23,6 +24,7 @@ export default function Me() {
     <Screen>
       <Header title="You" />
       <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
+        <UpdateBanner />
         <View style={{ alignItems: 'center', padding: space.xl, gap: space.sm }}>
           <Avatar name={user.name} size={84} />
           <Txt variant="title">{user.name}</Txt>
@@ -141,7 +143,7 @@ function Row({ label, ok, text }: { label: string; ok: boolean; text: string }) 
   const t = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-      <Txt variant="label" style={{ flex: 1 }}>
+      <Txt variant="label" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
         {label}
       </Txt>
       <Pill label={text} tone={ok ? t.success : t.textMuted} />

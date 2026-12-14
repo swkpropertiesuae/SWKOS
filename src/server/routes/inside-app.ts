@@ -19,7 +19,9 @@ import { getSetting } from '../settings'
 import { bad, forbidden, HttpError, notFound, nowIso } from '../util'
 import { idOf } from './helpers'
 import { pbxConfigured } from '../integrations/pbx'
-import { ackLiveDelivery, markLiveServiceStream } from '../integrations/push'
+import { ackLiveDelivery, dispatchPushToUser, markLiveServiceStream } from '../integrations/push'
+import { config } from '../config'
+import { publishedAndroidBuild } from './app-download'
 import { normalizePhone, sendWhatsApp, waConfigured } from '../integrations/whatsapp'
 import {
   VAULT_LEAD_CATEGORIES,
@@ -87,6 +89,36 @@ function endOfDubaiDayIso(now = new Date()): string {
 
 const activeStreams = new Map<string, number>()
 
+/** The SWK Inside build the phone says it runs (Android versionCode), or null. */
+function insideBuildOf(req: FastifyRequest): number | null {
+  const raw = Number(req.headers['x-swk-app-build'] ?? (req.query as any)?.build ?? 0)
+  return Number.isFinite(raw) && raw > 0 ? Math.round(raw) : null
+}
+const insideDownloadUrl = () => `${(config.baseUrl || 'https://os.swk.properties').replace(/\/$/, '')}/get-inside`
+
+// Phones on SWK Inside builds older than 3 have no update prompt of their own: the server reminds them once a day
+// with a notification instead.
+const FIRST_BUILD_WITH_PROMPT = 3
+const UPDATE_NUDGE_EVERY_MS = 24 * 60 * 60 * 1000
+const lastUpdateNudge = new Map<number, number>()
+async function nudgeOldInsideBuild(req: FastifyRequest, uid: number): Promise<void> {
+  const mine = insideBuildOf(req)
+  if (mine === null || mine >= FIRST_BUILD_WITH_PROMPT) return
+  if (String(req.headers['x-swk-app'] || '') !== 'inside' || String(req.headers['x-swk-app-platform'] || '') !== 'android') return
+  const last = lastUpdateNudge.get(uid) ?? 0
+  if (Date.now() - last < UPDATE_NUDGE_EVERY_MS) return
+  const latest = await publishedAndroidBuild('inside')
+  if (latest === null || mine >= latest) return
+  lastUpdateNudge.set(uid, Date.now())
+  await dispatchPushToUser(uid, {
+    title: 'Update SWK Inside',
+    body: 'A new version of SWK Inside is ready. Open os.swk.properties/get-inside on this phone and tap Download. If it says "App not installed", uninstall the old SWK Inside first, then install again.',
+    url: insideDownloadUrl(),
+    tag: 'swk-inside-update',
+    channel: 'swk_ops_alerts',
+  })
+}
+
 export default async function (app: FastifyInstance) {
   // ------------------------------------------------------------------ bootstrap
   app.get('/api/inside/bootstrap', async (req) => {
@@ -123,6 +155,7 @@ export default async function (app: FastifyInstance) {
         endOfDubaiDayIso(),
       ) ?? 0,
     )
+    void nudgeOldInsideBuild(req, uid).catch(() => {})
     return {
       user: { id: uid, name: u.name, email: u.email, role: (u as any).role_name || (u as any).role || '' },
       permissions: {
@@ -144,6 +177,19 @@ export default async function (app: FastifyInstance) {
       lead_categories: VAULT_LEAD_CATEGORIES,
       remark_outcomes: REMARK_OUTCOMES,
       server_time: nowIso(),
+    }
+  })
+
+  // Newer SWK Inside builds ask this when they open and show "Update available" with a Download button.
+  app.get('/api/inside/update-status', async (req) => {
+    staffId(req)
+    const latestBuild = await publishedAndroidBuild('inside')
+    const myBuild = insideBuildOf(req)
+    return {
+      latestBuild,
+      myBuild,
+      needsUpdate: myBuild !== null && latestBuild !== null && myBuild < latestBuild,
+      downloadUrl: insideDownloadUrl(),
     }
   })
 

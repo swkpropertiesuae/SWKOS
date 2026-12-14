@@ -43,6 +43,7 @@ import {
   SWK_RERA_ORN,
 } from '../../shared/corporate-footer'
 import { qrCodeFrom } from '../../shared/qr-payload'
+import { publishedAndroidBuild } from './app-download'
 import { PIPELINE_12_STAGES, legacyStageFor12, resolveStage12Code } from '../../shared/swk-pipeline'
 import {
   RESTRICTED_HR_PII_ENTITIES,
@@ -2646,7 +2647,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.get('/api/v1/mobile/update-status', async (req) => {
     ensureStaff(req)
-    const latestBuild = 48
+    const latestBuild = await publishedAndroidBuild('os')
     const rawBuild = Number((req.query as any)?.build ?? req.headers['x-swk-build'] ?? req.headers['x-swk-app-build'] ?? 0)
     const myBuild = Number.isFinite(rawBuild) && rawBuild > 0 ? Math.round(rawBuild) : null
     const baseUrl = (config.baseUrl || 'https://os.swk.properties').replace(/\/$/, '')
@@ -2654,7 +2655,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     return {
       latestBuild,
       myBuild,
-      needsUpdate: myBuild !== null && myBuild < latestBuild,
+      needsUpdate: myBuild !== null && latestBuild !== null && myBuild < latestBuild,
       downloadUrl: cleanGetAppUrl,
       releasePageUrl: cleanGetAppUrl,
     }

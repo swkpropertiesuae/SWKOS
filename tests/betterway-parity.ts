@@ -240,6 +240,8 @@ async function main() {
     assert.ok(!lkOfficePatch.body.includes('super-secret-value-never-echoed'), 'LiveKit API secret must NEVER be echoed in response')
 
     // 7. Mobile Update Status endpoint: detects outdated builds & NEVER exposes github.com URLs
+    const { setPublishedBuildsForTests } = await import('../src/server/routes/app-download')
+    setPublishedBuildsForTests({ os: 48, inside: null })
     const updOld = await app.inject({
       method: 'GET',
       url: '/api/v1/mobile/update-status',
