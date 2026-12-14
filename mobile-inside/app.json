@@ -2,7 +2,7 @@
   "expo": {
     "name": "SWK Inside",
     "slug": "swk-inside",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "swkinside",
@@ -11,7 +11,7 @@
     "primaryColor": "#144272",
     "android": {
       "package": "ae.swkproperties.inside",
-      "versionCode": 3,
+      "versionCode": 4,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
