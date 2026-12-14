@@ -112,7 +112,7 @@ async function nudgeOldInsideBuild(req: FastifyRequest, uid: number): Promise<vo
   lastUpdateNudge.set(uid, Date.now())
   await dispatchPushToUser(uid, {
     title: 'Update SWK Inside',
-    body: 'A new version of SWK Inside is ready. Open os.swk.properties/get-inside on this phone and tap Download to install it.',
+    body: 'A new version of SWK Inside is ready. Open os.swk.properties/get-inside on this phone and tap Download. If it says "App not installed", uninstall the old SWK Inside first, then install again.',
     url: insideDownloadUrl(),
     tag: 'swk-inside-update',
     channel: 'swk_ops_alerts',

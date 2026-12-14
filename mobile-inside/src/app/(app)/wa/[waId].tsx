@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
@@ -43,7 +43,7 @@ export default function WhatsAppThread() {
   return (
     <View style={{ flex: 1, backgroundColor: t.chatBg }}>
       <Header title={name || 'WhatsApp'} subtitle={waId.startsWith('vault:') ? 'Protected lead · number hidden' : 'WhatsApp Business'} onBack={() => router.back()} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {thread.loading ? (
           <Loading />
         ) : (

@@ -143,7 +143,7 @@ function Row({ label, ok, text }: { label: string; ok: boolean; text: string }) 
   const t = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-      <Txt variant="label" style={{ flex: 1 }}>
+      <Txt variant="label" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
         {label}
       </Txt>
       <Pill label={text} tone={ok ? t.success : t.textMuted} />

@@ -45,8 +45,14 @@ export function aed(n: number | null | undefined): string {
 }
 
 export function initials(name: string): string {
-  const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? parts[parts.length - 1]![0] : '')).toUpperCase();
+  // Nicknames in brackets ("Mohammed Islam (Rex)") and stray symbols never become initials.
+  const parts = String(name || '')
+    .replace(/\([^)]*\)/g, ' ')
+    .split(/\s+/)
+    .map((w) => w.replace(/[^\p{L}\p{N}]/gu, ''))
+    .filter(Boolean);
+  if (!parts.length) return '?';
+  return (parts[0]![0]! + (parts.length > 1 ? parts[parts.length - 1]![0]! : '')).toUpperCase();
 }
 
 /** ISO for a Dubai local date + time chosen in the app (e.g. "2026-12-14", "11:00"). */

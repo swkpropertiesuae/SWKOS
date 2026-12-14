@@ -23,10 +23,13 @@ if (Platform.OS !== 'web') {
   });
 }
 
+// The web preview has no notification taps (and expo-notifications throws there), so it gets a stand-in.
+const useLastResponse: typeof Notifications.useLastNotificationResponse =
+  Platform.OS === 'web' ? () => null : Notifications.useLastNotificationResponse;
+
 /** Opens the right screen when a push notification is tapped. */
 function useNotificationRouting(enabled: boolean) {
-  // expo-notifications ships a web stub, so the hook is safe to call on every platform.
-  const last = Notifications.useLastNotificationResponse();
+  const last = useLastResponse();
   useEffect(() => {
     if (!enabled || !last) return;
     const data = (last.notification.request.content.data ?? {}) as Record<string, unknown>;

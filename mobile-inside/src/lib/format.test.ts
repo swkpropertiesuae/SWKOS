@@ -14,6 +14,9 @@ test('money, durations and initials', () => {
   assert.equal(duration(125), '2:05');
   assert.equal(initials('Sanket Katariya'), 'SK');
   assert.equal(initials('Fareed'), 'F');
+  assert.equal(initials('Mohammed Islam (Rex)'), 'MI');
+  assert.equal(initials('  '), '?');
+  assert.equal(initials('- Ali -'), 'A');
 });
 
 test('telHref keeps digits and plus only', () => {

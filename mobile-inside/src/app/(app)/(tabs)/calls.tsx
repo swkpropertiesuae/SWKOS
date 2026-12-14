@@ -39,8 +39,8 @@ function TeamCalls() {
       <View style={{ paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.md }}>
         <SearchBar value={q} onChangeText={setQ} placeholder="Search colleagues" />
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Button label="Group voice call" icon="call" tone="secondary" onPress={() => router.push({ pathname: '/call-people', params: { video: '0' } })} style={{ flex: 1 }} />
-          <Button label="Group video call" icon="video" tone="secondary" onPress={() => router.push({ pathname: '/call-people', params: { video: '1' } })} style={{ flex: 1 }} />
+          <Button label="Group call" icon="call" tone="secondary" onPress={() => router.push({ pathname: '/call-people', params: { video: '0' } })} style={{ flex: 1 }} />
+          <Button label="Video call" icon="video" tone="secondary" onPress={() => router.push({ pathname: '/call-people', params: { video: '1' } })} style={{ flex: 1 }} />
         </View>
       </View>
       {people.loading ? (
