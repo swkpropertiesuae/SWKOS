@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, AppState, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
@@ -12,6 +13,14 @@ import { useAuth } from '@/lib/auth';
 import { useLiveConnected } from '@/lib/live';
 import { deliveryHealth, registerForPush, type DeliveryHealth } from '@/lib/push';
 import { space, useTheme } from '@/lib/theme';
+
+/** "Version 1.2.1 (build 4)": lets staff and the office see at a glance which SWK Inside a phone runs. */
+function appVersionText(): string {
+  const cfg = Constants.expoConfig;
+  const version = cfg?.version ?? '';
+  const build = Platform.OS === 'ios' ? cfg?.ios?.buildNumber : cfg?.android?.versionCode;
+  return `Version ${version || '–'}${build ? ` (build ${build})` : ''}`;
+}
 
 export default function Me() {
   const t = useTheme();
@@ -77,6 +86,9 @@ export default function Me() {
         </Card>
         <Txt variant="small" style={{ textAlign: 'center', marginTop: space.xl }}>
           SWK Inside · {user.email}
+        </Txt>
+        <Txt variant="small" style={{ textAlign: 'center', marginTop: space.xs }}>
+          {appVersionText()}
         </Txt>
       </ScrollView>
     </Screen>
