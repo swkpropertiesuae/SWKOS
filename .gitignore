@@ -4,6 +4,7 @@ data/
 .env
 .env.*
 !.env.example
+!deploy/aws/.env.aws.example
 *.log
 .DS_Store
 coverage/
