@@ -11,6 +11,9 @@ import { config, dirs } from '../config'
 import { getDemoDb } from '../demo/workspace'
 import { inDemo, q, runInDb } from '../db'
 import { inspectQrToken } from '../domain/attendance-security'
+import { alertReportSubmitted } from '../domain/dailyplan'
+import { computeActivitySnapshot } from '../domain/enterprise'
+import { createRecord, getDef, patchRecord } from '../engine'
 import { dispatchPushToUser, fcmConfigured, sendFcmData } from '../integrations/push'
 import { persistUpload, removeStored } from '../integrations/storage'
 import {
@@ -433,12 +436,19 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const mappedTasks = allTasks.map(mapTask)
     const myTasks = mappedTasks.filter(t => t.assigned_to === String(u.id))
 
-    const attToday = q.all<{ employee_id: number; check_out: string | null }>(
-      `SELECT employee_id, check_out FROM attendance WHERE att_date = ? AND check_in IS NOT NULL AND deleted_at IS NULL`,
+    const attToday = q.all<{ employee_id: number; check_out: string | null; daily_report_verified: number | null }>(
+      `SELECT employee_id, check_out, daily_report_verified FROM attendance WHERE att_date = ? AND check_in IS NOT NULL AND deleted_at IS NULL`,
       today,
     )
     const checkedInEmpIds = new Set<number>(attToday.map(r => Number(r.employee_id)))
     const checkedOutEmpIds = new Set<number>(attToday.filter(r => r.check_out).map(r => Number(r.employee_id)))
+    const verifiedReportEmpIds = new Set<number>(attToday.filter(r => Number(r.daily_report_verified) === 1).map(r => Number(r.employee_id)))
+    const submittedReportsToday = q.all<{ employee_id: number | null; user_id: number | null }>(
+      `SELECT employee_id, user_id FROM daily_reports WHERE report_date = ? AND deleted_at IS NULL AND status IN ('Submitted (Frozen)', 'Approved by Manager', 'Exemption Logged')`,
+      today,
+    )
+    const reportedEmpIds = new Set<number>(submittedReportsToday.map(r => Number(r.employee_id)).filter(n => n > 0))
+    const reportedUserIds = new Set<number>(submittedReportsToday.map(r => Number(r.user_id)).filter(n => n > 0))
     const empByUserId = new Map<number, any>()
     const empByEmail = new Map<string, any>()
     for (const e of q.all<any>(`SELECT id, user_id, email, designation FROM employees WHERE deleted_at IS NULL ORDER BY id ASC`)) {
@@ -454,6 +464,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       const byEmail = empByEmail.get(String(su.email || '').trim().toLowerCase())
       const emp = empByUserId.get(Number(su.id)) ?? (byEmail && !byEmail.user_id ? byEmail : undefined)
       const independentMember = isIndependentExecutiveUser(su)
+      const empNum = emp ? Number(emp.id) : 0
+      const hasDailyReport =
+        reportedUserIds.has(Number(su.id)) ||
+        (empNum > 0 && (reportedEmpIds.has(empNum) || verifiedReportEmpIds.has(empNum)))
       return {
         userId: uid,
         name: su.name || su.email,
@@ -463,8 +477,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         openCount: uTasks.filter(t => t.status !== 'Done').length,
         criticalCount: uTasks.filter(t => t.status !== 'Done' && (t.priority === 'Critical' || t.due_date < today)).length,
         doneCount: uTasks.filter(t => t.status === 'Done').length,
-        checkedInToday: independentMember ? false : (emp ? checkedInEmpIds.has(Number(emp.id)) : false),
-        checkedOutToday: independentMember ? false : (emp ? checkedOutEmpIds.has(Number(emp.id)) : false),
+        checkedInToday: independentMember ? false : (emp ? checkedInEmpIds.has(empNum) : false),
+        checkedOutToday: independentMember ? false : (emp ? checkedOutEmpIds.has(empNum) : false),
+        dailyReportSubmittedToday: independentMember ? false : hasDailyReport,
         isIndependent: independentMember,
       }
     })
@@ -974,11 +989,12 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           : (Number(last.user_id) !== u.id ? 1 : 0)
         const muted = Boolean(stateMap[th.title]?.muted)
         if (!muted) totalUnread += unread
+        const previewBody = decoded.body || (last.file_stored ? `📎 ${last.file_name || 'Attachment'}` : '')
         channels[th.title] = {
           id: String(last.id),
           sender_id: String(last.user_id),
           sender_name: sender?.name || 'SWK Team',
-          body: decoded.body,
+          body: previewBody,
           message_kind: decoded.message_kind,
           created_at: last.created_at,
           count: cnt,
@@ -995,8 +1011,27 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       throw new HttpError(403, 'Not authorized to access this channel')
     }
     const rows = th
-      ? q.all<any>(`SELECT * FROM chat_messages WHERE thread_id = ? ORDER BY id ASC LIMIT 200`, th.id)
+      ? q.all<any>(`SELECT * FROM chat_messages WHERE thread_id = ? AND deleted_at IS NULL ORDER BY id ASC LIMIT 200`, th.id)
       : []
+    const decodedRows = rows.map(r => ({ r, decoded: decodeChatBody(String(r.body || '')) }))
+    // Batch-enrich any attachment entries missing mimeType or sizeBytes from the attachments table.
+    const missingAttIds = new Set<number>()
+    for (const { decoded } of decodedRows) {
+      const atts = decoded.metadata?.attachments
+      if (!Array.isArray(atts)) continue
+      for (const a of atts) {
+        const nid = Number(a?.id)
+        if (Number.isInteger(nid) && nid > 0 && (!a.mimeType || !a.sizeBytes)) missingAttIds.add(nid)
+      }
+    }
+    const attMetaById = new Map<number, { mime: string; size: number; file_name: string }>()
+    if (missingAttIds.size > 0) {
+      const ids = [...missingAttIds]
+      const ph = ids.map(() => '?').join(',')
+      for (const a of q.all<any>(`SELECT id, mime, size, file_name FROM attachments WHERE id IN (${ph}) AND deleted_at IS NULL`, ...ids)) {
+        attMetaById.set(Number(a.id), { mime: String(a.mime || ''), size: Number(a.size || 0), file_name: String(a.file_name || '') })
+      }
+    }
     const stateMap = readJsonStore<Record<string, any>>(`mobile_chat_state_${u.id}`, {})
     const rawCalls = readJsonStore<any[]>('mobile_calls_v1', [])
     const rawActiveCall =
@@ -1014,10 +1049,34 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         }
       : null
     return {
-      messages: rows.map(r => {
-        const decoded = decodeChatBody(String(r.body || ''))
+      messages: decodedRows.map(({ r, decoded }) => {
         const sender = users.get(Number(r.user_id))
         const isCallLog = decoded.message_kind === 'CALL' || String(r.kind || '') === 'call'
+        const metaAtts = Array.isArray(decoded.metadata?.attachments)
+          ? decoded.metadata.attachments.map((att: any) => {
+              const found = attMetaById.get(Number(att?.id))
+              return {
+                ...att,
+                name: att?.name || found?.file_name || 'attachment',
+                mimeType: att?.mimeType || att?.mime || found?.mime || undefined,
+                sizeBytes: att?.sizeBytes ?? att?.size ?? found?.size ?? undefined,
+                downloadUrl: att?.downloadUrl || att?.url || (att?.id ? `/api/v1/attachments/${encodeURIComponent(String(att.id))}/download` : undefined),
+              }
+            })
+          : []
+        if (r.file_stored) {
+          metaAtts.unshift({
+            id: `chat-file-${r.id}`,
+            name: String(r.file_name || 'attachment'),
+            mimeType: String(r.file_mime || 'application/octet-stream'),
+            sizeBytes: Number(r.file_size || 0),
+            downloadUrl: `/api/chat/files/${r.id}`,
+          })
+        }
+        const mergedMetadata =
+          metaAtts.length > 0
+            ? { ...(decoded.metadata || {}), attachments: metaAtts }
+            : decoded.metadata
         return {
           id: String(r.id),
           channel,
@@ -1027,7 +1086,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           message_kind: decoded.message_kind,
           body: decoded.body,
           created_at: r.created_at,
-          metadata: decoded.metadata,
+          metadata: mergedMetadata,
         }
       }),
       muted: Boolean(stateMap[channel]?.muted),
@@ -2044,11 +2103,410 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     }
   }
 
+  const SUBMITTED_DAILY_STATUSES = new Set(['Submitted (Frozen)', 'Approved by Manager', 'Exemption Logged'])
+
+  function ensureEmployeeRecord(u: any): number {
+    let empId = employeeIdForUser(u)
+    if (!empId) {
+      const now = nowIso()
+      empId = q.insert(
+        `INSERT INTO employees (emp_no, name, user_id, email, designation, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)`,
+        `SWK-${String(u.id).padStart(3, '0')}`,
+        u.name || u.email,
+        u.id,
+        u.email || '',
+        u.designation || 'Property Advisor',
+        'Active',
+        now,
+        now,
+      )
+    }
+    return empId
+  }
+
+  function parseSnapshotJson(raw: unknown): Record<string, any> {
+    if (!raw) return {}
+    if (typeof raw === 'object' && !Array.isArray(raw)) return raw as Record<string, any>
+    if (typeof raw === 'string') {
+      try {
+        const parsed = JSON.parse(raw)
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
+      } catch {
+        /* ignore malformed snapshot */
+      }
+    }
+    return {}
+  }
+
+  function latestDailyReportForDay(empId: number | null, userId: number, day: string): any | null {
+    if (empId) {
+      return (
+        q.get<any>(
+          `SELECT * FROM daily_reports WHERE report_date = ? AND deleted_at IS NULL AND (employee_id = ? OR user_id = ?) ORDER BY id DESC LIMIT 1`,
+          day,
+          empId,
+          userId,
+        ) ?? null
+      )
+    }
+    return (
+      q.get<any>(
+        `SELECT * FROM daily_reports WHERE report_date = ? AND deleted_at IS NULL AND user_id = ? ORDER BY id DESC LIMIT 1`,
+        day,
+        userId,
+      ) ?? null
+    )
+  }
+
+  function serializeDetailedDailyReport(row: any) {
+    const snap = parseSnapshotJson(row.system_snapshot)
+    const sr = (snap.staff_report && typeof snap.staff_report === 'object' ? snap.staff_report : {}) as Record<string, any>
+    const m = (sr.metrics && typeof sr.metrics === 'object' ? sr.metrics : {}) as Record<string, any>
+    const submitted = SUBMITTED_DAILY_STATUSES.has(String(row.status || ''))
+    return {
+      id: Number(row.id),
+      reportNo: String(row.report_no || `DAR-${row.id}`),
+      reportDate: String(row.report_date || ''),
+      dayType: String(row.day_type || 'Assigned Workday'),
+      workMode: String(sr.workMode || row.day_type || 'Office Workday'),
+      status: String(row.status || 'Draft'),
+      submitted,
+      submittedAt: row.submitted_at ? String(row.submitted_at) : null,
+      managerFeedback: String(row.manager_feedback || ''),
+      metrics: {
+        callsMade: Number(m.callsMade ?? 0) || 0,
+        whatsappChats: Number(m.whatsappChats ?? 0) || 0,
+        newLeadsLogged: Number(m.newLeadsLogged ?? 0) || 0,
+        followUpsDone: Number(m.followUpsDone ?? 0) || 0,
+        viewingsConducted: Number(m.viewingsConducted ?? 0) || 0,
+        clientMeetings: Number(m.clientMeetings ?? 0) || 0,
+        listingsAdded: Number(m.listingsAdded ?? 0) || 0,
+        offersSubmitted: Number(m.offersSubmitted ?? 0) || 0,
+        dealsProgressed: Number(m.dealsProgressed ?? 0) || 0,
+        tasksCompleted: Number(m.tasksCompleted ?? 0) || 0,
+      },
+      activities: Array.isArray(sr.activities)
+        ? sr.activities.map((a: any, idx: number) => ({
+            id: String(a?.id || `act-${idx + 1}`),
+            time: String(a?.time || ''),
+            category: String(a?.category || 'General'),
+            clientOrProject: String(a?.clientOrProject || ''),
+            details: String(a?.details || ''),
+            outcome: String(a?.outcome || 'Completed'),
+          }))
+        : [],
+      workSummary: String(sr.workSummary ?? row.outcomes_narrative ?? ''),
+      leadsAndDealsUpdate: String(sr.leadsAndDealsUpdate ?? ''),
+      fieldAndMeetingsNotes: String(sr.fieldAndMeetingsNotes ?? ''),
+      pendingAndFollowUps: String(sr.pendingAndFollowUps ?? ''),
+      blockersAndSupport: String(sr.blockersAndSupport ?? row.blockers_narrative ?? ''),
+      evidenceReferences: String(sr.evidenceReferences ?? row.evidence_links ?? ''),
+      planTomorrow: String(sr.planTomorrow ?? row.next_day_priorities ?? ''),
+      confidentialEscalation: Boolean(row.confidential_escalation),
+    }
+  }
+
+  app.get('/api/v1/daily-report', async (req) => {
+    const u = ensureStaff(req)
+    const query = req.query as Record<string, string | undefined>
+    const today = dubaiToday()
+    const targetDate = query.date && /^\d{4}-\d{2}-\d{2}$/.test(query.date) ? query.date : today
+    const empId = employeeIdForUser(u)
+    const attRow = empId
+      ? q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, targetDate)
+      : null
+    const reportRow = latestDailyReportForDay(empId, u.id, targetDate)
+    const snap = empId
+      ? computeActivitySnapshot(empId, u.id, targetDate)
+      : { sys_calls_count: 0, sys_tasks_completed: 0, sys_leads_contacted: 0, sys_viewings_completed: 0, sys_offers_logged: 0 }
+    const reportSubmitted = Boolean(
+      (reportRow && SUBMITTED_DAILY_STATUSES.has(String(reportRow.status || ''))) ||
+      Number(attRow?.daily_report_verified) === 1,
+    )
+    const checkedInToday = Boolean(attRow?.check_in)
+    const checkedOutToday = Boolean(attRow?.check_out)
+    const recentRows = empId
+      ? q.all<any>(
+          `SELECT id, report_no, report_date, status, submitted_at, outcomes_narrative, manager_feedback FROM daily_reports WHERE deleted_at IS NULL AND (employee_id = ? OR user_id = ?) ORDER BY report_date DESC, id DESC LIMIT 7`,
+          empId,
+          u.id,
+        )
+      : q.all<any>(
+          `SELECT id, report_no, report_date, status, submitted_at, outcomes_narrative, manager_feedback FROM daily_reports WHERE deleted_at IS NULL AND user_id = ? ORDER BY report_date DESC, id DESC LIMIT 7`,
+          u.id,
+        )
+    return {
+      todayDubai: today,
+      date: targetDate,
+      checkedInToday,
+      checkedOutToday,
+      checkInTime: attRow?.check_in ? attendanceClock(String(attRow.check_in)) : null,
+      checkOutTime: attRow?.check_out ? attendanceClock(String(attRow.check_out)) : null,
+      reportSubmitted,
+      canCheckout: targetDate === today && checkedInToday && !checkedOutToday && reportSubmitted,
+      systemMetrics: {
+        callsCount: snap.sys_calls_count,
+        tasksCompleted: snap.sys_tasks_completed,
+        leadsContacted: snap.sys_leads_contacted,
+        viewingsCompleted: snap.sys_viewings_completed,
+        offersLogged: snap.sys_offers_logged,
+      },
+      report: reportRow ? serializeDetailedDailyReport(reportRow) : null,
+      recentReports: recentRows.map(r => ({
+        id: Number(r.id),
+        reportNo: String(r.report_no || `DAR-${r.id}`),
+        reportDate: String(r.report_date || ''),
+        status: String(r.status || 'Draft'),
+        submittedAt: r.submitted_at ? String(r.submitted_at) : null,
+        summary: String(r.outcomes_narrative || '').replace(/\s+/g, ' ').trim().slice(0, 180),
+        managerFeedback: String(r.manager_feedback || ''),
+      })),
+    }
+  })
+
+  app.post('/api/v1/daily-report', async (req) => {
+    const u = ensureStaff(req)
+    const b = z.object({
+      saveAsDraft: z.boolean().optional().default(false),
+      workMode: z.string().trim().max(80).optional().default('Office Workday'),
+      metrics: z.object({
+        callsMade: z.coerce.number().int().min(0).max(9999).default(0),
+        whatsappChats: z.coerce.number().int().min(0).max(9999).default(0),
+        newLeadsLogged: z.coerce.number().int().min(0).max(9999).default(0),
+        followUpsDone: z.coerce.number().int().min(0).max(9999).default(0),
+        viewingsConducted: z.coerce.number().int().min(0).max(9999).default(0),
+        clientMeetings: z.coerce.number().int().min(0).max(9999).default(0),
+        listingsAdded: z.coerce.number().int().min(0).max(9999).default(0),
+        offersSubmitted: z.coerce.number().int().min(0).max(9999).default(0),
+        dealsProgressed: z.coerce.number().int().min(0).max(9999).default(0),
+        tasksCompleted: z.coerce.number().int().min(0).max(9999).default(0),
+      }).optional().default({
+        callsMade: 0,
+        whatsappChats: 0,
+        newLeadsLogged: 0,
+        followUpsDone: 0,
+        viewingsConducted: 0,
+        clientMeetings: 0,
+        listingsAdded: 0,
+        offersSubmitted: 0,
+        dealsProgressed: 0,
+        tasksCompleted: 0,
+      }),
+      activities: z.array(
+        z.object({
+          id: z.string().max(60).optional(),
+          time: z.string().trim().max(30).optional().default(''),
+          category: z.string().trim().min(1).max(60),
+          clientOrProject: z.string().trim().max(160).optional().default(''),
+          details: z.string().trim().min(1).max(1000),
+          outcome: z.string().trim().max(80).optional().default('Completed'),
+        }),
+      ).max(50).optional().default([]),
+      workSummary: z.string().trim().max(5000).optional().default(''),
+      leadsAndDealsUpdate: z.string().trim().max(4000).optional().default(''),
+      fieldAndMeetingsNotes: z.string().trim().max(4000).optional().default(''),
+      pendingAndFollowUps: z.string().trim().max(4000).optional().default(''),
+      blockersAndSupport: z.string().trim().max(4000).optional().default(''),
+      evidenceReferences: z.string().trim().max(2000).optional().default(''),
+      planTomorrow: z.string().trim().max(4000).optional().default(''),
+      confidentialEscalation: z.boolean().optional().default(false),
+    }).parse(req.body || {})
+
+    if (!b.saveAsDraft) {
+      if (b.workSummary.length < 20) {
+        throw new HttpError(400, 'Please enter everything accomplished today (at least 20 characters).')
+      }
+      if (b.activities.length === 0 && b.leadsAndDealsUpdate.length < 10) {
+        throw new HttpError(400, 'Log at least one Daily Activity entry or describe your Leads, Clients & Deals update.')
+      }
+      if (b.planTomorrow.length < 15) {
+        throw new HttpError(400, 'Please enter your detailed plan and priorities for tomorrow (at least 15 characters).')
+      }
+    }
+
+    const today = dubaiToday()
+    const now = nowIso()
+    const empId = ensureEmployeeRecord(u)
+    const prior = latestDailyReportForDay(empId, u.id, today)
+    if (prior && SUBMITTED_DAILY_STATUSES.has(String(prior.status || ''))) {
+      throw new HttpError(400, 'Today’s Detailed Daily Report is already submitted and frozen.')
+    }
+
+    const dayType = /field/i.test(b.workMode) ? 'Field Duty Day' : 'Assigned Workday'
+    const scorecardLine = [
+      `Calls: ${b.metrics.callsMade}`,
+      `WhatsApp/Chats: ${b.metrics.whatsappChats}`,
+      `New Leads: ${b.metrics.newLeadsLogged}`,
+      `Follow-Ups: ${b.metrics.followUpsDone}`,
+      `Viewings: ${b.metrics.viewingsConducted}`,
+      `Meetings: ${b.metrics.clientMeetings}`,
+      `Listings: ${b.metrics.listingsAdded}`,
+      `Offers: ${b.metrics.offersSubmitted}`,
+      `Deals Moved: ${b.metrics.dealsProgressed}`,
+      `Tasks Done: ${b.metrics.tasksCompleted}`,
+    ].join(' · ')
+
+    const activityLines = b.activities.map((a, idx) => {
+      const prefix = [a.time, a.category, a.clientOrProject].filter(Boolean).join(' · ')
+      return `${idx + 1}. ${prefix ? `[${prefix}] ` : ''}${a.details}${a.outcome ? ` — ${a.outcome}` : ''}`
+    })
+
+    const narrativeSections = [
+      `Work Mode: ${b.workMode}`,
+      `Daily Scorecard: ${scorecardLine}`,
+      b.workSummary ? `Key Accomplishments:\n${b.workSummary}` : '',
+      b.leadsAndDealsUpdate ? `Leads, Clients & Deals Update:\n${b.leadsAndDealsUpdate}` : '',
+      b.fieldAndMeetingsNotes ? `Field Visits & Meetings:\n${b.fieldAndMeetingsNotes}` : '',
+      activityLines.length ? `Detailed Activity Log (${activityLines.length}):\n${activityLines.join('\n')}` : '',
+      b.pendingAndFollowUps ? `Pending Items & Follow-Ups:\n${b.pendingAndFollowUps}` : '',
+    ].filter(Boolean)
+
+    const outcomesNarrative = narrativeSections.join('\n\n')
+    const snap = computeActivitySnapshot(empId, u.id, today)
+    const staffReportPayload = {
+      workMode: b.workMode,
+      metrics: b.metrics,
+      activities: b.activities.map((a, idx) => ({
+        id: a.id || `act-${idx + 1}`,
+        time: a.time || '',
+        category: a.category,
+        clientOrProject: a.clientOrProject || '',
+        details: a.details,
+        outcome: a.outcome || 'Completed',
+      })),
+      workSummary: b.workSummary,
+      leadsAndDealsUpdate: b.leadsAndDealsUpdate,
+      fieldAndMeetingsNotes: b.fieldAndMeetingsNotes,
+      pendingAndFollowUps: b.pendingAndFollowUps,
+      blockersAndSupport: b.blockersAndSupport,
+      evidenceReferences: b.evidenceReferences,
+      planTomorrow: b.planTomorrow,
+      savedAt: now,
+    }
+
+    const baseFields: Record<string, any> = {
+      employee_id: empId,
+      user_id: u.id,
+      report_date: today,
+      day_type: dayType,
+      outcomes_narrative: outcomesNarrative,
+      blockers_narrative: b.blockersAndSupport,
+      evidence_links: b.evidenceReferences,
+      next_day_priorities: b.planTomorrow,
+      confidential_escalation: b.confidentialEscalation ? 1 : 0,
+    }
+
+    const sysCtx = { ...req.ctx, user: u, system: true }
+    const def = getDef('daily_reports')
+    const savedBase = prior
+      ? patchRecord(def, prior.id, baseFields, sysCtx)
+      : createRecord(def, baseFields, sysCtx)
+
+    const rev = prior?.status === 'Returned for Clarification' ? Number(prior.revision_no || 1) + 1 : Number(savedBase.revision_no || 1)
+    const finalStatus = b.saveAsDraft ? 'Draft' : 'Submitted (Frozen)'
+    const mergedSnapshot = {
+      ...snap.system_snapshot,
+      staff_report: staffReportPayload,
+    }
+
+    q.run(
+      `UPDATE daily_reports
+          SET status = ?,
+              system_snapshot = ?,
+              sys_calls_count = ?,
+              sys_tasks_completed = ?,
+              sys_leads_contacted = ?,
+              sys_viewings_completed = ?,
+              sys_offers_logged = ?,
+              submitted_at = ?,
+              frozen_at = ?,
+              revision_no = ?,
+              updated_at = ?
+        WHERE id = ?`,
+      finalStatus,
+      JSON.stringify(mergedSnapshot),
+      snap.sys_calls_count,
+      snap.sys_tasks_completed,
+      snap.sys_leads_contacted,
+      snap.sys_viewings_completed,
+      snap.sys_offers_logged,
+      b.saveAsDraft ? savedBase.submitted_at ?? null : now,
+      b.saveAsDraft ? savedBase.frozen_at ?? null : now,
+      rev,
+      now,
+      savedBase.id,
+    )
+
+    const updatedRow = q.get<any>(`SELECT * FROM daily_reports WHERE id = ?`, savedBase.id)
+
+    if (!b.saveAsDraft) {
+      if (b.confidentialEscalation) {
+        try {
+          createRecord(
+            getDef('compliance_cases'),
+            {
+              title: `Confidential staff escalation from Daily Report ${updatedRow.report_no || updatedRow.id}`,
+              case_category: 'Client Complaint (4.09)',
+              source_type: 'Confidential Whistleblowing',
+              severity: 'High',
+              subject_user_id: u.id,
+              linked_entity: 'daily_reports',
+              linked_record_id: updatedRow.id,
+              evidence_summary: `Confidential channel invoked on ${today} by employee #${empId}. Routed separately from line management.`,
+            },
+            sysCtx,
+          )
+        } catch {
+          /* never fail submission on compliance case side-effect */
+        }
+      }
+      try {
+        alertReportSubmitted(updatedRow)
+      } catch {
+        /* alerting must never block submission */
+      }
+
+      const attRow = q.get<any>(
+        `SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`,
+        empId,
+        today,
+      )
+      if (attRow) {
+        const compactEod = `${updatedRow.report_no || `DAR-${updatedRow.id}`} · ${scorecardLine} | ${b.workSummary.slice(0, 220)}`
+        q.run(
+          `UPDATE attendance SET note = COALESCE(note, '') || ?, daily_report_verified = 1, updated_at = ? WHERE id = ?`,
+          `\nEOD: ${compactEod}`,
+          now,
+          attRow.id,
+        )
+      }
+    }
+
+    const attNow = q.get<any>(
+      `SELECT check_in, check_out, daily_report_verified FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`,
+      empId,
+      today,
+    )
+    const reportSubmitted = !b.saveAsDraft || Number(attNow?.daily_report_verified) === 1
+    return {
+      ok: true,
+      savedAsDraft: b.saveAsDraft,
+      reportSubmitted,
+      canCheckout: Boolean(attNow?.check_in) && !attNow?.check_out && reportSubmitted,
+      report: serializeDetailedDailyReport(updatedRow),
+    }
+  })
+
   app.get('/api/v1/attendance/checkin', async (req) => {
     const u = ensureStaff(req)
     const today = dubaiToday()
     const empId = employeeIdForUser(u)
     const row = empId ? q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, today) : null
+    const todayReport = latestDailyReportForDay(empId, u.id, today)
+    const dailyReportSubmitted = Boolean(
+      (todayReport && SUBMITTED_DAILY_STATUSES.has(String(todayReport.status || ''))) ||
+      Number(row?.daily_report_verified) === 1,
+    )
     const events: any[] = []
     if (row?.check_in) events.push({ event_kind: 'CHECK_IN', dubai_time_str: attendanceClock(String(row.check_in)), created_at: row.created_at || nowIso() })
     if (row?.check_out) events.push({ event_kind: 'CHECK_OUT', dubai_time_str: attendanceClock(String(row.check_out)), created_at: row.updated_at || nowIso() })
@@ -2060,6 +2518,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       onOfficeWifiIp: netInfo.onOfficeWifiIp,
       officeLanCidr: netInfo.lanCidr,
       officeWifiSsid: branch.wifi_ssid,
+      dailyReportSubmitted,
+      dailyReportNo: todayReport?.report_no ? String(todayReport.report_no) : null,
       events,
     }
   })
@@ -2123,27 +2583,44 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       }
     }
 
-    let empId = employeeIdForUser(u)
-    if (!empId) {
-      empId = q.insert(
-        `INSERT INTO employees (emp_no, name, user_id, email, designation, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)`,
-        `SWK-${String(u.id).padStart(3, '0')}`,
-        u.name || u.email,
-        u.id,
-        u.email || '',
-        u.designation || 'Property Advisor',
-        'Active',
-        now,
-        now,
-      )
-    }
+    const empId = ensureEmployeeRecord(u)
     // Same rule as the reception QR / web check-in: late after 10:05 (minutes counted from the 10:00 start), never on Sunday.
     const lateMinutes = computeDubaiShiftInfo(new Date()).lateMinutes
     const existing = q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, today)
     if (isDailyClose) {
       if (!existing) throw new HttpError(400, 'Check in first, then submit your daily close.')
+      const summaryText = String(b.summaryToday || b.dailyReport || '').trim()
+      if (!summaryText) throw new HttpError(400, 'Enter your daily activity summary before submitting.')
       q.run(`UPDATE attendance SET note = COALESCE(note, '') || ?, daily_report_verified = 1, updated_at = ? WHERE id = ?`, compiledEod ? `\nEOD: ${compiledEod}` : '', now, existing.id)
+      // Keep daily_reports synchronized if this client called the legacy daily_close action directly.
+      const priorReport = latestDailyReportForDay(empId, u.id, today)
+      if (!priorReport || !SUBMITTED_DAILY_STATUSES.has(String(priorReport.status || ''))) {
+        try {
+          const sysCtx = { ...req.ctx, user: u, system: true }
+          const def = getDef('daily_reports')
+          const fields = {
+            employee_id: empId,
+            user_id: u.id,
+            report_date: today,
+            day_type: 'Assigned Workday',
+            outcomes_narrative: compiledEod || summaryText,
+            next_day_priorities: String(b.planTomorrow || '').trim() || 'Follow up active clients and tasks.',
+          }
+          const rec = priorReport ? patchRecord(def, priorReport.id, fields, sysCtx) : createRecord(def, fields, sysCtx)
+          q.run(`UPDATE daily_reports SET status = 'Submitted (Frozen)', submitted_at = ?, frozen_at = ?, updated_at = ? WHERE id = ?`, now, now, now, rec.id)
+        } catch {
+          /* legacy daily_close stays resilient */
+        }
+      }
     } else if (isCheckout) {
+      const todayReport = latestDailyReportForDay(empId, u.id, today)
+      const hasSubmittedReport = Boolean(
+        (todayReport && SUBMITTED_DAILY_STATUSES.has(String(todayReport.status || ''))) ||
+        Number(existing?.daily_report_verified) === 1,
+      )
+      if (!hasSubmittedReport) {
+        throw new HttpError(400, 'Detailed Daily Report required before check-out. Complete and submit your daily activity report first.')
+      }
       if (existing) {
         q.run(`UPDATE attendance SET check_out = ?, note = COALESCE(note, '') || ?, daily_report_verified = 1, updated_at = ? WHERE id = ?`, nowWall, compiledEod ? `\nEOD: ${compiledEod}` : '', now, existing.id)
       } else {
@@ -2671,6 +3148,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     if (RESTRICTED_HR_PII_ENTITIES.has(ent) && !canViewEmployeeRecords(u)) {
       return false
     }
+    if (ent === 'social_media') return !u.party_id
     return isFullAccessSwkUser(u) || Number(f?.created_by) === Number(u.id)
   }
 

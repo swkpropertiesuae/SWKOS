@@ -101,7 +101,8 @@ export function mapWebHrefToNativeRoute(
     return opts?.isOwner === false ? '/notifications' : '/approvals';
   }
   if (clean.startsWith('/check-in') || clean.startsWith('/os/qr-scanner') || clean.startsWith('/reception-qr')) return '/check-in';
-  if (clean.startsWith('/day-close')) return '/day-close';
+  if (clean.startsWith('/day-close') || clean.startsWith('/daily-report') || clean.startsWith('/e/daily_reports')) return '/daily-report';
+  if (clean.startsWith('/social-media')) return '/social-media';
   if (clean.startsWith('/os/inside') || clean.startsWith('/inbox') || clean.startsWith('/chat')) {
     const queryIdx = clean.indexOf('?');
     if (queryIdx >= 0) {

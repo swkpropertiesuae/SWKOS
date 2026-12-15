@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import { Worker,MessageChannel,receiveMessageOnPort,type MessagePort } from 'node:worker_threads';
 import { createRequire } from 'node:module';
 
@@ -75,12 +76,27 @@ export function waitForPgReply(port: MessagePort, sig: Int32Array, requestId: nu
 
 export function pgConnectionOptions(url: string, ca = process.env.PG_CA_CERT) {
   const parsed = new URL(url)
-  const local = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(parsed.hostname)
-  const tls = !local || (parsed.searchParams.has('sslmode') && parsed.searchParams.get('sslmode') !== 'disable')
+  const host = parsed.hostname.toLowerCase()
+  const local = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(host)
+  const dockerInternal = !host.includes('.') && /^[a-z0-9][a-z0-9_-]*$/.test(host)
+  const explicitDisable = parsed.searchParams.get('sslmode') === 'disable'
+  const tls = local
+    ? parsed.searchParams.has('sslmode') && !explicitDisable
+    : dockerInternal && explicitDisable
+      ? false
+      : true
+  let resolvedCa = ca
+  if (!resolvedCa && process.env.PG_CA_CERT_FILE && fs.existsSync(process.env.PG_CA_CERT_FILE)) {
+    resolvedCa = fs.readFileSync(process.env.PG_CA_CERT_FILE, 'utf8')
+  }
   // pg's URL SSL parameters can replace the explicit SSL options. Keep a single
-  // verified policy; private provider CAs can be supplied as PEM via PG_CA_CERT.
+  // verified policy; private provider CAs (e.g. AWS RDS / Lightsail global-bundle.pem)
+  // can be supplied as PEM via PG_CA_CERT or PG_CA_CERT_FILE.
   for (const key of ['sslmode', 'sslcert', 'sslkey', 'sslrootcert']) parsed.searchParams.delete(key)
-  return { connectionString: parsed.toString(), ssl: tls ? { rejectUnauthorized: true, ...(ca ? { ca: ca.replace(/\\n/g, '\n') } : {}) } : false as const }
+  return {
+    connectionString: parsed.toString(),
+    ssl: tls ? { rejectUnauthorized: true, ...(resolvedCa ? { ca: resolvedCa.replace(/\\n/g, '\n') } : {}) } : (false as const),
+  }
 }
 
 export class PgConn {

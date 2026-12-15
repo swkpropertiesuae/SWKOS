@@ -4,17 +4,17 @@ import * as DocumentPicker from 'expo-document-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ChatAttachmentView } from '@/components/chat-attachment';
 import { Icon } from '@/components/icon';
 import { EmptyState, ErrorBanner, success, tap, Txt, warn } from '@/components/ui';
-import { fmtDuration, isVoiceNote, VoiceNote } from '@/components/voice-note';
+import { fmtDuration, isVoiceNote } from '@/components/voice-note';
 import { api, uploadAttachments, type PickedMobileFile } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { setActiveThread } from '@/lib/chat-notify';
 import { useLive, useLiveConnected } from '@/lib/live';
-import { downloadAndShare } from '@/lib/files';
 import { Brand, fontFor, radius, space, useTheme } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
 import type { ChatAttachment, ChatMessage } from '@/lib/types';
@@ -299,9 +299,12 @@ export default function Thread() {
       setText('');
       await deliver(
         msg,
-        uploaded.map((u) => ({
+        uploaded.map((u, idx) => ({
           id: u.id,
           name: u.name,
+          mimeType: u.mime || files[idx]?.mimeType || undefined,
+          sizeBytes: u.size || files[idx]?.size || undefined,
+          downloadUrl: u.url || undefined,
           scope: 'inside-chat',
           entityId,
         })),
@@ -350,12 +353,6 @@ export default function Thread() {
       method: 'PATCH',
       body: { messageId: m.id, emoji },
     }).catch(() => reload());
-  };
-
-  const openAttachment = (a: ChatAttachment) => {
-    const url = a.downloadUrl || '';
-    if (/^https?:\/\//i.test(url)) void Linking.openURL(url).catch(() => {});
-    else if (url) void downloadAndShare(url.replace(/^\/api\/v1/, ''), a.name, a.mimeType || 'application/octet-stream').catch((e) => Alert.alert('Could not open file', (e as Error).message));
   };
 
   const mineBg = t.scheme === 'dark' ? Brand.teal : t.primary;
@@ -524,30 +521,28 @@ export default function Thread() {
                       </Txt>
                     </View>
                   ) : null}
-                  {(m.metadata?.attachments ?? []).map((a) =>
-                    isVoiceNote(a) ? (
-                      <VoiceNote key={a.id} attachment={a} color={fg} accent={accent} fallbackSeconds={voiceSeconds(m.body)} />
-                    ) : (
-                      <Pressable key={a.id} onPress={() => openAttachment(a)} accessibilityRole="link" style={styles.file}>
-                        <Icon name="doc" size={16} color={fg} />
-                        <Txt
-                          variant="caption"
-                          style={{
-                            color: fg,
-                            fontWeight: '600',
-                            flexShrink: 1,
-                          }}
-                          numberOfLines={1}>
-                          {a.name}
-                        </Txt>
-                      </Pressable>
-                    ),
-                  )}
-                  {m.metadata?.attachments?.some(isVoiceNote) && VOICE_BODY.test(m.body) ? null : (
-                    <Txt style={{ color: fg }} selectable>
-                      {m.body}
-                    </Txt>
-                  )}
+                  {(m.metadata?.attachments ?? []).map((a) => (
+                    <ChatAttachmentView
+                      key={a.id}
+                      attachment={a}
+                      mine={mine && !alert}
+                      fg={fg}
+                      accent={accent}
+                      fallbackVoiceSeconds={voiceSeconds(m.body)}
+                    />
+                  ))}
+                  {(() => {
+                    const atts = m.metadata?.attachments ?? [];
+                    const trimmedBody = (m.body || '').trim();
+                    if (!trimmedBody) return null;
+                    if (atts.some(isVoiceNote) && VOICE_BODY.test(trimmedBody)) return null;
+                    if (atts.length > 0 && trimmedBody === atts.map((x) => x.name).join(', ')) return null;
+                    return (
+                      <Txt style={{ color: fg }} selectable>
+                        {m.body}
+                      </Txt>
+                    );
+                  })()}
                   <View style={styles.meta}>
                     <Txt
                       variant="caption"

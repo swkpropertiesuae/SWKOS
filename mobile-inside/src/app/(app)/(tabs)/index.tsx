@@ -17,7 +17,12 @@ function preview(m: ChatThread['last'], myId?: number): string {
   if (!m) return 'No messages yet';
   const who = m.user_id === myId ? 'You: ' : '';
   if (m.kind === 'deleted') return `${who}This message was deleted`;
-  if (m.file) return `${who}📎 ${m.file.name}`;
+  if (m.file) {
+    if (m.kind === 'image' || m.file.mime?.startsWith('image/')) return `${who}📷 ${m.body || m.file.name || 'Photo'}`;
+    if (m.kind === 'video' || m.file.mime?.startsWith('video/')) return `${who}🎬 ${m.body || m.file.name || 'Video'}`;
+    if (m.kind === 'voice' || m.file.mime?.startsWith('audio/')) return `${who}🎤 Voice message`;
+    return `${who}📄 ${m.file.name}`;
+  }
   if (m.kind === 'location') return `${who}📍 Location`;
   if (m.kind === 'voice') return `${who}🎤 Voice message`;
   return `${who}${m.body}`;

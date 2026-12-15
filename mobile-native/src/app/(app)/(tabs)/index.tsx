@@ -67,6 +67,7 @@ export default function Home() {
   const myDay = data?.teamTaskSummary.find((m) => m.userId === user?.id);
   const checkedIn = !!myDay?.checkedInToday;
   const checkedOut = checkedIn && !!myDay?.checkedOutToday;
+  const reportSubmitted = !!myDay?.dailyReportSubmittedToday;
   const independent = user?.role === 'INDEPENDENT' || !!user?.isIndependent;
   const pending = data?.kpis.pendingApprovalsCount ?? 0;
   const suggestions: Suggestion[] = owner
@@ -74,6 +75,7 @@ export default function Home() {
         { icon: 'approvals', label: 'Approvals', badge: pending, onPress: () => router.navigate('/approvals') },
         { icon: 'pipeline', label: 'Pipeline', onPress: () => router.navigate('/pipeline') },
         { icon: 'team', label: 'Team', onPress: () => router.navigate('/team') },
+        { icon: 'video', label: 'Social media', onPress: () => router.push('/social-media') },
         { icon: 'calculator', label: 'Calculator', onPress: () => router.push('/calculator') },
         { icon: 'personAdd', label: 'Enquiry', onPress: () => router.push('/new-lead') },
         { icon: 'plus', label: 'Task', onPress: () => router.push('/new-task') },
@@ -83,6 +85,7 @@ export default function Home() {
     : independent
       ? [
           { icon: 'pipeline', label: 'Pipeline', onPress: () => router.navigate('/pipeline') },
+          { icon: 'video', label: 'Social media', onPress: () => router.push('/social-media') },
           { icon: 'personAdd', label: 'Enquiry', onPress: () => router.push('/new-lead') },
           { icon: 'plus', label: 'Task', onPress: () => router.push('/new-task') },
           { icon: 'calculator', label: 'Calculator', onPress: () => router.push('/calculator') },
@@ -91,8 +94,10 @@ export default function Home() {
         ]
       : [
           checkedIn && !checkedOut
-            ? { icon: 'clock', label: 'Close day', onPress: () => router.push('/day-close') }
+            ? { icon: reportSubmitted ? 'logout' : 'note', label: reportSubmitted ? 'Check out' : 'Daily report', onPress: () => router.push('/daily-report') }
             : { icon: 'qr', label: checkedOut ? 'Back in office' : 'Check in', onPress: () => router.push('/check-in') },
+          ...(checkedIn && !checkedOut ? [] : [{ icon: 'note' as IconName, label: 'Daily report', onPress: () => router.push('/daily-report') }]),
+          { icon: 'video', label: 'Social media', onPress: () => router.push('/social-media') },
           { icon: 'personAdd', label: 'Enquiry', onPress: () => router.push('/new-lead') },
           { icon: 'plus', label: 'Task', onPress: () => router.push('/new-task') },
           { icon: 'pin', label: 'Field duty', onPress: () => router.push('/field-duty') },
@@ -345,19 +350,37 @@ function StaffHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTa
       {!independent ? (
         <Card style={{ marginTop: space.lg }}>
           <Row style={{ flexWrap: 'wrap', rowGap: space.sm }}>
-            <IconBubble name={me?.checkedInToday ? 'checkCircle' : 'qr'} color={me?.checkedOutToday ? t.textMuted : me?.checkedInToday ? t.success : t.accent} />
+            <IconBubble
+              name={me?.checkedOutToday ? 'checkCircle' : me?.checkedInToday ? (me?.dailyReportSubmittedToday ? 'logout' : 'note') : 'qr'}
+              color={me?.checkedOutToday ? t.textMuted : me?.checkedInToday ? (me?.dailyReportSubmittedToday ? t.success : t.warning) : t.accent}
+            />
             <View style={{ flex: 1, minWidth: 140 }}>
-              <Txt variant="bodyStrong">{me?.checkedOutToday ? 'Checked out for today' : me?.checkedInToday ? 'Checked in at the office' : 'Not checked in yet'}</Txt>
+              <Txt variant="bodyStrong">
+                {me?.checkedOutToday
+                  ? 'Checked out for today'
+                  : me?.checkedInToday
+                    ? me?.dailyReportSubmittedToday
+                      ? 'Daily Report submitted · Ready to check out'
+                      : 'Checked in · Daily Report pending'
+                    : 'Not checked in yet'}
+              </Txt>
               <Txt variant="caption" tone="muted">
                 {me?.checkedOutToday
-                  ? 'Your day is closed. Back in the office? Check in again.'
+                  ? 'Your daily report and check-out are complete. Back in the office? Check in again.'
                   : me?.checkedInToday
-                    ? 'Submit your daily close before you leave.'
+                    ? me?.dailyReportSubmittedToday
+                      ? 'Your detailed daily activity report is verified. Tap to check out when leaving.'
+                      : 'Complete & submit your Detailed Daily Activity Report to unlock check-out.'
                     : 'Tap to check in on Office Wi-Fi or scan Reception QR.'}
               </Txt>
             </View>
             {me?.checkedInToday && !me?.checkedOutToday ? (
-              <Button small title="Close day" kind="secondary" onPress={() => router.push('/day-close')} />
+              <Button
+                small
+                title={me?.dailyReportSubmittedToday ? 'Check out' : 'Daily report'}
+                kind={me?.dailyReportSubmittedToday ? 'gold' : 'primary'}
+                onPress={() => router.push('/daily-report')}
+              />
             ) : (
               <Button small title={me?.checkedOutToday ? 'Back in office' : 'Check in'} kind={me?.checkedOutToday ? 'secondary' : 'primary'} onPress={() => router.push('/check-in')} />
             )}

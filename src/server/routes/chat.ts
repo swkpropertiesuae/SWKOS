@@ -167,6 +167,15 @@ export default async function (app: FastifyInstance) {
     for (const r of rows) { q.run(`UPDATE chat_members SET last_delivered_id = ? WHERE thread_id = ? AND user_id = ?`, r.top, r.thread_id, uid); emitThread(r.thread_id, { type: 'receipt' }, uid) }
   }
 
+  const inferChatKind = (mime: string, name: string) => {
+    const m = String(mime || '').toLowerCase()
+    const n = String(name || '').toLowerCase()
+    if (m.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif|bmp|heic|heif)$/i.test(n)) return 'image'
+    if (m.startsWith('video/') || /\.(mp4|mov|webm|m4v|mkv)$/i.test(n)) return 'video'
+    if (m.startsWith('audio/') || /\.(m4a|mp3|ogg|oga|wav|aac|webm)$/i.test(n)) return 'voice'
+    return 'file'
+  }
+
   const shapeMessages = (tid: number, uid: number, rows: any[]) => {
     if (!rows.length) return []
     const others = q.get<{ r: number | null; d: number | null; n: number }>(`SELECT MIN(last_read_id) AS r, MIN(last_delivered_id) AS d, COUNT(*) AS n FROM chat_members WHERE thread_id = ? AND user_id <> ?`, tid, uid)!
@@ -175,14 +184,61 @@ export default async function (app: FastifyInstance) {
     const reacts = q.all<{ message_id: number; user_id: number; emoji: string; name: string }>(`SELECT r.message_id, r.user_id, r.emoji, u.name FROM chat_reactions r JOIN users u ON u.id = r.user_id WHERE r.message_id IN (${ph})`, ...ids)
     const replyIds = [...new Set(rows.map(r => r.reply_to_id).filter(Boolean))]
     const replies = new Map(replyIds.length ? q.all<any>(`SELECT m.id, m.body, m.kind, m.file_name, m.deleted_at, u.name FROM chat_messages m JOIN users u ON u.id = m.user_id WHERE m.id IN (${replyIds.map(() => '?').join(',')})`, ...replyIds).map(r => [r.id, r]) : [])
+    const v1AttIds = new Set<number>()
+    const parsedV1ByRow = new Map<number, { body: string; attachments: any[] }>()
+    for (const r of rows) {
+      if (!r.deleted_at && typeof r.body === 'string' && r.body.startsWith('__SWK_V1__:')) {
+        try {
+          const parsed = JSON.parse(r.body.slice('__SWK_V1__:'.length))
+          const atts = Array.isArray(parsed?.metadata?.attachments) ? parsed.metadata.attachments : []
+          parsedV1ByRow.set(r.id, { body: String(parsed?.body ?? ''), attachments: atts })
+          for (const a of atts) {
+            const nid = Number(a?.id)
+            if (Number.isInteger(nid) && nid > 0) v1AttIds.add(nid)
+          }
+        } catch {
+          /* keep raw body */
+        }
+      }
+    }
+    const attMeta = new Map<number, { file_name: string; mime: string; size: number }>()
+    if (v1AttIds.size > 0) {
+      const aIds = [...v1AttIds]
+      for (const a of q.all<any>(`SELECT id, file_name, mime, size FROM attachments WHERE id IN (${aIds.map(() => '?').join(',')}) AND deleted_at IS NULL`, ...aIds)) {
+        attMeta.set(Number(a.id), { file_name: String(a.file_name || 'file'), mime: String(a.mime || 'application/octet-stream'), size: Number(a.size || 0) })
+      }
+    }
     return rows.map(r => {
       const rx = reacts.filter(x => x.message_id === r.id)
       const emojis = [...new Set(rx.map(x => x.emoji))].map(e => ({ emoji: e, count: rx.filter(x => x.emoji === e).length, mine: rx.some(x => x.emoji === e && x.user_id === uid), names: rx.filter(x => x.emoji === e).map(x => x.name) }))
       const rp = r.reply_to_id ? replies.get(r.reply_to_id) : null
       const deleted = !!r.deleted_at
+      const v1 = parsedV1ByRow.get(r.id)
+      let fileObj = !deleted && r.file_stored ? { name: r.file_name, mime: r.file_mime, size: r.file_size, url: `/api/chat/files/${r.id}` } : null
+      const extraFiles: { name: string; mime: string; size: number; url: string }[] = fileObj ? [fileObj] : []
+      if (!deleted && v1?.attachments?.length) {
+        for (const a of v1.attachments) {
+          const found = attMeta.get(Number(a?.id))
+          const name = String(a?.name || found?.file_name || 'file')
+          const mime = String(a?.mimeType || a?.mime || found?.mime || 'application/octet-stream')
+          const size = Number(a?.sizeBytes ?? a?.size ?? found?.size ?? 0)
+          const url = String(a?.downloadUrl || a?.url || (a?.id ? `/api/v1/attachments/${encodeURIComponent(String(a.id))}/download` : ''))
+          if (url) extraFiles.push({ name, mime, size, url })
+        }
+        if (!fileObj && extraFiles.length > 0) fileObj = extraFiles[0]!
+      }
+      const kind = deleted
+        ? 'deleted'
+        : r.file_stored
+          ? r.kind
+          : fileObj
+            ? inferChatKind(fileObj.mime, fileObj.name)
+            : r.kind
+      const bodyText = deleted ? '' : (v1 ? v1.body : r.body)
       return {
-        id: r.id, user_id: r.user_id, name: r.name, kind: deleted ? 'deleted' : r.kind, body: deleted ? '' : r.body, created_at: r.created_at, edited: !!r.edited_at && !deleted, forwarded: !!r.forwarded,
-        file: !deleted && r.file_stored ? { name: r.file_name, mime: r.file_mime, size: r.file_size, url: `/api/chat/files/${r.id}` } : null,
+        id: r.id, user_id: r.user_id, name: r.name, kind, body: bodyText, created_at: r.created_at, edited: !!r.edited_at && !deleted, forwarded: !!r.forwarded,
+        file: fileObj,
+        ...(extraFiles.length > 1 ? { files: extraFiles } : {}),
         reply: rp ? { id: rp.id, name: rp.name, body: rp.deleted_at ? 'This message was deleted' : rp.body || rp.file_name || '', kind: rp.kind } : null,
         reactions: emojis,
         status: r.user_id !== uid ? null : !others.n || (others.r ?? 0) >= r.id ? 'read' : (others.d ?? 0) >= r.id ? 'delivered' : 'sent',

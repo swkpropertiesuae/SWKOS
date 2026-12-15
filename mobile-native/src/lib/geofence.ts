@@ -48,10 +48,10 @@ if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(GEOFENCE_TASK)) {
           }
         : {
             title: 'Leaving SWK Properties HQ?',
-            body: 'Submit your 60-second Daily Close report before checking out.',
+            body: 'Submit your Detailed Daily Activity Report to unlock check-out.',
             sound: 'default',
             categoryIdentifier: 'swk_attendance_action',
-            data: { url: '/day-close' },
+            data: { url: '/daily-report' },
           },
       trigger: Platform.OS === 'android' ? { channelId: 'attendance' } : null,
     });

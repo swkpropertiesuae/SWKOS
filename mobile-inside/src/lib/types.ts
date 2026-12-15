@@ -35,6 +35,13 @@ export interface ChatThread {
   last: ChatMessage | null;
 }
 
+export interface ChatFile {
+  name: string;
+  mime: string;
+  size: number;
+  url: string;
+}
+
 export interface ChatMessage {
   id: number;
   user_id: number;
@@ -44,7 +51,8 @@ export interface ChatMessage {
   created_at: string;
   edited: boolean;
   forwarded: boolean;
-  file: { name: string; mime: string; size: number; url: string } | null;
+  file: ChatFile | null;
+  files?: ChatFile[];
   reply: { id: number; name: string; body: string; kind: string } | null;
   reactions: { emoji: string; count: number; mine: boolean }[];
   status: 'sent' | 'delivered' | 'read' | null;

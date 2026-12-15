@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { ChatAttachmentView } from '@/components/chat-attachment';
 import { Icon } from '@/components/icon';
 import { Avatar, Row, Txt, success, tap, warn } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -370,9 +371,20 @@ export function QuickInsideHome({ team }: Props) {
                     {timeAgo(m.created_at)}
                   </Txt>
                 </Row>
-                <Txt variant="body" numberOfLines={3} style={{ color: mine ? '#ffffff' : t.text, fontSize: 13, lineHeight: 18 }}>
-                  {m.body}
-                </Txt>
+                {(m.metadata?.attachments ?? []).map((a) => (
+                  <ChatAttachmentView
+                    key={a.id}
+                    attachment={a}
+                    mine={mine}
+                    fg={mine ? '#ffffff' : t.text}
+                    accent={mine ? Brand.goldGleam : Brand.teal}
+                  />
+                ))}
+                {m.body && !(m.metadata?.attachments?.length && m.body.trim() === m.metadata.attachments.map((x) => x.name).join(', ')) ? (
+                  <Txt variant="body" numberOfLines={3} style={{ color: mine ? '#ffffff' : t.text, fontSize: 13, lineHeight: 18 }}>
+                    {m.body}
+                  </Txt>
+                ) : null}
               </View>
             );
           })

@@ -1215,6 +1215,51 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     );
     CREATE INDEX IF NOT EXISTS ix_academy_user ON academy_progress(user_id, course_id);
   ` },
+  { id: '026_social_media_studio', sql: `
+    CREATE TABLE IF NOT EXISTS social_media_submissions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ref_no TEXT NOT NULL,
+      user_id INTEGER NOT NULL,
+      author_name TEXT NOT NULL DEFAULT '',
+      title TEXT NOT NULL,
+      content_type TEXT NOT NULL DEFAULT 'Video / Reel',
+      caption TEXT NOT NULL DEFAULT '',
+      brief_notes TEXT NOT NULL DEFAULT '',
+      target_platforms_json TEXT NOT NULL DEFAULT '[]',
+      raw_files_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'Submitted for Editing',
+      editor_user_id INTEGER,
+      editor_name TEXT NOT NULL DEFAULT '',
+      edited_files_json TEXT NOT NULL DEFAULT '[]',
+      edited_caption TEXT NOT NULL DEFAULT '',
+      edited_hashtags TEXT NOT NULL DEFAULT '',
+      editor_notes TEXT NOT NULL DEFAULT '',
+      edited_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS ix_sm_sub_user ON social_media_submissions(user_id, deleted_at);
+    CREATE INDEX IF NOT EXISTS ix_sm_sub_status ON social_media_submissions(status, deleted_at);
+
+    CREATE TABLE IF NOT EXISTS social_media_daily_updates (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      update_date TEXT NOT NULL,
+      submission_id INTEGER,
+      created_by INTEGER NOT NULL,
+      author_name TEXT NOT NULL DEFAULT '',
+      title TEXT NOT NULL,
+      caption TEXT NOT NULL DEFAULT '',
+      hashtags TEXT NOT NULL DEFAULT '',
+      share_link TEXT NOT NULL DEFAULT '',
+      files_json TEXT NOT NULL DEFAULT '[]',
+      platforms_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS ix_sm_upd_date ON social_media_daily_updates(update_date, deleted_at);
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */

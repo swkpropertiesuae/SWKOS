@@ -151,6 +151,13 @@ export default function UtilitiesHubPage() {
       show: can('leases', 'view'),
     },
     {
+      title: 'Social Media Studio',
+      desc: 'Upload raw videos for Admin/IT editing, get edited files back & track daily platform status.',
+      to: '/social-media',
+      icon: Camera,
+      show: true,
+    },
+    {
       title: 'My Assigned Deals',
       desc: 'View your dispatched CRM Vault units with masked calling and status updates.',
       to: '/my-deals',

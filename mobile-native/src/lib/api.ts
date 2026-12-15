@@ -291,3 +291,59 @@ export async function uploadAttachments(
   }
   return data.attachments ?? [];
 }
+
+/** Upload raw or edited videos, photos, and content files to Social Media Studio (`/api/social-media/upload`). */
+export async function uploadSocialMediaFiles(files: PickedMobileFile[]): Promise<UploadedAttachment[]> {
+  if (!files.length) return [];
+  const form = new FormData();
+  for (const f of files) {
+    if (Platform.OS === 'web' && f.file) {
+      form.append('file', f.file, f.name);
+    } else {
+      form.append('file', {
+        uri: f.uri,
+        name: f.name || 'media',
+        type: f.mimeType || 'application/octet-stream',
+      } as unknown as Blob);
+    }
+  }
+
+  const candidates = getApiBaseUrlCandidates();
+  let res: Response | null = null;
+  for (let i = 0; i < candidates.length; i += 1) {
+    const base = candidates[i]!;
+    try {
+      const attempt = await fetchWithTimeout(
+        `${base}/api/social-media/upload`,
+        {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            ...nativeClientHeaders(),
+            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          },
+          body: form,
+        },
+        undefined,
+        60_000,
+      );
+      if (attempt.status >= 502 && attempt.status <= 526 && i < candidates.length - 1) continue;
+      res = attempt;
+      if (base !== getActiveApiBaseUrl()) setActiveApiBaseUrl(base);
+      break;
+    } catch {
+      /* try next failover origin */
+    }
+  }
+
+  if (!res) {
+    throw new ApiError('Could not upload media files. Check your internet connection.', 0);
+  }
+  const data = (await res.json().catch(() => ({}))) as { files?: UploadedAttachment[]; error?: string };
+  if (!res.ok) {
+    if (res.status === 401 && authToken) onUnauthorized?.();
+    throw new ApiError(httpErrorText(res.status, data?.error), res.status);
+  }
+  return data.files ?? [];
+}
+

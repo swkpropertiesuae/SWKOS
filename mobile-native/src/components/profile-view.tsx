@@ -67,7 +67,9 @@ export function ProfileView({ showHeader }: { showHeader: boolean }) {
           <Divider inset={64} />
           <ListRow left={<IconBubble name="qr" color={t.primary} />} title="Office check-in" subtitle="Scan the reception QR" onPress={() => router.push('/check-in')} />
           <Divider inset={64} />
-          <ListRow left={<IconBubble name="note" color={t.accent} />} title="Daily close report" subtitle="Required before check-out" onPress={() => router.push('/day-close')} />
+          <ListRow left={<IconBubble name="note" color={t.accent} />} title="Detailed Daily Report" subtitle="Required before office check-out" onPress={() => router.push('/daily-report')} />
+          <Divider inset={64} />
+          <ListRow left={<IconBubble name="video" color="#E1306C" />} title="Social Media Studio" subtitle="Upload videos, get edited files & daily updates" onPress={() => router.push('/social-media')} />
           <Divider inset={64} />
           <ListRow left={<IconBubble name="calculator" color={t.info} />} title="Quick quote" subtitle="EMI, LTV, DBR & cash to close" onPress={() => router.push('/calculator')} />
           <Divider inset={64} />

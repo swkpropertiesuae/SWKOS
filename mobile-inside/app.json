@@ -81,6 +81,14 @@
         }
       ],
       "expo-font",
+      "expo-image",
+      "expo-sharing",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Play and record voice messages in SWK Inside."
+        }
+      ],
       [
         "@config-plugins/react-native-webrtc",
         {

@@ -85,7 +85,81 @@ export interface TeamMemberSummary {
   checkedInToday: boolean;
   /** Checked out of the office today (older servers leave this out). */
   checkedOutToday?: boolean;
+  /** Whether today's Detailed Daily Activity Report has been submitted (unlocks check-out). */
+  dailyReportSubmittedToday?: boolean;
   isIndependent?: boolean;
+}
+
+export interface DailyReportMetrics {
+  callsMade: number;
+  whatsappChats: number;
+  newLeadsLogged: number;
+  followUpsDone: number;
+  viewingsConducted: number;
+  clientMeetings: number;
+  listingsAdded: number;
+  offersSubmitted: number;
+  dealsProgressed: number;
+  tasksCompleted: number;
+}
+
+export interface DailyActivityItem {
+  id: string;
+  time: string;
+  category: string;
+  clientOrProject: string;
+  details: string;
+  outcome: string;
+}
+
+export interface DetailedDailyReport {
+  id: number;
+  reportNo: string;
+  reportDate: string;
+  dayType: string;
+  workMode: string;
+  status: string;
+  submitted: boolean;
+  submittedAt: string | null;
+  managerFeedback: string;
+  metrics: DailyReportMetrics;
+  activities: DailyActivityItem[];
+  workSummary: string;
+  leadsAndDealsUpdate: string;
+  fieldAndMeetingsNotes: string;
+  pendingAndFollowUps: string;
+  blockersAndSupport: string;
+  evidenceReferences: string;
+  planTomorrow: string;
+  confidentialEscalation: boolean;
+}
+
+export interface DailyReportStatusResponse {
+  todayDubai: string;
+  date: string;
+  checkedInToday: boolean;
+  checkedOutToday: boolean;
+  checkInTime: string | null;
+  checkOutTime: string | null;
+  reportSubmitted: boolean;
+  canCheckout: boolean;
+  systemMetrics: {
+    callsCount: number;
+    tasksCompleted: number;
+    leadsContacted: number;
+    viewingsCompleted: number;
+    offersLogged: number;
+  };
+  report: DetailedDailyReport | null;
+  recentReports: {
+    id: number;
+    reportNo: string;
+    reportDate: string;
+    status: string;
+    submittedAt: string | null;
+    summary: string;
+    managerFeedback: string;
+  }[];
 }
 
 export interface NotificationItem {

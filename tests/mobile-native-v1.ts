@@ -148,6 +148,38 @@ async function main() {
     assert.equal(dlRes.statusCode, 200, `attachment download failed: ${dlRes.body}`)
     assert.equal(dlRes.body, filePayload)
 
+    // Cross-app Inside chat attachment parity: mobile-v1 -> Inside chat file object & enriched mime/size
+    const chatWithAtt = await app.inject({
+      method: 'POST',
+      url: '/api/v1/chat',
+      headers: authHeaders,
+      payload: {
+        channel: 'general',
+        body: 'form-f-note.txt',
+        metadata: { attachments: [{ id: upItem.id, name: upItem.name, scope: 'inside-chat', entityId: 'general-test-1' }] },
+      },
+    })
+    assert.equal(chatWithAtt.statusCode, 200, chatWithAtt.body)
+    const v1ChatRes = await app.inject({ method: 'GET', url: '/api/v1/chat?channel=general', headers: authHeaders })
+    assert.equal(v1ChatRes.statusCode, 200, v1ChatRes.body)
+    const attMsg = (v1ChatRes.json().messages as any[]).find((m) => m.metadata?.attachments?.some((a: any) => String(a.id) === String(upItem.id)))
+    assert.ok(attMsg, 'mobile-v1 chat message must include attachment')
+    assert.ok(String(attMsg.metadata.attachments[0].mimeType).startsWith('text/plain'), 'GET /api/v1/chat must enrich mimeType')
+    assert.ok(attMsg.metadata.attachments[0].sizeBytes > 0, 'GET /api/v1/chat must enrich sizeBytes')
+
+    // Inside mobile (/api/chat/threads) must decode mobile-v1 attachments as structured file objects (not raw JSON)
+    const insideThreads = await app.inject({ method: 'GET', url: '/api/chat/threads', headers: authHeaders })
+    assert.equal(insideThreads.statusCode, 200, insideThreads.body)
+    const genThread = (insideThreads.json() as any[]).find((th) => th.title === 'general')
+    if (genThread) {
+      const insideMsgs = await app.inject({ method: 'GET', url: `/api/chat/threads/${genThread.id}/messages`, headers: authHeaders })
+      assert.equal(insideMsgs.statusCode, 200, insideMsgs.body)
+      const decodedAtt = (insideMsgs.json().messages as any[]).find((m) => m.file?.name === 'form-f-note.txt')
+      assert.ok(decodedAtt, 'Inside chat messages must expose mobile-v1 attachment as structured file object')
+      assert.ok(String(decodedAtt.file.mime).startsWith('text/plain'))
+      assert.ok(!String(decodedAtt.body).startsWith('__SWK_V1__:'), 'Inside chat must not leak raw __SWK_V1__ JSON')
+    }
+
     const callStart = await app.inject({
       method: 'POST',
       url: '/api/v1/calls',
@@ -169,21 +201,115 @@ async function main() {
     })
     assert.equal(attPost.statusCode, 200)
 
-    // Daily close and check-out: "Submit only" keeps you checked in, check-out shows on the home screen,
-    // and coming back re-opens the day.
+    // Detailed Daily Activity Report & mandatory check-out gate:
+    // 1. Cannot check out before submitting today's Detailed Daily Report.
+    // 2. Saving a draft does NOT unlock check-out.
+    // 3. Submitting the full Detailed Daily Report freezes it, keeps you checked in, and unlocks check-out.
+    // 4. Explicit check-out marks checkedOutToday, and coming back re-opens the day.
     const myDay = async () => {
       const d = (await app.inject({ method: 'GET', url: '/api/v1/dashboard/overview', headers: authHeaders })).json() as any
       return d.teamTaskSummary.find((m: any) => String(m.userId) === String(loginJson.user.id))
     }
     const att = (payload: any) => app.inject({ method: 'POST', url: '/api/v1/attendance/checkin', headers: authHeaders, payload })
     assert.equal((await myDay()).checkedInToday, true, 'checked in after CHECK_IN')
-    assert.equal((await att({ action: 'daily_close', summaryToday: 'Two viewings', planTomorrow: 'Offers' })).statusCode, 200)
-    assert.equal((await myDay()).checkedOutToday, false, 'Submit only must not check the person out')
+    assert.equal((await myDay()).dailyReportSubmittedToday, false, 'daily report not yet submitted')
+
+    // Checkout MUST be blocked before daily report submission
+    const blockedOut = await att({ action: 'checkout' })
+    assert.equal(blockedOut.statusCode, 400, 'checkout before daily report must be rejected')
+
+    // Initial daily report status
+    const drInitial = await app.inject({ method: 'GET', url: '/api/v1/daily-report', headers: authHeaders })
+    assert.equal(drInitial.statusCode, 200, drInitial.body)
+    assert.equal(drInitial.json().reportSubmitted, false)
+    assert.equal(drInitial.json().canCheckout, false)
+
+    // Saving a draft must NOT unlock check-out
+    const drDraft = await app.inject({
+      method: 'POST',
+      url: '/api/v1/daily-report',
+      headers: authHeaders,
+      payload: {
+        saveAsDraft: true,
+        workMode: 'Office & Field Split',
+        metrics: { callsMade: 12, whatsappChats: 18, newLeadsLogged: 3, followUpsDone: 7, viewingsConducted: 2 },
+        workSummary: 'Draft in progress for Marina viewings',
+      },
+    })
+    assert.equal(drDraft.statusCode, 200, drDraft.body)
+    assert.equal(drDraft.json().reportSubmitted, false)
+    assert.equal(drDraft.json().canCheckout, false)
+    assert.equal((await att({ action: 'checkout' })).statusCode, 400, 'draft must not unlock checkout')
+
+    // Incomplete final submission must be rejected
+    const drTooShort = await app.inject({
+      method: 'POST',
+      url: '/api/v1/daily-report',
+      headers: authHeaders,
+      payload: { saveAsDraft: false, workSummary: 'short', planTomorrow: 'short' },
+    })
+    assert.equal(drTooShort.statusCode, 400, 'incomplete final daily report must be rejected')
+
+    // Full Detailed Daily Report submission unlocks check-out without checking out yet
+    const drSubmit = await app.inject({
+      method: 'POST',
+      url: '/api/v1/daily-report',
+      headers: authHeaders,
+      payload: {
+        saveAsDraft: false,
+        workMode: 'Office & Field Split',
+        metrics: {
+          callsMade: 15,
+          whatsappChats: 22,
+          newLeadsLogged: 4,
+          followUpsDone: 9,
+          viewingsConducted: 2,
+          clientMeetings: 1,
+          listingsAdded: 1,
+          offersSubmitted: 1,
+          dealsProgressed: 2,
+          tasksCompleted: 5,
+        },
+        activities: [
+          {
+            time: '11:00 AM',
+            category: 'Viewing',
+            clientOrProject: 'Marina Gate Tower 2 · Unit 1804',
+            details: 'Conducted 2BR viewing with cash buyer; buyer requested service charge breakdown.',
+            outcome: 'Follow-up Needed',
+          },
+          {
+            time: '03:30 PM',
+            category: 'Offer / Deal',
+            clientOrProject: 'Downtown Views · AED 3.2M',
+            details: 'Prepared Form B and submitted formal offer to listing broker.',
+            outcome: 'Completed',
+          },
+        ],
+        workSummary: 'Completed two Marina Gate viewings, followed up on 9 active leads, added one new landlord listing, and submitted a formal AED 3.2M offer.',
+        leadsAndDealsUpdate: 'Buyer for Marina Gate 2BR is ready for second viewing tomorrow; Downtown Views seller reviewing AED 3.2M cash offer.',
+        fieldAndMeetingsNotes: 'Met landlord at Marina Gate lobby to collect signed Form A and Emirates ID copy.',
+        pendingAndFollowUps: 'Send service charge statement to Marina Gate buyer by 10:30 AM.',
+        blockersAndSupport: 'Need Trakheesi permit approval from compliance desk for new Marina listing.',
+        evidenceReferences: 'Form A #FA-2026-441, Viewing Sheet #VS-882',
+        planTomorrow: 'Follow up on Downtown Views offer acceptance, close second viewing at Marina Gate, and call 15 new Bayut leads.',
+      },
+    })
+    assert.equal(drSubmit.statusCode, 200, drSubmit.body)
+    assert.equal(drSubmit.json().reportSubmitted, true)
+    assert.equal(drSubmit.json().canCheckout, true)
+    assert.equal(drSubmit.json().report.activities.length, 2)
+    assert.equal(drSubmit.json().report.metrics.callsMade, 15)
+    assert.equal((await myDay()).dailyReportSubmittedToday, true, 'overview reflects submitted daily report')
+    assert.equal((await myDay()).checkedOutToday, false, 'Submitting daily report alone must not check the person out')
+
+    // Now explicit check-out MUST succeed
     const out = await att({ action: 'checkout' })
     assert.equal(out.statusCode, 200, out.body)
     assert.equal((await myDay()).checkedOutToday, true, 'home screen must see the check-out')
     const todayAfterOut = (await app.inject({ method: 'GET', url: '/api/v1/attendance/checkin', headers: authHeaders })).json() as any
     assert.ok(todayAfterOut.events.some((e: any) => e.event_kind === 'CHECK_OUT'), 'today shows the check-out event')
+    assert.equal(todayAfterOut.dailyReportSubmitted, true)
     assert.equal((await att({ action: 'wifi_checkin' })).statusCode, 200)
     assert.equal((await myDay()).checkedOutToday, false, 'checking in again re-opens the day')
 

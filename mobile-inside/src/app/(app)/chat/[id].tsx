@@ -1,9 +1,10 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, type AlertButton, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActionSheetIOS, Alert, type AlertButton, FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ChatFileView } from '@/components/chat-file';
 import { Icon } from '@/components/icon';
 import { Header, HeaderButton, Loading, tap, Txt } from '@/components/ui';
 import { SwkLive } from '../../../../modules/swk-live';
@@ -181,9 +182,70 @@ export default function ChatThreadScreen() {
                         </Text>
                       </View>
                     ) : null}
-                    <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 22, color: mine ? t.bubbleOutText : t.bubbleInText, fontStyle: m.kind === 'deleted' ? 'italic' : 'normal' }}>
-                      {m.kind === 'deleted' ? 'This message was deleted' : m.file ? `📎 ${m.file.name}` : m.kind === 'location' ? '📍 Shared a location' : m.body}
-                    </Text>
+                    {m.kind === 'deleted' ? (
+                      <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 22, color: mine ? t.bubbleOutText : t.bubbleInText, fontStyle: 'italic' }}>
+                        This message was deleted
+                      </Text>
+                    ) : m.kind === 'location' ? (
+                      (() => {
+                        let loc: { lat?: number; lng?: number; label?: string } | null = null;
+                        try {
+                          loc = JSON.parse(m.body);
+                        } catch {
+                          loc = null;
+                        }
+                        const hasCoords = loc && typeof loc.lat === 'number' && typeof loc.lng === 'number';
+                        return (
+                          <Pressable
+                            onPress={() => {
+                              if (hasCoords) {
+                                void Linking.openURL(`https://www.google.com/maps?q=${encodeURIComponent(`${loc!.lat},${loc!.lng}`)}`).catch(() => {});
+                              }
+                            }}
+                            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
+                            <Icon name="pin" size={18} color={mine ? '#7fd3ff' : t.accent} />
+                            <View style={{ flexShrink: 1 }}>
+                              <Text style={{ fontFamily: font.bold, fontSize: 14, color: mine ? t.bubbleOutText : t.bubbleInText }}>
+                                {loc?.label || 'Shared location'}
+                              </Text>
+                              {hasCoords ? (
+                                <Text style={{ fontFamily: font.regular, fontSize: 12, color: mine ? '#cfe3f6' : t.textMuted }}>
+                                  Tap to open in Maps ({loc!.lat!.toFixed(4)}, {loc!.lng!.toFixed(4)})
+                                </Text>
+                              ) : null}
+                            </View>
+                          </Pressable>
+                        );
+                      })()
+                    ) : (
+                      <>
+                        {(() => {
+                          const sharedFiles = m.files?.length ? m.files : m.file ? [m.file] : [];
+                          const trimmed = (m.body || '').trim();
+                          const isDuplicateName =
+                            sharedFiles.length > 0 && trimmed === sharedFiles.map((f) => f.name).join(', ');
+                          return (
+                            <>
+                              {sharedFiles.map((sf, fi) => (
+                                <ChatFileView
+                                  key={`${m.id}-${fi}-${sf.url}`}
+                                  file={sf}
+                                  msgKind={m.kind}
+                                  mine={mine}
+                                  fg={mine ? t.bubbleOutText : t.bubbleInText}
+                                  muted={mine ? '#cfe3f6' : t.textMuted}
+                                />
+                              ))}
+                              {trimmed && !isDuplicateName ? (
+                                <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 22, color: mine ? t.bubbleOutText : t.bubbleInText }}>
+                                  {m.body}
+                                </Text>
+                              ) : null}
+                            </>
+                          );
+                        })()}
+                      </>
+                    )}
                     <View style={{ flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 4, marginTop: 2 }}>
                       {m.edited ? <Text style={{ fontSize: 11, color: mine ? '#cfe3f6' : t.textFaint }}>edited</Text> : null}
                       <Text style={{ fontFamily: font.medium, fontSize: 11, color: mine ? '#cfe3f6' : t.textFaint }}>{clock(m.created_at)}</Text>

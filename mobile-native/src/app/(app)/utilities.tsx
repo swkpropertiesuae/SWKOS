@@ -29,13 +29,14 @@ export default function Utilities() {
   const desk = useApi<{ supervisor: boolean }>('/api/sales-desk/meta');
   const sales: Item[] = [
     ...(desk.data ? [{ icon: 'pipeline' as IconName, title: 'Sales Desk', subtitle: 'Deal board, inventory, viewings, NOCs & new contacts', href: '/sales-desk' as Href, color: t.success }] : []),
+    { icon: 'video', title: 'Social Media Studio', subtitle: 'Upload videos for Admin/IT editing & share daily updates', href: '/social-media', color: '#E1306C' },
     { icon: 'doc', title: 'SWK Real Estate Academy', subtitle: 'Courses, scripts, compliance & encyclopedia', href: '/academy' as Href, color: Brand.gold },
   ];
   const field: Item[] = [
     { icon: 'qr', title: 'Office check-in', subtitle: 'Geofenced reception QR', href: '/check-in' },
     { icon: 'pin', title: 'Field duty & SOS', subtitle: 'Property viewings, developer & DLD trustee visits', href: '/field-duty', color: t.info },
     { icon: 'doc', title: 'Field meeting report', subtitle: 'GPS-pinned report with photos', href: '/field-report', color: t.accent },
-    { icon: 'note', title: 'Daily close', subtitle: 'End-of-day report & check-out', href: '/day-close', color: t.warning },
+    { icon: 'note', title: 'Daily Activity Report', subtitle: 'Log full daily activities to unlock check-out', href: '/daily-report', color: t.warning },
   ];
   const docs: Item[] = [
     { icon: 'doc', title: 'Letter studio', subtitle: 'Quotes & letters → branded PDF', href: '/letters' },

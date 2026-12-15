@@ -22,7 +22,8 @@ export default function AppLayout() {
       <Stack.Screen name="approval/[id]" options={sheet} />
       <Stack.Screen name="new-task" options={sheet} />
       <Stack.Screen name="new-lead" options={sheet} />
-      <Stack.Screen name="day-close" options={sheet} />
+      <Stack.Screen name="daily-report" options={{ title: 'Daily Activity Report' }} />
+      <Stack.Screen name="day-close" options={{ title: 'Daily Activity Report' }} />
       <Stack.Screen name="bio-setup" options={{ ...sheet, sheetAllowedDetents: [0.68, 1] }} />
       <Stack.Screen name="advance" options={{ ...sheet, sheetAllowedDetents: [0.6, 1] }} />
       <Stack.Screen name="check-in" options={{ presentation: 'fullScreenModal', headerShown: false }} />
@@ -34,6 +35,7 @@ export default function AppLayout() {
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       <Stack.Screen name="all-tasks" options={{ title: 'Team tasks' }} />
       <Stack.Screen name="utilities" options={{ title: 'Utilities' }} />
+      <Stack.Screen name="social-media" options={{ title: 'Social Media' }} />
       <Stack.Screen name="sales-desk" options={{ title: 'Sales Desk' }} />
       <Stack.Screen name="desk/[id]" options={{ title: '' }} />
       <Stack.Screen name="academy/index" options={{ title: 'Academy' }} />
