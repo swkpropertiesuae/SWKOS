@@ -351,6 +351,7 @@ export const SWK_NAV: NavSection[] = [
     key: 'website',
     label: 'Social Media & Website',
     items: [
+      { label: 'Social Media Studio', to: '/social-media', icon: Megaphone, isNew: true, desc: 'Upload raw videos for Admin/IT editing, receive edited files & track daily platform updates' },
       { label: 'Website studio', to: '/website', icon: Globe, module: 'website', desc: 'Listings, offers and updates on swkpropertiesuae.com' },
       { label: 'Website Listings', to: '/e/website_listings', icon: Building2, module: 'website', desc: 'All listings on swkpropertiesuae.com' },
       { label: 'Offers & Promotions', to: '/e/website_promotions', icon: Flame, module: 'website', desc: 'Trending spotlight & hot offers' },
@@ -485,9 +486,9 @@ export const LAUNCHER_CATEGORIES: LauncherCategory[] = [
   {
     id: 'digital',
     title: '5. Social Media & Website Management',
-    shortLabel: 'Website',
-    subtitle: 'Live swkpropertiesuae.com listings, off-plan promotions, campaigns & website sync',
-    keys: ['website'],
+    shortLabel: 'Social & Website',
+    subtitle: 'Social Media Studio (raw video upload, Admin/IT editing & daily platform updates), live swkpropertiesuae.com listings & campaigns',
+    keys: ['website', 'social_media'],
   },
   {
     id: 'tools_admin',
@@ -577,6 +578,15 @@ export const RESTRICTED_STAFF_LAUNCHER_APPS: LauncherApp[] = [
     tone: 'plum',
     landing: '/academy',
     items: [{ label: 'SWK Real Estate Academy', to: '/academy', icon: GraduationCap, desc: 'Learn, take quizzes, download slides' }],
+  },
+  {
+    key: 'social_media',
+    label: 'Social Media Studio',
+    blurb: 'Upload raw videos/content for Admin & IT editing and track daily social updates',
+    icon: Megaphone,
+    tone: 'oasis',
+    landing: '/social-media',
+    items: [{ label: 'Social Media Studio', to: '/social-media', icon: Megaphone, desc: 'Upload videos, get edited files & share daily updates' }],
   },
   {
     key: 'messages',
@@ -705,7 +715,7 @@ export function isNavItemVisible(
   if (clean === '/shabibs-corner' || clean === '/owner' || clean === '/decisions' || item.to.includes('from=owner')) return canAccessShabibsCorner(user)
   if (clean === '/master-log') return canAccessMasterLog(user)
   if (clean === '/sales-desk') return canUseSalesDesk(user)
-  if (clean === '/get-inside' || clean === '/academy') return true
+  if (clean === '/get-inside' || clean === '/academy' || clean === '/social-media') return true
   if (clean === '/command-center') return canAccessSwkAdminLogic(user) || canPrintReceptionQr(user)
   if (clean === '/crm-vault' && !canAccessCrmVault(user)) return false
   if (clean === '/field-live' && !canAccessFieldLiveMap(user)) return false

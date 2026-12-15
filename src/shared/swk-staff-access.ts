@@ -604,6 +604,8 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/sales-desk',
     // SWK Real Estate Academy is open to every staff member.
     '/academy',
+    // Social Media Studio (staff upload videos/content, Admin/IT return edited files, daily platform updates).
+    '/social-media',
   ])
   if (exactAllowed.has(clean)) return true
   if (
@@ -618,7 +620,8 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     clean.startsWith('/phone/') ||
     clean.startsWith('/field-duty/') ||
     clean.startsWith('/lists/') ||
-    clean.startsWith('/academy/')
+    clean.startsWith('/academy/') ||
+    clean.startsWith('/social-media/')
   ) {
     return true
   }
