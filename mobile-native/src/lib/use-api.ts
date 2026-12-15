@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { api, ApiError } from './api';
+import { api, ApiError, isAbortError } from './api';
 
 // Stale-while-revalidate memory cache: revisiting a screen paints instantly, then refreshes.
 const cache = new Map<string, unknown>();
@@ -35,11 +35,12 @@ export function useApi<T>(path: string | null, opts: { pollMs?: number } = {}) {
       if (mode === 'refresh') setRefreshing(true);
       try {
         const res = await api<T>(path, { signal: ctrl.signal });
+        if (ctrl.signal.aborted || inflight.current !== ctrl) return;
         cache.set(path, res);
         setData(res);
         setError(null);
       } catch (err) {
-        if ((err as Error)?.name === 'AbortError') return;
+        if (ctrl.signal.aborted || inflight.current !== ctrl || isAbortError(err)) return;
         setError(err instanceof ApiError ? err : new ApiError(String(err), 0));
       } finally {
         if (inflight.current === ctrl) {
@@ -73,5 +74,8 @@ export function useApi<T>(path: string | null, opts: { pollMs?: number } = {}) {
     [path],
   );
 
-  return { data, error, loading, refreshing, refresh: () => load('refresh'), reload: () => load('silent'), mutate };
+  const refresh = useCallback(() => load('refresh'), [load]);
+  const reload = useCallback(() => load('silent'), [load]);
+
+  return { data, error, loading, refreshing, refresh, reload, mutate };
 }

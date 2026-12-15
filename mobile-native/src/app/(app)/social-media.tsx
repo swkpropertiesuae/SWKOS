@@ -1,7 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -265,12 +264,6 @@ export default function SocialMediaScreen() {
   const [editBusy, setEditBusy] = useState(false);
 
   const [busyKey, setBusyKey] = useState<string | null>(null);
-
-  useFocusEffect(
-    useCallback(() => {
-      reload();
-    }, [reload]),
-  );
 
   const platforms = data?.platforms ?? DEFAULT_PLATFORMS;
   const contentTypes = data?.contentTypes ?? DEFAULT_CONTENT_TYPES;

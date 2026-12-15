@@ -40,15 +40,36 @@ export const setMustChangePasswordHandler = (fn: (() => void) | null) => {
   onMustChangePassword = fn;
 };
 
+function makeAbortError(): Error {
+  const err = new Error('Request aborted');
+  err.name = 'AbortError';
+  return err;
+}
+
+export function isAbortError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  if ((err as { name?: unknown }).name === 'AbortError') return true;
+  const msg = String((err as { message?: unknown }).message ?? '');
+  return /\b(abort(?:ed)?|request has been cancel(?:l)?ed)\b/i.test(msg);
+}
+
 const TIMEOUT_MS = 15_000;
 
 async function fetchWithTimeout(url: string, init: RequestInit, signal?: AbortSignal, ms = TIMEOUT_MS) {
+  if (signal?.aborted) throw makeAbortError();
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), ms);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctl.abort();
+  }, ms);
   const onAbort = () => ctl.abort();
   signal?.addEventListener('abort', onAbort);
   try {
     return await fetch(url, { ...init, signal: ctl.signal });
+  } catch (err) {
+    if (signal?.aborted || timedOut) throw makeAbortError();
+    throw err;
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', onAbort);
@@ -82,8 +103,8 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       if (base !== getActiveApiBaseUrl()) setActiveApiBaseUrl(base);
       break;
     } catch (err) {
-      if (init.signal?.aborted) throw err;
-      if ((err as Error)?.name === 'AbortError') timedOut = true;
+      if (init.signal?.aborted) throw makeAbortError();
+      if (isAbortError(err)) timedOut = true;
     }
   }
   if (!res) {

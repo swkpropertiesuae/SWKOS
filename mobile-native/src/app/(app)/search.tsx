@@ -4,7 +4,7 @@ import { FlatList, Platform, TextInput, View } from 'react-native';
 
 import { Badge, Card, EmptyState, ErrorBanner, Row, Skeleton, Txt } from '@/components/ui';
 import { Icon } from '@/components/icon';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, isAbortError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { mapWebHrefToNativeRoute } from '@/lib/notifications-engine';
 import { fontFor, radius, space, useTheme } from '@/lib/theme';
@@ -47,12 +47,13 @@ export default function Search() {
     const timer = setTimeout(() => {
       api<{ results: Hit[] }>(`/utilities/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal })
         .then((r) => {
+          if (ctrl.signal.aborted) return;
           setHits(r.results);
           setError(null);
           setSearching(false);
         })
         .catch((e) => {
-          if (e?.name === 'AbortError') return;
+          if (ctrl.signal.aborted || isAbortError(e)) return;
           setError(e instanceof ApiError ? e.message : 'Search failed');
           setSearching(false);
         });

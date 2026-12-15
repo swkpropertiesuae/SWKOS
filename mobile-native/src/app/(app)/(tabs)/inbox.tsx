@@ -1,5 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { router } from 'expo-router';
 import { Alert, Platform, RefreshControl, ScrollView, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -21,11 +20,6 @@ export default function Inbox() {
   useLive((e) => {
     if (e.event === 'chat' || e.event === 'receipt') summary.reload();
   });
-  useFocusEffect(
-    useCallback(() => {
-      summary.reload();
-    }, [summary]),
-  );
   const team = overview.data?.teamTaskSummary ?? [];
   const latest = summary.data?.channels ?? {};
   const owners = /shabib|haseeb/i;

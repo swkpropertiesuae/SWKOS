@@ -129,7 +129,6 @@ export default function Thread() {
     useCallback(() => {
       focused.current = true;
       setActiveThread(channel);
-      reload();
       return () => {
         focused.current = false;
         setActiveThread(null);
@@ -138,7 +137,7 @@ export default function Thread() {
           void api('/chat/state', { body: { channel, typing: false } }).catch(() => {});
         }
       };
-    }, [channel, reload]),
+    }, [channel]),
   );
   const newestIncoming = server.filter((m) => m.sender_id !== user?.id).at(-1)?.id;
   useEffect(() => {

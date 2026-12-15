@@ -1,5 +1,5 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -69,12 +69,6 @@ function currentDubaiTimeLabel(): string {
 
 export default function DailyReportScreen() {
   const { data, error, loading, refreshing, refresh, reload } = useApi<DailyReportStatusResponse>('/daily-report');
-
-  useFocusEffect(
-    useCallback(() => {
-      reload();
-    }, [reload]),
-  );
 
   const reportKey = data?.report
     ? `${data.report.id}:${data.report.status}:${data.report.submittedAt ?? ''}`

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { api, errorText } from './api';
+import { api, errorText, isAbortError } from './api';
 
 const cache = new Map<string, unknown>();
 
@@ -40,6 +40,7 @@ export function useApi<T>(path: string | null, opts: { pollMs?: number } = {}) {
         setData(res);
         setError(null);
       } catch (e) {
+        if (isAbortError(e)) return;
         if (pathRef.current === p) setError(errorText(e));
       } finally {
         if (pathRef.current === p) {
@@ -63,5 +64,7 @@ export function useApi<T>(path: string | null, opts: { pollMs?: number } = {}) {
     return () => clearInterval(t);
   }, [path, opts.pollMs, load]);
 
-  return { data, error, loading, refreshing, reload: load, refresh: () => load('pull'), setData };
+  const refresh = useCallback(() => load('pull'), [load]);
+
+  return { data, error, loading, refreshing, reload: load, refresh, setData };
 }

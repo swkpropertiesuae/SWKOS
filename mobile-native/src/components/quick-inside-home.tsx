@@ -1,5 +1,5 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { ChatAttachmentView } from '@/components/chat-attachment';
@@ -81,13 +81,6 @@ export function QuickInsideHome({ team }: Props) {
       }
     }
   });
-
-  useFocusEffect(
-    useCallback(() => {
-      summary.reload();
-      thread.reload();
-    }, [summary, thread]),
-  );
 
   const quickChips = useMemo(() => {
     const chips: QuickChip[] = [];

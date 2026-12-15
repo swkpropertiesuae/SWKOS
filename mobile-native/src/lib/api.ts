@@ -78,6 +78,19 @@ export async function setPreferredServerUrl(rawUrl: string): Promise<string> {
   return clean;
 }
 
+function makeAbortError(): Error {
+  const err = new Error('Request aborted');
+  err.name = 'AbortError';
+  return err;
+}
+
+export function isAbortError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  if ((err as { name?: unknown }).name === 'AbortError') return true;
+  const msg = String((err as { message?: unknown }).message ?? '');
+  return /\b(abort(?:ed)?|request has been cancel(?:l)?ed)\b/i.test(msg);
+}
+
 const REQUEST_TIMEOUT_MS = 14_000;
 
 async function fetchWithTimeout(
@@ -86,12 +99,20 @@ async function fetchWithTimeout(
   parentSignal?: AbortSignal,
   timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<Response> {
+  if (parentSignal?.aborted) throw makeAbortError();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
   const onParentAbort = () => controller.abort();
   parentSignal?.addEventListener('abort', onParentAbort);
   try {
     return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (parentSignal?.aborted || timedOut) throw makeAbortError();
+    throw err;
   } finally {
     clearTimeout(timer);
     parentSignal?.removeEventListener('abort', onParentAbort);
@@ -119,7 +140,7 @@ export async function pingServerUrl(rawUrl?: string): Promise<{ ok: boolean; url
     return { ok: false, url: target, latencyMs, detail: `Server returned HTTP ${res.status}` };
   } catch (err) {
     const latencyMs = Date.now() - started;
-    const isTimeout = (err as Error)?.name === 'AbortError';
+    const isTimeout = isAbortError(err);
     return {
       ok: false,
       url: target,
@@ -186,8 +207,8 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       }
       break;
     } catch (err) {
-      if (init.signal?.aborted) throw err;
-      if ((err as Error)?.name === 'AbortError') sawTimeout = true;
+      if (init.signal?.aborted) throw makeAbortError();
+      if (isAbortError(err)) sawTimeout = true;
       // Try next failover origin
     }
   }
