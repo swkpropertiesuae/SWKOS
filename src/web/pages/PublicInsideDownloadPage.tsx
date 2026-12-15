@@ -34,6 +34,8 @@ type InsideReleasePayload = {
   pwaAvailable?: boolean
   launchPath?: string
   title?: string
+  version?: string | null
+  buildNumber?: number | null
   build?: string
   published_at?: string
   assets?: {
@@ -247,6 +249,11 @@ export default function PublicInsideDownloadPage() {
           <Animated3dAppIcon src={BRAND.insideIcon} size={84} loading={isLoading} priority alt="SWK Inside app icon" />
           <div className="text-center">
             <h1 className="swk-getapp-title">SWK Inside</h1>
+            {(release?.version || release?.buildNumber != null) && (
+              <div className="mt-1 inline-flex items-center rounded-full bg-[var(--soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--primary)]">
+                {[release?.version ? `v${release.version}` : '', release?.buildNumber != null ? `Build ${release.buildNumber}` : ''].filter(Boolean).join(' · ')}
+              </div>
+            )}
             <p className="swk-getapp-status" role="status" aria-live="polite">{statusLine}</p>
           </div>
 

@@ -18,6 +18,8 @@ type AssetInfo = {
 type ReleasePayload = {
   available: boolean
   title?: string
+  version?: string | null
+  buildNumber?: number | null
   build?: string
   published_at?: string
   assets?: {
@@ -190,6 +192,11 @@ export default function PublicAppDownloadPage() {
           <Animated3dAppIcon size={84} loading={isLoading} priority alt="SWK OS app icon" />
           <div className="text-center">
             <h1 className="swk-getapp-title">SWK OS</h1>
+            {(release?.version || release?.buildNumber != null) && (
+              <div className="mt-1 inline-flex items-center rounded-full bg-[var(--soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--primary)]">
+                {[release?.version ? `v${release.version}` : '', release?.buildNumber != null ? `Build ${release.buildNumber}` : ''].filter(Boolean).join(' · ')}
+              </div>
+            )}
             <p className="swk-getapp-status" role="status" aria-live="polite">{statusLine}</p>
           </div>
 

@@ -5,7 +5,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { config } from '../config'
 import { HttpError } from '../util'
-import { buildFromReleaseTitle } from '../../shared/app-builds'
+import { buildFromReleaseTitle, latestReleaseTimestamp, shaFromRelease, versionFromRelease } from '../../shared/app-builds'
 
 /**
  * Android app downloads served directly by SWK OS.
@@ -16,7 +16,7 @@ import { buildFromReleaseTitle } from '../../shared/app-builds'
 const REPO = process.env.SWK_APP_REPO || 'swkpropertiesuae/SWKOS'
 const PRIMARY_TAG = 'mobile-latest'
 const FALLBACK_TAG = 'android-latest'
-const META_TTL_MS = 10 * 60_000
+const META_TTL_MS = 2 * 60_000
 
 function githubHeaders(): Record<string, string> {
   const h: Record<string, string> = {
@@ -32,6 +32,8 @@ type AssetMeta = { assetId: number; name: string; url: string; size: number; upd
 type ReleaseMeta = {
   tag: string
   title: string
+  version: string | null
+  buildNumber: number | null
   notes: string
   publishedAt: string
   releaseUrl: string
@@ -82,13 +84,17 @@ async function fetchReleaseTag(tag: string): Promise<ReleaseMeta | null> {
   const androidApk = pickAsset(assets, /\.apk$/i)
   const androidAab = pickAsset(assets, /\.aab$/i)
   if (!androidApk && !androidAab) return null
+  const title = String(rel.name || 'SWK Properties OS Mobile App')
+  const notes = String(rel.body || '')
   return {
     tag,
-    title: String(rel.name || 'SWK Properties OS Mobile App'),
-    notes: String(rel.body || ''),
-    publishedAt: String(rel.published_at || androidApk?.updatedAt || ''),
+    title,
+    version: versionFromRelease(title, androidApk?.name || androidAab?.name),
+    buildNumber: buildFromReleaseTitle(title),
+    notes,
+    publishedAt: latestReleaseTimestamp(rel.published_at, androidApk?.updatedAt, androidAab?.updatedAt),
     releaseUrl: String(rel.html_url || `https://github.com/${REPO}/releases/tag/${tag}`),
-    sha: String(rel.target_commitish || '').slice(0, 7),
+    sha: shaFromRelease(title, notes, rel.target_commitish),
     androidApk,
     androidAab,
   }
@@ -219,7 +225,8 @@ export async function publishedAndroidBuild(kind: 'os' | 'inside'): Promise<numb
 }
 
 export default async function appDownloadRoutes(app: FastifyInstance) {
-  app.get('/api/public/app/mobile-release.json', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async () => {
+  app.get('/api/public/app/mobile-release.json', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (_req, reply) => {
+    reply.header('cache-control', 'no-store')
     const rel = await latestRelease()
     const iphone = { ...IPHONE_INSTALL, launchPath: '/home' }
     if (!rel) return { available: false, iphone }
@@ -228,6 +235,8 @@ export default async function appDownloadRoutes(app: FastifyInstance) {
       iphone,
       tag: rel.tag,
       title: rel.title,
+      version: rel.version,
+      buildNumber: rel.buildNumber,
       published_at: rel.publishedAt,
       build: rel.sha,
       assets: {
@@ -237,7 +246,8 @@ export default async function appDownloadRoutes(app: FastifyInstance) {
     }
   })
 
-  app.get('/api/public/app/inside-release.json', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async () => {
+  app.get('/api/public/app/inside-release.json', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (_req, reply) => {
+    reply.header('cache-control', 'no-store')
     const rel = await latestInsideRelease()
     if (!rel) {
       return {
@@ -256,6 +266,8 @@ export default async function appDownloadRoutes(app: FastifyInstance) {
       iphone: { ...IPHONE_INSTALL, launchPath: '/inside' },
       tag: rel.tag,
       title: rel.title || 'SWK Inside Standalone App',
+      version: rel.version,
+      buildNumber: rel.buildNumber,
       published_at: rel.publishedAt,
       build: rel.sha,
       assets: {
@@ -292,10 +304,21 @@ export default async function appDownloadRoutes(app: FastifyInstance) {
   })
 
 
-  app.get('/api/public/app/android.json', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async () => {
+  app.get('/api/public/app/android.json', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (_req, reply) => {
+    reply.header('cache-control', 'no-store')
     const rel = await latestRelease()
     const apk = rel?.androidApk
-    return apk ? { available: true, size: apk.size, updated_at: apk.updatedAt, build: rel?.sha || '', tag: rel?.tag || PRIMARY_TAG } : { available: false }
+    return apk
+      ? {
+          available: true,
+          size: apk.size,
+          updated_at: apk.updatedAt,
+          version: rel?.version ?? null,
+          buildNumber: rel?.buildNumber ?? null,
+          build: rel?.sha || '',
+          tag: rel?.tag || PRIMARY_TAG,
+        }
+      : { available: false }
   })
 
   app.get('/api/public/app/android.apk', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (_req, reply) => {

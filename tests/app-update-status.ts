@@ -10,7 +10,7 @@ process.env.DATABASE_URL = ''
 process.env.REQUIRE_DATABASE_URL = 'false'
 process.env.DEMO_ENABLED = 'false'
 
-const { SWK_OS_ANDROID_BUILD, SWK_INSIDE_ANDROID_BUILD, buildFromReleaseTitle } = await import('../src/shared/app-builds')
+const { SWK_OS_ANDROID_BUILD, SWK_INSIDE_ANDROID_BUILD, buildFromReleaseTitle, versionFromRelease, shaFromRelease, latestReleaseTimestamp } = await import('../src/shared/app-builds')
 const { syncSchema } = await import('../src/server/schema')
 const { seedReference } = await import('../src/server/seed')
 const { buildApp } = await import('../src/server/app')
@@ -33,6 +33,11 @@ assert.match(read('../.github/workflows/inside-native-build.yml'), /--title "[^"
 assert.equal(buildFromReleaseTitle('SWK Properties OS app v4.1.0 build 49 (Android APK/AAB · abc1234)'), 49)
 assert.equal(buildFromReleaseTitle('SWK Inside v1.2.0 build 3 (native app, latest main build)'), 3)
 assert.equal(buildFromReleaseTitle('SWK Inside (native app, latest main build)'), null)
+assert.equal(versionFromRelease('SWK Properties OS app v4.1.1 build 50 (Android APK/AAB · 105f32e)'), '4.1.1')
+assert.equal(versionFromRelease('SWK Inside', 'SWK-Inside-Android-v1.2.2.apk'), '1.2.2')
+assert.equal(shaFromRelease('SWK Properties OS app v4.1.1 build 50 (Android APK/AAB · 105f32e)', '', 'cb4324e4c728e6a'), '105f32e')
+assert.equal(shaFromRelease('SWK Inside v1.2.2 build 5', 'Native SWK Inside for Android from d32f5a7a834d.', 'old0000'), 'd32f5a7')
+assert.equal(latestReleaseTimestamp('2026-12-07T06:34:39Z', '2026-12-15T18:27:17Z', '2026-12-15T18:27:14Z'), '2026-12-15T18:27:17Z')
 
 const sent: { token: string; title: string; tag: string }[] = []
 let app: any

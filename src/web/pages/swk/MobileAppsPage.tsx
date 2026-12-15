@@ -31,20 +31,47 @@ type MobileReleaseInfo = {
   available: boolean
   tag?: string
   title?: string
+  version?: string | null
+  buildNumber?: number | null
   build?: string
   published_at?: string
   assets?: {
-    androidApk?: { name: string; size: number; downloadPath: string } | null
-    androidAab?: { name: string; size: number; downloadPath: string } | null
+    androidApk?: { name: string; size: number; updatedAt?: string; downloadPath: string } | null
+    androidAab?: { name: string; size: number; updatedAt?: string; downloadPath: string } | null
   }
 }
 
 const fmtMb = (bytes?: number) => (bytes ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : '')
 
+const fmtVersionBadge = (rel: MobileReleaseInfo | null, includeSha = false) => {
+  if (!rel?.available) return 'Latest Build'
+  const parts: string[] = []
+  if (rel.version) parts.push(`v${rel.version}`)
+  if (rel.buildNumber != null) parts.push(`Build ${rel.buildNumber}`)
+  if (includeSha && rel.build) parts.push(rel.build)
+  return parts.length ? parts.join(' · ') : 'Latest Build'
+}
+
+const fmtUpdatedDate = (rel: MobileReleaseInfo | null) => {
+  const iso = rel?.assets?.androidApk?.updatedAt || rel?.published_at || ''
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Dubai',
+  }).format(d)
+}
+
 export default function MobileAppsPage() {
   const toast = useToast()
   const [copied, setCopied] = useState(false)
   const [release, setRelease] = useState<MobileReleaseInfo | null>(null)
+  const [insideRelease, setInsideRelease] = useState<MobileReleaseInfo | null>(null)
   const [appQr, setAppQr] = useState('')
   const [insideQr, setInsideQr] = useState('')
   const copyTimerRef = useRef<number | null>(null)
@@ -62,9 +89,13 @@ export default function MobileAppsPage() {
 
   useEffect(() => {
     let alive = true
-    fetch(resolveApiUrl('/api/public/app/mobile-release.json'))
+    fetch(resolveApiUrl('/api/public/app/mobile-release.json'), { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : null))
       .then(d => { if (alive && d) setRelease(d) })
+      .catch(() => {})
+    fetch(resolveApiUrl('/api/public/app/inside-release.json'), { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (alive && d) setInsideRelease(d) })
       .catch(() => {})
     void QRCode.toDataURL(getAppUrl, {
       width: 320,
@@ -96,17 +127,20 @@ export default function MobileAppsPage() {
     }
   }
 
+  const osUpdated = fmtUpdatedDate(release)
+  const insideUpdated = fmtUpdatedDate(insideRelease)
+
   return (
     <div className="mx-auto max-w-[1340px] space-y-6 pb-12">
       <SwissHeroHeader
         eyebrow="Android app · iPhone Home Screen app"
         badge={
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#061428] border border-[#5e9ed2]/55 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#b8d8f4]">
-            <Smartphone size={12} /> Native v4.0.0 {release?.build ? `· ${release.build}` : ''}
+            <Smartphone size={12} /> {release ? `Native ${fmtVersionBadge(release, true)}` : 'Checking latest release…'}
           </span>
         }
         title="SWK OS Native Mobile Apps"
-        subtitle="Install SWK OS on staff phones. Android: download the app. iPhone: add it to the Home Screen from Safari. Both get check-in, tasks, deals, chat, calls and notifications."
+        subtitle="Install the latest verified SWK OS and SWK Inside builds on staff phones. Every download link below always serves the newest published release automatically."
         actions={
           <ShineButton variant="gold" size="sm" onClick={() => void copyLink()}>
             <Copy size={14} /> {copied ? 'Download Link Copied!' : 'Copy Direct App QR Link'}
@@ -119,16 +153,29 @@ export default function MobileAppsPage() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="flex items-start gap-4 min-w-0 flex-1">
             <Animated3dAppIcon src={BRAND.insideIcon} size={68} priority alt="SWK Inside Standalone App Icon" />
-            <div className="min-w-0">
-              <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#C8A870]">
-                Android app · iPhone Home Screen
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#C8A870]">
+                  Android app · iPhone Home Screen
+                </div>
+                {insideRelease?.available && (
+                  <span className="inline-flex items-center rounded-full bg-[#C8A870]/20 border border-[#C8A870]/50 px-2.5 py-0.5 text-[10.5px] font-bold text-[#f5dfb4]">
+                    {fmtVersionBadge(insideRelease, true)}
+                  </span>
+                )}
               </div>
               <h2 className="m-0 mt-0.5 font-display text-xl font-bold text-white">
                 SWK Inside · Internal Messenger, Leads Vault &amp; Cloud PBX
               </h2>
               <p className="m-0 mt-1 text-xs text-white/80 leading-relaxed max-w-2xl">
-                Dedicated standalone communication app with its own sculpted 3D icon — uniting internal team messenger, hardcoded-masked Leads Vault, SWK Cloud PBX extensions with WebRTC calling &amp; recordings, Business SMS, WhatsApp Business, and corporate email. Installs side-by-side with SWK OS.
+                Dedicated standalone communication app with its own sculpted 3D icon — uniting internal team messenger with original media viewing, hardcoded-masked Leads Vault, SWK Cloud PBX extensions with WebRTC calling &amp; recordings, Business SMS, WhatsApp Business, and corporate email. Installs side-by-side with SWK OS.
               </p>
+              {(insideRelease?.assets?.androidApk || insideUpdated) && (
+                <div className="mt-1.5 text-[11px] text-[#f5dfb4]/80">
+                  Latest APK{insideRelease?.assets?.androidApk?.size ? ` · ${fmtMb(insideRelease.assets.androidApk.size)}` : ''}
+                  {insideUpdated ? ` · Published ${insideUpdated} (Dubai)` : ''}
+                </div>
+              )}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Link
                   to="/get-inside"
@@ -136,6 +183,15 @@ export default function MobileAppsPage() {
                 >
                   <Download size={14} /> Download / Install SWK Inside
                 </Link>
+                {insideRelease?.assets?.androidApk && (
+                  <a
+                    href={resolveApiUrl(insideRelease.assets.androidApk.downloadPath)}
+                    download="SWK-Inside-Android.apk"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#C8A870]/45 bg-[#C8A870]/15 px-3.5 text-xs font-bold text-[#f5dfb4] no-underline hover:bg-[#C8A870]/25"
+                  >
+                    <Download size={13} /> Direct APK ({fmtMb(insideRelease.assets.androidApk.size)})
+                  </a>
+                )}
                 <a
                   href="/inside?tab=chat"
                   target="_blank"
@@ -213,7 +269,7 @@ export default function MobileAppsPage() {
                 </div>
               </div>
               <span className="shrink-0 whitespace-nowrap rounded-full bg-[#144272] border border-[#5e9ed2]/45 px-3 py-1 text-[10.5px] font-bold text-white">
-                Native v4.0.0
+                {release ? fmtVersionBadge(release) : 'Latest Build'}
               </span>
             </div>
 
@@ -237,7 +293,13 @@ export default function MobileAppsPage() {
           </div>
 
           <div className="space-y-2.5 border-t border-white/12 pt-4">
-            <div className="text-[11px] font-semibold text-[#b8d8f4]">Direct Android Install &amp; Play Bundle:</div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#b8d8f4]">
+              <span>
+                Direct Android Install &amp; Play Bundle
+                {release?.assets?.androidApk?.size ? ` · APK ${fmtMb(release.assets.androidApk.size)}` : ''}
+              </span>
+              {osUpdated && <span className="text-white/65 font-normal">Published {osUpdated} (Dubai)</span>}
+            </div>
             <div className="flex flex-wrap gap-2">
               <AndroidDownloadButton />
               {release?.assets?.androidAab && (
