@@ -470,6 +470,21 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
     "name": "Rahaba Azeez",
     "title": "HR Executive",
     "bio": "Runs human resources for SWK Properties: employee records, onboarding, leave and attendance approvals, payroll preparation and HR documentation."
+  },
+  {
+    "photo": "",
+    "deals": "Active Advisory Desk",
+    "experience": "Dubai Residential & Off-Plan Desk",
+    "developers": [],
+    "projects": [],
+    "specialties": [],
+    "languages": [],
+    "onWebsite": false,
+    "slug": "asif-khan",
+    "email": "asif@swk.properties",
+    "name": "Asif Khan",
+    "title": "Sales Advisor",
+    "bio": "Sales Advisor at SWK Properties LLC, assisting buyers and investors with Dubai residential and off-plan real estate opportunities."
   }
 ]
 

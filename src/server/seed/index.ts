@@ -31,13 +31,14 @@ function generateInitialPassword(): string {
 }
 
 function resolveStaffAccountPassword(acc: SwkHardcodedStaffAccount): string {
-  // Production: NEVER use repo-disclosed pattern passwords (Firstname@swk2026).
-  // Leadership reads from env secrets (or random generated in config); Independent & non-leadership accounts receive a per-user random initial password and change it on first sign-in / invite reset.
+  // Production: NEVER use repo-disclosed pattern passwords (Firstname@swk2026) for leadership accounts.
+  // Leadership reads from env secrets (or random generated in config); non-leadership accounts use an explicit initialPassword when configured for onboarding (with must_change_password = 1) or a per-user random initial password.
   if (acc.roleName === 'Owner') return config.accounts.ownerPassword
   if (acc.roleName === 'Admin') return config.accounts.adminSwkPassword
   if (process.env.SWK_DEV_FIXTURE_PASSWORD && !config.isProd) return process.env.SWK_DEV_FIXTURE_PASSWORD
   // MANAGER_PASSWORD belongs exclusively to Mohammad Haseeb (the sole hardcoded Operations Manager).
   if (acc.email === 'haseeb@swk.properties') return config.accounts.managerPassword
+  if (acc.initialPassword) return acc.initialPassword
   if (config.isProd) return generateInitialPassword()
   return config.accounts.bdmPassword
 }
@@ -395,7 +396,7 @@ export function applyStaffDemoPasswordReset2026() {
     const roleName = String(row.role_name || '').trim()
     if (!cleanEmail || excludedEmails.has(cleanEmail)) continue
     if (roleName === 'Owner' || roleName === 'Admin') continue
-    const demoPw = swkPatternPassword(cleanEmail)
+    const demoPw = hardcodedAccountFor(cleanEmail)?.initialPassword || swkPatternPassword(cleanEmail)
     q.run(
       `UPDATE users
           SET password_hash = ?,
@@ -715,7 +716,7 @@ export function ensureHardcodedSwkStaffAccounts() {
             ? config.accounts.adminSwkPasswordGenerated
             : acc.roleName === 'Manager'
               ? config.accounts.managerPasswordGenerated
-              : config.isProd
+              : config.isProd && !acc.initialPassword
       if (wasGenerated && config.isProd) {
         console.warn(`[first start] ${acc.email} initialized with a random password (${envKey} not set in env). Use environment secrets or Admin invite reset to provision access.`)
       }

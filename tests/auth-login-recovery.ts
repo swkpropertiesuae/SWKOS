@@ -63,6 +63,7 @@ async function run() {
     ['umar@swk.rent', 'Umar@swk2026'],
     ['sanketh@swk.rent', 'Sanketh@swk2026'],
     ['rex@swk.properties', 'Rex@swk2026'],
+    ['asif@swk.properties', 'Asifkhan@swk2026'],
   ]
   for (const [email, demoPw] of expectedDemoStaff) {
     check(`Staff demo reset applies ${demoPw} for ${email}`, canLogin(email, demoPw))

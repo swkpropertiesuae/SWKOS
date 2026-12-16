@@ -69,7 +69,7 @@ try {
 
   // ---------------------------------------------------------------- access rules
   check('Restricted staff may open /sales-desk and /academy', isAllowedPathForRestrictedStaff('/sales-desk') && isAllowedPathForRestrictedStaff('/academy/compliance'))
-  for (const e of ['fareed@swk.rent', 'shahid@swk.rent', 'talha@swk.properties', 'saifullah@swk.properties', 'sanketh@swk.rent', 'sanketh@swk.properties']) {
+  for (const e of ['fareed@swk.rent', 'shahid@swk.rent', 'talha@swk.properties', 'saifullah@swk.properties', 'sanketh@swk.rent', 'sanketh@swk.properties', 'asif@swk.properties']) {
     check(`${e} is a Sales Desk agent`, isSalesDeskAgent({ email: e }))
   }
   check('Umar is not on the Sales Desk', !isSalesDeskAgent({ email: 'umar@swk.rent' }))

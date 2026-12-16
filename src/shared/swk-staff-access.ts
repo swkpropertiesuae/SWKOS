@@ -37,6 +37,8 @@ export interface SwkHardcodedStaffAccount {
   phone: string
   fullAccess: boolean
   controlledBy?: string
+  /** Optional one-time initial password used ONLY when first creating a newly onboarded non-leadership staff account. */
+  initialPassword?: string
 }
 
 export const SWK_OWNER_ACCOUNT: SwkHardcodedStaffAccount = {
@@ -188,6 +190,20 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     phone: '+971 50 100 0011',
     fullAccess: false,
     controlledBy: 'haseeb@swk.properties',
+  },
+  {
+    email: 'asif@swk.properties',
+    displayEmail: 'asif@swk.properties',
+    aliases: ['asif@swk.property', 'asif@swkpropertiesuae.com', 'asif@swk.rent'],
+    name: 'Asif Khan',
+    empNo: 'EMP-ASIF',
+    roleName: 'Staff (Attendance & General)',
+    departmentCode: 'SAL',
+    designation: 'Sales Advisor',
+    phone: '+971 50 100 0012',
+    fullAccess: false,
+    controlledBy: 'haseeb@swk.properties',
+    initialPassword: 'Asifkhan@swk2026',
   },
 ] as const
 
@@ -383,6 +399,10 @@ const RESTRICTED_STAFF_EMAILS = new Set<string>([
   'sanketh@swk.properties',
   'sanketh@swkpropertiesuae.com',
   'sanketh@swk.rent',
+  'asif@swk.properties',
+  'asif@swk.property',
+  'asif@swkpropertiesuae.com',
+  'asif@swk.rent',
 ])
 
 export const RESTRICTED_STAFF_PERMISSIONS: Record<string, string[]> = {
@@ -546,11 +566,12 @@ export const SALES_DESK_AGENT_EMAILS: ReadonlySet<string> = new Set([
   'talha@swk.properties',
   'saifullah@swk.properties',
   'sanketh@swk.rent',
+  'asif@swk.properties',
 ])
 
 type AccessUser = { email?: string | null; role?: string | null; role_name?: string | null; name?: string | null; party_id?: number | null } | null | undefined
 
-/** True for the five named sales agents (by primary email or any alias). */
+/** True for the named sales agents (by primary email or any alias). */
 export function isSalesDeskAgent(user: AccessUser): boolean {
   if (!user || user.party_id) return false
   const fixed = hardcodedAccountFor(user.email)
