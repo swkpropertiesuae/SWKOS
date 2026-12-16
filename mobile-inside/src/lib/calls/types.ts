@@ -48,6 +48,10 @@ export interface CallMediaHandlers {
   onState: (s: MediaState) => void;
   onLocalStream: (streamUrl: string | null) => void;
   onPeers: (peers: CallPeer[]) => void;
+  /** Fired right after Android runtime mic/camera permissions are granted, before publishing media. */
+  onPermissionsGranted?: () => void;
+  /** Returns whether the call has been accepted on the server (avoids stale initial call.status closure). */
+  isAccepted?: () => boolean;
 }
 
 export interface CallMedia {

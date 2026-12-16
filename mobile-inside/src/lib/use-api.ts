@@ -5,6 +5,7 @@ import { api, errorText, isAbortError } from './api';
 const cache = new Map<string, unknown>();
 
 export const clearApiCache = () => cache.clear();
+export const primeApiCache = (path: string, value: unknown) => cache.set(path, value);
 
 /**
  * Loads `path` and keeps the last good answer in memory so screens open instantly and refresh in place.

@@ -309,8 +309,24 @@ export function LiveKitCallOverlay() {
       setMedia('connecting')
       setMediaError(null)
       try {
-        const { ConnectionState, Room, RoomEvent, Track } = await import('livekit-client')
-        const room = new Room({ adaptiveStream: true, dynacast: true })
+        const { AudioPresets, ConnectionState, Room, RoomEvent, Track, VideoPresets } = await import('livekit-client')
+        const room = new Room({
+          adaptiveStream: true,
+          dynacast: true,
+          audioCaptureDefaults: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            channelCount: 1,
+          },
+          publishDefaults: {
+            audioPreset: AudioPresets.speech,
+            red: true,
+            dtx: true,
+            videoCodec: 'vp8',
+            videoEncoding: VideoPresets.h540.encoding,
+          },
+        })
         roomRef.current = room
 
         const syncParticipants = () => {
@@ -387,7 +403,16 @@ export function LiveKitCallOverlay() {
             }
           })
 
-        await room.connect(lk.url, lk.token)
+        const connectOpts = { autoSubscribe: true, maxRetries: 3, peerConnectionTimeout: 18_000 }
+        try {
+          await room.connect(lk.url, lk.token, connectOpts)
+        } catch {
+          await room.disconnect(true).catch(() => {})
+          await room.connect(lk.url, lk.token, {
+            ...connectOpts,
+            rtcConfig: { iceTransportPolicy: 'relay' },
+          })
+        }
         // Attach any audio tracks already subscribed upon join
         for (const rp of room.remoteParticipants.values()) {
           for (const pub of rp.audioTrackPublications.values()) {
@@ -397,7 +422,12 @@ export function LiveKitCallOverlay() {
         setNeedsAudioUnlock(!room.canPlaybackAudio)
 
         try {
-          await room.localParticipant.setMicrophoneEnabled(true)
+          await room.localParticipant.setMicrophoneEnabled(true, {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            channelCount: 1,
+          })
           setMuted(false)
         } catch (micErr: any) {
           setMuted(true)

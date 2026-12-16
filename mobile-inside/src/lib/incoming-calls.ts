@@ -8,6 +8,11 @@ import { useLive, useLiveConnected } from './live';
 
 const shown = new Set<string>();
 
+/** Allows the call screen to be opened again (e.g. re-joining an active group call). */
+export function clearShownCall(callId: string) {
+  shown.delete(callId);
+}
+
 /** Opens the full-screen ringing view once per call (Answer from a notification opens it with `answer`). */
 export function openIncomingCall(callId: string, answer = false) {
   if (shown.has(callId) && !answer) return;

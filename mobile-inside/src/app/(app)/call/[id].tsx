@@ -14,6 +14,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { callsSupported, createCallMedia } from '@/lib/calls/media';
 import { isTerminalCall, type CallMedia, type CallPeer, type CallRecord, type LiveKitJoin, type MediaState } from '@/lib/calls/types';
+import { clearShownCall } from '@/lib/incoming-calls';
 import { useLive } from '@/lib/live';
 import { useTheme } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
@@ -22,14 +23,19 @@ const RING_MS = 45_000;
 const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 const ENDED_LABEL: Record<string, string> = { declined: 'Declined', missed: 'No answer', cancelled: 'Call cancelled', ended: 'Call ended' };
 // Ringing while the app is open: the phone's ringtone plus vibration, until answered, declined or over.
+let ringtonePlaying = false;
 const ringtone = {
   start: () => {
+    ringtonePlaying = true;
     SwkLive.startRingtone();
     Vibration.vibrate([0, 800, 600], true);
   },
-  stop: () => {
+  stop: (): boolean => {
+    const wasPlaying = ringtonePlaying;
+    ringtonePlaying = false;
     SwkLive.stopRingtone();
     Vibration.cancel();
+    return wasPlaying;
   },
 };
 
@@ -41,7 +47,7 @@ export default function CallScreen() {
   const { id, answer } = useLocalSearchParams<{ id: string; answer?: string }>();
   const { boot } = useAuth();
   const meId = boot ? String(boot.user.id) : '';
-  const { data, error, reload } = useApi<{ call: CallRecord | null; livekit: LiveKitJoin | null }>(`/api/v1/calls?id=${encodeURIComponent(id)}`, { pollMs: 2_500 });
+  const { data, error, reload, setData } = useApi<{ call: CallRecord | null; livekit: LiveKitJoin | null }>(`/api/v1/calls?id=${encodeURIComponent(id)}`, { pollMs: 2_500 });
   const call = data?.call ?? null;
   const livekit = data?.livekit;
   const [media, setMedia] = useState<MediaState>('idle');
@@ -52,10 +58,22 @@ export default function CallScreen() {
   const [speakerOverride, setSpeaker] = useState<boolean | null>(null);
   const speaker = speakerOverride ?? !!call?.video; // video calls start on the loudspeaker
   const [now, setNow] = useState(() => Date.now());
+  const [reconnecting, setReconnecting] = useState(false);
   const engine = useRef<CallMedia | null>(null);
+  const startingMedia = useRef(false);
   const closing = useRef(false);
   const backTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rang = useRef(false); // status polls re-run effects; ring and auto-answer only once
+  const livekitRef = useRef<LiveKitJoin | null | undefined>(livekit);
+  const callAcceptedRef = useRef(false);
+
+  useEffect(() => {
+    if (livekit !== undefined) livekitRef.current = livekit;
+  }, [livekit]);
+
+  useEffect(() => {
+    callAcceptedRef.current = call?.status === 'accepted';
+  }, [call?.status]);
 
   const isCaller = !!call && call.callerId === meId;
   const group = call?.group;
@@ -73,16 +91,23 @@ export default function CallScreen() {
     async (action: 'accept' | 'decline' | 'end' | 'timeout') => {
       ringtone.stop();
       SwkLive.cancelCallAlert(id);
-      await api('/api/v1/calls', { body: { action, callId: id } }).catch(() => {});
+      const res = await api<{ call?: CallRecord | null; livekit?: LiveKitJoin | null }>('/api/v1/calls', { body: { action, callId: id } }).catch(() => null);
       // Declining a group call only takes you out; the call goes on for the others.
       if (action === 'decline' && group) {
         closing.current = true;
         leave();
         return;
       }
+      // Apply the updated call + fresh LiveKit token immediately (no extra GET round-trip delay on Answer).
+      if (res?.call) {
+        const nextLk = res.livekit !== undefined ? res.livekit : (livekitRef.current ?? null);
+        livekitRef.current = nextLk;
+        setData({ call: res.call, livekit: nextLk });
+        return;
+      }
       void reload();
     },
-    [id, reload, group, leave],
+    [id, reload, group, leave, setData],
   );
 
   useEffect(() => {
@@ -108,9 +133,17 @@ export default function CallScreen() {
   }, [data, leave]);
 
   const startMedia = useCallback(
-    async (c: CallRecord) => {
-      if (engine.current || !meId || livekit === undefined) return;
-      if (!livekit) {
+    async (c: CallRecord, forceRestart = false) => {
+      const lk = livekitRef.current;
+      if (!meId || lk === undefined) return;
+      if (startingMedia.current) return;
+      if (engine.current) {
+        if (!forceRestart) return;
+        const prev = engine.current;
+        engine.current = null;
+        await prev.stop().catch(() => {});
+      }
+      if (!lk) {
         if (closing.current) return;
         closing.current = true;
         Alert.alert('Calling is not set up yet', 'Ask an Owner, Manager or Office Admin to connect LiveKit in SWK OS → Integrations → LiveKit.');
@@ -118,32 +151,70 @@ export default function CallScreen() {
         leave();
         return;
       }
-      const m = createCallMedia(c, livekit, meId, {
+      startingMedia.current = true;
+      // Ensure ringtone has released audio focus cleanly before Android switches to MODE_IN_COMMUNICATION.
+      const hadRingtone = ringtone.stop();
+      SwkLive.cancelCallAlert(c.id);
+      if (hadRingtone) {
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      if (closing.current) {
+        startingMedia.current = false;
+        return;
+      }
+      const ongoingTitle = c.group ? c.group.title : c.callerId === meId ? c.calleeName : c.callerName;
+      const m = createCallMedia(c, lk, meId, {
         onState: setMedia,
         onLocalStream: setLocalUrl,
         onPeers: setPeers,
+        isAccepted: () => callAcceptedRef.current,
+        // Start Android foreground microphone service AFTER runtime RECORD_AUDIO permission is granted.
+        onPermissionsGranted: () => SwkLive.setOngoingCall(c.id, ongoingTitle, c.video),
       });
       engine.current = m;
-      // Keeps the microphone working when you switch apps, with a "Return to call / Hang up" notification.
-      SwkLive.setOngoingCall(c.id, c.group ? c.group.title : c.callerId === meId ? c.calleeName : c.callerName, c.video);
       try {
         await m.start();
       } catch (err) {
-        engine.current = null;
+        if (engine.current === m) engine.current = null;
         SwkLive.setOngoingCall(null);
         void m.stop().catch(() => {});
         const code = (err as { code?: string } | null)?.code;
         const msg = err instanceof Error && err.message ? err.message : String(err ?? '');
         const isPerm = code === 'PERMISSION_DENIED' || /permission|denied|notallowed|notfound|microphone|camera|device/i.test(msg);
-        if (isPerm) Alert.alert(c.video ? 'Camera or microphone needed' : 'Microphone needed', msg || 'Allow access in Settings to make calls.');
-        else Alert.alert('Could not connect the call', msg || 'Check your internet connection and try again.');
-        void act('end');
+        if (isPerm) {
+          Alert.alert(c.video ? 'Camera or microphone needed' : 'Microphone needed', msg || 'Allow access in Settings to make calls.');
+          void act('end');
+        } else {
+          setMedia('failed');
+          Alert.alert('Could not connect the call', msg || 'Check your internet connection and tap Reconnect.');
+        }
+      } finally {
+        startingMedia.current = false;
       }
     },
-    [livekit, meId, act, leave],
+    [meId, act, leave],
   );
 
+  const reconnect = useCallback(async () => {
+    if (!call || isTerminalCall(call.status) || reconnecting) return;
+    setReconnecting(true);
+    setMedia('reconnecting');
+    try {
+      const fresh = await api<{ call: CallRecord | null; livekit: LiveKitJoin | null }>(`/api/v1/calls?id=${encodeURIComponent(id)}`).catch(() => null);
+      if (fresh?.livekit) livekitRef.current = fresh.livekit;
+      if (fresh?.call && !isTerminalCall(fresh.call.status)) {
+        setData(fresh);
+        await startMedia(fresh.call, true);
+      } else if (!fresh?.call) {
+        await startMedia(call, true);
+      }
+    } finally {
+      setReconnecting(false);
+    }
+  }, [call, id, reconnecting, setData, startMedia]);
+
   // React to the call's lifecycle.
+  const hasLiveKit = livekit !== undefined;
   useEffect(() => {
     if (!call || !meId) return;
     if (isTerminalCall(call.status)) {
@@ -164,8 +235,8 @@ export default function CallScreen() {
     }
     if (!incoming) ringtone.stop();
     // The caller connects right away so audio starts the moment the other side answers.
-    if (inCall) void startMedia(call);
-  }, [call, meId, incoming, inCall, answer, act, startMedia, group, leave]);
+    if (inCall && hasLiveKit) void Promise.resolve().then(() => startMedia(call));
+  }, [call, meId, incoming, inCall, hasLiveKit, answer, act, startMedia, group, leave]);
 
   // Caller gives up after the ring window.
   const ringingFor = call ? now - Date.parse(call.createdAt) : 0;
@@ -177,6 +248,7 @@ export default function CallScreen() {
   useEffect(
     () => () => {
       if (backTimer.current) clearTimeout(backTimer.current);
+      clearShownCall(id);
       ringtone.stop();
       SwkLive.setOngoingCall(null);
       if (engine.current) {
@@ -213,7 +285,7 @@ export default function CallScreen() {
     if (call.status === 'ringing') return 'Ringing…';
     if (media === 'connected' && call.answeredAt) return fmt((now - Date.parse(call.answeredAt)) / 1000);
     if (media === 'reconnecting') return 'Reconnecting…';
-    if (media === 'failed') return 'Could not connect';
+    if (media === 'failed') return 'Connection lost — tap Reconnect';
     return 'Connecting…';
   })();
 
@@ -259,6 +331,27 @@ export default function CallScreen() {
           {peerName}
         </Txt>
         <Txt style={[styles.status, { color: fgMuted }]}>{status}</Txt>
+        {media === 'failed' && inCall && call && !isTerminalCall(call.status) ? (
+          <Pressable
+            onPress={() => {
+              tap();
+              void reconnect();
+            }}
+            disabled={reconnecting}
+            style={({ pressed }) => ({
+              marginTop: 8,
+              paddingHorizontal: 18,
+              paddingVertical: 10,
+              borderRadius: 999,
+              backgroundColor: t.brand,
+              opacity: pressed || reconnecting ? 0.75 : 1,
+            })}
+          >
+            <Txt style={{ color: t.onBrand, fontWeight: '700', fontSize: 14 }}>
+              {reconnecting ? 'Reconnecting…' : 'Reconnect call'}
+            </Txt>
+          </Pressable>
+        ) : null}
         {group && inCall && !showVideo ? (
           <ScrollView style={styles.peopleScroll} contentContainerStyle={styles.people} showsVerticalScrollIndicator={false}>
             {peers.map((p) => (
