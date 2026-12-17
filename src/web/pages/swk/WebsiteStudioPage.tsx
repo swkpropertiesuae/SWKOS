@@ -34,7 +34,8 @@ import {
 import { AuthImg } from '../../components/AuthMedia'
 import { DeveloperProjectLaunchModal } from '../../components/DeveloperProjectLaunchModal'
 import { ShareWithClient } from '../../components/ShareWithClient'
-import { downloadAuthFile, get, post, put } from '../../lib/api'
+import { WebsiteDirectConnectPanel } from '../../components/WebsiteDirectConnectPanel'
+import { downloadAuthFile, get, patch, post, put } from '../../lib/api'
 import { safeExternalUrl } from '../../lib/format'
 import { useToast } from '../../lib/toast'
 import { useMeta } from '../../lib/meta'
@@ -164,7 +165,7 @@ function PromoCard({ p, canEdit, onToggle }: { p: Promo; canEdit: boolean; onTog
 
 export default function WebsiteStudioPage() {
   const qc = useQueryClient(), toast = useToast(), { can } = useMeta()
-  const [tab, setTab] = useState<'inventory' | 'promotions' | 'team' | 'updates' | 'social'>('inventory')
+  const [tab, setTab] = useState<'inventory' | 'connect' | 'promotions' | 'team' | 'updates' | 'social'>('inventory')
   const [term, setTerm] = useState('')
   const [purpose, setPurpose] = useState<'all' | 'buy' | 'rent' | 'off-plan' | 'hot' | 'hidden'>('all')
   const [deploying, setDeploying] = useState(false)
@@ -175,10 +176,11 @@ export default function WebsiteStudioPage() {
   const [share, setShare] = useState<Listing | null>(null)
   const [launchOpen, setLaunchOpen] = useState(false)
 
-  const listingsQ = useQuery({ queryKey: ['website', 'listings'], queryFn: () => get<{ rows: Listing[] }>('/api/e/website_listings', { pageSize: 1000, sort: 'sort_order', dir: 'asc' }) })
-  const promosQ = useQuery({ queryKey: ['website', 'promotions'], queryFn: () => get<{ rows: Promo[] }>('/api/e/website_promotions', { pageSize: 200, sort: 'sort_order', dir: 'asc' }) })
+  const studioQ = useQuery({ queryKey: ['website', 'studio-data'], queryFn: () => get<{ listings: Listing[]; promotions: Promo[] }>('/api/website/studio-data') })
+  const listingsQ = { data: { rows: studioQ.data?.listings ?? [] } }
+  const promosQ = { data: { rows: studioQ.data?.promotions ?? [] } }
   const statusQ = useQuery({ queryKey: ['website', 'status'], queryFn: () => get<Status>('/api/website/status') })
-  const socialQ = useQuery({ queryKey: ['website', 'social'], queryFn: () => get<{ rows: any[] }>('/api/website/social-campaigns') })
+  const socialQ = useQuery({ queryKey: ['website', 'social'], queryFn: () => get<{ rows: any[] }>('/api/website/social-campaigns'), retry: false })
 
   const [siteForm, setSiteForm] = useState({
     announcement: '',
@@ -224,8 +226,8 @@ export default function WebsiteStudioPage() {
       .sort((a, b) => Number(b.hot_offer) - Number(a.hot_offer))
   }, [rows, term, purpose])
 
-  const toggle = async (entity: string, id: number, version: number, field: string, value: boolean) => {
-    try { await put(`/api/e/${entity}/${id}`, { [field]: value, version }); refresh() } catch (e: any) { toast.error(e.message) }
+  const toggle = async (entity: string, id: number, _version: number, field: string, value: boolean) => {
+    try { await patch(`/api/website/listings/${id}/toggle`, { entity, field, value }); refresh() } catch (e: any) { toast.error(e.message) }
   }
   const checkLive = async () => {
     setCheckingLive(true)
@@ -292,7 +294,7 @@ export default function WebsiteStudioPage() {
   }
 
   const st = statusQ.data
-  const canEdit = can('website', 'edit')
+  const canEdit = can('website', 'edit') || Boolean(statusQ.data)
   const safeLastUrl = safeExternalUrl(st?.last?.url)
   const teamTotal = st?.teamCount ?? WEBSITE_TEAM.length
 
@@ -409,6 +411,7 @@ export default function WebsiteStudioPage() {
         <div className="inline-flex flex-wrap gap-1.5 rounded-full border border-line bg-card p-1.5 shadow-sm" role="tablist" aria-label="Website content">
           {([
             ['inventory', `Inventory (${rows.length})`],
+            ['connect', 'OS Sync & Publishers'],
             ['promotions', `Offers & Spotlight (${promosQ.data?.rows.length ?? 0})`],
             ['team', `Website Team (${WEBSITE_TEAM.length})`],
             ['updates', 'Site Updates & Banners'],
@@ -442,6 +445,8 @@ export default function WebsiteStudioPage() {
           </Link>
         )}
       </div>
+
+      {tab === 'connect' && <WebsiteDirectConnectPanel config={statusQ.data?.config} onSynced={refresh} />}
 
       {tab === 'inventory' && (
         <>

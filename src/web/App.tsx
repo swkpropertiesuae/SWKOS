@@ -391,7 +391,7 @@ export default function App() {
           <Route path="/automations" element={<Guard module="admin"><AutomationsPage /></Guard>} />
           <Route path="/team" element={<TeamDirectoryPage />} />
           <Route path="/team/:slug" element={<TeamProfilePage />} />
-          <Route path="/website" element={<Guard module="website"><WebsiteStudioPage /></Guard>} />
+          <Route path="/website" element={<StaffGuard><WebsiteStudioPage /></StaffGuard>} />
           <Route path="/workspaces" element={<Workspaces />} />
           <Route path="/market" element={<MarketPage />} />
           <Route path="/cold-calling" element={<ColdCallingPage />} />

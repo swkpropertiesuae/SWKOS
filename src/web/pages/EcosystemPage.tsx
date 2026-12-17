@@ -17,6 +17,7 @@ import { useToast } from '../lib/toast'
 import { Card, EmptyState, ModuleHeader, Pill } from '../swk/ui'
 import { CinemaTrailerStudio, type EcoAsset, type EcoScene, type EcoScript } from '../components/ecosystem/CinemaTrailerStudio'
 import { Model3DStudio } from '../components/ecosystem/Model3DStudio'
+import { WebsiteDirectPublishButton } from '../components/WebsiteDirectPublishButton'
 
 type Eco = {
   id: number; entity: string; record_id: number; title: string; kind: string; manager: boolean
@@ -265,6 +266,7 @@ export function EcosystemDetail() {
               {work === 'full_suite' ? <Loader2 size={14} className="animate-spin" /> : <Rocket size={14} />}
               Generate Full Ecosystem
             </Btn>
+            <WebsiteDirectPublishButton entity={eco.entity} recordId={eco.record_id} variant="dark" />
             {eco.manager && (
               <button onClick={() => setShowProviders(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/35 bg-white/5 px-3 py-1.5 text-sm text-amber-200 hover:bg-white/10">
                 <Settings2 size={14} /> AI Providers
