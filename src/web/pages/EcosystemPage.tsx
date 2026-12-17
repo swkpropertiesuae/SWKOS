@@ -904,7 +904,7 @@ function ProvidersModal({ providers, onClose, onSaved }: { providers: Eco['provi
         <div className="space-y-3 text-sm">
           <div>
             <label className="text-xs text-slate-300">Google Gemini API Key (Veo Video, Gemini TTS Narration, Storyboard & Renders)</label>
-            <input type="password" value={geminiKey} onChange={e => setGeminiKey(e.target.value)} placeholder="AIza…" className="mt-1 w-full rounded-lg border border-white/15 bg-black/40 p-2 text-white" />
+            <input type="password" value={geminiKey} onChange={e => setGeminiKey(e.target.value)} placeholder="AIza… or AQ.…" className="mt-1 w-full rounded-lg border border-white/15 bg-black/40 p-2 text-white" />
           </div>
           <div>
             <label className="text-xs text-slate-300">Veo Video Model</label>

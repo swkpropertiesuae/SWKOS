@@ -90,10 +90,9 @@ export const providerStatus = () => ({
     : '',
 })
 const G = 'https://generativelanguage.googleapis.com/v1beta'
+const G_VERTEX = 'https://aiplatform.googleapis.com/v1/publishers/google'
 
-async function gfetch(url: string, init: RequestInit = {}, ms = 120_000): Promise<any> {
-  const key = geminiKey()
-  if (!key) throw new Error('Gemini is not configured. Add your Gemini API key in AI Providers.')
+async function gfetchOnce(url: string, key: string, init: RequestInit, ms: number) {
   const ctl = new AbortController()
   const t = setTimeout(() => ctl.abort(), ms)
   try {
@@ -104,11 +103,26 @@ async function gfetch(url: string, init: RequestInit = {}, ms = 120_000): Promis
     })
     const text = await r.text()
     const j = safeJson(text, null) as any
-    if (!r.ok) throw new Error(String(j?.error?.message || text.slice(0, 300) || `Provider error ${r.status}`))
-    return j
+    return { ok: r.ok, status: r.status, j, text }
   } finally {
     clearTimeout(t)
   }
+}
+
+async function gfetch(url: string, init: RequestInit = {}, ms = 120_000): Promise<any> {
+  const key = geminiKey()
+  if (!key) throw new Error('Gemini is not configured. Add your Gemini API key in AI Providers.')
+  const res = await gfetchOnce(url, key, init, ms)
+  if (res.ok) return res.j
+  // AQ.-prefixed keys can be either Google AI Studio keys OR Vertex AI Express Mode keys.
+  // If Studio rejects an AQ. key with 400/401/403, automatically retry on Vertex AI Express Mode.
+  if (key.startsWith('AQ.') && url.startsWith(G) && [400, 401, 403].includes(res.status)) {
+    const altUrl = G_VERTEX + url.slice(G.length)
+    const alt = await gfetchOnce(altUrl, key, init, ms)
+    if (alt.ok) return alt.j
+    throw new Error(String(alt.j?.error?.message || alt.text.slice(0, 300) || `Provider error ${alt.status}`))
+  }
+  throw new Error(String(res.j?.error?.message || res.text.slice(0, 300) || `Provider error ${res.status}`))
 }
 
 export async function testGeminiProvider(): Promise<{ ok: boolean; model?: string; error?: string }> {
