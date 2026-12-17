@@ -17,6 +17,7 @@ import path from 'node:path'
 import { config } from './config'
 import { q, inDemo } from './db'
 import { createRecord, getDef, patchRecord, SYSTEM_CTX } from './engine'
+import { getSetting } from './settings'
 import { HttpError, fromCents, nowIso } from './util'
 import { assertSafeExternalUrl } from './lib/net-guard'
 import { WEBSITE_REPO_DEFAULT, WEBSITE_URL } from '../shared/entities/website'
@@ -270,14 +271,18 @@ export function buildWebsiteExport() {
   return { listings: exportListings, promotions: exportPromotions, siteUpdates, publicTeam, websiteTeam, problems }
 }
 
+const websiteToken = () => String(process.env.WEBSITE_GITHUB_TOKEN || getSetting('website_github_token') || '').trim()
+const websiteHookUrl = () => String(process.env.WEBSITE_DEPLOY_HOOK_URL || getSetting('website_deploy_hook_url') || '').trim()
+
 export function websiteDeployConfig() {
   return {
-    repo: process.env.WEBSITE_GITHUB_REPO?.trim() || WEBSITE_REPO_DEFAULT,
-    branch: process.env.WEBSITE_GITHUB_BRANCH?.trim() || 'main',
-    tokenSet: Boolean(process.env.WEBSITE_GITHUB_TOKEN?.trim()),
-    hookSet: Boolean(process.env.WEBSITE_DEPLOY_HOOK_URL?.trim()),
+    repo: String(process.env.WEBSITE_GITHUB_REPO || getSetting('website_github_repo') || WEBSITE_REPO_DEFAULT).trim(),
+    branch: String(process.env.WEBSITE_GITHUB_BRANCH || getSetting('website_github_branch') || 'main').trim(),
+    tokenSet: Boolean(websiteToken()),
+    hookSet: Boolean(websiteHookUrl()),
     siteUrl: WEBSITE_URL,
     cmsFeedPath: '/api/public/website/cms',
+    listingsFeedPath: '/api/public/website/listings',
   }
 }
 
@@ -292,7 +297,7 @@ export function lastWebsitePull(): Record<string, any> | null {
 }
 
 async function gh(apiPath: string, init: RequestInit = {}) {
-  const token = process.env.WEBSITE_GITHUB_TOKEN?.trim()
+  const token = websiteToken()
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
@@ -570,7 +575,7 @@ export async function deployWebsite(by: { name?: string | null; email?: string |
   await gh(`/repos/${cfg.repo}/git/refs/heads/${encodeURIComponent(cfg.branch)}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha, force: false }) })
   let hook: string | null = null
   if (cfg.hookSet) {
-    const hookUrl = process.env.WEBSITE_DEPLOY_HOOK_URL!.trim()
+    const hookUrl = websiteHookUrl()
     try {
       const { url } = await assertSafeExternalUrl(hookUrl, { label: 'Website deploy hook URL' })
       const r = await fetch(url.toString(), { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10_000) }).catch(() => null)

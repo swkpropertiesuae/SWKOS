@@ -8,6 +8,7 @@ import { Link,useNavigate,useParams,useSearchParams } from 'react-router-dom'
 import { useQuery,useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft,Pencil,Trash2,Printer,MoreHorizontal,Mail as MailIcon,Share2,MessageSquarePlus,CalendarClock,Paperclip,Clapperboard } from 'lucide-react'
 import { ShareWithClient,SHAREABLE_ENTITIES } from '../components/ShareWithClient'
+import { WebsiteDirectPublishButton } from '../components/WebsiteDirectPublishButton'
 import { DocumentCustomizePanel } from '../components/DocumentCustomizePanel'
 import { AttachmentChips } from '../components/FormAttachmentField'
 import { TaskFollowUpDrawer, followUpStageBadgeClass } from '../components/TaskFollowUpDrawer'
@@ -158,6 +159,7 @@ export function EntityRecordPage() {
           {PRINTABLE.has(entity) && can(def.module, 'edit') && entity !== 'payslips' && <button className="btn outline" onClick={() => setDialog({ name: 'emailPdf', props: {} })}><MailIcon /> E-mail</button>}
           {SHAREABLE_ENTITIES.has(entity) && <button className="btn outline" onClick={() => setSharing(true)}><Share2 /> Share with client</button>}
           {(entity === 'properties' || entity === 'units') && <Link className="btn outline" to={`/ecosystem/for/${entity}/${rid}`}><Clapperboard /> Ecosystem</Link>}
+          {(entity === 'properties' || entity === 'units') && <WebsiteDirectPublishButton entity={entity} recordId={rid} />}
           {canDelete && <button className="btn red" data-danger onClick={() => void del_()}><Trash2 /> Delete</button>}
           {canEdit && <button className="btn green" data-primary onClick={() => setEditing(true)}><Pencil /> Edit</button>}
           {more.length > 0 && <Dropdown className="btn outline" label={<MoreHorizontal size={16} />} items={more.map(a => ({ label: a.label, onClick: () => void a.run(helpers), danger: a.tone === 'red' }))} />}
