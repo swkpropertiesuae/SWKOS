@@ -1,0 +1,816 @@
+/**
+ * Project Ecosystem — one complete, no-limits studio hub per Off-Plan project, unit, or secondary listing.
+ *
+ * Auto-created when a project or unit is saved. Reads BOTH uploaded images AND PDF/DOCX brochures,
+ * then powers:
+ *   - Hollywood-grade storyboard & non-generic editorial typography direction (unlimited scenes)
+ *   - Veo photoreal live-action video clips (16:9 cinema, 9:16 reels, 1:1 square)
+ *   - Gemini TTS cinematic narration (selectable luxury voice actors)
+ *   - Unlimited photoreal renders & clean architectural floor plans (Gemini image)
+ *   - Interactive 3D models: instant procedural architectural PBR .glb + Meshy AI photoreal image-to-3D + custom .glb/.usdz upload
+ *   - Luxury multi-page editorial PDF brochure & investor pack with revocable client share link
+ *   - Vault for adding/editing anything (notes, links, brochures, soundtracks, videos, images, 3D files)
+ *
+ * Access: Owner (Shabib) and Admin always have full access and can assign any staff member to a specific ecosystem.
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import crypto from 'node:crypto'
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { q } from '../db'
+import { dirs } from '../config'
+import { SYSTEM_CTX, getDef, getRecord } from '../engine'
+import { getSetting, publicSettings } from '../settings'
+import { nowIso, safeJson } from '../util'
+import { persistUpload, openStored, removeStored } from '../integrations/storage'
+import { normalizeMediaList } from '../../shared/media'
+import { isAdminSwkUser, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { SWK_COMPANY_ADDRESS, SWK_COMPANY_EMAIL, SWK_COMPANY_PHONE, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
+import { extractText } from '../ocr'
+import { buildArchitecturalGlb } from './ecosystem-3d'
+
+export type EcoEntity = 'properties' | 'units'
+export const ECO_ENTITIES = new Set<string>(['properties', 'units'])
+export const ASSET_KINDS = ['trailer_clip', 'narration', 'soundtrack', 'render', 'floor_plan', 'model_3d', 'pdf_pack', 'note', 'upload'] as const
+
+/** Curated luxury display fonts bundled with the OS — never generic system sans-serif. */
+export const TRAILER_FONTS = [
+  'Cinzel',
+  'Bodoni Moda',
+  'Playfair Display',
+  'Italiana',
+  'Marcellus',
+  'Syncopate',
+  'Unbounded',
+  'Fraunces',
+  'Cormorant Garamond',
+  'Bebas Neue',
+] as const
+
+export const NARRATION_VOICES = [
+  { id: 'Charon', label: 'Charon — Deep Hollywood Baritone' },
+  { id: 'Fenrir', label: 'Fenrir — Commanding Cinema Trailer' },
+  { id: 'Orus', label: 'Orus — Architectural Documentary' },
+  { id: 'Kore', label: 'Kore — Luxury Editorial (Warm Female)' },
+  { id: 'Aoede', label: 'Aoede — Poetic Haute Living' },
+  { id: 'Zephyr', label: 'Zephyr — Modern Skyline Launch' },
+  { id: 'Puck', label: 'Puck — High-Energy Investor Reveal' },
+] as const
+
+export const TRAILER_STYLES = [
+  'Hollywood Blockbuster',
+  'Dubai Ultra-Luxury Noir',
+  'Architectural Documentary',
+  'Golden Hour Editorial',
+  'High-Energy Launch Reel',
+] as const
+
+type Row = Record<string, any>
+
+// ───────────────────────── access ─────────────────────────
+type U = { id?: number; email?: string | null; role?: string | null; role_name?: string | null; name?: string | null; party_id?: number | null } | null | undefined
+export const isEcoManager = (u: U) => !!u && !u.party_id && (isOwnerSwkUser(u) || isAdminSwkUser(u))
+export function canOpenEco(u: U, eco: Row): boolean {
+  if (!u || u.party_id) return false
+  if (isEcoManager(u)) return true
+  return (safeJson(eco.assignees_json, []) as number[]).map(Number).includes(Number(u.id))
+}
+
+// ───────────────────────── providers ─────────────────────────
+const geminiKey = () => String(process.env.GEMINI_API_KEY || getSetting('gemini_api_key') || '').trim()
+const meshyKey = () => String(process.env.MESHY_API_KEY || getSetting('meshy_api_key') || '').trim()
+const veoModel = () => String(process.env.VEO_MODEL || getSetting('veo_model') || 'veo-3.0-fast-generate-001').trim()
+export const providerStatus = () => ({
+  gemini: !!geminiKey(),
+  veo_model: veoModel(),
+  meshy: !!meshyKey(),
+  procedural_3d: true,
+  note: !geminiKey()
+    ? 'Connect your Gemini API Key (click AI Providers above, or set GEMINI_API_KEY) to unlock Veo cinema clips, Gemini TTS narration, AI storyboard & photoreal renders. Instant 3D massing, PDF packs, uploads & preview work right away.'
+    : '',
+})
+const G = 'https://generativelanguage.googleapis.com/v1beta'
+
+async function gfetch(url: string, init: RequestInit = {}, ms = 120_000): Promise<any> {
+  const key = geminiKey()
+  if (!key) throw new Error('Gemini is not configured. Add your Gemini API key in AI Providers.')
+  const ctl = new AbortController()
+  const t = setTimeout(() => ctl.abort(), ms)
+  try {
+    const r = await fetch(url, {
+      ...init,
+      signal: ctl.signal,
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key, ...(init.headers as any) },
+    })
+    const text = await r.text()
+    const j = safeJson(text, null) as any
+    if (!r.ok) throw new Error(String(j?.error?.message || text.slice(0, 300) || `Provider error ${r.status}`))
+    return j
+  } finally {
+    clearTimeout(t)
+  }
+}
+
+export async function testGeminiProvider(): Promise<{ ok: boolean; model?: string; error?: string }> {
+  try {
+    const j = await gfetch(`${G}/models/gemini-2.5-flash:generateContent`, {
+      method: 'POST',
+      body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply with OK' }] }] }),
+    }, 20_000)
+    const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text || ''
+    return { ok: true, model: `gemini-2.5-flash (${txt.trim().slice(0, 20) || 'ready'})` }
+  } catch (e: any) {
+    return { ok: false, error: String(e?.message || e) }
+  }
+}
+
+// ───────────────────────── storage ─────────────────────────
+function saveBuf(ecoId: number, name: string, buf: Buffer): string {
+  const rel = path.join('ecosystem', String(ecoId), `${Date.now()}-${crypto.randomBytes(3).toString('hex')}-${name.replace(/[^\w.\-]+/g, '_')}`)
+  const full = path.resolve(dirs.uploads, rel)
+  fs.mkdirSync(path.dirname(full), { recursive: true })
+  fs.writeFileSync(full, buf)
+  return rel.replace(/\\/g, '/')
+}
+async function storeAsset(ecoId: number, name: string, buf: Buffer, mime: string): Promise<string> {
+  return persistUpload(saveBuf(ecoId, name, buf), mime)
+}
+export const storeBuffer = storeAsset
+
+export async function readStored(stored: string): Promise<Buffer> {
+  const s = await openStored(stored)
+  if (!s) throw new Error('Stored file is missing')
+  const chunks: Buffer[] = []
+  for await (const c of s) chunks.push(Buffer.from(c))
+  return Buffer.concat(chunks)
+}
+export function localPath(stored: string): string | null {
+  if (!stored || stored.startsWith('r2:')) return null
+  const root = path.resolve(dirs.uploads)
+  const full = path.resolve(root, stored)
+  return full.startsWith(root + path.sep) && fs.existsSync(full) ? full : null
+}
+
+// ───────────────────────── records & readiness ─────────────────────────
+const defOf = (entity: string) => getDef(entity)
+export function loadSource(entity: string, id: number): Row | null {
+  try { return getRecord(defOf(entity), id, SYSTEM_CTX, { children: false }) as Row } catch { return null }
+}
+
+export function kindOf(entity: string, rec: Row): string {
+  if (entity === 'units') {
+    const parent = rec.property_id ? loadSource('properties', Number(rec.property_id)) : null
+    return parent ? kindOf('properties', parent) : 'Unit'
+  }
+  const d = String(rec.department_division || '')
+  return /off-plan/i.test(d) || /off-plan|new launch/i.test(String(rec.launch_status || rec.status || ''))
+    ? 'Off-Plan'
+    : /leas/i.test(d)
+      ? 'Leasing'
+      : 'Secondary'
+}
+
+export function titleOf(entity: string, rec: Row): string {
+  if (entity === 'units') {
+    const p = rec.property_id ? loadSource('properties', Number(rec.property_id)) : null
+    return [p?.title || p?.project_name, rec.unit_no ? `Unit ${rec.unit_no}` : ''].filter(Boolean).join(' – ') || `Unit #${rec.id}`
+  }
+  return String(rec.title || rec.project_name || `Project #${rec.id}`)
+}
+
+/** Media of the record, falling back to the parent project for units. */
+export function mediaOf(entity: string, rec: Row) {
+  let items = normalizeMediaList(rec.media)
+  if (entity === 'units' && !items.some(i => i.kind === 'photo') && rec.property_id) {
+    const p = loadSource('properties', Number(rec.property_id))
+    if (p) items = [...items, ...normalizeMediaList(p.media)]
+  }
+  return items
+}
+
+export function sourceMediaSummary(entity: string, rec: Row) {
+  const items = mediaOf(entity, rec)
+  return items.map(i => ({
+    id: i.id,
+    kind: i.kind,
+    title: i.title || i.category || i.kind,
+    url: i.url,
+    is_cover: !!i.is_cover,
+    mime: i.mime || null,
+  }))
+}
+
+export function readiness(entity: string, rec: Row, ecoId?: number) {
+  const items = mediaOf(entity, rec)
+  const ecoUploads = ecoId ? assetsOf(ecoId).filter(a => a.kind === 'upload' && a.status === 'ready') : []
+  const photos = items.filter(i => i.kind === 'photo').length + ecoUploads.filter(a => String(a.mime || '').startsWith('image/')).length
+  const hasDoc =
+    items.some(i => i.kind === 'brochure' || i.kind === 'floorplan' || i.kind === 'payment_plan') ||
+    !!rec.brochure_url ||
+    ecoUploads.some(a => String(a.mime || '').includes('pdf'))
+  const details = !!(String(rec.description || '').trim().length > 20 || rec.starting_price || rec.price || rec.handover_quarter || rec.payment_plan)
+  const checks = [
+    { key: 'title', label: 'Project / unit name set', ok: !!titleOf(entity, rec) },
+    { key: 'details', label: 'Core details added (description, price, handover or payment plan)', ok: details },
+    { key: 'images', label: `Images uploaded (${photos} found — recommended 3+)`, ok: photos >= 1, have: photos },
+    { key: 'doc', label: 'Brochure / floor plan PDF attached (read by AI Director)', ok: hasDoc, optional: true },
+  ]
+  return { ready: checks.filter(c => !c.optional).every(c => c.ok), checks, photos, hasDoc }
+}
+
+function facts(entity: string, rec: Row): string {
+  const keys = [
+    'title', 'project_name', 'unit_no', 'emirate', 'property_type', 'department_division',
+    'launch_status', 'status', 'handover_quarter', 'payment_plan', 'payment_plan_summary',
+    'bedrooms', 'bathrooms', 'size_sqft', 'area_sqft', 'starting_price', 'price',
+    'view', 'furnishing', 'amenities', 'description',
+  ]
+  const lines = keys
+    .filter(k => rec[k] != null && String(rec[k]).trim() !== '')
+    .map(k => `${k.replace(/_/g, ' ')}: ${String(rec[k]).slice(0, 1200)}`)
+  for (const k of ['developer_ref', 'community_ref']) {
+    const l = rec._labels?.[k]
+    if (l) lines.push(`${k.replace('_ref', '')}: ${l}`)
+  }
+  return lines.join('\n')
+}
+
+// ───────────────────────── ecosystem rows ─────────────────────────
+export const getEco = (id: number): Row | undefined => q.get(`SELECT * FROM project_ecosystems WHERE id = ? AND deleted_at IS NULL`, id) as Row | undefined
+export const getEcoFor = (entity: string, recordId: number): Row | undefined => q.get(`SELECT * FROM project_ecosystems WHERE entity = ? AND record_id = ? AND deleted_at IS NULL`, entity, recordId) as Row | undefined
+export const getAsset = (id: number): Row | undefined => q.get(`SELECT * FROM ecosystem_assets WHERE id = ? AND deleted_at IS NULL`, id) as Row | undefined
+export const assetsOf = (ecoId: number): Row[] => q.all(`SELECT * FROM ecosystem_assets WHERE ecosystem_id = ? AND deleted_at IS NULL ORDER BY (scene_no IS NULL), scene_no, id`, ecoId) as Row[]
+
+export function ensureEcosystem(entity: string, recordId: number, userId?: number | null): Row | undefined {
+  if (!ECO_ENTITIES.has(entity)) return undefined
+  const have = getEcoFor(entity, recordId)
+  if (have) return have
+  const rec = loadSource(entity, recordId)
+  if (!rec) return undefined
+  const now = nowIso()
+  try {
+    q.run(
+      `INSERT INTO project_ecosystems(entity, record_id, title, kind, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?)`,
+      entity, recordId, titleOf(entity, rec), kindOf(entity, rec), userId ?? null, now, now,
+    )
+  } catch { /* concurrent create: unique index wins */ }
+  return getEcoFor(entity, recordId)
+}
+
+export function patchAsset(id: number, p: Row) {
+  const cols = Object.keys(p)
+  if (!cols.length) return
+  q.run(
+    `UPDATE ecosystem_assets SET ${cols.map(c => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ?`,
+    ...cols.map(c => (typeof p[c] === 'object' && p[c] !== null ? JSON.stringify(p[c]) : p[c])),
+    nowIso(),
+    id,
+  )
+}
+export function newAsset(ecoId: number, a: Row, userId?: number | null): number {
+  const now = nowIso()
+  return q.insert(
+    `INSERT INTO ecosystem_assets(ecosystem_id, kind, title, scene_no, status, prompt, stored, mime, external_url, provider, meta_json, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    ecoId, a.kind, a.title ?? '', a.scene_no ?? null, a.status ?? 'draft', a.prompt ?? '', a.stored ?? null, a.mime ?? null,
+    a.external_url ?? null, a.provider ?? null, JSON.stringify(a.meta ?? {}), userId ?? null, now, now,
+  )
+}
+export async function deleteAsset(a: Row) {
+  q.run(`UPDATE ecosystem_assets SET deleted_at = ?, updated_at = ? WHERE id = ?`, nowIso(), nowIso(), a.id)
+  if (a.stored) await removeStored(a.stored)
+}
+
+// ───────────────────────── source images & brochure PDFs ─────────────────────────
+type Img = { mime: string; b64: string; buf: Buffer; title?: string }
+
+async function loadRawFile(url: string, attachmentId?: number): Promise<{ buf: Buffer; mime: string; name: string } | null> {
+  try {
+    const attId = attachmentId || Number(/^\/api\/files\/(\d+)\/download/.exec(url)?.[1] || 0)
+    if (attId) {
+      const f = q.get(`SELECT stored_name, mime, file_name FROM attachments WHERE id = ?`, attId) as Row | undefined
+      if (f?.stored_name) {
+        return { buf: await readStored(String(f.stored_name)), mime: String(f.mime || 'application/octet-stream'), name: String(f.file_name || 'file') }
+      }
+    } else if (url.startsWith('/media/')) {
+      for (const base of ['public', 'dist/web']) {
+        const p = path.resolve(base, '.' + url.split('?')[0]!)
+        if (p.startsWith(path.resolve(base) + path.sep) && fs.existsSync(p)) {
+          return { buf: fs.readFileSync(p), mime: '', name: path.basename(p) }
+        }
+      }
+    } else if (/^https:\/\//i.test(url)) {
+      const { assertSafeExternalUrl } = await import('../lib/net-guard')
+      await assertSafeExternalUrl(url)
+      const r = await fetch(url, { signal: AbortSignal.timeout(20_000) })
+      if (r.ok) return { buf: Buffer.from(await r.arrayBuffer()), mime: r.headers.get('content-type') || '', name: path.basename(url.split('?')[0] || 'file') }
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+async function imageBytes(url: string, attachmentId?: number, title?: string): Promise<Img | null> {
+  const raw = await loadRawFile(url, attachmentId)
+  if (!raw || raw.buf.length > 10_000_000) return null
+  let mime = raw.mime
+  const ext = /\.(png|webp|jpe?g)(\?|$)/i.exec(url || raw.name)?.[1]?.toLowerCase()
+  if (!/^image\/(png|jpe?g|webp)/.test(mime)) mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg'
+  return { mime: mime.split(';')[0]!, b64: raw.buf.toString('base64'), buf: raw.buf, title }
+}
+
+export async function sourceImages(entity: string, rec: Row, ecoId?: number, max = 8): Promise<Img[]> {
+  const items = mediaOf(entity, rec).filter(i => i.kind === 'photo' || i.kind === 'floorplan')
+  items.sort((a, b) => Number(!!b.is_cover) - Number(!!a.is_cover))
+  const out: Img[] = []
+  for (const i of items) {
+    if (out.length >= max) break
+    const im = await imageBytes(i.url, i.attachment_id, i.title)
+    if (im) out.push(im)
+  }
+  if (ecoId && out.length < max) {
+    for (const a of assetsOf(ecoId).filter(x => (x.kind === 'upload' || x.kind === 'render') && x.status === 'ready' && x.stored && String(x.mime || '').startsWith('image/'))) {
+      if (out.length >= max) break
+      try {
+        const buf = await readStored(a.stored)
+        if (buf.length <= 10_000_000) out.push({ mime: String(a.mime).split(';')[0]!, b64: buf.toString('base64'), buf, title: a.title })
+      } catch { /* skip */ }
+    }
+  }
+  return out
+}
+
+/** Extracts text from attached developer brochures, payment plans, and uploaded ecosystem PDFs/DOCX. */
+export async function brochureExcerpt(entity: string, rec: Row, ecoId?: number): Promise<string> {
+  const docs: { name: string; buf: Buffer; mime: string }[] = []
+  const items = mediaOf(entity, rec).filter(i => i.kind === 'brochure' || i.kind === 'payment_plan' || i.kind === 'floorplan')
+  for (const i of items.slice(0, 3)) {
+    const raw = await loadRawFile(i.url, i.attachment_id)
+    if (raw && raw.buf.length <= 20_000_000 && (/pdf|word|text/i.test(raw.mime) || /\.(pdf|docx|txt)$/i.test(raw.name))) {
+      docs.push(raw)
+    }
+  }
+  if (rec.brochure_url && docs.length < 3) {
+    const raw = await loadRawFile(String(rec.brochure_url))
+    if (raw && raw.buf.length <= 20_000_000) docs.push(raw)
+  }
+  if (ecoId && docs.length < 4) {
+    for (const a of assetsOf(ecoId).filter(x => x.kind === 'upload' && x.status === 'ready' && x.stored && (/pdf|word|text/i.test(String(x.mime || '')) || /\.(pdf|docx|txt)$/i.test(String(x.title || ''))))) {
+      try {
+        const buf = await readStored(a.stored)
+        if (buf.length <= 20_000_000) docs.push({ name: a.title || 'brochure.pdf', buf, mime: String(a.mime || 'application/pdf') })
+      } catch { /* skip */ }
+    }
+  }
+  const chunks: string[] = []
+  for (const d of docs) {
+    try {
+      const r = await extractText(d.buf, d.name, d.mime)
+      if (r.text) chunks.push(`--- ${d.name} ---\n${r.text.slice(0, 4500)}`)
+    } catch { /* unreadable doc, skip gracefully */ }
+  }
+  return chunks.join('\n\n').slice(0, 12000)
+}
+
+// ───────────────────────── script / storyboard ─────────────────────────
+export async function draftScript(
+  eco: Row,
+  opts: { instructions?: string; style?: string; sceneCount?: number; voice?: string } = {},
+): Promise<Row> {
+  const rec = loadSource(eco.entity, eco.record_id)
+  if (!rec) throw new Error('Source record not found')
+  const [imgs, brochure] = await Promise.all([
+    sourceImages(eco.entity, rec, eco.id, 6),
+    brochureExcerpt(eco.entity, rec, eco.id),
+  ])
+  const brief = safeJson(eco.brief_json, {}) as Row
+  const sceneCount = Math.max(3, Math.min(12, Number(opts.sceneCount || brief.sceneCount || 6)))
+  const style = opts.style || brief.style || 'Hollywood Blockbuster'
+  const prompt = `You are an Oscar-caliber Hollywood movie trailer director and Dubai ultra-luxury real-estate creative director.
+Study the attached project images, the developer brochure text, and the verified facts below, then craft a bespoke, NON-GENERIC cinematic trailer blueprint for this ${eco.kind} property.
+Style direction: ${style}
+
+VERIFIED FACTS (use ONLY facts from here or the brochure/images; never invent prices, handover dates, or fake amenities):
+${facts(eco.entity, rec)}
+${brochure ? `\nDEVELOPER BROCHURE & DOCUMENT EXTRACT:\n${brochure}` : ''}
+${brief.notes ? `\nOWNER / CREATIVE NOTES:\n${brief.notes}` : ''}
+${opts.instructions ? `\nDIRECTOR REVISION NOTES:\n${opts.instructions}` : ''}
+
+Return strict JSON:
+{
+  "logline": "One unforgettable, razor-sharp Hollywood tagline (no cliches like 'welcome to your dream home')",
+  "tone": "Specific cinematic mood and pacing",
+  "style": "${style}",
+  "music_direction": "Exact score direction (instrumentation, tempo, climax drop)",
+  "brochure_highlights": ["3-6 key factual selling points extracted from the brochure and record"],
+  "narration": "Full dramatic voice-over script (85-150 words), rhythmic, weighted pauses indicated with ellipses, deeply evocative and architectural",
+  "typography": {
+    "style_name": "Bespoke typographic identity name",
+    "headline_font": one of ${JSON.stringify(TRAILER_FONTS)},
+    "body_font": one of ${JSON.stringify(TRAILER_FONTS)},
+    "treatment": "Tracking, casing, motion choreography and color contrast notes",
+    "animation": one of ["fade", "expand", "shimmer", "noir"]
+  },
+  "scenes": [
+    {
+      "n": 1,
+      "title": "Short evocative beat title",
+      "caption": "2-6 words shown on screen in high-fashion cinema typography",
+      "voiceover": "The exact narration lines spoken over this beat",
+      "seconds": 8,
+      "visual_prompt": "One hyper-realistic live-action cinematography shot: exact camera lens (e.g. 35mm anamorphic), camera move (slow aerial push-in / steadicam glide / crane rise), lighting, atmosphere, real textures faithful to the attached images. No text or logos in frame."
+    }
+  ] (exactly ${sceneCount} scenes, building from mystery/horizon -> architectural silhouette -> interior craft -> lifestyle/water/skyline -> climactic final reveal),
+  "render_prompts": ["4 distinct photoreal architectural render prompts faithful to the images and brochure (Hero Exterior Dusk, Signature Living Space, Amenity/Pool Sanctuary, Architectural Detail)"],
+  "plan_prompt": "Clean, crisp top-down architectural floor plan visualization faithful to the unit/project layout and brochure specs",
+  "model_prompt": "Photorealistic 3D architectural maquette description of the exterior silhouette, facade materials, balconies, podium and water features"
+}`
+
+  const parts: any[] = [{ text: prompt }, ...imgs.map(i => ({ inlineData: { mimeType: i.mime, data: i.b64 } }))]
+  const j = await gfetch(`${G}/models/gemini-2.5-flash:generateContent`, {
+    method: 'POST',
+    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.9 } }),
+  })
+  const text = j?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || '').join('') || ''
+  const script = safeJson(text.replace(/^```json|```$/g, '').trim(), null) as Row | null
+  if (!script?.scenes?.length) throw new Error('The AI returned no storyboard. Try again.')
+  if (!TRAILER_FONTS.includes(script.typography?.headline_font)) script.typography = { ...(script.typography || {}), headline_font: 'Cinzel' }
+  if (!TRAILER_FONTS.includes(script.typography?.body_font)) script.typography.body_font = 'Marcellus'
+  q.run(`UPDATE project_ecosystems SET script_json = ?, updated_at = ? WHERE id = ?`, JSON.stringify(script), nowIso(), eco.id)
+  return script
+}
+
+// ───────────────────────── narration (Gemini TTS) ─────────────────────────
+function pcmToWav(pcm: Buffer, rate = 24000): Buffer {
+  const h = Buffer.alloc(44)
+  h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16)
+  h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28)
+  h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40)
+  return Buffer.concat([h, pcm])
+}
+
+export async function generateNarration(eco: Row, assetId: number) {
+  const script = safeJson(eco.script_json, {}) as Row
+  const a = getAsset(assetId)!
+  const text = String(a.prompt || script.narration || '').trim()
+  if (!text) throw new Error('Write or draft the narration first.')
+  const voice = String((safeJson(a.meta_json, {}) as Row).voice || 'Charon')
+  const j = await gfetch(`${G}/models/gemini-2.5-flash-preview-tts:generateContent`, {
+    method: 'POST',
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: `Deliver this as an unforgettable, slow, deeply resonant Hollywood movie-trailer voice-over with dramatic gravity, deliberate breaths, and luxury cinema presence. Never rush:\n\n${text}` }] }],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
+      },
+    }),
+  }, 180_000)
+  const data = j?.candidates?.[0]?.content?.parts?.find((p: any) => p.inlineData)?.inlineData?.data
+  if (!data) throw new Error('No audio returned')
+  const stored = await storeAsset(eco.id, `narration-${voice.toLowerCase()}.wav`, pcmToWav(Buffer.from(data, 'base64')), 'audio/wav')
+  patchAsset(assetId, { stored, mime: 'audio/wav', status: 'ready', error: null, provider: `gemini-tts:${voice}` })
+}
+
+// ───────────────────────── photoreal renders / floor plans ─────────────────────────
+export async function generateImage(eco: Row, assetId: number) {
+  const a = getAsset(assetId)!
+  const rec = loadSource(eco.entity, eco.record_id)!
+  const imgs = await sourceImages(eco.entity, rec, eco.id, 4)
+  const meta = safeJson(a.meta_json, {}) as Row
+  const aspect = meta.aspect_ratio || '16:9'
+  const guard = a.kind === 'floor_plan'
+    ? `Clean, publication-grade architectural floor plan (${aspect}), crisp top-down orthographic blueprint, clearly labelled rooms and flow, pure architectural aesthetic, thin precision lines. Stay faithful to any attached floor plan or unit specs; never invent rooms.`
+    : `Ultra-photorealistic architectural photography (${aspect}), shot on Phase One IQ4 medium format, true-to-life materials, natural golden-hour Dubai light, reflections, and atmosphere. Stay strictly faithful to the reference images and facts. Zero text, zero watermarks.`
+  const j = await gfetch(`${G}/models/gemini-2.5-flash-image:generateContent`, {
+    method: 'POST',
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: `${guard}\n\nCreative brief: ${a.prompt}\n\nProject facts:\n${facts(eco.entity, rec)}` }, ...imgs.map(i => ({ inlineData: { mimeType: i.mime, data: i.b64 } }))] }],
+      generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+    }),
+  }, 180_000)
+  const part = j?.candidates?.[0]?.content?.parts?.find((p: any) => p.inlineData)?.inlineData
+  if (!part) throw new Error('No image returned (the request may have been filtered; try adjusting the prompt)')
+  const stored = await storeAsset(eco.id, `${a.kind}.png`, Buffer.from(part.data, 'base64'), part.mimeType || 'image/png')
+  patchAsset(assetId, { stored, mime: part.mimeType || 'image/png', status: 'ready', error: null, provider: 'gemini-image' })
+}
+
+// ───────────────────────── trailer clips (Veo) ─────────────────────────
+export async function submitClip(eco: Row, assetId: number) {
+  const a = getAsset(assetId)!
+  const rec = loadSource(eco.entity, eco.record_id)!
+  const imgs = await sourceImages(eco.entity, rec, eco.id, 8)
+  const meta = safeJson(a.meta_json, {}) as Row
+  const aspectRatio = ['16:9', '9:16'].includes(meta.aspect_ratio) ? meta.aspect_ratio : '16:9'
+  const instance: Row = {
+    prompt: `${a.prompt}\nHyper-realistic live-action cinema footage, ARRI Alexa 65 anamorphic lens, subtle 35mm film grain, physically accurate natural motion and lighting. No on-screen text, subtitles, or watermarks.`,
+  }
+  const sceneIdx = Math.max(0, Number(a.scene_no || 1) - 1)
+  const pick = imgs[sceneIdx % Math.max(1, imgs.length)]
+  if (pick) instance.image = { bytesBase64Encoded: pick.b64, mimeType: pick.mime }
+  const j = await gfetch(`${G}/models/${veoModel()}:predictLongRunning`, {
+    method: 'POST',
+    body: JSON.stringify({ instances: [instance], parameters: { aspectRatio } }),
+  })
+  if (!j?.name) throw new Error('Veo did not accept the job')
+  patchAsset(assetId, { op_ref: j.name, status: 'running', error: null, provider: veoModel() })
+}
+
+/** Moves a running long-running asset forward by one poll; safe across restarts. */
+export async function advanceAsset(a: Row) {
+  if (a.status !== 'running' || !a.op_ref) return
+  const age = Date.now() - Date.parse(a.updated_at)
+  if (age < 5000) return
+  q.run(`UPDATE ecosystem_assets SET updated_at = ? WHERE id = ?`, nowIso(), a.id)
+  try {
+    if (a.kind === 'trailer_clip') {
+      const j = await gfetch(`${G}/${a.op_ref}`)
+      if (!j.done) return
+      if (j.error) throw new Error(j.error.message || 'Video generation failed')
+      const uri = j.response?.generateVideoResponse?.generatedSamples?.[0]?.video?.uri
+      if (!uri) throw new Error(j.response?.generateVideoResponse?.raiMediaFilteredReasons?.[0] || 'No video returned')
+      const r = await fetch(uri, { headers: { 'x-goog-api-key': geminiKey() }, signal: AbortSignal.timeout(180_000) })
+      if (!r.ok) throw new Error(`Could not download the clip (${r.status})`)
+      const stored = await storeAsset(a.ecosystem_id, `scene-${a.scene_no || 0}.mp4`, Buffer.from(await r.arrayBuffer()), 'video/mp4')
+      patchAsset(a.id, { stored, mime: 'video/mp4', status: 'ready', error: null })
+    } else if (a.kind === 'model_3d') {
+      const r = await fetch(`https://api.meshy.ai/openapi/v1/image-to-3d/${a.op_ref}`, {
+        headers: { authorization: `Bearer ${meshyKey()}` },
+        signal: AbortSignal.timeout(30_000),
+      })
+      const j: any = await r.json()
+      if (j.status === 'FAILED' || j.status === 'CANCELED') throw new Error(j.task_error?.message || '3D generation failed')
+      if (j.status !== 'SUCCEEDED') {
+        patchAsset(a.id, { meta_json: { ...(safeJson(a.meta_json, {}) as Row), progress: j.progress ?? 0 } })
+        return
+      }
+      const glb = j.model_urls?.glb
+      if (!glb) throw new Error('No GLB returned')
+      const f = await fetch(glb, { signal: AbortSignal.timeout(180_000) })
+      const stored = await storeAsset(a.ecosystem_id, 'model-ai.glb', Buffer.from(await f.arrayBuffer()), 'model/gltf-binary')
+      patchAsset(a.id, { stored, mime: 'model/gltf-binary', status: 'ready', error: null })
+    }
+  } catch (e: any) {
+    patchAsset(a.id, { status: 'failed', error: String(e?.message || e).slice(0, 400) })
+  }
+}
+
+// ───────────────────────── 3D models (AI Meshy + Instant Procedural PBR GLB) ─────────────────────────
+export async function submitModel3d(eco: Row, assetId: number) {
+  if (!meshyKey()) throw new Error('Meshy API key is not configured yet. Add MESHY_API_KEY in AI Providers, use Instant Architectural 3D, or upload a .glb file.')
+  const rec = loadSource(eco.entity, eco.record_id)!
+  const [img] = await sourceImages(eco.entity, rec, eco.id, 1)
+  if (!img) throw new Error('Upload at least one project image first.')
+  const r = await fetch('https://api.meshy.ai/openapi/v1/image-to-3d', {
+    method: 'POST',
+    signal: AbortSignal.timeout(60_000),
+    headers: { authorization: `Bearer ${meshyKey()}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ image_url: `data:${img.mime};base64,${img.b64}`, enable_pbr: true, should_texture: true }),
+  })
+  const j: any = await r.json()
+  if (!r.ok || !j.result) throw new Error(String(j?.message || 'The 3D provider rejected the job'))
+  patchAsset(assetId, { op_ref: j.result, status: 'running', error: null, provider: 'meshy-ai' })
+}
+
+export async function generateProceduralModel3d(eco: Row, assetId: number) {
+  const rec = loadSource(eco.entity, eco.record_id) || {}
+  const glb = buildArchitecturalGlb({
+    title: eco.title,
+    propertyType: rec.property_type || eco.kind,
+    bedrooms: Number(rec.bedrooms || 3),
+    seed: eco.record_id,
+  })
+  const stored = await storeAsset(eco.id, 'architectural-model.glb', glb, 'model/gltf-binary')
+  patchAsset(assetId, { stored, mime: 'model/gltf-binary', status: 'ready', error: null, provider: 'swk-3d-engine' })
+}
+
+// ───────────────────────── World-Class Luxury Editorial PDF Pack ─────────────────────────
+export async function buildPdfPack(eco: Row, assetId: number) {
+  const rec = loadSource(eco.entity, eco.record_id)!
+  const script = safeJson(eco.script_json, {}) as Row
+  const brief = safeJson(eco.brief_json, {}) as Row
+  const co = publicSettings()
+  const pdf = await PDFDocument.create()
+  const serifBold = await pdf.embedFont(StandardFonts.TimesRomanBold)
+  const serifItalic = await pdf.embedFont(StandardFonts.TimesRomanItalic)
+  const sans = await pdf.embedFont(StandardFonts.Helvetica)
+  const sansBold = await pdf.embedFont(StandardFonts.HelveticaBold)
+
+  const W = 842, H = 595
+  const OBSIDIAN = rgb(0.03, 0.05, 0.09)
+  const NAVY = rgb(0.05, 0.11, 0.2)
+  const GOLD = rgb(0.84, 0.71, 0.42)
+  const GOLD_DIM = rgb(0.55, 0.46, 0.28)
+  const IVORY = rgb(0.97, 0.96, 0.93)
+  const INK = rgb(0.12, 0.14, 0.18)
+  const MUTED = rgb(0.45, 0.48, 0.54)
+  const WHITE = rgb(1, 1, 1)
+
+  const ascii = (s: unknown) => String(s ?? '').replace(/[^\x20-\x7e]/g, ' ').replace(/\s+/g, ' ').trim()
+  const wrap = (s: string, maxChars: number) => {
+    const words = ascii(s).split(' ').filter(Boolean)
+    const lines: string[] = []
+    let cur = ''
+    for (const w of words) {
+      if ((cur + ' ' + w).trim().length > maxChars) {
+        if (cur) lines.push(cur)
+        cur = w
+      } else {
+        cur = (cur + ' ' + w).trim()
+      }
+    }
+    if (cur) lines.push(cur)
+    return lines
+  }
+  const drawFooter = (page: any, pageNum: number, dark = false) => {
+    const c = dark ? GOLD_DIM : MUTED
+    page.drawLine({ start: { x: 44, y: 34 }, end: { x: W - 44, y: 34 }, thickness: 0.5, color: dark ? GOLD_DIM : rgb(0.85, 0.82, 0.75) })
+    page.drawText(ascii(`${co.company_name || 'SWK PROPERTIES LLC'}  |  DUBAI, UAE  |  ORN ${SWK_RERA_ORN}`).toUpperCase(), { x: 44, y: 18, size: 7.5, font: sans, color: c })
+    page.drawText(`${String(pageNum).padStart(2, '0')}`, { x: W - 56, y: 18, size: 8, font: sansBold, color: c })
+  }
+
+  let pageNo = 1
+
+  // ── Page 1: Editorial Luxury Cover ──
+  const cover = pdf.addPage([W, H])
+  cover.drawRectangle({ x: 0, y: 0, width: W, height: H, color: OBSIDIAN })
+  cover.drawRectangle({ x: 24, y: 24, width: W - 48, height: H - 48, borderColor: GOLD_DIM, borderWidth: 0.8 })
+  cover.drawText(ascii(`${co.company_name || 'SWK PROPERTIES DUBAI'}  ·  PRIVATE DOSSIER`).toUpperCase(), { x: 56, y: H - 72, size: 9, font: sansBold, color: GOLD })
+  cover.drawText(ascii(eco.kind).toUpperCase(), { x: W - 150, y: H - 72, size: 9, font: sansBold, color: GOLD })
+  cover.drawLine({ start: { x: 56, y: H - 84 }, end: { x: W - 56, y: H - 84 }, thickness: 0.6, color: GOLD_DIM })
+
+  const titleLines = wrap(eco.title, 28).slice(0, 3)
+  let ty = H - 190
+  for (const tl of titleLines) {
+    cover.drawText(tl, { x: 56, y: ty, size: 42, font: serifBold, color: WHITE })
+    ty -= 48
+  }
+  const loglineLines = wrap(script.logline || `${eco.kind} Architectural Showcase · Curated by SWK Properties`, 74).slice(0, 3)
+  ty -= 8
+  for (const ll of loglineLines) {
+    cover.drawText(ll, { x: 56, y: ty, size: 14, font: serifItalic, color: GOLD })
+    ty -= 20
+  }
+
+  // Highlight bar at bottom of cover
+  const highlights = [
+    rec.emirate ? ['LOCATION', `${rec._labels?.community_ref || ''} ${rec.emirate}`.trim()] : null,
+    rec.handover_quarter ? ['HANDOVER', rec.handover_quarter] : null,
+    rec.payment_plan_summary || rec.payment_plan ? ['PAYMENT PLAN', rec.payment_plan_summary || rec.payment_plan] : null,
+    rec.starting_price || rec.price ? ['STARTING FROM', `AED ${Number(rec.starting_price || rec.price).toLocaleString('en-US')}`] : null,
+  ].filter(Boolean) as [string, string][]
+  if (highlights.length) {
+    cover.drawRectangle({ x: 56, y: 74, width: W - 112, height: 64, color: NAVY, borderColor: GOLD_DIM, borderWidth: 0.6 })
+    const colW = (W - 144) / highlights.length
+    highlights.forEach(([k, v], i) => {
+      const x = 72 + i * colW
+      cover.drawText(ascii(k), { x, y: 118, size: 7.5, font: sansBold, color: GOLD })
+      cover.drawText(ascii(v).slice(0, 26), { x, y: 96, size: 12, font: serifBold, color: WHITE })
+    })
+  }
+  drawFooter(cover, pageNo++, true)
+
+  // ── Page 2: Executive Dossier & Story ──
+  const dossier = pdf.addPage([W, H])
+  dossier.drawRectangle({ x: 0, y: 0, width: W, height: H, color: IVORY })
+  dossier.drawText('EXECUTIVE DOSSIER', { x: 48, y: H - 62, size: 9, font: sansBold, color: GOLD_DIM })
+  dossier.drawText(ascii(eco.title).slice(0, 48), { x: 48, y: H - 90, size: 24, font: serifBold, color: NAVY })
+  dossier.drawLine({ start: { x: 48, y: H - 102 }, end: { x: W - 48, y: H - 102 }, thickness: 0.8, color: GOLD })
+
+  // Left column: Verified Facts
+  let ly = H - 130
+  dossier.drawText('PROJECT SPECIFICATIONS', { x: 48, y: ly, size: 9, font: sansBold, color: NAVY })
+  ly -= 18
+  for (const line of facts(eco.entity, rec).split('\n').slice(0, 18)) {
+    for (const l of wrap(line, 56).slice(0, 3)) {
+      if (ly < 64) break
+      dossier.drawText(l, { x: 48, y: ly, size: 9.5, font: sans, color: INK })
+      ly -= 13.5
+    }
+  }
+
+  // Right column: Narration / Brochure Highlights / Notes
+  let ry = H - 130
+  const rx = 440
+  if (script.narration) {
+    dossier.drawText('CINEMA NARRATION', { x: rx, y: ry, size: 9, font: sansBold, color: NAVY })
+    ry -= 18
+    for (const l of wrap(script.narration, 56).slice(0, 12)) {
+      if (ry < 64) break
+      dossier.drawText(l, { x: rx, y: ry, size: 10, font: serifItalic, color: INK })
+      ry -= 14
+    }
+    ry -= 14
+  }
+  const bh: string[] = Array.isArray(script.brochure_highlights) ? script.brochure_highlights : []
+  if (bh.length && ry > 110) {
+    dossier.drawText('KEY HIGHLIGHTS', { x: rx, y: ry, size: 9, font: sansBold, color: NAVY })
+    ry -= 18
+    for (const item of bh.slice(0, 6)) {
+      for (const l of wrap(`• ${item}`, 54).slice(0, 2)) {
+        if (ry < 64) break
+        dossier.drawText(l, { x: rx, y: ry, size: 9.5, font: sans, color: INK })
+        ry -= 13.5
+      }
+    }
+    ry -= 10
+  }
+  if (brief.notes && ry > 90) {
+    dossier.drawText('PRIVATE NOTES', { x: rx, y: ry, size: 9, font: sansBold, color: NAVY })
+    ry -= 16
+    for (const l of wrap(brief.notes, 54).slice(0, 4)) {
+      if (ry < 64) break
+      dossier.drawText(l, { x: rx, y: ry, size: 9.5, font: sans, color: MUTED })
+      ry -= 13
+    }
+  }
+  drawFooter(dossier, pageNo++, false)
+
+  // ── Visual Gallery Pages (All generated renders, floor plans + source photos) ──
+  const galleryImgs: { title: string; label: string; buf: Buffer; mime: string }[] = []
+  for (const a of assetsOf(eco.id).filter(x => x.status === 'ready' && (x.kind === 'render' || x.kind === 'floor_plan') && x.stored)) {
+    try {
+      galleryImgs.push({
+        title: a.title || (a.kind === 'floor_plan' ? 'Architectural Floor Plan' : 'Photoreal Visualization'),
+        label: a.kind === 'floor_plan' ? 'ARCHITECTURAL PLAN' : 'PHOTOREAL VISUALIZATION',
+        buf: await readStored(a.stored),
+        mime: String(a.mime || 'image/png'),
+      })
+    } catch { /* skip */ }
+  }
+  const srcImgs = await sourceImages(eco.entity, rec, eco.id, 6)
+  for (const s of srcImgs) {
+    if (s.mime === 'image/png' || s.mime === 'image/jpeg') {
+      galleryImgs.push({ title: s.title || eco.title, label: 'PROJECT GALLERY', buf: s.buf, mime: s.mime })
+    }
+  }
+
+  for (const g of galleryImgs) {
+    try {
+      const img = /png/.test(g.mime) ? await pdf.embedPng(g.buf) : await pdf.embedJpg(g.buf)
+      const p = pdf.addPage([W, H])
+      p.drawRectangle({ x: 0, y: 0, width: W, height: H, color: OBSIDIAN })
+      p.drawText(ascii(g.label), { x: 44, y: H - 36, size: 8, font: sansBold, color: GOLD })
+      p.drawText(ascii(g.title).slice(0, 72), { x: 44, y: H - 56, size: 16, font: serifBold, color: WHITE })
+      const maxW = W - 88, maxH = H - 120
+      const scale = Math.min(maxW / img.width, maxH / img.height)
+      const iw = img.width * scale, ih = img.height * scale
+      const ix = (W - iw) / 2, iy = 48 + (maxH - ih) / 2
+      p.drawRectangle({ x: ix - 2, y: iy - 2, width: iw + 4, height: ih + 4, borderColor: GOLD_DIM, borderWidth: 0.7 })
+      p.drawImage(img, { x: ix, y: iy, width: iw, height: ih })
+      drawFooter(p, pageNo++, true)
+    } catch { /* skip incompatible format (e.g. webp) */ }
+  }
+
+  // ── Closing Page: SWK Properties Dubai Advisory ──
+  const end = pdf.addPage([W, H])
+  end.drawRectangle({ x: 0, y: 0, width: W, height: H, color: OBSIDIAN })
+  end.drawRectangle({ x: 24, y: 24, width: W - 48, height: H - 48, borderColor: GOLD_DIM, borderWidth: 0.8 })
+  end.drawText('PRIVATE ADVISORY & RESERVATIONS', { x: 56, y: H - 180, size: 10, font: sansBold, color: GOLD })
+  end.drawText(ascii(co.company_name || 'SWK Properties LLC'), { x: 56, y: H - 226, size: 36, font: serifBold, color: WHITE })
+  const contactLines = [
+    co.company_address || SWK_COMPANY_ADDRESS,
+    `Tel: ${co.company_phone || SWK_COMPANY_PHONE}   ·   Email: ${co.company_email || SWK_COMPANY_EMAIL}`,
+    `RERA ORN: ${SWK_RERA_ORN}   ·   DET Trade Licence: ${co.company_trade_license || SWK_TRADE_LICENSE}`,
+  ]
+  let cy = H - 270
+  for (const cl of contactLines) {
+    end.drawText(ascii(cl), { x: 56, y: cy, size: 11, font: sans, color: rgb(0.82, 0.84, 0.88) })
+    cy -= 20
+  }
+  drawFooter(end, pageNo++, true)
+
+  const stored = await storeAsset(eco.id, `${eco.title.slice(0, 40)}-dossier.pdf`, Buffer.from(await pdf.save()), 'application/pdf')
+  patchAsset(assetId, { stored, mime: 'application/pdf', status: 'ready', error: null, provider: 'swk-editorial-pdf' })
+}
+
+export const newShareToken = () => crypto.randomBytes(18).toString('base64url')
+
+/** Fire-and-forget wrapper that records any failure on the asset instead of crashing the process. */
+export function runAsset(assetId: number, fn: () => Promise<void>) {
+  patchAsset(assetId, { status: 'running', error: null })
+  void fn().catch(e => patchAsset(assetId, { status: 'failed', error: String(e?.message || e).slice(0, 400) }))
+}
+
+// ───────────────────────── entity hooks ─────────────────────────
+/** Called after every project/unit save: creates the ecosystem immediately and drafts the storyboard once details + images exist. */
+export function onInventorySaved(entity: string, rec: Row, userId?: number | null) {
+  if (!rec?.id) return
+  const eco = ensureEcosystem(entity, Number(rec.id), userId)
+  if (!eco) return
+  // Keep title & kind synced when record is updated
+  const src = loadSource(entity, Number(rec.id))
+  if (src) {
+    const t = titleOf(entity, src), k = kindOf(entity, src)
+    if (t !== eco.title || k !== eco.kind) {
+      q.run(`UPDATE project_ecosystems SET title = ?, kind = ?, updated_at = ? WHERE id = ?`, t, k, nowIso(), eco.id)
+    }
+  }
+  if (!geminiKey() || !src) return
+  const curScript = safeJson(eco.script_json, {}) as Row
+  if (curScript?.scenes?.length) return
+  if (!readiness(entity, src, eco.id).ready) return
+  const tag = `eco-drafting-${eco.id}`
+  if ((globalThis as any)[tag]) return
+  ;(globalThis as any)[tag] = true
+  void draftScript(eco).catch(() => {}).finally(() => { delete (globalThis as any)[tag] })
+}

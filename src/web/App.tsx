@@ -68,6 +68,9 @@ const NewInvoicePage = lazy(() => import('./pages/NewInvoicePage').then(m => ({ 
 const MarketPage = lazy(() => import('./pages/swk/MarketPage'))
 const ColdCallingPage = lazy(() => import('./pages/swk/ColdCallingPage'))
 const ToolkitPage = lazy(() => import('./pages/swk/ToolkitPage'))
+const EcosystemList = lazy(() => import('./pages/EcosystemPage').then(m => ({ default: m.EcosystemList })))
+const EcosystemDetail = lazy(() => import('./pages/EcosystemPage').then(m => ({ default: m.EcosystemDetail })))
+const EcosystemOpen = lazy(() => import('./pages/EcosystemPage').then(m => ({ default: m.EcosystemOpen })))
 const ListingsStudio = lazy(() => import('./pages/swk/ListingsStudio'))
 const OffPlanPage = lazy(() => import('./pages/swk/OffPlanPage'))
 const PdcVault = lazy(() => import('./pages/swk/PdcVault'))
@@ -394,6 +397,9 @@ export default function App() {
           <Route path="/cold-calling" element={<ColdCallingPage />} />
           <Route path="/dld-import" element={<Guard module="properties"><DldImportPage /></Guard>} />
           <Route path="/toolkit" element={<ToolkitPage />} />
+          <Route path="/ecosystem" element={<StaffGuard><EcosystemList /></StaffGuard>} />
+          <Route path="/ecosystem/for/:entity/:id" element={<StaffGuard><EcosystemOpen /></StaffGuard>} />
+          <Route path="/ecosystem/:id" element={<StaffGuard><EcosystemDetail key={loc.pathname} /></StaffGuard>} />
           <Route path="/listings" element={<Guard module="properties"><ListingsStudio /></Guard>} />
           <Route path="/offplan" element={<Guard module="properties"><OffPlanPage /></Guard>} />
           <Route path="/pdc" element={<Guard module="leases"><PdcVault /></Guard>} />
