@@ -1260,6 +1260,44 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     );
     CREATE INDEX IF NOT EXISTS ix_sm_upd_date ON social_media_daily_updates(update_date, deleted_at);
   ` },
+  { id: '027_project_ecosystems', sql: `
+    CREATE TABLE IF NOT EXISTS project_ecosystems (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entity TEXT NOT NULL,
+      record_id INTEGER NOT NULL,
+      title TEXT NOT NULL DEFAULT '',
+      kind TEXT NOT NULL DEFAULT 'Off-Plan',
+      brief_json TEXT NOT NULL DEFAULT '{}',
+      script_json TEXT NOT NULL DEFAULT '{}',
+      assignees_json TEXT NOT NULL DEFAULT '[]',
+      created_by INTEGER,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS ux_project_eco_record ON project_ecosystems(entity, record_id);
+    CREATE TABLE IF NOT EXISTS ecosystem_assets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ecosystem_id INTEGER NOT NULL,
+      kind TEXT NOT NULL,
+      title TEXT NOT NULL DEFAULT '',
+      scene_no INTEGER,
+      status TEXT NOT NULL DEFAULT 'draft',
+      prompt TEXT NOT NULL DEFAULT '',
+      stored TEXT,
+      mime TEXT,
+      external_url TEXT,
+      provider TEXT,
+      op_ref TEXT,
+      error TEXT,
+      meta_json TEXT NOT NULL DEFAULT '{}',
+      created_by INTEGER,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS ix_eco_assets_eco ON ecosystem_assets(ecosystem_id, kind);
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */

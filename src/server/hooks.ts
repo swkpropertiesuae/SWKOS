@@ -13,6 +13,7 @@ import { bad,forbidden } from './util'
 import { encryptSecret } from './settings'
 import { isPrivateOrLoopbackHost } from './webhooks'
 import { jobHooks } from './domain/jobs'
+import { onInventorySaved } from './domain/ecosystem'
 import { sequenceHooks,enrolmentHooks,draftHooks,esignHooks } from './domain/followups'
 import { growthLeadHooks,mortgageHooks,paymentPlanHooks,holdbackHooks } from './domain/growth'
 import { unitHoldHooks,commercialTermsHooks,assignmentHooks } from './domain/commercial'
@@ -45,7 +46,11 @@ function mergeHooks(a: Hooks, b: Hooks): Hooks {
   }
 }
 
+/** Every new or updated project/unit gets its Ecosystem hub (and a drafted storyboard once details + images are in). */
+const ecosystemHooks = (entity: string): Hooks => ({ afterSave: ({ rec, ctx }) => { try { onInventorySaved(entity, rec, ctx.user?.id) } catch { /* never block a save */ } } })
+
 const registry: Record<string, () => Hooks> = {
+  properties: () => ecosystemHooks('properties'), units: () => ecosystemHooks('units'),
   doc_templates: () => docTemplateHooks, studio_documents: () => studioDocumentHooks,
   knowledge_articles: () => knowledgeHooks, staff_qualifications: () => qualificationHooks, activity_skill_rules: () => skillRuleHooks,
   daily_reports: () => dailyReportHooks, inventory_submissions: () => inventorySubmissionHooks, developer_requests: () => developerRequestHooks,

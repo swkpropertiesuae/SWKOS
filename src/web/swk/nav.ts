@@ -96,6 +96,7 @@ import {
   GraduationCap,
   Smartphone,
   ClipboardList,
+  Clapperboard,
 } from 'lucide-react'
 import {
   canAccessCrmVault,
@@ -231,6 +232,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Deals board', to: '/pipeline', icon: KanbanSquare, module: 'sales', desc: '12-stage Off-Plan, Secondary & Leasing board + Deal Desk' },
       { label: 'Portals & matching', to: '/dubai-agency-hub', icon: Zap, module: 'properties', desc: 'Portal feeds, lead response times, buyer matching and expiring listings' },
       { label: 'Off-plan launches', to: '/offplan', icon: Rocket, module: 'properties', desc: 'New launches and promotions not yet handed over' },
+      { label: 'Project ecosystems', to: '/ecosystem', icon: Clapperboard, module: 'properties', desc: 'Trailer, 3D model, renders, plans and PDF pack for every project' },
       { label: 'Listing studio', to: '/listings', icon: Megaphone, module: 'properties', desc: 'Brochures, slides, social posts and portal listings' },
       { label: 'Bayut & PF listings', to: '/portal-listings', icon: Globe2, module: 'properties', desc: 'Every Bayut, Property Finder and Dubizzle advert, by agent' },
       { label: 'Find a property', to: '/smart-search', icon: Search, module: 'properties', desc: 'Describe what the buyer wants and get a shortlist' },
