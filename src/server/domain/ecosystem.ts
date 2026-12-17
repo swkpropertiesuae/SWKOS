@@ -77,7 +77,14 @@ export function canOpenEco(u: U, eco: Row): boolean {
 }
 
 // ───────────────────────── providers ─────────────────────────
-const geminiKey = () => String(process.env.GEMINI_API_KEY || getSetting('gemini_api_key') || '').trim()
+const geminiKey = () => {
+  const direct = String(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || getSetting('gemini_api_key') || '').trim()
+  if (direct) return direct
+  if (getSetting('ai_provider') === 'gemini' && getSetting('ai_api_key')) return String(getSetting('ai_api_key')).trim()
+  if (getSetting('ai_fallback_provider') === 'gemini' && getSetting('ai_fallback_api_key')) return String(getSetting('ai_fallback_api_key')).trim()
+  if (getSetting('ai_fallback2_provider') === 'gemini' && getSetting('ai_fallback2_api_key')) return String(getSetting('ai_fallback2_api_key')).trim()
+  return ''
+}
 const meshyKey = () => String(process.env.MESHY_API_KEY || getSetting('meshy_api_key') || '').trim()
 const veoModel = () => String(process.env.VEO_MODEL || getSetting('veo_model') || 'veo-3.0-fast-generate-001').trim()
 export const providerStatus = () => ({
@@ -109,8 +116,8 @@ async function gfetchOnce(url: string, key: string, init: RequestInit, ms: numbe
   }
 }
 
-async function gfetch(url: string, init: RequestInit = {}, ms = 120_000): Promise<any> {
-  const key = geminiKey()
+async function gfetch(url: string, init: RequestInit = {}, ms = 120_000, keyOverride?: string): Promise<any> {
+  const key = String(keyOverride || '').trim() || geminiKey()
   if (!key) throw new Error('Gemini is not configured. Add your Gemini API key in AI Providers.')
   const res = await gfetchOnce(url, key, init, ms)
   if (res.ok) return res.j
@@ -125,12 +132,12 @@ async function gfetch(url: string, init: RequestInit = {}, ms = 120_000): Promis
   throw new Error(String(res.j?.error?.message || res.text.slice(0, 300) || `Provider error ${res.status}`))
 }
 
-export async function testGeminiProvider(): Promise<{ ok: boolean; model?: string; error?: string }> {
+export async function testGeminiProvider(keyOverride?: string): Promise<{ ok: boolean; model?: string; error?: string }> {
   try {
     const j = await gfetch(`${G}/models/gemini-2.5-flash:generateContent`, {
       method: 'POST',
       body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply with OK' }] }] }),
-    }, 20_000)
+    }, 20_000, keyOverride)
     const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text || ''
     return { ok: true, model: `gemini-2.5-flash (${txt.trim().slice(0, 20) || 'ready'})` }
   } catch (e: any) {

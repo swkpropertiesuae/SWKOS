@@ -118,6 +118,8 @@ export const SETTING_DEFAULTS: Record<string, any> = {
   compliance_mode: 'enforce', activity_scope_mode: 'warn', sanctions_review_days: 365,
   // --- UAE real estate rules (indicative defaults: confirm with RERA / DLD / your adviser)
   rent_cap_mode: 'enforce', aml_cash_threshold: 55000, aml_filing_days: 5,
+  gemini_api_key: '', veo_model: 'veo-3.0-fast-generate-001', meshy_api_key: '',
+  website_github_token: '', website_github_repo: '', website_github_branch: '', website_deploy_hook_url: '',
   ui_lang: 'en',
   seeded: {},
 }

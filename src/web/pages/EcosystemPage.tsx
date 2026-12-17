@@ -888,7 +888,7 @@ function ProvidersModal({ providers, onClose, onSaved }: { providers: Eco['provi
   const test = async () => {
     setTesting(true)
     try {
-      const r = await post<{ ok: boolean; model?: string; error?: string }>('/api/ecosystem/providers/test')
+      const r = await post<{ ok: boolean; model?: string; error?: string }>('/api/ecosystem/providers/test', { gemini_api_key: geminiKey })
       if (r.ok) toast.ok(`Connected: ${r.model}`)
       else toast.error(r.error || 'Connection failed')
     } catch (e) { toast.error(errText(e)) } finally { setTesting(false) }

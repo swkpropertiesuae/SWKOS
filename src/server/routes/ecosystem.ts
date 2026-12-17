@@ -130,7 +130,9 @@ export default async function (app: FastifyInstance) {
 
   app.post('/api/ecosystem/providers/test', async (req) => {
     if (!isEcoManager(req.user)) throw forbidden('Only the Owner or Admin can test providers')
-    return testGeminiProvider()
+    const b = z.object({ gemini_api_key: z.string().max(400).optional() }).parse(body(req))
+    const override = b.gemini_api_key && b.gemini_api_key !== '********' ? b.gemini_api_key.trim() : undefined
+    return testGeminiProvider(override)
   })
 
   // ── List ecosystems accessible to current user
