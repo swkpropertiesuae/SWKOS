@@ -121,6 +121,8 @@ export const SETTING_DEFAULTS: Record<string, any> = {
   gemini_api_key: '', veo_model: 'veo-3.0-fast-generate-001', meshy_api_key: '',
   website_github_token: '', website_github_repo: '', website_github_branch: '', website_deploy_hook_url: '',
   ui_lang: 'en',
+  // Owner-only access matrix (src/shared/rbac-matrix.ts). Written only through /api/owner/rbac.
+  rbac_role_overrides: {}, rbac_user_overrides: {},
   seeded: {},
 }
 export const SECRET_SETTINGS = new Set(['qr_token_secret', ...CONNECTOR_SECRET_KEYS, 'meta_webhook_secret', 'meta_verify_token', 'mail_accounts', 'smtp_pass', 'resend_api_key', 'r2_secret_access_key', 'supabase_service_key', 'wa_access_token', 'wa_app_secret', 'wa_verify_token', 'ai_api_key', 'ai_fallback_api_key', 'ai_fallback2_api_key', 'ai_cloudflare_gateway_token', 'gemini_api_key', 'meshy_api_key', 'website_github_token', 'website_deploy_hook_url', 'tracking_api_key', 'tracking_webhook_secret', 'voice_secret', 'lead_webhook_secret', 'einv_api_key', 'bank_webhook_secret', 'masked_call_twilio_token', 'masked_call_webhook_secret', 'web_search_api_key', 'sip_webhook_secret', 'sip_ws_token_secret', 'sip_turn_secret', 'sip_ice_servers', 'livekit_api_secret', 'pbx_api_key', 'pbx_api_secret', 'pbx_webhook_secret', 'vapid_private_key', 'fcm_service_account_json'])

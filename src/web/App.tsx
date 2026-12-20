@@ -60,6 +60,7 @@ const StudioEditor = lazy(() => import('./pages/StudioPage').then(m => ({ defaul
 const PortalListingsPage = lazy(() => import('./pages/swk/PortalListingsPage'))
 const CommissionsPage = lazy(() => import('./pages/swk/CommissionsPage'))
 const WarningsPage = lazy(() => import('./pages/swk/WarningsPage'))
+const AccessMatrixPage = lazy(() => import('./pages/swk/AccessMatrixPage'))
 const MyWarningsPage = lazy(() => import('./pages/swk/MyWarningsPage'))
 const InvoiceDesignerPage = lazy(() => import('./pages/swk/InvoiceDesignerPage'))
 const NewInvoicePage = lazy(() => import('./pages/NewInvoicePage').then(m => ({ default: m.NewInvoicePage })))
@@ -356,6 +357,7 @@ export default function App() {
           <Route path="/crm" element={<Guard module="crm"><CrmHubPage /></Guard>} />
           <Route path="/owner" element={<OwnerOnlyGuard><OwnerHome /></OwnerOnlyGuard>} />
           <Route path="/decisions" element={<OwnerOnlyGuard><DecisionsPage /></OwnerOnlyGuard>} />
+          <Route path="/owner/access-matrix" element={<OwnerOnlyGuard><AccessMatrixPage /></OwnerOnlyGuard>} />
           <Route path="/admin/sections" element={<Guard module="admin"><SectionsPage /></Guard>} />
           <Route path="/lists" element={<StaffGuard><CustomListsPage /></StaffGuard>} />
           <Route path="/lists/:key" element={<StaffGuard><CustomListPage key={loc.pathname} /></StaffGuard>} />

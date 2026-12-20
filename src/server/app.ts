@@ -17,6 +17,7 @@ import type { Ctx,SessionUser } from './engine'
 import { ZodError } from 'zod'
 import { isPrivateIp } from './lib/net-guard'
 import { friendlyValidation } from './lib/friendly-errors'
+import { assertRbacAllowsRequest } from './lib/rbac-enforce'
 
 declare module 'fastify' {
   interface FastifyRequest { user: SessionUser | null; ctx: Ctx; sessionHash?: string; sessionDeviceId?: string | null; isDemo?: boolean; _demoDb?: any }
@@ -335,6 +336,8 @@ export async function buildApp(): Promise<FastifyInstance> {
       const allowList = isRead ? PORTAL_OK_READ : PORTAL_OK_WRITE
       if (!allowList.some(r => r.test(url))) throw new HttpError(403, 'This area is for company staff')
     }
+    // Owner-controlled access matrix: narrows staff access only where the Owner switched a permission off.
+    assertRbacAllowsRequest(req.user, req.method, url)
     // Account security & Owner governance endpoints require an interactive browser session, not an integration API key.
     if (req.user.apiKey) {
       const normalizedUrl = url.length > 1 && url.endsWith('/') ? url.slice(0, -1) : url
@@ -380,7 +383,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     import('./routes/studio'), import('./routes/writing'), import('./routes/sync'), import('./routes/daily'), import('./routes/email'), import('./routes/auth'), import('./routes/meta'), import('./routes/crud'), import('./routes/panel'), import('./routes/files'),
     import('./routes/enterprise'), import('./routes/work'), import('./routes/jobs'), import('./routes/sales'), import('./routes/finance'), import('./routes/insights'), import('./routes/admin'), import('./routes/integrations'), import('./routes/compliance'), import('./routes/demo'),
     import('./routes/properties'), import('./routes/mandates'), import('./routes/transactions'), import('./routes/leases'), import('./routes/aml'), import('./routes/voice'), import('./routes/sip'), import('./routes/pbx'), import('./routes/inside-app'), import('./routes/sales-desk'), import('./routes/academy'), import('./routes/social-media'),
-    import('./routes/swk-ops'), import('./routes/chat'), import('./routes/push'), import('./routes/growth'), import('./routes/crm-vault'), import('./routes/website'), import('./routes/share'), import('./routes/promo'), import('./routes/ocr'), import('./routes/omni-ai'), import('./routes/utilities'), import('./routes/search-unified'), import('./routes/field-gps'), import('./routes/seal-approvals'), import('./routes/ecosystem'), import('./routes/executive-os'), import('./routes/catalog-kit'), import('./routes/shabib-workspace'), import('./routes/agency-hub'), import('./routes/ui-preferences'), import('./routes/task-followups'), import('./routes/dld'), import('./routes/owner-home'), import('./routes/layout'), import('./routes/owner-custom'), import('./routes/home-board'), import('./routes/app-download'), import('./routes/brokerage-insights'), import('./routes/mobile-v1'),
+    import('./routes/swk-ops'), import('./routes/chat'), import('./routes/push'), import('./routes/growth'), import('./routes/crm-vault'), import('./routes/website'), import('./routes/share'), import('./routes/promo'), import('./routes/ocr'), import('./routes/omni-ai'), import('./routes/utilities'), import('./routes/search-unified'), import('./routes/field-gps'), import('./routes/seal-approvals'), import('./routes/ecosystem'), import('./routes/executive-os'), import('./routes/catalog-kit'), import('./routes/shabib-workspace'), import('./routes/agency-hub'), import('./routes/ui-preferences'), import('./routes/task-followups'), import('./routes/dld'), import('./routes/owner-home'), import('./routes/layout'), import('./routes/owner-custom'), import('./routes/home-board'), import('./routes/app-download'), import('./routes/brokerage-insights'), import('./routes/mobile-v1'), import('./routes/rbac'),
   ])
   for (const m of mods) await app.register(m.default)
   app.get('/api/health', async () => ({ ok: true, time: new Date().toISOString() }))
