@@ -62,6 +62,8 @@ export default async function (app: FastifyInstance) {
     const patch = { ...(req.body as Record<string, any>) }
     for (const k of SECRET_SETTINGS) if (patch[k] === '********') delete patch[k]
     delete patch.mail_accounts; delete patch.supabase_cursors; delete patch.seeded
+    // the access matrix belongs to the Owner alone (/api/owner/rbac)
+    delete patch.rbac_role_overrides; delete patch.rbac_user_overrides
     // the office Wi-Fi and GPS lock belong to the Admin alone (Settings, Attendance Wi-Fi)
     if (!isAdminSwkUser(req.user)) for (const k of Object.keys(patch)) if (/^office_(wifi|gps)_/.test(k)) delete patch[k]
     const num = ['quote_validity_days', 'min_margin_pct', 'bill_approval_limit', 'payment_approval_limit', 'weight_divisor_air', 'weight_divisor_courier', 'sanctions_review_days', 'free_days_default', 'smtp_port', 'aml_cash_threshold', 'aml_filing_days']

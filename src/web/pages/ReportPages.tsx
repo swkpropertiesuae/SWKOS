@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, Download, Play, Printer, Check } from 'lucide-react'
+import { BarChart3, Download, Play, Printer, Check, FileText } from 'lucide-react'
 import { buildApiPath, downloadAuthFile, get } from '../lib/api'
 import { useToast } from '../lib/toast'
 import { RefSelect } from '../components/RefSelect'
 import { CustomSelect } from '../components/CustomSelect'
 import { Empty, ErrorBox, Loading, PageHeader, Badge } from '../ui/kit'
 import { cls, fmtDate, fmtDateTime, fmtMoney, fmtNum } from '../lib/format'
+import { DocumentPreviewStudio, type StudioDocumentPayload } from '../components/studio/DocumentPreviewStudio'
 
 function fmtCell(c: any, v: any) {
   if (v === null || v === undefined || v === '') return ''
@@ -18,6 +19,28 @@ function fmtCell(c: any, v: any) {
     case 'date': return fmtDate(v)
     case 'datetime': return fmtDateTime(v)
     default: return String(v)
+  }
+}
+
+/** Turns any report result (grid or statement) into a Document Studio payload. */
+export function reportToStudio(key: string, label: string, res: any): StudioDocumentPayload {
+  const ref = `SWK-RPT-${key.toUpperCase()}-${new Date().toLocaleDateString('sv-SE').replace(/-/g, '')}`
+  if (res.layout === 'statement') {
+    const rows = (res.rows as any[]).filter(r => r.kind !== 'header' && r.kind !== 'check')
+    return {
+      title: res.title || label, docCategory: 'SWK OS report', referenceCode: ref, note: res.note,
+      sections: [{ id: 'statement', title: label, type: 'kv', kv: rows.map(r => ({ label: [r.code, r.name].filter(Boolean).join(' '), value: fmtMoney(r.amount) })) }],
+      csv: { filename: `${key}.csv`, headers: ['Code', 'Name', 'Amount'], rows: rows.map(r => [r.code ?? '', r.name ?? '', r.amount ?? '']) },
+    }
+  }
+  const cols = (res.columns as any[]).filter(c => c.key !== 'link')
+  const body = (res.rows as any[]).map(r => cols.map(c => fmtCell(c, r[c.key])))
+  if (res.totals && body.length) body.push(cols.map((c, i) => (i === 0 ? 'Total' : res.totals[c.key] != null ? fmtCell(c, res.totals[c.key]) : '')))
+  return {
+    title: res.title || label, docCategory: 'SWK OS report', referenceCode: ref, note: res.note,
+    metrics: [{ label: 'Rows', value: String(res.rows.length) }],
+    sections: [{ id: 'table', title: label, type: 'table', headers: cols.map(c => c.label), rows: body }],
+    csv: { filename: `${key}.csv`, headers: cols.map(c => c.label), rows: (res.rows as any[]).map(r => cols.map(c => r[c.key] ?? '')) },
   }
 }
 
@@ -117,6 +140,8 @@ export function ReportsPage({ fixed }: { fixed?: string[] }) {
   }, [key, def?.key])
 
   const res = useQuery({ queryKey: ['report', key, run], enabled: !!def && !!run, queryFn: () => get<any>(`/api/reports/${encodeURIComponent(key)}`, run ?? {}), retry: false })
+  const [studioOpen, setStudioOpen] = useState(false)
+  const studioDoc = useMemo(() => (res.data && def ? reportToStudio(key, def.label, res.data) : null), [res.data, def, key])
   const choose = (k: string) => { const n = new URLSearchParams(); n.set('r', k); setSp(n) }
 
   return (
@@ -176,6 +201,9 @@ export function ReportsPage({ fixed }: { fixed?: string[] }) {
                   <button className="btn outline sm" onClick={() => window.print()} disabled={!res.data}>
                     <Printer /> Print
                   </button>
+                  <button className="btn outline sm" onClick={() => setStudioOpen(true)} disabled={!res.data}>
+                    <FileText /> Document Studio
+                  </button>
                 </div>
               </div>
               {def.params.length > 0 && (
@@ -216,6 +244,7 @@ export function ReportsPage({ fixed }: { fixed?: string[] }) {
           )}
         </div>
       </div>
+      <DocumentPreviewStudio open={studioOpen && !!res.data} onClose={() => setStudioOpen(false)} document={studioDoc} />
     </div>
   )
 }

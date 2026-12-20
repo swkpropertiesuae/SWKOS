@@ -35,6 +35,7 @@ import { BRAND } from '@/lib/brand'
 import { SwkLogo } from '../components/SwkBrand'
 import { Animated3dAppIcon } from '../components/Animated3dAppIcon'
 import { BottomGradient } from '../components/os/ModernAnimatedSignIn'
+import { QrDeskSignIn } from '../components/QrDeskSignIn'
 
 interface ArchitecturalPlate {
   id: string
@@ -818,6 +819,16 @@ export function Login() {
                         </div>
                         <ArrowUpRight size={15} className="text-[#144272] shrink-0" />
                       </Link>
+
+                      {!isNativeMobile() && (
+                        <QrDeskSignIn
+                          onSignedIn={async () => {
+                            clearFastQueryCache(qc)
+                            await reload()
+                            nav(postLoginDest, { replace: true })
+                          }}
+                        />
+                      )}
 
                       <div className="space-y-2 rounded-2xl border border-[#d6e0ec] bg-[#f7f9fc] p-3.5 text-[11.5px] text-[#1e2f47]">
                         <div className="flex items-start gap-2">

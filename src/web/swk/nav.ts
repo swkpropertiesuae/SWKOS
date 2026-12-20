@@ -107,8 +107,11 @@ import {
   canAccessSwkAdminLogic,
   canPrintReceptionQr,
   canUseSalesDesk,
+  isAdminSwkUser,
   isAllowedPathForRestrictedStaff,
   isIndependentExecutiveUser,
+  isManagerSwkUser,
+  isOwnerSwkUser,
   isRestrictedStaffUser,
 } from '@shared/swk-staff-access'
 
@@ -217,6 +220,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Leads & Enquiries', to: '/e/leads', icon: UserPlus, module: 'crm', desc: 'Full leads table, routing & assigned clients' },
       { label: 'Contacts & Clients', to: '/e/parties', icon: Users, module: 'crm', desc: 'Buyers, sellers, landlords & tenants' },
       { label: 'Property vault', to: '/crm-vault', icon: ShieldCheck, module: 'admin', desc: 'Private owner database; hand out leads with numbers hidden' },
+      { label: 'Partner agencies', to: '/partner-agents', icon: Handshake, module: 'admin', desc: 'A2A partner agencies and referral partners: approvals, referrals and payouts' },
       { label: 'My deals', to: '/my-deals', icon: Briefcase, desc: 'Deals given to me; call without seeing the number' },
       { label: 'WhatsApp', to: '/whatsapp', icon: MessageCircle, module: 'crm', desc: 'Live client WhatsApp threads' },
       { label: 'Email Inbox', to: '/email', icon: Mail, module: 'crm', desc: 'Client email inbox' },
@@ -720,6 +724,7 @@ export function isNavItemVisible(
   if (clean === '/get-inside' || clean === '/academy' || clean === '/social-media') return true
   if (clean === '/command-center') return canAccessSwkAdminLogic(user) || canPrintReceptionQr(user)
   if (clean === '/crm-vault' && !canAccessCrmVault(user)) return false
+  if (clean === '/partner-agents') return isOwnerSwkUser(user) || isAdminSwkUser(user) || isManagerSwkUser(user)
   if (clean === '/field-live' && !canAccessFieldLiveMap(user)) return false
   if ((clean === '/studio' || clean === '/e/doc_templates') && !canAccessDocumentTemplates(user)) return false
   if (isIndependentExecutiveUser(user) && INDEPENDENT_HIDDEN_PATHS.has(clean)) return false

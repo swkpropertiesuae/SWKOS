@@ -170,9 +170,14 @@ export default function OwnerHome() {
               </p>
             </div>
           </div>
-          <Link to="/decisions" className="bw-btn bw-btn-outline text-xs min-h-[32px] no-underline">
-            All Decisions <ArrowRight size={12} />
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/owner/access-matrix" className="bw-btn bw-btn-outline text-xs min-h-[32px] no-underline">
+              Access Matrix <ArrowRight size={12} />
+            </Link>
+            <Link to="/decisions" className="bw-btn bw-btn-outline text-xs min-h-[32px] no-underline">
+              All Decisions <ArrowRight size={12} />
+            </Link>
+          </div>
         </div>
         <div className="mt-3">
           <OwnerDecisionList items={d.decisions} limit={5} />
