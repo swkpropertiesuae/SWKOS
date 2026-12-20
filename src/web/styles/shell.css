@@ -673,10 +673,11 @@
   .swk-sidebar-body { flex: 1; overflow-y: auto; padding: 10px; display: grid; align-content: start; gap: 6px; }
   .swk-sidebar-folder {
     width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 8px 10px; border-radius: 12px; border: 1px solid var(--bw-line); background: var(--bw-soft);
-    color: var(--bw-ink); font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+    padding: 9px 10px; border-radius: 12px; border: 1px solid transparent; background: transparent;
+    color: var(--bw-ink); font-size: 13.5px; font-weight: 700; cursor: pointer;
   }
-  .swk-sidebar-folder:hover, .swk-sidebar-folder.has-active { border-color: var(--bw-primary); }
+  .swk-sidebar-folder:hover { background: var(--bw-hover); }
+  .swk-sidebar-folder.has-active { color: var(--bw-primary); }
   .swk-sidebar-count {
     min-width: 22px; padding: 1px 6px; border-radius: 999px; background: var(--bw-card); border: 1px solid var(--bw-line);
     font-size: 10px; text-align: center; color: var(--bw-muted);
@@ -692,6 +693,11 @@
   .swk-sidebar-item.is-active svg { color: var(--bw-gold); }
   .swk-sidebar-badge { font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--bw-primary-tint); color: var(--bw-primary); }
   .swk-sidebar-item.is-active .swk-sidebar-badge { background: rgba(255, 255, 255, 0.18); color: #dcebfb; }
+  .swk-sidebar-sub { padding: 8px 10px 2px; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bw-muted); }
+  /* With the sidebar open, the per-page step strip and owner page bar repeat the same links. */
+  @media (min-width: 1024px) {
+    .swk-has-sidebar .swk-workflow-bar, .swk-has-sidebar .swk-owner-bar { display: none !important; }
+  }
   .swk-sidebar-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--bw-primary); }
   .swk-sidebar-icon:hover { background: var(--bw-hover); }
   .swk-sidebar-icon.is-active { background: var(--bw-panel); color: var(--bw-gold); }
