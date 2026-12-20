@@ -1,7 +1,7 @@
 import { Navigate,Route,Routes,useLocation,useParams,Link } from 'react-router-dom'
 import { Suspense,lazy,useCallback,useState,type ReactNode } from 'react'
 import { useMeta } from './lib/meta'
-import { canAccessSwkAdminLogic,canAccessMasterLog,canAccessShabibsCorner,canPrintReceptionQr,canAccessCrmVault,canAccessDocumentTemplates,canAccessFieldLiveMap,isRestrictedStaffUser,isAllowedPathForRestrictedStaff,isOwnerSwkUser,canUseSalesDesk } from '@shared/swk-staff-access'
+import { canAccessSwkAdminLogic,canAccessMasterLog,canAccessShabibsCorner,canPrintReceptionQr,canAccessCrmVault,canAccessDocumentTemplates,canAccessFieldLiveMap,isRestrictedStaffUser,isAllowedPathForRestrictedStaff,isOwnerSwkUser,isAdminSwkUser,isManagerSwkUser,canUseSalesDesk } from '@shared/swk-staff-access'
 import { Shell } from './components/Shell'
 import { NoticePanel } from './components/NoticePanel'
 import { BrandSplashScreen } from './components/BrandSplashScreen'
@@ -61,6 +61,8 @@ const PortalListingsPage = lazy(() => import('./pages/swk/PortalListingsPage'))
 const CommissionsPage = lazy(() => import('./pages/swk/CommissionsPage'))
 const WarningsPage = lazy(() => import('./pages/swk/WarningsPage'))
 const AccessMatrixPage = lazy(() => import('./pages/swk/AccessMatrixPage'))
+const PartnerAgentsPage = lazy(() => import('./pages/swk/PartnerAgentsPage'))
+const PartnerPortalPage = lazy(() => import('./pages/PartnerPortalPage').then(m => ({ default: m.PartnerPortalPage })))
 const MyWarningsPage = lazy(() => import('./pages/swk/MyWarningsPage'))
 const InvoiceDesignerPage = lazy(() => import('./pages/swk/InvoiceDesignerPage'))
 const NewInvoicePage = lazy(() => import('./pages/NewInvoicePage').then(m => ({ default: m.NewInvoicePage })))
@@ -153,6 +155,12 @@ function CrmVaultGuard({ children }: { children: ReactNode }) {
   if (!me) return <Loading />
   return canAccessCrmVault(me) ? <>{children}</> : <NoticePanel kind="no-access" message="The Property Vault is open to company leadership only." />
 }
+/** Partner agencies: Owner, Admin and Operations Manager (the server checks the same). */
+function PartnerGuard({ children }: { children: ReactNode }) {
+  const { me } = useMeta()
+  if (!me) return <Loading />
+  return !me.party_id && (isOwnerSwkUser(me) || isAdminSwkUser(me) || isManagerSwkUser(me)) ? <>{children}</> : <NoticePanel kind="no-access" message="Partner agencies are managed by the Owner, Admin and Operations Manager." />
+}
 /** Live Field GPS Map is restricted strictly to authorized leadership via canAccessFieldLiveMap. */
 function FieldLiveGuard({ children }: { children: ReactNode }) {
   const { me } = useMeta()
@@ -244,6 +252,7 @@ export default function App() {
     try { sessionStorage.setItem('swk.splash.shown', '1') } catch { /* ignore */ }
     setShowSplash(false)
   }, [])
+  if (loc.pathname === '/partners' || loc.pathname.startsWith('/partners/')) return <Suspense fallback={<Loading />}><PartnerPortalPage /></Suspense>
   if (loc.pathname === '/accept-invite') return <Suspense fallback={<Loading />}><AcceptInvite /></Suspense>
   if (loc.pathname.startsWith('/t/')) return <Suspense fallback={<Loading />}><Routes><Route path="/t/:token" element={<PublicTrack />} /></Routes></Suspense>
   if (loc.pathname.startsWith('/l/')) return <Suspense fallback={<Loading />}><Routes><Route path="/l/:token" element={<PublicListing />} /></Routes></Suspense>
@@ -357,6 +366,7 @@ export default function App() {
           <Route path="/crm" element={<Guard module="crm"><CrmHubPage /></Guard>} />
           <Route path="/owner" element={<OwnerOnlyGuard><OwnerHome /></OwnerOnlyGuard>} />
           <Route path="/decisions" element={<OwnerOnlyGuard><DecisionsPage /></OwnerOnlyGuard>} />
+          <Route path="/partner-agents" element={<PartnerGuard><PartnerAgentsPage /></PartnerGuard>} />
           <Route path="/owner/access-matrix" element={<OwnerOnlyGuard><AccessMatrixPage /></OwnerOnlyGuard>} />
           <Route path="/admin/sections" element={<Guard module="admin"><SectionsPage /></Guard>} />
           <Route path="/lists" element={<StaffGuard><CustomListsPage /></StaffGuard>} />

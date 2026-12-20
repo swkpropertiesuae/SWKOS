@@ -1298,6 +1298,64 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     );
     CREATE INDEX IF NOT EXISTS ix_eco_assets_eco ON ecosystem_assets(ecosystem_id, kind);
   ` },
+  // Partner Portal: A2A partner agencies and referral affiliates sign in separately, refer clients (who become SWK leads)
+  // and see only each client's first name, stage and payout status.
+  { id: '028_partner_portal', sql: `
+    CREATE TABLE IF NOT EXISTS partner_agencies (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      partner_code TEXT NOT NULL UNIQUE,
+      partner_type TEXT NOT NULL DEFAULT 'agent',
+      contact_name TEXT NOT NULL,
+      agency_name TEXT,
+      email TEXT NOT NULL UNIQUE,
+      phone TEXT NOT NULL,
+      rera_orn TEXT,
+      rera_brn TEXT,
+      trade_license TEXT,
+      bank_name TEXT,
+      iban TEXT,
+      password_hash TEXT NOT NULL,
+      split_pct REAL NOT NULL DEFAULT 25,
+      status TEXT NOT NULL DEFAULT 'Pending',
+      portal_enabled INTEGER NOT NULL DEFAULT 0,
+      notes TEXT,
+      decision_note TEXT,
+      decided_by INTEGER,
+      decided_at TEXT,
+      failed_logins INTEGER NOT NULL DEFAULT 0,
+      locked_until TEXT,
+      last_login_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS partner_referrals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      partner_id INTEGER NOT NULL,
+      lead_id INTEGER,
+      client_first_name TEXT NOT NULL,
+      department TEXT NOT NULL,
+      interest TEXT,
+      budget_aed REAL,
+      community TEXT,
+      note TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_partner_referrals_partner ON partner_referrals(partner_id);
+    CREATE TABLE IF NOT EXISTS partner_payouts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      partner_id INTEGER NOT NULL,
+      referral_id INTEGER,
+      amount_aed REAL NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Approved',
+      reference TEXT,
+      note TEXT,
+      created_by INTEGER,
+      created_at TEXT NOT NULL,
+      paid_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS ix_partner_payouts_partner ON partner_payouts(partner_id);
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */

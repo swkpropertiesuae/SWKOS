@@ -78,6 +78,7 @@ export const RBAC_PERMISSIONS: readonly RbacPermissionDef[] = [
   { key: 'crm.vault', moduleId: 'crm', label: 'CRM Vault', description: 'The CRM Vault and its routing rules (base rules still apply).', prefixes: ['/api/crm-vault'] },
   { key: 'crm.whatsapp', moduleId: 'crm', label: 'WhatsApp & email', description: 'WhatsApp threads, email messages and drafts.', entities: ['whatsapp_messages', 'communications', 'message_drafts', 'email_outbox'], prefixes: ['/api/whatsapp', '/api/email', '/api/message-drafts', '/api/communications'] },
   { key: 'crm.calls', moduleId: 'crm', label: 'Calls & PBX', description: 'Cloud PBX, SIP calls and SMS.', entities: ['voice_calls'], prefixes: ['/api/pbx', '/api/sip', '/api/v1/calls'] },
+  { key: 'crm.partners', moduleId: 'crm', label: 'Partner agencies & referrals', description: 'Approve A2A partner agencies and affiliates, follow referrals and record payouts.', prefixes: ['/api/partners'] },
   { key: 'crm.portals', moduleId: 'crm', label: 'Portal syndication & market pulse', description: 'Bayut / Dubizzle portals and DLD market pulse.', prefixes: ['/api/swk-ops/portals', '/api/swk-ops/market-pulse'] },
 
   // Finance
