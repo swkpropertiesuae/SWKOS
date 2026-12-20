@@ -2,7 +2,7 @@ import { HomeBoard } from '../components/HomeBoard'
 import { HomeNotificationsCard } from '../components/HomeNotificationsCard'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ShieldCheck, ArrowRight, Crown, KanbanSquare, Wallet } from 'lucide-react'
+import { ShieldCheck, ArrowRight, Crown, KanbanSquare, Wallet, RefreshCw, LayoutGrid } from 'lucide-react'
 import { get } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { ErrorBox, Loading } from '../ui/kit'
@@ -82,6 +82,37 @@ function EinvoicingCard({ e }: { e: EinvoicingAlert }) {
   )
 }
 
+/** Live figures strip under the hero (layout from Betterway OS's rate ticker, SWK figures). */
+function LiveTicker({ t, decisions }: { t: OwnerHomeData['today']; decisions: number }) {
+  const items = [
+    ['New leads today', t.new_leads_today],
+    ['Unassigned leads', t.new_leads_unassigned],
+    ['Viewings today', t.viewings_today],
+    ['Viewings 7 days', t.viewings_7d],
+    ['Open deals', t.open_deals],
+    ['Collected this month', fmtAed(t.collected_month_aed, true)],
+    ['Late tasks', t.overdue_tasks],
+    ['Staff in', `${t.staff_checked_in}/${t.staff_total}`],
+    ['Waiting for your seal', decisions],
+  ] as const
+  const row = items.map(([l, v]) => (
+    <span key={l} className="inline-flex items-center gap-1.5 px-4 text-[12px] text-slate-200/90 whitespace-nowrap">
+      {l} <b className="font-mono-num text-[#b8d8f4]">{v}</b>
+    </span>
+  ))
+  return (
+    <div className="flex items-center gap-3 overflow-hidden rounded-full border border-white/10 bg-white/5 py-2 pl-3 pr-1.5">
+      <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#7dd3fc]">
+        <span className="size-2 rounded-full bg-[#38bdf8] animate-pulse" aria-hidden /> Live SWK
+      </span>
+      <div className="min-w-0 flex-1 overflow-hidden" aria-label="Live company figures">
+        <div className="swk-ticker-track">{row}<span aria-hidden className="contents">{row}</span></div>
+      </div>
+      <Link to="/dashboard" className="shrink-0 rounded-full px-3 py-1 text-[11px] font-bold text-white no-underline hover:bg-white/10">Live Desk →</Link>
+    </div>
+  )
+}
+
 export default function OwnerHome() {
   const { me } = useMeta()
   const q = useQuery({ queryKey: ['owner-home'], queryFn: () => get<OwnerHomeData>('/api/owner/home'), refetchInterval: 60_000 })
@@ -130,6 +161,7 @@ export default function OwnerHome() {
             href: '/e/receipts',
           },
         ]}
+        children={<LiveTicker t={t} decisions={d.counts.total} />}
         actions={
           <>
             <ShineLink href="/shabibs-corner" variant="gold">
@@ -188,11 +220,23 @@ export default function OwnerHome() {
 
       <HomeBoard />
 
-      <section aria-labelledby="today-heading" className="space-y-2.5">
-        <h2 id="today-heading" className="m-0 font-display text-[15px] font-extrabold text-[var(--bw-ink)]">
-          Today at a Glance
-        </h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <section aria-labelledby="today-heading" className="bw-card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--bw-line)] px-5 py-4">
+          <div>
+            <h2 id="today-heading" className="m-0 flex items-center gap-2 font-display text-[17px] font-extrabold text-[var(--bw-ink)]">
+              <Crown size={17} className="text-[var(--bw-gold)]" /> Today at SWK Properties
+            </h2>
+            <p className="m-0 text-[12.5px] text-[var(--bw-muted)]">Live Dubai snapshot for {t.date}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="bw-btn bw-btn-outline text-xs min-h-[34px]" onClick={() => void q.refetch()} disabled={q.isFetching}>
+              <RefreshCw size={13} className={q.isFetching ? 'animate-spin' : ''} /> Refresh
+            </button>
+            <Link to="/shabibs-corner" className="bw-btn bw-btn-outline text-xs min-h-[34px] no-underline"><Crown size={13} /> Shabib&apos;s Corner</Link>
+            <Link to="/home" className="bw-btn text-xs min-h-[34px] no-underline"><LayoutGrid size={13} /> All Apps</Link>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 lg:grid-cols-6">
           <Link to="/e/attendance" className="no-underline block">
             <MetricTile
               label="Staff In"

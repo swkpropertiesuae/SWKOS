@@ -1607,6 +1607,9 @@
 .swk-ticker-track:hover {
   animation-play-state: paused;
 }
+@media (prefers-reduced-motion: reduce) {
+  .swk-ticker-track { animation: none; }
+}
 
 /* Subtle Corporate Ambient Orbs (Toggleable in Customise UI) */
 html[data-ambient-motion='0'] .swk-logo-ambient {

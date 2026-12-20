@@ -46,7 +46,10 @@ import {
   Users,
   Wrench,
   X,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react'
+import { SwkSidebar } from './SwkSidebar'
 import { clearClientSessionCaches, useMeta } from '../lib/meta'
 import { get, post } from '../lib/api'
 import { cls, fmtIsoStamp } from '../lib/format'
@@ -711,6 +714,8 @@ export function Shell() {
   const [navPopupOpen, setNavPopupOpen] = useState(false)
   const [opsSheet, setOpsSheet] = useState(false)
   const [activeDock, setActiveDock] = useState<'sip' | 'chat' | null>(null)
+  const [sideCollapsed, setSideCollapsed] = useState(() => { try { return localStorage.getItem('swk:sidebar-collapsed') === '1' } catch { return false } })
+  const toggleSidebar = () => setSideCollapsed(c => { try { localStorage.setItem('swk:sidebar-collapsed', c ? '0' : '1') } catch { /* private mode */ } return !c })
   useEffect(() => {
     setNavPopupOpen(false)
     setOpsSheet(false)
@@ -867,6 +872,17 @@ export function Shell() {
       <LogoAmbientBackground variant="os" enabled={uiCustom.prefs.layout.ambientMotion !== false} />
       <div className="swk-main-col">
         <header className="swk-top no-print">
+          {isStaff && (
+            <button
+              type="button"
+              className="swk-tbtn hidden lg:grid"
+              onClick={toggleSidebar}
+              aria-label={sideCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sideCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {sideCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+            </button>
+          )}
           {/* SWK OS Live Status & Floating Workspace Navigator Trigger */}
           {isStaff && !isSidebarPage && (
             <button
@@ -1158,6 +1174,8 @@ export function Shell() {
         )}
 
         {/* Full-Width Dedicated Page Body (Zero Fixed Left Sidebar — Clean Header & Footer Fit) */}
+        <div className="swk-body-row">
+        {isStaff && !mustChangePw && <SwkSidebar collapsed={sideCollapsed} layoutVersion={layoutVersion} />}
         <div className="swk-body">
           <main className="swk-main" id="main">
             <GuideLayer>
@@ -1235,6 +1253,7 @@ export function Shell() {
               </div>
             </GuideLayer>
           </main>
+        </div>
         </div>
 
         {isStaff ? (
