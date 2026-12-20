@@ -62,6 +62,7 @@ const CommissionsPage = lazy(() => import('./pages/swk/CommissionsPage'))
 const WarningsPage = lazy(() => import('./pages/swk/WarningsPage'))
 const AccessMatrixPage = lazy(() => import('./pages/swk/AccessMatrixPage'))
 const PartnerAgentsPage = lazy(() => import('./pages/swk/PartnerAgentsPage'))
+const QrApprovePage = lazy(() => import('./pages/swk/QrApprovePage'))
 const PartnerPortalPage = lazy(() => import('./pages/PartnerPortalPage').then(m => ({ default: m.PartnerPortalPage })))
 const MyWarningsPage = lazy(() => import('./pages/swk/MyWarningsPage'))
 const InvoiceDesignerPage = lazy(() => import('./pages/swk/InvoiceDesignerPage'))
@@ -409,6 +410,7 @@ export default function App() {
           <Route path="/cold-calling" element={<ColdCallingPage />} />
           <Route path="/dld-import" element={<Guard module="properties"><DldImportPage /></Guard>} />
           <Route path="/toolkit" element={<ToolkitPage />} />
+          <Route path="/qr-approve" element={<QrApprovePage />} />
           <Route path="/ecosystem" element={<StaffGuard><EcosystemList /></StaffGuard>} />
           <Route path="/ecosystem/for/:entity/:id" element={<StaffGuard><EcosystemOpen /></StaffGuard>} />
           <Route path="/ecosystem/:id" element={<StaffGuard><EcosystemDetail key={loc.pathname} /></StaffGuard>} />
