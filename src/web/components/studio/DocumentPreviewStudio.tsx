@@ -236,7 +236,7 @@ export function DocumentPreviewStudio({ open, onClose, document: doc }: { open: 
               </section>
             ))}
 
-            {vis.note && f.note && <div className="relative mt-5 rounded-lg border-l-4 border-[#144272] bg-[#f4f8fc] p-3 text-[12px] whitespace-pre-line"><b>Agent note: </b>{f.note}</div>}
+            {vis.note && f.note && <div className="relative mt-5 rounded-lg border border-[#d6e0ec] bg-[#f4f8fc] p-3 text-[12px] whitespace-pre-line"><b>Agent note: </b>{f.note}</div>}
 
             {vis.signature && (
               <section className="relative mt-10 grid grid-cols-2 gap-10 text-[11px]">
