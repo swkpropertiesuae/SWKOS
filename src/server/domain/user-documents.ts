@@ -613,36 +613,6 @@ export function listUserDocuments(
   }
 }
 
-/** Returns real uploaded documents for a given Deal (`jobs`) record for the Mobile Case Detail Docs tab. */
-export function listDealCaseDocuments(dealId: number, u: any) {
-  const id = buildUserDocIdentity(u)
-  const rows = q.all<any>(
-    `SELECT a.*, u.name AS uploader_name
-     FROM attachments a
-     LEFT JOIN users u ON u.id = a.created_by
-     WHERE a.deleted_at IS NULL AND a.link_entity = 'jobs' AND a.link_id = ?
-     ORDER BY a.id DESC
-     LIMIT 60`,
-    dealId,
-  )
-  return rows
-    .filter(r => canUserViewAttachment(r, u, id))
-    .map(r => ({
-      id: String(r.id),
-      doc_name: String(r.file_name || 'Document'),
-      status: 'Uploaded',
-      mandatory: false,
-      category: String(r.category || 'General'),
-      size: Number(r.size || 0),
-      mime: String(r.mime || 'application/octet-stream'),
-      expiry_date: r.expiry_date ? String(r.expiry_date) : null,
-      note: r.note ? String(r.note) : null,
-      uploaded_by: String(r.uploader_name || 'SWK OS'),
-      created_at: String(r.created_at || ''),
-      download_url: `/api/v1/attachments/${r.id}/download`,
-    }))
-}
-
 /**
  * Validates and normalizes mobile attachment upload targets — eliminating IDOR uploads
  * and ensuring every mobile upload maps cleanly to Web OS entity links & human-readable labels.

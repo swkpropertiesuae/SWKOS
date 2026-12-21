@@ -198,14 +198,6 @@ async function run() {
     }
     assert.ok(!fDocIds.has(ownerPrivateDocId), 'Owner-only document leaked to Fareed!')
 
-    // Verify Deal Case Detail populates case_documents with Web OS upload
-    const caseRes = await fetch(`${base}/api/v1/pipeline/cases/${fareedJobId}`, { headers: fareedMob })
-    assert.equal(caseRes.status, 200)
-    const caseJson = (await caseRes.json()) as any
-    assert.ok(
-      (caseJson.case?.case_documents || []).some((d: any) => Number(d.id) === jobDocId && d.download_url),
-      'Web OS deal attachment missing from mobile case_documents',
-    )
     console.log('✓ 1. All 6 Web OS document types (users, employees, leads, jobs, tasks, company) visible & downloadable in Mobile App')
 
     // 2. Strict privacy & Zero-IDOR check for Sreedevi

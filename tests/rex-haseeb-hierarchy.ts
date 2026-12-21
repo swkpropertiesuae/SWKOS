@@ -308,7 +308,6 @@ async function main() {
   assert.equal(rexOvJson.kpis.totalStaffCount, nonIndCount, 'totalStaffCount must exclude Independent profile Rex')
 
   // Rex mobile allowed on brokerage endpoints, blocked on operational admin/export/settings endpoints
-  assert.equal((await app.inject({ method: 'GET', url: '/api/v1/pipeline/cases', headers: rexMobHeaders })).statusCode, 200)
   assert.equal((await app.inject({ method: 'GET', url: '/api/v1/crm/leads', headers: rexMobHeaders })).statusCode, 200)
   assert.equal((await app.inject({ method: 'GET', url: '/api/v1/settings/livekit', headers: rexMobHeaders })).statusCode, 403)
   assert.equal((await app.inject({ method: 'GET', url: '/api/v1/utilities/master-backup-excel', headers: rexMobHeaders })).statusCode, 403)
