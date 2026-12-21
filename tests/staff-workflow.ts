@@ -94,7 +94,7 @@ async function main() {
     // Follow-ups screen (GET /api/v1/follow-ups): open enquiries bucketed by next follow-up date.
     const fu = (tok: string, scope = '') =>
       app.inject({ method: 'GET', url: `/api/v1/follow-ups${scope ? `?scope=${scope}` : ''}`, headers: { authorization: `Bearer ${tok}`, 'x-swk-client': 'native' } })
-    ins(`INSERT INTO leads (lead_no, company, status, owner_id, created_by, notes, created_at, updated_at) VALUES ('LT-4', 'Client D', 'New', ?, ?, ?, ?, ?)`, agentId, agentId, '[2026-01-02 · Saif] Called, no answer\nplain note\n[2026-01-05 · Saif] Sent brochure', now, now)
+    ins(`INSERT INTO leads (lead_no, company, phone, status, owner_id, created_by, notes, created_at, updated_at) VALUES ('LT-4', 'Client D', '+971501234567', 'New', ?, ?, ?, ?, ?)`, agentId, agentId, '[2026-01-02 · Saif] Called, no answer\nplain note\n[2026-01-05 · Saif] Sent brochure', now, now)
     ins(`INSERT INTO leads (lead_no, company, status, owner_id, created_by, created_at, updated_at) VALUES ('LT-5', 'Client E', 'Qualified', ?, ?, ?, ?)`, ownerId, ownerId, now, now)
 
     const fuMine = await fu(tokAgent, 'team')
@@ -108,6 +108,7 @@ async function main() {
     const d = fm.items.find((i: any) => i.ref === 'LT-4')
     assert.equal(d.bucket, 'noDate')
     assert.equal(d.canLog, true, 'owner of the enquiry can log on it')
+    assert.equal(d.phone, '+971501234567', 'own enquiry shows the full number, so Call and WhatsApp work')
     assert.deepEqual(d.history.map((h: any) => h.text), ['Sent brochure', 'Called, no answer'], 'history newest first, plain lines skipped')
 
     const fuTeam = await fu(tokOwner, 'team')
@@ -124,6 +125,7 @@ async function main() {
     assert.deepEqual(mineCases.enquiries.map((e: any) => e.ref).sort(), ['LT-1', 'LT-2', 'LT-3', 'LT-4'], 'own enquiries, closed ones included')
     const job = mineCases.cases.find((c: any) => c.ref === 'JOB-T1')
     assert.ok(job, 'own case file listed')
+    assert.equal(mineCases.enquiries.find((e: any) => e.ref === 'LT-4').phone, '+971501234567')
     assert.equal(job.state, 'lost')
     assert.equal(job.valueAed, 2500000)
     const allCases = (await mc(tokOwner)).json()

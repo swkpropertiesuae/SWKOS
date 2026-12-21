@@ -863,7 +863,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       id: String(l.id),
       ref: String(l.lead_no || `SWK-${l.id}`),
       name: String(l.contact_name || l.company || 'Client'),
-      phone: restricted ? maskPhone(l.phone) : String(l.phone || ''),
+      // Restricted staff see full numbers only on their own enquiries, so they can call and WhatsApp them.
+      phone: restricted && !mine ? maskPhone(l.phone) : String(l.phone || ''),
       status: String(l.status || 'New'),
       source: String(l.source || ''),
       area: String(l.destination || ''),
@@ -928,7 +929,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         id: String(d.id),
         ref: String(d.job_no || `SWK-DEAL-${d.id}`),
         client: String(party?.name || d.deal_name || `Client case #${d.id}`),
-        phone: restricted ? maskPhone(party?.phone) : String(party?.phone || ''),
+        phone: restricted && Number(d.owner_id) !== Number(u.id) && Number(d.created_by) !== Number(u.id) ? maskPhone(party?.phone) : String(party?.phone || ''),
         stage: lost ? String(d.job_status) : stageLabel.get(code) || String(d.operational_status || d.job_status || ''),
         state: lost ? ('lost' as const) : code === 'DISBURSED_CLOSED' || String(d.job_status || '').toLowerCase().includes('complet') ? ('closed' as const) : ('open' as const),
         dealType: String(d.deal_type || ''),
