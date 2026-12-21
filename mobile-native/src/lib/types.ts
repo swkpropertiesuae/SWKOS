@@ -379,6 +379,7 @@ export interface DashboardOverview {
     sectionNotes: DailySectionNotes;
     workSummary: string;
     activitiesCount: number;
+    recent?: DailyActivityItem[];
   };
   tomorrowPlan?: StructuredNextDayPlan;
   planVsActual?: PlanVsActualResult;
@@ -528,6 +529,13 @@ export interface StaffWorkflowRow {
   lost: number;
   conversionPct: number | null;
   overdueFollowUps: number;
+  /** Today columns (always today): check-in time or 'Off', entries logged, plan done of total, items planned for tomorrow, follow-ups due today. */
+  checkIn: string | null;
+  logged: number;
+  planDone: number;
+  planTotal: number;
+  tomorrowPlanned: number;
+  dueToday: number;
 }
 
 export interface StaffWorkflowReport {
@@ -536,7 +544,7 @@ export interface StaffWorkflowReport {
   to: string;
   scope: 'team' | 'self';
   rows: StaffWorkflowRow[];
-  totals: Omit<StaffWorkflowRow, 'userId' | 'name' | 'designation' | 'initials'>;
+  totals: Omit<StaffWorkflowRow, 'userId' | 'name' | 'designation' | 'initials' | 'checkIn'> & { checkedIn: number };
 }
 
 export type FollowUpBucket = 'overdue' | 'dueToday' | 'later' | 'noDate';

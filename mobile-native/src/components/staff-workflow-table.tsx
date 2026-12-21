@@ -8,7 +8,19 @@ import type { StaffWorkflowReport, StaffWorkflowRow } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
 type Range = StaffWorkflowReport['range'];
-type Metric = keyof Omit<StaffWorkflowRow, 'userId' | 'name' | 'designation' | 'initials'>;
+type Totals = StaffWorkflowReport['totals'];
+type Col = {
+  key: string;
+  label: string;
+  width: number;
+  /** Cell text for a staff row, and for the total row. */
+  row: (r: StaffWorkflowRow) => string;
+  total: (x: Totals) => string;
+  /** Number that sets the colour: 0 is faint. */
+  n: (r: StaffWorkflowRow) => number;
+  good?: boolean;
+  bad?: boolean;
+};
 
 const RANGES: { key: Range; label: string }[] = [
   { key: 'today', label: 'Today' },
@@ -16,19 +28,55 @@ const RANGES: { key: Range; label: string }[] = [
   { key: 'month', label: 'This month' },
 ];
 
-/** Columns in funnel order: first touch → enquiry → work → viewing → offer → closing. */
-const COLUMNS: { key: Metric; label: string; width: number }[] = [
-  { key: 'calls', label: 'Calls', width: 56 },
-  { key: 'connected', label: 'Answered', width: 80 },
-  { key: 'enquiries', label: 'Enquiries', width: 80 },
-  { key: 'worked', label: 'Worked', width: 66 },
-  { key: 'viewings', label: 'Viewings', width: 76 },
-  { key: 'offers', label: 'Offers', width: 62 },
-  { key: 'closed', label: 'Closed', width: 62 },
-  { key: 'lost', label: 'Lost', width: 52 },
-  { key: 'conversionPct', label: 'Conv.', width: 58 },
-  { key: 'overdueFollowUps', label: 'Overdue', width: 72 },
+const num = (k: Exclude<keyof Totals, 'conversionPct' | 'checkedIn'>, label: string, width: number, extra: Partial<Col> = {}): Col => ({
+  key: k,
+  label,
+  width,
+  row: (r) => String(r[k] ?? 0),
+  total: (x) => String(x[k] ?? 0),
+  n: (r) => Number(r[k] ?? 0),
+  ...extra,
+});
+
+/** Always today: attendance, work logged, today's plan, tomorrow's plan, follow-ups due. */
+const TODAY: Col[] = [
+  { key: 'checkIn', label: 'In at', width: 60, row: (r) => r.checkIn ?? '—', total: (x) => `${x.checkedIn} in`, n: (r) => (r.checkIn ? 1 : 0) },
+  num('logged', 'Logged', 62),
+  {
+    key: 'plan',
+    label: 'Plan',
+    width: 56,
+    row: (r) => (r.planTotal ? `${r.planDone}/${r.planTotal}` : '—'),
+    total: (x) => (x.planTotal ? `${x.planDone}/${x.planTotal}` : '—'),
+    n: (r) => r.planTotal,
+  },
+  num('tomorrowPlanned', 'Tomorrow', 76),
+  num('dueToday', 'Due', 50),
 ];
+
+/** For the chosen range, in funnel order: first touch, enquiry, work, viewing, offer, closing. */
+const FUNNEL: Col[] = [
+  num('calls', 'Calls', 56),
+  num('connected', 'Answered', 80),
+  num('enquiries', 'Enquiries', 80),
+  num('worked', 'Worked', 66),
+  num('viewings', 'Viewings', 76),
+  num('offers', 'Offers', 62),
+  num('closed', 'Closed', 62, { good: true }),
+  num('lost', 'Lost', 52, { bad: true }),
+  {
+    key: 'conv',
+    label: 'Conv.',
+    width: 58,
+    row: (r) => (r.conversionPct === null ? '—' : `${r.conversionPct}%`),
+    total: (x) => (x.conversionPct === null ? '—' : `${x.conversionPct}%`),
+    n: (r) => r.conversionPct ?? 0,
+  },
+  num('overdueFollowUps', 'Overdue', 72, { bad: true }),
+];
+const COLUMNS = [...TODAY, ...FUNNEL];
+const todayW = TODAY.reduce((a, c) => a + c.width, 0);
+const funnelW = FUNNEL.reduce((a, c) => a + c.width, 0);
 
 const NAME_W = 132;
 
@@ -38,16 +86,12 @@ export function StaffWorkflowTable() {
   const [range, setRange] = useState<Range>('today');
   const { data, loading, error } = useApi<StaffWorkflowReport>(`/team/workflow?range=${range}`, { pollMs: 60_000 });
 
-  const cell = (key: Metric, value: number | null) => {
-    if (key === 'conversionPct') return value === null ? '—' : `${value}%`;
-    return String(value ?? 0);
+  const color = (c: Col, r: StaffWorkflowRow) => {
+    if (c.key === 'plan' && r.planTotal) return r.planDone === r.planTotal ? t.success : t.warning;
+    if (!c.n(r)) return t.textFaint;
+    return c.good ? t.success : c.bad ? t.danger : t.text;
   };
-  const tone = (key: Metric, value: number | null) => {
-    if (!value) return t.textFaint;
-    if (key === 'closed') return t.success;
-    if (key === 'lost' || key === 'overdueFollowUps') return t.danger;
-    return t.text;
-  };
+  const rangeLabel = RANGES.find((r) => r.key === range)?.label ?? 'Today';
 
   return (
     <View>
@@ -76,6 +120,15 @@ export function StaffWorkflowTable() {
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View>
+              <View style={[st.row, st.group, { borderColor: t.border }]}>
+                <View style={{ width: NAME_W }} />
+                <Txt variant="caption" style={[st.groupText, { width: todayW, color: t.primary }]}>
+                  Today
+                </Txt>
+                <Txt variant="caption" style={[st.groupText, { width: funnelW, color: t.textMuted, borderLeftColor: t.border }, st.groupSplit]}>
+                  {rangeLabel}
+                </Txt>
+              </View>
               <View style={[st.row, st.head, { backgroundColor: t.surfaceAlt, borderColor: t.border }]}>
                 <Txt variant="caption" tone="muted" style={[st.name, st.headText, { width: NAME_W }]}>
                   Staff
@@ -111,11 +164,8 @@ export function StaffWorkflowTable() {
                       ) : null}
                     </View>
                     {COLUMNS.map((c) => (
-                      <Txt
-                        key={c.key}
-                        variant="bodyStrong"
-                        style={[st.num, { width: c.width, color: tone(c.key, r[c.key]) }]}>
-                        {cell(c.key, r[c.key])}
+                      <Txt key={c.key} variant="bodyStrong" style={[st.num, { width: c.width, color: color(c, r) }]} numberOfLines={1}>
+                        {c.row(r)}
                       </Txt>
                     ))}
                   </Pressable>
@@ -128,8 +178,8 @@ export function StaffWorkflowTable() {
                     Total
                   </Txt>
                   {COLUMNS.map((c) => (
-                    <Txt key={c.key} variant="bodyStrong" style={[st.num, { width: c.width }]}>
-                      {cell(c.key, data.totals[c.key])}
+                    <Txt key={c.key} variant="bodyStrong" style={[st.num, { width: c.width }]} numberOfLines={1}>
+                      {c.total(data.totals)}
                     </Txt>
                   ))}
                 </View>
@@ -139,8 +189,10 @@ export function StaffWorkflowTable() {
         )}
 
         <Txt variant="caption" tone="faint" style={{ padding: space.md, paddingTop: space.sm, fontSize: 11 }}>
-          Calls = phone line, logged and cold calls. Closed = converted enquiries and signed deals. Conv. = closed ÷ enquiries.
-          Overdue = open enquiries past their follow-up date.
+          Today: In at = check-in time · Logged = work entries · Plan = today’s plan done · Tomorrow = items planned · Due = follow-ups due today.
+          {'\n'}
+          {rangeLabel}: Calls = phone line, logged and cold calls · Closed = converted enquiries and signed deals · Conv. = closed ÷ enquiries ·
+          Overdue = open enquiries past their follow-up date. Tap a row to open the staff member.
         </Txt>
       </Card>
     </View>
@@ -159,4 +211,7 @@ const st = StyleSheet.create({
   name: { paddingRight: space.sm, paddingVertical: 6 },
   num: { textAlign: 'center', fontSize: 13 },
   headText: { fontSize: 11.5, fontWeight: '700' },
+  group: { minHeight: 26, borderTopWidth: 0 },
+  groupText: { textAlign: 'center', fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6 },
+  groupSplit: { borderLeftWidth: StyleSheet.hairlineWidth },
 });
