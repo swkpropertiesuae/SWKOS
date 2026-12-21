@@ -637,6 +637,7 @@
 
   @media print {
     .swk-top,
+    .swk-sidebar,
     .swk-workflow-bar,
     .swk-dock-rail,
     .swk-live-stack,
@@ -645,22 +646,29 @@
       display: none !important;
     }
     .swk-app,
-    .swk-body {
-      display: block;
-    }
-    .swk-main {
-      overflow: visible;
-      padding: 0;
+    .swk-body-row,
+    .swk-body,
+    .swk-main,
+    .swk-print-flow {
+      display: block !important;
+      overflow: visible !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      max-width: none !important;
+      height: auto !important;
+      min-height: 0 !important;
+      transform: none !important;
     }
   }
-  /* ------------------------------------------------ Desktop folder sidebar (layout from Betterway OS, SWK colours) */
+  /* ------------------------------------------------ Desktop folder sidebar (SWK Navy/Sapphire/Chrome) */
   .swk-body-row { display: flex; flex: 1; min-height: 0; min-width: 0; }
   .swk-sidebar { display: none; }
-  @media (min-width: 1024px) {
+  @media (min-width: 768px) {
     .swk-sidebar {
       display: flex; flex-direction: column; width: 272px; flex-shrink: 0; min-height: 0;
-      border-right: 1px solid var(--bw-line); background: color-mix(in srgb, var(--bw-card) 92%, transparent);
-      backdrop-filter: blur(10px);
+      border-right: 1px solid var(--bw-line); background: color-mix(in srgb, var(--bw-card) 94%, transparent);
+      backdrop-filter: blur(12px);
+      transition: width 180ms var(--bw-ease);
     }
     .swk-sidebar.is-collapsed { width: 64px; align-items: center; gap: 4px; padding: 10px 0; overflow-y: auto; }
   }
@@ -695,7 +703,7 @@
   .swk-sidebar-item.is-active .swk-sidebar-badge { background: rgba(255, 255, 255, 0.18); color: #dcebfb; }
   .swk-sidebar-sub { padding: 8px 10px 2px; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bw-muted); }
   /* With the sidebar open, the owner page bar repeats its links; the step strip stays for prev/next. */
-  @media (min-width: 1024px) {
+  @media (min-width: 768px) {
     .swk-has-sidebar .swk-owner-bar { display: none !important; }
   }
   .swk-sidebar-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--bw-primary); }

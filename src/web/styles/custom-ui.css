@@ -65,7 +65,7 @@
   }
 
   /* True Card Surfaces (radius + shadow + background) */
-  html[data-ui-customized='1'] :where(.card, .swk-card, .bw-card, .bw-page-header-card, .swk-tint-card, .swk-tint-panel, .panel, .web-card, .swk-stat, .swk-workflow-bar, .swk-menu, .modal):not(.swk-customise-studio-panel):not(.swk-customise-studio-panel *):not(.studio-paper):not(.print-sheet) {
+  html[data-ui-customized='1'] :where(.card, .swk-card, .bwos-card, .bw-card, .bw-page-header-card, .swk-tint-card, .swk-tint-panel, .panel, .web-card, .swk-stat, .swk-workflow-bar, .swk-menu, .modal):not(.swk-customise-studio-panel):not(.swk-customise-studio-panel *):not(.studio-paper):not(.print-sheet) {
     background-color: var(--card) !important;
     border-color: var(--line) !important;
     border-radius: var(--radius) !important;

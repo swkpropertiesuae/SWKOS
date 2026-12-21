@@ -23,7 +23,18 @@ type Eco = {
   id: number; entity: string; record_id: number; title: string; kind: string; manager: boolean
   brief: { notes?: string; style?: string; sceneCount?: number; voice?: string }
   script: EcoScript
-  providers: { gemini: boolean; meshy: boolean; procedural_3d: boolean; veo_model: string; note: string }
+  providers: {
+    swk_free?: boolean
+    pollinations_free?: boolean
+    openrouter_free?: boolean
+    groq_free?: boolean
+    gemini: boolean
+    meshy: boolean
+    procedural_3d: boolean
+    veo_model: string
+    models?: { id: string; label: string; cost: string; kind: string }[]
+    note: string
+  }
   catalog?: { fonts: string[]; voices: { id: string; label: string }[]; styles: string[] }
   readiness: { ready: boolean; checks: { key: string; label: string; ok: boolean; optional?: boolean }[]; photos?: number; hasDoc?: boolean }
   source_media: { id: string; kind: string; title: string; url: string; is_cover: boolean; mime: string | null }[]
@@ -57,20 +68,25 @@ export function EcosystemList() {
         eyebrow="SWK Production Studio"
         title="Project Ecosystems"
         icon={<Clapperboard size={20} />}
-        subtitle="Every Off-Plan project, unit and secondary listing gets a complete luxury studio: Hollywood trailer, photoreal renders, floor plans, 3D model, editorial PDF pack & vault."
+        subtitle="Every Off-Plan project, unit and secondary listing gets a complete corporate studio: SWK branded posters, free AI renders, floor plans, 3D PBR showcase, storyboard & PDF dossier."
         actions={data?.manager ? (
-          <button onClick={() => setShowProviders(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#0A192F] px-3.5 py-2 text-sm font-medium text-amber-200 hover:bg-[#112645]">
-            <Settings2 size={15} /> AI Providers
+          <button onClick={() => setShowProviders(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#061428] px-3.5 py-2 text-sm font-medium text-[#B8D8F4] hover:bg-[#144272]">
+            <Settings2 size={15} /> AI Providers &amp; Free Models
           </button>
         ) : undefined}
       />
 
-      {data && !data.providers.gemini && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/40 bg-[#0A1324] px-4 py-3 text-sm text-amber-100">
-          <span>{data.providers.note}</span>
+      {data && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2A6DB0]/30 bg-[#061428] px-4 py-3 text-sm text-[#EAF4FD]">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck size={16} className="shrink-0 text-emerald-400" />
+            <span>
+              <b className="text-white">Free Studio Models Ready (AED 0):</b> SWK Corporate Poster Engine, Pollinations Flux AI, Free Storyboard Director &amp; 3D PBR Studio work instantly{data.providers.gemini ? ' · Google Gemini Connected' : ' · Gemini Optional'}.
+            </span>
+          </div>
           {data.manager && (
-            <button onClick={() => setShowProviders(true)} className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-black hover:bg-amber-300">
-              Connect Keys
+            <button onClick={() => setShowProviders(true)} className="rounded-lg bg-[#2A6DB0] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#3782CE]">
+              {data.providers.gemini ? 'Manage Models' : 'Optional API Keys'}
             </button>
           )}
         </div>
@@ -169,7 +185,10 @@ export function EcosystemDetail() {
   const [style, setStyle] = useState('Hollywood Blockbuster')
   const [sceneCount, setSceneCount] = useState(6)
   const [voice, setVoice] = useState('Charon')
-  const [aspectRatio, setAspectRatio] = useState<'16:9' | '9:16' | '1:1'>('16:9')
+  const [aspectRatio, setAspectRatio] = useState<'16:9' | '9:16' | '1:1' | '4:5'>('16:9')
+  const [aiModel, setAiModel] = useState<string>('auto')
+  const [posterAspect, setPosterAspect] = useState<'1:1' | '4:5' | '9:16' | '16:9'>('4:5')
+  const [posterTagline, setPosterTagline] = useState('')
   const [customPrompt, setCustomPrompt] = useState('')
   const [customTitle, setCustomTitle] = useState('')
   const [showProviders, setShowProviders] = useState(false)
@@ -195,7 +214,7 @@ export function EcosystemDetail() {
     try { await fn(); okMsg && toast.ok(okMsg); await refresh() } catch (e) { toast.error(errText(e)) } finally { setWork(null) }
   }
   const gen = (what: string, extra: object = {}, msg = 'Production started.') =>
-    run(what, () => post(`/api/ecosystem/${id}/generate`, { what, aspectRatio, voice, ...extra }), msg)
+    run(what, () => post(`/api/ecosystem/${id}/generate`, { what, aspectRatio, voice, model: aiModel, ...extra }), msg)
 
   const clips = useMemo(() => (eco?.assets ?? []).filter(a => a.kind === 'trailer_clip' && a.status === 'ready').sort((a, b) => (a.scene_no ?? 0) - (b.scene_no ?? 0)), [eco])
   const narration = eco?.assets.find(a => a.kind === 'narration' && a.status === 'ready')
@@ -203,7 +222,7 @@ export function EcosystemDetail() {
 
   const fallbackImages = useMemo(() => {
     if (!eco) return []
-    const renders = eco.assets.filter(a => (a.kind === 'render' || a.kind === 'upload') && a.status === 'ready' && a.url && String(a.mime || '').startsWith('image/')).map(a => a.url!)
+    const renders = eco.assets.filter(a => (a.kind === 'render' || a.kind === 'corporate_poster' || a.kind === 'upload') && a.status === 'ready' && a.url && String(a.mime || '').startsWith('image/')).map(a => a.url!)
     const sourcePhotos = eco.source_media.filter(m => m.kind === 'photo').map(m => m.url)
     return [...renders, ...sourcePhotos]
   }, [eco])
@@ -227,9 +246,9 @@ export function EcosystemDetail() {
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:opacity-45 ${
         tone === 'gold'
-          ? 'bg-amber-400 text-black hover:bg-amber-300'
+          ? 'bg-[#2A6DB0] text-white hover:bg-[#3782CE]'
           : tone === 'solid'
-            ? 'bg-[#0A192F] text-white hover:bg-[#112645]'
+            ? 'bg-[#061428] text-white hover:bg-[#144272]'
             : 'border border-black/15 hover:bg-black/5'
       }`}
     >
@@ -239,7 +258,7 @@ export function EcosystemDetail() {
 
   const TABS: { key: TabKey; label: string; icon: ReactNode; badge?: number }[] = [
     { key: 'cinema', label: 'Cinema & Storyboard', icon: <Film size={15} />, badge: clips.length || scenes.length },
-    { key: 'renders', label: 'Renders & Plans', icon: <ImageIcon size={15} />, badge: by('render').length + by('floor_plan').length },
+    { key: 'renders', label: 'Posters, Renders & Plans', icon: <ImageIcon size={15} />, badge: by('corporate_poster').length + by('render').length + by('floor_plan').length },
     { key: 'model3d', label: '3D Studio', icon: <Box size={15} />, badge: models.length },
     { key: 'pdf', label: 'PDF & Share', icon: <FileText size={15} />, badge: pdfs.length },
     { key: 'vault', label: 'Vault (Add Anything)', icon: <FolderPlus size={15} />, badge: by('note').length + by('upload').length + by('soundtrack').length },
@@ -249,26 +268,26 @@ export function EcosystemDetail() {
   return (
     <div className="space-y-5">
       {/* Luxury Obsidian Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#070B14] via-[#0C172B] to-[#0A1324] p-5 text-white shadow-xl ring-1 ring-amber-300/20">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#061428] via-[#0e2647] to-[#144272] p-5 text-white shadow-xl ring-1 ring-[#5E9ED2]/30">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs tracking-[0.22em] text-amber-300/90 uppercase">
-              <Clapperboard size={14} /> {eco.kind} Ecosystem · SWK Studio
+            <div className="flex flex-wrap items-center gap-2 text-xs tracking-[0.22em] text-[#B8D8F4] uppercase">
+              <Clapperboard size={14} /> {eco.kind} Ecosystem · SWK Corporate Studio
               {eco.readiness.hasDoc && <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] tracking-normal text-emerald-300">Brochure Indexed</span>}
             </div>
-            <h1 className="text-2xl font-bold tracking-wide text-[#f7e7c2] sm:text-3xl">{eco.title}</h1>
-            <p className="max-w-2xl text-sm text-slate-300">
-              {eco.script.logline || 'Complete luxury production suite: Hollywood trailer, photoreal renders, floor plans, 3D model, editorial PDF pack & unlimited vault.'}
+            <h1 className="text-2xl font-bold tracking-wide text-white sm:text-3xl">{eco.title}</h1>
+            <p className="max-w-2xl text-sm text-[#D5E7F7]">
+              {eco.script.logline || 'Complete corporate production suite: SWK branded posters, free AI renders, floor plans, 3D PBR showcase, storyboard & PDF investor dossier.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Btn tone="gold" onClick={() => gen('full_suite', {}, 'Full Ecosystem production launched!')}>
+            <Btn tone="gold" onClick={() => gen('full_suite', {}, 'Full Ecosystem production launched (Free Studio + Corporate Posters + 3D + PDF)!')}>
               {work === 'full_suite' ? <Loader2 size={14} className="animate-spin" /> : <Rocket size={14} />}
               Generate Full Ecosystem
             </Btn>
             <WebsiteDirectPublishButton entity={eco.entity} recordId={eco.record_id} variant="dark" />
             {eco.manager && (
-              <button onClick={() => setShowProviders(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/35 bg-white/5 px-3 py-1.5 text-sm text-amber-200 hover:bg-white/10">
+              <button onClick={() => setShowProviders(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#B8D8F4]/35 bg-white/10 px-3 py-1.5 text-sm text-white hover:bg-white/20">
                 <Settings2 size={14} /> AI Providers
               </button>
             )}
@@ -279,22 +298,49 @@ export function EcosystemDetail() {
         </div>
 
         {/* Readiness checklist strip */}
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-white/10 pt-3 text-xs text-slate-300">
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-white/15 pt-3 text-xs text-[#D5E7F7]">
           {eco.readiness.checks.map(c => (
             <span key={c.key} className="inline-flex items-center gap-1.5">
-              <CheckCircle2 size={13} className={c.ok ? 'text-emerald-400' : c.optional ? 'text-slate-500' : 'text-amber-400'} />
+              <CheckCircle2 size={13} className={c.ok ? 'text-emerald-400' : c.optional ? 'text-slate-400' : 'text-amber-300'} />
               {c.label}
             </span>
           ))}
         </div>
       </div>
 
-      {!eco.providers.gemini && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/40 bg-amber-50 px-4 py-2.5 text-sm text-amber-950">
-          <span>{eco.providers.note}</span>
-          {eco.manager && <button onClick={() => setShowProviders(true)} className="rounded-lg bg-[#0A192F] px-3 py-1 text-xs font-semibold text-amber-200">Configure Keys</button>}
+      {/* Free AI Models & Gemini Selector Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2A6DB0]/25 bg-[#EEF2F7] px-4 py-2.5 text-sm text-[#061428] dark:border-slate-700 dark:bg-[#091a31] dark:text-slate-200">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/15 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+            <ShieldCheck size={13} /> Free Studio Active (AED 0)
+          </span>
+          <span className="text-xs opacity-80">Choose AI engine for storyboards, corporate posters &amp; renders:</span>
         </div>
-      )}
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Ecosystem AI Model"
+            value={aiModel}
+            onChange={e => setAiModel(e.target.value)}
+            className="rounded-lg border border-[#144272]/25 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#061428] dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+          >
+            {(eco.providers.models || [
+              { id: 'auto', label: 'Auto — Free Studio + Gemini', cost: 'Free' },
+              { id: 'swk_free', label: 'SWK Corporate Studio (100% Free · Instant)', cost: 'Free' },
+              { id: 'pollinations_free', label: 'Pollinations Flux & Open AI (100% Free)', cost: 'Free' },
+              { id: 'openrouter_free', label: 'OpenRouter Free Tier', cost: 'Free Key' },
+              { id: 'groq_free', label: 'Groq Free Tier (Llama 3.3)', cost: 'Free Key' },
+              { id: 'gemini', label: 'Google Gemini (2.5 Flash / Veo)', cost: 'Key' },
+            ]).map(m => (
+              <option key={m.id} value={m.id}>{m.label} ({m.cost})</option>
+            ))}
+          </select>
+          {eco.manager && (
+            <button onClick={() => setShowProviders(true)} className="rounded-lg bg-[#061428] px-3 py-1.5 text-xs font-semibold text-[#B8D8F4] hover:bg-[#144272]">
+              Providers
+            </button>
+          )}
+        </div>
+      </div>
 
       {/* Studio Tabs */}
       <div className="flex flex-wrap gap-1.5 border-b border-black/10 pb-2">
@@ -369,9 +415,9 @@ export function EcosystemDetail() {
                   {[3, 4, 5, 6, 8, 10, 12].map(n => <option key={n} value={n}>{n} Scenes</option>)}
                 </select>
                 <Btn tone="solid" onClick={() => run('script', async () => {
-                  const r: any = await post(`/api/ecosystem/${id}/script`, { instructions: instr || undefined, style, sceneCount, voice })
+                  const r: any = await post(`/api/ecosystem/${id}/script`, { instructions: instr || undefined, style, sceneCount, voice, model: aiModel })
                   setScript(r.script)
-                }, 'Hollywood storyboard drafted!')}>
+                }, 'Storyboard drafted!')}>
                   {work === 'script' ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />}
                   {hasScript ? 'Redraft with AI' : 'Draft Storyboard'}
                 </Btn>
@@ -464,27 +510,73 @@ export function EcosystemDetail() {
         </div>
       )}
 
-      {/* ═══════════════ TAB 2: PHOTOREAL RENDERS & FLOOR PLANS ═══════════════ */}
+      {/* ═══════════════ TAB 2: CORPORATE POSTERS, RENDERS & FLOOR PLANS ═══════════════ */}
       {tab === 'renders' && (
         <div className="space-y-5">
+          {/* Corporate SWK Poster Studio — 100% Free, Boardroom Grade, Perfect Logo Lockup */}
           <Card
-            title="Photoreal Architectural Renders & Floor Plans"
-            subtitle="Generate unlimited photoreal visualizations and orthographic floor plans faithful to your project's images and brochure."
+            title="SWK Corporate Poster Studio (100% Free · Pixel-Perfect Logo Lockup)"
+            subtitle="Generates executive Midnight Navy & Glacial Chrome marketing posters with official SWK Properties LLC crest, RERA ORN 51517, DET #1511391, pricing/payment pills & Al Saqr HQ footer."
             actions={
               <div className="flex flex-wrap gap-2">
-                <Btn tone="solid" onClick={() => gen('render', {}, 'Generating photoreal render set…')}><ImageIcon size={14} /> Auto-Generate Render Suite</Btn>
+                {(['4:5', '1:1', '9:16', '16:9'] as const).map(ar => (
+                  <Btn
+                    key={ar}
+                    tone={ar === '4:5' ? 'solid' : 'ghost'}
+                    onClick={() => gen('corporate_poster', { aspectRatio: ar, prompt: posterTagline || undefined, title: `${eco.title} — Poster (${ar})` }, `Corporate SWK Poster (${ar}) generated!`)}
+                  >
+                    <Sparkles size={13} /> {ar} Poster
+                  </Btn>
+                ))}
+              </div>
+            }
+          >
+            <div className="grid gap-2.5 sm:grid-cols-4">
+              <input
+                value={posterTagline}
+                onChange={e => setPosterTagline(e.target.value)}
+                placeholder="Optional campaign headline or offer tagline (e.g. 60/40 Plan · Handover Q4 2027)…"
+                className="sm:col-span-2 rounded-lg border border-black/15 bg-white px-3 py-2 text-sm"
+              />
+              <select value={posterAspect} onChange={e => setPosterAspect(e.target.value as any)} className="rounded-lg border border-black/15 bg-white px-2.5 py-2 text-sm">
+                <option value="4:5">4:5 Luxury Portrait (Instagram / WhatsApp)</option>
+                <option value="1:1">1:1 Square Feed (LinkedIn / Instagram)</option>
+                <option value="9:16">9:16 Story / Reel / Standee</option>
+                <option value="16:9">16:9 Boardroom / Website Hero</option>
+              </select>
+              <Btn
+                tone="gold"
+                onClick={() => gen('corporate_poster', { aspectRatio: posterAspect, prompt: posterTagline || undefined }, `SWK Corporate Poster (${posterAspect}) generated!`)}
+              >
+                <Sparkles size={14} /> Generate Branded Poster
+              </Btn>
+            </div>
+            {by('corporate_poster').length > 0 && (
+              <div className="mt-4">
+                <AssetGrid assets={by('corporate_poster')} onChange={refresh} run={run} onPreviewPdf={setPreviewPdf} onPreviewImg={setPreviewImg} />
+              </div>
+            )}
+          </Card>
+
+          <Card
+            title="Photoreal Architectural Renders & Floor Plans (Free Flux / Studio / Gemini)"
+            subtitle="Generate unlimited SWK-framed architectural visualizations and orthographic floor plans using Free Studio models, Pollinations Flux, or Gemini."
+            actions={
+              <div className="flex flex-wrap gap-2">
+                <Btn tone="solid" onClick={() => gen('render', {}, 'Generating corporate-framed render suite…')}><ImageIcon size={14} /> Auto-Generate Render Suite</Btn>
                 <Btn onClick={() => gen('floor_plan', {}, 'Generating architectural floor plan…')}><Layers size={14} /> Generate Floor Plan</Btn>
               </div>
             }
           >
             {/* Custom prompt studio (no limits!) */}
             <div className="rounded-xl border border-black/12 bg-black/[0.02] p-3">
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wider opacity-70">Custom Render / Plan Prompt (Unlimited)</div>
+              <div className="mb-2 text-xs font-semibold uppercase tracking-wider opacity-70">Custom Render / Plan Prompt (Unlimited · Free or Gemini)</div>
               <div className="grid gap-2 sm:grid-cols-4">
                 <input value={customTitle} onChange={e => setCustomTitle(e.target.value)} placeholder="Title (e.g. Rooftop Infinity Pool Dusk)" className="rounded-lg border border-black/15 bg-white px-2.5 py-2 text-sm" />
                 <input value={customPrompt} onChange={e => setCustomPrompt(e.target.value)} placeholder="Describe camera angle, time of day, room or floor plan layout…" className="sm:col-span-2 rounded-lg border border-black/15 bg-white px-2.5 py-2 text-sm" />
                 <select value={aspectRatio} onChange={e => setAspectRatio(e.target.value as any)} className="rounded-lg border border-black/15 bg-white px-2.5 py-2 text-sm">
                   <option value="16:9">16:9 Widescreen</option>
+                  <option value="4:5">4:5 Portrait</option>
                   <option value="9:16">9:16 Vertical</option>
                   <option value="1:1">1:1 Square</option>
                 </select>
@@ -871,6 +963,8 @@ function Assignees({ eco, onChange }: { eco: Eco; onChange: () => void }) {
 function ProvidersModal({ providers, onClose, onSaved }: { providers: Eco['providers']; onClose: () => void; onSaved: () => void }) {
   const toast = useToast()
   const [geminiKey, setGeminiKey] = useState(providers.gemini ? '********' : '')
+  const [openrouterKey, setOpenrouterKey] = useState(providers.openrouter_free ? '********' : '')
+  const [groqKey, setGroqKey] = useState(providers.groq_free ? '********' : '')
   const [veoModel, setVeoModel] = useState(providers.veo_model || 'veo-3.0-fast-generate-001')
   const [meshyKey, setMeshyKey] = useState(providers.meshy ? '********' : '')
   const [saving, setSaving] = useState(false)
@@ -879,7 +973,13 @@ function ProvidersModal({ providers, onClose, onSaved }: { providers: Eco['provi
   const save = async () => {
     setSaving(true)
     try {
-      await put('/api/ecosystem/providers', { gemini_api_key: geminiKey, veo_model: veoModel, meshy_api_key: meshyKey })
+      await put('/api/ecosystem/providers', {
+        gemini_api_key: geminiKey,
+        openrouter_api_key: openrouterKey,
+        groq_api_key: groqKey,
+        veo_model: veoModel,
+        meshy_api_key: meshyKey,
+      })
       toast.ok('AI Studio providers saved securely')
       onSaved()
     } catch (e) { toast.error(errText(e)) } finally { setSaving(false) }
@@ -896,14 +996,25 @@ function ProvidersModal({ providers, onClose, onSaved }: { providers: Eco['provi
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/65 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-lg rounded-2xl bg-[#0A1324] p-5 text-white shadow-2xl ring-1 ring-amber-300/30" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-lg rounded-2xl bg-[#061428] p-5 text-white shadow-2xl ring-1 ring-[#5E9ED2]/40" onClick={e => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2 font-semibold text-amber-200"><KeyRound size={16} /> AI Studio Providers (Encrypted)</div>
+          <div className="flex items-center gap-2 font-semibold text-[#B8D8F4]"><KeyRound size={16} /> AI Studio Providers &amp; Free Models</div>
           <button onClick={onClose} className="rounded p-1 hover:bg-white/10"><X size={16} /></button>
+        </div>
+        <div className="mb-3 rounded-xl border border-emerald-400/30 bg-emerald-950/40 p-2.5 text-xs text-emerald-200">
+          <b>Built-in Free Models Always Active (AED 0):</b> SWK Corporate Poster Studio, Pollinations Flux Image AI, Free Luxury Storyboard Director &amp; 3D PBR Massing need zero API keys.
         </div>
         <div className="space-y-3 text-sm">
           <div>
-            <label className="text-xs text-slate-300">Google Gemini API Key (Veo Video, Gemini TTS Narration, Storyboard & Renders)</label>
+            <label className="text-xs text-slate-300">OpenRouter Free Tier Key (Optional — Gemini Flash Free / Llama 3.3 Free)</label>
+            <input type="password" value={openrouterKey} onChange={e => setOpenrouterKey(e.target.value)} placeholder="sk-or-v1-…" className="mt-1 w-full rounded-lg border border-white/15 bg-black/40 p-2 text-white" />
+          </div>
+          <div>
+            <label className="text-xs text-slate-300">Groq Free Tier Key (Optional — Ultra-Fast Llama 3.3 70B)</label>
+            <input type="password" value={groqKey} onChange={e => setGroqKey(e.target.value)} placeholder="gsk_…" className="mt-1 w-full rounded-lg border border-white/15 bg-black/40 p-2 text-white" />
+          </div>
+          <div>
+            <label className="text-xs text-slate-300">Google Gemini API Key (Optional — Veo Video, Gemini TTS Narration &amp; Imagen)</label>
             <input type="password" value={geminiKey} onChange={e => setGeminiKey(e.target.value)} placeholder="AIza… or AQ.…" className="mt-1 w-full rounded-lg border border-white/15 bg-black/40 p-2 text-white" />
           </div>
           <div>
@@ -917,7 +1028,7 @@ function ProvidersModal({ providers, onClose, onSaved }: { providers: Eco['provi
           <div>
             <label className="text-xs text-slate-300">Meshy AI API Key (Optional — AI Photoreal Image-to-3D GLB)</label>
             <input type="password" value={meshyKey} onChange={e => setMeshyKey(e.target.value)} placeholder="msy_…" className="mt-1 w-full rounded-lg border border-white/15 bg-black/40 p-2 text-white" />
-            <p className="mt-1 text-[11px] text-slate-400">Instant Architectural PBR 3D (.glb) works built-in with zero key.</p>
+            <p className="mt-1 text-[11px] text-slate-400">Instant SWK Architectural PBR 3D (.glb) works built-in with zero key.</p>
           </div>
         </div>
         <div className="mt-5 flex flex-wrap justify-between gap-2">
@@ -926,7 +1037,7 @@ function ProvidersModal({ providers, onClose, onSaved }: { providers: Eco['provi
           </button>
           <div className="flex gap-2">
             <button onClick={onClose} className="rounded-lg border border-white/20 px-3 py-1.5 text-xs hover:bg-white/10">Cancel</button>
-            <button disabled={saving} onClick={() => void save()} className="rounded-lg bg-amber-400 px-4 py-1.5 text-xs font-semibold text-black hover:bg-amber-300">
+            <button disabled={saving} onClick={() => void save()} className="rounded-lg bg-[#2A6DB0] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#3782CE]">
               {saving ? 'Saving…' : 'Save Encrypted Keys'}
             </button>
           </div>

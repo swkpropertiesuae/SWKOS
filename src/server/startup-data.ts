@@ -40,6 +40,11 @@ export async function runStartupDataTasks() {
   try { (await import('./domain/uae')).backfillLeaseDerivedFields() } catch (e) { console.warn('[leases] backfill skipped:', (e as Error).message) }
   try { ensureTeamGroup() } catch (e) { console.warn('[inside] team group skipped:', (e as Error).message) }
   try { seedWebsiteContent() } catch (e) { console.warn('[website] seed skipped:', (e as Error).message) }
+  try {
+    const { seedBayutListingsFromWorkbook } = await import('./domain/bayut-sync')
+    const br = seedBayutListingsFromWorkbook()
+    if (br.seeded) console.log(`SWK Bayut listings synced (${br.seeded} imported, ${br.total} total).`)
+  } catch (e) { console.warn('[bayut] seed skipped:', (e as Error).message) }
   recoverFromRetiredPatternPasswords()
   applyConfiguredPasswords()
   applyStaffDemoPasswordReset2026()

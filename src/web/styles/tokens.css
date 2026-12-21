@@ -59,6 +59,7 @@
   --bw-gold-soft: #b8d8f4;
   --bw-gold-bright: #dcebfb;
   --bw-gold-deep: #184b7e;
+  --bw-gold-ink: #184b7e;
   --bw-gold-tint: #eef5fc;
   --bw-gold-line: #bfd7ee;
 
@@ -107,6 +108,7 @@
   --bw-cta-shadow: 0 10px 22px -10px rgba(6, 20, 40, 0.48);
 
   --bw-card-radius: 18px;
+  --bw-shadow-sm: 0 2px 8px -4px rgba(6, 20, 40, 0.14), 0 1px 2px rgba(6, 20, 40, 0.06);
   --bw-shadow-raised: var(--bw-glass-shadow);
   --bw-shadow-floating: 0 0 0 1px var(--bw-line-strong), 0 24px 56px -22px rgba(6, 20, 40, 0.26);
   --bw-shadow-obsidian: 0 18px 40px -18px rgba(3, 11, 24, 0.58);
@@ -132,6 +134,13 @@
   --swk-glass-shadow: var(--bw-glass-shadow);
   --swk-glass-btn-bg: var(--bw-glass-btn-bg);
   --swk-cta-shadow: var(--bw-cta-shadow);
+  --bwos-glass-bg: var(--bw-glass-bg);
+  --bwos-glass-border: var(--bw-glass-border);
+  --bwos-glass-rim: var(--bw-glass-rim);
+  --bwos-glass-shadow: var(--bw-glass-shadow);
+  --bwos-glass-btn-bg: var(--bw-glass-btn-bg);
+  --bwos-cta-shadow: var(--bw-cta-shadow);
+  --bwos-card-radius: var(--bw-card-radius);
 
   --glass-nav: rgba(247, 250, 253, 0.92);
   --glass-sidebar: rgba(255, 255, 255, 0.96);
@@ -240,6 +249,17 @@
   --color-border: var(--border);
   --color-muted-foreground: var(--muted-foreground);
   --color-ring: var(--ring);
+
+  /* --bwos-* unified surface aliases bound to SWK Navy/Sapphire/Chrome tokens */
+  --bwos-bg: var(--bw-bg);
+  --bwos-surface: var(--bw-card);
+  --bwos-surface-2: var(--bw-soft);
+  --bwos-ink: var(--bw-ink);
+  --bwos-muted: var(--bw-muted);
+  --bwos-border: var(--bw-line);
+  --bwos-emerald: var(--bw-primary);
+  --bwos-gold: var(--bw-gold);
+  --bwos-navy: var(--bw-panel);
 }
 
 :root[data-theme='dark'],
@@ -274,6 +294,7 @@ html.dark,
   --bw-gold: #5e9ed2;
   --bw-gold-soft: #b8d8f4;
   --bw-gold-deep: #b8d8f4;
+  --bw-gold-ink: #b8d8f4;
   --bw-gold-tint: rgba(94, 158, 210, 0.14);
   --bw-gold-line: rgba(158, 197, 230, 0.34);
 
@@ -356,6 +377,17 @@ html.dark,
   --ring: var(--bw-primary);
   --muted-foreground: var(--bw-muted);
   --muted-surface: var(--bw-soft);
+
+  /* Dark --bwos-* aliases bound to SWK dark tokens */
+  --bwos-bg: var(--bw-bg);
+  --bwos-surface: var(--bw-card);
+  --bwos-surface-2: var(--bw-soft);
+  --bwos-ink: var(--bw-ink);
+  --bwos-muted: var(--bw-muted);
+  --bwos-border: var(--bw-line);
+  --bwos-emerald: var(--bw-primary);
+  --bwos-gold: var(--bw-gold);
+  --bwos-navy: var(--bw-panel);
   color-scheme: dark;
 }
 

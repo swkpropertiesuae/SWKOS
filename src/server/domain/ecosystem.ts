@@ -28,10 +28,20 @@ import { isAdminSwkUser, isOwnerSwkUser } from '../../shared/swk-staff-access'
 import { SWK_COMPANY_ADDRESS, SWK_COMPANY_EMAIL, SWK_COMPANY_PHONE, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
 import { extractText } from '../ocr'
 import { buildArchitecturalGlb } from './ecosystem-3d'
+import { applyCorporateBrandFrame, composeCorporatePoster, type PosterAspect } from './corporate-poster'
 
 export type EcoEntity = 'properties' | 'units'
 export const ECO_ENTITIES = new Set<string>(['properties', 'units'])
-export const ASSET_KINDS = ['trailer_clip', 'narration', 'soundtrack', 'render', 'floor_plan', 'model_3d', 'pdf_pack', 'note', 'upload'] as const
+export const ASSET_KINDS = ['trailer_clip', 'narration', 'soundtrack', 'render', 'floor_plan', 'corporate_poster', 'model_3d', 'pdf_pack', 'note', 'upload'] as const
+
+export const ECOSYSTEM_AI_MODELS = [
+  { id: 'auto', label: 'Auto — Best Available (Free Studio + Gemini)', cost: 'Free / Optional Key', kind: 'all' },
+  { id: 'swk_free', label: 'SWK Corporate Studio Engine (Instant)', cost: '100% Free · Zero Key', kind: 'all' },
+  { id: 'pollinations_free', label: 'Pollinations Flux & Open AI (Web Free)', cost: '100% Free · Zero Key', kind: 'all' },
+  { id: 'openrouter_free', label: 'OpenRouter Free Tier (Llama 3.3 / Gemini Flash Free)', cost: 'Free Tier Key', kind: 'text' },
+  { id: 'groq_free', label: 'Groq Free Tier (Llama 3.3 70B Versatile)', cost: 'Free Tier Key', kind: 'text' },
+  { id: 'gemini', label: 'Google Gemini (2.5 Flash · Image · Veo)', cost: 'Gemini API Key', kind: 'all' },
+] as const
 
 /** Curated luxury display fonts bundled with the OS — never generic system sans-serif. */
 export const TRAILER_FONTS = [
@@ -85,15 +95,22 @@ const geminiKey = () => {
   if (getSetting('ai_fallback2_provider') === 'gemini' && getSetting('ai_fallback2_api_key')) return String(getSetting('ai_fallback2_api_key')).trim()
   return ''
 }
+const openrouterKey = () => String(process.env.OPENROUTER_API_KEY || getSetting('openrouter_api_key') || (getSetting('ai_provider') === 'openrouter' ? getSetting('ai_api_key') : '') || '').trim()
+const groqKey = () => String(process.env.GROQ_API_KEY || getSetting('groq_api_key') || (getSetting('ai_provider') === 'groq' ? getSetting('ai_api_key') : '') || '').trim()
 const meshyKey = () => String(process.env.MESHY_API_KEY || getSetting('meshy_api_key') || '').trim()
 const veoModel = () => String(process.env.VEO_MODEL || getSetting('veo_model') || 'veo-3.0-fast-generate-001').trim()
 export const providerStatus = () => ({
+  swk_free: true,
+  pollinations_free: true,
+  openrouter_free: !!openrouterKey(),
+  groq_free: !!groqKey(),
   gemini: !!geminiKey(),
   veo_model: veoModel(),
   meshy: !!meshyKey(),
   procedural_3d: true,
+  models: ECOSYSTEM_AI_MODELS,
   note: !geminiKey()
-    ? 'Connect your Gemini API Key (click AI Providers above, or set GEMINI_API_KEY) to unlock Veo cinema clips, Gemini TTS narration, AI storyboard & photoreal renders. Instant 3D massing, PDF packs, uploads & preview work right away.'
+    ? 'Free Studio Models are active at AED 0 cost: SWK Corporate Poster Studio, Pollinations Flux AI Renders, Free Storyboard Director, Instant 3D PBR Models, and Luxury PDF Dossiers work immediately. Add Gemini anytime for Veo video clips & TTS voice-overs.'
     : '',
 })
 const G = 'https://generativelanguage.googleapis.com/v1beta'
@@ -393,10 +410,147 @@ export async function brochureExcerpt(entity: string, rec: Row, ecoId?: number):
   return chunks.join('\n\n').slice(0, 12000)
 }
 
+// ───────────────────────── Free AI Model Helpers (Zero-Cost Alongside Gemini) ─────────────────────────
+async function callOpenAiCompatJson(url: string, key: string, model: string, prompt: string, extraHeaders: Record<string, string> = {}): Promise<string> {
+  const ctl = new AbortController()
+  const t = setTimeout(() => ctl.abort(), 35_000)
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      signal: ctl.signal,
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${key}`, ...extraHeaders },
+      body: JSON.stringify({
+        model,
+        temperature: 0.85,
+        messages: [
+          { role: 'system', content: 'Return strictly valid JSON with no markdown fences.' },
+          { role: 'user', content: prompt },
+        ],
+      }),
+    })
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    const j: any = await r.json()
+    return String(j?.choices?.[0]?.message?.content || '')
+  } finally {
+    clearTimeout(t)
+  }
+}
+
+async function callPollinationsFreeText(prompt: string): Promise<string> {
+  const ctl = new AbortController()
+  const t = setTimeout(() => ctl.abort(), 22_000)
+  try {
+    const r = await fetch('https://text.pollinations.ai/openai', {
+      method: 'POST',
+      signal: ctl.signal,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: 'openai',
+        messages: [
+          { role: 'system', content: 'You are a Dubai ultra-luxury real estate creative director. Return strict JSON only.' },
+          { role: 'user', content: prompt },
+        ],
+      }),
+    })
+    if (!r.ok) throw new Error(`Pollinations text HTTP ${r.status}`)
+    const j: any = await r.json()
+    return String(j?.choices?.[0]?.message?.content || '')
+  } finally {
+    clearTimeout(t)
+  }
+}
+
+async function fetchPollinationsFluxImage(prompt: string, aspect: string): Promise<Buffer | null> {
+  const [w, h] = aspect === '9:16' ? [768, 1344] : aspect === '1:1' ? [1024, 1024] : aspect === '4:5' ? [896, 1120] : [1280, 720]
+  const seed = Math.floor(Math.random() * 999999)
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 800))}?width=${w}&height=${h}&model=flux&nologo=true&seed=${seed}`
+  const ctl = new AbortController()
+  const t = setTimeout(() => ctl.abort(), 25_000)
+  try {
+    const r = await fetch(url, { signal: ctl.signal })
+    if (!r.ok) return null
+    const ct = r.headers.get('content-type') || ''
+    if (!ct.startsWith('image/')) return null
+    const buf = Buffer.from(await r.arrayBuffer())
+    return buf.length > 4000 ? buf : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(t)
+  }
+}
+
+function fmtAedGuide(raw: unknown): string {
+  const n = Number(raw || 0)
+  if (!Number.isFinite(n) || n <= 0) return ''
+  // Handle cents or plain AED cleanly
+  const val = n > 100_000_000 ? Math.round(n / 100) : Math.round(n)
+  if (val >= 1_000_000) return `AED ${(val / 1_000_000).toFixed(2).replace(/\.?0+$/, '')}M`
+  return `AED ${val.toLocaleString('en-US')}`
+}
+
+function buildFreeLuxuryStoryboard(eco: Row, rec: Row, style: string, sceneCount: number, brochure: string): Row {
+  const title = titleOf(eco.entity, rec)
+  const community = String(rec._labels?.community_ref || rec.community || rec.emirate || 'Dubai').trim()
+  const developer = String(rec._labels?.developer_ref || rec.developer || 'SWK Advisory').trim()
+  const price = fmtAedGuide(rec.starting_price || rec.price)
+  const plan = String(rec.payment_plan_summary || rec.payment_plan || '').trim()
+  const handover = String(rec.handover_quarter || rec.handover || '').trim()
+  const propType = String(rec.property_type || 'Residence').trim()
+  const beds = rec.bedrooms ? `${rec.bedrooms} Bedroom ${propType}` : propType
+
+  const highlights = [
+    `${title} — Prime ${eco.kind} Allocation in ${community}`,
+    price ? `Guide Value from ${price}` : `Direct SWK Properties Advisory (RERA ORN ${SWK_RERA_ORN})`,
+    plan ? `Structured Payment Plan: ${plan}` : `Verified Title & Institutional Due Diligence`,
+    handover ? `Scheduled Completion: ${handover}` : `Curated Dubai Skyline & Waterfront Positioning`,
+    brochure ? brochure.split(/\n+/).map(s => s.trim()).find(s => s.length > 25 && s.length < 130) || '' : '',
+  ].filter(Boolean).slice(0, 5)
+
+  const baseScenes = [
+    { title: 'Horizon Arrival', caption: `${community.toUpperCase()} · AT DUSK`, voiceover: `Above the horizon of ${community}, a new architectural signature takes shape.`, visual_prompt: `Ultra-wide 35mm anamorphic golden-hour aerial push-in over ${community}, Dubai, revealing the sculpted silhouette of ${title}, soft desert amber light reflecting on architectural glass.` },
+    { title: 'Architectural Presence', caption: title.toUpperCase().slice(0, 32), voiceover: `Designed with enduring proportion and quiet authority — ${title}.`, visual_prompt: `Slow architectural crane rise along the facade of ${title} in ${community}, limestone and glacial glass details catching twilight sky, ARRI Alexa 65 cinema aesthetics.` },
+    { title: 'Living Sanctuary', caption: 'LIGHT · SPACE · POISE', voiceover: `Floor-to-ceiling glazing frames uninterrupted vistas across every residence.`, visual_prompt: `Smooth steadicam glide through a sunlit luxury ${beds} living salon in ${title}, warm travertine floors, minimalist architectural millwork, panoramic Dubai views.` },
+    { title: 'Private Amenities', caption: 'CURATED WELLNESS', voiceover: `Private leisure terraces, serene water decks, and bespoke resident lounges.`, visual_prompt: `Twilight architectural showcase of a tranquil infinity pool deck and landscaped podium terrace overlooking ${community}, subtle water reflections, serene luxury atmosphere.` },
+    { title: 'Investment Clarity', caption: price ? `FROM ${price}` : 'INSTITUTIONAL ADVISORY', voiceover: `${price ? `Starting from ${price}${plan ? ` with ${plan} payment terms` : ''}. ` : ''}Presented exclusively by SWK Properties LLC.`, visual_prompt: `Slow macro architectural detail of brushed metal, travertine, and illuminated glass terrace at dusk in ${title}, Dubai.` },
+    { title: 'Executive Reveal', caption: 'SWK PROPERTIES · DUBAI', voiceover: `Arrange your private portfolio consultation at Al Saqr Business Tower, Sheikh Zayed Road.`, visual_prompt: `Grand departing aerial pull-back of ${title} illuminated against the Dubai twilight skyline, refined atmospheric depth, no text in frame.` },
+  ]
+  const scenes = Array.from({ length: sceneCount }, (_, i) => {
+    const tpl = baseScenes[i % baseScenes.length]!
+    return { n: i + 1, ...tpl, seconds: 8 }
+  })
+
+  return {
+    logline: `${title} — ${community}'s defining ${eco.kind.toLowerCase()} address, curated by SWK Properties.`,
+    tone: `${style} · Architectural restraint, measured pacing, institutional luxury`,
+    style,
+    provider: 'swk-free-director',
+    music_direction: 'Deep cello drone opening into warm modern piano arpeggios and crisp orchestral swell on the final skyline reveal (76 BPM).',
+    brochure_highlights: highlights,
+    narration: scenes.map(s => s.voiceover).join(' ... '),
+    typography: {
+      style_name: 'Dubai Institutional Editorial',
+      headline_font: 'Cinzel',
+      body_font: 'Marcellus',
+      treatment: 'Wide-tracked uppercase headlines in crisp white over deep Midnight Navy lower thirds.',
+      animation: 'expand',
+    },
+    scenes,
+    render_prompts: [
+      `Hero architectural exterior twilight photograph of ${title} in ${community}, Dubai, sculpted contemporary facade with illuminated balconies and serene waterfront reflections`,
+      `Sunlit double-height ${beds} living room interior in ${title}, ${community}, travertine marble, warm architectural lighting, panoramic Dubai skyline windows`,
+      `Resort-grade infinity pool deck and landscaped sky lounge at ${title}, ${community}, twilight blue hour lighting, calm corporate luxury mood`,
+      `Architectural facade and lobby entrance detail of ${title} by ${developer}, brushed steel, stone colonnade, golden hour light`,
+    ],
+    plan_prompt: `Clean, publication-grade orthographic architectural floor plan for ${beds} at ${title}, ${community}, crisp blue-navy technical lines, balanced room flow, balcony and en-suite layout`,
+    model_prompt: `Architectural 3D PBR maquette of ${title} in ${community}, stepped contemporary towers, podium deck, glass curtain wall and water terrace`,
+  }
+}
+
 // ───────────────────────── script / storyboard ─────────────────────────
 export async function draftScript(
   eco: Row,
-  opts: { instructions?: string; style?: string; sceneCount?: number; voice?: string } = {},
+  opts: { instructions?: string; style?: string; sceneCount?: number; voice?: string; model?: string } = {},
 ): Promise<Row> {
   const rec = loadSource(eco.entity, eco.record_id)
   if (!rec) throw new Error('Source record not found')
@@ -407,6 +561,8 @@ export async function draftScript(
   const brief = safeJson(eco.brief_json, {}) as Row
   const sceneCount = Math.max(3, Math.min(12, Number(opts.sceneCount || brief.sceneCount || 6)))
   const style = opts.style || brief.style || 'Hollywood Blockbuster'
+  const chosenModel = String(opts.model || 'auto').trim()
+
   const prompt = `You are an Oscar-caliber Hollywood movie trailer director and Dubai ultra-luxury real-estate creative director.
 Study the attached project images, the developer brochure text, and the verified facts below, then craft a bespoke, NON-GENERIC cinematic trailer blueprint for this ${eco.kind} property.
 Style direction: ${style}
@@ -439,22 +595,74 @@ Return strict JSON:
       "caption": "2-6 words shown on screen in high-fashion cinema typography",
       "voiceover": "The exact narration lines spoken over this beat",
       "seconds": 8,
-      "visual_prompt": "One hyper-realistic live-action cinematography shot: exact camera lens (e.g. 35mm anamorphic), camera move (slow aerial push-in / steadicam glide / crane rise), lighting, atmosphere, real textures faithful to the attached images. No text or logos in frame."
+      "visual_prompt": "One hyper-realistic live-action cinematography shot: exact camera lens (e.g. 35mm anamorphic), camera move, lighting, atmosphere, real textures faithful to the attached images. No text or logos in frame."
     }
-  ] (exactly ${sceneCount} scenes, building from mystery/horizon -> architectural silhouette -> interior craft -> lifestyle/water/skyline -> climactic final reveal),
-  "render_prompts": ["4 distinct photoreal architectural render prompts faithful to the images and brochure (Hero Exterior Dusk, Signature Living Space, Amenity/Pool Sanctuary, Architectural Detail)"],
+  ] (exactly ${sceneCount} scenes),
+  "render_prompts": ["4 distinct photoreal architectural render prompts faithful to the images and brochure"],
   "plan_prompt": "Clean, crisp top-down architectural floor plan visualization faithful to the unit/project layout and brochure specs",
   "model_prompt": "Photorealistic 3D architectural maquette description of the exterior silhouette, facade materials, balconies, podium and water features"
 }`
 
-  const parts: any[] = [{ text: prompt }, ...imgs.map(i => ({ inlineData: { mimeType: i.mime, data: i.b64 } }))]
-  const j = await gfetch(`${G}/models/gemini-2.5-flash:generateContent`, {
-    method: 'POST',
-    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.9 } }),
-  })
-  const text = j?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || '').join('') || ''
-  const script = safeJson(text.replace(/^```json|```$/g, '').trim(), null) as Row | null
-  if (!script?.scenes?.length) throw new Error('The AI returned no storyboard. Try again.')
+  let rawText = ''
+  let usedProvider = 'swk-free-director'
+
+  if ((chosenModel === 'gemini' || (chosenModel === 'auto' && geminiKey())) && geminiKey()) {
+    try {
+      const parts: any[] = [{ text: prompt }, ...imgs.map(i => ({ inlineData: { mimeType: i.mime, data: i.b64 } }))]
+      const j = await gfetch(`${G}/models/gemini-2.5-flash:generateContent`, {
+        method: 'POST',
+        body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.9 } }),
+      })
+      rawText = j?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || '').join('') || ''
+      usedProvider = 'gemini-2.5-flash'
+    } catch (e) {
+      if (chosenModel === 'gemini') throw e
+    }
+  }
+
+  if (!rawText && (chosenModel === 'openrouter_free' || chosenModel === 'auto') && openrouterKey()) {
+    try {
+      rawText = await callOpenAiCompatJson(
+        'https://openrouter.ai/api/v1/chat/completions',
+        openrouterKey(),
+        'google/gemini-2.0-flash-exp:free',
+        prompt,
+        { 'HTTP-Referer': 'https://swkpropertiesuae.com', 'X-Title': 'SWK Properties OS' },
+      )
+      usedProvider = 'openrouter-free'
+    } catch { /* fallback below */ }
+  }
+
+  if (!rawText && (chosenModel === 'groq_free' || chosenModel === 'auto') && groqKey()) {
+    try {
+      rawText = await callOpenAiCompatJson(
+        'https://api.groq.com/openai/v1/chat/completions',
+        groqKey(),
+        'llama-3.3-70b-versatile',
+        prompt,
+      )
+      usedProvider = 'groq-free'
+    } catch { /* fallback below */ }
+  }
+
+  if (!rawText && (chosenModel === 'pollinations_free' || chosenModel === 'auto')) {
+    try {
+      rawText = await callPollinationsFreeText(prompt)
+      usedProvider = 'pollinations-free'
+    } catch { /* fallback to instant offline luxury director */ }
+  }
+
+  let script: Row | null = null
+  if (rawText) {
+    const cleaned = rawText.replace(/^```json\s*|\s*```$/g, '').trim()
+    const match = cleaned.match(/\{[\s\S]*\}/)
+    script = safeJson(match ? match[0] : cleaned, null) as Row | null
+  }
+  if (!script?.scenes?.length) {
+    script = buildFreeLuxuryStoryboard(eco, rec, style, sceneCount, brochure)
+    usedProvider = 'swk-free-director'
+  }
+  script.provider = usedProvider
   if (!TRAILER_FONTS.includes(script.typography?.headline_font)) script.typography = { ...(script.typography || {}), headline_font: 'Cinzel' }
   if (!TRAILER_FONTS.includes(script.typography?.body_font)) script.typography.body_font = 'Marcellus'
   q.run(`UPDATE project_ecosystems SET script_json = ?, updated_at = ? WHERE id = ?`, JSON.stringify(script), nowIso(), eco.id)
@@ -492,27 +700,150 @@ export async function generateNarration(eco: Row, assetId: number) {
   patchAsset(assetId, { stored, mime: 'audio/wav', status: 'ready', error: null, provider: `gemini-tts:${voice}` })
 }
 
-// ───────────────────────── photoreal renders / floor plans ─────────────────────────
+// ───────────────────────── Corporate SWK Posters & Free/Gemini Renders / Floor Plans ─────────────────────────
+export async function generateCorporatePoster(eco: Row, assetId: number) {
+  const a = getAsset(assetId)!
+  const rec = loadSource(eco.entity, eco.record_id) || {}
+  const script = safeJson(eco.script_json, {}) as Row
+  const meta = safeJson(a.meta_json, {}) as Row
+  const aspect: PosterAspect = ['1:1', '4:5', '9:16', '16:9'].includes(meta.aspect_ratio) ? meta.aspect_ratio : '4:5'
+  const modelPref = String(meta.model || 'auto')
+
+  const imgs = await sourceImages(eco.entity, rec, eco.id, 3)
+  let heroBuf: Buffer | null = imgs[0]?.buf ?? null
+  let usedProvider = 'swk-corporate-studio-free'
+
+  // Optionally generate fresh hero photography via Gemini or Pollinations Flux Free when requested or when no source photo exists
+  if (modelPref === 'gemini' && geminiKey()) {
+    try {
+      const j = await gfetch(`${G}/models/gemini-2.5-flash-image:generateContent`, {
+        method: 'POST',
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `Ultra-photorealistic luxury Dubai architectural photography (${aspect}), dramatic golden hour lighting, ultra crisp, zero text or logos: ${a.prompt || titleOf(eco.entity, rec)}` }, ...imgs.slice(0, 2).map(i => ({ inlineData: { mimeType: i.mime, data: i.b64 } }))] }],
+          generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+        }),
+      }, 120_000)
+      const part = j?.candidates?.[0]?.content?.parts?.find((p: any) => p.inlineData)?.inlineData
+      if (part?.data) {
+        heroBuf = Buffer.from(part.data, 'base64')
+        usedProvider = 'gemini+swk-corporate-poster'
+      }
+    } catch { /* fallback cleanly to real photo / studio backdrop */ }
+  } else if (modelPref === 'pollinations_free' || (!heroBuf && modelPref === 'auto')) {
+    const aiHero = await fetchPollinationsFluxImage(
+      `Ultra-photorealistic luxury Dubai architecture photography of ${a.prompt || titleOf(eco.entity, rec)}, golden hour twilight, crisp glass facade, zero text, zero watermark`,
+      aspect,
+    )
+    if (aiHero) {
+      heroBuf = aiHero
+      usedProvider = 'pollinations-flux-free+swk-poster'
+    }
+  }
+
+  const community = String(rec._labels?.community_ref || rec.community || rec.emirate || 'Dubai').trim()
+  const developer = String(rec._labels?.developer_ref || rec.developer || '').trim()
+  const priceLabel = fmtAedGuide(rec.starting_price || rec.price)
+  const paymentPlan = String(rec.payment_plan_summary || rec.payment_plan || '').trim()
+  const handover = String(rec.handover_quarter || rec.handover || '').trim()
+  const specs = [
+    rec.bedrooms ? `${rec.bedrooms} BR` : rec.property_type,
+    rec.area_sqft || rec.size_sqft ? `${Math.round(Number(rec.area_sqft || rec.size_sqft)).toLocaleString('en-US')} sq ft` : '',
+  ].filter(Boolean).join(' · ')
+
+  const posterPng = await composeCorporatePoster({
+    title: a.title && !a.title.startsWith('Corporate Poster') ? a.title : titleOf(eco.entity, rec),
+    subtitle: a.prompt && a.prompt.length > 8 && a.prompt.length < 180 ? a.prompt : (script.logline || `${community} · ${eco.kind} Architectural Opportunity`),
+    community,
+    developer,
+    kind: eco.kind,
+    priceLabel,
+    paymentPlan,
+    handover,
+    specs,
+    aspectRatio: aspect,
+    heroImageBuffer: heroBuf,
+  })
+
+  const stored = await storeAsset(eco.id, `swk-corporate-poster-${aspect.replace(':', 'x')}.png`, posterPng, 'image/png')
+  patchAsset(assetId, { stored, mime: 'image/png', status: 'ready', error: null, provider: usedProvider })
+}
+
 export async function generateImage(eco: Row, assetId: number) {
   const a = getAsset(assetId)!
+  if (a.kind === 'corporate_poster') {
+    await generateCorporatePoster(eco, assetId)
+    return
+  }
   const rec = loadSource(eco.entity, eco.record_id)!
   const imgs = await sourceImages(eco.entity, rec, eco.id, 4)
   const meta = safeJson(a.meta_json, {}) as Row
   const aspect = meta.aspect_ratio || '16:9'
+  const modelPref = String(meta.model || 'auto')
+  const applyBrand = meta.branded !== false
+
   const guard = a.kind === 'floor_plan'
     ? `Clean, publication-grade architectural floor plan (${aspect}), crisp top-down orthographic blueprint, clearly labelled rooms and flow, pure architectural aesthetic, thin precision lines. Stay faithful to any attached floor plan or unit specs; never invent rooms.`
     : `Ultra-photorealistic architectural photography (${aspect}), shot on Phase One IQ4 medium format, true-to-life materials, natural golden-hour Dubai light, reflections, and atmosphere. Stay strictly faithful to the reference images and facts. Zero text, zero watermarks.`
-  const j = await gfetch(`${G}/models/gemini-2.5-flash-image:generateContent`, {
-    method: 'POST',
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: `${guard}\n\nCreative brief: ${a.prompt}\n\nProject facts:\n${facts(eco.entity, rec)}` }, ...imgs.map(i => ({ inlineData: { mimeType: i.mime, data: i.b64 } }))] }],
-      generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
-    }),
-  }, 180_000)
-  const part = j?.candidates?.[0]?.content?.parts?.find((p: any) => p.inlineData)?.inlineData
-  if (!part) throw new Error('No image returned (the request may have been filtered; try adjusting the prompt)')
-  const stored = await storeAsset(eco.id, `${a.kind}.png`, Buffer.from(part.data, 'base64'), part.mimeType || 'image/png')
-  patchAsset(assetId, { stored, mime: part.mimeType || 'image/png', status: 'ready', error: null, provider: 'gemini-image' })
+
+  let rawImg: Buffer | null = null
+  let mime = 'image/png'
+  let provider = 'swk-corporate-studio-free'
+
+  // 1. Gemini Image when explicitly requested or in Auto mode with key configured
+  if ((modelPref === 'gemini' || (modelPref === 'auto' && geminiKey())) && geminiKey()) {
+    try {
+      const j = await gfetch(`${G}/models/gemini-2.5-flash-image:generateContent`, {
+        method: 'POST',
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `${guard}\n\nCreative brief: ${a.prompt}\n\nProject facts:\n${facts(eco.entity, rec)}` }, ...imgs.map(i => ({ inlineData: { mimeType: i.mime, data: i.b64 } }))] }],
+          generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+        }),
+      }, 180_000)
+      const part = j?.candidates?.[0]?.content?.parts?.find((p: any) => p.inlineData)?.inlineData
+      if (part?.data) {
+        rawImg = Buffer.from(part.data, 'base64')
+        mime = part.mimeType || 'image/png'
+        provider = 'gemini-image'
+      }
+    } catch (e) {
+      if (modelPref === 'gemini') throw e
+    }
+  }
+
+  // 2. Free Pollinations Flux model (Zero API key required!)
+  if (!rawImg && modelPref !== 'swk_free') {
+    const fluxBuf = await fetchPollinationsFluxImage(`${guard} ${a.prompt} ${titleOf(eco.entity, rec)} Dubai`, aspect)
+    if (fluxBuf) {
+      rawImg = fluxBuf
+      mime = 'image/png'
+      provider = 'pollinations-flux-free'
+    }
+  }
+
+  // 3. Always-Available Zero-Cost SWK Corporate Studio Render (never fails offline!)
+  if (!rawImg) {
+    const safeAspect: PosterAspect = ['1:1', '4:5', '9:16', '16:9'].includes(aspect) ? (aspect as PosterAspect) : '16:9'
+    const posterBuf = await composeCorporatePoster({
+      title: titleOf(eco.entity, rec),
+      subtitle: a.prompt || `${eco.kind} Architectural Showcase`,
+      community: String(rec._labels?.community_ref || rec.community || 'Dubai'),
+      developer: String(rec._labels?.developer_ref || rec.developer || ''),
+      kind: a.kind === 'floor_plan' ? 'ARCHITECTURAL PLAN' : eco.kind,
+      priceLabel: fmtAedGuide(rec.starting_price || rec.price),
+      paymentPlan: String(rec.payment_plan_summary || rec.payment_plan || '').trim(),
+      handover: String(rec.handover_quarter || rec.handover || '').trim(),
+      aspectRatio: safeAspect,
+      heroImageBuffer: imgs[0]?.buf ?? null,
+    })
+    const stored = await storeAsset(eco.id, `${a.kind}.png`, posterBuf, 'image/png')
+    patchAsset(assetId, { stored, mime: 'image/png', status: 'ready', error: null, provider: 'swk-corporate-studio-free' })
+    return
+  }
+
+  // Apply pixel-perfect SWK Corporate crest & RERA ORN 51517 framing on generated renders
+  const finalBuf = applyBrand ? await applyCorporateBrandFrame(rawImg, titleOf(eco.entity, rec)) : rawImg
+  const stored = await storeAsset(eco.id, `${a.kind}.png`, finalBuf, 'image/png')
+  patchAsset(assetId, { stored, mime: applyBrand ? 'image/png' : mime, status: 'ready', error: null, provider: applyBrand ? `${provider}+swk-brand` : provider })
 }
 
 // ───────────────────────── trailer clips (Veo) ─────────────────────────

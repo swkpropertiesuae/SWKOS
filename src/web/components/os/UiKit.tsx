@@ -111,12 +111,14 @@ export function GlossyBlackCard({
 /** Corporate Action Link */
 export function ShineLink({
   href,
+  to,
   children,
   variant = 'obsidian',
   className = '',
   showArrow = true,
 }: {
-  href: string
+  href?: string
+  to?: string
   children: React.ReactNode
   variant?: 'obsidian' | 'emerald' | 'gold' | 'outline'
   className?: string
@@ -129,10 +131,83 @@ export function ShineLink({
     outline: 'bw-btn bw-btn-outline',
   }
   return (
-    <Link to={href} className={`group ${map[variant]} ${className}`}>
+    <Link to={to ?? href ?? '/home'} className={`group ${map[variant]} ${className}`}>
       <span>{children}</span>
       {showArrow && <ArrowRight size={14} className="transition-transform duration-150 group-hover:translate-x-0.5" />}
     </Link>
+  )
+}
+
+export function TonePanel({
+  tone = 'alabaster',
+  title,
+  subtitle,
+  action,
+  children,
+  className = '',
+}: {
+  tone?: 'alabaster' | 'emerald' | 'sapphire' | 'gold' | 'navy' | 'crimson'
+  title?: React.ReactNode
+  subtitle?: React.ReactNode
+  action?: React.ReactNode
+  children: React.ReactNode
+  className?: string
+}) {
+  const toneCls: Record<string, string> = {
+    alabaster: 'bg-[var(--bw-card,#FFFFFF)] border-[var(--bw-line,#d6e0ec)] text-[var(--bw-ink,#061428)]',
+    emerald: 'bg-[#ecfdf5] dark:bg-[#052e20]/60 border-[#a7f3d0] dark:border-[#059669]/40 text-[var(--bw-ink,#061428)]',
+    sapphire: 'bg-[#eaf2fa] dark:bg-[#0b2447]/60 border-[#bdd4ec] dark:border-[#5e9ed2]/40 text-[var(--bw-ink,#061428)]',
+    gold: 'bg-[#eef5fc] dark:bg-[#0f2544]/60 border-[#bfd7ee] dark:border-[#5e9ed2]/35 text-[var(--bw-ink,#061428)]',
+    navy: 'bg-[#061428] border-[#5e9ed2]/35 text-white',
+    crimson: 'bg-[#fdf0ef] dark:bg-rose-950/40 border-[#f3c6c3] dark:border-rose-500/35 text-[var(--bw-ink,#061428)]',
+  }
+
+  return (
+    <section className={`rounded-2xl border p-4 sm:p-5 shadow-xs ${toneCls[tone] || toneCls.alabaster} ${className}`}>
+      {(title || subtitle || action) && (
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+          <div className="min-w-0">
+            {title && <h3 className="text-sm font-bold tracking-tight leading-snug m-0">{title}</h3>}
+            {subtitle && <p className="text-xs opacity-75 mt-0.5 mb-0">{subtitle}</p>}
+          </div>
+          {action && <div className="shrink-0">{action}</div>}
+        </div>
+      )}
+      {children}
+    </section>
+  )
+}
+
+export function SwissSectionHeader({
+  eyebrow,
+  title,
+  count,
+  rightSlot,
+}: {
+  eyebrow?: string
+  title: string
+  count?: number
+  rightSlot?: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-2 pb-2.5 border-b border-[var(--bw-line,#d6e0ec)]">
+      <div className="min-w-0">
+        {eyebrow && (
+          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#144272] dark:text-[#5e9ed2]">
+            {eyebrow}
+          </div>
+        )}
+        <div className="flex items-center gap-2 mt-0.5">
+          <h2 className="text-base sm:text-lg font-bold tracking-tight text-[var(--bw-ink,#061428)] m-0">{title}</h2>
+          {typeof count === 'number' && (
+            <span className="font-mono-num px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#144272]/10 text-[#144272] dark:bg-[#5e9ed2]/18 dark:text-[#b8d8f4]">
+              {count}
+            </span>
+          )}
+        </div>
+      </div>
+      {rightSlot && <div className="shrink-0">{rightSlot}</div>}
+    </div>
   )
 }
 

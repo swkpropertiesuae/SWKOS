@@ -15,7 +15,7 @@ export default function Inbox() {
   const t = useTheme();
   const { user } = useAuth();
   const live = useLiveConnected();
-  const summary = useApi<{ channels: Record<string, ChannelSummary> }>('/chat?summary=1', { pollMs: live ? 10_000 : 3_500 });
+  const summary = useApi<{ channels: Record<string, ChannelSummary> }>('/chat?summary=1', { pollMs: live ? 90_000 : 45_000 });
   const overview = useApi<DashboardOverview>('/dashboard/overview');
   useLive((e) => {
     if (e.event === 'chat' || e.event === 'receipt') summary.reload();
@@ -81,7 +81,7 @@ export default function Inbox() {
       style={{ flex: 1, backgroundColor: t.bg }}
       refreshControl={<RefreshControl refreshing={summary.refreshing || overview.refreshing} onRefresh={onRefresh} tintColor={t.primary} />}>
       <ScreenHeader subtitle="SWK Inside" title="Inbox" />
-      <View style={{ paddingHorizontal: space.xl, paddingBottom: space.xxl + space.lg }}>
+      <View style={{ paddingHorizontal: space.xl, paddingBottom: 120 }}>
         {summary.error ? <ErrorBanner message={summary.error.message} onRetry={summary.reload} /> : null}
         {overview.error ? <ErrorBanner message={overview.error.message} onRetry={overview.reload} /> : null}
 

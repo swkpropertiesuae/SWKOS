@@ -17,8 +17,11 @@ RESTRICTED_STAFF_SELF_SCOPED_ENTITIES,
 RESTRICTED_HR_PII_ENTITIES,
 canViewEmployeeRecords,
 canAccessDocumentTemplates,
+canAccessShabibsCorner,
+isAdminSwkUser,
 isOwnerSwkUser,
 } from '../shared/swk-staff-access'
+import { canUserViewAttachment } from './domain/user-documents'
 
 export type Perms = '*' | Record<string, string[]>
 export interface SessionUser {
@@ -310,10 +313,28 @@ function buildWhere(def: EntityDef, p: ListParams, ctx: Ctx): { where: string; a
     const sources=Object.values(ENTITIES).filter(e=>can(ctx.user,e.module,'view')&&!(RESTRICTED_HR_PII_ENTITIES.has(e.key)&&!canViewEmployeeRecords(ctx.user))).map(e=>e.key)
     if(!sources.length)cl.push('1=0');else{cl.push(`source_entity IN (${sources.map(()=>'?').join(',')})`);args.push(...sources)}
   }
-  if (!ctx.system && def.key === 'attachments' && !canViewEmployeeRecords(ctx.user)) {
-    const hrEntities = [...RESTRICTED_HR_PII_ENTITIES]
-    cl.push(`(link_entity IS NULL OR link_entity = '' OR link_entity NOT IN (${hrEntities.map(() => '?').join(',')}))`)
-    args.push(...hrEntities)
+  if (!ctx.system && def.key === 'attachments' && ctx.user && !ctx.user.party_id) {
+    const uid = Number(ctx.user.id ?? 0)
+    if (!canAccessShabibsCorner(ctx.user)) {
+      const ownerOnly = ['closing_forensic_dossiers', 'shabib_commission_expenses', 'privacy_fast_track_jobs', 'privacy_fast_track_invoices', 'privacy_fast_track_docs']
+      cl.push(`(link_entity IS NULL OR link_entity = '' OR link_entity NOT IN (${ownerOnly.map(() => '?').join(',')}))`)
+      args.push(...ownerOnly)
+    }
+    if (!canViewEmployeeRecords(ctx.user)) {
+      const myEmps = ownEmployeeIds(ctx.user)
+      const empCond = myEmps.length
+        ? `(link_entity = 'employees' AND link_id IN (${myEmps.map(() => '?').join(',')})) OR (link_entity = 'payslips' AND link_id IN (SELECT id FROM payslips WHERE deleted_at IS NULL AND employee_id IN (${myEmps.map(() => '?').join(',')})))`
+        : '1=0'
+      const hrEntities = [...RESTRICTED_HR_PII_ENTITIES]
+      cl.push(`(link_entity IS NULL OR link_entity = '' OR link_entity NOT IN (${hrEntities.map(() => '?').join(',')}) OR ${empCond})`)
+      args.push(...hrEntities, ...myEmps, ...myEmps)
+    }
+    if (!canViewEmployeeRecords(ctx.user) && !isOwnerSwkUser(ctx.user) && !isAdminSwkUser(ctx.user) && !can(ctx.user, 'admin', 'view')) {
+      cl.push(`(link_entity != 'users' OR link_id = ? OR created_by = ?)`)
+      args.push(uid, uid)
+    }
+    cl.push(`(COALESCE(link_entity, '') != 'inside-chat' OR created_by = ?)`)
+    args.push(uid)
   }
   if(!ctx.system&&def.key==='shift_handovers'&&!can(ctx.user,'admin','view')){cl.push('(from_user_id=? OR to_user_id=?)');args.push(ctx.user?.id??0,ctx.user?.id??0)}
   if (!ctx.system && ctx.user && !ctx.user.party_id && isRestrictedStaffUser(ctx.user)) {
@@ -481,8 +502,10 @@ export function getRecord(def: EntityDef, id: number, ctx: Ctx, opts: { children
     if (!ownsByUser && !ownsByEmp) throw notFound()
   }
   if(!ctx.system&&def.key==='work_items'&&(!can(ctx.user,getDef(row.source_entity).module,'view')||(RESTRICTED_HR_PII_ENTITIES.has(row.source_entity)&&!canViewEmployeeRecords(ctx.user))))throw notFound()
-  if (!ctx.system && def.key === 'attachments' && row.link_entity && RESTRICTED_HR_PII_ENTITIES.has(String(row.link_entity)) && !canViewEmployeeRecords(ctx.user)) {
-    throw forbidden('Access restricted: HR, payroll, salary, and staff visa records are only accessible to Owner, Admin, Operations Manager, and HR.')
+  if (!ctx.system && def.key === 'attachments' && ctx.user && !ctx.user.party_id) {
+    if (!canUserViewAttachment(row, ctx.user)) {
+      throw forbidden('Access restricted: you do not have permission to view this document.')
+    }
   }
   if(!ctx.system&&def.key==='shift_handovers'&&!can(ctx.user,'admin','view')&&row.from_user_id!==ctx.user?.id&&row.to_user_id!==ctx.user?.id)throw notFound()
   if (!ctx.system && ctx.user && !ctx.user.party_id && ctx.user.permissions !== '*' && !can(ctx.user, 'admin', 'view') && !can(ctx.user, 'sales_director', 'view') && /broker|advisor|consultant/i.test(ctx.user.role_name || '')) {

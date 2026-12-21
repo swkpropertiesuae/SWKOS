@@ -1,21 +1,25 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Bell,
   Camera,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  ClipboardList,
+  Clock,
   Crown,
   Edit3,
+  GraduationCap,
+  HelpCircle,
   Languages,
   LayoutGrid,
   LifeBuoy,
@@ -23,38 +27,35 @@ import {
   LogOut,
   MapPinned,
   Menu,
-  MessagesSquare,
   Mic,
   MicOff,
   Moon,
   Navigation,
   Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
   Phone,
-  PhoneCall,
-  GraduationCap,
-  ClipboardList,
   PhoneOff,
   Plus,
   QrCode,
   Receipt,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Sun,
-  Timer,
   UserRound,
   Users,
   Wrench,
   X,
-  PanelLeftClose,
-  PanelLeftOpen,
 } from 'lucide-react'
-import { SwkSidebar } from './SwkSidebar'
+import { SwkSidebar, SwkSidebarFolderList, useSwkSidebarFolders } from './SwkSidebar'
 import { clearClientSessionCaches, useMeta } from '../lib/meta'
 import { get, post } from '../lib/api'
 import { cls, fmtIsoStamp } from '../lib/format'
+import { lang, setLang } from '../lib/i18n'
 import { useToast } from '../lib/toast'
-import { Modal } from '../ui/kit'
+import { CorporateFooterBar, Modal } from '../ui/kit'
 import { CommandPalette } from './CommandPalette'
 import { clearRefCache } from './RefSelect'
 import { LiveNotifications } from './LiveNotifications'
@@ -67,21 +68,22 @@ import { LiveKitCallOverlay } from './LiveKitCallOverlay'
 import { StaffPhoto } from './ui/staff-photo'
 import { LogoAmbientBackground } from './os/LogoAmbientBackground'
 import { CustomiseUiDrawer } from './CustomiseUiDrawer'
-import { GuideLayer, GuideSwitch, PageGuideBar } from './GuideOverlay'
+import { GuideLayer } from './GuideOverlay'
 import { PageSectionEditor, TOGGLE_SWK_PAGE_EDIT } from './PageSectionEditor'
 import { PinnedQuickDock } from './PinnedQuickDock'
 import { FloatingQuickPad } from './FloatingQuickPad'
 import { MobileTabBar } from './MobileTabBar'
 import { clearAllUiPrefsCache, useUiCustomization } from '../lib/uiCustomization'
+import { useUiCustomiser } from '../context/UiCustomiserContext'
 import { isColorDark } from '@shared/ui-customization'
 import { clearFastQueryCache, preloadRoute } from '../lib/prefetch'
 import { clearMobileSession, lockScreenNow, openManageLockPin, registerNativePush, stopNativeFieldDuty, unregisterNativePush } from '../lib/mobileBridge'
 import { sipClient, useSipClient } from '../lib/sipClient'
 import { Animated3dAppIcon } from './Animated3dAppIcon'
-import { QUICK_CREATE, findNav, isNavItemVisible, launcherApps, rememberVisit, type NavItem } from '../swk/nav'
+import { QUICK_CREATE, findNav, isNavItemVisible, launcherApps, rememberVisit } from '../swk/nav'
 import { canAccessFieldLiveMap, canPrintReceptionQr, isAllowedPathForRestrictedStaff, isIndependentExecutiveUser, isRestrictedStaffUser, isOwnerSwkUser, canUseSalesDesk } from '@shared/swk-staff-access'
-import { SwkEmblem, SwkLogo } from './SwkBrand'
-import { SWK_COMPANY_ADDRESS_LINE1, SWK_COMPANY_NAME, SWK_COMPANY_PRIMARY_WEBSITE, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '@shared/corporate-footer'
+import { SwkLogo } from './SwkBrand'
+import { SWK_EASE } from './ui/CorporatePrimitives21'
 import { useNavLayout } from '../lib/navLayout'
 
 type LivePulseSummary = {
@@ -158,7 +160,7 @@ function HeaderMenuPortal({
           initial={{ opacity: 0, y: -6, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -6, scale: 0.98 }}
-          transition={{ duration: 0.16 }}
+          transition={{ duration: 0.16, ease: SWK_EASE }}
         >
           {children}
         </motion.div>
@@ -168,21 +170,24 @@ function HeaderMenuPortal({
   )
 }
 
-/** Live Dubai time (Gulf Standard Time). */
-function DubaiClock() {
-  const [t, setT] = useState(new Date())
+/** Live Dubai GST clock chip matching Betterway OS's topbar clock pill. */
+function DubaiClockPill() {
+  const [t, setT] = useState(() => new Date())
   useEffect(() => {
-    const i = setInterval(() => setT(new Date()), 20000)
+    const i = setInterval(() => setT(new Date()), 10_000)
     return () => clearInterval(i)
   }, [])
-  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: true }).format(t).toUpperCase()
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(t)
   const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: '2-digit', month: 'short' }).format(t)
   return (
-    <span className="swk-chip swk-hide-md" title={`Dubai · ${time} · ${day} (GST, UTC+4)`}>
-      <span className="dot" />
-      Dubai <b>{time}</b>
-      <span className="hidden 2xl:inline text-[var(--bw-muted)]">· {day}</span>
-    </span>
+    <div
+      className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] text-[11px] font-mono-num text-[var(--bwos-ink,#061428)] shrink-0"
+      title={`Dubai GST · ${day} · ${time} (UTC+4)`}
+    >
+      <Clock className="w-3.5 h-3.5 text-[#144272] dark:text-[#5e9ed2]" />
+      <span>{time}</span>
+      <span className="opacity-55">GST</span>
+    </div>
   )
 }
 
@@ -202,28 +207,32 @@ function NotificationBell() {
       <button
         type="button"
         className={cls(
-          'swk-tbtn',
-          unread > 0 && '!border-[#e11d48]/55 !bg-[#fff1f2] dark:!bg-[#3b0d1b] !text-[#be123c] dark:!text-[#fda4af]',
+          'relative p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent transition-colors',
+          unread > 0 && 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
         )}
         onClick={() => setOpen(o => !o)}
         aria-label={`Notifications, ${unread} unread`}
         aria-expanded={open}
       >
-        <Bell size={17} />
-        {unread > 0 && <span className="count">{unread > 99 ? '99+' : unread}</span>}
+        <Bell className="w-4 h-4" />
+        {unread > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full grid place-items-center text-[9.5px] font-extrabold text-white bg-rose-600 border-2 border-[var(--bwos-surface,#FFFFFF)]">
+            {unread > 99 ? '99+' : unread}
+          </span>
+        )}
       </button>
       <HeaderMenuPortal
         open={open}
         onClose={() => setOpen(false)}
         triggerRef={triggerRef}
         fullWidthMobile
-        className="swk-notif-menu !p-0 !overflow-hidden border-2 border-[#144272]/45 dark:border-[#5e9ed2]/55"
+        className="swk-notif-menu !p-0 !overflow-hidden border border-[#144272]/35 dark:border-[#5e9ed2]/45"
       >
         <div className="flex items-center gap-2 px-4 py-3 bg-[linear-gradient(135deg,#061428_0%,#144272_100%)] text-white">
-          <Bell size={15} className="text-[#fbbf24] shrink-0" />
-          <b className="font-display text-[14px] text-white truncate">Corporate Alerts &amp; Briefings</b>
+          <Bell size={15} className="text-[#b8d8f4] shrink-0" />
+          <b className="font-display text-[13.5px] text-white truncate">Corporate Alerts &amp; Briefings</b>
           {unread > 0 && (
-            <span className="rounded-full bg-[#e11d48] px-2 py-0.5 text-[10.5px] font-extrabold text-white shrink-0">
+            <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white shrink-0">
               {unread > 99 ? '99+' : unread}
             </span>
           )}
@@ -240,7 +249,7 @@ function NotificationBell() {
         </div>
         <div className="max-h-[60dvh] overflow-y-auto divide-y divide-[var(--bw-line)]">
           {!q.data?.rows.length ? (
-            <div className="p-8 text-center text-[var(--bw-muted)] text-sm">You&apos;re all caught up.</div>
+            <div className="p-8 text-center text-[var(--bw-muted)] text-xs">You&apos;re all caught up.</div>
           ) : (
             q.data.rows.map(n => (
               <button
@@ -248,7 +257,7 @@ function NotificationBell() {
                 key={n.id}
                 className={cls(
                   'w-full text-start px-4 py-3 border-0 bg-transparent cursor-pointer transition-colors hover:bg-[var(--bw-soft)]',
-                  !n.read_at && '!bg-[#eff6ff] dark:!bg-[#0e2646] border-l-4 border-l-[#e11d48]',
+                  !n.read_at && '!bg-[#eff6ff] dark:!bg-[#0e2646] border-l-4 border-l-rose-600',
                 )}
                 onClick={() => {
                   void read([n.id])
@@ -257,9 +266,9 @@ function NotificationBell() {
                 }}
               >
                 <div className="flex gap-2.5 items-start">
-                  {!n.read_at && <span className="w-2.5 h-2.5 rounded-full bg-[#e11d48] mt-1.5 flex-none" />}
+                  {!n.read_at && <span className="w-2 h-2 rounded-full bg-rose-600 mt-1.5 flex-none" />}
                   <div className="min-w-0 flex-1">
-                    <div className="text-[13.5px] font-bold text-[var(--bw-ink)] break-words">{n.title}</div>
+                    <div className="text-[13px] font-bold text-[var(--bw-ink)] break-words">{n.title}</div>
                     {n.body && <div className="text-xs text-[var(--bw-body)] line-clamp-2 mt-0.5 break-words">{n.body}</div>}
                     <div className="text-[11px] font-medium text-[var(--bw-muted)] mt-1">{fmtIsoStamp(n.created_at)}</div>
                   </div>
@@ -283,20 +292,29 @@ function QuickCreate() {
   if (!items.length) return null
   return (
     <div className="relative" ref={triggerRef}>
-      <button type="button" className="swk-create" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Quick Add">
-        <Plus size={16} />
-        <span className="hidden xl:inline">Quick Add</span>
-        <ChevronDown size={14} className="opacity-75 hidden xl:inline" />
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Quick Create"
+        className="h-8 px-2 sm:px-2.5 rounded-xl bg-[#144272] hover:bg-[#0b2a4d] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer border-0 shadow-xs transition-colors"
+      >
+        <Plus className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">New</span>
       </button>
-      <HeaderMenuPortal open={open} onClose={() => setOpen(false)} triggerRef={triggerRef} role="menu" style={{ minWidth: 276 }}>
+      <HeaderMenuPortal open={open} onClose={() => setOpen(false)} triggerRef={triggerRef} role="menu" style={{ minWidth: 264 }}>
+        <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--bwos-muted,#50647e)]">
+          Quick Create
+        </div>
         {items.map((i, idx) => (
-          <motion.div key={i.to} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.02 }}>
+          <motion.div key={i.to} initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.015 }}>
             <Link role="menuitem" to={i.to} onClick={() => setOpen(false)}>
               <span className="ic">
-                <i.icon size={16} />
+                <i.icon size={15} />
               </span>
               <span>
-                <b className="font-semibold text-[var(--bw-ink)]">{i.label}</b>
+                <b className="font-semibold text-[var(--bw-ink)] text-xs">{i.label}</b>
                 <small>{i.desc}</small>
               </span>
             </Link>
@@ -308,296 +326,7 @@ function QuickCreate() {
 }
 
 /**
- * Floating Workspace Navigator Popup — 100% BETTERWAYOS Architecture.
- * Replaces the docked left sidebar so every page opens full-width with live Green/Red status,
- * grouped dedicated pages in the open section, Dedicated Sidebar link, and instant workspace jump.
- */
-function WorkspaceNavigatorPopup({
-  open,
-  onClose,
-  sectionKey,
-  sectionLabel,
-  pageTitle,
-  items,
-  activeTo,
-  numbered,
-  pulse,
-}: {
-  open: boolean
-  onClose: () => void
-  sectionKey?: string
-  sectionLabel: string
-  pageTitle: string
-  items: NavItem[]
-  activeTo: string
-  numbered: boolean
-  pulse: LivePulseSummary
-}) {
-  const { me, can } = useMeta()
-  const layoutVersion = useNavLayout()
-  const [filterQ, setFilterQ] = useState('')
-  const allSections = useMemo(() => launcherApps(can, me), [can, me, layoutVersion])
-
-  if (!open) return null
-
-  const hasGroups = items.some(i => Boolean(i.group))
-  const groupedSections: Array<{ groupLabel: string; entries: Array<{ item: NavItem; idx: number }> }> = []
-  if (items.length > 0) {
-    if (hasGroups) {
-      items.forEach((item, idx) => {
-        const g = item.group || sectionLabel
-        const existing = groupedSections.find(s => s.groupLabel === g)
-        if (existing) existing.entries.push({ item, idx })
-        else groupedSections.push({ groupLabel: g, entries: [{ item, idx }] })
-      })
-    } else {
-      groupedSections.push({ groupLabel: sectionLabel, entries: items.map((item, idx) => ({ item, idx })) })
-    }
-  }
-
-  const needle = filterQ.trim().toLowerCase()
-  const filteredApps = needle
-    ? allSections.filter(a =>
-        [a.label, a.blurb, ...a.items.map(x => `${x.label} ${x.desc ?? ''}`)].join(' ').toLowerCase().includes(needle),
-      )
-    : allSections
-
-  const dedicatedSidebarHref = sectionKey ? `/sidebar?section=${encodeURIComponent(sectionKey)}` : '/sidebar'
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Workspace Navigator & Live Activity Popup"
-      className="fixed inset-0 z-[105] bg-[#070e1a]/55 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4 overflow-hidden no-print"
-      onClick={onClose}
-    >
-      <div
-        className="bw-workspace-popup w-full max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[24px] border border-[var(--bw-gold)]/55 bg-[var(--bw-card)] shadow-[0_28px_72px_-18px_rgba(4,24,18,0.65)] flex flex-col overflow-hidden"
-        style={{
-          paddingTop: 'var(--swk-safe-top, env(safe-area-inset-top, 0px))',
-          paddingBottom: 'var(--swk-safe-bottom, env(safe-area-inset-bottom, 0px))',
-        }}
-        onClick={e => e.stopPropagation()}
-      >
-        {/* Pinned Glossy Corporate Midnight Navy Header & Live Results Strip */}
-        <div className="shrink-0 p-4 sm:p-5 bg-[linear-gradient(135deg,#061428_0%,#0c284e_52%,#144272_100%)] text-white border-b border-[#5e9ed2]/42 space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Back and close workspace navigator"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/12 hover:bg-white/22 px-3 h-8 text-xs font-bold text-white cursor-pointer shrink-0 transition"
-              >
-                <ArrowLeft size={13} /> Back
-              </button>
-              <SwkEmblem tone="dark" detail="nav" label="" className="size-10 shrink-0 hidden sm:block" />
-              <div className="min-w-0">
-                <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#b8d8f4] truncate">
-                  Live Workspace Popup · Currently Open Dedicated Page
-                </div>
-                <div className="font-display text-base sm:text-lg font-extrabold text-white truncate">
-                  {sectionLabel} — <span className="text-[#b8d8f4]">{pageTitle}</span>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <Link
-                to={dedicatedSidebarHref}
-                onClick={onClose}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#5e9ed2]/55 bg-[#5e9ed2]/20 hover:bg-[#5e9ed2]/32 px-3 h-8 text-xs font-bold text-[#b8d8f4] no-underline transition"
-              >
-                <LayoutGrid size={12} /> <span className="hidden sm:inline">Dedicated Sidebar</span>
-              </Link>
-              <Link
-                to="/home"
-                onClick={onClose}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 px-3 h-8 text-xs font-bold text-white no-underline transition"
-              >
-                Home
-              </Link>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close workspace popup"
-                className="grid size-8 place-items-center rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-              >
-                <X size={15} />
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <Link to="/dashboard" onClick={onClose} className="bw-shine-green rounded-2xl px-3.5 py-2 no-underline block">
-              <div className="flex items-center justify-between gap-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-100">
-                <span>Ongoing / In Process</span>
-                <CheckCircle2 size={13} />
-              </div>
-              <div className="font-display font-mono-num text-lg sm:text-xl font-extrabold text-white mt-0.5">
-                {pulse.ongoingLeadsCount}
-              </div>
-              <div className="text-[10.5px] text-emerald-50/90">Highlighted green leads →</div>
-            </Link>
-
-            <Link
-              to="/dashboard"
-              onClick={onClose}
-              className={cls(
-                'rounded-2xl px-3.5 py-2 no-underline block',
-                pulse.cancelledLostCount > 0
-                  ? 'bw-shine-red'
-                  : 'border border-white/15 bg-white/10 text-white',
-              )}
-            >
-              <div className="flex items-center justify-between gap-1 text-[10px] font-extrabold uppercase tracking-wider text-red-100">
-                <span>Cancelled / Lost</span>
-                <AlertTriangle size={13} />
-              </div>
-              <div className="font-display font-mono-num text-lg sm:text-xl font-extrabold text-white mt-0.5">
-                {pulse.cancelledLostCount}
-              </div>
-              <div className="text-[10.5px] text-red-50/90">
-                {pulse.cancelledLostCount > 0 ? 'Red alerts with reasons →' : 'No red alerts right now'}
-              </div>
-            </Link>
-
-            <Link to="/pipeline" onClick={onClose} className="rounded-2xl border border-[#5e9ed2]/45 bg-white/10 px-3.5 py-2 no-underline block">
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#b8d8f4]">Active Deals</div>
-              <div className="font-display font-mono-num text-lg sm:text-xl font-extrabold text-white mt-0.5">
-                {pulse.openDealsCount}
-              </div>
-              <div className="text-[10.5px] text-sky-100/85">12-stage brokerage board →</div>
-            </Link>
-
-            <Link to="/home#assigned-tasks" onClick={onClose} className="rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2 no-underline block">
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#b8d8f4]">Assigned Tasks</div>
-              <div className="font-display font-mono-num text-lg sm:text-xl font-extrabold text-white mt-0.5">
-                {pulse.openTasksCount}
-              </div>
-              <div className="text-[10.5px] text-sky-100/85">Open follow-ups &amp; actions →</div>
-            </Link>
-          </div>
-        </div>
-
-        {/* Scrollable Workspace Directory */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
-          {groupedSections.length > 0 && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[var(--bw-primary)]">
-                  Dedicated Pages in {sectionLabel}
-                </span>
-                <span className="text-[11px] text-[var(--bw-muted)]">Click any page to open full-width</span>
-              </div>
-              {groupedSections.map(sec => (
-                <div key={sec.groupLabel} className="swk-sidebar-group space-y-2">
-                  {hasGroups && (
-                    <div className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[var(--bw-primary)] px-1">
-                      {sec.groupLabel}
-                    </div>
-                  )}
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {sec.entries.map(({ item: i, idx }) => {
-                      const active = i.to === activeTo
-                      return (
-                        <Link
-                          key={i.to}
-                          to={i.to}
-                          onClick={onClose}
-                          onMouseEnter={() => preloadRoute(i.to)}
-                          aria-current={active ? 'page' : undefined}
-                          className={cls(
-                            'flex items-start gap-2.5 rounded-2xl border p-3 no-underline transition',
-                            active
-                              ? 'bw-pill-ongoing border-[#34d399]'
-                              : 'border-[var(--bw-line)] bg-[var(--bw-soft)]/70 hover:border-[var(--bw-primary)]',
-                          )}
-                        >
-                          <span
-                            className={cls(
-                              'grid size-8 shrink-0 place-items-center rounded-xl',
-                              active ? 'bg-white/20 text-white' : 'bg-[var(--bw-primary-tint)] text-[var(--bw-primary)]',
-                            )}
-                          >
-                            <i.icon size={15} />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex items-center justify-between gap-1.5">
-                              <b className={cls('text-xs font-bold truncate', active ? 'text-white' : 'text-[var(--bw-ink)]')}>
-                                {i.label}
-                              </b>
-                              {active ? (
-                                <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-white">
-                                  Live
-                                </span>
-                              ) : numbered && !hasGroups ? (
-                                <span className="font-mono text-[10px] font-bold text-[var(--bw-muted)]">
-                                  {String(idx + 1).padStart(2, '0')}
-                                </span>
-                              ) : null}
-                            </span>
-                            {i.desc && (
-                              <span className={cls('block text-[11px] line-clamp-1 mt-0.5', active ? 'text-emerald-50/90' : 'text-[var(--bw-muted)]')}>
-                                {i.desc}
-                              </span>
-                            )}
-                          </span>
-                        </Link>
-                      )
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="pt-4 border-t border-[var(--bw-line)] space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[var(--bw-muted)]">
-                Jump to Any Dedicated Page (Workflow Pinned)
-              </span>
-              <div className="relative w-full sm:w-64">
-                <Search size={13} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[var(--bw-muted)]" />
-                <input
-                  value={filterQ}
-                  onChange={e => setFilterQ(e.target.value)}
-                  placeholder="Filter pages…"
-                  className="h-8 w-full rounded-full border border-[var(--bw-line-strong)] bg-[var(--bw-soft)] ps-8 pe-3 text-xs outline-none focus:border-[var(--bw-primary)]"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-              {filteredApps.map(app => {
-                const isCurSection = app.label === sectionLabel
-                return (
-                  <Link
-                    key={app.key}
-                    to={app.landing}
-                    onClick={onClose}
-                    onMouseEnter={() => preloadRoute(app.landing)}
-                    className={cls(
-                      'flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold no-underline transition',
-                      isCurSection
-                        ? 'border-[var(--bw-primary)] bg-[var(--bw-primary-tint)] text-[var(--bw-primary-ink)]'
-                        : 'border-[var(--bw-line)] bg-[var(--bw-card)] text-[var(--bw-ink)] hover:border-[var(--bw-primary)]',
-                    )}
-                  >
-                    <app.icon size={14} className="shrink-0 text-[var(--bw-primary)]" />
-                    <span className="truncate">{app.label}</span>
-                  </Link>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/**
- * Pill Sequential Workflow Stepper (BETTERWAYOS parity + full accessible `<nav aria-label="${label} pages">` contract).
+ * Pill Sequential Workflow Stepper (Accessible `<nav aria-label="${label} pages">` contract with Prev/Next & All apps).
  */
 function WorkflowStepper({ pathname, search }: { pathname: string; search: string }) {
   const { me, can } = useMeta()
@@ -687,8 +416,15 @@ function BackButton({ startPage }: { startPage: string }) {
     else nav(parentPath(loc.pathname, startPage))
   }
   return (
-    <button type="button" className="btn outline sm shrink-0 swk-back-btn" onClick={goBack} aria-label="Back to the previous page" title="Back (Alt + Left arrow)" data-testid="back-button">
-      <ArrowLeft size={15} /> <span className="swk-hide-sm">Back</span>
+    <button
+      type="button"
+      className="inline-flex items-center gap-1 h-8 px-2 rounded-xl border border-[var(--bwos-border,#d6e0ec)] bg-[var(--bwos-surface,#FFFFFF)] hover:bg-[var(--bwos-surface-2,#e6edf6)] text-xs font-semibold text-[var(--bwos-ink,#061428)] cursor-pointer shrink-0 swk-back-btn"
+      onClick={goBack}
+      aria-label="Back to the previous page"
+      title="Back (Alt + Left arrow)"
+      data-testid="back-button"
+    >
+      <ArrowLeft size={14} /> <span className="hidden xl:inline">Back</span>
     </button>
   )
 }
@@ -697,12 +433,14 @@ export function Shell() {
   const { me, setMe, meta, can } = useMeta()
   const layoutVersion = useNavLayout()
   const uiCustom = useUiCustomization()
+  const uiCustomiser = useUiCustomiser()
   const toast = useToast()
   const qc = useQueryClient()
   const nav = useNavigate()
   const loc = useLocation()
   const sipSnap = useSipClient()
   const isStaff = Boolean(me?.id && !me?.party_id)
+  const isOwner = isOwnerSwkUser(me)
   const isIndependent = isIndependentExecutiveUser(me)
   const mustChangePw = Boolean(me?.mustChangePassword)
   const canFieldLive = canAccessFieldLiveMap(me)
@@ -711,33 +449,92 @@ export function Shell() {
   const [palette, setPalette] = useState(false)
   const [guide, setGuide] = useState(false)
   const [userMenu, setUserMenu] = useState(false)
-  const [navPopupOpen, setNavPopupOpen] = useState(false)
+  const [navigatorOpen, setNavigatorOpen] = useState(false)
+  const [navigatorCoords, setNavigatorCoords] = useState<{ top: number; left: number }>({ top: 64, left: 16 })
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [mobileSidebarFilter, setMobileSidebarFilter] = useState('')
+  const [mobileOpenFolders, setMobileOpenFolders] = useState<Record<string, boolean>>({ pinned: true })
   const [opsSheet, setOpsSheet] = useState(false)
   const [activeDock, setActiveDock] = useState<'sip' | 'chat' | null>(null)
-  const [sideCollapsed, setSideCollapsed] = useState(() => { try { return localStorage.getItem('swk:sidebar-collapsed') === '1' } catch { return false } })
-  const toggleSidebar = () => setSideCollapsed(c => { try { localStorage.setItem('swk:sidebar-collapsed', c ? '0' : '1') } catch { /* private mode */ } return !c })
+  const [sideCollapsed, setSideCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('swk:sidebar-collapsed') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  const toggleSidebar = () =>
+    setSideCollapsed(c => {
+      try {
+        localStorage.setItem('swk:sidebar-collapsed', c ? '0' : '1')
+      } catch {
+        /* private mode */
+      }
+      return !c
+    })
+
+  const navTriggerRef = useRef<HTMLButtonElement>(null)
+  const navPopupRef = useRef<HTMLDivElement>(null)
+  const userRef = useRef<HTMLDivElement>(null)
+
+  const { folders, activeTo } = useSwkSidebarFolders(layoutVersion)
+
   useEffect(() => {
-    setNavPopupOpen(false)
+    setNavigatorOpen(false)
+    setMobileMenuOpen(false)
     setOpsSheet(false)
     setUserMenu(false)
   }, [loc.pathname, loc.search])
 
   useEffect(() => {
-    const onOpenPopup = () => setNavPopupOpen(true)
+    const onOpenPopup = () => setNavigatorOpen(true)
     window.addEventListener('swk:open-workspace-popup', onOpenPopup)
     return () => window.removeEventListener('swk:open-workspace-popup', onOpenPopup)
   }, [])
 
-  const userRef = useRef<HTMLDivElement>(null)
+  const updateNavigatorCoords = useCallback(() => {
+    if (!navTriggerRef.current) return
+    const rect = navTriggerRef.current.getBoundingClientRect()
+    const maxW = Math.min(680, window.innerWidth - 24)
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - maxW - 12))
+    setNavigatorCoords({ top: rect.bottom + 8, left })
+  }, [])
+
+  useEffect(() => {
+    if (!navigatorOpen) return
+    updateNavigatorCoords()
+    window.addEventListener('resize', updateNavigatorCoords)
+    window.addEventListener('scroll', updateNavigatorCoords, true)
+    const onOutside = (e: MouseEvent) => {
+      const target = e.target as Node
+      if (
+        navPopupRef.current &&
+        !navPopupRef.current.contains(target) &&
+        navTriggerRef.current &&
+        !navTriggerRef.current.contains(target)
+      ) {
+        setNavigatorOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onOutside)
+    return () => {
+      window.removeEventListener('resize', updateNavigatorCoords)
+      window.removeEventListener('scroll', updateNavigatorCoords, true)
+      document.removeEventListener('mousedown', onOutside)
+    }
+  }, [navigatorOpen, updateNavigatorCoords])
 
   const isPrint = loc.pathname.startsWith('/print')
-  const chatUnread =
-    useQuery({
-      queryKey: ['chat-unread'],
-      enabled: isStaff && !mustChangePw && !isPrint,
-      queryFn: () => get<{ unread: number }>('/api/chat/unread'),
-      refetchInterval: 60000,
-    }).data?.unread ?? 0
+
+  const ownerHomeQ = useQuery({
+    queryKey: ['owner-home'],
+    enabled: isOwner && !mustChangePw && !isPrint,
+    queryFn: () => get<{ decisions?: any[]; counts?: { total?: number } }>('/api/owner/home'),
+    staleTime: 60_000,
+    refetchInterval: 90_000,
+  })
+  const pendingDecisions = ownerHomeQ.data?.counts?.total ?? ownerHomeQ.data?.decisions?.length ?? 0
 
   const dashPulseQ = useQuery({
     queryKey: ['dashboard-live-pulse'],
@@ -763,17 +560,19 @@ export function Shell() {
     const h = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        setPalette(true)
+        setPalette(v => !v)
       }
       if (e.key === 'Escape') {
         setOpsSheet(false)
-        setNavPopupOpen(false)
+        setNavigatorOpen(false)
+        setMobileMenuOpen(false)
         setUserMenu(false)
       }
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [])
+
   useEffect(() => {
     rememberVisit(loc.pathname, loc.search)
   }, [loc.pathname, loc.search])
@@ -782,7 +581,9 @@ export function Shell() {
     const onNavigate = (ev: Event) => {
       const detail = (ev as CustomEvent<{ url?: string; replace?: boolean }>)?.detail
       const target = String(detail?.url || '').trim()
-      if (target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')) nav(target, { replace: detail?.replace === true })
+      if (target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')) {
+        nav(target, { replace: detail?.replace === true })
+      }
     }
     window.addEventListener('swk:navigate', onNavigate)
     return () => window.removeEventListener('swk:navigate', onNavigate)
@@ -796,8 +597,12 @@ export function Shell() {
       if (disposed) fn()
       else disposePush = fn
     })
-    const onSipWake = () => { void sipClient.init(true) }
-    const onSipCallEnded = () => { void sipClient.hangup() }
+    const onSipWake = () => {
+      void sipClient.init(true)
+    }
+    const onSipCallEnded = () => {
+      void sipClient.hangup()
+    }
     window.addEventListener('swk:sip-wake', onSipWake)
     window.addEventListener('swk:sip-call-ended', onSipCallEnded)
     return () => {
@@ -827,9 +632,8 @@ export function Shell() {
   const here = isHome || isSidebarPage ? null : findNav(loc.pathname, loc.search)
   const sectionItems = useMemo(() => (here?.section.items ?? []).filter(i => isNavItemVisible(i, can, me)), [here, can, me])
   const isOwnerWorkspace = here?.section.key === 'shabib_corner'
-  const startPage = isOwnerSwkUser(me) ? '/owner' : '/home'
-  const pageTitle = isHome ? 'All apps' : isSidebarPage ? 'Dedicated Sidebar' : here?.item.label ?? titleFromPath(loc.pathname)
-  const sectionLabel = isHome || isSidebarPage ? 'SWK OS' : here?.section.label ?? 'Workspace'
+  const startPage = isOwner ? '/owner' : '/home'
+  const pageTitle = isHome ? 'All Apps' : isSidebarPage ? 'Dedicated Sidebar' : here?.item.label ?? titleFromPath(loc.pathname)
 
   if (isPrint) {
     return (
@@ -845,7 +649,12 @@ export function Shell() {
     .slice(0, 2)
     .map(s => s[0]!.toUpperCase())
     .join('')
-  const isFieldOrVoicePath = loc.pathname === '/reception-qr' || loc.pathname.startsWith('/field-duty') || loc.pathname === '/field-live' || loc.pathname.startsWith('/phone') || loc.pathname.startsWith('/utilities')
+  const isFieldOrVoicePath =
+    loc.pathname === '/reception-qr' ||
+    loc.pathname.startsWith('/field-duty') ||
+    loc.pathname === '/field-live' ||
+    loc.pathname.startsWith('/phone') ||
+    loc.pathname.startsWith('/utilities')
   const activeCall = sipSnap.activeCall
   const canCustomise = Boolean(meta?.canCustomise)
 
@@ -857,203 +666,377 @@ export function Shell() {
     }, 30_000)
     return () => window.clearInterval(id)
   }, [isStaff, mustChangePw])
-  const sessionLabel = sessionSec >= 3600
-    ? `${Math.floor(sessionSec / 3600)}h ${Math.floor((sessionSec % 3600) / 60)}m`
-    : `${Math.floor(sessionSec / 60)}m`
+  const sessionLabel =
+    sessionSec >= 3600
+      ? `${Math.floor(sessionSec / 3600)}h ${Math.floor((sessionSec % 3600) / 60)}m`
+      : `${Math.floor(sessionSec / 60)}m`
 
   const darkHeader =
-    (uiCustom.isCustomDomActive
-      ? isColorDark(uiCustom.prefs.colors.headerBg)
-      : uiCustom.darkMode) ||
+    (uiCustom.isCustomDomActive ? isColorDark(uiCustom.prefs.colors.headerBg) : uiCustom.darkMode) ||
     (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark')
 
+  const mobileAllExpanded = folders.length > 0 && folders.every(f => Boolean(mobileOpenFolders[f.key] ?? f.key === 'pinned'))
+  const toggleAllMobileFolders = () => setMobileOpenFolders(Object.fromEntries(folders.map(f => [f.key, !mobileAllExpanded])))
+
   return (
-    <div className={cls('swk-app', isStaff && !mustChangePw && !sideCollapsed && 'swk-has-sidebar')}>
+    <div className={cls('swk-app min-h-screen w-full overflow-x-hidden flex flex-col', isStaff && !mustChangePw && !sideCollapsed && 'swk-has-sidebar')}>
       <LogoAmbientBackground variant="os" enabled={uiCustom.prefs.layout.ambientMotion !== false} />
+
       <div className="swk-main-col">
-        <header className="swk-top no-print">
-          {isStaff && (
-            <button
-              type="button"
-              className="swk-tbtn hidden lg:grid"
-              onClick={toggleSidebar}
-              aria-label={sideCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              title={sideCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            >
-              {sideCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-            </button>
-          )}
-          {/* SWK OS Live Status & Floating Workspace Navigator Trigger */}
-          {isStaff && !isSidebarPage && (
-            <button
-              type="button"
-              className={`bw-nav-popup-trigger lg:!hidden ${isHome ? 'hidden md:inline-flex' : ''}`}
-              onClick={() => setNavPopupOpen(o => !o)}
-              aria-label="Open Workspace Navigator & Live Activity Popup"
-              aria-expanded={navPopupOpen}
-              title="Open Dedicated Pages & Live Status Popup"
-            >
-              <Menu size={15} />
-              <span className="hidden lg:inline max-w-[120px] truncate">{here ? here.section.label : 'Workspaces'}</span>
-              {pulse.ongoingLeadsCount > 0 && (
-                <span className="hidden min-[420px]:inline-flex items-center gap-1 rounded-full bg-[#10b981] px-1.5 py-0.5 font-mono-num text-[10px] font-extrabold text-white shadow-xs">
-                  {pulse.ongoingLeadsCount}
-                </span>
-              )}
-              {pulse.cancelledLostCount > 0 && (
-                <span className="hidden min-[420px]:inline-flex items-center gap-1 rounded-full bg-[#dc2626] px-1.5 py-0.5 font-mono-num text-[10px] font-extrabold text-white shadow-xs">
-                  !{pulse.cancelledLostCount}
-                </span>
-              )}
-            </button>
-          )}
-
-          <BackButton startPage={startPage} />
-          <Link to={startPage} className="swk-top-brand" aria-label="SWK Properties OS, start page">
-            <Animated3dAppIcon
-              size={34}
-              glow={false}
-              className={cls('md:hidden', !isHome && 'hidden sm:inline-flex')}
-              alt="SWK Properties OS"
-            />
-            <SwkLogo className="word swk-hide-sm" tone={darkHeader ? 'dark' : 'light'} variant="nav" />
-          </Link>
-
-          <div className="swk-mtitle md:hidden" aria-hidden="true">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.div
-                key={loc.pathname}
-                className="swk-mtitle-inner"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        {/* 58px Executive Top Bar — Betterway OS Feature Placement in SWK Navy/Sapphire/Chrome */}
+        <header className="swk-top justify-between no-print">
+          {/* Left Cluster: Mobile Menu · Desktop Sidebar Toggle · Logo · Portaled Workspace Navigator */}
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            {isStaff && !mustChangePw && (
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(v => !v)}
+                className="md:hidden p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent shrink-0"
+                aria-label="Toggle Menu"
               >
+                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              </button>
+            )}
+
+            {isStaff && !mustChangePw && (
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                className="hidden md:inline-flex p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent shrink-0"
+                aria-label={sideCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+                title={sideCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+              >
+                {sideCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+              </button>
+            )}
+
+            <BackButton startPage={startPage} />
+
+            <Link to={startPage} className="swk-top-brand" aria-label="SWK Properties OS, start page">
+              <Animated3dAppIcon
+                size={32}
+                glow={false}
+                className="sm:hidden"
+                alt="SWK Properties OS"
+              />
+              <SwkLogo className="hidden sm:inline-flex h-7 w-auto" tone={darkHeader ? 'dark' : 'light'} variant="nav" />
+            </Link>
+
+            {/* Portaled Workspace Navigator Trigger (Betterway placement — desktop & tablet) */}
+            {isStaff && !mustChangePw && (
+              <button
+                ref={navTriggerRef}
+                type="button"
+                onClick={() => {
+                  updateNavigatorCoords()
+                  setNavigatorOpen(v => !v)
+                }}
+                aria-expanded={navigatorOpen}
+                aria-haspopup="dialog"
+                className="hidden sm:inline-flex items-center gap-2 h-8 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] hover:bg-[var(--bw-hover,#edf3fa)] border border-[var(--bwos-border,#d6e0ec)] text-xs font-semibold text-[var(--bwos-ink,#061428)] cursor-pointer transition-colors shrink-0"
+              >
+                <span className="bw-status-pulse-dot is-live" title="SWK OS Workspace Live" />
+                <LayoutGrid className="w-3.5 h-3.5 text-[#144272] dark:text-[#5e9ed2]" />
+                <span className="max-w-36 truncate">{here?.section.label || pageTitle || 'Workspace'}</span>
+                <ChevronDown className={cls('w-3.5 h-3.5 opacity-60 transition-transform', navigatorOpen && 'rotate-180')} />
+              </button>
+            )}
+
+            <div className="swk-mtitle sm:hidden" aria-hidden="true">
+              <div className="swk-mtitle-inner">
                 <span className="swk-mtitle-eyebrow">{isHome ? 'SWK Properties' : here?.section.label || 'SWK OS'}</span>
                 <span className="swk-mtitle-text">{isHome ? 'Home' : pageTitle}</span>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-
-          <div className="swk-top-title">
-            <div className="crumb">
-              <Link to="/home">SWK OS</Link>
-              {here && (
-                <>
-                  <ChevronRight size={12} className="shrink-0" />
-                  <button
-                    type="button"
-                    onClick={() => setNavPopupOpen(true)}
-                    className="truncate border-0 bg-transparent p-0 text-inherit cursor-pointer hover:text-[var(--bw-primary)] font-semibold"
-                  >
-                    {here.section.label}
-                  </button>
-                </>
-              )}
-              <ChevronRight size={12} className="shrink-0" />
-              <b className="truncate">{pageTitle}</b>
+              </div>
             </div>
           </div>
 
-          <div className="hidden md:block flex-1 min-w-2" />
-          <DubaiClock />
-          <button type="button" className="swk-search-pill" onClick={() => setPalette(true)} aria-label="Search (Ctrl K)">
-            <Search size={15} />
-            <span className="swk-hide-sm">Search OS…</span>
-            <kbd>Ctrl K</kbd>
-          </button>
-          {!mustChangePw && <ChatNotifier />}
-          {!mustChangePw && <NotificationBell />}
-          <span className="hidden md:inline-flex shrink-0">
-            <QuickCreate />
-          </span>
-          <div className="relative shrink-0" ref={userRef}>
-            <button type="button" className="swk-avatar cursor-pointer" onClick={() => setUserMenu(o => !o)} aria-label="Account menu" aria-expanded={userMenu}>
-              <StaffPhoto email={me?.email} name={me?.name} className="size-full object-cover object-top" fallback={initials} />
-            </button>
-            <HeaderMenuPortal
-              open={userMenu}
-              onClose={() => setUserMenu(false)}
-              triggerRef={userRef}
-              style={{ minWidth: 268 }}
-              role="menu"
+          {/* Right Action Cluster — Betterway Order & Controls */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <DubaiClockPill />
+
+            <button
+              type="button"
+              onClick={() => setPalette(true)}
+              className="inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] hover:bg-[var(--bw-hover,#edf3fa)] border border-[var(--bwos-border,#d6e0ec)] text-xs text-[var(--bwos-ink,#061428)] cursor-pointer transition-colors"
+              title="Jump Search (Ctrl+K)"
+              aria-label="Search Workspace"
             >
-              <div className="px-3 py-2.5">
-                <div className="font-semibold text-[var(--bw-ink)] text-[14px] truncate">{me?.name}</div>
-                <div className="text-xs text-[var(--bw-muted)] truncate">{me?.email}</div>
-              </div>
-              <div className="sep" />
-              {isStaff && (
-                <Link to="/sidebar" onClick={() => setUserMenu(false)}>
-                  <span className="ic"><LayoutGrid size={16} /></span>Dedicated Sidebar Page
-                </Link>
-              )}
-              {isStaff && can('finance', 'view') && !isRestrictedStaffUser(me) && (
-                <Link to="/expenses" onClick={() => setUserMenu(false)}>
-                  <span className="ic"><Receipt size={16} /></span>Expenses &amp; All-Time Reports
-                </Link>
-              )}
-              {canPrintReceptionQr(me) ? (
-                <Link to="/reception-display" onClick={() => setUserMenu(false)}>
-                  <span className="ic"><QrCode size={16} /></span>Reception check-in code screen
-                </Link>
-              ) : isStaff && !isIndependent ? (
-                <Link to="/reception-qr" onClick={() => setUserMenu(false)}>
-                  <span className="ic"><Camera size={16} /></span>Scan &amp; Check-In Attendance
-                </Link>
-              ) : null}
-              {isStaff && (
-                <>
-                  <button type="button" className="item" onClick={() => { setUserMenu(false); lockScreenNow('manual') }}>
-                    <span className="ic"><Lock size={16} /></span>Lock screen ({sessionLabel})
-                  </button>
-                  <button type="button" className="item" onClick={() => { setUserMenu(false); openManageLockPin() }}>
-                    <span className="ic"><ShieldCheck size={16} /></span>Local lock PIN
-                  </button>
-                </>
-              )}
-              {isStaff && (
-                <Link to="/team" onClick={() => setUserMenu(false)}>
-                  <span className="ic"><Users size={16} /></span>Team directory
-                </Link>
-              )}
-              <Link to="/profile" onClick={() => setUserMenu(false)}>
-                <span className="ic"><UserRound size={16} /></span>My profile &amp; password
-              </Link>
-              <Link to="/workspace-tools" onClick={() => setUserMenu(false)}>
-                <span className="ic"><Languages size={16} /></span>Language &amp; preferences
-              </Link>
-              {!mustChangePw && (
-                <button type="button" className="item" onClick={() => { setUserMenu(false); uiCustom.toggleDarkQuick() }}>
-                  <span className="ic">{uiCustom.darkMode ? <Sun size={16} /> : <Moon size={16} />}</span>{uiCustom.darkMode ? 'Light mode' : 'Dark mode'}
-                </button>
-              )}
-              {!mustChangePw && (
-                <button type="button" className="item" onClick={() => { setUserMenu(false); uiCustom.openDrawer() }}>
-                  <span className="ic"><Palette size={16} /></span>Customise UI (Colors, Fonts &amp; Pins)
-                </button>
-              )}
-              {!mustChangePw && canCustomise && (
-                <button type="button" className="item" onClick={() => { setUserMenu(false); window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT)) }}>
-                  <span className="ic"><Edit3 size={16} /></span>Edit this page (Page Builder)
-                </button>
-              )}
-              <Link to="/mobile-apps" onClick={() => setUserMenu(false)} onMouseEnter={() => preloadRoute('/mobile-apps')}>
-                <span className="ic"><QrCode size={16} /></span>Mobile Apps (Android &amp; iOS)
-              </Link>
-              <Link to="/home" onClick={() => setUserMenu(false)}>
-                <span className="ic"><LayoutGrid size={16} /></span>All apps
-              </Link>
-              <button type="button" className="item" onClick={() => { setUserMenu(false); setGuide(true) }}>
-                <span className="ic"><LifeBuoy size={16} /></span>Help guide
+              <Search className="w-3.5 h-3.5 text-[#144272] dark:text-[#5e9ed2]" />
+              <span className="hidden lg:inline text-[var(--bwos-muted,#50647e)]">Search</span>
+              <kbd className="hidden xl:inline text-[10px] px-1.5 py-0.5 rounded bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d6e0ec)] font-mono">
+                Ctrl+K
+              </kbd>
+            </button>
+
+            <span className="hidden md:inline-flex shrink-0">
+              <QuickCreate />
+            </span>
+
+            {!mustChangePw && <ChatNotifier />}
+            {!mustChangePw && <NotificationBell />}
+
+            <button
+              type="button"
+              onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+              className="hidden sm:inline-flex items-center gap-1 h-8 px-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[11px] font-bold text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent transition-colors"
+              title="Toggle English / Arabic RTL"
+              aria-label="Toggle Language"
+            >
+              <Languages className="w-3.5 h-3.5 text-[#144272] dark:text-[#5e9ed2]" />
+              <span>{lang === 'ar' ? 'EN' : 'AR'}</span>
+            </button>
+
+            {!mustChangePw && (
+              <button
+                type="button"
+                onClick={() => uiCustom.toggleDarkQuick()}
+                className="p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent transition-colors"
+                title={uiCustom.darkMode ? 'Switch to Light Mode' : 'Switch to Midnight Navy Dark'}
+                aria-label="Toggle Light or Dark Theme"
+              >
+                {uiCustom.darkMode ? <Sun className="w-4 h-4 text-[#5e9ed2]" /> : <Moon className="w-4 h-4" />}
               </button>
-              <div className="sep" />
-              <button type="button" className="item" onClick={() => void logout()}>
-                <span className="ic"><LogOut size={16} /></span>Sign out
+            )}
+
+            <button
+              type="button"
+              onClick={() => setGuide(true)}
+              className="hidden md:inline-flex p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent transition-colors"
+              title="Desk Guide"
+              aria-label="Open Guide"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </button>
+
+            {!mustChangePw && uiCustomiser.canEdit && (
+              <button
+                type="button"
+                onClick={uiCustomiser.toggleEditMode}
+                data-testid="topbar-edit-ui-btn"
+                className={cls(
+                  'hidden md:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl text-[11px] font-bold border cursor-pointer transition',
+                  uiCustomiser.editMode
+                    ? 'bg-[#061428] text-[#b8d8f4] border-[#5e9ed2]'
+                    : 'bg-[var(--bwos-surface-2,#e6edf6)] hover:bg-[var(--bw-hover,#edf3fa)] border-[var(--bwos-border,#d6e0ec)] text-[var(--bwos-ink,#061428)]',
+                )}
+                title="Toggle Live Inline Edit UI Mode"
+                aria-label="Toggle Edit UI Mode"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#144272] dark:text-[#5e9ed2]" />
+                <span className="hidden xl:inline">{uiCustomiser.editMode ? 'Editing UI' : 'Edit UI'}</span>
               </button>
-            </HeaderMenuPortal>
+            )}
+
+            {!mustChangePw && (
+              <button
+                type="button"
+                onClick={() => uiCustom.openDrawer()}
+                className="hidden md:inline-flex p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent transition-colors"
+                title="Customise UI Studio"
+                aria-label="Customise UI"
+              >
+                <Palette className="w-4 h-4" />
+              </button>
+            )}
+
+            {/* Profile Pill & Account Menu (Preserves exact "Account menu" & "Customise UI (Colors..." test contract) */}
+            <div className="relative shrink-0" ref={userRef}>
+              <button
+                type="button"
+                className="flex items-center gap-2 pl-1 pr-1.5 py-1 rounded-full hover:bg-[var(--bwos-surface-2,#e6edf6)] cursor-pointer border-0 bg-transparent transition-colors"
+                onClick={() => setUserMenu(o => !o)}
+                aria-label="Account menu"
+                aria-expanded={userMenu}
+              >
+                <span className="w-7 h-7 rounded-full overflow-hidden ring-1 ring-[var(--bw-line-strong)] bg-[#061428] text-white grid place-items-center text-[11px] font-bold shrink-0">
+                  <StaffPhoto email={me?.email} name={me?.name} className="size-full object-cover object-top" fallback={initials} />
+                </span>
+                <span className="hidden lg:inline text-xs font-semibold text-[var(--bwos-ink,#061428)] max-w-28 truncate">
+                  {me?.name?.split(' ')[0] || 'Account'}
+                </span>
+              </button>
+              <HeaderMenuPortal
+                open={userMenu}
+                onClose={() => setUserMenu(false)}
+                triggerRef={userRef}
+                style={{ minWidth: 268 }}
+                role="menu"
+              >
+                <div className="px-3 py-2.5">
+                  <div className="font-semibold text-[var(--bw-ink)] text-[13.5px] truncate">{me?.name}</div>
+                  <div className="text-[11px] text-[var(--bw-muted)] truncate">{me?.email}</div>
+                  {me?.role && (
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#144272] dark:text-[#5e9ed2] mt-0.5">
+                      {me.role}
+                    </div>
+                  )}
+                </div>
+                <div className="sep" />
+                {isStaff && (
+                  <Link to="/sidebar" onClick={() => setUserMenu(false)}>
+                    <span className="ic"><LayoutGrid size={15} /></span>Dedicated Sidebar Page
+                  </Link>
+                )}
+                {isStaff && can('finance', 'view') && !isRestrictedStaffUser(me) && (
+                  <Link to="/expenses" onClick={() => setUserMenu(false)}>
+                    <span className="ic"><Receipt size={15} /></span>Expenses &amp; All-Time Reports
+                  </Link>
+                )}
+                {canPrintReceptionQr(me) ? (
+                  <Link to="/reception-display" onClick={() => setUserMenu(false)}>
+                    <span className="ic"><QrCode size={15} /></span>Reception check-in code screen
+                  </Link>
+                ) : isStaff && !isIndependent ? (
+                  <Link to="/reception-qr" onClick={() => setUserMenu(false)}>
+                    <span className="ic"><Camera size={15} /></span>Scan &amp; Check-In Attendance
+                  </Link>
+                ) : null}
+                {isStaff && (
+                  <>
+                    <button type="button" className="item" onClick={() => { setUserMenu(false); lockScreenNow('manual') }}>
+                      <span className="ic"><Lock size={15} /></span>Lock screen ({sessionLabel})
+                    </button>
+                    <button type="button" className="item" onClick={() => { setUserMenu(false); openManageLockPin() }}>
+                      <span className="ic"><ShieldCheck size={15} /></span>Local lock PIN
+                    </button>
+                  </>
+                )}
+                {isStaff && (
+                  <Link to="/team" onClick={() => setUserMenu(false)}>
+                    <span className="ic"><Users size={15} /></span>Team directory
+                  </Link>
+                )}
+                <Link to="/profile" onClick={() => setUserMenu(false)}>
+                  <span className="ic"><UserRound size={15} /></span>My profile &amp; password
+                </Link>
+                <Link to="/workspace-tools" onClick={() => setUserMenu(false)}>
+                  <span className="ic"><Languages size={15} /></span>Language &amp; preferences
+                </Link>
+                {!mustChangePw && (
+                  <button type="button" className="item" onClick={() => { setUserMenu(false); uiCustom.toggleDarkQuick() }}>
+                    <span className="ic">{uiCustom.darkMode ? <Sun size={15} /> : <Moon size={15} />}</span>{uiCustom.darkMode ? 'Light mode' : 'Dark mode'}
+                  </button>
+                )}
+                {!mustChangePw && (
+                  <button type="button" className="item" onClick={() => { setUserMenu(false); uiCustom.openDrawer() }}>
+                    <span className="ic"><Palette size={15} /></span>Customise UI (Colors, Fonts &amp; Pins)
+                  </button>
+                )}
+                {!mustChangePw && canCustomise && (
+                  <button type="button" className="item" onClick={() => { setUserMenu(false); window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT)) }}>
+                    <span className="ic"><Edit3 size={15} /></span>Edit this page (Page Builder)
+                  </button>
+                )}
+                <Link to="/mobile-apps" onClick={() => setUserMenu(false)} onMouseEnter={() => preloadRoute('/mobile-apps')}>
+                  <span className="ic"><QrCode size={15} /></span>Mobile Apps (Android &amp; iOS)
+                </Link>
+                <Link to="/home" onClick={() => setUserMenu(false)}>
+                  <span className="ic"><LayoutGrid size={15} /></span>All apps
+                </Link>
+                <button type="button" className="item" onClick={() => { setUserMenu(false); setGuide(true) }}>
+                  <span className="ic"><LifeBuoy size={15} /></span>Help guide
+                </button>
+                <div className="sep" />
+                <button type="button" className="item !text-rose-600" onClick={() => void logout()}>
+                  <span className="ic"><LogOut size={15} /></span>Sign out
+                </button>
+              </HeaderMenuPortal>
+            </div>
           </div>
         </header>
+
+        {/* Anchored Portaled Header Workspace Navigator Popup (680px Betterway grid) */}
+        {navigatorOpen &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              ref={navPopupRef}
+              role="dialog"
+              aria-label="SWK Workspace Navigator"
+              style={{ top: `${navigatorCoords.top}px`, left: `${navigatorCoords.left}px` }}
+              className="bw-workspace-popup fixed z-[140] w-[680px] max-w-[calc(100vw-24px)] rounded-2xl bg-[var(--bwos-surface,#FFFFFF)] text-[var(--bwos-ink,#061428)] border border-[var(--bwos-border,#d6e0ec)] shadow-2xl p-4 no-print"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--bwos-border,#d6e0ec)]">
+                <div className="flex items-center gap-2">
+                  <span className="bw-status-pulse-dot is-live" />
+                  <div className="text-xs font-bold uppercase tracking-wider text-[var(--bwos-muted,#50647e)]">
+                    SWK Workspace Navigator
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-num">
+                  <Link
+                    to="/dashboard"
+                    onClick={() => setNavigatorOpen(false)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-semibold no-underline"
+                  >
+                    <span className="bw-status-pulse-dot is-live" />
+                    Ongoing: {pulse.ongoingLeadsCount}
+                  </Link>
+                  <Link
+                    to="/pipeline"
+                    onClick={() => setNavigatorOpen(false)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#144272]/12 text-[#144272] dark:bg-[#5e9ed2]/20 dark:text-[#b8d8f4] font-semibold no-underline"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#5e9ed2]" />
+                    Deals: {pulse.openDealsCount}
+                  </Link>
+                  {pulse.cancelledLostCount > 0 && (
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setNavigatorOpen(false)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/12 text-rose-700 dark:text-rose-300 font-semibold no-underline"
+                    >
+                      <span className="bw-status-pulse-dot is-alert" />
+                      Alerts: {pulse.cancelledLostCount}
+                    </Link>
+                  )}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[62vh] overflow-y-auto pr-1">
+                {folders.map(folder => {
+                  const FolderIcon = folder.icon
+                  return (
+                    <div key={folder.key} className="space-y-1">
+                      <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#144272] dark:text-[#5e9ed2] px-1">
+                        <FolderIcon className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{folder.label}</span>
+                      </div>
+                      {folder.items.slice(0, 6).map(item => {
+                        const Icon = item.icon
+                        const active = item.to === activeTo
+                        return (
+                          <Link
+                            key={item.to}
+                            to={item.to}
+                            onMouseEnter={() => preloadRoute(item.to)}
+                            onClick={() => setNavigatorOpen(false)}
+                            className={cls(
+                              'flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs transition-colors no-underline',
+                              active
+                                ? 'bg-[#144272] text-white font-semibold'
+                                : 'hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)]',
+                            )}
+                          >
+                            <Icon className={cls('w-3.5 h-3.5 shrink-0', active ? 'text-[#b8d8f4]' : 'text-[#144272] dark:text-[#5e9ed2]')} />
+                            <span className="truncate">{item.label}</span>
+                          </Link>
+                        )
+                      })}
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="mt-3 pt-2.5 border-t border-[var(--bwos-border,#d6e0ec)] flex items-center justify-between text-[11px]">
+                <Link to="/sidebar" onClick={() => setNavigatorOpen(false)} className="font-semibold text-[#144272] dark:text-[#5e9ed2] hover:underline no-underline">
+                  Open Full Dedicated Sidebar →
+                </Link>
+                <Link to="/home" onClick={() => setNavigatorOpen(false)} className="font-semibold text-[var(--bwos-muted,#50647e)] hover:text-[var(--bwos-ink,#061428)] no-underline">
+                  All Apps Launcher
+                </Link>
+              </div>
+            </div>,
+            document.body,
+          )}
 
         {!mustChangePw && <PinnedQuickDock />}
 
@@ -1062,7 +1045,10 @@ export function Shell() {
             <Link to="/phone" className="flex items-center gap-2 min-w-0 flex-1 no-underline text-white">
               <span className="size-2 rounded-full bg-[#10b981] shrink-0" />
               <span className="truncate text-xs font-semibold">
-                {activeCall.isMaskedVault ? 'Masked Vault Call' : activeCall.remoteDisplay} · {activeCall.state === 'connected' ? `${Math.floor(activeCall.durationSec / 60)}:${String(activeCall.durationSec % 60).padStart(2, '0')}` : 'Ringing…'}
+                {activeCall.isMaskedVault ? 'Masked Vault Call' : activeCall.remoteDisplay} ·{' '}
+                {activeCall.state === 'connected'
+                  ? `${Math.floor(activeCall.durationSec / 60)}:${String(activeCall.durationSec % 60).padStart(2, '0')}`
+                  : 'Ringing…'}
               </span>
             </Link>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -1075,7 +1061,12 @@ export function Shell() {
                   <Phone size={12} /> Answer
                 </button>
               ) : (
-                <button type="button" onClick={() => sipClient.toggleMute()} className="size-7 rounded-full bg-white/15 text-white grid place-items-center border-0 cursor-pointer" aria-label={activeCall.muted ? 'Unmute' : 'Mute'}>
+                <button
+                  type="button"
+                  onClick={() => sipClient.toggleMute()}
+                  className="size-7 rounded-full bg-white/15 text-white grid place-items-center border-0 cursor-pointer"
+                  aria-label={activeCall.muted ? 'Unmute' : 'Mute'}
+                >
                   {activeCall.muted ? <MicOff size={13} /> : <Mic size={13} />}
                 </button>
               )}
@@ -1094,7 +1085,9 @@ export function Shell() {
         {me?.demo && (
           <div className="no-print bg-[#061428] text-white border-b border-[#5e9ed2]/40 px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full bg-[#5e9ed2] text-[#061428] font-extrabold text-[10px] uppercase tracking-wider">Demo Sandbox</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#5e9ed2] text-[#061428] font-extrabold text-[10px] uppercase tracking-wider">
+                Demo Sandbox
+              </span>
               <span>Sample real estate data · external email &amp; WhatsApp switched off</span>
             </span>
             <button
@@ -1120,87 +1113,143 @@ export function Shell() {
           </div>
         )}
 
-        {/* Full-Width Dedicated Page Body (Zero Fixed Left Sidebar — Clean Header & Footer Fit) */}
-        <div className="swk-body-row">
-        {isStaff && !mustChangePw && <SwkSidebar collapsed={sideCollapsed} layoutVersion={layoutVersion} />}
-        <div className="swk-body">
-          <main className="swk-main" id="main">
-            <GuideLayer>
-              {!isHome && !isSidebarPage && <WorkflowStepper pathname={loc.pathname} search={loc.search} />}
-              {!isHome && !isSidebarPage && here && isOwnerWorkspace && sectionItems.length > 1 && (
-                <div className="swk-owner-bar mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--bw-gold-line)] bg-[var(--bw-card)] px-4 py-2.5 shadow-xs no-print">
-                  <div className="flex items-center gap-2 text-xs">
-                    <Crown size={15} className="text-[var(--bw-gold-deep)]" />
-                    <span className="font-bold text-[var(--bw-ink)]">Owner Dedicated Page:</span>
-                    <span className="bw-pill-ongoing rounded-full border px-2.5 py-0.5 text-[11px] font-bold">{pageTitle}</span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      to="/home"
-                      className="bw-btn bw-btn-outline text-xs min-h-[32px] px-3 py-1 no-underline"
-                    >
-                      All apps
-                    </Link>
-                    <Link
-                      to="/sidebar?section=shabib_corner"
-                      className="bw-btn bw-btn-outline text-xs min-h-[32px] px-3 py-1 no-underline"
-                    >
-                      Dedicated Sidebar
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => setNavPopupOpen(true)}
-                      className="bw-btn bw-btn-obsidian text-xs min-h-[32px] px-3 py-1"
-                    >
-                      <LayoutGrid size={13} /> Switch Owner Page ({sectionItems.length})
-                    </button>
-                  </div>
-                </div>
-              )}
-              <div className="w-full max-w-[1380px] mx-auto">
-                {(isHome || loc.pathname === '/owner') && isStaff && <InstallAppBanner appName="SWK OS" />}
-                {!isHome && !isSidebarPage && isStaff && <PageGuideBar />}
-                <motion.div key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
-                  <PageSectionEditor>
-                    <Outlet context={{ openGuide: () => setGuide(true), openSearch: () => setPalette(true), logout }} />
-                  </PageSectionEditor>
-                </motion.div>
+        {/* Body Layout: Desktop Collapsible Sub-Folder Sidebar + Full-Width Main Scroll Area */}
+        <div className="swk-body-row relative z-10 flex flex-1 min-w-0">
+          {isStaff && !mustChangePw && (
+            <SwkSidebar collapsed={sideCollapsed} layoutVersion={layoutVersion} pendingDecisions={pendingDecisions} />
+          )}
 
-                <footer className="no-print mt-10 border-t border-[var(--line)] pt-5 pb-6 flex flex-wrap items-center justify-between gap-4 text-[11.5px] text-[var(--muted)]">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <Link to={startPage} className="inline-flex items-center no-underline" aria-label={SWK_COMPANY_NAME}>
-                      <SwkLogo
-                        tone={uiCustom.darkMode ? 'dark' : 'light'}
-                        variant="nav"
-                        label={SWK_COMPANY_NAME}
-                        className="h-12 sm:h-14 w-auto"
-                      />
-                    </Link>
-                    <span className="hidden sm:inline-block h-7 w-[1px] bg-[var(--line)]" aria-hidden="true" />
-                    <div className="space-y-0.5 leading-snug">
-                      <div className="font-semibold text-[var(--ink)]">{SWK_COMPANY_NAME}</div>
-                      <div className="text-[11px]">{SWK_COMPANY_ADDRESS_LINE1} · Dubai, UAE</div>
+          {/* Mobile Collapsible Folder Drawer (matching Betterway OS) */}
+          {isStaff && !mustChangePw && mobileMenuOpen && (
+            <div className="md:hidden fixed inset-0 z-[135] flex bg-slate-950/60 no-print" onClick={() => setMobileMenuOpen(false)}>
+              <aside
+                className="w-72 max-w-[86vw] h-full bg-[var(--bwos-surface,#FFFFFF)] p-3.5 overflow-y-auto shadow-2xl space-y-3"
+                onClick={e => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--bwos-border,#d6e0ec)]">
+                  <SwkLogo variant="nav" className="h-6 w-auto" tone={uiCustom.darkMode ? 'dark' : 'light'} />
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="p-1.5 rounded-lg bg-transparent border-0 text-[var(--bwos-ink,#061428)] cursor-pointer"
+                    aria-label="Close Menu"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] text-xs font-semibold text-[var(--bwos-ink,#061428)] border-0 cursor-pointer"
+                  >
+                    {lang === 'ar' ? 'English (LTR)' : 'العربية (RTL)'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false)
+                      uiCustom.openDrawer()
+                    }}
+                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] text-xs font-semibold text-[var(--bwos-ink,#061428)] border-0 cursor-pointer"
+                  >
+                    Theme / UI
+                  </button>
+                </div>
+
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-[var(--bwos-muted,#50647e)] absolute left-2.5 top-2.5 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={mobileSidebarFilter}
+                    onChange={e => setMobileSidebarFilter(e.target.value)}
+                    placeholder="Filter folders & desks…"
+                    className="w-full h-8 pl-8 pr-2.5 rounded-xl text-xs bg-[var(--bwos-surface-2,#e6edf6)] border border-[var(--bwos-border,#d6e0ec)] text-[var(--bwos-ink,#061428)]"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end">
+                  <button
+                    type="button"
+                    onClick={toggleAllMobileFolders}
+                    className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#144272] dark:text-[#5e9ed2] bg-transparent border-0 cursor-pointer"
+                  >
+                    {mobileAllExpanded ? (
+                      <>
+                        <ChevronsDownUp className="w-3 h-3" /> Collapse all
+                      </>
+                    ) : (
+                      <>
+                        <ChevronsUpDown className="w-3 h-3" /> Expand all
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <SwkSidebarFolderList
+                  folders={folders}
+                  activeTo={activeTo}
+                  filter={mobileSidebarFilter}
+                  openMap={mobileOpenFolders}
+                  onToggleFolder={k => setMobileOpenFolders(prev => ({ ...prev, [k]: !(prev[k] ?? k === 'pinned') }))}
+                  variant="mobile"
+                  onNavigate={() => setMobileMenuOpen(false)}
+                />
+              </aside>
+            </div>
+          )}
+
+          <div className="swk-body">
+            <main className="swk-main flex-1 min-w-0 flex flex-col" id="main">
+              <GuideLayer>
+                {!isHome && !isSidebarPage && <WorkflowStepper pathname={loc.pathname} search={loc.search} />}
+                {!isHome && !isSidebarPage && here && isOwnerWorkspace && sectionItems.length > 1 && (
+                  <div className="swk-owner-bar mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--bw-gold-line)] bg-[var(--bw-card)] px-4 py-2.5 shadow-xs no-print">
+                    <div className="flex items-center gap-2 text-xs">
+                      <Crown size={15} className="text-[var(--bw-gold-deep)]" />
+                      <span className="font-bold text-[var(--bw-ink)]">Owner Dedicated Page:</span>
+                      <span className="bw-pill-ongoing rounded-full border px-2.5 py-0.5 text-[11px] font-bold">{pageTitle}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link to="/home" className="bw-btn bw-btn-outline text-xs min-h-[32px] px-3 py-1 no-underline">
+                        All apps
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateNavigatorCoords()
+                          setNavigatorOpen(true)
+                        }}
+                        className="bw-btn bw-btn-obsidian text-xs min-h-[32px] px-3 py-1"
+                      >
+                        <LayoutGrid size={13} /> Switch Owner Page ({sectionItems.length})
+                      </button>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium">
-                    <span>RERA ORN {SWK_RERA_ORN}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>DET Licence #{SWK_TRADE_LICENSE}</span>
-                    <span aria-hidden="true">·</span>
-                    <a
-                      href={`https://${SWK_COMPANY_PRIMARY_WEBSITE}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-bold text-[var(--bw-primary)] hover:underline no-underline"
-                    >
-                      {SWK_COMPANY_PRIMARY_WEBSITE}
-                    </a>
+                )}
+
+                <div className="flex-1 min-w-0 max-w-[1600px] w-full mx-auto swk-print-flow">
+                  {(isHome || loc.pathname === '/owner') && isStaff && <InstallAppBanner appName="SWK OS" />}
+                  <motion.div
+                    key={loc.pathname}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, ease: SWK_EASE }}
+                    className="swk-print-flow"
+                  >
+                    <PageSectionEditor>
+                      <Outlet context={{ openGuide: () => setGuide(true), openSearch: () => setPalette(true), logout }} />
+                    </PageSectionEditor>
+                  </motion.div>
+
+                  <div className="no-print">
+                    <CorporateFooterBar />
                   </div>
-                </footer>
-              </div>
-            </GuideLayer>
-          </main>
-        </div>
+                </div>
+              </GuideLayer>
+            </main>
+          </div>
         </div>
 
         {isStaff ? (
@@ -1229,20 +1278,7 @@ export function Shell() {
         )}
       </div>
 
-      {/* Floating Workspace Navigator Popup */}
-      <WorkspaceNavigatorPopup
-        open={navPopupOpen}
-        onClose={() => setNavPopupOpen(false)}
-        sectionKey={here?.section.key}
-        sectionLabel={sectionLabel}
-        pageTitle={pageTitle}
-        items={sectionItems}
-        activeTo={here?.item.to ?? '/home'}
-        numbered={!isOwnerWorkspace && sectionItems.length >= 3}
-        pulse={pulse}
-      />
-
-      {/* Mobile Field / QR / SIP + Full Role-Scoped Company Ops Drawer */}
+      {/* Mobile Field / QR / SIP + Full Role-Scoped Company Ops Drawer (Preserves .swk-ops-sheet contract) */}
       <AnimatePresence>
         {isStaff && opsSheet && (
           <motion.div
@@ -1357,7 +1393,7 @@ export function Shell() {
         )}
       </AnimatePresence>
 
-      {/* Chat and calling live in the SWK Inside app. The softphone stays only where SWK OS still dials (cold calling) or while a call is live. */}
+      {/* Softphone stays active on cold calling or during live calls */}
       {isStaff && !mustChangePw && (activeCall || loc.pathname.startsWith('/cold-calling')) && (
         <div className="swk-dock-rail no-print">
           <SipSoftphoneDock
@@ -1377,10 +1413,10 @@ export function Shell() {
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
       <Modal open={guide} onClose={() => setGuide(false)} title="How to use SWK OS" width={660}>
         <div className="grid gap-4 text-sm text-[var(--bw-body)]">
-          <div><b className="font-display text-[var(--bw-ink)]">Full-width pages &amp; Live Workspace Popup</b> — Click the Corporate Midnight Navy workspace button at the top-left anytime to see live Green Ongoing &amp; Red Cancelled/Lost counts, open Dedicated Sidebar, or jump to any section.</div>
+          <div><b className="font-display text-[var(--bw-ink)]">Collapsible Sub-Folder Sidebar &amp; Workspace Navigator</b> — Use the left folder sidebar or the top-left Workspace Navigator button to see live Ongoing/Deal counts and jump cleanly to any desk.</div>
           <div><b className="font-display text-[var(--bw-ink)]">Step-by-step workflow bar</b> — Inside any section, click numbered pills or Prev/Next to move smoothly through the agency chain without hunting through menus.</div>
           <div><b className="font-display text-[var(--bw-ink)]">Real Estate Agency Flow</b> — 01 Cold Calling &amp; Follow-Ups → 02 Permanent Ref # CRM → 03 12-Step Deals Board &amp; Property Matching → 04 Form A/F, Viewings, Offers, NOC &amp; DLD Transfer → 05 Expenses &amp; Commission Split.</div>
-          <div><b className="font-display text-[var(--bw-ink)]">Quick search</b> — Press <kbd className="border border-[var(--bw-line)] rounded px-1.5">Ctrl</kbd> + <kbd className="border border-[var(--bw-line)] rounded px-1.5">K</kbd> anytime to search properties, leads, deals, leases, cheques, and invoices.</div>
+          <div><b className="font-display text-[var(--bw-ink)]">Quick search &amp; Live Edit UI</b> — Press <kbd className="border border-[var(--bw-line)] rounded px-1.5">Ctrl</kbd> + <kbd className="border border-[var(--bw-line)] rounded px-1.5">K</kbd> anytime to search properties, leads, deals, leases, cheques, and invoices.</div>
           <div className="text-[var(--bw-muted)] text-xs">{meta?.settings.company_name} · Al Saqr Business Tower, SZR · Dubai, UAE · Gulf Standard Time</div>
         </div>
       </Modal>

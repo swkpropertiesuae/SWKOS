@@ -25,8 +25,8 @@ export function SwissAtmosphereBackdrop({ variant = 'os', enabled = true }: { va
               maxWidth: 520,
               maxHeight: 520,
               background: isAuth
-                ? 'radial-gradient(circle, rgba(154, 123, 79, 0.14) 0%, rgba(154, 123, 79, 0.04) 55%, transparent 74%)'
-                : 'radial-gradient(circle, rgba(154, 123, 79, 0.07) 0%, transparent 70%)',
+                ? 'radial-gradient(circle, rgba(42, 109, 176, 0.14) 0%, rgba(42, 109, 176, 0.04) 55%, transparent 74%)'
+                : 'radial-gradient(circle, rgba(42, 109, 176, 0.07) 0%, transparent 70%)',
             }}
           />
           <div
@@ -53,7 +53,7 @@ export function SwissAtmosphereBackdrop({ variant = 'os', enabled = true }: { va
                 height: '30vw',
                 maxWidth: 420,
                 maxHeight: 420,
-                background: 'radial-gradient(circle, rgba(154, 123, 79, 0.10) 0%, rgba(17, 24, 36, 0.03) 56%, transparent 74%)',
+                background: 'radial-gradient(circle, rgba(42, 109, 176, 0.10) 0%, rgba(17, 24, 36, 0.03) 56%, transparent 74%)',
               }}
             />
           )}

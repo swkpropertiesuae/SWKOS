@@ -159,9 +159,9 @@
   :root[data-theme='dark'] .btn.outline:hover:not(:disabled),
   :root[data-theme='dark'] .swk-btn-outline:hover:not(:disabled),
   :root[data-theme='dark'] .swk-btn-ghost:hover:not(:disabled) {
-    background: rgba(200, 168, 112, 0.14);
+    background: rgba(94, 158, 210, 0.14);
     color: #e6d5b8;
-    border-color: rgba(200, 168, 112, 0.42);
+    border-color: rgba(94, 158, 210, 0.42);
   }
   .btn.ghost {
     background: transparent;
@@ -360,6 +360,7 @@
   .card,
   .panel,
   .swk-card,
+  .bwos-card,
   .web-card {
     position: relative;
     background: var(--swk-glass-bg);
@@ -370,7 +371,8 @@
     min-width: 0;
   }
   .panel,
-  .swk-card {
+  .swk-card,
+  .bwos-card {
     overflow: hidden;
   }
   .web-card.hoverable {
@@ -433,27 +435,30 @@
     transition: background 0.16s, border-color 0.16s, color 0.16s;
   }
   .panel-head button:hover {
-    background: #121c2b;
+    background: #061428;
     color: #ffffff;
-    border-color: #121c2b;
+    border-color: #061428;
   }
 
-  /* Deep Executive Charcoal Hero Surfaces (Architectural Obsidian with Warm Bronze Rim) */
+  /* Deep Executive Charcoal Hero Surfaces (Architectural Midnight Navy with Glacial Chrome Rim) */
   .swk-card-navy,
-  .swk-gloss-black {
+  .swk-gloss-black,
+  .bwos-card-navy,
+  .bwos-gloss-black {
     position: relative;
     overflow: hidden;
     border-radius: var(--swk-card-radius, 14px);
     background:
-      radial-gradient(58% 110% at 94% 0%, rgba(200, 168, 112, 0.15) 0%, rgba(200, 168, 112, 0) 68%),
-      linear-gradient(145deg, #1a2230 0%, #111722 58%, #0c1018 100%);
-    border: 1px solid rgba(200, 168, 112, 0.22);
-    color: #f4f3ef;
+      radial-gradient(58% 110% at 94% 0%, rgba(94, 158, 210, 0.18) 0%, rgba(94, 158, 210, 0) 68%),
+      linear-gradient(145deg, #0d2748 0%, #071931 58%, #040d1b 100%);
+    border: 1px solid rgba(94, 158, 210, 0.28);
+    color: #f4f7fb;
     box-shadow: var(--gloss-black-shadow);
     transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
   }
-  .swk-gloss-black:hover {
-    border-color: rgba(200, 168, 112, 0.38);
+  .swk-gloss-black:hover,
+  .bwos-gloss-black:hover {
+    border-color: rgba(94, 158, 210, 0.45);
   }
   .swk-card-navy .swk-card-title,
   .swk-card-navy h1,
@@ -461,27 +466,32 @@
   .swk-card-navy h3,
   .swk-gloss-black h1,
   .swk-gloss-black h2,
-  .swk-gloss-black h3 {
+  .swk-gloss-black h3,
+  .bwos-card-navy h1,
+  .bwos-card-navy h2,
+  .bwos-card-navy h3 {
     color: #ffffff;
   }
   .swk-card-navy .swk-card-sub,
   .swk-card-navy .text-muted,
-  .swk-gloss-black .text-muted {
+  .swk-gloss-black .text-muted,
+  .bwos-card-navy .text-muted {
     color: rgba(255, 255, 255, 0.72);
   }
 
-  /* SWK Executive Ledger / Cash Card (Architectural Obsidian & Brushed Bronze) */
-  .swk-cash-card {
+  /* SWK Executive Ledger / Cash Card (Architectural Midnight Navy & Institutional Sapphire) */
+  .swk-cash-card,
+  .bwos-cash-card {
     position: relative;
     overflow: hidden;
     border-radius: var(--swk-card-radius, 14px);
     background:
-      radial-gradient(110% 85% at 92% 8%, rgba(200, 168, 112, 0.18) 0%, transparent 56%),
-      radial-gradient(80% 80% at 10% 100%, rgba(30, 58, 95, 0.22) 0%, transparent 60%),
-      linear-gradient(145deg, #1a2230 0%, #111722 64%, #0b0f17 100%);
-    border: 1px solid rgba(200, 168, 112, 0.22);
+      radial-gradient(110% 85% at 92% 8%, rgba(94, 158, 210, 0.22) 0%, transparent 56%),
+      radial-gradient(80% 80% at 10% 100%, rgba(20, 66, 114, 0.28) 0%, transparent 60%),
+      linear-gradient(145deg, #0c2342 0%, #07182f 64%, #040e1d 100%);
+    border: 1px solid rgba(94, 158, 210, 0.28);
     color: #ffffff;
-    box-shadow: 0 20px 44px -22px rgba(17, 24, 36, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    box-shadow: 0 20px 44px -22px rgba(6, 20, 40, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.10);
   }
 
   /* Corporate KPI Tile (.kpi — 14px radius, 11px uppercase label, crisp tabular value) */
@@ -524,29 +534,34 @@
     background: var(--card);
     border-color: var(--line);
   }
-  .swk-card-head {
+  .swk-card-head,
+  .bwos-card-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
     padding: 16px 20px 6px;
   }
-  .swk-card-title {
+  .swk-card-title,
+  .bwos-card-title {
     margin: 0;
     font-size: 15.5px;
     font-weight: 650;
     letter-spacing: -0.02em;
     color: var(--ink);
   }
-  .swk-card-sub {
+  .swk-card-sub,
+  .bwos-card-sub {
     margin: 2px 0 0;
     font-size: 12.5px;
     color: var(--muted);
   }
-  .swk-card-body {
+  .swk-card-body,
+  .bwos-card-body {
     padding: 12px 20px 20px;
   }
-  .swk-icon-link {
+  .swk-icon-link,
+  .bwos-icon-link {
     width: 32px;
     height: 32px;
     border-radius: 8px;
@@ -557,15 +572,17 @@
     border: 1px solid var(--line);
     transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
   }
-  .swk-icon-link:hover {
+  .swk-icon-link:hover,
+  .bwos-icon-link:hover {
     color: #ffffff;
-    background: #121c2b;
-    border-color: #121c2b;
+    background: #061428;
+    border-color: #061428;
   }
 
   /* ------------------------------------------------ Module & Page Headers */
   .page-header,
-  .swk-module-head {
+  .swk-module-head,
+  .bwos-module-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -580,6 +597,7 @@
   }
   .page-header h1,
   .swk-module-title,
+  .bwos-module-title,
   .web-title {
     margin: 0;
     font-family: var(--font-display);
@@ -590,19 +608,22 @@
     letter-spacing: -0.03em;
   }
   .swk-hdr-icon,
-  .swk-module-icon {
+  .swk-module-icon,
+  .bwos-hdr-icon,
+  .bwos-module-icon {
     width: 42px;
     height: 42px;
     border-radius: 10px;
     display: grid;
     place-items: center;
     flex: none;
-    background: #121c2b;
+    background: #061428;
     color: #5e9ed2;
-    border: 1px solid rgba(200, 168, 112, 0.24);
-    box-shadow: 0 6px 14px -8px rgba(17, 24, 36, 0.45);
+    border: 1px solid rgba(94, 158, 210, 0.30);
+    box-shadow: 0 6px 14px -8px rgba(6, 20, 40, 0.50);
   }
   .swk-eyebrow,
+  .bwos-eyebrow,
   .web-eyebrow {
     display: inline-flex;
     align-items: center;
@@ -615,6 +636,7 @@
     margin-bottom: 3px;
   }
   .swk-eyebrow::before,
+  .bwos-eyebrow::before,
   .web-eyebrow::before {
     content: '';
     display: inline-block;
@@ -625,6 +647,7 @@
     flex: none;
   }
   .swk-module-sub,
+  .bwos-module-sub,
   .web-lead {
     margin: 4px 0 0;
     color: var(--muted);
@@ -689,8 +712,8 @@
     font-size: 12px;
   }
   .swk-stat-navy {
-    background: linear-gradient(145deg, #1a2230 0%, #111722 100%);
-    border-color: rgba(200, 168, 112, 0.24);
+    background: linear-gradient(145deg, #0c213e 0%, #061428 100%);
+    border-color: rgba(94, 158, 210, 0.24);
     color: #e5e7eb;
   }
   .swk-stat-navy .swk-stat-value {
@@ -701,8 +724,8 @@
     color: #cbd5e1;
   }
   .swk-stat-navy .swk-stat-icon {
-    background: rgba(200, 168, 112, 0.16);
-    border-color: rgba(200, 168, 112, 0.30);
+    background: rgba(94, 158, 210, 0.16);
+    border-color: rgba(94, 158, 210, 0.30);
     color: #5e9ed2;
   }
   .swk-stat-champ {
@@ -877,7 +900,7 @@
     color: #111824;
     font-weight: 600;
     text-decoration: underline;
-    text-decoration-color: rgba(154, 123, 79, 0.45);
+    text-decoration-color: rgba(42, 109, 176, 0.45);
     text-underline-offset: 3px;
     transition: color 0.14s, text-decoration-color 0.14s;
   }
@@ -887,7 +910,7 @@
   }
   :root[data-theme='dark'] .link {
     color: #5e9ed2;
-    text-decoration-color: rgba(200, 168, 112, 0.42);
+    text-decoration-color: rgba(94, 158, 210, 0.42);
   }
 
   /* ------------------------------------------------ Corporate Segmented Controls, Tabs & Rail */
@@ -1240,7 +1263,7 @@
     gap: 12px;
     padding: 7px 18px;
     background: #f2efe7;
-    border-bottom: 1px solid rgba(154, 123, 79, 0.22);
+    border-bottom: 1px solid rgba(42, 109, 176, 0.22);
     color: var(--body);
     font-size: 12px;
     position: relative;
@@ -1250,7 +1273,7 @@
   .demo-notice summary { cursor: pointer; font-weight: 600; color: #7a5f39; }
   :root[data-theme='dark'] .demo-notice {
     background: rgba(21, 25, 33, 0.96);
-    border-bottom-color: rgba(200, 168, 112, 0.18);
+    border-bottom-color: rgba(94, 158, 210, 0.18);
     color: #a1a8b3;
   }
   :root[data-theme='dark'] .demo-notice strong { color: #f4f3ef; }
@@ -1373,7 +1396,7 @@
   .account-track { display: flex; gap: 16px; touch-action: pan-y pinch-zoom; }
   .account-slide { flex: 0 0 min(400px, 88%); min-width: 0; }
   .account-perspective { perspective: 1000px; }
-  .account-card { display: block; position: relative; overflow: hidden; padding: 22px; border-radius: 16px; background: linear-gradient(145deg, #1a2230 0%, #111722 100%); color: #ffffff; border: 1px solid rgba(200, 168, 112, 0.24); box-shadow: var(--gloss-black-shadow); }
+  .account-card { display: block; position: relative; overflow: hidden; padding: 22px; border-radius: 16px; background: linear-gradient(145deg, #0c213e 0%, #061428 100%); color: #ffffff; border: 1px solid rgba(94, 158, 210, 0.24); box-shadow: var(--gloss-black-shadow); }
   .account-card-top { display: flex; justify-content: space-between; margin-bottom: 16px; }
   .account-card dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
   .account-card dt { color: #cbd5e1; font-size: 11px; margin-bottom: 2px; }
@@ -1436,18 +1459,18 @@
    Corporate Tinted Widget Cards & Panels (dashboard KPIs, pipeline, funnel, benchmarks).
    ===================================================================================== */
 @layer components {
-  .swk-tone { --tone: #1e3a5f; --tone-2: #121c2b; --tone-ink: #121c2b; --tone-on: #ffffff; }
+  .swk-tone { --tone: #144272; --tone-2: #061428; --tone-ink: #061428; --tone-on: #ffffff; }
   .swk-tone[data-tone='emerald'] { --tone: #15803d; --tone-2: #166534; --tone-ink: #166534; }
-  .swk-tone[data-tone='gold'] { --tone: #9a7b4f; --tone-2: #7a5f39; --tone-ink: #7a5f39; --tone-on: #ffffff; }
+  .swk-tone[data-tone='gold'] { --tone: #2a6db0; --tone-2: #144272; --tone-ink: #144272; --tone-on: #ffffff; }
   .swk-tone[data-tone='amber'] { --tone: #b45309; --tone-2: #92400e; --tone-ink: #92400e; --tone-on: #ffffff; }
   .swk-tone[data-tone='rose'] { --tone: #be123c; --tone-2: #9f1239; --tone-ink: #9f1239; }
   .swk-tone[data-tone='slate'] { --tone: #525b66; --tone-2: #374151; --tone-ink: #374151; }
   .swk-tone[data-tone='violet'] { --tone: #4b5563; --tone-2: #374151; --tone-ink: #374151; }
 
   :root[data-theme='dark'] .swk-tone,
-  .dark .swk-tone { --tone: #8ea8c3; --tone-2: #1e3a5f; --tone-ink: #c5d6e8; }
+  .dark .swk-tone { --tone: #5e9ed2; --tone-2: #144272; --tone-ink: #b8d8f4; }
   :root[data-theme='dark'] .swk-tone[data-tone='emerald'], .dark .swk-tone[data-tone='emerald'] { --tone: #22a35a; --tone-2: #166534; --tone-ink: #6ee7a0; }
-  :root[data-theme='dark'] .swk-tone[data-tone='gold'], .dark .swk-tone[data-tone='gold'] { --tone: #c8a870; --tone-2: #9a7b4f; --tone-ink: #e4cfa3; }
+  :root[data-theme='dark'] .swk-tone[data-tone='gold'], .dark .swk-tone[data-tone='gold'] { --tone: #5e9ed2; --tone-2: #2a6db0; --tone-ink: #b8d8f4; }
   :root[data-theme='dark'] .swk-tone[data-tone='amber'], .dark .swk-tone[data-tone='amber'] { --tone: #f59e0b; --tone-2: #b45309; --tone-ink: #fcd34d; }
   :root[data-theme='dark'] .swk-tone[data-tone='rose'], .dark .swk-tone[data-tone='rose'] { --tone: #e11d48; --tone-2: #9f1239; --tone-ink: #fda4af; }
   :root[data-theme='dark'] .swk-tone[data-tone='slate'], .dark .swk-tone[data-tone='slate'] { --tone: #939ca8; --tone-2: #626b76; --tone-ink: #cbd5e1; }
@@ -1528,7 +1551,7 @@
   }
   :root[data-theme='dark'] a.swk-tint-row:hover,
   .dark a.swk-tint-row:hover {
-    background: rgba(200, 168, 112, 0.12);
+    background: rgba(94, 158, 210, 0.12);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1573,14 +1596,14 @@
 
   :root[data-theme='dark'] .swk-tint-card.swk-app-card:hover,
   .dark .swk-tint-card.swk-app-card:hover {
-    border-color: rgba(200, 168, 112, 0.45);
+    border-color: rgba(94, 158, 210, 0.45);
     box-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.72);
   }
   :root[data-theme='dark'] .swk-app-card .swk-tone-icon,
   .dark .swk-app-card .swk-tone-icon {
-    background: rgba(200, 168, 112, 0.12);
+    background: rgba(94, 158, 210, 0.12);
     color: #5e9ed2;
-    border-color: rgba(200, 168, 112, 0.22);
+    border-color: rgba(94, 158, 210, 0.22);
     box-shadow: none;
   }
 }

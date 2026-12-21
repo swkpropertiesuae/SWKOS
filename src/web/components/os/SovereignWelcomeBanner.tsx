@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Sparkles } from 'lucide-react'
 import { SwkLogo } from '../SwkBrand'
 import { Animated3dAppIcon } from '../Animated3dAppIcon'
+import { AnimatedNumber, BorderBeam } from '../ui/CorporatePrimitives21'
+import { StaffPhoto } from '../ui/staff-photo'
+import { useMeta } from '../../lib/meta'
+import { EditableUiBlock } from '../../context/UiCustomiserContext'
 import { SWK_RERA_ORN, SWK_TRADE_LICENSE } from '@shared/corporate-footer'
 
 export interface WelcomeMetricPill {
@@ -15,9 +19,8 @@ export interface WelcomeMetricPill {
 
 /**
  * Corporate Al Saqr Welcome Hero Card for SWK Properties L.L.C.
- * Glossy Corporate Midnight Navy & Institutional Sapphire Chrome matching the SWK official logo,
- * canonical 3D ribbon emblem medallion, Dubai GST clock, 4 frosted telemetry tiles, embedded slot,
- * and RERA ORN 51517 / DET Licence #1511391 footer.
+ * Matches Betterway OS's SovereignWelcomeBanner layout & motion polish
+ * in SWK's Midnight Navy · Institutional Sapphire · Glacial Chrome palette.
  */
 export function SovereignWelcomeBanner({
   eyebrow,
@@ -42,6 +45,7 @@ export function SovereignWelcomeBanner({
   className?: string
   guideId?: string
 }) {
+  const { me } = useMeta()
   const [dubaiDateTime, setDubaiDateTime] = useState('Dubai · UAE GST')
 
   useEffect(() => {
@@ -57,133 +61,141 @@ export function SovereignWelcomeBanner({
         timeZone: 'Asia/Dubai',
         hour: '2-digit',
         minute: '2-digit',
-        hour12: true,
-      })
-        .format(now)
-        .toUpperCase()
+        hour12: false,
+      }).format(now)
       setDubaiDateTime(`${dateStr} · ${timeStr} GST`)
     }
     updateClock()
-    const id = setInterval(updateClock, 30_000)
+    const id = setInterval(updateClock, 15_000)
     return () => clearInterval(id)
   }, [])
 
+  const initials = (me?.name || me?.email || 'SW')
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(s => s[0]!.toUpperCase())
+    .join('')
+
   return (
-    <section className={`bw-welcome-hero p-6 sm:p-7 ${className}`} data-bw-guide={guideId}>
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-14 -top-16 h-64 w-64 opacity-[0.15] bw-sovereign-arcs"
-        viewBox="0 0 260 260"
-        fill="none"
-      >
-        <circle cx="130" cy="130" r="112" stroke="#5e9ed2" strokeWidth="1" strokeDasharray="4 8" />
-        <circle cx="130" cy="130" r="82" stroke="#246090" strokeWidth="0.9" strokeDasharray="2 7" />
-        <circle cx="130" cy="130" r="52" stroke="#b8d8f4" strokeWidth="0.7" opacity="0.7" />
-      </svg>
+    <EditableUiBlock
+      id={guideId || 'welcome-banner'}
+      defaultTitle={title}
+      defaultSubtitle={typeof subtitle === 'string' ? subtitle : undefined}
+    >
+      {({ title: customHeading, subtitle: customSubtitle }) => (
+        <section className={`bw-welcome-hero relative overflow-hidden p-5 sm:p-6 space-y-4 ${className}`} data-bw-guide={guideId}>
+          <BorderBeam className="opacity-45" />
 
-      <div className="relative z-10 flex flex-col justify-between gap-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-4 min-w-[min(100%,420px)] flex-1">
-            <Animated3dAppIcon
-              size={66}
-              priority
-              alt="SWK Properties Emblem"
-              className="hidden sm:inline-flex"
-            />
+          <div
+            aria-hidden="true"
+            className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-[#5e9ed2]/14 blur-2xl pointer-events-none"
+          />
 
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#b8d8f4]">
-                <span className="inline-block h-3 w-[2px] rounded-full bg-[#5e9ed2]" aria-hidden />
-                <span>{eyebrow}</span>
-                <span className="text-white/25" aria-hidden>|</span>
-                <span className="font-mono-num text-[#9ec5e6]">{dubaiDateTime}</span>
-                {roleBadge && (
-                  <>
-                    <span className="text-white/25 hidden md:inline" aria-hidden>|</span>
-                    <span className="hidden md:inline text-sky-100/90 font-medium tracking-[0.08em]">{roleBadge}</span>
-                  </>
-                )}
-              </div>
-
-              <h1 className="m-0 font-display text-[26px] sm:text-[33px] font-semibold tracking-[-0.032em] text-white leading-[1.08]" style={{ color: '#FFFFFF' }}>
-                {title}
-                {accentText ? (
-                  <>
-                    {' '}
-                    <span className="font-editorial italic font-normal text-[#b8d8f4]" style={{ color: '#B8D8F4' }}>{accentText}</span>
-                  </>
-                ) : null}
-              </h1>
-
-              <p className="m-0 text-[13.5px] text-slate-200/85 leading-relaxed max-w-2xl">
-                {subtitle}
-              </p>
-            </div>
-          </div>
-
-          {actions && <div className="flex flex-wrap items-center gap-2 shrink-0 no-print">{actions}</div>}
-        </div>
-
-        {metrics && metrics.length > 0 && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-            {metrics.map((m) => {
-              const valColor =
-                m.tone === 'gold'
-                  ? 'text-[#b8d8f4]'
-                  : m.tone === 'emerald'
-                    ? 'text-[#7dd3fc]'
-                    : 'text-white'
-              const valHex = m.tone === 'gold' ? '#B8D8F4' : m.tone === 'emerald' ? '#7DD3FC' : '#FFFFFF'
-              const dotColor =
-                m.tone === 'gold'
-                  ? 'bg-[#5e9ed2]'
-                  : m.tone === 'emerald'
-                    ? 'bg-[#38bdf8]'
-                    : 'bg-slate-400'
-
-              const inner = (
-                <div className="bw-welcome-kpi px-2.5 sm:px-3.5 py-2.5 h-full flex flex-col justify-between gap-1">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.04em] sm:tracking-[0.11em] text-slate-200 leading-tight break-words">
-                      {m.label}
-                    </span>
-                    <span className="inline-flex items-center gap-1 shrink-0">
-                      <span className={`size-1.5 rounded-full ${dotColor}`} aria-hidden />
-                      {m.href && <ArrowUpRight size={11} className="text-slate-300" />}
-                    </span>
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-4 min-w-0">
+              {me?.email ? (
+                <div className="relative shrink-0">
+                  <div className="w-14 h-14 rounded-2xl overflow-hidden ring-2 ring-[#5e9ed2]/55 bg-[#061428] shadow-lg grid place-items-center text-white font-bold text-base">
+                    <StaffPhoto email={me.email} name={me.name} className="size-full object-cover object-top" fallback={initials} />
                   </div>
-                  <div
-                    className={`font-display font-mono-num text-[20px] sm:text-[22px] font-bold tracking-[-0.025em] leading-tight ${valColor}`}
-                    style={{ color: valHex }}
-                  >
-                    {m.value}
-                  </div>
-                  {m.sub && <div className="text-[10.5px] text-slate-300/85 truncate">{m.sub}</div>}
+                  <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#10b981] border-2 border-[#061428]" aria-hidden="true" />
                 </div>
-              )
-
-              return m.href ? (
-                <Link key={m.label} to={m.href} className="no-underline block">
-                  {inner}
-                </Link>
               ) : (
-                <div key={m.label}>{inner}</div>
-              )
-            })}
+                <Animated3dAppIcon size={58} priority alt="SWK Properties Emblem" className="hidden sm:inline-flex" />
+              )}
+
+              <div className="min-w-0">
+                <div className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#5e9ed2]/18 border border-[#5e9ed2]/38 text-[#b8d8f4] text-[10px] font-semibold uppercase tracking-[0.14em] mb-1.5">
+                  <Sparkles className="w-3 h-3 shrink-0 text-[#5e9ed2]" />
+                  <span className="truncate">{roleBadge ? `${eyebrow} · ${roleBadge}` : eyebrow}</span>
+                </div>
+
+                <h1
+                  className="m-0 font-display text-xl sm:text-2xl lg:text-[28px] font-bold tracking-[-0.03em] text-white leading-tight"
+                  style={{ color: '#FFFFFF' }}
+                >
+                  {customHeading}
+                  {accentText ? (
+                    <>
+                      {' '}
+                      <span className="font-editorial italic font-normal text-[#b8d8f4]" style={{ color: '#B8D8F4' }}>
+                        {accentText}
+                      </span>
+                    </>
+                  ) : null}
+                </h1>
+
+                <p className="m-0 text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed max-w-2xl font-mono-num">
+                  {dubaiDateTime} · {typeof subtitle === 'string' ? customSubtitle || subtitle : subtitle}
+                </p>
+              </div>
+            </div>
+
+            {actions && <div className="flex flex-wrap items-center gap-2 shrink-0 no-print">{actions}</div>}
           </div>
-        )}
 
-        {children}
+          {metrics && metrics.length > 0 && (
+            <div className={`relative z-10 grid grid-cols-2 ${metrics.length >= 4 ? 'lg:grid-cols-4' : metrics.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'} gap-2.5 sm:gap-3`}>
+              {metrics.map(m => {
+                const valColor =
+                  m.tone === 'gold'
+                    ? 'text-[#b8d8f4]'
+                    : m.tone === 'emerald'
+                      ? 'text-[#7dd3fc]'
+                      : 'text-white'
+                const valHex = m.tone === 'gold' ? '#B8D8F4' : m.tone === 'emerald' ? '#7DD3FC' : '#FFFFFF'
+                const dotColor =
+                  m.tone === 'gold'
+                    ? 'bg-[#5e9ed2]'
+                    : m.tone === 'emerald'
+                      ? 'bg-[#10b981]'
+                      : 'bg-slate-400'
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10 text-[10.5px] text-slate-300/85">
-          <span className="inline-flex items-center gap-2.5">
-            <SwkLogo tone="dark" variant="nav" className="h-10 sm:h-11 w-auto opacity-95" />
-            <span className="hidden sm:inline text-white/25">·</span>
-            <span className="hidden sm:inline">RERA ORN {SWK_RERA_ORN} · DET Licence #{SWK_TRADE_LICENSE}</span>
-          </span>
-          <span className="font-mono-num text-[#b8d8f4]/90">Al Saqr Business Tower, SZR · Dubai Real Estate OS</span>
-        </div>
-      </div>
-    </section>
+                const inner = (
+                  <div className="bw-welcome-kpi p-3 sm:p-3.5 h-full flex flex-col justify-between gap-1.5">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.11em] text-slate-300 truncate">
+                        {m.label}
+                      </span>
+                      <span className="inline-flex items-center gap-1 shrink-0">
+                        <span className={`size-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
+                        {m.href && <ArrowUpRight size={11} className="text-slate-300" />}
+                      </span>
+                    </div>
+                    <div
+                      className={`font-display text-xl sm:text-2xl font-bold tracking-[-0.025em] leading-none ${valColor}`}
+                      style={{ color: valHex }}
+                    >
+                      {typeof m.value === 'number' ? <AnimatedNumber value={m.value} /> : <span className="font-mono-num">{m.value}</span>}
+                    </div>
+                    {m.sub && <div className="text-[10.5px] text-slate-300/90 truncate">{m.sub}</div>}
+                  </div>
+                )
+
+                return m.href ? (
+                  <Link key={m.label} to={m.href} className="no-underline block min-w-0 h-full">
+                    {inner}
+                  </Link>
+                ) : (
+                  <div key={m.label} className="min-w-0 h-full">{inner}</div>
+                )
+              })}
+            </div>
+          )}
+
+          {children && <div className="relative z-10">{children}</div>}
+
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10 text-[10.5px] text-slate-300/85">
+            <span className="inline-flex items-center gap-2.5">
+              <SwkLogo tone="dark" variant="nav" className="h-7 sm:h-8 w-auto opacity-95" />
+              <span className="hidden sm:inline text-white/25">·</span>
+              <span className="hidden sm:inline">RERA ORN {SWK_RERA_ORN} · DET Licence #{SWK_TRADE_LICENSE}</span>
+            </span>
+            <span className="font-mono-num text-[#b8d8f4]/90">Al Saqr Business Tower, SZR · Dubai Real Estate OS</span>
+          </div>
+        </section>
+      )}
+    </EditableUiBlock>
   )
 }

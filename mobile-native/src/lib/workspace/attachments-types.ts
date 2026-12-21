@@ -144,10 +144,10 @@ export function normalizeAttachmentUrl(att: AttachmentItem): string {
   if (att.dataUrl && SAFE_INLINE_DATA_URL_RE.test(att.dataUrl)) {
     return att.dataUrl;
   }
-  if (att.downloadUrl && att.downloadUrl.startsWith('/api/v1/attachments?')) {
+  if (att.downloadUrl && att.downloadUrl.startsWith('/api/')) {
     return att.downloadUrl;
   }
-  return `/api/v1/attachments?scope=${encodeURIComponent(att.scope)}&entityId=${encodeURIComponent(att.entityId)}&id=${encodeURIComponent(att.id)}&download=1`;
+  return `/api/v1/attachments/${encodeURIComponent(att.id)}/download`;
 }
 
 /**

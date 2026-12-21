@@ -1,44 +1,75 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Badge, Button, Card, EmptyState, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
+import { KeyboardScroll } from '@/components/keyboard-scroll';
+import {
+  SirenActionCapsule,
+  SirenAttributeStrip,
+  SirenBentoPair,
+  SirenDetailHeader,
+  SirenMedallionSheet,
+} from '@/components/siren-ui';
+import { Badge, Button, Card, ErrorBanner, Field, Skeleton, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { APPROVAL_KIND, isOpen, waitingOnCoOwner } from '@/lib/approvals';
 import { useAuth } from '@/lib/auth';
 import { aed, humanize, timeAgo } from '@/lib/format';
-import { space, useTheme } from '@/lib/theme';
-import { useApi } from '@/lib/use-api';
+import { Brand, space, useTheme } from '@/lib/theme';
 import type { Approval } from '@/lib/types';
+import { useApi } from '@/lib/use-api';
 
 export default function ApprovalSheet() {
   const t = useTheme();
+  const dark = t.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user, biometricLabel, confirmWithBiometrics } = useAuth();
-  const { data, error, reload } = useApi<{ approvals: Approval[] }>('/approvals');
+  const { data, error, loading, reload } = useApi<{ approvals: Approval[] }>('/approvals');
   const a = data?.approvals.find((x) => x.id === id);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<'APPROVED' | 'REJECTED' | null>(null);
 
-  if (!a) {
-    if (error && !data) {
-      return (
-        <View style={{ flex: 1, padding: space.xl, backgroundColor: t.bg }}>
+  if (error && !data) {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
+        <SirenDetailHeader title="Owner Decision" verified={false} />
+        <View style={{ padding: space.xl }}>
           <ErrorBanner message={error.message} onRetry={reload} />
         </View>
-      );
-    }
+      </View>
+    );
+  }
+
+  if (loading && !data) {
     return (
-      <View style={{ flex: 1, padding: space.xl, backgroundColor: t.bg, justifyContent: 'center' }}>
-        <EmptyState icon="approvals" title={data ? 'Approval not found' : 'Loading approval…'} />
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
+        <SirenDetailHeader title="Owner Decision" verified={false} />
+        <View style={{ padding: space.xl }}>
+          <Skeleton height={240} />
+        </View>
+      </View>
+    );
+  }
+
+  if (!a) {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
+        <SirenDetailHeader title="Decision Queue" verified />
+        <View style={{ padding: space.xl, gap: space.md }}>
+          <Txt variant="h2">Decision already processed</Txt>
+          <Txt tone="muted">This approval request is no longer pending in the Owner queue.</Txt>
+          <Button title="Back to approvals" kind="secondary" onPress={() => router.back()} />
+        </View>
       </View>
     );
   }
 
   const kind = APPROVAL_KIND[a.approval_kind]?.label ?? humanize(a.approval_kind);
-  const canDecide = isOpen(a) && !waitingOnCoOwner(a, user?.id);
+  const waiting = waitingOnCoOwner(a, user?.id);
+  const isSecondOwnerStep = a.status === 'OWNER_1_APPROVED';
+  const canDecide = isOpen(a) && !waiting;
 
   const confirmDialog = (title: string, message: string) =>
     new Promise<boolean>((resolve) => {
@@ -54,7 +85,6 @@ export default function ApprovalSheet() {
       Alert.alert('Add a reason', 'Tell the team why this is rejected so they can fix it.');
       return;
     }
-    // Money and destructive actions need owner biometric confirmation, or an explicit modal confirm on non-biometric devices.
     const ok = biometricLabel
       ? await confirmWithBiometrics(`${decision === 'APPROVED' ? 'Approve' : 'Reject'}: ${a.title}`)
       : await confirmDialog(
@@ -77,75 +107,164 @@ export default function ApprovalSheet() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, paddingBottom: Math.max(space.xxl, insets.bottom + space.xl), gap: space.lg }}
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
+        style={{ flex: 1, backgroundColor: t.bg }}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom, 16) + 96,
+        }}
         keyboardShouldPersistTaps="handled">
-        <View style={{ gap: space.xs }}>
-          <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-            <Txt variant="label" tone="faint">
-              {kind}
-            </Txt>
-            {a.approval_mode === '2_OF_2' ? <Badge label="Both owners must approve" tone="gold" /> : null}
-          </Row>
-          <Txt variant="title">{a.title}</Txt>
-          <Txt variant="caption" tone="faint">
-            Requested {timeAgo(a.created_at)}
-          </Txt>
-        </View>
+        <SirenDetailHeader title={kind} verified />
 
-        {Number(a.amount_aed) > 0 ? (
-          <Card>
-            <Txt variant="label" tone="faint">
-              Amount
-            </Txt>
-            <Txt variant="display" tone="accent" numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: 4 }}>
-              {aed(a.amount_aed, false)}
-            </Txt>
-          </Card>
-        ) : null}
+        <View style={{ paddingHorizontal: space.md }}>
+          <SirenMedallionSheet
+            icon="approvals"
+            iconColor={a.approval_kind === 'DELETE_PURGE' ? t.danger : Brand.gold}
+            title={a.title}
+            subtitle={Number(a.amount_aed) > 0 ? aed(a.amount_aed, false) : 'SWK Owner Governance Queue'}
+            tags={[
+              kind,
+              a.approval_mode === '2_OF_2' ? '2-of-2 Quorum' : '1-of-2 Owner',
+              waiting ? 'Waiting Co-Owner' : humanize(a.status),
+            ]}>
+            <SirenAttributeStrip
+              items={[
+                {
+                  icon: 'shield',
+                  iconColor: Brand.gold,
+                  value: a.approval_mode === '2_OF_2' ? '2-of-2' : '1-of-2',
+                  label: 'Quorum',
+                },
+                {
+                  icon: 'me',
+                  iconColor: Brand.teal,
+                  value: a.requested_by || 'System',
+                  label: 'Requested By',
+                },
+                {
+                  icon: 'clock',
+                  iconColor: Brand.emeraldBright,
+                  value: timeAgo(a.created_at),
+                  label: 'Submitted',
+                },
+              ]}
+            />
 
-        {a.summary ? (
-          <Card>
-            <Txt>{a.summary}</Txt>
-          </Card>
-        ) : null}
+            <SirenBentoPair
+              left={{
+                icon: 'money',
+                iconColor: Brand.gold,
+                label: 'Financial Value',
+                value: Number(a.amount_aed) > 0 ? aed(a.amount_aed, false) : 'Governance Sign-Off',
+              }}
+              right={{
+                icon: 'approvals',
+                iconColor: Brand.teal,
+                label: 'Queue Status',
+                value: waiting ? 'Waiting Co-Owner' : isSecondOwnerStep ? 'Needs 2nd Owner' : humanize(a.status),
+              }}
+            />
 
-        {a.status === 'OWNER_1_APPROVED' ? (
-          <Card>
-            <Txt variant="bodyStrong">First owner approved</Txt>
-            <Txt variant="caption" tone="muted">
-              {waitingOnCoOwner(a, user?.id) ? 'You approved this. Waiting for your co-owner.' : 'Your approval completes it.'}
-              {a.approver_1_note ? `  “${a.approver_1_note}”` : ''}
-            </Txt>
-          </Card>
-        ) : null}
+            {a.summary ? (
+              <View
+                style={[
+                  styles.detailBox,
+                  {
+                    backgroundColor: dark ? '#0F223B' : '#F4F8FC',
+                    borderColor: dark ? '#1E3A5F' : '#DCE6F2',
+                  },
+                ]}>
+                <Txt variant="label" tone="faint" style={{ marginBottom: 4 }}>
+                  Request Summary
+                </Txt>
+                <Txt>{a.summary}</Txt>
+              </View>
+            ) : null}
 
-        {canDecide ? (
-          <>
-            <Field label="Note to team (required to reject)" value={note} onChangeText={setNote} placeholder="Optional for approval" multiline maxLength={1000} />
-            <Row style={{ gap: space.md }}>
-              <Button title="Reject" kind="secondary" style={{ flex: 1 }} loading={busy === 'REJECTED'} disabled={!!busy} onPress={() => decide('REJECTED')} />
-              <Button
-                title="Approve"
-                icon={biometricLabel ? 'faceid' : 'check'}
-                style={{ flex: 1.4 }}
-                loading={busy === 'APPROVED'}
-                disabled={!!busy}
-                onPress={() => decide('APPROVED')}
+            {isSecondOwnerStep ? (
+              <Card
+                style={{
+                  backgroundColor: dark ? '#102642' : '#EEF5FC',
+                  borderColor: dark ? '#2A5585' : '#BDD6EF',
+                }}>
+                <Txt variant="bodyStrong">First owner approved</Txt>
+                <Txt variant="caption" tone="muted">
+                  {waiting ? 'You approved this. Waiting for your co-owner.' : 'Your approval completes this request.'}
+                  {a.approver_1_note ? `  “${a.approver_1_note}”` : ''}
+                </Txt>
+              </Card>
+            ) : null}
+
+            {canDecide ? (
+              <View style={{ gap: 12 }}>
+                <Field
+                  label="Note to team (required to reject)"
+                  value={note}
+                  onChangeText={setNote}
+                  placeholder="Optional note for approval, required if rejecting"
+                  multiline
+                  maxLength={1000}
+                />
+                <Button
+                  title="Reject Decision"
+                  kind="secondary"
+                  loading={busy === 'REJECTED'}
+                  disabled={!!busy}
+                  onPress={() => void decide('REJECTED')}
+                />
+              </View>
+            ) : (
+              <Badge
+                label={humanize(a.status)}
+                tone={a.status === 'APPROVED' ? 'success' : a.status === 'REJECTED' ? 'danger' : 'neutral'}
               />
-            </Row>
-          </>
+            )}
+
+            {a.rejection_note ? (
+              <Txt variant="caption" tone="danger">
+                Reason: {a.rejection_note}
+              </Txt>
+            ) : null}
+          </SirenMedallionSheet>
+        </View>
+      </KeyboardScroll>
+
+      <View
+        style={[
+          styles.bottomBar,
+          {
+            backgroundColor: dark ? 'rgba(6, 20, 40, 0.94)' : 'rgba(238, 242, 247, 0.94)',
+            paddingBottom: Math.max(insets.bottom, 14),
+          },
+        ]}>
+        {canDecide ? (
+          <SirenActionCapsule
+            label={biometricLabel ? `Approve · ${biometricLabel}` : 'Approve Decision'}
+            icon={biometricLabel ? 'faceid' : 'check'}
+            loading={busy === 'APPROVED'}
+            disabled={!!busy}
+            onPress={() => void decide('APPROVED')}
+          />
         ) : (
-          <Badge label={humanize(a.status)} tone={a.status === 'APPROVED' ? 'success' : a.status === 'REJECTED' ? 'danger' : 'neutral'} />
+          <SirenActionCapsule label="Back to Approvals" icon="back" onPress={() => router.back()} />
         )}
-        {a.rejection_note ? (
-          <Txt variant="caption" tone="danger">
-            Reason: {a.rejection_note}
-          </Txt>
-        ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  detailBox: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 16,
+  },
+  bottomBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: space.xl,
+    paddingTop: 10,
+  },
+});

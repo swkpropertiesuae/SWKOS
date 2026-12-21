@@ -2,93 +2,103 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 
-import { Badge, Card, Chip, EmptyState, ErrorBanner, IconBubble, Row, ScreenHeader, Skeleton, Txt } from '@/components/ui';
+import { SirenActivityCard, SirenFilterPills } from '@/components/siren-ui';
+import { EmptyState, ErrorBanner, ScreenHeader, Skeleton } from '@/components/ui';
 import { APPROVAL_KIND, isOpen, waitingOnCoOwner } from '@/lib/approvals';
 import { useAuth } from '@/lib/auth';
 import { aed, humanize, timeAgo } from '@/lib/format';
 import { Brand, space, useTheme } from '@/lib/theme';
-import { useApi } from '@/lib/use-api';
 import type { Approval } from '@/lib/types';
+import { useApi } from '@/lib/use-api';
 
 type Filter = 'open' | 'done';
 
 function ApprovalGap() {
-  return <View style={{ height: space.md }} />;
+  return <View style={{ height: 12 }} />;
 }
 
 export default function Approvals() {
   const t = useTheme();
   const { user } = useAuth();
   const [filter, setFilter] = useState<Filter>('open');
-  const { data, error, loading, refreshing, refresh, reload } = useApi<{ approvals: Approval[] }>('/approvals', { pollMs: 30_000 });
+  const { data, error, loading, refreshing, refresh, reload } = useApi<{ approvals: Approval[] }>('/approvals', {
+    pollMs: 30_000,
+  });
   const all = data?.approvals ?? [];
   const open = all.filter(isOpen);
-  const list = filter === 'open' ? open : all.filter((a) => !isOpen(a));
+  const decided = all.filter((a) => !isOpen(a));
+  const list = filter === 'open' ? open : decided;
 
   return (
     <FlatList
       style={{ flex: 1, backgroundColor: t.bg }}
       data={loading && !data ? [] : list}
       keyExtractor={(a) => a.id}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.brand} />}
       ListHeaderComponent={
         <View>
-          <ScreenHeader subtitle="Owner desk" title="Approvals" />
+          <ScreenHeader subtitle="Owner Governance" title="Approvals" />
           <View style={{ paddingHorizontal: space.xl, gap: space.md, marginBottom: space.md }}>
             {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
-            <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
-              <Chip label="Waiting" count={open.length} selected={filter === 'open'} onPress={() => setFilter('open')} />
-              <Chip label="Decided" selected={filter === 'done'} onPress={() => setFilter('done')} />
-            </Row>
-            {loading && !data ? [0, 1, 2].map((i) => <Skeleton key={i} height={96} />) : null}
+            <SirenFilterPills
+              items={[
+                { key: 'open', label: 'Waiting', count: open.length },
+                { key: 'done', label: 'Decided', count: decided.length },
+              ]}
+              selectedKey={filter}
+              onSelect={(k) => setFilter(k as Filter)}
+            />
+            {loading && !data ? [0, 1, 2].map((i) => <Skeleton key={i} height={116} />) : null}
           </View>
         </View>
       }
-      contentContainerStyle={{ paddingBottom: space.xxl + space.lg }}
+      contentContainerStyle={{ paddingBottom: 130 }}
       ItemSeparatorComponent={ApprovalGap}
       ListEmptyComponent={
         loading ? undefined : (
-          <EmptyState icon="approvals" title={filter === 'open' ? 'Nothing waiting on you' : 'No decisions yet'} body={filter === 'open' ? 'Payouts, expenses, withdrawals, leave and deletes that need an owner appear here.' : undefined} />
+          <EmptyState
+            icon="approvals"
+            title={filter === 'open' ? 'Nothing waiting on you' : 'No decisions yet'}
+            body={
+              filter === 'open'
+                ? 'Payouts, expenses, withdrawals, leave and deletes that need an owner appear here.'
+                : undefined
+            }
+          />
         )
       }
       renderItem={({ item: a }) => {
         const kind = APPROVAL_KIND[a.approval_kind] ?? { label: humanize(a.approval_kind), icon: 'note' as const };
         const waiting = waitingOnCoOwner(a, user?.id);
+        const accent =
+          a.approval_kind === 'DELETE_PURGE' ? t.danger : a.approval_mode === '2_OF_2' ? Brand.gold : Brand.teal;
+        const subtitleParts = [
+          Number(a.amount_aed) > 0 ? aed(a.amount_aed, false) : null,
+          a.summary || null,
+        ].filter(Boolean);
+        const statusTag = waiting
+          ? 'Waiting Co-Owner'
+          : a.status === 'OWNER_1_APPROVED'
+            ? 'Needs 2nd Owner'
+            : humanize(a.status);
+
         return (
           <View style={{ paddingHorizontal: space.xl }}>
-            <Card onPress={() => router.push({ pathname: '/approval/[id]', params: { id: a.id } })}>
-              <Row style={{ alignItems: 'flex-start' }}>
-                <IconBubble name={kind.icon} color={a.approval_kind === 'DELETE_PURGE' ? t.danger : Brand.gold} size={40} />
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-                    <Txt variant="label" tone="faint">
-                      {kind.label}
-                    </Txt>
-                    {a.approval_mode === '2_OF_2' ? <Badge label="2 owners" tone="gold" /> : null}
-                  </Row>
-                  <Txt variant="bodyStrong" numberOfLines={2}>
-                    {a.title}
-                  </Txt>
-                  {a.summary ? (
-                    <Txt variant="caption" tone="muted" numberOfLines={2}>
-                      {a.summary}
-                    </Txt>
-                  ) : null}
-                  <Row style={{ gap: 8, marginTop: 4, flexWrap: 'wrap', justifyContent: 'space-between' }}>
-                    <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-                      {Number(a.amount_aed) > 0 ? <Txt variant="bodyStrong" tone="accent" numberOfLines={1} style={{ flexShrink: 0 }}>{aed(a.amount_aed, false)}</Txt> : null}
-                      <Txt variant="caption" tone="faint">
-                        {timeAgo(a.created_at)}
-                      </Txt>
-                    </Row>
-                    <Badge
-                      label={waiting ? 'Waiting co-owner' : a.status === 'OWNER_1_APPROVED' ? 'Needs 2nd owner' : humanize(a.status)}
-                      tone={a.status === 'APPROVED' ? 'success' : a.status === 'REJECTED' ? 'danger' : waiting ? 'neutral' : 'warning'}
-                    />
-                  </Row>
-                </View>
-              </Row>
-            </Card>
+            <SirenActivityCard
+              icon={kind.icon}
+              accentColor={accent}
+              eyebrow={kind.label}
+              rightLabel={timeAgo(a.created_at)}
+              headline={a.title}
+              subtitle={subtitleParts.join(' · ') || 'Owner review required'}
+              tags={[
+                a.approval_mode === '2_OF_2' ? '2-of-2 Dual Owner' : '1-of-2 Co-Owner',
+                statusTag,
+                'SWK OS',
+              ]}
+              bookmarked={isOpen(a)}
+              onPress={() => router.push({ pathname: '/approval/[id]', params: { id: a.id } })}
+            />
           </View>
         );
       }}

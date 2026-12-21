@@ -16,31 +16,31 @@
   ],
   "icons": [
     {
-      "src": "/android-chrome-192x192.png?v=swk-brand-v12",
+      "src": "/android-chrome-192x192.png?v=swk-brand-v14",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/android-chrome-512x512.png?v=swk-brand-v12",
+      "src": "/android-chrome-512x512.png?v=swk-brand-v14",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa-maskable-192x192.png?v=swk-brand-v12",
+      "src": "/pwa-maskable-192x192.png?v=swk-brand-v14",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/pwa-maskable-512x512.png?v=swk-brand-v12",
+      "src": "/pwa-maskable-512x512.png?v=swk-brand-v14",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/app-icon-1024.png?v=swk-brand-v12",
+      "src": "/app-icon-1024.png?v=swk-brand-v14",
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any"
@@ -53,7 +53,7 @@
       "url": "/chat",
       "icons": [
         {
-          "src": "/android-chrome-192x192.png?v=swk-brand-v12",
+          "src": "/android-chrome-192x192.png?v=swk-brand-v14",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -65,7 +65,7 @@
       "url": "/ai",
       "icons": [
         {
-          "src": "/android-chrome-192x192.png?v=swk-brand-v12",
+          "src": "/android-chrome-192x192.png?v=swk-brand-v14",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -77,7 +77,7 @@
       "url": "/reception-qr",
       "icons": [
         {
-          "src": "/android-chrome-192x192.png?v=swk-brand-v12",
+          "src": "/android-chrome-192x192.png?v=swk-brand-v14",
           "sizes": "192x192",
           "type": "image/png"
         }

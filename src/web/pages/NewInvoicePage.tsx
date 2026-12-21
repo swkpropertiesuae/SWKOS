@@ -186,7 +186,7 @@ export function NewInvoicePage() {
               <div><label className="label" htmlFor="ni-terms">Terms</label><textarea id="ni-terms" className="textarea" rows={3} value={h.terms} onChange={e => setHead({ terms: e.target.value })} /></div>
               <div><label className="label" htmlFor="ni-bank">Remit to bank account</label><select id="ni-bank" className="select" value={h.bank_account_id ?? ''} onChange={e => setHead({ bank_account_id: e.target.value ? Number(e.target.value) : null })}><option value="">Use the bank details in Company settings</option>{(banks.data?.rows ?? []).map(b => <option key={b.id} value={b.id}>{b.name}{b.iban ? ` · ${b.iban}` : ''}</option>)}</select></div></div>
             <SpotlightSurface
-              spotlightColor="rgba(154, 123, 79, 0.10)"
+              spotlightColor="rgba(42, 109, 176, 0.10)"
               className="rounded-[12px] border border-line bg-soft p-4"
             >
               <label className="flex items-center gap-2 text-xs font-medium text-body mb-3 cursor-pointer">

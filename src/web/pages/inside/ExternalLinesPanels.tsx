@@ -66,8 +66,8 @@ export function InsideWhatsAppPanel({
   const selIsVault = isVaultWaId(sel) || Boolean(cur?.is_vault_masked)
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-1 md:grid-cols-[330px_minmax(0,1fr)] bg-[#F5F4F0] dark:bg-[#0E1116]">
-      <aside className={`flex min-h-0 flex-col border-r border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] ${sel ? 'hidden md:flex' : 'flex'}`}>
+    <div className="grid h-full min-h-0 grid-cols-1 md:grid-cols-[330px_minmax(0,1fr)] bg-[#EEF2F7] dark:bg-[#040d1a]">
+      <aside className={`flex min-h-0 flex-col border-r border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] ${sel ? 'hidden md:flex' : 'flex'}`}>
         <div className="border-b border-[#E2E4E8] dark:border-[#242B38] p-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -78,7 +78,7 @@ export function InsideWhatsAppPanel({
               <Link
                 to="/admin/integrations"
                 target="_blank"
-                className="inline-flex size-8 items-center justify-center rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] text-[#4B5563] dark:text-slate-300 no-underline hover:bg-[#F5F4F0]"
+                className="inline-flex size-8 items-center justify-center rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] text-[#4B5563] dark:text-slate-300 no-underline hover:bg-[#EEF2F7]"
                 title="WhatsApp Cloud API settings"
               >
                 <Settings2 size={15} />
@@ -90,7 +90,7 @@ export function InsideWhatsAppPanel({
               value={newNo}
               onChange={e => setNewNo(e.target.value)}
               placeholder="New chat: 97150…"
-              className="h-9 min-w-0 flex-1 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5] outline-none"
+              className="h-9 min-w-0 flex-1 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5] outline-none"
             />
             <button
               type="button"
@@ -121,11 +121,11 @@ export function InsideWhatsAppPanel({
                 type="button"
                 onClick={() => setSel(t.wa_id)}
                 className={`block w-full border-0 border-b border-[#F0F1F4] dark:border-[#242B38] px-4 py-3 text-left transition cursor-pointer ${
-                  sel === t.wa_id ? 'bg-[#EEF2F7] dark:bg-[#1C222D]' : 'bg-transparent hover:bg-[#FAFAF8] dark:hover:bg-[#1C222D]/60'
+                  sel === t.wa_id ? 'bg-[#EEF2F7] dark:bg-[#122644]' : 'bg-transparent hover:bg-[#FAFAF8] dark:hover:bg-[#122644]/60'
                 }`}
               >
                 <div className="flex items-center gap-1.5">
-                  {isVault && <Lock size={12} className="shrink-0 text-[#9A7B4F]" />}
+                  {isVault && <Lock size={12} className="shrink-0 text-[#2A6DB0]" />}
                   <span className="truncate text-[14.5px] font-semibold text-[#111824] dark:text-[#F1F3F5]">
                     {t.name || (isVault ? `Vault Lead ${String(t.wa_id).slice(6)}` : '+' + t.wa_id)}
                   </span>
@@ -154,7 +154,7 @@ export function InsideWhatsAppPanel({
 
         {sel ? (
           <>
-            <header className="flex items-center gap-3 border-b border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] px-4 py-3">
+            <header className="flex items-center gap-3 border-b border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] px-4 py-3">
               <button
                 type="button"
                 onClick={() => setSel(null)}
@@ -169,7 +169,7 @@ export function InsideWhatsAppPanel({
                     {cur?.name || (selIsVault ? `Vault Lead ${sel.slice(6)}` : '+' + sel)}
                   </span>
                   {selIsVault && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#C8A870]/20 px-2 py-0.5 text-[10.5px] font-semibold text-[#7c5d2f] dark:text-[#f5dfb4]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#5E9ED2]/20 px-2 py-0.5 text-[10.5px] font-semibold text-[#144272] dark:text-[#B8D8F4]">
                       <Lock size={10} /> Hardcoded Masked
                     </span>
                   )}
@@ -193,8 +193,8 @@ export function InsideWhatsAppPanel({
                   <div
                     className={`max-w-[min(520px,82%)] rounded-2xl px-3.5 py-2 text-[14px] whitespace-pre-wrap ${
                       m.direction === 'out'
-                        ? 'rounded-tr-sm bg-[#dcfce9] text-[#0A192F]'
-                        : 'rounded-tl-sm border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] text-[#111824] dark:text-[#F1F3F5]'
+                        ? 'rounded-tr-sm bg-[#dcfce9] text-[#061428]'
+                        : 'rounded-tl-sm border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] text-[#111824] dark:text-[#F1F3F5]'
                     }`}
                   >
                     {m.body}
@@ -208,7 +208,7 @@ export function InsideWhatsAppPanel({
               <div ref={endRef} />
             </div>
 
-            <form onSubmit={e => void send(e)} className="flex items-end gap-2 border-t border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] p-3">
+            <form onSubmit={e => void send(e)} className="flex items-end gap-2 border-t border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] p-3">
               <textarea
                 rows={2}
                 maxLength={4096}
@@ -221,7 +221,7 @@ export function InsideWhatsAppPanel({
                   }
                 }}
                 placeholder={selIsVault ? 'Send blind masked WhatsApp reply…' : 'Reply on WhatsApp Business…'}
-                className="min-h-[44px] max-h-[120px] flex-1 resize-none rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3.5 py-2.5 text-[14px] text-[#111824] dark:text-[#F1F3F5] outline-none"
+                className="min-h-[44px] max-h-[120px] flex-1 resize-none rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3.5 py-2.5 text-[14px] text-[#111824] dark:text-[#F1F3F5] outline-none"
               />
               <button
                 type="submit"
@@ -248,8 +248,8 @@ export function InsideWhatsAppPanel({
 
 export function InsideEmailPanel() {
   return (
-    <div className="h-full overflow-y-auto bg-[#F5F4F0] dark:bg-[#0E1116] p-4 sm:p-6">
-      <div className="mx-auto max-w-5xl rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] p-5 sm:p-6">
+    <div className="h-full overflow-y-auto bg-[#EEF2F7] dark:bg-[#040d1a] p-4 sm:p-6">
+      <div className="mx-auto max-w-5xl rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] p-5 sm:p-6">
         <Suspense fallback={<div className="flex justify-center py-12"><Loader2 className="animate-spin text-[#6B7280]" /></div>}>
           <EmailPage />
         </Suspense>
@@ -260,7 +260,7 @@ export function InsideEmailPanel() {
 
 export function InsideSipVaultPanel() {
   return (
-    <div className="h-full overflow-y-auto bg-[#F5F4F0] dark:bg-[#0E1116] p-4 sm:p-6">
+    <div className="h-full overflow-y-auto bg-[#EEF2F7] dark:bg-[#040d1a] p-4 sm:p-6">
       <div className="mx-auto max-w-6xl">
         <Suspense fallback={<div className="flex justify-center py-12"><Loader2 className="animate-spin text-[#6B7280]" /></div>}>
           <PhonePage embeddedInInside />

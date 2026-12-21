@@ -33,6 +33,7 @@ import {
 } from 'lucide-react'
 import { AuthImg } from '../../components/AuthMedia'
 import { DeveloperProjectLaunchModal } from '../../components/DeveloperProjectLaunchModal'
+import { SimpleInventoryWizard } from '../../components/SimpleInventoryWizard'
 import { ShareWithClient } from '../../components/ShareWithClient'
 import { WebsiteDirectConnectPanel } from '../../components/WebsiteDirectConnectPanel'
 import { downloadAuthFile, get, patch, post, put } from '../../lib/api'
@@ -83,7 +84,7 @@ function ListingCard({ l, canEdit, onToggle, onShare }: { l: Listing; canEdit: b
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-soft">
         {l.image_url ? (
           <AuthImg
-            src={l.image_url.startsWith('/api/files/') || l.image_url.startsWith('/media/') ? l.image_url : websiteImage(l.image_url)}
+            src={l.image_url.startsWith('/api/') || l.image_url.startsWith('/media/') || l.image_url.startsWith('/brand/') ? l.image_url : websiteImage(l.image_url)}
             alt={l.title}
             loading="lazy"
             className="size-full object-cover transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:brightness-[0.88]"
@@ -175,6 +176,7 @@ export default function WebsiteStudioPage() {
   const [savingUpdates, setSavingUpdates] = useState(false)
   const [share, setShare] = useState<Listing | null>(null)
   const [launchOpen, setLaunchOpen] = useState(false)
+  const [quickInvOpen, setQuickInvOpen] = useState(false)
 
   const studioQ = useQuery({ queryKey: ['website', 'studio-data'], queryFn: () => get<{ listings: Listing[]; promotions: Promo[] }>('/api/website/studio-data') })
   const listingsQ = { data: { rows: studioQ.data?.listings ?? [] } }
@@ -315,6 +317,8 @@ export default function WebsiteStudioPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
+            <Link to="/portals?tab=approvals" className="web-btn light no-underline"><BadgeCheck size={14} /> Bayut &amp; Approvals</Link>
+            <button type="button" onClick={() => setQuickInvOpen(true)} className="web-btn light"><Plus size={14} /> Simple Add Inventory</button>
             {canEdit && <button type="button" onClick={() => setLaunchOpen(true)} className="web-btn light"><Plus size={14} /> Launch Project</button>}
             <a href={WEBSITE_URL} target="_blank" rel="noopener noreferrer" className="web-btn light no-underline"><Globe size={14} /> Open Website</a>
             <button type="button" onClick={() => void downloadAuthFile('/api/website/export.json', 'website-export.json').catch(e => toast.error(e.message))} className="web-btn light"><Download size={14} /> Export JSON</button>
@@ -639,6 +643,16 @@ export default function WebsiteStudioPage() {
 
       {share && <ShareWithClient entity="website_listings" ids={[share.id]} label={share.title} onClose={() => setShare(null)} />}
       {launchOpen && <DeveloperProjectLaunchModal onClose={() => setLaunchOpen(false)} onCreated={() => refresh()} />}
+      {quickInvOpen && (
+        <SimpleInventoryWizard
+          onClose={() => setQuickInvOpen(false)}
+          onCreated={() => {
+            setQuickInvOpen(false)
+            toast.ok('Inventory saved and sent to Manager Haseeb → Owner Website Approval Queue.')
+            refresh()
+          }}
+        />
+      )}
     </div>
   )
 }

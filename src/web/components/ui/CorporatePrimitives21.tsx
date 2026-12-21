@@ -53,12 +53,14 @@ export function BorderBeam({
 }
 
 /* ----------------------------------------------------------------------------
- * 2. SpotlightSurface (21st.dev pointer-reactive warm bronze architectural card)
+ * 2. SpotlightSurface (21st.dev pointer-reactive SWK sapphire-chrome card)
  * -------------------------------------------------------------------------- */
 export function SpotlightSurface({
   children,
   className = '',
-  spotlightColor = 'rgba(154, 123, 79, 0.11)',
+  spotlightColor,
+  spotColor,
+  lift = false,
   beam = false,
   beamDuration = 12,
   topAccent = false,
@@ -67,11 +69,14 @@ export function SpotlightSurface({
   children: ReactNode
   className?: string
   spotlightColor?: string
+  spotColor?: string
+  lift?: boolean
   beam?: boolean
   beamDuration?: number
   topAccent?: boolean
   style?: React.CSSProperties
 }) {
+  const resolvedSpot = spotColor ?? spotlightColor ?? 'rgba(94, 158, 210, 0.14)'
   const reduced = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ x: 50, y: 20, active: false })
@@ -91,7 +96,7 @@ export function SpotlightSurface({
       ref={ref}
       onMouseMove={handleMove}
       onMouseLeave={() => setPos(p => ({ ...p, active: false }))}
-      className={`relative overflow-hidden ${className}`}
+      className={`${lift ? 'bw-spotlight-card' : 'relative overflow-hidden'} ${className}`}
       style={style}
     >
       {topAccent && (
@@ -99,22 +104,22 @@ export function SpotlightSurface({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-[3px] z-[2]"
           style={{
-            background: 'linear-gradient(90deg, #121c2b 0%, #121c2b 66%, #144272 66%, #5e9ed2 100%)',
+            background: 'linear-gradient(90deg, #061428 0%, #144272 52%, #5e9ed2 100%)',
           }}
         />
       )}
       {!reduced && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+          className="pointer-events-none absolute inset-0 transition-opacity duration-200 z-[1]"
           style={{
             opacity: pos.active ? 1 : 0,
-            background: `radial-gradient(420px circle at ${pos.x}px ${pos.y}px, ${spotlightColor}, transparent 68%)`,
+            background: `radial-gradient(280px circle at ${pos.x}px ${pos.y}px, ${resolvedSpot}, transparent 72%)`,
           }}
         />
       )}
       {beam && <BorderBeam durationSec={beamDuration} />}
-      <div className="relative z-[1]">{children}</div>
+      <div className="relative z-[1] h-full">{children}</div>
     </div>
   )
 }
@@ -131,35 +136,36 @@ export interface TabRailItem<T extends string> {
 
 export function AnimatedTabRail<T extends string>({
   items,
+  tabs,
   value,
   onChange,
-  layoutId,
+  layoutId = 'swk-tab-rail',
   variant = 'light',
   size = 'md',
   className = '',
 }: {
-  items: readonly TabRailItem<T>[]
+  items?: readonly TabRailItem<T>[]
+  tabs?: readonly TabRailItem<T>[]
   value: T
   onChange: (id: T) => void
-  layoutId: string
+  layoutId?: string
   variant?: 'light' | 'dark' | 'subtle'
   size?: 'sm' | 'md'
   className?: string
 }) {
+  const list = items ?? tabs ?? []
   const wrapClass =
     variant === 'dark'
       ? 'bg-white/[0.06] border-white/12'
-      : variant === 'subtle'
-        ? 'bg-[#efede7] border-[#e2dfd7]'
-        : 'bg-[#efede7] border-[#dedad0]'
+      : 'bg-[var(--bwos-surface-2,#e6edf6)] dark:bg-white/[0.06] border-[var(--bwos-border,#d6e0ec)]'
 
   return (
     <div
       role="tablist"
-      className={`relative grid p-1 rounded-[11px] border ${wrapClass} ${className}`}
-      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      className={`relative grid p-1 rounded-xl border ${wrapClass} ${className}`}
+      style={{ gridTemplateColumns: `repeat(${Math.max(1, list.length)}, minmax(0, 1fr))` }}
     >
-      {items.map(item => {
+      {list.map(item => {
         const active = value === item.id
         return (
           <button
@@ -168,49 +174,49 @@ export function AnimatedTabRail<T extends string>({
             type="button"
             aria-selected={active}
             onClick={() => onChange(item.id)}
-            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-[8px] font-semibold cursor-pointer border-0 bg-transparent transition-colors select-none ${
+            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold cursor-pointer border-0 bg-transparent transition-colors select-none ${
               size === 'sm' ? 'py-1.5 px-2.5 text-[11.5px]' : 'py-2 px-3 text-[12px]'
             } ${
               active
                 ? variant === 'dark'
-                  ? 'text-[#111824]'
+                  ? 'text-[#061428]'
                   : 'text-white'
                 : variant === 'dark'
                   ? 'text-[#cbd5e1] hover:text-white'
-                  : 'text-[#525b66] hover:text-[#111824]'
+                  : 'text-[var(--bwos-muted,#50647e)] hover:text-[var(--bwos-ink,#061428)]'
             }`}
           >
             {active && (
               <motion.span
                 layoutId={layoutId}
                 transition={{ type: 'spring', bounce: 0.16, duration: 0.36 }}
-                className="absolute inset-0 -z-10 rounded-[8px]"
+                className="absolute inset-0 -z-10 rounded-lg"
                 style={
                   variant === 'dark'
                     ? {
-                        background: 'linear-gradient(135deg, #d7bc8a 0%, #5e9ed2 100%)',
+                        background: 'linear-gradient(135deg, #b8d8f4 0%, #5e9ed2 100%)',
                         boxShadow: '0 4px 12px -4px rgba(0, 0, 0, 0.45)',
                       }
                     : {
-                        background: '#121c2b',
-                        boxShadow: '0 6px 14px -6px rgba(17, 24, 36, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14)',
+                        background: 'linear-gradient(135deg, #061428 0%, #144272 100%)',
+                        boxShadow: '0 6px 14px -6px rgba(6, 20, 40, 0.55), inset 0 1px 0 rgba(184, 216, 244, 0.22)',
                       }
                 }
               />
             )}
             {item.icon && (
-              <span className={active ? (variant === 'dark' ? 'text-[#111824]' : 'text-[#5e9ed2]') : 'opacity-75'}>
+              <span className={active ? (variant === 'dark' ? 'text-[#061428]' : 'text-[#b8d8f4]') : 'opacity-75'}>
                 {item.icon}
               </span>
             )}
             <span className="truncate">{item.label}</span>
             {item.badge !== undefined && (
               <span
-                className={`px-1.5 py-0.2 rounded text-[10px] font-mono-num ${
+                className={`px-1.5 py-0.5 rounded text-[10px] font-mono-num ${
                   active
                     ? variant === 'dark'
-                      ? 'bg-[#111824]/15 text-[#111824]'
-                      : 'bg-white/15 text-[#e6d5b8]'
+                      ? 'bg-[#061428]/15 text-[#061428]'
+                      : 'bg-white/15 text-[#dcebfb]'
                     : 'bg-black/6 text-current'
                 }`}
               >
@@ -229,6 +235,7 @@ export function AnimatedTabRail<T extends string>({
  * -------------------------------------------------------------------------- */
 export function InteractiveField({
   id,
+  htmlFor,
   label,
   rightSlot,
   icon,
@@ -237,11 +244,13 @@ export function InteractiveField({
   invalid = false,
   capsLock = false,
   trailingOffset = false,
+  required = false,
   hint,
   error,
   children,
 }: {
-  id: string
+  id?: string
+  htmlFor?: string
   label: string
   rightSlot?: ReactNode
   icon?: ReactNode
@@ -250,20 +259,23 @@ export function InteractiveField({
   invalid?: boolean
   capsLock?: boolean
   trailingOffset?: boolean
+  required?: boolean
   hint?: string
   error?: string
   children: ReactNode
 }) {
+  const fieldId = htmlFor ?? id
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <label
-          htmlFor={id}
+          htmlFor={fieldId}
           className={`text-[11.5px] font-semibold tracking-[0.01em] transition-colors ${
-            invalid ? 'text-[#9f1239]' : focused ? 'text-[#111824]' : 'text-[#374151]'
+            invalid ? 'text-rose-600' : focused ? 'text-[var(--bwos-ink,#061428)]' : 'text-[var(--bwos-ink,#061428)]'
           }`}
         >
           {label}
+          {required && <span className="text-rose-600 ml-1">*</span>}
         </label>
         <div className="flex items-center gap-2">
           {capsLock && (
@@ -327,41 +339,71 @@ export function InteractiveField({
 }
 
 /* ----------------------------------------------------------------------------
- * 5. CorporateActionButton (21st.dev satin-sheen executive CTA button)
+ * 5. CorporateActionButton (21st.dev satin-sheen executive CTA button — SWK palette)
  * -------------------------------------------------------------------------- */
 export function CorporateActionButton({
   children,
   variant = 'primary',
+  size = 'md',
+  loading = false,
+  icon,
   className = '',
   disabled,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'bronze'
+  variant?: 'primary' | 'obsidian' | 'dark' | 'gold' | 'bronze' | 'secondary' | 'outline' | 'ghost'
+  size?: 'sm' | 'md' | 'lg'
+  loading?: boolean
+  icon?: ReactNode
 }) {
-  const variantClasses =
-    variant === 'bronze'
-      ? 'bg-[#144272] text-white border border-[#85673e] shadow-[0_8px_18px_-8px_rgba(122,95,57,0.5)] hover:bg-[#84673f]'
-      : variant === 'secondary'
-        ? 'bg-white text-[#111824] border border-[#d6d3cb] shadow-[0_1px_2px_rgba(17,24,36,0.05)] hover:border-[#111824] hover:bg-[#f7f5f0]'
-        : 'bg-[#121c2b] text-white border border-[#121c2b] shadow-[0_10px_22px_-10px_rgba(17,24,36,0.58)] hover:bg-[#1c2b40]'
+  const variantClasses: Record<string, string> = {
+    primary:
+      'bg-gradient-to-r from-[#0b2a4d] via-[#144272] to-[#0b2a4d] text-white border border-[#5e9ed2]/45 shadow-[0_10px_22px_-12px_rgba(20,66,114,0.62)] hover:brightness-110',
+    obsidian:
+      'bg-gradient-to-r from-[#061428] via-[#0d2748] to-[#144272] text-white border border-[#5e9ed2]/45 shadow-[0_12px_26px_-12px_rgba(6,20,40,0.68)] hover:brightness-110',
+    dark:
+      'bg-gradient-to-r from-[#061428] via-[#0d2748] to-[#144272] text-white border border-[#5e9ed2]/45 shadow-[0_12px_26px_-12px_rgba(6,20,40,0.68)] hover:brightness-110',
+    gold:
+      'bg-[#5e9ed2] text-[#061428] border border-[#2a6db0] hover:bg-[#7fb6e2] font-bold',
+    bronze:
+      'bg-[#144272] text-white border border-[#5e9ed2]/45 shadow-[0_8px_18px_-8px_rgba(20,66,114,0.55)] hover:bg-[#0b2a4d]',
+    secondary:
+      'bg-[var(--bwos-surface,#FFFFFF)] text-[var(--bwos-ink,#061428)] border border-[var(--bwos-border,#d6e0ec)] shadow-[0_1px_2px_rgba(6,20,40,0.05)] hover:border-[#144272] hover:bg-[var(--bwos-surface-2,#e6edf6)]',
+    outline:
+      'bg-[var(--bwos-surface,#FFFFFF)] text-[var(--bwos-ink,#061428)] border border-[var(--bwos-border,#d6e0ec)] shadow-[0_1px_2px_rgba(6,20,40,0.05)] hover:border-[#144272] hover:bg-[var(--bwos-surface-2,#e6edf6)]',
+    ghost:
+      'bg-transparent text-[var(--bwos-ink,#061428)] border border-transparent hover:bg-[var(--bwos-surface-2,#e6edf6)]',
+  }
+  const sizeClasses: Record<string, string> = {
+    sm: 'min-h-[34px] h-8 px-3 text-xs rounded-xl',
+    md: 'min-h-[38px] px-4 text-[13px] rounded-xl',
+    lg: 'min-h-[44px] px-5 text-sm rounded-xl',
+  }
 
   return (
     <button
-      disabled={disabled}
-      className={`group relative overflow-hidden inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[9px] px-5 text-[13px] font-semibold tracking-[-0.005em] cursor-pointer transition-all duration-150 active:scale-[0.985] disabled:opacity-55 disabled:cursor-not-allowed ${variantClasses} ${className}`}
+      disabled={disabled || loading}
+      className={`group/btn relative overflow-hidden inline-flex items-center justify-center gap-2 font-semibold tracking-[-0.005em] cursor-pointer transition-all duration-150 active:scale-[0.985] disabled:opacity-55 disabled:cursor-not-allowed ${variantClasses[variant] || variantClasses.primary} ${sizeClasses[size]} ${className}`}
       {...rest}
     >
-      {variant !== 'secondary' && (
+      {variant !== 'secondary' && variant !== 'outline' && variant !== 'ghost' && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out"
+          className="pointer-events-none absolute inset-0 -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700 ease-out"
           style={{
             background:
-              'linear-gradient(108deg, transparent 32%, rgba(200, 168, 112, 0.24) 50%, transparent 68%)',
+              'linear-gradient(108deg, transparent 32%, rgba(184, 216, 244, 0.24) 50%, transparent 68%)',
           }}
         />
       )}
-      <span className="relative z-[1] inline-flex items-center justify-center gap-2">{children}</span>
+      <span className="relative z-[1] inline-flex items-center justify-center gap-2">
+        {loading ? <span className="size-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" /> : icon}
+        {children}
+      </span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-4 bottom-0 h-px bg-gradient-to-r from-transparent via-[#5e9ed2]/85 to-transparent opacity-0 group-hover/btn:opacity-100 transition-opacity duration-300"
+      />
     </button>
   )
 }
@@ -719,3 +761,87 @@ export function ArchitecturalShowcase({
     </div>
   )
 }
+
+export const SWK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
+
+/** Tabular-num animated counter (instantly snaps when prefers-reduced-motion is enabled). */
+export function AnimatedNumber({
+  value,
+  duration = 380,
+  prefix = '',
+  suffix = '',
+  decimals = 0,
+  className = '',
+}: {
+  value: number
+  duration?: number
+  prefix?: string
+  suffix?: string
+  decimals?: number
+  className?: string
+}) {
+  const reduceMotion = useReducedMotion()
+  const [display, setDisplay] = useState<number>(value)
+  const prevRef = useRef<number>(value)
+
+  useEffect(() => {
+    const startVal = prevRef.current
+    const endVal = Number.isFinite(value) ? value : 0
+    prevRef.current = endVal
+
+    if (reduceMotion || startVal === endVal) {
+      setDisplay(endVal)
+      return
+    }
+
+    let rafId = 0
+    const startTime = performance.now()
+    const tick = (now: number) => {
+      const elapsed = now - startTime
+      const t = Math.min(1, elapsed / duration)
+      const eased = 1 - Math.pow(1 - t, 3)
+      setDisplay(startVal + (endVal - startVal) * eased)
+      if (t < 1) {
+        rafId = requestAnimationFrame(tick)
+      } else {
+        setDisplay(endVal)
+      }
+    }
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [value, duration, reduceMotion])
+
+  const formatted =
+    decimals > 0
+      ? display.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+      : Math.round(display).toLocaleString('en-US')
+
+  return (
+    <span className={`font-mono-num ${className}`}>
+      {prefix}
+      {formatted}
+      {suffix}
+    </span>
+  )
+}
+
+/** Crisp SWK page container entrance (220ms, zero overshoot). */
+export function CorporatePageTransition({
+  children,
+  className = '',
+}: {
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: SWK_EASE }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  )
+}
+

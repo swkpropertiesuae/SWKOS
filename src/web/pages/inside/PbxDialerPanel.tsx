@@ -219,13 +219,13 @@ export function PbxDialerPanel({
   const ext = meInfo?.extension ?? null
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] bg-[#F5F4F0] dark:bg-[#0E1116]">
+    <div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] bg-[#EEF2F7] dark:bg-[#040d1a]">
       {/* ================================================= LEFT: SWK CLOUD PBX EXTENSION & DIALPAD */}
-      <aside className="flex min-h-0 flex-col overflow-y-auto border-b lg:border-b-0 lg:border-r border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] p-4 sm:p-5 gap-4">
+      <aside className="flex min-h-0 flex-col overflow-y-auto border-b lg:border-b-0 lg:border-r border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] p-4 sm:p-5 gap-4">
         <div className="rounded-2xl bg-gradient-to-br from-[#0A192F] via-[#122643] to-[#1E3A5F] p-4 text-white shadow-sm">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#C8A870]">SWK Cloud PBX</div>
+              <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#5E9ED2]">SWK Cloud PBX</div>
               <div className="mt-1 flex items-baseline gap-2">
                 <span className="text-[24px] font-semibold tracking-tight">
                   {ext ? `Ext ${ext.extension_no}` : 'Unassigned'}
@@ -268,7 +268,7 @@ export function PbxDialerPanel({
                 type="button"
                 disabled={webrtc.state === 'loading'}
                 onClick={() => void webrtc.launch(webrtc.mounted)}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border-0 bg-[#C8A870] px-3 py-2 text-[12.5px] font-semibold text-[#0A192F] hover:bg-[#d8bb86] cursor-pointer disabled:opacity-60"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border-0 bg-[#5E9ED2] px-3 py-2 text-[12.5px] font-semibold text-[#061428] hover:bg-[#72BFE8] cursor-pointer disabled:opacity-60"
               >
                 {webrtc.state === 'loading' ? <Loader2 size={14} className="animate-spin" /> : <Wifi size={14} />}
                 {webrtc.mounted ? 'Refresh WebRTC Phone' : 'Open In-Browser WebRTC Phone'}
@@ -278,7 +278,7 @@ export function PbxDialerPanel({
               <button
                 type="button"
                 onClick={onOpenAdmin}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border-0 bg-[#C8A870] px-3 py-2 text-[12.5px] font-semibold text-[#0A192F] hover:bg-[#d8bb86] cursor-pointer"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border-0 bg-[#5E9ED2] px-3 py-2 text-[12.5px] font-semibold text-[#061428] hover:bg-[#72BFE8] cursor-pointer"
               >
                 <Settings2 size={14} /> Connect Cloud PBX
               </button>
@@ -304,7 +304,7 @@ export function PbxDialerPanel({
         </div>
 
         {/* Dialpad input */}
-        <div className="rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-[#FAFAF8] dark:bg-[#1C222D] p-3">
+        <div className="rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-[#FAFAF8] dark:bg-[#122644] p-3">
           <div className="flex items-center gap-2">
             <input
               value={dial}
@@ -342,7 +342,7 @@ export function PbxDialerPanel({
                     setDial(prev => prev + '+')
                   }
                 }}
-                className="flex h-12 flex-col items-center justify-center rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#151921] text-[#111824] dark:text-[#F1F3F5] hover:bg-[#EEF2F7] dark:hover:bg-[#242B38] active:scale-[0.98] transition cursor-pointer"
+                className="flex h-12 flex-col items-center justify-center rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#0c1b31] text-[#111824] dark:text-[#F1F3F5] hover:bg-[#EEF2F7] dark:hover:bg-[#242B38] active:scale-[0.98] transition cursor-pointer"
               >
                 <span className="text-[17px] font-semibold leading-none">{k.d}</span>
                 {k.sub && <span className="mt-0.5 text-[9px] font-medium tracking-[0.14em] text-[#6B7280]">{k.sub}</span>}
@@ -365,7 +365,7 @@ export function PbxDialerPanel({
               disabled={!dial.trim()}
               onClick={() => onOpenSmsWithNumber(dial.trim())}
               title="Send SWK Business SMS to this number"
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#151921] px-3 text-[13px] font-medium text-[#1E3A5F] dark:text-[#C8A870] hover:bg-[#EEF2F7] cursor-pointer disabled:opacity-45"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#0c1b31] px-3 text-[13px] font-medium text-[#144272] dark:text-[#5E9ED2] hover:bg-[#EEF2F7] cursor-pointer disabled:opacity-45"
             >
               <MessageSquare size={15} /> SMS
             </button>
@@ -381,7 +381,7 @@ export function PbxDialerPanel({
             <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">Company Direct Lines (DID)</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {meInfo!.direct_numbers.map((d) => (
-                <span key={d.number} className="inline-flex items-center gap-1 rounded-lg bg-[#EEF2F7] dark:bg-[#1C222D] px-2 py-1 font-mono text-[11.5px] text-[#111824] dark:text-[#F1F3F5]">
+                <span key={d.number} className="inline-flex items-center gap-1 rounded-lg bg-[#EEF2F7] dark:bg-[#122644] px-2 py-1 font-mono text-[11.5px] text-[#111824] dark:text-[#F1F3F5]">
                   <Phone size={11} className="text-[#166534]" /> +{d.number.replace(/^\+/, '')}
                 </span>
               ))}
@@ -392,14 +392,14 @@ export function PbxDialerPanel({
 
       {/* ================================================= RIGHT: CALL HISTORY & TEAM EXTENSIONS */}
       <section className="flex min-h-0 flex-col overflow-hidden">
-        <header className="flex flex-wrap items-center gap-2 border-b border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] px-4 py-3">
-          <div className="inline-flex rounded-xl bg-[#F5F4F0] dark:bg-[#1C222D] p-1">
+        <header className="flex flex-wrap items-center gap-2 border-b border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] px-4 py-3">
+          <div className="inline-flex rounded-xl bg-[#EEF2F7] dark:bg-[#122644] p-1">
             <button
               type="button"
               onClick={() => setRightTab('history')}
               className={`inline-flex items-center gap-1.5 rounded-lg border-0 px-3 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
                 rightTab === 'history'
-                  ? 'bg-[#0A192F] text-white shadow-sm'
+                  ? 'bg-[#061428] text-white shadow-sm'
                   : 'bg-transparent text-[#4B5563] dark:text-slate-300'
               }`}
             >
@@ -410,7 +410,7 @@ export function PbxDialerPanel({
               onClick={() => setRightTab('directory')}
               className={`inline-flex items-center gap-1.5 rounded-lg border-0 px-3 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
                 rightTab === 'directory'
-                  ? 'bg-[#0A192F] text-white shadow-sm'
+                  ? 'bg-[#061428] text-white shadow-sm'
                   : 'bg-transparent text-[#4B5563] dark:text-slate-300'
               }`}
             >
@@ -424,7 +424,7 @@ export function PbxDialerPanel({
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={rightTab === 'history' ? 'Search caller, ext, ref, notes…' : 'Search staff or extension…'}
-              className="h-9 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] pl-9 pr-3 text-[13px] text-[#111824] dark:text-[#F1F3F5] outline-none focus:border-[#1E3A5F]"
+              className="h-9 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] pl-9 pr-3 text-[13px] text-[#111824] dark:text-[#F1F3F5] outline-none focus:border-[#1E3A5F]"
             />
           </div>
 
@@ -434,7 +434,7 @@ export function PbxDialerPanel({
               void callsQ.refetch()
               void dirQ.refetch()
             }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#1C222D] px-3 text-[12.5px] font-medium text-[#111824] dark:text-[#F1F3F5] hover:bg-[#F5F4F0] cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#122644] px-3 text-[12.5px] font-medium text-[#111824] dark:text-[#F1F3F5] hover:bg-[#EEF2F7] cursor-pointer"
           >
             <RefreshCw size={13} className={callsQ.isFetching || dirQ.isFetching ? 'animate-spin' : ''} /> Refresh
           </button>
@@ -455,8 +455,8 @@ export function PbxDialerPanel({
                   onClick={() => setDirFilter(k)}
                   className={`rounded-full border px-3 py-1 text-[12px] font-medium transition cursor-pointer ${
                     dirFilter === k
-                      ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
-                      : 'border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#1C222D] text-[#4B5563] dark:text-slate-300'
+                      ? 'border-[#1E3A5F] bg-[#144272] text-white'
+                      : 'border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#122644] text-[#4B5563] dark:text-slate-300'
                   }`}
                 >
                   {label}
@@ -472,8 +472,8 @@ export function PbxDialerPanel({
                 <div className="flex justify-center py-12"><Loader2 className="animate-spin text-[#6B7280]" /></div>
               )}
               {!callsQ.isLoading && filteredCalls.length === 0 && (
-                <div className="rounded-2xl border border-dashed border-[#D1D5DB] dark:border-[#2B3342] bg-white dark:bg-[#151921] p-10 text-center">
-                  <PhoneCall size={28} className="mx-auto text-[#9A7B4F] mb-2" />
+                <div className="rounded-2xl border border-dashed border-[#D1D5DB] dark:border-[#2B3342] bg-white dark:bg-[#0c1b31] p-10 text-center">
+                  <PhoneCall size={28} className="mx-auto text-[#2A6DB0] mb-2" />
                   <h3 className="m-0 text-[16px] font-semibold text-[#111824] dark:text-[#F1F3F5]">No SWK Phone calls recorded yet</h3>
                   <p className="mt-1.5 mb-0 text-[13px] text-[#6B7280] max-w-md mx-auto">
                     Place a call from the dialpad on the left or configure your Cloud PBX webhook so inbound &amp; outbound extension calls appear live with cloud recordings.
@@ -492,17 +492,17 @@ export function PbxDialerPanel({
                 return (
                   <div
                     key={c.id}
-                    className="rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] p-3.5 transition hover:border-[#C8A870]/60"
+                    className="rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] p-3.5 transition hover:border-[#5E9ED2]/60"
                   >
                     <div className="flex flex-wrap items-center gap-3">
                       <span
                         className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${
                           c.is_vault_masked
-                            ? 'bg-[#0A192F] text-[#C8A870]'
+                            ? 'bg-[#061428] text-[#5E9ED2]'
                             : isMissed
                               ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
                               : c.direction === 'out'
-                                ? 'bg-[#1E3A5F]/10 text-[#1E3A5F] dark:bg-sky-500/15 dark:text-sky-300'
+                                ? 'bg-[#144272]/10 text-[#144272] dark:bg-sky-500/15 dark:text-sky-300'
                                 : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                         }`}
                       >
@@ -515,14 +515,14 @@ export function PbxDialerPanel({
                             {c.contact_name || peer || 'Unknown'}
                           </span>
                           {c.is_vault_masked ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#C8A870]/20 px-2 py-0.5 text-[10.5px] font-semibold text-[#7c5d2f] dark:text-[#f5dfb4]">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#5E9ED2]/20 px-2 py-0.5 text-[10.5px] font-semibold text-[#144272] dark:text-[#B8D8F4]">
                               <Lock size={10} /> Vault Masked
                             </span>
                           ) : (
                             c.contact_name && peer && <span className="font-mono text-[12px] text-[#6B7280]">{peer}</span>
                           )}
                           {c.internal_ext && (
-                            <span className="rounded-md bg-[#F5F4F0] dark:bg-[#1C222D] px-2 py-0.5 font-mono text-[11px] font-medium text-[#1E3A5F] dark:text-[#C8A870]">
+                            <span className="rounded-md bg-[#EEF2F7] dark:bg-[#122644] px-2 py-0.5 font-mono text-[11px] font-medium text-[#144272] dark:text-[#5E9ED2]">
                               Ext {c.internal_ext}{c.user_name ? ` · ${c.user_name}` : ''}
                             </span>
                           )}
@@ -539,12 +539,12 @@ export function PbxDialerPanel({
                           {c.disposition && <><span>·</span><span className="capitalize">{c.disposition}</span></>}
                           {!c.is_vault_masked && c.called_did && <><span>·</span><span>DID {c.called_did}</span></>}
                           {!c.is_vault_masked && c.party_id && (
-                            <Link to={`/e/parties/${c.party_id}`} target="_blank" className="inline-flex items-center gap-0.5 text-[#1E3A5F] dark:text-[#C8A870] hover:underline no-underline">
+                            <Link to={`/e/parties/${c.party_id}`} target="_blank" className="inline-flex items-center gap-0.5 text-[#144272] dark:text-[#5E9ED2] hover:underline no-underline">
                               Client <ExternalLink size={10} />
                             </Link>
                           )}
                           {!c.is_vault_masked && c.lead_id && (
-                            <Link to={`/e/leads/${c.lead_id}`} target="_blank" className="inline-flex items-center gap-0.5 text-[#1E3A5F] dark:text-[#C8A870] hover:underline no-underline">
+                            <Link to={`/e/leads/${c.lead_id}`} target="_blank" className="inline-flex items-center gap-0.5 text-[#144272] dark:text-[#5E9ED2] hover:underline no-underline">
                               Lead <ExternalLink size={10} />
                             </Link>
                           )}
@@ -557,7 +557,7 @@ export function PbxDialerPanel({
                             type="button"
                             disabled={loadingRecId === c.id}
                             onClick={() => void loadRecording(c.id)}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#C8A870]/50 bg-[#C8A870]/10 px-2.5 text-[12px] font-medium text-[#7c5d2f] dark:text-[#f5dfb4] hover:bg-[#C8A870]/20 cursor-pointer"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#5E9ED2]/50 bg-[#5E9ED2]/10 px-2.5 text-[12px] font-medium text-[#144272] dark:text-[#B8D8F4] hover:bg-[#5E9ED2]/20 cursor-pointer"
                           >
                             {loadingRecId === c.id ? <Loader2 size={13} className="animate-spin" /> : playingCallId === c.id ? <Volume2 size={13} /> : <Play size={13} />}
                             Recording
@@ -573,7 +573,7 @@ export function PbxDialerPanel({
                             }
                           }}
                           title="Call notes"
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E4E8] dark:border-[#2B3342] bg-transparent px-2 text-[12px] text-[#4B5563] dark:text-slate-300 hover:bg-[#F5F4F0] dark:hover:bg-[#1C222D] cursor-pointer"
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E4E8] dark:border-[#2B3342] bg-transparent px-2 text-[12px] text-[#4B5563] dark:text-slate-300 hover:bg-[#EEF2F7] dark:hover:bg-[#122644] cursor-pointer"
                         >
                           <StickyNote size={13} />
                         </button>
@@ -594,14 +594,14 @@ export function PbxDialerPanel({
                     </div>
 
                     {c.notes && editingNoteId !== c.id && (
-                      <div className="mt-2 rounded-xl bg-[#F5F4F0] dark:bg-[#1C222D] px-3 py-2 text-[12.5px] text-[#374151] dark:text-slate-200">
+                      <div className="mt-2 rounded-xl bg-[#EEF2F7] dark:bg-[#122644] px-3 py-2 text-[12.5px] text-[#374151] dark:text-slate-200">
                         {c.notes}
                       </div>
                     )}
 
                     {playingCallId === c.id && recordingUrls[c.id] && (
-                      <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-[#0A192F] p-2.5">
-                        <Volume2 size={15} className="text-[#C8A870] shrink-0" />
+                      <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-[#061428] p-2.5">
+                        <Volume2 size={15} className="text-[#5E9ED2] shrink-0" />
                         <audio controls autoPlay src={recordingUrls[c.id]} className="h-8 w-full" />
                       </div>
                     )}
@@ -612,13 +612,13 @@ export function PbxDialerPanel({
                           value={noteDraft}
                           onChange={e => setNoteDraft(e.target.value)}
                           placeholder="Enter call summary or client follow-up note…"
-                          className="h-9 min-w-0 flex-1 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5] outline-none"
+                          className="h-9 min-w-0 flex-1 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5] outline-none"
                         />
                         <button
                           type="button"
                           disabled={savingNote}
                           onClick={() => void saveCallNote(c.id)}
-                          className="inline-flex h-9 items-center gap-1 rounded-xl border-0 bg-[#0A192F] px-3 text-[12.5px] font-semibold text-white cursor-pointer"
+                          className="inline-flex h-9 items-center gap-1 rounded-xl border-0 bg-[#061428] px-3 text-[12.5px] font-semibold text-white cursor-pointer"
                         >
                           <Save size={13} /> Save
                         </button>
@@ -637,10 +637,10 @@ export function PbxDialerPanel({
               {filteredDirectory.map((person) => (
                 <div
                   key={person.user_id}
-                  className="flex items-center gap-3 rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] p-3.5"
+                  className="flex items-center gap-3 rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] p-3.5"
                 >
                   <div className="relative size-11 shrink-0">
-                    <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#0A192F] text-[13px] font-semibold text-[#C8A870]">
+                    <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#061428] text-[13px] font-semibold text-[#5E9ED2]">
                       <StaffPhoto
                         email={person.email}
                         name={person.name}
@@ -660,7 +660,7 @@ export function PbxDialerPanel({
                     <div className="truncate text-[12px] text-[#6B7280] dark:text-[#9CA3AF]">{person.designation || person.email}</div>
                     <div className="mt-1 flex items-center gap-1.5">
                       {person.has_extension ? (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-[#0A192F]/8 dark:bg-[#C8A870]/15 px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#0A192F] dark:text-[#C8A870]">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-[#061428]/8 dark:bg-[#5E9ED2]/15 px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#061428] dark:text-[#5E9ED2]">
                           Ext {person.extension_no}
                         </span>
                       ) : (
@@ -673,7 +673,7 @@ export function PbxDialerPanel({
                       type="button"
                       onClick={() => onOpenChatWithUser(person.user_id)}
                       title={`Message ${person.name} in Inside Chat`}
-                      className="flex size-9 items-center justify-center rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#1C222D] text-[#1E3A5F] dark:text-slate-200 hover:bg-[#EEF2F7] cursor-pointer"
+                      className="flex size-9 items-center justify-center rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#122644] text-[#144272] dark:text-slate-200 hover:bg-[#EEF2F7] cursor-pointer"
                     >
                       <MessageSquare size={15} />
                     </button>

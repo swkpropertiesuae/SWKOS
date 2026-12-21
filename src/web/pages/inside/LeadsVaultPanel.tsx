@@ -114,15 +114,15 @@ export function LeadsVaultPanel({
   const [mode, setMode] = useState<'custodian' | 'agent'>(canManageVault ? 'custodian' : 'agent')
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[#F5F4F0] dark:bg-[#0E1116]">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[#EEF2F7] dark:bg-[#040d1a]">
       {canManageVault && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] px-4 py-2.5">
-          <div className="inline-flex rounded-xl bg-[#F5F4F0] dark:bg-[#1C222D] p-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] px-4 py-2.5">
+          <div className="inline-flex rounded-xl bg-[#EEF2F7] dark:bg-[#122644] p-1">
             <button
               type="button"
               onClick={() => setMode('custodian')}
               className={`inline-flex items-center gap-1.5 rounded-lg border-0 px-3 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
-                mode === 'custodian' ? 'bg-[#0A192F] text-white shadow-sm' : 'bg-transparent text-[#4B5563] dark:text-slate-300'
+                mode === 'custodian' ? 'bg-[#061428] text-white shadow-sm' : 'bg-transparent text-[#4B5563] dark:text-slate-300'
               }`}
             >
               <ShieldCheck size={14} /> Owner &amp; Admin Vault
@@ -131,13 +131,13 @@ export function LeadsVaultPanel({
               type="button"
               onClick={() => setMode('agent')}
               className={`inline-flex items-center gap-1.5 rounded-lg border-0 px-3 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
-                mode === 'agent' ? 'bg-[#0A192F] text-white shadow-sm' : 'bg-transparent text-[#4B5563] dark:text-slate-300'
+                mode === 'agent' ? 'bg-[#061428] text-white shadow-sm' : 'bg-transparent text-[#4B5563] dark:text-slate-300'
               }`}
             >
               <Lock size={14} /> Shared Agent View
             </button>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0A192F]/8 dark:bg-[#C8A870]/15 px-3 py-1 text-[11.5px] font-semibold text-[#0A192F] dark:text-[#f5dfb4]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#061428]/8 dark:bg-[#5E9ED2]/15 px-3 py-1 text-[11.5px] font-semibold text-[#061428] dark:text-[#B8D8F4]">
             <Lock size={11} /> Hardcoded Zero-Leak Masking Enabled for All Shared Leads
           </span>
         </div>
@@ -366,7 +366,7 @@ function CustodianVaultView() {
       <div className="rounded-2xl bg-gradient-to-r from-[#0A192F] via-[#122643] to-[#1E3A5F] p-5 text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#C8A870]">
+            <div className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#5E9ED2]">
               <Lock size={12} /> Zero-Leak Confidential Custody · Owner &amp; Admin Only
             </div>
             <h1 className="m-0 mt-1 text-[22px] font-semibold tracking-tight">SWK Leads Vault</h1>
@@ -377,7 +377,7 @@ function CustodianVaultView() {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border-0 bg-[#C8A870] px-4 text-[13px] font-semibold text-[#0A192F] hover:bg-[#d8bb86] cursor-pointer"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border-0 bg-[#5E9ED2] px-4 text-[13px] font-semibold text-[#061428] hover:bg-[#72BFE8] cursor-pointer"
           >
             <Plus size={15} /> Add Vault Lead
           </button>
@@ -390,7 +390,7 @@ function CustodianVaultView() {
           </div>
           <div className="rounded-xl border border-white/10 bg-white/8 px-3.5 py-2.5">
             <div className="text-[10.5px] uppercase tracking-wider text-white/60">Shared (Masked)</div>
-            <div className="mt-0.5 text-[20px] font-semibold text-[#C8A870]">{summary.shared}</div>
+            <div className="mt-0.5 text-[20px] font-semibold text-[#5E9ED2]">{summary.shared}</div>
           </div>
           <div className="rounded-xl border border-white/10 bg-white/8 px-3.5 py-2.5">
             <div className="text-[10.5px] uppercase tracking-wider text-white/60">In Vault</div>
@@ -401,10 +401,10 @@ function CustodianVaultView() {
 
       {/* Create / Edit Vault Lead Form */}
       {showForm && (
-        <form onSubmit={e => void submitForm(e)} className="rounded-2xl border border-[#C8A870]/60 bg-white dark:bg-[#151921] p-5 space-y-4 shadow-sm">
+        <form onSubmit={e => void submitForm(e)} className="rounded-2xl border border-[#5E9ED2]/60 bg-white dark:bg-[#0c1b31] p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#9A7B4F]">
+              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#2A6DB0]">
                 {editingLead ? `Editing ${editingLead.vault_ref}` : 'New Encrypted Vault Record'}
               </div>
               <h2 className="m-0 text-[17px] font-semibold text-[#111824] dark:text-[#F1F3F5]">
@@ -423,27 +423,27 @@ function CustodianVaultView() {
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-[#374151] dark:text-slate-300">Client Full Name *</span>
-                <input required value={form.client_name} onChange={e => setForm(f => ({ ...f, client_name: e.target.value }))} placeholder="e.g. Mansoor Al Falasi" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#1C222D] px-3 text-[13.5px] text-[#111824] dark:text-[#F1F3F5]" />
+                <input required value={form.client_name} onChange={e => setForm(f => ({ ...f, client_name: e.target.value }))} placeholder="e.g. Mansoor Al Falasi" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#122644] px-3 text-[13.5px] text-[#111824] dark:text-[#F1F3F5]" />
               </label>
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-[#374151] dark:text-slate-300">Primary Phone *</span>
-                <input required value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="+971 50 000 0000" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#1C222D] px-3 font-mono text-[13.5px] text-[#111824] dark:text-[#F1F3F5]" />
+                <input required value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="+971 50 000 0000" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#122644] px-3 font-mono text-[13.5px] text-[#111824] dark:text-[#F1F3F5]" />
               </label>
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-[#374151] dark:text-slate-300">Secondary Phone (opt.)</span>
-                <input value={form.secondary_phone} onChange={e => setForm(f => ({ ...f, secondary_phone: e.target.value }))} placeholder="+971 55 000 0000" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#1C222D] px-3 font-mono text-[13.5px] text-[#111824] dark:text-[#F1F3F5]" />
+                <input value={form.secondary_phone} onChange={e => setForm(f => ({ ...f, secondary_phone: e.target.value }))} placeholder="+971 55 000 0000" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#122644] px-3 font-mono text-[13.5px] text-[#111824] dark:text-[#F1F3F5]" />
               </label>
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-[#374151] dark:text-slate-300">Email Address (opt.)</span>
-                <input value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="client@example.com" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#1C222D] px-3 text-[13.5px] text-[#111824] dark:text-[#F1F3F5]" />
+                <input value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="client@example.com" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#122644] px-3 text-[13.5px] text-[#111824] dark:text-[#F1F3F5]" />
               </label>
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-[#374151] dark:text-slate-300">Exact Unit / Door / Address (opt.)</span>
-                <input value={form.exact_unit} onChange={e => setForm(f => ({ ...f, exact_unit: e.target.value }))} placeholder="Tower A, Unit 4201" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#1C222D] px-3 text-[13.5px] text-[#111824] dark:text-[#F1F3F5]" />
+                <input value={form.exact_unit} onChange={e => setForm(f => ({ ...f, exact_unit: e.target.value }))} placeholder="Tower A, Unit 4201" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#122644] px-3 text-[13.5px] text-[#111824] dark:text-[#F1F3F5]" />
               </label>
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-[#374151] dark:text-slate-300">Private Owner/Admin Details (opt.)</span>
-                <input value={form.private_details} onChange={e => setForm(f => ({ ...f, private_details: e.target.value }))} placeholder="Confidential source, net floor, KYC notes…" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#1C222D] px-3 text-[13.5px] text-[#111824] dark:text-[#F1F3F5]" />
+                <input value={form.private_details} onChange={e => setForm(f => ({ ...f, private_details: e.target.value }))} placeholder="Confidential source, net floor, KYC notes…" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#122644] px-3 text-[13.5px] text-[#111824] dark:text-[#F1F3F5]" />
               </label>
             </div>
           </div>
@@ -455,31 +455,31 @@ function CustodianVaultView() {
             <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-[#374151] dark:text-slate-300">Category</span>
-                <select value={form.lead_category} onChange={e => setForm(f => ({ ...f, lead_category: e.target.value }))} className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]">
+                <select value={form.lead_category} onChange={e => setForm(f => ({ ...f, lead_category: e.target.value }))} className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]">
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </label>
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-[#374151] dark:text-slate-300">General Area / Community</span>
-                <input value={form.community_area} onChange={e => setForm(f => ({ ...f, community_area: e.target.value }))} placeholder="e.g. Dubai Marina" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]" />
+                <input value={form.community_area} onChange={e => setForm(f => ({ ...f, community_area: e.target.value }))} placeholder="e.g. Dubai Marina" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]" />
               </label>
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-[#374151] dark:text-slate-300">Property Interest</span>
-                <input value={form.property_interest} onChange={e => setForm(f => ({ ...f, property_interest: e.target.value }))} placeholder="e.g. 2BR Sea View, Ready" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]" />
+                <input value={form.property_interest} onChange={e => setForm(f => ({ ...f, property_interest: e.target.value }))} placeholder="e.g. 2BR Sea View, Ready" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]" />
               </label>
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-[#374151] dark:text-slate-300">Budget Band</span>
-                <input value={form.budget_band} onChange={e => setForm(f => ({ ...f, budget_band: e.target.value }))} placeholder="e.g. AED 2.5M – 3.2M" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]" />
+                <input value={form.budget_band} onChange={e => setForm(f => ({ ...f, budget_band: e.target.value }))} placeholder="e.g. AED 2.5M – 3.2M" className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]" />
               </label>
             </div>
             <label className="block">
               <span className="mb-1 block text-[12px] font-medium text-[#374151] dark:text-slate-300">Safe Agent Brief (auto-scrubbed of any phone/email)</span>
-              <textarea rows={2} value={form.agent_brief} onChange={e => setForm(f => ({ ...f, agent_brief: e.target.value }))} placeholder="Instructions for the assigned consultant (e.g. cash buyer looking to close within 2 weeks)…" className="w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] p-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]" />
+              <textarea rows={2} value={form.agent_brief} onChange={e => setForm(f => ({ ...f, agent_brief: e.target.value }))} placeholder="Instructions for the assigned consultant (e.g. cash buyer looking to close within 2 weeks)…" className="w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] p-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]" />
             </label>
 
             {!editingLead && (
-              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#FAFAF8] dark:bg-[#1C222D] p-3">
-                <select value={form.assigned_user_id} onChange={e => setForm(f => ({ ...f, assigned_user_id: e.target.value }))} className="h-9 min-w-[220px] rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#151921] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]">
+              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#FAFAF8] dark:bg-[#122644] p-3">
+                <select value={form.assigned_user_id} onChange={e => setForm(f => ({ ...f, assigned_user_id: e.target.value }))} className="h-9 min-w-[220px] rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#0c1b31] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]">
                   <option value="">Keep in Vault (don&apos;t share yet)</option>
                   {staff.map(s => <option key={s.id} value={s.id}>Share masked with {s.name} ({s.email})</option>)}
                 </select>
@@ -506,26 +506,26 @@ function CustodianVaultView() {
       )}
 
       {/* Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] p-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] p-3">
         <div className="relative min-w-[220px] flex-1">
           <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6B7280]" />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search ref, client name, phone, area, assigned agent…"
-            className="h-9 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] pl-9 pr-3 text-[13px] text-[#111824] dark:text-[#F1F3F5] outline-none"
+            className="h-9 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] pl-9 pr-3 text-[13px] text-[#111824] dark:text-[#F1F3F5] outline-none"
           />
         </div>
-        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="h-9 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 text-[12.5px] text-[#111824] dark:text-[#F1F3F5]">
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="h-9 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3 text-[12.5px] text-[#111824] dark:text-[#F1F3F5]">
           <option value="all">All Statuses</option>
           {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
-        <select value={assignedFilter} onChange={e => setAssignedFilter(e.target.value)} className="h-9 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 text-[12.5px] text-[#111824] dark:text-[#F1F3F5]">
+        <select value={assignedFilter} onChange={e => setAssignedFilter(e.target.value)} className="h-9 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3 text-[12.5px] text-[#111824] dark:text-[#F1F3F5]">
           <option value="all">All Staff</option>
           <option value="unassigned">Unassigned Only</option>
           {staff.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-        <button type="button" onClick={() => void vaultQ.refetch()} className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#1C222D] px-3 text-[12.5px] font-medium text-[#111824] dark:text-[#F1F3F5] cursor-pointer">
+        <button type="button" onClick={() => void vaultQ.refetch()} className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#122644] px-3 text-[12.5px] font-medium text-[#111824] dark:text-[#F1F3F5] cursor-pointer">
           <RefreshCw size={13} className={vaultQ.isFetching ? 'animate-spin' : ''} /> Refresh
         </button>
       </div>
@@ -533,8 +533,8 @@ function CustodianVaultView() {
       {/* Vault Lead Cards */}
       {vaultQ.isLoading && <div className="flex justify-center py-12"><Loader2 className="animate-spin text-[#6B7280]" /></div>}
       {!vaultQ.isLoading && rows.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-[#D1D5DB] dark:border-[#2B3342] bg-white dark:bg-[#151921] p-10 text-center">
-          <Lock size={30} className="mx-auto text-[#9A7B4F] mb-2" />
+        <div className="rounded-2xl border border-dashed border-[#D1D5DB] dark:border-[#2B3342] bg-white dark:bg-[#0c1b31] p-10 text-center">
+          <Lock size={30} className="mx-auto text-[#2A6DB0] mb-2" />
           <h3 className="m-0 text-[16px] font-semibold text-[#111824] dark:text-[#F1F3F5]">Leads Vault is empty</h3>
           <p className="mt-1 mb-0 text-[13px] text-[#6B7280] max-w-md mx-auto">
             Add your first confidential lead above. You can share it with any consultant while keeping phone numbers, emails, names, and unit details 100% hidden.
@@ -546,12 +546,12 @@ function CustodianVaultView() {
         {rows.map(l => {
           const revealed = Boolean(revealedIds[l.id])
           return (
-            <div key={l.id} className="rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] p-4 space-y-3 shadow-xs">
+            <div key={l.id} className="rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] p-4 space-y-3 shadow-xs">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-md bg-[#0A192F] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#C8A870]">{l.vault_ref}</span>
-                    <span className="rounded-full bg-[#EEF2F7] dark:bg-[#1C222D] px-2 py-0.5 text-[11px] font-medium text-[#1E3A5F] dark:text-slate-200">{l.lead_category}</span>
+                    <span className="rounded-md bg-[#061428] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#5E9ED2]">{l.vault_ref}</span>
+                    <span className="rounded-full bg-[#EEF2F7] dark:bg-[#122644] px-2 py-0.5 text-[11px] font-medium text-[#144272] dark:text-slate-200">{l.lead_category}</span>
                     <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">{l.status}</span>
                   </div>
                   <div className="mt-1.5 text-[16px] font-semibold text-[#111824] dark:text-[#F1F3F5]">
@@ -563,7 +563,7 @@ function CustodianVaultView() {
                     type="button"
                     onClick={() => setRevealedIds(prev => ({ ...prev, [l.id]: !prev[l.id] }))}
                     title={revealed ? 'Hide sensitive details (anti-shoulder-surf)' : 'Reveal sensitive details (Owner/Admin only)'}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-2.5 text-[11.5px] font-medium text-[#111824] dark:text-[#F1F3F5] cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-2.5 text-[11.5px] font-medium text-[#111824] dark:text-[#F1F3F5] cursor-pointer"
                   >
                     {revealed ? <EyeOff size={13} /> : <Eye size={13} />} {revealed ? 'Hide' : 'Reveal'}
                   </button>
@@ -580,7 +580,7 @@ function CustodianVaultView() {
               </div>
 
               {/* Sensitive Vault Block (shoulder-surf hidden by default) */}
-              <div className="rounded-xl border border-[#E2E4E8] dark:border-[#242B38] bg-[#FAFAF8] dark:bg-[#1C222D] p-3 text-[12.5px] space-y-1">
+              <div className="rounded-xl border border-[#E2E4E8] dark:border-[#242B38] bg-[#FAFAF8] dark:bg-[#122644] p-3 text-[12.5px] space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[#6B7280]">Primary Phone</span>
                   <span className="font-mono font-semibold text-[#111824] dark:text-[#F1F3F5]">
@@ -619,7 +619,7 @@ function CustodianVaultView() {
                 <div className="col-span-2"><span className="text-[#6B7280]">Interest:</span> <span className="text-[#111824] dark:text-[#F1F3F5]">{l.property_interest || '—'}</span></div>
                 {l.agent_brief && <div className="col-span-2 text-[#4B5563] dark:text-slate-300">{l.agent_brief}</div>}
                 {l.agent_notes && (
-                  <div className="col-span-2 rounded-lg bg-[#EEF2F7] dark:bg-[#1C222D] px-2.5 py-1.5 text-[#1E3A5F] dark:text-slate-200">
+                  <div className="col-span-2 rounded-lg bg-[#EEF2F7] dark:bg-[#122644] px-2.5 py-1.5 text-[#144272] dark:text-slate-200">
                     <b>Agent Notes:</b> {l.agent_notes}
                   </div>
                 )}
@@ -655,7 +655,7 @@ function CustodianVaultView() {
                       setShareNote('')
                       setShareDm(true)
                     }}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border-0 bg-[#0A192F] px-3 text-[12px] font-semibold text-white hover:bg-[#142c50] cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border-0 bg-[#061428] px-3 text-[12px] font-semibold text-white hover:bg-[#142c50] cursor-pointer"
                   >
                     <Share2 size={12} /> {l.assigned_user_id ? 'Reassign Masked' : 'Share Masked'}
                   </button>
@@ -669,32 +669,32 @@ function CustodianVaultView() {
       {/* Share Modal */}
       {shareLead && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <form onSubmit={e => void doShare(e)} className="w-full max-w-md rounded-2xl border border-[#C8A870]/40 bg-white dark:bg-[#151921] p-5 space-y-4 shadow-2xl">
+          <form onSubmit={e => void doShare(e)} className="w-full max-w-md rounded-2xl border border-[#5E9ED2]/40 bg-white dark:bg-[#0c1b31] p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#9A7B4F]">Hardcoded Masked Share</div>
+                <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#2A6DB0]">Hardcoded Masked Share</div>
                 <h3 className="m-0 text-[17px] font-semibold text-[#111824] dark:text-[#F1F3F5]">Share {shareLead.vault_ref}</h3>
               </div>
               <button type="button" onClick={() => setShareLead(null)} className="flex size-8 items-center justify-center rounded-lg border border-[#E2E4E8] dark:border-[#2B3342] bg-transparent text-[#6B7280] cursor-pointer">
                 <X size={15} />
               </button>
             </div>
-            <div className="rounded-xl bg-[#0A192F] p-3 text-[12px] text-white/85 flex items-start gap-2">
-              <Lock size={14} className="shrink-0 text-[#C8A870] mt-0.5" />
+            <div className="rounded-xl bg-[#061428] p-3 text-[12px] text-white/85 flex items-start gap-2">
+              <Lock size={14} className="shrink-0 text-[#5E9ED2] mt-0.5" />
               <span>
                 The selected staff member will NEVER see the real client name, phone number, secondary phone, email, exact unit, or private details — anywhere in the app, API, call logs, SMS, or WhatsApp.
               </span>
             </div>
             <label className="block">
               <span className="mb-1 block text-[12px] font-medium text-[#374151] dark:text-slate-300">Assign to SWK Staff Member</span>
-              <select required value={shareUserId} onChange={e => setShareUserId(e.target.value)} className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]">
+              <select required value={shareUserId} onChange={e => setShareUserId(e.target.value)} className="h-10 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5]">
                 <option value="">Select staff member…</option>
                 {staff.map(s => <option key={s.id} value={s.id}>{s.name} ({s.email})</option>)}
               </select>
             </label>
             <label className="block">
               <span className="mb-1 block text-[12px] font-medium text-[#374151] dark:text-slate-300">Optional Masked Note (auto-scrubbed)</span>
-              <textarea rows={2} value={shareNote} onChange={e => setShareNote(e.target.value)} placeholder="e.g. Please call today before 5 PM Dubai time…" className="w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] p-2.5 text-[13px] text-[#111824] dark:text-[#F1F3F5]" />
+              <textarea rows={2} value={shareNote} onChange={e => setShareNote(e.target.value)} placeholder="e.g. Please call today before 5 PM Dubai time…" className="w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] p-2.5 text-[13px] text-[#111824] dark:text-[#F1F3F5]" />
             </label>
             <label className="flex items-center gap-2 text-[12.5px] text-[#374151] dark:text-slate-300 cursor-pointer">
               <input type="checkbox" checked={shareDm} onChange={e => setShareDm(e.target.checked)} />
@@ -713,10 +713,10 @@ function CustodianVaultView() {
       {/* Audit Log Drawer */}
       {logsLead && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <div className="flex max-h-[80vh] w-full max-w-lg flex-col rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] shadow-2xl overflow-hidden">
+          <div className="flex max-h-[80vh] w-full max-w-lg flex-col rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between border-b border-[#E2E4E8] dark:border-[#242B38] px-5 py-3.5">
               <div>
-                <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#9A7B4F]">Vault Audit Trail</div>
+                <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#2A6DB0]">Vault Audit Trail</div>
                 <h3 className="m-0 text-[16px] font-semibold text-[#111824] dark:text-[#F1F3F5]">{logsLead.vault_ref} Activity History</h3>
               </div>
               <button type="button" onClick={() => setLogsLead(null)} className="flex size-8 items-center justify-center rounded-lg border border-[#E2E4E8] dark:border-[#2B3342] bg-transparent text-[#6B7280] cursor-pointer">
@@ -726,9 +726,9 @@ function CustodianVaultView() {
             <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-2">
               {logsQ.isLoading && <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[#6B7280]" /></div>}
               {(logsQ.data?.rows ?? []).map((log: any) => (
-                <div key={log.id} className="rounded-xl border border-[#F0F1F4] dark:border-[#242B38] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 py-2 text-[12.5px]">
+                <div key={log.id} className="rounded-xl border border-[#F0F1F4] dark:border-[#242B38] bg-[#FAFAF8] dark:bg-[#122644] px-3 py-2 text-[12.5px]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#111824] dark:text-[#F1F3F5]">{log.user_name} · <span className="uppercase text-[10.5px] text-[#9A7B4F]">{log.channel}</span></span>
+                    <span className="font-semibold text-[#111824] dark:text-[#F1F3F5]">{log.user_name} · <span className="uppercase text-[10.5px] text-[#2A6DB0]">{log.channel}</span></span>
                     <span className="text-[11px] text-[#6B7280]">{fmtTime(log.created_at)}</span>
                   </div>
                   <div className="mt-0.5 text-[#4B5563] dark:text-slate-300">{log.summary}</div>
@@ -829,7 +829,7 @@ function AgentMaskedVaultView() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
       <div className="rounded-2xl bg-gradient-to-r from-[#0A192F] to-[#1E3A5F] p-5 text-white">
-        <div className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#C8A870]">
+        <div className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#5E9ED2]">
           <Lock size={12} /> Hardcoded Masked Leads Vault
         </div>
         <h1 className="m-0 mt-1 text-[21px] font-semibold tracking-tight">Shared Protected Leads</h1>
@@ -838,29 +838,29 @@ function AgentMaskedVaultView() {
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] p-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] p-3">
         <div className="relative min-w-[200px] flex-1">
           <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6B7280]" />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search vault ref, area, requirement, notes…"
-            className="h-9 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] pl-9 pr-3 text-[13px] text-[#111824] dark:text-[#F1F3F5] outline-none"
+            className="h-9 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] pl-9 pr-3 text-[13px] text-[#111824] dark:text-[#F1F3F5] outline-none"
           />
         </div>
-        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="h-9 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 text-[12.5px] text-[#111824] dark:text-[#F1F3F5]">
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="h-9 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3 text-[12.5px] text-[#111824] dark:text-[#F1F3F5]">
           <option value="all">All Statuses</option>
           {STATUSES.filter(s => s !== 'In Vault').map(s => <option key={s} value={s}>{s}</option>)}
         </select>
-        <button type="button" onClick={() => void myQ.refetch()} className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#1C222D] px-3 text-[12.5px] font-medium text-[#111824] dark:text-[#F1F3F5] cursor-pointer">
+        <button type="button" onClick={() => void myQ.refetch()} className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-white dark:bg-[#122644] px-3 text-[12.5px] font-medium text-[#111824] dark:text-[#F1F3F5] cursor-pointer">
           <RefreshCw size={13} className={myQ.isFetching ? 'animate-spin' : ''} /> Refresh
         </button>
       </div>
 
       {myQ.isLoading && <div className="flex justify-center py-12"><Loader2 className="animate-spin text-[#6B7280]" /></div>}
       {!myQ.isLoading && rows.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-[#D1D5DB] dark:border-[#2B3342] bg-white dark:bg-[#151921] p-10 text-center">
-          <Lock size={28} className="mx-auto text-[#9A7B4F] mb-2" />
+        <div className="rounded-2xl border border-dashed border-[#D1D5DB] dark:border-[#2B3342] bg-white dark:bg-[#0c1b31] p-10 text-center">
+          <Lock size={28} className="mx-auto text-[#2A6DB0] mb-2" />
           <h3 className="m-0 text-[16px] font-semibold text-[#111824] dark:text-[#F1F3F5]">No shared Vault Leads yet</h3>
           <p className="mt-1 mb-0 text-[13px] text-[#6B7280]">
             When Owner or Admin shares a protected lead with you, it will appear here ready for Masked Call, Blind SMS, and Blind WhatsApp.
@@ -870,27 +870,27 @@ function AgentMaskedVaultView() {
 
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
         {rows.map(lead => (
-          <div key={lead.id} className="rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] p-4 space-y-3 shadow-xs">
+          <div key={lead.id} className="rounded-2xl border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] p-4 space-y-3 shadow-xs">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-md bg-[#0A192F] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#C8A870]">{lead.vault_ref}</span>
-                  <span className="rounded-full bg-[#EEF2F7] dark:bg-[#1C222D] px-2 py-0.5 text-[11px] font-medium text-[#1E3A5F] dark:text-slate-200">{lead.lead_category}</span>
+                  <span className="rounded-md bg-[#061428] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#5E9ED2]">{lead.vault_ref}</span>
+                  <span className="rounded-full bg-[#EEF2F7] dark:bg-[#122644] px-2 py-0.5 text-[11px] font-medium text-[#144272] dark:text-slate-200">{lead.lead_category}</span>
                   <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">{lead.status}</span>
                 </div>
                 <div className="mt-1.5 text-[16px] font-semibold text-[#111824] dark:text-[#F1F3F5]">{lead.client_name}</div>
                 <div className="text-[11.5px] text-[#6B7280]">Shared by {lead.shared_by_name} · {fmtTime(lead.assigned_at)}</div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#C8A870]/50 bg-[#C8A870]/15 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#7c5d2f] dark:text-[#f5dfb4]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#5E9ED2]/50 bg-[#5E9ED2]/15 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#144272] dark:text-[#B8D8F4]">
                 <Lock size={10} /> Masked
               </span>
             </div>
 
             {/* Hardcoded Locked Contact Pills */}
-            <div className="rounded-xl border border-[#E2E4E8] dark:border-[#242B38] bg-[#FAFAF8] dark:bg-[#1C222D] p-3 text-[12px] space-y-1.5">
+            <div className="rounded-xl border border-[#E2E4E8] dark:border-[#242B38] bg-[#FAFAF8] dark:bg-[#122644] p-3 text-[12px] space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#6B7280]">Phone</span>
-                <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#1E3A5F] dark:text-[#C8A870]">
+                <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#144272] dark:text-[#5E9ED2]">
                   <Lock size={11} /> {lead.phone_display}
                 </span>
               </div>
@@ -916,7 +916,7 @@ function AgentMaskedVaultView() {
               <div><span className="text-[#6B7280]">Budget:</span> <b className="text-[#111824] dark:text-[#F1F3F5]">{lead.budget_band || '—'}</b></div>
               <div className="col-span-2"><span className="text-[#6B7280]">Requirement:</span> <span className="text-[#111824] dark:text-[#F1F3F5]">{lead.property_interest || '—'}</span></div>
               {lead.agent_brief && (
-                <div className="col-span-2 rounded-xl bg-[#F5F4F0] dark:bg-[#1C222D] px-3 py-2 text-[12.5px] text-[#374151] dark:text-slate-200">
+                <div className="col-span-2 rounded-xl bg-[#EEF2F7] dark:bg-[#122644] px-3 py-2 text-[12.5px] text-[#374151] dark:text-slate-200">
                   {lead.agent_brief}
                 </div>
               )}
@@ -937,7 +937,7 @@ function AgentMaskedVaultView() {
                 type="button"
                 disabled={!lead.has_phone}
                 onClick={() => { setMsgModal({ lead, channel: 'sms' }); setMsgText('') }}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#0A192F] px-2.5 text-[12px] font-semibold text-white hover:bg-[#13294b] cursor-pointer disabled:opacity-45"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#061428] px-2.5 text-[12px] font-semibold text-white hover:bg-[#13294b] cursor-pointer disabled:opacity-45"
               >
                 <MessageSquareText size={13} /> Blind SMS
               </button>
@@ -955,14 +955,14 @@ function AgentMaskedVaultView() {
             {editingId === lead.id ? (
               <div className="space-y-2 border-t border-[#F0F1F4] dark:border-[#242B38] pt-3">
                 <div className="flex gap-2">
-                  <select value={statusDraft} onChange={e => setStatusDraft(e.target.value)} className="h-9 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-2.5 text-[12.5px] text-[#111824] dark:text-[#F1F3F5]">
+                  <select value={statusDraft} onChange={e => setStatusDraft(e.target.value)} className="h-9 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-2.5 text-[12.5px] text-[#111824] dark:text-[#F1F3F5]">
                     {STATUSES.filter(s => s !== 'In Vault').map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
-                  <input value={notesDraft} onChange={e => setNotesDraft(e.target.value)} placeholder="Update follow-up outcome…" className="h-9 min-w-0 flex-1 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 text-[12.5px] text-[#111824] dark:text-[#F1F3F5]" />
+                  <input value={notesDraft} onChange={e => setNotesDraft(e.target.value)} placeholder="Update follow-up outcome…" className="h-9 min-w-0 flex-1 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3 text-[12.5px] text-[#111824] dark:text-[#F1F3F5]" />
                 </div>
                 <div className="flex justify-end gap-1.5">
                   <button type="button" onClick={() => setEditingId(null)} className="h-8 rounded-lg border border-[#E2E4E8] dark:border-[#2B3342] bg-transparent px-3 text-[12px] text-[#6B7280] cursor-pointer">Cancel</button>
-                  <button type="button" disabled={busyId === `save-${lead.id}`} onClick={() => void saveProgress(lead.id)} className="inline-flex h-8 items-center gap-1 rounded-lg border-0 bg-[#0A192F] px-3 text-[12px] font-semibold text-white cursor-pointer">
+                  <button type="button" disabled={busyId === `save-${lead.id}`} onClick={() => void saveProgress(lead.id)} className="inline-flex h-8 items-center gap-1 rounded-lg border-0 bg-[#061428] px-3 text-[12px] font-semibold text-white cursor-pointer">
                     <Save size={12} /> Save
                   </button>
                 </div>
@@ -979,7 +979,7 @@ function AgentMaskedVaultView() {
                     setStatusDraft(lead.status)
                     setNotesDraft(lead.agent_notes || '')
                   }}
-                  className="shrink-0 inline-flex items-center gap-1 border-0 bg-transparent p-0 text-[12px] font-semibold text-[#1E3A5F] dark:text-[#C8A870] cursor-pointer hover:underline"
+                  className="shrink-0 inline-flex items-center gap-1 border-0 bg-transparent p-0 text-[12px] font-semibold text-[#144272] dark:text-[#5E9ED2] cursor-pointer hover:underline"
                 >
                   <Clock size={12} /> Update Progress
                 </button>
@@ -992,10 +992,10 @@ function AgentMaskedVaultView() {
       {/* Blind SMS / Blind WhatsApp Drawer Modal */}
       {msgModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <div className="flex max-h-[82vh] w-full max-w-lg flex-col rounded-2xl border border-[#C8A870]/40 bg-white dark:bg-[#151921] shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#E2E4E8] dark:border-[#242B38] bg-[#0A192F] px-4 py-3 text-white">
+          <div className="flex max-h-[82vh] w-full max-w-lg flex-col rounded-2xl border border-[#5E9ED2]/40 bg-white dark:bg-[#0c1b31] shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#E2E4E8] dark:border-[#242B38] bg-[#061428] px-4 py-3 text-white">
               <div>
-                <div className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#C8A870]">
+                <div className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#5E9ED2]">
                   <Lock size={10} /> {msgModal.channel === 'sms' ? 'Blind Masked SMS' : 'Blind Masked WhatsApp'}
                 </div>
                 <div className="text-[15.5px] font-semibold">{msgModal.lead.client_name} · {msgModal.lead.phone_display}</div>
@@ -1005,7 +1005,7 @@ function AgentMaskedVaultView() {
               </button>
             </div>
 
-            <div className="min-h-[220px] flex-1 overflow-y-auto bg-[#F5F4F0] dark:bg-[#0E1116] p-4 space-y-2">
+            <div className="min-h-[220px] flex-1 overflow-y-auto bg-[#EEF2F7] dark:bg-[#040d1a] p-4 space-y-2">
               {histQ.isLoading && <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[#6B7280]" /></div>}
               {!histQ.isLoading && ((msgModal.channel === 'sms' ? histQ.data?.sms : histQ.data?.whatsapp) ?? []).length === 0 && (
                 <div className="py-10 text-center text-[13px] text-[#6B7280]">
@@ -1019,9 +1019,9 @@ function AgentMaskedVaultView() {
                     <div className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-[13.5px] whitespace-pre-wrap ${
                       mine
                         ? msgModal.channel === 'whatsapp'
-                          ? 'rounded-tr-sm bg-[#dcfce9] text-[#0A192F]'
-                          : 'rounded-tr-sm bg-[#0A192F] text-white'
-                        : 'rounded-tl-sm border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] text-[#111824] dark:text-[#F1F3F5]'
+                          ? 'rounded-tr-sm bg-[#dcfce9] text-[#061428]'
+                          : 'rounded-tr-sm bg-[#061428] text-white'
+                        : 'rounded-tl-sm border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] text-[#111824] dark:text-[#F1F3F5]'
                     }`}>
                       {m.body}
                       <div className={`mt-1 text-right text-[10px] ${mine && msgModal.channel === 'sms' ? 'text-white/60' : 'text-[#6B7280]'}`}>
@@ -1033,7 +1033,7 @@ function AgentMaskedVaultView() {
               })}
             </div>
 
-            <form onSubmit={e => void sendBlindMessage(e)} className="flex items-end gap-2 border-t border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#151921] p-3">
+            <form onSubmit={e => void sendBlindMessage(e)} className="flex items-end gap-2 border-t border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] p-3">
               <textarea
                 rows={2}
                 maxLength={1000}
@@ -1046,7 +1046,7 @@ function AgentMaskedVaultView() {
                   }
                 }}
                 placeholder={`Write blind ${msgModal.channel === 'sms' ? 'SMS' : 'WhatsApp'} message to ${msgModal.lead.vault_ref}…`}
-                className="min-h-[44px] max-h-[110px] flex-1 resize-none rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#1C222D] px-3 py-2 text-[13.5px] text-[#111824] dark:text-[#F1F3F5] outline-none"
+                className="min-h-[44px] max-h-[110px] flex-1 resize-none rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3 py-2 text-[13.5px] text-[#111824] dark:text-[#F1F3F5] outline-none"
               />
               <button type="submit" disabled={busyId === 'send-msg' || !msgText.trim()} className="inline-flex h-11 items-center gap-1.5 rounded-xl border-0 bg-[#166534] px-4 text-[13px] font-semibold text-white cursor-pointer disabled:opacity-45">
                 {busyId === 'send-msg' ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} Send

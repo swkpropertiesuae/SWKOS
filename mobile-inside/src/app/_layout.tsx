@@ -5,7 +5,7 @@ import { DarkTheme, DefaultTheme, Redirect, Stack, ThemeProvider, router, useSeg
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -71,30 +71,34 @@ function ChangePasswordScreen() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg, padding: space.xl, paddingTop: 96, gap: space.lg }}>
-      <Txt variant="title">Set your own password</Txt>
-      <Txt variant="muted">Your account still has a temporary password. Choose a new one to continue.</Txt>
-      <Field label="Temporary password" secureTextEntry value={current} onChangeText={setCurrent} autoCapitalize="none" />
-      <Field label="New password" secureTextEntry value={next} onChangeText={setNext} autoCapitalize="none" hint="At least 10 characters, with upper- and lower-case letters and a number or symbol." />
-      {err ? <Txt color={t.danger}>{err}</Txt> : null}
-      <Button
-        label="Save and continue"
-        loading={busy}
-        disabled={!current || next.length < 10}
-        onPress={async () => {
-          setBusy(true);
-          setErr(null);
-          try {
-            await changePassword(current, next);
-          } catch (e) {
-            setErr(errorText(e));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
-      <Button label="Sign out" tone="secondary" onPress={() => void signOut()} />
-    </View>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1, padding: space.xl, paddingTop: 96, paddingBottom: 48, gap: space.lg }}
+        keyboardShouldPersistTaps="handled">
+        <Txt variant="title">Set your own password</Txt>
+        <Txt variant="muted">Your account still has a temporary password. Choose a new one to continue.</Txt>
+        <Field label="Temporary password" secureTextEntry value={current} onChangeText={setCurrent} autoCapitalize="none" />
+        <Field label="New password" secureTextEntry value={next} onChangeText={setNext} autoCapitalize="none" hint="At least 10 characters, with upper- and lower-case letters and a number or symbol." />
+        {err ? <Txt color={t.danger}>{err}</Txt> : null}
+        <Button
+          label="Save and continue"
+          loading={busy}
+          disabled={!current || next.length < 10}
+          onPress={async () => {
+            setBusy(true);
+            setErr(null);
+            try {
+              await changePassword(current, next);
+            } catch (e) {
+              setErr(errorText(e));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <Button label="Sign out" tone="secondary" onPress={() => void signOut()} />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

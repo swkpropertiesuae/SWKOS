@@ -5,7 +5,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import {
   ActivityIndicator,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -121,7 +120,7 @@ export function Button({
   const dangerFill = t.scheme === 'dark' ? '#dc2626' : t.danger;
   const base = {
     primary: { bg: t.primary, fg: t.primaryText, border: t.primary },
-    secondary: { bg: t.surface, fg: t.text, border: t.border },
+    secondary: { bg: t.surfaceAlt, fg: t.text, border: t.border },
     ghost: { bg: 'transparent', fg: t.primary, border: 'transparent' },
     danger: { bg: dangerFill, fg: '#ffffff', border: dangerFill },
     gold: { bg: t.gold, fg: '#061428', border: t.gold },
@@ -148,7 +147,13 @@ export function Button({
       ) : (
         <>
           {icon ? <Icon name={icon} size={small ? 15 : 18} color={palette.fg} /> : null}
-          <Text numberOfLines={1} style={[styles.buttonText, small && { fontSize: 13.5 }, { color: palette.fg, flexShrink: 1 }]}>{title}</Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.82}
+            style={[styles.buttonText, small && { fontSize: 13.5 }, { color: palette.fg, flexShrink: 1 }]}>
+            {title}
+          </Text>
         </>
       )}
     </Pressable>
@@ -234,22 +239,19 @@ export function Avatar({ name, initials, url, size = 40, online }: { name?: stri
 /** Branded large header used at the top of each tab (scrolls with content). */
 export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
   const insets = useSafeAreaInsets();
-  // On iOS, NativeTabs automatically adjusts top safe-area insets on the root ScrollView/FlatList;
-  // adding insets.top again caused a ~130px blank header void.
-  const topPad = Platform.OS === 'ios' ? space.md : insets.top + space.md;
   return (
-    <View style={[styles.header, { paddingTop: topPad }]}>
-      <View style={{ flex: 1 }}>
+    <View style={[styles.header, { paddingTop: insets.top + space.md }]}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         {subtitle ? (
           <Txt variant="caption" tone="muted" style={{ marginBottom: 2, fontWeight: '600' }} numberOfLines={1}>
             {subtitle}
           </Txt>
         ) : null}
-        <Txt variant="display" numberOfLines={1} adjustsFontSizeToFit>
+        <Txt variant="display" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76}>
           {title}
         </Txt>
       </View>
-      {right}
+      {right ? <View style={{ flexShrink: 0 }}>{right}</View> : null}
     </View>
   );
 }
@@ -257,11 +259,11 @@ export function ScreenHeader({ title, subtitle, right }: { title: string; subtit
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
     <View style={styles.sectionHeader}>
-      <Txt variant="h2" style={{ flex: 1 }} numberOfLines={1}>
+      <Txt variant="h2" style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>
         {title}
       </Txt>
       {action ? (
-        <Pressable hitSlop={10} onPress={onAction}>
+        <Pressable hitSlop={10} onPress={onAction} style={{ flexShrink: 0 }}>
           <Txt variant="caption" tone="primary" style={{ fontWeight: '700' }}>
             {action}
           </Txt>
@@ -320,7 +322,7 @@ export function ListRow({
   const body = (
     <Row style={styles.listRow}>
       {left}
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <Txt variant="bodyStrong" numberOfLines={1}>
           {title}
         </Txt>
@@ -491,8 +493,13 @@ export function themedStyles(t: Theme) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 22,
+    borderWidth: 1,
+    shadowColor: '#061428',
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 2,
   },
   button: {
     minHeight: 54,

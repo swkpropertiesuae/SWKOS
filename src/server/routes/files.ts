@@ -19,6 +19,17 @@ import { assertCan, getDef, getRecord, insertRow, can, audit } from '../engine'
 import { bad, forbidden, notFound, nowIso, todayStr } from '../util'
 import { idOf, verifyMagicHeaderBytes } from './helpers'
 import { isR2Name, openStored, persistUpload, removeStored } from '../integrations/storage'
+import { emitChange } from '../changefeed'
+import { notify } from '../notify'
+import {
+  OWNER_ONLY_WORKSPACE_SCOPES,
+  buildUserDocIdentity,
+  canUserDeleteAttachment,
+  canUserViewAttachment,
+  resolveTargetUserForNotification,
+} from '../domain/user-documents'
+
+export { OWNER_ONLY_WORKSPACE_SCOPES }
 
 export const BLOCKED_UPLOAD_EXTS = new Set(['exe', 'bat', 'cmd', 'com', 'msi', 'scr', 'js', 'mjs', 'vbs', 'sh', 'ps1', 'jar', 'dll', 'html', 'htm', 'xhtml', 'svg', 'xml', 'php', 'apk', 'app', 'iso', 'lnk'])
 const BLOCKED = BLOCKED_UPLOAD_EXTS
@@ -27,14 +38,6 @@ const BLOCKED = BLOCKED_UPLOAD_EXTS
 const WORKSPACE_SCOPES = new Set([
   'mortgage_desk_events',
   'forensic_field_reports',
-  'closing_forensic_dossiers',
-  'shabib_commission_expenses',
-  'privacy_fast_track_jobs',
-  'privacy_fast_track_invoices',
-  'privacy_fast_track_docs',
-])
-
-export const OWNER_ONLY_WORKSPACE_SCOPES = new Set([
   'closing_forensic_dossiers',
   'shabib_commission_expenses',
   'privacy_fast_track_jobs',
@@ -97,9 +100,35 @@ function assertLinkedRecordAccess(
     return { entity, id, label: String(t.title || `Task #${id}`), isEntity: true }
   }
 
+  if (entity === 'users') {
+    const targetUser = q.get<any>(`SELECT id, name FROM users WHERE id = ? AND deleted_at IS NULL`, id)
+    if (!targetUser) throw notFound('User not found')
+    const user = req.user
+    const allowed =
+      Boolean(user && !user.party_id) &&
+      (Number(user!.id) === id || isOwnerSwkUser(user) || isAdminSwkUser(user) || canViewEmployeeRecords(user) || can(user, 'admin', mode))
+    if (!allowed) throw forbidden('You do not have permission to access personal documents for this user')
+    return { entity, id, label: String(targetUser.name || `User #${id}`), isEntity: true }
+  }
+
   if (ENTITIES[entity]) {
-    if (RESTRICTED_HR_PII_ENTITIES.has(entity) && !canViewEmployeeRecords(req.user)) {
-      throw forbidden('Access restricted: HR, payroll, salary, and staff visa records are only accessible to Owner, Admin, Operations Manager, and HR.')
+    const user = req.user
+    if (RESTRICTED_HR_PII_ENTITIES.has(entity) && !canViewEmployeeRecords(user)) {
+      // Allow a staff member to view/upload attachments on their OWN employee/payslip/immigration/lifecycle record only
+      const uident = user && !user.party_id ? buildUserDocIdentity(user) : null
+      const isSelfRecord =
+        Boolean(uident) &&
+        ((entity === 'employees' && uident!.employeeIds.has(id)) ||
+          (entity === 'payslips' && mode === 'view' && uident!.payslipIds.has(id)) ||
+          (entity === 'immigration_cases' && mode === 'view' && uident!.immigrationIds.has(id)) ||
+          (entity === 'hr_lifecycle_cases' && mode === 'view' && uident!.lifecycleIds.has(id)))
+      if (!isSelfRecord) {
+        throw forbidden('Access restricted: HR, payroll, salary, and staff visa records are only accessible to Owner, Admin, Operations Manager, and HR.')
+      }
+      const def = getDef(entity)
+      const row = q.get<any>(`SELECT * FROM ${qi(entity)} WHERE id = ? AND deleted_at IS NULL`, id)
+      if (!row) throw notFound(`${def.label} not found`)
+      return { entity, id, label: String(row.name || row.emp_no || row.period || `${def.label} #${id}`), isEntity: true }
     }
     const def = getDef(entity)
     if (mode === 'edit') assertCan(req.ctx, def.module, 'edit')
@@ -216,6 +245,29 @@ export async function sendStoredAttachment(f: Record<string, any>, req: any, rep
 }
 
 export default async function (app: FastifyInstance) {
+  app.get('/api/files/staff-targets', async (req) => {
+    const u = req.user
+    if (!u || u.party_id) throw forbidden('Company staff access required')
+    const canTargetAll = isOwnerSwkUser(u) || isAdminSwkUser(u) || canViewEmployeeRecords(u)
+    if (!canTargetAll) {
+      return {
+        canTargetAll: false,
+        users: [{ id: Number(u.id), name: String(u.name || u.email || 'Me'), designation: 'My Personal Vault' }],
+      }
+    }
+    const rows = q.all<{ id: number; name: string; designation: string | null }>(
+      `SELECT id, name, designation FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL ORDER BY name ASC LIMIT 100`,
+    )
+    return {
+      canTargetAll: true,
+      users: rows.map(r => ({
+        id: Number(r.id),
+        name: String(r.name || 'Staff'),
+        designation: String(r.designation || 'SWK Team'),
+      })),
+    }
+  })
+
   app.get('/api/files', async (req) => {
     const qs = (req.query ?? {}) as Record<string, string>
     const entity = String(qs.link_entity || '').trim()
@@ -326,6 +378,17 @@ export default async function (app: FastifyInstance) {
       )
       audit(req.ctx, getDef('attachments'), id, 'upload', { file: [null, f.name] }, f.name)
       if (entity && link?.isEntity) audit(req.ctx, getDef(entity), linkId, 'attachment', { file: [null, f.name] }, label ?? '')
+      emitChange('attachments', 'documents', id, 'create', req.user?.id ?? null)
+      const notifyUid = req.user ? resolveTargetUserForNotification(entity ?? null, entity ? linkId : null, req.user.id) : null
+      if (notifyUid) {
+        notify(
+          notifyUid,
+          `New document uploaded: ${f.name}`,
+          `${req.user?.name || 'SWK OS'} uploaded ${f.name} (${category}) to your documents.`,
+          '/documents',
+          'info',
+        )
+      }
       out.push({
         id,
         file_name: f.name,
@@ -345,9 +408,16 @@ export default async function (app: FastifyInstance) {
     const id = idOf((req.params as any).id)
     const f = q.get(`SELECT * FROM attachments WHERE id = ? AND deleted_at IS NULL`, id)
     if (!f) throw notFound('File not found')
-    if (f.link_entity && f.link_id) {
-      assertLinkedRecordAccess(req, String(f.link_entity), Number(f.link_id), 'view')
-    } else assertCan(req.ctx, 'documents', 'view')
+    const ent = String(f.link_entity || '').trim()
+    if (ent && (ENTITIES[ent] || WORKSPACE_SCOPES.has(ent)) && Number(f.link_id) > 0) {
+      assertLinkedRecordAccess(req, ent, Number(f.link_id), 'view')
+    } else if (ent) {
+      if (!canUserViewAttachment(f, req.user)) {
+        throw forbidden('You do not have permission to download this document')
+      }
+    } else if (!req.user || req.user.party_id) {
+      assertCan(req.ctx, 'documents', 'view')
+    }
     return sendStoredAttachment(f, req, reply, { forceDownload: (req.query as any).inline === '0' })
   })
 
@@ -355,16 +425,22 @@ export default async function (app: FastifyInstance) {
     const id = idOf((req.params as any).id)
     const f = q.get(`SELECT * FROM attachments WHERE id = ? AND deleted_at IS NULL`, id)
     if (!f) throw notFound('File not found')
-    if (f.link_entity && f.link_id) {
+    const ent = String(f.link_entity || '').trim()
+    if (ent && (ENTITIES[ent] || WORKSPACE_SCOPES.has(ent)) && Number(f.link_id) > 0) {
       // Always verify caller still has access to the linked record even if they originally uploaded it
       const mode = Number(f.created_by) === Number(req.user?.id) ? 'view' : 'edit'
-      assertLinkedRecordAccess(req, String(f.link_entity), Number(f.link_id), mode)
+      assertLinkedRecordAccess(req, ent, Number(f.link_id), mode)
+    } else if (ent) {
+      if (!canUserDeleteAttachment(f, req.user)) {
+        throw forbidden('You do not have permission to delete this document')
+      }
     } else assertCan(req.ctx, 'documents', 'delete')
     q.run(`UPDATE attachments SET deleted_at = ? WHERE id = ?`, nowIso(), id)
     audit(req.ctx, getDef('attachments'), id, 'delete', { file: [f.file_name, null] }, f.file_name)
     if (f.link_entity && ENTITIES[f.link_entity]) {
       audit(req.ctx, getDef(f.link_entity), f.link_id, 'attachment-removed', { file: [f.file_name, null] }, f.link_label ?? '')
     }
+    emitChange('attachments', 'documents', id, 'delete', req.user?.id ?? null)
     return { ok: true }
   })
 }

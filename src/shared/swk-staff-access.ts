@@ -627,6 +627,8 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/academy',
     // Social Media Studio (staff upload videos/content, Admin/IT return edited files, daily platform updates).
     '/social-media',
+    // Bayut & Portal Inventory + Simple Inventory Quick-Add (submission requires Manager Haseeb -> Owner Shabib approval).
+    '/portals',
   ])
   if (exactAllowed.has(clean)) return true
   if (
@@ -642,7 +644,8 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     clean.startsWith('/field-duty/') ||
     clean.startsWith('/lists/') ||
     clean.startsWith('/academy/') ||
-    clean.startsWith('/social-media/')
+    clean.startsWith('/social-media/') ||
+    clean.startsWith('/portals/')
   ) {
     return true
   }
@@ -791,3 +794,70 @@ export function hardcodedAccountFor(email: string | null | undefined): SwkHardco
   if (!e) return undefined
   return SWK_STAFF_ACCOUNTS.find(a => a.email.toLowerCase() === e || a.aliases.some(x => x.toLowerCase() === e))
 }
+
+export interface HierarchySubject {
+  id?: number | null
+  email?: string | null
+  name?: string | null
+  role?: string | null
+  role_name?: string | null
+  designation?: string | null
+  role_title?: string | null
+  party_id?: number | null
+}
+
+/**
+ * Institutional seniority score used to enforce task assignment hierarchy across Web OS & Mobile.
+ * Owner (100) > Admin (90) > Operations Manager (80) > Director/Head (70) > Independent (60)
+ * > HR/Office Admin (55) > BDM/Team Lead/Senior Advisor (50) > Advisor/Consultant/Coordinator/Staff (30).
+ */
+export function staffHierarchyRank(subject: HierarchySubject | null | undefined): number {
+  if (!subject || subject.party_id) return 0
+  const email = String(subject.email || '').trim().toLowerCase()
+  const role = String(subject.role_name || subject.role || '').trim().toLowerCase()
+  const fixed = hardcodedAccountFor(email)
+  const title = String(subject.designation || subject.role_title || fixed?.designation || '').trim().toLowerCase()
+
+  if (OWNER_EMAILS.has(email) || fixed?.roleName === 'Owner' || role === 'owner') return 100
+  if (ADMIN_EMAILS.has(email) || fixed?.roleName === 'Admin' || role === 'admin' || (email === 'demo@swkpropertiesuae.com' && role === 'admin')) return 90
+  if (MANAGER_EMAILS.has(email) || fixed?.roleName === 'Manager' || role === 'manager') return 80
+  if (INDEPENDENT_EMAILS.has(email) || fixed?.roleName === 'Independent' || role === 'independent') return 60
+  if (fixed?.roleName === 'HR' || role === 'hr' || fixed?.roleName === 'Office Admin' || role === 'office admin') return 55
+  if (/^\s*(owner|managing director)\b/.test(title)) return 100
+  if (/\boperations manager\b|\bgeneral manager\b|\bsales manager\b|\bmanager\b/.test(title)) return 80
+  if (/\bdirector\b|\bhead of\b|\bvp\b|\bchief\b/.test(role) || /\bdirector\b|\bhead of\b|\bvp\b|\bchief\b/.test(title)) return 70
+  if (/\bsenior\b|\bteam lead\b|\bbdm\b|\bsupervisor\b|\blead\b/.test(role) || /\bsenior\b|\bteam lead\b|\bbdm\b|\bsupervisor\b|\blead\b/.test(title)) return 50
+  return 30
+}
+
+/**
+ * HARD RULE: Nobody can assign a task to an Owner or to anyone senior to them in the job hierarchy.
+ * - Anyone may assign a task to themselves.
+ * - The Owner (rank 100) may assign a task to anyone.
+ * - Management/staff may only assign to people strictly below them (or operational peers <= 40),
+ *   and NEVER to an Owner or anyone with a higher seniority rank.
+ */
+export function canAssignTaskTo(
+  assigner: HierarchySubject | null | undefined,
+  assignee: HierarchySubject | null | undefined,
+): boolean {
+  if (!assigner || !assignee || assigner.party_id || assignee.party_id) return false
+  if (assigner.id != null && assignee.id != null && Number(assigner.id) === Number(assignee.id)) return true
+  const assignerEmail = String(assigner.email || '').trim().toLowerCase()
+  const assigneeEmail = String(assignee.email || '').trim().toLowerCase()
+  if (assignerEmail && assigneeEmail && assignerEmail === assigneeEmail) return true
+
+  const assignerRank = staffHierarchyRank(assigner)
+  const assigneeRank = staffHierarchyRank(assignee)
+
+  // Owner can assign to anyone
+  if (assignerRank >= 100) return true
+  // Nobody else can ever assign a task to the Owner
+  if (assigneeRank >= 100) return false
+  // Nobody can assign a task to someone senior to them
+  if (assigneeRank > assignerRank) return false
+  // Leadership ranks (Manager 80, Admin 90) cannot be assigned tasks by same-tier peers
+  if (assigneeRank >= 80 && assignerRank <= assigneeRank) return false
+  return true
+}
+

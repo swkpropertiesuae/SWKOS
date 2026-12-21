@@ -117,11 +117,15 @@ export default async function (app: FastifyInstance) {
     if (!isEcoManager(req.user)) throw forbidden('Only the Owner or Admin can configure AI studio providers')
     const b = z.object({
       gemini_api_key: z.string().max(400).optional(),
+      openrouter_api_key: z.string().max(400).optional(),
+      groq_api_key: z.string().max(400).optional(),
       veo_model: z.string().max(120).optional(),
       meshy_api_key: z.string().max(400).optional(),
     }).parse(body(req))
     const patch: Record<string, any> = {}
     if (b.gemini_api_key !== undefined && b.gemini_api_key !== '********') patch.gemini_api_key = b.gemini_api_key.trim()
+    if (b.openrouter_api_key !== undefined && b.openrouter_api_key !== '********') patch.openrouter_api_key = b.openrouter_api_key.trim()
+    if (b.groq_api_key !== undefined && b.groq_api_key !== '********') patch.groq_api_key = b.groq_api_key.trim()
     if (b.meshy_api_key !== undefined && b.meshy_api_key !== '********') patch.meshy_api_key = b.meshy_api_key.trim()
     if (b.veo_model !== undefined && b.veo_model.trim()) patch.veo_model = b.veo_model.trim()
     if (Object.keys(patch).length) setSettings(patch)
@@ -251,6 +255,7 @@ export default async function (app: FastifyInstance) {
       style: z.string().max(100).optional(),
       sceneCount: z.number().int().min(3).max(12).optional(),
       voice: z.string().max(40).optional(),
+      model: z.string().max(60).optional(),
     }).parse(body(req))
     try {
       return { script: await draftScript(eco, b) }
@@ -259,23 +264,26 @@ export default async function (app: FastifyInstance) {
     }
   })
 
-  /** Starts any generation step (or the full ecosystem suite). Unlimited custom renders, plans, scenes, 3D & PDF packs. */
+  /** Starts any generation step (or the full ecosystem suite). Unlimited custom posters, renders, plans, scenes, 3D & PDF packs. */
   app.post('/api/ecosystem/:id/generate', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req) => {
     const eco = loadEco(req, idOf((req.params as any).id))
     const b = z.object({
-      what: z.enum(['trailer', 'narration', 'render', 'floor_plan', 'model_3d', 'model_3d_procedural', 'pdf_pack', 'full_suite']),
+      what: z.enum(['trailer', 'narration', 'render', 'floor_plan', 'corporate_poster', 'model_3d', 'model_3d_procedural', 'pdf_pack', 'full_suite']),
       prompt: z.string().max(4000).optional(),
       title: z.string().max(200).optional(),
       scene: z.number().int().optional(),
       voice: z.string().max(40).optional(),
-      aspectRatio: z.enum(['16:9', '9:16', '1:1']).optional(),
+      model: z.string().max(60).optional(),
+      branded: z.boolean().optional(),
+      aspectRatio: z.enum(['16:9', '9:16', '1:1', '4:5']).optional(),
     }).parse(body(req))
     const script = safeJson(eco.script_json, {}) as any
     const uid = req.user!.id
     const prov = providerStatus()
     const started: number[] = []
-    const aspect = b.aspectRatio || '16:9'
+    const aspect = b.aspectRatio || (b.what === 'corporate_poster' ? '4:5' : '16:9')
     const voice = b.voice || 'Charon'
+    const modelPref = b.model || 'auto'
 
     const queueTrailer = () => {
       const scenes: any[] = script.scenes || []
@@ -290,7 +298,7 @@ export default async function (app: FastifyInstance) {
           scene_no: Number(s.n),
           prompt: String(b.prompt || s.visual_prompt || ''),
           status: 'queued',
-          meta: { caption: s.caption, voiceover: s.voiceover, aspect_ratio: aspect },
+          meta: { caption: s.caption, voiceover: s.voiceover, aspect_ratio: aspect === '4:5' ? '9:16' : aspect },
         }, uid)
         started.push(id)
         runAsset(id, () => submitClip(eco, id))
@@ -309,6 +317,18 @@ export default async function (app: FastifyInstance) {
       runAsset(id, () => generateNarration(eco, id))
     }
 
+    const queuePoster = () => {
+      const id = newAsset(eco.id, {
+        kind: 'corporate_poster',
+        title: b.title || `Corporate Poster (${aspect})`,
+        prompt: b.prompt || script.logline || `${eco.title} — Exclusive Dubai Advisory`,
+        status: 'queued',
+        meta: { aspect_ratio: aspect, model: modelPref, branded: true },
+      }, uid)
+      started.push(id)
+      runAsset(id, () => generateImage(eco, id))
+    }
+
     const queueRenders = () => {
       const prompts: string[] = b.prompt
         ? [b.prompt]
@@ -317,10 +337,10 @@ export default async function (app: FastifyInstance) {
         const p = prompts[i]!
         const id = newAsset(eco.id, {
           kind: 'render',
-          title: b.title || (prompts.length === 1 ? 'Custom Photoreal Render' : `Photoreal Render ${i + 1}`),
+          title: b.title || (prompts.length === 1 ? 'Corporate Architectural Render' : `Photoreal Render ${i + 1}`),
           prompt: p,
           status: 'queued',
-          meta: { aspect_ratio: aspect },
+          meta: { aspect_ratio: aspect, model: modelPref, branded: b.branded !== false },
         }, uid)
         started.push(id)
         runAsset(id, () => generateImage(eco, id))
@@ -333,7 +353,7 @@ export default async function (app: FastifyInstance) {
         title: b.title || 'Architectural Floor Plan',
         prompt: b.prompt || script.plan_prompt || 'Clean architectural floor plan',
         status: 'queued',
-        meta: { aspect_ratio: aspect },
+        meta: { aspect_ratio: aspect, model: modelPref, branded: b.branded !== false },
       }, uid)
       started.push(id)
       runAsset(id, () => generateImage(eco, id))
@@ -357,16 +377,16 @@ export default async function (app: FastifyInstance) {
     }
 
     if (b.what === 'trailer') {
-      if (!prov.gemini) throw bad(prov.note)
+      if (!prov.gemini) throw bad('Veo video clips require a Gemini API key (free Storyboard, Corporate Posters, Flux Renders, 3D PBR & PDF Packs work with zero API key).')
       queueTrailer()
     } else if (b.what === 'narration') {
-      if (!prov.gemini) throw bad(prov.note)
+      if (!prov.gemini) throw bad('Gemini TTS voice-over requires a Gemini API key (you can also upload an audio track in Vault).')
       queueNarration()
+    } else if (b.what === 'corporate_poster') {
+      queuePoster()
     } else if (b.what === 'render') {
-      if (!prov.gemini) throw bad(prov.note)
       queueRenders()
     } else if (b.what === 'floor_plan') {
-      if (!prov.gemini) throw bad(prov.note)
       queuePlan()
     } else if (b.what === 'model_3d') {
       const id = newAsset(eco.id, { kind: 'model_3d', title: b.title || 'AI Photoreal 3D Model (.glb)', prompt: b.prompt || script.model_prompt || '', status: 'queued' }, uid)
@@ -377,12 +397,13 @@ export default async function (app: FastifyInstance) {
     } else if (b.what === 'pdf_pack') {
       queuePdf()
     } else if (b.what === 'full_suite') {
-      // One-click complete ecosystem production
+      // One-click complete ecosystem production (works 100% free even without Gemini!)
+      queuePoster()
       queueProcedural3d()
+      queueRenders()
+      queuePlan()
       if (prov.gemini) {
         if (script.narration) queueNarration()
-        queueRenders()
-        queuePlan()
         if (script.scenes?.length) queueTrailer()
       }
       if (prov.meshy) {

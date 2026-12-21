@@ -39,6 +39,7 @@ export default function Utilities() {
     { icon: 'note', title: 'Daily Activity Report', subtitle: 'Log full daily activities to unlock check-out', href: '/daily-report', color: t.warning },
   ];
   const docs: Item[] = [
+    { icon: 'doc', title: 'My Documents & Uploads', subtitle: 'OS documents assigned to you + upload files from phone', href: '/documents', color: Brand.teal },
     { icon: 'doc', title: 'Letter studio', subtitle: 'Quotes & letters → branded PDF', href: '/letters' },
     { icon: 'qr', title: 'Scan to PDF & OCR', subtitle: 'Camera multi-page scan, ID/salary extraction', href: '/scan', color: t.info },
     { icon: 'globe', title: 'Property glossary', subtitle: 'Approved terms in 8 languages', href: '/translator', color: t.accent },

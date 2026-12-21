@@ -1,6 +1,8 @@
 try {
-  document.documentElement.dataset.theme = 'light'
-  localStorage.removeItem('swk-theme')
+  const savedTheme = localStorage.getItem('swk-theme')
+  const theme = savedTheme === 'dark' ? 'dark' : 'light'
+  document.documentElement.dataset.theme = theme
+  document.documentElement.classList.toggle('dark', theme === 'dark')
   const isNative = Boolean((window as any).Capacitor?.isNativePlatform?.() || (window as any).__SWK_CONFIG__?.MOBILE_SHELL)
   const isSmallTouch = typeof window !== 'undefined' && (window.innerWidth < 1024 || window.matchMedia?.('(pointer: coarse)').matches)
   if (isNative) document.documentElement.classList.add('swk-native-app')
@@ -10,11 +12,13 @@ import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient,QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'motion/react';
 import './index.css';
 import App from './App';
 import { FilePreviewGate } from './components/FilePreviewGate';
 import { MetaProvider } from './lib/meta';
 import { UiCustomizationProvider } from './lib/uiCustomization';
+import { UiCustomiserProvider } from './context/UiCustomiserContext';
 import { ToastProvider } from './lib/toast';
 import { DialogProvider } from './ui/kit';
 import { applyLangToDocument,startDomTranslator } from './lib/i18n';
@@ -108,11 +112,24 @@ warmCoreRoutesOnIdle()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppErrorBoundary>
-      <QueryClientProvider client={qc}>
-        <BrowserRouter>
-          <ToastProvider><DialogProvider><MetaProvider><UiCustomizationProvider><App /><FilePreviewGate /></UiCustomizationProvider></MetaProvider></DialogProvider></ToastProvider>
-        </BrowserRouter>
-      </QueryClientProvider>
+      <MotionConfig reducedMotion="user">
+        <QueryClientProvider client={qc}>
+          <BrowserRouter>
+            <ToastProvider>
+              <DialogProvider>
+                <MetaProvider>
+                  <UiCustomizationProvider>
+                    <UiCustomiserProvider>
+                      <App />
+                      <FilePreviewGate />
+                    </UiCustomiserProvider>
+                  </UiCustomizationProvider>
+                </MetaProvider>
+              </DialogProvider>
+            </ToastProvider>
+          </BrowserRouter>
+        </QueryClientProvider>
+      </MotionConfig>
     </AppErrorBoundary>
   </StrictMode>,
 )

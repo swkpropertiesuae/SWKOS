@@ -24,7 +24,7 @@ export const DEFAULT_OWNER_UI_CONFIG: OwnerUiConfig = {
   heroBgColor: '#061428',
   highlightColor: '#144272',
   goldColor: '#5e9ed2',
-  cardRadiusPx: 18,
+  cardRadiusPx: 22,
   hiddenNav: [],
 };
 

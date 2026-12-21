@@ -13,15 +13,15 @@ type BracketVariant = 'light' | 'dark' | 'white'
 type BracketSize = 'sm' | 'md' | 'lg'
 
 const BUTTON_STYLES: Record<BracketVariant, string> = {
-  light: 'bg-[var(--bw-card)] text-[var(--bw-ink)] border border-[var(--bw-line-strong)] shadow-xs hover:border-[var(--bw-primary)] hover:bg-[var(--bw-primary-tint)]',
-  dark: 'bg-[linear-gradient(135deg,#061428_0%,#0c284e_58%,#144272_100%)] text-[#b8d8f4] border border-[#5e9ed2]/45 shadow-[0_8px_20px_-10px_rgba(6,20,40,0.60)] hover:brightness-108',
+  light: 'bg-[var(--card)] text-[var(--ink)] border border-[var(--line-strong)] shadow-xs hover:border-[#2a6db0]/50 hover:bg-[var(--soft)]',
+  dark: 'bg-[linear-gradient(135deg,#061428_0%,#0c284e_58%,#144272_100%)] text-[#eef5fc] border border-[#5e9ed2]/45 shadow-[0_8px_20px_-10px_rgba(6,20,40,0.60)] hover:brightness-110',
   white: 'bg-white/95 text-[#061428] border border-[#5e9ed2]/40 shadow-sm hover:bg-[#eef5fc]',
 }
 
 const BUTTON_SIZES: Record<BracketSize, string> = {
   sm: 'h-[34px] px-3.5 text-[12px]',
-  md: 'h-[38px] px-4.5 text-[13px]',
-  lg: 'h-[44px] px-6 text-[14px]',
+  md: 'h-[38px] px-4 text-[13px]',
+  lg: 'h-[44px] px-5.5 text-[14px]',
 }
 
 export function BracketLink({
@@ -40,7 +40,7 @@ export function BracketLink({
   external?: boolean
 }) {
   const classes = cls(
-    'inline-flex items-center justify-center gap-1.5 font-bold leading-none whitespace-nowrap rounded-full transition-all duration-150 active:scale-[0.98] no-underline cursor-pointer',
+    'inline-flex items-center justify-center gap-1.5 font-semibold leading-none whitespace-nowrap rounded-xl transition-all duration-150 active:scale-[0.98] no-underline cursor-pointer',
     BUTTON_STYLES[variant],
     BUTTON_SIZES[size],
     className,
@@ -77,7 +77,7 @@ export function BracketButton({
       type={type}
       {...rest}
       className={cls(
-        'inline-flex items-center justify-center gap-1.5 font-bold leading-none whitespace-nowrap rounded-full transition-all duration-150 active:scale-[0.98] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-1.5 font-semibold leading-none whitespace-nowrap rounded-xl transition-all duration-150 active:scale-[0.98] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
         BUTTON_STYLES[variant],
         BUTTON_SIZES[size],
         className,
@@ -100,14 +100,14 @@ export function SectionEyebrow({
 }) {
   const dot =
     accent === 'emerald'
-      ? 'bg-[#144272]'
+      ? 'bg-emerald-600'
       : accent === 'mint' || accent === 'gold'
         ? 'bg-[#5e9ed2]'
-        : 'bg-[#5e9ed2]'
+        : 'bg-[#2a6db0]'
   return (
     <div
       className={cls(
-        'inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--bw-gold-deep)] dark:text-[var(--bw-gold)]',
+        'inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#144272] dark:text-[#72bfe8]',
         className,
       )}
     >
@@ -125,9 +125,9 @@ export function LiveStatusDot({
   onDark?: boolean
   className?: string
 }) {
-  const color = onDark ? 'bg-[#5e9ed2]' : 'bg-[#144272]'
+  const color = onDark ? 'bg-[#72bfe8]' : 'bg-[#2a6db0]'
   return (
-    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_rgba(20,66,114,0.18)]', color, className)} aria-hidden="true" />
+    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_rgba(42,109,176,0.18)]', color, className)} aria-hidden="true" />
   )
 }
 
@@ -145,7 +145,7 @@ export function GlassPanel({
     <section
       id={id}
       className={cls(
-        'bw-card relative',
+        'bwos-card relative rounded-2xl',
         className,
       )}
     >
@@ -155,7 +155,7 @@ export function GlassPanel({
 }
 
 /**
- * Sovereign DIFC Institutional Page Header Bar
+ * Unified SWK Institutional Page Header Bar (Betterway OS bwos-module-head layout)
  */
 export function SwissHeroHeader({
   eyebrow,
@@ -179,7 +179,7 @@ export function SwissHeroHeader({
   return (
     <section
       className={cls(
-        'bw-page-header-card p-5 sm:p-6',
+        'bwos-card rounded-2xl p-5 sm:p-6',
         className,
       )}
     >
@@ -189,12 +189,12 @@ export function SwissHeroHeader({
             <SectionEyebrow>{eyebrow}</SectionEyebrow>
             {badge}
           </div>
-          <h1 className="mt-1.5 m-0 font-display text-[23px] sm:text-[28px] font-bold tracking-[-0.03em] text-[var(--bw-ink)] leading-[1.12]">
+          <h1 className="mt-1.5 m-0 font-display text-[22px] sm:text-[26px] font-bold tracking-[-0.03em] text-[var(--ink)] leading-[1.15]">
             {title}
-            {mutedTitle && <span className="font-editorial italic font-normal text-[var(--bw-primary)] dark:text-[var(--bw-gold-soft)]"> {mutedTitle}</span>}
+            {mutedTitle && <span className="font-normal text-[#144272] dark:text-[#72bfe8]"> {mutedTitle}</span>}
           </h1>
           {subtitle && (
-            <p className="mt-1.5 mb-0 max-w-3xl text-[13px] leading-relaxed text-[var(--bw-muted)]">
+            <p className="mt-1.5 mb-0 max-w-3xl text-[13px] leading-relaxed text-[var(--muted)]">
               {subtitle}
             </p>
           )}
