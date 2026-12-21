@@ -74,6 +74,10 @@ export function syncWeb() {
   const mobileExclude = [
     /^og\.png$/i,
     /^app-icon-512\.png$/i,
+    /^app-icon-1024\.png$/i,
+    /^icon-512\.png$/i,
+    /^favicon-(256|512)\.png$/i,
+    /^pwa-maskable-.*\.png$/i,
     /^brand\/swk-app-icon\.png$/i,
     /^brand\/swk-emblem-8k-transparent\.png$/i,
     /^brand\/swk-wordmark(-light)?-8k-transparent\.png$/i,
@@ -84,7 +88,7 @@ export function syncWeb() {
     // iPhone Home Screen launch images: only Safari uses them, never the Android app.
     /^splash\//i,
   ]
-  // Launch films, decks, brochures and payment plans (tens of MB each) are not packed into the app.
+  // Launch films, launch gallery renders, decks, brochures and payment plans are not packed into the APK.
   // They stay on the live server (public, served from the web root) and the app streams or opens them
   // on demand: src/web/lib/nativeShell.ts rewrites these exact paths to API_BASE.
   const REMOTE_EXT = /\.(mp4|m4v|mov|webm|pptx?|key|pdf|zip)$/i
@@ -94,7 +98,9 @@ export function syncWeb() {
   const corpus = textCorpus(distWebDir)
   const isUnusedBrandMaster = (rel, size) => rel.startsWith('brand/') && size > 150 * 1024 && !corpus.includes(rel)
   const isRemoteAsset = (rel, size) =>
-    (rel.startsWith('media/') && (REMOTE_EXT.test(rel) || size > REMOTE_MAX_BYTES)) || isUnusedBrandMaster(rel, size)
+    rel.startsWith('media/launches/') ||
+    (rel.startsWith('media/') && (REMOTE_EXT.test(rel) || size > REMOTE_MAX_BYTES)) ||
+    isUnusedBrandMaster(rel, size)
 
   cpSync(distWebDir, wwwDir, {
     recursive: true,

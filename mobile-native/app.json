@@ -2,7 +2,7 @@
   "expo": {
     "name": "SWK OS",
     "slug": "swk-properties",
-    "version": "4.1.2",
+    "version": "4.1.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "swkos",
@@ -11,7 +11,7 @@
     "primaryColor": "#134A6E",
     "android": {
       "package": "ae.swkproperties.os",
-      "versionCode": 51,
+      "versionCode": 52,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
@@ -81,6 +81,12 @@
           "android": {
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
+            "enableBundleCompression": true,
+            "gifEnabled": false,
+            "buildArchs": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ],
             "minSdkVersion": 26
           }
         }

@@ -31,9 +31,9 @@ permissions:
   contents: read
 
 env:
-  APP_VERSION: '1.2.3'
+  APP_VERSION: '1.2.4'
   # Android versionCode; equal to mobile-inside/app.json. The server reads it from the release title to know when to ask phones to update.
-  APP_BUILD: '6'
+  APP_BUILD: '7'
 
 jobs:
   verify:
@@ -111,10 +111,12 @@ jobs:
           else
             echo "::warning::INSIDE_ANDROID_KEYSTORE_BASE64 not set (or non-main branch): signed with the debug key (sideload preview only)."
           fi
-          ./gradlew assembleRelease bundleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+          ./gradlew assembleRelease -Pexpo.useLegacyPackaging=true --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/SWK-Inside-Android-v${APP_VERSION}.apk"
+          ./gradlew bundleRelease -Pexpo.useLegacyPackaging=false --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
           cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/out/SWK-Inside-Android-v${APP_VERSION}.aab"
+          ls -lh "$GITHUB_WORKSPACE/out"
       - name: Cleanup signing material
         if: always()
         run: rm -f "$RUNNER_TEMP/inside-release.jks" mobile-inside/google-services.json mobile-inside/android/app/google-services.json
