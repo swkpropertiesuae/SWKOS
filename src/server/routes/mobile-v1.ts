@@ -845,6 +845,38 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   /* ------------------------------------------------------------------ Follow-ups (open enquiries by next follow-up date) */
 
+  /** One enquiry as the Follow-ups and My cases screens show it: next follow-up bucket, logged history, who may log. */
+  function enquiryItem(l: any, u: any, ctx: { today: string; restricted: boolean; names: Map<number, string>; canLogAny: boolean }) {
+    const { today, restricted, names, canLogAny } = ctx
+    const next = String(l.next_follow_up || '').slice(0, 10)
+    const bucket = !next ? 'noDate' : next < today ? 'overdue' : next === today ? 'dueToday' : 'later'
+    const mine = Number(l.owner_id) === Number(u.id) || Number(l.created_by) === Number(u.id)
+    // Notes hold "[YYYY-MM-DD · Name] what happened" lines written by POST /followups/log.
+    const history = String(l.notes || '')
+      .split('\n')
+      .map(line => /^\[(\d{4}-\d{2}-\d{2}) · ([^\]]+)\] (.+)$/.exec(line.trim()))
+      .filter((m): m is RegExpExecArray => !!m)
+      .map(m => ({ date: m[1]!, by: m[2]!, text: m[3]! }))
+      .reverse()
+      .slice(0, 10)
+    return {
+      id: String(l.id),
+      ref: String(l.lead_no || `SWK-${l.id}`),
+      name: String(l.contact_name || l.company || 'Client'),
+      phone: restricted ? maskPhone(l.phone) : String(l.phone || ''),
+      status: String(l.status || 'New'),
+      source: String(l.source || ''),
+      area: String(l.destination || ''),
+      budgetAed: fromCents(l.est_value || 0),
+      ownerName: names.get(Number(l.owner_id || l.created_by)) || '',
+      nextFollowUp: next || null,
+      bucket,
+      lastRemark: String(l.remarks || ''),
+      history,
+      canLog: mine || canLogAny,
+    }
+  }
+
   app.get('/api/v1/follow-ups', async (req) => {
     const u = ensureStaff(req)
     const today = dubaiToday()
@@ -859,35 +891,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       ? q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND status NOT IN ${CLOSED} ORDER BY id DESC LIMIT 500`)
       : q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND status NOT IN ${CLOSED} AND (owner_id = ? OR created_by = ?) ORDER BY id DESC LIMIT 500`, u.id, u.id)
 
-    const items = rows.map(l => {
-      const next = String(l.next_follow_up || '').slice(0, 10)
-      const bucket = !next ? 'noDate' : next < today ? 'overdue' : next === today ? 'dueToday' : 'later'
-      const mine = Number(l.owner_id) === Number(u.id) || Number(l.created_by) === Number(u.id)
-      // Notes hold "[YYYY-MM-DD · Name] what happened" lines written by POST /followups/log.
-      const history = String(l.notes || '')
-        .split('\n')
-        .map(line => /^\[(\d{4}-\d{2}-\d{2}) · ([^\]]+)\] (.+)$/.exec(line.trim()))
-        .filter((m): m is RegExpExecArray => !!m)
-        .map(m => ({ date: m[1]!, by: m[2]!, text: m[3]! }))
-        .reverse()
-        .slice(0, 10)
-      return {
-        id: String(l.id),
-        ref: String(l.lead_no || `SWK-${l.id}`),
-        name: String(l.contact_name || l.company || 'Client'),
-        phone: restricted ? maskPhone(l.phone) : String(l.phone || ''),
-        status: String(l.status || 'New'),
-        source: String(l.source || ''),
-        area: String(l.destination || ''),
-        budgetAed: fromCents(l.est_value || 0),
-        ownerName: names.get(Number(l.owner_id || l.created_by)) || '',
-        nextFollowUp: next || null,
-        bucket,
-        lastRemark: String(l.remarks || ''),
-        history,
-        canLog: mine || canLogAny,
-      }
-    })
+    const items = rows.map(l => enquiryItem(l, u, { today, restricted, names, canLogAny }))
     const rank: Record<string, number> = { overdue: 0, dueToday: 1, later: 2, noDate: 3 }
     items.sort((a, b) => rank[a.bucket]! - rank[b.bucket]! || String(a.nextFollowUp).localeCompare(String(b.nextFollowUp)))
     const count = (b: string) => items.filter(i => i.bucket === b).length
@@ -898,6 +902,43 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       counts: { overdue: count('overdue'), dueToday: count('dueToday'), later: count('later'), noDate: count('noDate') },
       items,
     }
+  })
+
+  /** My cases (Betterway): own case files (deals) and enquiries; owners and independents see the whole brokerage. */
+  app.get('/api/v1/my-cases', async (req) => {
+    const u = ensureStaff(req)
+    const today = dubaiToday()
+    const brokerageWide = isFullAccessSwkUser(u) || isIndependentExecutiveUser(u)
+    const restricted = isRestrictedStaffUser(u)
+    const names = new Map(q.all<any>(`SELECT id, name, email FROM users`).map(x => [Number(x.id), String(x.name || x.email)]))
+    const leads = brokerageWide
+      ? q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 300`)
+      : q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) ORDER BY created_at DESC LIMIT 300`, u.id, u.id)
+    const enquiries = leads.map(l => ({
+      ...enquiryItem(l, u, { today, restricted, names, canLogAny: brokerageWide }),
+      createdAt: String(l.created_at || '').slice(0, 10),
+    }))
+    const stageLabel = new Map(PIPELINE_12_STAGES.map(st => [st.code, st.label]))
+    const cases = dealsForUser(u, brokerageWide, 300).map(d => {
+      const party = d.client_id ? q.get<any>(`SELECT name, phone FROM parties WHERE id = ?`, d.client_id) : null
+      const prop = d.property_id ? q.get<any>(`SELECT title, project_name, community_ref FROM properties WHERE id = ?`, d.property_id) : null
+      const code = resolveStage12Code(d.stage_12, d.operational_status, d.job_status)
+      const lost = ['Cancelled', 'Lost'].includes(String(d.job_status || ''))
+      return {
+        id: String(d.id),
+        ref: String(d.job_no || `SWK-DEAL-${d.id}`),
+        client: String(party?.name || d.deal_name || `Client case #${d.id}`),
+        phone: restricted ? maskPhone(party?.phone) : String(party?.phone || ''),
+        stage: lost ? String(d.job_status) : stageLabel.get(code) || String(d.operational_status || d.job_status || ''),
+        state: lost ? ('lost' as const) : code === 'DISBURSED_CLOSED' || String(d.job_status || '').toLowerCase().includes('complet') ? ('closed' as const) : ('open' as const),
+        dealType: String(d.deal_type || ''),
+        community: String(prop?.project_name || prop?.title || prop?.community_ref || ''),
+        valueAed: fromCents(d.deal_value || d.total_revenue || 0),
+        ownerName: names.get(Number(d.owner_id || d.created_by)) || '',
+        openedAt: String(d.created_at || '').slice(0, 10),
+      }
+    })
+    return { scope: brokerageWide ? 'all' : 'mine', today, cases, enquiries }
   })
 
   /* ------------------------------------------------------------------ Staff workflow (calls → enquiries → closings) */

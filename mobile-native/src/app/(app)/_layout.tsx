@@ -28,6 +28,7 @@ export default function AppLayout() {
       <Stack.Screen name="day-plan" options={{ title: 'Next-day plan' }} />
       <Stack.Screen name="team-day" options={{ title: 'Team day' }} />
       <Stack.Screen name="my-team" options={{ title: 'My team' }} />
+      <Stack.Screen name="my-cases" options={{ title: 'My cases' }} />
       <Stack.Screen name="new-lead" options={sheet} />
       <Stack.Screen name="documents" options={{ title: 'My Documents' }} />
       <Stack.Screen name="quick-inventory" options={{ title: 'Add Inventory' }} />

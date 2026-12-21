@@ -116,6 +116,20 @@ async function main() {
     assert.ok(['LT-3', 'LT-4', 'LT-5'].every(r => ft.items.some((i: any) => i.ref === r)), 'owner sees every open enquiry')
     assert.ok(ft.items.every((i: any) => i.canLog), 'full access can log on any enquiry')
 
+    // My cases (GET /api/v1/my-cases): own case files and every own enquiry, open or closed.
+    ins(`INSERT INTO jobs (job_no, deal_name, job_status, owner_id, created_by, deal_value, created_at, updated_at) VALUES ('JOB-T1', 'Villa sale', 'Cancelled', ?, ?, 250000000, ?, ?)`, agentId, agentId, now, now)
+    const mc = (tok: string) => app.inject({ method: 'GET', url: '/api/v1/my-cases', headers: { authorization: `Bearer ${tok}`, 'x-swk-client': 'native' } })
+    const mineCases = (await mc(tokAgent)).json()
+    assert.equal(mineCases.scope, 'mine')
+    assert.deepEqual(mineCases.enquiries.map((e: any) => e.ref).sort(), ['LT-1', 'LT-2', 'LT-3', 'LT-4'], 'own enquiries, closed ones included')
+    const job = mineCases.cases.find((c: any) => c.ref === 'JOB-T1')
+    assert.ok(job, 'own case file listed')
+    assert.equal(job.state, 'lost')
+    assert.equal(job.valueAed, 2500000)
+    const allCases = (await mc(tokOwner)).json()
+    assert.equal(allCases.scope, 'all')
+    assert.ok(allCases.enquiries.some((e: any) => e.ref === 'LT-5') && allCases.cases.some((c: any) => c.ref === 'JOB-T1'))
+
     console.log('staff-workflow: all checks passed')
   } finally {
     await app.close()

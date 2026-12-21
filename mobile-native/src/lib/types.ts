@@ -629,3 +629,24 @@ export interface MyTeam {
   members: (TeamDayRow & { isLeader: boolean; isYou: boolean; canOpen: boolean })[];
   updates: { userId: string; name: string; time: string; category: string; client: string; outcome: string; details: string }[];
 }
+
+/** GET /my-cases — own case files (deals) and enquiries; owners and independents see everyone's. */
+export interface MyCaseFile {
+  id: string;
+  ref: string;
+  client: string;
+  phone: string;
+  stage: string;
+  state: 'open' | 'closed' | 'lost';
+  dealType: string;
+  community: string;
+  valueAed: number;
+  ownerName: string;
+  openedAt: string;
+}
+export interface MyCases {
+  scope: 'mine' | 'all';
+  today: string;
+  cases: MyCaseFile[];
+  enquiries: (FollowUpLead & { createdAt: string })[];
+}

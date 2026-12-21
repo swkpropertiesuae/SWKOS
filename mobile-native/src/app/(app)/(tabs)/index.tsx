@@ -338,11 +338,11 @@ function StaffDayHome({
         </Card>
       </Section>
 
-      <Section title="My cases" action="Open" onAction={() => router.navigate('/pipeline')}>
+      <Section title="My cases" action="Open" onAction={() => router.push('/my-cases')}>
         <Card>
           <Row style={{ gap: space.sm }}>
             <Metric label="Deals" value={deals.length} tone="info" onPress={() => router.push('/sales-desk')} />
-            <Metric label="Enquiries" value={enquiries.length} tone="info" onPress={() => router.navigate('/pipeline')} />
+            <Metric label="Enquiries" value={enquiries.length} tone="info" onPress={() => router.push('/my-cases')} />
             <Metric label="Follow-up due" value={fuBy('overdue').length + fuBy('today').length} tone="warning" />
           </Row>
           <View style={{ marginTop: space.md }}>

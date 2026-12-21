@@ -111,7 +111,13 @@ Done in this change:
   clients' phone numbers. "You are not in a team yet" when nobody reports to you and you report to no
   one. Betterway's positions and vacancies are not ported (SWK has no positions).
   Endpoint: `GET /api/v1/my-team?date=`.
+- **My cases** screen (`/my-cases`, opened from Home's My cases): Case files / Enquiries switch with
+  counts, search (client, reference, community, source or phone), **+ Enquiry**. Case files are your
+  deals (reference, opened date, value, deal type, community, stage badge: open / closed / lost);
+  enquiries use the Follow-ups card (Call, WhatsApp, Log follow-up, History), closed ones included.
+  Staff see only their own; owners and independents see everyone's. Betterway's mortgage-only parts
+  (bank logins, missing documents, case file checklist) are not ported, and cards open no detail
+  screen (SWK mobile has none yet). Endpoint: `GET /api/v1/my-cases`.
 
-Not yet ported (Betterway screens with no SWK equivalent): `/my-cases` (SWK keeps cases inside
-`/pipeline`), the Phone dialler and WhatsApp lines screens, and the
+Not yet ported (Betterway screens with no SWK equivalent): the Phone dialler and WhatsApp lines screens, and the
 mortgage-only screens (bank logins, case file checklist, advisor desk, 12-stage advance).
