@@ -338,7 +338,7 @@ function readZipEntries(buf: Buffer): Map<string, Buffer> {
     const dataStart = localOffset + 30 + lNameLen + lExtraLen
     const raw = buf.subarray(dataStart, dataStart + compSize)
     if (method === 0) entries.set(name, raw)
-    else if (method === 8) entries.set(name, zlib.inflateRawSync(raw))
+    else if (method === 8) entries.set(name, zlib.inflateRawSync(raw, { maxOutputLength: 64 * 1024 * 1024 }))
   }
   return entries
 }
@@ -441,14 +441,14 @@ function cleanNum(v: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
-/** Parses a Bayut Listing Insights .xlsx buffer (Sale Listings & Rental Listings sheets) into structured listings. */
-export function parseBayutXlsxBuffer(buf: Buffer): BayutSeedItem[] {
+/** Every sheet of an .xlsx file as rows of cell text, in workbook order. */
+export function readXlsxSheets(buf: Buffer): Map<string, string[][]> {
   const entries = readZipEntries(buf)
   const sstXml = entries.get('xl/sharedStrings.xml')?.toString('utf8') ?? ''
   const sst = sstXml ? parseSharedStrings(sstXml) : []
   const wbXml = entries.get('xl/workbook.xml')?.toString('utf8') ?? ''
   const relsXml = entries.get('xl/_rels/workbook.xml.rels')?.toString('utf8') ?? ''
-  if (!wbXml || !relsXml) throw bad('Invalid Bayut Excel workbook (missing workbook metadata)')
+  if (!wbXml || !relsXml) throw bad('Invalid Excel workbook (missing workbook metadata)')
 
   const relMap = new Map<string, string>()
   const relRe = /<Relationship\b[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g
@@ -466,6 +466,12 @@ export function parseBayutXlsxBuffer(buf: Buffer): BayutSeedItem[] {
     if (xml) sheets.set(name, parseSheetRows(xml, sst))
   }
 
+  return sheets
+}
+
+/** Parses a Bayut Listing Insights .xlsx buffer (Sale Listings & Rental Listings sheets) into structured listings. */
+export function parseBayutXlsxBuffer(buf: Buffer): BayutSeedItem[] {
+  const sheets = readXlsxSheets(buf)
   const out: BayutSeedItem[] = []
   for (const [sheetName, rows] of sheets.entries()) {
     if (/overview/i.test(sheetName) || rows.length < 2) continue

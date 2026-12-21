@@ -86,7 +86,7 @@ function EntryRow({ e, showAgent }: { e: DeskEntry; showAgent: boolean }) {
 function InventoryCard({ r }: { r: InventoryRow }) {
   const t = useTheme();
   const place = [r.project, r.community, r.unit_ref].filter(Boolean).join(' · ');
-  const spec = [r.bedrooms ? `${r.bedrooms} BR` : '', r.property_type, r.size_sqft ? `${Math.round(r.size_sqft)} sq ft` : '', aed(r.price_aed) + (r.price_aed && r.line === 'Leasing' ? '/yr' : '')].filter(Boolean).join(' · ');
+  const spec = [r.bedrooms ? (/^\d+$/.test(r.bedrooms) ? `${r.bedrooms} BR` : r.bedrooms) : '', r.property_type, r.size_sqft ? `${Math.round(r.size_sqft)} sq ft` : '', aed(r.price_aed) + (r.price_aed && r.line === 'Leasing' ? '/yr' : '')].filter(Boolean).join(' · ');
   const startDeal = () =>
     router.push({
       pathname: '/desk/[id]',
@@ -184,6 +184,7 @@ function Desk() {
       {view === 'inventory' ? (
         <>
           <Field label="Search inventory" value={needle} onChangeText={setNeedle} placeholder="Project, community, unit" />
+          <Button small kind="secondary" icon="paperclip" title="Import a developer / management list" onPress={() => router.push('/inventory-import')} />
           {!inventory.data ? (
             <Skeleton height={220} />
           ) : invRows.length ? (

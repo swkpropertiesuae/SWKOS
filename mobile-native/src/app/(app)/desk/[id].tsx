@@ -213,7 +213,7 @@ export default function DeskEntry() {
           {curStage?.gate ? <Txt variant="caption" tone="muted">{`To pass this stage: ${curStage.gate}`}</Txt> : null}
           {!isNew && nextStage ? <Button small kind="secondary" icon="arrow" title={`Move to ${nextStage.step}. ${nextStage.label}`} loading={busy} onPress={() => void advance()} /> : null}
           {val('status') === 'Lost' ? <Pick label="Why not interested?" options={LOST_REASONS} value={val('lost_reason')} onChange={set('lost_reason')} /> : null}
-          {val('inventory_ref') ? <Badge label={`Unit from ${val('inventory_ref').startsWith('os:') ? 'SWK OS inventory' : 'Sales Desk listing'}`} tone="info" style={{ alignSelf: 'flex-start' }} /> : null}
+          {val('inventory_ref') ? <Badge label={`Unit from ${val('inventory_ref').startsWith('desk:') ? 'Sales Desk listing' : 'SWK OS inventory'}`} tone="info" style={{ alignSelf: 'flex-start' }} /> : null}
           <Field label="Other options shown" value={val('options_shown')} onChangeText={set('options_shown')} multiline placeholder="Units shown besides this one" />
         </>
       ) : null}

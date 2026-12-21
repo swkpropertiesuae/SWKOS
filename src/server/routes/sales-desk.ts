@@ -67,7 +67,7 @@ const entryBody = z.object({
   next_step: z.string().trim().max(400).optional(),
   next_step_at: z.string().trim().max(40).nullable().optional(),
   parent_id: z.number().int().positive().nullable().optional(),
-  inventory_ref: z.string().trim().regex(/^((desk|os):\d+)?$/, 'Unknown inventory reference').optional(),
+  inventory_ref: z.string().trim().regex(/^((desk|os|unit):\d+)?$/, 'Unknown inventory reference').optional(),
   options_shown: z.string().trim().max(2000).optional(),
   lost_reason: z.string().trim().max(200).optional(),
   commission_aed: z.number().finite().nonnegative().max(1_000_000_000).nullable().optional(),
@@ -416,10 +416,43 @@ export default async function (app: FastifyInstance) {
         updated_at: String(p.updated_at || ''),
       }
     })
-    const rows = [...desk, ...os].filter(
+    // Units imported from developer / management lists: one row per open unit. A project with units is listed through them.
+    const units = q.all<any>(
+      `SELECT un.id, un.unit_no, un.status, un.bedrooms, un.area_sqft, un.sale_price, un.rent_annual, un.view, un.floor_no, un.updated_at,
+              p.id AS property_id, p.title, p.project_name, p.building_name, p.sub_community, p.property_type, p.department_division, p.is_off_plan
+         FROM units un JOIN properties p ON p.id = un.property_id AND p.deleted_at IS NULL
+        WHERE un.deleted_at IS NULL AND COALESCE(un.status, 'Available') IN ('Available', 'Reserved', 'Under Offer')
+        ORDER BY un.updated_at DESC LIMIT 1500`,
+    ).map(u => {
+      const l: BusinessLine = Number(u.is_off_plan) === 1 ? 'Off-Plan' : deptLine[String(u.department_division || '')] ?? 'Secondary'
+      const rent = l === 'Leasing' && Number(u.rent_annual) > 0
+      return {
+        ref: `unit:${u.id}`,
+        source: 'SWK OS' as const,
+        id: Number(u.id),
+        line: l,
+        title: `${u.unit_no} · ${u.project_name || u.title}`,
+        community: String(u.sub_community || ''),
+        project: String(u.project_name || u.building_name || u.title || ''),
+        unit_ref: String(u.unit_no || ''),
+        property_type: String(u.property_type || ''),
+        bedrooms: u.bedrooms == null ? '' : Number(u.bedrooms) === 0 ? 'Studio' : String(u.bedrooms),
+        size_sqft: u.area_sqft == null ? null : Number(u.area_sqft),
+        price_aed: fromCents(rent ? u.rent_annual : u.sale_price) || null,
+        status: String(u.status || 'Available'),
+        agent_name: '',
+        contact_name: '',
+        contact_phone: '',
+        updated_at: String(u.updated_at || ''),
+        property_id: Number(u.property_id),
+      }
+    })
+    const withUnits = new Set(units.map(u => u.property_id))
+    const all = [...desk, ...os.filter(p => !withUnits.has(p.id)), ...units.map(({ property_id: _p, ...u }) => u)]
+    const rows = all.filter(
       r => (!line || r.line === line) && (!needle || `${r.title} ${r.community} ${r.project} ${r.unit_ref}`.toLowerCase().includes(needle)),
     )
-    return { rows, counts: Object.fromEntries(BUSINESS_LINES.map(l => [l, [...desk, ...os].filter(r => r.line === l).length])) }
+    return { rows, counts: Object.fromEntries(BUSINESS_LINES.map(l => [l, all.filter(r => r.line === l).length])) }
   })
 
   /** Today at a glance: what each agent added today, the deal board, and what is due. */

@@ -16,6 +16,7 @@ import { BracketLink } from './components/ui/SwissPrimitives'
 const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })))
 const EmailPage = lazy(() => import('./pages/EmailPage'))
 const DldImportPage = lazy(() => import('./pages/swk/DldImportPage'))
+const InventoryImportPage = lazy(() => import('./pages/swk/InventoryImportPage'))
 const OwnerHome = lazy(() => import('./pages/OwnerHome'))
 const DecisionsPage = lazy(() => import('./pages/DecisionsPage'))
 const SectionsPage = lazy(() => import('./pages/SectionsPage'))
@@ -409,6 +410,7 @@ export default function App() {
           <Route path="/market" element={<MarketPage />} />
           <Route path="/cold-calling" element={<ColdCallingPage />} />
           <Route path="/dld-import" element={<Guard module="properties"><DldImportPage /></Guard>} />
+          <Route path="/inventory-import" element={<Guard module="properties"><InventoryImportPage /></Guard>} />
           <Route path="/toolkit" element={<ToolkitPage />} />
           <Route path="/qr-approve" element={<QrApprovePage />} />
           <Route path="/ecosystem" element={<StaffGuard><EcosystemList /></StaffGuard>} />
