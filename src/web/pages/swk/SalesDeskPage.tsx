@@ -201,6 +201,20 @@ export default function SalesDeskPage() {
   const set = (k: keyof Entry) => (ev: { target: { value: string } }) => setEditing(p => (p ? { ...p, [k]: ev.target.value } : p))
   const e = editing
   const def = e ? kindDef(e.kind) : undefined
+  /** Deal Closed / inventory sheet details live in `extra`; numbers are stored as numbers, blank as null. */
+  const NUM = ['advisor_pct', 'commission_pct', 'cashback_pct', 'client_paid_pct', 'closed_amount', 'original_price']
+  const xs = (k: string) => (e?.extra?.[k] == null ? '' : String(e.extra[k]))
+  const setX = (k: string, v: string | boolean) =>
+    setEditing(p => (p ? { ...p, extra: { ...p.extra, [k]: typeof v === 'string' && NUM.includes(k) ? (v === '' ? null : Number(v)) : v } } : p))
+  const xInput = (k: string, label: string, numeric = false, type = 'text') => (
+    <label key={k}><span className="label">{label}</span><input className="input" type={type} inputMode={numeric ? 'decimal' : undefined} value={xs(k)} onChange={ev => setX(k, ev.target.value)} /></label>
+  )
+  const xSelect = (k: string, label: string, options: string[]) => (
+    <label key={k}><span className="label">{label}</span><select className="input" value={xs(k)} onChange={ev => setX(k, ev.target.value)}><option value="">—</option>{options.map(o => <option key={o}>{o}</option>)}</select></label>
+  )
+  const xYesNo = (k: string, label: string) => (
+    <label key={k}><span className="label">{label}</span><select className="input" value={e?.extra?.[k] == null ? '' : e.extra[k] ? 'Yes' : 'No'} onChange={ev => setX(k, ev.target.value === 'Yes')}><option value="">—</option><option>Yes</option><option>No</option></select></label>
+  )
 
   return (
     <div className="max-w-[1200px] mx-auto px-1 sm:px-2 pb-16">
@@ -427,9 +441,33 @@ export default function SalesDeskPage() {
                 <label><span className="label">Commission (AED)</span><input className="input" inputMode="numeric" value={e.commission_aed ?? ''} onChange={set('commission_aed')} /></label>
                 <label><span className="label">Commission from</span><select className="input" value={e.commission_from ?? ''} onChange={set('commission_from')}><option value="">—</option>{(meta.commission_from?.[lineOf(e.purpose) ?? 'Secondary'] ?? []).map(s => <option key={s}>{s}</option>)}</select></label>
                 <label><span className="label">Commission status</span><select className="input" value={e.commission_status ?? ''} onChange={set('commission_status')}><option value="">—</option>{meta.commission_statuses.map(s => <option key={s}>{s}</option>)}</select></label>
-                <label><span className="label">Advisor share (%)</span><input className="input" inputMode="numeric" value={String(e.extra?.advisor_pct ?? '')} onChange={ev => setEditing(p => (p ? { ...p, extra: { ...p.extra, advisor_pct: ev.target.value === '' ? null : Number(ev.target.value) } } : p))} /></label>
-                <label><span className="label">Payment plan</span><input className="input" value={String(e.extra?.payment_plan ?? '')} onChange={ev => setEditing(p => (p ? { ...p, extra: { ...p.extra, payment_plan: ev.target.value } } : p))} /></label>
-                <label><span className="label">Closed on</span><input className="input" type="date" value={String(e.extra?.closed_at ?? '')} onChange={ev => setEditing(p => (p ? { ...p, extra: { ...p.extra, closed_at: ev.target.value } } : p))} /></label>
+                {xInput('commission_pct', 'Deal commission (% of price)', true)}
+                {xInput('cashback_pct', 'Return to client (% of price)', true)}
+                {xInput('advisor_pct', 'Advisor share (%)', true)}
+              </div>
+            )}
+            {e.kind === 'deal' && (
+              <div className="grid sm:grid-cols-3 gap-4">
+                {xInput('client_nationality', 'Client nationality')}
+                {xSelect('client_id_type', 'Client ID', ['Emirates ID', 'Passport'])}
+                {xInput('client_id_no', 'ID number')}
+                {xInput('payment_plan', 'Payment plan')}
+                {xInput('client_paid_pct', 'Client paid (%)', true)}
+                {xYesNo('spa_signed', 'SPA signed')}
+                {xInput('closed_amount', 'Closed amount (AED)', true)}
+                {xInput('closed_at', 'Closed on', false, 'date')}
+              </div>
+            )}
+            {e.kind === 'inventory' && (
+              <div className="grid sm:grid-cols-3 gap-4">
+                {xSelect('source_from', 'Direct from', ['Direct owner', 'Developer', 'Management', '3rd-party agent'])}
+                {xs('source_from') === '3rd-party agent' && xInput('third_party_name', '3rd-party agency / agent')}
+                {xInput('original_price', 'Original price (AED)', true)}
+                {xInput('view', 'View')}
+                {xSelect('washrooms', 'Washrooms', ['1', '2', '3', '4', '5+'])}
+                {xYesNo('balcony', 'Balcony')}
+                {xInput('building_age', 'Building age')}
+                {xSelect('cheques', 'Cheques', ['1', '2', '4', '6', '12'])}
               </div>
             )}
             {e.kind === 'noc' && (
