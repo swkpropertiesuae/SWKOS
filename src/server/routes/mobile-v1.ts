@@ -842,6 +842,63 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     }
   }
 
+  /* ------------------------------------------------------------------ Follow-ups (open enquiries by next follow-up date) */
+
+  app.get('/api/v1/follow-ups', async (req) => {
+    const u = ensureStaff(req)
+    const today = dubaiToday()
+    const nativeRole = mapNativeRole({ email: u.email, role_name: u.role_name, is_owner: isOwnerSwkUser(u) })
+    const canSeeTeam = isFullAccessSwkUser(u) || WORKFLOW_SUPERVISOR_ROLES.has(nativeRole)
+    const scope = (req.query as Record<string, string | undefined>).scope === 'team' && canSeeTeam ? 'team' : 'mine'
+    const canLogAny = isFullAccessSwkUser(u) || isIndependentExecutiveUser(u) // same rule as POST /followups/log
+    const restricted = isRestrictedStaffUser(u)
+    const names = new Map(q.all<any>(`SELECT id, name, email FROM users`).map(x => [Number(x.id), String(x.name || x.email)]))
+    const CLOSED = `('Converted', 'Lost', 'Unqualified', 'Cancelled')`
+    const rows = scope === 'team'
+      ? q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND status NOT IN ${CLOSED} ORDER BY id DESC LIMIT 500`)
+      : q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND status NOT IN ${CLOSED} AND (owner_id = ? OR created_by = ?) ORDER BY id DESC LIMIT 500`, u.id, u.id)
+
+    const items = rows.map(l => {
+      const next = String(l.next_follow_up || '').slice(0, 10)
+      const bucket = !next ? 'noDate' : next < today ? 'overdue' : next === today ? 'dueToday' : 'later'
+      const mine = Number(l.owner_id) === Number(u.id) || Number(l.created_by) === Number(u.id)
+      // Notes hold "[YYYY-MM-DD · Name] what happened" lines written by POST /followups/log.
+      const history = String(l.notes || '')
+        .split('\n')
+        .map(line => /^\[(\d{4}-\d{2}-\d{2}) · ([^\]]+)\] (.+)$/.exec(line.trim()))
+        .filter((m): m is RegExpExecArray => !!m)
+        .map(m => ({ date: m[1]!, by: m[2]!, text: m[3]! }))
+        .reverse()
+        .slice(0, 10)
+      return {
+        id: String(l.id),
+        ref: String(l.lead_no || `SWK-${l.id}`),
+        name: String(l.contact_name || l.company || 'Client'),
+        phone: restricted ? maskPhone(l.phone) : String(l.phone || ''),
+        status: String(l.status || 'New'),
+        source: String(l.source || ''),
+        area: String(l.destination || ''),
+        budgetAed: fromCents(l.est_value || 0),
+        ownerName: names.get(Number(l.owner_id || l.created_by)) || '',
+        nextFollowUp: next || null,
+        bucket,
+        lastRemark: String(l.remarks || ''),
+        history,
+        canLog: mine || canLogAny,
+      }
+    })
+    const rank: Record<string, number> = { overdue: 0, dueToday: 1, later: 2, noDate: 3 }
+    items.sort((a, b) => rank[a.bucket]! - rank[b.bucket]! || String(a.nextFollowUp).localeCompare(String(b.nextFollowUp)))
+    const count = (b: string) => items.filter(i => i.bucket === b).length
+    return {
+      scope,
+      canSeeTeam,
+      today,
+      counts: { overdue: count('overdue'), dueToday: count('dueToday'), later: count('later'), noDate: count('noDate') },
+      items,
+    }
+  })
+
   /* ------------------------------------------------------------------ Staff workflow (calls → enquiries → closings) */
 
   /**

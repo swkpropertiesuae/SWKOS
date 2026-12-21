@@ -1,19 +1,17 @@
 import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
-  Alert,
   Linking,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from 'react-native';
 
 import { AppUpdateBanner } from '@/components/app-update-banner';
 import { Icon, type IconName } from '@/components/icon';
+import { LogFollowUpSheet } from '@/components/log-follow-up-sheet';
 import { SirenTopBar } from '@/components/siren-ui';
 import { StaffWorkflowTable } from '@/components/staff-workflow-table';
 import { TaskRow } from '@/components/task-row';
@@ -30,17 +28,14 @@ import {
   Row,
   SectionHeader,
   Skeleton,
-  success,
   tap,
   Txt,
-  warn,
   type Tone,
 } from '@/components/ui';
-import { api } from '@/lib/api';
 import { isSupervisor, useAuth } from '@/lib/auth';
 import { aed } from '@/lib/format';
 import { useLive } from '@/lib/live';
-import { Brand, fontFor, radius, space, useTheme } from '@/lib/theme';
+import { Brand, radius, space, useTheme } from '@/lib/theme';
 import type { DashboardOverview, DetailedFollowUpItem, Task } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
@@ -279,7 +274,6 @@ function StaffDayHome({
   const today = data.todayDubai;
   const [taskFilter, setTaskFilter] = useState<TaskFilter>('open');
   const [fuFilter, setFuFilter] = useState<FollowUpFilter>('overdue');
-  const [fuAll, setFuAll] = useState(false);
 
   /* Tasks */
   const open = data.myTasks.filter((x) => x.status !== 'Done');
@@ -454,7 +448,7 @@ function StaffDayHome({
         </Card>
       </Section>
 
-      <Section title="Follow-ups" action={fuAll ? 'Less' : 'Open'} onAction={() => setFuAll((v) => !v)}>
+      <Section title="Follow-ups" action="Open" onAction={() => router.push('/follow-ups')}>
         <Card>
           <Row style={{ gap: space.sm }}>
             <Metric label="Overdue" value={fuBy('overdue').length} tone="danger" selected={fuFilter === 'overdue'} onPress={() => setFuFilter('overdue')} />
@@ -467,7 +461,7 @@ function StaffDayHome({
             </Txt>
           ) : (
             <View style={{ gap: space.sm, marginTop: space.md }}>
-              {shownFollowUps.slice(0, fuAll ? 30 : 3).map((fu) => (
+              {shownFollowUps.slice(0, 3).map((fu) => (
                 <FollowUpCard key={fu.id} fu={fu} onSaved={reload} />
               ))}
             </View>
@@ -502,36 +496,7 @@ function StaffDayHome({
 function FollowUpCard({ fu, onSaved }: { fu: DetailedFollowUpItem; onSaved: () => void }) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
-  const [note, setNote] = useState('');
-  const [next, setNext] = useState('');
-  const [saving, setSaving] = useState(false);
   const phone = fu.phone.replace(/[^\d+]/g, '');
-
-  const save = async () => {
-    if (!note.trim()) return;
-    setSaving(true);
-    try {
-      await api('/followups/log', {
-        body: {
-          entity: fu.entity,
-          recordId: Number(fu.recordId),
-          outcomeNote: note.trim(),
-          nextFollowUpDate: next.trim() || undefined,
-          nextStatus: fu.entity === 'task' ? 'Done' : 'Contacted',
-        },
-      });
-      success();
-      setOpen(false);
-      setNote('');
-      setNext('');
-      onSaved();
-    } catch (err) {
-      warn();
-      Alert.alert('Could not save', (err as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <View style={[st.inner, { borderColor: t.border, backgroundColor: t.surfaceAlt }]}>
@@ -571,40 +536,17 @@ function FollowUpCard({ fu, onSaved }: { fu: DetailedFollowUpItem; onSaved: () =
         {fu.entity !== 'viewing' ? <Pill icon="plus" label="Log follow-up" strong onPress={() => setOpen(true)} /> : null}
       </Row>
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={st.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={[st.sheet, { backgroundColor: t.surface }]} onPress={() => {}}>
-            <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
-              <Txt variant="bodyStrong">Log follow-up</Txt>
-              <Pressable onPress={() => setOpen(false)} hitSlop={10}>
-                <Icon name="close" size={18} color={t.textMuted} />
-              </Pressable>
-            </Row>
-            <Txt variant="caption" tone="muted" style={{ marginBottom: space.md }}>
-              {fu.clientName} · {fu.refCode}
-            </Txt>
-            <TextInput
-              value={note}
-              onChangeText={setNote}
-              placeholder="What was discussed"
-              placeholderTextColor={t.textFaint}
-              multiline
-              style={[st.input, { borderColor: t.border, color: t.text, backgroundColor: t.surfaceAlt }]}
-            />
-            <TextInput
-              value={next}
-              onChangeText={setNext}
-              placeholder="Next follow-up (YYYY-MM-DD, optional)"
-              placeholderTextColor={t.textFaint}
-              style={[st.input, { minHeight: 42, borderColor: t.border, color: t.text, backgroundColor: t.surfaceAlt }]}
-            />
-            <Button title="Save follow-up" icon="check" loading={saving} disabled={!note.trim()} onPress={() => void save()} />
-            <Txt variant="caption" tone="faint" style={{ marginTop: space.sm }}>
-              Saved on the enquiry’s history.
-            </Txt>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {fu.entity !== 'viewing' ? (
+        <LogFollowUpSheet
+          visible={open}
+          onClose={() => setOpen(false)}
+          onSaved={onSaved}
+          entity={fu.entity}
+          recordId={String(fu.recordId)}
+          title={fu.clientName}
+          subtitle={fu.refCode}
+        />
+      ) : null}
     </View>
   );
 }
@@ -822,17 +764,5 @@ const st = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 11,
     paddingVertical: 6,
-  },
-  backdrop: { flex: 1, backgroundColor: 'rgba(6,20,40,0.55)', justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.xl, paddingBottom: 34 },
-  input: {
-    borderWidth: 1,
-    borderRadius: radius.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    minHeight: 74,
-    fontSize: 13.5,
-    fontFamily: fontFor(400),
-    marginBottom: space.sm,
   },
 });

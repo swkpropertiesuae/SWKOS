@@ -75,8 +75,13 @@ Done in this change:
   Enquiries, Worked, Viewings, Offers, Closed, Lost, Conv. %, Overdue follow-ups — for Today /
   7 days / This month, with a total row. Owners and managers see the whole team, others their own
   row. Tap a row for the staff page. Endpoint: `GET /api/v1/team/workflow?range=today|week|month`.
+- **Follow-ups** screen (`/follow-ups`, opened from Home's Follow-ups · Open): Mine / Team (team for
+  owners and managers), search by name, reference or phone, Overdue / Today / Later / No date
+  buckets with counts, cards with Call, WhatsApp, Log follow-up (How, Result *, What was discussed,
+  Next follow-up) and History. The same Log follow-up sheet is used on Home.
+  Endpoint: `GET /api/v1/follow-ups?scope=mine|team`; logging uses `POST /api/v1/followups/log`.
 
-Not yet ported (Betterway screens with no SWK equivalent): dedicated `/follow-ups`, `/day-log`,
+Not yet ported (Betterway screens with no SWK equivalent): `/day-log`,
 `/day-plan`, `/team-day`, `/my-team`, `/my-cases` screens (SWK keeps these inside
 `/daily-report`, `/pipeline` and `/team`), the Phone dialler and WhatsApp lines screens, and the
 mortgage-only screens (bank logins, case file checklist, advisor desk, 12-stage advance).

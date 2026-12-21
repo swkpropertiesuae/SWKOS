@@ -538,3 +538,31 @@ export interface StaffWorkflowReport {
   rows: StaffWorkflowRow[];
   totals: Omit<StaffWorkflowRow, 'userId' | 'name' | 'designation' | 'initials'>;
 }
+
+export type FollowUpBucket = 'overdue' | 'dueToday' | 'later' | 'noDate';
+
+/** An open enquiry on the follow-ups screen (GET /follow-ups). */
+export interface FollowUpLead {
+  id: string;
+  ref: string;
+  name: string;
+  phone: string;
+  status: string;
+  source: string;
+  area: string;
+  budgetAed: number;
+  ownerName: string;
+  nextFollowUp: string | null;
+  bucket: FollowUpBucket;
+  lastRemark: string;
+  history: { date: string; by: string; text: string }[];
+  canLog: boolean;
+}
+
+export interface FollowUpsResponse {
+  scope: 'mine' | 'team';
+  canSeeTeam: boolean;
+  today: string;
+  counts: Record<FollowUpBucket, number>;
+  items: FollowUpLead[];
+}

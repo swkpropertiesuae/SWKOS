@@ -91,6 +91,31 @@ async function main() {
     const bad = await app.inject({ method: 'GET', url: '/api/v1/team/workflow' })
     assert.equal(bad.statusCode, 401, 'needs a signed-in staff member')
 
+    // Follow-ups screen (GET /api/v1/follow-ups): open enquiries bucketed by next follow-up date.
+    const fu = (tok: string, scope = '') =>
+      app.inject({ method: 'GET', url: `/api/v1/follow-ups${scope ? `?scope=${scope}` : ''}`, headers: { authorization: `Bearer ${tok}`, 'x-swk-client': 'native' } })
+    ins(`INSERT INTO leads (lead_no, company, status, owner_id, created_by, notes, created_at, updated_at) VALUES ('LT-4', 'Client D', 'New', ?, ?, ?, ?, ?)`, agentId, agentId, '[2026-01-02 · Saif] Called, no answer\nplain note\n[2026-01-05 · Saif] Sent brochure', now, now)
+    ins(`INSERT INTO leads (lead_no, company, status, owner_id, created_by, created_at, updated_at) VALUES ('LT-5', 'Client E', 'Qualified', ?, ?, ?, ?)`, ownerId, ownerId, now, now)
+
+    const fuMine = await fu(tokAgent, 'team')
+    assert.equal(fuMine.statusCode, 200, fuMine.body)
+    const fm = fuMine.json()
+    assert.equal(fm.scope, 'mine', 'advisor asking for team still gets only their own enquiries')
+    assert.equal(fm.canSeeTeam, false)
+    assert.deepEqual(fm.items.map((i: any) => i.ref).sort(), ['LT-3', 'LT-4'], 'closed enquiries are left out')
+    assert.equal(fm.counts.overdue, 1)
+    assert.equal(fm.counts.noDate, 1)
+    const d = fm.items.find((i: any) => i.ref === 'LT-4')
+    assert.equal(d.bucket, 'noDate')
+    assert.equal(d.canLog, true, 'owner of the enquiry can log on it')
+    assert.deepEqual(d.history.map((h: any) => h.text), ['Sent brochure', 'Called, no answer'], 'history newest first, plain lines skipped')
+
+    const fuTeam = await fu(tokOwner, 'team')
+    const ft = fuTeam.json()
+    assert.equal(ft.scope, 'team')
+    assert.ok(['LT-3', 'LT-4', 'LT-5'].every(r => ft.items.some((i: any) => i.ref === r)), 'owner sees every open enquiry')
+    assert.ok(ft.items.every((i: any) => i.canLog), 'full access can log on any enquiry')
+
     console.log('staff-workflow: all checks passed')
   } finally {
     await app.close()
