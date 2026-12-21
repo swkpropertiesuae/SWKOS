@@ -432,8 +432,8 @@ function StaffDayHome({
         </Card>
       </Section>
 
-      <Section title="My team" action="Open" onAction={() => router.navigate('/team')}>
-        <Card onPress={() => router.navigate('/team')}>
+      <Section title="My team" action="Open" onAction={() => router.push('/my-team')}>
+        <Card onPress={() => router.push('/my-team')}>
           <Txt variant="bodyStrong">
             {inOffice} of {team.length} in office today
           </Txt>

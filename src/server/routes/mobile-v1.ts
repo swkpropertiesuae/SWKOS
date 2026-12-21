@@ -3260,7 +3260,11 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   /** Managers can open a staff member's work or plan (read-only); everyone else sees their own. */
   function viewedUser(me: any, userId: string | undefined): any {
     if (!userId || Number(userId) === Number(me.id)) return me
-    if (!isWorkSupervisor(me)) throw new HttpError(403, 'Only managers can open another person’s work or plan.')
+    if (!isWorkSupervisor(me)) {
+      // Team leaders (people with direct reports) may open their own reports' work.
+      const team = myTeam(me)
+      if (team?.leaderUserId !== Number(me.id) || !team.memberIds.includes(Number(userId))) throw new HttpError(403, 'Only managers can open another person’s work or plan.')
+    }
     const u = q.get<any>(`SELECT id, name, email FROM users WHERE id = ? AND deleted_at IS NULL`, Number(userId))
     if (!u) throw new HttpError(404, 'Staff member not found.')
     return u
@@ -3464,6 +3468,59 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     }
   })
 
+  /** One staff member's day: attendance, work logged, daily close and plan items still open (with reasons). */
+  function staffDay(userId: number, date: string) {
+    const empId = employeeIdForUser({ id: userId, email: q.val<string>(`SELECT email FROM users WHERE id = ?`, userId) })
+    const att = empId ? q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, date) : null
+    const off = !!att && /leave|holiday|off/i.test(String(att.status || ''))
+    const lateMinutes = Number(att?.late_minutes) || 0
+    const report = latestDailyReportForDay(empId, userId, date)
+    const entries = report ? normalizeDailyActivities(parseSnapshotJson(report.system_snapshot).staff_report?.activities) : []
+    const plan = startedDayPlan(empId, userId, date)
+    const planOpen = plan.filter(i => i.status !== 'done')
+    const checkedIn = Boolean(att?.check_in)
+    return {
+      userId: String(userId),
+      checkedIn,
+      off,
+      late: checkedIn && (String(att?.status || '') === 'Late' || lateMinutes > 0),
+      lateMinutes,
+      checkIn: att?.check_in ? attendanceClock(String(att.check_in)) : null,
+      checkOut: att?.check_out ? attendanceClock(String(att.check_out)) : null,
+      dayClosed: Boolean(report && SUBMITTED_DAILY_STATUSES.has(String(report.status || ''))),
+      entries: entries.length,
+      entryList: entries,
+      plan: { total: plan.length, done: plan.length - planOpen.length, open: planOpen },
+      gap: (!checkedIn && !off) || (!off && entries.length === 0) || planOpen.length > 0,
+    }
+  }
+  const teamSummary = (rows: ReturnType<typeof staffDay>[]) => {
+    const working = rows.filter(r => !r.off)
+    return {
+      staff: rows.length,
+      checkedIn: rows.filter(r => r.checkedIn).length,
+      late: rows.filter(r => r.late).length,
+      off: rows.length - working.length,
+      workLogged: working.filter(r => r.entries > 0).length,
+      planDone: rows.filter(r => r.plan.total > 0 && r.plan.open.length === 0).length,
+      planOpen: rows.filter(r => r.plan.open.length > 0).length,
+    }
+  }
+  /** My team = me + the people who report to me (I lead), else my line manager + everyone reporting to them. */
+  function myTeam(u: any) {
+    const empId = employeeIdForUser(u)
+    if (!empId) return null
+    const userOfEmp = (id: number) => q.val<number>(`SELECT user_id FROM employees WHERE id = ? AND deleted_at IS NULL`, id)
+    const reportsOf = (mgrEmpId: number) =>
+      q.all<any>(`SELECT user_id FROM employees WHERE manager_id = ? AND deleted_at IS NULL AND user_id IS NOT NULL`, mgrEmpId).map(r => Number(r.user_id))
+    const mine = reportsOf(empId)
+    if (mine.length) return { leaderUserId: Number(u.id), memberIds: mine }
+    const mgrEmpId = q.val<number>(`SELECT manager_id FROM employees WHERE id = ?`, empId)
+    const leader = mgrEmpId ? userOfEmp(Number(mgrEmpId)) : null
+    if (!mgrEmpId || !leader) return null
+    return { leaderUserId: Number(leader), memberIds: reportsOf(Number(mgrEmpId)) }
+  }
+
   /** Team day (Betterway): each staff member's attendance, logged work and plan against work done, for managers. */
   app.get('/api/v1/team-day', async (req) => {
     const me = ensureStaff(req)
@@ -3472,47 +3529,50 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const qd = (req.query as Record<string, string | undefined>).date
     const date = qd && /^\d{4}-\d{2}-\d{2}$/.test(qd) && qd <= today ? qd : today
     // buildTeamPlanAudit already lists active operational staff (owner / exempt profiles left out).
-    const rows = buildTeamPlanAudit(date).map(s => {
-      const userId = Number(s.userId)
-      const empId = employeeIdForUser({ id: userId, email: q.val<string>(`SELECT email FROM users WHERE id = ?`, userId) })
-      const att = empId ? q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, date) : null
-      const off = !!att && /leave|holiday|off/i.test(String(att.status || ''))
-      const lateMinutes = Number(att?.late_minutes) || 0
-      const report = latestDailyReportForDay(empId, userId, date)
-      const entries = report ? normalizeDailyActivities(parseSnapshotJson(report.system_snapshot).staff_report?.activities).length : 0
-      const plan = startedDayPlan(empId, userId, date)
-      const planOpen = plan.filter(i => i.status !== 'done')
-      const checkedIn = Boolean(att?.check_in)
-      return {
-        userId: String(userId),
-        name: s.name,
-        designation: s.designation,
-        checkedIn,
-        off,
-        late: checkedIn && (String(att?.status || '') === 'Late' || lateMinutes > 0),
-        lateMinutes,
-        checkIn: att?.check_in ? attendanceClock(String(att.check_in)) : null,
-        checkOut: att?.check_out ? attendanceClock(String(att.check_out)) : null,
-        dayClosed: s.reportSubmitted,
-        entries,
-        plan: { total: plan.length, done: plan.length - planOpen.length, open: planOpen },
-        gap: (!checkedIn && !off) || (!off && entries === 0) || planOpen.length > 0,
-      }
-    })
-    const staff = rows.filter(r => !r.off)
+    const rows = buildTeamPlanAudit(date).map(s => ({ name: s.name, designation: s.designation, ...staffDay(Number(s.userId), date) }))
     return {
       date,
       today,
-      summary: {
-        staff: rows.length,
-        checkedIn: rows.filter(r => r.checkedIn).length,
-        late: rows.filter(r => r.late).length,
-        off: rows.length - staff.length,
-        workLogged: staff.filter(r => r.entries > 0).length,
-        planDone: rows.filter(r => r.plan.total > 0 && r.plan.open.length === 0).length,
-        planOpen: rows.filter(r => r.plan.open.length > 0).length,
-      },
-      rows: rows.sort((a, b) => Number(b.gap) - Number(a.gap) || a.name.localeCompare(b.name)),
+      summary: teamSummary(rows),
+      rows: rows.map(({ entryList: _e, ...r }) => r).sort((a, b) => Number(b.gap) - Number(a.gap) || a.name.localeCompare(b.name)),
+    }
+  })
+
+  /** My team (Betterway): my team's day — leader and members, the same day tiles, and the team's logged work as updates. */
+  app.get('/api/v1/my-team', async (req) => {
+    const me = ensureStaff(req)
+    const today = dubaiToday()
+    const qd = (req.query as Record<string, string | undefined>).date
+    const date = qd && /^\d{4}-\d{2}-\d{2}$/.test(qd) && qd <= today ? qd : today
+    const team = myTeam(me)
+    if (!team) return { date, today, team: null, summary: null, members: [], updates: [] }
+    const ids = [team.leaderUserId, ...team.memberIds.filter(id => id !== team.leaderUserId)]
+    const users = new Map(q.all<any>(`SELECT id, name, email, designation FROM users WHERE deleted_at IS NULL AND active = 1`).map(x => [Number(x.id), x]))
+    const youLead = team.leaderUserId === Number(me.id)
+    const canOpen = youLead || isWorkSupervisor(me)
+    const members = ids
+      .filter(id => users.has(id))
+      .map(id => {
+        const x = users.get(id)
+        const day = staffDay(id, date)
+        const open = canOpen || id === Number(me.id)
+        // Teammates see what is open, not the client's phone or e-mail.
+        if (!open) day.plan.open = day.plan.open.map(i => ({ ...i, phone: '', email: '' }))
+        return { name: String(x.name || x.email), designation: String(x.designation || ''), isLeader: id === team.leaderUserId, isYou: id === Number(me.id), canOpen: open, ...day }
+      })
+    // Updates name the client and result only: teammates do not see each other's client phone numbers.
+    const updates = members
+      .flatMap(m => m.entryList.map(e => ({ userId: m.userId, name: m.name, time: e.time, category: e.category, client: e.clientOrProject, outcome: e.outcome, details: e.details })))
+      .sort((a, b) => b.time.localeCompare(a.time))
+      .slice(0, 50)
+    const leader = users.get(team.leaderUserId)
+    return {
+      date,
+      today,
+      team: { leaderUserId: String(team.leaderUserId), leaderName: String(leader?.name || leader?.email || ''), youLead, size: members.length },
+      summary: teamSummary(members),
+      members: members.map(({ entryList: _e, ...m }) => m),
+      updates,
     }
   })
 

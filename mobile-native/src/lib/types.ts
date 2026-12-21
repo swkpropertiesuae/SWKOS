@@ -619,3 +619,13 @@ export interface TeamDay {
   summary: { staff: number; checkedIn: number; late: number; off: number; workLogged: number; planDone: number; planOpen: number };
   rows: TeamDayRow[];
 }
+
+/** GET /my-team — my team's day: leader first, then members, plus the team's logged work as updates. */
+export interface MyTeam {
+  date: string;
+  today: string;
+  team: { leaderUserId: string; leaderName: string; youLead: boolean; size: number } | null;
+  summary: TeamDay['summary'] | null;
+  members: (TeamDayRow & { isLeader: boolean; isYou: boolean; canOpen: boolean })[];
+  updates: { userId: string; name: string; time: string; category: string; client: string; outcome: string; details: string }[];
+}

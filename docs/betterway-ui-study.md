@@ -103,7 +103,15 @@ Done in this change:
   daily close, plan x of y done, and each open item with the reason given or "No reason given yet".
   Tap a card to read that person's Daily work (read-only). Endpoint: `GET /api/v1/team-day?date=`;
   `GET /api/v1/daily-work` now also takes `userId` for managers.
+- **My team** screen (`/my-team`, opened from Home's My team): the team comes from the employee
+  record's **Reports to** — if people report to you, you lead them; otherwise your team is your line
+  manager and everyone reporting to them. Today / Yesterday, the same day tiles as Team day, one card
+  per person (Team leader and You tags), and **Team updates** (what the team logged, client name and
+  result only). The leader can open each member's Daily work; teammates cannot, and do not see
+  clients' phone numbers. "You are not in a team yet" when nobody reports to you and you report to no
+  one. Betterway's positions and vacancies are not ported (SWK has no positions).
+  Endpoint: `GET /api/v1/my-team?date=`.
 
-Not yet ported (Betterway screens with no SWK equivalent): `/my-team`, `/my-cases` screens (SWK keeps these inside
-`/daily-report`, `/pipeline` and `/team`), the Phone dialler and WhatsApp lines screens, and the
+Not yet ported (Betterway screens with no SWK equivalent): `/my-cases` (SWK keeps cases inside
+`/pipeline`), the Phone dialler and WhatsApp lines screens, and the
 mortgage-only screens (bank logins, case file checklist, advisor desk, 12-stage advance).
