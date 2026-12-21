@@ -69,8 +69,24 @@ export default function LatestAppsScreen() {
   }, []);
 
   useEffect(() => {
-    void load(false);
-  }, [load]);
+    let alive = true;
+    const base = getActiveApiBaseUrl().replace(/\/$/, '');
+    void Promise.all([
+      fetch(`${base}/api/public/app/inside-release.json`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+      fetch(`${base}/api/public/app/mobile-release.json`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(([r1, r2]) => {
+        if (!alive) return;
+        if (r1) setInsideRel(r1 as SwkReleaseManifest);
+        if (r2) setOsRel(r2 as SwkReleaseManifest);
+      })
+      .catch((e) => {
+        if (alive) setErr((e as Error).message || 'Could not load latest releases.');
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const myBuild = currentBuildNumber();
   const myVersion = String(Constants.expoConfig?.version ?? '1.0.0');

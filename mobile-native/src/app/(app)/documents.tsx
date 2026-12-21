@@ -98,7 +98,7 @@ export default function DocumentsScreen() {
     }
   };
 
-  const allDocs = data?.documents ?? [];
+  const allDocs = useMemo(() => data?.documents ?? [], [data?.documents]);
   const counts = data?.counts ?? { all: 0, personal: 0, deals: 0, tasks: 0, company: 0, myUploads: 0 };
   const categories = data?.categories ?? [
     'Personal / ID',

@@ -1,6 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -35,25 +35,23 @@ export default function NewTask() {
   const { user } = useAuth();
   // Strictly server-filtered assignable staff: NEVER includes Owners or anyone senior to the logged-in user.
   const assignableQ = useApi<{ staff: AssignableStaffMember[]; myRank: number }>('/tasks/assignable-staff');
-  const assignable = assignableQ.data?.staff ?? [];
+  const assignable = useMemo(() => assignableQ.data?.staff ?? [], [assignableQ.data?.staff]);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('Normal');
   const [due, setDue] = useState(todayDubai());
-  const [to, setTo] = useState(user?.id ?? '');
+  const [pickedTo, setPickedTo] = useState<string | null>(null);
   const [files, setFiles] = useState<PickedMobileFile[]>([]);
   const [busy, setBusy] = useState(false);
 
-  // If a route param pre-selected an assignee, only accept it if they are legally assignable!
-  useEffect(() => {
-    if (!assignable.length) return;
-    if (assignee && assignable.some((m) => m.userId === assignee)) {
-      setTo(assignee);
-    } else if (!assignable.some((m) => m.userId === to)) {
-      setTo(user?.id ?? assignable[0]?.userId ?? '');
-    }
-  }, [assignable, assignee, to, user?.id]);
+  // Derive legal assignee cleanly: never accepts an Owner or senior via URL param or stale state.
+  const to = useMemo(() => {
+    if (!assignable.length) return pickedTo ?? user?.id ?? '';
+    if (pickedTo && assignable.some((m) => m.userId === pickedTo)) return pickedTo;
+    if (assignee && assignable.some((m) => m.userId === assignee)) return assignee;
+    return user?.id ?? assignable[0]?.userId ?? '';
+  }, [assignable, assignee, pickedTo, user?.id]);
 
   const dueOptions: [string, string][] = [
     ['Today', todayDubai()],
@@ -178,11 +176,11 @@ export default function NewTask() {
                   key={m.userId}
                   label={m.isSelf ? 'Myself' : `${m.name.split(' ')[0]}`}
                   selected={to === m.userId}
-                  onPress={() => setTo(m.userId)}
+                  onPress={() => setPickedTo(m.userId)}
                 />
               ))
             ) : (
-              <Chip label="Myself" selected onPress={() => setTo(user?.id ?? '')} />
+              <Chip label="Myself" selected onPress={() => setPickedTo(user?.id ?? '')} />
             )}
           </Row>
           <Card style={{ backgroundColor: t.surfaceAlt, borderColor: t.border }}>

@@ -196,14 +196,14 @@ export default function Home() {
   const shownTasks = taskTab === 'mine' ? myOpenTasks : assignedByMeTasks;
 
   // ── 3. PRIVATE PIPELINE & CLIENT CASES ──
-  const allPipelineItems = data?.myPipelineItems ?? [];
+  const allPipelineItems = useMemo(() => data?.myPipelineItems ?? [], [data?.myPipelineItems]);
   const filteredPipeline = useMemo(() => {
     if (pipelineStage === 'All') return allPipelineItems;
     return allPipelineItems.filter((item) => item.stage === pipelineStage);
   }, [allPipelineItems, pipelineStage]);
 
   // ── 6. DETAILED FOLLOW-UPS ──
-  const allFollowUps = data?.detailedFollowUps ?? [];
+  const allFollowUps = useMemo(() => data?.detailedFollowUps ?? [], [data?.detailedFollowUps]);
   const filteredFollowUps = useMemo(() => {
     if (fuFilter === 'all') return allFollowUps;
     return allFollowUps.filter((f) => f.urgency === fuFilter);

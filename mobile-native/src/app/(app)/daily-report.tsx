@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/icon';
 import { Badge, Button, Card, Chip, Divider, ErrorBanner, Field, ProgressBar, Row, Skeleton, success, tap, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { Brand, fontFor, radius, space, useTheme } from '@/lib/theme';
@@ -38,12 +37,12 @@ const EMPTY_SECTION_NOTES: DailySectionNotes = {
   deals: '',
 };
 
-const WORK_SECTIONS: Array<{
+const WORK_SECTIONS: {
   id: keyof DailySectionNotes;
   title: string;
   placeholder: string;
-  fields: Array<{ key: keyof DailyReportMetrics; label: string }>;
-}> = [
+  fields: { key: keyof DailyReportMetrics; label: string }[];
+}[] = [
   {
     id: 'calls',
     title: '1. Calls & Comms',
