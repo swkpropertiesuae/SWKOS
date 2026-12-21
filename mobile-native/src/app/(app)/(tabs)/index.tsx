@@ -503,7 +503,7 @@ export default function Home() {
                           onPress={() => {
                             tap();
                             if (item.kind === 'deal') {
-                              router.push(`/case/${item.recordId}`);
+                              router.push('/sales-desk');
                             } else {
                               setActiveLead(item);
                               setLeadStatus(item.rawStatus);

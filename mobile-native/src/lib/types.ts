@@ -410,48 +410,6 @@ export interface StageDef {
   accentHex: string;
 }
 
-export interface MortgageCase {
-  id: string;
-  case_code: string;
-  borrower_name: string;
-  borrower_phone: string;
-  borrower_email: string;
-  nationality: string;
-  residency_status: string;
-  borrower_profile: string;
-  mortgage_type: string;
-  stage_code: string;
-  emirate: string;
-  community: string;
-  project_name: string;
-  developer: string;
-  property_price_aed: number;
-  requested_loan_aed: number;
-  monthly_income_aed: number;
-  ltv_pct: number;
-  dbr_pct: number;
-  advisor_id: string;
-  next_action?: string;
-  updated_at: string;
-  created_at: string;
-  stage_evidence_log?: { from: string; to: string; evidence: string; actorName: string; at: string }[];
-  bank_submissions?: { id: string; bank_name?: string; status?: string }[];
-  case_documents?: {
-    id: string;
-    doc_name: string;
-    status: string;
-    mandatory: boolean;
-    category?: string;
-    size?: number;
-    mime?: string;
-    expiry_date?: string | null;
-    note?: string | null;
-    uploaded_by?: string;
-    created_at?: string;
-    download_url?: string;
-  }[];
-}
-
 export type MobileDocumentSection = 'personal' | 'deals' | 'tasks' | 'company' | 'uploads';
 
 export interface MobileDocumentItem {

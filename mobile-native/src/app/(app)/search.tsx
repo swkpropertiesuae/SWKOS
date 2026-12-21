@@ -66,12 +66,8 @@ export default function Search() {
 
   const targetFor = (h: Hit): (() => void) | undefined => {
     const href = String(h.href || '').trim();
-    const caseMatch = /\/(?:case|e\/jobs)\/([^/?#]+)/i.exec(href);
-    if (h.type === 'Case') {
-      const caseId = h.id || caseMatch?.[1];
-      if (caseId) return () => router.push({ pathname: '/case/[id]', params: { id: caseId } });
-      return () => router.navigate('/pipeline');
-    }
+    // Mortgage case screens were removed; deals live in Sales Desk.
+    if (h.type === 'Case') return () => router.push('/sales-desk');
     if (h.type === 'Enquiry') {
       return () => router.navigate({ pathname: '/pipeline', params: { view: 'leads' } });
     }
