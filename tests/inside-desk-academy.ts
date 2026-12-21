@@ -187,6 +187,44 @@ try {
   check('Overdue next step shows as due', mToday.due.some((d: any) => d.id === dealId))
   check('Agent deletes own entry', (await app.inject({ method: 'DELETE', url: `/api/sales-desk/entries/${dealId}`, headers: fareedH })).statusCode === 200)
 
+  // ---------------------------------------------------------------- Per-line pipeline (inventory -> deal -> NOCs -> commission / lost)
+  check('Shared business-line file is identical in the app', fs.readFileSync('src/shared/business-lines.ts', 'utf8') === fs.readFileSync('mobile-native/src/lib/shared/business-lines.ts', 'utf8'))
+  const lease = await add(fareedH, { kind: 'inventory', purpose: 'Leasing', property_type: 'Apartment', bedrooms: '1', community: 'Dubai Marina', project: 'Marina Gate', price_aed: 95000, contact_name: 'Landlord Saeed', contact_phone: '+971501234000' })
+  check('Agent adds leasing inventory', lease.statusCode === 200)
+  const invFeed = (await app.inject({ method: 'GET', url: '/api/sales-desk/inventory?line=Leasing', headers: talhaH })).json() as any
+  const seen = invFeed.rows.find((r: any) => r.ref === `desk:${(lease.json() as any).row.id}`)
+  check('Inventory feed shows every agent\'s leasing units', !!seen && seen.line === 'Leasing')
+  check('Another agent\'s landlord contact is hidden in the feed', seen && seen.contact_phone === '' && seen.contact_name === '')
+  check('Legacy purpose maps to its line', (await app.inject({ method: 'GET', url: '/api/sales-desk/inventory?line=Secondary', headers: fareedH })).json().rows.some((r: any) => r.project === 'Binghatti Hills'))
+  const ldeal = await add(fareedH, { kind: 'deal', purpose: 'Leasing', contact_name: 'Tenant Priya', contact_phone: '+971502220000', inventory_ref: `desk:${(lease.json() as any).row.id}`, project: 'Marina Gate', price_aed: 95000, stage: '04_viewing', options_shown: 'Marina Gate 1BR, Sparkle Tower 1BR' })
+  check('Agent starts a leasing deal from inventory', ldeal.statusCode === 200 && (ldeal.json() as any).row.inventory_ref.startsWith('desk:'))
+  const ldealId = (ldeal.json() as any).row.id
+  const lBoard = (await app.inject({ method: 'GET', url: '/api/sales-desk/today?line=Leasing', headers: fareedH })).json() as any
+  check('Leasing board uses leasing words', lBoard.board.find((c: any) => c.code === '09_dld_transfer').label === 'Ejari registered' && lBoard.board.find((c: any) => c.code === '04_viewing').deals.some((d: any) => d.id === ldealId))
+  check('Leasing board leaves out other lines', !lBoard.board.some((c: any) => c.deals.some((d: any) => d.purpose !== 'Leasing' && d.purpose !== 'Rent')))
+  const umarId = uidOf('umar@swk.rent')
+  const permit = await add(fareedH, { kind: 'noc', purpose: 'Leasing', parent_id: ldealId, noc_type: 'Ejari registration', authority: 'Ejari (DLD)', status: 'To apply', assigned_to: umarId })
+  check('Agent applies for an Ejari permit on the deal, handed to a colleague', permit.statusCode === 200 && (permit.json() as any).row.assigned_name)
+  const permitId = (permit.json() as any).row.id
+  check('NOC cannot hang off someone else\'s deal', (await add(talhaH, { kind: 'noc', noc_type: 'Ejari registration', parent_id: ldealId })).statusCode === 400)
+  const handed = (await app.inject({ method: 'GET', url: '/api/sales-desk/entries', headers: umarH })).json() as any
+  check('The concerned person (not on the desk) sees only what is handed to them', handed.rows.length === 1 && handed.rows[0].id === permitId)
+  const approve = await app.inject({ method: 'PATCH', url: `/api/sales-desk/entries/${permitId}`, headers: json(umarH), payload: { status: 'Approved', noc_ref: 'EJ-2026-889', title: 'hijack', assigned_to: umarId } })
+  check('Concerned person approves the permit; only permit fields change', approve.statusCode === 200 && (approve.json() as any).row.status === 'Approved' && (approve.json() as any).row.noc_ref === 'EJ-2026-889' && (approve.json() as any).row.title !== 'hijack')
+  check('Concerned person still cannot open the board', (await app.inject({ method: 'GET', url: '/api/sales-desk/today', headers: umarH })).statusCode === 403)
+  const permits = (await app.inject({ method: 'GET', url: `/api/sales-desk/entries?parent_id=${ldealId}`, headers: fareedH })).json() as any
+  check('Deal lists its permits', permits.rows.length === 1 && permits.rows[0].status === 'Approved')
+  check('Lost without a reason is refused', (await app.inject({ method: 'PATCH', url: `/api/sales-desk/entries/${ldealId}`, headers: json(fareedH), payload: { status: 'Lost' } })).statusCode === 400)
+  const won = await app.inject({ method: 'PATCH', url: `/api/sales-desk/entries/${ldealId}`, headers: json(fareedH), payload: { stage: '11_commission', status: 'Won', commission_aed: 4750, commission_from: 'Tenant', commission_status: 'Received' } })
+  check('Deal closes with commission recorded', won.statusCode === 200 && (won.json() as any).row.commission_aed === 4750)
+  check('Bad commission status is refused', (await app.inject({ method: 'PATCH', url: `/api/sales-desk/entries/${ldealId}`, headers: json(fareedH), payload: { commission_status: 'Maybe' } })).statusCode === 400)
+  const lost = await add(fareedH, { kind: 'deal', purpose: 'Commercial', contact_name: 'Cafe owner', project: 'Business Bay retail', status: 'Lost', lost_reason: 'Budget mismatch' })
+  check('Dropped deal saved with its reason', lost.statusCode === 200 && (lost.json() as any).row.lost_reason === 'Budget mismatch')
+  const cBoard = (await app.inject({ method: 'GET', url: '/api/sales-desk/today?line=Commercial', headers: fareedH })).json() as any
+  check('Line summary counts lost deals', cBoard.lost_deals === 1)
+  const meta = (await app.inject({ method: 'GET', url: '/api/sales-desk/meta', headers: fareedH })).json() as any
+  check('Meta carries per-line stages and permits', meta.line_stages.Commercial.length === 12 && meta.line_permits['Off-Plan'].some((p: any) => p.type === 'Oqood registration'))
+
   // ---------------------------------------------------------------- Academy
   const ac = await app.inject({ method: 'GET', url: '/api/academy', headers: umarH })
   check('Every staff member opens the Academy', ac.statusCode === 200 && (ac.json() as any).courses.length === ACADEMY_COURSES.length)

@@ -1356,6 +1356,21 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     );
     CREATE INDEX IF NOT EXISTS ix_partner_payouts_partner ON partner_payouts(partner_id);
   ` },
+  // Sales Desk becomes the per-line pipeline: deals link to the inventory unit, NOCs/permits link to their deal,
+  // a dropped deal records why, and the closing stage records the commission and who pays it.
+  { id: '029_sales_desk_pipeline', sql: `
+    ALTER TABLE sales_desk_entries ADD COLUMN parent_id INTEGER;
+    ALTER TABLE sales_desk_entries ADD COLUMN inventory_ref TEXT NOT NULL DEFAULT '';
+    ALTER TABLE sales_desk_entries ADD COLUMN options_shown TEXT NOT NULL DEFAULT '';
+    ALTER TABLE sales_desk_entries ADD COLUMN lost_reason TEXT NOT NULL DEFAULT '';
+    ALTER TABLE sales_desk_entries ADD COLUMN commission_aed REAL;
+    ALTER TABLE sales_desk_entries ADD COLUMN commission_from TEXT NOT NULL DEFAULT '';
+    ALTER TABLE sales_desk_entries ADD COLUMN commission_status TEXT NOT NULL DEFAULT '';
+    ALTER TABLE sales_desk_entries ADD COLUMN authority TEXT NOT NULL DEFAULT '';
+    ALTER TABLE sales_desk_entries ADD COLUMN assigned_to INTEGER;
+    ALTER TABLE sales_desk_entries ADD COLUMN expires_at TEXT;
+    CREATE INDEX IF NOT EXISTS ix_sde_parent ON sales_desk_entries(parent_id);
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */

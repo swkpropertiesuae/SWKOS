@@ -1,8 +1,10 @@
 import type { DailyActivityItem, DailyReportMetrics } from './types';
 
+import { BUSINESS_LINES, LINE_STAGES, type BusinessLine } from './shared/business-lines.ts';
+
 /** The four SWK business lines. Every enquiry, activity and pipeline stage belongs to one. */
-export const SEGMENTS = ['Leasing', 'Off-Plan', 'Secondary', 'Commercial'] as const;
-export type Segment = (typeof SEGMENTS)[number];
+export const SEGMENTS = BUSINESS_LINES;
+export type Segment = BusinessLine;
 
 export const SEGMENT_COLOR: Record<Segment, string> = {
   Leasing: '#0f766e',
@@ -52,25 +54,10 @@ export const REQUIREMENT_FIELDS: Record<Segment, ReqField[]> = {
   ],
 };
 
-/** Per-line client journey, used as the stage on every activity and lead. Last entry is always the drop-out. */
-export const STAGES_BY_SEGMENT: Record<Segment, string[]> = {
-  Leasing: [
-    'New enquiry', 'Requirement taken', 'Options shared', 'Viewing booked', 'Viewing done', 'Offer to landlord',
-    'Token / cheques received', 'Tenancy contract signed', 'Ejari registered', 'Keys handed over', 'Commission collected', 'Not interested',
-  ],
-  'Off-Plan': [
-    'New enquiry', 'Requirement taken', 'Brochure & payment plan sent', 'Sales gallery / site visit', 'Unit blocked (EOI)',
-    'Booking paid', 'SPA signed', 'Oqood registered', 'Commission claimed', 'Commission received', 'Not interested',
-  ],
-  Secondary: [
-    'New enquiry', 'Requirement taken', 'Options shared', 'Viewing done', 'Offer made', 'Negotiation', 'Form F (MOU) signed',
-    'Mortgage / cash proof', 'Developer NOC', 'DLD transfer', 'Commission collected', 'Not interested',
-  ],
-  Commercial: [
-    'New enquiry', 'Requirement taken', 'Options shared', 'Viewing done', 'Offer / LOI', 'Negotiation', 'Licence & approvals',
-    'Contract signed', 'Ejari / DLD registered', 'Handover & fit-out', 'Commission collected', 'Not interested',
-  ],
-};
+/** Per-line client journey (same words as the deal pipeline), used as the stage on every activity. Last entry is the drop-out. */
+export const STAGES_BY_SEGMENT: Record<Segment, string[]> = Object.fromEntries(
+  SEGMENTS.map((s) => [s, ['New enquiry', ...LINE_STAGES[s].slice(2).map((st) => st.label), 'Not interested']]),
+) as Record<Segment, string[]>;
 
 export const ACTIVITY_TYPES = ['Call', 'WhatsApp', 'Email', 'Meeting', 'Viewing', 'Area visit', 'Follow-up', 'Listing', 'Offer', 'Deal'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
