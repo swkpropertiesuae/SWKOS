@@ -59,11 +59,11 @@ export function StaffDayCard({
               {[r.designation, r.checkIn && `In ${r.checkIn}`, r.checkOut && `Out ${r.checkOut}`].filter(Boolean).join(' · ')}
             </Txt>
           </View>
-          {tags?.map((g) => <Badge key={g.label} label={g.label} tone={g.tone} />)}
           <Badge label={attendance.label} tone={attendance.tone} />
           {canOpen ? <Icon name="chevron" size={16} color={t.textFaint} /> : null}
         </Row>
         <Row style={{ gap: 6, marginTop: space.sm, flexWrap: 'wrap' }}>
+          {tags?.map((g) => <Badge key={g.label} label={g.label} tone={g.tone} />)}
           <Badge label={r.entries ? `${r.entries} work logged` : 'No work logged'} tone={r.entries ? 'neutral' : 'danger'} />
           <Badge label={r.dayClosed ? 'Day closed' : 'No daily close'} tone={r.dayClosed ? 'success' : 'neutral'} />
           <Badge
