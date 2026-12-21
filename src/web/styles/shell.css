@@ -694,9 +694,9 @@
   .swk-sidebar-badge { font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--bw-primary-tint); color: var(--bw-primary); }
   .swk-sidebar-item.is-active .swk-sidebar-badge { background: rgba(255, 255, 255, 0.18); color: #dcebfb; }
   .swk-sidebar-sub { padding: 8px 10px 2px; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bw-muted); }
-  /* With the sidebar open, the per-page step strip and owner page bar repeat the same links. */
+  /* With the sidebar open, the owner page bar repeats its links; the step strip stays for prev/next. */
   @media (min-width: 1024px) {
-    .swk-has-sidebar .swk-workflow-bar, .swk-has-sidebar .swk-owner-bar { display: none !important; }
+    .swk-has-sidebar .swk-owner-bar { display: none !important; }
   }
   .swk-sidebar-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--bw-primary); }
   .swk-sidebar-icon:hover { background: var(--bw-hover); }
