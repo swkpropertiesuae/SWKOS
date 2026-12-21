@@ -26,9 +26,15 @@ export default function Utilities() {
   const t = useTheme();
   const { user } = useAuth();
 
-  const desk = useApi<{ supervisor: boolean }>('/api/sales-desk/meta');
+  const desk = useApi<{ supervisor: boolean; handler_only?: boolean }>('/api/sales-desk/meta');
   const sales: Item[] = [
-    ...(desk.data ? [{ icon: 'pipeline' as IconName, title: 'Sales Desk', subtitle: 'Deal board, inventory, viewings, NOCs & new contacts', href: '/sales-desk' as Href, color: t.success }] : []),
+    ...(desk.data
+      ? [
+          desk.data.handler_only
+            ? { icon: 'doc' as IconName, title: 'NOCs & permits', subtitle: 'Applications a colleague handed to you', href: '/sales-desk' as Href, color: t.success }
+            : { icon: 'pipeline' as IconName, title: 'Sales Desk', subtitle: 'Pipeline per line, inventory, viewings, NOCs & permits', href: '/sales-desk' as Href, color: t.success },
+        ]
+      : []),
     { icon: 'video', title: 'Social Media Studio', subtitle: 'Upload videos for Admin/IT editing & share daily updates', href: '/social-media', color: '#E1306C' },
     { icon: 'doc', title: 'SWK Real Estate Academy', subtitle: 'Courses, scripts, compliance & encyclopedia', href: '/academy' as Href, color: Brand.gold },
   ];

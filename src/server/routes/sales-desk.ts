@@ -183,7 +183,8 @@ function emitDesk(userId: number, payload: Record<string, unknown>) {
 
 export default async function (app: FastifyInstance) {
   app.get('/api/sales-desk/meta', async (req) => {
-    const { supervisor } = deskUser(req)
+    // Staff outside the desk get meta too, so they can work the NOCs and permits handed to them.
+    const { supervisor, handlerOnly } = deskUser(req, true)
     const agents = supervisor
       ? q.all<{ id: number; name: string; email: string }>(
           `SELECT id, name, email FROM users WHERE active = 1 AND deleted_at IS NULL AND party_id IS NULL ORDER BY name`,
@@ -204,6 +205,7 @@ export default async function (app: FastifyInstance) {
       // Anyone a NOC or permit can be handed to (the "concerned person").
       staff: q.all<{ id: number; name: string }>(`SELECT id, name FROM users WHERE active = 1 AND deleted_at IS NULL AND party_id IS NULL ORDER BY name`),
       supervisor,
+      handler_only: handlerOnly,
       agents,
       today: dubaiDate(),
     }

@@ -211,6 +211,7 @@ try {
   check('The concerned person (not on the desk) sees only what is handed to them', handed.rows.length === 1 && handed.rows[0].id === permitId)
   const approve = await app.inject({ method: 'PATCH', url: `/api/sales-desk/entries/${permitId}`, headers: json(umarH), payload: { status: 'Approved', noc_ref: 'EJ-2026-889', title: 'hijack', assigned_to: umarId } })
   check('Concerned person approves the permit; only permit fields change', approve.statusCode === 200 && (approve.json() as any).row.status === 'Approved' && (approve.json() as any).row.noc_ref === 'EJ-2026-889' && (approve.json() as any).row.title !== 'hijack')
+  check('Concerned person gets meta in handler mode', (await app.inject({ method: 'GET', url: '/api/sales-desk/meta', headers: umarH })).json().handler_only === true)
   check('Concerned person still cannot open the board', (await app.inject({ method: 'GET', url: '/api/sales-desk/today', headers: umarH })).statusCode === 403)
   const permits = (await app.inject({ method: 'GET', url: `/api/sales-desk/entries?parent_id=${ldealId}`, headers: fareedH })).json() as any
   check('Deal lists its permits', permits.rows.length === 1 && permits.rows[0].status === 'Approved')
