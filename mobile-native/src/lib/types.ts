@@ -566,3 +566,16 @@ export interface FollowUpsResponse {
   counts: Record<FollowUpBucket, number>;
   items: FollowUpLead[];
 }
+
+/** GET /daily-work — one day's logged work, entry by entry, plus that day's planned items. */
+export interface DailyWorkDay {
+  date: string;
+  today: string;
+  canEdit: boolean;
+  submitted: boolean;
+  entries: DailyActivityItem[];
+  counts: Record<string, number>;
+  plan: (DailyActivityItem & { done: boolean })[];
+  planDone: number;
+  system: { calls: number; leadsContacted: number; tasksCompleted: number; viewings: number };
+}

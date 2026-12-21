@@ -77,6 +77,7 @@ import {
   computePlanVsActual,
   extractNextDayPlan,
   normalizeDailyActivities,
+  normalizeDailyActivity,
   normalizeDailyMetrics,
   normalizeSectionNotes,
 } from '../domain/daily-plan-audit'
@@ -3224,6 +3225,149 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       planVsActual,
       report: serializeDetailedDailyReport(updatedRow),
     }
+  })
+
+  // ── Daily work (Betterway Day log): one entry at a time, stored in the day's daily-report draft ──
+  // Each entry also moves its section counter, the same rule as the app's applyActivity (lib/segments.ts),
+  // so the Daily report form, plan-vs-actual and the boss audit all see it.
+  const WORK_METRIC_FOR: Partial<Record<string, keyof typeof EMPTY_DAILY_METRICS>> = {
+    Call: 'callsMade',
+    WhatsApp: 'whatsappChats',
+    Email: 'whatsappChats',
+    Meeting: 'clientMeetings',
+    'Agent meeting': 'clientMeetings',
+    'Developer visit': 'clientMeetings',
+    'Other meeting': 'clientMeetings',
+    Viewing: 'viewingsConducted',
+    'Area visit': 'clientMeetings',
+    'Follow-up': 'followUpsDone',
+    Listing: 'listingsAdded',
+    Offer: 'offersSubmitted',
+    Deal: 'dealsProgressed',
+  }
+  const last9 = (p: string) => p.replace(/\D/g, '').slice(-9)
+  /** A plan item is done when an entry was logged from it, or has the same type and the same phone or client. */
+  const planItemDone = (p: ReturnType<typeof normalizeDailyActivities>[number], entries: ReturnType<typeof normalizeDailyActivities>) =>
+    entries.some(e =>
+      e.id === `p-${p.id}` ||
+      (e.category === p.category &&
+        ((last9(p.phone).length === 9 && last9(e.phone) === last9(p.phone)) ||
+          (!!p.clientOrProject && e.clientOrProject.toLowerCase() === p.clientOrProject.toLowerCase()))),
+    )
+
+  app.get('/api/v1/daily-work', async (req) => {
+    const u = ensureStaff(req)
+    const today = dubaiToday()
+    const qd = (req.query as Record<string, string | undefined>).date
+    const date = qd && /^\d{4}-\d{2}-\d{2}$/.test(qd) && qd <= today ? qd : today
+    const empId = employeeIdForUser(u)
+    const row = latestDailyReportForDay(empId, u.id, date)
+    const entries = row ? normalizeDailyActivities(parseSnapshotJson(row.system_snapshot).staff_report?.activities) : []
+    const pva = computePlanVsActual(empId, u.id, date)
+    const plan = pva.plannedActivities.map(p => ({ ...p, done: planItemDone(p, entries) }))
+    const counts: Record<string, number> = {}
+    for (const e of entries) counts[e.category] = (counts[e.category] || 0) + 1
+    const snap = empId
+      ? computeActivitySnapshot(empId, u.id, date)
+      : { sys_calls_count: 0, sys_tasks_completed: 0, sys_leads_contacted: 0, sys_viewings_completed: 0, sys_offers_logged: 0 }
+    const submitted = Boolean(row && SUBMITTED_DAILY_STATUSES.has(String(row.status || '')))
+    return {
+      date,
+      today,
+      canEdit: date === today && !submitted,
+      submitted,
+      entries,
+      counts,
+      plan,
+      planDone: plan.filter(p => p.done).length,
+      system: {
+        calls: snap.sys_calls_count,
+        leadsContacted: snap.sys_leads_contacted,
+        tasksCompleted: snap.sys_tasks_completed,
+        viewings: snap.sys_viewings_completed,
+      },
+    }
+  })
+
+  /** Loads (or starts) today's draft report and rewrites its entries + counters. Submitted reports are frozen. */
+  function editTodayWork(req: any, u: any, edit: (entries: ReturnType<typeof normalizeDailyActivities>) => ReturnType<typeof normalizeDailyActivities>) {
+    const today = dubaiToday()
+    const empId = ensureEmployeeRecord(u)
+    let row = latestDailyReportForDay(empId, u.id, today)
+    if (row && SUBMITTED_DAILY_STATUSES.has(String(row.status || ''))) {
+      throw new HttpError(400, 'Today’s daily report is already submitted, so its work log is fixed.')
+    }
+    if (!row) {
+      const created = createRecord(
+        getDef('daily_reports'),
+        { employee_id: empId, user_id: u.id, report_date: today, day_type: 'Assigned Workday', outcomes_narrative: '' },
+        { ...req.ctx, user: u, system: true },
+      )
+      row = q.get<any>(`SELECT * FROM daily_reports WHERE id = ?`, created.id)
+    }
+    const snap = parseSnapshotJson(row.system_snapshot)
+    const sr = (snap.staff_report && typeof snap.staff_report === 'object' ? snap.staff_report : {}) as Record<string, any>
+    const before = normalizeDailyActivities(sr.activities)
+    const after = edit(before)
+    const metrics = normalizeDailyMetrics(sr.metrics)
+    const move = (list: typeof before, dir: 1 | -1) => {
+      for (const a of list) {
+        const k = WORK_METRIC_FOR[a.category]
+        if (k) metrics[k] = Math.max(0, metrics[k] + dir)
+        if (a.stage === 'New enquiry') metrics.newLeadsLogged = Math.max(0, metrics.newLeadsLogged + dir)
+      }
+    }
+    move(before.filter(a => !after.some(b => b.id === a.id)), -1)
+    move(after.filter(a => !before.some(b => b.id === a.id)), 1)
+    const now = nowIso()
+    q.run(
+      `UPDATE daily_reports SET status = COALESCE(NULLIF(status, ''), 'Draft'), system_snapshot = ?, updated_at = ? WHERE id = ?`,
+      JSON.stringify({ ...snap, staff_report: { ...sr, metrics, activities: after, savedAt: now } }),
+      now,
+      row.id,
+    )
+    emitChange('daily_reports', 'hr', Number(row.id), 'update', u.id)
+    return after
+  }
+
+  app.post('/api/v1/daily-work', async (req) => {
+    const u = ensureStaff(req)
+    const b = z.object({
+      category: z.string().trim().min(1).max(60),
+      phone: z.string().trim().max(40).optional().default(''),
+      clientOrProject: z.string().trim().max(160).optional().default(''),
+      outcome: z.string().trim().max(80).optional().default(''),
+      details: z.string().trim().max(1000).optional().default(''),
+      planItemId: z.string().trim().max(56).optional(),
+    }).parse(req.body || {})
+    if (!b.clientOrProject && !b.details && !b.phone) throw new HttpError(400, 'Add a client, phone or what happened.')
+    const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }).format(new Date())
+    const entry = normalizeDailyActivity(
+      {
+        id: b.planItemId ? `p-${b.planItemId}` : `w-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        time,
+        category: b.category,
+        phone: b.phone,
+        clientOrProject: b.clientOrProject,
+        outcome: b.outcome || 'Completed',
+        details: b.details,
+      },
+      0,
+    )
+    const entries = editTodayWork(req, u, list => [entry, ...list.filter(a => a.id !== entry.id)])
+    const pva = computePlanVsActual(employeeIdForUser(u), u.id, dubaiToday())
+    const matched = pva.plannedActivities.find(p => planItemDone(p, [entry]))
+    return { entry, total: entries.length, matchedPlan: matched ? matched.clientOrProject || matched.details || matched.category : null }
+  })
+
+  app.delete('/api/v1/daily-work/:id', async (req) => {
+    const u = ensureStaff(req)
+    const id = String((req.params as { id: string }).id)
+    const row = latestDailyReportForDay(employeeIdForUser(u), u.id, dubaiToday())
+    const exists = row && normalizeDailyActivities(parseSnapshotJson(row.system_snapshot).staff_report?.activities).some(a => a.id === id)
+    if (!exists) throw new HttpError(404, 'Entry not found in today’s work.')
+    editTodayWork(req, u, list => list.filter(a => a.id !== id))
+    return { ok: true }
   })
 
   app.get('/api/v1/attendance/checkin', async (req) => {

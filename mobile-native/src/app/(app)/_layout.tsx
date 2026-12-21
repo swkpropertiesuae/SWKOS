@@ -24,6 +24,7 @@ export default function AppLayout() {
       <Stack.Screen name="approval/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="new-task" options={sheet} />
       <Stack.Screen name="follow-ups" options={{ title: 'Follow-ups' }} />
+      <Stack.Screen name="day-log" options={{ title: 'Daily work' }} />
       <Stack.Screen name="new-lead" options={sheet} />
       <Stack.Screen name="documents" options={{ title: 'My Documents' }} />
       <Stack.Screen name="quick-inventory" options={{ title: 'Add Inventory' }} />

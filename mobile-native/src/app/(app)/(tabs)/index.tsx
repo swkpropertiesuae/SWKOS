@@ -356,8 +356,8 @@ function StaffDayHome({
         </Card>
       </Section>
 
-      <Section title="Daily work" action="Log work" onAction={() => router.push('/daily-report')}>
-        <Card onPress={() => router.push('/daily-report')}>
+      <Section title="Daily work" action="Log work" onAction={() => router.push('/day-log')}>
+        <Card onPress={() => router.push('/day-log')}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
               <Txt variant="bodyStrong">{loggedToday ? `${loggedToday} logged today` : 'Nothing logged yet today'}</Txt>

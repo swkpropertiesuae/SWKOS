@@ -80,8 +80,15 @@ Done in this change:
   buckets with counts, cards with Call, WhatsApp, Log follow-up (How, Result *, What was discussed,
   Next follow-up) and History. The same Log follow-up sheet is used on Home.
   Endpoint: `GET /api/v1/follow-ups?scope=mine|team`; logging uses `POST /api/v1/followups/log`.
+- **Daily work** screen (`/day-log`, opened from Home's Daily work · Log work): Today / Yesterday,
+  counts by section, what the system already recorded, the day's plan items with **Log as done**,
+  a **Log work done** form (Section, contact phone, client or reference, Result, Notes) and the
+  entry list with Remove entry. Entries go into the day's daily-report draft and move its section
+  counters, so the Daily report form, plan-vs-actual and the boss audit stay in step. A plan item is
+  done when it was logged from the plan or an entry has the same type and phone or client. Past days
+  and submitted reports are read-only. Endpoints: `GET /api/v1/daily-work?date=`,
+  `POST /api/v1/daily-work`, `DELETE /api/v1/daily-work/:id`.
 
-Not yet ported (Betterway screens with no SWK equivalent): `/day-log`,
-`/day-plan`, `/team-day`, `/my-team`, `/my-cases` screens (SWK keeps these inside
+Not yet ported (Betterway screens with no SWK equivalent): `/day-plan`, `/team-day`, `/my-team`, `/my-cases` screens (SWK keeps these inside
 `/daily-report`, `/pipeline` and `/team`), the Phone dialler and WhatsApp lines screens, and the
 mortgage-only screens (bank logins, case file checklist, advisor desk, 12-stage advance).
