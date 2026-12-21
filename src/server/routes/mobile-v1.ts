@@ -113,6 +113,9 @@ function mapNativeRole(u: { email?: string; role_name?: string; is_owner?: boole
   return 'ADVISOR'
 }
 
+/** Native roles that see the whole team's workflow table (mirrors the app's supervisor roles). */
+const WORKFLOW_SUPERVISOR_ROLES = new Set(['OWNER', 'OPERATIONS_MANAGER', 'HR_MANAGER', 'OFFICE_ADMIN'])
+
 function mapNotificationSeverity(kind: unknown): 'info' | 'warning' | 'critical' {
   const k = String(kind || '').trim().toLowerCase()
   if (['error', 'critical', 'sos', 'call', 'danger', 'urgent', 'alert'].includes(k)) return 'critical'
@@ -838,6 +841,122 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       case_documents: listDealCaseDocuments(Number(d.id), u),
     }
   }
+
+  /* ------------------------------------------------------------------ Staff workflow (calls → enquiries → closings) */
+
+  /**
+   * One row per staff member for the chosen period: calls, enquiries, leads worked, viewings,
+   * offers, closings, losses, conversion and overdue follow-ups. Owners and managers see the
+   * whole team; everyone else sees only their own row.
+   */
+  app.get('/api/v1/team/workflow', async (req) => {
+    const u = ensureStaff(req)
+    const range = String((req.query as Record<string, string | undefined>).range || 'today')
+    const today = dubaiToday()
+    const from = range === 'month' ? `${today.slice(0, 8)}01` : range === 'week' ? addDaysIso(today, -6) : today
+    const toExcl = addDaysIso(today, 1)
+    const nativeRole = mapNativeRole({ email: u.email, role_name: u.role_name, is_owner: isOwnerSwkUser(u) })
+    const seeTeam = isFullAccessSwkUser(u) || WORKFLOW_SUPERVISOR_ROLES.has(nativeRole)
+
+    const staff = q.all<any>(
+      `SELECT id, name, email, designation FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL ORDER BY name ASC`,
+    ).filter(s => seeTeam || Number(s.id) === Number(u.id))
+
+    const inRange = (col: string) => `${col} >= ? AND ${col} < ?`
+    const count = (sql: string, ...p: any[]) => Number(q.val<number>(sql, ...p) ?? 0)
+    const CLOSED_DEAL = `('Contract Signed', 'DLD Approved', 'Title Deed Issued', 'Completed')`
+
+    const rows = staff.map(s => {
+      const uid = Number(s.id)
+      const agIds = agentIdsForUser(s)
+      const agIn = agIds.length ? `agent_id IN (${agIds.map(() => '?').join(',')})` : '0 = 1'
+      const pbxCalls = count(`SELECT COUNT(*) FROM pbx_calls WHERE user_id = ? AND ${inRange('started_at')}`, uid, from, toExcl)
+      const connected = count(
+        `SELECT COUNT(*) FROM pbx_calls WHERE user_id = ? AND ${inRange('started_at')} AND (answered_at IS NOT NULL OR duration_sec > 0)`,
+        uid, from, toExcl,
+      )
+      const loggedCalls = count(
+        `SELECT COUNT(*) FROM activities WHERE deleted_at IS NULL AND type = 'Call' AND (owner_id = ? OR created_by = ?) AND ${inRange('COALESCE(start_at, created_at)')}`,
+        uid, uid, from, toExcl,
+      )
+      const coldCalls = count(
+        `SELECT COUNT(*) FROM cold_calls WHERE deleted_at IS NULL AND owner_id = ? AND ${inRange('last_called_at')}`,
+        uid, from, toExcl,
+      )
+      const enquiries = count(
+        `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND ${inRange('created_at')}`,
+        uid, uid, from, toExcl,
+      )
+      const worked = count(
+        `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND ${inRange('updated_at')}`,
+        uid, uid, from, toExcl,
+      )
+      const viewings = count(
+        `SELECT COUNT(*) FROM viewings WHERE deleted_at IS NULL AND (${agIn} OR created_by = ?) AND ${inRange('scheduled_at')}`,
+        ...agIds, uid, from, toExcl,
+      )
+      const offers = count(
+        `SELECT COUNT(*) FROM offers WHERE deleted_at IS NULL AND created_by = ? AND ${inRange('offer_date')}`,
+        uid, from, toExcl,
+      )
+      const wonLeads = count(
+        `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND status = 'Converted' AND (owner_id = ? OR created_by = ?) AND ${inRange('updated_at')}`,
+        uid, uid, from, toExcl,
+      )
+      const closedDeals = count(
+        `SELECT COUNT(*) FROM jobs WHERE deleted_at IS NULL AND job_status IN ${CLOSED_DEAL} AND (${agIn} OR owner_id = ? OR created_by = ?) AND ${inRange('updated_at')}`,
+        ...agIds, uid, uid, from, toExcl,
+      )
+      const lost = count(
+        `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND status IN ('Lost', 'Unqualified', 'Cancelled') AND (owner_id = ? OR created_by = ?) AND ${inRange('updated_at')}`,
+        uid, uid, from, toExcl,
+      )
+      const overdueFollowUps = count(
+        `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND next_follow_up IS NOT NULL AND next_follow_up <> '' AND next_follow_up < ?
+           AND status NOT IN ('Converted', 'Lost', 'Unqualified', 'Cancelled')`,
+        uid, uid, today,
+      )
+      const closed = wonLeads + closedDeals
+      return {
+        userId: String(uid),
+        name: String(s.name || s.email),
+        designation: String(s.designation || ''),
+        initials: initialsOf(s.name || s.email),
+        calls: pbxCalls + loggedCalls + coldCalls,
+        connected,
+        enquiries,
+        worked,
+        viewings,
+        offers,
+        closed,
+        lost,
+        conversionPct: enquiries > 0 ? Math.round((closed / enquiries) * 100) : null,
+        overdueFollowUps,
+      }
+    })
+
+    const sum = (k: 'calls' | 'connected' | 'enquiries' | 'worked' | 'viewings' | 'offers' | 'closed' | 'lost' | 'overdueFollowUps') =>
+      rows.reduce((a, r) => a + r[k], 0)
+    const totals = {
+      calls: sum('calls'),
+      connected: sum('connected'),
+      enquiries: sum('enquiries'),
+      worked: sum('worked'),
+      viewings: sum('viewings'),
+      offers: sum('offers'),
+      closed: sum('closed'),
+      lost: sum('lost'),
+      overdueFollowUps: sum('overdueFollowUps'),
+    }
+    return {
+      range: range === 'month' || range === 'week' ? range : 'today',
+      from,
+      to: today,
+      scope: seeTeam ? 'team' : 'self',
+      rows: rows.sort((a, b) => b.closed - a.closed || b.calls - a.calls || a.name.localeCompare(b.name)),
+      totals: { ...totals, conversionPct: totals.enquiries > 0 ? Math.round((totals.closed / totals.enquiries) * 100) : null },
+    }
+  })
 
   app.get('/api/v1/pipeline/cases', async (req) => {
     const u = ensureStaff(req)

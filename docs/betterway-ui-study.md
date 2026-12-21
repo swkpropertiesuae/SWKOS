@@ -1,0 +1,82 @@
+# Betterway OS (Android v4.6.0) — UI study and SWK parity
+
+Source: `Betterway-Mortgages-Android-v4.6.0.apk` (Expo / React Native, Hermes bundle, package
+`com.betterwaymortgages.os`). The bundle was decompiled and each screen's labels, buttons, routes
+and API calls were read out. Betterway and SWK OS share one codebase family (same tabs, same
+`siren-ui`, same `/api/v1/*` shape), so most screens already exist in SWK under the same route.
+
+## Navigation
+
+| Tab | Betterway | Opens |
+| --- | --- | --- |
+| Today (owner: **Command**) | `index` | Home, below |
+| Pipeline | `pipeline` | Mortgage cases / Leads switch, search, stage filter, Convert to 12-stage case, Call lead |
+| centre button | Scanner | QR check-in / scan |
+| Tasks (owner: **Approvals**) | `tasks` / `approvals` | Open · To me · By me · Done · All, Mine / Whole team, Assign |
+| Me (owner: **Team**) | `me` / `team` | Profile & tools / All Team · In Office · Critical Tasks |
+
+## Home (Today)
+
+Top bar: avatar → `/profile`, designation, “HQ · date”, bell with unread count → `/notifications`.
+Then update banner, error banner, then:
+
+**Desk shortcuts** (4 per row, red count badge, role based)
+
+| Staff | Owner |
+| --- | --- |
+| Check in → `/check-in` (becomes **Close day** → `/day-close` after check-in, **Day closed** after) | Approvals (badge) → `/approvals` |
+| Inside → chat & calls | Team → `/team` |
+| Advisor desk → `/advisor-desk` | Advisor desk |
+| Calculator → `/calculator` | Calculator |
+| Academy → `/academy` | Academy |
+| Field duty → `/field-duty` | Utilities → `/utilities` |
+| Utilities → `/utilities` | Search → `/search` |
+| Search → `/search` | |
+
+**Staff “My day”** — each section is a title with one action on the right:
+
+| Section · action | Card contents | Opens |
+| --- | --- | --- |
+| Tasks · Assign | Open / Overdue / Today / By me counts, first task rows, “All my tasks” | `/new-task`, `/tasks` |
+| My cases · Open | Cases / Enquiries / Not at bank, then “File an enquiry — n open · n filed today” | `/my-cases`, `/new-lead` |
+| Daily work · Log work | “n logged today” or “Nothing logged yet today”, Today’s plan x of y done | `/day-log` |
+| Next-day plan · Plan | “n items planned” or “Nothing planned yet” + **Plan now**; missed items → **Needs reason** (“Add the reason”); leaders get “Team today: x done of y · plan n in” | `/day-plan`, `/team-day` |
+| My team · Open | “Led by … / You lead · n of m positions” | `/my-team` |
+| Follow-ups · Open | Overdue / Today / Later / No date | `/follow-ups` |
+| Bank logins · Open | Live at banks / In all, badges per bank status | `/bank-logins` |
+
+**Owner “Command”** — Needs you now (approvals waiting, critical/overdue tasks, in the field now),
+Business today (Enquiries today, Expected DSA, Active cases, Team in office), Team (All), Coming up,
+Notifications (View all), Office desk (Home board, Notes & alarms, Invoices, Commissions, Warnings).
+
+## Other screens (what each button does)
+
+| Screen | Buttons and options |
+| --- | --- |
+| Follow-ups | Mine / Team, search name·reference·phone; each card: **Call** (tel:), **WhatsApp** (wa.me), **Log follow-up** (How: Call…, Result *, What was discussed, Next follow-up + purpose → saved on the enquiry and counted in Daily work), History |
+| Daily work | Today / Yesterday, plan items with **Log as done**; **Log work done** form (Section, contact phone, reference, Result, Notes); entries matching the plan mark it done; remove entry |
+| Next-day plan | Plan ahead (next work day) / Check earlier plans; **Add to plan**; plan fixed once the day starts; missed items need a reason (**Save**) |
+| Day close | Calls, Enquiries, Cases moved, What moved today *, Plan for tomorrow → **Submit & check out** or **Submit only** |
+| Team day / My team | per person: Checked in (late / day off), Work logged, Plan done / still open / not done, Day closed; Team updates feed |
+| Lead (Client Vault) | Vault Profile / Remarks & Log tabs, Update lead stage, **Call Vault Client** (PBX rings your phone first), **WhatsApp Client**, Save remark |
+| Phone | dialler, recent calls (incoming/outgoing), PBX click-to-call |
+| WhatsApp | client threads, message the client, team remark, PBX call |
+| Staff detail | Assign task, Message colleague, open / completed counts, checked-in status |
+| New enquiry | client, income & liabilities, property, co-applicant, **Next follow-up *** → File enquiry |
+
+## SWK parity
+
+Done in this change:
+
+- Home rebuilt in the Betterway layout: same shortcut set and order (Advisor desk → **Sales desk**,
+  Bank logins → **Live deals** by deal stage), the same staff sections and actions, and the owner
+  Command sections. Follow-ups log inline (Call · WhatsApp · Log follow-up).
+- New **Staff workflow** table at the bottom of Home: one row per staff member — Calls, Answered,
+  Enquiries, Worked, Viewings, Offers, Closed, Lost, Conv. %, Overdue follow-ups — for Today /
+  7 days / This month, with a total row. Owners and managers see the whole team, others their own
+  row. Tap a row for the staff page. Endpoint: `GET /api/v1/team/workflow?range=today|week|month`.
+
+Not yet ported (Betterway screens with no SWK equivalent): dedicated `/follow-ups`, `/day-log`,
+`/day-plan`, `/team-day`, `/my-team`, `/my-cases` screens (SWK keeps these inside
+`/daily-report`, `/pipeline` and `/team`), the Phone dialler and WhatsApp lines screens, and the
+mortgage-only screens (bank logins, case file checklist, advisor desk, 12-stage advance).

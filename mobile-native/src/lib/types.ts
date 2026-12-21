@@ -511,3 +511,30 @@ export interface ChannelSummary {
   unread?: number;
   muted?: boolean;
 }
+
+/** One staff member's calls → enquiries → closings funnel for a period (GET /team/workflow). */
+export interface StaffWorkflowRow {
+  userId: string;
+  name: string;
+  designation: string;
+  initials: string;
+  calls: number;
+  connected: number;
+  enquiries: number;
+  worked: number;
+  viewings: number;
+  offers: number;
+  closed: number;
+  lost: number;
+  conversionPct: number | null;
+  overdueFollowUps: number;
+}
+
+export interface StaffWorkflowReport {
+  range: 'today' | 'week' | 'month';
+  from: string;
+  to: string;
+  scope: 'team' | 'self';
+  rows: StaffWorkflowRow[];
+  totals: Omit<StaffWorkflowRow, 'userId' | 'name' | 'designation' | 'initials'>;
+}
