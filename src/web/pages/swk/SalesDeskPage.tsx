@@ -444,6 +444,23 @@ export default function SalesDeskPage() {
                 {xInput('commission_pct', 'Deal commission (% of price)', true)}
                 {xInput('cashback_pct', 'Return to client (% of price)', true)}
                 {xInput('advisor_pct', 'Advisor share (%)', true)}
+                {(() => {
+                  // Same split as /statement: advisor share of the net commission, SWK keeps the rest.
+                  const net = Number(e.commission_aed) || 0
+                  const adv = Math.round(net * (Number(e.extra?.advisor_pct) || 0)) / 100
+                  const price = Number(e.price_aed) || 0
+                  const back = price * (Number(e.extra?.cashback_pct) || 0) / 100
+                  const gross = price * (Number(e.extra?.commission_pct) || 0) / 100
+                  return (
+                    <div className="sm:col-span-3 flex flex-wrap gap-x-6 gap-y-1 rounded-lg bg-soft px-3 py-2 text-sm tabular-nums">
+                      {gross > 0 && <span>Gross {aed(gross)}</span>}
+                      {back > 0 && <span>Return to client {aed(back)}</span>}
+                      {gross > 0 && <span>Net {aed(gross - back)}</span>}
+                      <span>Advisor <b>{aed(adv) || 'AED 0'}</b></span>
+                      <span>SWK <b>{aed(net - adv) || 'AED 0'}</b></span>
+                    </div>
+                  )
+                })()}
               </div>
             )}
             {e.kind === 'deal' && (
