@@ -3,8 +3,11 @@ import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ActivityLog } from '@/components/activity-log';
 import { Badge, Button, Card, Chip, Divider, ErrorBanner, Field, ProgressBar, Row, Skeleton, success, tap, Txt, warn } from '@/components/ui';
+import { WorkSheet } from '@/components/work-sheet';
 import { api } from '@/lib/api';
+import { applyActivity } from '@/lib/segments';
 import { Brand, fontFor, radius, space, useTheme } from '@/lib/theme';
 import type {
   DailyActivityItem,
@@ -149,7 +152,9 @@ function DailyReportContent({
     ...(initial?.nextDayPlan?.sectionNotes ?? {}),
   }));
   const [planTomorrow, setPlanTomorrow] = useState(initial?.nextDayPlan?.summary || initial?.planTomorrow || '');
-  const [activities] = useState<DailyActivityItem[]>(() => (Array.isArray(initial?.activities) ? initial.activities : []));
+  const [activities, setActivities] = useState<DailyActivityItem[]>(() => (Array.isArray(initial?.activities) ? initial.activities : []));
+  const [plannedActivities, setPlannedActivities] = useState<DailyActivityItem[]>(() => initial?.nextDayPlan?.plannedActivities ?? []);
+  const [sheetKey, setSheetKey] = useState(0);
   const [blockersAndSupport, setBlockersAndSupport] = useState(initial?.blockersAndSupport || '');
   const [confidentialEscalation, setConfidentialEscalation] = useState(Boolean(initial?.confidentialEscalation));
   const [busy, setBusy] = useState<'draft' | 'submit' | 'checkout' | null>(null);
@@ -168,6 +173,43 @@ function DailyReportContent({
   const bumpPlan = (key: keyof DailyReportMetrics, delta: number) => {
     tap();
     setNextPlanMetrics((prev) => ({ ...prev, [key]: Math.max(0, (prev[key] || 0) + delta) }));
+  };
+
+  // Each logged entry also moves its scorecard counter, so staff never count twice.
+  const addToday = (a: DailyActivityItem) => {
+    setActivities((p) => [a, ...p]);
+    setMetrics((m) => applyActivity(m, a, 1));
+  };
+  const updateToday = (a: DailyActivityItem) => {
+    const old = activities.find((x) => x.id === a.id);
+    setActivities((p) => p.map((x) => (x.id === a.id ? a : x)));
+    if (old) setMetrics((m) => applyActivity(applyActivity(m, old, -1), a, 1));
+  };
+  const removeToday = (a: DailyActivityItem) => {
+    setActivities((p) => p.filter((x) => x.id !== a.id));
+    setMetrics((m) => applyActivity(m, a, -1));
+  };
+  const addPlan = (a: DailyActivityItem) => {
+    setPlannedActivities((p) => [...p, a]);
+    setNextPlanMetrics((m) => applyActivity(m, a, 1));
+  };
+  const updatePlan = (a: DailyActivityItem) => {
+    const old = plannedActivities.find((x) => x.id === a.id);
+    setPlannedActivities((p) => p.map((x) => (x.id === a.id ? a : x)));
+    if (old) setNextPlanMetrics((m) => applyActivity(applyActivity(m, old, -1), a, 1));
+  };
+  const removePlan = (a: DailyActivityItem) => {
+    setPlannedActivities((p) => p.filter((x) => x.id !== a.id));
+    setNextPlanMetrics((m) => applyActivity(m, a, -1));
+  };
+  /** Turns today's "next follow-up = tomorrow" entries into planned items for tomorrow. */
+  const pullFollowUps = () => {
+    const due = activities.filter((a) => a.nextFollowUp && a.nextFollowUp === data?.tomorrowDate && !plannedActivities.some((p) => p.id === `fu-${a.id}`));
+    if (!due.length) return Alert.alert('No follow-ups for tomorrow', 'Set “Next follow-up: Tomorrow” on today’s entries and they appear here.');
+    tap();
+    due.forEach((a) =>
+      addPlan({ ...a, id: `fu-${a.id}`, category: 'Follow-up', time: '', outcome: '', details: a.nextAction || a.details, nextFollowUp: '', nextAction: '' }),
+    );
   };
 
   const copyTodayToPlan = () => {
@@ -201,6 +243,7 @@ function DailyReportContent({
             metrics: nextPlanMetrics,
             sectionNotes: nextPlanNotes,
             summary: planTomorrow.trim(),
+            plannedActivities,
           },
           planTomorrow: planTomorrow.trim(),
           blockersAndSupport: blockersAndSupport.trim(),
@@ -210,6 +253,7 @@ function DailyReportContent({
       });
       success();
       reload();
+      setSheetKey((k) => k + 1);
       Alert.alert(
         saveAsDraft ? 'Progress Saved' : 'Daily Work & Next-Day Plan Submitted',
         saveAsDraft
@@ -344,6 +388,8 @@ function DailyReportContent({
               ))}
             </Row>
 
+            <ActivityLog items={activities} onAdd={addToday} onUpdate={updateToday} onRemove={removeToday} locked={reportSubmitted} />
+
             {/* 5 Structured Work Sections */}
             {WORK_SECTIONS.map((sec) => (
               <Card key={sec.id}>
@@ -429,6 +475,16 @@ function DailyReportContent({
               </Row>
             </Card>
 
+            <ActivityLog
+              planned
+              items={plannedActivities}
+              onAdd={addPlan}
+              onUpdate={updatePlan}
+              onRemove={removePlan}
+              locked={reportSubmitted}
+              headerRight={reportSubmitted ? null : <Button title="Pull follow-ups" kind="secondary" small onPress={pullFollowUps} />}
+            />
+
             {/* Exact Same 5 Structured Sections for Next-Day Plan */}
             {WORK_SECTIONS.map((sec) => (
               <Card key={`plan-${sec.id}`}>
@@ -513,6 +569,8 @@ function DailyReportContent({
             />
           ) : null}
         </View>
+
+        <WorkSheet refreshKey={String(sheetKey)} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

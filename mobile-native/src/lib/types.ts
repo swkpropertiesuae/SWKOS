@@ -106,10 +106,42 @@ export interface DailyReportMetrics {
 export interface DailyActivityItem {
   id: string;
   time: string;
+  /** Call, WhatsApp, Meeting, Viewing, Area visit, Follow-up… (see lib/segments ACTIVITY_TYPES). */
   category: string;
+  /** Client name (or project / building for area visits). */
   clientOrProject: string;
+  phone: string;
+  email: string;
+  /** Leasing | Off-Plan | Secondary | Commercial */
+  segment: string;
+  requirement: string;
+  area: string;
+  stage: string;
   details: string;
   outcome: string;
+  /** YYYY-MM-DD */
+  nextFollowUp: string;
+  nextAction: string;
+}
+
+export interface DailySheetResponse {
+  since: string;
+  activities: (DailyActivityItem & { date: string })[];
+  leads: {
+    id: string;
+    ref: string;
+    name: string;
+    phone: string;
+    email: string;
+    segment: string;
+    status: string;
+    source: string;
+    area: string;
+    nextFollowUp: string;
+    lostReason: string;
+    createdAt: string;
+  }[];
+  summary: { activities: number; calls: number; meetings: number; viewings: number; followUps: number; leads: number; converted: number; lost: number };
 }
 
 export interface DailySectionNotes {
@@ -125,6 +157,7 @@ export interface StructuredNextDayPlan {
   metrics: DailyReportMetrics;
   sectionNotes: DailySectionNotes;
   summary: string;
+  plannedActivities?: DailyActivityItem[];
 }
 
 export interface PlanVarianceItem {

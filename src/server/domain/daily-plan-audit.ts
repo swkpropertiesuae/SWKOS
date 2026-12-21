@@ -30,12 +30,56 @@ export interface DailySectionNotes {
   deals?: string
 }
 
+/** One logged (or planned) piece of work: a call, meeting, viewing, area visit, follow-up… with full client detail. */
+export interface DailyActivity {
+  id: string
+  time: string
+  category: string
+  clientOrProject: string
+  phone: string
+  email: string
+  segment: string
+  requirement: string
+  area: string
+  stage: string
+  details: string
+  outcome: string
+  nextFollowUp: string
+  nextAction: string
+}
+
 export interface StructuredNextDayPlan {
   targetDate: string
   metrics: DailyWorkMetrics
   sectionNotes: DailySectionNotes
   summary: string
+  plannedActivities: DailyActivity[]
 }
+
+const str = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max)
+
+export function normalizeDailyActivity(a: any, idx: number): DailyActivity {
+  const next = str(a?.nextFollowUp, 10)
+  return {
+    id: str(a?.id, 60) || `act-${idx + 1}`,
+    time: str(a?.time, 30),
+    category: str(a?.category, 60) || 'General',
+    clientOrProject: str(a?.clientOrProject, 160),
+    phone: str(a?.phone, 40),
+    email: str(a?.email, 160),
+    segment: str(a?.segment, 30),
+    requirement: str(a?.requirement, 600),
+    area: str(a?.area, 160),
+    stage: str(a?.stage, 80),
+    details: str(a?.details, 1000),
+    outcome: str(a?.outcome, 80) || 'Completed',
+    nextFollowUp: /^\d{4}-\d{2}-\d{2}$/.test(next) ? next : '',
+    nextAction: str(a?.nextAction, 300),
+  }
+}
+
+export const normalizeDailyActivities = (raw: unknown): DailyActivity[] =>
+  Array.isArray(raw) ? raw.slice(0, 100).map(normalizeDailyActivity) : []
 
 export const EMPTY_DAILY_METRICS: DailyWorkMetrics = {
   callsMade: 0,
@@ -145,15 +189,17 @@ export function extractNextDayPlan(row: any, defaultTargetDate?: string): Struct
   const rawPlan = sr.nextDayPlan && typeof sr.nextDayPlan === 'object' ? sr.nextDayPlan : null
   const fallbackSummary = String(rawPlan?.summary || sr.planTomorrow || row.next_day_priorities || '').trim()
   const metrics = normalizeDailyMetrics(rawPlan?.metrics)
+  const plannedActivities = normalizeDailyActivities(rawPlan?.plannedActivities)
   const hasAnyMetric = Object.values(metrics).some(v => v > 0)
   if (!rawPlan && !fallbackSummary) return null
   const targetDate = String(rawPlan?.targetDate || defaultTargetDate || addDaysIso(String(row.report_date || ''), 1)).slice(0, 10)
-  if (!hasAnyMetric && !fallbackSummary) return null
+  if (!hasAnyMetric && !fallbackSummary && !plannedActivities.length) return null
   return {
     targetDate,
     metrics,
     sectionNotes: normalizeSectionNotes(rawPlan?.sectionNotes),
     summary: fallbackSummary,
+    plannedActivities,
   }
 }
 

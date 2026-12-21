@@ -76,6 +76,7 @@ import {
   buildTeamPlanAudit,
   computePlanVsActual,
   extractNextDayPlan,
+  normalizeDailyActivities,
   normalizeDailyMetrics,
   normalizeSectionNotes,
 } from '../domain/daily-plan-audit'
@@ -930,13 +931,29 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       contactEmail: z.string().max(160).optional().default(''),
       sourceChannel: z.string().max(80).optional().default('Mobile App'),
       propertyPriceAed: z.coerce.number().min(0).optional().default(0),
+      segment: z.enum(['Leasing', 'Off-Plan', 'Secondary', 'Commercial']).optional(),
+      area: z.string().trim().max(160).optional().default(''),
+      bedrooms: z.coerce.number().int().min(0).max(20).optional(),
+      requirements: z.record(z.string().max(40), z.string().trim().max(200)).optional().default({}),
+      nextFollowUp: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
       notes: z.string().max(2000).optional().default(''),
     }).parse(req.body || {})
+    // OS keeps three departments; Commercial deals sit under Secondary (sale) or Leasing (lease) with the segment tag in notes.
+    const division = b.segment === 'Leasing' ? 'Leasing'
+      : b.segment === 'Off-Plan' ? 'Sales of Off-Plan Projects'
+      : b.segment === 'Commercial' ? (/lease|rent/i.test(b.requirements.dealType || '') ? 'Leasing' : 'Secondary Projects')
+      : b.segment === 'Secondary' ? 'Secondary Projects' : null
+    const reqLines = Object.entries(b.requirements).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`)
+    const notes = [b.segment ? `Segment: ${b.segment}` : '', reqLines.length ? `Requirement — ${reqLines.join(' · ')}` : '', b.notes]
+      .filter(Boolean)
+      .join('\n')
+      .slice(0, 4000)
     const now = nowIso()
     const refNo = `SWK-${dubaiToday().replace(/-/g, '').slice(2)}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`
     const id = q.insert(
-      `INSERT INTO leads (lead_no, contact_name, phone, email, source, status, est_value, owner_id, notes, created_by, created_at, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO leads (lead_no, contact_name, phone, email, source, status, est_value, owner_id, notes,
+                          department_division, destination, bedrooms_wanted, next_follow_up, created_by, created_at, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       refNo,
       b.contactName.trim(),
       b.contactPhone.trim(),
@@ -945,7 +962,11 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       'New',
       toCents(b.propertyPriceAed),
       u.id,
-      b.notes,
+      notes,
+      division,
+      b.area || null,
+      b.bedrooms ?? null,
+      b.nextFollowUp ?? null,
       u.id,
       now,
       now,
@@ -2563,16 +2584,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       managerFeedback: String(row.manager_feedback || ''),
       metrics: normalizeDailyMetrics(sr.metrics),
       sectionNotes: normalizeSectionNotes(sr.sectionNotes),
-      activities: Array.isArray(sr.activities)
-        ? sr.activities.map((a: any, idx: number) => ({
-            id: String(a?.id || `act-${idx + 1}`),
-            time: String(a?.time || ''),
-            category: String(a?.category || 'General'),
-            clientOrProject: String(a?.clientOrProject || ''),
-            details: String(a?.details || ''),
-            outcome: String(a?.outcome || 'Completed'),
-          }))
-        : [],
+      activities: normalizeDailyActivities(sr.activities),
       workSummary: String(sr.workSummary ?? row.outcomes_narrative ?? ''),
       leadsAndDealsUpdate: String(sr.leadsAndDealsUpdate ?? ''),
       fieldAndMeetingsNotes: String(sr.fieldAndMeetingsNotes ?? ''),
@@ -2585,6 +2597,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         metrics: { ...EMPTY_DAILY_METRICS },
         sectionNotes: normalizeSectionNotes({}),
         summary: String(sr.planTomorrow ?? row.next_day_priorities ?? ''),
+        plannedActivities: [],
       },
       confidentialEscalation: Boolean(row.confidential_escalation),
     }
@@ -2612,6 +2625,70 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         avgCompletionPct: staff.filter(s => s.hasPlan).length
           ? Math.round(staff.filter(s => s.hasPlan).reduce((acc, s) => acc + s.completionPct, 0) / staff.filter(s => s.hasPlan).length)
           : 100,
+      },
+    }
+  })
+
+  /** Personal work sheet: every activity the staff member logged in daily reports, plus their leads, newest first. */
+  app.get('/api/v1/daily-report/sheet', async (req) => {
+    const u = ensureStaff(req)
+    const days = Math.min(365, Math.max(7, Number((req.query as Record<string, string | undefined>).days) || 90))
+    const since = addDaysIso(dubaiToday(), -days)
+    const empId = employeeIdForUser(u)
+    const reports = q.all<any>(
+      `SELECT report_date, system_snapshot FROM daily_reports
+        WHERE deleted_at IS NULL AND report_date >= ? AND (user_id = ? OR employee_id = ?)
+        ORDER BY report_date DESC, id DESC`,
+      since,
+      u.id,
+      empId ?? -1,
+    )
+    const seenDays = new Set<string>()
+    const activities: Array<ReturnType<typeof normalizeDailyActivities>[number] & { date: string }> = []
+    for (const r of reports) {
+      const day = String(r.report_date || '')
+      if (seenDays.has(day)) continue // latest report per day wins
+      seenDays.add(day)
+      for (const a of normalizeDailyActivities(parseSnapshotJson(r.system_snapshot).staff_report?.activities)) activities.push({ date: day, ...a })
+    }
+    const restricted = isRestrictedStaffUser(u)
+    const leads = q.all<any>(
+      `SELECT id, lead_no, contact_name, company, phone, email, department_division, status, source, destination,
+              next_follow_up, non_conversion_reason, notes, created_at
+         FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?)
+        ORDER BY created_at DESC LIMIT 500`,
+      u.id,
+      u.id,
+    ).map(l => ({
+      id: String(l.id),
+      ref: String(l.lead_no || `SWK-${l.id}`),
+      name: String(l.contact_name || l.company || 'Client'),
+      phone: restricted ? maskPhone(l.phone) : String(l.phone || ''),
+      email: restricted ? '' : String(l.email || ''),
+      segment: /Segment: (Leasing|Off-Plan|Secondary|Commercial)/.exec(String(l.notes || ''))?.[1]
+        ?? ({ Leasing: 'Leasing', 'Sales of Off-Plan Projects': 'Off-Plan', 'Secondary Projects': 'Secondary' } as Record<string, string>)[String(l.department_division || '')]
+        ?? '',
+      status: String(l.status || 'New'),
+      source: String(l.source || ''),
+      area: String(l.destination || ''),
+      nextFollowUp: String(l.next_follow_up || ''),
+      lostReason: String(l.non_conversion_reason || ''),
+      createdAt: String(l.created_at || '').slice(0, 10),
+    }))
+    const count = (pred: (a: (typeof activities)[number]) => boolean) => activities.filter(pred).length
+    return {
+      since,
+      activities,
+      leads,
+      summary: {
+        activities: activities.length,
+        calls: count(a => a.category === 'Call'),
+        meetings: count(a => a.category === 'Meeting'),
+        viewings: count(a => a.category === 'Viewing'),
+        followUps: count(a => a.category === 'Follow-up'),
+        leads: leads.length,
+        converted: leads.filter(l => l.status === 'Converted').length,
+        lost: leads.filter(l => l.status === 'Lost' || l.status === 'Unqualified').length,
       },
     }
   })
@@ -2699,6 +2776,23 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     deals: z.string().trim().max(1500).optional().default(''),
   })
 
+  const activityZod = z.object({
+    id: z.string().max(60).optional(),
+    time: z.string().trim().max(30).optional().default(''),
+    category: z.string().trim().min(1).max(60),
+    clientOrProject: z.string().trim().max(160).optional().default(''),
+    phone: z.string().trim().max(40).optional().default(''),
+    email: z.string().trim().max(160).optional().default(''),
+    segment: z.string().trim().max(30).optional().default(''),
+    requirement: z.string().trim().max(600).optional().default(''),
+    area: z.string().trim().max(160).optional().default(''),
+    stage: z.string().trim().max(80).optional().default(''),
+    details: z.string().trim().max(1000).optional().default(''),
+    outcome: z.string().trim().max(80).optional().default('Completed'),
+    nextFollowUp: z.string().trim().max(10).optional().default(''),
+    nextAction: z.string().trim().max(300).optional().default(''),
+  }).refine(a => a.clientOrProject || a.details || a.area, { message: 'Each activity needs a client, area or detail.' })
+
   app.post('/api/v1/daily-report', async (req) => {
     const u = ensureStaff(req)
     const b = z.object({
@@ -2711,17 +2805,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         metrics: metricsZod.optional().default({ ...EMPTY_DAILY_METRICS }),
         sectionNotes: sectionNotesZod.optional().default({ calls: '', leads: '', visits: '', inventory: '', deals: '' }),
         summary: z.string().trim().max(4000).optional().default(''),
+        plannedActivities: z.array(activityZod).max(100).optional().default([]),
       }).optional(),
-      activities: z.array(
-        z.object({
-          id: z.string().max(60).optional(),
-          time: z.string().trim().max(30).optional().default(''),
-          category: z.string().trim().min(1).max(60),
-          clientOrProject: z.string().trim().max(160).optional().default(''),
-          details: z.string().trim().min(1).max(1000),
-          outcome: z.string().trim().max(80).optional().default('Completed'),
-        }),
-      ).max(50).optional().default([]),
+      activities: z.array(activityZod).max(100).optional().default([]),
       workSummary: z.string().trim().max(5000).optional().default(''),
       leadsAndDealsUpdate: z.string().trim().max(4000).optional().default(''),
       fieldAndMeetingsNotes: z.string().trim().max(4000).optional().default(''),
@@ -2736,7 +2822,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const tomorrow = addDaysIso(today, 1)
     const nextPlanMetrics = normalizeDailyMetrics(b.nextDayPlan?.metrics)
     const nextPlanHasMetrics = Object.values(nextPlanMetrics).some(v => v > 0)
-    const todayHasMetrics = Object.values(b.metrics).some(v => v > 0)
+    const todayHasMetrics = Object.values(b.metrics).some(v => v > 0) || b.activities.length > 0
+    const activities = normalizeDailyActivities(b.activities)
+    const plannedActivities = normalizeDailyActivities(b.nextDayPlan?.plannedActivities)
     const nextPlanScoreLine = DAILY_WORK_SECTIONS
       .filter(s => nextPlanMetrics[s.key] > 0)
       .map(s => `${s.label}: ${nextPlanMetrics[s.key]}`)
@@ -2762,7 +2850,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       if (resolvedWorkSummary.length < 10 && !todayHasMetrics) {
         throw new HttpError(400, 'Please log today’s work counts or enter a brief summary of what was accomplished today.')
       }
-      if (resolvedPlanText.length < 5 && !nextPlanHasMetrics) {
+      if (resolvedPlanText.length < 5 && !nextPlanHasMetrics && !plannedActivities.length) {
         throw new HttpError(400, 'Please enter your Next-Day Plan targets (same sections as Daily Work) so tomorrow can be tracked.')
       }
     }
@@ -2775,10 +2863,15 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     }
 
     const dayType = /field/i.test(b.workMode) ? 'Field Duty Day' : 'Assigned Workday'
-    const activityLines = b.activities.map((a, idx) => {
-      const prefix = [a.time, a.category, a.clientOrProject].filter(Boolean).join(' · ')
-      return `${idx + 1}. ${prefix ? `[${prefix}] ` : ''}${a.details}${a.outcome ? ` — ${a.outcome}` : ''}`
-    })
+    const activityLine = (a: (typeof activities)[number], idx: number) => {
+      const prefix = [a.time, a.category, a.segment, a.clientOrProject, a.phone, a.area].filter(Boolean).join(' · ')
+      const tail = [a.requirement && `Req: ${a.requirement}`, a.stage && `Stage: ${a.stage}`, a.outcome, a.nextFollowUp && `Next: ${a.nextFollowUp}${a.nextAction ? ` ${a.nextAction}` : ''}`]
+        .filter(Boolean)
+        .join(' — ')
+      return `${idx + 1}. ${prefix ? `[${prefix}] ` : ''}${a.details}${tail ? ` — ${tail}` : ''}`
+    }
+    const activityLines = activities.map(activityLine)
+    const plannedLines = plannedActivities.map(activityLine)
 
     const secLines = [
       b.sectionNotes.calls ? `Calls & Comms: ${b.sectionNotes.calls}` : '',
@@ -2798,6 +2891,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       activityLines.length ? `Detailed Activity Log (${activityLines.length}):\n${activityLines.join('\n')}` : '',
       b.pendingAndFollowUps ? `Pending Items & Follow-Ups:\n${b.pendingAndFollowUps}` : '',
       nextPlanScoreLine ? `Next-Day Plan (${b.nextDayPlan?.targetDate || tomorrow}): ${nextPlanScoreLine}` : '',
+      plannedLines.length ? `Planned for Tomorrow (${plannedLines.length}):\n${plannedLines.join('\n')}` : '',
     ].filter(Boolean)
 
     const outcomesNarrative = narrativeSections.join('\n\n')
@@ -2807,6 +2901,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       metrics: nextPlanMetrics,
       sectionNotes: normalizeSectionNotes(b.nextDayPlan?.sectionNotes),
       summary: resolvedPlanText,
+      plannedActivities,
     }
 
     const staffReportPayload = {
@@ -2814,14 +2909,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       metrics: b.metrics,
       sectionNotes: normalizeSectionNotes(b.sectionNotes),
       nextDayPlan: structuredNextPlan,
-      activities: b.activities.map((a, idx) => ({
-        id: a.id || `act-${idx + 1}`,
-        time: a.time || '',
-        category: a.category,
-        clientOrProject: a.clientOrProject || '',
-        details: a.details,
-        outcome: a.outcome || 'Completed',
-      })),
+      activities,
       workSummary: resolvedWorkSummary,
       leadsAndDealsUpdate: b.leadsAndDealsUpdate,
       fieldAndMeetingsNotes: b.fieldAndMeetingsNotes,
