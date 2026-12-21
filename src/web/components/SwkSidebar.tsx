@@ -1,23 +1,36 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Briefcase,
+  Building2,
+  CalendarCheck,
   ChevronDown,
   ChevronsDownUp,
   ChevronsUpDown,
   Crown,
+  Database,
   Edit3,
   EyeOff,
+  FileCheck,
   FileCheck2,
+  FileSignature,
+  HandCoins,
+  KanbanSquare,
+  KeyRound,
   Layers,
+  LayoutDashboard,
   LayoutGrid,
+  ListChecks,
+  Megaphone,
+  PhoneCall,
   Pin,
   Search,
   Shield,
-  Sparkles,
+  Sun,
+  UserPlus,
   Users,
   Wallet,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react'
 import { findNav, isNavItemVisible, navSections, type NavItem } from '../swk/nav'
@@ -33,17 +46,43 @@ export type SidebarFolder = {
   key: string
   label: string
   icon: LucideIcon
+  heading?: string
   items: Array<NavItem & { section?: string }>
 }
 
-/** Plain-language corporate folders matching Betterway OS's collapsible sub-folder sidebar, powered by SWK's own nav & RBAC. */
-const GROUPS: Array<{ key: string; label: string; icon: LucideIcon; sections: string[] }> = [
-  { key: 'sales', label: 'Sales & Clients', icon: Briefcase, sections: ['sales_desk', 'cold_calling', 'clients', 'pipeline', 'sales', 'mortgage_desk'] },
-  { key: 'team', label: 'Team & Daily Work', icon: Users, sections: ['work', 'command', 'messages', 'team', 'field'] },
-  { key: 'money', label: 'Finance & Accounts', icon: Wallet, sections: ['expenses', 'finance'] },
-  { key: 'records', label: 'Records & Compliance', icon: FileCheck2, sections: ['master_log', 'vault', 'compliance'] },
-  { key: 'marketing', label: 'Marketing & Tools', icon: Sparkles, sections: ['website', 'tools', 'ai_lab'] },
-  { key: 'owner', label: 'Owner & Settings', icon: Shield, sections: ['shabib_corner', 'dashboard', 'admin'] },
+/**
+ * Sidebar folders in the order the work is done: first the deal pipeline step by step,
+ * then the company's own operations. Each desk sits in exactly one folder (matched by path);
+ * anything not listed here (custom sections, company lists) lands in "More".
+ */
+type GroupDef = { key: string; label: string; icon: LucideIcon; paths: string[]; heading?: string }
+const GROUPS: GroupDef[] = [
+  { heading: 'Deal Pipeline', key: 'my_day', label: 'My Day', icon: Sun, paths: ['/sales-desk', '/my-work', '/my-deals', '/calendar'] },
+  { key: 'step_leads', label: '1. Lead Generation', icon: PhoneCall, paths: ['/cold-calling', '/cold-calling?tab=followups', '/dubai-agency-hub', '/whatsapp', '/email'] },
+  { key: 'step_crm', label: '2. CRM & Clients', icon: UserPlus, paths: ['/crm', '/e/parties', '/e/opportunities', '/e/lead_routing_rules', '/crm-vault', '/partner-agents'] },
+  { key: 'step_listings', label: '3. Listings & Inventory', icon: Building2, paths: ['/e/mandates', '/offplan', '/ecosystem', '/listings', '/portal-listings', '/smart-search'] },
+  { key: 'step_viewings', label: '4. Viewings & Offers', icon: CalendarCheck, paths: ['/e/viewings', '/e/offers'] },
+  { key: 'step_deals', label: '5. Deals Board', icon: KanbanSquare, paths: ['/pipeline', '/e/jobs'] },
+  { key: 'step_contract', label: '6. Contract & Mortgage', icon: FileSignature, paths: ['/e/sales_contracts', '/mortgage-desk', '/e/mortgage_cases'] },
+  { key: 'step_transfer', label: '7. NOC & DLD Transfer', icon: FileCheck, paths: ['/e/developer_requests', '/e/dld_filings'] },
+  { key: 'step_leasing', label: '8. Leasing & Handover', icon: KeyRound, paths: ['/e/leases', '/e/rent_schedules', '/pdc', '/owners'] },
+  { key: 'step_close', label: '9. Invoice, Commission & Close', icon: HandCoins, paths: ['/e/invoices', '/e/receipts', '/commissions', '/withdrawals'] },
+  {
+    heading: 'Company Operations',
+    key: 'owner',
+    label: 'Owner',
+    icon: Crown,
+    paths: ['/owner', '/decisions', '/shabibs-corner?tab=fast-track', '/shabibs-corner?tab=approvals', '/shabibs-corner?tab=legal-forms', '/shabibs-corner?tab=closings', '/shabibs-corner?tab=ledger', '/shabibs-corner?tab=bulk-ai'],
+  },
+  { key: 'management', label: 'Management & Reports', icon: LayoutDashboard, paths: ['/dashboard', '/command-center', '/e/universal_approvals', '/reports', '/market'] },
+  { key: 'operations', label: 'Operations & Field', icon: ListChecks, paths: ['/e/tasks', '/e/projects', '/e/daily_reports', '/field-duty', '/field-live', '/e/field_sessions'] },
+  { key: 'hr', label: 'HR & Payroll', icon: Users, paths: ['/team', '/e/employees', '/reception-qr', '/e/attendance', '/e/leave_requests', '/e/immigration_cases', '/e/payslips', '/warnings', '/agents'] },
+  { key: 'accounts', label: 'Accounts & Finance', icon: Wallet, paths: ['/expenses', '/invoice-designer', '/e/bills', '/e/payments', '/e/bank_transactions', '/finance/statements'] },
+  { key: 'docs', label: 'Documents & Compliance', icon: FileCheck2, paths: ['/client-vault', '/documents', '/e/esign_requests', '/e/kyc_checks', '/rera', '/e/aml_reports', '/compliance', '/e/agent_authorisations', '/e/compliance_cases'] },
+  { key: 'records', label: 'Company Records', icon: Database, paths: ['/master-log', '/e/communities', '/e/developers', '/e/properties', '/e/units', '/e/payment_plan_templates', '/dld-import', '/inventory-import'] },
+  { key: 'marketing', label: 'Marketing & Website', icon: Megaphone, paths: ['/social-media', '/website'] },
+  { key: 'tools', label: 'Tools & Learning', icon: Wrench, paths: ['/utilities/word', '/studio', '/document-tools', '/utilities/translator', '/toolkit', '/ai', '/academy', '/get-inside', '/mobile-apps'] },
+  { key: 'admin', label: 'Settings', icon: Shield, paths: ['/admin/settings', '/e/branches', '/e/departments', '/admin/roles', '/admin/integrations', '/automations', '/admin/backup', '/admin/audit', '/e/audit_events', '/customise-ui', '/admin/sections', '/lists'] },
 ]
 
 const OPEN_KEY = 'swk:sidebar-folders:v1'
@@ -69,38 +108,30 @@ export function useSwkSidebarFolders(layoutVersion?: unknown): {
 
   const folders = useMemo<SidebarFolder[]>(() => {
     const pinned: NavItem[] = [
-      ...(owner ? [{ label: 'Owner Home', to: '/owner', icon: Crown }] : []),
       { label: 'All Apps', to: '/home', icon: LayoutGrid },
       ...(ui.prefs.pinning.pinnedItems ?? []).map(p => ({ label: p.label, to: p.to, icon: Pin as LucideIcon })),
     ]
-    const sections = navSections()
-      .map(sec => ({ ...sec, items: sec.items.filter(i => isNavItemVisible(i, can, me)) }))
-      .filter(sec => sec.items.length > 0)
-    const known = new Set(GROUPS.flatMap(g => g.sections))
-    const unlisted = sections.filter(x => !known.has(x.key)).map(x => x.key)
-    const groupDefs = unlisted.length > 0
-      ? [...GROUPS, { key: 'more', label: 'More Desks', icon: Layers, sections: unlisted }]
-      : GROUPS
+    const visible = navSections().flatMap(sec =>
+      sec.items.filter(i => isNavItemVisible(i, can, me)).map(i => ({ ...i, section: sec.label })),
+    )
+    const byPath = new Map<string, (typeof visible)[number]>()
+    for (const i of visible) if (!byPath.has(i.to)) byPath.set(i.to, i)
+    const placed = new Set(GROUPS.flatMap(g => g.paths))
+    const more = [...byPath.values()].filter(i => !placed.has(i.to)).map(i => i.to)
+    const groupDefs: GroupDef[] = more.length ? [...GROUPS, { key: 'more', label: 'More', icon: Layers, paths: more }] : GROUPS
 
     const groups: SidebarFolder[] = groupDefs
       .filter(g => !customiser.isFolderHidden(g.key))
-      .map(g => {
-        const seen = new Set<string>()
-        const items = g.sections
-          .flatMap(k => {
-            const sec = sections.find(x => x.key === k)
-            return sec ? sec.items.map(i => ({ ...i, section: sec.label })) : []
-          })
-          .filter(i => !seen.has(i.to) && seen.add(i.to))
-          .filter(i => !customiser.isNavItemHidden(i.to))
-          .map(i => ({ ...i, label: customiser.getNavItemLabel(i.to, i.label) }))
-        return {
-          key: g.key,
-          label: customiser.getFolderLabel(g.key, g.label),
-          icon: g.icon,
-          items,
-        }
-      })
+      .map(g => ({
+        key: g.key,
+        label: customiser.getFolderLabel(g.key, g.label),
+        icon: g.icon,
+        heading: g.heading,
+        items: g.paths
+          .map(p => byPath.get(p))
+          .filter((i): i is (typeof visible)[number] => Boolean(i) && !customiser.isNavItemHidden(i!.to))
+          .map(i => ({ ...i, label: customiser.getNavItemLabel(i.to, i.label) })),
+      }))
       .filter(g => g.items.length > 0)
 
     const pinnedFolder: SidebarFolder = {
@@ -112,7 +143,6 @@ export function useSwkSidebarFolders(layoutVersion?: unknown): {
     return [pinnedFolder, ...groups]
     // layoutVersion triggers recomputation when the Owner updates company nav layout
   }, [
-    owner,
     ui.prefs.pinning.pinnedItems,
     can,
     me,
@@ -134,6 +164,7 @@ export function SwkSidebarFolderList({
   onToggleFolder,
   variant = 'desktop',
   onNavigate,
+  badges,
 }: {
   folders: SidebarFolder[]
   activeTo: string
@@ -142,6 +173,8 @@ export function SwkSidebarFolderList({
   onToggleFolder: (key: string) => void
   variant?: 'desktop' | 'mobile'
   onNavigate?: () => void
+  /** Count shown on an item, keyed by its path (e.g. pending Owner decisions). */
+  badges?: Record<string, number>
 }) {
   const customiser = useUiCustomiser()
   const q = filter.trim().toLowerCase()
@@ -167,6 +200,7 @@ export function SwkSidebarFolderList({
 
         return (
           <div key={f.key} className="space-y-1">
+            {!q && f.heading && <div className="swk-sidebar-sub pt-2">{f.heading}</div>}
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -230,17 +264,12 @@ export function SwkSidebarFolderList({
                   className="overflow-hidden"
                 >
                   <div className="bw-sidebar-subrail space-y-0.5 py-0.5">
-                    {f.items.map((item, idx) => {
+                    {f.items.map(item => {
                       const active = item.to === activeTo
                       const Icon = item.icon
-                      const heading =
-                        !q && item.section && item.section !== f.items[idx - 1]?.section ? (
-                          <div className="swk-sidebar-sub">{item.section}</div>
-                        ) : null
                       return (
-                        <Fragment key={item.to}>
-                          {heading}
                           <Link
+                            key={item.to}
                             to={item.to}
                             onClick={onNavigate}
                             onMouseEnter={() => preloadRoute(item.to)}
@@ -262,6 +291,11 @@ export function SwkSidebarFolderList({
                               }`}
                             />
                             <span className="truncate flex-1 relative z-10">{item.label}</span>
+                            {(badges?.[item.to] ?? 0) > 0 && (
+                              <span className="relative z-10 font-mono-num px-1.5 py-0.5 rounded-full bg-[#061428] text-[#b8d8f4] text-[10px] shrink-0">
+                                {badges![item.to]}
+                              </span>
+                            )}
                             {item.isNew && (
                               <span
                                 className={`relative z-10 text-[9.5px] px-1.5 py-0.5 rounded-full font-semibold font-mono-num shrink-0 ${
@@ -274,7 +308,6 @@ export function SwkSidebarFolderList({
                               </span>
                             )}
                           </Link>
-                        </Fragment>
                       )
                     })}
                   </div>
@@ -303,7 +336,7 @@ export function SwkSidebar({
   layoutVersion?: unknown
   pendingDecisions?: number
 }) {
-  const { folders, activeTo, owner } = useSwkSidebarFolders(layoutVersion)
+  const { folders, activeTo } = useSwkSidebarFolders(layoutVersion)
   const [filter, setFilter] = useState('')
   const [open, setOpen] = useState<Record<string, boolean>>(readOpen)
 
@@ -388,18 +421,6 @@ export function SwkSidebar({
       )}
 
       <div className={cls('flex-1 overflow-y-auto', collapsed ? 'p-2 space-y-1' : 'p-2.5 space-y-2.5')}>
-        {owner && !collapsed && pendingDecisions > 0 && (
-          <Link
-            to="/decisions"
-            className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#5e9ed2]/16 border border-[#5e9ed2]/40 text-xs font-bold text-[#061428] dark:text-[#b8d8f4] no-underline hover:bg-[#5e9ed2]/24 transition"
-          >
-            <span>Owner Decisions</span>
-            <span className="font-mono-num px-2 py-0.5 rounded-full bg-[#061428] text-[#b8d8f4] text-[10px]">
-              {pendingDecisions}
-            </span>
-          </Link>
-        )}
-
         {collapsed ? (
           <div className="space-y-1 flex flex-col items-center">
             {(folders[0]?.items || []).map(item => {
@@ -432,6 +453,7 @@ export function SwkSidebar({
             openMap={open}
             onToggleFolder={toggleFolder}
             variant="desktop"
+            badges={{ '/decisions': pendingDecisions }}
           />
         )}
       </div>
