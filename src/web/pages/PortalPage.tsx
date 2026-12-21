@@ -50,7 +50,7 @@ export function PortalPage() {
 
       {!!leases.data?.rows.length && (
         <SpotlightSurface
-          spotlightColor="rgba(154, 123, 79, 0.09)"
+          spotlightColor="rgba(42, 109, 176, 0.11)"
           className="swk-form-section"
         >
           <div className="swk-form-section-title">

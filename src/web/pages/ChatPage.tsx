@@ -36,7 +36,7 @@ const colorFor = (id: number) => NAME_COLORS[id % NAME_COLORS.length]
 function Avatar({ name, email, group, size = 48, online }: { name: string; email?: string | null; group?: boolean; size?: number; online?: boolean }) {
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
-      <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#0A192F] font-semibold text-[#72bfe8]" style={{ fontSize: size * 0.32 }}>
+      <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#061428] font-semibold text-[#72bfe8]" style={{ fontSize: size * 0.32 }}>
         {group ? <Users size={size * 0.44} /> : <StaffPhoto email={email} name={name} className="size-full object-cover object-top" fallback={name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0]!.toUpperCase()).join('')} />}
       </span>
       {online && <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-white bg-[#22c55e]" aria-label="online" />}
@@ -71,17 +71,17 @@ function LocationPinCard({ body }: { body: string }) {
           <span className="flex size-9 items-center justify-center rounded-full bg-[#166534] text-white shadow-md">
             <MapPin size={18} />
           </span>
-          <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#0A192F] shadow-sm">{coords}</span>
+          <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#061428] shadow-sm">{coords}</span>
         </div>
       </div>
       <div className="p-2.5">
-        <div className="truncate text-[13px] font-semibold text-[#0A192F]">{loc.label || 'Dubai Live Location'}</div>
+        <div className="truncate text-[13px] font-semibold text-[#061428]">{loc.label || 'Dubai Live Location'}</div>
         <div className="mt-1.5 flex items-center gap-2">
           <a
             href={mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-lg bg-[#0A192F] px-2.5 py-1 text-[11.5px] font-medium text-[#72bfe8] no-underline hover:bg-[#12284a]"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#061428] px-2.5 py-1 text-[11.5px] font-medium text-[#72bfe8] no-underline hover:bg-[#12284a]"
           >
             <ExternalLink size={12} /> Open in Maps
           </a>
@@ -114,7 +114,7 @@ function Menu({ children, onClose, className = '' }: { children: ReactNode; onCl
   return <div ref={ref} role="menu" className={`absolute z-40 min-w-[190px] rounded-2xl border border-black/5 bg-white p-1.5 shadow-[0_24px_60px_rgba(15,42,51,0.16)] ${className}`}>{children}</div>
 }
 const MenuItem = ({ icon: I, children, onClick, danger }: { icon: typeof Check; children: ReactNode; onClick: () => void; danger?: boolean }) => (
-  <button role="menuitem" type="button" onClick={onClick} className={`flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-3 py-2 text-left text-[13.5px] hover:bg-[#eef3f8] ${danger ? 'text-[#a3263a]' : 'text-[#0A192F]'}`}><I size={16} className={danger ? '' : 'text-[#5b676e]'} />{children}</button>
+  <button role="menuitem" type="button" onClick={onClick} className={`flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-3 py-2 text-left text-[13.5px] hover:bg-[#eef3f8] ${danger ? 'text-[#a3263a]' : 'text-[#061428]'}`}><I size={16} className={danger ? '' : 'text-[#5b676e]'} />{children}</button>
 )
 
 export function ChatPage({
@@ -192,7 +192,7 @@ export function ChatPage({
     <div
       className={
         standalone
-          ? 'grid h-full min-h-0 w-full overflow-hidden bg-white dark:bg-[#151921] md:grid-cols-[minmax(280px,350px)_minmax(0,1fr)]'
+          ? 'grid h-full min-h-0 w-full overflow-hidden bg-white dark:bg-[#0c1b31] md:grid-cols-[minmax(280px,350px)_minmax(0,1fr)]'
           : 'mx-auto grid h-[calc(100dvh-164px)] min-h-[440px] max-md:h-[calc(100dvh-152px-var(--swk-sb,env(safe-area-inset-bottom,0px)))] max-md:min-h-[360px] max-w-[1400px] overflow-hidden rounded-xl border border-line bg-white dark:bg-[var(--bw-card)] shadow-[0_14px_36px_-18px_rgba(15,42,51,0.14)] md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]'
       }
     >
@@ -201,7 +201,7 @@ export function ChatPage({
         <header className="flex items-center gap-2 px-5 pb-3 pt-5">
           <div className="min-w-0 flex-1"><div className="web-eyebrow">SWK internal</div><h1 className="m-0 text-[24px] font-medium tracking-[-0.035em]">{standalone ? 'Team Chat' : 'Inside'}</h1></div>
           {!standalone && (
-            <Link to="/get-inside" className="inline-flex h-8 items-center gap-1 rounded-full bg-[#0A192F] px-2.5 text-[11.5px] font-semibold text-[#C8A870] no-underline hover:bg-[#12284a]" title="Get the SWK Inside app for Android and iPhone">
+            <Link to="/get-inside" className="inline-flex h-8 items-center gap-1 rounded-full bg-[#061428] px-2.5 text-[11.5px] font-semibold text-[#5E9ED2] no-underline hover:bg-[#12284a]" title="Get the SWK Inside app for Android and iPhone">
               <ExternalLink size={12} /> Get the app
             </Link>
           )}
@@ -209,8 +209,8 @@ export function ChatPage({
           <button type="button" className="swk-tbtn" title="New group" aria-label="New group" onClick={() => setNewChat('group')}><Users size={17} /></button>
         </header>
         {notifPerm === 'default' && (
-          <button type="button" onClick={() => void askNotif()} className="mx-4 mb-3 flex items-center gap-3 rounded-2xl border-0 bg-[#0A192F] px-4 py-3 text-left text-white">
-            <span className="flex size-9 items-center justify-center rounded-full bg-[#72bfe8] text-[#0A192F]"><BellRing size={16} /></span>
+          <button type="button" onClick={() => void askNotif()} className="mx-4 mb-3 flex items-center gap-3 rounded-2xl border-0 bg-[#061428] px-4 py-3 text-left text-white">
+            <span className="flex size-9 items-center justify-center rounded-full bg-[#72bfe8] text-[#061428]"><BellRing size={16} /></span>
             <span className="text-[12.5px] leading-snug"><b className="block font-semibold">Get notified of new messages</b><span className="text-white/70">Turn on desktop notifications</span></span>
           </button>
         )}
@@ -235,8 +235,8 @@ export function ChatPage({
                 <Avatar name={t.title} email={t.peer?.email} group={t.kind === 'group'} online={t.peer?.online} />
                 <div className="pointer-events-none min-w-0 flex-1 border-b border-[#f0f0f0] dark:border-[var(--bw-line)] pb-3 group-last:border-0">
                   <div className="flex items-baseline gap-2">
-                    <b className="truncate text-[15px] font-medium text-[#0A192F] dark:text-[var(--bw-ink)]">{t.title}</b>
-                    {peerExt && <span className="shrink-0 rounded bg-[#0A192F]/8 dark:bg-[#C8A870]/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#1E3A5F] dark:text-[#C8A870]">Ext {peerExt.extension_no}</span>}
+                    <b className="truncate text-[15px] font-medium text-[#061428] dark:text-[var(--bw-ink)]">{t.title}</b>
+                    {peerExt && <span className="shrink-0 rounded bg-[#061428]/8 dark:bg-[#5E9ED2]/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#144272] dark:text-[#5E9ED2]">Ext {peerExt.extension_no}</span>}
                     {t.last && <span className={`ml-auto shrink-0 text-[11.5px] ${t.unread ? 'font-semibold text-[#144272] dark:text-[#7fb8e8]' : 'text-[#5b676e] dark:text-[var(--bw-muted)]'}`}>{listTime(t.last.created_at)}</span>}
                   </div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[#5b676e] dark:text-[var(--bw-muted)]">
@@ -276,7 +276,7 @@ export function ChatPage({
               {searchQ.data?.map(m => (
                 <button key={m.id} type="button" className="flex w-full flex-col border-0 bg-transparent px-5 py-2.5 text-left hover:bg-[#f4f8fc]" onClick={() => { setSel(m.thread_id); setTerm('') }}>
                   <span className="flex text-[12px] text-[#5b676e]"><span className="truncate">{m.title || m.name}</span><span className="ml-auto">{listTime(m.created_at)}</span></span>
-                  <span className="truncate text-[13.5px] text-[#0A192F]">{m.name}: {m.body.replace(/\*/g, '')}</span>
+                  <span className="truncate text-[13.5px] text-[#061428]">{m.name}: {m.body.replace(/\*/g, '')}</span>
                 </button>
               ))}
             </div>
@@ -299,9 +299,9 @@ export function ChatPage({
           onPbxCall={onPbxCall}
         />
       ) : (
-        <section className="hidden flex-col items-center justify-center gap-4 bg-[#f4f8fc] dark:bg-[#0E1116] p-10 text-center md:flex" style={{ backgroundImage: 'repeating-linear-gradient(to right, rgba(15,42,51,0.04) 0px, rgba(15,42,51,0.04) 1px, transparent 1px, transparent 24px)' }}>
+        <section className="hidden flex-col items-center justify-center gap-4 bg-[#f4f8fc] dark:bg-[#040d1a] p-10 text-center md:flex" style={{ backgroundImage: 'repeating-linear-gradient(to right, rgba(15,42,51,0.04) 0px, rgba(15,42,51,0.04) 1px, transparent 1px, transparent 24px)' }}>
           <img src={standalone ? '/brand/apps/inside-icon.svg' : '/brand/apps/messages.svg'} alt="" className="size-24 rounded-2xl" />
-          <h2 className="m-0 text-[28px] font-medium tracking-[-0.035em] text-[#0A192F] dark:text-[#F1F3F5]">{standalone ? 'SWK Inside' : 'Inside by SWK'}</h2>
+          <h2 className="m-0 text-[28px] font-medium tracking-[-0.035em] text-[#061428] dark:text-[#F1F3F5]">{standalone ? 'SWK Inside' : 'Inside by SWK'}</h2>
           <p className="m-0 max-w-md text-[14px] text-[#5b676e] dark:text-[#9CA3AF]">Message colleagues, run project groups and share files with the team. Messages stay inside SWK OS and are only visible to people in the chat.</p>
           <div className="mt-2 flex gap-3"><button type="button" className="web-btn" onClick={() => setNewChat('dm')}><MessageSquarePlus size={14} /> New chat</button><button type="button" className="web-btn light" onClick={() => setNewChat('group')}><Users size={14} /> New group</button></div>
         </section>
@@ -680,7 +680,7 @@ function Conversation({
           <span className="md:hidden shrink-0"><button type="button" className="swk-tbtn shrink-0" aria-label="Back to chats" onClick={onBack}><ArrowLeft size={17} /></button></span>
           <button type="button" className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3 border-0 bg-transparent p-0 text-left" onClick={() => setShowInfo(!showInfo)} aria-label="Open chat details">
             <Avatar name={thread.title} email={thread.peer?.email} group={thread.kind === 'group'} size={40} online={thread.kind === 'dm' && peer?.online} />
-            <span className="min-w-0"><b className="block truncate text-[15px] sm:text-[15.5px] font-medium text-[#0A192F] dark:text-[var(--bw-ink)]">{thread.title}</b><span className={`block truncate text-[12px] sm:text-[12.5px] ${typing || (thread.kind === 'dm' && peer?.online) ? 'text-[#144272] dark:text-[#7dd3fc]' : 'text-[#5b676e] dark:text-[var(--bw-muted)]'}`}>{subtitle}</span></span>
+            <span className="min-w-0"><b className="block truncate text-[15px] sm:text-[15.5px] font-medium text-[#061428] dark:text-[var(--bw-ink)]">{thread.title}</b><span className={`block truncate text-[12px] sm:text-[12.5px] ${typing || (thread.kind === 'dm' && peer?.online) ? 'text-[#144272] dark:text-[#7dd3fc]' : 'text-[#5b676e] dark:text-[var(--bw-muted)]'}`}>{subtitle}</span></span>
           </button>
           {thread.kind === 'group' && info?.can_report && !showInfo && <button type="button" className="web-btn light hidden sm:inline-flex shrink-0" style={{ height: 36, padding: '0 14px' }} onClick={() => void report()} title="Post today's attendance in this group"><ClipboardList size={14} /> Attendance report</button>}
           {peerExtension && onPbxCall && (
@@ -713,9 +713,9 @@ function Conversation({
                 {showDay && <DayPill iso={m.created_at} />}
                 <div className={`group flex ${mine ? 'justify-end' : 'justify-start'} ${first ? 'mt-2' : 'mt-0.5'}`}>
                   {thread.kind === 'group' && !mine && <span className="mr-1.5 w-8 shrink-0">{first && <Avatar name={m.name} email={people.find(p => p.id === m.user_id)?.email} size={30} />}</span>}
-                  <div className={`relative max-w-[min(560px,78%)] rounded-2xl px-2.5 pb-1.5 pt-1.5 text-[14.2px] leading-[1.42] shadow-[0_1px_0.5px_rgba(11,20,26,.13)] ${mine ? 'bg-[#dcfce9] text-[#0A192F]' : 'bg-white text-[#0A192F]'} ${first ? (mine ? 'rounded-tr-md' : 'rounded-tl-md') : ''} ${m.kind === 'report' || m.kind === 'automation' ? 'ring-1 ring-[#144272]/40' : ''} ${m.pending ? 'opacity-85' : ''}`}>
+                  <div className={`relative max-w-[min(560px,78%)] rounded-2xl px-2.5 pb-1.5 pt-1.5 text-[14.2px] leading-[1.42] shadow-[0_1px_0.5px_rgba(11,20,26,.13)] ${mine ? 'bg-[#dcfce9] text-[#061428]' : 'bg-white text-[#061428]'} ${first ? (mine ? 'rounded-tr-md' : 'rounded-tl-md') : ''} ${m.kind === 'report' || m.kind === 'automation' ? 'ring-1 ring-[#144272]/40' : ''} ${m.pending ? 'opacity-85' : ''}`}>
                     {thread.kind === 'group' && !mine && first && <div className="mb-0.5 text-[12.5px] font-semibold" style={{ color: colorFor(m.user_id) }}>{m.name}</div>}
-                    {(m.kind === 'report' || m.kind === 'automation') && <div className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-[#0A192F] px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#72bfe8]"><ClipboardList size={12} />{m.kind === 'report' ? 'Attendance report' : 'Automation'}</div>}
+                    {(m.kind === 'report' || m.kind === 'automation') && <div className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-[#061428] px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#72bfe8]"><ClipboardList size={12} />{m.kind === 'report' ? 'Attendance report' : 'Automation'}</div>}
                     {m.forwarded && <div className="mb-0.5 flex items-center gap-1 text-[11.5px] italic text-[#5b676e]"><Forward size={12} />Forwarded</div>}
                     {m.reply && <button type="button" className="mb-1 block w-full rounded-lg border-0 border-l-4 bg-black/5 px-2.5 py-1.5 text-left" style={{ borderLeftColor: colorFor(msgs.find(x => x.id === m.reply!.id)?.user_id ?? 0) }} onClick={() => document.getElementById(`msg-${m.reply!.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
                       <span className="block text-[12px] font-semibold text-[#144272]">{m.reply.name}</span><span className="line-clamp-2 text-[12.5px] text-[#3d4a51]">{m.reply.body.replace(/\*/g, '')}</span></button>}
@@ -726,7 +726,7 @@ function Conversation({
                         {m.file && m.kind === 'image' && <a href={resolveApiUrl(m.file.url)} onClick={e => { e.preventDefault(); void openAuthFile(m.file!.url, m.file!.name).catch(err => toast.error(err.message)) }} target="_blank" rel="noopener noreferrer" className="mb-1 block overflow-hidden rounded-xl"><AuthImg src={m.file.url} alt={m.file.name} loading="lazy" className="max-h-[320px] w-full max-w-[320px] object-cover" /></a>}
                         {m.file && m.kind === 'video' && <AuthVideo src={m.file.url} controls className="mb-1 max-h-[320px] max-w-[320px] rounded-xl" />}
                         {m.file && m.kind === 'voice' && <div className="flex items-center gap-2 py-1"><Mic size={16} className="text-[#144272]" /><AuthAudio src={m.file.url} controls preload="metadata" className="h-9 w-[240px] max-w-full" /></div>}
-                        {m.file && m.kind === 'file' && <a href={resolveApiUrl(`${m.file.url}?download=1`)} onClick={e => { e.preventDefault(); void downloadAuthFile(`${m.file!.url}?download=1`, m.file!.name).catch(err => toast.error(err.message)) }} className="mb-1 flex items-center gap-3 rounded-xl bg-black/5 px-3 py-2.5 no-underline"><FileText size={26} className="text-[#a3263a]" /><span className="min-w-0 flex-1"><b className="block truncate text-[13.5px] font-medium text-[#0A192F]">{m.file.name}</b><small className="text-[#5b676e]">{fmtSize(m.file.size)} · {m.file.name.split('.').pop()?.toUpperCase()}</small></span><Download size={17} className="text-[#5b676e]" /></a>}
+                        {m.file && m.kind === 'file' && <a href={resolveApiUrl(`${m.file.url}?download=1`)} onClick={e => { e.preventDefault(); void downloadAuthFile(`${m.file!.url}?download=1`, m.file!.name).catch(err => toast.error(err.message)) }} className="mb-1 flex items-center gap-3 rounded-xl bg-black/5 px-3 py-2.5 no-underline"><FileText size={26} className="text-[#a3263a]" /><span className="min-w-0 flex-1"><b className="block truncate text-[13.5px] font-medium text-[#061428]">{m.file.name}</b><small className="text-[#5b676e]">{fmtSize(m.file.size)} · {m.file.name.split('.').pop()?.toUpperCase()}</small></span><Download size={17} className="text-[#5b676e]" /></a>}
                         {m.body && <span className="whitespace-pre-wrap break-words"><Rich text={m.body} /></span>}
                       </>}
                       <span className="float-right ml-3 mt-1.5 flex translate-y-0.5 items-center gap-1 text-[11px] text-[#5b676e]">{m.edited && <span>Edited</span>}{timeOf(m.created_at)}{mine && m.kind !== 'deleted' && <Ticks status={m.status} pending={m.pending} failed={m.failed} />}</span>
@@ -734,7 +734,7 @@ function Conversation({
                     {(m.failed || (m.pending && m.client_id)) && (
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 border-t border-black/10 pt-1 text-[11.5px]">
                         <span className={m.failed ? 'text-[#dc2626]' : 'text-[#5b676e]'}>{m.failed ? (m.error || 'Not sent') : 'Queued offline'}</span>
-                        <button type="button" className="inline-flex items-center gap-1 rounded border-0 bg-white/80 px-2 py-0.5 text-[11px] font-medium text-[#0A192F] hover:bg-white" onClick={() => void retryFailed(m)}><RefreshCw size={11} /> Retry</button>
+                        <button type="button" className="inline-flex items-center gap-1 rounded border-0 bg-white/80 px-2 py-0.5 text-[11px] font-medium text-[#061428] hover:bg-white" onClick={() => void retryFailed(m)}><RefreshCw size={11} /> Retry</button>
                         <button type="button" className="rounded border-0 bg-transparent px-1.5 py-0.5 text-[11px] text-[#dc2626] hover:bg-black/5" onClick={() => void discardFailed(m)}>Remove</button>
                       </div>
                     )}
@@ -782,7 +782,7 @@ function Conversation({
             {rec ? (
               <div className="flex items-center gap-3 rounded-full bg-white dark:bg-[var(--bw-card)] px-3 py-2">
                 <button type="button" aria-label="Cancel recording" className="flex size-9 items-center justify-center rounded-full border-0 bg-transparent text-[#a3263a] hover:bg-[#fdeaea]" onClick={() => stopRec(false)}><Trash2 size={18} /></button>
-                <span className="size-2.5 animate-pulse rounded-full bg-[#a3263a]" /><span className="flex-1 font-mono text-[14px] tabular-nums text-[#0A192F] dark:text-[var(--bw-ink)]" data-tick={recTick}>{new Date(Date.now() - rec.started).toISOString().slice(14, 19)}</span>
+                <span className="size-2.5 animate-pulse rounded-full bg-[#a3263a]" /><span className="flex-1 font-mono text-[14px] tabular-nums text-[#061428] dark:text-[var(--bw-ink)]" data-tick={recTick}>{new Date(Date.now() - rec.started).toISOString().slice(14, 19)}</span>
                 <button type="button" aria-label="Send voice message" className="flex size-10 items-center justify-center rounded-full border-0 bg-[#144272] text-white" onClick={() => stopRec(true)}><Send size={17} /></button>
               </div>
             ) : (
@@ -801,7 +801,7 @@ function Conversation({
                 {text.trim() ? (
                   <button type="button" aria-label={editing ? 'Save edit' : 'Send'} disabled={busy} className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-0 bg-[#144272] text-white transition-transform active:scale-95" onClick={() => void send()}>{editing ? <Check size={19} /> : <Send size={18} />}</button>
                 ) : (
-                  <button type="button" aria-label="Record voice message" className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-0 bg-[#0A192F] text-[#72bfe8]" onClick={() => void startRec()}><Mic size={19} /></button>
+                  <button type="button" aria-label="Record voice message" className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-0 bg-[#061428] text-[#72bfe8]" onClick={() => void startRec()}><Mic size={19} /></button>
                 )}
               </div>
             )}
@@ -838,7 +838,7 @@ function Conversation({
                 void deliverOptimistic('text', `[File] *${d.title}*\n${fullUrl}`)
               }}>
               <FileText size={20} className="shrink-0 text-[#166534]" />
-              <span className="min-w-0 flex-1"><b className="block truncate text-[14px] font-medium text-[#0A192F]">{d.title}</b><small className="text-[#8b8b8b]">{d.subtitle}</small></span>
+              <span className="min-w-0 flex-1"><b className="block truncate text-[14px] font-medium text-[#061428]">{d.title}</b><small className="text-[#8b8b8b]">{d.subtitle}</small></span>
             </button>
           ))}
         </div>
@@ -881,7 +881,7 @@ function InfoPanel({ info, thread, people, onClose, onReport }: { info: Info; th
       {group && (
         <div className="mt-2 bg-white px-6 py-4">
           <div className="flex items-center"><span className="web-eyebrow flex-1">Description</span>{isAdmin && <button type="button" className="border-0 bg-transparent text-[#5b676e] hover:text-[#144272]" aria-label="Edit description" onClick={() => void edit('description')}><Pencil size={14} /></button>}</div>
-          <p className="m-0 mt-1.5 whitespace-pre-wrap text-[14px] text-[#0A192F]">{info.description || <span className="text-[#5b676e]">No description</span>}</p>
+          <p className="m-0 mt-1.5 whitespace-pre-wrap text-[14px] text-[#061428]">{info.description || <span className="text-[#5b676e]">No description</span>}</p>
           <p className="m-0 mt-2 text-[12px] text-[#5b676e]">Created by {info.created_by}, {dayLabel(info.created_at)}</p>
         </div>
       )}

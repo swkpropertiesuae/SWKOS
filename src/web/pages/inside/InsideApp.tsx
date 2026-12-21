@@ -282,7 +282,7 @@ export default function InsideApp() {
   const navItems = allNavItems.filter(i => i.show)
 
   return (
-    <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#F5F4F0] dark:bg-[#0E1116] text-[#111824] dark:text-[#F1F3F5]">
+    <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#EEF2F7] dark:bg-[#040d1a] text-[#111824] dark:text-[#F1F3F5]">
       <ChatNotifier headless />
       <LiveKitCallOverlay />
       <PbxCallPopup
@@ -292,13 +292,13 @@ export default function InsideApp() {
       />
 
       {/* =============================================== TOP EXECUTIVE BAR */}
-      <header className="flex h-13 shrink-0 items-center gap-3 border-b border-[#1c2e48] bg-[#0A192F] px-3 sm:px-4 text-white">
+      <header className="flex h-13 shrink-0 items-center gap-3 border-b border-[#1c2e48] bg-[#061428] px-3 sm:px-4 text-white">
         <div className="flex items-center gap-2.5 min-w-0">
           <Animated3dAppIcon src={BRAND.insideIcon} size={36} glow={false} priority alt="SWK Inside" />
           <div className="min-w-0 leading-tight">
             <div className="flex items-center gap-1.5">
               <span className="text-[14.5px] font-semibold tracking-tight text-white">SWK Inside</span>
-              <span className="hidden sm:inline rounded-full border border-[#C8A870]/40 bg-[#C8A870]/15 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#f5dfb4]">
+              <span className="hidden sm:inline rounded-full border border-[#5E9ED2]/40 bg-[#5E9ED2]/15 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#B8D8F4]">
                 Unified Comms
               </span>
             </div>
@@ -319,14 +319,14 @@ export default function InsideApp() {
             <button
               type="button"
               onClick={() => void triggerInstallPwa()}
-              className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-full border border-[#C8A870]/50 bg-[#C8A870] px-3 text-[11.5px] font-semibold text-[#0A192F] cursor-pointer"
+              className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-full border border-[#5E9ED2]/50 bg-[#5E9ED2] px-3 text-[11.5px] font-semibold text-[#061428] cursor-pointer"
             >
               <Download size={12} /> Install App
             </button>
           ) : (
             <Link
               to="/get-inside"
-              className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-full border border-[#C8A870]/45 bg-[#C8A870]/15 hover:bg-[#C8A870]/25 px-3 text-[11.5px] font-semibold text-[#f5dfb4] no-underline"
+              className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-full border border-[#5E9ED2]/45 bg-[#5E9ED2]/15 hover:bg-[#5E9ED2]/25 px-3 text-[11.5px] font-semibold text-[#B8D8F4] no-underline"
               title="Download or install Standalone SWK Inside App (Android APK, Desktop & iOS)"
             >
               <Download size={12} /> Get App
@@ -352,7 +352,7 @@ export default function InsideApp() {
           </Link>
 
           <div className="hidden sm:flex items-center gap-2 pl-1 border-l border-white/15">
-            <span className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-[#1E3A5F] text-[11px] font-semibold text-[#C8A870]">
+            <span className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-[#144272] text-[11px] font-semibold text-[#5E9ED2]">
               <StaffPhoto
                 email={me?.email}
                 name={me?.name || ''}
@@ -392,14 +392,14 @@ export default function InsideApp() {
                 aria-current={active ? 'page' : undefined}
                 className={`relative flex w-full flex-col items-center justify-center gap-1 rounded-xl border-0 py-2.5 transition cursor-pointer ${
                   active
-                    ? 'bg-[#C8A870] text-[#0A192F] shadow-sm'
+                    ? 'bg-[#5E9ED2] text-[#061428] shadow-sm'
                     : 'bg-transparent text-white/75 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <Icon size={19} />
                 <span className="text-[10px] font-semibold tracking-tight leading-none">{item.short}</span>
                 {!!item.badge && item.badge > 0 && (
-                  <span className={`absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9.5px] font-bold text-white ${item.key === 'vault' ? 'bg-[#1E3A5F] border border-[#C8A870]/60' : 'bg-rose-600'}`}>
+                  <span className={`absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9.5px] font-bold text-white ${item.key === 'vault' ? 'bg-[#144272] border border-[#5E9ED2]/60' : 'bg-rose-600'}`}>
                     {item.badge > 99 ? '99+' : item.badge}
                   </span>
                 )}
@@ -454,7 +454,7 @@ export default function InsideApp() {
       {/* =============================================== MOBILE BOTTOM TAB BAR */}
       <nav
         aria-label="Inside App mobile navigation"
-        className="flex md:hidden shrink-0 items-center justify-around border-t border-[#1c2e48] bg-[#0A192F] px-1 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom,0px))] text-white"
+        className="flex md:hidden shrink-0 items-center justify-around border-t border-[#1c2e48] bg-[#061428] px-1 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom,0px))] text-white"
       >
         {navItems.slice(0, 6).map(item => {
           const Icon = item.icon
@@ -465,7 +465,7 @@ export default function InsideApp() {
               type="button"
               onClick={() => setTab(item.key)}
               className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-lg border-0 py-1.5 text-[10px] font-semibold cursor-pointer ${
-                active ? 'text-[#C8A870] bg-white/10' : 'text-white/70 bg-transparent'
+                active ? 'text-[#5E9ED2] bg-white/10' : 'text-white/70 bg-transparent'
               }`}
             >
               <Icon size={18} />

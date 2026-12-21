@@ -11,6 +11,7 @@ import { ACTIONS } from '../../shared/types'
 import {
   isOwnerSwkUser,
   isAdminSwkUser,
+  canAssignTaskTo,
   hardcodedAccountFor,
   HARDCODED_ROLE_PERMISSIONS,
   isElevatedCanonicalEmail,
@@ -269,8 +270,20 @@ export const employeeHooks: Hooks = {
 
 // ---------------------------------------------------------------- tasks, tickets, activities
 export const taskHooks: Hooks = {
-  beforeSave({ rec, old }) {
+  beforeSave({ rec, old, ctx }) {
     const id = old?.id ?? rec.id
+    // HARD RULE: Nobody can assign a task to an Owner or anyone senior to them in the job hierarchy.
+    if (!ctx.system && ctx.user && rec.assignee_id && (!old || Number(old.assignee_id) !== Number(rec.assignee_id))) {
+      const target = q.get<any>(
+        `SELECT u.id, u.email, u.name, u.designation, u.party_id, r.name AS role_name
+           FROM users u LEFT JOIN roles r ON r.id = u.role_id
+          WHERE u.id = ? AND u.deleted_at IS NULL`,
+        Number(rec.assignee_id),
+      )
+      if (target && !canAssignTaskTo(ctx.user, target)) {
+        throw forbidden('You cannot assign tasks to the Owner or anyone senior to you.')
+      }
+    }
     // links must never loop: follow both links from each chosen task and refuse to come back to this one
     for (const f of ['parent_task_id', 'depends_on_id']) {
       if (!rec[f]) continue

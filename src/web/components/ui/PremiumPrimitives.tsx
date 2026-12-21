@@ -22,11 +22,11 @@ export function GlossyBlackCard({
       ? 'border-t-2 border-t-[#166534]'
       : accent === 'crimson'
         ? 'border-t-2 border-t-[#9f1239]'
-        : 'border-t-2 border-t-[#9a7b4f]'
+        : 'border-t-2 border-t-[#5e9ed2]'
 
   return (
     <div
-      className={`swk-gloss-black rounded-[12px] p-5 text-white ${topBorder} ${className}`}
+      className={`bwos-gloss-black rounded-2xl p-5 text-white ${topBorder} ${className}`}
       {...rest}
     >
       <div className="relative z-10 h-full flex flex-col justify-between">{children}</div>
@@ -35,7 +35,7 @@ export function GlossyBlackCard({
 }
 
 /**
- * Flat Institutional Action Button (retains `ShineButton` export name for drop-in compatibility)
+ * Institutional Action Button (retains `ShineButton` export name for drop-in compatibility)
  */
 export function ShineButton({
   variant = 'obsidian',
@@ -57,19 +57,19 @@ export function ShineButton({
 
   const variantCls =
     variant === 'gold'
-      ? 'bg-[#9a7b4f] text-white border-[#9a7b4f] hover:bg-[#7a5f39]'
+      ? 'bg-[#2a6db0] text-white border-[#2a6db0] hover:bg-[#144272]'
       : variant === 'emerald'
         ? 'bg-[#166534] text-white border-[#166534] hover:bg-[#14532d]'
         : variant === 'crimson'
           ? 'bg-[#9f1239] text-white border-[#9f1239] hover:bg-[#881337]'
           : variant === 'white'
             ? 'bg-card text-ink border-line-strong hover:bg-hover'
-            : 'bg-[#121c2b] text-white border-[#121c2b] hover:bg-[#1c2a40]'
+            : 'bg-[#061428] text-white border-[#144272] hover:bg-[#144272]'
 
   return (
     <button
       {...rest}
-      className={`inline-flex items-center justify-center gap-2 rounded-[8px] border font-semibold transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${sizeCls} ${variantCls} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl border font-semibold transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${sizeCls} ${variantCls} ${className}`}
     >
       <span className="inline-flex items-center gap-2">{children}</span>
     </button>
@@ -90,9 +90,9 @@ export function LogoPresenceBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-[6px] border px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] ${
+      className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] ${
         dark
-          ? 'border-[#c8a870]/25 bg-white/[0.06] text-[#e4cfa3]'
+          ? 'border-[#5e9ed2]/30 bg-white/[0.06] text-[#b8d8f4]'
           : 'border-line bg-soft text-ink'
       }`}
     >

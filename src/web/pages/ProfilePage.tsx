@@ -112,7 +112,7 @@ export function ProfilePage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Active Change Password Card */}
-        <SpotlightSurface className="card p-5" spotlightColor="rgba(154, 123, 79, 0.08)">
+        <SpotlightSurface className="card p-5" spotlightColor="rgba(42, 109, 176, 0.08)">
           <form onSubmit={changePw} className="grid gap-3.5 content-start">
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line">
               <h3 className="m-0 text-[16px] flex items-center gap-2">
@@ -208,7 +208,7 @@ export function ProfilePage() {
         </SpotlightSurface>
 
         {/* Two-Step Verification Card */}
-        <SpotlightSurface className="card p-5" spotlightColor="rgba(154, 123, 79, 0.08)">
+        <SpotlightSurface className="card p-5" spotlightColor="rgba(42, 109, 176, 0.08)">
           <div className="grid gap-3.5 content-start">
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line">
               <h3 className="m-0 text-[16px] flex items-center gap-2">
@@ -500,10 +500,10 @@ function MyProfileCard() {
   const bioPct = Math.min(100, Math.round((form.about.length / 280) * 100))
 
   return (
-    <SpotlightSurface className="web-card p-6" spotlightColor="rgba(154, 123, 79, 0.08)">
+    <SpotlightSurface className="web-card p-6" spotlightColor="rgba(42, 109, 176, 0.08)">
       <form onSubmit={save} className="grid gap-6 md:grid-cols-[190px_1fr]">
         <div className="flex flex-col items-center gap-3">
-          <span className="flex size-36 items-center justify-center overflow-hidden rounded-full bg-[#121c2b] text-3xl font-semibold text-[#5e9ed2] ring-4 ring-[#f5f4f0] border-2 border-[#5e9ed2]/50 shadow-[0_12px_28px_rgba(17,24,36,0.16)]">
+          <span className="flex size-36 items-center justify-center overflow-hidden rounded-full bg-[#121c2b] text-3xl font-semibold text-[#5e9ed2] ring-4 ring-[#EEF2F7] border-2 border-[#5e9ed2]/50 shadow-[0_12px_28px_rgba(17,24,36,0.16)]">
             {photo ? (
               <img src={photo} alt="Your profile photo" className="size-full object-cover object-top" />
             ) : (

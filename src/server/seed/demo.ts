@@ -534,5 +534,10 @@ export async function seedDemoScenarios(): Promise<void> {
     mk(ctx, 'real_estate_news', n)
   }
 
+  try {
+    const { seedBayutListingsFromWorkbook } = await import('../domain/bayut-sync')
+    seedBayutListingsFromWorkbook()
+  } catch (e) { console.warn('[demo-bayut] seed skipped:', (e as Error).message) }
+
   console.log('SWK OS demo data seeded')
 }

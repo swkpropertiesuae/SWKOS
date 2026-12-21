@@ -1,47 +1,108 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import {
+  Alert,
+  Linking,
+  Modal,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { AppUpdateBanner } from '@/components/app-update-banner';
 import { Icon, type IconName } from '@/components/icon';
-import { QuickInsideHome } from '@/components/quick-inside-home';
+import { SirenTopBar } from '@/components/siren-ui';
 import { TaskRow } from '@/components/task-row';
 import {
-  Avatar,
   Badge,
   Button,
   Card,
   Divider,
   EmptyState,
   ErrorBanner,
-  IconBubble,
-  KpiTile,
-  ListRow,
   ProgressBar,
   Row,
-  ScreenHeader,
   SectionHeader,
   Skeleton,
   success,
+  tap,
   Txt,
+  warn,
 } from '@/components/ui';
 import { api } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
-import { aed, eventTime, firstName, greeting, humanize, timeAgo } from '@/lib/format';
-import { mapWebHrefToNativeRoute } from '@/lib/notifications-engine';
-import { stageOf } from '@/lib/stages';
-import { Brand, radius, space, useTheme } from '@/lib/theme';
+import { isSupervisor, useAuth } from '@/lib/auth';
+import { aed } from '@/lib/format';
+import { useLive } from '@/lib/live';
+import { Brand, fontFor, radius, space, useTheme } from '@/lib/theme';
+import type {
+  DashboardOverview,
+  DetailedFollowUpItem,
+  PrivatePipelineItem,
+  Task,
+} from '@/lib/types';
 import { useApi } from '@/lib/use-api';
-import { syncAlarmNotifications } from '@/lib/office';
-import { ADMIN_ROLES, type OfficeNote } from '@/lib/shared/office';
-import type { DashboardOverview, NotificationItem, Task } from '@/lib/types';
+
+interface DeskTile {
+  key: string;
+  label: string;
+  sub: string;
+  icon: IconName;
+  accent: string;
+  badge?: number;
+  dotGreen?: boolean;
+  onPress: () => void;
+}
+
+const LEAD_STAGES = [
+  'New',
+  'Contacted',
+  'Follow-Up',
+  'Viewing Scheduled',
+  'Offer',
+  'Won',
+  'Lost',
+] as const;
 
 export default function Home() {
   const t = useTheme();
+  const dark = t.scheme === 'dark';
   const { user } = useAuth();
-  const { data, error, loading, refreshing, refresh, reload, mutate } = useApi<DashboardOverview>('/dashboard/overview', { pollMs: 60_000 });
+  const { data, error, loading, refreshing, refresh, reload, mutate } = useApi<DashboardOverview>(
+    '/dashboard/overview',
+    { pollMs: 15_000 },
+  );
+
+  // Instant live refresh when server pushes realtime events
+  useLive(() => {
+    reload();
+  });
+
+  const [taskTab, setTaskTab] = useState<'mine' | 'assigned'>('mine');
+  const [pipelineStage, setPipelineStage] = useState<string>('All');
+  const [fuFilter, setFuFilter] = useState<'all' | 'overdue' | 'today' | 'upcoming'>('all');
+
+  // Inline 1-tap Follow-Up & Pipeline Outcome Modal
+  const [activeFollowUp, setActiveFollowUp] = useState<DetailedFollowUpItem | null>(null);
+  const [fuNote, setFuNote] = useState('');
+  const [fuNextDate, setFuNextDate] = useState('');
+  const [fuNextStatus, setFuNextStatus] = useState('');
+  const [savingFu, setSavingFu] = useState(false);
+
+  const [activeLead, setActiveLead] = useState<PrivatePipelineItem | null>(null);
+  const [leadStatus, setLeadStatus] = useState('');
+  const [leadOutcome, setLeadOutcome] = useState('');
+  const [leadNextDate, setLeadNextDate] = useState('');
+  const [savingLead, setSavingLead] = useState(false);
+
   const owner = !!user?.isOwner;
+  const supervisor = isSupervisor(user);
+  const unread = data?.criticalAlerts.filter((n) => !n.is_read).length ?? 0;
+  const myDay = data?.teamTaskSummary.find((m) => m.userId === user?.id);
+  const checkedIn = !!myDay?.checkedInToday;
+  const pendingApprovals = data?.kpis.pendingApprovalsCount ?? 0;
 
   const updateTask = (next: Task) =>
     mutate((prev) =>
@@ -52,663 +113,964 @@ export default function Home() {
       },
     );
 
-  const markAlertRead = (id?: string) => {
-    mutate((prev) =>
-      prev && {
-        ...prev,
-        criticalAlerts: prev.criticalAlerts.map((n) => (!id || n.id === id ? { ...n, is_read: true } : n)),
+  // ── 1. DESK SHORTCUTS (TOP #1 — Attendance & SWK Inside cleanly integrated here!) ──
+  const deskShortcuts: DeskTile[] = useMemo(() => {
+    const tiles: DeskTile[] = [
+      {
+        key: 'attendance',
+        label: 'Attendance',
+        sub: checkedIn ? 'Checked In' : 'Check In',
+        icon: 'qr',
+        accent: checkedIn ? Brand.emerald : Brand.teal,
+        dotGreen: checkedIn,
+        onPress: () => router.push('/check-in'),
       },
-    );
-    void api('/notifications', { body: id ? { id } : {} }).catch(() => reload());
-    if (!id) success();
+      {
+        key: 'inside',
+        label: 'SWK Inside',
+        sub: 'Team & Calls',
+        icon: 'inbox',
+        accent: Brand.navy,
+        onPress: () => router.navigate('/inbox'),
+      },
+      {
+        key: 'documents',
+        label: 'Documents',
+        sub: 'OS Docs & Upload',
+        icon: 'doc',
+        accent: Brand.teal,
+        onPress: () => router.push('/documents'),
+      },
+      {
+        key: 'inventory',
+        label: 'Add Inventory',
+        sub: 'Off-Plan / Resale',
+        icon: 'building',
+        accent: Brand.teal,
+        onPress: () => router.push('/quick-inventory'),
+      },
+      {
+        key: 'daily',
+        label: 'Daily & Plan',
+        sub: data?.todayDailyWork?.submitted ? 'Submitted' : 'Log Today',
+        icon: 'note',
+        accent: Brand.teal,
+        onPress: () => router.push('/daily-report'),
+      },
+    ];
+    if (owner || supervisor) {
+      tiles.push({
+        key: 'approvals',
+        label: 'Approvals',
+        sub: pendingApprovals ? `${pendingApprovals} waiting` : 'All clear',
+        icon: 'approvals',
+        accent: Brand.navy,
+        badge: pendingApprovals,
+        onPress: () => router.navigate('/approvals'),
+      });
+    } else {
+      tiles.push({
+        key: 'enquiry',
+        label: 'New Enquiry',
+        sub: 'Add Client',
+        icon: 'personAdd',
+        accent: Brand.navy,
+        onPress: () => router.push('/new-lead'),
+      });
+    }
+    return tiles;
+  }, [checkedIn, data?.todayDailyWork?.submitted, owner, pendingApprovals, supervisor]);
+
+  // ── 2. TASKS (Assigned to Me / Assigned by Me) ──
+  const myOpenTasks = useMemo(
+    () => (data?.myTasks ?? []).filter((x) => x.status !== 'Done'),
+    [data?.myTasks],
+  );
+  const assignedByMeTasks = useMemo(
+    () =>
+      (data?.teamTasks ?? []).filter(
+        (x) => x.created_by === user?.id && x.assigned_to !== user?.id && x.status !== 'Done',
+      ),
+    [data?.teamTasks, user?.id],
+  );
+  const shownTasks = taskTab === 'mine' ? myOpenTasks : assignedByMeTasks;
+
+  // ── 3. PRIVATE PIPELINE & CLIENT CASES ──
+  const allPipelineItems = useMemo(() => data?.myPipelineItems ?? [], [data?.myPipelineItems]);
+  const filteredPipeline = useMemo(() => {
+    if (pipelineStage === 'All') return allPipelineItems;
+    return allPipelineItems.filter((item) => item.stage === pipelineStage);
+  }, [allPipelineItems, pipelineStage]);
+
+  // ── 6. DETAILED FOLLOW-UPS ──
+  const allFollowUps = useMemo(() => data?.detailedFollowUps ?? [], [data?.detailedFollowUps]);
+  const filteredFollowUps = useMemo(() => {
+    if (fuFilter === 'all') return allFollowUps;
+    return allFollowUps.filter((f) => f.urgency === fuFilter);
+  }, [allFollowUps, fuFilter]);
+
+  const overdueCount = allFollowUps.filter((f) => f.urgency === 'overdue').length;
+  const todayFuCount = allFollowUps.filter((f) => f.urgency === 'today').length;
+
+  const openCall = (phone: string) => {
+    const clean = phone.replace(/[^\d+]/g, '');
+    if (!clean) return;
+    void Linking.openURL(`tel:${clean}`);
   };
 
-  const unread = data?.criticalAlerts.filter((n) => !n.is_read).length ?? 0;
-  const myDay = data?.teamTaskSummary.find((m) => m.userId === user?.id);
-  const checkedIn = !!myDay?.checkedInToday;
-  const checkedOut = checkedIn && !!myDay?.checkedOutToday;
-  const reportSubmitted = !!myDay?.dailyReportSubmittedToday;
-  const independent = user?.role === 'INDEPENDENT' || !!user?.isIndependent;
-  const pending = data?.kpis.pendingApprovalsCount ?? 0;
-  const suggestions: Suggestion[] = owner
-    ? [
-        { icon: 'approvals', label: 'Approvals', badge: pending, onPress: () => router.navigate('/approvals') },
-        { icon: 'pipeline', label: 'Pipeline', onPress: () => router.navigate('/pipeline') },
-        { icon: 'team', label: 'Team', onPress: () => router.navigate('/team') },
-        { icon: 'video', label: 'Social media', onPress: () => router.push('/social-media') },
-        { icon: 'calculator', label: 'Calculator', onPress: () => router.push('/calculator') },
-        { icon: 'personAdd', label: 'Enquiry', onPress: () => router.push('/new-lead') },
-        { icon: 'plus', label: 'Task', onPress: () => router.push('/new-task') },
-        { icon: 'card', label: 'My card', onPress: () => router.push('/digital-card') },
-        { icon: 'bolt', label: 'Utilities', onPress: () => router.push('/utilities') },
-      ]
-    : independent
-      ? [
-          { icon: 'pipeline', label: 'Pipeline', onPress: () => router.navigate('/pipeline') },
-          { icon: 'video', label: 'Social media', onPress: () => router.push('/social-media') },
-          { icon: 'personAdd', label: 'Enquiry', onPress: () => router.push('/new-lead') },
-          { icon: 'plus', label: 'Task', onPress: () => router.push('/new-task') },
-          { icon: 'calculator', label: 'Calculator', onPress: () => router.push('/calculator') },
-          { icon: 'card', label: 'My card', onPress: () => router.push('/digital-card') },
-          { icon: 'bolt', label: 'Utilities', onPress: () => router.push('/utilities') },
-        ]
-      : [
-          checkedIn && !checkedOut
-            ? { icon: reportSubmitted ? 'logout' : 'note', label: reportSubmitted ? 'Check out' : 'Daily report', onPress: () => router.push('/daily-report') }
-            : { icon: 'qr', label: checkedOut ? 'Back in office' : 'Check in', onPress: () => router.push('/check-in') },
-          ...(checkedIn && !checkedOut ? [] : [{ icon: 'note' as IconName, label: 'Daily report', onPress: () => router.push('/daily-report') }]),
-          { icon: 'video', label: 'Social media', onPress: () => router.push('/social-media') },
-          { icon: 'personAdd', label: 'Enquiry', onPress: () => router.push('/new-lead') },
-          { icon: 'plus', label: 'Task', onPress: () => router.push('/new-task') },
-          { icon: 'pin', label: 'Field duty', onPress: () => router.push('/field-duty') },
-          { icon: 'calculator', label: 'Calculator', onPress: () => router.push('/calculator') },
-          { icon: 'doc', label: 'Letters', onPress: () => router.push('/letters') },
-          { icon: 'card', label: 'My card', onPress: () => router.push('/digital-card') },
-          { icon: 'bolt', label: 'Utilities', onPress: () => router.push('/utilities') },
-        ];
+  const openWhatsApp = (phone: string, clientName: string) => {
+    const clean = phone.replace(/[^\d]/g, '');
+    if (!clean) return;
+    const msg = encodeURIComponent(`Hello ${clientName}, following up from SWK Properties Dubai.`);
+    void Linking.openURL(`https://wa.me/${clean}?text=${msg}`);
+  };
+
+  const submitFollowUpLog = async () => {
+    if (!activeFollowUp || !fuNote.trim()) return;
+    if (activeFollowUp.entity === 'viewing') {
+      setActiveFollowUp(null);
+      return;
+    }
+    setSavingFu(true);
+    try {
+      await api('/followups/log', {
+        body: {
+          entity: activeFollowUp.entity,
+          recordId: Number(activeFollowUp.recordId),
+          outcomeNote: fuNote.trim(),
+          nextFollowUpDate: fuNextDate.trim() || undefined,
+          nextStatus: fuNextStatus.trim() || undefined,
+        },
+      });
+      success();
+      setActiveFollowUp(null);
+      setFuNote('');
+      setFuNextDate('');
+      setFuNextStatus('');
+      reload();
+    } catch (err) {
+      warn();
+      Alert.alert('Could not log follow-up', (err as Error).message);
+    } finally {
+      setSavingFu(false);
+    }
+  };
+
+  const submitLeadUpdate = async () => {
+    if (!activeLead || activeLead.kind !== 'lead') return;
+    setSavingLead(true);
+    try {
+      await api(`/crm/leads/${activeLead.recordId}`, {
+        method: 'PATCH',
+        body: {
+          status: leadStatus || activeLead.rawStatus,
+          remarks: leadOutcome.trim() || undefined,
+          notes: leadOutcome.trim() || undefined,
+          nextFollowUp: leadNextDate.trim() || undefined,
+        },
+      });
+      success();
+      setActiveLead(null);
+      reload();
+    } catch (err) {
+      warn();
+      Alert.alert('Could not update enquiry', (err as Error).message);
+    } finally {
+      setSavingLead(false);
+    }
+  };
+
+  const dailyWork = data?.todayDailyWork;
+  const tomorrowPlan = data?.tomorrowPlan;
+  const pva = data?.planVsActual;
+  const bossAudit = data?.teamPlanAudit ?? [];
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: t.bg }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}>
-      <ScreenHeader
-        subtitle={`${greeting()} · ${new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: 'numeric', month: 'short' })}`}
-        title={firstName(user?.name) || 'SWK OS'}
-        right={
-          <Row style={{ gap: space.sm }}>
-            <Pressable
-              onPress={() => router.push('/notifications')}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={`Notifications, ${unread} unread`}
-              style={[
-                styles.roundBtn,
-                unread > 0
-                  ? { backgroundColor: t.alertAccent, borderColor: t.alertAccent }
-                  : { backgroundColor: t.surface, borderColor: t.border },
-              ]}>
-              <Icon name="bell" size={19} color={unread > 0 ? '#ffffff' : t.text} />
-              {unread > 0 ? (
-                <View style={[styles.countPill, { backgroundColor: Brand.navy, borderColor: t.bg }]}>
-                  <Txt style={styles.countPillText}>{unread > 99 ? '99+' : String(unread)}</Txt>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentInsetAdjustmentBehavior="never"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}>
+        {/* Calm Corporate Top Bar */}
+        <SirenTopBar
+          avatarName={user?.name}
+          avatarInitials={user?.initials}
+          avatarUrl={user?.avatarUrl}
+          online={checkedIn}
+          onPressAvatar={() => router.push('/profile')}
+          eyebrow={user?.designation || 'SWK Properties OS'}
+          locationLabel={`Al Saqr HQ · ${data?.todayDubai ?? 'Dubai'}`}
+          onPressLocation={() => router.push('/search')}
+          unreadCount={unread}
+          onPressBell={() => router.push('/notifications')}
+        />
+
+        <View style={{ paddingHorizontal: space.xl, paddingBottom: 132, gap: space.lg }}>
+          <AppUpdateBanner />
+          {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
+
+          {loading && !data ? (
+            <View style={{ gap: space.md, marginTop: space.sm }}>
+              <Skeleton height={160} />
+              <Skeleton height={140} />
+              <Skeleton height={180} />
+            </View>
+          ) : (
+            <>
+              {/* ══════════════════ 1. DESK SHORTCUTS (TOP #1) ══════════════════ */}
+              <View>
+                <SectionHeader
+                  title="Desk Shortcuts"
+                  action="All tools »"
+                  onAction={() => router.push('/utilities')}
+                />
+                <View style={st.shortcutGrid}>
+                  {deskShortcuts.map((tile) => (
+                    <Pressable
+                      key={tile.key}
+                      onPress={() => {
+                        tap();
+                        tile.onPress();
+                      }}
+                      style={({ pressed }) => [
+                        st.shortcutCard,
+                        {
+                          backgroundColor: t.surface,
+                          borderColor: t.border,
+                          opacity: pressed ? 0.85 : 1,
+                        },
+                      ]}>
+                      <View style={[st.shortcutIconBox, { backgroundColor: dark ? 'rgba(94,158,210,0.16)' : '#EEF2F7' }]}>
+                        <Icon name={tile.icon} size={20} color={dark ? '#B8D8F4' : tile.accent} />
+                        {tile.dotGreen ? <View style={st.greenDot} /> : null}
+                        {tile.badge && tile.badge > 0 ? (
+                          <View style={st.countBadge}>
+                            <Txt variant="label" style={{ color: '#FFFFFF', fontSize: 10 }}>
+                              {tile.badge > 99 ? '99+' : tile.badge}
+                            </Txt>
+                          </View>
+                        ) : null}
+                      </View>
+                      <Txt variant="field" numberOfLines={1} style={{ fontSize: 12.5, marginTop: 8 }}>
+                        {tile.label}
+                      </Txt>
+                      <Txt variant="caption" tone="muted" numberOfLines={1} style={{ fontSize: 10.5, marginTop: 1 }}>
+                        {tile.sub}
+                      </Txt>
+                    </Pressable>
+                  ))}
                 </View>
-              ) : null}
-            </Pressable>
-            <Pressable onPress={() => router.push('/profile')} accessibilityLabel="Profile">
-              <Avatar name={user?.name} initials={user?.initials} url={user?.avatarUrl} size={38} />
-            </Pressable>
-          </Row>
-        }
-      />
-      <View style={{ paddingHorizontal: space.xl, paddingBottom: space.xxl + space.lg }}>
-        {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
-        <AppUpdateBanner />
-        <SearchBar />
-        <Suggestions items={suggestions} />
-        {loading && !data ? (
-          <View style={{ gap: space.md }}>
-            <Skeleton height={170} />
-            <Skeleton height={110} />
-            <Skeleton height={220} />
-          </View>
-        ) : data ? (
-          <>
-            {owner ? (
-              <OwnerHome data={data} onTask={updateTask} onMarkRead={markAlertRead} />
-            ) : (
-              <StaffHome data={data} onTask={updateTask} onMarkRead={markAlertRead} />
-            )}
-            <View style={{ marginTop: space.lg }}>
-              <OfficeDesk />
-            </View>
-          </>
-        ) : null}
-      </View>
-    </ScrollView>
-  );
-}
+              </View>
 
-function Hero({ eyebrow, value, caption, chips }: { eyebrow: string; value: string; caption: string; chips: [string, string][] }) {
-  const t = useTheme();
-  return (
-    <View style={[styles.hero, { backgroundColor: t.hero, borderRadius: t.cardRadius + 4 }]}>
-      <Image source={require('@/../assets/brand/mark.png')} style={styles.heroMark} contentFit="contain" />
-      <View style={[styles.heroBar, { backgroundColor: t.brand }]} />
-      <Txt variant="label" style={{ color: Brand.goldGleam }}>
-        {eyebrow}
-      </Txt>
-      <Txt style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Txt>
-      <Txt variant="caption" tone="heroMuted">
-        {caption}
-      </Txt>
-      <Row style={{ marginTop: space.lg, gap: space.sm, flexWrap: 'wrap' }}>
-        {chips.map(([k, v]) => (
-          <View key={k} style={styles.heroChip}>
-            <Txt variant="caption" tone="heroMuted">
-              {k}
-            </Txt>
-            <Txt variant="bodyStrong" tone="heroText">
-              {v}
-            </Txt>
-          </View>
-        ))}
-      </Row>
-    </View>
-  );
-}
-
-function OwnerHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTask: (t: Task) => void; onMarkRead: (id?: string) => void }) {
-  const t = useTheme();
-  const k = data.kpis;
-  const critical = data.teamTasks.filter((x) => x.status !== 'Done' && (x.priority === 'Critical' || (!!x.due_date && x.due_date < data.todayDubai)));
-  const maxStage = Math.max(1, ...data.stageCounts.map((s) => s.count));
-  const nameOf = (id: string) => data.teamTaskSummary.find((m) => m.userId === id)?.name.split(' ')[0];
-
-  return (
-    <View>
-      <Hero
-        eyebrow="Live brokerage book"
-        value={aed(k.loanBookAed)}
-        caption={`${k.activeCasesCount} active deals · est. commission ${aed(k.expectedDsaAed)}`}
-        chips={[
-          ['3M EIBOR', `${Number(k.eibor3m).toFixed(2)}%`],
-          ['Leads', String(k.totalLeadsCount)],
-          ['In office', `${k.checkedInCount}/${k.totalStaffCount}`],
-        ]}
-      />
-
-      <Alerts data={data} onMarkRead={onMarkRead} />
-
-      <QuickInsideHome team={data.teamTaskSummary} />
-
-      {k.pendingApprovalsCount > 0 || critical.length > 0 || k.activeFieldVisitsCount > 0 ? (
-        <>
-          <SectionHeader title="Needs you now" />
-          <Card padded={false}>
-            {k.pendingApprovalsCount > 0 ? (
-              <ListRow
-                left={<IconBubble name="approvals" color={Brand.gold} />}
-                title={`${k.pendingApprovalsCount} approval${k.pendingApprovalsCount > 1 ? 's' : ''} waiting`}
-                subtitle={data.pendingApprovals.slice(0, 2).map((a) => a.title).join(' · ')}
-                onPress={() => router.navigate('/approvals')}
-              />
-            ) : null}
-            {critical.length > 0 ? (
-              <>
-                {k.pendingApprovalsCount > 0 ? <Divider inset={64} /> : null}
-                <ListRow
-                  left={<IconBubble name="warning" color={t.danger} />}
-                  title={`${critical.length} critical or overdue task${critical.length > 1 ? 's' : ''}`}
-                  subtitle={critical.slice(0, 2).map((x) => `${x.title}${nameOf(x.assigned_to) ? ` (${nameOf(x.assigned_to)})` : ''}`).join(' · ')}
-                  onPress={() => router.push('/all-tasks')}
+              {/* ══════════════════ 2. TASKS (ASSIGNED TO ME / ASSIGN TASK) ══════════════════ */}
+              <View>
+                <SectionHeader
+                  title="Tasks"
+                  action="+ Assign Task"
+                  onAction={() => router.push('/new-task')}
                 />
-              </>
-            ) : null}
-            {k.activeFieldVisitsCount > 0 ? (
-              <>
-                {k.pendingApprovalsCount > 0 || critical.length > 0 ? <Divider inset={64} /> : null}
-                <ListRow
-                  left={<IconBubble name="pin" color={t.info} />}
-                  title={`${k.activeFieldVisitsCount} team member${k.activeFieldVisitsCount > 1 ? 's' : ''} in the field`}
-                  subtitle="Property viewings, developer & DLD trustee visits live"
-                  onPress={() => router.push('/field-duty')}
+                <Card>
+                  <Row style={{ justifyContent: 'space-between', marginBottom: space.md, gap: space.sm }}>
+                    <View style={[st.miniSeg, { backgroundColor: t.surfaceAlt }]}>
+                      <Pressable
+                        onPress={() => setTaskTab('mine')}
+                        style={[st.miniSegBtn, taskTab === 'mine' && { backgroundColor: Brand.navy }]}>
+                        <Txt variant="caption" style={{ color: taskTab === 'mine' ? '#FFFFFF' : t.textMuted, fontWeight: '700' }}>
+                          Assigned to Me ({myOpenTasks.length})
+                        </Txt>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => setTaskTab('assigned')}
+                        style={[st.miniSegBtn, taskTab === 'assigned' && { backgroundColor: Brand.navy }]}>
+                        <Txt variant="caption" style={{ color: taskTab === 'assigned' ? '#FFFFFF' : t.textMuted, fontWeight: '700' }}>
+                          Assigned by Me ({assignedByMeTasks.length})
+                        </Txt>
+                      </Pressable>
+                    </View>
+                  </Row>
+
+                  {shownTasks.length === 0 ? (
+                    <View style={{ paddingVertical: space.md, alignItems: 'center', gap: 6 }}>
+                      <Txt variant="body" tone="muted">
+                        {taskTab === 'mine' ? 'No open tasks right now.' : 'You have no open delegated tasks.'}
+                      </Txt>
+                      <Button
+                        title="Assign a Task"
+                        icon="plus"
+                        kind="secondary"
+                        small
+                        onPress={() => router.push('/new-task')}
+                      />
+                    </View>
+                  ) : (
+                    <View style={{ gap: 2 }}>
+                      {shownTasks.slice(0, 5).map((task, idx) => (
+                        <View key={task.id}>
+                          {idx > 0 ? <View style={{ marginVertical: 4 }}><Divider /></View> : null}
+                          <TaskRow
+                            task={task}
+                            onChange={updateTask}
+                            assignee={taskTab === 'assigned' ? task.toName : undefined}
+                          />
+                        </View>
+                      ))}
+                      {shownTasks.length > 5 ? (
+                        <Pressable
+                          onPress={() => router.navigate('/tasks')}
+                          style={{ paddingTop: space.sm, alignItems: 'center' }}>
+                          <Txt variant="caption" tone="primary" style={{ fontWeight: '700' }}>
+                            View all {shownTasks.length} tasks »
+                          </Txt>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  )}
+                </Card>
+              </View>
+
+              {/* ══════════════════ 3. MY PRIVATE PIPELINE & CLIENT CASES ══════════════════ */}
+              <View>
+                <SectionHeader
+                  title={data?.pipelinePrivacyScope === 'brokerage' ? 'Pipeline & Client Cases' : 'My Pipeline & Clients'}
+                  action="Full Pipeline »"
+                  onAction={() => router.navigate('/pipeline')}
                 />
-              </>
-            ) : null}
-          </Card>
-        </>
-      ) : null}
+                <Card>
+                  <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
+                    <Row style={{ gap: 6 }}>
+                      <Icon name="lock" size={13} color={t.primary} />
+                      <Txt variant="caption" tone="muted" style={{ fontWeight: '600' }}>
+                        {data?.pipelinePrivacyScope === 'brokerage'
+                          ? 'Brokerage-wide visibility (Leadership)'
+                          : 'Private · Only your own leads, enquiries & cases'}
+                      </Txt>
+                    </Row>
+                    <Badge label={`${allPipelineItems.length}`} tone="info" />
+                  </Row>
 
-      <View style={styles.grid}>
-        <KpiTile icon="bolt" label="New enquiries today" value={String(k.todayEnquiriesCount)} onPress={() => router.navigate({ pathname: '/pipeline', params: { view: 'leads' } })} />
-        <KpiTile icon="money" label="Est. commission" value={aed(k.expectedDsaAed)} tone={t.accent} />
-        <KpiTile icon="pipeline" label="Active deals" value={String(k.activeCasesCount)} onPress={() => router.navigate('/pipeline')} />
-        <KpiTile icon="team" label="Team in office" value={`${k.checkedInCount}/${k.totalStaffCount}`} tone={t.info} onPress={() => router.navigate('/team')} />
-      </View>
+                  {/* Stage pills across full lead-to-close lifecycle */}
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 6, paddingVertical: 6 }}>
+                    <Pressable
+                      onPress={() => setPipelineStage('All')}
+                      style={[
+                        st.stagePill,
+                        {
+                          backgroundColor: pipelineStage === 'All' ? Brand.navy : t.surfaceAlt,
+                          borderColor: pipelineStage === 'All' ? Brand.navy : t.border,
+                        },
+                      ]}>
+                      <Txt variant="caption" style={{ color: pipelineStage === 'All' ? '#FFFFFF' : t.text, fontWeight: '700', fontSize: 11.5 }}>
+                        All ({allPipelineItems.length})
+                      </Txt>
+                    </Pressable>
+                    {(data?.myPipelineStages ?? []).map((stItem) => (
+                      <Pressable
+                        key={stItem.stage}
+                        onPress={() => setPipelineStage(stItem.stage)}
+                        style={[
+                          st.stagePill,
+                          {
+                            backgroundColor: pipelineStage === stItem.stage ? Brand.navy : t.surfaceAlt,
+                            borderColor: pipelineStage === stItem.stage ? Brand.navy : t.border,
+                          },
+                        ]}>
+                        <Txt
+                          variant="caption"
+                          style={{
+                            color: pipelineStage === stItem.stage ? '#FFFFFF' : t.text,
+                            fontWeight: '600',
+                            fontSize: 11.5,
+                          }}>
+                          {stItem.stage} ({stItem.count})
+                        </Txt>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
 
-      <SectionHeader title="Pipeline" action="Open" onAction={() => router.navigate('/pipeline')} />
-      <Card>
-        {data.stageCounts.map((s) => (
-          <Pressable key={s.code} onPress={() => router.navigate({ pathname: '/pipeline', params: { stage: s.code } })} style={styles.funnelRow}>
-            <Txt variant="caption" tone="muted" style={{ width: 82 }} numberOfLines={1}>
-              {s.shortLabel.replace(/^\d+\s/, '')}
-            </Txt>
-            <View style={{ flex: 1, minWidth: 44, height: 10, borderRadius: 5, backgroundColor: t.surfaceAlt, overflow: 'hidden' }}>
-              <View style={{ width: `${(s.count / maxStage) * 100}%`, minWidth: s.count ? 6 : 0, height: 10, borderRadius: 5, backgroundColor: stageOf(s.code).accentHex || s.accentHex }} />
-            </View>
-            <Txt variant="bodyStrong" style={{ width: 26, textAlign: 'right' }}>
-              {s.count}
-            </Txt>
-            <Txt variant="caption" tone="faint" style={{ width: 58, textAlign: 'right' }} numberOfLines={1}>
-              {s.loanVolumeAed ? aed(s.loanVolumeAed).replace('AED ', '') : '—'}
-            </Txt>
-          </Pressable>
-        ))}
-      </Card>
+                  {filteredPipeline.length === 0 ? (
+                    <View style={{ paddingVertical: space.md, alignItems: 'center', gap: 6 }}>
+                      <Txt variant="body" tone="muted">No clients in this stage yet.</Txt>
+                      <Button title="Log New Enquiry" icon="personAdd" kind="secondary" small onPress={() => router.push('/new-lead')} />
+                    </View>
+                  ) : (
+                    <View style={{ gap: space.sm, marginTop: space.sm }}>
+                      {filteredPipeline.slice(0, 6).map((item) => (
+                        <Pressable
+                          key={item.id}
+                          onPress={() => {
+                            tap();
+                            if (item.kind === 'deal') {
+                              router.push(`/case/${item.recordId}`);
+                            } else {
+                              setActiveLead(item);
+                              setLeadStatus(item.rawStatus);
+                              setLeadOutcome('');
+                              setLeadNextDate(item.nextFollowUpDate || '');
+                            }
+                          }}
+                          style={[st.innerCard, { borderColor: t.border, backgroundColor: t.surfaceAlt }]}>
+                          <Row style={{ justifyContent: 'space-between', gap: space.sm }}>
+                            <View style={{ flex: 1 }}>
+                              <Txt variant="field" numberOfLines={1}>{item.clientName}</Txt>
+                              <Txt variant="caption" tone="muted" numberOfLines={1}>
+                                {item.refCode} · {item.community} · {item.department}
+                              </Txt>
+                            </View>
+                            <Badge
+                              label={item.stage}
+                              tone={
+                                item.stage === 'Deal Closed'
+                                  ? 'success'
+                                  : item.stage === 'Lost / Closed'
+                                    ? 'danger'
+                                    : item.stage === 'Viewing' || item.stage === 'Offer / Negotiation'
+                                      ? 'warning'
+                                      : 'info'
+                              }
+                            />
+                          </Row>
 
-      <SectionHeader title="Team pulse" action="All" onAction={() => router.navigate('/team')} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md, paddingRight: space.xl }} style={{ marginHorizontal: -space.xl, paddingLeft: space.xl }}>
-        {data.teamTaskSummary.filter((m) => !m.isIndependent).map((m) => (
-          <Card key={m.userId} style={{ width: 128, alignItems: 'center' }} onPress={() => router.push({ pathname: '/staff/[id]', params: { id: m.userId } })}>
-            <Avatar name={m.name} initials={m.initials} url={m.avatarUrl} size={52} online={m.checkedInToday} />
-            <Txt variant="bodyStrong" numberOfLines={1} style={{ marginTop: space.sm }}>
-              {m.name.split(' ')[0]}
-            </Txt>
-            <Txt variant="caption" tone="faint" numberOfLines={1}>
-              {m.designation}
-            </Txt>
-            <Row style={{ marginTop: space.sm, gap: 6 }}>
-              <Txt variant="caption" tone="muted">
-                {m.openCount} open
-              </Txt>
-              {m.criticalCount ? (
-                <Txt variant="caption" tone="danger">
-                  · {m.criticalCount}!
-                </Txt>
-              ) : null}
-            </Row>
-          </Card>
-        ))}
+                          {/* Exact "What happened to the lead / client outcome" */}
+                          <Txt variant="caption" style={{ color: t.text, marginTop: 6, lineHeight: 17 }} numberOfLines={2}>
+                            {item.outcomeSummary}
+                          </Txt>
+
+                          <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
+                            <Txt variant="caption" tone="primary" style={{ fontWeight: '700' }}>
+                              {item.budgetAed > 0 ? aed(item.budgetAed) : item.sourceChannel}
+                            </Txt>
+                            <Txt variant="caption" tone="muted">
+                              {item.nextFollowUpDate ? `Next follow-up: ${item.nextFollowUpDate}` : item.kind === 'lead' ? 'Tap to update stage' : 'Tap to open case'}
+                            </Txt>
+                          </Row>
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
+                </Card>
+              </View>
+
+              {/* ══════════════════ 4. TODAY'S DAILY WORK (BY SECTION) ══════════════════ */}
+              <View>
+                <SectionHeader
+                  title="Today’s Daily Work"
+                  action="Log / Edit »"
+                  onAction={() => router.push('/daily-report')}
+                />
+                <Card>
+                  <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
+                    <Txt variant="caption" tone="muted">
+                      Work completed across sections on {dailyWork?.date ?? data?.todayDubai}
+                    </Txt>
+                    <Badge
+                      label={dailyWork?.submitted ? 'Submitted' : dailyWork?.status || 'In Progress'}
+                      tone={dailyWork?.submitted ? 'success' : 'info'}
+                    />
+                  </Row>
+
+                  <View style={st.metricGrid}>
+                    {[
+                      { label: 'Calls', val: dailyWork?.metrics.callsMade ?? 0, planned: pva?.hasPlan ? pva.plannedMetrics.callsMade : 0 },
+                      { label: 'WhatsApp', val: dailyWork?.metrics.whatsappChats ?? 0, planned: pva?.hasPlan ? pva.plannedMetrics.whatsappChats : 0 },
+                      { label: 'Leads', val: dailyWork?.metrics.newLeadsLogged ?? 0, planned: pva?.hasPlan ? pva.plannedMetrics.newLeadsLogged : 0 },
+                      { label: 'Follow-Ups', val: dailyWork?.metrics.followUpsDone ?? 0, planned: pva?.hasPlan ? pva.plannedMetrics.followUpsDone : 0 },
+                      { label: 'Visits', val: dailyWork?.metrics.viewingsConducted ?? 0, planned: pva?.hasPlan ? pva.plannedMetrics.viewingsConducted : 0 },
+                      { label: 'Meetings', val: dailyWork?.metrics.clientMeetings ?? 0, planned: pva?.hasPlan ? pva.plannedMetrics.clientMeetings : 0 },
+                      { label: 'Inventory', val: dailyWork?.metrics.listingsAdded ?? 0, planned: pva?.hasPlan ? pva.plannedMetrics.listingsAdded : 0 },
+                      { label: 'Deals', val: dailyWork?.metrics.dealsProgressed ?? 0, planned: pva?.hasPlan ? pva.plannedMetrics.dealsProgressed : 0 },
+                    ].map((m) => (
+                      <View key={m.label} style={[st.metricBox, { backgroundColor: t.surfaceAlt, borderColor: t.border }]}>
+                        <Txt variant="bodyStrong" style={{ color: t.primary }}>
+                          {m.val}
+                          {m.planned > 0 ? (
+                            <Txt variant="caption" tone="muted">/{m.planned}</Txt>
+                          ) : null}
+                        </Txt>
+                        <Txt variant="caption" tone="muted" style={{ fontSize: 11 }}>{m.label}</Txt>
+                      </View>
+                    ))}
+                  </View>
+
+                  <Button
+                    title="Update Today’s Work by Section"
+                    icon="note"
+                    kind="secondary"
+                    small
+                    onPress={() => router.push('/daily-report')}
+                    style={{ marginTop: space.md }}
+                  />
+                </Card>
+              </View>
+
+              {/* ══════════════════ 5. TOMORROW'S PLAN & PLAN-VS-EXECUTION BOSS MATCH ══════════════════ */}
+              <View>
+                <SectionHeader
+                  title="Next-Day Plan & Execution Match"
+                  action="Set Tomorrow »"
+                  onAction={() => router.push('/daily-report?tab=plan')}
+                />
+                <View style={{ gap: space.md }}>
+                  {/* My Plan-vs-Actual Verification for Today */}
+                  <Card>
+                    <Row style={{ justifyContent: 'space-between', marginBottom: space.xs }}>
+                      <View style={{ flex: 1 }}>
+                        <Txt variant="field">Today vs. Prior Next-Day Plan</Txt>
+                        <Txt variant="caption" tone="muted">
+                          {pva?.hasPlan
+                            ? `Planned on ${pva.plannedFromDate} for ${pva.forDate}`
+                            : 'No prior Next-Day Plan logged for today yet'}
+                        </Txt>
+                      </View>
+                      {pva?.hasPlan ? (
+                        <Badge
+                          label={`${pva.completionPct}% Matched`}
+                          tone={pva.completionPct >= 80 ? 'success' : pva.completionPct >= 50 ? 'warning' : 'danger'}
+                        />
+                      ) : null}
+                    </Row>
+
+                    {pva?.hasPlan ? (
+                      <View style={{ gap: space.sm, marginTop: space.xs }}>
+                        <ProgressBar
+                          value={pva.completionPct / 100}
+                          color={pva.completionPct >= 80 ? t.success : pva.completionPct >= 50 ? t.warning : t.danger}
+                        />
+                        {pva.missedItems.length > 0 ? (
+                          <View style={[st.alertBox, { backgroundColor: dark ? 'rgba(239,68,68,0.14)' : '#FEF2F2', borderColor: dark ? 'rgba(239,68,68,0.3)' : '#FECACA' }]}>
+                            <Txt variant="caption" style={{ color: t.danger, fontWeight: '700', marginBottom: 4 }}>
+                              Not Yet Completed from Plan ({pva.forDate}):
+                            </Txt>
+                            {pva.missedItems.map((mi) => (
+                              <Txt key={mi.key} variant="caption" style={{ color: t.text, fontSize: 12 }}>
+                                • {mi.label}: {mi.actual} / {mi.planned} planned ({mi.shortfall} short)
+                              </Txt>
+                            ))}
+                          </View>
+                        ) : (
+                          <Txt variant="caption" style={{ color: t.success, fontWeight: '600' }}>
+                            All planned targets for {pva.forDate} are completed!
+                          </Txt>
+                        )}
+                      </View>
+                    ) : null}
+
+                    <View style={{ marginVertical: space.md }}><Divider /></View>
+
+                    {/* Tomorrow's Plan Preview */}
+                    <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                      <View style={{ flex: 1, paddingRight: space.sm }}>
+                        <Txt variant="field">Plan for Tomorrow ({tomorrowPlan?.targetDate ?? 'Next Day'})</Txt>
+                        <Txt variant="caption" tone="muted" numberOfLines={2}>
+                          {tomorrowPlan?.summary || 'Tap “Set Tomorrow” to schedule Calls, Visits, Leads, Inventory & Deals in the exact same structure.'}
+                        </Txt>
+                      </View>
+                      <Button
+                        title="Plan"
+                        kind="primary"
+                        small
+                        onPress={() => router.push('/daily-report?tab=plan')}
+                      />
+                    </Row>
+                  </Card>
+
+                  {/* Boss Audit Card (Owner & Manager Haseeb see exact uncompleted items across team!) */}
+                  {(owner || supervisor) && bossAudit.length > 0 ? (
+                    <Card style={{ borderColor: Brand.teal }}>
+                      <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
+                        <View style={{ flex: 1 }}>
+                          <Txt variant="label" tone="primary" style={{ letterSpacing: 0.8 }}>
+                            BOSS PLAN-VS-EXECUTION AUDIT · {data?.todayDubai}
+                          </Txt>
+                          <Txt variant="bodyStrong" style={{ marginTop: 2 }}>
+                            Uncompleted Planned Work by Staff
+                          </Txt>
+                        </View>
+                        <Badge
+                          label={`${bossAudit.filter((b) => b.missedItems.length > 0).length} Gaps`}
+                          tone={bossAudit.some((b) => b.missedItems.length > 0) ? 'warning' : 'success'}
+                        />
+                      </Row>
+
+                      <View style={{ gap: space.sm }}>
+                        {bossAudit.slice(0, 6).map((member) => (
+                          <View
+                            key={member.userId}
+                            style={[st.innerCard, { borderColor: t.border, backgroundColor: t.surfaceAlt }]}>
+                            <Row style={{ justifyContent: 'space-between' }}>
+                              <View style={{ flex: 1 }}>
+                                <Txt variant="field">{member.name}</Txt>
+                                <Txt variant="caption" tone="muted">
+                                  {member.hasPlan
+                                    ? `Planned ${member.plannedFromDate} → ${member.completionPct}% done`
+                                    : 'No next-day plan submitted yet'}
+                                </Txt>
+                              </View>
+                              <Badge
+                                label={
+                                  !member.hasPlan
+                                    ? 'No Plan'
+                                    : member.missedItems.length === 0
+                                      ? '100% Met'
+                                      : `${member.missedItems.length} Unfinished`
+                                }
+                                tone={
+                                  !member.hasPlan
+                                    ? 'neutral'
+                                    : member.missedItems.length === 0
+                                      ? 'success'
+                                      : 'danger'
+                                }
+                              />
+                            </Row>
+                            {member.missedItems.length > 0 ? (
+                              <View style={{ marginTop: 6, gap: 2 }}>
+                                {member.missedItems.slice(0, 4).map((mi) => (
+                                  <Txt key={mi.key} variant="caption" style={{ color: t.danger, fontSize: 11.5 }}>
+                                    • {mi.label}: {mi.actual}/{mi.planned} ({mi.shortfall} missed)
+                                  </Txt>
+                                ))}
+                              </View>
+                            ) : null}
+                          </View>
+                        ))}
+                      </View>
+                    </Card>
+                  ) : null}
+                </View>
+              </View>
+
+              {/* ══════════════════ 6. DETAILED FOLLOW-UPS ══════════════════ */}
+              <View>
+                <SectionHeader
+                  title="Detailed Follow-Ups"
+                  action={overdueCount > 0 ? `${overdueCount} overdue` : `${allFollowUps.length} total`}
+                />
+                <Card>
+                  <Row style={{ gap: 6, flexWrap: 'wrap', marginBottom: space.md }}>
+                    {(
+                      [
+                        ['all', `All (${allFollowUps.length})`],
+                        ['overdue', `Overdue (${overdueCount})`],
+                        ['today', `Today (${todayFuCount})`],
+                        ['upcoming', 'Upcoming'],
+                      ] as const
+                    ).map(([k, lbl]) => (
+                      <Pressable
+                        key={k}
+                        onPress={() => setFuFilter(k)}
+                        style={[
+                          st.stagePill,
+                          {
+                            backgroundColor: fuFilter === k ? Brand.navy : t.surfaceAlt,
+                            borderColor: fuFilter === k ? Brand.navy : t.border,
+                          },
+                        ]}>
+                        <Txt variant="caption" style={{ color: fuFilter === k ? '#FFFFFF' : t.text, fontWeight: '700', fontSize: 11.5 }}>
+                          {lbl}
+                        </Txt>
+                      </Pressable>
+                    ))}
+                  </Row>
+
+                  {filteredFollowUps.length === 0 ? (
+                    <EmptyState
+                      icon="checkCircle"
+                      title="All follow-ups up to date"
+                      body="Your pending client enquiries, scheduled viewings, and task follow-ups appear here in detail."
+                    />
+                  ) : (
+                    <View style={{ gap: space.sm }}>
+                      {filteredFollowUps.slice(0, 8).map((fu) => (
+                        <View
+                          key={fu.id}
+                          style={[st.innerCard, { borderColor: t.border, backgroundColor: t.surfaceAlt }]}>
+                          <Row style={{ justifyContent: 'space-between', gap: space.sm }}>
+                            <View style={{ flex: 1 }}>
+                              <Txt variant="field" numberOfLines={1}>{fu.clientName}</Txt>
+                              <Txt variant="caption" tone="muted">
+                                {fu.refCode} · {fu.stage} · Due {fu.dueDate}
+                              </Txt>
+                            </View>
+                            <Badge
+                              label={fu.urgency === 'overdue' ? 'Overdue' : fu.urgency === 'today' ? 'Today' : 'Upcoming'}
+                              tone={fu.urgency === 'overdue' ? 'danger' : fu.urgency === 'today' ? 'warning' : 'info'}
+                            />
+                          </Row>
+
+                          <Txt variant="caption" style={{ color: t.text, marginTop: 6, lineHeight: 17 }} numberOfLines={2}>
+                            {fu.lastNote}
+                          </Txt>
+
+                          <Row style={{ gap: space.xs, marginTop: space.sm, flexWrap: 'wrap' }}>
+                            {fu.phone ? (
+                              <>
+                                <Pressable
+                                  onPress={() => openCall(fu.phone)}
+                                  style={[st.fuBtn, { borderColor: t.border, backgroundColor: t.surface }]}>
+                                  <Icon name="call" size={13} color={Brand.teal} />
+                                  <Txt variant="caption" style={{ fontWeight: '700', fontSize: 11.5 }}>Call</Txt>
+                                </Pressable>
+                                <Pressable
+                                  onPress={() => openWhatsApp(fu.phone, fu.clientName)}
+                                  style={[st.fuBtn, { borderColor: t.border, backgroundColor: t.surface }]}>
+                                  <Icon name="chat" size={13} color={Brand.emerald} />
+                                  <Txt variant="caption" style={{ fontWeight: '700', fontSize: 11.5 }}>WhatsApp</Txt>
+                                </Pressable>
+                              </>
+                            ) : null}
+                            {fu.entity !== 'viewing' ? (
+                              <Pressable
+                                onPress={() => {
+                                  tap();
+                                  setActiveFollowUp(fu);
+                                  setFuNote('');
+                                  setFuNextDate('');
+                                  setFuNextStatus(fu.entity === 'task' ? 'Done' : 'Contacted');
+                                }}
+                                style={[st.fuBtn, { borderColor: Brand.navy, backgroundColor: Brand.navy }]}>
+                                <Icon name="check" size={13} color="#FFFFFF" />
+                                <Txt variant="caption" style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 11.5 }}>
+                                  Log Update
+                                </Txt>
+                              </Pressable>
+                            ) : null}
+                          </Row>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                </Card>
+              </View>
+            </>
+          )}
+        </View>
       </ScrollView>
 
-      <Deadlines data={data} />
-      <MyTasks data={data} onTask={onTask} />
-    </View>
-  );
-}
-
-function StaffHome({ data, onTask, onMarkRead }: { data: DashboardOverview; onTask: (t: Task) => void; onMarkRead: (id?: string) => void }) {
-  const t = useTheme();
-  const { user } = useAuth();
-  const independent = user?.role === 'INDEPENDENT' || !!user?.isIndependent;
-  const me = data.teamTaskSummary.find((m) => m.userId === user?.id);
-  const todays = data.myTasks.filter((x) => !!x.due_date && x.due_date <= data.todayDubai);
-  const done = todays.filter((x) => x.status === 'Done').length;
-
-  return (
-    <View>
-      <Hero
-        eyebrow={independent ? 'Independent Advisory' : 'Today'}
-        value={`${done}/${todays.length || 0} done`}
-        caption={todays.length ? `${todays.length - done} task${todays.length - done === 1 ? '' : 's'} left for today` : 'No tasks due today'}
-        chips={[
-          [independent ? 'Active deals' : 'My deals', String(data.kpis.activeCasesCount)],
-          [independent ? 'Leads' : 'My leads', String(data.kpis.totalLeadsCount)],
-          ['3M EIBOR', `${Number(data.kpis.eibor3m).toFixed(2)}%`],
-        ]}
-      />
-      {todays.length ? (
-        <View style={{ marginTop: space.md }}>
-          <ProgressBar value={done / todays.length} color={t.brand} />
-        </View>
-      ) : null}
-
-      <Alerts data={data} onMarkRead={onMarkRead} />
-
-      {!independent ? (
-        <Card style={{ marginTop: space.lg }}>
-          <Row style={{ flexWrap: 'wrap', rowGap: space.sm }}>
-            <IconBubble
-              name={me?.checkedOutToday ? 'checkCircle' : me?.checkedInToday ? (me?.dailyReportSubmittedToday ? 'logout' : 'note') : 'qr'}
-              color={me?.checkedOutToday ? t.textMuted : me?.checkedInToday ? (me?.dailyReportSubmittedToday ? t.success : t.warning) : t.accent}
+      {/* Quick Follow-Up Log Modal */}
+      <Modal visible={!!activeFollowUp} transparent animationType="slide" onRequestClose={() => setActiveFollowUp(null)}>
+        <Pressable style={st.modalBackdrop} onPress={() => setActiveFollowUp(null)}>
+          <Pressable style={[st.modalSheet, { backgroundColor: t.surface }]} onPress={() => {}}>
+            <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
+              <Txt variant="bodyStrong">Log Follow-Up</Txt>
+              <Pressable onPress={() => setActiveFollowUp(null)}>
+                <Icon name="close" size={18} color={t.textMuted} />
+              </Pressable>
+            </Row>
+            {activeFollowUp ? (
+              <Txt variant="caption" tone="muted" style={{ marginBottom: space.md }}>
+                {activeFollowUp.clientName} · {activeFollowUp.refCode}
+              </Txt>
+            ) : null}
+            <TextInput
+              value={fuNote}
+              onChangeText={setFuNote}
+              placeholder="What happened on this call / follow-up?"
+              placeholderTextColor={t.textFaint}
+              multiline
+              style={[st.modalInput, { borderColor: t.border, color: t.text, backgroundColor: t.surfaceAlt }]}
             />
-            <View style={{ flex: 1, minWidth: 140 }}>
-              <Txt variant="bodyStrong">
-                {me?.checkedOutToday
-                  ? 'Checked out for today'
-                  : me?.checkedInToday
-                    ? me?.dailyReportSubmittedToday
-                      ? 'Daily Report submitted · Ready to check out'
-                      : 'Checked in · Daily Report pending'
-                    : 'Not checked in yet'}
-              </Txt>
-              <Txt variant="caption" tone="muted">
-                {me?.checkedOutToday
-                  ? 'Your daily report and check-out are complete. Back in the office? Check in again.'
-                  : me?.checkedInToday
-                    ? me?.dailyReportSubmittedToday
-                      ? 'Your detailed daily activity report is verified. Tap to check out when leaving.'
-                      : 'Complete & submit your Detailed Daily Activity Report to unlock check-out.'
-                    : 'Tap to check in on Office Wi-Fi or scan Reception QR.'}
-              </Txt>
-            </View>
-            {me?.checkedInToday && !me?.checkedOutToday ? (
-              <Button
-                small
-                title={me?.dailyReportSubmittedToday ? 'Check out' : 'Daily report'}
-                kind={me?.dailyReportSubmittedToday ? 'gold' : 'primary'}
-                onPress={() => router.push('/daily-report')}
-              />
-            ) : (
-              <Button small title={me?.checkedOutToday ? 'Back in office' : 'Check in'} kind={me?.checkedOutToday ? 'secondary' : 'primary'} onPress={() => router.push('/check-in')} />
-            )}
-          </Row>
-        </Card>
-      ) : null}
-
-      <QuickInsideHome team={data.teamTaskSummary} />
-
-      <MyTasks data={data} onTask={onTask} />
-
-      {data.assignedClients.length ? (
-        <>
-          <SectionHeader title="My clients" action="All" onAction={() => router.navigate({ pathname: '/pipeline', params: { view: 'leads' } })} />
-          <Card padded={false}>
-            {data.assignedClients.slice(0, 5).map((c, i) => (
-              <View key={c.id}>
-                {i ? <Divider inset={16} /> : null}
-                <ListRow title={c.contactName} subtitle={`${c.referenceCode} · ${c.sourceChannel} · ${aed(c.propertyPriceAed)}`} right={<Txt variant="caption" tone="muted">{humanize(c.status)}</Txt>} chevron={false} />
-              </View>
-            ))}
-          </Card>
-        </>
-      ) : null}
-
-      <Deadlines data={data} />
-    </View>
-  );
-}
-
-function MyTasks({ data, onTask }: { data: DashboardOverview; onTask: (t: Task) => void }) {
-  const open = data.myTasks.filter((x) => x.status !== 'Done').slice(0, 6);
-  return (
-    <>
-      <SectionHeader title="My tasks" action="Add" onAction={() => router.push('/new-task')} />
-      <Card padded={false}>
-        {open.length ? (
-          open.map((task, i) => (
-            <View key={task.id}>
-              {i ? <Divider inset={52} /> : null}
-              <TaskRow task={task} onChange={onTask} />
-            </View>
-          ))
-        ) : (
-          <EmptyState icon="checkCircle" title="All clear" body="No open tasks. Nice work." />
-        )}
-      </Card>
-    </>
-  );
-}
-
-function Deadlines({ data }: { data: DashboardOverview }) {
-  if (!data.upcomingDeadlines.length) return null;
-  return (
-    <>
-      <SectionHeader title="Coming up" />
-      <Card padded={false}>
-        {data.upcomingDeadlines.slice(0, 4).map((e, i) => (
-          <View key={e.id}>
-            {i ? <Divider inset={64} /> : null}
-            <ListRow left={<IconBubble name="clock" color={Brand.gold} />} title={e.title} subtitle={eventTime(e.starts_at)} chevron={false} />
-          </View>
-        ))}
-      </Card>
-    </>
-  );
-}
-
-/** High-contrast Home Notifications & Briefings Card pinned right below the Hero for instant legibility. */
-function Alerts({ data, onMarkRead }: { data: DashboardOverview; onMarkRead: (id?: string) => void }) {
-  const t = useTheme();
-  const { user } = useAuth();
-  const unreadItems = data.criticalAlerts.filter((n) => !n.is_read);
-  const visible = unreadItems.slice(0, 4);
-  const hasUnread = unreadItems.length > 0;
-
-  const openAlert = (n: NotificationItem) => {
-    if (!n.is_read) onMarkRead(n.id);
-    const target = mapWebHrefToNativeRoute(n.href, { isOwner: !!user?.isOwner });
-    router.push((target || '/notifications') as never);
-  };
-
-  return (
-    <View style={{ marginTop: space.lg }}>
-      <View
-        style={[
-          styles.alertCard,
-          {
-            backgroundColor: hasUnread ? t.alertBg : t.surface,
-            borderColor: hasUnread ? t.alertAccent : t.border,
-            borderRadius: t.cardRadius,
-          },
-        ]}>
-        <View
-          style={[
-            styles.alertHeader,
-            {
-              backgroundColor: hasUnread ? t.alertAccent : Brand.navy,
-            },
-          ]}>
-          <Row style={{ gap: space.sm, flex: 1 }}>
-            <Icon name="bell" size={16} color="#ffffff" />
-            <Txt variant="bodyStrong" style={{ color: '#ffffff', flexShrink: 1 }} numberOfLines={1}>
-              Notifications &amp; Alerts
-            </Txt>
-          </Row>
-          <View style={styles.alertBadge}>
-            <Txt style={styles.alertBadgeText}>{hasUnread ? `${unreadItems.length} UNREAD` : 'ALL CLEAR'}</Txt>
-          </View>
-        </View>
-
-        {visible.length > 0 ? (
-          <View style={{ paddingVertical: 4 }}>
-            {visible.map((n, i) => {
-              const toneColor = n.severity === 'critical' ? t.danger : n.severity === 'warning' ? t.warning : t.info;
-              const subtitle = [n.body?.trim(), timeAgo(n.created_at)].filter(Boolean).join(' · ');
-              return (
-                <View key={n.id}>
-                  {i > 0 ? <Divider inset={56} /> : null}
-                  <ListRow
-                    left={<IconBubble name={n.severity === 'info' ? 'bell' : 'warning'} color={toneColor} size={34} />}
-                    title={n.title}
-                    subtitle={subtitle}
-                    emphasis
-                    onPress={() => openAlert(n)}
-                  />
-                </View>
-              );
-            })}
-            <View style={[styles.alertFooter, { borderTopColor: hasUnread ? t.alertBorder : t.border }]}>
-              <Pressable hitSlop={8} onPress={() => onMarkRead()}>
-                <Txt variant="caption" style={{ color: t.alertAccent, fontWeight: '700' }}>
-                  Mark all read
-                </Txt>
-              </Pressable>
-              <Pressable hitSlop={8} onPress={() => router.push('/notifications')}>
-                <Txt variant="caption" tone="primary" style={{ fontWeight: '700' }}>
-                  View all ({data.criticalAlerts.length}) →
-                </Txt>
-              </Pressable>
-            </View>
-          </View>
-        ) : (
-          <Pressable onPress={() => router.push('/notifications')} style={styles.alertEmpty}>
-            <Icon name="checkCircle" size={18} color={t.success} />
-            <Txt variant="caption" style={{ flex: 1, fontWeight: '600' }}>
-              All caught up — no unread alerts right now.
-            </Txt>
-            <Badge label="Inbox" tone="info" />
+            <TextInput
+              value={fuNextDate}
+              onChangeText={setFuNextDate}
+              placeholder="Next follow-up date (YYYY-MM-DD, optional)"
+              placeholderTextColor={t.textFaint}
+              style={[st.modalInput, { minHeight: 42, borderColor: t.border, color: t.text, backgroundColor: t.surfaceAlt }]}
+            />
+            <Button
+              title="Save Follow-Up (Live Sync)"
+              icon="checkCircle"
+              loading={savingFu}
+              disabled={!fuNote.trim()}
+              onPress={() => void submitFollowUpLog()}
+              style={{ marginTop: space.sm }}
+            />
           </Pressable>
-        )}
-      </View>
-    </View>
-  );
-}
+        </Pressable>
+      </Modal>
 
-type Suggestion = { icon: IconName; label: string; badge?: number; onPress: () => void };
-
-/** Full-width search entry, the first thing on the home screen. */
-function SearchBar() {
-  const t = useTheme();
-  return (
-    <View style={[styles.search, { backgroundColor: t.surface, borderColor: t.border }]}>
-      <Pressable
-        onPress={() => router.push('/search')}
-        accessibilityRole="search"
-        accessibilityLabel="Search clients, deals and people"
-        style={({ pressed }) => [styles.searchTrigger, { opacity: pressed ? 0.72 : 1 }]}>
-        <Icon name="search" size={20} color={t.text} />
-        <Txt style={{ flex: 1, fontSize: 16, fontWeight: '600' }} numberOfLines={1}>
-          Search clients, deals
-        </Txt>
-      </Pressable>
-      <Pressable
-        onPress={() => router.push('/utilities')}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel="Utilities"
-        style={({ pressed }) => [styles.searchChip, { backgroundColor: t.surfaceAlt, borderColor: t.border, opacity: pressed ? 0.75 : 1 }]}>
-        <Icon name="bolt" size={14} color={t.primary} />
-        <Txt variant="caption" style={{ fontWeight: '700' }}>
-          Tools
-        </Txt>
-      </Pressable>
-    </View>
-  );
-}
-
-/** Grid of square shortcut tiles: the most-used actions one tap away. */
-function Suggestions({ items }: { items: Suggestion[] }) {
-  const t = useTheme();
-  return (
-    <View style={{ marginBottom: space.lg }}>
-      <SectionHeader title="Suggestions" />
-      <View style={styles.tiles}>
-        {items.map((it) => (
-          <Pressable
-            key={it.label}
-            onPress={it.onPress}
-            accessibilityRole="button"
-            accessibilityLabel={it.badge ? `${it.label}, ${it.badge} waiting` : it.label}
-            style={({ pressed }) => [styles.tileWrap, pressed && { transform: [{ scale: 0.96 }] }]}>
-            <View style={[styles.tile, { backgroundColor: t.surface, borderColor: t.border, borderRadius: t.cardRadius }]}>
-              <Icon name={it.icon} size={24} color={t.text} />
-              {it.badge ? (
-                <View style={[styles.tileBadge, { backgroundColor: t.alertAccent }]}>
-                  <Txt style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{it.badge > 99 ? '99+' : it.badge}</Txt>
-                </View>
-              ) : null}
-            </View>
-            <Txt variant="caption" style={{ fontWeight: '600', marginTop: 6, textAlign: 'center' }} numberOfLines={1}>
-              {it.label}
-            </Txt>
+      {/* Quick Private Pipeline Lead Update Modal */}
+      <Modal visible={!!activeLead} transparent animationType="slide" onRequestClose={() => setActiveLead(null)}>
+        <Pressable style={st.modalBackdrop} onPress={() => setActiveLead(null)}>
+          <Pressable style={[st.modalSheet, { backgroundColor: t.surface }]} onPress={() => {}}>
+            <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
+              <Txt variant="bodyStrong">Update Client Stage &amp; Outcome</Txt>
+              <Pressable onPress={() => setActiveLead(null)}>
+                <Icon name="close" size={18} color={t.textMuted} />
+              </Pressable>
+            </Row>
+            {activeLead ? (
+              <Txt variant="caption" tone="muted" style={{ marginBottom: space.md }}>
+                {activeLead.clientName} · {activeLead.refCode} · {activeLead.community}
+              </Txt>
+            ) : null}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: space.md }}>
+              {LEAD_STAGES.map((stg) => (
+                <Pressable
+                  key={stg}
+                  onPress={() => setLeadStatus(stg)}
+                  style={[
+                    st.stagePill,
+                    {
+                      backgroundColor: leadStatus === stg ? Brand.navy : t.surfaceAlt,
+                      borderColor: leadStatus === stg ? Brand.navy : t.border,
+                    },
+                  ]}>
+                  <Txt variant="caption" style={{ color: leadStatus === stg ? '#FFFFFF' : t.text, fontWeight: '700', fontSize: 11.5 }}>
+                    {stg}
+                  </Txt>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <TextInput
+              value={leadOutcome}
+              onChangeText={setLeadOutcome}
+              placeholder="What happened? (client feedback, viewing notes, reason if lost)"
+              placeholderTextColor={t.textFaint}
+              multiline
+              style={[st.modalInput, { borderColor: t.border, color: t.text, backgroundColor: t.surfaceAlt }]}
+            />
+            <TextInput
+              value={leadNextDate}
+              onChangeText={setLeadNextDate}
+              placeholder="Next follow-up date (YYYY-MM-DD, optional)"
+              placeholderTextColor={t.textFaint}
+              style={[st.modalInput, { minHeight: 42, borderColor: t.border, color: t.text, backgroundColor: t.surfaceAlt }]}
+            />
+            <Button
+              title="Update Pipeline (Live Sync)"
+              icon="checkCircle"
+              loading={savingLead}
+              onPress={() => void submitLeadUpdate()}
+              style={{ marginTop: space.sm }}
+            />
           </Pressable>
-        ))}
-      </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  hero: { padding: space.xl, overflow: 'hidden' },
-  heroMark: { position: 'absolute', right: -16, top: -10, width: 176, height: 194, opacity: 0.11 },
-  heroBar: { width: 28, height: 4, borderRadius: 2, marginBottom: space.md },
-  roundBtn: { width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  countPill: {
+const st = StyleSheet.create({
+  shortcutGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  shortcutCard: {
+    width: '31.2%',
+    flexGrow: 1,
+    minWidth: 100,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    padding: 12,
+    alignItems: 'flex-start',
+  },
+  shortcutIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  greenDot: {
     position: 'absolute',
+    right: -2,
+    top: -2,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#10B981',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  countBadge: {
+    position: 'absolute',
+    right: -5,
     top: -5,
-    right: -6,
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 5,
-    borderRadius: 10,
-    borderWidth: 2,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: '#DC2626',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  countPillText: { color: '#ffffff', fontSize: 10, fontWeight: '800', lineHeight: 12 },
-  alertCard: { borderWidth: 1.5, overflow: 'hidden' },
-  alertHeader: {
+  miniSeg: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.sm,
-    paddingHorizontal: space.lg,
-    paddingVertical: 11,
+    borderRadius: radius.sm,
+    padding: 3,
+    gap: 4,
+    flex: 1,
   },
-  alertBadge: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 9,
-    paddingVertical: 3,
+  miniSegBtn: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+  },
+  stagePill: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderRadius: radius.pill,
+    borderWidth: 1,
   },
-  alertBadgeText: { color: '#ffffff', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
-  alertFooter: {
+  innerCard: {
+    borderRadius: radius.md,
+    borderWidth: 1,
+    padding: 12,
+  },
+  metricGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  metricBox: {
+    width: '23%',
+    flexGrow: 1,
+    minWidth: 72,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+  },
+  alertBox: {
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    padding: 10,
+  },
+  fuBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: 11,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 5,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
   },
-  alertEmpty: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.lg,
-    paddingVertical: 14,
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(6,20,40,0.55)',
+    justifyContent: 'flex-end',
   },
-  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 56, borderRadius: radius.pill, borderWidth: 1, paddingRight: 8 },
-  searchTrigger: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, height: '100%', paddingLeft: space.xl },
-  searchChip: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 40, paddingHorizontal: 13, borderRadius: radius.pill, borderWidth: 1 },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.lg, justifyContent: 'space-between' },
-  tileWrap: { width: '23%', alignItems: 'center' },
-  tile: { width: '100%', aspectRatio: 1.1, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  tileBadge: { position: 'absolute', top: 5, right: 5, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  heroValue: { color: '#fff', fontSize: 36, lineHeight: 44, fontWeight: '800', letterSpacing: -1, marginTop: space.xs, fontVariant: ['tabular-nums'] },
-  heroChip: { paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.1)' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.lg },
-  funnelRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 7 },
+  modalSheet: {
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    padding: space.xl,
+    paddingBottom: 34,
+  },
+  modalInput: {
+    borderWidth: 1,
+    borderRadius: radius.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minHeight: 74,
+    fontSize: 13.5,
+    fontFamily: fontFor(400),
+    marginBottom: space.sm,
+  },
 });
-
-/** Home board, notes & alarms and invoices (same records as the web OS). Keeps phone alarms in sync. */
-function OfficeDesk() {
-  const t = useTheme();
-  const { user } = useAuth();
-  const { data } = useApi<{ rows: OfficeNote[] }>('/office/notes', { pollMs: 120_000 });
-  useEffect(() => {
-    if (data && user) void syncAlarmNotifications(data.rows, user.id).catch(() => {});
-  }, [data, user]);
-  const open = (data?.rows ?? []).filter((n) => !n.done);
-  const alerts = open.filter((n) => n.kind === 'alert' && n.createdBy !== user?.id && !n.dismissedBy.includes(user?.id ?? '')).length;
-  const alarms = open.filter((n) => n.kind === 'alarm').length;
-  const admin = !!user && ADMIN_ROLES.has(user.role);
-  return (
-    <View style={{ marginBottom: space.lg }}>
-      <SectionHeader title="Office desk" />
-      <Card padded={false}>
-        <ListRow title="Home board" subtitle="Daily tasks, completed & closings by department · tasks from → to" left={<IconBubble name="team" color={t.primary} />} onPress={() => router.push('/office/board')} />
-        <Divider inset={64} />
-        <ListRow
-          title="Notes & alarms"
-          subtitle={`${open.length} open${alerts ? ` · ${alerts} new alert${alerts > 1 ? 's' : ''}` : ''}${alarms ? ` · ${alarms} alarm${alarms > 1 ? 's' : ''}` : ''}`}
-          left={<IconBubble name="bell" color={alerts ? t.danger : t.accent} />}
-          onPress={() => router.push('/office/notes')}
-        />
-        {admin ? (
-          <>
-            <Divider inset={64} />
-            <ListRow title="Invoices" subtitle="UAE VAT invoices with IBAN, SWIFT & IFSC · share as PDF" left={<IconBubble name="doc" color={t.info} />} onPress={() => router.push('/office/invoices')} />
-          </>
-        ) : null}
-        <Divider inset={64} />
-        <ListRow
-          title={admin ? 'Agent commissions' : 'My commissions'}
-          subtitle="Commission per deal, VAT, payment records and balance"
-          left={<IconBubble name="money" color={t.success} />}
-          onPress={() => router.push('/office/commissions')}
-        />
-        <Divider inset={64} />
-        <ListRow
-          title={user?.isOwner ? 'Warning register' : 'My warnings'}
-          subtitle={user?.isOwner ? 'Issue warnings and track acknowledgement' : 'Read and acknowledge warnings issued to you'}
-          left={<IconBubble name="flag" color={t.danger} />}
-          onPress={() => router.push('/office/warnings')}
-        />
-      </Card>
-    </View>
-  );
-}

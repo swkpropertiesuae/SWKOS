@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { motion } from 'motion/react'
 import {
   ArrowRight,
   ArrowUpRight,
   BarChart3,
   Briefcase,
   Building2,
+  Clock,
   Crown,
   Edit3,
   Eye,
@@ -14,20 +16,15 @@ import {
   FileSpreadsheet,
   Globe,
   GripVertical,
-  HelpCircle,
   KanbanSquare,
   Landmark,
   Layers,
-  LayoutDashboard,
   MessagesSquare,
-  Palette,
   Pin,
   Plus,
-  QrCode,
-  Receipt,
   Search,
+  Settings,
   ShieldCheck,
-  SlidersHorizontal,
   Star,
   StickyNote,
   Table,
@@ -42,6 +39,8 @@ import { HomeNotificationsCard } from '../components/HomeNotificationsCard'
 import { MobileAppHomeCard } from '../components/MobileAppHomeCard'
 import { MyWarningsBanner } from './swk/MyWarningsPage'
 import { SovereignWelcomeBanner, type WelcomeMetricPill } from '../components/os/SovereignWelcomeBanner'
+import { AppTileIcon3d } from '../components/Animated3dAppIcon'
+import { CorporatePageTransition, SpotlightSurface, SWK_EASE } from '../components/ui/CorporatePrimitives21'
 import { ownerDecisionLink, ownerDecisionSummary, type OwnerDecisionCounts } from '@/lib/ownerDecisions'
 import { useMeta } from '../lib/meta'
 import { get, post } from '../lib/api'
@@ -52,8 +51,7 @@ import { LAUNCHER_CATEGORIES, launcherApps, recentItems, type LauncherApp } from
 import { isRestrictedStaffUser, isOwnerSwkUser, isIndependentExecutiveUser, canUseSalesDesk } from '@shared/swk-staff-access'
 import { useNavLayout } from '@/lib/navLayout'
 import { TOGGLE_SWK_PAGE_EDIT } from '../components/PageSectionEditor'
-import { Modal } from '../ui/kit'
-import { toggleGuideMode, useGuideMode, type RoleProfile } from '../lib/guide'
+import { ActionButton, Modal, SectionCard } from '../ui/kit'
 
 function dubaiHour() {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', hour12: false }).format(new Date()))
@@ -81,13 +79,24 @@ const CUSTOM_ICON_MAP: Record<string, LucideIcon> = {
 type ModuleTone = 'navy' | 'gold' | 'emerald' | 'slate' | 'rose' | 'violet'
 
 const TONE_OPTIONS: Array<{ value: ModuleTone; label: string }> = [
-  { value: 'emerald', label: 'Sovereign Emerald' },
-  { value: 'gold', label: 'Champagne Gold' },
-  { value: 'navy', label: 'Midnight Banking Navy' },
+  { value: 'emerald', label: 'Institutional Sapphire' },
+  { value: 'gold', label: 'Glacial Chrome' },
+  { value: 'navy', label: 'Midnight Navy' },
   { value: 'slate', label: 'Executive Slate' },
   { value: 'rose', label: 'Alert Crimson' },
-  { value: 'violet', label: 'Executive Plum' },
+  { value: 'violet', label: 'Executive Indigo' },
 ]
+
+function accentForTone(tone?: ModuleTone, catId?: string): string {
+  if (tone === 'navy') return 'navy'
+  if (tone === 'gold') return 'chrome'
+  if (tone === 'rose') return 'crimson'
+  if (tone === 'slate') return 'slate'
+  if (catId === 'finance') return 'emerald'
+  if (catId === 'owner') return 'navy'
+  if (catId === 'marketing') return 'chrome'
+  return 'sapphire'
+}
 
 interface CustomModuleDef {
   key: string
@@ -108,7 +117,7 @@ interface CustomModulesStore {
 }
 
 const EMPTY_MOD_STORE: CustomModulesStore = {
-  eyebrow: 'Sections',
+  eyebrow: 'Workspaces',
   heading: 'All sections',
   modules: [],
   overrides: {},
@@ -123,66 +132,10 @@ type DisplayApp = Omit<LauncherApp, 'tone'> & {
   customDef?: CustomModuleDef
 }
 
-function getStartHereButtons(role: RoleProfile, isOwner: boolean, salesDesk = false) {
-  if (isOwner || role === 'owner') {
-    return [
-      { step: '01', title: 'Owner Decisions', sub: 'Approvals, seals & withdrawals', to: '/decisions' },
-      { step: '02', title: 'Live Monitor & Dashboard', sub: 'Green Ongoing & Red Lost alerts', to: '/dashboard' },
-      { step: '03', title: '12-Stage Deals Board', sub: 'Off-Plan, Secondary & Leasing', to: '/pipeline' },
-      { step: '04', title: 'Shabib’s Corner', sub: 'Private vault, closings & VAT', to: '/shabibs-corner' },
-    ]
-  }
-  if (role === 'manager' || role === 'admin') {
-    return [
-      { step: '01', title: 'Cold Calling & Follow-Ups', sub: 'Call sheet, remarks & Ref #', to: '/cold-calling' },
-      { step: '02', title: 'CRM & Permanent Ref #', sub: 'Leads, Green Ongoing & Lost', to: '/crm' },
-      { step: '03', title: '12-Stage Deals Board', sub: 'Deal Desk, Form F & DLD flow', to: '/pipeline' },
-      { step: '04', title: 'Team Today Command', sub: 'Attendance, viewings & field GPS', to: '/command-center' },
-    ]
-  }
-  if (role === 'independent') {
-    return [
-      { step: '01', title: 'Cold Calling & Follow-Ups', sub: 'Call sheet, remarks & Ref #', to: '/cold-calling' },
-      { step: '02', title: 'CRM & Permanent Ref #', sub: 'Leads, contacts, WhatsApp & email', to: '/crm' },
-      { step: '03', title: '12-Stage Deals Board', sub: 'Off-Plan, Secondary & Leasing deals', to: '/pipeline' },
-      { step: '04', title: 'Off-Plan & Properties', sub: 'Launches, listings, portals & matching', to: '/offplan' },
-    ]
-  }
-  if (role === 'hr') {
-    return [
-      { step: '01', title: 'Team Directory & HR', sub: 'SWK staff roster & profiles', to: '/team' },
-      { step: '02', title: 'Attendance & QR Check-In', sub: 'Daily check-in & check-out log', to: '/e/attendance' },
-      { step: '03', title: 'Visas & Emirates IDs', sub: 'Expiry alerts & renewals', to: '/e/immigration_cases' },
-      { step: '04', title: 'Payroll (MOHRE WPS)', sub: 'Monthly salary slips & SIF', to: '/e/payslips' },
-    ]
-  }
-  if (role === 'restricted' && salesDesk) {
-    return [
-      { step: '01', title: 'Office check-in', sub: 'Scan the reception QR each morning', to: '/reception-qr' },
-      { step: '02', title: 'Sales Desk', sub: 'Deals, listings, viewings, NOCs and contacts', to: '/sales-desk' },
-      { step: '03', title: 'My assigned deals', sub: 'Call your clients privately', to: '/my-deals' },
-      { step: '04', title: 'Academy', sub: 'Short lessons and quizzes', to: '/academy' },
-    ]
-  }
-  if (role === 'restricted') {
-    return [
-      { step: '01', title: 'Office QR Check-In', sub: 'Scan reception QR every morning', to: '/reception-qr' },
-      { step: '02', title: 'My Assigned Deals', sub: 'Call assigned leads privately', to: '/my-deals' },
-      { step: '03', title: 'Field Duty GPS', sub: 'Live viewing check-in & SOS', to: '/field-duty' },
-      { step: '04', title: 'Market Pulse', sub: 'Dubai areas, yields & developers', to: '/market' },
-    ]
-  }
-  return [
-    { step: '01', title: 'Cold Calling Sheet', sub: 'Daily calls & Ref # conversion', to: '/cold-calling' },
-    { step: '02', title: 'CRM & Permanent Ref #', sub: 'Buyer & tenant pipeline', to: '/crm' },
-    { step: '03', title: '12-Stage Deals Board', sub: 'Viewings, offers, Form F & DLD', to: '/pipeline' },
-    { step: '04', title: 'Expenses & Petty Cash', sub: 'Log receipts with 5% UAE VAT', to: '/expenses' },
-  ]
-}
-
-/** BETTERWAYOS Horizontal Institutional Module Card */
+/** Betterway OS 4-column SpotlightSurface + 3D Lucide Tile Card in SWK Navy/Sapphire/Chrome */
 function AppCard({
   app,
+  catId,
   badge,
   pinned,
   highlighted,
@@ -200,6 +153,7 @@ function AppCard({
   onDragEnd,
 }: {
   app: DisplayApp
+  catId?: string
   badge?: ReactNode
   pinned: boolean
   highlighted: boolean
@@ -223,108 +177,109 @@ function AppCard({
       onDragOver={onDragOver}
       onDrop={onDrop}
       onDragEnd={onDragEnd}
-      className={`group relative h-full rounded-[18px] transition-opacity ${dragging ? 'opacity-45' : ''} ${app.isHidden ? 'opacity-55' : ''}`}
+      className={`group relative h-full transition-opacity ${dragging ? 'opacity-45' : ''} ${app.isHidden ? 'opacity-55' : ''}`}
     >
-      <Link
-        to={app.landing}
-        draggable={false}
-        title={app.blurb}
-        data-pinned={pinned ? 'true' : undefined}
-        onMouseEnter={() => preloadRoute(app.landing)}
-        onFocus={() => preloadRoute(app.landing)}
-        onTouchStart={() => preloadRoute(app.landing)}
-        data-tone={app.tone ?? 'emerald'}
-        className={`swk-tone swk-tint-card swk-app-card bw-app-card flex h-full items-start gap-3 p-3.5 pr-10 text-left no-underline ${
+      <SpotlightSurface
+        lift
+        className={`swk-tint-card swk-app-card bw-app-card rounded-2xl border border-[var(--bwos-border,#d6e0ec)] bg-[var(--bwos-surface-2,#f6f9fd)] hover:bg-[var(--bwos-surface,#FFFFFF)] hover:border-[#144272]/45 p-3.5 hover:shadow-md h-full ${
           highlighted ? 'swk-ui-highlighted' : ''
         }`}
       >
-        {editMode && canCustomise && (
-          <span className="mt-1 text-[var(--bw-muted)] cursor-grab shrink-0" title="Drag to reorder">
-            <GripVertical size={14} />
-          </span>
-        )}
-        <div className="swk-tone-icon flex size-10 shrink-0 items-center justify-center rounded-[13px]">
-          <app.icon size={19} strokeWidth={1.75} />
-        </div>
-
-        <span className="min-w-0 flex-1 space-y-0.5">
-          <span className="flex items-center gap-1.5 flex-wrap">
-            <span className="truncate font-display text-[13.5px] font-bold tracking-[-0.015em] text-[var(--bw-ink)]">
-              {app.label}
+        <div className="flex items-start gap-3">
+          {editMode && canCustomise && (
+            <span className="mt-1 text-[var(--bw-muted)] cursor-grab shrink-0" title="Drag to reorder">
+              <GripVertical size={14} />
             </span>
-            {highlighted && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#061428] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-[#b8d8f4]">
-                <Star size={8} className="fill-current" /> VIP
-              </span>
-            )}
-            {app.isCustom && (
-              <span className="rounded-full bg-[var(--bw-gold-tint)] border border-[var(--bw-gold-line)] px-2 py-0.5 text-[9px] font-bold uppercase text-[var(--bw-gold-deep)]">
-                Custom
-              </span>
-            )}
-            {app.isHidden && (
-              <span className="rounded-full bg-[var(--bw-danger-tint)] px-2 py-0.5 text-[9px] font-bold uppercase text-[var(--bw-danger)]">
-                Hidden
-              </span>
-            )}
-            {badge}
-          </span>
-          <span className="block text-[11.5px] leading-snug text-[var(--bw-muted)] line-clamp-2">
-            {app.blurb}
-          </span>
-          <span className="inline-flex items-center gap-1 pt-0.5 font-mono text-[10px] font-semibold text-[var(--bw-primary)]">
-            {app.items.length} {app.items.length === 1 ? 'screen' : 'screens'} <ArrowUpRight size={10} />
-          </span>
-        </span>
-      </Link>
+          )}
+          <Link
+            to={app.landing}
+            draggable={false}
+            title={app.blurb}
+            data-pinned={pinned ? 'true' : undefined}
+            onMouseEnter={() => preloadRoute(app.landing)}
+            onFocus={() => preloadRoute(app.landing)}
+            onTouchStart={() => preloadRoute(app.landing)}
+            className="flex items-start gap-3 flex-1 min-w-0 no-underline pr-6"
+          >
+            <AppTileIcon3d icon={<app.icon className="w-5 h-5" strokeWidth={1.9} />} accent={accentForTone(app.tone, catId)} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-sm font-bold text-[var(--bwos-ink,#061428)] truncate group-hover:text-[#144272] dark:group-hover:text-[#5e9ed2] transition-colors">
+                  {app.label}
+                </span>
+                {highlighted && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#061428] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-[#b8d8f4]">
+                    <Star size={8} className="fill-current" /> VIP
+                  </span>
+                )}
+                {app.isCustom && (
+                  <span className="rounded-full bg-[#eef5fc] border border-[#bfd7ee] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#144272]">
+                    Custom
+                  </span>
+                )}
+                {app.isHidden && (
+                  <span className="rounded-full bg-rose-500/12 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-700">
+                    Hidden
+                  </span>
+                )}
+                {badge}
+              </div>
+              <p className="m-0 text-[11px] text-[var(--bwos-muted,#50647e)] mt-0.5 line-clamp-2 leading-snug">
+                {app.blurb}
+              </p>
+            </div>
+          </Link>
 
-      {editMode && canCustomise ? (
-        <div className="absolute right-2 top-2 z-20 flex items-center gap-0.5 rounded-full border border-[var(--bw-line-strong)] bg-[var(--bw-card)]/95 p-0.5 shadow-md">
-          <button type="button" onClick={onEditModule} title={`Edit ${app.label}`} aria-label={`Edit ${app.label}`} className="grid size-6 place-items-center rounded-full border-0 bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-hover)] cursor-pointer">
-            <Edit3 size={11} />
-          </button>
-          <button type="button" onClick={onTogglePin} title={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`} aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`} className={`grid size-6 place-items-center rounded-full border-0 bg-transparent hover:bg-[var(--bw-hover)] cursor-pointer ${pinned ? 'text-[var(--bw-primary)]' : 'text-[var(--bw-muted)]'}`}>
-            <Pin size={11} />
-          </button>
-          <button type="button" onClick={onToggleHide} title={app.isHidden ? `Show ${app.label}` : `Hide ${app.label}`} aria-label={app.isHidden ? `Show ${app.label}` : `Hide ${app.label}`} className="grid size-6 place-items-center rounded-full border-0 bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-hover)] cursor-pointer">
-            {app.isHidden ? <EyeOff size={11} className="text-[var(--bw-danger)]" /> : <Eye size={11} />}
-          </button>
-          {app.isCustom && (
-            <button type="button" onClick={onDeleteCustom} title={`Delete ${app.label}`} aria-label={`Delete ${app.label}`} className="grid size-6 place-items-center rounded-full border-0 bg-transparent text-[var(--bw-danger)] hover:bg-[var(--bw-danger-tint)] cursor-pointer">
-              <Trash2 size={11} />
-            </button>
+          {/* Pin / Highlight / Edit Controls */}
+          {editMode && canCustomise ? (
+            <div className="absolute right-2 top-2 z-20 flex items-center gap-0.5 rounded-full border border-[var(--bw-line-strong)] bg-[var(--bw-card)]/95 p-0.5 shadow-md">
+              <button type="button" onClick={onEditModule} title={`Edit ${app.label}`} aria-label={`Edit ${app.label}`} className="grid size-6 place-items-center rounded-full border-0 bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-hover)] cursor-pointer">
+                <Edit3 size={11} />
+              </button>
+              <button type="button" onClick={onTogglePin} title={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`} aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`} className={`grid size-6 place-items-center rounded-full border-0 bg-transparent hover:bg-[var(--bw-hover)] cursor-pointer ${pinned ? 'text-[#144272] dark:text-[#5e9ed2]' : 'text-[var(--bw-muted)]'}`}>
+                <Pin size={11} />
+              </button>
+              <button type="button" onClick={onToggleHide} title={app.isHidden ? `Show ${app.label}` : `Hide ${app.label}`} aria-label={app.isHidden ? `Show ${app.label}` : `Hide ${app.label}`} className="grid size-6 place-items-center rounded-full border-0 bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-hover)] cursor-pointer">
+                {app.isHidden ? <EyeOff size={11} className="text-rose-600" /> : <Eye size={11} />}
+              </button>
+              {app.isCustom && (
+                <button type="button" onClick={onDeleteCustom} title={`Delete ${app.label}`} aria-label={`Delete ${app.label}`} className="grid size-6 place-items-center rounded-full border-0 bg-transparent text-rose-600 hover:bg-rose-50 cursor-pointer">
+                  <Trash2 size={11} />
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="absolute right-2 top-2 z-20 flex flex-col gap-1 shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
+              <button
+                type="button"
+                onClick={onTogglePin}
+                title={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
+                aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
+                className={`p-1 rounded-lg border-0 cursor-pointer transition-colors ${
+                  pinned
+                    ? 'bg-[#061428] text-[#b8d8f4]'
+                    : 'bg-transparent text-[var(--bwos-muted,#50647e)] hover:bg-black/5'
+                }`}
+              >
+                <Pin className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={onToggleHighlight}
+                title={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
+                aria-label={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
+                className={`p-1 rounded-lg border-0 cursor-pointer transition-colors ${
+                  highlighted
+                    ? 'bg-[#061428] text-[#5e9ed2]'
+                    : 'bg-transparent text-[var(--bwos-muted,#50647e)] hover:bg-black/5'
+                }`}
+              >
+                <Star className={`w-3.5 h-3.5 ${highlighted ? 'fill-current' : ''}`} />
+              </button>
+            </div>
           )}
         </div>
-      ) : (
-        <div className="absolute right-2 top-2 z-20 flex flex-col items-center gap-1">
-          <button
-            type="button"
-            onClick={onTogglePin}
-            title={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
-            aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
-            className={`grid size-6 place-items-center rounded-full border transition-colors cursor-pointer ${
-              pinned
-                ? 'border-[#061428] bg-[#061428] text-[#b8d8f4] opacity-100'
-                : 'border-[var(--bw-line)] bg-[var(--bw-card)] text-[var(--bw-muted)] opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#144272] hover:text-[#144272]'
-            }`}
-          >
-            <Pin size={10} />
-          </button>
-          <button
-            type="button"
-            onClick={onToggleHighlight}
-            title={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
-            aria-label={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
-            className={`grid size-6 place-items-center rounded-full border transition-colors cursor-pointer ${
-              highlighted
-                ? 'border-[#5e9ed2] bg-[#061428] text-[#b8d8f4] opacity-100'
-                : 'border-[var(--bw-line)] bg-[var(--bw-card)] text-[var(--bw-muted)] opacity-0 max-md:opacity-90 group-hover:opacity-100 focus:opacity-100 hover:border-[#5e9ed2] hover:text-[#144272]'
-            }`}
-          >
-            <Star size={10} className={highlighted ? 'fill-current' : ''} />
-          </button>
-        </div>
-      )}
+      </SpotlightSurface>
     </div>
   )
 }
@@ -348,16 +303,15 @@ export function Launcher() {
   }, [loc.hash])
 
   const [query, setQuery] = useState('')
-  const [activeCat, setActiveCat] = useState('all')
+  const [showHidden, setShowHidden] = useState(false)
   const [dragAppKey, setDragAppKey] = useState<string | null>(null)
   const isStaff = Boolean(me?.id && !me?.party_id)
   const restricted = isRestrictedStaffUser(me)
   const isOwner = isOwnerSwkUser(me)
   const isIndependent = isIndependentExecutiveUser(me)
-  const guideOn = useGuideMode()
   const canCustomise = Boolean(meta?.canCustomise)
 
-  // God-Level Module Customiser state
+  // Owner Module Customiser state
   const [editModules, setEditModules] = useState(false)
   const [addModalOpen, setAddModalOpen] = useState(false)
   const [editingMod, setEditingMod] = useState<DisplayApp | null>(null)
@@ -430,8 +384,8 @@ export function Launcher() {
         customDef: m,
       }
     })
-    return [...builtIns, ...customs].filter(a => canCustomise || !a.isHidden)
-  }, [apps, modStore, hiddenNavSet, canCustomise])
+    return [...builtIns, ...customs].filter(a => showHidden || editModules || !a.isHidden)
+  }, [apps, modStore, hiddenNavSet, showHidden, editModules])
 
   const handleReorderApp = (fromKey: string, toKey: string) => {
     if (!fromKey || !toKey || fromKey === toKey) return
@@ -447,7 +401,7 @@ export function Launcher() {
     if (canCustomise) void mutateModules({ action: 'reorder', order: next }, 'Module order saved across all devices')
   }
 
-  const recents = useMemo(() => recentItems(can, 4, me), [can, me])
+  const recents = useMemo(() => recentItems(can, 6, me), [can, me])
   const unread =
     useQuery({
       queryKey: ['chat-unread'],
@@ -491,13 +445,7 @@ export function Launcher() {
   const kpis = dashQ.data?.kpis ?? {}
   const ownerDecisions: OwnerDecisionCounts | null =
     dashQ.data?.role_profile === 'owner' ? (dashQ.data?.role_data?.governance?.owner_decisions ?? null) : null
-  const role: RoleProfile = restricted
-    ? 'restricted'
-    : isIndependent
-      ? 'independent'
-      : ((dashQ.data?.role_profile as RoleProfile) || 'agent')
   const salesDesk = canUseSalesDesk(me)
-  const startButtons = getStartHereButtons(role, isOwner, salesDesk)
 
   const heroMetrics: WelcomeMetricPill[] = restricted
     ? [
@@ -546,18 +494,12 @@ export function Launcher() {
     )
   }
 
-  const renameAllSectionsHeader = () => {
-    const nextHeading = window.prompt('Custom heading for the modules grid:', modStore.heading || 'All sections')
-    if (!nextHeading?.trim()) return
-    const nextEyebrow = window.prompt('Custom eyebrow label:', modStore.eyebrow || 'Sections') ?? modStore.eyebrow
-    void mutateModules({ action: 'rename_header', heading: nextHeading.trim(), eyebrow: nextEyebrow?.trim() }, 'Section title saved')
-  }
-
-  const renderCard = (a: DisplayApp) => (
+  const renderCard = (a: DisplayApp, catId?: string) => (
     <AppCard
       key={a.key}
       app={a}
-      badge={a.key === 'messages' && unread > 0 ? <span className="rounded-full bg-[#dc2626] px-1.5 py-0.5 text-[9.5px] font-extrabold text-white">{unread}</span> : undefined}
+      catId={catId}
+      badge={a.key === 'messages' && unread > 0 ? <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[9.5px] font-extrabold text-white">{unread}</span> : undefined}
       pinned={pinnedToSet.has(a.landing)}
       highlighted={highlightedSet.has(a.key)}
       dragging={dragAppKey === a.key}
@@ -585,493 +527,290 @@ export function Launcher() {
     />
   )
 
+  const categoryBlocks = useMemo(() => {
+    const byKey = new Map(shownApps.map(a => [a.key, a]))
+    const assignedKeys = new Set<string>()
+    const customOrder = modStore.order.length > 0 ? modStore.order : uiCustom.prefs.pinning.appOrder
+    const orderIdx = new Map<string, number>(customOrder.map((k, idx) => [k, idx]))
+
+    const blocks = LAUNCHER_CATEGORIES.map(c => {
+      const items = c.keys
+        .map(k => byKey.get(k))
+        .filter((x): x is DisplayApp => Boolean(x))
+      items.forEach(x => assignedKeys.add(x.key))
+      if (customOrder.length > 0) {
+        items.sort((a, b) => (orderIdx.get(a.key) ?? 999) - (orderIdx.get(b.key) ?? 999))
+      }
+      return { ...c, items }
+    }).filter(c => c.items.length > 0)
+
+    const otherApps = shownApps.filter(a => !assignedKeys.has(a.key) && !a.isCustom)
+    if (otherApps.length > 0) {
+      blocks.push({
+        id: 'assigned',
+        title: `${blocks.length + 1}. Permitted Staff Workspaces`,
+        shortLabel: 'My Apps',
+        subtitle: 'Workspaces assigned to your SWK Properties role',
+        keys: otherApps.map(x => x.key),
+        items: otherApps,
+      })
+    }
+    return blocks
+  }, [shownApps, modStore.order, uiCustom.prefs.pinning.appOrder])
+
+  const customModules = useMemo(() => shownApps.filter(a => a.isCustom), [shownApps])
+
   return (
-    <div className="mx-auto max-w-[1360px] space-y-5 pb-10">
+    <CorporatePageTransition className="space-y-6 pb-8">
       {!isIndependent && <MyWarningsBanner />}
 
-      {/* 12-COLUMN SWK OS HOME SPLIT: Left 8 Cols (Hero + Notifications + Start Here + Sections) | Right 4 Cols (Live Pulse -> Reminders -> Assigned Tasks -> Pinned Workflow) */}
-      <div className="grid gap-5 lg:grid-cols-12 items-start">
-        {/* LEFT COLUMN (8 COLS) */}
-        <div className="lg:col-span-8 flex flex-col gap-5 min-w-0">
-          <SovereignWelcomeBanner
-            eyebrow={isIndependent ? 'SWK Properties LLC · Independent Advisory' : 'SWK Properties LLC · Dubai HQ'}
-            title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
-            accentText={isIndependent ? '— Independent Desk' : '— Real Estate Command'}
-            roleBadge={me?.role || 'SWK Team'}
-            subtitle={
-              isIndependent
-                ? 'Your leads, deals, properties and client documents in one place.'
-                : restricted
-                  ? 'Check in, work your day on the Sales Desk and learn in the Academy.'
-                  : 'Your leads, deals, team and money in one calm place.'
-            }
-            metrics={heroMetrics}
-            guideId="home-welcome"
-            actions={
-              <>
-                <button
-                  type="button"
-                  onClick={toggleGuideMode}
-                  aria-pressed={guideOn}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
-                    guideOn
-                      ? 'border-[#5e9ed2] bg-[#b8d8f4] text-[#061428]'
-                      : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-                  }`}
-                >
-                  <HelpCircle size={13} /> Guide {guideOn ? 'ON' : 'OFF'}
-                </button>
-                <Link
-                  to={isOwner ? '/owner' : restricted ? '/my-deals' : '/pipeline'}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#b8d8f4] hover:bg-[#dcebfb] text-[#061428] px-4 py-2 text-xs font-extrabold no-underline transition"
-                >
-                  <KanbanSquare size={14} /> {isOwner ? 'Owner Home' : restricted ? 'My Deals' : 'Deals Board'} <ArrowUpRight size={13} />
-                </Link>
-              </>
-            }
+      <SovereignWelcomeBanner
+        guideId="home-welcome"
+        eyebrow={isIndependent ? 'SWK Properties LLC · Independent Advisory' : 'SWK Properties LLC · Dubai HQ'}
+        title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
+        roleBadge={me?.role || 'SWK Team'}
+        subtitle={
+          isIndependent
+            ? 'Your leads, deals, properties and client documents in one place.'
+            : restricted
+              ? 'Check in, work your day on the Sales Desk and learn in the Academy.'
+              : 'Your leads, deals, team and finance desks in one calm workspace.'
+        }
+        metrics={heroMetrics}
+        actions={
+          <>
+            <Link
+              to={isOwner ? '/owner' : restricted ? '/my-deals' : '/pipeline'}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#144272] hover:bg-[#1e548c] text-white text-xs font-semibold border border-[#5e9ed2]/35 no-underline transition-colors"
+            >
+              <KanbanSquare className="w-4 h-4" />
+              {isOwner ? 'Owner Home' : restricted ? 'My Deals' : 'Deals Board'}
+            </Link>
+            {!isIndependent && (
+              <Link
+                to="/get-inside"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/16 text-white text-xs font-semibold border border-white/15 no-underline transition-colors"
+              >
+                <MessagesSquare className="w-4 h-4 text-[#b8d8f4]" />
+                SWK Inside
+              </Link>
+            )}
+            {can('admin', 'view') && (
+              <Link
+                to="/admin/settings"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5e9ed2] hover:bg-[#7fb6e2] text-[#061428] text-xs font-bold no-underline transition-colors"
+              >
+                <Settings className="w-3.5 h-3.5" />
+                Settings
+              </Link>
+            )}
+          </>
+        }
+      />
+
+      {/* Search & Customise Bar (Matches Betterway OS Launcher) */}
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <form
+            role="search"
+            className="relative flex-1 max-w-md"
+            onSubmit={e => {
+              e.preventDefault()
+              openFirst()
+            }}
           >
-            {/* Universal Instant Search Bar inside Hero */}
-            <div className="space-y-2.5">
-              <form className="relative flex items-center gap-2" role="search" onSubmit={e => { e.preventDefault(); openFirst() }}>
-                <div className="relative flex-1 min-w-0">
-                  <Search size={16} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#50647e]" />
-                  <input
-                    type="text"
-                    inputMode="search"
-                    enterKeyHint="search"
-                    value={query}
-                    onChange={e => setQuery(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Escape') setQuery('') }}
-                    placeholder="Search apps, deals, leads…"
-                    aria-label="Search apps and features"
-                    autoComplete="off"
-                    className="h-11 w-full rounded-full border border-white/25 bg-white pl-10 pr-10 text-[16px] sm:text-[13.5px] text-[#061428] outline-none placeholder:text-[#64748b] focus:ring-2 focus:ring-[#5e9ed2]"
-                  />
-                  {query && (
-                    <button
-                      type="button"
-                      onClick={() => setQuery('')}
-                      aria-label="Clear search"
-                      className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-[#eef2f7] text-[#061428] cursor-pointer border-0"
-                    >
-                      <X size={13} />
-                    </button>
-                  )}
-                </div>
-                <Link
-                  to="/utilities/search"
-                  title="Unified Search across SWK OS, Website & Market"
-                  className="flex size-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#b8d8f4] no-underline transition hover:bg-white/20"
+            <Search className="w-4 h-4 text-[var(--bwos-muted,#50647e)] absolute left-3 top-3 pointer-events-none" />
+            <input
+              type="search"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Escape') setQuery('')
+              }}
+              placeholder="Filter desks, real estate tools, deals, or ledgers…"
+              aria-label="Search apps and features"
+              autoComplete="off"
+              className="w-full h-10 pl-9 pr-9 rounded-xl text-sm bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d6e0ec)] text-[var(--bwos-ink,#061428)] focus:outline-none focus:border-[#144272] transition-colors"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] border-0 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </form>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {canCustomise && (
+              <>
+                <ActionButton variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={openAddModule}>
+                  Add Module
+                </ActionButton>
+                <ActionButton
+                  variant={editModules ? 'chrome' : 'secondary'}
+                  size="sm"
+                  icon={<Edit3 className="w-3.5 h-3.5" />}
+                  onClick={() => setEditModules(v => !v)}
                 >
-                  <SlidersHorizontal size={16} />
-                </Link>
-              </form>
-
-              {features.length > 0 && (
-                <ul className="m-0 list-none p-0 grid gap-2 sm:grid-cols-2">
-                  {features.map(f => (
-                    <li key={f.to}>
-                      <Link
-                        to={f.to}
-                        className="group flex items-center gap-3 rounded-2xl bg-white/10 hover:bg-white/18 border border-white/10 px-3.5 py-2.5 text-white no-underline transition"
-                      >
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#5e9ed2]/22 text-[#b8d8f4]">
-                          <f.icon size={15} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <b className="block text-[13px] font-bold text-white truncate">{f.label}</b>
-                          <small className="block text-[11px] text-sky-100/75 truncate">{f.desc ?? f.app}</small>
-                        </span>
-                        <ArrowUpRight size={14} className="text-[#b8d8f4] shrink-0" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </SovereignWelcomeBanner>
-
-          {/* HIGH-CONTRAST HOME NOTIFICATIONS & BRIEFINGS CARD — pinned above the fold on mobile, below Hero on desktop */}
-          {!needle && (
-            <div className="order-first lg:order-none">
-              <HomeNotificationsCard />
-            </div>
-          )}
-
-          {/* START HERE: 4 Role-Tailored Main Buttons for Today */}
-          {!needle && (
-            <section className="bw-card p-4 sm:p-5 space-y-3" data-bw-guide="home-start-here">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--bw-primary)]">
-                    Start Here
-                  </div>
-                  <h2 className="m-0 font-display text-[16px] font-bold text-[var(--bw-ink)]">
-                    Your 4 main buttons for today
-                  </h2>
-                </div>
-                <Link to="/sidebar" className="text-xs font-bold text-[var(--bw-primary)] no-underline hover:underline">
-                  Open Dedicated Sidebar →
-                </Link>
-              </div>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {startButtons.map(btn => (
-                  <Link
-                    key={btn.step}
-                    to={btn.to}
-                    onMouseEnter={() => preloadRoute(btn.to)}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-soft)]/60 hover:border-[var(--bw-primary)] hover:bg-[var(--bw-primary-tint)]/40 px-3.5 py-3 no-underline transition"
-                  >
-                    <span className="flex items-center gap-3 min-w-0">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#061428,#144272)] text-[11px] font-mono font-bold text-[#b8d8f4]">
-                        {btn.step}
-                      </span>
-                      <span className="min-w-0">
-                        <b className="block truncate text-[13.5px] font-bold text-[var(--bw-ink)]">{btn.title}</b>
-                        <small className="block truncate text-[11.5px] text-[var(--bw-muted)]">{btn.sub}</small>
-                      </span>
-                    </span>
-                    <ArrowRight size={14} className="shrink-0 text-[var(--bw-primary)]" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Chat, WhatsApp and calling live in the separate SWK Inside app. */}
-          {!needle && (
-            <section aria-label="SWK Inside app" className="card p-5 flex items-center gap-4 flex-wrap">
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#0A192F] text-[#b8d8f4]"><MessagesSquare size={20} /></span>
-              <span className="min-w-0 flex-1">
-                <b className="block text-[15px] text-[var(--bw-ink)]">SWK Inside</b>
-                <span className="block text-[13px] text-[var(--bw-muted)] mt-0.5">Team chat, WhatsApp, Cloud PBX calls and your assigned leads now live in the SWK Inside app for Android and iPhone.</span>
-              </span>
-              <Link to="/get-inside" className="btn no-underline">Get the app</Link>
-            </section>
-          )}
-
-          {/* ALL SECTIONS GROUPED INTO WORKFLOW-ORDERED LAUNCHER_CATEGORIES */}
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div>
-                  <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--bw-gold-deep)] dark:text-[var(--bw-gold)]">
-                    {modStore.eyebrow || 'Workspaces'}
-                  </div>
-                  <h2 className="m-0 font-display text-[19px] font-bold tracking-[-0.025em] text-[var(--bw-ink)]">
-                    {needle ? 'Matching sections' : (modStore.heading || 'All sections')}
-                  </h2>
-                </div>
-                {canCustomise && editModules && (
-                  <button type="button" onClick={renameAllSectionsHeader} className="btn outline sm">
-                    <Edit3 size={11} /> Rename
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {canCustomise && (
-                  <>
-                    <button type="button" onClick={openAddModule} className="bw-btn bw-btn-primary !min-h-[32px] !px-3 !text-xs">
-                      <Plus size={13} /> Add Module
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditModules(v => !v)}
-                      className={`bw-btn !min-h-[32px] !px-3 !text-xs ${editModules ? 'bw-btn-obsidian' : 'bw-btn-outline'}`}
-                    >
-                      <Edit3 size={12} /> {editModules ? 'Done Editing' : 'Edit Modules'}
-                    </button>
-                  </>
-                )}
-                <span className="rounded-full border border-[var(--bw-line)] bg-[var(--bw-card)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--bw-muted)]">
-                  {shownApps.length} modules
-                </span>
-              </div>
-            </div>
-
-            {(() => {
-              if (shownApps.length === 0) {
-                return <div className="bw-card p-8 text-center text-sm text-[var(--bw-muted)]">No app or screen matches &ldquo;{query}&rdquo;.</div>
-              }
-              if (needle) {
-                return (
-                  <section aria-label="Apps" className="swk-apps-grid grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {shownApps.map(renderCard)}
-                  </section>
-                )
-              }
-
-              const byKey = new Map(shownApps.map(a => [a.key, a]))
-              const assignedKeys = new Set<string>()
-              const customOrder = modStore.order.length > 0 ? modStore.order : uiCustom.prefs.pinning.appOrder
-              const orderIdx = new Map<string, number>(customOrder.map((k, idx) => [k, idx]))
-
-              const categoryBlocks = LAUNCHER_CATEGORIES.map(c => {
-                const items = c.keys
-                  .map(k => byKey.get(k))
-                  .filter((x): x is DisplayApp => Boolean(x))
-                items.forEach(x => assignedKeys.add(x.key))
-                if (customOrder.length > 0) {
-                  items.sort((a, b) => (orderIdx.get(a.key) ?? 999) - (orderIdx.get(b.key) ?? 999))
-                }
-                return { ...c, items }
-              }).filter(c => c.items.length > 0)
-
-              const otherApps = shownApps.filter(a => !assignedKeys.has(a.key) && !a.isCustom)
-              const customModules = shownApps.filter(a => a.isCustom)
-
-              if (otherApps.length > 0) {
-                categoryBlocks.push({
-                  id: 'assigned',
-                  title: `${categoryBlocks.length + 1}. Permitted Staff Workspaces`,
-                  shortLabel: 'My Apps',
-                  subtitle: 'Workspaces assigned to your SWK Properties role',
-                  keys: otherApps.map(x => x.key),
-                  items: otherApps,
-                })
-              }
-
-              const effectiveCat = activeCat === 'all' || categoryBlocks.some(c => c.id === activeCat) ? activeCat : 'all'
-              const visibleCategories = effectiveCat === 'all' ? categoryBlocks : categoryBlocks.filter(c => c.id === effectiveCat)
-
-              return (
-                <section aria-label="Apps" className="space-y-4">
-                  {categoryBlocks.length > 1 && (
-                    <div role="tablist" aria-label="Filter workspaces by category" className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={effectiveCat === 'all'}
-                        onClick={() => setActiveCat('all')}
-                        className={`rounded-full px-3 py-1.5 text-[11.5px] font-bold cursor-pointer border transition ${
-                          effectiveCat === 'all'
-                            ? 'bg-[#061428] text-[#b8d8f4] border-[#061428]'
-                            : 'bg-[var(--bw-card)] text-[var(--bw-muted)] border-[var(--bw-line)] hover:text-[var(--bw-ink)]'
-                        }`}
-                      >
-                        All ({shownApps.length})
-                      </button>
-                      {categoryBlocks.map(c => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={effectiveCat === c.id}
-                          onClick={() => setActiveCat(c.id)}
-                          className={`rounded-full px-3 py-1.5 text-[11.5px] font-bold cursor-pointer border transition ${
-                            effectiveCat === c.id
-                              ? 'bg-[#144272] text-white border-[#144272]'
-                              : 'bg-[var(--bw-card)] text-[var(--bw-muted)] border-[var(--bw-line)] hover:text-[var(--bw-ink)]'
-                          }`}
-                        >
-                          {c.shortLabel} ({c.items.length})
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {visibleCategories.map(c => (
-                    <div key={c.id} data-bw-guide={`cat:${c.id}`} className="bw-card p-4 sm:p-5">
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bw-line)] pb-2.5">
-                        <div className="min-w-0">
-                          <h3 className="m-0 font-display text-[14.5px] font-bold tracking-[-0.015em] text-[var(--bw-ink)]">
-                            {c.title}
-                          </h3>
-                          <p className="m-0 mt-0.5 text-[11.5px] text-[var(--bw-muted)]">{c.subtitle}</p>
-                        </div>
-                        <span className="rounded-full border border-[var(--bw-line)] bg-[var(--bw-soft)] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[var(--bw-muted)] shrink-0">
-                          {c.items.length} {c.items.length === 1 ? 'module' : 'modules'}
-                        </span>
-                      </div>
-                      <div className="swk-apps-grid grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {c.items.map(renderCard)}
-                      </div>
-                    </div>
-                  ))}
-
-                  {effectiveCat === 'all' && (customModules.length > 0 || (editModules && canCustomise)) && (
-                    <div className="bw-card p-4 sm:p-5">
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bw-line)] pb-2.5">
-                        <div className="min-w-0">
-                          <h3 className="m-0 font-display text-[14.5px] font-bold text-[var(--bw-ink)]">
-                            7. Owner Custom Modules
-                          </h3>
-                          <p className="m-0 mt-0.5 text-[11.5px] text-[var(--bw-muted)]">
-                            Custom workspaces, sheets &amp; reference pages synced across all devices
-                          </p>
-                        </div>
-                        <span className="rounded-full border border-[var(--bw-line)] bg-[var(--bw-soft)] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[var(--bw-muted)]">
-                          {customModules.length} custom
-                        </span>
-                      </div>
-                      <div className="swk-apps-grid grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {customModules.map(renderCard)}
-                        {editModules && canCustomise && (
-                          <button
-                            type="button"
-                            onClick={openAddModule}
-                            className="flex min-h-[78px] items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-[var(--bw-primary-line)] bg-[var(--bw-primary-tint)] p-4 text-xs font-bold text-[var(--bw-primary-ink)] cursor-pointer"
-                          >
-                            <Plus size={16} /> Add New Custom Module
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </section>
-              )
-            })()}
+                  {editModules ? 'Done Editing' : 'Edit Modules'}
+                </ActionButton>
+              </>
+            )}
+            <ActionButton
+              variant="secondary"
+              size="sm"
+              icon={showHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              onClick={() => setShowHidden(v => !v)}
+            >
+              {showHidden ? 'Hide Hidden Tiles' : 'Show Hidden Tiles'}
+            </ActionButton>
           </div>
         </div>
 
-        {/* RIGHT SIDE BOX (4 COLS) — Exact BETTERWAYOS Order: 1. Today Live Pulse -> 2. Office Reminders -> 3. Assigned Tasks -> 4. Pinned Real Estate Workflow */}
-        <aside aria-label="Today Pulse, Reminders, Tasks and Pinned Workflow" className="lg:col-span-4 space-y-4 min-w-0">
-          {/* 1. Today · Live Pulse */}
-          <div data-tone="emerald" data-bw-guide="home-live-pulse" className="swk-tone swk-tint-panel relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between gap-4 border border-[var(--bw-line)]">
-            <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-[linear-gradient(90deg,var(--bw-primary),var(--bw-gold),var(--bw-panel))]" />
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-start gap-3">
-                <span className="swk-tone-icon grid h-10 w-10 shrink-0 place-items-center rounded-[12px]">
-                  <LayoutDashboard size={18} />
-                </span>
-                <div>
-                  <div className="swk-tone-ink text-[10.5px] font-bold uppercase tracking-[0.14em] flex items-center gap-1.5">
-                    <span className="inline-block h-2.5 w-[2px] rounded-full bg-[var(--bw-gold)]" aria-hidden />
-                    Today · Live Pulse
-                  </div>
-                  <h2 className="m-0 mt-0.5 font-display text-[18px] font-bold tracking-[-0.025em] text-[var(--bw-ink)] leading-snug">
-                    At a glance
-                  </h2>
-                </div>
-              </div>
-              <Link to={restricted ? '/reception-qr' : '/dashboard'} className="bw-btn bw-btn-primary !min-h-[30px] !px-3 !text-[11.5px] no-underline">
-                {restricted ? 'Check-In' : 'Dashboard'} <ArrowRight size={12} />
-              </Link>
+        {/* Instant Feature Search Matches */}
+        {features.length > 0 && (
+          <div className="rounded-2xl border border-[var(--bwos-border,#d6e0ec)] bg-[var(--bwos-surface,#FFFFFF)] p-3 shadow-sm">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#144272] dark:text-[#5e9ed2] mb-2 px-1">
+              Direct Feature Matches — Press Enter to Open First Match
             </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { label: 'Ongoing', value: kpis.ongoing_leads_count ?? 0 },
-                { label: 'Viewings', value: kpis.viewings_week ?? 0 },
-                { label: 'Lost Alerts', value: kpis.cancelled_lost_leads_count ?? 0 },
-              ].map(s => (
-                <div key={s.label} className="swk-tint-row p-2.5 rounded-[14px] border border-[var(--bw-line)]/80">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.07em] text-[var(--bw-muted)]">{s.label}</div>
-                  <div className="mt-1.5 font-display font-mono-num text-[20px] font-bold tabular-nums leading-none swk-tone-ink">
-                    {s.value}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Recently Visited Screens ("Carry on where you left off") */}
-            {recents.length > 0 && (
-              <div className="grid gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--bw-muted)]">Recently opened</span>
-                {recents.slice(0, 3).map(r => (
-                  <Link key={r.to} to={r.to} onMouseEnter={() => preloadRoute(r.to)} className="swk-tint-row flex items-center gap-2.5 rounded-[12px] px-3 py-2 no-underline hover:border-[var(--bw-primary)]">
-                    <r.icon size={14} className="shrink-0 text-[var(--bw-primary)]" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12px] font-bold text-[var(--bw-ink)]">{r.label}</span>
-                      <span className="block truncate text-[10.5px] text-[var(--bw-muted)]">{r.section}</span>
+            <ul className="m-0 list-none p-0 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {features.map(f => (
+                <li key={f.to}>
+                  <Link
+                    to={f.to}
+                    className="group flex items-center gap-2.5 rounded-xl border border-[var(--bwos-border,#d6e0ec)] bg-[var(--bwos-surface-2,#f6f9fd)] hover:border-[#144272] hover:bg-[var(--bwos-surface,#FFFFFF)] px-3 py-2 text-[var(--bwos-ink,#061428)] no-underline transition"
+                  >
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#144272]/12 text-[#144272] dark:bg-[#5e9ed2]/20 dark:text-[#b8d8f4]">
+                      <f.icon size={14} />
                     </span>
-                    <ArrowRight size={12} className="shrink-0 text-[var(--bw-muted)]" />
+                    <span className="min-w-0 flex-1">
+                      <b className="block text-xs font-bold truncate">{f.label}</b>
+                      <small className="block text-[10.5px] text-[var(--bwos-muted,#50647e)] truncate">{f.desc ?? f.app}</small>
+                    </span>
+                    <ArrowUpRight size={13} className="text-[#144272] dark:text-[#5e9ed2] shrink-0" />
                   </Link>
-                ))}
-              </div>
-            )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
-            {ownerDecisions && (
+        {/* Recently Opened Quick Strip + Owner Decisions Alert */}
+        {!needle && (recents.length > 0 || (ownerDecisions && ownerDecisions.total > 0)) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {ownerDecisions && ownerDecisions.total > 0 && (
               <Link
                 to={ownerDecisionLink(ownerDecisions)}
                 data-testid="owner-decisions"
-                className={`swk-tint-row flex items-center gap-3 px-3.5 py-2.5 rounded-[14px] border no-underline ${
-                  ownerDecisions.total > 0
-                    ? 'border-[#e11d48] bg-[#fff1f2] dark:bg-[#3b0d1b] text-[#061428] dark:text-white'
-                    : 'border-[var(--bw-gold-line)]'
-                }`}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-500/12 border border-rose-500/35 text-xs font-bold text-rose-700 dark:text-rose-300 no-underline hover:bg-rose-500/18 transition"
               >
-                <ShieldCheck size={17} className={ownerDecisions.total > 0 ? 'text-[#e11d48] dark:text-[#fda4af] shrink-0' : 'text-[#144272] dark:text-[#7fb8e8] shrink-0'} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[12.5px] font-bold text-[var(--bw-ink)]">
-                    {ownerDecisions.total > 0 ? `${ownerDecisions.total} waiting for your decision` : 'Owner Decisions'}
-                  </span>
-                  <span className="block truncate text-[11px] text-[var(--bw-muted)]">{ownerDecisionSummary(ownerDecisions)}</span>
-                </span>
-                <ArrowRight size={14} className="shrink-0 text-[var(--bw-gold-deep)]" />
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>{ownerDecisions.total} awaiting Owner decision</span>
+                <span className="hidden sm:inline font-normal opacity-80">· {ownerDecisionSummary(ownerDecisions)}</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </Link>
             )}
-
-            <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[var(--bw-line)]">
-              {!isIndependent && (
-                <Link to="/reception-qr" className="btn outline sm no-underline"><QrCode size={13} /> Check in</Link>
-              )}
-              {!restricted && !isIndependent && can('finance', 'view') && (
-                <Link to="/expenses" className="btn outline sm no-underline"><Receipt size={13} /> Expenses</Link>
-              )}
-              {salesDesk ? <Link to="/sales-desk" className="btn outline sm no-underline">Sales Desk</Link> : <Link to="/academy" className="btn outline sm no-underline">Academy</Link>}
-              <button type="button" onClick={uiCustom.openDrawer} className="btn outline sm"><Palette size={13} /> Customise</button>
-            </div>
-          </div>
-
-          {/* 2. Office Reminders -> 3. Assigned Tasks */}
-          <HomeBoard layout="sidebox" />
-
-          {/* 4. Pinned Real Estate Workflow */}
-          {!restricted && (
-            <section aria-label="Pinned Workflow" data-bw-guide="home-pinned-workflow" className="bw-card p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--bw-line)]">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--bw-primary-ink)]">
-                    <Pin size={12} className="text-[var(--bw-primary)] shrink-0" />
-                    Pinned Real Estate Workflow
-                  </div>
-                  <h3 className="m-0 mt-0.5 font-display text-[15px] font-bold text-[var(--bw-ink)]">
-                    Step-by-Step Agency Order
-                  </h3>
-                </div>
-                <Link to="/dashboard" className="text-[11px] font-bold text-[var(--bw-primary)] no-underline hover:underline shrink-0">
-                  Live Monitor →
-                </Link>
-              </div>
-              <div className="grid gap-2">
-                {[
-                  { step: '01', title: 'Cold Calling', sub: 'Numbers, Remarks & SIP Dial', to: '/cold-calling' },
-                  { step: '02', title: 'Follow-Ups Queue', sub: 'Overdue & Scheduled Callbacks', to: '/cold-calling?tab=followups' },
-                  { step: '03', title: 'CRM & Permanent Ref #', sub: 'Green Ongoing / Red Lost', to: '/crm' },
-                  { step: '04', title: '12-Stage Deals Board', sub: 'Off-Plan, Secondary & Leasing', to: '/pipeline' },
-                  { step: '05', title: 'Sales, Form F & DLD', sub: 'Viewings, Offers, NOC & Ejari', to: '/e/jobs' },
-                  isIndependent
-                    ? { step: '06', title: 'Client Documents & KYC', sub: 'Client Vault, Files & RERA Compliance', to: '/client-vault' }
-                    : { step: '06', title: 'Expenses & Reports', sub: 'Petty Cash, 5% VAT & Print', to: '/expenses' },
-                ].map(w => (
+            {recents.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--bwos-muted,#50647e)] mr-1">
+                  <Clock className="w-3.5 h-3.5" /> Recent:
+                </span>
+                {recents.slice(0, 5).map(r => (
                   <Link
-                    key={w.step}
-                    to={w.to}
-                    onMouseEnter={() => preloadRoute(w.to)}
-                    className="flex items-center justify-between gap-2.5 rounded-[14px] border border-[var(--bw-line)] bg-[var(--bw-soft)]/55 hover:border-[var(--bw-primary)] px-3 py-2.5 no-underline transition"
+                    key={r.to}
+                    to={r.to}
+                    onMouseEnter={() => preloadRoute(r.to)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d6e0ec)] hover:border-[#144272] text-xs font-semibold text-[var(--bwos-ink,#061428)] no-underline transition"
                   >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#061428] text-[10.5px] font-mono font-bold text-[#b8d8f4]">
-                        {w.step}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-[12.5px] font-bold text-[var(--bw-ink)]">{w.title}</span>
-                        <span className="block truncate text-[10.5px] text-[var(--bw-muted)]">{w.sub}</span>
-                      </span>
-                    </span>
-                    <ArrowRight size={13} className="shrink-0 text-[var(--bw-muted)]" />
+                    <r.icon className="w-3.5 h-3.5 text-[#144272] dark:text-[#5e9ed2]" />
+                    <span>{r.label}</span>
                   </Link>
                 ))}
               </div>
-            </section>
-          )}
-        </aside>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* BOTTOM FULL-WIDTH SECTIONS: Mobile App Download Card + Expense & Petty Cash Hub + SWK Team Roster */}
-      {!needle && <MobileAppHomeCard />}
-      {!needle && !isIndependent && <HomeExpenseSheet mode="compact" />}
+      {/* 6 Sovereign App Launcher Categories (Exact Betterway SectionCard + 4-Col SpotlightSurface Grid) */}
+      <section aria-label="Apps" className="space-y-6">
+        {shownApps.length === 0 ? (
+          <SectionCard>
+            <div className="py-8 text-center text-sm text-[var(--bwos-muted,#50647e)]">
+              No app or screen matches &ldquo;{query}&rdquo;.
+            </div>
+          </SectionCard>
+        ) : needle ? (
+          <SectionCard title="Matching Workspaces" subtitle={`${shownApps.length} matching modules`}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+              {shownApps.map(a => renderCard(a))}
+            </div>
+          </SectionCard>
+        ) : (
+          <>
+            {categoryBlocks.map((cat, catIdx) => (
+              <motion.div
+                key={cat.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.24, delay: Math.min(catIdx * 0.04, 0.2), ease: SWK_EASE }}
+              >
+                <SectionCard title={cat.title} subtitle={cat.subtitle}>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                    {cat.items.map((item, idx) => (
+                      <motion.div
+                        key={item.key}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.2, delay: Math.min(idx * 0.02, 0.16), ease: SWK_EASE }}
+                      >
+                        {renderCard(item, cat.id)}
+                      </motion.div>
+                    ))}
+                  </div>
+                </SectionCard>
+              </motion.div>
+            ))}
+
+            {(customModules.length > 0 || (editModules && canCustomise)) && (
+              <SectionCard
+                title="7. Owner Custom Modules"
+                subtitle="Custom workspaces, sheets & reference pages synced across all devices"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                  {customModules.map(item => renderCard(item, 'owner'))}
+                  {editModules && canCustomise && (
+                    <button
+                      type="button"
+                      onClick={openAddModule}
+                      className="flex min-h-[82px] items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#5e9ed2]/60 bg-[#eef5fc] dark:bg-[#0b2447]/40 p-4 text-xs font-bold text-[#144272] dark:text-[#b8d8f4] cursor-pointer"
+                    >
+                      <Plus size={16} /> Add New Custom Module
+                    </button>
+                  )}
+                </div>
+              </SectionCard>
+            )}
+          </>
+        )}
+      </section>
+
+      {/* Personal Workspace Board */}
+      {!needle && <HomeBoard />}
+
+      {/* Betterway 3-Column Bottom Desk Row */}
+      {!needle && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+          <HomeNotificationsCard />
+          {!isIndependent && <HomeExpenseSheet mode="compact" />}
+          <MobileAppHomeCard />
+        </div>
+      )}
+
       {!needle && !isIndependent && <HomeTeam />}
 
       {/* Add Custom Module Modal */}
@@ -1185,6 +924,6 @@ export function Launcher() {
           </div>
         )}
       </Modal>
-    </div>
+    </CorporatePageTransition>
   )
 }

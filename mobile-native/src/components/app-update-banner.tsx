@@ -9,7 +9,10 @@ import { useApi } from '@/lib/use-api';
 interface UpdateStatus {
   latestBuild: number | null;
   myBuild: number | null;
-  needsUpdate: boolean;
+  needsUpdate?: boolean;
+  updateRequired?: boolean;
+  forceUpdate?: boolean;
+  releaseNotes?: string | null;
   downloadUrl: string | null;
   releasePageUrl: string;
 }
@@ -24,23 +27,24 @@ let lastAlertAt = 0;
  */
 export function AppUpdateBanner() {
   const { data } = useApi<UpdateStatus>('/mobile/update-status', { pollMs: 10 * 60_000 });
+  const needsUpdate = Boolean(data?.needsUpdate || data?.updateRequired);
   const url = data?.downloadUrl || data?.releasePageUrl || null;
 
   useEffect(() => {
-    if (!data?.needsUpdate || !data.latestBuild || !url) return;
+    if (!needsUpdate || !data?.latestBuild || !url) return;
     if (Date.now() - lastAlertAt < ALERT_EVERY_MS) return;
     lastAlertAt = Date.now();
     Alert.alert(
-      'SWK OS App Update Available',
-      `Build ${data.latestBuild} of the SWK OS app is available${data.myBuild ? ` (you have build ${data.myBuild})` : ''}. Install it to stay in sync with the office.`,
+      data.forceUpdate ? 'SWK OS Update Required' : 'SWK OS App Update Available',
+      `Build ${data.latestBuild} of the SWK OS app is available${data.myBuild ? ` (you have build ${data.myBuild})` : ''}.${data.releaseNotes ? `\n\n${data.releaseNotes}` : ' Install it to stay in sync with the office.'}`,
       [
-        { text: 'Later', style: 'cancel' },
+        ...(data.forceUpdate ? [] : [{ text: 'Later', style: 'cancel' as const }]),
         { text: 'Update now', onPress: () => void Linking.openURL(url) },
       ],
     );
-  }, [data, url]);
+  }, [data, needsUpdate, url]);
 
-  if (!data?.needsUpdate || !url) return null;
+  if (!needsUpdate || !url || !data?.latestBuild) return null;
   return (
     <Pressable
       onPress={() => void Linking.openURL(url)}
@@ -52,7 +56,7 @@ export function AppUpdateBanner() {
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Txt variant="label" style={{ color: Brand.goldGleam, letterSpacing: 1 }}>
-          UPDATE AVAILABLE · BUILD {data.latestBuild}
+          {data.forceUpdate ? 'REQUIRED UPDATE' : 'UPDATE AVAILABLE'} · BUILD {data.latestBuild}
         </Txt>
         <Txt variant="bodyStrong" style={{ color: '#ffffff' }} numberOfLines={2}>
           Install SWK OS build {data.latestBuild}

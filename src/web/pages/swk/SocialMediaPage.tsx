@@ -350,7 +350,7 @@ export default function SocialMediaPage() {
       <section className="rounded-2xl bg-[#071726] p-6 text-white shadow-lg">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#C8A870]">
+            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5E9ED2]">
               SWK Social Media Studio · {data?.todayDubai || ''}
             </div>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">
@@ -364,7 +364,7 @@ export default function SocialMediaPage() {
             <button
               type="button"
               onClick={() => { setTab('daily'); setShowNewUpd(v => !v) }}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#C8A870] px-4 py-2.5 text-sm font-bold text-[#071726] hover:opacity-90 cursor-pointer border-0"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#5E9ED2] px-4 py-2.5 text-sm font-bold text-[#071726] hover:opacity-90 cursor-pointer border-0"
             >
               <Plus size={16} /> Share Daily Update
             </button>
@@ -408,7 +408,7 @@ export default function SocialMediaPage() {
           type="button"
           onClick={() => setTab('daily')}
           className={`rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer border ${
-            tab === 'daily' ? 'bg-[#0A192F] text-white border-[#0A192F]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
+            tab === 'daily' ? 'bg-[#061428] text-white border-[#0A192F]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
           }`}
         >
           <Share2 size={14} className="inline mr-1.5 -mt-0.5" /> Daily Social Updates ({data?.dailyUpdates.length ?? 0})
@@ -417,7 +417,7 @@ export default function SocialMediaPage() {
           type="button"
           onClick={() => setTab('studio')}
           className={`rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer border ${
-            tab === 'studio' ? 'bg-[#0A192F] text-white border-[#0A192F]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
+            tab === 'studio' ? 'bg-[#061428] text-white border-[#0A192F]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
           }`}
         >
           <Film size={14} className="inline mr-1.5 -mt-0.5" /> Video Upload &amp; Admin/IT Edit Desk ({data?.submissions.length ?? 0})

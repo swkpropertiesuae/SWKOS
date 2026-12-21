@@ -112,6 +112,109 @@ export interface DailyActivityItem {
   outcome: string;
 }
 
+export interface DailySectionNotes {
+  calls?: string;
+  leads?: string;
+  visits?: string;
+  inventory?: string;
+  deals?: string;
+}
+
+export interface StructuredNextDayPlan {
+  targetDate: string;
+  metrics: DailyReportMetrics;
+  sectionNotes: DailySectionNotes;
+  summary: string;
+}
+
+export interface PlanVarianceItem {
+  key: keyof DailyReportMetrics;
+  label: string;
+  section: string;
+  planned: number;
+  actual: number;
+  shortfall: number;
+  status: 'completed' | 'partial' | 'missed';
+}
+
+export interface PlanVsActualResult {
+  forDate: string;
+  hasPlan: boolean;
+  plannedFromDate: string | null;
+  planSummary: string;
+  plannedSectionNotes: DailySectionNotes;
+  plannedMetrics: DailyReportMetrics;
+  actualMetrics: DailyReportMetrics;
+  completionPct: number;
+  totalPlanned: number;
+  totalExecuted: number;
+  completedCount: number;
+  partialCount: number;
+  missedCount: number;
+  items: PlanVarianceItem[];
+  missedItems: PlanVarianceItem[];
+}
+
+export interface StaffBossAuditRow {
+  userId: string;
+  name: string;
+  designation: string;
+  forDate: string;
+  hasPlan: boolean;
+  plannedFromDate: string | null;
+  completionPct: number;
+  totalPlanned: number;
+  totalExecuted: number;
+  missedCount: number;
+  partialCount: number;
+  planSummary: string;
+  missedItems: PlanVarianceItem[];
+  reportSubmitted: boolean;
+}
+
+export interface AssignableStaffMember {
+  userId: string;
+  name: string;
+  designation: string;
+  roleName: string;
+  isSelf: boolean;
+  hierarchyRank: number;
+}
+
+export interface PrivatePipelineItem {
+  id: string;
+  recordId: string;
+  kind: 'lead' | 'deal';
+  refCode: string;
+  clientName: string;
+  phoneDisplay: string;
+  rawPhone: string;
+  stage: string;
+  rawStatus: string;
+  department: string;
+  community: string;
+  sourceChannel: string;
+  budgetAed: number;
+  outcomeSummary: string;
+  nonConversionReason: string | null;
+  nextFollowUpDate: string | null;
+  updatedAt: string;
+}
+
+export interface DetailedFollowUpItem {
+  id: string;
+  entity: 'lead' | 'task' | 'viewing';
+  recordId: string;
+  refCode: string;
+  clientName: string;
+  phone: string;
+  stage: string;
+  dueDate: string;
+  urgency: 'overdue' | 'today' | 'upcoming';
+  lastNote: string;
+  nextAction: string;
+}
+
 export interface DetailedDailyReport {
   id: number;
   reportNo: string;
@@ -123,6 +226,7 @@ export interface DetailedDailyReport {
   submittedAt: string | null;
   managerFeedback: string;
   metrics: DailyReportMetrics;
+  sectionNotes?: DailySectionNotes;
   activities: DailyActivityItem[];
   workSummary: string;
   leadsAndDealsUpdate: string;
@@ -131,18 +235,21 @@ export interface DetailedDailyReport {
   blockersAndSupport: string;
   evidenceReferences: string;
   planTomorrow: string;
+  nextDayPlan?: StructuredNextDayPlan;
   confidentialEscalation: boolean;
 }
 
 export interface DailyReportStatusResponse {
   todayDubai: string;
   date: string;
+  tomorrowDate?: string;
   checkedInToday: boolean;
   checkedOutToday: boolean;
   checkInTime: string | null;
   checkOutTime: string | null;
   reportSubmitted: boolean;
   canCheckout: boolean;
+  planVsActual?: PlanVsActualResult;
   systemMetrics: {
     callsCount: number;
     tasksCompleted: number;
@@ -221,6 +328,23 @@ export interface DashboardOverview {
   myTasks: Task[];
   teamTasks: Task[];
   teamTaskSummary: TeamMemberSummary[];
+  assignableStaff?: AssignableStaffMember[];
+  pipelinePrivacyScope?: 'brokerage' | 'private_own';
+  myPipelineStages?: { stage: string; count: number }[];
+  myPipelineItems?: PrivatePipelineItem[];
+  todayDailyWork?: {
+    date: string;
+    submitted: boolean;
+    status: string;
+    metrics: DailyReportMetrics;
+    sectionNotes: DailySectionNotes;
+    workSummary: string;
+    activitiesCount: number;
+  };
+  tomorrowPlan?: StructuredNextDayPlan;
+  planVsActual?: PlanVsActualResult;
+  teamPlanAudit?: StaffBossAuditRow[];
+  detailedFollowUps?: DetailedFollowUpItem[];
   assignedClients: {
     id: string;
     referenceCode: string;
@@ -273,7 +397,67 @@ export interface MortgageCase {
   created_at: string;
   stage_evidence_log?: { from: string; to: string; evidence: string; actorName: string; at: string }[];
   bank_submissions?: { id: string; bank_name?: string; status?: string }[];
-  case_documents?: { id: string; doc_name: string; status: string; mandatory: boolean }[];
+  case_documents?: {
+    id: string;
+    doc_name: string;
+    status: string;
+    mandatory: boolean;
+    category?: string;
+    size?: number;
+    mime?: string;
+    expiry_date?: string | null;
+    note?: string | null;
+    uploaded_by?: string;
+    created_at?: string;
+    download_url?: string;
+  }[];
+}
+
+export type MobileDocumentSection = 'personal' | 'deals' | 'tasks' | 'company' | 'uploads';
+
+export interface MobileDocumentItem {
+  id: string;
+  fileName: string;
+  category: string;
+  section: MobileDocumentSection;
+  linkEntity: string | null;
+  linkId: number | null;
+  linkLabel: string;
+  size: number;
+  mime: string;
+  docVersion: number;
+  expiryDate: string | null;
+  note: string | null;
+  uploadedById: number | null;
+  uploadedByName: string;
+  uploadedByMe: boolean;
+  canDelete: boolean;
+  createdAt: string;
+  downloadUrl: string;
+  isImage: boolean;
+  isPdf: boolean;
+}
+
+export interface MobileUploadTargetOption {
+  scope: 'users' | 'jobs' | 'leads' | 'tasks' | 'company';
+  entityId: string;
+  label: string;
+  sublabel: string;
+}
+
+export interface MobileDocumentsResponse {
+  documents: MobileDocumentItem[];
+  counts: {
+    all: number;
+    personal: number;
+    deals: number;
+    tasks: number;
+    company: number;
+    myUploads: number;
+  };
+  categories: string[];
+  uploadTargets: MobileUploadTargetOption[];
+  staffTargets: { userId: string; name: string; designation: string }[];
 }
 
 export interface Lead {

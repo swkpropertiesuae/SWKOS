@@ -1,6 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
 
 import { api, getAuthToken } from './api';
 import { COMPANY, getActiveApiBaseUrl, isTrustedApiBaseUrl, normalizeApiBaseUrl } from './config';
@@ -11,13 +12,9 @@ function safeDownloadName(raw: string): string {
   return (cleaned || 'SWK-document').slice(0, 120);
 }
 
-/** Download an authenticated /api/v1 file (Excel etc.) and open the share sheet. */
+/** Download an authenticated /api/v1 file (PDF, images, Office, Excel) and open/share it safely. */
 export async function downloadAndShare(path: string, filename: string, mimeType: string) {
-  const dir = new Directory(Paths.cache, 'downloads');
-  if (!dir.exists) dir.create();
   const safeName = safeDownloadName(filename);
-  const target = new File(dir, safeName);
-  if (target.exists) target.delete();
   const token = getAuthToken();
   const baseUrl = getActiveApiBaseUrl().replace(/\/+$/, '');
   const isAbs = /^https?:\/\//i.test(path);
@@ -29,10 +26,53 @@ export async function downloadAndShare(path: string, filename: string, mimeType:
   if (isAbs && !isTrustedApiBaseUrl(normalizeApiBaseUrl(fullUrl))) {
     throw new Error('Blocked download from an untrusted host.');
   }
-  const file = await File.downloadFileAsync(fullUrl, target, {
-    headers: { 'X-SWK-Client': 'native', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-  });
-  await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: safeName });
+  const headers: Record<string, string> = {
+    'X-SWK-Client': 'native',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+
+  if (Platform.OS === 'web') {
+    const res = await fetch(fullUrl, { headers });
+    if (!res.ok) {
+      const errData = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(errData.error || `Could not open file (HTTP ${res.status})`);
+    }
+    const blob = await res.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objectUrl;
+    a.download = safeName;
+    a.target = '_blank';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 15_000);
+    return;
+  }
+
+  const dir = new Directory(Paths.cache, 'downloads');
+  if (!dir.exists) dir.create();
+  const target = new File(dir, safeName);
+  if (target.exists) target.delete();
+
+  const file = await File.downloadFileAsync(fullUrl, target, { headers });
+  if (!file.exists || file.size === 0) {
+    throw new Error('Downloaded file was empty or unavailable.');
+  }
+  // Guard against sharing an API JSON error body (e.g. 401/403/404) as a corrupt document
+  if (file.size < 2048 && !/json/i.test(mimeType)) {
+    try {
+      const text = await file.text();
+      if (text.trim().startsWith('{') && /"error"\s*:/.test(text)) {
+        const parsed = JSON.parse(text) as { error?: string };
+        file.delete();
+        throw new Error(parsed.error || 'Not authorized to open this document.');
+      }
+    } catch (e) {
+      if (e instanceof Error && !/JSON/i.test(e.message)) throw e;
+    }
+  }
+  await Sharing.shareAsync(file.uri, { mimeType: mimeType || 'application/octet-stream', dialogTitle: safeName });
 }
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

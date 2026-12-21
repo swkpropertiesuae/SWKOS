@@ -241,9 +241,21 @@ export interface PickedMobileFile {
 export interface UploadedAttachment {
   id: string;
   name: string;
+  fileName?: string;
   mime: string;
   size: number;
+  category?: string;
+  linkEntity?: string | null;
+  linkId?: number | null;
+  linkLabel?: string | null;
   url: string;
+}
+
+export interface UploadAttachmentMeta {
+  category?: string;
+  note?: string;
+  expiryDate?: string;
+  targetUserId?: string;
 }
 
 /**
@@ -254,11 +266,16 @@ export async function uploadAttachments(
   scope: string,
   entityId: string,
   files: PickedMobileFile[],
+  meta?: UploadAttachmentMeta,
 ): Promise<UploadedAttachment[]> {
   if (!files.length) return [];
   const form = new FormData();
   form.append('scope', scope);
   form.append('entityId', entityId);
+  if (meta?.category) form.append('category', meta.category);
+  if (meta?.note) form.append('note', meta.note);
+  if (meta?.expiryDate) form.append('expiryDate', meta.expiryDate);
+  if (meta?.targetUserId) form.append('targetUserId', meta.targetUserId);
   for (const f of files) {
     if (Platform.OS === 'web' && f.file) {
       form.append('file', f.file, f.name);
@@ -288,7 +305,7 @@ export async function uploadAttachments(
           body: form,
         },
         undefined,
-        30_000,
+        45_000,
       );
       if (attempt.status >= 502 && attempt.status <= 526 && i < candidates.length - 1) {
         continue;
@@ -311,6 +328,11 @@ export async function uploadAttachments(
     throw new ApiError(httpErrorText(res.status, data?.error), res.status);
   }
   return data.attachments ?? [];
+}
+
+/** Delete an attachment uploaded by the signed-in user (or Leadership/Admin). */
+export async function deleteAttachment(id: string): Promise<{ ok: boolean }> {
+  return api<{ ok: boolean }>(`/attachments/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 /** Upload raw or edited videos, photos, and content files to Social Media Studio (`/api/social-media/upload`). */

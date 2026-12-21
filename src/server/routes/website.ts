@@ -1,5 +1,9 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import crypto from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
+import { dirs } from '../config'
 import { q } from '../db'
 import { getDef, patchRecord, SYSTEM_CTX } from '../engine'
 import { setSettings } from '../settings'
@@ -26,6 +30,19 @@ import {
   unpublishOsRecordFromWebsite,
   websiteListingStatusForRecord,
 } from '../domain/website-sync'
+import {
+  canManagerApproveWebsite,
+  canOwnerApproveWebsite,
+  createQuickInventory,
+  importBayutWorkbookBuffer,
+  listEnrichedPortalListings,
+  managerApproveWebsiteListing,
+  ownerApproveWebsiteListing,
+  rejectWebsiteListing,
+  submitListingsForWebsite,
+  updateListingFollowup,
+  updateListingPhotos,
+} from '../domain/bayut-sync'
 import { bad, forbidden } from '../util'
 import { assertSafeExternalUrl } from '../lib/net-guard'
 import { liveScope } from '../notify'
@@ -295,5 +312,190 @@ export default async function (app: FastifyInstance) {
     assertZeroShabibPublicPayload(payload, 'Public Website Listings Feed')
     reply.header('cache-control', 'public, max-age=30, s-maxage=60')
     return payload
+  })
+
+  // ── Bayut Listings, Gallery Media, Simple All-Department Inventory Quick-Add & 2-Gate Website Approval (Haseeb -> Owner) ──
+
+  const requireStaff = (req: any) => {
+    if (!req.user || req.user.party_id) throw forbidden('Staff sign-in required')
+  }
+
+  /** Serve uploaded listing gallery images publicly for both SWK OS and live website listings. */
+  app.get('/api/public/listing-media/:filename', async (req, reply) => {
+    const raw = path.basename(String((req.params as any).filename || ''))
+    if (!/^[a-f0-9]{16,40}\.(jpg|jpeg|png|webp|gif)$/i.test(raw)) return reply.code(404).send({ error: 'Not found' })
+    const full = path.join(dirs.uploads, 'listing-media', raw)
+    if (!fs.existsSync(full)) return reply.code(404).send({ error: 'Not found' })
+    const ext = path.extname(raw).toLowerCase()
+    const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : ext === '.gif' ? 'image/gif' : 'image/jpeg'
+    reply.header('content-type', mime)
+    reply.header('cache-control', 'public, max-age=604800, immutable')
+    return reply.send(fs.createReadStream(full))
+  })
+
+  /** List all Bayut & SWK Direct portal listings with full Bayut insights, photos, and 2-gate approval statuses. */
+  app.get('/api/website/portal-listings', async (req) => {
+    requireStaff(req)
+    const qparams = (req.query as any) || {}
+    const res = listEnrichedPortalListings({
+      department: qparams.department ? String(qparams.department) : undefined,
+      approvalStatus: qparams.approvalStatus ? String(qparams.approvalStatus) : undefined,
+      portal: qparams.portal ? String(qparams.portal) : undefined,
+      q: qparams.q ? String(qparams.q) : undefined,
+      mineUserId: qparams.mine === 'true' ? req.user!.id : undefined,
+      limit: Math.min(Number(qparams.limit) || 500, 1000),
+    })
+    return {
+      ...res,
+      canManagerApprove: canManagerApproveWebsite(req.user),
+      canOwnerApprove: canOwnerApproveWebsite(req.user),
+      publicListingsUrl: '/api/public/website/listings',
+    }
+  })
+
+  /** Upload a fresh Bayut Listing Insights .xlsx workbook and sync all Sale/Rental rows into SWK OS. */
+  app.post('/api/website/import-bayut-xlsx', { config: { rateLimit: { max: 12, timeWindow: '5 minutes' } } }, async (req) => {
+    requireStaff(req)
+    let buf: Buffer | null = null
+    if (req.isMultipart()) {
+      for await (const part of req.parts()) {
+        if (part.type === 'file') {
+          const chunks: Buffer[] = []
+          for await (const ch of part.file) chunks.push(Buffer.isBuffer(ch) ? ch : Buffer.from(ch))
+          buf = Buffer.concat(chunks)
+          break
+        }
+      }
+    } else if (req.body && typeof (req.body as any).base64 === 'string') {
+      buf = Buffer.from(String((req.body as any).base64), 'base64')
+    }
+    if (!buf || buf.length < 100) throw bad('Upload a valid Bayut Listing Insights .xlsx file.')
+    return importBayutWorkbookBuffer(buf, req.ctx)
+  })
+
+  /** Upload 1 or more property photos (multipart) and return public URLs ready for listing galleries. */
+  app.post('/api/website/upload-listing-photo', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req) => {
+    requireStaff(req)
+    if (!req.isMultipart()) throw bad('Expected multipart image upload')
+    const outDir = path.join(dirs.uploads, 'listing-media')
+    fs.mkdirSync(outDir, { recursive: true })
+    const urls: string[] = []
+    const allowed = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif'])
+    for await (const part of req.parts()) {
+      if (part.type !== 'file') continue
+      const ext = path.extname(part.filename || 'photo.jpg').slice(1).toLowerCase() || 'jpg'
+      if (!allowed.has(ext)) {
+        part.file.resume()
+        throw bad(`Unsupported photo type .${ext}. Use JPG, PNG, or WEBP.`)
+      }
+      const chunks: Buffer[] = []
+      let total = 0
+      for await (const ch of part.file) {
+        const b = Buffer.isBuffer(ch) ? ch : Buffer.from(ch)
+        total += b.length
+        if (total > 15 * 1024 * 1024) throw bad('Photo exceeds 15 MB limit')
+        chunks.push(b)
+      }
+      const fname = `${crypto.randomBytes(12).toString('hex')}.${ext}`
+      fs.writeFileSync(path.join(outDir, fname), Buffer.concat(chunks))
+      urls.push(`/api/public/listing-media/${fname}`)
+    }
+    if (!urls.length) throw bad('Select at least one image file to upload')
+    return { ok: true, urls }
+  })
+
+  /** Simple 1-step All-Department Inventory Quick-Add (Off-Plan, Secondary, Leasing) for any staff member. */
+  app.post('/api/website/quick-inventory', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req) => {
+    requireStaff(req)
+    const b = z.object({
+      department: z.enum(['Off-Plan', 'Secondary', 'Leasing']),
+      property_type: z.string().trim().min(1).max(60),
+      title: z.string().trim().min(3).max(200),
+      community: z.string().trim().min(2).max(120),
+      building: z.string().trim().max(120).optional(),
+      emirate: z.string().trim().max(60).optional(),
+      bedrooms: z.coerce.number().int().min(0).max(30).optional(),
+      bathrooms: z.coerce.number().int().min(0).max(30).optional(),
+      size_sqft: z.coerce.number().min(0).max(10_000_000).optional(),
+      price: z.coerce.number().min(0).max(5_000_000_000),
+      rent_frequency: z.enum(['Year', 'Month', 'Week', 'Day']).optional(),
+      payment_plan: z.string().trim().max(120).optional(),
+      handover: z.string().trim().max(80).optional(),
+      permit_no: z.string().trim().max(80).optional(),
+      portal_ref: z.string().trim().max(80).optional(),
+      bayut_listing_id: z.string().trim().max(40).optional(),
+      listing_url: z.string().trim().max(400).optional(),
+      description: z.string().trim().max(4000).optional(),
+      photos: z.array(z.string().trim().max(500)).max(20).optional(),
+      followup_date: z.string().trim().max(20).optional(),
+      followup_notes: z.string().trim().max(2000).optional(),
+      submit_for_website: z.boolean().optional(),
+    }).parse(req.body ?? {})
+    cmsCache.delete(liveScope())
+    return createQuickInventory(b, req.ctx)
+  })
+
+  /** Submit 1 or more Bayut / OS listings to the 2-gate Website Approval Queue (Haseeb -> Owner). */
+  app.post('/api/website/approvals/submit', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
+    requireStaff(req)
+    const b = z.object({
+      listing_ids: z.array(z.coerce.number().int().positive()).min(1).max(50),
+    }).parse(req.body ?? {})
+    return submitListingsForWebsite(b.listing_ids, req.ctx)
+  })
+
+  /** Stage 1 Approval: Manager (Mohammad Haseeb), Admin, or Owner approves listing for Owner review. */
+  app.post('/api/website/approvals/:id/manager-approve', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req) => {
+    requireStaff(req)
+    const id = idOf((req.params as any).id)
+    const b = z.object({ note: z.string().trim().max(500).optional() }).parse(req.body ?? {})
+    return managerApproveWebsiteListing(id, req.ctx, b.note)
+  })
+
+  /** Stage 2 Final Approval: Owner (Shabib Siraj) approves & publishes listing live on swkpropertiesuae.com. */
+  app.post('/api/website/approvals/:id/owner-approve', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req) => {
+    requireStaff(req)
+    const id = idOf((req.params as any).id)
+    const b = z.object({
+      hot_offer: z.boolean().optional(),
+      badge: z.string().trim().max(60).nullable().optional(),
+      note: z.string().trim().max(500).optional(),
+      deploy_now: z.boolean().optional(),
+    }).parse(req.body ?? {})
+    cmsCache.delete(liveScope())
+    return ownerApproveWebsiteListing(id, req.ctx, {
+      hotOffer: b.hot_offer,
+      badge: b.badge,
+      note: b.note,
+      deployNow: b.deploy_now,
+    })
+  })
+
+  /** Reject / return a website submission with revision reason. */
+  app.post('/api/website/approvals/:id/reject', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req) => {
+    requireStaff(req)
+    const id = idOf((req.params as any).id)
+    const b = z.object({ reason: z.string().trim().min(2).max(500) }).parse(req.body ?? {})
+    return rejectWebsiteListing(id, b.reason, req.ctx)
+  })
+
+  /** Update photos gallery on a portal listing (and live-syncs to website if already published). */
+  app.post('/api/website/portal-listings/:id/photos', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req) => {
+    requireStaff(req)
+    const id = idOf((req.params as any).id)
+    const b = z.object({ photos: z.array(z.string().trim().min(1).max(600)).min(1).max(25) }).parse(req.body ?? {})
+    cmsCache.delete(liveScope())
+    return updateListingPhotos(id, b.photos, req.ctx)
+  })
+
+  /** Log follow-up date & notes on any portal / inventory listing. */
+  app.post('/api/website/portal-listings/:id/followup', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req) => {
+    requireStaff(req)
+    const id = idOf((req.params as any).id)
+    const b = z.object({
+      followup_date: z.string().trim().max(20).nullable().optional(),
+      note: z.string().trim().min(1).max(1500),
+    }).parse(req.body ?? {})
+    return updateListingFollowup(id, b.followup_date ?? null, b.note, req.ctx)
   })
 }

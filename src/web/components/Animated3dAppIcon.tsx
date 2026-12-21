@@ -188,4 +188,41 @@ export function Animated3dAppIcon({
   )
 }
 
+const TILE_ACCENT_CLASSES: Record<string, string> = {
+  sapphire: 'from-[#144272] to-[#082242] text-white shadow-[#061428]/25 border-[#5e9ed2]/30',
+  emerald: 'from-[#0d6b56] to-[#074235] text-white shadow-emerald-950/25 border-[#5e9ed2]/25',
+  gold: 'from-[#5e9ed2] to-[#2a6db0] text-white shadow-[#144272]/25 border-white/30',
+  chrome: 'from-[#5e9ed2] to-[#2a6db0] text-white shadow-[#144272]/25 border-white/30',
+  navy: 'from-[#0c2342] to-[#061428] text-[#b8d8f4] shadow-slate-950/30 border-[#5e9ed2]/35',
+  amber: 'from-amber-500 to-amber-700 text-white shadow-amber-950/20 border-white/20',
+  crimson: 'from-rose-600 to-rose-800 text-white shadow-rose-950/20 border-white/20',
+  slate: 'from-slate-600 to-slate-800 text-white shadow-slate-950/20 border-white/20',
+}
+
+export function AppTileIcon3d({
+  icon,
+  accent = 'sapphire',
+  size = 'md',
+  animated = false,
+}: {
+  icon: React.ReactNode
+  accent?: string
+  size?: 'sm' | 'md' | 'lg'
+  animated?: boolean
+}) {
+  const dims = size === 'sm' ? 'w-8 h-8 rounded-xl' : size === 'lg' ? 'w-12 h-12 rounded-2xl' : 'w-10 h-10 rounded-xl'
+  return (
+    <div className={`swk-3d-icon-stage ${animated ? 'swk-3d-icon-animated' : ''} relative shrink-0`}>
+      <div
+        className={`swk-3d-icon-body swk-3d-icon-sheen relative flex items-center justify-center bg-gradient-to-br ${
+          TILE_ACCENT_CLASSES[accent] || TILE_ACCENT_CLASSES.sapphire
+        } ${dims} shadow-md border transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5 group-hover:scale-[1.03]`}
+      >
+        <div className="absolute inset-0 rounded-[inherit] bg-gradient-to-t from-transparent to-white/20 pointer-events-none" />
+        <span className="relative z-10 inline-flex items-center justify-center">{icon}</span>
+      </div>
+    </div>
+  )
+}
+
 export default Animated3dAppIcon

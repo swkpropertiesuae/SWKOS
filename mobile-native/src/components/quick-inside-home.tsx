@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { ChatAttachmentView } from '@/components/chat-attachment';
@@ -44,7 +44,7 @@ export function QuickInsideHome({ team }: Props) {
   const live = useLiveConnected();
 
   const summary = useApi<{ channels: Record<string, ChannelSummary>; totalUnread?: number }>('/chat?summary=1', {
-    pollMs: live ? 10_000 : 4_000,
+    pollMs: live ? 90_000 : 45_000,
   });
 
   const [manualChannel, setManualChannel] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export function QuickInsideHome({ team }: Props) {
 
   const threadPath = `/chat?channel=${encodeURIComponent(selectedChannel)}`;
   const thread = useApi<{ messages: ChatMessage[] }>(threadPath, {
-    pollMs: live ? 10_000 : 3_500,
+    pollMs: live ? 90_000 : 45_000,
   });
 
   useLive((e) => {
@@ -81,6 +81,13 @@ export function QuickInsideHome({ team }: Props) {
       }
     }
   });
+
+  useFocusEffect(
+    useCallback(() => {
+      summary.reload();
+      thread.reload();
+    }, [summary, thread]),
+  );
 
   const quickChips = useMemo(() => {
     const chips: QuickChip[] = [];
@@ -126,7 +133,8 @@ export function QuickInsideHome({ team }: Props) {
     });
   }, [channelsMap, team, user]);
 
-  const activeChip = quickChips.find((c) => c.id === selectedChannel) ?? quickChips[0];
+  const matchedChip = quickChips.find((c) => c.id === selectedChannel);
+  const activeChip = matchedChip ?? quickChips[0];
   const recentMessages = (thread.data?.messages ?? []).slice(-3);
 
   const selectChip = (id: string, unread: number) => {
@@ -143,7 +151,7 @@ export function QuickInsideHome({ team }: Props) {
     tap();
     router.push({
       pathname: '/thread/[channel]',
-      params: { channel: selectedChannel, title: activeChip?.fullTitle ?? selectedChannel },
+      params: { channel: selectedChannel, title: matchedChip?.fullTitle ?? selectedChannel },
     });
   };
 
@@ -151,11 +159,14 @@ export function QuickInsideHome({ team }: Props) {
     if (Platform.OS === 'web') return;
     tap();
     try {
+      const isDirectPeer = Boolean(
+        matchedChip?.isDm && matchedChip.peerId && !selectedChannel.startsWith('grp:'),
+      );
       const res = await api<{ call: { id: string } }>('/calls', {
         body: {
           action: 'start',
           video,
-          ...(activeChip?.peerId ? { calleeId: activeChip.peerId } : { channel: selectedChannel }),
+          ...(isDirectPeer && matchedChip?.peerId ? { calleeId: matchedChip.peerId } : { channel: selectedChannel }),
         },
       });
       router.push({ pathname: '/call/[id]', params: { id: res.call.id } });

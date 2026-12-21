@@ -2,6 +2,9 @@ import { Stack } from 'expo-router';
 
 import { fontFor, useTheme } from '@/lib/theme';
 
+// Screens opened from a notification or deep link sit on top of the tabs, so Back returns to the app instead of closing it.
+export const unstable_settings = { anchor: '(tabs)' };
+
 export default function AppLayout() {
   const t = useTheme();
   const sheet = { presentation: 'formSheet' as const, sheetGrabberVisible: true, sheetAllowedDetents: [0.75, 1] as number[], headerShown: false };
@@ -16,13 +19,15 @@ export default function AppLayout() {
         contentStyle: { backgroundColor: t.bg },
       }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="case/[id]" options={{ title: 'Deal' }} />
-      <Stack.Screen name="staff/[id]" options={{ title: '' }} />
+      <Stack.Screen name="case/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="staff/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="thread/[channel]" options={{ title: '' }} />
-      <Stack.Screen name="approval/[id]" options={sheet} />
+      <Stack.Screen name="approval/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="new-task" options={sheet} />
       <Stack.Screen name="new-lead" options={sheet} />
-      <Stack.Screen name="daily-report" options={{ title: 'Daily Activity Report' }} />
+      <Stack.Screen name="documents" options={{ title: 'My Documents' }} />
+      <Stack.Screen name="quick-inventory" options={{ title: 'Add Inventory' }} />
+      <Stack.Screen name="daily-report" options={{ title: 'Daily Work & Next-Day Plan' }} />
       <Stack.Screen name="day-close" options={{ title: 'Daily Activity Report' }} />
       <Stack.Screen name="bio-setup" options={{ ...sheet, sheetAllowedDetents: [0.68, 1] }} />
       <Stack.Screen name="advance" options={{ ...sheet, sheetAllowedDetents: [0.6, 1] }} />
@@ -35,6 +40,7 @@ export default function AppLayout() {
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       <Stack.Screen name="all-tasks" options={{ title: 'Team tasks' }} />
       <Stack.Screen name="utilities" options={{ title: 'Utilities' }} />
+      <Stack.Screen name="apps" options={{ title: 'Latest App Downloads' }} />
       <Stack.Screen name="social-media" options={{ title: 'Social Media' }} />
       <Stack.Screen name="sales-desk" options={{ title: 'Sales Desk' }} />
       <Stack.Screen name="desk/[id]" options={{ title: '' }} />

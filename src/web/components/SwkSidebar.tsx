@@ -1,137 +1,440 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Crown, LayoutGrid, Pin, Search, type LucideIcon } from 'lucide-react'
+import {
+  Briefcase,
+  ChevronDown,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Crown,
+  Edit3,
+  EyeOff,
+  FileCheck2,
+  Layers,
+  LayoutGrid,
+  Pin,
+  Search,
+  Shield,
+  Sparkles,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
 import { findNav, isNavItemVisible, navSections, type NavItem } from '../swk/nav'
 import { useMeta } from '../lib/meta'
 import { useUiCustomization } from '../lib/uiCustomization'
+import { useUiCustomiser } from '../context/UiCustomiserContext'
 import { isOwnerSwkUser } from '@shared/swk-staff-access'
 import { cls } from '../lib/format'
+import { preloadRoute } from '../lib/prefetch'
+import { SWK_EASE } from './ui/CorporatePrimitives21'
 
-/** Desktop folder sidebar (layout ported from Betterway OS), fed by SWK's own nav, Owner menu layout and access rules. */
-type Folder = { key: string; label: string; items: Array<NavItem & { section?: string }> }
+export type SidebarFolder = {
+  key: string
+  label: string
+  icon: LucideIcon
+  items: Array<NavItem & { section?: string }>
+}
 
-/** Plain-language groups so a new starter sees a handful of folders, not every SWK section. Unlisted sections land in "More". */
-const GROUPS: Array<{ key: string; label: string; sections: string[] }> = [
-  { key: 'sales', label: 'Sales & clients', sections: ['sales_desk', 'cold_calling', 'clients', 'pipeline', 'sales', 'mortgage_desk'] },
-  { key: 'team', label: 'Team & daily work', sections: ['work', 'command', 'messages', 'team', 'field'] },
-  { key: 'money', label: 'Money', sections: ['expenses', 'finance'] },
-  { key: 'records', label: 'Records & compliance', sections: ['master_log', 'vault', 'compliance'] },
-  { key: 'marketing', label: 'Marketing & tools', sections: ['website', 'tools', 'ai_lab'] },
-  { key: 'owner', label: 'Owner & settings', sections: ['shabib_corner', 'dashboard', 'admin'] },
+/** Plain-language corporate folders matching Betterway OS's collapsible sub-folder sidebar, powered by SWK's own nav & RBAC. */
+const GROUPS: Array<{ key: string; label: string; icon: LucideIcon; sections: string[] }> = [
+  { key: 'sales', label: 'Sales & Clients', icon: Briefcase, sections: ['sales_desk', 'cold_calling', 'clients', 'pipeline', 'sales', 'mortgage_desk'] },
+  { key: 'team', label: 'Team & Daily Work', icon: Users, sections: ['work', 'command', 'messages', 'team', 'field'] },
+  { key: 'money', label: 'Finance & Accounts', icon: Wallet, sections: ['expenses', 'finance'] },
+  { key: 'records', label: 'Records & Compliance', icon: FileCheck2, sections: ['master_log', 'vault', 'compliance'] },
+  { key: 'marketing', label: 'Marketing & Tools', icon: Sparkles, sections: ['website', 'tools', 'ai_lab'] },
+  { key: 'owner', label: 'Owner & Settings', icon: Shield, sections: ['shabib_corner', 'dashboard', 'admin'] },
 ]
-const OPEN_KEY = 'swk:sidebar-folders:v1'
-const readOpen = (): Record<string, boolean> => { try { return JSON.parse(localStorage.getItem(OPEN_KEY) || '{}') } catch { return {} } }
 
-export function SwkSidebar({ collapsed, layoutVersion }: { collapsed: boolean; layoutVersion?: unknown }) {
+const OPEN_KEY = 'swk:sidebar-folders:v1'
+const readOpen = (): Record<string, boolean> => {
+  try {
+    return JSON.parse(localStorage.getItem(OPEN_KEY) || '{}')
+  } catch {
+    return {}
+  }
+}
+
+export function useSwkSidebarFolders(layoutVersion?: unknown): {
+  folders: SidebarFolder[]
+  activeTo: string
+  owner: boolean
+} {
   const { me, can } = useMeta()
   const loc = useLocation()
   const ui = useUiCustomization()
-  const [filter, setFilter] = useState('')
-  const [open, setOpen] = useState<Record<string, boolean>>(readOpen)
+  const customiser = useUiCustomiser()
   const owner = isOwnerSwkUser(me)
   const activeTo = findNav(loc.pathname, loc.search)?.item.to ?? loc.pathname
 
-  const folders = useMemo<Folder[]>(() => {
+  const folders = useMemo<SidebarFolder[]>(() => {
     const pinned: NavItem[] = [
       ...(owner ? [{ label: 'Owner Home', to: '/owner', icon: Crown }] : []),
-      { label: 'All apps', to: '/home', icon: LayoutGrid },
+      { label: 'All Apps', to: '/home', icon: LayoutGrid },
       ...(ui.prefs.pinning.pinnedItems ?? []).map(p => ({ label: p.label, to: p.to, icon: Pin as LucideIcon })),
     ]
     const sections = navSections()
       .map(sec => ({ ...sec, items: sec.items.filter(i => isNavItemVisible(i, can, me)) }))
       .filter(sec => sec.items.length > 0)
     const known = new Set(GROUPS.flatMap(g => g.sections))
-    const groups = [...GROUPS, { key: 'more', label: 'More', sections: sections.filter(x => !known.has(x.key)).map(x => x.key) }]
+    const unlisted = sections.filter(x => !known.has(x.key)).map(x => x.key)
+    const groupDefs = unlisted.length > 0
+      ? [...GROUPS, { key: 'more', label: 'More Desks', icon: Layers, sections: unlisted }]
+      : GROUPS
+
+    const groups: SidebarFolder[] = groupDefs
+      .filter(g => !customiser.isFolderHidden(g.key))
       .map(g => {
         const seen = new Set<string>()
-        const items = g.sections.flatMap(k => sections.find(x => x.key === k)?.items.map(i => ({ ...i, section: sections.find(x => x.key === k)!.label })) ?? [])
+        const items = g.sections
+          .flatMap(k => {
+            const sec = sections.find(x => x.key === k)
+            return sec ? sec.items.map(i => ({ ...i, section: sec.label })) : []
+          })
           .filter(i => !seen.has(i.to) && seen.add(i.to))
-        return { key: g.key, label: g.label, items }
+          .filter(i => !customiser.isNavItemHidden(i.to))
+          .map(i => ({ ...i, label: customiser.getNavItemLabel(i.to, i.label) }))
+        return {
+          key: g.key,
+          label: customiser.getFolderLabel(g.key, g.label),
+          icon: g.icon,
+          items,
+        }
       })
       .filter(g => g.items.length > 0)
-    return [{ key: 'pinned', label: 'Start here', items: pinned }, ...groups]
-    // layoutVersion changes when the Owner edits the company menu
-  }, [owner, ui.prefs.pinning.pinnedItems, can, me, layoutVersion])
 
-  // Open the folder holding the current page.
-  useEffect(() => {
-    const f = folders.find(f => f.items.some(i => i.to === activeTo))
-    if (f && !open[f.key]) setOpen(o => ({ ...o, [f.key]: true }))
-  }, [activeTo, folders]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { try { localStorage.setItem(OPEN_KEY, JSON.stringify(open)) } catch { /* private mode */ } }, [open])
-  // Keep the current page visible in a long folder (after the open animation).
-  useEffect(() => { const t = setTimeout(() => document.querySelector('.swk-sidebar-item.is-active')?.scrollIntoView({ block: 'nearest' }), 260); return () => clearTimeout(t) }, [activeTo])
+    const pinnedFolder: SidebarFolder = {
+      key: 'pinned',
+      label: customiser.getFolderLabel('pinned', 'Pinned & Quick Launch'),
+      icon: Pin,
+      items: pinned.map(i => ({ ...i, label: customiser.getNavItemLabel(i.to, i.label) })),
+    }
+    return [pinnedFolder, ...groups]
+    // layoutVersion triggers recomputation when the Owner updates company nav layout
+  }, [
+    owner,
+    ui.prefs.pinning.pinnedItems,
+    can,
+    me,
+    layoutVersion,
+    customiser.isFolderHidden,
+    customiser.getFolderLabel,
+    customiser.isNavItemHidden,
+    customiser.getNavItemLabel,
+  ])
 
+  return { folders, activeTo, owner }
+}
+
+export function SwkSidebarFolderList({
+  folders,
+  activeTo,
+  filter,
+  openMap,
+  onToggleFolder,
+  variant = 'desktop',
+  onNavigate,
+}: {
+  folders: SidebarFolder[]
+  activeTo: string
+  filter: string
+  openMap: Record<string, boolean>
+  onToggleFolder: (key: string) => void
+  variant?: 'desktop' | 'mobile'
+  onNavigate?: () => void
+}) {
+  const customiser = useUiCustomiser()
   const q = filter.trim().toLowerCase()
-  const shown = q ? folders.map(f => ({ ...f, items: f.items.filter(i => i.label.toLowerCase().includes(q) || f.label.toLowerCase().includes(q)) })).filter(f => f.items.length) : folders
-  const isOpen = (k: string) => (q ? true : open[k] ?? k === 'pinned')
-  const allOpen = folders.every(f => isOpen(f.key))
-  const toggleAll = () => setOpen(Object.fromEntries(folders.map(f => [f.key, !allOpen])))
+  const shown = q
+    ? folders
+        .map(f => ({
+          ...f,
+          items: f.label.toLowerCase().includes(q)
+            ? f.items
+            : f.items.filter(i => `${i.label} ${i.desc ?? ''} ${i.section ?? ''}`.toLowerCase().includes(q)),
+        }))
+        .filter(f => f.items.length > 0)
+    : folders
 
-  if (collapsed) {
-    return (
-      <aside aria-label="SWK OS folders" className="swk-sidebar is-collapsed no-print">
-        {folders[0]!.items.map(i => (
-          <Link key={i.to} to={i.to} title={i.label} aria-label={i.label} className={cls('swk-sidebar-icon', activeTo === i.to && 'is-active')}>
-            <i.icon size={16} />
-          </Link>
-        ))}
-      </aside>
-    )
-  }
+  const pillLayoutId = variant === 'desktop' ? 'bw-sidebar-active-pill' : 'bw-mobile-sidebar-active-pill'
 
   return (
-    <aside aria-label="SWK OS folders" className="swk-sidebar no-print">
-      <div className="swk-sidebar-head">
-        <label className="relative block">
-          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--bw-muted)] pointer-events-none" />
-          <input type="search" value={filter} onChange={e => setFilter(e.target.value)} placeholder="Filter folders & pages…" aria-label="Filter folders and pages" className="swk-sidebar-filter" />
-        </label>
-        <div className="flex items-center justify-between px-0.5 text-[10px]">
-          <span className="font-bold uppercase tracking-[0.12em] text-[var(--bw-muted)]">{folders.length} folders</span>
-          <button type="button" onClick={toggleAll} className="inline-flex items-center gap-1 border-0 bg-transparent p-0 font-semibold text-[var(--bw-primary)] cursor-pointer hover:underline">
-            {allOpen ? <><ChevronsDownUp size={12} /> Collapse all</> : <><ChevronsUpDown size={12} /> Expand all</>}
-          </button>
-        </div>
-      </div>
-      <nav className="swk-sidebar-body">
-        {shown.map(f => {
-          const o = isOpen(f.key)
-          const hasActive = f.items.some(i => i.to === activeTo)
-          return (
-            <div key={f.key}>
-              <button type="button" aria-expanded={o} onClick={() => setOpen(s => ({ ...s, [f.key]: !o }))} className={cls('swk-sidebar-folder', hasActive && 'has-active')}>
-                <span className="truncate">{f.label}</span>
+    <div className="space-y-1.5">
+      {shown.map(f => {
+        const FolderIcon = f.icon
+        const isOpen = q ? true : (openMap[f.key] ?? f.key === 'pinned')
+        const hasActive = f.items.some(i => i.to === activeTo)
+
+        return (
+          <div key={f.key} className="space-y-1">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                data-folder-id={f.key}
+                aria-expanded={isOpen}
+                onClick={() => onToggleFolder(f.key)}
+                className="bw-sidebar-folder-btn flex-1"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <FolderIcon
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      hasActive || isOpen
+                        ? 'text-[#144272] dark:text-[#5e9ed2]'
+                        : 'text-[var(--bwos-muted,#50647e)]'
+                    }`}
+                  />
+                  <span className="truncate">{f.label}</span>
+                </span>
                 <span className="flex items-center gap-1.5 shrink-0">
-                  <span className="swk-sidebar-count">{f.items.length}</span>
-                  <ChevronDown size={14} className={cls('opacity-70 transition-transform', !o && '-rotate-90')} />
+                  <span className="bw-sidebar-folder-count">{f.items.length}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 opacity-70 transition-transform duration-200 ${
+                      isOpen ? 'rotate-0' : '-rotate-90'
+                    }`}
+                  />
                 </span>
               </button>
-              <AnimatePresence initial={false}>
-                {o && (
-                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
-                    <div className="swk-sidebar-rail">
-                      {f.items.map((i, idx) => {
-                        const active = i.to === activeTo
-                        const heading = !q && i.section && i.section !== f.items[idx - 1]?.section ? <div className="swk-sidebar-sub">{i.section}</div> : null
-                        return (<Fragment key={i.to}>{heading}
-                          <Link to={i.to} title={i.desc || i.label} aria-current={active ? 'page' : undefined} className={cls('swk-sidebar-item', active && 'is-active')}>
-                            <i.icon size={14} className="shrink-0" />
-                            <span className="truncate flex-1">{i.label}</span>
-                            {i.isNew && <span className="swk-sidebar-badge">New</span>}
-                          </Link></Fragment>
-                        )
-                      })}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {customiser.editMode && f.key !== 'pinned' && (
+                <div className="flex items-center gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    title={`Rename folder ${f.label}`}
+                    onClick={() => {
+                      const next = window.prompt('Rename sidebar folder:', f.label)
+                      if (next !== null) customiser.renameFolder(f.key, next)
+                    }}
+                    className="p-1 rounded-lg text-[#144272] dark:text-[#5e9ed2] hover:bg-[var(--bw-hover)] bg-transparent border-0 cursor-pointer"
+                  >
+                    <Edit3 className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    title={`Hide folder ${f.label}`}
+                    onClick={() => customiser.toggleFolderHidden(f.key)}
+                    className="p-1 rounded-lg text-rose-500 hover:bg-rose-500/10 bg-transparent border-0 cursor-pointer"
+                  >
+                    <EyeOff className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
             </div>
-          )
-        })}
-        {shown.length === 0 && <p className="px-3 py-4 text-center text-[11px] text-[var(--bw-muted)]">No folders or pages match “{filter}”.</p>}
-      </nav>
+
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <motion.div
+                  key={`${f.key}-panel`}
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.22, ease: SWK_EASE }}
+                  className="overflow-hidden"
+                >
+                  <div className="bw-sidebar-subrail space-y-0.5 py-0.5">
+                    {f.items.map((item, idx) => {
+                      const active = item.to === activeTo
+                      const Icon = item.icon
+                      const heading =
+                        !q && item.section && item.section !== f.items[idx - 1]?.section ? (
+                          <div className="swk-sidebar-sub">{item.section}</div>
+                        ) : null
+                      return (
+                        <Fragment key={item.to}>
+                          {heading}
+                          <Link
+                            to={item.to}
+                            onClick={onNavigate}
+                            onMouseEnter={() => preloadRoute(item.to)}
+                            title={item.desc || item.label}
+                            aria-current={active ? 'page' : undefined}
+                            className={`bw-sidebar-item no-underline ${active ? 'is-active' : ''}`}
+                          >
+                            {active && (
+                              <motion.span
+                                layoutId={pillLayoutId}
+                                transition={{ duration: 0.22, ease: SWK_EASE }}
+                                className="bw-sidebar-active-pill"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <Icon
+                              className={`w-3.5 h-3.5 shrink-0 relative z-10 ${
+                                active ? 'text-[#b8d8f4]' : 'text-[#144272] dark:text-[#5e9ed2]'
+                              }`}
+                            />
+                            <span className="truncate flex-1 relative z-10">{item.label}</span>
+                            {item.isNew && (
+                              <span
+                                className={`relative z-10 text-[9.5px] px-1.5 py-0.5 rounded-full font-semibold font-mono-num shrink-0 ${
+                                  active
+                                    ? 'bg-white/20 text-[#dcebfb]'
+                                    : 'bg-[#5e9ed2]/20 text-[#144272] dark:text-[#b8d8f4]'
+                                }`}
+                              >
+                                New
+                              </span>
+                            )}
+                          </Link>
+                        </Fragment>
+                      )
+                    })}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )
+      })}
+
+      {shown.length === 0 && (
+        <div className="px-3 py-4 text-center text-[11px] text-[var(--bwos-muted,#50647e)]">
+          No folders or desks match &ldquo;{filter}&rdquo;.
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function SwkSidebar({
+  collapsed,
+  layoutVersion,
+  pendingDecisions = 0,
+}: {
+  collapsed: boolean
+  layoutVersion?: unknown
+  pendingDecisions?: number
+}) {
+  const { folders, activeTo, owner } = useSwkSidebarFolders(layoutVersion)
+  const [filter, setFilter] = useState('')
+  const [open, setOpen] = useState<Record<string, boolean>>(readOpen)
+
+  // Auto-open the folder holding the active route
+  useEffect(() => {
+    const f = folders.find(folder => folder.items.some(i => i.to === activeTo))
+    if (f && !open[f.key]) setOpen(o => ({ ...o, [f.key]: true }))
+  }, [activeTo, folders]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(OPEN_KEY, JSON.stringify(open))
+    } catch {
+      /* private mode */
+    }
+  }, [open])
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      document.querySelector('.bw-sidebar-item.is-active')?.scrollIntoView({ block: 'nearest' })
+    }, 260)
+    return () => clearTimeout(t)
+  }, [activeTo])
+
+  const toggleFolder = useCallback((key: string) => {
+    setOpen(prev => ({ ...prev, [key]: !(prev[key] ?? key === 'pinned') }))
+  }, [])
+
+  const allExpanded = useMemo(
+    () => folders.length > 0 && folders.every(f => Boolean(open[f.key] ?? f.key === 'pinned')),
+    [folders, open],
+  )
+
+  const toggleAll = useCallback(() => {
+    setOpen(Object.fromEntries(folders.map(f => [f.key, !allExpanded])))
+  }, [folders, allExpanded])
+
+  return (
+    <aside
+      aria-label="Primary Workspace Sidebar"
+      className={cls(
+        'swk-sidebar no-print hidden md:flex flex-col shrink-0 border-r border-[var(--bwos-border,#d6e0ec)] bg-[var(--bwos-surface,#FFFFFF)]/92 backdrop-blur-md transition-all duration-200',
+        collapsed && 'is-collapsed',
+      )}
+    >
+      {!collapsed && (
+        <div className="p-2.5 pb-1.5 space-y-2 border-b border-[var(--bwos-border,#d6e0ec)]">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[var(--bwos-muted,#50647e)] absolute left-2.5 top-2.5 pointer-events-none" />
+            <input
+              type="search"
+              value={filter}
+              onChange={e => setFilter(e.target.value)}
+              placeholder="Filter folders & desks…"
+              aria-label="Filter sidebar folders"
+              className="w-full h-8 pl-8 pr-2.5 rounded-xl text-xs bg-[var(--bwos-surface-2,#e6edf6)] border border-[var(--bwos-border,#d6e0ec)] text-[var(--bwos-ink,#061428)] focus:outline-none focus:border-[#144272]"
+            />
+          </div>
+          <div className="flex items-center justify-between px-0.5 text-[10px]">
+            <span className="font-semibold uppercase tracking-[0.12em] text-[var(--bwos-muted,#50647e)]">
+              {folders.length} {folders.length === 1 ? 'Folder' : 'Folders'}
+            </span>
+            <button
+              type="button"
+              onClick={toggleAll}
+              className="inline-flex items-center gap-1 border-0 bg-transparent p-0 font-semibold text-[#144272] dark:text-[#5e9ed2] hover:underline cursor-pointer"
+            >
+              {allExpanded ? (
+                <>
+                  <ChevronsDownUp className="w-3 h-3" />
+                  Collapse all
+                </>
+              ) : (
+                <>
+                  <ChevronsUpDown className="w-3 h-3" />
+                  Expand all
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className={cls('flex-1 overflow-y-auto', collapsed ? 'p-2 space-y-1' : 'p-2.5 space-y-2.5')}>
+        {owner && !collapsed && pendingDecisions > 0 && (
+          <Link
+            to="/decisions"
+            className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#5e9ed2]/16 border border-[#5e9ed2]/40 text-xs font-bold text-[#061428] dark:text-[#b8d8f4] no-underline hover:bg-[#5e9ed2]/24 transition"
+          >
+            <span>Owner Decisions</span>
+            <span className="font-mono-num px-2 py-0.5 rounded-full bg-[#061428] text-[#b8d8f4] text-[10px]">
+              {pendingDecisions}
+            </span>
+          </Link>
+        )}
+
+        {collapsed ? (
+          <div className="space-y-1 flex flex-col items-center">
+            {(folders[0]?.items || []).map(item => {
+              const Icon = item.icon
+              const active = item.to === activeTo
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onMouseEnter={() => preloadRoute(item.to)}
+                  title={item.label}
+                  aria-label={item.label}
+                  className={cls(
+                    'flex items-center justify-center w-10 h-10 rounded-xl transition-colors no-underline',
+                    active
+                      ? 'bg-gradient-to-br from-[#061428] to-[#144272] text-[#b8d8f4] shadow-xs border border-[#5e9ed2]/45'
+                      : 'text-[#144272] dark:text-[#5e9ed2] hover:bg-[var(--bwos-surface-2,#e6edf6)]',
+                  )}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                </Link>
+              )
+            })}
+          </div>
+        ) : (
+          <SwkSidebarFolderList
+            folders={folders}
+            activeTo={activeTo}
+            filter={filter}
+            openMap={open}
+            onToggleFolder={toggleFolder}
+            variant="desktop"
+          />
+        )}
+      </div>
     </aside>
   )
 }

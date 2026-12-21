@@ -3,13 +3,14 @@ import { useState } from 'react';
 import { Alert, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
-import { Avatar, Button, Divider, Empty, ErrorNote, Header, ListRow, Loading, Screen, SearchBar, Segmented, Sheet, tap, Txt } from '@/components/ui';
+import { SirenActivityCard, SirenFilterPills, SirenTopBar } from '@/components/siren-ui';
+import { Avatar, Button, Card, Empty, ErrorNote, Loading, Screen, SearchBar, Sheet, tap, Txt } from '@/components/ui';
 import { apiPost, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { duration, timeShort } from '@/lib/format';
-import { useLive } from '@/lib/live';
-import { font, space, useTheme } from '@/lib/theme';
 import { startTeamCall } from '@/lib/calls/actions';
+import { duration, timeShort } from '@/lib/format';
+import { useLive, useLiveConnected } from '@/lib/live';
+import { Brand, font, space, useTheme } from '@/lib/theme';
 import type { PbxCall, Person } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
@@ -23,8 +24,35 @@ function callIcon(c: PbxCall): { icon: IconName; missed: boolean } {
   return { icon: c.direction === 'out' ? 'callOut' : 'callIn', missed };
 }
 
+function RoundIcon({ icon, label, tone, onPress }: { icon: IconName; label: string; tone?: string; onPress: () => void }) {
+  const t = useTheme();
+  const c = tone ?? t.brand;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => ({
+        width: 42,
+        height: 42,
+        borderRadius: 21,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: pressed ? '#D0E4F7' : `${c}16`,
+      })}
+    >
+      <Icon name={icon} size={19} color={c} />
+    </Pressable>
+  );
+}
+
 /** Free voice and video calls to colleagues over the internet (SWK team calls). */
 function TeamCalls() {
+  const t = useTheme();
   const { boot } = useAuth();
   const myId = boot?.user.id;
   const people = useApi<Person[]>('/api/chat/people', { pollMs: 60_000 });
@@ -36,11 +64,23 @@ function TeamCalls() {
 
   return (
     <>
-      <View style={{ paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.md }}>
-        <SearchBar value={q} onChangeText={setQ} placeholder="Search colleagues" />
+      <View style={{ paddingHorizontal: 18, paddingBottom: space.md, gap: space.md }}>
+        <SearchBar value={q} onChangeText={setQ} placeholder="Search SWK team colleagues…" />
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Button label="Group call" icon="call" tone="secondary" onPress={() => router.push({ pathname: '/call-people', params: { video: '0' } })} style={{ flex: 1 }} />
-          <Button label="Video call" icon="video" tone="secondary" onPress={() => router.push({ pathname: '/call-people', params: { video: '1' } })} style={{ flex: 1 }} />
+          <Button
+            label="Group voice"
+            icon="call"
+            tone="primary"
+            onPress={() => router.push({ pathname: '/call-people', params: { video: '0' } })}
+            style={{ flex: 1, borderRadius: 18 }}
+          />
+          <Button
+            label="Group video"
+            icon="video"
+            tone="secondary"
+            onPress={() => router.push({ pathname: '/call-people', params: { video: '1' } })}
+            style={{ flex: 1, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE5F0' }}
+          />
         </View>
       </View>
       {people.loading ? (
@@ -51,22 +91,44 @@ function TeamCalls() {
         <FlatList
           data={rows}
           keyExtractor={(p) => String(p.id)}
-          ItemSeparatorComponent={() => <Divider />}
-          refreshControl={<RefreshControl refreshing={people.refreshing} onRefresh={people.refresh} />}
-          contentContainerStyle={{ paddingBottom: 48 }}
-          ListEmptyComponent={<Empty icon="team" title={q ? 'Nobody found' : 'No colleagues yet'} body="Team calls are free and work over Wi-Fi or mobile data." />}
-          renderItem={({ item }) => (
-            <ListRow
-              title={item.name}
-              subtitle={item.designation || (item.online ? 'online' : 'SWK team')}
-              left={<Avatar name={item.name} online={item.online} />}
-              right={
-                <View style={{ flexDirection: 'row', gap: space.sm }}>
-                  <RoundIcon icon="call" label={`Voice call ${item.name}`} onPress={() => void startTeamCall({ calleeId: item.id }, false)} />
-                  <RoundIcon icon="video" label={`Video call ${item.name}`} onPress={() => void startTeamCall({ calleeId: item.id }, true)} />
-                </View>
-              }
+          keyboardShouldPersistTaps="handled"
+          ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+          refreshControl={<RefreshControl refreshing={people.refreshing} onRefresh={people.refresh} tintColor={t.brand} />}
+          contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 112 }}
+          ListEmptyComponent={
+            <Empty
+              icon="team"
+              title={q ? 'Nobody found' : 'No colleagues yet'}
+              body="Team calls are free and work over Wi-Fi or mobile data."
             />
+          }
+          renderItem={({ item }) => (
+            <Card style={{ borderRadius: 24, padding: 16 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Avatar name={item.name} size={46} online={item.online} />
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 16, color: t.text }}>
+                    {item.name}
+                  </Text>
+                  <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 13, color: t.textMuted }}>
+                    {item.designation || (item.online ? 'Online · SWK Team' : 'SWK Properties')}
+                  </Text>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <RoundIcon
+                    icon="call"
+                    label={`Voice call ${item.name}`}
+                    onPress={() => void startTeamCall({ calleeId: item.id }, false)}
+                  />
+                  <RoundIcon
+                    icon="video"
+                    tone={Brand.midnight}
+                    label={`Video call ${item.name}`}
+                    onPress={() => void startTeamCall({ calleeId: item.id }, true)}
+                  />
+                </View>
+              </View>
+            </Card>
           )}
         />
       )}
@@ -74,27 +136,10 @@ function TeamCalls() {
   );
 }
 
-function RoundIcon({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
-  const t = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={6}
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? t.brandSoft : t.surfaceAlt })}
-    >
-      <Icon name={icon} size={20} color={t.brand} />
-    </Pressable>
-  );
-}
-
 export default function Calls() {
   const t = useTheme();
   const { boot } = useAuth();
+  const live = useLiveConnected();
   const [mode, setMode] = useState<Mode>('team');
   const [filter, setFilter] = useState<Filter>('all');
   const [pad, setPad] = useState(false);
@@ -125,34 +170,60 @@ export default function Calls() {
     }
   };
 
-  const nameOf = (c: PbxCall) => c.contact_name || (c.is_vault_masked ? `Protected lead ${c.vault_ref ?? ''}` : c.direction === 'out' ? c.destination : c.caller_id) || 'Unknown';
+  const nameOf = (c: PbxCall) =>
+    c.contact_name ||
+    (c.is_vault_masked ? `Protected lead ${c.vault_ref ?? ''}` : c.direction === 'out' ? c.destination : c.caller_id) ||
+    'Unknown';
+
+  const statusLine =
+    mode === 'team'
+      ? 'LiveKit HD Voice & Video'
+      : ext
+        ? `SWK Cloud PBX · Ext ${ext.number}`
+        : boot?.line.pbx_configured
+          ? 'SWK Cloud PBX · Ready'
+          : 'Cloud PBX Dialer & History';
 
   return (
     <Screen>
-      <Header
-        title="Calls"
-        subtitle={mode === 'team' ? 'Free voice and video calls with colleagues' : ext ? `Phone line · extension ${ext.number}` : boot?.line.pbx_configured ? 'No extension assigned yet' : 'Phone line not connected'}
+      <SirenTopBar
+        avatarName={boot?.user.name || 'SWK'}
+        avatarTone={Brand.midnight}
+        online={live}
+        onPressAvatar={() => router.navigate('/me')}
+        eyebrow="SWK Calling ▾"
+        statusText={statusLine}
+        statusIcon="call"
+        statusOnline={live}
+        rightIcon="dialpad"
+        rightLabel="Open dial pad"
+        onPressRight={() => {
+          setMode('line');
+          setPad(true);
+        }}
       />
-      <View style={{ padding: space.lg, gap: space.md }}>
-        <Segmented<Mode>
+
+      <View style={{ paddingBottom: space.sm, gap: 8 }}>
+        <SirenFilterPills<Mode>
           value={mode}
           onChange={setMode}
           options={[
-            { value: 'team', label: 'Team' },
-            { value: 'line', label: 'Phone line' },
+            { value: 'team', label: 'Team LiveKit', icon: 'video' },
+            { value: 'line', label: 'Cloud PBX Line', count: calls.data?.rows?.length || undefined, icon: 'call' },
           ]}
         />
         {mode === 'line' ? (
-          <Segmented<Filter>
+          <SirenFilterPills<Filter>
             value={filter}
             onChange={setFilter}
             options={[
-              { value: 'all', label: 'All calls' },
-              { value: 'missed', label: 'Missed' },
+              { value: 'all', label: 'All Calls' },
+              { value: 'missed', label: 'Missed Calls', icon: 'callMissed' },
             ]}
           />
         ) : null}
       </View>
+
       {mode === 'team' ? (
         <TeamCalls />
       ) : calls.loading ? (
@@ -163,45 +234,73 @@ export default function Calls() {
         <FlatList
           data={rows}
           keyExtractor={(c) => String(c.id)}
-          ItemSeparatorComponent={() => <Divider />}
-          refreshControl={<RefreshControl refreshing={calls.refreshing} onRefresh={calls.refresh} />}
-          contentContainerStyle={{ paddingBottom: 120 }}
-          ListEmptyComponent={<Empty icon="call" title={filter === 'missed' ? 'No missed calls' : 'No calls yet'} body="Calls you make and receive on SWK Cloud PBX appear here." />}
+          ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+          refreshControl={<RefreshControl refreshing={calls.refreshing} onRefresh={calls.refresh} tintColor={t.brand} />}
+          contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 6, paddingBottom: 112 }}
+          ListEmptyComponent={
+            <Empty
+              icon="call"
+              title={filter === 'missed' ? 'No missed calls' : 'No PBX calls yet'}
+              body="Calls you make and receive on SWK Cloud PBX appear here."
+            />
+          }
           renderItem={({ item }) => {
             const ci = callIcon(item);
             const name = nameOf(item);
             const target = item.is_vault_masked ? null : item.direction === 'out' ? item.destination : item.caller_id;
+            const dirLabel =
+              item.direction === 'out'
+                ? 'Outgoing'
+                : item.direction === 'internal'
+                  ? 'Internal'
+                  : ci.missed
+                    ? 'Missed'
+                    : 'Incoming';
             return (
-              <ListRow
-                title={name}
-                subtitle={`${item.direction === 'out' ? 'Outgoing' : item.direction === 'internal' ? 'Internal' : ci.missed ? 'Missed' : 'Incoming'}${item.duration ? ` · ${duration(item.duration)}` : ''}`}
-                meta={timeShort(item.started_at)}
-                left={<Avatar name={name} tone={item.is_vault_masked ? t.textMuted : undefined} />}
-                right={<Icon name={ci.icon} size={16} color={ci.missed ? t.danger : t.textFaint} />}
+              <SirenActivityCard
+                icon={ci.icon}
+                tone={ci.missed ? t.danger : Brand.emerald}
+                orgTitle="SWK Cloud PBX"
+                verifiedText={item.is_vault_masked ? 'Protected Lead' : 'Office Call Log'}
+                metaRight={timeShort(item.started_at)}
+                badgeIcon={ci.icon}
+                badgeTone={ci.missed ? t.danger : Brand.emerald}
+                headline={name}
+                subtitle={target && target !== name ? target : 'Tap to return call or view lead details'}
+                pills={[
+                  dirLabel,
+                  ...(item.duration ? [duration(item.duration)] : []),
+                  ...(item.disposition ? [item.disposition] : []),
+                ]}
                 onPress={() => {
                   if (item.is_vault_masked) router.push('/leads');
-                  else if (target) Alert.alert(name, target, [{ text: 'Cancel', style: 'cancel' }, { text: 'Call back', onPress: () => void dial(target) }]);
+                  else if (target) {
+                    Alert.alert(name, target, [
+                      { text: 'Cancel', style: 'cancel' },
+                      { text: 'Call back', onPress: () => void dial(target) },
+                    ]);
+                  }
                 }}
               />
             );
           }}
         />
       )}
-      {mode === 'line' ? (
-      <Pressable
-        accessibilityLabel="Open dial pad"
-        onPress={() => {
-          tap();
-          setPad(true);
-        }}
-        style={({ pressed }) => ({ position: 'absolute', right: 20, bottom: 24, width: 60, height: 60, borderRadius: 20, backgroundColor: t.brand, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1, elevation: 4 })}
-      >
-        <Icon name="dialpad" size={26} color={t.onBrand} />
-      </Pressable>
-      ) : null}
 
-      <Sheet visible={pad} onClose={() => setPad(false)} title="Dial">
-        <Text style={{ fontFamily: font.semibold, fontSize: 32, textAlign: 'center', color: t.text, minHeight: 44, letterSpacing: 1 }}>{num || ' '}</Text>
+      <Sheet visible={pad} onClose={() => setPad(false)} title="Cloud PBX Dial Pad">
+        <Text
+          style={{
+            fontFamily: font.bold,
+            fontSize: 30,
+            textAlign: 'center',
+            color: t.text,
+            minHeight: 42,
+            letterSpacing: 1,
+            fontVariant: ['tabular-nums'],
+          }}
+        >
+          {num || ' '}
+        </Text>
         <Txt variant="muted" style={{ textAlign: 'center', marginBottom: space.md }}>
           Your phone rings first, then SWK Cloud PBX connects the number.
         </Txt>
@@ -215,13 +314,29 @@ export default function Calls() {
                 setNum((n) => (k === '⌫' ? n.slice(0, -1) : (n + k).slice(0, 20)));
               }}
               onLongPress={() => k === '⌫' && setNum('')}
-              style={({ pressed }) => ({ width: '28%', height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? t.brandSoft : t.surfaceAlt })}
+              style={({ pressed }) => ({
+                width: '28%',
+                height: 60,
+                borderRadius: 30,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: pressed ? t.brandSoft : '#FFFFFF',
+                borderWidth: 1,
+                borderColor: '#DCE5F0',
+              })}
             >
-              <Text style={{ fontFamily: font.semibold, fontSize: 26, color: t.text }}>{k}</Text>
+              <Text style={{ fontFamily: font.semibold, fontSize: 25, color: t.text }}>{k}</Text>
             </Pressable>
           ))}
         </View>
-        <Button label={dialing ? 'Calling…' : 'Call'} icon="call" tone="success" disabled={!num || dialing} onPress={() => void dial(num)} style={{ marginTop: space.lg }} />
+        <Button
+          label={dialing ? 'Calling…' : 'Call'}
+          icon="call"
+          tone="success"
+          disabled={!num || dialing}
+          onPress={() => void dial(num)}
+          style={{ marginTop: space.lg }}
+        />
       </Sheet>
     </Screen>
   );

@@ -1,17 +1,17 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Avatar, Button, Card, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api, uploadAttachments, type PickedMobileFile } from '@/lib/api';
-import { isSupervisor, useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth';
 import { todayDubai } from '@/lib/format';
 import { radius, space, useTheme } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
-import type { DashboardOverview, TaskPriority } from '@/lib/types';
+import type { AssignableStaffMember, TaskPriority } from '@/lib/types';
 
 const PRIORITIES: TaskPriority[] = ['Critical', 'High', 'Normal', 'Low'];
 
@@ -33,15 +33,25 @@ export default function NewTask() {
   const insets = useSafeAreaInsets();
   const { assignee, caseId, caseLabel } = useLocalSearchParams<{ assignee?: string; caseId?: string; caseLabel?: string }>();
   const { user } = useAuth();
-  const canAssign = isSupervisor(user);
-  const team = useApi<DashboardOverview>('/dashboard/overview').data?.teamTaskSummary ?? [];
+  // Strictly server-filtered assignable staff: NEVER includes Owners or anyone senior to the logged-in user.
+  const assignableQ = useApi<{ staff: AssignableStaffMember[]; myRank: number }>('/tasks/assignable-staff');
+  const assignable = useMemo(() => assignableQ.data?.staff ?? [], [assignableQ.data?.staff]);
+
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('Normal');
   const [due, setDue] = useState(todayDubai());
-  const [to, setTo] = useState(assignee ?? user?.id ?? '');
+  const [pickedTo, setPickedTo] = useState<string | null>(null);
   const [files, setFiles] = useState<PickedMobileFile[]>([]);
   const [busy, setBusy] = useState(false);
+
+  // Derive legal assignee cleanly: never accepts an Owner or senior via URL param or stale state.
+  const to = useMemo(() => {
+    if (!assignable.length) return pickedTo ?? user?.id ?? '';
+    if (pickedTo && assignable.some((m) => m.userId === pickedTo)) return pickedTo;
+    if (assignee && assignable.some((m) => m.userId === assignee)) return assignee;
+    return user?.id ?? assignable[0]?.userId ?? '';
+  }, [assignable, assignee, pickedTo, user?.id]);
 
   const dueOptions: [string, string][] = [
     ['Today', todayDubai()],
@@ -87,12 +97,12 @@ export default function NewTask() {
           description: description.trim(),
           priority,
           dueDate: due,
-          assignedTo: canAssign ? to : undefined,
+          assignedTo: to || user?.id,
           caseId,
         },
       });
       if (files.length > 0 && created.task?.id) {
-        await uploadAttachments('task', created.task.id, files);
+        await uploadAttachments('tasks', created.task.id, files, { category: 'General' });
       }
       success();
       router.back();
@@ -104,7 +114,8 @@ export default function NewTask() {
     }
   };
 
-  const targetName = team.find((m) => m.userId === to)?.name ?? user?.name ?? 'Me';
+  const selectedMember = assignable.find((m) => m.userId === to);
+  const targetName = selectedMember?.name ?? user?.name ?? 'Me';
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -114,22 +125,26 @@ export default function NewTask() {
         keyboardShouldPersistTaps="handled">
         <View>
           <Txt variant="title">Assign a task</Txt>
-          {caseLabel ? <Txt tone="muted">For {caseLabel}</Txt> : <Txt variant="caption" tone="muted">Synced live across Web Home, Dashboard &amp; Mobile.</Txt>}
+          {caseLabel ? (
+            <Txt tone="muted">For {caseLabel}</Txt>
+          ) : (
+            <Txt variant="caption" tone="muted">
+              Updates instantly across SWK OS Web &amp; Mobile.
+            </Txt>
+          )}
         </View>
 
         <Field
-          label="What needs doing"
+          label="Task Title"
           value={title}
           onChangeText={setTitle}
-          placeholder="e.g. Chase salary certificate from client"
+          placeholder="e.g. Confirm viewing access with landlord"
           autoFocus
           maxLength={200}
         />
 
         <View style={{ gap: space.sm }}>
-          <Txt variant="field">
-            Priority
-          </Txt>
+          <Txt variant="field">Priority</Txt>
           <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
             {PRIORITIES.map((p) => (
               <Chip
@@ -144,9 +159,7 @@ export default function NewTask() {
         </View>
 
         <View style={{ gap: space.sm }}>
-          <Txt variant="field">
-            Due
-          </Txt>
+          <Txt variant="field">Due Date</Txt>
           <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
             {dueOptions.map(([label, value]) => (
               <Chip key={label} label={label} selected={due === value} onPress={() => setDue(value)} />
@@ -154,39 +167,46 @@ export default function NewTask() {
           </Row>
         </View>
 
-        {canAssign && team.length ? (
-          <View style={{ gap: space.sm }}>
-            <Txt variant="field">
-              Assign to
-            </Txt>
-            <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
-              {team.map((m) => (
+        <View style={{ gap: space.sm }}>
+          <Txt variant="field">Assign To</Txt>
+          <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+            {assignable.length > 0 ? (
+              assignable.map((m) => (
                 <Chip
                   key={m.userId}
-                  label={m.userId === user?.id ? 'Me' : m.name.split(' ')[0]}
+                  label={m.isSelf ? 'Myself' : `${m.name.split(' ')[0]}`}
                   selected={to === m.userId}
-                  onPress={() => setTo(m.userId)}
+                  onPress={() => setPickedTo(m.userId)}
                 />
-              ))}
+              ))
+            ) : (
+              <Chip label="Myself" selected onPress={() => setPickedTo(user?.id ?? '')} />
+            )}
+          </Row>
+          <Card style={{ backgroundColor: t.surfaceAlt, borderColor: t.border }}>
+            <Row style={{ gap: space.sm }}>
+              <Icon name="shield" size={16} color={t.primary} />
+              <Txt variant="caption" tone="muted" style={{ flex: 1 }}>
+                Tasks can only be assigned to yourself or eligible team members — never to Owners or senior leadership.
+              </Txt>
             </Row>
-            {to && to !== user?.id ? (
-              <Row>
-                <Avatar size={24} name={team.find((m) => m.userId === to)?.name} url={team.find((m) => m.userId === to)?.avatarUrl} />
-                <Txt variant="caption" tone="muted" style={{ flex: 1 }}>
-                  From {user?.name?.split(' ')[0]} → to {targetName}
-                </Txt>
-              </Row>
-            ) : null}
-          </View>
-        ) : null}
+          </Card>
+          {to && to !== user?.id ? (
+            <Row style={{ gap: space.sm }}>
+              <Avatar size={24} name={targetName} />
+              <Txt variant="caption" tone="muted" style={{ flex: 1 }}>
+                {user?.name?.split(' ')[0]} → {targetName} ({selectedMember?.designation || 'Team'})
+              </Txt>
+            </Row>
+          ) : null}
+        </View>
 
-        <Field label="Notes (optional)" value={description} onChangeText={setDescription} multiline maxLength={2000} />
+        <Field label="Details / Notes (optional)" value={description} onChangeText={setDescription} multiline maxLength={2000} />
 
-        {/* All-Format File Attachments (PDF, Images, Office, Audio, Video, ZIP, etc.) */}
         <View style={{ gap: space.sm }}>
           <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: space.sm }}>
             <Txt variant="field" style={{ flex: 1, minWidth: 180 }}>
-              Attachments (all formats · up to 25 MB)
+              Attachments (optional)
             </Txt>
             {files.length > 0 ? (
               <Txt variant="caption" tone="primary" style={{ flexShrink: 0 }}>
@@ -194,7 +214,7 @@ export default function NewTask() {
               </Txt>
             ) : null}
           </Row>
-          <Button title="Attach files (any format)" icon="paperclip" kind="secondary" small onPress={pickFiles} />
+          <Button title="Attach files" icon="paperclip" kind="secondary" small onPress={pickFiles} />
           {files.length > 0 ? (
             <Card padded={false}>
               {files.map((f, idx) => (
@@ -238,7 +258,7 @@ export default function NewTask() {
         </View>
 
         <Button
-          title={files.length > 0 ? `Assign task & upload ${files.length} file${files.length === 1 ? '' : 's'}` : 'Assign task'}
+          title={files.length > 0 ? `Save Task & Upload ${files.length} File${files.length === 1 ? '' : 's'}` : 'Save Task'}
           loading={busy}
           disabled={!title.trim()}
           onPress={save}

@@ -3,14 +3,21 @@ import { Alert, Linking, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Txt } from '@/components/ui';
-import { useApi } from '@/lib/use-api';
+import { getActiveApiBaseUrl, isTrustedApiBaseUrl, normalizeApiBaseUrl } from '@/lib/config';
 import { radius, space, useTheme } from '@/lib/theme';
+import { useApi } from '@/lib/use-api';
 
 export interface UpdateStatus {
-  latestBuild: number | null;
-  myBuild: number | null;
-  needsUpdate: boolean;
-  downloadUrl: string;
+  ok?: boolean;
+  latestBuild?: number | null;
+  myBuild?: number | null;
+  latestVersion?: string;
+  minSupportedVersion?: string;
+  updateAvailable?: boolean;
+  needsUpdate?: boolean;
+  forceReload?: boolean;
+  downloadUrl?: string;
+  releaseNotes?: string;
 }
 
 const PATH = '/api/inside/update-status';
@@ -22,28 +29,38 @@ export function useUpdateStatus() {
   return useApi<UpdateStatus>(PATH, { pollMs: 60 * 60_000 }).data;
 }
 
-const openDownload = (url: string) => void Linking.openURL(url);
+function safeDownloadUrl(raw?: string): string {
+  const fallback = `${getActiveApiBaseUrl()}/api/public/app/inside-android.apk`;
+  if (!raw) return fallback;
+  const origin = normalizeApiBaseUrl(raw);
+  if (origin && isTrustedApiBaseUrl(origin)) return raw;
+  return fallback;
+}
+
+const openDownload = (raw?: string) => void Linking.openURL(safeDownloadUrl(raw)).catch(() => {});
 
 /** A one-tap question when a newer SWK Inside is ready: "Update now" opens the download page. */
 export function UpdatePrompt() {
   const status = useUpdateStatus();
+  const hasUpdate = Boolean(status?.updateAvailable || status?.needsUpdate);
   useEffect(() => {
-    if (!status?.needsUpdate) return;
+    if (!hasUpdate) return;
     if (Date.now() - lastAskedAt < ASK_EVERY_MS) return;
     lastAskedAt = Date.now();
     // Let the first screen settle before asking.
     const timer = setTimeout(() => {
       Alert.alert(
         'Update SWK Inside',
-        'A new version of SWK Inside is ready. Updating keeps calls and messages working. Your chats and settings stay as they are.',
+        status?.releaseNotes ||
+          'A new version of SWK Inside is ready. Updating keeps calls and messages working. Your chats and settings stay as they are.',
         [
           { text: 'Later', style: 'cancel' },
-          { text: 'Update now', onPress: () => openDownload(status.downloadUrl) },
+          { text: 'Update now', onPress: () => openDownload(status?.downloadUrl) },
         ],
       );
     }, 2500);
     return () => clearTimeout(timer);
-  }, [status]);
+  }, [hasUpdate, status]);
   return null;
 }
 
@@ -51,10 +68,11 @@ export function UpdatePrompt() {
 export function UpdateBanner() {
   const t = useTheme();
   const status = useUpdateStatus();
-  if (!status?.needsUpdate) return null;
+  const hasUpdate = Boolean(status?.updateAvailable || status?.needsUpdate);
+  if (!hasUpdate) return null;
   return (
     <Pressable
-      onPress={() => openDownload(status.downloadUrl)}
+      onPress={() => openDownload(status?.downloadUrl)}
       accessibilityRole="button"
       accessibilityLabel="Update SWK Inside"
       style={({ pressed }) => ({
@@ -67,11 +85,12 @@ export function UpdateBanner() {
         borderRadius: radius.md,
         backgroundColor: t.brand,
         opacity: pressed ? 0.9 : 1,
-      })}>
+      })}
+    >
       <Icon name="download" size={22} color="#ffffff" />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt variant="label" style={{ color: '#ffffff' }}>
-          Update available
+          Update available{status?.latestVersion ? ` · v${status.latestVersion}` : ''}
         </Txt>
         <Txt variant="small" style={{ color: '#e6eef7' }} numberOfLines={2}>
           Tap to download the new SWK Inside. Your chats and settings stay as they are.

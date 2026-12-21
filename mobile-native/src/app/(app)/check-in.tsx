@@ -2,46 +2,57 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Button, Row, success, Txt, warn } from '@/components/ui';
+import {
+  SirenAttributeStrip,
+  SirenDetailHeader,
+  SirenFilterPills,
+} from '@/components/siren-ui';
+import { Badge, Button, Card, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useOfficeDistance } from '@/lib/geofence';
-import { Brand, radius, space } from '@/lib/theme';
+import { Brand, radius, space, useTheme } from '@/lib/theme';
+import { useApi } from '@/lib/use-api';
 
-// Full-screen camera & Wi-Fi check-in surface: SWK Midnight Navy regardless of theme.
-const INK = '#061428';
+type Mode = 'wifi_checkin' | 'scan_reception' | 'my_badge';
 
-type State =
-  | { kind: 'scan' }
-  | { kind: 'busy' }
+type PunchResult =
+  | { kind: 'idle' }
+  | { kind: 'busy'; label: string }
   | { kind: 'done'; time: string; late: number }
   | { kind: 'error'; message: string };
 
 const DEFAULT_OFFICE_WIFI_SSID = 'XAVIER BUSINESS';
 
 export default function CheckIn() {
+  const t = useTheme();
+  const dark = t.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const [permission, requestPermission] = useCameraPermissions();
-  const [mode, setMode] = useState<'wifi_checkin' | 'scan_reception' | 'my_badge'>('wifi_checkin');
-  const [badgeQr, setBadgeQr] = useState<string | null>(null);
-  const [state, setState] = useState<State>({ kind: 'scan' });
-  const handled = useRef(false);
+  const [mode, setMode] = useState<Mode>('wifi_checkin');
+  const [status, setStatus] = useState<PunchResult>({ kind: 'idle' });
+  const scanLock = useRef(false);
   const office = useOfficeDistance();
 
-  useEffect(() => {
-    void api<{ staffBadgeQrDataUrl?: string }>('/attendance/qr-terminal')
-      .then((res) => {
-        if (res.staffBadgeQrDataUrl) setBadgeQr(res.staffBadgeQrDataUrl);
-      })
-      .catch(() => {});
-  }, []);
+  const {
+    data: badgeData,
+    loading: badgeInitialLoading,
+    refreshing: badgeRefreshing,
+    error: badgeApiErr,
+    reload: loadBadge,
+  } = useApi<{ staffBadgeQrDataUrl?: string; badgeCode?: string }>('/attendance/qr-terminal');
+  const badgeLoading = badgeInitialLoading || (badgeRefreshing && !badgeData?.staffBadgeQrDataUrl);
+  const badgeQr = badgeData?.staffBadgeQrDataUrl ?? null;
+  const badgeCode = badgeData?.badgeCode ?? '';
+  const badgeError =
+    badgeApiErr?.message ??
+    (!badgeLoading && !badgeQr ? 'Signed QR badge unavailable. Tap retry.' : null);
 
   const readOptionalCoords = async (): Promise<{ latitude?: number; longitude?: number }> => {
     if (office.coords) {
@@ -61,11 +72,19 @@ export default function CheckIn() {
 
   const ssidLabel = office.branch?.wifi_ssid || office.data?.officeWifiSsid || DEFAULT_OFFICE_WIFI_SSID;
   const lanLabel = office.data?.officeLanCidr || 'Office Wi-Fi LAN';
+  const events = office.data?.events ?? [];
+  const checkedOutToday = Boolean(events.some((e) => e.event_kind === 'CHECK_OUT'));
+
+  const resetStatus = () => {
+    scanLock.current = false;
+    setStatus({ kind: 'idle' });
+    office.refreshNetwork();
+  };
 
   const onWifiCheckIn = async () => {
-    if (handled.current) return;
-    handled.current = true;
-    setState({ kind: 'busy' });
+    if (scanLock.current) return;
+    scanLock.current = true;
+    setStatus({ kind: 'busy', label: `Verifying ${ssidLabel} Wi-Fi & Signing You In…` });
     const coords = await readOptionalCoords();
     try {
       const res = await api<{ dubaiTimeStr?: string; lateMinutes?: number }>('/attendance/checkin', {
@@ -77,17 +96,19 @@ export default function CheckIn() {
         },
       });
       success();
-      setState({ kind: 'done', time: res.dubaiTimeStr ?? '', late: res.lateMinutes ?? 0 });
+      office.refreshNetwork();
+      setStatus({ kind: 'done', time: res.dubaiTimeStr ?? 'Now GST', late: res.lateMinutes ?? 0 });
     } catch (err) {
       warn();
-      setState({ kind: 'error', message: (err as Error).message });
+      scanLock.current = false;
+      setStatus({ kind: 'error', message: (err as Error).message });
     }
   };
 
   const onScan = async (qrToken: string) => {
-    if (handled.current) return;
-    handled.current = true;
-    setState({ kind: 'busy' });
+    if (scanLock.current) return;
+    scanLock.current = true;
+    setStatus({ kind: 'busy', label: 'Verifying Al Saqr Reception QR…' });
     const coords = await readOptionalCoords();
     try {
       const res = await api<{ dubaiTimeStr?: string; lateMinutes?: number }>('/attendance/checkin', {
@@ -99,301 +120,415 @@ export default function CheckIn() {
         },
       });
       success();
-      setState({ kind: 'done', time: res.dubaiTimeStr ?? '', late: res.lateMinutes ?? 0 });
+      office.refreshNetwork();
+      setStatus({ kind: 'done', time: res.dubaiTimeStr ?? 'Now GST', late: res.lateMinutes ?? 0 });
     } catch (err) {
       warn();
-      setState({ kind: 'error', message: (err as Error).message });
+      scanLock.current = false;
+      setStatus({ kind: 'error', message: (err as Error).message });
     }
-  };
-
-  const retry = () => {
-    handled.current = false;
-    setState({ kind: 'scan' });
-    office.refreshNetwork();
   };
 
   // Once connected to locked Office Wi-Fi, NEVER shut off the camera due to indoor GPS meter drift.
   const canOpenCamera =
     mode === 'scan_reception' &&
     Boolean(permission?.granted) &&
-    state.kind === 'scan' &&
+    status.kind === 'idle' &&
     (office.wifiVerified || !(office.branch?.geofence_lock_enabled && office.inside === false));
 
   return (
-    <View style={{ flex: 1, backgroundColor: INK }}>
-      <StatusBar style="light" />
-      {canOpenCamera ? (
-        <CameraView
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={({ data }) => void onScan(data)}
-        />
-      ) : null}
-
-      <View style={[styles.top, { paddingTop: insets.top + space.md, gap: space.sm }]}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt variant="h2" tone="heroText" numberOfLines={1}>
-            Office Check-In
-          </Txt>
-          <Txt variant="caption" style={{ color: Brand.goldGleam }} numberOfLines={2}>
-            Office Wi-Fi: {ssidLabel} · {lanLabel}
-          </Txt>
-        </View>
-        <Button small kind="secondary" title="Close" color="#fff" style={styles.glass} onPress={() => router.back()} />
-      </View>
-
-      {/* Mode Switch: Instant Office Wi-Fi Check-In | Scan Reception QR | Show Staff Badge */}
-      <Row style={styles.modeSwitch}>
-        {(
-          [
-            ['wifi_checkin', 'Wi-Fi Check-In'],
-            ['scan_reception', 'Scan QR'],
-            ['my_badge', 'My Badge'],
-          ] as const
-        ).map(([id, label]) => {
-          const active = mode === id;
-          return (
-            <Pressable
-              key={id}
-              onPress={() => {
-                setMode(id);
-                if (state.kind === 'error') retry();
-              }}
-              style={[styles.modeBtn, active && { backgroundColor: Brand.gold }]}>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.modeBtnText, { color: active ? INK : '#E5E7EB' }]}>
-                {label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </Row>
-
-      {/* Live Office Wi-Fi Status Banner (primary check — zero indoor GPS meter block) */}
-      <Pressable
-        onPress={office.refreshNetwork}
-        style={[
-          styles.fence,
-          { borderColor: office.wifiVerified ? Brand.mint : office.checkingWifi ? 'rgba(255,255,255,0.2)' : Brand.gold },
-        ]}>
-        <Icon
-          name={office.wifiVerified ? 'checkCircle' : 'bolt'}
-          size={18}
-          color={office.wifiVerified ? Brand.mint : Brand.goldGleam}
-        />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt variant="caption" tone="heroText" style={{ fontWeight: '700' }}>
-            {office.wifiVerified
-              ? `Connected to ${ssidLabel} Wi-Fi · Ready to Check In`
-              : office.checkingWifi
-                ? `Checking ${ssidLabel} Wi-Fi…`
-                : `Connect to "${ssidLabel}" Wi-Fi to check in`}
-          </Txt>
-          <Txt variant="caption" style={{ color: '#cbd5e1', fontSize: 11 }}>
-            {office.wifiVerified
-              ? office.localIp
-                ? `Office LAN ${office.localIp} verified (indoor GPS drift bypassed)`
-                : 'Office Wi-Fi IP verified (indoor GPS drift bypassed)'
-              : office.onWifi
-                ? `On Wi-Fi (${office.localIp || 'detecting IP…'}) · Switch to ${ssidLabel} · Tap to refresh`
-                : `Currently on mobile data · Join ${ssidLabel} Wi-Fi · Tap to refresh`}
-          </Txt>
-        </View>
-      </Pressable>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <SirenDetailHeader
+        title="Attendance & Check-In"
+        verified={office.checkedInToday}
+        rightIcon="note"
+        rightAccessibilityLabel="Open Daily Activity Report"
+        onPressRight={() => router.push('/daily-report')}
+      />
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[styles.center, { paddingBottom: Math.max(insets.bottom, space.xl) + space.md }]}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom, space.xl) + 32,
+          gap: space.md,
+        }}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
-        {state.kind === 'busy' ? (
-          <View style={styles.panel}>
-            <Icon name="bolt" size={42} color={Brand.gold} />
-            <Txt variant="bodyStrong" tone="heroText">
-              Verifying {ssidLabel} Wi-Fi &amp; Signing You In…
-            </Txt>
-          </View>
-        ) : state.kind === 'done' ? (
-          <View style={styles.panel}>
-            <Icon name="checkCircle" size={56} color={Brand.mint} />
-            <Txt variant="title" tone="heroText">
-              Checked in {state.time}
-            </Txt>
-            <Txt tone="heroMuted">{state.late > 0 ? `${state.late} min after 10:00 AM + 5m grace.` : 'On time. Have a great day.'}</Txt>
-            <Button title="Done" kind="gold" onPress={() => router.back()} style={{ alignSelf: 'stretch' }} />
-          </View>
-        ) : state.kind === 'error' ? (
-          <View style={styles.panel}>
-            <Icon name="warning" size={44} color="#ff8a80" />
-            <Txt tone="heroText" style={{ textAlign: 'center' }}>
-              {state.message}
-            </Txt>
-            <Button title="Try again" kind="gold" onPress={retry} style={{ alignSelf: 'stretch' }} />
-          </View>
-        ) : mode === 'wifi_checkin' ? (
-          <View style={[styles.panel, office.wifiVerified ? styles.wifiReadyPanel : null]}>
-            <View
-              style={[
-                styles.wifiBadgeIcon,
-                { backgroundColor: office.wifiVerified ? Brand.emerald : 'rgba(94,158,210,0.18)' },
-              ]}>
-              <Icon
-                name={office.wifiVerified ? 'checkCircle' : 'bolt'}
-                size={38}
-                color={office.wifiVerified ? Brand.goldGleam : Brand.gold}
-              />
-            </View>
-            <Txt variant="label" style={{ color: office.wifiVerified ? Brand.mint : Brand.goldGleam }}>
-              {office.wifiVerified ? 'OFFICE WI-FI VERIFIED' : 'OFFICE WI-FI REQUIRED'}
-            </Txt>
-            <Txt variant="h2" tone="heroText" style={{ textAlign: 'center' }}>
-              {office.wifiVerified
-                ? office.checkedInToday
-                  ? `Already Checked In · ${ssidLabel}`
-                  : `Connected to ${ssidLabel}`
-                : `Join ${ssidLabel} Wi-Fi`}
-            </Txt>
-            <Txt tone="heroMuted" style={{ textAlign: 'center' }}>
-              {office.wifiVerified
-                ? 'Office Wi-Fi confirmed. Tap below for instant morning check-in — no manager approval needed and indoor GPS drift will not block you.'
-                : `Connect your phone to the "${ssidLabel}" office Wi-Fi at Al Saqr Business Tower. Once connected, instant check-in unlocks automatically.`}
-            </Txt>
-            {office.wifiVerified ? (
-              <Button
-                title={office.checkedInToday ? 'Log Office Re-Entry Now' : 'Check In Now'}
-                kind="gold"
-                onPress={() => void onWifiCheckIn()}
-                style={{ alignSelf: 'stretch' }}
-              />
-            ) : (
-              <Button
-                title="I Connected to Office Wi-Fi — Refresh"
-                kind="gold"
-                onPress={office.refreshNetwork}
-                style={{ alignSelf: 'stretch' }}
-              />
-            )}
-            <Pressable onPress={() => setMode('scan_reception')} hitSlop={8} style={{ paddingVertical: 4 }}>
-              <Txt variant="caption" style={{ color: Brand.goldGleam, fontWeight: '700' }}>
-                Or scan Al Saqr Reception / Fixed Wall QR instead →
-              </Txt>
-            </Pressable>
-          </View>
-        ) : mode === 'my_badge' ? (
-          <View style={styles.panel}>
-            <Txt variant="label" style={{ color: Brand.goldGleam, textAlign: 'center' }}>
-              SIGNED RECEPTION ATTENDANCE BADGE
-            </Txt>
-            <Txt variant="h2" tone="heroText" style={{ textAlign: 'center' }}>
-              {user?.name}
-            </Txt>
-            <Txt variant="caption" tone="heroMuted" style={{ textAlign: 'center' }}>
-              {user?.empCode} · {user?.designation}
-            </Txt>
-            <View style={styles.qrBox}>
-              {badgeQr ? (
-                <Image source={{ uri: badgeQr }} style={{ width: 200, height: 200 }} contentFit="contain" />
-              ) : (
-                <Txt variant="caption" style={{ color: INK }}>
-                  Loading signed badge…
+        <SirenFilterPills
+          items={[
+            { key: 'wifi_checkin', label: 'Office Wi-Fi' },
+            { key: 'scan_reception', label: 'Scan Reception QR' },
+            { key: 'my_badge', label: 'My QR Badge' },
+          ]}
+          selectedKey={mode}
+          onSelect={(k) => {
+            scanLock.current = false;
+            if (status.kind === 'error' || status.kind === 'done') setStatus({ kind: 'idle' });
+            setMode(k as Mode);
+          }}
+          contentContainerStyle={{ paddingHorizontal: space.xl, paddingTop: 4 }}
+        />
+
+        <View style={{ paddingHorizontal: space.xl, gap: space.md }}>
+          {/* Live Duty Status Strip */}
+          <SirenAttributeStrip
+            items={[
+              {
+                icon: office.checkedInToday ? 'checkCircle' : 'clock',
+                iconColor: office.checkedInToday ? '#059669' : Brand.gold,
+                value: checkedOutToday
+                  ? 'Checked Out'
+                  : office.checkedInToday
+                    ? 'On Duty'
+                    : 'Not Signed In',
+                label: 'Today Status',
+              },
+              {
+                icon: 'bolt',
+                iconColor: office.wifiVerified ? Brand.teal : '#64748B',
+                value: office.wifiVerified ? 'Verified' : office.onWifi ? 'Other Wi-Fi' : 'Mobile Data',
+                label: ssidLabel,
+              },
+              {
+                icon: 'pin',
+                iconColor: office.inside ? '#059669' : Brand.gold,
+                value: office.distance !== null ? `${office.distance}m` : 'Ready',
+                label: 'Al Saqr HQ',
+              },
+            ]}
+          />
+
+          {/* SWK Office Wi-Fi & Duty Schedule Banner */}
+          <Card>
+            <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Txt variant="label" style={{ color: dark ? Brand.goldGleam : Brand.teal }}>
+                  SWK DUTY SCHEDULE · 10:00 AM GST (+5M GRACE)
                 </Txt>
+                <Txt variant="bodyStrong" style={{ marginTop: 2 }}>
+                  Office Wi-Fi: {ssidLabel} · {lanLabel}
+                </Txt>
+                <Txt variant="caption" tone="muted" style={{ marginTop: 2 }}>
+                  Al Saqr Business Tower, 25th Floor, Sheikh Zayed Road, Dubai
+                </Txt>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Refresh Wi-Fi and GPS status"
+                onPress={office.refreshNetwork}
+                style={[
+                  styles.refreshCircle,
+                  { backgroundColor: dark ? '#122947' : '#E3EFFA' },
+                ]}>
+                <Icon name="bolt" size={16} color={dark ? Brand.goldGleam : Brand.teal} />
+              </Pressable>
+            </Row>
+          </Card>
+
+          {/* Status Feedback Panel */}
+          {status.kind === 'busy' ? (
+            <Card>
+              <View style={styles.centerBox}>
+                <ActivityIndicator size="large" color={Brand.teal} />
+                <Txt variant="bodyStrong" style={{ textAlign: 'center' }}>
+                  {status.label}
+                </Txt>
+              </View>
+            </Card>
+          ) : status.kind === 'done' ? (
+            <Card>
+              <View style={styles.centerBox}>
+                <View style={styles.okBubble}>
+                  <Icon name="checkCircle" size={38} color="#FFFFFF" />
+                </View>
+                <Txt variant="h2" style={{ textAlign: 'center' }}>
+                  Checked in · {status.time}
+                </Txt>
+                <Txt variant="caption" tone="muted" style={{ textAlign: 'center' }}>
+                  {status.late > 0
+                    ? `${status.late} min after 10:00 AM + 5m grace.`
+                    : 'On time within SWK Properties Dubai schedule. Have a great day!'}
+                </Txt>
+                <Row style={{ gap: space.sm, alignSelf: 'stretch', marginTop: 6 }}>
+                  <Button title="Done" style={{ flex: 1 }} onPress={() => router.back()} />
+                  <Button title="Daily Report" kind="secondary" style={{ flex: 1 }} onPress={() => router.push('/daily-report')} />
+                </Row>
+              </View>
+            </Card>
+          ) : status.kind === 'error' ? (
+            <Card>
+              <View style={styles.centerBox}>
+                <Icon name="warning" size={38} color="#B92B27" />
+                <Txt variant="bodyStrong" style={{ textAlign: 'center', color: '#B92B27' }}>
+                  {status.message}
+                </Txt>
+                <Button title="Try Again" onPress={resetStatus} style={{ alignSelf: 'stretch' }} />
+              </View>
+            </Card>
+          ) : mode === 'wifi_checkin' ? (
+            <Card>
+              <View style={{ gap: space.md }}>
+                <Row style={{ alignItems: 'center', gap: space.md }}>
+                  <View
+                    style={[
+                      styles.modeIconWrap,
+                      {
+                        backgroundColor: office.wifiVerified
+                          ? Brand.teal
+                          : dark
+                            ? '#1A2D46'
+                            : '#FEF3C7',
+                      },
+                    ]}>
+                    <Icon
+                      name={office.wifiVerified ? 'checkCircle' : 'bolt'}
+                      size={26}
+                      color={office.wifiVerified ? '#FFFFFF' : '#B45309'}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Txt variant="bodyStrong">
+                      {office.wifiVerified
+                        ? office.checkedInToday
+                          ? `Already Checked In · ${ssidLabel}`
+                          : `Connected to ${ssidLabel}`
+                        : office.checkingWifi
+                          ? `Checking ${ssidLabel} Wi-Fi…`
+                          : `Join "${ssidLabel}" Wi-Fi`}
+                    </Txt>
+                    <Txt variant="caption" tone="muted">
+                      {office.wifiVerified
+                        ? office.localIp
+                          ? `Office LAN ${office.localIp} verified (indoor GPS drift bypassed)`
+                          : 'Office Wi-Fi verified — instant 1-tap attendance unlocked'
+                        : office.onWifi
+                          ? `On Wi-Fi (${office.localIp || 'detecting IP…'}) · Switch to ${ssidLabel}`
+                          : `Connect to "${ssidLabel}" at Al Saqr Business Tower 25th Floor`}
+                    </Txt>
+                  </View>
+                </Row>
+
+                {office.wifiVerified ? (
+                  <Button
+                    title={office.checkedInToday ? 'Log Office Re-Entry Now' : 'Check In via Office Wi-Fi'}
+                    icon="checkCircle"
+                    onPress={() => void onWifiCheckIn()}
+                  />
+                ) : (
+                  <Button
+                    title="I Connected to Office Wi-Fi — Refresh"
+                    icon="bolt"
+                    onPress={office.refreshNetwork}
+                  />
+                )}
+
+                <Row style={{ gap: space.sm }}>
+                  <Button
+                    title="Scan Reception QR"
+                    kind="secondary"
+                    style={{ flex: 1 }}
+                    onPress={() => setMode('scan_reception')}
+                  />
+                  <Button
+                    title="Daily Report"
+                    kind="secondary"
+                    style={{ flex: 1 }}
+                    onPress={() => router.push('/daily-report')}
+                  />
+                </Row>
+              </View>
+            </Card>
+          ) : mode === 'scan_reception' ? (
+            <Card>
+              {!permission ? (
+                <View style={styles.centerBox}>
+                  <ActivityIndicator color={Brand.teal} />
+                  <Txt variant="caption" tone="muted">
+                    Checking camera permission…
+                  </Txt>
+                </View>
+              ) : !permission.granted ? (
+                <View style={styles.centerBox}>
+                  <Icon name="qr" size={38} color={Brand.teal} />
+                  <Txt variant="h2" style={{ textAlign: 'center' }}>
+                    Allow Camera for Reception QR
+                  </Txt>
+                  <Txt variant="caption" tone="muted" style={{ textAlign: 'center' }}>
+                    Scan the live Reception Kiosk screen or printed Fixed Wall QR at Al Saqr 25th Floor.
+                  </Txt>
+                  <Button title="Grant Camera Access" onPress={requestPermission} style={{ alignSelf: 'stretch' }} />
+                </View>
+              ) : (
+                <View style={styles.centerBox}>
+                  <Txt variant="label" style={{ color: dark ? Brand.goldGleam : Brand.teal }}>
+                    LIVE RECEPTION QR SCANNER
+                  </Txt>
+                  {/* Bounded camera container prevents Android SurfaceView z-order bleed/flicker */}
+                  <View style={styles.cameraViewport}>
+                    {canOpenCamera ? (
+                      <CameraView
+                        style={StyleSheet.absoluteFill}
+                        facing="back"
+                        barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                        onBarcodeScanned={({ data }) => {
+                          if (data) void onScan(data);
+                        }}
+                      />
+                    ) : null}
+                    <View pointerEvents="none" style={styles.reticle} />
+                  </View>
+                  <Txt variant="caption" tone="muted" style={{ textAlign: 'center' }}>
+                    Point at the Al Saqr Reception screen or printed Fixed Wall QR while on {ssidLabel}.
+                  </Txt>
+                </View>
               )}
-            </View>
-            <Txt variant="caption" tone="heroMuted" style={{ textAlign: 'center' }}>
-              Hold this badge up to the Al Saqr Tower Reception Kiosk camera or USB scanner for instant check-in.
-            </Txt>
-          </View>
-        ) : !permission ? null : !permission.granted ? (
-          <View style={styles.panel}>
-            <Icon name="qr" size={40} color={Brand.gold} />
-            <Txt variant="h2" tone="heroText" style={{ textAlign: 'center' }}>
-              Camera access needed
-            </Txt>
-            <Txt tone="heroMuted" style={{ textAlign: 'center' }}>
-              Scan the live Reception screen or printed Fixed Wall QR at Al Saqr 25th Floor to check in.
-            </Txt>
-            <Button title="Allow camera" kind="gold" onPress={requestPermission} style={{ alignSelf: 'stretch' }} />
-          </View>
-        ) : (
-          <>
-            <View style={styles.frame} />
-            <Txt tone="heroText" style={styles.hint}>
-              Point at the Al Saqr Reception screen or Fixed Wall QR while on {ssidLabel}.
-            </Txt>
-          </>
-        )}
+            </Card>
+          ) : (
+            <Card>
+              <View style={styles.centerBox}>
+                <Txt variant="label" style={{ color: dark ? Brand.goldGleam : Brand.teal }}>
+                  SIGNED STAFF ATTENDANCE BADGE
+                </Txt>
+                <Txt variant="h2" style={{ textAlign: 'center' }}>
+                  {user?.name || 'SWK Staff'}
+                </Txt>
+                <Txt variant="caption" tone="muted">
+                  {user?.empCode || 'SWK'} · {user?.designation || 'Property Advisory'}
+                </Txt>
+
+                <View style={styles.qrFrame}>
+                  {badgeLoading ? (
+                    <View style={styles.qrPlaceholder}>
+                      <ActivityIndicator size="large" color={Brand.teal} />
+                      <Txt variant="caption" tone="muted">
+                        Generating signed QR…
+                      </Txt>
+                    </View>
+                  ) : badgeQr ? (
+                    <Image source={{ uri: badgeQr }} style={{ width: 210, height: 210 }} contentFit="contain" />
+                  ) : (
+                    <View style={styles.qrPlaceholder}>
+                      <Icon name="warning" size={28} color="#B45309" />
+                      <Txt variant="caption" tone="muted" style={{ textAlign: 'center' }}>
+                        {badgeError || 'Badge unavailable'}
+                      </Txt>
+                    </View>
+                  )}
+                </View>
+
+                {badgeCode ? (
+                  <Txt variant="caption" tone="faint" numberOfLines={1}>
+                    {badgeCode.slice(0, 34)}…
+                  </Txt>
+                ) : null}
+
+                <Txt variant="caption" tone="muted" style={{ textAlign: 'center' }}>
+                  Present this signed QR to the Al Saqr Tower Reception Kiosk camera or USB scanner.
+                </Txt>
+                <Button title="Refresh Signed Badge" kind="secondary" small onPress={loadBadge} />
+              </View>
+            </Card>
+          )}
+
+          {/* Today's Punches Timeline */}
+          {events.length > 0 ? (
+            <Card>
+              <View style={{ gap: 10 }}>
+                <Txt variant="label" tone="muted">
+                  TODAY&apos;S ATTENDANCE LOG
+                </Txt>
+                {events.map((ev, idx) => (
+                  <Row
+                    key={`${ev.event_kind}-${ev.created_at}-${idx}`}
+                    style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Row style={{ alignItems: 'center', gap: 8 }}>
+                      <Icon
+                        name={ev.event_kind === 'CHECK_OUT' ? 'logout' : 'checkCircle'}
+                        size={16}
+                        color={ev.event_kind === 'CHECK_OUT' ? Brand.gold : Brand.teal}
+                      />
+                      <View>
+                        <Txt variant="bodyStrong">
+                          {ev.event_kind === 'CHECK_OUT' ? 'Check-Out' : 'Check-In'} · {ev.dubai_time_str}
+                        </Txt>
+                        <Txt variant="caption" tone="muted">
+                          Al Saqr Tower HQ
+                        </Txt>
+                      </View>
+                    </Row>
+                    <Badge
+                      label={ev.event_kind === 'CHECK_OUT' ? 'Completed' : 'Logged'}
+                      tone="success"
+                    />
+                  </Row>
+                ))}
+              </View>
+            </Card>
+          ) : null}
+        </View>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.xl },
-  modeSwitch: {
-    marginHorizontal: space.xl,
-    marginTop: space.md,
-    padding: 4,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    gap: 4,
-  },
-  modeBtn: {
-    flex: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-    borderRadius: radius.pill,
+  refreshCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  modeBtnText: { fontSize: 12, fontWeight: '700' },
-  fence: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    marginHorizontal: space.xl,
-    marginTop: space.sm,
-    padding: space.md,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    backgroundColor: 'rgba(6,20,40,0.86)',
-  },
-  glass: { backgroundColor: 'rgba(255,255,255,0.14)', borderColor: 'transparent' },
-  center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
-  frame: { width: 250, height: 250, borderRadius: radius.xl, borderWidth: 3, borderColor: Brand.gold },
-  hint: {
-    marginTop: space.xl,
-    textAlign: 'center',
-    backgroundColor: 'rgba(6,20,40,0.78)',
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-    borderRadius: radius.md,
-    overflow: 'hidden',
-  },
-  panel: {
-    alignSelf: 'stretch',
+  centerBox: {
     alignItems: 'center',
     gap: space.md,
-    padding: space.xxl,
+    paddingVertical: space.sm,
+  },
+  okBubble: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: Brand.teal,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modeIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cameraViewport: {
+    width: 264,
+    height: 264,
     borderRadius: radius.xl,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    overflow: 'hidden',
+    backgroundColor: '#061428',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  wifiReadyPanel: {
-    backgroundColor: 'rgba(20,66,114,0.38)',
-    borderColor: Brand.mint,
-    borderWidth: 1.5,
+  reticle: {
+    width: 204,
+    height: 204,
+    borderRadius: 20,
+    borderWidth: 2.5,
+    borderColor: Brand.gold,
   },
-  wifiBadgeIcon: {
-    width: 68,
-    height: 68,
+  qrFrame: {
+    padding: 16,
     borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#DCE5F0',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qrBox: {
-    backgroundColor: '#FFFFFF',
-    padding: 14,
-    borderRadius: 18,
+  qrPlaceholder: {
+    width: 210,
+    height: 210,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
 });

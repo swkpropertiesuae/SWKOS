@@ -1,75 +1,91 @@
 /**
- * SWK Inside palette: a bright, corporate light theme (white headers, SWK navy text and sapphire accents) that matches
- * the SWK OS app on every phone. Outgoing bubbles use the brand sapphire; incoming use white.
+ * SWK Institutional Palette for SWK Inside:
+ * Bright frosted corporate light theme matching SWK OS (#EEF2F7 cool alabaster canvas,
+ * #FFFFFF crisp cards, #061428 Midnight Navy ink, #144272 Institutional Sapphire brand,
+ * #5E9ED2 Glacial Chrome accents).
  */
+export const Brand = {
+  alabaster: '#EEF2F7',
+  white: '#FFFFFF',
+  midnight: '#061428',
+  emerald: '#144272',
+  emeraldDeep: '#0B2A4D',
+  emeraldBright: '#2A6DB0',
+  gold: '#5E9ED2',
+  goldSoft: '#EEF5FC',
+} as const;
+
 const light = {
   scheme: 'light' as 'light' | 'dark',
-  bg: '#f3f6fa',
-  surface: '#ffffff',
-  surfaceAlt: '#eef3f9',
-  border: '#dbe4ef',
-  text: '#0a192f',
-  textMuted: '#4d6280',
-  textFaint: '#7d90aa',
+  bg: '#EEF2F7',
+  surface: '#FFFFFF',
+  surfaceAlt: '#E6EDF6',
+  border: '#DCE5F0',
+  text: '#061428',
+  textMuted: '#475C78',
+  textFaint: '#7689A3',
   brand: '#144272',
-  brandSoft: '#e3edf8',
-  onBrand: '#ffffff',
-  accent: '#2c74b3',
-  header: '#ffffff',
-  onHeader: '#0a192f',
-  onHeaderMuted: '#4d6280',
-  headerButton: '#eef3f9',
-  headerButtonPressed: '#dbe4ef',
+  brandSoft: '#E3EFFA',
+  onBrand: '#FFFFFF',
+  accent: '#5E9ED2',
+  accentInk: '#184B7E',
+  panel: '#061428',
+  header: '#FFFFFF',
+  onHeader: '#061428',
+  onHeaderMuted: '#475C78',
+  headerButton: '#EEF3F9',
+  headerButtonPressed: '#DCE5F0',
   bubbleOut: '#144272',
-  bubbleOutText: '#ffffff',
-  bubbleIn: '#ffffff',
-  bubbleInText: '#0a192f',
-  chatBg: '#e9eff6',
-  success: '#0f9d6b',
-  warning: '#c77700',
-  danger: '#d92d3a',
-  whatsapp: '#1f9d55',
+  bubbleOutText: '#FFFFFF',
+  bubbleIn: '#FFFFFF',
+  bubbleInText: '#061428',
+  chatBg: '#E7EEF7',
+  success: '#059669',
+  warning: '#B45309',
+  danger: '#DC2626',
+  whatsapp: '#15803D',
 };
 
 const dark: typeof light = {
   scheme: 'dark',
-  bg: '#06101f',
-  surface: '#0d1c33',
+  bg: '#06101F',
+  surface: '#0D1C33',
   surfaceAlt: '#132842',
-  border: '#1f3a5c',
-  text: '#f2f6fb',
-  textMuted: '#a5bbd6',
-  textFaint: '#7189a8',
-  brand: '#5e9ed2',
-  brandSoft: '#132f50',
-  onBrand: '#06101f',
-  accent: '#8fc1ec',
-  header: '#0a192f',
-  onHeader: '#ffffff',
-  onHeaderMuted: '#9fb9d6',
+  border: '#1F3A5C',
+  text: '#F2F6FB',
+  textMuted: '#A5BBD6',
+  textFaint: '#7189A8',
+  brand: '#5E9ED2',
+  brandSoft: '#132F50',
+  onBrand: '#06101F',
+  accent: '#8FC1EC',
+  accentInk: '#B8D8F4',
+  panel: '#040B16',
+  header: '#0A192F',
+  onHeader: '#FFFFFF',
+  onHeaderMuted: '#9FB9D6',
   headerButton: 'rgba(255,255,255,0.08)',
   headerButtonPressed: 'rgba(255,255,255,0.18)',
-  bubbleOut: '#1d5a96',
-  bubbleOutText: '#ffffff',
+  bubbleOut: '#1D5A96',
+  bubbleOutText: '#FFFFFF',
   bubbleIn: '#132842',
-  bubbleInText: '#f2f6fb',
+  bubbleInText: '#F2F6FB',
   chatBg: '#081527',
-  success: '#34d399',
-  warning: '#fbbf24',
-  danger: '#f87171',
-  whatsapp: '#34c76f',
+  success: '#34D399',
+  warning: '#FBBF24',
+  danger: '#F87171',
+  whatsapp: '#22C55E',
 };
 
 export type Theme = typeof light;
 
-/** Dark palette kept for a possible future switch; the app ships in the light theme on every phone. */
+/** Dark palette retained for future parity; SWK Inside ships in bright frosted light mode. */
 export const darkTheme = dark;
 
 export function useTheme(): Theme {
   return light;
 }
 
-/** Generous spacing scale: the app should feel calm, never crowded. */
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 10, md: 14, lg: 20, pill: 999 } as const;
 

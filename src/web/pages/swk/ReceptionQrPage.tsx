@@ -268,14 +268,14 @@ export default function ReceptionQrPage() {
   ]
 
   return (
-    <div className="relative min-h-[100dvh] bg-[#f5f4f0] text-[#111824] flex items-center justify-center p-4 overflow-x-hidden">
+    <div className="relative min-h-[100dvh] bg-[#EEF2F7] text-[#111824] flex items-center justify-center p-4 overflow-x-hidden">
       <SwissAtmosphereBackdrop variant="login" enabled />
 
       <SpotlightSurface
         beam
         beamDuration={14}
-        spotlightColor="rgba(154, 123, 79, 0.10)"
-        className="relative z-10 w-full max-w-[448px] rounded-[18px] bg-white border border-[#dfdcd4] shadow-[0_28px_64px_-28px_rgba(17,24,36,0.22)] overflow-hidden"
+        spotlightColor="rgba(42, 109, 176, 0.10)"
+        className="relative z-10 w-full max-w-[448px] rounded-[18px] bg-white border border-[#d5e1ee] shadow-[0_28px_64px_-28px_rgba(17,24,36,0.22)] overflow-hidden"
       >
         {/* Top Architectural Reception Strip */}
         <div className="relative h-24 w-full overflow-hidden border-b border-[#e5e2da]">
@@ -296,7 +296,7 @@ export default function ReceptionQrPage() {
           />
           <div className="relative z-10 h-full px-5 py-3 flex flex-col justify-between text-white">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111824]/75 backdrop-blur-md border border-white/14 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#e6d5b8]">
+              <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111824]/75 backdrop-blur-md border border-white/14 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#B8D8F4]">
                 <img src={BRAND.monoWhite} alt="" aria-hidden className="h-3 w-auto" />
                 Al Saqr Reception Desk
               </span>
@@ -311,7 +311,7 @@ export default function ReceptionQrPage() {
               <h1 className="font-display font-extrabold text-[19px] m-0 tracking-[-0.02em] !text-white">
                 {step === 'done' ? 'Attendance Confirmed' : 'Office Check-In'}
               </h1>
-              <span className="text-[10.5px] font-mono-num text-[#e6d5b8]">
+              <span className="text-[10.5px] font-mono-num text-[#B8D8F4]">
                 {net?.qr_mode === 'rotating' ? `${stepS}s Rotating QR` : 'Live Camera'}
               </span>
             </div>
@@ -418,7 +418,7 @@ export default function ReceptionQrPage() {
                 </div>
               )}
 
-              <div className="relative rounded-[14px] overflow-hidden bg-[#0e1116] aspect-square border border-[#2b303a]">
+              <div className="relative rounded-[14px] overflow-hidden bg-[#040d1a] aspect-square border border-[#2b303a]">
                 <video ref={video} muted playsInline className="w-full h-full object-cover" />
                 <canvas ref={canvas} className="hidden" />
                 {/* Architectural bronze corner viewfinder + active scan sweep */}
@@ -427,7 +427,7 @@ export default function ReceptionQrPage() {
                     className="absolute inset-x-0 top-0 h-0.5"
                     style={{
                       background: 'linear-gradient(90deg, transparent, #5e9ed2, transparent)',
-                      boxShadow: '0 0 12px 2px rgba(200, 168, 112, 0.65)',
+                      boxShadow: '0 0 12px 2px rgba(94, 158, 210, 0.65)',
                       animation: 'swkScanSweep 2.4s ease-in-out infinite',
                     }}
                   />

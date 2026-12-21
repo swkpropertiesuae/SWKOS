@@ -42,7 +42,7 @@ export function TaskRow({ task, assignee, onChange }: { task: Task; assignee?: s
         style={{ paddingTop: 1 }}>
         <Icon name={done ? 'checkCircle' : 'circle'} size={24} color={done ? t.success : t.textFaint} />
       </Pressable>
-      <View style={{ flex: 1, gap: 4 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <Txt variant="bodyStrong" style={done && { textDecorationLine: 'line-through', color: t.textFaint }} numberOfLines={2}>
           {task.title}
         </Txt>

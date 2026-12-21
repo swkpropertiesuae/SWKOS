@@ -18,6 +18,7 @@ import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
 import { isOwnerSwkUser, isAdminSwkUser } from '@shared/swk-staff-access'
 import { MetricTile, StatusPill } from './os/UiKit'
+import { ActionButton, SectionCard, StatusBadge } from '../ui/kit'
 
 const CATEGORIES = ['Travel', 'Fuel', 'Client entertainment', 'Meals', 'Communication', 'Office supplies', 'Accommodation', 'Marketing', 'Training', 'Other']
 const STATUSES = ['Draft', 'Submitted', 'Approved', 'Rejected', 'Paid']
@@ -210,8 +211,117 @@ export function HomeExpenseSheet({
     { id: 'reports', label: 'All-Time Reports' },
   ]
 
+  if (mode === 'compact') {
+    const recent = rows.slice(0, 5)
+    return (
+      <div id="home-expense-sheet" data-bw-guide="home-expense-hub">
+        <SectionCard
+          title="Quick Expense & Petty Cash Entry"
+          subtitle="Viewing fuel, courier, client hospitality & petty cash — synced live with /expenses"
+          actions={
+            <Link to="/expenses" className="text-xs font-semibold text-[#144272] dark:text-[#72bfe8] hover:underline no-underline">
+              Open 5-Tab Cashbook →
+            </Link>
+          }
+        >
+          {canCreate && (
+            <form onSubmit={submit} className="space-y-2 mb-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input
+                  type="text"
+                  value={form.description}
+                  onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                  placeholder="Description (e.g., Viewing Taxi / Courier)…"
+                  className="sm:col-span-6 h-9 px-3 rounded-xl bg-[var(--bwos-surface-2,var(--soft))] border border-[var(--bwos-border,var(--line))] text-[var(--ink)] outline-none focus:border-[#2a6db0]"
+                />
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  value={form.amount}
+                  onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
+                  placeholder="Amount AED"
+                  className="sm:col-span-3 h-9 px-3 rounded-xl font-mono bg-[var(--bwos-surface-2,var(--soft))] border border-[var(--bwos-border,var(--line))] text-[var(--ink)] outline-none focus:border-[#2a6db0]"
+                />
+                <div className="sm:col-span-3">
+                  <ActionButton
+                    type="submit"
+                    variant="secondary"
+                    size="sm"
+                    loading={add.isPending}
+                    className="w-full h-9"
+                    icon={<Wallet className="w-3.5 h-3.5" />}
+                  >
+                    Log
+                  </ActionButton>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={form.category}
+                  onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+                  className="h-8 px-2.5 rounded-lg bg-[var(--bwos-surface-2,var(--soft))] border border-[var(--bwos-border,var(--line))] text-[var(--ink)]"
+                >
+                  {CATEGORIES.map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer text-[var(--ink)]">
+                  <input
+                    type="checkbox"
+                    checked={vatMode !== 'EXEMPT'}
+                    onChange={e => setVatMode(e.target.checked ? 'INCLUSIVE_5_PCT' : 'EXEMPT')}
+                    className="accent-[#144272]"
+                  />
+                  <span>5% VAT</span>
+                </label>
+                {waiting.length > 0 && (
+                  <span className="ml-auto text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                    {waiting.length} pending
+                  </span>
+                )}
+              </div>
+            </form>
+          )}
+          <div className="space-y-1.5">
+            {recent.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--bwos-border,var(--line))] py-5 text-center text-xs text-[var(--bwos-muted,var(--muted))]">
+                No recent expenses logged yet.
+              </div>
+            ) : (
+              recent.map(x => (
+                <div
+                  key={x.id}
+                  className="flex items-center justify-between gap-2 text-xs px-2.5 py-2 rounded-xl bg-[var(--bwos-surface-2,var(--soft))] border border-[var(--bwos-border,var(--line))]"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold text-[var(--ink)]">{x.description || x.category || 'Expense'}</div>
+                    <div className="text-[10.5px] text-[var(--bwos-muted,var(--muted))] truncate">
+                      {x.category || 'Expense'} · {x.expense_date || today}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-mono font-semibold text-[#144272] dark:text-[#72bfe8]">
+                      {money(x.amount ?? 0)}
+                    </span>
+                    {x.status && (
+                      <StatusBadge
+                        status={x.status === 'Paid' || x.status === 'Approved' ? 'ACTIVE' : x.status === 'Rejected' ? 'REJECTED' : 'WARN'}
+                        label={x.status}
+                      />
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </SectionCard>
+      </div>
+    )
+  }
+
   return (
-    <section id="home-expense-sheet" data-bw-guide="home-expense-hub" aria-label="Expense sheet & Petty Cash Hub" className="bw-card overflow-hidden">
+    <section id="home-expense-sheet" data-bw-guide="home-expense-hub" aria-label="Expense sheet & Petty Cash Hub" className="bwos-card rounded-2xl overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--bw-line)] bg-[linear-gradient(150deg,var(--bw-card),var(--bw-primary-tint))] px-5 py-4">
         <div className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-[13px] bg-[linear-gradient(135deg,#061428,#144272)] text-[#b8d8f4] border border-[#5e9ed2]/45 shadow-sm">
@@ -222,7 +332,7 @@ export function HomeExpenseSheet({
               Expenses · Petty Cash · UAE 5% VAT
             </div>
             <h2 className="m-0 font-display text-[17px] font-bold text-[var(--bw-ink)]">
-              {mode === 'full' ? 'Expense Sheet, Petty Cash & All-Time Reports' : 'Quick Expense Sheet & Petty Cash Hub'}
+              Expense Sheet, Petty Cash &amp; All-Time Reports
             </h2>
           </div>
         </div>
@@ -241,11 +351,6 @@ export function HomeExpenseSheet({
           >
             <Printer size={13} /> Print Report
           </button>
-          {mode === 'compact' && (
-            <Link to="/expenses" className="bw-btn bw-btn-obsidian !min-h-[32px] !px-3.5 !text-xs no-underline">
-              Full Expenses Hub <ArrowUpRight size={13} />
-            </Link>
-          )}
         </div>
       </header>
 
@@ -435,7 +540,7 @@ export function HomeExpenseSheet({
             <tbody>
               {q.isLoading && <tr><td colSpan={canApprove ? 9 : 8} className="p-5 text-center text-[var(--bw-muted)]">Loading expenses…</td></tr>}
               {!q.isLoading && shown.length === 0 && <tr><td colSpan={canApprove ? 9 : 8} className="p-5 text-center text-[var(--bw-muted)]">No expenses match this filter.</td></tr>}
-              {shown.slice(0, mode === 'compact' ? 12 : 100).map(r => (
+              {shown.slice(0, 100).map(r => (
                 <tr
                   key={r.id}
                   className={`border-t border-[var(--bw-line)] ${

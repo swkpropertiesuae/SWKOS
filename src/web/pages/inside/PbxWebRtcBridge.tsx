@@ -172,7 +172,7 @@ export function PbxWebRtcStatusPill({
   }
   if (webrtc.state === 'loading') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C8A870]/40 bg-[#C8A870]/15 px-2.5 py-1 text-[11.5px] font-medium text-[#f5dfb4]">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5E9ED2]/40 bg-[#5E9ED2]/15 px-2.5 py-1 text-[11.5px] font-medium text-[#B8D8F4]">
         <Loader2 size={12} className="animate-spin" /> Starting Ext {extension.extension_no}…
       </span>
     )
@@ -196,7 +196,7 @@ export function PbxWebRtcStatusPill({
       <button
         type="button"
         onClick={() => void webrtc.launch(false)}
-        className="inline-flex items-center gap-1.5 rounded-full border border-[#C8A870]/50 bg-[#C8A870]/15 px-2.5 py-1 text-[11.5px] font-medium text-[#f5dfb4] hover:bg-[#C8A870]/25 transition cursor-pointer"
+        className="inline-flex items-center gap-1.5 rounded-full border border-[#5E9ED2]/50 bg-[#5E9ED2]/15 px-2.5 py-1 text-[11.5px] font-medium text-[#B8D8F4] hover:bg-[#5E9ED2]/25 transition cursor-pointer"
       >
         <PhoneCall size={12} /> Launch WebRTC · Ext {extension.extension_no}
       </button>

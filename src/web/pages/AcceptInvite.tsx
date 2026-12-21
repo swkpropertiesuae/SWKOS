@@ -96,7 +96,7 @@ export function AcceptInvite() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-[100dvh] flex flex-col items-center justify-center bg-[#f5f4f0] text-[#111824] px-4 py-10 overflow-x-hidden">
+      <div className="relative min-h-[100dvh] flex flex-col items-center justify-center bg-[#EEF2F7] text-[#111824] px-4 py-10 overflow-x-hidden">
         <SwissAtmosphereBackdrop variant="login" enabled />
 
         <motion.main
@@ -108,8 +108,8 @@ export function AcceptInvite() {
           <SpotlightSurface
             beam
             beamDuration={14}
-            spotlightColor="rgba(154, 123, 79, 0.11)"
-            className="rounded-[18px] bg-white border border-[#dfdcd4] shadow-[0_28px_64px_-28px_rgba(17,24,36,0.22)] overflow-hidden"
+            spotlightColor="rgba(42, 109, 176, 0.11)"
+            className="rounded-[18px] bg-white border border-[#d5e1ee] shadow-[0_28px_64px_-28px_rgba(17,24,36,0.22)] overflow-hidden"
           >
             {/* Top Architectural Suite Banner */}
             <div className="relative h-32 w-full overflow-hidden border-b border-[#e5e2da]">
@@ -135,7 +135,7 @@ export function AcceptInvite() {
               />
               <div className="relative z-10 h-full px-6 py-4 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 rounded-[6px] bg-[#111824]/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#e6d5b8]">
+                  <span className="inline-flex items-center gap-2 rounded-[6px] bg-[#111824]/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#B8D8F4]">
                     <img src={BRAND.monoWhite} alt="" aria-hidden className="h-3.5 w-auto" />
                     SWK Security Desk
                   </span>

@@ -238,7 +238,7 @@ export function QuickInsideHomeWidget() {
             <button
               type="button"
               onClick={() => void enablePush()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#c8a870]/55 bg-[#c8a870]/18 hover:bg-[#c8a870]/30 px-2.5 py-1.5 text-[11px] font-bold text-[#f4e0b8] cursor-pointer transition"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#5E9ED2]/55 bg-[#5E9ED2]/18 hover:bg-[#5E9ED2]/30 px-2.5 py-1.5 text-[11px] font-bold text-[#B8D8F4] cursor-pointer transition"
             >
               <BellRing size={13} /> Enable Alerts
             </button>
@@ -250,7 +250,7 @@ export function QuickInsideHomeWidget() {
           )}
           <Link
             to="/get-inside"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#c8a870]/45 bg-[#c8a870]/18 hover:bg-[#c8a870]/30 px-2.5 py-1.5 text-[11px] font-bold text-[#f4e0b8] no-underline transition"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#5E9ED2]/45 bg-[#5E9ED2]/18 hover:bg-[#5E9ED2]/30 px-2.5 py-1.5 text-[11px] font-bold text-[#B8D8F4] no-underline transition"
           >
             <Download size={12} /> Get Inside App
           </Link>
