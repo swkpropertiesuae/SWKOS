@@ -132,6 +132,20 @@ async function main() {
     assert.equal(allCases.scope, 'all')
     assert.ok(allCases.enquiries.some((e: any) => e.ref === 'LT-5') && allCases.cases.some((c: any) => c.ref === 'JOB-T1'))
 
+    // Today columns: a logged entry shows in the table and in the Home card's recent list.
+    const H = { authorization: `Bearer ${tokAgent}`, 'x-swk-client': 'native' }
+    assert.equal(row.logged, 0)
+    assert.equal(row.planTotal, 0)
+    assert.equal(row.tomorrowPlanned, 0)
+    assert.equal(row.dueToday, 0)
+    const logged = await app.inject({ method: 'POST', url: '/api/v1/daily-work', headers: H, payload: { category: 'Meeting', clientOrProject: 'Client M', outcome: 'Wants 2BR' } })
+    assert.equal(logged.statusCode, 200, logged.body)
+    const after = (await get(tokAgent, 'week')).json()
+    assert.equal(after.rows[0].logged, 1, 'logged entry counted in the Today columns')
+    assert.equal(after.totals.logged, 1)
+    const dash = (await app.inject({ method: 'GET', url: '/api/v1/dashboard/overview', headers: H })).json()
+    assert.equal(dash.todayDailyWork.recent[0].clientOrProject, 'Client M', 'Home card lists the latest entry')
+
     console.log('staff-workflow: all checks passed')
   } finally {
     await app.close()

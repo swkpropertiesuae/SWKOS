@@ -204,6 +204,36 @@ function Metric({ label, value, tone, selected, onPress }: { label: string; valu
   );
 }
 
+/** Short labels for plan targets shown as chips when no named items are planned. */
+const PLAN_LABEL: Record<string, string> = {
+  callsMade: 'calls',
+  newLeadsLogged: 'new leads',
+  followUpsDone: 'follow-ups',
+  viewingsConducted: 'visits',
+  dealsProgressed: 'deals',
+};
+
+/** One logged or planned entry: time, what and who, then the note. */
+function EntryRow({ time, title, note }: { time?: string; title: string; note?: string }) {
+  return (
+    <Row style={{ gap: space.sm, paddingVertical: 8, alignItems: 'flex-start' }}>
+      <Txt variant="caption" tone="muted" style={{ width: 44 }}>
+        {time || '—'}
+      </Txt>
+      <View style={{ flex: 1 }}>
+        <Txt variant="field" numberOfLines={1}>
+          {title}
+        </Txt>
+        {note ? (
+          <Txt variant="caption" tone="muted" numberOfLines={2}>
+            {note}
+          </Txt>
+        ) : null}
+      </View>
+    </Row>
+  );
+}
+
 function FooterLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable
@@ -301,6 +331,9 @@ function StaffDayHome({
   const plannedItems =
     (plan?.plannedActivities?.length ?? 0) || Object.values(plan?.metrics ?? {}).filter((v) => Number(v) > 0).length;
   const audit = data.teamPlanAudit ?? [];
+  const recent = work?.recent ?? [];
+  const planned = plan?.plannedActivities ?? [];
+  const targets = Object.entries(plan?.metrics ?? {}).filter(([, v]) => Number(v) > 0);
 
   /* Team */
   const team = data.teamTaskSummary.filter((m) => !m.isIndependent);
@@ -356,17 +389,17 @@ function StaffDayHome({
         </Card>
       </Section>
 
-      <Section title="Daily work" action="Log work" onAction={() => router.push('/day-log')}>
-        <Card onPress={() => router.push('/day-log')}>
-          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <View style={{ flex: 1 }}>
-              <Txt variant="bodyStrong">{loggedToday ? `${loggedToday} logged today` : 'Nothing logged yet today'}</Txt>
-              <Txt variant="caption" tone="muted">
-                Calls {work?.metrics.callsMade ?? 0} · Leads {work?.metrics.newLeadsLogged ?? 0} · Visits {work?.metrics.viewingsConducted ?? 0} · Deals{' '}
-                {work?.metrics.dealsProgressed ?? 0}
-              </Txt>
-            </View>
-            <Badge label={work?.submitted ? 'Submitted' : 'Open'} tone={work?.submitted ? 'success' : 'neutral'} />
+      <Section title="Today’s work" action="Log work" onAction={() => router.push('/day-log')}>
+        <Card>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <Txt variant="bodyStrong">{loggedToday ? `${loggedToday} entr${loggedToday === 1 ? 'y' : 'ies'} logged` : 'Nothing logged yet'}</Txt>
+            <Badge label={work?.submitted ? 'Day closed' : 'Open'} tone={work?.submitted ? 'success' : 'neutral'} />
+          </Row>
+          <Row style={{ gap: space.sm, marginTop: space.sm }}>
+            <Metric label="Calls" value={work?.metrics.callsMade ?? 0} />
+            <Metric label="Leads" value={work?.metrics.newLeadsLogged ?? 0} />
+            <Metric label="Follow-ups" value={work?.metrics.followUpsDone ?? 0} />
+            <Metric label="Visits" value={work?.metrics.viewingsConducted ?? 0} />
           </Row>
           {pva?.hasPlan ? (
             <View style={{ marginTop: space.md, gap: 6 }}>
@@ -381,10 +414,25 @@ function StaffDayHome({
               <ProgressBar value={pva.completionPct / 100} color={pva.completionPct >= 80 ? t.success : t.warning} />
             </View>
           ) : null}
+          {recent.length ? (
+            <View style={{ marginTop: space.sm }}>
+              {recent.map((a, i) => (
+                <View key={a.id || i}>
+                  <Divider />
+                  <EntryRow time={a.time} title={`${a.category}${a.clientOrProject ? ` · ${a.clientOrProject}` : ''}`} note={a.outcome || a.details || a.nextAction} />
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Txt variant="caption" tone="faint" style={{ marginTop: space.md }}>
+              Log each call, meeting or visit as you go. It fills your daily report.
+            </Txt>
+          )}
+          <FooterLink label={loggedToday > recent.length ? `All ${loggedToday} entries` : 'Open day log'} onPress={() => router.push('/day-log')} />
         </Card>
       </Section>
 
-      <Section title="Next-day plan" action="Plan" onAction={() => router.push('/day-plan')}>
+      <Section title="Tomorrow’s plan" action="Plan" onAction={() => router.push('/day-plan')}>
         <Card>
           <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: space.sm }}>
             <View style={{ flex: 1 }}>
@@ -401,6 +449,28 @@ function StaffDayHome({
               <Button title="Plan now" small onPress={() => router.push('/day-plan')} />
             )}
           </Row>
+
+          {planned.length ? (
+            <View style={{ marginTop: space.sm }}>
+              {planned.slice(0, 5).map((a, i) => (
+                <View key={a.id || i}>
+                  <Divider />
+                  <EntryRow time={a.time} title={`${a.category}${a.clientOrProject ? ` · ${a.clientOrProject}` : ''}`} note={a.nextAction || a.requirement || a.details} />
+                </View>
+              ))}
+              {planned.length > 5 ? <FooterLink label={`All ${planned.length} planned`} onPress={() => router.push('/day-plan')} /> : null}
+            </View>
+          ) : targets.length ? (
+            <Row style={{ gap: 6, flexWrap: 'wrap', marginTop: space.sm }}>
+              {targets.map(([k, v]) => (
+                <Badge key={k} label={`${v} ${PLAN_LABEL[k] ?? k}`} tone="info" />
+              ))}
+            </Row>
+          ) : (
+            <Txt variant="caption" tone="faint" style={{ marginTop: space.sm }}>
+              List who you will call or meet tomorrow. Tomorrow it shows as done or missed.
+            </Txt>
+          )}
 
           {pva?.missedItems.length ? (
             <View style={{ marginTop: space.md }}>
@@ -461,11 +531,15 @@ function StaffDayHome({
             </Txt>
           ) : (
             <View style={{ gap: space.sm, marginTop: space.md }}>
-              {shownFollowUps.slice(0, 3).map((fu) => (
+              {shownFollowUps.slice(0, 5).map((fu) => (
                 <FollowUpCard key={fu.id} fu={fu} onSaved={reload} />
               ))}
             </View>
           )}
+          <FooterLink
+            label={shownFollowUps.length > 5 ? `All ${shownFollowUps.length} follow-ups` : 'Open follow-ups'}
+            onPress={() => router.push('/follow-ups')}
+          />
         </Card>
       </Section>
 

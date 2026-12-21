@@ -765,6 +765,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         sectionNotes: todayReportData?.sectionNotes || {},
         workSummary: todayReportData?.workSummary || '',
         activitiesCount: todayReportData?.activities?.length || 0,
+        // Latest five entries, newest first, for the Home card.
+        recent: (todayReportData?.activities || []).slice(-5).reverse(),
       },
       tomorrowPlan: tomorrowPlan || {
         targetDate: tomorrowDate,
@@ -974,6 +976,15 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         uid, uid, today,
       )
       const closed = wonLeads + closedDeals
+      // Today columns (always today, whatever the range): attendance, work logged, plan done, tomorrow's plan, follow-ups due.
+      const day = staffDay(uid, today)
+      const todayReport = latestDailyReportForDay(employeeIdForUser(s), uid, today)
+      const next = todayReport ? extractNextDayPlan(todayReport, addDaysIso(today, 1)) : null
+      const dueToday = count(
+        `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND next_follow_up = ?
+           AND status NOT IN ('Converted', 'Lost', 'Unqualified', 'Cancelled')`,
+        uid, uid, today,
+      )
       return {
         userId: String(uid),
         name: String(s.name || s.email),
@@ -989,10 +1000,19 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         lost,
         conversionPct: enquiries > 0 ? Math.round((closed / enquiries) * 100) : null,
         overdueFollowUps,
+        checkIn: day.off ? 'Off' : day.checkIn,
+        logged: day.entries,
+        planDone: day.plan.done,
+        planTotal: day.plan.total,
+        tomorrowPlanned: next && next.targetDate === addDaysIso(today, 1) ? next.plannedActivities.length : 0,
+        dueToday,
       }
     })
 
-    const sum = (k: 'calls' | 'connected' | 'enquiries' | 'worked' | 'viewings' | 'offers' | 'closed' | 'lost' | 'overdueFollowUps') =>
+    const sum = (
+      k: 'calls' | 'connected' | 'enquiries' | 'worked' | 'viewings' | 'offers' | 'closed' | 'lost' | 'overdueFollowUps'
+        | 'logged' | 'planDone' | 'planTotal' | 'tomorrowPlanned' | 'dueToday',
+    ) =>
       rows.reduce((a, r) => a + r[k], 0)
     const totals = {
       calls: sum('calls'),
@@ -1004,6 +1024,12 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       closed: sum('closed'),
       lost: sum('lost'),
       overdueFollowUps: sum('overdueFollowUps'),
+      checkedIn: rows.filter(r => r.checkIn && r.checkIn !== 'Off').length,
+      logged: sum('logged'),
+      planDone: sum('planDone'),
+      planTotal: sum('planTotal'),
+      tomorrowPlanned: sum('tomorrowPlanned'),
+      dueToday: sum('dueToday'),
     }
     return {
       range: range === 'month' || range === 'week' ? range : 'today',
