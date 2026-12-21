@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
@@ -14,9 +15,13 @@ const EMPTY: Draft = { category: 'Call', phone: '', clientOrProject: '', outcome
 /** Daily work (Betterway Day log): what was done today, entry by entry; planned items tick off as they are logged. */
 export default function DayLogScreen() {
   const t = useTheme();
-  const [day, setDay] = useState<'today' | 'yesterday'>('today');
-  const date = day === 'today' ? '' : isoDay(-1);
-  const { data, error, loading, refreshing, refresh, reload } = useApi<DailyWorkDay>(`/daily-work${date ? `?date=${date}` : ''}`);
+  // Managers arrive from Team day with ?userId=&date= to read a staff member's work.
+  const params = useLocalSearchParams<{ userId?: string; date?: string }>();
+  const [day, setDay] = useState<'today' | 'yesterday'>(params.date && params.date === isoDay(-1) ? 'yesterday' : 'today');
+  const qs = new URLSearchParams();
+  if (params.userId) qs.set('userId', params.userId);
+  if (day === 'yesterday') qs.set('date', isoDay(-1));
+  const { data, error, loading, refreshing, refresh, reload } = useApi<DailyWorkDay>(`/daily-work${qs.toString() ? `?${qs.toString()}` : ''}`);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [saving, setSaving] = useState(false);
   const set = (k: keyof Draft, v: string) => setDraft((d) => ({ ...d, [k]: v }));
@@ -67,7 +72,7 @@ export default function DayLogScreen() {
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}>
       <Txt variant="caption" tone="muted">
-        Calls, visits and work done, section by section
+        {data && !data.own ? `${data.name}’s work` : 'Calls, visits and work done, section by section'}
       </Txt>
       <Row style={{ gap: 6 }}>
         <Chip label="Today" selected={day === 'today'} onPress={() => setDay('today')} />

@@ -97,7 +97,13 @@ Done in this change:
   staff member's plan read-only from the staff page. Only the next day can be planned (Betterway
   lets you plan several days ahead). Endpoints: `GET /api/v1/day-plan?date=&userId=`,
   `POST /api/v1/day-plan`, `DELETE /api/v1/day-plan/:id`, `POST /api/v1/day-plan/:id/reason`.
+- **Team day** screen (`/team-day`, opened from Home's Team today; managers only): Today / Yesterday,
+  tiles for Checked in (with late and day off), Work logged, Plan done, Plan still open / not done,
+  Everyone / Only gaps, and a card per staff member: attendance (in / out, late), work logged,
+  daily close, plan x of y done, and each open item with the reason given or "No reason given yet".
+  Tap a card to read that person's Daily work (read-only). Endpoint: `GET /api/v1/team-day?date=`;
+  `GET /api/v1/daily-work` now also takes `userId` for managers.
 
-Not yet ported (Betterway screens with no SWK equivalent): `/team-day`, `/my-team`, `/my-cases` screens (SWK keeps these inside
+Not yet ported (Betterway screens with no SWK equivalent): `/my-team`, `/my-cases` screens (SWK keeps these inside
 `/daily-report`, `/pipeline` and `/team`), the Phone dialler and WhatsApp lines screens, and the
 mortgage-only screens (bank logins, case file checklist, advisor desk, 12-stage advance).

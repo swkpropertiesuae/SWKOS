@@ -124,6 +124,32 @@ async function main() {
     assert.ok(mgr.json().items.some((i: any) => i.reason === 'Client postponed to next week'), 'manager sees the reason')
     assert.equal((await call(agent, 'GET', `/api/v1/day-plan?userId=${ownerId}`)).statusCode, 403, 'staff cannot open others’ plans')
 
+    // Team day (GET /api/v1/team-day) for managers, and a manager opening someone's Daily work.
+    let empId = q.val<number>(`SELECT id FROM employees WHERE user_id = ?`, agentId)
+    if (!empId) empId = q.insert(`INSERT INTO employees (emp_no, name, user_id, status, created_at, updated_at) VALUES ('SWK-T1', 'Saif', ?, 'Active', ?, ?)`, agentId, now, now)
+    q.run(`INSERT INTO attendance (employee_id, att_date, check_in, status, created_at, updated_at) VALUES (?, ?, ?, 'Late', ?, ?)`, empId, yesterday, `${yesterday}T06:40:00.000Z`, now, now)
+    const td = await call(owner, 'GET', `/api/v1/team-day?date=${yesterday}`)
+    assert.equal(td.statusCode, 200, td.body)
+    const tj = td.json()
+    const me = tj.rows.find((r: any) => r.userId === String(agentId))
+    assert.ok(me, 'advisor listed on team day')
+    assert.equal(me.checkedIn, true)
+    assert.equal(me.late, true)
+    assert.equal(me.entries, 1)
+    assert.equal(me.plan.total, 2)
+    assert.equal(me.plan.done, 1)
+    assert.deepEqual(me.plan.open.map((i: any) => [i.id, i.reason]), [['pb', 'Client postponed to next week']])
+    assert.equal(me.gap, true)
+    assert.equal(tj.rows[0].gap, true, 'gaps listed first')
+    assert.ok(tj.summary.planOpen >= 1 && tj.summary.checkedIn >= 1)
+    assert.equal((await call(agent, 'GET', '/api/v1/team-day')).statusCode, 403, 'team day is for managers')
+
+    const work = (await call(owner, 'GET', `/api/v1/daily-work?userId=${agentId}&date=${yesterday}`)).json()
+    assert.equal(work.own, false)
+    assert.equal(work.canEdit, false)
+    assert.equal(work.entries.length, 1)
+    assert.equal((await call(agent, 'GET', `/api/v1/daily-work?userId=${ownerId}`)).statusCode, 403)
+
     console.log('day-plan: all checks passed')
   } finally {
     await app.close()

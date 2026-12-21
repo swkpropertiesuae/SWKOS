@@ -3255,8 +3255,33 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           (!!p.clientOrProject && e.clientOrProject.toLowerCase() === p.clientOrProject.toLowerCase()))),
     )
 
+  const isWorkSupervisor = (me: any) =>
+    isFullAccessSwkUser(me) || WORKFLOW_SUPERVISOR_ROLES.has(mapNativeRole({ email: me.email, role_name: me.role_name, is_owner: isOwnerSwkUser(me) }))
+  /** Managers can open a staff member's work or plan (read-only); everyone else sees their own. */
+  function viewedUser(me: any, userId: string | undefined): any {
+    if (!userId || Number(userId) === Number(me.id)) return me
+    if (!isWorkSupervisor(me)) throw new HttpError(403, 'Only managers can open another person’s work or plan.')
+    const u = q.get<any>(`SELECT id, name, email FROM users WHERE id = ? AND deleted_at IS NULL`, Number(userId))
+    if (!u) throw new HttpError(404, 'Staff member not found.')
+    return u
+  }
+  /** A started day's planned items (from the report that planned it), each done / due / missed, with any reason given. */
+  function startedDayPlan(empId: number | null, userId: number, day: string) {
+    const pva = computePlanVsActual(empId, userId, day)
+    const src = pva.plannedFromDate ? latestDailyReportForDay(empId, userId, pva.plannedFromDate) : null
+    const reasons = (parseSnapshotJson(src?.system_snapshot).plan_reasons || {}) as Record<string, { reason?: string }>
+    const dayRow = latestDailyReportForDay(empId, userId, day)
+    const entries = dayRow ? normalizeDailyActivities(parseSnapshotJson(dayRow.system_snapshot).staff_report?.activities) : []
+    return pva.plannedActivities.map(i => {
+      const done = planItemDone(i, entries)
+      return { ...i, status: done ? ('done' as const) : day === dubaiToday() ? ('due' as const) : ('missed' as const), reason: String(reasons[i.id]?.reason || '') }
+    })
+  }
+
   app.get('/api/v1/daily-work', async (req) => {
-    const u = ensureStaff(req)
+    const me = ensureStaff(req)
+    const u = viewedUser(me, (req.query as Record<string, string | undefined>).userId)
+    const own = Number(u.id) === Number(me.id)
     const today = dubaiToday()
     const qd = (req.query as Record<string, string | undefined>).date
     const date = qd && /^\d{4}-\d{2}-\d{2}$/.test(qd) && qd <= today ? qd : today
@@ -3274,8 +3299,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     return {
       date,
       today,
-      canEdit: date === today && !submitted,
+      canEdit: own && date === today && !submitted,
       submitted,
+      own,
+      name: String(u.name || u.email),
       entries,
       counts,
       plan,
@@ -3402,14 +3429,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const query = req.query as Record<string, string | undefined>
     const today = dubaiToday()
     const tomorrow = addDaysIso(today, 1)
-    // Managers can open a staff member's plan (read-only); everyone else sees their own.
-    let u = me
-    if (query.userId && Number(query.userId) !== Number(me.id)) {
-      const nativeRole = mapNativeRole({ email: me.email, role_name: me.role_name, is_owner: isOwnerSwkUser(me) })
-      if (!(isFullAccessSwkUser(me) || WORKFLOW_SUPERVISOR_ROLES.has(nativeRole))) throw new HttpError(403, 'Only managers can open another person’s plan.')
-      u = q.get<any>(`SELECT id, name, email FROM users WHERE id = ? AND deleted_at IS NULL`, Number(query.userId))
-      if (!u) throw new HttpError(404, 'Staff member not found.')
-    }
+    const u = viewedUser(me, query.userId)
     const own = Number(u.id) === Number(me.id)
     const date = query.date && /^\d{4}-\d{2}-\d{2}$/.test(query.date) && query.date <= tomorrow ? query.date : tomorrow
     const empId = employeeIdForUser(u)
@@ -3423,15 +3443,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         const submitted = Boolean(row && SUBMITTED_DAILY_STATUSES.has(String(row.status || '')))
         return { items: items.map(i => ({ ...i, status: 'planned' as const, reason: '' })), canEdit: own && !submitted, submitted }
       }
-      const pva = computePlanVsActual(empId, u.id, day)
-      const src = pva.plannedFromDate ? latestDailyReportForDay(empId, u.id, pva.plannedFromDate) : null
-      const reasons = (parseSnapshotJson(src?.system_snapshot).plan_reasons || {}) as Record<string, { reason?: string }>
-      const dayRow = latestDailyReportForDay(empId, u.id, day)
-      const entries = dayRow ? normalizeDailyActivities(parseSnapshotJson(dayRow.system_snapshot).staff_report?.activities) : []
-      const items = pva.plannedActivities.map(i => {
-        const done = planItemDone(i, entries)
-        return { ...i, status: done ? ('done' as const) : day === today ? ('due' as const) : ('missed' as const), reason: String(reasons[i.id]?.reason || '') }
-      })
+      const items = startedDayPlan(empId, u.id, day)
       return { items, canEdit: false, submitted: false }
     }
 
@@ -3449,6 +3461,58 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       submitted: view.submitted,
       items: view.items,
       missed: { date: yesterday, items: missed },
+    }
+  })
+
+  /** Team day (Betterway): each staff member's attendance, logged work and plan against work done, for managers. */
+  app.get('/api/v1/team-day', async (req) => {
+    const me = ensureStaff(req)
+    if (!isWorkSupervisor(me)) throw new HttpError(403, 'Team day is for managers.')
+    const today = dubaiToday()
+    const qd = (req.query as Record<string, string | undefined>).date
+    const date = qd && /^\d{4}-\d{2}-\d{2}$/.test(qd) && qd <= today ? qd : today
+    // buildTeamPlanAudit already lists active operational staff (owner / exempt profiles left out).
+    const rows = buildTeamPlanAudit(date).map(s => {
+      const userId = Number(s.userId)
+      const empId = employeeIdForUser({ id: userId, email: q.val<string>(`SELECT email FROM users WHERE id = ?`, userId) })
+      const att = empId ? q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, date) : null
+      const off = !!att && /leave|holiday|off/i.test(String(att.status || ''))
+      const lateMinutes = Number(att?.late_minutes) || 0
+      const report = latestDailyReportForDay(empId, userId, date)
+      const entries = report ? normalizeDailyActivities(parseSnapshotJson(report.system_snapshot).staff_report?.activities).length : 0
+      const plan = startedDayPlan(empId, userId, date)
+      const planOpen = plan.filter(i => i.status !== 'done')
+      const checkedIn = Boolean(att?.check_in)
+      return {
+        userId: String(userId),
+        name: s.name,
+        designation: s.designation,
+        checkedIn,
+        off,
+        late: checkedIn && (String(att?.status || '') === 'Late' || lateMinutes > 0),
+        lateMinutes,
+        checkIn: att?.check_in ? attendanceClock(String(att.check_in)) : null,
+        checkOut: att?.check_out ? attendanceClock(String(att.check_out)) : null,
+        dayClosed: s.reportSubmitted,
+        entries,
+        plan: { total: plan.length, done: plan.length - planOpen.length, open: planOpen },
+        gap: (!checkedIn && !off) || (!off && entries === 0) || planOpen.length > 0,
+      }
+    })
+    const staff = rows.filter(r => !r.off)
+    return {
+      date,
+      today,
+      summary: {
+        staff: rows.length,
+        checkedIn: rows.filter(r => r.checkedIn).length,
+        late: rows.filter(r => r.late).length,
+        off: rows.length - staff.length,
+        workLogged: staff.filter(r => r.entries > 0).length,
+        planDone: rows.filter(r => r.plan.total > 0 && r.plan.open.length === 0).length,
+        planOpen: rows.filter(r => r.plan.open.length > 0).length,
+      },
+      rows: rows.sort((a, b) => Number(b.gap) - Number(a.gap) || a.name.localeCompare(b.name)),
     }
   })
 

@@ -425,7 +425,7 @@ function StaffDayHome({
                     <Badge label={`${audit.filter((a) => a.missedItems.length).length} gaps`} tone="warning" />
                   ) : undefined
                 }
-                onPress={() => router.navigate('/team')}
+                onPress={() => router.push('/team-day')}
               />
             </View>
           ) : null}

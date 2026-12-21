@@ -573,6 +573,8 @@ export interface DailyWorkDay {
   today: string;
   canEdit: boolean;
   submitted: boolean;
+  own: boolean;
+  name: string;
   entries: DailyActivityItem[];
   counts: Record<string, number>;
   plan: (DailyActivityItem & { done: boolean })[];
@@ -593,4 +595,27 @@ export interface DayPlanView {
   submitted: boolean;
   items: DayPlanItem[];
   missed: { date: string; items: DayPlanItem[] };
+}
+
+/** GET /team-day — each staff member's attendance, logged work and plan against work done (managers). */
+export interface TeamDayRow {
+  userId: string;
+  name: string;
+  designation: string;
+  checkedIn: boolean;
+  off: boolean;
+  late: boolean;
+  lateMinutes: number;
+  checkIn: string | null;
+  checkOut: string | null;
+  dayClosed: boolean;
+  entries: number;
+  plan: { total: number; done: number; open: DayPlanItem[] };
+  gap: boolean;
+}
+export interface TeamDay {
+  date: string;
+  today: string;
+  summary: { staff: number; checkedIn: number; late: number; off: number; workLogged: number; planDone: number; planOpen: number };
+  rows: TeamDayRow[];
 }
