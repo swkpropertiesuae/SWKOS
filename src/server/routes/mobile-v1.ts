@@ -16,7 +16,6 @@ import { computeActivitySnapshot } from '../domain/enterprise'
 import {
   canUserDeleteAttachment,
   canUserViewAttachment,
-  listDealCaseDocuments,
   listUserDocuments,
   resolveMobileUploadTarget,
 } from '../domain/user-documents'
@@ -55,7 +54,7 @@ import {
 } from '../../shared/corporate-footer'
 import { qrCodeFrom } from '../../shared/qr-payload'
 import { publishedAndroidBuild } from './app-download'
-import { PIPELINE_12_STAGES, legacyStageFor12, resolveStage12Code } from '../../shared/swk-pipeline'
+import { PIPELINE_12_STAGES, resolveStage12Code } from '../../shared/swk-pipeline'
 import {
   RESTRICTED_HR_PII_ENTITIES,
   canAccessShabibsCorner,
@@ -154,13 +153,6 @@ function dealsForUser(u: any, full: boolean, limit = 200): any[] {
     u.id,
     limit,
   )
-}
-
-function canAccessDeal(d: any, u: any): boolean {
-  if (isFullAccessSwkUser(u) || isIndependentExecutiveUser(u)) return true
-  if (Number(d.owner_id) === Number(u.id) || Number(d.created_by) === Number(u.id)) return true
-  const agIds = agentIdsForUser(u)
-  return agIds.includes(Number(d.agent_id))
 }
 
 function formatNativeUser(u: any) {
@@ -799,100 +791,6 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         status: a.status,
       })),
     }
-  })
-
-  /* ------------------------------------------------------------------ 12-Stage Deals Pipeline */
-
-  function mapDealToCase(d: any, u: any) {
-    const party = d.client_id ? q.get<any>(`SELECT name, phone, email FROM parties WHERE id = ?`, d.client_id) : null
-    const prop = d.property_id ? q.get<any>(`SELECT title, project_name, community_ref, developer_ref FROM properties WHERE id = ?`, d.property_id) : null
-    const stageCode = resolveStage12Code(d.stage_12, d.operational_status, d.job_status)
-    const price = fromCents(d.deal_value || d.total_revenue || 0)
-    const comm = fromCents(d.commission_amount || d.profit || 0)
-    return {
-      id: String(d.id),
-      case_code: d.job_no || `SWK-DEAL-${d.id}`,
-      borrower_name: party?.name || d.deal_name || `Deal #${d.id}`,
-      borrower_phone: isRestrictedStaffUser(u) ? maskPhone(party?.phone) : String(party?.phone || ''),
-      borrower_email: isRestrictedStaffUser(u) ? '' : String(party?.email || ''),
-      nationality: 'UAE',
-      residency_status: d.department_division || 'Dubai Real Estate',
-      borrower_profile: d.deal_type || 'Sale',
-      mortgage_type: d.buyer_finance_type || 'Cash / Mortgage',
-      stage_code: stageCode,
-      emirate: 'Dubai',
-      community: prop?.community_ref || 'Dubai',
-      project_name: prop?.project_name || prop?.title || d.deal_name || 'Dubai Property',
-      developer: prop?.developer_ref || d.external_agency_name || 'SWK Direct',
-      property_price_aed: price,
-      requested_loan_aed: comm || Math.round(price * 0.02),
-      monthly_income_aed: 0,
-      ltv_pct: Number(d.commission_pct || 2),
-      dbr_pct: 0,
-      advisor_id: String(d.agent_id || d.owner_id || d.created_by || u.id),
-      next_action: d.notes || '',
-      updated_at: String(d.updated_at || nowIso()),
-      created_at: String(d.created_at || nowIso()),
-      stage_evidence_log: [],
-      bank_submissions: [],
-      case_documents: listDealCaseDocuments(Number(d.id), u),
-    }
-  }
-
-  app.get('/api/v1/pipeline/cases', async (req) => {
-    const u = ensureStaff(req)
-    const brokerageWide = isFullAccessSwkUser(u) || isIndependentExecutiveUser(u)
-    const rows = dealsForUser(u, brokerageWide, 200)
-    return { cases: rows.map(r => mapDealToCase(r, u)), stages: PIPELINE_12_STAGES }
-  })
-
-  app.get('/api/v1/pipeline/cases/:id', async (req) => {
-    const u = ensureStaff(req)
-    const id = idOf((req.params as any).id)
-    const d = q.get<any>(`SELECT * FROM jobs WHERE id = ? AND deleted_at IS NULL`, id)
-    if (!d) throw new HttpError(404, 'Deal not found')
-    if (!canAccessDeal(d, u)) {
-      throw new HttpError(403, 'Not assigned to this deal')
-    }
-    const mapped = mapDealToCase(d, u)
-    return { case: mapped, mortgageCase: mapped }
-  })
-
-  const VALID_STAGE_12 = new Set<string>(PIPELINE_12_STAGES.map(s => s.code))
-
-  app.post('/api/v1/pipeline/cases/:id/advance', async (req) => {
-    const u = ensureStaff(req)
-    const id = idOf((req.params as any).id)
-    const b = z.object({
-      toStage: z.string().min(2).max(40).optional(),
-      stageCode: z.string().min(2).max(40).optional(),
-      nextStage: z.string().min(2).max(40).optional(),
-      evidence: z.string().max(1000).optional(),
-      evidenceNote: z.string().max(1000).optional(),
-    }).parse(req.body || {})
-    const d = q.get<any>(`SELECT * FROM jobs WHERE id = ? AND deleted_at IS NULL`, id)
-    if (!d) throw new HttpError(404, 'Deal not found')
-    if (!canAccessDeal(d, u)) {
-      throw new HttpError(403, 'Not assigned to this deal')
-    }
-    const target = b.nextStage || b.toStage || b.stageCode || resolveStage12Code(d.stage_12, d.operational_status, d.job_status)
-    if (!VALID_STAGE_12.has(target)) {
-      throw bad(`Invalid pipeline stage "${target}"`)
-    }
-    const legacy = legacyStageFor12(target)
-    const noteText = b.evidenceNote || b.evidence || ''
-    const nextNotes = noteText ? `${d.notes ? d.notes + '\n' : ''}[${dubaiToday()} · ${u.name}] ${target}: ${noteText}` : d.notes
-    q.run(
-      `UPDATE jobs SET stage_12 = ?, operational_status = ?, notes = ?, updated_at = ? WHERE id = ?`,
-      target,
-      legacy,
-      nextNotes ?? null,
-      nowIso(),
-      id,
-    )
-    const updated = q.get<any>(`SELECT * FROM jobs WHERE id = ?`, id)
-    const mapped = mapDealToCase(updated, u)
-    return { ok: true, case: mapped, mortgageCase: mapped }
   })
 
   /* ------------------------------------------------------------------ CRM Leads */
