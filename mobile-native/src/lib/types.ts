@@ -511,3 +511,142 @@ export interface ChannelSummary {
   unread?: number;
   muted?: boolean;
 }
+
+/** One staff member's calls → enquiries → closings funnel for a period (GET /team/workflow). */
+export interface StaffWorkflowRow {
+  userId: string;
+  name: string;
+  designation: string;
+  initials: string;
+  calls: number;
+  connected: number;
+  enquiries: number;
+  worked: number;
+  viewings: number;
+  offers: number;
+  closed: number;
+  lost: number;
+  conversionPct: number | null;
+  overdueFollowUps: number;
+}
+
+export interface StaffWorkflowReport {
+  range: 'today' | 'week' | 'month';
+  from: string;
+  to: string;
+  scope: 'team' | 'self';
+  rows: StaffWorkflowRow[];
+  totals: Omit<StaffWorkflowRow, 'userId' | 'name' | 'designation' | 'initials'>;
+}
+
+export type FollowUpBucket = 'overdue' | 'dueToday' | 'later' | 'noDate';
+
+/** An open enquiry on the follow-ups screen (GET /follow-ups). */
+export interface FollowUpLead {
+  id: string;
+  ref: string;
+  name: string;
+  phone: string;
+  status: string;
+  source: string;
+  area: string;
+  budgetAed: number;
+  ownerName: string;
+  nextFollowUp: string | null;
+  bucket: FollowUpBucket;
+  lastRemark: string;
+  history: { date: string; by: string; text: string }[];
+  canLog: boolean;
+}
+
+export interface FollowUpsResponse {
+  scope: 'mine' | 'team';
+  canSeeTeam: boolean;
+  today: string;
+  counts: Record<FollowUpBucket, number>;
+  items: FollowUpLead[];
+}
+
+/** GET /daily-work — one day's logged work, entry by entry, plus that day's planned items. */
+export interface DailyWorkDay {
+  date: string;
+  today: string;
+  canEdit: boolean;
+  submitted: boolean;
+  own: boolean;
+  name: string;
+  entries: DailyActivityItem[];
+  counts: Record<string, number>;
+  plan: (DailyActivityItem & { done: boolean })[];
+  planDone: number;
+  system: { calls: number; leadsContacted: number; tasksCompleted: number; viewings: number };
+}
+
+/** GET /day-plan — one day's planned items (tomorrow's are editable) and yesterday's missed items. */
+export type DayPlanItem = DailyActivityItem & { status: 'planned' | 'done' | 'due' | 'missed'; reason: string };
+export interface DayPlanView {
+  date: string;
+  today: string;
+  tomorrow: string;
+  userId: string;
+  name: string;
+  own: boolean;
+  canEdit: boolean;
+  submitted: boolean;
+  items: DayPlanItem[];
+  missed: { date: string; items: DayPlanItem[] };
+}
+
+/** GET /team-day — each staff member's attendance, logged work and plan against work done (managers). */
+export interface TeamDayRow {
+  userId: string;
+  name: string;
+  designation: string;
+  checkedIn: boolean;
+  off: boolean;
+  late: boolean;
+  lateMinutes: number;
+  checkIn: string | null;
+  checkOut: string | null;
+  dayClosed: boolean;
+  entries: number;
+  plan: { total: number; done: number; open: DayPlanItem[] };
+  gap: boolean;
+}
+export interface TeamDay {
+  date: string;
+  today: string;
+  summary: { staff: number; checkedIn: number; late: number; off: number; workLogged: number; planDone: number; planOpen: number };
+  rows: TeamDayRow[];
+}
+
+/** GET /my-team — my team's day: leader first, then members, plus the team's logged work as updates. */
+export interface MyTeam {
+  date: string;
+  today: string;
+  team: { leaderUserId: string; leaderName: string; youLead: boolean; size: number } | null;
+  summary: TeamDay['summary'] | null;
+  members: (TeamDayRow & { isLeader: boolean; isYou: boolean; canOpen: boolean })[];
+  updates: { userId: string; name: string; time: string; category: string; client: string; outcome: string; details: string }[];
+}
+
+/** GET /my-cases — own case files (deals) and enquiries; owners and independents see everyone's. */
+export interface MyCaseFile {
+  id: string;
+  ref: string;
+  client: string;
+  phone: string;
+  stage: string;
+  state: 'open' | 'closed' | 'lost';
+  dealType: string;
+  community: string;
+  valueAed: number;
+  ownerName: string;
+  openedAt: string;
+}
+export interface MyCases {
+  scope: 'mine' | 'all';
+  today: string;
+  cases: MyCaseFile[];
+  enquiries: (FollowUpLead & { createdAt: string })[];
+}

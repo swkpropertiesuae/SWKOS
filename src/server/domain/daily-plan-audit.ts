@@ -143,6 +143,8 @@ export interface PlanVsActualResult {
   missedCount: number
   items: PlanVarianceItem[]
   missedItems: PlanVarianceItem[]
+  /** Individual items planned for this date (calls, visits…), for "Log as done" on the Daily work screen. */
+  plannedActivities: DailyActivity[]
 }
 
 export function normalizeDailyMetrics(raw: any): DailyWorkMetrics {
@@ -280,6 +282,7 @@ export function computePlanVsActual(empId: number | null, userId: number, target
       missedCount: 0,
       items: [],
       missedItems: [],
+      plannedActivities: [],
     }
   }
 
@@ -325,6 +328,7 @@ export function computePlanVsActual(empId: number | null, userId: number, target
     missedCount: items.filter(i => i.status === 'missed').length,
     items,
     missedItems,
+    plannedActivities: matchedPlan.plannedActivities,
   }
 }
 

@@ -11,7 +11,7 @@ import {
 } from '@/components/siren-ui';
 import { TaskRow } from '@/components/task-row';
 import { Avatar, Button, Card, Divider, EmptyState, ErrorBanner, SectionHeader } from '@/components/ui';
-import { useAuth } from '@/lib/auth';
+import { isSupervisor, useAuth } from '@/lib/auth';
 import { dmChannel } from '@/lib/channels';
 import { Brand, space, useTheme } from '@/lib/theme';
 import type { DashboardOverview, Task } from '@/lib/types';
@@ -133,6 +133,9 @@ export default function StaffDetail() {
 
             {id !== user?.id ? (
               <Button title={`Message ${m.name.split(' ')[0]}`} icon="chat" kind="secondary" onPress={openChat} />
+            ) : null}
+            {id !== user?.id && isSupervisor(user) ? (
+              <Button title="Next-day plan" icon="calendar" kind="secondary" onPress={() => router.push({ pathname: '/day-plan', params: { userId: id } })} />
             ) : null}
 
             <View>

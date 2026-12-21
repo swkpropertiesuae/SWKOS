@@ -76,6 +76,7 @@ import {
   computePlanVsActual,
   extractNextDayPlan,
   normalizeDailyActivities,
+  normalizeDailyActivity,
   normalizeDailyMetrics,
   normalizeSectionNotes,
 } from '../domain/daily-plan-audit'
@@ -111,6 +112,9 @@ function mapNativeRole(u: { email?: string; role_name?: string; is_owner?: boole
   if (r.includes('coord')) return 'COORDINATOR'
   return 'ADVISOR'
 }
+
+/** Native roles that see the whole team's workflow table (mirrors the app's supervisor roles). */
+const WORKFLOW_SUPERVISOR_ROLES = new Set(['OWNER', 'OPERATIONS_MANAGER', 'HR_MANAGER', 'OFFICE_ADMIN'])
 
 function mapNotificationSeverity(kind: unknown): 'info' | 'warning' | 'critical' {
   const k = String(kind || '').trim().toLowerCase()
@@ -790,6 +794,224 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         title: a.title,
         status: a.status,
       })),
+    }
+  })
+
+  /* ------------------------------------------------------------------ Follow-ups (open enquiries by next follow-up date) */
+
+  /** One enquiry as the Follow-ups and My cases screens show it: next follow-up bucket, logged history, who may log. */
+  function enquiryItem(l: any, u: any, ctx: { today: string; restricted: boolean; names: Map<number, string>; canLogAny: boolean }) {
+    const { today, restricted, names, canLogAny } = ctx
+    const next = String(l.next_follow_up || '').slice(0, 10)
+    const bucket = !next ? 'noDate' : next < today ? 'overdue' : next === today ? 'dueToday' : 'later'
+    const mine = Number(l.owner_id) === Number(u.id) || Number(l.created_by) === Number(u.id)
+    // Notes hold "[YYYY-MM-DD · Name] what happened" lines written by POST /followups/log.
+    const history = String(l.notes || '')
+      .split('\n')
+      .map(line => /^\[(\d{4}-\d{2}-\d{2}) · ([^\]]+)\] (.+)$/.exec(line.trim()))
+      .filter((m): m is RegExpExecArray => !!m)
+      .map(m => ({ date: m[1]!, by: m[2]!, text: m[3]! }))
+      .reverse()
+      .slice(0, 10)
+    return {
+      id: String(l.id),
+      ref: String(l.lead_no || `SWK-${l.id}`),
+      name: String(l.contact_name || l.company || 'Client'),
+      // Restricted staff see full numbers only on their own enquiries, so they can call and WhatsApp them.
+      phone: restricted && !mine ? maskPhone(l.phone) : String(l.phone || ''),
+      status: String(l.status || 'New'),
+      source: String(l.source || ''),
+      area: String(l.destination || ''),
+      budgetAed: fromCents(l.est_value || 0),
+      ownerName: names.get(Number(l.owner_id || l.created_by)) || '',
+      nextFollowUp: next || null,
+      bucket,
+      lastRemark: String(l.remarks || ''),
+      history,
+      canLog: mine || canLogAny,
+    }
+  }
+
+  app.get('/api/v1/follow-ups', async (req) => {
+    const u = ensureStaff(req)
+    const today = dubaiToday()
+    const nativeRole = mapNativeRole({ email: u.email, role_name: u.role_name, is_owner: isOwnerSwkUser(u) })
+    const canSeeTeam = isFullAccessSwkUser(u) || WORKFLOW_SUPERVISOR_ROLES.has(nativeRole)
+    const scope = (req.query as Record<string, string | undefined>).scope === 'team' && canSeeTeam ? 'team' : 'mine'
+    const canLogAny = isFullAccessSwkUser(u) || isIndependentExecutiveUser(u) // same rule as POST /followups/log
+    const restricted = isRestrictedStaffUser(u)
+    const names = new Map(q.all<any>(`SELECT id, name, email FROM users`).map(x => [Number(x.id), String(x.name || x.email)]))
+    const CLOSED = `('Converted', 'Lost', 'Unqualified', 'Cancelled')`
+    const rows = scope === 'team'
+      ? q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND status NOT IN ${CLOSED} ORDER BY id DESC LIMIT 500`)
+      : q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND status NOT IN ${CLOSED} AND (owner_id = ? OR created_by = ?) ORDER BY id DESC LIMIT 500`, u.id, u.id)
+
+    const items = rows.map(l => enquiryItem(l, u, { today, restricted, names, canLogAny }))
+    const rank: Record<string, number> = { overdue: 0, dueToday: 1, later: 2, noDate: 3 }
+    items.sort((a, b) => rank[a.bucket]! - rank[b.bucket]! || String(a.nextFollowUp).localeCompare(String(b.nextFollowUp)))
+    const count = (b: string) => items.filter(i => i.bucket === b).length
+    return {
+      scope,
+      canSeeTeam,
+      today,
+      counts: { overdue: count('overdue'), dueToday: count('dueToday'), later: count('later'), noDate: count('noDate') },
+      items,
+    }
+  })
+
+  /** My cases (Betterway): own case files (deals) and enquiries; owners and independents see the whole brokerage. */
+  app.get('/api/v1/my-cases', async (req) => {
+    const u = ensureStaff(req)
+    const today = dubaiToday()
+    const brokerageWide = isFullAccessSwkUser(u) || isIndependentExecutiveUser(u)
+    const restricted = isRestrictedStaffUser(u)
+    const names = new Map(q.all<any>(`SELECT id, name, email FROM users`).map(x => [Number(x.id), String(x.name || x.email)]))
+    const leads = brokerageWide
+      ? q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 300`)
+      : q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) ORDER BY created_at DESC LIMIT 300`, u.id, u.id)
+    const enquiries = leads.map(l => ({
+      ...enquiryItem(l, u, { today, restricted, names, canLogAny: brokerageWide }),
+      createdAt: String(l.created_at || '').slice(0, 10),
+    }))
+    const stageLabel = new Map(PIPELINE_12_STAGES.map(st => [st.code, st.label]))
+    const cases = dealsForUser(u, brokerageWide, 300).map(d => {
+      const party = d.client_id ? q.get<any>(`SELECT name, phone FROM parties WHERE id = ?`, d.client_id) : null
+      const prop = d.property_id ? q.get<any>(`SELECT title, project_name, community_ref FROM properties WHERE id = ?`, d.property_id) : null
+      const code = resolveStage12Code(d.stage_12, d.operational_status, d.job_status)
+      const lost = ['Cancelled', 'Lost'].includes(String(d.job_status || ''))
+      return {
+        id: String(d.id),
+        ref: String(d.job_no || `SWK-DEAL-${d.id}`),
+        client: String(party?.name || d.deal_name || `Client case #${d.id}`),
+        phone: restricted && Number(d.owner_id) !== Number(u.id) && Number(d.created_by) !== Number(u.id) ? maskPhone(party?.phone) : String(party?.phone || ''),
+        stage: lost ? String(d.job_status) : stageLabel.get(code) || String(d.operational_status || d.job_status || ''),
+        state: lost ? ('lost' as const) : code === 'DISBURSED_CLOSED' || String(d.job_status || '').toLowerCase().includes('complet') ? ('closed' as const) : ('open' as const),
+        dealType: String(d.deal_type || ''),
+        community: String(prop?.project_name || prop?.title || prop?.community_ref || ''),
+        valueAed: fromCents(d.deal_value || d.total_revenue || 0),
+        ownerName: names.get(Number(d.owner_id || d.created_by)) || '',
+        openedAt: String(d.created_at || '').slice(0, 10),
+      }
+    })
+    return { scope: brokerageWide ? 'all' : 'mine', today, cases, enquiries }
+  })
+
+  /* ------------------------------------------------------------------ Staff workflow (calls → enquiries → closings) */
+
+  /**
+   * One row per staff member for the chosen period: calls, enquiries, leads worked, viewings,
+   * offers, closings, losses, conversion and overdue follow-ups. Owners and managers see the
+   * whole team; everyone else sees only their own row.
+   */
+  app.get('/api/v1/team/workflow', async (req) => {
+    const u = ensureStaff(req)
+    const range = String((req.query as Record<string, string | undefined>).range || 'today')
+    const today = dubaiToday()
+    const from = range === 'month' ? `${today.slice(0, 8)}01` : range === 'week' ? addDaysIso(today, -6) : today
+    const toExcl = addDaysIso(today, 1)
+    // Timestamps are stored in UTC; turn the Dubai day bounds into UTC instants so 00:00-04:00 Dubai is not dropped.
+    const fromTs = new Date(`${from}T00:00:00+04:00`).toISOString()
+    const toTs = new Date(`${toExcl}T00:00:00+04:00`).toISOString()
+    const nativeRole = mapNativeRole({ email: u.email, role_name: u.role_name, is_owner: isOwnerSwkUser(u) })
+    const seeTeam = isFullAccessSwkUser(u) || WORKFLOW_SUPERVISOR_ROLES.has(nativeRole)
+
+    const staff = q.all<any>(
+      `SELECT id, name, email, designation FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL ORDER BY name ASC`,
+    ).filter(s => seeTeam || Number(s.id) === Number(u.id))
+
+    const inRange = (col: string) => `${col} >= ? AND ${col} < ?`
+    const count = (sql: string, ...p: any[]) => Number(q.val<number>(sql, ...p) ?? 0)
+    const CLOSED_DEAL = `('Contract Signed', 'DLD Approved', 'Title Deed Issued', 'Completed')`
+
+    const rows = staff.map(s => {
+      const uid = Number(s.id)
+      const agIds = agentIdsForUser(s)
+      const agIn = agIds.length ? `agent_id IN (${agIds.map(() => '?').join(',')})` : '0 = 1'
+      const pbxCalls = count(`SELECT COUNT(*) FROM pbx_calls WHERE user_id = ? AND ${inRange('started_at')}`, uid, fromTs, toTs)
+      const connected = count(
+        `SELECT COUNT(*) FROM pbx_calls WHERE user_id = ? AND ${inRange('started_at')} AND (answered_at IS NOT NULL OR duration_sec > 0)`,
+        uid, fromTs, toTs,
+      )
+      const loggedCalls = count(
+        `SELECT COUNT(*) FROM activities WHERE deleted_at IS NULL AND type = 'Call' AND (owner_id = ? OR created_by = ?) AND ${inRange('COALESCE(start_at, created_at)')}`,
+        uid, uid, fromTs, toTs,
+      )
+      const coldCalls = count(
+        `SELECT COUNT(*) FROM cold_calls WHERE deleted_at IS NULL AND owner_id = ? AND ${inRange('last_called_at')}`,
+        uid, fromTs, toTs,
+      )
+      const enquiries = count(
+        `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND ${inRange('created_at')}`,
+        uid, uid, fromTs, toTs,
+      )
+      const worked = count(
+        `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND ${inRange('updated_at')}`,
+        uid, uid, fromTs, toTs,
+      )
+      const viewings = count(
+        `SELECT COUNT(*) FROM viewings WHERE deleted_at IS NULL AND (${agIn} OR created_by = ?) AND ${inRange('scheduled_at')}`,
+        ...agIds, uid, fromTs, toTs,
+      )
+      const offers = count(
+        `SELECT COUNT(*) FROM offers WHERE deleted_at IS NULL AND created_by = ? AND ${inRange('offer_date')}`,
+        uid, fromTs, toTs,
+      )
+      const wonLeads = count(
+        `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND status = 'Converted' AND (owner_id = ? OR created_by = ?) AND ${inRange('updated_at')}`,
+        uid, uid, fromTs, toTs,
+      )
+      const closedDeals = count(
+        `SELECT COUNT(*) FROM jobs WHERE deleted_at IS NULL AND job_status IN ${CLOSED_DEAL} AND (${agIn} OR owner_id = ? OR created_by = ?) AND ${inRange('updated_at')}`,
+        ...agIds, uid, uid, fromTs, toTs,
+      )
+      const lost = count(
+        `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND status IN ('Lost', 'Unqualified', 'Cancelled') AND (owner_id = ? OR created_by = ?) AND ${inRange('updated_at')}`,
+        uid, uid, fromTs, toTs,
+      )
+      const overdueFollowUps = count(
+        `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND next_follow_up IS NOT NULL AND next_follow_up <> '' AND next_follow_up < ?
+           AND status NOT IN ('Converted', 'Lost', 'Unqualified', 'Cancelled')`,
+        uid, uid, today,
+      )
+      const closed = wonLeads + closedDeals
+      return {
+        userId: String(uid),
+        name: String(s.name || s.email),
+        designation: String(s.designation || ''),
+        initials: initialsOf(s.name || s.email),
+        calls: pbxCalls + loggedCalls + coldCalls,
+        connected,
+        enquiries,
+        worked,
+        viewings,
+        offers,
+        closed,
+        lost,
+        conversionPct: enquiries > 0 ? Math.round((closed / enquiries) * 100) : null,
+        overdueFollowUps,
+      }
+    })
+
+    const sum = (k: 'calls' | 'connected' | 'enquiries' | 'worked' | 'viewings' | 'offers' | 'closed' | 'lost' | 'overdueFollowUps') =>
+      rows.reduce((a, r) => a + r[k], 0)
+    const totals = {
+      calls: sum('calls'),
+      connected: sum('connected'),
+      enquiries: sum('enquiries'),
+      worked: sum('worked'),
+      viewings: sum('viewings'),
+      offers: sum('offers'),
+      closed: sum('closed'),
+      lost: sum('lost'),
+      overdueFollowUps: sum('overdueFollowUps'),
+    }
+    return {
+      range: range === 'month' || range === 'week' ? range : 'today',
+      from,
+      to: today,
+      scope: seeTeam ? 'team' : 'self',
+      rows: rows.sort((a, b) => b.closed - a.closed || b.calls - a.calls || a.name.localeCompare(b.name)),
+      totals: { ...totals, conversionPct: totals.enquiries > 0 ? Math.round((totals.closed / totals.enquiries) * 100) : null },
     }
   })
 
@@ -2946,6 +3168,396 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       planVsActual,
       report: serializeDetailedDailyReport(updatedRow),
     }
+  })
+
+  // ── Daily work (Betterway Day log): one entry at a time, stored in the day's daily-report draft ──
+  // Each entry also moves its section counter, the same rule as the app's applyActivity (lib/segments.ts),
+  // so the Daily report form, plan-vs-actual and the boss audit all see it.
+  const WORK_METRIC_FOR: Partial<Record<string, keyof typeof EMPTY_DAILY_METRICS>> = {
+    Call: 'callsMade',
+    WhatsApp: 'whatsappChats',
+    Email: 'whatsappChats',
+    Meeting: 'clientMeetings',
+    'Agent meeting': 'clientMeetings',
+    'Developer visit': 'clientMeetings',
+    'Other meeting': 'clientMeetings',
+    Viewing: 'viewingsConducted',
+    'Area visit': 'clientMeetings',
+    'Follow-up': 'followUpsDone',
+    Listing: 'listingsAdded',
+    Offer: 'offersSubmitted',
+    Deal: 'dealsProgressed',
+  }
+  const last9 = (p: string) => p.replace(/\D/g, '').slice(-9)
+  /** A plan item is done when an entry was logged from it, or has the same type and the same phone or client. */
+  const planItemDone = (p: ReturnType<typeof normalizeDailyActivities>[number], entries: ReturnType<typeof normalizeDailyActivities>) =>
+    entries.some(e =>
+      e.id === `p-${p.id}` ||
+      (e.category === p.category &&
+        ((last9(p.phone).length === 9 && last9(e.phone) === last9(p.phone)) ||
+          (!!p.clientOrProject && e.clientOrProject.toLowerCase() === p.clientOrProject.toLowerCase()))),
+    )
+
+  const isWorkSupervisor = (me: any) =>
+    isFullAccessSwkUser(me) || WORKFLOW_SUPERVISOR_ROLES.has(mapNativeRole({ email: me.email, role_name: me.role_name, is_owner: isOwnerSwkUser(me) }))
+  /** Managers can open a staff member's work or plan (read-only); everyone else sees their own. */
+  function viewedUser(me: any, userId: string | undefined): any {
+    if (!userId || Number(userId) === Number(me.id)) return me
+    if (!isWorkSupervisor(me)) {
+      // Team leaders (people with direct reports) may open their own reports' work.
+      const team = myTeam(me)
+      if (team?.leaderUserId !== Number(me.id) || !team.memberIds.includes(Number(userId))) throw new HttpError(403, 'Only managers can open another person’s work or plan.')
+    }
+    const u = q.get<any>(`SELECT id, name, email FROM users WHERE id = ? AND deleted_at IS NULL`, Number(userId))
+    if (!u) throw new HttpError(404, 'Staff member not found.')
+    return u
+  }
+  /** A started day's planned items (from the report that planned it), each done / due / missed, with any reason given. */
+  function startedDayPlan(empId: number | null, userId: number, day: string) {
+    const pva = computePlanVsActual(empId, userId, day)
+    const src = pva.plannedFromDate ? latestDailyReportForDay(empId, userId, pva.plannedFromDate) : null
+    const reasons = (parseSnapshotJson(src?.system_snapshot).plan_reasons || {}) as Record<string, { reason?: string }>
+    const dayRow = latestDailyReportForDay(empId, userId, day)
+    const entries = dayRow ? normalizeDailyActivities(parseSnapshotJson(dayRow.system_snapshot).staff_report?.activities) : []
+    return pva.plannedActivities.map(i => {
+      const done = planItemDone(i, entries)
+      return { ...i, status: done ? ('done' as const) : day === dubaiToday() ? ('due' as const) : ('missed' as const), reason: String(reasons[i.id]?.reason || '') }
+    })
+  }
+
+  app.get('/api/v1/daily-work', async (req) => {
+    const me = ensureStaff(req)
+    const u = viewedUser(me, (req.query as Record<string, string | undefined>).userId)
+    const own = Number(u.id) === Number(me.id)
+    const today = dubaiToday()
+    const qd = (req.query as Record<string, string | undefined>).date
+    const date = qd && /^\d{4}-\d{2}-\d{2}$/.test(qd) && qd <= today ? qd : today
+    const empId = employeeIdForUser(u)
+    const row = latestDailyReportForDay(empId, u.id, date)
+    const entries = row ? normalizeDailyActivities(parseSnapshotJson(row.system_snapshot).staff_report?.activities) : []
+    const pva = computePlanVsActual(empId, u.id, date)
+    const plan = pva.plannedActivities.map(p => ({ ...p, done: planItemDone(p, entries) }))
+    const counts: Record<string, number> = {}
+    for (const e of entries) counts[e.category] = (counts[e.category] || 0) + 1
+    const snap = empId
+      ? computeActivitySnapshot(empId, u.id, date)
+      : { sys_calls_count: 0, sys_tasks_completed: 0, sys_leads_contacted: 0, sys_viewings_completed: 0, sys_offers_logged: 0 }
+    const submitted = Boolean(row && SUBMITTED_DAILY_STATUSES.has(String(row.status || '')))
+    return {
+      date,
+      today,
+      canEdit: own && date === today && !submitted,
+      submitted,
+      own,
+      name: String(u.name || u.email),
+      entries,
+      counts,
+      plan,
+      planDone: plan.filter(p => p.done).length,
+      system: {
+        calls: snap.sys_calls_count,
+        leadsContacted: snap.sys_leads_contacted,
+        tasksCompleted: snap.sys_tasks_completed,
+        viewings: snap.sys_viewings_completed,
+      },
+    }
+  })
+
+  type WorkList = ReturnType<typeof normalizeDailyActivities>
+  /**
+   * Loads (or starts) today's draft report and rewrites one list with its counters: `work` = today's entries
+   * (staff_report.activities + metrics), `plan` = tomorrow's planned items (staff_report.nextDayPlan). Submitted reports are frozen.
+   */
+  function editTodayDraft(req: any, u: any, which: 'work' | 'plan', edit: (list: WorkList) => WorkList) {
+    const today = dubaiToday()
+    const empId = ensureEmployeeRecord(u)
+    let row = latestDailyReportForDay(empId, u.id, today)
+    if (row && SUBMITTED_DAILY_STATUSES.has(String(row.status || ''))) {
+      throw new HttpError(400, which === 'work' ? 'Today’s daily report is already submitted, so its work log is fixed.' : 'Today’s daily report is submitted, so tomorrow’s plan is fixed.')
+    }
+    if (!row) {
+      const created = createRecord(
+        getDef('daily_reports'),
+        { employee_id: empId, user_id: u.id, report_date: today, day_type: 'Assigned Workday', outcomes_narrative: '' },
+        { ...req.ctx, user: u, system: true },
+      )
+      row = q.get<any>(`SELECT * FROM daily_reports WHERE id = ?`, created.id)
+    }
+    const snap = parseSnapshotJson(row.system_snapshot)
+    const sr = (snap.staff_report && typeof snap.staff_report === 'object' ? snap.staff_report : {}) as Record<string, any>
+    const plan = (sr.nextDayPlan && typeof sr.nextDayPlan === 'object' ? sr.nextDayPlan : {}) as Record<string, any>
+    const before = normalizeDailyActivities(which === 'work' ? sr.activities : plan.plannedActivities)
+    const after = edit(before)
+    const metrics = normalizeDailyMetrics(which === 'work' ? sr.metrics : plan.metrics)
+    const move = (list: WorkList, dir: 1 | -1) => {
+      for (const a of list) {
+        const k = WORK_METRIC_FOR[a.category]
+        if (k) metrics[k] = Math.max(0, metrics[k] + dir)
+        if (a.stage === 'New enquiry') metrics.newLeadsLogged = Math.max(0, metrics.newLeadsLogged + dir)
+      }
+    }
+    move(before.filter(a => !after.some(b => b.id === a.id)), -1)
+    move(after.filter(a => !before.some(b => b.id === a.id)), 1)
+    const now = nowIso()
+    const nextSr =
+      which === 'work'
+        ? { ...sr, metrics, activities: after, savedAt: now }
+        : {
+            ...sr,
+            nextDayPlan: {
+              targetDate: addDaysIso(today, 1),
+              sectionNotes: normalizeSectionNotes(plan.sectionNotes),
+              summary: String(plan.summary || ''),
+              metrics,
+              plannedActivities: after,
+            },
+            savedAt: now,
+          }
+    q.run(
+      `UPDATE daily_reports SET status = COALESCE(NULLIF(status, ''), 'Draft'), system_snapshot = ?, updated_at = ? WHERE id = ?`,
+      JSON.stringify({ ...snap, staff_report: nextSr }),
+      now,
+      row.id,
+    )
+    emitChange('daily_reports', 'hr', Number(row.id), 'update', u.id)
+    return after
+  }
+
+  app.post('/api/v1/daily-work', async (req) => {
+    const u = ensureStaff(req)
+    const b = z.object({
+      category: z.string().trim().min(1).max(60),
+      phone: z.string().trim().max(40).optional().default(''),
+      clientOrProject: z.string().trim().max(160).optional().default(''),
+      outcome: z.string().trim().max(80).optional().default(''),
+      details: z.string().trim().max(1000).optional().default(''),
+      planItemId: z.string().trim().max(56).optional(),
+    }).parse(req.body || {})
+    if (!b.clientOrProject && !b.details && !b.phone) throw new HttpError(400, 'Add a client, phone or what happened.')
+    const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }).format(new Date())
+    const entry = normalizeDailyActivity(
+      {
+        id: b.planItemId ? `p-${b.planItemId}` : `w-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        time,
+        category: b.category,
+        phone: b.phone,
+        clientOrProject: b.clientOrProject,
+        outcome: b.outcome || 'Completed',
+        details: b.details,
+      },
+      0,
+    )
+    const entries = editTodayDraft(req, u, 'work', list => [entry, ...list.filter(a => a.id !== entry.id)])
+    const pva = computePlanVsActual(employeeIdForUser(u), u.id, dubaiToday())
+    const matched = pva.plannedActivities.find(p => planItemDone(p, [entry]))
+    return { entry, total: entries.length, matchedPlan: matched ? matched.clientOrProject || matched.details || matched.category : null }
+  })
+
+  app.delete('/api/v1/daily-work/:id', async (req) => {
+    const u = ensureStaff(req)
+    const id = String((req.params as { id: string }).id)
+    const row = latestDailyReportForDay(employeeIdForUser(u), u.id, dubaiToday())
+    const exists = row && normalizeDailyActivities(parseSnapshotJson(row.system_snapshot).staff_report?.activities).some(a => a.id === id)
+    if (!exists) throw new HttpError(404, 'Entry not found in today’s work.')
+    editTodayDraft(req, u, 'work', list => list.filter(a => a.id !== id))
+    return { ok: true }
+  })
+
+  // ── Next-day plan (Betterway Day plan): tomorrow's items live in today's report draft; past plans are fixed ──
+  const workItemZod = z.object({
+    category: z.string().trim().min(1).max(60),
+    phone: z.string().trim().max(40).optional().default(''),
+    clientOrProject: z.string().trim().max(160).optional().default(''),
+    details: z.string().trim().max(1000).optional().default(''),
+  })
+
+  app.get('/api/v1/day-plan', async (req) => {
+    const me = ensureStaff(req)
+    const query = req.query as Record<string, string | undefined>
+    const today = dubaiToday()
+    const tomorrow = addDaysIso(today, 1)
+    const u = viewedUser(me, query.userId)
+    const own = Number(u.id) === Number(me.id)
+    const date = query.date && /^\d{4}-\d{2}-\d{2}$/.test(query.date) && query.date <= tomorrow ? query.date : tomorrow
+    const empId = employeeIdForUser(u)
+
+    /** One day's plan: tomorrow's comes from today's draft; a started day's from the report that planned it. */
+    const planFor = (day: string) => {
+      if (day === tomorrow) {
+        const row = latestDailyReportForDay(empId, u.id, today)
+        const p = row ? extractNextDayPlan(row, tomorrow) : null
+        const items = p && p.targetDate === tomorrow ? p.plannedActivities : []
+        const submitted = Boolean(row && SUBMITTED_DAILY_STATUSES.has(String(row.status || '')))
+        return { items: items.map(i => ({ ...i, status: 'planned' as const, reason: '' })), canEdit: own && !submitted, submitted }
+      }
+      const items = startedDayPlan(empId, u.id, day)
+      return { items, canEdit: false, submitted: false }
+    }
+
+    const view = planFor(date)
+    const yesterday = addDaysIso(today, -1)
+    const missed = planFor(yesterday).items.filter(i => i.status === 'missed')
+    return {
+      date,
+      today,
+      tomorrow,
+      userId: String(u.id),
+      name: String(u.name || u.email),
+      own,
+      canEdit: view.canEdit,
+      submitted: view.submitted,
+      items: view.items,
+      missed: { date: yesterday, items: missed },
+    }
+  })
+
+  /** One staff member's day: attendance, work logged, daily close and plan items still open (with reasons). */
+  function staffDay(userId: number, date: string) {
+    const empId = employeeIdForUser({ id: userId, email: q.val<string>(`SELECT email FROM users WHERE id = ?`, userId) })
+    const att = empId ? q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, date) : null
+    const off = !!att && /leave|holiday|off/i.test(String(att.status || ''))
+    const lateMinutes = Number(att?.late_minutes) || 0
+    const report = latestDailyReportForDay(empId, userId, date)
+    const entries = report ? normalizeDailyActivities(parseSnapshotJson(report.system_snapshot).staff_report?.activities) : []
+    const plan = startedDayPlan(empId, userId, date)
+    const planOpen = plan.filter(i => i.status !== 'done')
+    const checkedIn = Boolean(att?.check_in)
+    return {
+      userId: String(userId),
+      checkedIn,
+      off,
+      late: checkedIn && (String(att?.status || '') === 'Late' || lateMinutes > 0),
+      lateMinutes,
+      checkIn: att?.check_in ? attendanceClock(String(att.check_in)) : null,
+      checkOut: att?.check_out ? attendanceClock(String(att.check_out)) : null,
+      dayClosed: Boolean(report && SUBMITTED_DAILY_STATUSES.has(String(report.status || ''))),
+      entries: entries.length,
+      entryList: entries,
+      plan: { total: plan.length, done: plan.length - planOpen.length, open: planOpen },
+      gap: (!checkedIn && !off) || (!off && entries.length === 0) || planOpen.length > 0,
+    }
+  }
+  const teamSummary = (rows: ReturnType<typeof staffDay>[]) => {
+    const working = rows.filter(r => !r.off)
+    return {
+      staff: rows.length,
+      checkedIn: rows.filter(r => r.checkedIn).length,
+      late: rows.filter(r => r.late).length,
+      off: rows.length - working.length,
+      workLogged: working.filter(r => r.entries > 0).length,
+      planDone: rows.filter(r => r.plan.total > 0 && r.plan.open.length === 0).length,
+      planOpen: rows.filter(r => r.plan.open.length > 0).length,
+    }
+  }
+  /** My team = me + the people who report to me (I lead), else my line manager + everyone reporting to them. */
+  function myTeam(u: any) {
+    const empId = employeeIdForUser(u)
+    if (!empId) return null
+    const userOfEmp = (id: number) => q.val<number>(`SELECT user_id FROM employees WHERE id = ? AND deleted_at IS NULL`, id)
+    const reportsOf = (mgrEmpId: number) =>
+      q.all<any>(`SELECT user_id FROM employees WHERE manager_id = ? AND deleted_at IS NULL AND user_id IS NOT NULL`, mgrEmpId).map(r => Number(r.user_id))
+    const mine = reportsOf(empId)
+    if (mine.length) return { leaderUserId: Number(u.id), memberIds: mine }
+    const mgrEmpId = q.val<number>(`SELECT manager_id FROM employees WHERE id = ?`, empId)
+    const leader = mgrEmpId ? userOfEmp(Number(mgrEmpId)) : null
+    if (!mgrEmpId || !leader) return null
+    return { leaderUserId: Number(leader), memberIds: reportsOf(Number(mgrEmpId)) }
+  }
+
+  /** Team day (Betterway): each staff member's attendance, logged work and plan against work done, for managers. */
+  app.get('/api/v1/team-day', async (req) => {
+    const me = ensureStaff(req)
+    if (!isWorkSupervisor(me)) throw new HttpError(403, 'Team day is for managers.')
+    const today = dubaiToday()
+    const qd = (req.query as Record<string, string | undefined>).date
+    const date = qd && /^\d{4}-\d{2}-\d{2}$/.test(qd) && qd <= today ? qd : today
+    // buildTeamPlanAudit already lists active operational staff (owner / exempt profiles left out).
+    const rows = buildTeamPlanAudit(date).map(s => ({ name: s.name, designation: s.designation, ...staffDay(Number(s.userId), date) }))
+    return {
+      date,
+      today,
+      summary: teamSummary(rows),
+      rows: rows.map(({ entryList: _e, ...r }) => r).sort((a, b) => Number(b.gap) - Number(a.gap) || a.name.localeCompare(b.name)),
+    }
+  })
+
+  /** My team (Betterway): my team's day — leader and members, the same day tiles, and the team's logged work as updates. */
+  app.get('/api/v1/my-team', async (req) => {
+    const me = ensureStaff(req)
+    const today = dubaiToday()
+    const qd = (req.query as Record<string, string | undefined>).date
+    const date = qd && /^\d{4}-\d{2}-\d{2}$/.test(qd) && qd <= today ? qd : today
+    const team = myTeam(me)
+    if (!team) return { date, today, team: null, summary: null, members: [], updates: [] }
+    const ids = [team.leaderUserId, ...team.memberIds.filter(id => id !== team.leaderUserId)]
+    const users = new Map(q.all<any>(`SELECT id, name, email, designation FROM users WHERE deleted_at IS NULL AND active = 1`).map(x => [Number(x.id), x]))
+    const youLead = team.leaderUserId === Number(me.id)
+    const canOpen = youLead || isWorkSupervisor(me)
+    const members = ids
+      .filter(id => users.has(id))
+      .map(id => {
+        const x = users.get(id)
+        const day = staffDay(id, date)
+        const open = canOpen || id === Number(me.id)
+        // Teammates see what is open, not the client's phone or e-mail.
+        if (!open) day.plan.open = day.plan.open.map(i => ({ ...i, phone: '', email: '' }))
+        return { name: String(x.name || x.email), designation: String(x.designation || ''), isLeader: id === team.leaderUserId, isYou: id === Number(me.id), canOpen: open, ...day }
+      })
+    // Updates name the client and result only: teammates do not see each other's client phone numbers.
+    const updates = members
+      .flatMap(m => m.entryList.map(e => ({ userId: m.userId, name: m.name, time: e.time, category: e.category, client: e.clientOrProject, outcome: e.outcome, details: e.details })))
+      .sort((a, b) => b.time.localeCompare(a.time))
+      .slice(0, 50)
+    const leader = users.get(team.leaderUserId)
+    return {
+      date,
+      today,
+      team: { leaderUserId: String(team.leaderUserId), leaderName: String(leader?.name || leader?.email || ''), youLead, size: members.length },
+      summary: teamSummary(members),
+      members: members.map(({ entryList: _e, ...m }) => m),
+      updates,
+    }
+  })
+
+  app.post('/api/v1/day-plan', async (req) => {
+    const u = ensureStaff(req)
+    const b = workItemZod.parse(req.body || {})
+    if (!b.clientOrProject && !b.details && !b.phone) throw new HttpError(400, 'Add a client, phone or what you will do.')
+    const item = normalizeDailyActivity({ ...b, id: `pl-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, outcome: 'Planned' }, 0)
+    const items = editTodayDraft(req, u, 'plan', list => [...list, item])
+    return { item, total: items.length, targetDate: addDaysIso(dubaiToday(), 1) }
+  })
+
+  app.delete('/api/v1/day-plan/:id', async (req) => {
+    const u = ensureStaff(req)
+    const id = String((req.params as { id: string }).id)
+    const row = latestDailyReportForDay(employeeIdForUser(u), u.id, dubaiToday())
+    const exists = row && extractNextDayPlan(row)?.plannedActivities.some(a => a.id === id)
+    if (!exists) throw new HttpError(404, 'Item not found in tomorrow’s plan.')
+    editTodayDraft(req, u, 'plan', list => list.filter(a => a.id !== id))
+    return { ok: true }
+  })
+
+  /** Why a planned item was not done: saved beside the plan (on the report that made it), for the manager. */
+  app.post('/api/v1/day-plan/:id/reason', async (req) => {
+    const u = ensureStaff(req)
+    const id = String((req.params as { id: string }).id)
+    const b = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), reason: z.string().trim().min(3).max(500) }).parse(req.body || {})
+    if (b.date >= dubaiToday()) throw new HttpError(400, 'Reasons are for days that have ended.')
+    const empId = employeeIdForUser(u)
+    const pva = computePlanVsActual(empId, u.id, b.date)
+    const src = pva.plannedFromDate ? latestDailyReportForDay(empId, u.id, pva.plannedFromDate) : null
+    if (!src || !pva.plannedActivities.some(a => a.id === id)) throw new HttpError(404, 'That item is not in the plan for this day.')
+    const snap = parseSnapshotJson(src.system_snapshot)
+    const now = nowIso()
+    q.run(
+      `UPDATE daily_reports SET system_snapshot = ?, updated_at = ? WHERE id = ?`,
+      JSON.stringify({ ...snap, plan_reasons: { ...(snap.plan_reasons || {}), [id]: { reason: b.reason, date: b.date, at: now } } }),
+      now,
+      src.id,
+    )
+    emitChange('daily_reports', 'hr', Number(src.id), 'update', u.id)
+    return { ok: true }
   })
 
   app.get('/api/v1/attendance/checkin', async (req) => {
