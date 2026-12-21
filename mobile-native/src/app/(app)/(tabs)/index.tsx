@@ -384,7 +384,7 @@ function StaffDayHome({
         </Card>
       </Section>
 
-      <Section title="Next-day plan" action="Plan" onAction={() => router.push('/daily-report?tab=plan')}>
+      <Section title="Next-day plan" action="Plan" onAction={() => router.push('/day-plan')}>
         <Card>
           <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: space.sm }}>
             <View style={{ flex: 1 }}>
@@ -398,7 +398,7 @@ function StaffDayHome({
             {plannedItems ? (
               <Badge label="Planned" tone="success" />
             ) : (
-              <Button title="Plan now" small onPress={() => router.push('/daily-report?tab=plan')} />
+              <Button title="Plan now" small onPress={() => router.push('/day-plan')} />
             )}
           </Row>
 
@@ -409,7 +409,7 @@ function StaffDayHome({
                 title={`${pva.missedItems.length} missed item${pva.missedItems.length === 1 ? '' : 's'}`}
                 subtitle="Add the reason"
                 right={<Badge label="Needs reason" tone="danger" />}
-                onPress={() => router.push('/daily-report?tab=plan')}
+                onPress={() => router.push('/day-plan')}
               />
             </View>
           ) : null}

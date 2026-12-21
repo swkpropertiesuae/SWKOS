@@ -579,3 +579,18 @@ export interface DailyWorkDay {
   planDone: number;
   system: { calls: number; leadsContacted: number; tasksCompleted: number; viewings: number };
 }
+
+/** GET /day-plan — one day's planned items (tomorrow's are editable) and yesterday's missed items. */
+export type DayPlanItem = DailyActivityItem & { status: 'planned' | 'done' | 'due' | 'missed'; reason: string };
+export interface DayPlanView {
+  date: string;
+  today: string;
+  tomorrow: string;
+  userId: string;
+  name: string;
+  own: boolean;
+  canEdit: boolean;
+  submitted: boolean;
+  items: DayPlanItem[];
+  missed: { date: string; items: DayPlanItem[] };
+}

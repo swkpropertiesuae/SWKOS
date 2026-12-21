@@ -88,7 +88,16 @@ Done in this change:
   done when it was logged from the plan or an entry has the same type and phone or client. Past days
   and submitted reports are read-only. Endpoints: `GET /api/v1/daily-work?date=`,
   `POST /api/v1/daily-work`, `DELETE /api/v1/daily-work/:id`.
+- **Next-day plan** screen (`/day-plan`, opened from Home's Next-day plan): plan the next work day
+  item by item (Section, contact phone, client or reference, Notes → Add to plan; Remove from plan),
+  check Today's and Yesterday's plans (Done / Due today / Not done), and a red card listing
+  yesterday's items that were not done, each with **Why was it not done?** → Save. Tomorrow's items
+  are saved in today's daily-report draft (`nextDayPlan`), the same place the Daily report form
+  writes, and move the planned section counts. Reasons are saved beside the plan. Managers open a
+  staff member's plan read-only from the staff page. Only the next day can be planned (Betterway
+  lets you plan several days ahead). Endpoints: `GET /api/v1/day-plan?date=&userId=`,
+  `POST /api/v1/day-plan`, `DELETE /api/v1/day-plan/:id`, `POST /api/v1/day-plan/:id/reason`.
 
-Not yet ported (Betterway screens with no SWK equivalent): `/day-plan`, `/team-day`, `/my-team`, `/my-cases` screens (SWK keeps these inside
+Not yet ported (Betterway screens with no SWK equivalent): `/team-day`, `/my-team`, `/my-cases` screens (SWK keeps these inside
 `/daily-report`, `/pipeline` and `/team`), the Phone dialler and WhatsApp lines screens, and the
 mortgage-only screens (bank logins, case file checklist, advisor desk, 12-stage advance).
