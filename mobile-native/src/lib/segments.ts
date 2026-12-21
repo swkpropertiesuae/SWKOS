@@ -54,15 +54,74 @@ export const REQUIREMENT_FIELDS: Record<Segment, ReqField[]> = {
   ],
 };
 
+/** Client profile asked on every enquiry (SWK Followups sheet). Saved with the requirement. */
+export const CLIENT_FIELDS: ReqField[] = [
+  { key: 'nationality', label: 'Nationality', placeholder: 'e.g. Indian, British, Emirati' },
+  { key: 'visaStatus', label: 'Visa status', options: ['UAE resident', 'Golden visa', 'Visit visa', 'Overseas'] },
+  { key: 'purpose', label: 'Interested for', options: ['End use', 'Investment'] },
+  { key: 'finance', label: 'Cash / mortgage', options: ['Cash', 'Mortgage', 'Not decided'] },
+];
+
 /** Per-line client journey (same words as the deal pipeline), used as the stage on every activity. Last entry is the drop-out. */
 export const STAGES_BY_SEGMENT: Record<Segment, string[]> = Object.fromEntries(
   SEGMENTS.map((s) => [s, ['New enquiry', ...LINE_STAGES[s].slice(2).map((st) => st.label), 'Not interested']]),
 ) as Record<Segment, string[]>;
 
-export const ACTIVITY_TYPES = ['Call', 'WhatsApp', 'Email', 'Meeting', 'Viewing', 'Area visit', 'Follow-up', 'Listing', 'Offer', 'Deal'] as const;
+/** Same split as the SWK Daily Report / Daily Plan sheets: calls, client / agent / developer meetings, visits, inventory, closing. */
+export const ACTIVITY_TYPES = ['Call', 'WhatsApp', 'Email', 'Follow-up', 'Meeting', 'Agent meeting', 'Developer visit', 'Area visit', 'Other meeting', 'Viewing', 'Listing', 'Data received', 'Offer', 'Deal'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
 export const OUTCOMES = ['Interested', 'Call back', 'Viewing booked', 'Options sent', 'No answer', 'Not interested', 'Deal moved', 'Done'];
+
+/** Where a call came from (Daily Report "Calls" columns). */
+export const CALL_SOURCES = ['Data', 'New client', 'Follow-up', 'Lead', 'Agent', 'Own data'] as const;
+/** Where received data came from (Data Received sheet). */
+export const DATA_SOURCES = ['Owner / agent data', 'Campaign leads', 'Own calling / visits', 'Third party', 'Media', 'Visits'] as const;
+/** What the client wants (Daily Report "Over all summary"). */
+export const INTERESTS = ['Buy', 'Sell', 'Take on rent', 'Give on rent'] as const;
+/** Types that carry a source chip. */
+export const SOURCED_TYPES = ['Call', 'WhatsApp', 'Follow-up', 'Data received'];
+
+/** Daily Plan targets from the SWK sheet, shown next to the plan. */
+export const DAILY_TARGETS: { label: string; target: string }[] = [
+  { label: 'Calls on data', target: '60' },
+  { label: 'Own calls', target: '15' },
+  { label: 'Calls on leads', target: 'All new' },
+  { label: 'Client meetings', target: '1–2' },
+  { label: 'Area visits', target: '3–5' },
+  { label: 'Developer visits', target: 'As needed' },
+  { label: 'Inventory received', target: '5' },
+  { label: 'Closing', target: '0–1' },
+];
+
+type SheetActivity = Pick<DailyActivityItem, 'category'> & { source?: string; interest?: string; details?: string };
+/** One day as a row of the SWK Daily Report sheet, counted from the logged activities. */
+export function daySheet(list: SheetActivity[]) {
+  const n = (pred: (a: SheetActivity) => boolean) => list.filter(pred).length;
+  const isCall = (a: SheetActivity) => a.category === 'Call' || a.category === 'WhatsApp' || a.category === 'Follow-up';
+  const calls = Object.fromEntries(CALL_SOURCES.map((src) => [src, n((a) => isCall(a) && (a.source || (a.category === 'Follow-up' ? 'Follow-up' : '')) === src)])) as Record<(typeof CALL_SOURCES)[number], number>;
+  const visits = {
+    'Client meetings': n((a) => a.category === 'Meeting' || a.category === 'Viewing'),
+    'Agent meetings': n((a) => a.category === 'Agent meeting'),
+    'Developer / area visits': n((a) => a.category === 'Developer visit' || a.category === 'Area visit'),
+    'Other meetings': n((a) => a.category === 'Other meeting'),
+  };
+  const summary = Object.fromEntries(INTERESTS.map((i) => [i, n((a) => a.interest === i)])) as Record<(typeof INTERESTS)[number], number>;
+  // A "Data received" entry may carry a count in its details ("25 numbers"); default 1.
+  const data = Object.fromEntries(
+    DATA_SOURCES.map((src) => [src, list.filter((a) => a.category === 'Data received' && a.source === src).reduce((t, a) => t + (Number(/\d+/.exec(a.details ?? '')?.[0]) || 1), 0)]),
+  ) as Record<(typeof DATA_SOURCES)[number], number>;
+  return {
+    calls,
+    totalCalls: n(isCall),
+    visits,
+    totalVisits: Object.values(visits).reduce((a, b) => a + b, 0),
+    summary,
+    closed: n((a) => a.category === 'Deal'),
+    inventory: n((a) => a.category === 'Listing'),
+    data,
+  };
+}
 
 /** Which daily scorecard counter an activity feeds, so counts fill themselves as entries are logged. */
 const METRIC_FOR: Partial<Record<string, keyof DailyReportMetrics>> = {
@@ -70,6 +129,9 @@ const METRIC_FOR: Partial<Record<string, keyof DailyReportMetrics>> = {
   WhatsApp: 'whatsappChats',
   Email: 'whatsappChats',
   Meeting: 'clientMeetings',
+  'Agent meeting': 'clientMeetings',
+  'Developer visit': 'clientMeetings',
+  'Other meeting': 'clientMeetings',
   Viewing: 'viewingsConducted',
   'Area visit': 'clientMeetings',
   'Follow-up': 'followUpsDone',

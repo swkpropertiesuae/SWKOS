@@ -21,6 +21,10 @@ interface Meta {
   handler_only?: boolean;
 }
 type Form = Record<string, string>;
+/** Deal Closed / inventory sheet details (saved in `extra`). Numbers and yes/no are typed as text here and converted on save. */
+const EXTRA_NUM = ['client_paid_pct', 'commission_pct', 'cashback_pct', 'advisor_pct', 'closed_amount', 'original_price'];
+const EXTRA_BOOL = ['spa_signed', 'balcony'];
+const toNum = (v: string | undefined) => (v ? Number(String(v).replace(/[, %]/g, '')) : NaN);
 const TEXT = ['title', 'purpose', 'stage', 'status', 'contact_name', 'contact_phone', 'contact_email', 'community', 'project', 'unit_ref', 'property_type', 'bedrooms', 'developer', 'noc_type', 'noc_ref', 'context', 'outcome', 'next_step', 'inventory_ref', 'options_shown', 'lost_reason', 'commission_from', 'commission_status', 'authority', 'expires_at'];
 /** Fields a colleague handling someone else's NOC may change (the server ignores the rest). */
 const HANDLER_FIELDS = ['status', 'noc_ref', 'outcome', 'expires_at', 'next_step', 'next_step_at'];
@@ -61,6 +65,7 @@ export default function DeskEntry() {
   const meta = useApi<Meta>('/api/sales-desk/meta');
   const [kind, setKind] = useState<DeskKind>(kindParam ?? 'deal');
   const [f, setF] = useState<Form>(() => (isNew ? Object.fromEntries(PREFILL.filter((k) => params[k]).map((k) => [k, String(params[k])])) : {}));
+  const [x, setX] = useState<Form>({});
   const [num, setNum] = useState<{ assigned_to: number | null; parent_id: number | null }>({ assigned_to: null, parent_id: parentParam ? Number(parentParam) : null });
   const permits = useApi<{ rows: DeskRow[] }>(!isNew && kind === 'deal' ? `/api/sales-desk/entries?parent_id=${id}` : null);
   const [loaded, setLoaded] = useState(isNew);
@@ -78,6 +83,7 @@ export default function DeskEntry() {
         next.commission_aed = row.commission_aed ? String(row.commission_aed) : '';
         next.expires_at = String(row.expires_at ?? '').slice(0, 10);
         setNum({ assigned_to: (row.assigned_to as number | null) ?? null, parent_id: (row.parent_id as number | null) ?? null });
+        setX(Object.fromEntries(Object.entries((row.extra as Record<string, unknown>) ?? {}).map(([k, v]) => [k, typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v == null ? '' : String(v)])));
         next.scheduled_at = toLocal((row.scheduled_at as string) ?? null);
         next.next_step_at = toLocal((row.next_step_at as string) ?? null);
         setF(next);
@@ -102,6 +108,16 @@ export default function DeskEntry() {
   const handler = !!m.handler_only;
   const phone = val('contact_phone').replace(/[^\d+]/g, '');
   const staffName = (uid: number | null) => m.staff.find((u) => u.id === uid)?.name ?? '';
+  const xv = (k: string) => x[k] ?? '';
+  const setx = (k: string) => (v: string) => setX((p) => ({ ...p, [k]: v }));
+  // Deal Closed sheet maths: deal commission % of price, less the amount returned to the client, split advisor / SWK.
+  const price = toNum(val('price_aed'));
+  const gross = price * (toNum(xv('commission_pct')) || 0) / 100;
+  const cashback = price * (toNum(xv('cashback_pct')) || 0) / 100;
+  const netCalc = Math.max(0, Math.round(gross - cashback));
+  const netNow = toNum(val('commission_aed')) || 0;
+  const advisorShare = Math.round(netNow * (toNum(xv('advisor_pct')) || 0) / 100);
+  const money = (n: number) => `AED ${Math.round(n).toLocaleString('en-AE')}`;
 
   const save = async () => {
     const body: Record<string, unknown> = {};
@@ -125,6 +141,15 @@ export default function DeskEntry() {
       if (iso === undefined) return Alert.alert('Check the date', 'Use 2026-12-31 14:30 (Dubai time).');
       body[k] = iso;
     }
+    const extra: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(x)) {
+      if (EXTRA_BOOL.includes(k)) extra[k] = v === 'Yes';
+      else if (EXTRA_NUM.includes(k)) {
+        if (v && !Number.isFinite(toNum(v))) return Alert.alert('Check the number', k.replace(/_/g, ' '));
+        extra[k] = v ? toNum(v) : null;
+      } else extra[k] = v;
+    }
+    if (Object.keys(extra).length) body.extra = extra;
     if (handler) for (const k of Object.keys(body)) if (!HANDLER_FIELDS.includes(k)) delete body[k];
     setBusy(true);
     try {
@@ -235,7 +260,19 @@ export default function DeskEntry() {
           <Pick label="Property type" options={m.property_types} value={val('property_type')} onChange={set('property_type')} />
           <Field label="Bedrooms" value={val('bedrooms')} onChangeText={set('bedrooms')} />
           <Field label="Size (sq ft)" value={val('size_sqft')} onChangeText={set('size_sqft')} keyboardType="numeric" />
-          <Field label="Price (AED)" value={val('price_aed')} onChangeText={set('price_aed')} keyboardType="numeric" />
+          <Field label={line === 'Leasing' ? 'Rent (AED / year)' : 'Price (AED)'} value={val('price_aed')} onChangeText={set('price_aed')} keyboardType="numeric" />
+        </>
+      ) : null}
+      {kind === 'inventory' ? (
+        <>
+          <Pick label="Direct from" options={['Direct owner', 'Developer', 'Management', '3rd-party agent']} value={xv('source_from')} onChange={setx('source_from')} />
+          {xv('source_from') === '3rd-party agent' ? <Field label="3rd-party agency / agent" value={xv('third_party_name')} onChangeText={setx('third_party_name')} /> : null}
+          <Field label="Original price (AED)" value={xv('original_price')} onChangeText={setx('original_price')} keyboardType="numeric" />
+          <Field label="View" value={xv('view')} onChangeText={setx('view')} placeholder="Sea, Burj, community, pool…" />
+          <Pick label="Washrooms" options={['1', '2', '3', '4', '5+']} value={xv('washrooms')} onChange={setx('washrooms')} />
+          <Pick label="Balcony" options={['Yes', 'No']} value={xv('balcony')} onChange={setx('balcony')} />
+          <Field label="Building age" value={xv('building_age')} onChangeText={setx('building_age')} placeholder="e.g. 5 years, new" />
+          {line === 'Leasing' || line === 'Commercial' ? <Pick label="Cheques" options={['1', '2', '4', '6', '12']} value={xv('cheques')} onChange={setx('cheques')} /> : null}
         </>
       ) : null}
       {kind === 'noc' ? (
@@ -255,8 +292,29 @@ export default function DeskEntry() {
       <Field label="Next step on (Dubai)" value={val('next_step_at')} onChangeText={set('next_step_at')} placeholder="2026-12-31 11:00" />
       {kind === 'deal' ? (
         <>
+          <SectionHeader title="Closing details" />
+          <Field label="Client nationality" value={xv('client_nationality')} onChangeText={setx('client_nationality')} />
+          <Pick label="Client ID" options={['Emirates ID', 'Passport']} value={xv('client_id_type')} onChange={setx('client_id_type')} />
+          {xv('client_id_type') ? <Field label={`${xv('client_id_type')} number`} value={xv('client_id_no')} onChangeText={setx('client_id_no')} autoCapitalize="characters" /> : null}
+          <Field label="Developer" value={val('developer')} onChangeText={set('developer')} />
+          {line !== 'Leasing' ? (
+            <>
+              <Field label="Payment plan" value={xv('payment_plan')} onChangeText={setx('payment_plan')} placeholder="e.g. 60/40, 1% monthly" />
+              <Field label="Client paid (%)" value={xv('client_paid_pct')} onChangeText={setx('client_paid_pct')} keyboardType="numeric" />
+              <Pick label="SPA signed" options={['Yes', 'No']} value={xv('spa_signed')} onChange={setx('spa_signed')} />
+            </>
+          ) : null}
+          <Field label="Closed amount (AED)" value={xv('closed_amount')} onChangeText={setx('closed_amount')} keyboardType="numeric" />
+          <Field label="Closed on (YYYY-MM-DD)" value={xv('closed_at')} onChangeText={setx('closed_at')} placeholder="2026-12-31" />
           <SectionHeader title="Commission" />
+          <Field label="Deal commission (% of price)" value={xv('commission_pct')} onChangeText={setx('commission_pct')} keyboardType="numeric" />
+          <Field label="Return to client (% of price)" value={xv('cashback_pct')} onChangeText={setx('cashback_pct')} keyboardType="numeric" />
+          {netCalc > 0 && netCalc !== netNow ? (
+            <Button small kind="secondary" title={`Use ${money(netCalc)} (${money(gross)} − ${money(cashback)} returned)`} onPress={() => set('commission_aed')(String(netCalc))} />
+          ) : null}
           <Field label="Commission (AED)" value={val('commission_aed')} onChangeText={set('commission_aed')} keyboardType="numeric" />
+          <Field label="Advisor share (%)" value={xv('advisor_pct')} onChangeText={setx('advisor_pct')} keyboardType="numeric" />
+          {netNow > 0 && xv('advisor_pct') ? <Txt variant="caption" tone="muted">{`Advisor ${money(advisorShare)} · SWK ${money(netNow - advisorShare)}`}</Txt> : null}
           <Pick label="Commission from" options={line ? COMMISSION_FROM[line] : ['Buyer', 'Seller', 'Tenant', 'Landlord', 'Developer']} value={val('commission_from')} onChange={set('commission_from')} />
           <Pick label="Commission status" options={COMMISSION_STATUSES} value={val('commission_status')} onChange={set('commission_status')} />
         </>

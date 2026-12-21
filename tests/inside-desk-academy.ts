@@ -223,6 +223,26 @@ try {
   check('Dropped deal saved with its reason', lost.statusCode === 200 && (lost.json() as any).row.lost_reason === 'Budget mismatch')
   const cBoard = (await app.inject({ method: 'GET', url: '/api/sales-desk/today?line=Commercial', headers: fareedH })).json() as any
   check('Line summary counts lost deals', cBoard.lost_deals === 1)
+  // ---------------------------------------------------------------- Deal Closed sheet + advisor account statement
+  const closedDeal = await add(fareedH, { kind: 'deal', purpose: 'Off-Plan', contact_name: 'Buyer Amal', project: 'Sky Canal', unit_ref: '1601', developer: 'Danube', price_aed: 2_000_000, commission_aed: 80_000, commission_status: 'Received', extra: { client_nationality: 'Indian', client_id_type: 'Passport', client_id_no: 'Z1234567', payment_plan: '60/40', client_paid_pct: 20, spa_signed: true, commission_pct: 5, cashback_pct: 1, advisor_pct: 40, closed_at: '2026-12-01' } })
+  check('Deal saves the Deal Closed sheet details', closedDeal.statusCode === 200 && (closedDeal.json() as any).row.extra.payment_plan === '60/40')
+  const cdId = (closedDeal.json() as any).row.id
+  check('Unknown sheet fields are refused', (await app.inject({ method: 'PATCH', url: `/api/sales-desk/entries/${cdId}`, headers: json(fareedH), payload: { extra: { salary: 1 } } })).statusCode === 400)
+  await app.inject({ method: 'PATCH', url: `/api/sales-desk/entries/${cdId}`, headers: json(fareedH), payload: { extra: { spa_signed: false } } })
+  const merged = (await app.inject({ method: 'GET', url: `/api/sales-desk/entries/${cdId}`, headers: fareedH })).json() as any
+  check('Sheet details merge on edit', merged.row.extra.spa_signed === false && merged.row.extra.advisor_pct === 40)
+  let stmt = (await app.inject({ method: 'GET', url: '/api/sales-desk/statement', headers: fareedH })).json() as any
+  const sd = stmt.deals.find((d: any) => d.id === cdId)
+  check('Statement splits commission: advisor 40%, SWK the rest, cashback 1%', sd.advisor_aed === 32_000 && sd.swk_aed === 48_000 && sd.cashback_aed === 20_000)
+  check('Received commission is credited to the advisor', stmt.lines.some((l: any) => l.deal_id === cdId && l.credit === 32_000))
+  await app.inject({ method: 'PATCH', url: `/api/sales-desk/entries/${cdId}`, headers: json(fareedH), payload: { commission_status: 'Paid to agent' } })
+  stmt = (await app.inject({ method: 'GET', url: '/api/sales-desk/statement', headers: fareedH })).json() as any
+  check('Paying the advisor is debited and clears the balance', stmt.lines.some((l: any) => l.deal_id === cdId && l.debit === 32_000) && stmt.lines.filter((l: any) => l.deal_id === cdId).at(-1).balance === stmt.balance)
+  const talhaStmt = (await app.inject({ method: 'GET', url: `/api/sales-desk/statement?user_id=${uidOf('fareed@swk.rent')}`, headers: talhaH })).json() as any
+  check('An agent cannot read another agent\'s statement', talhaStmt.user_id === uidOf('talha@swk.properties'))
+  const mgrStmt = (await app.inject({ method: 'GET', url: `/api/sales-desk/statement?user_id=${uidOf('fareed@swk.rent')}`, headers: managerH })).json() as any
+  check('A supervisor can read an agent\'s statement', mgrStmt.deals.some((d: any) => d.id === cdId))
+
   const meta = (await app.inject({ method: 'GET', url: '/api/sales-desk/meta', headers: fareedH })).json() as any
   check('Meta carries per-line stages and permits', meta.line_stages.Commercial.length === 12 && meta.line_permits['Off-Plan'].some((p: any) => p.type === 'Oqood registration'))
 

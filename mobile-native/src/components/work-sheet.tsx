@@ -7,7 +7,7 @@ import { fontFor, radius, space, useTheme } from '@/lib/theme';
 import type { DailySheetResponse } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
-type Col<R> = { title: string; width: number; get: (r: R) => string };
+export type Col<R> = { title: string; width: number; get: (r: R) => string };
 
 type ActRow = DailySheetResponse['activities'][number];
 type LeadRow = DailySheetResponse['leads'][number];
@@ -15,7 +15,9 @@ type LeadRow = DailySheetResponse['leads'][number];
 const ACT_COLS: Col<ActRow>[] = [
   { title: 'Date', width: 92, get: (r) => r.date },
   { title: 'Time', width: 56, get: (r) => r.time },
-  { title: 'Type', width: 88, get: (r) => r.category },
+  { title: 'Type', width: 104, get: (r) => r.category },
+  { title: 'Source', width: 96, get: (r) => r.source ?? '' },
+  { title: 'Wants', width: 96, get: (r) => r.interest ?? '' },
   { title: 'Line', width: 86, get: (r) => r.segment },
   { title: 'Client', width: 140, get: (r) => r.clientOrProject },
   { title: 'Phone', width: 124, get: (r) => r.phone },
@@ -38,14 +40,18 @@ const LEAD_COLS: Col<LeadRow>[] = [
   { title: 'Line', width: 96, get: (r) => r.segment },
   { title: 'Source', width: 110, get: (r) => r.source },
   { title: 'Area', width: 130, get: (r) => r.area },
-  { title: 'Status', width: 100, get: (r) => r.status },
+  { title: 'Profile & requirement', width: 260, get: (r) => r.requirement ?? '' },
+  { title: 'Follow-up 1', width: 170, get: (r) => r.followUps?.[0] ?? '' },
+  { title: 'Follow-up 2', width: 170, get: (r) => r.followUps?.[1] ?? '' },
+  { title: 'Follow-up 3', width: 170, get: (r) => r.followUps?.[2] ?? '' },
+  { title: 'Final status', width: 100, get: (r) => r.status },
   { title: 'Next follow-up', width: 110, get: (r) => r.nextFollowUp },
   { title: 'Lost reason', width: 190, get: (r) => (r.lostReason.startsWith('None') ? '' : r.lostReason) },
 ];
 
 const MAX_ROWS = 300;
 
-function Table<R>({ cols, rows, rowKey }: { cols: Col<R>[]; rows: R[]; rowKey: (r: R, i: number) => string }) {
+export function Table<R>({ cols, rows, rowKey }: { cols: Col<R>[]; rows: R[]; rowKey: (r: R, i: number) => string }) {
   const t = useTheme();
   const width = cols.reduce((s, c) => s + c.width, 0);
   return (

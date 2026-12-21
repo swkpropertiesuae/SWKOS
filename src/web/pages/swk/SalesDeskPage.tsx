@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Briefcase, Building2, CalendarClock, FileCheck2, Plus, RefreshCw, Search, Trash2, UserPlus } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { BUSINESS_LINES, lineOf, type BusinessLine } from '@shared/business-lines'
 import { del, get, patch, post } from '../../lib/api'
 import { useToast } from '../../lib/toast'
 import { Badge, Empty, ErrorBox, Kpi, Loading, Modal, PageHeader, Tabs } from '../../ui/kit'
@@ -34,6 +36,12 @@ interface Entry {
   next_step: string
   next_step_at: string | null
   created_at: string
+  lost_reason?: string
+  commission_aed?: number | null
+  commission_from?: string
+  commission_status?: string
+  inventory_ref?: string
+  extra?: Record<string, unknown>
 }
 interface Meta {
   kinds: { kind: Kind; label: string; plural: string; hint: string; statuses: string[]; defaultStatus: string }[]
@@ -44,6 +52,17 @@ interface Meta {
   supervisor: boolean
   agents: { id: number; name: string }[]
   today: string
+  line_stages: Record<BusinessLine, { code: string; label: string; step: number; gate: string }[]>
+  commission_from: Record<BusinessLine, string[]>
+  commission_statuses: string[]
+  lost_reasons: string[]
+}
+interface Statement {
+  name: string
+  balance: number
+  expected: number
+  deals: { id: number; date: string; client: string; project: string; unit_ref: string; price_aed: number | null; payment_plan: string; cashback_aed: number; commission_aed: number; advisor_pct: number; advisor_aed: number; swk_aed: number; commission_status: string }[]
+  lines: { date: string; deal_id: number; description: string; debit: number; credit: number; balance: number }[]
 }
 interface Today {
   day: string
@@ -55,6 +74,10 @@ interface Today {
   board: { code: string; label: string; step: number; color: string; deals: Entry[] }[]
   open_deals: number
   pipeline_value_aed: number
+  lost_deals: number
+  commission_expected_aed: number
+  commission_received_aed: number
+  open_permits: number
   by_agent: ({ user_id: number; agent_name: string } & Record<Kind, number>)[]
 }
 
@@ -84,7 +107,9 @@ function EntryCard({ e, onOpen, showAgent }: { e: Entry; onOpen: (e: Entry) => v
 
 export default function SalesDeskPage() {
   const toast = useToast()
-  const [tab, setTab] = useState<'today' | 'board' | Kind | 'team'>('today')
+  const [tab, setTab] = useState<'today' | 'board' | Kind | 'team' | 'statement'>('today')
+  const [line, setLine] = useState<BusinessLine | ''>('')
+  const [statement, setStatement] = useState<Statement | null>(null)
   const [meta, setMeta] = useState<Meta | null>(null)
   const [today, setToday] = useState<Today | null>(null)
   const [list, setList] = useState<Entry[] | null>(null)
@@ -96,25 +121,29 @@ export default function SalesDeskPage() {
 
   const loadToday = useCallback(async () => {
     try {
-      const [m, t] = await Promise.all([get<Meta>('/api/sales-desk/meta'), get<Today>('/api/sales-desk/today', agent ? { user_id: agent } : undefined)])
+      const [m, t] = await Promise.all([get<Meta>('/api/sales-desk/meta'), get<Today>('/api/sales-desk/today', { user_id: agent || undefined, line: line || undefined })])
       setMeta(m)
       setToday(t)
       setError(null)
     } catch (e) {
       setError(e)
     }
-  }, [agent])
+  }, [agent, line])
   const loadList = useCallback(async () => {
     if (!['deal', 'inventory', 'viewing', 'noc', 'contact'].includes(tab)) return
     try {
-      const r = await get<{ rows: Entry[] }>('/api/sales-desk/entries', { kind: tab, q: q.trim() || undefined, user_id: agent || undefined })
+      const r = await get<{ rows: Entry[] }>('/api/sales-desk/entries', { kind: tab, q: q.trim() || undefined, user_id: agent || undefined, line: line || undefined })
       setList(r.rows)
     } catch (e) {
       toast.error((e as Error).message)
     }
-  }, [tab, q, agent, toast])
+  }, [tab, q, agent, line, toast])
 
   useEffect(() => { void loadToday() }, [loadToday])
+  useEffect(() => {
+    if (tab !== 'statement') return
+    get<Statement>('/api/sales-desk/statement', { user_id: agent || undefined }).then(setStatement, (err: Error) => toast.error(err.message))
+  }, [tab, agent, toast])
   useEffect(() => { setList(null); void loadList() }, [loadList])
 
   const kindDef = (k: Kind) => meta?.kinds.find(d => d.kind === k)
@@ -128,7 +157,7 @@ export default function SalesDeskPage() {
     const { id, kind, agent_name: _a, user_id: _u, created_at: _c, ...rest } = editing as Entry
     const body: Record<string, unknown> = {}
     for (const [k, v] of Object.entries(rest)) if (v !== undefined) body[k] = v
-    for (const k of ['size_sqft', 'price_aed']) if (k in body) body[k] = body[k] === '' || body[k] === null ? null : Number(body[k])
+    for (const k of ['size_sqft', 'price_aed', 'commission_aed']) if (k in body) body[k] = body[k] === '' || body[k] === null ? null : Number(body[k])
     try {
       if (id) await patch(`/api/sales-desk/entries/${id}`, body)
       else await post('/api/sales-desk/entries', { kind, ...body })
@@ -160,6 +189,7 @@ export default function SalesDeskPage() {
       { key: 'board', label: 'Deal board' },
       ...(meta?.kinds.filter(k => k.kind !== 'deal').map(k => ({ key: k.kind, label: k.plural, count: today?.counts[k.kind] })) ?? []),
       { key: 'deal', label: 'All deals' },
+      { key: 'statement', label: 'Commission statement' },
       ...(supervisor ? [{ key: 'team', label: 'Team' }] : []),
     ],
     [meta, today, supervisor],
@@ -180,6 +210,11 @@ export default function SalesDeskPage() {
         subtitle={`Your day in one place · ${today.day}. Deals, inventory, viewings, NOCs and new contacts.`}
         actions={
           <>
+            <select className="input w-auto" value={line} onChange={ev => setLine(ev.target.value as BusinessLine | '')} aria-label="Business line">
+              <option value="">All lines</option>
+              {BUSINESS_LINES.map(l => <option key={l}>{l}</option>)}
+            </select>
+            <Link to="/inventory-import" className="btn outline no-underline">Import inventory</Link>
             {supervisor && (
               <select className="input w-auto" value={agent} onChange={ev => setAgent(ev.target.value)} aria-label="Agent">
                 <option value="">Whole team</option>
@@ -213,6 +248,10 @@ export default function SalesDeskPage() {
               <Kpi label="Viewings today" value={today.viewings_today.length} onClick={() => setTab('viewing')} />
               <Kpi label="NOCs today" value={today.counts.noc} onClick={() => setTab('noc')} />
               <Kpi label="New contacts today" value={today.counts.contact} onClick={() => setTab('contact')} />
+              <Kpi label="Commission due" value={aed(today.commission_expected_aed) || 'AED 0'} tone="amber" onClick={() => setTab('statement')} />
+              <Kpi label="Commission received" value={aed(today.commission_received_aed) || 'AED 0'} tone="green" onClick={() => setTab('statement')} />
+              <Kpi label="Open permits" value={today.open_permits} onClick={() => setTab('noc')} />
+              <Kpi label="Lost deals" value={today.lost_deals} tone="red" />
             </div>
             <section className="grid lg:grid-cols-2 gap-8">
               <div>
@@ -279,6 +318,47 @@ export default function SalesDeskPage() {
           </div>
         )}
 
+        {tab === 'statement' && (
+          statement === null ? <Loading /> : (
+            <div className="grid gap-6">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <Kpi label={`Owed to ${statement.name || 'advisor'}`} value={aed(statement.balance) || 'AED 0'} tone="green" />
+                <Kpi label="Expected (not yet received)" value={aed(statement.expected) || 'AED 0'} tone="amber" />
+              </div>
+              <div className="card overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr className="text-left text-muted"><th className="p-3">Date</th><th className="p-3">Client</th><th className="p-3">Project / unit</th><th className="p-3 text-right">Price</th><th className="p-3">Plan</th><th className="p-3 text-right">Returned</th><th className="p-3 text-right">Commission</th><th className="p-3 text-right">Advisor</th><th className="p-3 text-right">SWK</th><th className="p-3">Status</th></tr></thead>
+                  <tbody>
+                    {statement.deals.map(d => (
+                      <tr key={d.id} className="border-t border-[var(--bw-line,#dbe4ef)]">
+                        <td className="p-3 whitespace-nowrap">{d.date}</td><td className="p-3">{d.client}</td><td className="p-3">{[d.project, d.unit_ref].filter(Boolean).join(' · ')}</td>
+                        <td className="p-3 text-right tabular-nums">{aed(d.price_aed)}</td><td className="p-3">{d.payment_plan}</td><td className="p-3 text-right tabular-nums">{aed(d.cashback_aed)}</td>
+                        <td className="p-3 text-right tabular-nums">{aed(d.commission_aed)}</td><td className="p-3 text-right tabular-nums whitespace-nowrap">{d.advisor_pct}% · {aed(d.advisor_aed)}</td>
+                        <td className="p-3 text-right tabular-nums">{aed(d.swk_aed)}</td><td className="p-3"><Badge value={d.commission_status || 'Expected'} tone={d.commission_status === 'Paid to agent' ? 'green' : d.commission_status === 'Received' ? 'blue' : 'amber'} /></td>
+                      </tr>
+                    ))}
+                    {!statement.deals.length && <tr><td colSpan={10} className="p-6 text-center text-muted">No deals with commission yet.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+              <div className="card overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr className="text-left text-muted"><th className="p-3">Date</th><th className="p-3">Description</th><th className="p-3 text-right">Debit</th><th className="p-3 text-right">Credit</th><th className="p-3 text-right">Balance</th></tr></thead>
+                  <tbody>
+                    {statement.lines.map((l, i) => (
+                      <tr key={`${l.deal_id}-${i}`} className="border-t border-[var(--bw-line,#dbe4ef)]">
+                        <td className="p-3 whitespace-nowrap">{l.date}</td><td className="p-3">{l.description}</td>
+                        <td className="p-3 text-right tabular-nums">{aed(l.debit)}</td><td className="p-3 text-right tabular-nums">{aed(l.credit)}</td><td className="p-3 text-right tabular-nums">{aed(l.balance) || 'AED 0'}</td>
+                      </tr>
+                    ))}
+                    {!statement.lines.length && <tr><td colSpan={5} className="p-6 text-center text-muted">Entries appear when commission is received.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )
+        )}
+
         {tab === 'team' && supervisor && (
           <div className="card overflow-x-auto">
             <table className="w-full text-sm">
@@ -316,8 +396,9 @@ export default function SalesDeskPage() {
             <div className="grid sm:grid-cols-2 gap-4">
               {e.kind !== 'contact' && <label className="sm:col-span-2"><span className="label">Title (optional)</span><input className="input" value={e.title ?? ''} onChange={set('title')} placeholder="Filled in for you if empty" /></label>}
               <label><span className="label">Status</span><select className="input" value={e.status ?? def.defaultStatus} onChange={set('status')}>{def.statuses.map(s => <option key={s}>{s}</option>)}</select></label>
-              {e.kind === 'deal' && <label><span className="label">Pipeline stage</span><select className="input" value={e.stage || '03_lead'} onChange={set('stage')}>{meta.stages.map(s => <option key={s.code} value={s.code}>{s.step}. {s.label}</option>)}</select></label>}
-              {e.kind !== 'noc' && <label><span className="label">Purpose</span><select className="input" value={e.purpose ?? ''} onChange={set('purpose')}><option value="">—</option>{meta.purposes.map(s => <option key={s}>{s}</option>)}</select></label>}
+              {e.kind === 'deal' && <label><span className="label">Pipeline stage</span><select className="input" value={e.stage || '03_lead'} onChange={set('stage')}>{(meta.line_stages?.[lineOf(e.purpose) ?? 'Secondary'] ?? meta.stages).map(s => <option key={s.code} value={s.code}>{s.step}. {s.label}</option>)}</select></label>}
+              {e.kind === 'deal' && e.status === 'Lost' && <label><span className="label">Why not interested?</span><select className="input" value={e.lost_reason ?? ''} onChange={set('lost_reason')}><option value="">Choose…</option>{meta.lost_reasons.map(s => <option key={s}>{s}</option>)}</select></label>}
+              {e.kind !== 'noc' && <label><span className="label">Business line</span><select className="input" value={e.purpose ?? ''} onChange={set('purpose')}><option value="">—</option>{meta.purposes.map(s => <option key={s}>{s}</option>)}</select></label>}
               {supervisor && !e.id && <label><span className="label">For agent</span><select className="input" value={(e as any).for_user_id ?? ''} onChange={ev => setEditing(p => (p ? { ...p, for_user_id: ev.target.value ? Number(ev.target.value) : undefined } as any : p))}><option value="">Me</option>{meta.agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
             </div>
             {(e.kind === 'contact' || e.kind === 'deal' || e.kind === 'viewing') && (
@@ -339,6 +420,16 @@ export default function SalesDeskPage() {
                 <label><span className="label">Size (sq ft)</span><input className="input" inputMode="numeric" value={e.size_sqft ?? ''} onChange={set('size_sqft')} /></label>
                 <label><span className="label">Price (AED)</span><input className="input" inputMode="numeric" value={e.price_aed ?? ''} onChange={set('price_aed')} /></label>
                 <label className="sm:col-span-2"><span className="label">Developer</span><input className="input" value={e.developer ?? ''} onChange={set('developer')} /></label>
+              </div>
+            )}
+            {e.kind === 'deal' && (
+              <div className="grid sm:grid-cols-3 gap-4">
+                <label><span className="label">Commission (AED)</span><input className="input" inputMode="numeric" value={e.commission_aed ?? ''} onChange={set('commission_aed')} /></label>
+                <label><span className="label">Commission from</span><select className="input" value={e.commission_from ?? ''} onChange={set('commission_from')}><option value="">—</option>{(meta.commission_from?.[lineOf(e.purpose) ?? 'Secondary'] ?? []).map(s => <option key={s}>{s}</option>)}</select></label>
+                <label><span className="label">Commission status</span><select className="input" value={e.commission_status ?? ''} onChange={set('commission_status')}><option value="">—</option>{meta.commission_statuses.map(s => <option key={s}>{s}</option>)}</select></label>
+                <label><span className="label">Advisor share (%)</span><input className="input" inputMode="numeric" value={String(e.extra?.advisor_pct ?? '')} onChange={ev => setEditing(p => (p ? { ...p, extra: { ...p.extra, advisor_pct: ev.target.value === '' ? null : Number(ev.target.value) } } : p))} /></label>
+                <label><span className="label">Payment plan</span><input className="input" value={String(e.extra?.payment_plan ?? '')} onChange={ev => setEditing(p => (p ? { ...p, extra: { ...p.extra, payment_plan: ev.target.value } } : p))} /></label>
+                <label><span className="label">Closed on</span><input className="input" type="date" value={String(e.extra?.closed_at ?? '')} onChange={ev => setEditing(p => (p ? { ...p, extra: { ...p.extra, closed_at: ev.target.value } } : p))} /></label>
               </div>
             )}
             {e.kind === 'noc' && (

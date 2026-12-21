@@ -20,7 +20,8 @@ const { syncSchema } = await import('../src/server/schema')
 const { seedReference, syncSwkStaffRoster } = await import('../src/server/seed')
 const { q } = await import('../src/server/db')
 const { buildApp } = await import('../src/server/app')
-const { buildXlsxBuffer } = await import('../src/server/domain/xlsx-builder')
+const { buildXlsxBuffer, createZip } = await import('../src/server/domain/xlsx-builder')
+const { readXlsxSheets } = await import('../src/server/domain/bayut-sync')
 const { gridToUnits, looseLines, money, bedroomsOf, statusOf } = await import('../src/server/domain/inventory-import')
 
 ensureDirs()
@@ -53,8 +54,24 @@ const g = gridToUnits(grid)
 check('Header row found under a title, repeated header and total skipped', g.units.length === 3 && g.units[0]!.unit_no === 'A-101')
 check('Row values mapped', g.units[0]!.bedrooms === 0 && g.units[1]!.area_sqft === 745.5 && g.units[2]!.sale_price === 1800000 && g.units[2]!.status === 'Reserved')
 check('Square metres become square feet', gridToUnits([['Unit', 'Size (sqm)'], ['101', '100']]).units[0]!.area_sqft === 1076)
+// Header row of the SWK inventory sheet: lead Status before the unit's Status, Type before Bedrooms, Area Name, Op vs Asking price.
+const swk = gridToUnits([
+  ['No.', 'Advisor name', 'From 3rd Party', 'Status', 'Client Name', 'Direct from', 'For', 'Unit No', 'Status', 'Type', 'Bedrooms', 'Building Age', 'Location', 'Area Name', 'Build. Name', 'Project Name', 'Developer Name', 'Sqft', 'View', 'Washroom', 'Balcony', 'Op Price', 'Asking Price', 'Rent Amount', 'Cheques', 'Closed', 'Closed Amount', 'Closed Date', 'Commission %'],
+  ['1', 'Rex', 'No', 'Hot', 'Owner A', 'Owner', 'Sale', '1205', 'Available', 'Apartment', '2', '5 yrs', 'Dubai', 'JVC', 'Binghatti Rose', '', 'Binghatti', '1,050', 'Pool', '2', 'Yes', '1,100,000', '1,050,000', '', '', '', '', '', '2'],
+]).units[0]!
+check('SWK inventory sheet columns map to the right fields', swk.unit_no === '1205' && swk.status === 'Available' && swk.bedrooms === 2 && swk.area_sqft === 1050 && swk.sale_price === 1050000 && swk.view === 'Pool' && swk.project === 'Binghatti Rose')
 const loose = looseLines('Marina Heights availability\n1203 1BR 760 sqft AED 1,350,000 Available\n1204 2BR 1150 sqft AED 2,100,000 Sold\nCall 04 123 4567')
 check('OCR lines without a header still read', loose.length === 2 && loose[1]!.sale_price === 2100000 && loose[1]!.status === 'Sold' && loose[0]!.area_sqft === 760)
+
+// Real workbooks write empty styled cells and rows as <c .../> and <row .../>: they must not swallow the next cell.
+const wb = createZip([
+  { name: 'xl/workbook.xml', content: '<workbook xmlns:r="r"><sheets><sheet name="Inv" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+  { name: 'xl/_rels/workbook.xml.rels', content: '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>' },
+  { name: 'xl/sharedStrings.xml', content: '<sst><si><t>Unit</t></si><si><t>Price</t></si></sst>' },
+  { name: 'xl/worksheets/sheet1.xml', content: '<worksheet><sheetData><row r="1"/><row r="2"><c r="A2" s="3"/><c r="B2" t="s"><v>0</v></c><c r="C2" s="1"/><c r="D2" t="s"><v>1</v></c></row><row r="3"><c r="B3"><v>101</v></c><c r="D3"><v>950000</v></c></row></sheetData></worksheet>' },
+])
+const wbRows = readXlsxSheets(wb).get('Inv')!
+check('Empty self-closing cells keep the columns in place', wbRows.length === 2 && wbRows[0]![1] === 'Unit' && wbRows[0]![3] === 'Price' && wbRows[1]![3] === '950000')
 
 // ---------------------------------------------------------------- Routes
 const app = await buildApp()

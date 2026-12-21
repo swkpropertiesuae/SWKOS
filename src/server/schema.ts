@@ -1371,6 +1371,10 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     ALTER TABLE sales_desk_entries ADD COLUMN expires_at TEXT;
     CREATE INDEX IF NOT EXISTS ix_sde_parent ON sales_desk_entries(parent_id);
   ` },
+  // Deal Closed sheet (client ID, payment plan, commission split) and inventory sheet details, kept as one JSON object.
+  { id: '030_sales_desk_extra', sql: `
+    ALTER TABLE sales_desk_entries ADD COLUMN extra TEXT NOT NULL DEFAULT '{}';
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */

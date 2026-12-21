@@ -2652,6 +2652,16 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       for (const a of normalizeDailyActivities(parseSnapshotJson(r.system_snapshot).staff_report?.activities)) activities.push({ date: day, ...a })
     }
     const restricted = isRestrictedStaffUser(u)
+    // Follow-up 1-2-3 per lead (as in the SWK Followups sheet): logged activities matched on the phone's last 9 digits, oldest first.
+    const tail9 = (p: unknown) => String(p ?? '').replace(/\D/g, '').slice(-9)
+    const touches = new Map<string, string[]>()
+    for (const a of [...activities].reverse()) {
+      const k = tail9(a.phone)
+      if (k.length < 9) continue
+      const list = touches.get(k) ?? []
+      list.push([a.date, a.category, a.outcome].filter(Boolean).join(' · '))
+      touches.set(k, list)
+    }
     const leads = q.all<any>(
       `SELECT id, lead_no, contact_name, company, phone, email, department_division, status, source, destination,
               next_follow_up, non_conversion_reason, notes, created_at
@@ -2674,6 +2684,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       nextFollowUp: String(l.next_follow_up || ''),
       lostReason: String(l.non_conversion_reason || ''),
       createdAt: String(l.created_at || '').slice(0, 10),
+      requirement: [...String(l.notes || '').matchAll(/^Requirement — (.+)$/gm)].map(m => m[1]).join(' · ').slice(0, 400),
+      followUps: (touches.get(tail9(l.phone)) ?? []).slice(0, 3),
     }))
     const count = (pred: (a: (typeof activities)[number]) => boolean) => activities.filter(pred).length
     return {
@@ -2791,6 +2803,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     outcome: z.string().trim().max(80).optional().default('Completed'),
     nextFollowUp: z.string().trim().max(10).optional().default(''),
     nextAction: z.string().trim().max(300).optional().default(''),
+    source: z.string().trim().max(40).optional().default(''),
+    interest: z.string().trim().max(30).optional().default(''),
   }).refine(a => a.clientOrProject || a.details || a.area, { message: 'Each activity needs a client, area or detail.' })
 
   app.post('/api/v1/daily-report', async (req) => {
@@ -2865,7 +2879,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const dayType = /field/i.test(b.workMode) ? 'Field Duty Day' : 'Assigned Workday'
     const activityLine = (a: (typeof activities)[number], idx: number) => {
       const prefix = [a.time, a.category, a.segment, a.clientOrProject, a.phone, a.area].filter(Boolean).join(' · ')
-      const tail = [a.requirement && `Req: ${a.requirement}`, a.stage && `Stage: ${a.stage}`, a.outcome, a.nextFollowUp && `Next: ${a.nextFollowUp}${a.nextAction ? ` ${a.nextAction}` : ''}`]
+      const tail = [a.source && `Source: ${a.source}`, a.interest && `Wants: ${a.interest}`, a.requirement && `Req: ${a.requirement}`, a.stage && `Stage: ${a.stage}`, a.outcome, a.nextFollowUp && `Next: ${a.nextFollowUp}${a.nextAction ? ` ${a.nextAction}` : ''}`]
         .filter(Boolean)
         .join(' — ')
       return `${idx + 1}. ${prefix ? `[${prefix}] ` : ''}${a.details}${tail ? ` — ${tail}` : ''}`

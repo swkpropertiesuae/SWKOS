@@ -5,6 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, Button, Card, Chip, Field, Row, tap, Txt } from '@/components/ui';
 import {
   ACTIVITY_TYPES,
+  CALL_SOURCES,
+  DATA_SOURCES,
+  INTERESTS,
   isoDay,
   isSegment,
   OUTCOMES,
@@ -12,13 +15,14 @@ import {
   requirementLine,
   SEGMENT_COLOR,
   SEGMENTS,
+  SOURCED_TYPES,
   STAGES_BY_SEGMENT,
   type Segment,
 } from '@/lib/segments';
 import { radius, space, useTheme } from '@/lib/theme';
 import type { DailyActivityItem } from '@/lib/types';
 
-const QUICK_TYPES = ['Call', 'Meeting', 'Viewing', 'Area visit', 'Follow-up'] as const;
+const QUICK_TYPES = ['Call', 'Follow-up', 'Meeting', 'Viewing', 'Area visit', 'Developer visit', 'Data received'] as const;
 
 const FOLLOW_UPS = [
   ['None', ''],
@@ -45,6 +49,8 @@ const blank = (category: string, planned: boolean): DailyActivityItem => ({
   outcome: '',
   nextFollowUp: '',
   nextAction: '',
+  source: '',
+  interest: '',
 });
 
 /**
@@ -147,6 +153,7 @@ function EntryRow({ a, planned, onPress }: { a: DailyActivityItem; planned: bool
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt variant="bodyStrong" numberOfLines={1}>
             {a.category}
+            {a.source ? ` (${a.source})` : ''}
             {a.clientOrProject ? ` · ${a.clientOrProject}` : ''}
           </Txt>
           {contact ? (
@@ -161,7 +168,7 @@ function EntryRow({ a, planned, onPress }: { a: DailyActivityItem; planned: bool
           </Txt>
         ) : null}
       </Row>
-      {a.segment || a.stage ? (
+      {a.segment || a.stage || a.interest ? (
         <Row style={{ gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
           {a.segment ? (
             <View style={[st.pill, { backgroundColor: `${segColor}1f` }]}>
@@ -172,6 +179,7 @@ function EntryRow({ a, planned, onPress }: { a: DailyActivityItem; planned: bool
           ) : null}
           {a.stage ? <Badge label={a.stage} tone={a.stage === 'Not interested' ? 'danger' : 'info'} /> : null}
           {!planned && a.outcome ? <Badge label={a.outcome} /> : null}
+          {a.interest ? <Badge label={a.interest} tone="gold" /> : null}
         </Row>
       ) : null}
       {a.requirement || a.area ? (
@@ -229,7 +237,9 @@ function ActivityEditor({
   const [req, setReq] = useState<Record<string, string>>({});
   const set = <K extends keyof DailyActivityItem>(k: K, v: DailyActivityItem[K]) => setA((p) => ({ ...p, [k]: v }));
   const segment: Segment | null = isSegment(a.segment) ? a.segment : null;
-  const isAreaVisit = a.category === 'Area visit' || a.category === 'Listing';
+  // Visits, agent / developer meetings and data received are about places or partners, not one client.
+  const isAreaVisit = ['Area visit', 'Listing', 'Developer visit', 'Agent meeting', 'Other meeting', 'Data received'].includes(a.category);
+  const isData = a.category === 'Data received';
 
   const save = () => {
     const chosen = requirementLine(req);
@@ -275,7 +285,10 @@ function ActivityEditor({
           style={{ flex: 1 }}
           contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: insets.bottom + space.xxl }}
           keyboardShouldPersistTaps="handled">
-          <ChipRow label="Type" options={ACTIVITY_TYPES} value={a.category} onChange={(v) => set('category', v || a.category)} />
+          <ChipRow label="Type" options={ACTIVITY_TYPES} value={a.category} onChange={(v) => setA((p) => ({ ...p, category: v || p.category, source: '' }))} />
+          {SOURCED_TYPES.includes(a.category) ? (
+            <ChipRow label={isData ? 'Data from' : 'Call source'} options={isData ? DATA_SOURCES : CALL_SOURCES} value={a.source ?? ''} onChange={(v) => set('source', v)} />
+          ) : null}
           <ChipRow
             label="Business line"
             options={SEGMENTS}
@@ -286,6 +299,7 @@ function ActivityEditor({
               setA((p) => ({ ...p, segment: v, stage: '' }));
             }}
           />
+          {!isData ? <ChipRow label="Client wants to" options={INTERESTS} value={a.interest ?? ''} onChange={(v) => set('interest', v)} /> : null}
 
           <Field
             label={isAreaVisit ? 'Contact / landlord / developer (optional)' : 'Client name'}

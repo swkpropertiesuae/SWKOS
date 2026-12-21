@@ -4,6 +4,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, Scrol
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActivityLog } from '@/components/activity-log';
+import { DaySheetCard } from '@/components/day-sheet';
 import { Badge, Button, Card, Chip, Divider, ErrorBanner, Field, ProgressBar, Row, Skeleton, success, tap, Txt, warn } from '@/components/ui';
 import { WorkSheet } from '@/components/work-sheet';
 import { api } from '@/lib/api';
@@ -389,6 +390,7 @@ function DailyReportContent({
             </Row>
 
             <ActivityLog items={activities} onAdd={addToday} onUpdate={updateToday} onRemove={removeToday} locked={reportSubmitted} />
+            <DaySheetCard items={activities} />
 
             {/* 5 Structured Work Sections */}
             {WORK_SECTIONS.map((sec) => (
@@ -484,6 +486,7 @@ function DailyReportContent({
               locked={reportSubmitted}
               headerRight={reportSubmitted ? null : <Button title="Pull follow-ups" kind="secondary" small onPress={pullFollowUps} />}
             />
+            <DaySheetCard items={plannedActivities} planned />
 
             {/* Exact Same 5 Structured Sections for Next-Day Plan */}
             {WORK_SECTIONS.map((sec) => (

@@ -201,8 +201,8 @@ function Desk() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
             <KpiTile label="Open deals" value={String(d.open_deals)} icon="pipeline" onPress={() => setView('board')} />
             <KpiTile label="Pipeline" value={aed(d.pipeline_value_aed) || 'AED 0'} icon="money" tone={t.success} />
-            <KpiTile label="Commission due" value={aed(d.commission_expected_aed) || 'AED 0'} icon="money" tone={t.warning} />
-            <KpiTile label="Commission in" value={aed(d.commission_received_aed) || 'AED 0'} icon="checkCircle" tone={t.success} />
+            <KpiTile label="Commission due" value={aed(d.commission_expected_aed) || 'AED 0'} icon="money" tone={t.warning} onPress={() => router.push('/commission-statement')} />
+            <KpiTile label="Commission in" value={aed(d.commission_received_aed) || 'AED 0'} icon="checkCircle" tone={t.success} onPress={() => router.push('/commission-statement')} />
             <KpiTile label="Open permits" value={String(d.open_permits)} icon="doc" />
             <KpiTile label="Viewings today" value={String(d.viewings_today.length)} icon="clock" />
             <KpiTile label="Lost" value={String(d.lost_deals)} icon="close" tone={t.danger} />

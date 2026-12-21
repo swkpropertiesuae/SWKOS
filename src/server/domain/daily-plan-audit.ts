@@ -46,6 +46,10 @@ export interface DailyActivity {
   outcome: string
   nextFollowUp: string
   nextAction: string
+  /** Call source (Data, Lead, Agent…) or where received data came from. */
+  source: string
+  /** Buy, Sell, Take on rent, Give on rent. */
+  interest: string
 }
 
 export interface StructuredNextDayPlan {
@@ -75,6 +79,8 @@ export function normalizeDailyActivity(a: any, idx: number): DailyActivity {
     outcome: str(a?.outcome, 80) || 'Completed',
     nextFollowUp: /^\d{4}-\d{2}-\d{2}$/.test(next) ? next : '',
     nextAction: str(a?.nextAction, 300),
+    source: str(a?.source, 40),
+    interest: str(a?.interest, 30),
   }
 }
 

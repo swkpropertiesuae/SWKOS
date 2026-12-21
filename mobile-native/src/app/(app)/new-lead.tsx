@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
-import { isoDay, REQUIREMENT_FIELDS, SEGMENT_COLOR, SEGMENTS, type Segment } from '@/lib/segments';
+import { CLIENT_FIELDS, isoDay, REQUIREMENT_FIELDS, SEGMENT_COLOR, SEGMENTS, type Segment } from '@/lib/segments';
 import { space, useTheme } from '@/lib/theme';
 
 // Mirrors ENQUIRY_CHANNELS in the web OS (src/lib/domain/workflow.ts).
@@ -41,6 +41,7 @@ export default function NewLead() {
   const [source, setSource] = useState('WhatsApp');
   const [area, setArea] = useState('');
   const [req, setReq] = useState<Record<string, string>>({});
+  const [profile, setProfile] = useState<Record<string, string>>({});
   const [followUp, setFollowUp] = useState(isoDay(1));
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
@@ -66,7 +67,7 @@ export default function NewLead() {
           segment,
           area: area.trim(),
           bedrooms: req.beds === 'Studio' ? 0 : Number.isFinite(beds) ? beds : undefined,
-          requirements: req,
+          requirements: { ...profile, ...req },
           nextFollowUp: followUp || undefined,
           notes: notes.trim(),
           sourcePage: 'swk-mobile-app',
@@ -105,6 +106,13 @@ export default function NewLead() {
         <Field label="Phone / WhatsApp" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+971 5x xxx xxxx" textContentType="telephoneNumber" maxLength={40} />
         <Field label="Email (optional)" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" textContentType="emailAddress" maxLength={160} />
         <ChipRow label="Source" options={SOURCES} value={source} onChange={(v) => setSource(v || source)} />
+        {CLIENT_FIELDS.map((f) =>
+          f.options ? (
+            <ChipRow key={f.key} label={f.label} options={f.options} value={profile[f.key] || ''} onChange={(v) => setProfile((p) => ({ ...p, [f.key]: v }))} />
+          ) : (
+            <Field key={f.key} label={f.label} value={profile[f.key] || ''} onChangeText={(v) => setProfile((p) => ({ ...p, [f.key]: v }))} placeholder={f.placeholder} maxLength={80} />
+          ),
+        )}
 
         {segment ? (
           <View style={{ gap: space.lg }}>

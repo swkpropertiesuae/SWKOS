@@ -38,7 +38,7 @@ const COLS = `e.id, e.kind, e.user_id, u.name AS agent_name, e.title, e.purpose,
   e.contact_email, e.community, e.project, e.unit_ref, e.property_type, e.bedrooms, e.size_sqft, e.price_aed, e.developer,
   e.noc_type, e.noc_ref, e.scheduled_at, e.context, e.outcome, e.next_step, e.next_step_at, e.created_at, e.updated_at,
   e.parent_id, e.inventory_ref, e.options_shown, e.lost_reason, e.commission_aed, e.commission_from, e.commission_status,
-  e.authority, e.assigned_to, a.name AS assigned_name, e.expires_at`
+  e.authority, e.assigned_to, a.name AS assigned_name, e.expires_at, e.extra`
 const FROM = `sales_desk_entries e JOIN users u ON u.id = e.user_id LEFT JOIN users a ON a.id = e.assigned_to`
 
 const stageCodes = SALES_DESK_STAGES.map(s => s.code)
@@ -76,9 +76,34 @@ const entryBody = z.object({
   authority: z.string().trim().max(120).optional(),
   assigned_to: z.number().int().positive().nullable().optional(),
   expires_at: z.string().trim().max(40).nullable().optional(),
+  extra: z.object({
+    // Deal Closed sheet
+    client_nationality: z.string().trim().max(60),
+    client_id_type: z.enum(['Emirates ID', 'Passport', '']),
+    client_id_no: z.string().trim().max(40),
+    payment_plan: z.string().trim().max(120),
+    client_paid_pct: z.number().min(0).max(100).nullable(),
+    spa_signed: z.boolean(),
+    commission_pct: z.number().min(0).max(100).nullable(),
+    cashback_pct: z.number().min(0).max(100).nullable(),
+    advisor_pct: z.number().min(0).max(100).nullable(),
+    closed_amount: z.number().finite().nonnegative().max(10_000_000_000).nullable(),
+    closed_at: z.string().trim().max(10).regex(/^(\d{4}-\d{2}-\d{2})?$/),
+    // Inventory sheet
+    source_from: z.enum(['Direct owner', 'Developer', 'Management', '3rd-party agent', '']),
+    third_party_name: z.string().trim().max(120),
+    building_age: z.string().trim().max(40),
+    view: z.string().trim().max(80),
+    washrooms: z.string().trim().max(10),
+    balcony: z.boolean(),
+    original_price: z.number().finite().nonnegative().max(10_000_000_000).nullable(),
+    cheques: z.string().trim().max(10),
+  }).partial().strict().optional(),
 })
 
 type EntryInput = z.infer<typeof entryBody>
+const parseExtra = (raw: unknown): Record<string, unknown> => { try { const v = JSON.parse(String(raw || '{}')); return v && typeof v === 'object' ? v : {} } catch { return {} } }
+const withExtra = <T extends { extra?: unknown } | undefined>(r: T) => (r ? { ...r, extra: parseExtra(r.extra) } : r)
 
 /**
  * `handlerOk`: staff outside the sales team (e.g. operations) may still open and update the NOCs / permits
@@ -152,7 +177,7 @@ function autoTitle(kind: SalesDeskKind, b: EntryInput): string {
 }
 
 function getEntry(id: number) {
-  return q.get<any>(`SELECT ${COLS} FROM ${FROM} WHERE e.id = ? AND e.deleted_at IS NULL`, id)
+  return withExtra(q.get<any>(`SELECT ${COLS} FROM ${FROM} WHERE e.id = ? AND e.deleted_at IS NULL`, id))
 }
 
 const activeStaff = (id: number) =>
@@ -252,7 +277,7 @@ export default async function (app: FastifyInstance) {
       `SELECT ${COLS} FROM ${FROM} WHERE ${where.join(' AND ')} ORDER BY e.updated_at DESC, e.id DESC LIMIT ?`,
       ...args,
       limit,
-    )
+    ).map(withExtra)
     return { rows }
   })
 
@@ -289,15 +314,15 @@ export default async function (app: FastifyInstance) {
       `INSERT INTO sales_desk_entries (kind, user_id, title, purpose, stage, status, contact_name, contact_phone, contact_email, community, project,
          unit_ref, property_type, bedrooms, size_sqft, price_aed, developer, noc_type, noc_ref, scheduled_at, context, outcome, next_step, next_step_at,
          parent_id, inventory_ref, options_shown, lost_reason, commission_aed, commission_from, commission_status, authority, assigned_to, expires_at,
-         created_at, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+         extra, created_at, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       b.kind, owner, autoTitle(b.kind, b), b.purpose || '', stage, b.status || def.defaultStatus,
       b.contact_name || '', b.contact_phone || '', b.contact_email || '', b.community || '', b.project || '',
       b.unit_ref || '', b.property_type || '', b.bedrooms || '', b.size_sqft ?? null, b.price_aed ?? null, b.developer || '',
       b.noc_type || '', b.noc_ref || '', isoOrNull(b.scheduled_at), b.context || '', b.outcome || '', b.next_step || '', isoOrNull(b.next_step_at),
       b.parent_id ?? null, b.inventory_ref || '', b.options_shown || '', b.lost_reason || '', b.commission_aed ?? null, b.commission_from || '',
       b.commission_status || '', b.authority || '', b.assigned_to ?? null, isoOrNull(b.expires_at),
-      now, now,
+      JSON.stringify(b.extra ?? {}), now, now,
     )
     if (owner !== uid) notify(owner, `${def.label} added for you`, autoTitle(b.kind, b), '/sales-desk', 'info')
     if (b.assigned_to && b.assigned_to !== uid) {
@@ -328,7 +353,7 @@ export default async function (app: FastifyInstance) {
     for (const [k, v] of Object.entries(b)) {
       if (v === undefined) continue
       sets.push(`${k} = ?`)
-      args.push(k === 'scheduled_at' || k === 'next_step_at' || k === 'expires_at' ? isoOrNull(v as string | null) : v)
+      args.push(k === 'extra' ? JSON.stringify({ ...row.extra, ...(v as object) }) : k === 'scheduled_at' || k === 'next_step_at' || k === 'expires_at' ? isoOrNull(v as string | null) : v)
     }
     if (!sets.length) return { ok: true, row }
     sets.push('updated_at = ?')
@@ -360,6 +385,48 @@ export default async function (app: FastifyInstance) {
    * Step 1 of every pipeline: all inventory in the OS for a line — units agents took on the Sales Desk plus the
    * company's projects / units in SWK OS. Owner contact details on another agent's listing are never sent.
    */
+  /**
+   * Advisor account statement (SWK "Staff Submission" sheet): each closed deal's advisor share is credited when the commission
+   * is received, and debited when it is paid out to the advisor. Balance = commission still owed to the advisor.
+   */
+  app.get('/api/sales-desk/statement', async (req) => {
+    const { uid, supervisor } = deskUser(req)
+    const qs = req.query as Record<string, string | undefined>
+    const who = supervisor && qs.user_id && /^\d+$/.test(qs.user_id) ? Number(qs.user_id) : uid
+    const deals = q.all<any>(
+      `SELECT ${COLS} FROM ${FROM} WHERE e.deleted_at IS NULL AND e.kind = 'deal' AND e.user_id = ? AND e.commission_aed > 0
+        ORDER BY e.updated_at ASC, e.id ASC`, who,
+    ).map(withExtra)
+    const lines: { date: string; deal_id: number; description: string; debit: number; credit: number; balance: number }[] = []
+    let balance = 0, expected = 0
+    const round = (n: number) => Math.round(n * 100) / 100
+    const closed = deals.map((d) => {
+      const x = d.extra as Record<string, any>
+      const net = Number(d.commission_aed) || 0
+      const advisorPct = Number(x.advisor_pct) || 0
+      const advisor = round(net * advisorPct / 100)
+      const day = String(x.closed_at || d.updated_at || '').slice(0, 10)
+      const name = `${d.title}${d.unit_ref ? ` · ${d.unit_ref}` : ''}`
+      if (d.commission_status === 'Received' || d.commission_status === 'Paid to agent') {
+        balance = round(balance + advisor)
+        lines.push({ date: day, deal_id: d.id, description: `Commission received — ${name}`, debit: 0, credit: advisor, balance })
+      } else expected = round(expected + advisor)
+      if (d.commission_status === 'Paid to agent') {
+        balance = round(balance - advisor)
+        lines.push({ date: day, deal_id: d.id, description: `Paid to advisor — ${name}`, debit: advisor, credit: 0, balance })
+      }
+      return {
+        id: d.id, date: day, client: d.contact_name, client_nationality: x.client_nationality ?? '', developer: d.developer, project: d.project,
+        unit_ref: d.unit_ref, property_type: d.property_type, price_aed: d.price_aed, payment_plan: x.payment_plan ?? '',
+        client_paid_pct: x.client_paid_pct ?? null, spa_signed: !!x.spa_signed, commission_pct: x.commission_pct ?? null,
+        cashback_pct: x.cashback_pct ?? null, cashback_aed: d.price_aed && x.cashback_pct ? round(d.price_aed * x.cashback_pct / 100) : 0,
+        commission_aed: net, advisor_pct: advisorPct, advisor_aed: advisor, swk_aed: round(net - advisor), commission_status: d.commission_status,
+      }
+    })
+    const agent = q.get<{ name: string }>(`SELECT name FROM users WHERE id = ?`, who)
+    return { user_id: who, name: agent?.name ?? '', deals: closed, lines, balance, expected }
+  })
+
   app.get('/api/sales-desk/inventory', async (req) => {
     const { uid, supervisor } = deskUser(req)
     const qs = req.query as Record<string, string | undefined>

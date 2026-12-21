@@ -33,29 +33,33 @@ export interface ImportUnit {
 export const UNIT_FIELDS = ['bedrooms', 'unit_type', 'area_sqft', 'sale_price', 'rent_annual', 'service_charge_annual', 'status', 'floor_no', 'view'] as const
 type Field = keyof ImportUnit | 'area_sqm'
 
-/** Header words developers and landlords use, per field. Order matters: the first field whose words match a header wins. */
-const HEADERS: [Field, RegExp][] = [
-  ['unit_no', /^(unit|unit ?(no|number|#|ref|id)|apt|apartment ?no|flat ?no|villa ?no|plot ?no|office ?no|shop ?no|property ?no|ref(erence)?)\.?$/],
-  ['project', /^(project|building|tower|bldg|cluster|phase|block)( ?name)?$/],
-  ['bedrooms', /^(bed(room)?s?|br|bhk|no\.? of bed(room)?s|unit ?type|type|config(uration)?|layout)$/],
-  ['area_sqm', /(sq\.? ?m|sqm|m2|square ?met)/],
-  ['area_sqft', /(area|size|bua|suite|saleable|sellable|sq\.? ?ft|sqft|built ?up)/],
-  ['rent_annual', /(rent|lease|yearly|annual)/],
-  ['service_charge_annual', /(service ?charge|s\.?c\.?)$/],
-  ['sale_price', /(price|value|amount|aed|selling|total|cost)/],
-  ['status', /^(status|availability|available\??|state)$/],
-  ['floor_no', /^(floor|level|flr)( ?no)?$/],
-  ['view', /^(view|facing|orientation|aspect)$/],
-  ['unit_type', /^(category|usage|use|property ?type|unit ?category)$/],
+/** Header words developers and landlords use, per field, with a weight: a specific name (Bedrooms, Asking Price) beats a generic one (Type, Price). */
+const HEADERS: [Field, RegExp, number][] = [
+  ['unit_no', /^(unit|unit ?(no|number|#|ref|id)|apt|apartment ?no|flat ?no|villa ?no|plot ?no|office ?no|shop ?no|property ?no|ref(erence)?)\.?$/, 2],
+  ['project', /^(project|building|tower|bldg|build\.?|cluster|phase|block)( ?name)?$/, 2],
+  ['bedrooms', /^(bed(room)?s?|br|bhk|no\.? of bed(room)?s)$/, 2],
+  ['bedrooms', /^(unit ?type|type|config(uration)?|layout)$/, 1],
+  ['area_sqm', /(sq\.? ?m\b|sqm|m2|square ?met)/, 2],
+  ['area_sqft', /(sq\.? ?ft|sqft|bua|built ?up|saleable|sellable|suite|size)/, 2],
+  ['area_sqft', /^(total )?area$/, 1],
+  ['rent_annual', /(rent|lease|yearly|annual)/, 2],
+  ['service_charge_annual', /(service ?charge|s\.?c\.?)$/, 2],
+  ['sale_price', /(asking|selling|sale|list|current) ?price/, 3],
+  ['sale_price', /(price|value|aed|total|cost)/, 1],
+  ['status', /^(unit )?(status|availability|available\??|state)$/, 2],
+  ['floor_no', /^(floor|level|flr)( ?no)?$/, 2],
+  ['view', /^(view|facing|orientation|aspect)$/, 2],
+  ['unit_type', /^(category|usage|use|property ?type|unit ?category)$/, 2],
 ]
 const norm = (s: string) => s.toLowerCase().replace(/[_\n\r]+/g, ' ').replace(/[^a-z0-9#.² ]+/g, ' ').replace(/\s+/g, ' ').trim()
 
-function headerField(h: string): Field | null {
+function headerMatch(h: string): [Field, number] | null {
   const n = norm(h)
-  if (!n) return null
-  for (const [f, re] of HEADERS) if (re.test(n)) return f
+  if (!n || /\b(name|location|commission|comm|closed|op|original|old)\b/.test(n) && !/^(project|building|tower|bldg|build)/.test(n)) return null
+  for (const [f, re, w] of HEADERS) if (re.test(n)) return [f, w]
   return null
 }
+const headerField = (h: string): Field | null => headerMatch(h)?.[0] ?? null
 
 /** "AED 1,250,000", "1.25M", "850K", "95,000/yr" into a number; null when there is no number. */
 export function money(v: unknown): number | null {
@@ -99,11 +103,18 @@ export const unitKey = (s: string) => s.toUpperCase().replace(/[\s_]+/g, '').rep
 export function gridToUnits(grid: string[][]): { units: ImportUnit[]; columns: Record<string, string> } {
   let hdr = -1, map = new Map<number, Field>()
   for (let i = 0; i < Math.min(grid.length, 40); i++) {
-    const m = new Map<number, Field>()
-    grid[i]!.forEach((h, c) => {
-      const f = headerField(h)
-      if (f && ![...m.values()].includes(f)) m.set(c, f)
+    // One column per field: the best-weighted header wins; on a tie, the one after the unit column (the unit's own Status, not a lead's).
+    const best = new Map<Field, [number, number]>()
+    const row = grid[i]!
+    const unitCol = row.findIndex(h => headerField(h) === 'unit_no')
+    row.forEach((h, c) => {
+      const hit = headerMatch(h)
+      if (!hit) return
+      const [f, w] = hit
+      const cur = best.get(f)
+      if (!cur || w > cur[1] || (w === cur[1] && unitCol >= 0 && cur[0] < unitCol && c > unitCol)) best.set(f, [c, w])
     })
+    const m = new Map<number, Field>([...best].map(([f, [c]]) => [c, f]))
     const fields = [...m.values()]
     if (fields.includes('unit_no') && fields.length >= 2 && m.size > map.size) { hdr = i; map = m }
   }

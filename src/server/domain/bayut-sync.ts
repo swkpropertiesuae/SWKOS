@@ -376,16 +376,17 @@ function parseSharedStrings(xml: string): string[] {
 
 function parseSheetRows(xml: string, sst: string[]): string[][] {
   const rows: string[][] = []
-  const rowRe = /<row\b[^>]*>([\s\S]*?)<\/row>/g
+  // Empty rows and cells are self-closing (<row .../>, <c .../>): match them on their own so they never swallow the next one.
+  const rowRe = /<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g
   let rm: RegExpExecArray | null
   while ((rm = rowRe.exec(xml))) {
-    const cellRe = /<c\b([^>]*)>([\s\S]*?)<\/c>/g
+    const cellRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g
     const rowMap = new Map<number, string>()
     let maxIdx = -1
     let cm: RegExpExecArray | null
-    while ((cm = cellRe.exec(rm[1]))) {
+    while ((cm = cellRe.exec(rm[1] ?? ''))) {
       const attrs = cm[1]
-      const body = cm[2]
+      const body = cm[2] ?? ''
       const refM = /r="([A-Z]+)\d+"/.exec(attrs)
       if (!refM) continue
       const idx = colToIdx(refM[1])

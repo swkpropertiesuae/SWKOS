@@ -122,6 +122,10 @@ export interface DailyActivityItem {
   /** YYYY-MM-DD */
   nextFollowUp: string;
   nextAction: string;
+  /** Call source (Data, Lead, Agent…) or data-received source. */
+  source?: string;
+  /** Buy, Sell, Take on rent, Give on rent. */
+  interest?: string;
 }
 
 export interface DailySheetResponse {
@@ -140,6 +144,8 @@ export interface DailySheetResponse {
     nextFollowUp: string;
     lostReason: string;
     createdAt: string;
+    requirement?: string;
+    followUps?: string[];
   }[];
   summary: { activities: number; calls: number; meetings: number; viewings: number; followUps: number; leads: number; converted: number; lost: number };
 }
