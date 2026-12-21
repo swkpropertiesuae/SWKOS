@@ -335,17 +335,17 @@ export async function deleteAttachment(id: string): Promise<{ ok: boolean }> {
   return api<{ ok: boolean }>(`/attachments/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
-/** Upload raw or edited videos, photos, and content files to Social Media Studio (`/api/social-media/upload`). */
-export async function uploadSocialMediaFiles(files: PickedMobileFile[]): Promise<UploadedAttachment[]> {
-  if (!files.length) return [];
+/** POST files (field "file") plus text fields as multipart to any `/api/...` route, with origin failover. */
+export async function uploadForm<T>(path: string, files: PickedMobileFile[], fields: Record<string, string> = {}, timeoutMs = 60_000): Promise<T> {
   const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) if (v) form.append(k, v);
   for (const f of files) {
     if (Platform.OS === 'web' && f.file) {
       form.append('file', f.file, f.name);
     } else {
       form.append('file', {
         uri: f.uri,
-        name: f.name || 'media',
+        name: f.name || 'file',
         type: f.mimeType || 'application/octet-stream',
       } as unknown as Blob);
     }
@@ -357,7 +357,7 @@ export async function uploadSocialMediaFiles(files: PickedMobileFile[]): Promise
     const base = candidates[i]!;
     try {
       const attempt = await fetchWithTimeout(
-        `${base}/api/social-media/upload`,
+        `${base}${path}`,
         {
           method: 'POST',
           headers: {
@@ -368,7 +368,7 @@ export async function uploadSocialMediaFiles(files: PickedMobileFile[]): Promise
           body: form,
         },
         undefined,
-        60_000,
+        timeoutMs,
       );
       if (attempt.status >= 502 && attempt.status <= 526 && i < candidates.length - 1) continue;
       res = attempt;
@@ -380,13 +380,20 @@ export async function uploadSocialMediaFiles(files: PickedMobileFile[]): Promise
   }
 
   if (!res) {
-    throw new ApiError('Could not upload media files. Check your internet connection.', 0);
+    throw new ApiError('Could not upload the file. Check your internet connection.', 0);
   }
-  const data = (await res.json().catch(() => ({}))) as { files?: UploadedAttachment[]; error?: string };
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
     if (res.status === 401 && authToken) onUnauthorized?.();
     throw new ApiError(httpErrorText(res.status, data?.error), res.status);
   }
+  return data;
+}
+
+/** Upload raw or edited videos, photos, and content files to Social Media Studio (`/api/social-media/upload`). */
+export async function uploadSocialMediaFiles(files: PickedMobileFile[]): Promise<UploadedAttachment[]> {
+  if (!files.length) return [];
+  const data = await uploadForm<{ files?: UploadedAttachment[] }>('/api/social-media/upload', files);
   return data.files ?? [];
 }
 

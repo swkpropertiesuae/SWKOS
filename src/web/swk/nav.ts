@@ -190,6 +190,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Company dashboard', to: '/dashboard', icon: LayoutDashboard, module: 'dashboard', desc: 'Whole company: money, deals by department, pipeline and alerts' },
       { label: 'Market Pulse', to: '/market', icon: LineChart, desc: 'Area prices, rents, yields and DLD transactions' },
       { label: 'DLD Import', to: '/dld-import', icon: FileSpreadsheet, module: 'properties', desc: 'Add transactions from the DLD open-data file' },
+      { label: 'Inventory Import', to: '/inventory-import', icon: FileSpreadsheet, module: 'properties', isNew: true, desc: 'Developer / management inventory lists in any format, into OS units' },
       { label: 'Reports', to: '/reports', icon: BarChart3, module: 'reports', desc: 'Sales, finance and team reports to view or export' },
     ],
   },

@@ -106,10 +106,48 @@ export interface DailyReportMetrics {
 export interface DailyActivityItem {
   id: string;
   time: string;
+  /** Call, WhatsApp, Meeting, Viewing, Area visit, Follow-up… (see lib/segments ACTIVITY_TYPES). */
   category: string;
+  /** Client name (or project / building for area visits). */
   clientOrProject: string;
+  phone: string;
+  email: string;
+  /** Leasing | Off-Plan | Secondary | Commercial */
+  segment: string;
+  requirement: string;
+  area: string;
+  stage: string;
   details: string;
   outcome: string;
+  /** YYYY-MM-DD */
+  nextFollowUp: string;
+  nextAction: string;
+  /** Call source (Data, Lead, Agent…) or data-received source. */
+  source?: string;
+  /** Buy, Sell, Take on rent, Give on rent. */
+  interest?: string;
+}
+
+export interface DailySheetResponse {
+  since: string;
+  activities: (DailyActivityItem & { date: string })[];
+  leads: {
+    id: string;
+    ref: string;
+    name: string;
+    phone: string;
+    email: string;
+    segment: string;
+    status: string;
+    source: string;
+    area: string;
+    nextFollowUp: string;
+    lostReason: string;
+    createdAt: string;
+    requirement?: string;
+    followUps?: string[];
+  }[];
+  summary: { activities: number; calls: number; meetings: number; viewings: number; followUps: number; leads: number; converted: number; lost: number };
 }
 
 export interface DailySectionNotes {
@@ -125,6 +163,7 @@ export interface StructuredNextDayPlan {
   metrics: DailyReportMetrics;
   sectionNotes: DailySectionNotes;
   summary: string;
+  plannedActivities?: DailyActivityItem[];
 }
 
 export interface PlanVarianceItem {
@@ -369,48 +408,6 @@ export interface StageDef {
   slaHours: number;
   requiredEvidence: string;
   accentHex: string;
-}
-
-export interface MortgageCase {
-  id: string;
-  case_code: string;
-  borrower_name: string;
-  borrower_phone: string;
-  borrower_email: string;
-  nationality: string;
-  residency_status: string;
-  borrower_profile: string;
-  mortgage_type: string;
-  stage_code: string;
-  emirate: string;
-  community: string;
-  project_name: string;
-  developer: string;
-  property_price_aed: number;
-  requested_loan_aed: number;
-  monthly_income_aed: number;
-  ltv_pct: number;
-  dbr_pct: number;
-  advisor_id: string;
-  next_action?: string;
-  updated_at: string;
-  created_at: string;
-  stage_evidence_log?: { from: string; to: string; evidence: string; actorName: string; at: string }[];
-  bank_submissions?: { id: string; bank_name?: string; status?: string }[];
-  case_documents?: {
-    id: string;
-    doc_name: string;
-    status: string;
-    mandatory: boolean;
-    category?: string;
-    size?: number;
-    mime?: string;
-    expiry_date?: string | null;
-    note?: string | null;
-    uploaded_by?: string;
-    created_at?: string;
-    download_url?: string;
-  }[];
 }
 
 export type MobileDocumentSection = 'personal' | 'deals' | 'tasks' | 'company' | 'uploads';

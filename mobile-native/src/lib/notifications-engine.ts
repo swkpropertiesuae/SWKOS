@@ -125,7 +125,8 @@ export function mapWebHrefToNativeRoute(
   if (clean.startsWith('/field-duty') || clean.startsWith('/field-gps')) return '/field-duty';
   if (clean.startsWith('/my-warnings') || clean.startsWith('/warnings')) return '/office/warnings';
   if (clean.startsWith('/commissions')) return '/office/commissions';
-  if (clean.startsWith('/case/') || clean.startsWith('/thread/') || clean.startsWith('/call/') || clean.startsWith('/office/')) return clean;
+  if (clean.startsWith('/case/')) return '/sales-desk';
+  if (clean.startsWith('/thread/') || clean.startsWith('/call/') || clean.startsWith('/office/')) return clean;
   return '/notifications';
 }
 

@@ -338,7 +338,7 @@ function readZipEntries(buf: Buffer): Map<string, Buffer> {
     const dataStart = localOffset + 30 + lNameLen + lExtraLen
     const raw = buf.subarray(dataStart, dataStart + compSize)
     if (method === 0) entries.set(name, raw)
-    else if (method === 8) entries.set(name, zlib.inflateRawSync(raw))
+    else if (method === 8) entries.set(name, zlib.inflateRawSync(raw, { maxOutputLength: 64 * 1024 * 1024 }))
   }
   return entries
 }
@@ -376,16 +376,17 @@ function parseSharedStrings(xml: string): string[] {
 
 function parseSheetRows(xml: string, sst: string[]): string[][] {
   const rows: string[][] = []
-  const rowRe = /<row\b[^>]*>([\s\S]*?)<\/row>/g
+  // Empty rows and cells are self-closing (<row .../>, <c .../>): match them on their own so they never swallow the next one.
+  const rowRe = /<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g
   let rm: RegExpExecArray | null
   while ((rm = rowRe.exec(xml))) {
-    const cellRe = /<c\b([^>]*)>([\s\S]*?)<\/c>/g
+    const cellRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g
     const rowMap = new Map<number, string>()
     let maxIdx = -1
     let cm: RegExpExecArray | null
-    while ((cm = cellRe.exec(rm[1]))) {
+    while ((cm = cellRe.exec(rm[1] ?? ''))) {
       const attrs = cm[1]
-      const body = cm[2]
+      const body = cm[2] ?? ''
       const refM = /r="([A-Z]+)\d+"/.exec(attrs)
       if (!refM) continue
       const idx = colToIdx(refM[1])
@@ -441,14 +442,14 @@ function cleanNum(v: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
-/** Parses a Bayut Listing Insights .xlsx buffer (Sale Listings & Rental Listings sheets) into structured listings. */
-export function parseBayutXlsxBuffer(buf: Buffer): BayutSeedItem[] {
+/** Every sheet of an .xlsx file as rows of cell text, in workbook order. */
+export function readXlsxSheets(buf: Buffer): Map<string, string[][]> {
   const entries = readZipEntries(buf)
   const sstXml = entries.get('xl/sharedStrings.xml')?.toString('utf8') ?? ''
   const sst = sstXml ? parseSharedStrings(sstXml) : []
   const wbXml = entries.get('xl/workbook.xml')?.toString('utf8') ?? ''
   const relsXml = entries.get('xl/_rels/workbook.xml.rels')?.toString('utf8') ?? ''
-  if (!wbXml || !relsXml) throw bad('Invalid Bayut Excel workbook (missing workbook metadata)')
+  if (!wbXml || !relsXml) throw bad('Invalid Excel workbook (missing workbook metadata)')
 
   const relMap = new Map<string, string>()
   const relRe = /<Relationship\b[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g
@@ -466,6 +467,12 @@ export function parseBayutXlsxBuffer(buf: Buffer): BayutSeedItem[] {
     if (xml) sheets.set(name, parseSheetRows(xml, sst))
   }
 
+  return sheets
+}
+
+/** Parses a Bayut Listing Insights .xlsx buffer (Sale Listings & Rental Listings sheets) into structured listings. */
+export function parseBayutXlsxBuffer(buf: Buffer): BayutSeedItem[] {
+  const sheets = readXlsxSheets(buf)
   const out: BayutSeedItem[] = []
   for (const [sheetName, rows] of sheets.entries()) {
     if (/overview/i.test(sheetName) || rows.length < 2) continue

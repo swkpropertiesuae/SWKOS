@@ -68,6 +68,25 @@ async function main() {
     assert.ok(createdLead, 'created lead must appear in GET /api/v1/crm/leads')
     assert.equal(createdLead.property_price_aed, 3500000, 'lead budget must scale cleanly between fils and AED (no 100x bug)')
 
+    // Segment-based enquiry: business line + requirement, no salary / income
+    const segLead = await app.inject({
+      method: 'POST',
+      url: '/api/v1/crm/leads',
+      headers: authHeaders,
+      payload: {
+        contactName: 'Leasing Segment Test', contactPhone: '+971502223344', sourceChannel: 'Bayut', segment: 'Leasing',
+        area: 'JVC', bedrooms: 2, requirements: { unitType: 'Apartment', rentBudget: '60–100K', cheques: '4' }, nextFollowUp: '2030-01-02',
+      },
+    })
+    assert.equal(segLead.statusCode, 200, segLead.body)
+    const segRow = db.prepare('SELECT department_division, destination, bedrooms_wanted, next_follow_up, notes FROM leads WHERE id = ?').get(Number(segLead.json().lead.id)) as any
+    assert.equal(segRow.department_division, 'Leasing')
+    assert.equal(segRow.destination, 'JVC')
+    assert.equal(Number(segRow.bedrooms_wanted), 2)
+    assert.equal(segRow.next_follow_up, '2030-01-02')
+    assert.match(segRow.notes, /Segment: Leasing/)
+    assert.match(segRow.notes, /cheques: 4/)
+
     // 5. Create Task -> Toggle Done
     const taskCreate = await app.inject({
       method: 'POST',
@@ -277,6 +296,14 @@ async function main() {
             clientOrProject: 'Marina Gate Tower 2 · Unit 1804',
             details: 'Conducted 2BR viewing with cash buyer; buyer requested service charge breakdown.',
             outcome: 'Follow-up Needed',
+            phone: '+971503334455',
+            email: 'buyer@example.com',
+            segment: 'Secondary',
+            requirement: 'Apartment · 2 · Cash',
+            area: 'Dubai Marina',
+            stage: 'Viewing done',
+            nextFollowUp: '2030-01-03',
+            nextAction: 'Send service charge statement',
           },
           {
             time: '03:30 PM',
@@ -300,6 +327,14 @@ async function main() {
     assert.equal(drSubmit.json().canCheckout, true)
     assert.equal(drSubmit.json().report.activities.length, 2)
     assert.equal(drSubmit.json().report.metrics.callsMade, 15)
+    const savedAct = drSubmit.json().report.activities[0]
+    assert.equal(savedAct.segment, 'Secondary')
+    assert.equal(savedAct.phone, '+971503334455')
+    assert.equal(savedAct.nextFollowUp, '2030-01-03')
+    const sheet = await app.inject({ method: 'GET', url: '/api/v1/daily-report/sheet', headers: authHeaders })
+    assert.equal(sheet.statusCode, 200, sheet.body)
+    assert.ok(sheet.json().activities.some((r: any) => r.stage === 'Viewing done' && r.date), 'sheet lists logged activities with their date')
+    assert.ok(sheet.json().leads.some((l: any) => l.name === 'Leasing Segment Test' && l.segment === 'Leasing'), 'sheet lists own leads by business line')
     assert.equal((await myDay()).dailyReportSubmittedToday, true, 'overview reflects submitted daily report')
     assert.equal((await myDay()).checkedOutToday, false, 'Submitting daily report alone must not check the person out')
 

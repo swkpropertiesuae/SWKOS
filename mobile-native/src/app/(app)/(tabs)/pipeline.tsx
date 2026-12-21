@@ -1,51 +1,24 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, FlatList, Linking, Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { SirenActivityCard, SirenFilterPills } from '@/components/siren-ui';
-import { Button, EmptyState, ErrorBanner, Row, ScreenHeader, Segmented, Skeleton } from '@/components/ui';
+import { SirenActivityCard } from '@/components/siren-ui';
+import { Button, EmptyState, ErrorBanner, Row, ScreenHeader, Skeleton } from '@/components/ui';
 import { aed, humanize, timeAgo } from '@/lib/format';
-import { STAGES, stageOf } from '@/lib/stages';
 import { Brand, fontFor, space, useTheme } from '@/lib/theme';
-import type { Lead, MortgageCase } from '@/lib/types';
+import type { Lead } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
-
-type View_ = 'cases' | 'leads';
 
 export default function Pipeline() {
   const t = useTheme();
   const dark = t.scheme === 'dark';
-  const params = useLocalSearchParams<{ stage?: string; view?: string }>();
-  const [view, setView] = useState<View_>(params.view === 'leads' ? 'leads' : 'cases');
-  const [stage, setStage] = useState<string | null>(params.stage ?? null);
   const [q, setQ] = useState('');
-
-  // Deep links from the Command screen (funnel rows, KPI tiles) re-target this tab (adjust-state-on-prop-change).
-  const linkKey = `${params.stage ?? ''}|${params.view ?? ''}`;
-  const [seenLink, setSeenLink] = useState(linkKey);
-  if (linkKey !== seenLink) {
-    setSeenLink(linkKey);
-    if (params.stage) {
-      setView('cases');
-      setStage(params.stage);
-    } else if (params.view === 'leads') setView('leads');
-  }
-
-  const cases = useApi<{ cases: MortgageCase[] }>(view === 'cases' ? '/pipeline/cases' : null, { pollMs: 90_000 });
-  const leads = useApi<{ leads: Lead[]; todayCount?: number }>(view === 'leads' ? '/crm/leads' : null, { pollMs: 90_000 });
-  const active = view === 'cases' ? cases : leads;
+  // Mortgage cases are gone from the app: line deals live in Sales Desk, this tab is enquiries only.
+  const leads = useApi<{ leads: Lead[]; todayCount?: number }>('/crm/leads', { pollMs: 90_000 });
+  const active = leads;
 
   const needle = q.trim().toLowerCase();
-  const caseList = useMemo(
-    () =>
-      (cases.data?.cases ?? []).filter(
-        (c) =>
-          (!stage || c.stage_code === stage) &&
-          (!needle || `${c.borrower_name} ${c.case_code} ${c.community} ${c.developer}`.toLowerCase().includes(needle)),
-      ),
-    [cases.data, stage, needle],
-  );
   const leadList = useMemo(
     () =>
       (leads.data?.leads ?? []).filter(
@@ -54,44 +27,19 @@ export default function Pipeline() {
     [leads.data, needle],
   );
 
-  const stagePills = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const c of cases.data?.cases ?? []) counts[c.stage_code] = (counts[c.stage_code] ?? 0) + 1;
-    return [
-      { key: '__all__', label: 'All Stages', count: cases.data?.cases.length },
-      ...STAGES.map((s) => ({
-        key: s.code,
-        label: s.shortLabel,
-        count: counts[s.code] ?? 0,
-      })),
-    ];
-  }, [cases.data]);
-
   const header = (
     <View>
       <ScreenHeader
-        subtitle={
-          view === 'cases'
-            ? `${cases.data?.cases.length ?? '–'} live property deals`
-            : `${leads.data?.todayCount ?? 0} new enquiries today`
-        }
-        title="Deals Board"
+        subtitle={`${leads.data?.todayCount ?? 0} new enquiries today`}
+        title="Enquiries"
         right={
           <Row style={{ gap: space.sm }}>
+            <Button small kind="secondary" title="Sales Desk" icon="pipeline" onPress={() => router.push('/sales-desk')} />
             <Button small title="Enquiry" icon="plus" onPress={() => router.push('/new-lead')} />
           </Row>
         }
       />
       <View style={{ paddingHorizontal: space.xl, gap: space.md }}>
-        <Segmented<View_>
-          value={view}
-          onChange={setView}
-          options={[
-            { value: 'cases', label: 'Property deals' },
-            { value: 'leads', label: 'Leads (Ref #)' },
-          ]}
-        />
-
         <View
           style={[
             styles.frostedSearch,
@@ -104,7 +52,7 @@ export default function Pipeline() {
           <TextInput
             value={q}
             onChangeText={setQ}
-            placeholder={view === 'cases' ? 'Search client, deal ref, community…' : 'Search name, reference, source…'}
+            placeholder="Search name, reference, source…"
             placeholderTextColor={t.textFaint}
             accessibilityLabel="Search pipeline"
             style={[styles.searchInput, { color: t.text }]}
@@ -135,16 +83,7 @@ export default function Pipeline() {
         {active.error ? <ErrorBanner message={active.error.message} onRetry={active.reload} /> : null}
       </View>
 
-      {view === 'cases' ? (
-        <SirenFilterPills
-          items={stagePills}
-          selectedKey={stage ?? '__all__'}
-          onSelect={(key) => setStage(key === '__all__' || key === stage ? null : key)}
-          contentContainerStyle={{ paddingHorizontal: space.xl, paddingVertical: space.md }}
-        />
-      ) : (
-        <View style={{ height: space.md }} />
-      )}
+      <View style={{ height: space.md }} />
 
       {active.loading && !active.data ? (
         <View style={{ paddingHorizontal: space.xl, gap: space.md }}>
@@ -162,13 +101,12 @@ export default function Pipeline() {
   ) : (
     <EmptyState
       icon="pipeline"
-      title={needle || stage ? 'No matches' : 'Nothing here yet'}
-      body={needle || stage ? 'Try clearing your filter or search query.' : undefined}
+      title={needle ? 'No matches' : 'Nothing here yet'}
+      body={needle ? 'Try clearing your filter or search query.' : undefined}
     />
   );
 
-  if (view === 'leads') {
-    return (
+  return (
       <FlatList
         style={{ flex: 1, backgroundColor: t.bg }}
         keyboardShouldPersistTaps="handled"
@@ -207,40 +145,6 @@ export default function Pipeline() {
           </View>
         )}
       />
-    );
-  }
-
-  return (
-    <FlatList
-      style={{ flex: 1, backgroundColor: t.bg }}
-      keyboardShouldPersistTaps="handled"
-      data={caseList}
-      keyExtractor={(c) => c.id}
-      ListHeaderComponent={header}
-      ListEmptyComponent={empty}
-      refreshControl={refresh}
-      contentContainerStyle={{ paddingBottom: 130 }}
-      ItemSeparatorComponent={ListGap}
-      renderItem={({ item: c }) => {
-        const st = stageOf(c.stage_code);
-        const location = [c.community, c.emirate].filter(Boolean).join(', ') || 'Dubai';
-        return (
-          <View style={{ paddingHorizontal: space.xl }}>
-            <SirenActivityCard
-              icon="building"
-              accentColor={st.accentHex || Brand.teal}
-              eyebrow={`${c.case_code} · ${st.ownerDesk}`}
-              rightLabel={timeAgo(c.updated_at)}
-              headline={c.borrower_name}
-              subtitle={`${aed(c.requested_loan_aed)}${c.property_price_aed ? ` · Property ${aed(c.property_price_aed)}` : ''}`}
-              tags={[`${String(st.order).padStart(2, '0')} ${st.shortLabel}`, c.mortgage_type, location]}
-              bookmarked={st.order >= 6}
-              onPress={() => router.push({ pathname: '/case/[id]', params: { id: c.id } })}
-            />
-          </View>
-        );
-      }}
-    />
   );
 }
 

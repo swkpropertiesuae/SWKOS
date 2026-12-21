@@ -19,7 +19,6 @@ export default function AppLayout() {
         contentStyle: { backgroundColor: t.bg },
       }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="case/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="staff/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="thread/[channel]" options={{ title: '' }} />
       <Stack.Screen name="approval/[id]" options={{ headerShown: false }} />
@@ -30,7 +29,6 @@ export default function AppLayout() {
       <Stack.Screen name="daily-report" options={{ title: 'Daily Work & Next-Day Plan' }} />
       <Stack.Screen name="day-close" options={{ title: 'Daily Activity Report' }} />
       <Stack.Screen name="bio-setup" options={{ ...sheet, sheetAllowedDetents: [0.68, 1] }} />
-      <Stack.Screen name="advance" options={{ ...sheet, sheetAllowedDetents: [0.6, 1] }} />
       <Stack.Screen name="check-in" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="call/[id]" options={{ presentation: 'fullScreenModal', headerShown: false, gestureEnabled: false, animation: 'fade' }} />
       <Stack.Screen name="call-people" options={{ presentation: 'modal', title: 'New call' }} />
