@@ -2,7 +2,7 @@ import { HomeBoard } from '../components/HomeBoard'
 import { HomeNotificationsCard } from '../components/HomeNotificationsCard'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ShieldCheck, ArrowRight, Crown, KanbanSquare, Wallet } from 'lucide-react'
+import { ShieldCheck, ArrowRight, Crown, KanbanSquare, Wallet, RefreshCw, LayoutGrid } from 'lucide-react'
 import { get } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { ErrorBox, Loading } from '../ui/kit'
@@ -99,7 +99,7 @@ export default function OwnerHome() {
         roleBadge="Company Owner · Shabib Siraj"
         title={`${greeting()}${first ? `, ${first}` : ''}`}
         accentText="— SWK Command"
-        subtitle="Decisions come first, followed by live company telemetry across Attendance, Leads, Viewings, 12-Stage Deals, Cash Collection, and Office Reminders."
+        subtitle="Your decisions first, then today's numbers. Tap any box to open it."
         metrics={[
           {
             label: 'Pending Decisions',
@@ -148,10 +148,6 @@ export default function OwnerHome() {
         }
       />
 
-      {/* High-contrast Home Notifications & Briefings Card — pinned above the fold on mobile */}
-      <div className="order-first lg:order-none">
-        <HomeNotificationsCard />
-      </div>
 
       {/* Decisions come first on every screen size */}
       <section className="bw-card p-5" aria-labelledby="decisions-heading">
@@ -186,13 +182,27 @@ export default function OwnerHome() {
 
       {d.einvoicing && <EinvoicingCard e={d.einvoicing} />}
 
+      <HomeNotificationsCard />
+
       <HomeBoard />
 
-      <section aria-labelledby="today-heading" className="space-y-2.5">
-        <h2 id="today-heading" className="m-0 font-display text-[15px] font-extrabold text-[var(--bw-ink)]">
-          Today at a Glance
-        </h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <section aria-labelledby="today-heading" className="bw-card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--bw-line)] px-5 py-4">
+          <div>
+            <h2 id="today-heading" className="m-0 flex items-center gap-2 font-display text-[17px] font-extrabold text-[var(--bw-ink)]">
+              <Crown size={17} className="text-[var(--bw-gold)]" /> Today at SWK Properties
+            </h2>
+            <p className="m-0 text-[12.5px] text-[var(--bw-muted)]">Live Dubai snapshot for {t.date}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="bw-btn bw-btn-outline text-xs min-h-[34px]" onClick={() => void q.refetch()} disabled={q.isFetching}>
+              <RefreshCw size={13} className={q.isFetching ? 'animate-spin' : ''} /> Refresh
+            </button>
+            <Link to="/shabibs-corner" className="bw-btn bw-btn-outline text-xs min-h-[34px] no-underline"><Crown size={13} /> Shabib&apos;s Corner</Link>
+            <Link to="/home" className="bw-btn text-xs min-h-[34px] no-underline"><LayoutGrid size={13} /> All Apps</Link>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 lg:grid-cols-6">
           <Link to="/e/attendance" className="no-underline block">
             <MetricTile
               label="Staff In"

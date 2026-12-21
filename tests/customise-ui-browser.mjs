@@ -1,7 +1,7 @@
 /**
  * Playwright Browser Acceptance Suite for Customise UI & Pin/Drag Workspace.
  * Verifies:
- *  1. Top bar Customise UI trigger opens live slide-over drawer
+ *  1. Account menu Customise UI entry opens live slide-over drawer
  *  2. Switching to Obsidian Night Gold updates html[data-ui-customized="1"], dark mode & CSS vars live
  *  3. Font size (18px), font family (Instrument Serif), Italic & Uppercase headings apply live
  *  4. Highlight feature (Vivid Spotlight + starred VIP app) applies live glow class
@@ -68,7 +68,8 @@ try {
   assert.equal(initialCustomized, null, 'Default untouched workspace must not enable custom override stylesheet')
 
   // 1. Open Customise UI live slide-over drawer
-  await page.getByRole('button', { name: 'Customise UI (Alt+U)' }).click()
+  await page.getByRole('button', { name: 'Account menu' }).click()
+  await page.getByRole('button', { name: /Customise UI \(Colors/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Customise UI Studio' })
   await dialog.waitFor()
 

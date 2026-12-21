@@ -46,7 +46,10 @@ import {
   Users,
   Wrench,
   X,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react'
+import { SwkSidebar } from './SwkSidebar'
 import { clearClientSessionCaches, useMeta } from '../lib/meta'
 import { get, post } from '../lib/api'
 import { cls, fmtIsoStamp } from '../lib/format'
@@ -711,6 +714,8 @@ export function Shell() {
   const [navPopupOpen, setNavPopupOpen] = useState(false)
   const [opsSheet, setOpsSheet] = useState(false)
   const [activeDock, setActiveDock] = useState<'sip' | 'chat' | null>(null)
+  const [sideCollapsed, setSideCollapsed] = useState(() => { try { return localStorage.getItem('swk:sidebar-collapsed') === '1' } catch { return false } })
+  const toggleSidebar = () => setSideCollapsed(c => { try { localStorage.setItem('swk:sidebar-collapsed', c ? '0' : '1') } catch { /* private mode */ } return !c })
   useEffect(() => {
     setNavPopupOpen(false)
     setOpsSheet(false)
@@ -863,15 +868,26 @@ export function Shell() {
     (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark')
 
   return (
-    <div className="swk-app">
+    <div className={cls('swk-app', isStaff && !mustChangePw && !sideCollapsed && 'swk-has-sidebar')}>
       <LogoAmbientBackground variant="os" enabled={uiCustom.prefs.layout.ambientMotion !== false} />
       <div className="swk-main-col">
         <header className="swk-top no-print">
+          {isStaff && (
+            <button
+              type="button"
+              className="swk-tbtn hidden lg:grid"
+              onClick={toggleSidebar}
+              aria-label={sideCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sideCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {sideCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+            </button>
+          )}
           {/* SWK OS Live Status & Floating Workspace Navigator Trigger */}
           {isStaff && !isSidebarPage && (
             <button
               type="button"
-              className={`bw-nav-popup-trigger ${isHome ? 'hidden md:inline-flex' : ''}`}
+              className={`bw-nav-popup-trigger lg:!hidden ${isHome ? 'hidden md:inline-flex' : ''}`}
               onClick={() => setNavPopupOpen(o => !o)}
               aria-label="Open Workspace Navigator & Live Activity Popup"
               aria-expanded={navPopupOpen}
@@ -941,64 +957,11 @@ export function Shell() {
 
           <div className="hidden md:block flex-1 min-w-2" />
           <DubaiClock />
-          {isStaff && !mustChangePw && (
-            <button
-              type="button"
-              className="swk-tbtn hidden 2xl:inline-flex items-center !w-auto px-2.5 gap-1.5"
-              onClick={() => lockScreenNow('manual')}
-              title="Active session timer — click to lock screen"
-              aria-label="Lock SWK OS screen"
-            >
-              <Timer size={14} className="text-[var(--bw-primary)]" />
-              <span className="font-mono-num text-[11.5px] font-bold">{sessionLabel}</span>
-              <Lock size={12} className="opacity-70" />
-            </button>
-          )}
-          {isStaff && !mustChangePw && (
-            <span className="hidden 2xl:inline-flex shrink-0">
-              <GuideSwitch />
-            </span>
-          )}
           <button type="button" className="swk-search-pill" onClick={() => setPalette(true)} aria-label="Search (Ctrl K)">
             <Search size={15} />
             <span className="swk-hide-sm">Search OS…</span>
             <kbd>Ctrl K</kbd>
           </button>
-          {!mustChangePw && (
-            <button
-              type="button"
-              className="swk-tbtn hidden lg:inline-flex items-center !w-auto px-2.5 gap-1.5"
-              onClick={uiCustom.toggleDrawer}
-              aria-label="Customise UI (Alt+U)"
-              title="Customise UI Studio — Themes, Colors, Fonts, Highlights, Pin & Drag (Alt+U)"
-            >
-              <Palette size={15} />
-              <span className="hidden 2xl:inline text-[11.5px] font-semibold">Customise UI</span>
-            </button>
-          )}
-          {!mustChangePw && canCustomise && (
-            <button
-              type="button"
-              className="swk-tbtn hidden xl:inline-flex items-center !w-auto px-2.5 gap-1.5"
-              onClick={() => window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT))}
-              aria-label="Edit page"
-              title="Edit UI — hide/rename sections, add sheets, tables, dashboards & draggable sticky notes"
-            >
-              <Edit3 size={15} />
-              <span className="hidden 2xl:inline text-[11.5px] font-semibold">Edit UI</span>
-            </button>
-          )}
-          {!mustChangePw && (
-            <button
-              type="button"
-              className="swk-tbtn hidden lg:grid"
-              onClick={uiCustom.toggleDarkQuick}
-              title={uiCustom.darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              aria-label="Toggle theme"
-            >
-              {uiCustom.darkMode ? <Sun size={15} /> : <Moon size={15} />}
-            </button>
-          )}
           {!mustChangePw && <ChatNotifier />}
           {!mustChangePw && <NotificationBell />}
           <span className="hidden md:inline-flex shrink-0">
@@ -1158,12 +1121,14 @@ export function Shell() {
         )}
 
         {/* Full-Width Dedicated Page Body (Zero Fixed Left Sidebar — Clean Header & Footer Fit) */}
+        <div className="swk-body-row">
+        {isStaff && !mustChangePw && <SwkSidebar collapsed={sideCollapsed} layoutVersion={layoutVersion} />}
         <div className="swk-body">
           <main className="swk-main" id="main">
             <GuideLayer>
               {!isHome && !isSidebarPage && <WorkflowStepper pathname={loc.pathname} search={loc.search} />}
               {!isHome && !isSidebarPage && here && isOwnerWorkspace && sectionItems.length > 1 && (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--bw-gold-line)] bg-[var(--bw-card)] px-4 py-2.5 shadow-xs no-print">
+                <div className="swk-owner-bar mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--bw-gold-line)] bg-[var(--bw-card)] px-4 py-2.5 shadow-xs no-print">
                   <div className="flex items-center gap-2 text-xs">
                     <Crown size={15} className="text-[var(--bw-gold-deep)]" />
                     <span className="font-bold text-[var(--bw-ink)]">Owner Dedicated Page:</span>
@@ -1235,6 +1200,7 @@ export function Shell() {
               </div>
             </GuideLayer>
           </main>
+        </div>
         </div>
 
         {isStaff ? (
