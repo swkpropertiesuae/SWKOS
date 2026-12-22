@@ -113,6 +113,10 @@ const DubaiAgencyHubPage = lazy(() => import('./pages/swk/DubaiAgencyHubPage'))
 const MobileAppsPage = lazy(() => import('./pages/swk/MobileAppsPage'))
 const DailyWorkPage = lazy(() => import('./pages/swk/DailyWorkPage'))
 const StaffReportPage = lazy(() => import('./pages/swk/StaffReportPage'))
+const SheetsPage = lazy(() => import('./pages/swk/SheetsPage'))
+const ExpenseClaimsPage = lazy(() => import('./pages/swk/ExpenseClaimsPage'))
+const MyCallsPage = lazy(() => import('./pages/swk/MyCallsPage'))
+const CallListsPage = lazy(() => import('./pages/swk/CallListsPage'))
 const AttendanceSheetPage = lazy(() => import('./pages/swk/AttendanceSheetPage'))
 const SocialMediaPage = lazy(() => import('./pages/swk/SocialMediaPage'))
 const CustomiseUiPage = lazy(() => import('./pages/swk/CustomiseUiPage'))
@@ -399,6 +403,11 @@ export default function App() {
           <Route path="/utilities" element={<StaffGuard><UtilitiesHubPage /></StaffGuard>} />
           <Route path="/daily-work" element={<StaffGuard><DailyWorkPage /></StaffGuard>} />
           <Route path="/staff-report" element={<StaffGuard><StaffReportPage /></StaffGuard>} />
+          <Route path="/sheets" element={<StaffGuard><SheetsPage /></StaffGuard>} />
+          <Route path="/sheets/:key" element={<StaffGuard><SheetsPage /></StaffGuard>} />
+          <Route path="/expenses-claims" element={<StaffGuard><ExpenseClaimsPage /></StaffGuard>} />
+          <Route path="/my-calls" element={<StaffGuard><MyCallsPage /></StaffGuard>} />
+          <Route path="/call-lists" element={<StaffGuard><CallListsPage /></StaffGuard>} />
           <Route path="/attendance-sheet" element={<StaffGuard><AttendanceSheetPage /></StaffGuard>} />
           <Route path="/social-media" element={<StaffGuard><SocialMediaPage /></StaffGuard>} />
           <Route path="/utilities/word" element={<StaffGuard><WordStudioPage /></StaffGuard>} />

@@ -67,7 +67,7 @@ function fmtWhen(raw: string): string {
     return new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Asia/Dubai',
       day: '2-digit',
-      month: 'short',
+      month: '2-digit', year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
       hour12: true,

@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, TextInput, View } from 'react-native';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Icon } from '@/components/icon';
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, Row, SectionHeader, Skeleton, success, Txt, warn } from '@/components/ui';
 import { QuickCounts, QuickLines } from '@/components/quick-entry';
@@ -81,10 +82,9 @@ export default function DayPlanScreen() {
   const needReason = data?.own ? data.missed.items.filter((i) => !i.reason) : [];
 
   return (
-    <ScrollView
+    <KeyboardScroll
       style={{ flex: 1, backgroundColor: t.bg }}
       contentContainerStyle={{ padding: space.xl, paddingBottom: 60, gap: space.lg }}
-      keyboardShouldPersistTaps="handled"
       refreshControl={
         <RefreshControl
           refreshing={refreshing || day.refreshing}
@@ -214,7 +214,7 @@ export default function DayPlanScreen() {
           ) : null}
         </>
       ) : null}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 

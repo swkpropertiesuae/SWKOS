@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Button, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { CLIENT_FIELDS, isoDay, REQUIREMENT_FIELDS, SEGMENT_COLOR, SEGMENTS, type Segment } from '@/lib/segments';
@@ -84,13 +85,10 @@ export default function NewLead() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, paddingBottom: Math.max(space.xxl, insets.bottom + space.xl), gap: space.lg }}
-        keyboardShouldPersistTaps="handled">
-        <Txt variant="title">New enquiry</Txt>
-
+        contentContainerStyle={{ padding: space.xl, paddingBottom: Math.max(space.xxl, insets.bottom + space.xl), gap: space.lg }}>
         <ChipRow
           label="Business line"
           options={SEGMENTS}
@@ -145,7 +143,7 @@ export default function NewLead() {
         <Txt variant="caption" tone="faint" style={{ textAlign: 'center' }}>
           Logged to the CRM with PDPL consent tracking. Phone numbers stay masked for non-owners.
         </Txt>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }

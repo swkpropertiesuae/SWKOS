@@ -51,12 +51,14 @@ export function buildClientHeaders(extra?: Record<string, string>, opts?: { forc
 
 async function rawApi<T = any>(method: string, path: string, body?: unknown, signal?: AbortSignal, extraHeaders?: Record<string, string>): Promise<T> {
   const forceWeb = path.startsWith('/api/auth/login') && !isNativeMobile()
+  // Files go as they are: as JSON a FormData becomes "{}". The browser writes its content type itself.
+  const isForm = body instanceof FormData
   const res = await apiFetch(resolveApiUrl(path), {
     method,
     signal,
     credentials: getFetchCredentials(),
-    headers: buildClientHeaders({ 'content-type': 'application/json', ...(extraHeaders || {}) }, { forceWeb }),
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: buildClientHeaders({ ...(isForm ? {} : { 'content-type': 'application/json' }), ...(extraHeaders || {}) }, { forceWeb }),
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   })
   const text = await res.text()
   let data: any = null
@@ -102,6 +104,25 @@ export async function upload(files: File[], fields: Record<string, string | numb
   if (!res.ok) throw new ApiError(res.status, errorMessageFor(res.status, data))
   return data
 }
+/** Sends a file of any size in pieces and carries on from the same place after a dropped connection. */
+export async function uploadInParts(path: string, file: File, chunk: number, onProgress: (share: number) => void) {
+  for (let at = 0, tries = 0; at < file.size;) {
+    try {
+      const res = await apiFetch(resolveApiUrl(`${path}?at=${at}`), {
+        method: 'PUT', body: file.slice(at, at + chunk), credentials: getFetchCredentials(), headers: buildClientHeaders({ 'content-type': 'application/octet-stream' }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new ApiError(res.status, errorMessageFor(res.status, data))
+      at = data.size
+      tries = 0
+      onProgress(at / file.size)
+    } catch (e: any) {
+      if (++tries > 5 || (e.status >= 400 && e.status < 500 && e.status !== 429)) throw e
+      await new Promise(r => setTimeout(r, 1000 * 2 ** tries))
+    }
+  }
+}
+
 export function buildApiPath(path: string, params?: Record<string, any>): string {
   if (!params) return path
   const u = new URLSearchParams()

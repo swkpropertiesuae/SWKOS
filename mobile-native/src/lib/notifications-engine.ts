@@ -97,6 +97,8 @@ export function mapWebHrefToNativeRoute(
 ): string {
   const clean = String(href || '').trim();
   if (!clean) return '/notifications';
+  if (clean.startsWith('/expenses-claims')) return '/expenses';
+  if (clean.startsWith('/my-calls')) return '/my-calls';
   if (clean.startsWith('/approvals') || clean.startsWith('/os/approvals') || clean.startsWith('/decisions') || clean.startsWith('/expenses')) {
     return opts?.isOwner === false ? '/notifications' : '/approvals';
   }

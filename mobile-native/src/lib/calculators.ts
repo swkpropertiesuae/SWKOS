@@ -1,4 +1,5 @@
 // Calculator definitions for the app; the maths lives in lib/shared (byte-identical copies of the web OS engines).
+import { ddmmyyyy } from './dates.ts';
 import { calculateCbuaeEligibility, calculateMaxPrincipalFromEmi } from './shared/cbuae-math';
 import {
   AED_FX_RATES,
@@ -497,7 +498,7 @@ export const CALCULATORS: CalcDef[] = [
         const d = new Date(start);
         d.setMonth(d.getMonth() + i * Math.max(1, Math.round(v.everyMonths)));
         const amt = i === n - 1 ? v.total - each * (n - 1) : each;
-        return { label: `Cheque ${i + 1} · ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`, value: full(amt) };
+        return { label: `Cheque ${i + 1} · ${ddmmyyyy(d)}`, value: full(amt) };
       });
       return { headline: { label: `${n} cheques`, value: full(each) + ' each' }, rows };
     },

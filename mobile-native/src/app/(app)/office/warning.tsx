@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Badge, Button, Card, Chip, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
+import { KeyboardScroll } from '@/components/keyboard-scroll';
+import { DateField, Badge, Button, Card, Chip, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { actOffice, deleteOffice, saveOffice, shareWarningPdf } from '@/lib/office';
 import { WARNING_CATEGORIES, WARNING_LEVELS, dubaiToday, newId, type BoardPayload, type WarningRecord } from '@/lib/shared/office';
@@ -106,11 +107,10 @@ export default function WarningScreen() {
 
   if (owner && editing) {
     return (
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
+        <KeyboardScroll
           style={{ flex: 1 }}
-          contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: Math.max(80, insets.bottom + 60) }}
-          keyboardShouldPersistTaps="handled">
+          contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: Math.max(80, insets.bottom + 60) }}>
         <Txt variant="field">
           Employee
         </Txt>
@@ -156,7 +156,7 @@ export default function WarningScreen() {
         <Field label="Consequence if repeated" value={x.consequence} onChangeText={(v) => set('consequence', v)} multiline />
         <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
           <View style={{ flex: 1 }}>
-            <Field label="Review date" value={x.reviewDate} onChangeText={(v) => set('reviewDate', v)} placeholder="YYYY-MM-DD" />
+            <DateField label="Review date" value={x.reviewDate} onChange={(v) => set('reviewDate', v)} />
           </View>
           <View style={{ flex: 1 }}>
             <Field label="Witness" value={x.witness} onChangeText={(v) => set('witness', v)} />
@@ -169,8 +169,8 @@ export default function WarningScreen() {
         </Row>
         <Button title={busy ? 'Saving…' : 'Save to register'} icon="check" onPress={() => void save()} disabled={busy} />
         {id ? <Button title="Cancel" kind="ghost" onPress={() => setEditing(false)} /> : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScroll>
+      </View>
     );
   }
 
@@ -185,11 +185,10 @@ export default function WarningScreen() {
     ) : null;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: Math.max(80, insets.bottom + 60) }}
-        keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: Math.max(80, insets.bottom + 60) }}>
       <Card style={{ gap: space.md }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <Txt variant="h2" tone="danger" style={{ flex: 1 }}>
@@ -251,7 +250,7 @@ export default function WarningScreen() {
           }
         />
       ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }

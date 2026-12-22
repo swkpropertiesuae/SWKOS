@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Switch, View } from 'react-native';
+import { Alert, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Button, Card, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { radius, space, useTheme } from '@/lib/theme';
@@ -74,11 +75,10 @@ export default function QuickInventoryScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(64, insets.bottom + 48) }}
-        keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(64, insets.bottom + 48) }}>
         <View>
           <Txt variant="title">Simple Add Inventory</Txt>
           <Txt variant="caption" tone="muted">
@@ -193,7 +193,7 @@ export default function QuickInventoryScreen() {
           onPress={save}
           style={{ borderRadius: radius.md }}
         />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }

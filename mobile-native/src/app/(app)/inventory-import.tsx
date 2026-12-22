@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, KpiTile, SectionHeader, Skeleton, Txt } from '@/components/ui';
 import { api, uploadForm } from '@/lib/api';
 import { BUSINESS_LINES, type BusinessLine } from '@/lib/shared/business-lines';
@@ -44,7 +45,7 @@ export default function InventoryImport() {
     setBusy('read');
     setPreview(null);
     try {
-      setPreview(await uploadForm<Preview>('/api/inventory-import/preview', [{ uri: a.uri, name: a.name || 'inventory', mimeType: a.mimeType, size: a.size, file: a.file }], projectId ? { project_id: String(projectId) } : {}, 120_000));
+      setPreview(await uploadForm<Preview>('/api/inventory-import/preview', [{ uri: a.uri, name: a.name || 'inventory', mimeType: a.mimeType, size: a.size, file: a.file }], projectId ? { project_id: String(projectId) } : {}));
     } catch (e) {
       Alert.alert('Could not read the list', (e as Error).message);
     } finally {
@@ -72,7 +73,7 @@ export default function InventoryImport() {
 
   const p = preview?.plan;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 80 }}>
+    <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 80 }}>
       <Stack.Screen options={{ title: 'Import inventory list' }} />
       <Txt tone="muted">The list a developer or management sent: Excel, CSV, PDF, Word or a photo. Check the changes, then apply. OS and the app update at once.</Txt>
       {projects.error && !projects.data ? <ErrorBanner message={projects.error.message} onRetry={projects.reload} /> : null}
@@ -145,6 +146,6 @@ export default function InventoryImport() {
           )}
         </>
       ) : null}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }

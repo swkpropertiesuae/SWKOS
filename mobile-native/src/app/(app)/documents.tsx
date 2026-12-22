@@ -14,8 +14,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Icon, type IconName } from '@/components/icon';
 import {
+  DateField,
   Badge,
   Button,
   Card,
@@ -200,7 +202,7 @@ export default function DocumentsScreen() {
     }
     if (expiryDate.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(expiryDate.trim())) {
       warn();
-      Alert.alert('Invalid expiry date', 'Please use YYYY-MM-DD format (e.g. 2027-06-30) or leave blank.');
+      Alert.alert('Invalid expiry date', 'Write the date as DD/MM/YYYY, or leave it blank.');
       return;
     }
     setUploading(true);
@@ -242,7 +244,7 @@ export default function DocumentsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView
+      <KeyboardScroll
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: space.lg, paddingBottom: Math.max(insets.bottom, 16) + 90, gap: space.md }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Brand.teal} />}>
@@ -453,7 +455,7 @@ export default function DocumentsScreen() {
             action={<Button small title="Upload Files" icon="plus" onPress={() => setUploadOpen(true)} />}
           />
         )}
-      </ScrollView>
+      </KeyboardScroll>
 
       {/* Upload File Modal */}
       <Modal visible={uploadOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setUploadOpen(false)}>
@@ -470,7 +472,7 @@ export default function DocumentsScreen() {
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }}>
+          <KeyboardScroll contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }}>
             {/* 1. File Picker */}
             <Card>
               <SectionHeader title="1. Choose files" />
@@ -613,13 +615,7 @@ export default function DocumentsScreen() {
                 })}
               </ScrollView>
 
-              <Field
-                label="Expiry Date (optional · YYYY-MM-DD)"
-                placeholder="e.g. 2027-08-15"
-                value={expiryDate}
-                onChangeText={setExpiryDate}
-                autoCapitalize="none"
-              />
+              <DateField label="Expiry date (optional)" value={expiryDate} onChange={setExpiryDate} />
               <View style={{ height: space.sm }} />
               <Field
                 label="Note (optional)"
@@ -636,7 +632,7 @@ export default function DocumentsScreen() {
               disabled={!pickedFiles.length || uploading}
               onPress={() => void submitUpload()}
             />
-          </ScrollView>
+          </KeyboardScroll>
         </View>
       </Modal>
     </View>

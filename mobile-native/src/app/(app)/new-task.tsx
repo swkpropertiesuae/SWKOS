@@ -1,9 +1,10 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Icon } from '@/components/icon';
 import { Avatar, Button, Card, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api, uploadAttachments, type PickedMobileFile } from '@/lib/api';
@@ -84,6 +85,7 @@ export default function NewTask() {
 
   const removeFile = (idx: number) => setFiles((prev) => prev.filter((_, i) => i !== idx));
 
+  const savedId = useRef<string | undefined>(undefined);
   const save = async () => {
     if (!title.trim()) {
       warn();
@@ -91,7 +93,8 @@ export default function NewTask() {
     }
     setBusy(true);
     try {
-      const created = await api<{ task?: { id: string } }>('/tasks', {
+      // Saved already but a file failed: only the files are sent again, never a second task.
+      savedId.current ??= (await api<{ task?: { id: string } }>('/tasks', {
         body: {
           title: title.trim(),
           description: description.trim(),
@@ -100,15 +103,15 @@ export default function NewTask() {
           assignedTo: to || user?.id,
           caseId,
         },
-      });
-      if (files.length > 0 && created.task?.id) {
-        await uploadAttachments('tasks', created.task.id, files, { category: 'General' });
+      })).task?.id;
+      if (files.length > 0 && savedId.current) {
+        await uploadAttachments('tasks', savedId.current, files, { category: 'General' });
       }
       success();
       router.back();
     } catch (err) {
       warn();
-      Alert.alert('Could not create task', (err as Error).message);
+      Alert.alert(savedId.current ? 'Task saved, file not sent' : 'Could not create task', savedId.current ? `${(err as Error).message}\nPress save to send the file again, or remove the file.` : (err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -118,13 +121,11 @@ export default function NewTask() {
   const targetName = selectedMember?.name ?? user?.name ?? 'Me';
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, gap: space.lg, paddingBottom: Math.max(64, insets.bottom + 48) }}
-        keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(64, insets.bottom + 48) }}>
         <View>
-          <Txt variant="title">Assign a task</Txt>
           {caseLabel ? (
             <Txt tone="muted">For {caseLabel}</Txt>
           ) : (
@@ -263,7 +264,7 @@ export default function NewTask() {
           disabled={!title.trim()}
           onPress={save}
         />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }

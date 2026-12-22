@@ -317,7 +317,7 @@ export default function WebsiteStudioPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
-            <Link to="/portals?tab=approvals" className="web-btn light no-underline"><BadgeCheck size={14} /> Bayut &amp; Approvals</Link>
+            <Link to="/portal-listings?tab=approvals" className="web-btn light no-underline"><BadgeCheck size={14} /> Bayut &amp; Approvals</Link>
             <button type="button" onClick={() => setQuickInvOpen(true)} className="web-btn light"><Plus size={14} /> Simple Add Inventory</button>
             {canEdit && <button type="button" onClick={() => setLaunchOpen(true)} className="web-btn light"><Plus size={14} /> Launch Project</button>}
             <a href={WEBSITE_URL} target="_blank" rel="noopener noreferrer" className="web-btn light no-underline"><Globe size={14} /> Open Website</a>
@@ -401,7 +401,7 @@ export default function WebsiteStudioPage() {
             {st?.last && (
               <span className="inline-flex items-center gap-1.5 ml-auto">
                 <GitCommitHorizontal size={14} />
-                Last deploy: <b className="text-ink">{st.last.status}</b> {new Date(st.last.at).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', dateStyle: 'medium', timeStyle: 'short' })}
+                Last deploy: <b className="text-ink">{st.last.status}</b> {new Date(st.last.at).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 {st.last.by ? ` · ${st.last.by}` : ''}
                 {safeLastUrl && <a href={safeLastUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center font-semibold text-eyebrow hover:underline">commit <ArrowUpRight size={12} /></a>}
               </span>

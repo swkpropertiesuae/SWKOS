@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Button, Card, Divider, Field, Row, Segmented, Txt } from '@/components/ui';
 import { COMPANY } from '@/lib/config';
 import { aed } from '@/lib/format';
@@ -87,11 +88,10 @@ export default function Calculator() {
   );
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(48, insets.bottom + space.xl) }}
-        keyboardShouldPersistTaps="handled"
       >
         {/* Live CBUAE EIBOR Benchmark Strip */}
         <Card>
@@ -194,7 +194,7 @@ export default function Calculator() {
         <Txt variant="caption" tone="faint">
           Planning estimate using CBUAE caps (LTV, 50% DBR) and DLD fees. Not a bank offer. {COMPANY.name} confirms eligibility with lenders in writing.
         </Txt>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }

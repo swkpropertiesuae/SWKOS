@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { monthName } from '@/lib/dates';
 import { Button, Card, EmptyState, ErrorBanner, Row, Skeleton, tap, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { downloadAndShare } from '@/lib/files';
@@ -66,7 +67,7 @@ const shift = (m: string, by: number) => {
   d.setUTCMonth(d.getUTCMonth() + by);
   return d.toISOString().slice(0, 7);
 };
-const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const monthLabel = (m: string) => monthName(m);
 
 /** The month as a sheet: names stay in place while the days, totals and deduction scroll sideways. */
 export default function AttendanceSheetScreen() {

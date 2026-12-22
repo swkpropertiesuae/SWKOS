@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, Pressable, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
+import { KeyboardScroll } from '@/components/keyboard-scroll';
+import { DateField, Button, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
 import { isSupervisor, useAuth } from '@/lib/auth';
 import { saveOffice } from '@/lib/office';
 import { NOTE_BG, NOTE_COLORS, dubaiNowLocal, newId, type BoardPayload, type NoteKind, type OfficeNote } from '@/lib/shared/office';
@@ -41,7 +42,7 @@ export default function NewNote() {
     setTitleErr(undefined);
     if (kind === 'alarm' && !(/^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{2}:\d{2}$/.test(time))) {
       warn();
-      return Alert.alert('Check the alarm time', 'Use YYYY-MM-DD and HH:MM (24-hour, Dubai time).');
+      return Alert.alert('Check the alarm time', 'Use DD/MM/YYYY and HH:MM (24-hour, Dubai time).');
     }
     setBusy(true);
     try {
@@ -76,11 +77,10 @@ export default function NewNote() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, paddingBottom: Math.max(space.xxl, insets.bottom + space.xl), gap: space.lg }}
-        keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.xl, paddingBottom: Math.max(space.xxl, insets.bottom + space.xl), gap: space.lg }}>
         <Txt variant="title">New {KIND_LABEL[kind].toLowerCase()}</Txt>
         <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
           {(['note', 'alert', 'alarm'] as NoteKind[]).map((k) => (
@@ -111,7 +111,7 @@ export default function NewNote() {
           <>
             <Row style={{ gap: space.md, alignItems: 'flex-end' }}>
               <View style={{ flex: 1 }}>
-                <Field label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} autoCapitalize="none" />
+                <DateField label="Date" value={date} onChange={setDate} />
               </View>
               <View style={{ flex: 1 }}>
                 <Field label="Time (24h)" value={time} onChangeText={setTime} keyboardType="numbers-and-punctuation" />
@@ -148,7 +148,7 @@ export default function NewNote() {
           {kind === 'alert' ? 'Pops up for each person until they dismiss it.' : kind === 'alarm' ? 'Rings as a phone notification at the set time, and pops up in the web OS.' : 'Stays pinned on the home board.'}
         </Txt>
         <Button title={busy ? 'Saving…' : `Add ${KIND_LABEL[kind].toLowerCase()}`} onPress={() => void save()} disabled={busy} />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }

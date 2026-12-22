@@ -4,6 +4,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
+import { pipeline } from 'node:stream/promises'
 import type { FastifyInstance } from 'fastify'
 import QRCode from 'qrcode'
 import { z } from 'zod'
@@ -42,7 +43,8 @@ import { bad, fromCents, HttpError, notFound, nowIso, nowLocal, toCents, toCsv }
 import { attendanceClock, ensureTeamGroup, postAutomationMessage } from './chat'
 import { cleanWordHtml } from './utilities'
 import { BLOCKED_UPLOAD_EXTS, INLINE_MEDIA_MIMES, OWNER_ONLY_WORKSPACE_SCOPES, sendStoredAttachment, verifyFileMagicBytes } from './files'
-import { escapeLike, idOf } from './helpers'
+import { expenseAction } from '../domain/finance'
+import { escapeLike, idOf, uploadName } from './helpers'
 import { computeDubaiShiftInfo,ipMatchesConfiguredRule } from './swk-ops'
 import {
   SWK_COMPANY_ADDRESS_LINE1,
@@ -79,6 +81,8 @@ import {
   buildTeamPlanAudit,
   computePlanVsActual,
   extractNextDayPlan,
+  last9,
+  planItemDone,
   normalizeDailyActivities,
   normalizeDailyActivity,
   normalizeDailyMetrics,
@@ -2485,7 +2489,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const full = isFullAccessSwkUser(u)
     const list: any[] = []
     const expenses = full
-      ? q.all<any>(`SELECT * FROM expenses WHERE deleted_at IS NULL AND status IN ('Submitted', 'Pending', 'Approved', 'Rejected') ORDER BY created_at DESC LIMIT 60`)
+      ? scopedDb(u).all<any>(`SELECT * FROM expenses WHERE deleted_at IS NULL AND status IN ('Submitted', 'Pending', 'Approved', 'Rejected') ORDER BY created_at DESC LIMIT 60`)
       : q.all<any>(`SELECT * FROM expenses WHERE deleted_at IS NULL AND created_by = ? ORDER BY created_at DESC LIMIT 30`, u.id)
     for (const ex of expenses) {
       list.push({
@@ -2570,14 +2574,11 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       if (!isOwnerSwkUser(u) && Number(existing.created_by) === Number(u.id)) {
         throw new HttpError(403, 'You cannot approve your own expense claim')
       }
-      q.run(
-        `UPDATE expenses SET status = ?, approver_id = ?, notes = COALESCE(notes, '') || ?, updated_at = ? WHERE id = ?`,
-        approve ? 'Approved' : 'Rejected',
-        u.id,
-        b.note ? `\n[${u.name}] ${b.note}` : '',
-        now,
-        recId,
-      )
+      if (existing.status !== 'Submitted') throw bad('Only submitted claims can be decided.')
+      if (!scopedDb(u).get(`SELECT id FROM expenses WHERE id = ?`, recId)) throw notFound('Expense not found')
+      if (b.note) q.run(`UPDATE expenses SET notes = COALESCE(notes, '') || ? WHERE id = ?`, `\n[${u.name}] ${b.note}`, recId)
+      // The same step as on the website: it also writes the accounting entry. Who may decide was checked above.
+      expenseAction(recId, approve ? 'approve' : 'reject', {}, { ...req.ctx, system: true })
     } else if (kind === 'wd') {
       const existing = q.get<any>(`SELECT id, status, requested_by FROM deal_withdrawals WHERE id = ? AND deleted_at IS NULL`, recId)
       if (!existing) throw notFound('Withdrawal not found')
@@ -3250,18 +3251,6 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const clean = (v: string) => v.replace(/^[\s,;:–-]+|[\s,;:–-]+$/g, '')
     return { category, phone, clientOrProject: clean(before), details: clean(after), outcome: outcome && outcome[0]!.toUpperCase() + outcome.slice(1).toLowerCase() }
   }
-  const last9 = (p: string) => p.replace(/\D/g, '').slice(-9)
-  /** A plan item is done when an entry was logged from it, or has the same type and the same phone or client. */
-  const planItemDone = (p: ReturnType<typeof normalizeDailyActivities>[number], entries: ReturnType<typeof normalizeDailyActivities>) =>
-    // A planned count ("20 calls") is done when that many were logged, one by one or as a count.
-    p.id.startsWith('q-') ? entries.reduce((n, e) => n + (e.category === p.category ? e.qty : 0), 0) >= p.qty :
-    entries.some(e =>
-      e.id === `p-${p.id}` ||
-      (e.category === p.category &&
-        ((last9(p.phone).length === 9 && last9(e.phone) === last9(p.phone)) ||
-          (!!p.clientOrProject && e.clientOrProject.toLowerCase() === p.clientOrProject.toLowerCase()))),
-    )
-
   const isWorkSupervisor = seesTeam
   /** Managers can open a staff member's work or plan (read-only); everyone else sees their own. */
   function viewedUser(me: any, userId: string | undefined): any {
@@ -4425,27 +4414,22 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           part.file.resume()
           throw bad('Maximum 10 files per upload')
         }
-        const safeName =
-          String(part.filename || 'attachment')
-            .replace(/[^\w.\-() ]+/g, '_')
-            .replace(/^\.+/, '')
-            .slice(0, 140) || 'attachment'
+        const safeName = uploadName(part.filename, 'attachment')
         const ext = path.extname(safeName).slice(1).toLowerCase()
         if (ext && BLOCKED_UPLOAD_EXTS.has(ext)) {
           part.file.resume()
           throw bad(`File extension ".${ext}" is not allowed`)
-        }
-        const buf = await part.toBuffer()
-        if ((part.file as any).truncated) {
-          throw bad(`File exceeds the ${config.maxUploadMb} MB upload limit`)
         }
         const storedName = path.join(monthFolder, `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext ? `.${ext}` : ''}`)
         const rawMime = String(part.mimetype || '').split(';')[0]!.trim()
         const isDangerousMime = /html|script|svg|xml|xhtml/i.test(rawMime)
         const mime = INLINE_MEDIA_MIMES[ext] ?? (!isDangerousMime && rawMime ? rawMime : 'application/octet-stream')
         const diskPath = path.join(dirs.uploads, storedName)
-        fs.writeFileSync(diskPath, buf)
-        staged.push({ safeName, ext, storedName, diskPath, mime, size: buf.length })
+        const entry = { safeName, ext, storedName, diskPath, mime, size: 0 }
+        staged.push(entry)
+        await pipeline(part.file, fs.createWriteStream(diskPath))
+        if ((part.file as any).truncated) throw new HttpError(413, `This file is too large. The limit is ${config.maxUploadMb} MB per file.`)
+        entry.size = fs.statSync(diskPath).size
         verifyFileMagicBytes(diskPath, ext)
       }
 

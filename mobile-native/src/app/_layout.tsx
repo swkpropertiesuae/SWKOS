@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { ForcePasswordResetScreen } from '@/components/force-password-reset';
 import { LockScreen, PrivacyCover } from '@/components/lock-screen';
@@ -170,10 +171,12 @@ function Gate() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <OwnerConfigProvider>
-        <Gate />
-      </OwnerConfigProvider>
-    </AuthProvider>
+    <KeyboardProvider>
+      <AuthProvider>
+        <OwnerConfigProvider>
+          <Gate />
+        </OwnerConfigProvider>
+      </AuthProvider>
+    </KeyboardProvider>
   );
 }

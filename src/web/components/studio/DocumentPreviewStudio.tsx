@@ -84,7 +84,7 @@ export function DocumentPreviewStudio({ open, onClose, document: doc }: { open: 
       title: doc.title,
       subtitle: doc.subtitle ?? '',
       ref: doc.referenceCode ?? '',
-      date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }),
       client: doc.clientName ?? '',
       agent: doc.agentName ?? '',
       summary: doc.summary ?? '',

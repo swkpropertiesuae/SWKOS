@@ -26,9 +26,9 @@ function dayLabel(iso: string) {
   const k = dayKey(iso), now = new Date()
   if (k === dayKey(now.toISOString())) return 'Today'
   if (k === dayKey(new Date(now.getTime() - 864e5).toISOString())) return 'Yesterday'
-  return dubai(iso, { weekday: 'long', day: 'numeric', month: 'long' })
+  return dubai(iso, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
 }
-const listTime = (iso: string) => { const l = dayLabel(iso); return l === 'Today' ? timeOf(iso) : l === 'Yesterday' ? l : dubai(iso, { day: '2-digit', month: '2-digit', year: '2-digit' }) }
+const listTime = (iso: string) => { const l = dayLabel(iso); return l === 'Today' ? timeOf(iso) : l === 'Yesterday' ? l : dubai(iso, { day: '2-digit', month: '2-digit', year: 'numeric' }) }
 const lastSeenText = (p: { online: boolean; last_seen: string | null } | null | undefined) => !p ? '' : p.online ? 'online' : p.last_seen ? `last seen ${dayLabel(p.last_seen).toLowerCase() === 'today' ? 'today' : dayLabel(p.last_seen)} at ${timeOf(p.last_seen)}` : 'last seen recently'
 const fmtSize = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`)
 const colorFor = (id: number) => NAME_COLORS[id % NAME_COLORS.length]

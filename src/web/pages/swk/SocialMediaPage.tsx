@@ -211,6 +211,14 @@ function SeoText({ title, description }: { title: string; description: string })
   )
 }
 
+/** The title typed, else the first line of the text, else the file name: a post is never refused for a missing title. */
+function postTitle(title: string, files: MediaFile[], text: string): string {
+  const own = title.trim()
+  if (own.length > 1) return own
+  const line = text.trim().split('\n')[0]!.slice(0, 80)
+  return line.length > 1 ? line : (files[0]?.name.replace(/\.\w+$/, '') ?? '').padEnd(2, '.') || 'New post'
+}
+
 export default function SocialMediaPage() {
   const toast = useToast()
   const qc = useQueryClient()
@@ -270,9 +278,10 @@ export default function SocialMediaPage() {
     if (!fileList?.length) return
     setUploading(true)
     try {
-      const res = (await upload(Array.from(fileList), {}, '/api/social-media/upload')) as { files?: MediaFile[] }
-      append(res.files ?? [])
-      toast.ok(`Uploaded ${res.files?.length ?? 0} file(s)`)
+      // One at a time, so the files that arrived stay in the form when a later one fails.
+      const picked = Array.from(fileList)
+      for (const f of picked) append(((await upload([f], {}, '/api/social-media/upload')) as { files?: MediaFile[] }).files ?? [])
+      toast.ok(`Uploaded ${picked.length} file(s)`)
     } catch (e: any) {
       toast.error(e.message || 'Upload failed')
     } finally {
@@ -281,10 +290,10 @@ export default function SocialMediaPage() {
   }
 
   const submitRaw = async () => {
-    if (subTitle.trim().length < 2) return toast.error('Enter a title for your content')
+    if (!subFiles.length && !subCaption.trim() && !subBrief.trim()) return toast.error('Add a video, a photo or your text')
     try {
       await post('/api/social-media/submissions', {
-        title: subTitle.trim(),
+        title: postTitle(subTitle, subFiles, subCaption || subBrief),
         contentType: subType,
         caption: subCaption.trim(),
         briefNotes: subBrief.trim(),
@@ -340,10 +349,10 @@ export default function SocialMediaPage() {
   }
 
   const createUpdate = async () => {
-    if (updTitle.trim().length < 2) return toast.error('Enter a headline')
+    if (updTitle.trim().length < 2 && !updFiles.length && !updCaption.trim()) return toast.error('Add a photo or video, a caption or a headline')
     try {
       await post('/api/social-media/daily-updates', {
-        title: updTitle.trim(),
+        title: postTitle(updTitle, updFiles, updCaption),
         caption: updCaption.trim(),
         hashtags: updHashtags.trim(),
         shareLink: updLink.trim(),
@@ -488,7 +497,7 @@ export default function SocialMediaPage() {
             <div className="rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-card)] p-5 space-y-4">
               <h2 className="text-lg font-bold">Send a post to staff</h2>
               <div className="grid gap-3 md:grid-cols-2">
-                <input value={updTitle} onChange={e => setUpdTitle(e.target.value)} placeholder="Headline / Topic *" className="input" />
+                <input value={updTitle} onChange={e => setUpdTitle(e.target.value)} placeholder="Headline / Topic" className="input" />
                 <input value={updLink} onChange={e => setUpdLink(e.target.value)} placeholder="Share URL (optional)" className="input" />
               </div>
               <textarea value={updCaption} onChange={e => setUpdCaption(e.target.value)} rows={3} placeholder="Daily update caption…" className="input w-full" />
@@ -540,7 +549,7 @@ export default function SocialMediaPage() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={() => void createUpdate()} className="btn primary">
+                <button type="button" disabled={updUploading} onClick={() => void createUpdate()} className="btn primary">
                   <Send size={14} /> Send to {updStaff.length ? `${updStaff.length} staff` : 'all staff'}
                 </button>
                 <button type="button" onClick={() => setShowNewUpd(false)} className="btn outline">Cancel</button>
@@ -640,7 +649,7 @@ export default function SocialMediaPage() {
             <div className="rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-card)] p-5 space-y-4">
               <h2 className="text-lg font-bold">Upload Raw Video / Content for Admin &amp; IT Editing</h2>
               <div className="grid gap-3 md:grid-cols-2">
-                <input value={subTitle} onChange={e => setSubTitle(e.target.value)} placeholder="Content Title *" className="input" />
+                <input value={subTitle} onChange={e => setSubTitle(e.target.value)} placeholder="Content title" className="input" />
                 <select value={subType} onChange={e => setSubType(e.target.value)} className="input">
                   {(data?.contentTypes ?? []).map(ct => <option key={ct} value={ct}>{ct}</option>)}
                 </select>
@@ -678,7 +687,7 @@ export default function SocialMediaPage() {
                 ))}
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={() => void submitRaw()} className="btn primary">
+                <button type="button" disabled={subUploading} onClick={() => void submitRaw()} className="btn primary">
                   <Send size={14} /> Send for Editing
                 </button>
                 <button type="button" onClick={() => setShowNewSub(false)} className="btn outline">Cancel</button>
@@ -753,7 +762,7 @@ export default function SocialMediaPage() {
                           Also send this post to all other staff
                         </label>
                       )}
-                      <button type="button" onClick={() => void submitEdit(s.id)} className="btn primary">
+                      <button type="button" disabled={editUploading} onClick={() => void submitEdit(s.id)} className="btn primary">
                         <Send size={14} /> Send Edited Content Back
                       </button>
                     </div>

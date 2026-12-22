@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, RefreshControl, ScrollView, View } from 'react-native';
 
+import { ddmmyyyy } from '@/lib/dates';
 import { Badge, Button, Card, ErrorBanner, Row, Txt } from '@/components/ui';
 import { getAppBuildNumber } from '@/lib/api';
 import { getActiveApiBaseUrl } from '@/lib/config';
@@ -33,7 +34,7 @@ function formatDate(iso?: string | null): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? iso
-    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    : ddmmyyyy(d);
 }
 
 export default function LatestAppsScreen() {

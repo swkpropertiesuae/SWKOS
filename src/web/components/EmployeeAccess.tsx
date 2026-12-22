@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { get } from '../lib/api'
 import { Badge,ErrorBox,Loading } from '../ui/kit'
 
-const when = (v?: string | null) => (v ? new Date(v).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—')
+const when = (v?: string | null) => (v ? new Date(v).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—')
 const H = ({ children }: { children: string }) => <h3 className="font-display font-extrabold text-[12.5px] uppercase tracking-wider text-fold border-b border-line pb-1 mb-2.5 mt-5">{children}</h3>
 
 /** Owner / Admin only: the role, module rights and recent use of the staff member's sign-in. */

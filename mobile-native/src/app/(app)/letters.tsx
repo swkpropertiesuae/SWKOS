@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Alert, FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, Row, success, Txt } from '@/components/ui';
 import { api } from '@/lib/api';
 import { shareTextAsPdf } from '@/lib/files';
@@ -64,11 +65,10 @@ export default function Letters() {
 
   if (composing) {
     return (
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
+        <KeyboardScroll
           style={{ flex: 1 }}
-          contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(40, insets.bottom + space.xl) }}
-          keyboardShouldPersistTaps="handled">
+          contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(40, insets.bottom + space.xl) }}>
           <Row style={{ gap: space.sm }}>
             <Chip label="English" selected={locale === 'en'} onPress={() => setLocale('en')} />
             <Chip label="Arabic" selected={locale === 'ar'} onPress={() => setLocale('ar')} />
@@ -83,8 +83,8 @@ export default function Letters() {
           <Txt variant="caption" tone="faint">
             Saved letters go to owners for the corporate seal, like on the web studio.
           </Txt>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScroll>
+      </View>
     );
   }
 

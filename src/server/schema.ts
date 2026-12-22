@@ -1391,6 +1391,83 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     );
     CREATE INDEX IF NOT EXISTS ix_sm_target_user ON social_media_post_targets(user_id);
   ` },
+  // Claims between two staff members, and bulk calling lists: the file, its numbers, who was given how many, every call.
+  { id: '032_claims_and_call_lists', sql: `
+    CREATE TABLE IF NOT EXISTS staff_claims (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      from_user_id INTEGER NOT NULL,
+      to_user_id INTEGER NOT NULL,
+      claim_date TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'Other',
+      description TEXT NOT NULL DEFAULT '',
+      amount INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Waiting',
+      reply TEXT NOT NULL DEFAULT '',
+      receipt TEXT NOT NULL DEFAULT '',
+      receipt_name TEXT NOT NULL DEFAULT '',
+      decided_at TEXT,
+      settled_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS ix_staff_claims_from ON staff_claims(from_user_id);
+    CREATE INDEX IF NOT EXISTS ix_staff_claims_to ON staff_claims(to_user_id);
+    CREATE TABLE IF NOT EXISTS call_lists (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      file_name TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Uploading',
+      columns_json TEXT NOT NULL DEFAULT '[]',
+      total_rows INTEGER NOT NULL DEFAULT 0,
+      no_number INTEGER NOT NULL DEFAULT 0,
+      duplicates INTEGER NOT NULL DEFAULT 0,
+      error TEXT NOT NULL DEFAULT '',
+      uploaded_by INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS call_numbers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      list_id INTEGER NOT NULL,
+      phone TEXT NOT NULL DEFAULT '',
+      name TEXT NOT NULL DEFAULT '',
+      data TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'New',
+      assigned_to INTEGER,
+      assigned_at TEXT,
+      remark TEXT NOT NULL DEFAULT '',
+      follow_up_date TEXT,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      last_called_at TEXT,
+      cold_call_id INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS ix_call_numbers_list ON call_numbers(list_id, assigned_to, status);
+    CREATE INDEX IF NOT EXISTS ix_call_numbers_user ON call_numbers(assigned_to, status);
+    CREATE TABLE IF NOT EXISTS call_assignments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      list_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      action TEXT NOT NULL,
+      quantity INTEGER NOT NULL,
+      by_user_id INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_call_assignments_list ON call_assignments(list_id);
+    CREATE TABLE IF NOT EXISTS call_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      number_id INTEGER NOT NULL,
+      list_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      status TEXT NOT NULL,
+      remark TEXT NOT NULL DEFAULT '',
+      follow_up_date TEXT,
+      called_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_call_logs_user ON call_logs(user_id, called_at);
+    CREATE INDEX IF NOT EXISTS ix_call_logs_list ON call_logs(list_id);
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */

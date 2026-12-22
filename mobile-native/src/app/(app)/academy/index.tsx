@@ -1,7 +1,8 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { RefreshControl, TextInput, View } from 'react-native';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Card, ErrorBanner, KpiTile, ProgressBar, Segmented, Skeleton, Txt } from '@/components/ui';
 import { space, useTheme } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
@@ -18,7 +19,7 @@ export default function Academy() {
   const terms = useApi<{ rows: Term[] }>(tab === 'terms' ? '/api/academy/encyclopedia' : null);
   const s = q.trim().toLowerCase();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 80 }} refreshControl={<RefreshControl refreshing={ov.refreshing} onRefresh={ov.refresh} />}>
+    <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 80 }} refreshControl={<RefreshControl refreshing={ov.refreshing} onRefresh={ov.refresh} />}>
       <Stack.Screen options={{ title: 'Academy' }} />
       <Segmented
         value={tab}
@@ -68,6 +69,6 @@ export default function Academy() {
           )}
         </>
       )}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }

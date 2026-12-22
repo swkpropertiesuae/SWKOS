@@ -249,7 +249,7 @@ export default function MyWorkPage() {
                       return (
                         <span className={`w-16 text-right text-[12px] ${dueDay && dueDay < today ? 'font-semibold text-[#a3263a]' : 'text-[#5b676e]'}`}>
                           {valid
-                            ? parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+                            ? parsed.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
                             : '—'}
                         </span>
                       )

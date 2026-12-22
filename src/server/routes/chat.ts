@@ -66,7 +66,7 @@ export function attendanceReportText(day = new Intl.DateTimeFormat('en-CA', { ti
     const k = a.status === 'Late' ? 'Late' : a.status === 'On leave' || a.status === 'Public holiday' ? 'On leave' : a.status === 'Field Site Visit' || a.status === 'Remote' ? 'Field / remote' : a.status === 'Absent' ? 'Not checked in' : 'Present'
     groups[k]!.push(line)
   }
-  const pretty = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(day + 'T08:00:00Z'))
+  const pretty = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(day + 'T08:00:00Z'))
   const present = groups.Present!.length + groups.Late!.length + groups['Field / remote']!.length
   return [`*Attendance report · ${pretty}*`, `${present} of ${staff.length} staff in today`, '', ...Object.entries(groups).filter(([, v]) => v.length).flatMap(([k, v]) => [`*${k} (${v.length})*`, ...v.map(x => `• ${x}`), ''])].join('\n').trim()
 }

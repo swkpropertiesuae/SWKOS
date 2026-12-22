@@ -39,7 +39,7 @@ export function friendlyWhen(at: string, now = dubaiNow()): string {
   if (diff === 0) return `Today ${time}`
   if (diff === 1) return `Tomorrow ${time}`
   if (diff === -1) return `Yesterday ${time}`
-  return `${new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} ${time}`
+  return `${new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })} ${time}`
 }
 /** The occurrence of a note that is due now (or null). The rule is shared with the server push sender. */
 export function dueOccurrence(n: HomeNote, now = dubaiNow()): string | null { return sharedDue(n, now) }

@@ -2,10 +2,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
-  KeyboardAvoidingView,
   Linking,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -14,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Icon } from '@/components/icon';
 import { SirenActionCapsule } from '@/components/siren-ui';
 import { Button, Row, success, Txt, warn } from '@/components/ui';
@@ -83,7 +82,7 @@ export default function SignIn() {
   const [reqRole, setReqRole] = useState('Property Advisor');
 
   // Keep the auth card in view above the keyboard while typing.
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollRef = useRef<ComponentRef<typeof KeyboardScroll>>(null);
   const cardY = useRef(0);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const revealCard = () => {
@@ -141,15 +140,14 @@ export default function SignIn() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        <ScrollView
+      <View style={{ flex: 1 }}>
+        <KeyboardScroll
           ref={scrollRef}
           keyboardDismissMode="interactive"
           contentContainerStyle={[
             styles.scroll,
             { paddingTop: insets.top + 20, paddingBottom: insets.bottom + space.xl },
-          ]}
-          keyboardShouldPersistTaps="handled">
+          ]}>
           {/* Frosted Sapphire-Mist Top Banner */}
           <LinearGradient
             colors={isDark ? ['#0F2744', '#0A1C34', '#061428'] : [Brand.mistStart, Brand.mistMid, Brand.mistEnd]}
@@ -577,8 +575,8 @@ export default function SignIn() {
               Privacy policy
             </Txt>
           </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScroll>
+      </View>
     </View>
   );
 }

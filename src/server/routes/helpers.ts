@@ -1,3 +1,4 @@
+import path from 'node:path'
 import type { FastifyRequest } from 'fastify'
 import { config } from '../config'
 import { can } from '../engine'
@@ -128,6 +129,15 @@ export function detectSafeImageMagic(buf: Buffer): { ext: '.png' | '.jpg' | '.we
 }
 
 /** Verifies magic bytes of uploaded file headers against claimed extension and blocks executables / active HTML/SVG payloads. */
+/** A file name as the person sees it: phones send it percent-encoded ("My%20file.pdf"). Letters of any language stay. */
+export function uploadName(raw: unknown, fallback: string): string {
+  let name = String(raw || '')
+  try { name = decodeURIComponent(name) } catch { /* a real % in the name */ }
+  const clean = path.basename(name.replace(/\\/g, '/')).replace(/[^\p{L}\p{M}\p{N}.\-() _]+/gu, '_').replace(/^\.+/, '')
+  const ext = path.extname(clean)
+  return (clean.length > 140 ? clean.slice(0, 140 - ext.length) + ext : clean) || fallback
+}
+
 export function verifyMagicHeaderBytes(buf: Buffer, extRaw: string): void {
   const ext = String(extRaw || '').replace(/^\./, '').toLowerCase()
   const n = buf.length
@@ -140,6 +150,14 @@ export function verifyMagicHeaderBytes(buf: Buffer, extRaw: string): void {
   ) {
     throw bad('Executable binary files (Mach-O) are not allowed')
   }
+  // Phones and WhatsApp often save a WebP, HEIC or PNG picture as .jpg: any real picture is fine under any picture name.
+  const picture =
+    (n >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) ||
+    (n >= 8 && buf.readUInt32BE(0) === 0x89504e47) ||
+    (n >= 6 && buf.toString('latin1', 0, 4) === 'GIF8') ||
+    (n >= 12 && buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') ||
+    (n >= 12 && buf.toString('latin1', 4, 8) === 'ftyp' && /^(avif|avis|heic|heix|heif|mif1|msf1)$/.test(buf.toString('latin1', 8, 12)))
+  if (picture && ['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) return
   if (ext === 'png' && !(n >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47)) {
     throw bad('Invalid PNG file header')
   }
@@ -155,7 +173,7 @@ export function verifyMagicHeaderBytes(buf: Buffer, extRaw: string): void {
   ) {
     throw bad('Invalid WebP file header')
   }
-  if (ext === 'pdf' && !(n >= 5 && buf.subarray(0, 5).toString('ascii') === '%PDF-')) {
+  if (ext === 'pdf' && !buf.subarray(0, 1024).includes('%PDF-')) {
     throw bad('Invalid PDF file header')
   }
   if (['xlsx', 'docx', 'pptx', 'zip'].includes(ext) && !(n >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && (buf[2] === 0x03 || buf[2] === 0x05 || buf[2] === 0x07))) {

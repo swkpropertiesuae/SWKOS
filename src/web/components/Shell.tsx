@@ -179,7 +179,7 @@ function DubaiClockPill() {
     return () => clearInterval(i)
   }, [])
   const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(t)
-  const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: '2-digit', month: 'short' }).format(t)
+  const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).format(t)
   return (
     <div
       className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] text-[11px] font-mono-num text-[var(--bwos-ink,#061428)] shrink-0"

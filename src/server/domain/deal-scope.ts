@@ -27,6 +27,7 @@ const RULES: Record<string, Rule> = {
   dld_filings: { agents: ['agent_id'] },
   leases: { users: ['prepared_by_id'], agents: ['agent_id'] },
   agent_commissions: { agents: ['agent_id'] },
+  expenses: { employees: ['employee_id'] },
   commission_payments: { agents: ['agent_id'] },
   commission_entitlements: { agents: ['agent_id'], employees: ['employee_id'] },
   communications: { users: ['assigned_user_id'], via: [['lead_id', 'leads'], ['job_id', 'jobs']] },
@@ -109,4 +110,14 @@ export function scopedDb(user: User): Pick<typeof q, 'all' | 'get' | 'val'> {
     get: ((sql: string, ...a: any[]) => q.get(scopeSql(user, sql), ...a)) as typeof q.get,
     val: ((sql: string, ...a: any[]) => q.val(scopeSql(user, sql), ...a)) as typeof q.val,
   }
+}
+
+export type Person = { id: number; name: string; email: string }
+/** The staff whose own entries (daily work, plans, claims, calls) this user may read. */
+export function peopleFor(user: User): Person[] {
+  const mode = recordVisibility(user)
+  const outside = (e: string) => OWNER_EMAILS.has(e.toLowerCase()) || INDEPENDENT_EMAILS.has(e.toLowerCase())
+  return q.all<any>(`SELECT id, name, email FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL ORDER BY name`)
+    .map(u => ({ id: Number(u.id), name: String(u.name || u.email), email: String(u.email || '') }))
+    .filter(u => mode === 'all' || u.id === Number(user?.id) || (mode === 'team' && !outside(u.email)))
 }

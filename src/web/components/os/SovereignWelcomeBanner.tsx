@@ -55,7 +55,7 @@ export function SovereignWelcomeBanner({
         timeZone: 'Asia/Dubai',
         weekday: 'short',
         day: '2-digit',
-        month: 'short',
+        month: '2-digit', year: 'numeric',
       }).format(now)
       const timeStr = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Dubai',

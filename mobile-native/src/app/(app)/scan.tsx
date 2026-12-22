@@ -1,9 +1,11 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ddmmyyyy } from '@/lib/dates';
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Icon } from '@/components/icon';
 import { Button, Card, Divider, Field, Row, Segmented, success, tap, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -49,7 +51,7 @@ export default function Scan() {
   const makePdf = async () => {
     setBusy(true);
     try {
-      await sharePhotosAsPdf(`SWK scan ${new Date().toLocaleDateString('en-GB')}`, pages.map((p) => p.base64));
+      await sharePhotosAsPdf(`SWK scan ${ddmmyyyy(new Date())}`, pages.map((p) => p.base64));
       success();
     } catch (e) {
       Alert.alert('Could not create PDF', (e as Error).message);
@@ -72,11 +74,10 @@ export default function Scan() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(60, insets.bottom + 40) }}
-        keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(60, insets.bottom + 40) }}>
         <Segmented<Mode>
           value={mode}
           onChange={setMode}
@@ -162,8 +163,8 @@ export default function Scan() {
             ) : null}
           </>
         )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }
 

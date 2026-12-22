@@ -51,7 +51,7 @@ export const config = {
     .map(s => s.trim().replace(/\/+$/, '').toLowerCase())
     .filter(Boolean),
   amplifyAppId: (env.AMPLIFY_APP_ID ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, ''),
-  maxUploadMb: Number(env.MAX_UPLOAD_MB ?? 25),
+  maxUploadMb: Number(env.MAX_UPLOAD_MB ?? 95),
   demo: { enabled: bool(env.DEMO_ENABLED, false), email: (env.DEMO_EMAIL ?? 'demo@swkpropertiesuae.com').toLowerCase(), password: env.DEMO_PASSWORD ?? 'Demo@SWK2026' },
   accounts: {
     ownerEmail: (env.OWNER_EMAIL ?? 'shabib@swk.properties').toLowerCase(),

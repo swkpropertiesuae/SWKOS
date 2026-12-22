@@ -2,6 +2,7 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, Share, View } from 'react-native';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import type { IconName } from '@/components/icon';
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, IconBubble, KpiTile, SectionHeader, Segmented, Skeleton, Txt, type Tone } from '@/components/ui';
 import { BUSINESS_LINES, type BusinessLine } from '@/lib/shared/business-lines';
@@ -61,7 +62,7 @@ interface InventoryRow {
 export const KIND_ICON: Record<DeskKind, IconName> = { deal: 'pipeline', inventory: 'home', viewing: 'clock', noc: 'doc', contact: 'personAdd' };
 export const KIND_LABEL: Record<DeskKind, string> = { deal: 'Deal', inventory: 'Listing', viewing: 'Viewing', noc: 'NOC / permit', contact: 'New contact' };
 const aed = (n: number | null | undefined) => (n ? `AED ${Math.round(n).toLocaleString('en-AE')}` : '');
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 const tone = (s: string): Tone => (/won|sold|rented|approved|done|qualified/i.test(s) ? 'success' : /lost|rejected|cancel|no-show|not interested/i.test(s) ? 'danger' : /hold|review|scheduled|reserved|applied|contacted/i.test(s) ? 'warning' : 'info');
 
 function EntryRow({ e, showAgent }: { e: DeskEntry; showAgent: boolean }) {
@@ -129,12 +130,12 @@ function HandedToMe() {
   const t = useTheme();
   const list = useApi<{ rows: DeskEntry[] }>('/api/sales-desk/entries', { pollMs: 60_000 });
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: 80 }} refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} />}>
+    <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: 80 }} refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} />}>
       <Stack.Screen options={{ title: 'Handed to you' }} />
       <Txt tone="muted">NOCs and permits a colleague asked you to apply for. Update the status as it moves.</Txt>
       {list.error && !list.data ? <ErrorBanner message={list.error.message} onRetry={list.reload} /> : null}
       {!list.data ? <Skeleton height={160} /> : list.data.rows.length ? list.data.rows.map((e) => <EntryRow key={e.id} e={e} showAgent />) : <EmptyState icon="doc" title="Nothing handed to you" />}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 
@@ -158,7 +159,7 @@ function Desk() {
   const active = view === 'inventory' ? inventory : today;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 80 }} refreshControl={<RefreshControl refreshing={active.refreshing} onRefresh={active.refresh} />}>
+    <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 80 }} refreshControl={<RefreshControl refreshing={active.refreshing} onRefresh={active.refresh} />}>
       <Stack.Screen options={{ title: 'Sales Desk' }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs }}>
         <Chip label="All lines" selected={!line} onPress={() => setLine('')} />
@@ -236,6 +237,6 @@ function Desk() {
           ))}
         </>
       )}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }

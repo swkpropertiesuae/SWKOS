@@ -6,6 +6,7 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { pipeline } from 'node:stream/promises'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { config, dirs } from '../config'
@@ -16,7 +17,7 @@ import { notify } from '../notify'
 import { emitChange } from '../changefeed'
 import { bad, forbidden, HttpError, notFound, nowIso } from '../util'
 import { BLOCKED_UPLOAD_EXTS, INLINE_MEDIA_MIMES, sendStoredAttachment, verifyFileMagicBytes } from './files'
-import { idOf } from './helpers'
+import { idOf, uploadName } from './helpers'
 import {
   isAdminSwkUser,
   isFullAccessSwkUser,
@@ -331,25 +332,19 @@ export default async function (app: FastifyInstance) {
 
     for await (const part of parts) {
       if (part.type !== 'file') continue
-      const safeName =
-        String(part.filename || 'media')
-          .replace(/[^\w.\-() ]+/g, '_')
-          .replace(/^\.+/, '')
-          .slice(0, 140) || 'media'
+      const safeName = uploadName(part.filename, 'media')
       const ext = path.extname(safeName).slice(1).toLowerCase()
       if (ext && BLOCKED_UPLOAD_EXTS.has(ext)) {
         part.file.resume()
         throw bad(`File extension ".${ext}" is not allowed`)
       }
-      const buf = await part.toBuffer()
-      const maxBytes = Math.max(10, config.maxUploadMb) * 1024 * 1024
-      if (buf.length > maxBytes) {
-        throw bad(`File "${safeName}" exceeds the ${Math.max(10, config.maxUploadMb)} MB upload limit`)
-      }
-      const storedName = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}-${safeName}`
+      const storedName = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext ? `.${ext}` : ''}`
       const fullPath = path.join(dirs.uploads, storedName)
-      fs.writeFileSync(fullPath, buf)
+      let size = 0
       try {
+        await pipeline(part.file, fs.createWriteStream(fullPath))
+        if ((part.file as any).truncated) throw new HttpError(413, `"${safeName}" is too large. The limit is ${config.maxUploadMb} MB per file.`)
+        size = fs.statSync(fullPath).size
         verifyFileMagicBytes(fullPath, ext)
       } catch (err) {
         fs.rmSync(fullPath, { force: true })
@@ -367,7 +362,7 @@ export default async function (app: FastifyInstance) {
         'social_media',
         0,
         'social_media',
-        buf.length,
+        size,
         mime,
         finalStored,
         u.id,
@@ -378,7 +373,7 @@ export default async function (app: FastifyInstance) {
         id: String(id),
         name: safeName,
         mime,
-        size: buf.length,
+        size,
         url: `/api/social-media/files/${id}`,
       })
     }

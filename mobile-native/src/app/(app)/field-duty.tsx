@@ -1,8 +1,9 @@
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Linking, Platform, View } from 'react-native';
+import { Alert, FlatList, Linking, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardFrame } from '@/components/keyboard-scroll';
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -94,7 +95,7 @@ export default function FieldDuty() {
   const others = visits.filter((v) => v.id !== mine?.id);
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardFrame style={{ flex: 1, backgroundColor: t.bg }}>
       <FlatList
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -162,6 +163,6 @@ export default function FieldDuty() {
           </Card>
         )}
       />
-    </KeyboardAvoidingView>
+    </KeyboardFrame>
   );
 }

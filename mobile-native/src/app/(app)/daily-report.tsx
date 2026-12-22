@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { ActivityLog } from '@/components/activity-log';
 import { DaySheetCard } from '@/components/day-sheet';
 import { Badge, Button, Card, Chip, Divider, ErrorBanner, Field, ProgressBar, Row, Skeleton, success, tap, Txt, warn } from '@/components/ui';
@@ -286,21 +287,20 @@ function DailyReportContent({
 
   if (loading && !data) {
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.md }}>
+      <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.md }}>
         <Skeleton height={110} />
         <Skeleton height={240} />
         <Skeleton height={200} />
-      </ScrollView>
+      </KeyboardScroll>
     );
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(72, insets.bottom + 56) }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}
-        keyboardShouldPersistTaps="handled">
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}>
         {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
 
         {/* Plan-vs-Execution Live Match Card (Boss Verification Preview) */}
@@ -574,8 +574,8 @@ function DailyReportContent({
         </View>
 
         <WorkSheet refreshKey={String(sheetKey)} />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }
 
