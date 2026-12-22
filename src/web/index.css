@@ -102,3 +102,9 @@
   --color-soft: var(--soft);
   --color-bg: var(--bg);
 }
+
+/* Date boxes read DD/MM/YYYY in every browser language: the browser's own text is hidden and data-date is printed instead. */
+input[data-date] { position: relative; }
+input[data-date]::before { content: attr(data-date); position: absolute; inset-inline-start: 10px; top: 50%; transform: translateY(-50%); white-space: nowrap; pointer-events: none; }
+input[data-date]::-webkit-datetime-edit { opacity: 0; }
+@-moz-document url-prefix() { input[data-date]::before { content: none; } }

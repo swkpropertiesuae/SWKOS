@@ -1,9 +1,10 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Icon } from '@/components/icon';
 import { Avatar, Button, Card, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api, uploadAttachments, type PickedMobileFile } from '@/lib/api';
@@ -118,13 +119,11 @@ export default function NewTask() {
   const targetName = selectedMember?.name ?? user?.name ?? 'Me';
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, gap: space.lg, paddingBottom: Math.max(64, insets.bottom + 48) }}
-        keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(64, insets.bottom + 48) }}>
         <View>
-          <Txt variant="title">Assign a task</Txt>
           {caseLabel ? (
             <Txt tone="muted">For {caseLabel}</Txt>
           ) : (
@@ -263,7 +262,7 @@ export default function NewTask() {
           disabled={!title.trim()}
           onPress={save}
         />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }

@@ -3,18 +3,17 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useState } from 'react';
 import {
   Alert,
-  KeyboardAvoidingView,
   Linking,
   Platform,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Switch,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { ChatAttachmentView, formatFileBytes } from '@/components/chat-attachment';
 import { Icon } from '@/components/icon';
 import {
@@ -567,11 +566,10 @@ export default function SocialMediaScreen() {
   const c = data?.counts;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: space.xl, paddingBottom: Math.max(space.xxl * 2, insets.bottom + 48), gap: space.lg }}
-        keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}>
         {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
 
@@ -1246,8 +1244,8 @@ export default function SocialMediaScreen() {
             )}
           </>
         )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }
 

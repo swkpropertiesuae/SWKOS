@@ -16,7 +16,7 @@ interface Preview {
 }
 
 const aed = (n: number | null | undefined) => (n === null || n === undefined ? '—' : `AED ${Number(n).toLocaleString('en-AE', { maximumFractionDigits: 0 })}`)
-const fmtDate = (d?: string | null) => (d ? new Date(`${d.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
+const fmtDate = (d?: string | null) => (d ? new Date(`${d.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—')
 
 export default function DldImportPage() {
   const { me } = useMeta()

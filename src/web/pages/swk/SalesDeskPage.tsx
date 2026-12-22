@@ -83,7 +83,7 @@ interface Today {
 
 const KIND_ICON: Record<Kind, typeof Briefcase> = { deal: Briefcase, inventory: Building2, viewing: CalendarClock, noc: FileCheck2, contact: UserPlus }
 const aed = (n: number | null | undefined) => (n ? `AED ${Math.round(n).toLocaleString('en-AE')}` : '')
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '')
 /** ISO <-> value of an <input type="datetime-local"> in Dubai time. */
 const toLocalInput = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() + 4 * 3600_000).toISOString().slice(0, 16) : '')
 const fromLocalInput = (v: string) => (v ? new Date(`${v}:00+04:00`).toISOString() : null)

@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Icon } from '@/components/icon';
 import { Button, Card, Chip, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
 import { deleteOffice, saveOffice, shareInvoicePdf } from '@/lib/office';
@@ -126,11 +127,10 @@ export default function InvoiceEditor() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: Math.max(80, insets.bottom + 60) }}
-        keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: Math.max(80, insets.bottom + 60) }}>
       <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
         {KINDS.map((k) => (
           <Chip key={k} label={k} selected={i.kind === k} onPress={() => set('kind', k)} />
@@ -257,7 +257,7 @@ export default function InvoiceEditor() {
           }
         />
       ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }

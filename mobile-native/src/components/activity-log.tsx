@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Badge, Button, Card, Chip, Field, Row, tap, Txt } from '@/components/ui';
 import {
   ACTIVITY_TYPES,
@@ -264,7 +265,7 @@ function ActivityEditor({
 
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
         <Row style={[st.sheetHead, { borderBottomColor: t.border, paddingTop: Platform.OS === 'android' ? insets.top + space.sm : space.md }]}>
           <Pressable onPress={onClose} hitSlop={10}>
             <Txt variant="bodyStrong" tone="muted">
@@ -281,10 +282,9 @@ function ActivityEditor({
           </Pressable>
         </Row>
 
-        <ScrollView
+        <KeyboardScroll
           style={{ flex: 1 }}
-          contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: insets.bottom + space.xxl }}
-          keyboardShouldPersistTaps="handled">
+          contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: insets.bottom + space.xxl }}>
           <ChipRow label="Type" options={ACTIVITY_TYPES} value={a.category} onChange={(v) => setA((p) => ({ ...p, category: v || p.category, source: '' }))} />
           {SOURCED_TYPES.includes(a.category) ? (
             <ChipRow label={isData ? 'Data from' : 'Call source'} options={isData ? DATA_SOURCES : CALL_SOURCES} value={a.source ?? ''} onChange={(v) => set('source', v)} />
@@ -402,8 +402,8 @@ function ActivityEditor({
               </View>
             </Row>
           ) : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScroll>
+      </View>
     </Modal>
   );
 }

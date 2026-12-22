@@ -2,11 +2,12 @@ import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, 
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ddmmyyyy } from '@/lib/dates';
+import { KeyboardFrame } from '@/components/keyboard-scroll';
 import { ChatAttachmentView } from '@/components/chat-attachment';
 import { Icon } from '@/components/icon';
 import { EmptyState, ErrorBanner, success, tap, Txt, warn } from '@/components/ui';
@@ -38,11 +39,7 @@ function dayLabel(iso: string) {
   const yesterday = new Date(Date.now() - 86_400_000);
   if (d.toDateString() === today.toDateString()) return 'Today';
   if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
+  return ddmmyyyy(d);
 }
 const VOICE_BODY = /^🎤 Voice message( \(\d+:\d{2}\))?$/u;
 function voiceSeconds(body: string) {
@@ -58,7 +55,6 @@ const timeOf = (iso: string) =>
 export default function Thread() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
   const { channel, title } = useLocalSearchParams<{
     channel: string;
     title?: string;
@@ -387,7 +383,7 @@ export default function Thread() {
   ) : null;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={headerHeight}>
+    <KeyboardFrame style={{ flex: 1, backgroundColor: t.bg }}>
       <Stack.Screen
         options={{
           title: title ?? 'Chat',
@@ -702,7 +698,7 @@ export default function Thread() {
           </Pressable>
         </Pressable>
       </Modal>
-    </KeyboardAvoidingView>
+    </KeyboardFrame>
   );
 }
 

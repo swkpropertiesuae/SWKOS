@@ -4,11 +4,11 @@ import {
   Linking,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { AppUpdateBanner } from '@/components/app-update-banner';
 import { Icon, type IconName } from '@/components/icon';
 import { LogFollowUpSheet } from '@/components/log-follow-up-sheet';
@@ -134,7 +134,7 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView
+      <KeyboardScroll
         style={{ flex: 1 }}
         contentInsetAdjustmentBehavior="never"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}>
@@ -201,7 +201,7 @@ export default function Home() {
 
           {view === 'today' ? <StaffWorkflowTable /> : null}
         </View>
-      </ScrollView>
+      </KeyboardScroll>
     </View>
   );
 }

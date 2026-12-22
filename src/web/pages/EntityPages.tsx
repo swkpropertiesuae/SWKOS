@@ -146,7 +146,7 @@ export function EntityRecordPage() {
   }
   const approvalBadge = rec.approval_status && rec.approval_status !== 'Not required' ? <Badge value={`Approval: ${rec.approval_status}`} tone={rec.approval_status === 'Approved' ? 'green' : rec.approval_status === 'Rejected' ? 'red' : 'amber'} /> : null
 
-  const updatedLabel = new Date(rec.updated_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  const updatedLabel = new Date(rec.updated_at).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   const actionsEl = <>
           {entity === 'tasks' && (
             <button type="button" className="btn bg-[#0a192f] text-[#72bfe8] hover:bg-[#163a45]" onClick={() => setFollowUpOpen(true)}>

@@ -401,7 +401,7 @@ export default function WebsiteStudioPage() {
             {st?.last && (
               <span className="inline-flex items-center gap-1.5 ml-auto">
                 <GitCommitHorizontal size={14} />
-                Last deploy: <b className="text-ink">{st.last.status}</b> {new Date(st.last.at).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', dateStyle: 'medium', timeStyle: 'short' })}
+                Last deploy: <b className="text-ink">{st.last.status}</b> {new Date(st.last.at).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 {st.last.by ? ` · ${st.last.by}` : ''}
                 {safeLastUrl && <a href={safeLastUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center font-semibold text-eyebrow hover:underline">commit <ArrowUpRight size={12} /></a>}
               </span>

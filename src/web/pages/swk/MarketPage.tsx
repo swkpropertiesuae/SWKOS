@@ -306,7 +306,7 @@ export default function MarketPage() {
         <div className="xl:col-span-7">
           <Card
             title={<span className="flex items-center gap-2"><Landmark size={17} /> DLD transactions</span>}
-            subtitle={dldStatus.data?.latest_date ? `Registered transactions imported from DLD open data, latest ${new Date(dldStatus.data.latest_date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}.` : 'No DLD file imported yet. Use Import DLD file to add the official transactions.'}
+            subtitle={dldStatus.data?.latest_date ? `Registered transactions imported from DLD open data, latest ${new Date(dldStatus.data.latest_date + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}.` : 'No DLD file imported yet. Use Import DLD file to add the official transactions.'}
             actions={
               <Link to="/e/dld_market_transactions" className="swk-btn swk-btn-ghost !h-8 !text-xs">
                 All transactions <ArrowUpRight size={13} />

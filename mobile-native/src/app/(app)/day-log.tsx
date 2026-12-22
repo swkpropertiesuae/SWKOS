@@ -1,7 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, View } from 'react-native';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, Row, SectionHeader, Skeleton, success, tap, Txt, warn } from '@/components/ui';
 import { QuickCounts, QuickLines } from '@/components/quick-entry';
 import { api } from '@/lib/api';
@@ -67,10 +68,9 @@ export default function DayLogScreen() {
   const isToday = data ? data.date === data.today : day === 'today';
 
   return (
-    <ScrollView
+    <KeyboardScroll
       style={{ flex: 1, backgroundColor: t.bg }}
       contentContainerStyle={{ padding: space.xl, paddingBottom: 60, gap: space.lg }}
-      keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}>
       <Txt variant="caption" tone="muted">
         {data && !data.own ? `${data.name}’s work` : 'Calls, visits and work done, section by section'}
@@ -233,6 +233,6 @@ export default function DayLogScreen() {
           </View>
         </>
       ) : null}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }

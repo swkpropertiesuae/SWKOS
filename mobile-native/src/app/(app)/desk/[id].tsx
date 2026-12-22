@@ -1,8 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, ScrollView, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 
-import { Badge, Button, Card, Chip, Field, SectionHeader, Skeleton, Txt } from '@/components/ui';
+import { KeyboardScroll } from '@/components/keyboard-scroll';
+import { DateField, Badge, Button, Card, Chip, Field, SectionHeader, Skeleton, Txt } from '@/components/ui';
 import { api } from '@/lib/api';
 import { COMMISSION_FROM, COMMISSION_STATUSES, LINE_PERMITS, LINE_STAGES, LOST_REASONS, lineOf } from '@/lib/shared/business-lines';
 import { space, useTheme } from '@/lib/theme';
@@ -197,7 +198,7 @@ export default function DeskEntry() {
 
   if (handler)
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: t.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 80 }}>
+      <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 80 }}>
         <Stack.Screen options={{ title: val('title') || KIND_LABEL[kind] }} />
         <Card style={{ gap: 4 }}>
           <Txt variant="bodyStrong">{val('noc_type') || val('title')}</Txt>
@@ -208,15 +209,15 @@ export default function DeskEntry() {
         </Card>
         {def ? <Pick label="Status" options={def.statuses} value={val('status')} onChange={set('status')} /> : null}
         <Field label="Reference / application no." value={val('noc_ref')} onChangeText={set('noc_ref')} />
-        <Field label="Valid until (YYYY-MM-DD)" value={val('expires_at')} onChangeText={set('expires_at')} placeholder="2027-03-31" />
+        <DateField label="Valid until" value={val('expires_at')} onChange={set('expires_at')} />
         <Field label="Outcome / remarks" value={val('outcome')} onChangeText={set('outcome')} multiline />
         <Field label="Next step" value={val('next_step')} onChangeText={set('next_step')} />
         <Button title="Save changes" icon="check" loading={busy} onPress={() => void save()} />
-      </ScrollView>
+      </KeyboardScroll>
     );
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 80 }}>
+    <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 80 }}>
       <Stack.Screen options={{ title: isNew ? `New ${KIND_LABEL[kind].toLowerCase()}` : val('title') || KIND_LABEL[kind] }} />
       {def ? <Txt tone="muted">{def.hint}</Txt> : null}
       {phone ? (
@@ -282,7 +283,7 @@ export default function DeskEntry() {
           <Field label="Authority" value={val('authority')} onChangeText={set('authority')} placeholder="DLD, developer, building management…" />
           <Field label="Developer" value={val('developer')} onChangeText={set('developer')} />
           <Pick label="Concerned person (applies for it)" options={m.staff.map((u) => u.name)} value={staffName(num.assigned_to)} onChange={(v) => setNum((p) => ({ ...p, assigned_to: m.staff.find((u) => u.name === v)?.id ?? null }))} />
-          <Field label="Valid until (YYYY-MM-DD)" value={val('expires_at')} onChangeText={set('expires_at')} placeholder="2027-03-31" />
+          <DateField label="Valid until" value={val('expires_at')} onChange={set('expires_at')} />
         </>
       ) : null}
       {kind === 'viewing' || kind === 'noc' ? <Field label={kind === 'viewing' ? 'Viewing date & time (Dubai)' : 'Applied on (Dubai)'} value={val('scheduled_at')} onChangeText={set('scheduled_at')} placeholder="2026-12-31 14:30" /> : null}
@@ -305,7 +306,7 @@ export default function DeskEntry() {
             </>
           ) : null}
           <Field label="Closed amount (AED)" value={xv('closed_amount')} onChangeText={setx('closed_amount')} keyboardType="numeric" />
-          <Field label="Closed on (YYYY-MM-DD)" value={xv('closed_at')} onChangeText={setx('closed_at')} placeholder="2026-12-31" />
+          <DateField label="Closed on" value={xv('closed_at')} onChange={setx('closed_at')} />
           <SectionHeader title="Commission" />
           <Field label="Deal commission (% of price)" value={xv('commission_pct')} onChangeText={setx('commission_pct')} keyboardType="numeric" />
           <Field label="Return to client (% of price)" value={xv('cashback_pct')} onChangeText={setx('cashback_pct')} keyboardType="numeric" />
@@ -344,6 +345,6 @@ export default function DeskEntry() {
         </>
       ) : null}
       {!isNew ? <Button title="Delete" kind="danger" onPress={remove} /> : null}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }

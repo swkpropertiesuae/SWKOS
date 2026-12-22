@@ -7,7 +7,6 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
   type StyleProp,
@@ -18,6 +17,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DateText } from '@/components/date-text';
+import { parseDate, showDates } from '@/lib/dates';
 import { getActiveApiBaseUrl } from '@/lib/config';
 import { Brand, fontFor, radius, space, useTheme, type Theme } from '@/lib/theme';
 import { Icon, type IconName } from './icon';
@@ -70,7 +71,7 @@ export function Txt({
   }[tone];
   const flat = StyleSheet.flatten([TYPE[variant], { color }, style]) ?? {};
   // one Plus Jakarta Sans family per weight; system font only if a screen asks for its own family
-  return <Text {...rest} style={[flat, !flat.fontFamily && { fontFamily: fontFor(flat.fontWeight), fontWeight: undefined }]} />;
+  return <DateText {...rest} style={[flat, !flat.fontFamily && { fontFamily: fontFor(flat.fontWeight), fontWeight: undefined }]} />;
 }
 
 export const tap = () => void Haptics.selectionAsync().catch(() => {});
@@ -147,13 +148,13 @@ export function Button({
       ) : (
         <>
           {icon ? <Icon name={icon} size={small ? 15 : 18} color={palette.fg} /> : null}
-          <Text
+          <DateText
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.82}
             style={[styles.buttonText, small && { fontSize: 13.5 }, { color: palette.fg, flexShrink: 1 }]}>
             {title}
-          </Text>
+          </DateText>
         </>
       )}
     </Pressable>
@@ -178,9 +179,9 @@ export function Chip({ label, selected, onPress, count, color }: { label: string
         styles.chip,
         { borderColor: selected ? activeBg : t.border, backgroundColor: selected ? activeBg : t.surface },
       ]}>
-      <Text numberOfLines={1} style={[styles.chipText, { color: selected ? activeFg : t.text, flexShrink: 1 }]}>{label}</Text>
+      <DateText numberOfLines={1} style={[styles.chipText, { color: selected ? activeFg : t.text, flexShrink: 1 }]}>{label}</DateText>
       {count !== undefined ? (
-        <Text style={[styles.chipCount, { color: selected ? activeFg : t.textMuted }]}>{count}</Text>
+        <DateText style={[styles.chipCount, { color: selected ? activeFg : t.textMuted }]}>{count}</DateText>
       ) : null}
     </Pressable>
   );
@@ -192,9 +193,9 @@ export function Badge({ label, tone = 'neutral', style }: { label: string; tone?
   const c = { neutral: t.textMuted, success: t.success, warning: t.warning, danger: t.danger, info: t.info, gold: t.accent }[tone];
   return (
     <View style={[styles.badge, { backgroundColor: `${c}24`, borderColor: `${c}55` }, style]}>
-      <Text style={[styles.badgeText, { color: c }]} numberOfLines={1}>
+      <DateText style={[styles.badgeText, { color: c }]} numberOfLines={1}>
         {label}
-      </Text>
+      </DateText>
     </View>
   );
 }
@@ -214,7 +215,7 @@ export function Avatar({ name, initials, url, size = 40, online }: { name?: stri
         <LinearGradient
           colors={[Brand.teal, Brand.emerald]}
           style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#fff', fontFamily: fontFor(700), fontSize: size * 0.38 }}>{letters}</Text>
+          <DateText style={{ color: '#fff', fontFamily: fontFor(700), fontSize: size * 0.38 }}>{letters}</DateText>
         </LinearGradient>
       )}
       {online !== undefined ? (
@@ -371,13 +372,13 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
               onChange(o.value);
             }}
             style={[styles.segment, active && { backgroundColor: t.surface, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 }]}>
-            <Text
+            <DateText
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.78}
               style={{ fontFamily: fontFor(600), fontSize: 13.5, color: active ? t.text : t.textMuted }}>
               {o.label}
-            </Text>
+            </DateText>
           </Pressable>
         );
       })}
@@ -415,6 +416,29 @@ export function Field({ label, error, ...props }: TextInputProps & { label: stri
         </Txt>
       ) : null}
     </View>
+  );
+}
+
+/** Day-first date entry. `value` and `onChange` use ISO dates; a half-typed date is passed on as typed, so the form can refuse it. */
+export function DateField({ value, onChange, label, ...props }: Omit<TextInputProps, 'value' | 'onChange' | 'onChangeText'> & { label: string; value: string; onChange: (iso: string) => void; error?: string }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const shown = typed !== null && (parseDate(typed) || typed) === value ? typed : showDates(value);
+  return (
+    <Field
+      label={label}
+      placeholder="DD/MM/YYYY"
+      keyboardType="number-pad"
+      maxLength={10}
+      {...props}
+      value={shown}
+      onChangeText={(v) => {
+        // the slashes are added while typing 31122026
+        const d = v.replace(/\D/g, '').slice(0, 8);
+        const next = v.length < shown.length ? v : [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
+        setTyped(next);
+        onChange(parseDate(next) || next);
+      }}
+    />
   );
 }
 

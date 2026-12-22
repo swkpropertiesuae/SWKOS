@@ -2,10 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Animated3dAppIcon } from '@/components/animated-3d-icon';
 import { Icon } from '@/components/icon';
 import { Button, success, warn } from '@/components/ui';
@@ -79,13 +77,12 @@ export function ForcePasswordResetScreen() {
   return (
     <LinearGradient colors={['#050E1B', '#0A1E34', '#134A6E']} style={StyleSheet.absoluteFill}>
       <StatusBar style="light" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-        <ScrollView
+      <View style={{ flex: 1 }}>
+        <KeyboardScroll
           contentContainerStyle={[
             styles.scroll,
             { paddingTop: insets.top + 28, paddingBottom: insets.bottom + 32 },
           ]}
-          keyboardShouldPersistTaps="handled"
           accessibilityViewIsModal
           importantForAccessibility="yes">
           <View style={styles.header}>
@@ -184,8 +181,8 @@ export function ForcePasswordResetScreen() {
               style={{ marginTop: space.xs }}
             />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScroll>
+      </View>
     </LinearGradient>
   );
 }

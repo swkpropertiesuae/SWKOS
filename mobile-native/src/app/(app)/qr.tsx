@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Card, Chip, Field, Row, Txt } from '@/components/ui';
 import { COMPANY } from '@/lib/config';
 import { buildQrSvgDataUri } from '@/lib/qr-svg';
@@ -32,11 +33,10 @@ export default function QrGenerator() {
   const logo = box * 0.22;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(40, insets.bottom + space.xl) }}
-        keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(40, insets.bottom + space.xl) }}>
         <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
           {PRESETS.map((p) => (
             <Chip key={p.label} label={p.label} selected={text === p.value} onPress={() => setText(p.value)} />
@@ -58,7 +58,7 @@ export default function QrGenerator() {
             SWK Properties · scan with any phone camera
           </Txt>
         </Card>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }

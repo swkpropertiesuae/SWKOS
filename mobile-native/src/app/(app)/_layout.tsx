@@ -7,7 +7,6 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 export default function AppLayout() {
   const t = useTheme();
-  const sheet = { presentation: 'formSheet' as const, sheetGrabberVisible: true, sheetAllowedDetents: [0.75, 1] as number[], headerShown: false };
   return (
     <Stack
       screenOptions={{
@@ -22,19 +21,19 @@ export default function AppLayout() {
       <Stack.Screen name="staff/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="thread/[channel]" options={{ title: '' }} />
       <Stack.Screen name="approval/[id]" options={{ headerShown: false }} />
-      <Stack.Screen name="new-task" options={sheet} />
+      <Stack.Screen name="new-task" options={{ title: 'Assign a task' }} />
       <Stack.Screen name="follow-ups" options={{ title: 'Follow-ups' }} />
       <Stack.Screen name="day-log" options={{ title: 'Daily work' }} />
       <Stack.Screen name="day-plan" options={{ title: 'Next-day plan' }} />
       <Stack.Screen name="team-day" options={{ title: 'Team day' }} />
       <Stack.Screen name="my-team" options={{ title: 'My team' }} />
       <Stack.Screen name="my-cases" options={{ title: 'My cases' }} />
-      <Stack.Screen name="new-lead" options={sheet} />
+      <Stack.Screen name="new-lead" options={{ title: 'New enquiry' }} />
       <Stack.Screen name="documents" options={{ title: 'My Documents' }} />
       <Stack.Screen name="quick-inventory" options={{ title: 'Add Inventory' }} />
       <Stack.Screen name="daily-report" options={{ title: 'Daily Work & Next-Day Plan' }} />
       <Stack.Screen name="day-close" options={{ title: 'Daily Activity Report' }} />
-      <Stack.Screen name="bio-setup" options={{ ...sheet, sheetAllowedDetents: [0.68, 1] }} />
+      <Stack.Screen name="bio-setup" options={{ title: 'Fingerprint sign-in' }} />
       <Stack.Screen name="check-in" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="call/[id]" options={{ presentation: 'fullScreenModal', headerShown: false, gestureEnabled: false, animation: 'fade' }} />
       <Stack.Screen name="call-people" options={{ presentation: 'modal', title: 'New call' }} />
@@ -67,7 +66,7 @@ export default function AppLayout() {
       <Stack.Screen name="reports" options={{ title: 'Excel reports' }} />
       <Stack.Screen name="office/board" options={{ title: 'Home board' }} />
       <Stack.Screen name="office/notes" options={{ title: 'Notes & alarms' }} />
-      <Stack.Screen name="office/new-note" options={sheet} />
+      <Stack.Screen name="office/new-note" options={{ title: 'New note' }} />
       <Stack.Screen name="office/invoices" options={{ title: 'Invoices' }} />
       <Stack.Screen name="office/invoice" options={{ title: 'Invoice' }} />
       <Stack.Screen name="office/commissions" options={{ title: 'Agent commissions' }} />

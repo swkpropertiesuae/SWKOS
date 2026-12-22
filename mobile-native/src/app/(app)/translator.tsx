@@ -1,8 +1,9 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Share } from 'react-native';
+import { Alert, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Button, Card, Chip, Field, Row, success, Txt } from '@/components/ui';
 import { api } from '@/lib/api';
 import { shareTextAsPdf } from '@/lib/files';
@@ -48,11 +49,10 @@ export default function Translator() {
   const outRtl = outLang === 'ar' || outLang === 'ur';
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(60, insets.bottom + 40) }}
-        keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(60, insets.bottom + 40) }}>
         <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
           {LANGS.map(([code, label]) => (
             <Chip key={code} label={label} selected={lang === code} onPress={() => setLang(code)} />
@@ -75,7 +75,7 @@ export default function Translator() {
         <Txt variant="caption" tone="faint">
           Locks key UAE property &amp; brokerage terms (Title Deed, Form F, Down Payment, Valuation, DLD Transfer, NOC) to SWK Properties&apos; approved translations.
         </Txt>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }

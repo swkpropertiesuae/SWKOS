@@ -60,7 +60,7 @@ const greeting = () => {
 }
 
 const longDate = (iso: string) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
 function EinvoicingCard({ e }: { e: EinvoicingAlert }) {
   const overdue = e.level === 'overdue'
@@ -104,7 +104,7 @@ export default function OwnerHome() {
   const d = q.data!
   const t = d.today
   const first = String(me?.name ?? '').split(' ')[0]
-  const dateText = new Date(`${t.date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  const dateText = new Date(`${t.date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
 
   return (
     <CorporatePageTransition className="space-y-6 pb-8">

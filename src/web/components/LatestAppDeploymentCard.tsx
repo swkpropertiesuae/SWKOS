@@ -49,7 +49,7 @@ function formatReleaseDate(iso?: string | null): string {
   if (!iso) return 'Current Production Build'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
 export function LatestAppDeploymentCard({

@@ -13,7 +13,7 @@ import { CALENDAR_CATEGORIES,calendarRange,companyToday,dateAt,calendarDate,shif
 
 type View = 'month' | 'week' | 'day' | 'agenda'
 type Notice = { id: number; title: string; body: string; link: string | null; read_at: string | null }
-const labelDate = (date: string, options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }) => dateAt(date).toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' })
+const labelDate = (date: string, options: Intl.DateTimeFormatOptions = { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) => dateAt(date).toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' })
 const catTheme = (cat: string) => (CALENDAR_CATEGORIES as Record<string, { color: string; tint: string }>)[cat] ?? { color: '#0A192F', tint: '#eef3f8' }
 const palette = (event: CalendarEvent) => { const t = catTheme(event.category); return ({ '--event-color': t.color, '--event-tint': t.tint } as CSSProperties) }
 
@@ -50,7 +50,7 @@ export function CalendarPage() {
     else chooseDate(shiftDate(anchor, dir * (view === 'week' ? 7 : view === 'agenda' ? 30 : 1)))
   }
   const resetFilters = () => { setQuery(''); setCategory('all'); setMine(false); setCompleted(false); setAlertsOnly(false) }
-  const period = view === 'month' ? labelDate(anchor, { month: 'long', year: 'numeric' }) : view === 'day' ? labelDate(anchor) : `${labelDate(range.from, { day: 'numeric', month: 'short' })} – ${labelDate(range.to, { day: 'numeric', month: 'short', year: 'numeric' })}`
+  const period = view === 'month' ? labelDate(anchor, { month: 'long', year: 'numeric' }) : view === 'day' ? labelDate(anchor) : `${labelDate(range.from, { day: '2-digit', month: '2-digit', year: 'numeric' })} – ${labelDate(range.to, { day: '2-digit', month: '2-digit', year: 'numeric' })}`
   return <div className="calendar-page fade-in">
     <PageHeader icon={<CalendarDays size={22} />} title="Company calendar" subtitle={`Property viewings, DLD trustee transfers, lease renewals and RERA deadlines · ${timezone}`} actions={<><button className="btn outline" onClick={async () => { try { const r = await post<{ url: string }>('/api/calendar/feed-link'); setShowFeedUrl(false); setFeedUrl(r.url) } catch (e: any) { toast.error(e?.message || 'Could not generate calendar feed link') } }}><Link2 size={16} />Subscribe</button><Link className="btn outline" to="/chat"><MessageSquare size={16} />Team chat</Link>{(can('crm', 'create') || can('projects', 'create')) && <button className="btn green" onClick={() => setScheduling(true)}><Plus />Schedule activity</button>}</>} />
     <div className="calendar-summary" aria-label="Calendar summary"><span><CalendarDays size={18} /><strong>{events.length}</strong> events in view</span><button className={cls(alertsOnly && 'active')} onClick={() => setAlertsOnly(v => !v)} aria-pressed={alertsOnly}><AlertTriangle size={18} /><strong>{deadlines.filter(e => eventAlert(e, today) === 'overdue').length}</strong> overdue · <strong>{deadlines.filter(e => eventAlert(e, today) !== 'overdue').length}</strong> due within 3 days</button><span><Bell size={18} /><strong>{notices.data?.unread ?? 0}</strong> unread alerts</span></div>

@@ -36,8 +36,8 @@ export const addDays = (n: number) => {
   const d = new Date(today().getTime() + n * DAY)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
-export const fmtD = (v: any) => { const d = toDate(v); return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—' }
-export const fmtShort = (v: any) => { const d = toDate(v); return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '—' }
+export const fmtD = (v: any) => { const d = toDate(v); return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—' }
+export const fmtShort = (v: any) => { const d = toDate(v); return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—' }
 
 /** "AGT0001 - Ahmed Al Mansoori" → "Ahmed Al Mansoori" */
 export const cleanLabel = (s?: string | null) => (s ?? '').replace(/^[A-Z]{2,5}[-\d]*\d+\s*[-–]\s*/, '').trim()

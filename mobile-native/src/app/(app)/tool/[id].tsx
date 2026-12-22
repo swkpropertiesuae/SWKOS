@@ -1,8 +1,9 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Share, Switch, View } from 'react-native';
+import { Share, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Button, Card, Chip, Divider, EmptyState, Field, Row, Txt } from '@/components/ui';
 import { calcById } from '@/lib/calculators';
 import { humanize } from '@/lib/format';
@@ -42,11 +43,10 @@ export default function Tool() {
     });
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <KeyboardScroll
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(60, insets.bottom + 40) }}
-        keyboardShouldPersistTaps="handled">
+        contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(60, insets.bottom + 40) }}>
         <Stack.Screen options={{ title: def.title }} />
         {result ? (
           <Card>
@@ -111,7 +111,7 @@ export default function Tool() {
         <Txt variant="caption" tone="faint">
           Same engine as SWK OS on the web. Planning estimate using CBUAE and land-department rules, not a bank offer.
         </Txt>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScroll>
+    </View>
   );
 }

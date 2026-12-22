@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, Chip, Row, success, Txt, warn } from '@/components/ui';
+import { KeyboardFrame } from '@/components/keyboard-scroll';
+import { Button, DateField, Chip, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fontFor, radius, space, useTheme } from '@/lib/theme';
 
@@ -40,7 +41,7 @@ export function LogFollowUpSheet({
   const save = async () => {
     if (!result) return Alert.alert('Pick the result', 'Choose what happened on this follow-up.');
     if (!note.trim()) return;
-    if (next.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(next.trim())) return Alert.alert('Check the date', 'Write it as YYYY-MM-DD.');
+    if (next.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(next.trim())) return Alert.alert('Check the date', 'Write it as DD/MM/YYYY.');
     setSaving(true);
     try {
       await api('/followups/log', {
@@ -68,6 +69,7 @@ export function LogFollowUpSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardFrame style={{ flex: 1 }}>
       <Pressable style={st.backdrop} onPress={onClose}>
         <Pressable style={[st.sheet, { backgroundColor: t.surface }]} onPress={() => {}}>
           <Row style={{ justifyContent: 'space-between' }}>
@@ -101,13 +103,9 @@ export function LogFollowUpSheet({
             multiline
             style={[st.input, { borderColor: t.border, color: t.text, backgroundColor: t.surfaceAlt }]}
           />
-          <TextInput
-            value={next}
-            onChangeText={setNext}
-            placeholder="Next follow-up (YYYY-MM-DD, optional)"
-            placeholderTextColor={t.textFaint}
-            style={[st.input, { minHeight: 42, borderColor: t.border, color: t.text, backgroundColor: t.surfaceAlt }]}
-          />
+          <View style={{ marginBottom: space.md }}>
+            <DateField label="Next follow-up (optional)" value={next} onChange={setNext} />
+          </View>
           <Button title="Save follow-up" icon="check" loading={saving} disabled={!note.trim()} onPress={() => void save()} />
           <View style={{ marginTop: space.sm }}>
             <Txt variant="caption" tone="faint">
@@ -116,6 +114,7 @@ export function LogFollowUpSheet({
           </View>
         </Pressable>
       </Pressable>
+      </KeyboardFrame>
     </Modal>
   );
 }

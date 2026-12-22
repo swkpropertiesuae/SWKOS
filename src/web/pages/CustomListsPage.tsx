@@ -123,7 +123,7 @@ const show = (f: ListField, v: unknown) => {
   if (v === undefined || v === null || v === '') return ''
   if (f.type === 'yes_no') return v ? 'Yes' : 'No'
   if (f.type === 'money') return `AED ${Number(v).toLocaleString('en-AE')}`
-  if (f.type === 'date') return new Date(`${v}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  if (f.type === 'date') return new Date(`${v}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
   return String(v)
 }
 

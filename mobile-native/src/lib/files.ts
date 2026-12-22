@@ -3,6 +3,7 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
+import { ddmmyyyy } from '@/lib/dates';
 import { api, getAuthToken } from './api';
 import { COMPANY, getActiveApiBaseUrl, isTrustedApiBaseUrl, normalizeApiBaseUrl } from './config';
 
@@ -113,7 +114,7 @@ export async function shareLetterheadPdf(title: string, bodyHtml: string, opts: 
   const lh = await companyLetterhead();
   const baseUrl = getActiveApiBaseUrl();
   const contact = [lh.phone && `Tel ${lh.phone}`, lh.email, lh.web].filter(Boolean).join(' · ');
-  const date = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+  const date = ddmmyyyy(new Date());
   const html = `<html><head><meta charset="utf-8"/><style>
     @page{size:A4;margin:16mm 16mm 18mm}
     body{font-family:-apple-system,Roboto,'Noto Naskh Arabic',sans-serif;color:#061428;margin:0;${opts.rtl ? 'direction:rtl;' : ''}}

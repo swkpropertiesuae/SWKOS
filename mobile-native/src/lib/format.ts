@@ -1,3 +1,5 @@
+import { ddmmyyyy, showDates } from './dates.ts';
+
 const aedCompact = (n: number) => {
   const abs = Math.abs(n);
   if (abs >= 1e9) return `${(n / 1e9).toFixed(abs >= 1e10 ? 0 : 1)}B`;
@@ -18,13 +20,13 @@ export function timeAgo(iso: string | null | undefined): string {
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
   if (diff < 7 * 86400) return `${Math.floor(diff / 86400)}d ago`;
-  return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return ddmmyyyy(dt);
 }
 
 const dubaiDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(d);
 export const todayDubai = () => dubaiDay(new Date());
 
-/** "Today" / "Tomorrow" / "Overdue · 3 Mar" for a YYYY-MM-DD (or ISO) due date. */
+/** "Today" / "Tomorrow" / "Overdue · 03/03/2027" for a YYYY-MM-DD (or ISO) due date. */
 export function dueLabel(date: string | null | undefined): { text: string; overdue: boolean; today: boolean } {
   const day = String(date || '').trim().slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { text: 'No due date', overdue: false, today: false };
@@ -32,7 +34,7 @@ export function dueLabel(date: string | null | undefined): { text: string; overd
   if (Number.isNaN(parsed.getTime())) return { text: 'No due date', overdue: false, today: false };
   const today = todayDubai();
   const tomorrow = dubaiDay(new Date(Date.now() + 86400000));
-  const pretty = parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const pretty = showDates(day);
   if (day === today) return { text: 'Today', overdue: false, today: true };
   if (day === tomorrow) return { text: 'Tomorrow', overdue: false, today: false };
   if (day < today) return { text: `Overdue · ${pretty}`, overdue: true, today: false };
@@ -42,7 +44,7 @@ export function dueLabel(date: string | null | undefined): { text: string; overd
 export const eventTime = (iso: string) => {
   const dt = new Date(iso);
   if (Number.isNaN(dt.getTime())) return '';
-  return dt.toLocaleString('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return dt.toLocaleString('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
 export function greeting(): string {

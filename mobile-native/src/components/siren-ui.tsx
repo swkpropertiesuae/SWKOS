@@ -7,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
   type StyleProp,
@@ -15,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DateText as Text } from '@/components/date-text';
 import { Brand, fontFor, space } from '@/lib/theme';
 import { Icon, type IconName } from './icon';
 import { Avatar, tap } from './ui';
