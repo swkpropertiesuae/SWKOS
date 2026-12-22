@@ -11,6 +11,7 @@ import { forbidden,bad,notFound,nowIso,safeJson,HttpError } from '../util'
 import { assertNoHeaderInjection,idOf,need,safePublicBaseUrl,validateEmailRecipients } from './helpers'
 import { COOKIE } from '../app'
 import { CATALOG } from '../integrations/catalog'
+import { testWebSearch } from '../integrations/web-search'
 import { CONNECTOR_SECTIONS } from '../integrations/connectors'
 import { verifySmtp,mailProvider,queueEmail } from '../mailer'
 import { r2Test,r2Put,r2Configured,useR2 } from '../integrations/storage'
@@ -27,6 +28,7 @@ import {
   canOpenEmployeeRecords,
   canUseCompanySealDirectly,
   canViewEmployeeRecords,
+  isAdminSwkUser,
   isOwnerSwkUser,
   isRestrictedStaffUser,
   RESTRICTED_HR_PII_ENTITIES,
@@ -155,7 +157,7 @@ export default async function (app: FastifyInstance) {
     const s = publicSettings()
     const base = origin()
     return {
-      sections: CATALOG.map(sec => ({ ...sec, values: Object.fromEntries(sec.fields.map(f => [f.key, s[f.key] ?? (f.type === 'bool' ? false : '')])), webhooks: sec.webhooks?.map(w => ({ ...w, url: w.secret ? (getSetting(w.key) ? base + w.path + '••••••••' : null) : base + w.path })) })),
+      sections: CATALOG.filter(sec => !sec.adminOnly || isAdminSwkUser(req.user)).map(sec => ({ ...sec, values: Object.fromEntries(sec.fields.map(f => [f.key, s[f.key] ?? (f.type === 'bool' ? false : '')])), webhooks: sec.webhooks?.map(w => ({ ...w, url: w.secret ? (getSetting(w.key) ? base + w.path + '••••••••' : null) : base + w.path })) })),
       status: { mail: mailProvider(), r2: r2Configured(), storage_in_r2: useR2(), whatsapp: waConfigured(), ai: aiConfigured(), pdf: pdfAvailable(), supabase: !!getSetting('supabase_url') && !!getSetting('supabase_service_key'), livekit: livekitConfigured(), pbx: pbxConfigured() },
       presets: PRESETS,
     }
@@ -199,13 +201,14 @@ export default async function (app: FastifyInstance) {
   app.post('/api/integrations/:key/test', async (req) => {
     need(req, 'admin', 'edit')
     const k = (req.params as any).key
+    if (CATALOG.find(x => x.key === k)?.adminOnly && !isAdminSwkUser(req.user)) throw bad('No test available for this integration')
     const conn = CONNECTOR_SECTIONS.find(x => x.key === k)
     if (conn) {
       const missing = conn.fields.filter(f => f.type !== 'bool' && !String(getSetting(f.key) ?? '').trim() && !/^(dubizzle|outlook|gcal|meta_verify)/.test(f.key) || false).map(f => f.label)
       const enabled = conn.fields.some(f => f.type === 'bool' && getSetting(f.key))
       return { ok: enabled && !missing.length, message: !enabled ? 'Not enabled yet' : missing.length ? `Still needed: ${missing.join(', ')}` : 'Credentials saved. Live exchange starts when the partner confirms access.' }
     }
-    const r = k === 'mail' ? await verifySmtp() : k === 'storage' ? await r2Test() : k === 'supabase' ? await testSupabase() : k === 'whatsapp' ? await testWhatsApp() : k === 'ai' ? await testLlm() : k === 'livekit' ? await testLiveKitConnection() : k === 'pbx' ? await testPbxConnection() : null
+    const r = k === 'mail' ? await verifySmtp() : k === 'storage' ? await r2Test() : k === 'supabase' ? await testSupabase() : k === 'whatsapp' ? await testWhatsApp() : k === 'ai' ? await testLlm() : k === 'livekit' ? await testLiveKitConnection() : k === 'pbx' ? await testPbxConnection() : k === 'web_search' ? await testWebSearch() : null
     if (!r) throw bad('No test available for this integration')
     logIntegration(k, 'test', !!(r as any).ok, `Connection test: ${(r as any).ok ? 'OK' : (r as any).error}`)
     return r

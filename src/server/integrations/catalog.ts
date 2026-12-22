@@ -2,7 +2,7 @@ import { PRESETS } from '../ai/llm';
 import { CONNECTOR_SECTIONS } from './connectors';
 
 export interface CField { key: string; label: string; type: 'text' | 'password' | 'select' | 'bool' | 'number' | 'textarea'; options?: { value: string; label: string }[]; help?: string; placeholder?: string }
-export interface Section { key: string; title: string; icon: string; summary: string; setup?: string; fields: CField[]; test?: boolean; webhooks?: { key: string; label: string; path: string; secret?: boolean }[] }
+export interface Section { key: string; title: string; icon: string; summary: string; setup?: string; fields: CField[]; test?: boolean; /** Hidden from everyone but the Admin account. */ adminOnly?: boolean; webhooks?: { key: string; label: string; path: string; secret?: boolean }[] }
 const opt = (...v: string[]) => v.map(x => { const [value, label] = x.split('|'); return { value, label: label ?? value } })
 
 export const CATALOG: Section[] = [
@@ -50,6 +50,15 @@ export const CATALOG: Section[] = [
       { key: 'ai_fallback2_provider', label: 'Second fallback provider (optional)', type: 'select', options: [{ value: '', label: '— none —' }, ...PRESETS.map(p => ({ value: p.key, label: p.label }))] },
       { key: 'ai_fallback2_base_url', label: 'Second fallback base URL', type: 'text' }, { key: 'ai_fallback2_api_key', label: 'Second fallback API key', type: 'password' }, { key: 'ai_fallback2_model', label: 'Second fallback model', type: 'text' },
       { key: 'ai_company_context', label: 'About your business (shared with every AI employee)', type: 'textarea', help: 'Target communities and developments, service standards, credit policy, tone of voice, anything they should always know.' },
+    ] },
+  { key: 'web_search', title: 'Property search (free services)', icon: 'Search', test: true, adminOnly: true, summary: 'Powers "Search all UAE property" and web search. Only the Admin sees this section.',
+    setup: 'Create a free account on any of these sites, copy its API key and paste it here. One key is enough. With more keys, the next service takes over when one runs out. With no key, search uses DuckDuckGo, which often refuses servers. One full property search uses about 6 searches.',
+    fields: [
+      { key: 'web_search_tavily_key', label: 'Tavily API key', type: 'password', placeholder: 'tvly-…', help: 'tavily.com · 1,000 credits a month, no card' },
+      { key: 'web_search_exa_key', label: 'Exa API key', type: 'password', help: 'exa.ai · $10 credit a month, no card' },
+      { key: 'web_search_parallel_key', label: 'Parallel API key', type: 'password', help: 'parallel.ai · $5 credit a month' },
+      { key: 'web_search_firecrawl_key', label: 'Firecrawl API key', type: 'password', placeholder: 'fc-…', help: 'firecrawl.dev · 1,000 credits (500 searches) a month, no card' },
+      { key: 'web_search_llmlayer_key', label: 'LLMLayer API key', type: 'password', help: 'llmlayer.ai · $1 free credit, no card' },
     ] },
   { key: 'leads', title: 'Website and portal lead intake', icon: 'UserPlus', summary: 'Receives enquiries from your website form or a portal forwarder and creates one lead per enquiry.',
     setup: 'Generate the URL below and POST JSON to it: { "external_id": "<your form id>", "name", "email", "phone", "message", "source", "interest", "consent" }. Send an email or a phone number. Sending the same external_id again returns the same lead; a known phone or email adds a comment to its open lead instead of a duplicate.',

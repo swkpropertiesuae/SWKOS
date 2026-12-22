@@ -15,7 +15,7 @@ const { seedReference } = await import('../src/server/seed')
 const { buildApp } = await import('../src/server/app')
 const { config } = await import('../src/server/config')
 const { setWebSearchFetcherForTests, searchWeb } = await import('../src/server/integrations/web-search')
-const { setSettings } = await import('../src/server/settings')
+const { getSetting, setSettings } = await import('../src/server/settings')
 
 const hit = (url: string, title: string) =>
   `<div><a class="result__a" href="//duckduckgo.com/l/?uddg=${encodeURIComponent(url)}">${title}</a><a class="result__snippet">Snippet</a></div>`
@@ -87,6 +87,64 @@ try {
   assert.equal(sentKey, 'env-key', '.env key is used')
   delete process.env.WEB_SEARCH_PROVIDER
   delete process.env.WEB_SEARCH_API_KEY
+
+  // Free services: each key is tried in turn, a used-up one rests, and only the Admin sees any of it.
+  const jsonOf: Record<string, unknown> = {
+    'api.tavily.com': { results: [{ title: 'T', url: 'https://www.bayut.com/t', content: 'text' }] },
+    'api.exa.ai': { results: [{ title: 'T', url: 'https://www.bayut.com/t', highlights: ['text'] }] },
+    'api.parallel.ai': { results: [{ title: 'T', url: 'https://www.bayut.com/t', excerpts: ['text'] }] },
+    'api.firecrawl.dev': { data: { web: [{ title: 'T', url: 'https://www.bayut.com/t', description: 'text' }] } },
+    'api.llmlayer.dev': { results: [{ title: 'T', link: 'https://www.bayut.com/t', snippet: 'text' }] },
+  }
+  const hosts: string[] = []
+  let refuse: string[] = []
+  setWebSearchFetcherForTests(async (url) => {
+    const host = new URL(url).hostname
+    hosts.push(host)
+    if (refuse.includes(host)) return new Response('{}', { status: 432 })
+    return new Response(jsonOf[host] ? JSON.stringify(jsonOf[host]) : hit('https://www.bayut.com/t', 'T'))
+  })
+  for (const id of ['tavily', 'exa', 'parallel', 'firecrawl', 'llmlayer']) {
+    setSettings({ [`web_search_${id}_key`]: `${id}-1` })
+    const one = await searchWeb('JVC', { sites: ['bayut.com'] })
+    assert.equal(one.provider, id)
+    assert.deepEqual(one.results, [{ title: 'T', url: 'https://www.bayut.com/t', snippet: 'text', source: 'bayut.com' }], id)
+    setSettings({ [`web_search_${id}_key`]: '' })
+  }
+  setSettings({ web_search_tavily_key: 'used-up', web_search_exa_key: 'good' })
+  refuse = ['api.tavily.com']
+  hosts.length = 0
+  assert.equal((await searchWeb('JVC')).provider, 'exa', 'next service takes over')
+  await searchWeb('Marina')
+  assert.deepEqual(hosts, ['api.tavily.com', 'api.exa.ai', 'api.exa.ai'], 'the used-up key is not asked again')
+  refuse = ['api.tavily.com', 'api.exa.ai']
+  setSettings({ web_search_exa_key: 'used-up-too' })
+  assert.equal((await searchWeb('Marina')).provider, 'duckduckgo', 'DuckDuckGo is the last resort')
+
+  const signIn = async (email: string, password: string) => ({
+    authorization: `Bearer ${(await app.inject({ method: 'POST', url: '/api/v1/auth/login', headers: { 'x-swk-client': 'native' }, payload: { email, password } })).json().token}`,
+    'x-swk-client': 'native',
+  })
+  const admin = await signIn(config.accounts.adminSwkEmail, config.accounts.adminSwkPassword)
+  const call = (method: string, url: string, h: Record<string, string>, payload?: unknown) => app.inject({ method, url, headers: h, payload })
+  const adminView = await call('GET', '/api/integrations', admin)
+  assert.equal(adminView.statusCode, 200, adminView.body)
+  const section = adminView.json().sections.find((x: any) => x.key === 'web_search')
+  assert.equal(section.values.web_search_tavily_key, '********', 'the key itself is never shown')
+  assert.ok(!adminView.body.includes('used-up'))
+  const ownerView = await call('GET', '/api/integrations', headers)
+  assert.equal(ownerView.statusCode, 200)
+  assert.ok(!ownerView.body.includes('web_search'), 'hidden from the Owner')
+  assert.ok(!(await call('GET', '/api/admin/settings', headers)).body.includes('web_search'))
+  await call('PUT', '/api/admin/settings', headers, { web_search_exa_key: 'not-allowed' })
+  assert.equal(getSetting('web_search_exa_key'), 'used-up-too', 'only the Admin can change a key')
+  assert.equal((await call('PUT', '/api/admin/settings', admin, { web_search_exa_key: 'from-admin' })).statusCode, 200)
+  assert.equal(getSetting('web_search_exa_key'), 'from-admin')
+  assert.equal((await call('POST', '/api/integrations/web_search/test', headers)).statusCode, 400)
+  refuse = ['api.tavily.com']
+  const tested = (await call('POST', '/api/integrations/web_search/test', admin)).json()
+  assert.equal(tested.ok, false)
+  assert.match(tested.error, /Tavily: .*432 · Exa works/)
   console.log('uae-search: all checks passed')
 } finally {
   setWebSearchFetcherForTests(null)

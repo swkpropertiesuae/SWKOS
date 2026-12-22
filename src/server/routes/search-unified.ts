@@ -830,7 +830,6 @@ export default async function searchUnifiedRoutes(app: FastifyInstance) {
           snippet: r.snippet,
           url: r.url,
           link: r.url,
-          meta: { provider: webRes.provider },
         }))
       } catch (e: any) {
         warnings.push(`Web search unavailable: ${String(e?.message ?? e)}`)
