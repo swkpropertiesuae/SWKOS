@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api, ApiError, isAbortError } from './api';
+import { onChange } from './live';
 
 // Stale-while-revalidate memory cache: revisiting a screen paints instantly, then refreshes.
 const cache = new Map<string, unknown>();
@@ -57,9 +58,12 @@ export function useApi<T>(path: string | null, opts: { pollMs?: number } = {}) {
   useFocusEffect(
     useCallback(() => {
       void load('silent');
-      if (!opts.pollMs) return;
-      const t = setInterval(() => void load('silent'), opts.pollMs);
-      return () => clearInterval(t);
+      const off = onChange(() => void load('silent'));
+      const t = opts.pollMs ? setInterval(() => void load('silent'), opts.pollMs) : undefined;
+      return () => {
+        off();
+        clearInterval(t);
+      };
     }, [load, opts.pollMs]),
   );
 

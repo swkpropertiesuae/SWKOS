@@ -81,9 +81,19 @@ interface SocialSubmission {
   editedCaption: string;
   editedHashtags: string;
   editorNotes: string;
+  seoTitle: string;
+  seoDescription: string;
   editedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** One receiver of a post and the platforms they ticked on their own accounts. */
+interface PostTarget {
+  userId: number;
+  name: string;
+  posted: Partial<Record<PlatformKey, { url: string; at: string }>>;
+  postedAt: string | null;
 }
 
 interface SocialDailyUpdate {
@@ -96,6 +106,11 @@ interface SocialDailyUpdate {
   caption: string;
   hashtags: string;
   shareLink: string;
+  seoTitle: string;
+  seoDescription: string;
+  sentTo: number;
+  mine: PostTarget | null;
+  targets: PostTarget[];
   files: MediaFile[];
   platforms: Record<PlatformKey, PlatformStatusEntry>;
   postedCount: number;
@@ -121,6 +136,7 @@ interface SocialOverview {
   todayDubai: string;
   date: string;
   isEditor: boolean;
+  staff: { id: number; name: string }[];
   platforms: PlatformMeta[];
   contentTypes: string[];
   dailyPlatformSummary: PlatformDailySummary[];
@@ -133,6 +149,7 @@ interface SocialOverview {
     todayUpdatesCount: number;
     platformsPostedToday: number;
     totalPlatforms: number;
+    toPost: number;
   };
 }
 
@@ -238,6 +255,10 @@ export default function SocialMediaScreen() {
   const [updLink, setUpdLink] = useState('https://www.swkpropertiesuae.com');
   const [updFiles, setUpdFiles] = useState<UploadedAttachment[]>([]);
   const [updPosted, setUpdPosted] = useState<PlatformKey[]>([]);
+  const [updSeoTitle, setUpdSeoTitle] = useState('');
+  const [updSeoDesc, setUpdSeoDesc] = useState('');
+  /** Who gets the post; empty = all staff. */
+  const [updStaff, setUpdStaff] = useState<number[]>([]);
   const [updUploading, setUpdUploading] = useState(false);
   const [updBusy, setUpdBusy] = useState(false);
 
@@ -258,8 +279,10 @@ export default function SocialMediaScreen() {
   const [editCaption, setEditCaption] = useState('');
   const [editHashtags, setEditHashtags] = useState('');
   const [editNotes, setEditNotes] = useState('');
+  const [editSeoTitle, setEditSeoTitle] = useState('');
+  const [editSeoDesc, setEditSeoDesc] = useState('');
   const [editFiles, setEditFiles] = useState<UploadedAttachment[]>([]);
-  const [editPublishFeed, setEditPublishFeed] = useState(true);
+  const [editPublishFeed, setEditPublishFeed] = useState(false);
   const [editUploading, setEditUploading] = useState(false);
   const [editBusy, setEditBusy] = useState(false);
 
@@ -342,7 +365,9 @@ export default function SocialMediaScreen() {
     setEditHashtags(s.editedHashtags || '#SWKProperties #DubaiRealEstate');
     setEditNotes(s.editorNotes || '');
     setEditFiles(s.editedFiles);
-    setEditPublishFeed(s.status !== 'Shared to Daily Feed');
+    setEditSeoTitle(s.seoTitle);
+    setEditSeoDesc(s.seoDescription);
+    setEditPublishFeed(false);
   };
 
   const sendBackEdited = async (subId: number) => {
@@ -356,6 +381,8 @@ export default function SocialMediaScreen() {
           editedCaption: editCaption.trim(),
           editedHashtags: editHashtags.trim(),
           editorNotes: editNotes.trim(),
+          seoTitle: editSeoTitle.trim(),
+          seoDescription: editSeoDesc.trim(),
           publishToDailyFeed: editPublishFeed && editStatus === 'Edited & Returned',
         },
       });
@@ -365,7 +392,7 @@ export default function SocialMediaScreen() {
       Alert.alert(
         'Edited content sent back',
         editPublishFeed && editStatus === 'Edited & Returned'
-          ? 'Returned to the staff member AND published to Today’s Daily Social Updates feed.'
+          ? 'Returned to the sender and sent to all other staff to post.'
           : 'Returned to the staff member with notification.',
       );
     } catch (err) {
@@ -412,6 +439,9 @@ export default function SocialMediaScreen() {
           shareLink: updLink.trim(),
           files: updFiles,
           postedPlatforms: updPosted,
+          seoTitle: updSeoTitle.trim(),
+          seoDescription: updSeoDesc.trim(),
+          assignTo: updStaff,
         },
       });
       success();
@@ -419,6 +449,9 @@ export default function SocialMediaScreen() {
       setUpdCaption('');
       setUpdFiles([]);
       setUpdPosted([]);
+      setUpdSeoTitle('');
+      setUpdSeoDesc('');
+      setUpdStaff([]);
       setShowNewUpdate(false);
       reload();
     } catch (err) {
@@ -426,6 +459,21 @@ export default function SocialMediaScreen() {
       Alert.alert('Could not publish update', (err as Error).message);
     } finally {
       setUpdBusy(false);
+    }
+  };
+
+  /** Tick a platform as posted on my own account (or untick it). */
+  const markMine = async (upd: SocialDailyUpdate, platform: PlatformKey, posted: boolean) => {
+    setBusyKey(`plat-${upd.id}-${platform}`);
+    try {
+      await api(`/api/social-media/daily-updates/${upd.id}/my-post`, { method: 'PATCH', body: { platform, posted } });
+      if (posted) success();
+      reload();
+    } catch (err) {
+      warn();
+      Alert.alert('Could not update status', (err as Error).message);
+    } finally {
+      setBusyKey(null);
     }
   };
 
@@ -451,7 +499,7 @@ export default function SocialMediaScreen() {
   };
 
   const shareToPlatform = async (upd: SocialDailyUpdate, pm: PlatformMeta) => {
-    const fullText = buildShareText(upd.title, upd.caption, upd.hashtags, upd.shareLink);
+    const fullText = buildShareText(upd.seoTitle || upd.title, upd.caption, upd.hashtags, upd.shareLink);
     await Clipboard.setStringAsync(fullText);
     tap();
 
@@ -462,15 +510,16 @@ export default function SocialMediaScreen() {
       (pm.key === 'instagram' || pm.key === 'tiktok' || pm.key === 'youtube' || pm.key === 'whatsapp' || pm.key === 'facebook');
 
     const finishPrompt = () => {
-      if (upd.platforms[pm.key]?.status === 'posted') return;
+      if (upd.mine ? upd.mine.posted[pm.key] : !isEditor || upd.platforms[pm.key]?.status === 'posted') return;
       Alert.alert(
         `Shared on ${pm.label}?`,
-        `Caption & hashtags were copied to your clipboard. Mark ${pm.label} as Posted for today's daily update status?`,
+        `Caption & hashtags were copied to your clipboard. Mark ${pm.label} as posted?`,
         [
           { text: 'Not yet', style: 'cancel' },
           {
             text: `Mark ${pm.label} Posted`,
             onPress: () => {
+              if (upd.mine) return void markMine(upd, pm.key, true);
               void api(`/api/social-media/daily-updates/${upd.id}/platform`, {
                 method: 'PATCH',
                 body: { platform: pm.key, status: 'posted' },
@@ -547,7 +596,7 @@ export default function SocialMediaScreen() {
                 {c ? `${c.platformsPostedToday}/${c.totalPlatforms} Platforms Updated Today` : 'Social Media Hub'}
               </Txt>
               <Txt variant="caption" tone="heroMuted" style={{ marginTop: 2 }}>
-                Upload videos & content for Admin/IT editing, receive edited files back, and share daily updates across every social channel.
+                {isEditor ? 'Send finished posts for staff to share, and return their raw videos edited with SEO text and captions.' : 'Share the posts sent to you on your own accounts, or send your raw videos and photos to be edited.'}
               </Txt>
 
               {/* LIVE PLATFORM STATUS STRIP (FB, IG, X, Reddit, YouTube, WhatsApp, LinkedIn, TikTok) */}
@@ -613,8 +662,8 @@ export default function SocialMediaScreen() {
             <View style={[styles.tabBar, { backgroundColor: t.surface, borderColor: t.border }]}>
               {(
                 [
-                  ['daily', `Daily Updates (${data?.dailyUpdates.length ?? 0})`],
-                  ['studio', `Video & Edit Desk (${data?.submissions.length ?? 0})`],
+                  ['daily', isEditor ? `Posts to staff (${data?.dailyUpdates.length ?? 0})` : `Posts for me (${c?.toPost ?? 0})`],
+                  ['studio', `${isEditor ? 'To edit' : 'My content'} (${data?.submissions.length ?? 0})`],
                 ] as const
               ).map(([id, label]) => {
                 const active = tab === id;
@@ -637,16 +686,18 @@ export default function SocialMediaScreen() {
             {/* ==================== TAB 1: DAILY UPDATES & MULTI-PLATFORM SHARE ==================== */}
             {tab === 'daily' ? (
               <View style={{ gap: space.md }}>
-                <Button
-                  title={showNewUpdate ? 'Close Daily Update Composer' : 'Share New Daily Social Update'}
-                  kind={showNewUpdate ? 'secondary' : 'gold'}
-                  icon={showNewUpdate ? 'close' : 'plus'}
-                  onPress={() => setShowNewUpdate((v) => !v)}
-                />
+                {isEditor ? (
+                  <Button
+                    title={showNewUpdate ? 'Close' : 'Send a post to staff'}
+                    kind={showNewUpdate ? 'secondary' : 'gold'}
+                    icon={showNewUpdate ? 'close' : 'plus'}
+                    onPress={() => setShowNewUpdate((v) => !v)}
+                  />
+                ) : null}
 
                 {showNewUpdate ? (
                   <Card style={{ gap: space.md, borderColor: t.primary, borderWidth: 1 }}>
-                    <Txt variant="h2">New Daily Social Update</Txt>
+                    <Txt variant="h2">Send a post to staff</Txt>
                     <Field
                       label="Headline / Topic *"
                       value={updTitle}
@@ -658,11 +709,13 @@ export default function SocialMediaScreen() {
                       label="Post caption"
                       value={updCaption}
                       onChangeText={setUpdCaption}
-                      placeholder="Write the daily update caption staff will share across platforms…"
+                      placeholder="The caption staff will post"
                       multiline
                       maxLength={4000}
                     />
                     <Field label="Hashtags" value={updHashtags} onChangeText={setUpdHashtags} maxLength={1000} />
+                    <Field label="SEO title" value={updSeoTitle} onChangeText={setUpdSeoTitle} maxLength={200} />
+                    <Field label="SEO description" value={updSeoDesc} onChangeText={setUpdSeoDesc} multiline maxLength={1000} />
                     <Field label="Target link (optional)" value={updLink} onChangeText={setUpdLink} maxLength={500} />
 
                     <View style={{ gap: space.sm }}>
@@ -692,7 +745,7 @@ export default function SocialMediaScreen() {
 
                     <View style={{ gap: space.sm }}>
                       <Txt variant="label" tone="muted">
-                        Already posted on (optional)
+                        Already on the company accounts (optional)
                       </Txt>
                       <Row style={{ gap: 6, flexWrap: 'wrap' }}>
                         {platforms.map((pm) => (
@@ -707,15 +760,27 @@ export default function SocialMediaScreen() {
                       </Row>
                     </View>
 
-                    <Button title="Publish Daily Update" icon="send" loading={updBusy} onPress={() => void createDailyUpdate()} />
+                    <View style={{ gap: space.sm }}>
+                      <Txt variant="label" tone="muted">
+                        Who should post it
+                      </Txt>
+                      <Row style={{ gap: 6, flexWrap: 'wrap' }}>
+                        <Chip label="All staff" selected={!updStaff.length} onPress={() => setUpdStaff([])} />
+                        {(data?.staff ?? []).map((p) => (
+                          <Chip key={p.id} label={p.name} selected={updStaff.includes(p.id)} onPress={() => setUpdStaff((l) => (l.includes(p.id) ? l.filter((x) => x !== p.id) : [...l, p.id]))} />
+                        ))}
+                      </Row>
+                    </View>
+
+                    <Button title={updStaff.length ? `Send to ${updStaff.length} staff` : 'Send to all staff'} icon="send" loading={updBusy} onPress={() => void createDailyUpdate()} />
                   </Card>
                 ) : null}
 
                 {(data?.dailyUpdates ?? []).length === 0 ? (
                   <EmptyState
                     icon="globe"
-                    title="No daily social updates yet"
-                    body="Share today’s approved video or post here so the team can publish across Facebook, X, Reddit, YouTube, WhatsApp, Instagram, LinkedIn, and TikTok."
+                    title="No posts yet"
+                    body="Finished posts from the media team show here, ready to share."
                   />
                 ) : (
                   (data?.dailyUpdates ?? []).map((upd) => (
@@ -730,8 +795,8 @@ export default function SocialMediaScreen() {
                           </Txt>
                         </View>
                         <Badge
-                          label={`${upd.postedCount}/${upd.totalPlatforms} Posted`}
-                          tone={upd.postedCount === upd.totalPlatforms ? 'success' : upd.postedCount > 0 ? 'info' : 'warning'}
+                          label={isEditor && upd.sentTo ? `${upd.targets.filter((x) => x.postedAt).length} of ${upd.sentTo} posted` : upd.mine?.postedAt ? 'Posted' : 'To post'}
+                          tone={(isEditor && upd.sentTo ? upd.targets.every((x) => x.postedAt) : upd.mine?.postedAt) ? 'success' : 'warning'}
                         />
                       </Row>
 
@@ -761,6 +826,19 @@ export default function SocialMediaScreen() {
                         </Txt>
                       ) : null}
 
+                      {upd.seoTitle || upd.seoDescription ? (
+                        <Txt variant="caption" tone="muted" selectable>
+                          SEO: {[upd.seoTitle, upd.seoDescription].filter(Boolean).join(' · ')}
+                        </Txt>
+                      ) : null}
+                      {isEditor && upd.targets.length ? (
+                        <Txt variant="caption" tone="muted">
+                          {upd.targets
+                            .map((x) => `${x.name}: ${x.postedAt ? platforms.filter((p) => x.posted[p.key]).map((p) => p.label).join(', ') : 'not yet'}`)
+                            .join('\n')}
+                        </Txt>
+                      ) : null}
+
                       <Row style={{ gap: space.sm }}>
                         <Button
                           small
@@ -778,11 +856,11 @@ export default function SocialMediaScreen() {
                       {/* MULTI-PLATFORM SHARE & DAILY UPDATE STATUS MATRIX */}
                       <View style={{ gap: space.sm }}>
                         <Txt variant="label" tone="muted">
-                          Share &amp; Daily Update Status (Tap status pill to toggle Posted / Scheduled / Pending)
+                          {upd.mine ? 'My accounts: tap to share, then tick' : 'Company accounts'}
                         </Txt>
                         <View style={styles.shareGrid}>
                           {platforms.map((pm) => {
-                            const st = upd.platforms[pm.key]?.status ?? 'pending';
+                            const st = upd.mine ? (upd.mine.posted[pm.key] ? 'posted' : 'pending') : (upd.platforms[pm.key]?.status ?? 'pending');
                             const isPosted = st === 'posted';
                             const isSched = st === 'scheduled';
                             return (
@@ -805,7 +883,7 @@ export default function SocialMediaScreen() {
                                     <Txt variant="caption" style={{ fontWeight: '700' }} numberOfLines={1}>
                                       {busyKey === `share-${upd.id}-${pm.key}` ? 'Sharing…' : `Share ${pm.label}`}
                                     </Txt>
-                                    {upd.platforms[pm.key]?.updatedBy && st !== 'pending' ? (
+                                    {!upd.mine && upd.platforms[pm.key]?.updatedBy && st !== 'pending' ? (
                                       <Txt variant="caption" tone="faint" style={{ fontSize: 10.5 }} numberOfLines={1}>
                                         {upd.platforms[pm.key].updatedBy}
                                       </Txt>
@@ -813,8 +891,8 @@ export default function SocialMediaScreen() {
                                   </View>
                                 </Pressable>
                                 <Pressable
-                                  onPress={() => void cyclePlatformStatus(upd, pm.key)}
-                                  disabled={busyKey === `plat-${upd.id}-${pm.key}`}
+                                  onPress={() => void (upd.mine ? markMine(upd, pm.key, !isPosted) : cyclePlatformStatus(upd, pm.key))}
+                                  disabled={(!upd.mine && !isEditor) || busyKey === `plat-${upd.id}-${pm.key}`}
                                   hitSlop={6}
                                   style={[
                                     styles.statusToggle,
@@ -1054,19 +1132,24 @@ export default function SocialMediaScreen() {
                               {s.editedHashtags}
                             </Txt>
                           ) : null}
+                          {s.seoTitle || s.seoDescription ? (
+                            <Txt variant="caption" style={{ marginTop: 4 }} selectable>
+                              SEO: {[s.seoTitle, s.seoDescription].filter(Boolean).join(' · ')}
+                            </Txt>
+                          ) : null}
                           {s.editorNotes ? (
                             <Txt variant="caption" tone="muted" style={{ marginTop: 4 }}>
                               Editor note: {s.editorNotes}
                             </Txt>
                           ) : null}
                           <Row style={{ gap: space.sm, marginTop: space.sm, flexWrap: 'wrap' }}>
-                            {s.status !== 'Shared to Daily Feed' ? (
+                            {isEditor && s.status !== 'Shared to Daily Feed' ? (
                               <Button
                                 small
                                 kind="gold"
                                 icon="send"
                                 loading={busyKey === `promote-${s.id}`}
-                                title="Share to Daily Updates Feed"
+                                title="Send to all staff"
                                 onPress={() => void promoteSubmissionToDaily(s)}
                               />
                             ) : null}
@@ -1132,12 +1215,14 @@ export default function SocialMediaScreen() {
 
                               <Field label="Final polished caption" value={editCaption} onChangeText={setEditCaption} multiline maxLength={4000} />
                               <Field label="Final hashtags" value={editHashtags} onChangeText={setEditHashtags} maxLength={1000} />
+                              <Field label="SEO title" value={editSeoTitle} onChangeText={setEditSeoTitle} maxLength={200} />
+                              <Field label="SEO description" value={editSeoDesc} onChangeText={setEditSeoDesc} multiline maxLength={1000} />
                               <Field label="Editor notes for staff" value={editNotes} onChangeText={setEditNotes} multiline maxLength={4000} />
 
                               {editStatus === 'Edited & Returned' ? (
                                 <Row style={{ justifyContent: 'space-between', gap: space.sm }}>
                                   <Txt variant="caption" style={{ flex: 1, fontWeight: '600' }}>
-                                    Also publish to Today’s Daily Social Updates feed
+                                    Also send this post to all other staff
                                   </Txt>
                                   <Switch value={editPublishFeed} onValueChange={setEditPublishFeed} />
                                 </Row>

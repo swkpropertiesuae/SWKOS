@@ -12,6 +12,7 @@ import {
 import { AppUpdateBanner } from '@/components/app-update-banner';
 import { Icon, type IconName } from '@/components/icon';
 import { LogFollowUpSheet } from '@/components/log-follow-up-sheet';
+import { OsOptions } from '@/components/os-options';
 import { SirenTopBar } from '@/components/siren-ui';
 import { StaffWorkflowTable } from '@/components/staff-workflow-table';
 import { TaskRow } from '@/components/task-row';
@@ -27,6 +28,7 @@ import {
   ProgressBar,
   Row,
   SectionHeader,
+  Segmented,
   Skeleton,
   tap,
   Txt,
@@ -51,9 +53,9 @@ type TaskFilter = 'open' | 'overdue' | 'today' | 'byMe';
 type FollowUpFilter = 'overdue' | 'today' | 'upcoming';
 
 /**
- * Home — laid out like the Betterway OS "My day" home: desk shortcuts, then one card per area
- * (tasks, cases, daily work, next-day plan, team, follow-ups, live deals). Owners get the
- * command sections instead. Everyone ends with the staff workflow table.
+ * Home — "Options" shows every OS option this person has as icon shortcuts. "Today" has one card per area
+ * (tasks, cases, daily work, next-day plan, team, follow-ups, live deals), or the command sections for the Owner,
+ * then the staff workflow table.
  */
 export default function Home() {
   const t = useTheme();
@@ -66,6 +68,7 @@ export default function Home() {
     reload();
   });
 
+  const [view, setView] = useState<'options' | 'today'>('options');
   const owner = !!user?.isOwner;
   const supervisor = isSupervisor(user);
   const today = data?.todayDubai ?? '';
@@ -92,6 +95,11 @@ export default function Home() {
       : checkedIn
         ? { key: 'att', label: 'Close day', icon: 'clock', onPress: () => router.push('/day-close') }
         : { key: 'att', label: 'Check in', icon: 'qr', onPress: () => router.push('/check-in') };
+    const daily: Shortcut[] = [
+      { key: 'work', label: 'Daily work', icon: 'note', onPress: () => router.push('/day-log') },
+      { key: 'plan', label: 'Next-day plan', icon: 'calendar', onPress: () => router.push('/day-plan') },
+      { key: 'followups', label: 'Follow-ups', icon: 'call', onPress: () => router.push('/follow-ups') },
+    ];
     const common: Shortcut[] = [
       { key: 'desk', label: 'Sales desk', icon: 'pipeline', onPress: () => router.push('/sales-desk') },
       { key: 'calc', label: 'Calculator', icon: 'calculator', onPress: () => router.push('/calculator') },
@@ -105,12 +113,15 @@ export default function Home() {
       return [
         { key: 'approvals', label: 'Approvals', icon: 'approvals', badge: pendingApprovals, onPress: () => router.navigate('/approvals') },
         { key: 'team', label: 'Team', icon: 'team', onPress: () => router.navigate('/team') },
+        { key: 'report', label: 'Staff report', icon: 'trend', onPress: () => router.push('/staff-report' as never) },
+        { key: 'teamday', label: 'Team day', icon: 'clock', onPress: () => router.push('/team-day') },
         ...common,
         ...tail,
       ];
     }
     return [
       attendance,
+      ...daily,
       { key: 'inside', label: 'Inside', icon: 'inbox', onPress: () => router.navigate('/inbox') },
       ...common,
       { key: 'field', label: 'Field duty', icon: 'pin', onPress: () => router.push('/field-duty') },
@@ -161,9 +172,21 @@ export default function Home() {
             </Txt>
           </Pressable>
 
-          <DeskShortcuts items={shortcuts} />
+          <Segmented
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'options', label: 'Options' },
+              { value: 'today', label: 'Today' },
+            ]}
+          />
 
-          {loading && !data ? (
+          {view === 'options' ? (
+            <>
+              <DeskShortcuts items={shortcuts} />
+              <OsOptions />
+            </>
+          ) : loading && !data ? (
             <View style={{ gap: space.md, marginTop: space.sm }}>
               <Skeleton height={124} />
               <Skeleton height={160} />
@@ -176,7 +199,7 @@ export default function Home() {
             )
           ) : null}
 
-          <StaffWorkflowTable />
+          {view === 'today' ? <StaffWorkflowTable /> : null}
         </View>
       </ScrollView>
     </View>

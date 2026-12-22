@@ -15,7 +15,7 @@ import '@/lib/geofence'; // registers the background geofence task before the OS
 import '@/lib/calls/globals'; // LiveKit WebRTC globals + system call UI listeners, before anything rings
 import { takePendingAnswer, unregisterVoipToken, useVoipTokenSync } from '@/lib/calls/native-ring';
 import { openIncomingCall, useIncomingCalls } from '@/lib/incoming-calls';
-import { startLive, stopLive, useLive } from '@/lib/live';
+import { startChanges, startLive, stopChanges, stopLive, useLive } from '@/lib/live';
 import {
   mapWebHrefToNativeRoute,
   registerDeviceForPushNotifications,
@@ -61,10 +61,12 @@ function Gate() {
       void unregisterDevicePushToken();
       void unregisterVoipToken();
       stopLive();
+      stopChanges();
       return;
     }
     void registerDeviceForPushNotifications();
     void startLive();
+    startChanges();
     void syncLiveNotificationsAndBadge(user?.id);
 
     // Battery saver: poll badge/notifications every 60s ONLY while foregrounded; push handles background wakeups.
@@ -77,9 +79,11 @@ function Gate() {
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
         void startLive();
+        startChanges();
         void syncLiveNotificationsAndBadge(user?.id);
       } else if (nextState === 'background') {
         stopLive();
+        stopChanges();
       }
     });
 

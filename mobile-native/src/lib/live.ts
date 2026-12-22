@@ -73,6 +73,42 @@ export function useLiveConnected(): boolean {
   );
 }
 
+const changeListeners = new Set<() => void>();
+/** Runs when anything this person may see was saved, on the website or another phone. */
+export function onChange(handler: () => void): () => void {
+  changeListeners.add(handler);
+  return () => {
+    changeListeners.delete(handler);
+  };
+}
+
+let changeLoop: AbortController | null = null;
+/** One waiting request to the server's change feed while the app is open. */
+export function startChanges(): void {
+  if (changeLoop) return;
+  const ctrl = (changeLoop = new AbortController());
+  const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  void (async () => {
+    let since: number | '' = '';
+    while (!ctrl.signal.aborted) {
+      try {
+        // The wait stays under the request timeout in lib/api.
+        const r: { seq: number; reset: boolean; events: unknown[] } = await api(`/api/sync/changes?since=${since}&wait=9`, { signal: ctrl.signal });
+        const changed = since !== '' && (r.reset || r.events.length > 0);
+        since = r.seq;
+        if (changed) changeListeners.forEach((l) => l());
+        await rest(changed ? 1500 : 200);
+      } catch {
+        await rest(10_000);
+      }
+    }
+  })();
+}
+export function stopChanges(): void {
+  changeLoop?.abort();
+  changeLoop = null;
+}
+
 /** Lets non-React code (notification handlers) listen too. */
 export function onLive(handler: (e: LiveEvent) => void): () => void {
   listeners.add(handler);

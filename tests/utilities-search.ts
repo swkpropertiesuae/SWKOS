@@ -520,6 +520,7 @@ async function run() {
       phone: '+971504445566',
       status: 'New',
       source: 'Website',
+      owner_id: officeAdminId,
     }, SYSTEM_CTX)
 
     // Unassigned Vault property (Agent A MUST NOT see)
@@ -619,7 +620,7 @@ async function run() {
     })
     assert.equal(officeSearchRes.statusCode, 200)
     const officeHits = (officeSearchRes.json() as any).results as any[]
-    assert.ok(officeHits.some(h => h.entity === 'leads'), 'Office Admin must see leads')
+    assert.ok(officeHits.some(h => h.entity === 'leads'), 'Office Admin must see the lead given to them')
     assert.ok(officeHits.some(h => h.entity === 'attachments' && h.title === 'Marina Ticket Photo.png'), 'Office Admin must see tickets-linked attachments')
     assert.ok(officeHits.some(h => h.entity === 'attachments' && h.title === 'Marina General Brochure.pdf'), 'Office Admin must see own unlinked general attachments')
     assert.ok(!officeSearchRes.body.includes('Marina Owner Private Unlinked.pdf'), 'Office Admin must NEVER see another user unlinked attachment')
