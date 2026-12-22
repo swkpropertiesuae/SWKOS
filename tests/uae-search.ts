@@ -127,6 +127,12 @@ try {
   })
   const admin = await signIn(config.accounts.adminSwkEmail, config.accounts.adminSwkPassword)
   const call = (method: string, url: string, h: Record<string, string>, payload?: unknown) => app.inject({ method, url, headers: h, payload })
+  // The search itself is for every staff member, on the web too.
+  const web = await app.inject({ method: 'POST', url: '/api/auth/login', headers: { 'x-swk-client': 'web' }, payload: { email: 'talha@swk.properties', password: config.accounts.bdmPassword } })
+  assert.equal(web.statusCode, 200, web.body)
+  const staffWeb = { cookie: String(web.headers['set-cookie']).split(';')[0]!, 'x-swk-client': 'web' }
+  assert.equal((await get('portals', 'Arjan', staffWeb)).statusCode, 200, 'restricted staff can search from the web')
+
   const adminView = await call('GET', '/api/integrations', admin)
   assert.equal(adminView.statusCode, 200, adminView.body)
   const section = adminView.json().sections.find((x: any) => x.key === 'web_search')

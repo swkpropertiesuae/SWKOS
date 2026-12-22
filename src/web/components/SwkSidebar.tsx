@@ -81,7 +81,7 @@ const GROUPS: GroupDef[] = [
   { key: 'docs', label: 'Documents & Compliance', icon: FileCheck2, paths: ['/client-vault', '/documents', '/e/esign_requests', '/e/kyc_checks', '/rera', '/e/aml_reports', '/compliance', '/e/agent_authorisations', '/e/compliance_cases'] },
   { key: 'records', label: 'Company Records', icon: Database, paths: ['/master-log', '/e/communities', '/e/developers', '/e/properties', '/e/units', '/e/payment_plan_templates', '/dld-import', '/inventory-import'] },
   { key: 'marketing', label: 'Marketing & Website', icon: Megaphone, paths: ['/social-media', '/website'] },
-  { key: 'tools', label: 'Tools & Learning', icon: Wrench, paths: ['/utilities/word', '/studio', '/document-tools', '/utilities/translator', '/toolkit', '/ai', '/academy', '/get-inside', '/mobile-apps'] },
+  { key: 'tools', label: 'Tools & Learning', icon: Wrench, paths: ['/utilities/uae-search', '/utilities/word', '/studio', '/document-tools', '/utilities/translator', '/toolkit', '/ai', '/academy', '/get-inside', '/mobile-apps'] },
   { key: 'admin', label: 'Settings', icon: Shield, paths: ['/admin/settings', '/e/branches', '/e/departments', '/admin/roles', '/admin/integrations', '/automations', '/admin/backup', '/admin/audit', '/e/audit_events', '/customise-ui', '/admin/sections', '/lists'] },
 ]
 

@@ -57,6 +57,7 @@ import { lang, setLang } from '../lib/i18n'
 import { useToast } from '../lib/toast'
 import { CorporateFooterBar, Modal } from '../ui/kit'
 import { CommandPalette } from './CommandPalette'
+import { UaeSearchBar } from './UaeSearchBar'
 import { clearRefCache } from './RefSelect'
 import { LiveNotifications } from './LiveNotifications'
 import { AlarmCenter } from './AlarmCenter'
@@ -1231,6 +1232,7 @@ export function Shell() {
 
                 <div className="flex-1 min-w-0 max-w-[1600px] w-full mx-auto swk-print-flow">
                   {(isHome || loc.pathname === '/owner') && isStaff && <InstallAppBanner appName="SWK OS" />}
+                  {(isHome || loc.pathname === '/owner') && isStaff && <UaeSearchBar />}
                   <motion.div
                     key={loc.pathname}
                     initial={{ opacity: 0, y: 6 }}

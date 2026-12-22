@@ -99,6 +99,7 @@ const UtilitiesHubPage = lazy(() => import('./pages/swk/UtilitiesHubPage'))
 const WordStudioPage = lazy(() => import('./pages/swk/WordStudioPage'))
 const TranslatorPage = lazy(() => import('./pages/swk/TranslatorPage'))
 const UnifiedSearchPage = lazy(() => import('./pages/swk/UnifiedSearchPage'))
+const UaeSearchPage = lazy(() => import('./pages/swk/UaeSearchPage'))
 const PhonePage = lazy(() => import('./pages/swk/PhonePage'))
 const FieldDutyPage = lazy(() => import('./pages/swk/FieldDutyPage'))
 const FieldLiveMapPage = lazy(() => import('./pages/swk/FieldLiveMapPage'))
@@ -397,6 +398,7 @@ export default function App() {
           <Route path="/utilities/word" element={<StaffGuard><WordStudioPage /></StaffGuard>} />
           <Route path="/utilities/translator" element={<StaffGuard><TranslatorPage /></StaffGuard>} />
           <Route path="/utilities/search" element={<StaffGuard><UnifiedSearchPage /></StaffGuard>} />
+          <Route path="/utilities/uae-search" element={<StaffGuard><UaeSearchPage /></StaffGuard>} />
           <Route path="/phone" element={<StaffGuard><PhonePage /></StaffGuard>} />
           <Route path="/field-duty" element={<StaffGuard><FieldDutyPage /></StaffGuard>} />
           <Route path="/field-live" element={<FieldLiveGuard><FieldLiveMapPage /></FieldLiveGuard>} />
