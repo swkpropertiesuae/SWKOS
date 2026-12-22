@@ -4218,10 +4218,13 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const myBuild = Number.isFinite(rawBuild) && rawBuild > 0 ? Math.round(rawBuild) : null
     const baseUrl = (config.baseUrl || 'https://os.swk.properties').replace(/\/$/, '')
     const cleanGetAppUrl = `${baseUrl}/get-app`
+    const needsUpdate = myBuild !== null && latestBuild !== null && myBuild < latestBuild
     return {
       latestBuild,
       myBuild,
-      needsUpdate: myBuild !== null && latestBuild !== null && myBuild < latestBuild,
+      needsUpdate,
+      // Updates are required by default; set MOBILE_FORCE_UPDATE=false to let staff choose "Later".
+      forceUpdate: needsUpdate && process.env.MOBILE_FORCE_UPDATE !== 'false',
       downloadUrl: cleanGetAppUrl,
       releasePageUrl: cleanGetAppUrl,
     }

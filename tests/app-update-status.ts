@@ -66,8 +66,14 @@ try {
   assert.equal(r.statusCode, 200, r.body)
   assert.deepEqual([r.json().latestBuild, r.json().myBuild, r.json().needsUpdate], [49, 48, true])
   assert.match(r.json().downloadUrl, /\/get-app$/)
+  assert.equal(r.json().forceUpdate, true, 'older builds must update by default')
+  process.env.MOBILE_FORCE_UPDATE = 'false'
+  r = await app.inject({ method: 'GET', url: '/api/v1/mobile/update-status', headers: { ...base, 'x-swk-build': '48' } })
+  assert.equal(r.json().forceUpdate, false, 'MOBILE_FORCE_UPDATE=false makes it optional')
+  delete process.env.MOBILE_FORCE_UPDATE
   r = await app.inject({ method: 'GET', url: '/api/v1/mobile/update-status', headers: { ...base, 'x-swk-build': '49' } })
   assert.equal(r.json().needsUpdate, false)
+  assert.equal(r.json().forceUpdate, false, 'up-to-date build is never blocked')
 
   // 3. SWK Inside: same, with its own download page.
   r = await app.inject({ method: 'GET', url: '/api/inside/update-status', headers: inside(2) })
