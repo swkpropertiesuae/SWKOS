@@ -40,7 +40,7 @@ const num = (k: Exclude<keyof Totals, 'conversionPct' | 'checkedIn'>, label: str
 
 /** Always today: attendance, work logged, today's plan, tomorrow's plan, follow-ups due. */
 const TODAY: Col[] = [
-  { key: 'checkIn', label: 'In at', width: 60, row: (r) => r.checkIn ?? '—', total: (x) => `${x.checkedIn} in`, n: (r) => (r.checkIn ? 1 : 0) },
+  { key: 'checkIn', label: 'In at', width: 80, row: (r) => r.checkIn ?? '—', total: (x) => `${x.checkedIn} in`, n: (r) => (r.checkIn ? 1 : 0) },
   num('logged', 'Logged', 62),
   {
     key: 'plan',
@@ -191,7 +191,7 @@ export function StaffWorkflowTable() {
         <Txt variant="caption" tone="faint" style={{ padding: space.md, paddingTop: space.sm, fontSize: 11 }}>
           Today: In at = check-in time · Logged = work entries · Plan = today’s plan done · Tomorrow = items planned · Due = follow-ups due today.
           {'\n'}
-          {rangeLabel}: Calls = phone line, logged and cold calls · Closed = converted enquiries and signed deals · Conv. = closed ÷ enquiries ·
+          Other columns follow the chip above. Calls = phone line, logged and cold calls · Closed = converted enquiries and signed deals · Conv. = closed ÷ enquiries ·
           Overdue = open enquiries past their follow-up date. Tap a row to open the staff member.
         </Txt>
       </Card>
