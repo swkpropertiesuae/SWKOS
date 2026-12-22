@@ -13,7 +13,15 @@ Google Play: SWK OS → [`mobile-native/LAUNCH.md`](../mobile-native/LAUNCH.md),
 [`mobile-inside/PLAY-STORE.md`](../mobile-inside/PLAY-STORE.md). Both apps link the public privacy
 policy at `/privacy` (`public/privacy.html`), which Google Play requires.
 
-This page describes the older Capacitor wrapper in `mobile/` (Android only now). It is the same SWK
+Current versions: SWK OS 4.3.1 (build 56) and SWK Inside 1.2.5 (build 8), from `mobile-native/app.json` and
+`mobile-inside/app.json`. Every change to an app raises its build number in three places together:
+`src/shared/app-builds.ts`, the app's `app.json` and its workflow; `tests/app-update-status.ts` fails when
+they differ. Older builds must update before they work again (`MOBILE_FORCE_UPDATE`).
+
+The repository is private. `/get-app` and `/get-inside` download through the server, which reads the build with a
+read-only `GITHUB_TOKEN`; nobody sees where the file comes from.
+
+The rest of this page describes the older Capacitor wrapper in `mobile/` (Android only now). It is the same SWK
 OS that runs at os.swk.properties: every screen, role and permission is identical to the website
 because the app ships the website's own build (`dist/web`) and talks to the same server. What the
 app adds is the part a browser cannot do on a phone. The newer Expo app in `mobile-native/` uses the

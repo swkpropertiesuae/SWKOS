@@ -1,3 +1,5 @@
+> **NOT USED.** Production runs on AWS Lightsail ([DEPLOY-FREE.md](DEPLOY-FREE.md)). This is an alternative that was prepared but is not live. The repository is private, so Amplify needs its own access to it.
+
 # Deploying SWK OS on AWS Amplify
 
 SWK OS consists of two cooperating layers:
@@ -52,7 +54,7 @@ Build and push the root [`Dockerfile`](../Dockerfile) (which compiles both serve
 | `OWNER_EMAIL` / `OWNER_PASSWORD` | Initial executive owner login (rotated on first sign-in) |
 | `DEMO_ENABLED` | `false` (for production) |
 
-> **Health check path:** `GET /api/health` (liveness) and `GET /api/ready` (DB readiness).
+> **Health check path:** `GET /api/health` (liveness) and `GET /api/health/db` (DB readiness).
 
 ---
 

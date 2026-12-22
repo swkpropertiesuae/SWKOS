@@ -2,7 +2,7 @@
 
 ## Accounts
 
-The company roster is in `src/shared/swk-staff-access.ts`. Owner and Admin have full access; the Manager (Haseeb) has broad operational access; everyone else is Staff (attendance and general work). Staff use `@swk.properties` or `@swk.rent` addresses; the old `@swk.properties` address of the `@swk.rent` staff keeps working as an alias.
+The company roster is in `src/server/staff-access.ts` (server only). Owner and Admin have full access; the Manager (Haseeb) has broad operational access; Rahaba is HR; Rex is Independent; everyone else is Staff (attendance and general work). Staff use `@swk.properties` or `@swk.rent` addresses; the old `@swk.properties` address of the `@swk.rent` staff keeps working as an alias.
 
 ## Who can do what
 
@@ -11,6 +11,7 @@ The company roster is in `src/shared/swk-staff-access.ts`. Owner and Admin have 
 | Change the Owner account | Yes | No | No | No |
 | Lock or change the office Wi-Fi (Settings, Attendance Wi-Fi) | No | **Yes** | No | No |
 | See the reception code screen and print the QR | Yes | Yes | Yes | No |
+| See leads, enquiries, deals and pipeline | All | All | Their departments | Only their own |
 | Open the CRM Vault and dispatch leads | Yes | Yes | Yes | No (masked queue only) |
 | Open employee records | Yes | Yes | Yes | No |
 | Employee "Access & usage" tab, handover custody, release to Manager | Yes | Yes | No | No |
@@ -23,10 +24,13 @@ The reception QR is visible only to `shabib@`, `admin@` and `haseeb@swk.properti
 - **Owner, Admin and Manager:** set by `OWNER_PASSWORD`, `ADMIN_SWK_PASSWORD` (or `ADMIN_PASSWORD`), and `MANAGER_PASSWORD` in `.env` on the server. If not set at first start in production, a random password is generated and printed once in the log. These accounts never use a name-based pattern on fresh installs.
 - **Staff:** in production each new staff account gets a random temporary password, which the Admin or Owner hands over privately. Staff **must choose their own password at first sign-in**; until they do, they cannot check in. (Predictable pattern passwords are disabled in production; development and test servers only.)
 - A new value of `OWNER_PASSWORD`, `ADMIN_SWK_PASSWORD`, or `MANAGER_PASSWORD` is applied once at the next start, unlocks the account, and signs that user out. Later restarts leave personal passwords alone. Steps: [OPERATIONS-RUNBOOK.md](OPERATIONS-RUNBOOK.md).
-- Staff who lose their password are reset by the Admin or Owner in Administration, Users.
+- Staff who lose their password use *Forgot password*, or are reset by the Admin or Owner in Administration, Users.
+- Passwords that were ever published (name-based patterns) are refused in production. Accounts that still had one were closed at the first start after 22/12/2026.
+- A session ends after 30 days at the latest, also when it is used every day.
 
 ## Rules
 
 - Never paste passwords, tokens or keys into chat, tickets or the repository. Use the hidden prompt in the runbook.
 - Use strong, unique passwords for Owner and Admin and keep them in a password manager. Turn on the authenticator (TOTP) for both.
 - Sign-in attempts are rate limited and accounts lock after repeated failures.
+- The phone apps register each phone at sign-in. Admin, Users shows them; a blocked phone is refused. The apps also ask for the authenticator code when it is on.

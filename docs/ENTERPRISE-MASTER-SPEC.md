@@ -41,7 +41,7 @@ This document serves as the authoritative **Architecture, Data Dictionary, RBAC 
 | **3.19** | Accounting & Treasury | `accounts`, `invoices`, `receipts`, `payments`, `journal_entries` | `/finance/statements`, `/e/invoices` |
 | **3.20** | Legal, AML/KYC & Licensing | `kyc_checks`, `aml_reports`, `compliance_items`, `compliance_cases` | `/rera`, `/compliance`, `/e/compliance_cases` |
 | **3.21** | Document Vault & E-signatures | `company_documents`, `studio_documents`, `attachments` | `/documents`, `/studio` |
-| **3.22** | AI Voice Receptionist & Call Centre | `voice_calls` | `POST /api/voice/inbound`, `/e/voice_calls` |
+| **3.22** | AI Voice Receptionist & Call Centre | `voice_calls` | `POST /api/public/voice/:secret/turn`, `/e/voice_calls` |
 | **3.23** | Marketing & Growth Attribution | `campaigns`, `leads` | `/e/campaigns`, `/market` |
 | **3.24** | Customer / Investor Portals | `investors`, `owner_statements`, `distributions` | `/owners`, `/t/:token` |
 | **3.25** | Procurement, Assets & Facilities | `procurement_requests`, `purchase_orders`, `assets` | `/e/procurement_requests`, `/e/assets` |
@@ -87,5 +87,5 @@ This document serves as the authoritative **Architecture, Data Dictionary, RBAC 
    npx tsx tests/enterprise-master-spec.ts
    ```
 3. **Backup & Disaster Recovery Verification (`3.35` / `7.15`)**:
-   - Trigger verified encrypted snapshot via `/admin/backup` (`POST /api/admin/backup`).
+   - Trigger verified encrypted snapshot via `/admin/backup` (`POST /api/admin/backups`).
    - Record RTO/RPO restoration drill results and SHA-256 checksum validation in `/e/dr_exercises`.

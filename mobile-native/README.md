@@ -1,65 +1,48 @@
-# SWK Properties — native mobile app (Android)
+# SWK OS: native Android app
 
-iPhone users install SWK from Safari with **Add to Home Screen** (same screens; see `/get-app`). There is no native iOS build.
+The SWK OS app for staff and management: React Native with Expo SDK 58 and Expo Router. It uses the same server, accounts, roles and records as the web system. Package `ae.swkproperties.os`, version in `app.json`.
 
-A true native app (React Native + Expo SDK 58, Expo Router, native tab bars, SF Symbols / Material Symbols, Face ID / fingerprint) for the SWK team. It talks to the same SWK OS API (`/api/v1`) as the web app, so owners and staff see one live system.
+iPhone users install SWK OS from Safari with **Add to Home Screen** (steps on `/get-app`). There is no native iPhone build.
 
-App id on both stores: `com.swkmortgages.os` (same id as the old Capacitor wrapper, so installs upgrade in place).
+## Screens
 
-## What each role gets
+| Tab | What it shows |
+| --- | --- |
+| Home | Management: approvals, team and pipeline at a glance. Staff: own day, check-in, tasks and clients |
+| Pipeline | Leads and deals: staff see only their own, the Manager the departments they manage, the Owner and Admin all |
+| Approvals / Tasks | Management decides requests; staff work through their tasks |
+| Team / Inbox / Me | People and attendance; messages; profile, tools and settings |
 
-| | Owners | Supervisors | Advisors & staff |
-|---|---|---|---|
-| Home | **Command**: loan book, expected DSA, EIBOR, "Needs you now" (approvals, critical/overdue tasks, field visits), pipeline funnel, team pulse, deadlines, alerts | Command | **Today**: progress, check-in/close, quick actions, my tasks, my clients |
-| Tabs | Command · Approvals · Pipeline · Team · Inbox | Home · Tasks · Pipeline · Team · Inbox | Today · Tasks · Pipeline · Inbox · Me |
+Other screens (`src/app/(app)/`): office check-in, field visit with SOS, field report, daily report, day log and day plan, follow-ups, my numbers to call, calling lists, sheets, expenses, commission statement, Sales Desk, invoices, notes, warnings, documents, letters, scan to PDF, calculators, UAE property search, translator, QR and digital card, Academy, Social Media Studio, notifications. **Me, Legal** opens the software licence, the privacy policy and the open-source notices.
 
-How owners and staff stay connected:
-- Owner assigns a task from **Team → person → Assign task** (or any case) → it appears in that person's **Tasks** tab.
-- Staff tick tasks done → owner's Command and Team screens update.
-- Direct messages and desk channels (**Inbox**) are the same threads as SWK Inside on the web.
-- Approvals (payouts, seals, leave, deletes) require the owner's Face ID / fingerprint; 2-of-2 items show which owner approved first.
-- Staff check in by scanning the reception QR (GPS + geofence), and submit the daily close before check-out; owners see attendance on Command/Team.
+## Security
 
-## Utilities
+- Sign-in: `POST /api/v1/auth/login` with the header `X-SWK-Client: native`. The app sends its device id; the server registers the phone and refuses a blocked one. When two-step verification is on, the app asks for the code.
+- The session token is kept in the Android Keystore and sent as `Authorization: Bearer`. A session lasts 30 days at most.
+- The app talks only to the addresses in `app.json` (`extra.apiBaseUrl`, `fallbackApiBaseUrls`). A user cannot change the server.
+- Fingerprint or face unlock is checked by the phone. SWK never receives it.
+- Location is used only for check-in, a field visit that the person started, and the arrival reminder, which stays on the phone.
 
-Open **Utilities** from the ⚡ icon on Command/Today or from Me/Profile.
-
-| Web OS utility | SWK app |
-|---|---|
-| Field Day Pack: reception QR, field duty GPS, daily report, inspection | Geofenced office check-in, field duty (GPS visits, waypoints, SOS), GPS-pinned field meeting report with photos, daily close |
-| UAE calculators (8) + sqft/sqm, FX, PDC, public QR | 12 SWK OS calculators (EMI, 50% DBR, cash-to-close, buyout, prepayment, rent vs buy, off-plan vs ready, yield & DSCR, EIBOR shock, card limits, DSA/Golden Visa/age, FX) + area converter, PDC cheque schedule, quick quote, branded QR generator |
-| Word Studio | Letter studio: templates, drafts synced with the web studio (owner seal), branded PDF export |
-| PDF, OCR & camera scan | Multi-page camera scan → PDF → share; Emirates ID / salary / expiry extraction (PII-masked) from text |
-| Real-estate translator | Mortgage glossary: approved terms in 8 languages (the server locks key terms; it does not translate full sentences) |
-| Unified search | Role-scoped search across cases, enquiries, banks, developers, communities |
-| Data hub / Excel | 2026 bank matrix, master backup, 50 data exports → share sheet (server role gates apply) |
-
-`src/lib/shared/` holds byte-for-byte copies of the web OS calculation engines and Excel catalog; `tests/mobile-native-app.test.ts` fails if they drift.
-
-### Geofencing
-- **Check-in**: live distance to the office (from `GET /api/v1/attendance/checkin`). When the office geofence lock is on and you're outside the radius, the scanner stays closed. The server still makes the final check (GPS + rotating QR).
-- **Arrival reminders** (Me → Office arrival reminders, opt-in): OS region monitoring notifies on arriving ("check in") and leaving ("submit daily close"). It needs "Always" location permission. Android declares `ACCESS_BACKGROUND_LOCATION`, so a Play Store listing must include the background-location declaration.
-
-## Run locally
+## Develop
 
 ```bash
-cd mobile
-npm install
+cd mobile-native && npm ci
+```
+
+```bash
 npx expo run:android
 ```
 
-Point at another server with `EXPO_PUBLIC_API_URL=https://staging.example.com`. `npx expo start --web` renders a browser preview for UI work only (no keychain).
+Use another server with `EXPO_PUBLIC_API_URL=https://staging.example.com` at build time. Checks, the same as in CI:
 
-Checks: `npx tsc --noEmit`, `npx expo lint`, `npx expo export --platform android`.
+```bash
+npx tsc --noEmit && npm test && npx expo lint
+```
 
-## Builds
+## Build and release
 
-`.github/workflows/mobile-android.yml` runs on pushes touching `mobile/**`:
-- **Android**: `expo prebuild` → Gradle → `SWK-Mortgages-Android-v4.0.0.apk` (sideload) and `.aab` (Play Store). Signed with the `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD` secrets (`plugins/with-release-signing.js`); without them it falls back to the debug key.
-- On `main`, artifacts are published to the `mobile-latest` GitHub release.
+`.github/workflows/mobile-android.yml` checks the app and builds the signed APK and AAB. A merge to `main` publishes them for `/get-app`; the server fetches the file from the private repository, so users never see where it comes from. Signing uses the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
 
-`android/` is generated (Continuous Native Generation) and not committed; change native config in `app.json` or `plugins/`.
+Raise the build number in three places together: `src/shared/app-builds.ts`, `mobile-native/app.json` and the workflow. `tests/app-update-status.ts` fails when they differ.
 
-## Server contract
-
-The app signs in with `POST /api/v1/auth/login` and header `X-SWK-Client: native`; the server then returns the signed session token, which the app keeps in the Keychain/Keystore and sends as `Authorization: Bearer`. Sessions last 24 h; with quick sign-in on, the app re-signs in with Face ID / fingerprint.
+`android/` is generated and not committed: change native settings in `app.json` or `plugins/`. Google Play steps: [LAUNCH.md](LAUNCH.md).

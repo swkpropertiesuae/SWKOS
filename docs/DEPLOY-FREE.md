@@ -23,11 +23,12 @@ Users -> Cloudflare (DNS, HTTPS, tunnel) -> AWS Lightsail "swk-os" (Stockholm)
 1. **Cloudflare Tunnel.** Zero Trust, Networks, Tunnels, create a tunnel. Copy its token into `.env` as `TUNNEL_TOKEN`. Add a public hostname `os.swk.properties` pointing to service `http://swkos:8080`. The DNS record must point at this tunnel's ID.
 2. **Server.** Create the Lightsail instance, install Docker, then:
    ```bash
-   git clone https://github.com/swkpropertiesuae/SWKOS.git && cd SWKOS
+   git clone git@github.com:swkpropertiesuae/SWKOS.git && cd SWKOS
    cp .env.example .env && nano .env
    cd deploy/free && docker compose --env-file ../../.env up -d --build
    docker compose --env-file ../../.env logs -f swkos
    ```
+   The repository is private: add a read-only deploy key first ([OPERATIONS-RUNBOOK.md](OPERATIONS-RUNBOOK.md), "Private repository").
 3. **Do not restart while the first start is seeding the database.** Wait for the line `SWK OS listening`.
 4. **Sign in** as the Owner and Admin with the passwords you put in `.env` (or the generated ones printed once at first start), then change them to personal passwords.
 
@@ -42,6 +43,7 @@ Users -> Cloudflare (DNS, HTTPS, tunnel) -> AWS Lightsail "swk-os" (Stockholm)
 | `TUNNEL_TOKEN` | Cloudflare Tunnel connector token |
 | `OWNER_PASSWORD`, `ADMIN_SWK_PASSWORD` | Owner and Admin passwords (see [ACCESS-AND-PASSWORDS.md](ACCESS-AND-PASSWORDS.md)) |
 | `MANAGER_PASSWORD`, `BDM_PASSWORD` | Optional starting passwords for the Manager and staff |
+| `GITHUB_TOKEN` | Read-only token for the private repository, so that `/get-app` and `/get-inside` can hand out the app files. Never shown to visitors |
 | `BACKUP_DIR` | Where the daily archive is written |
 
 Never paste these values into chat or commit them. `.env` is git-ignored.

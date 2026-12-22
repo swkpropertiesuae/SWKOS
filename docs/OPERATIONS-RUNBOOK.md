@@ -12,6 +12,45 @@ docker compose --env-file ../../.env logs --tail 40 swkos
 
 Wait for `SWK OS listening`. Then hard-refresh the browser (Ctrl+Shift+R). Merging to GitHub does not change the live server; only these commands do.
 
+## Private repository: do this before or right after the switch
+
+Making the GitHub repository private stops two things on the server until it has its own read-only access: `git pull`, and the app downloads at `/get-app` and `/get-inside`.
+
+1. **Deploy key for `git pull`.** On the server:
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -f ~/.ssh/swkos_deploy && cat ~/.ssh/swkos_deploy.pub
+   ```
+
+   GitHub, repository SWKOS, Settings, Deploy keys, Add deploy key: paste the line and leave "Allow write access" off. Then:
+
+   ```bash
+   printf 'Host github.com\n  IdentityFile ~/.ssh/swkos_deploy\n  IdentitiesOnly yes\n' >> ~/.ssh/config && chmod 600 ~/.ssh/config
+   ```
+
+   ```bash
+   cd ~/swkpropertiesOS && git remote set-url origin git@github.com:swkpropertiesuae/SWKOS.git && git fetch
+   ```
+
+2. **Token for the app downloads.** GitHub, your profile, Settings, Developer settings, Fine-grained tokens: only the repository SWKOS, permission *Contents: Read-only*, with an expiry date you note in the calendar. Put it in `.env` with the hidden prompt, then recreate the container:
+
+   ```bash
+   read -rsp "Token: " T; echo; sed -i '/^GITHUB_TOKEN=/d' ../../.env; echo "GITHUB_TOKEN=$T" >> ../../.env; unset T
+   ```
+
+   Visitors never see GitHub: the server fetches the file and hands it out itself.
+3. **Switch the repository to private:** GitHub, SWKOS, Settings, General, Danger Zone, Change visibility.
+4. **Container package.** It has its own visibility. GitHub, organization, Packages, `swkpropertiesos`, Package settings, Danger Zone: change it to private, or delete it. The live server does not use it.
+5. Check: `/get-app` downloads the Android app in a private browser window, and `git pull` works on the server.
+6. Private repositories have a monthly limit of free GitHub Actions minutes. The checks and the app builds use them: look at Settings, Billing.
+
+## First start after the December 2026 security update
+
+- Passwords that were ever published are refused. Staff who still have a temporary one are signed out and cannot sign in with it: give each a new one under Admin, Users, or let them use *Forgot password*.
+- `OWNER_PASSWORD`, `ADMIN_SWK_PASSWORD` and `MANAGER_PASSWORD` in `.env` become valid again for those three accounts if they still had a published password.
+- Sessions end after 30 days, also when they are used daily. Phones register themselves at the next sign-in.
+- Vault calls are refused outside 09:00-18:00 (setting `marketing_call_hours`).
+
 ## Check health and logs
 
 ```bash

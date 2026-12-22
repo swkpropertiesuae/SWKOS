@@ -41,6 +41,8 @@ Owner and Admin can recall any document back to Admin Custody at any stage.
 9. **Documents:** release each **Personal Playbook** and **Field Guide** to its named staff member with **Release to staff**. The staff member reads it under *My Assigned Deals → My documents*. Staff see the document **exactly as issued**: every page, in its original design, shown page by page inside SWK OS. Each page carries the reader's name, e-mail and date as a watermark, and the viewer blocks downloading, copying, right-clicking and printing. The original file never leaves management.
 10. **Calling Booklets contain raw client numbers. They stay with management and are never sent to staff, by e-mail, WhatsApp, USB or print.** The system blocks their release. Staff work the same leads through their masked queue.
 
+10a. **Calling rules.** Calls from the Vault work only from 09:00 to 18:00, and the system refuses a number whose owner opted out or was recorded as *Not Interested / DNC*, in every list. Before a campaign, the Manager checks the numbers against the national Do Not Call Registry and has the telemarketing approval on file ([UAE rules](legal/UAE-COMPLIANCE.md)).
+
 ### Step 4 – Execution and control (staff and Manager)
 11. Staff record every call outcome in their queue. The Manager reviews progress daily.
 12. Leads not worked within the agreed window are unassigned and re-dispatched by the Manager.
