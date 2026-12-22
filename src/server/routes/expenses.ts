@@ -119,7 +119,7 @@ export default async function (app: FastifyInstance) {
       fs.mkdirSync(path.dirname(full), { recursive: true })
       try {
         await pipeline(part.file, fs.createWriteStream(full))
-        if ((part.file as any).truncated) throw bad(`The file is larger than ${config.maxUploadMb} MB`)
+        if ((part.file as any).truncated) throw new HttpError(413, `This file is too large. The limit is ${config.maxUploadMb} MB.`)
         verifyFileMagicBytes(full, ext)
       } catch (e) { fs.rmSync(full, { force: true }); throw e }
       const kept = await persistUpload(stored, part.mimetype)

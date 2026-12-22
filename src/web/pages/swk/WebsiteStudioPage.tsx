@@ -317,7 +317,7 @@ export default function WebsiteStudioPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
-            <Link to="/portals?tab=approvals" className="web-btn light no-underline"><BadgeCheck size={14} /> Bayut &amp; Approvals</Link>
+            <Link to="/portal-listings?tab=approvals" className="web-btn light no-underline"><BadgeCheck size={14} /> Bayut &amp; Approvals</Link>
             <button type="button" onClick={() => setQuickInvOpen(true)} className="web-btn light"><Plus size={14} /> Simple Add Inventory</button>
             {canEdit && <button type="button" onClick={() => setLaunchOpen(true)} className="web-btn light"><Plus size={14} /> Launch Project</button>}
             <a href={WEBSITE_URL} target="_blank" rel="noopener noreferrer" className="web-btn light no-underline"><Globe size={14} /> Open Website</a>

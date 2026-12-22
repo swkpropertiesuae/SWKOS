@@ -4428,7 +4428,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         const entry = { safeName, ext, storedName, diskPath, mime, size: 0 }
         staged.push(entry)
         await pipeline(part.file, fs.createWriteStream(diskPath))
-        if ((part.file as any).truncated) throw bad(`File exceeds the ${config.maxUploadMb} MB upload limit`)
+        if ((part.file as any).truncated) throw new HttpError(413, `This file is too large. The limit is ${config.maxUploadMb} MB per file.`)
         entry.size = fs.statSync(diskPath).size
         verifyFileMagicBytes(diskPath, ext)
       }

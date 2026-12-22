@@ -343,7 +343,7 @@ export default async function (app: FastifyInstance) {
       let size = 0
       try {
         await pipeline(part.file, fs.createWriteStream(fullPath))
-        if ((part.file as any).truncated) throw bad(`"${safeName}" is larger than the ${config.maxUploadMb} MB limit`)
+        if ((part.file as any).truncated) throw new HttpError(413, `"${safeName}" is too large. The limit is ${config.maxUploadMb} MB per file.`)
         size = fs.statSync(fullPath).size
         verifyFileMagicBytes(fullPath, ext)
       } catch (err) {
