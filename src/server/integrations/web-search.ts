@@ -188,35 +188,122 @@ async function searchDuckDuckGo(query: string, limit: number, timeoutMs: number)
   return parseDuckDuckGoHtml(res.text, limit)
 }
 
-async function searchTavily(query: string, limit: number, timeoutMs: number, sites: string[]): Promise<WebSearchResult[]> {
-  const apiKey = String(getSetting('web_search_api_key') || process.env.WEB_SEARCH_API_KEY || '').trim()
-  if (!apiKey) throw bad('Tavily API key (web_search_api_key) is not configured in Settings.')
+/** Search services with a free monthly allowance, largest first. Each needs its own key (Integrations, Admin only). */
+const FREE_TIERS: {
+  id: string
+  label: string
+  setting: string
+  url: string
+  headers: (key: string) => Record<string, string>
+  body: (query: string, limit: number, sites: string[]) => unknown
+  items: (data: any) => any
+}[] = [
+  {
+    id: 'tavily', label: 'Tavily', setting: 'web_search_tavily_key', url: 'https://api.tavily.com/search',
+    headers: (key) => ({ Authorization: `Bearer ${key}` }),
+    body: (query, limit, sites) => ({ query, max_results: limit, search_depth: 'basic', ...(sites.length ? { include_domains: sites } : {}) }),
+    items: (d) => d?.results,
+  },
+  {
+    id: 'exa', label: 'Exa', setting: 'web_search_exa_key', url: 'https://api.exa.ai/search',
+    headers: (key) => ({ 'x-api-key': key }),
+    body: (query, limit, sites) => ({
+      query, numResults: Math.min(limit, 10), contents: { highlights: true },
+      ...(sites.length ? { includeDomains: sites.flatMap((s) => [s, `*.${s}`]) } : {}),
+    }),
+    items: (d) => d?.results,
+  },
+  {
+    id: 'parallel', label: 'Parallel', setting: 'web_search_parallel_key', url: 'https://api.parallel.ai/v1/search',
+    headers: (key) => ({ 'x-api-key': key }),
+    body: (query, limit, sites) => ({
+      search_queries: [query], mode: 'fast',
+      advanced_settings: { max_results: Math.min(limit, 10), ...(sites.length ? { source_policy: { include_domains: sites } } : {}) },
+    }),
+    items: (d) => d?.results,
+  },
+  {
+    id: 'firecrawl', label: 'Firecrawl', setting: 'web_search_firecrawl_key', url: 'https://api.firecrawl.dev/v2/search',
+    headers: (key) => ({ Authorization: `Bearer ${key}` }),
+    body: (query, limit, sites) => ({ query, limit: Math.min(limit, 10), country: 'AE', ...(sites.length ? { includeDomains: sites } : {}) }),
+    items: (d) => d?.data?.web,
+  },
+  {
+    id: 'llmlayer', label: 'LLMLayer', setting: 'web_search_llmlayer_key', url: 'https://api.llmlayer.dev/api/v2/web_search',
+    headers: (key) => ({ Authorization: `Bearer ${key}` }),
+    body: (query, _limit, sites) => ({ query, location: 'ae', ...(sites.length ? { domain_filter: sites } : {}) }),
+    items: (d) => d?.results,
+  },
+]
+type FreeTier = (typeof FREE_TIERS)[number]
+
+const freeTierKey = (t: FreeTier) => String(getSetting(t.setting) || '').trim()
+
+async function searchFreeTier(t: FreeTier, apiKey: string, query: string, limit: number, timeoutMs: number, sites: string[]): Promise<WebSearchResult[]> {
   const res = await fetchTextWithTimeout(
-    'https://api.tavily.com/search',
+    t.url,
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ api_key: apiKey, query, max_results: limit, search_depth: 'basic', ...(sites.length ? { include_domains: sites } : {}) }),
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...t.headers(apiKey) },
+      body: JSON.stringify(t.body(query, limit, sites)),
     },
     timeoutMs,
   )
-  if (!res.ok) throw new HttpError(502, `Tavily search returned HTTP ${res.status}`)
-  const data = parseJsonSafe(res.text)
-  const items = Array.isArray(data?.results) ? data.results : []
-  return items
+  if (!res.ok) throw new HttpError(502, `${t.label} search returned HTTP ${res.status}`)
+  const items = t.items(parseJsonSafe(res.text))
+  return (Array.isArray(items) ? items : [])
     .map((r: any): WebSearchResult | null => {
-      const url = normalizeHttpUrl(r?.url)
+      const url = normalizeHttpUrl(r?.url ?? r?.link)
       const title = sanitizePlainText(r?.title, 200)
       if (!url || !title) return null
-      return {
-        title,
-        url,
-        snippet: sanitizePlainText(r?.content ?? r?.snippet ?? '', 360),
-        source: hostnameOf(url) || 'tavily',
-      }
+      const text = r?.content ?? r?.description ?? r?.snippet ?? (r?.highlights ?? r?.excerpts)?.[0]
+      return { title, url, snippet: sanitizePlainText(text, 360), source: hostnameOf(url) || t.id }
     })
     .filter((x: WebSearchResult | null): x is WebSearchResult => Boolean(x))
     .slice(0, limit)
+}
+
+const REST_MS = 15 * 60_000
+/** Keys that just failed (used up, wrong, service down), so each search does not wait on them again. */
+const resting = new Map<string, number>()
+
+/** Tries each free service that has a key. Null means none could answer. */
+async function searchFreeTiers(query: string, limit: number, timeoutMs: number, sites: string[]): Promise<WebSearchResponse | null> {
+  // The phone stops waiting at 14 seconds, so all attempts together stay under 8 and leave time for DuckDuckGo.
+  const until = Date.now() + Math.min(timeoutMs, 8000)
+  for (const t of FREE_TIERS) {
+    const key = freeTierKey(t)
+    const left = until - Date.now()
+    if (!key || left < 1000 || (resting.get(key) ?? 0) > Date.now()) continue
+    try {
+      return { provider: t.id, results: await searchFreeTier(t, key, query, limit, Math.min(left, 5000), sites) }
+    } catch (e) {
+      resting.set(key, Date.now() + REST_MS)
+      console.warn(`[web-search] ${t.label} skipped for 15 minutes: ${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+  return null
+}
+
+/** Integrations test button: one small search per saved key. */
+export async function testWebSearch(): Promise<{ ok: boolean; provider?: string; error?: string }> {
+  if (inDemo()) throw bad('Search services are disabled in the demo workspace')
+  const saved = FREE_TIERS.filter(freeTierKey)
+  if (!saved.length) return { ok: false, error: 'No key saved yet. Search is using DuckDuckGo.' }
+  const checks = await Promise.all(
+    saved.map(async (t) => {
+      const key = freeTierKey(t)
+      try {
+        await searchFreeTier(t, key, 'Dubai Marina', 1, 8000, [])
+        resting.delete(key)
+        return { ok: true, text: `${t.label} works` }
+      } catch (e) {
+        return { ok: false, text: `${t.label}: ${e instanceof Error ? e.message : 'failed'}` }
+      }
+    }),
+  )
+  const text = checks.map((c) => c.text).join(' · ')
+  return checks.every((c) => c.ok) ? { ok: true, provider: text } : { ok: false, error: text }
 }
 
 async function searchBrave(query: string, limit: number, timeoutMs: number): Promise<WebSearchResult[]> {
@@ -332,10 +419,18 @@ export async function searchWeb(
   const sites = opts.sites ?? []
   const siteQ = sites.length ? `${cleanQ} (${sites.map((s) => `site:${s}`).join(' OR ')})` : cleanQ
   let results: WebSearchResult[]
-  if (provider === 'tavily') results = await searchTavily(cleanQ, limit, timeoutMs, sites)
-  else if (provider === 'brave') results = await searchBrave(siteQ, limit, timeoutMs)
+  let used: string = provider
+  if (provider === 'tavily') {
+    const apiKey = String(getSetting('web_search_api_key') || process.env.WEB_SEARCH_API_KEY || '').trim()
+    if (!apiKey) throw bad('Tavily API key (web_search_api_key) is not configured in Settings.')
+    results = await searchFreeTier(FREE_TIERS[0]!, apiKey, cleanQ, limit, timeoutMs, sites)
+  } else if (provider === 'brave') results = await searchBrave(siteQ, limit, timeoutMs)
   else if (provider === 'searxng') results = await searchSearxng(siteQ, limit, timeoutMs)
-  else results = await searchDuckDuckGo(siteQ, limit, timeoutMs)
+  else {
+    const free = opts.provider ? null : await searchFreeTiers(cleanQ, limit, timeoutMs, sites)
+    if (free) used = free.provider
+    results = free ? free.results : await searchDuckDuckGo(siteQ, limit, Math.min(timeoutMs, 5000))
+  }
   if (sites.length) {
     results = results.filter((r) => {
       const host = hostnameOf(r.url).toLowerCase()
@@ -343,5 +438,5 @@ export async function searchWeb(
     })
   }
 
-  return { provider, results }
+  return { provider: used, results }
 }

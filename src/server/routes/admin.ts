@@ -56,7 +56,9 @@ export default async function (app: FastifyInstance) {
     })
   })
 
-  app.get('/api/admin/settings', async (req) => { need(req, 'admin', 'view'); return publicSettings() })
+  /** Search service keys are the Admin's alone: others do not even see which ones are set. */
+  const settingsFor = (req: any) => Object.fromEntries(Object.entries(publicSettings()).filter(([k]) => !k.startsWith('web_search_') || isAdminSwkUser(req.user)))
+  app.get('/api/admin/settings', async (req) => { need(req, 'admin', 'view'); return settingsFor(req) })
   app.put('/api/admin/settings', async (req) => {
     need(req, 'admin', 'edit')
     const patch = { ...(req.body as Record<string, any>) }
@@ -64,8 +66,8 @@ export default async function (app: FastifyInstance) {
     delete patch.mail_accounts; delete patch.supabase_cursors; delete patch.seeded
     // the access matrix belongs to the Owner alone (/api/owner/rbac)
     delete patch.rbac_role_overrides; delete patch.rbac_user_overrides
-    // the office Wi-Fi and GPS lock belong to the Admin alone (Settings, Attendance Wi-Fi)
-    if (!isAdminSwkUser(req.user)) for (const k of Object.keys(patch)) if (/^office_(wifi|gps)_/.test(k)) delete patch[k]
+    // the office Wi-Fi and GPS lock and the search service keys belong to the Admin alone
+    if (!isAdminSwkUser(req.user)) for (const k of Object.keys(patch)) if (/^(office_(wifi|gps)|web_search)_/.test(k)) delete patch[k]
     const num = ['quote_validity_days', 'min_margin_pct', 'bill_approval_limit', 'payment_approval_limit', 'weight_divisor_air', 'weight_divisor_courier', 'sanctions_review_days', 'free_days_default', 'smtp_port', 'aml_cash_threshold', 'aml_filing_days']
     for (const k of num) if (k in patch && patch[k] !== '') { const v = Number(patch[k]); if (!Number.isFinite(v) || v < 0) throw bad(`${k} must be a non-negative number`); patch[k] = v }
     if ('company_trn' in patch && patch.company_trn && !/^\d{15}$/.test(String(patch.company_trn).replace(/\s/g, ''))) throw bad('A UAE TRN has 15 digits')
@@ -114,7 +116,7 @@ export default async function (app: FastifyInstance) {
     const changes: Record<string, [any, any]> = {}
     for (const k of Object.keys(patch)) if (k in SETTING_DEFAULTS && JSON.stringify(before[k]) !== JSON.stringify(after[k])) changes[k] = SECRET_SETTINGS.has(k) ? ['***', '***'] : (k === 'document_seal' || k === 'document_signature') ? [before[k] ? 'Image configured' : 'No image', after[k] ? 'Image configured' : 'No image'] : [before[k], after[k]]
     if (Object.keys(changes).length) audit(req.ctx, getDef('branches'), 0, 'settings', changes, 'Company settings')
-    return publicSettings()
+    return settingsFor(req)
   })
   app.post('/api/admin/smtp-test', async (req) => { need(req, 'admin', 'edit'); return verifySmtp() })
   app.post('/api/admin/outbox/retry', async (req) => { need(req, 'admin', 'edit'); retryOutbox(); return { ok: true, smtp: smtpConfigured() } })
