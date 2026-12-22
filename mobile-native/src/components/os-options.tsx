@@ -20,7 +20,11 @@ export function OsOptions() {
   const { data, error, loading, reload } = useApi<{ apps: OsApp[] }>('/launcher');
   const [find, setFind] = useState('');
   const needle = find.trim().toLowerCase();
-  const apps = (data?.apps ?? [])
+  const all = data?.apps ?? [];
+  // Sections with one option share the first grid, so the page stays short.
+  const single = all.filter((a) => a.items.length === 1);
+  const sections = single.length > 1 ? [{ key: 'everyday', label: 'Everyday', items: single.flatMap((a) => a.items) }, ...all.filter((a) => a.items.length > 1)] : all;
+  const apps = sections
     .map((a) => ({ ...a, items: needle ? a.items.filter((i) => `${a.label} ${i.label} ${i.desc}`.toLowerCase().includes(needle)) : a.items }))
     .filter((a) => a.items.length);
 
