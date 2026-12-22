@@ -13,6 +13,7 @@ export function useLiveSync() {
     const rest = (ms: number) => new Promise(r => setTimeout(r, ms))
     void (async () => {
       let since: number | '' = ''
+      await rest(5000) // the page's own requests go first
       while (!ctrl.signal.aborted) {
         if (document.hidden) { await rest(2000); continue }
         try {
