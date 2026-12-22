@@ -258,136 +258,96 @@ export interface UploadAttachmentMeta {
   targetUserId?: string;
 }
 
+/** No progress for this long = the connection is gone. Big files on a slow line may take many minutes in total. */
+const UPLOAD_IDLE_MS = 90_000;
+
 /**
- * Upload one or more files of any safe format (PDF, images, Office docs, audio, video, ZIP, etc.)
- * to `/api/v1/attachments` using the authenticated Bearer session.
+ * Sends one form. Not through fetch(): Expo's fetch refuses { uri } file parts ("Unsupported FormDataPart
+ * implementation"). XMLHttpRequest streams the file from the phone's storage.
  */
-export async function uploadAttachments(
-  scope: string,
-  entityId: string,
-  files: PickedMobileFile[],
-  meta?: UploadAttachmentMeta,
-): Promise<UploadedAttachment[]> {
-  if (!files.length) return [];
+function sendForm(url: string, form: FormData): Promise<{ status: number; text: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let idle: ReturnType<typeof setTimeout>;
+    let sent = false;
+    const fail = (message: string) => {
+      clearTimeout(idle);
+      reject(Object.assign(new Error(message), { sent }));
+    };
+    const alive = () => {
+      clearTimeout(idle);
+      idle = setTimeout(() => {
+        fail('The upload stopped. Check your internet and try again.');
+        xhr.abort();
+      }, UPLOAD_IDLE_MS);
+    };
+    xhr.open('POST', url);
+    xhr.setRequestHeader('Accept', 'application/json');
+    for (const [k, v] of Object.entries(nativeClientHeaders())) xhr.setRequestHeader(k, v);
+    if (authToken) xhr.setRequestHeader('Authorization', `Bearer ${authToken}`);
+    xhr.upload.onprogress = (e) => {
+      if (e.loaded > 0) sent = true;
+      alive();
+    };
+    xhr.onload = () => {
+      clearTimeout(idle);
+      resolve({ status: xhr.status, text: xhr.responseText });
+    };
+    xhr.onerror = () => fail('Could not upload the file. Check your internet connection.');
+    alive();
+    xhr.send(form);
+  });
+}
+
+/** POST files (field "file") plus text fields as multipart to any `/api/...` route. */
+export async function uploadForm<T>(path: string, files: PickedMobileFile[], fields: Record<string, string> = {}): Promise<T> {
   const form = new FormData();
-  form.append('scope', scope);
-  form.append('entityId', entityId);
-  if (meta?.category) form.append('category', meta.category);
-  if (meta?.note) form.append('note', meta.note);
-  if (meta?.expiryDate) form.append('expiryDate', meta.expiryDate);
-  if (meta?.targetUserId) form.append('targetUserId', meta.targetUserId);
+  for (const [k, v] of Object.entries(fields)) if (v) form.append(k, v);
   for (const f of files) {
-    if (Platform.OS === 'web' && f.file) {
-      form.append('file', f.file, f.name);
-    } else {
-      form.append('file', {
-        uri: f.uri,
-        name: f.name || 'attachment',
-        type: f.mimeType || 'application/octet-stream',
-      } as unknown as Blob);
-    }
+    if (Platform.OS === 'web' && f.file) form.append('file', f.file, f.name);
+    else form.append('file', { uri: f.uri, name: f.name || 'file', type: f.mimeType || 'application/octet-stream' } as unknown as Blob);
   }
 
   const candidates = getApiBaseUrlCandidates();
-  let res: Response | null = null;
+  let failure = new ApiError('Could not upload the file. Check your internet connection.', 0);
   for (let i = 0; i < candidates.length; i += 1) {
     const base = candidates[i]!;
+    let res: { status: number; text: string };
     try {
-      const attempt = await fetchWithTimeout(
-        `${base}/api/v1/attachments`,
-        {
-          method: 'POST',
-          headers: {
-            Accept: 'application/json',
-            'X-SWK-Client': 'native',
-            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-          },
-          body: form,
-        },
-        undefined,
-        45_000,
-      );
-      if (attempt.status >= 502 && attempt.status <= 526 && i < candidates.length - 1) {
-        continue;
-      }
-      res = attempt;
-      if (base !== getActiveApiBaseUrl()) setActiveApiBaseUrl(base);
-      break;
-    } catch {
-      /* try next candidate */
+      res = await sendForm(`${base}${path}`, form);
+    } catch (err) {
+      failure = new ApiError((err as Error).message, 0);
+      // The server may already have the file: sending it to the next address could save it twice.
+      if ((err as { sent?: boolean }).sent) break;
+      continue;
     }
+    if (res.status >= 502 && res.status <= 526 && i < candidates.length - 1) continue;
+    if (base !== getActiveApiBaseUrl()) setActiveApiBaseUrl(base);
+    let data = {} as T & { error?: string };
+    try {
+      data = JSON.parse(res.text);
+    } catch {
+      /* a proxy's error page */
+    }
+    if (res.status < 200 || res.status > 299) {
+      if (res.status === 401 && authToken) onUnauthorized?.();
+      throw new ApiError(httpErrorText(res.status, data?.error), res.status);
+    }
+    return data;
   }
+  throw failure;
+}
 
-  if (!res) {
-    throw new ApiError('Could not upload files. Check your internet connection.', 0);
-  }
-
-  const data = (await res.json().catch(() => ({}))) as { attachments?: UploadedAttachment[]; error?: string };
-  if (!res.ok) {
-    if (res.status === 401 && authToken) onUnauthorized?.();
-    throw new ApiError(httpErrorText(res.status, data?.error), res.status);
-  }
+/** Upload one or more files (PDF, images, Office files, audio, video, ZIP…) to `/api/v1/attachments`. */
+export async function uploadAttachments(scope: string, entityId: string, files: PickedMobileFile[], meta?: UploadAttachmentMeta): Promise<UploadedAttachment[]> {
+  if (!files.length) return [];
+  const data = await uploadForm<{ attachments?: UploadedAttachment[] }>('/api/v1/attachments', files, { scope, entityId, ...meta });
   return data.attachments ?? [];
 }
 
 /** Delete an attachment uploaded by the signed-in user (or Leadership/Admin). */
 export async function deleteAttachment(id: string): Promise<{ ok: boolean }> {
   return api<{ ok: boolean }>(`/attachments/${encodeURIComponent(id)}`, { method: 'DELETE' });
-}
-
-/** POST files (field "file") plus text fields as multipart to any `/api/...` route, with origin failover. */
-export async function uploadForm<T>(path: string, files: PickedMobileFile[], fields: Record<string, string> = {}, timeoutMs = 60_000): Promise<T> {
-  const form = new FormData();
-  for (const [k, v] of Object.entries(fields)) if (v) form.append(k, v);
-  for (const f of files) {
-    if (Platform.OS === 'web' && f.file) {
-      form.append('file', f.file, f.name);
-    } else {
-      form.append('file', {
-        uri: f.uri,
-        name: f.name || 'file',
-        type: f.mimeType || 'application/octet-stream',
-      } as unknown as Blob);
-    }
-  }
-
-  const candidates = getApiBaseUrlCandidates();
-  let res: Response | null = null;
-  for (let i = 0; i < candidates.length; i += 1) {
-    const base = candidates[i]!;
-    try {
-      const attempt = await fetchWithTimeout(
-        `${base}${path}`,
-        {
-          method: 'POST',
-          headers: {
-            Accept: 'application/json',
-            ...nativeClientHeaders(),
-            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-          },
-          body: form,
-        },
-        undefined,
-        timeoutMs,
-      );
-      if (attempt.status >= 502 && attempt.status <= 526 && i < candidates.length - 1) continue;
-      res = attempt;
-      if (base !== getActiveApiBaseUrl()) setActiveApiBaseUrl(base);
-      break;
-    } catch {
-      /* try next failover origin */
-    }
-  }
-
-  if (!res) {
-    throw new ApiError('Could not upload the file. Check your internet connection.', 0);
-  }
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) {
-    if (res.status === 401 && authToken) onUnauthorized?.();
-    throw new ApiError(httpErrorText(res.status, data?.error), res.status);
-  }
-  return data;
 }
 
 /** Upload raw or edited videos, photos, and content files to Social Media Studio (`/api/social-media/upload`). */

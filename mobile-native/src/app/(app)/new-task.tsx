@@ -1,6 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -85,6 +85,7 @@ export default function NewTask() {
 
   const removeFile = (idx: number) => setFiles((prev) => prev.filter((_, i) => i !== idx));
 
+  const savedId = useRef<string | undefined>(undefined);
   const save = async () => {
     if (!title.trim()) {
       warn();
@@ -92,7 +93,8 @@ export default function NewTask() {
     }
     setBusy(true);
     try {
-      const created = await api<{ task?: { id: string } }>('/tasks', {
+      // Saved already but a file failed: only the files are sent again, never a second task.
+      savedId.current ??= (await api<{ task?: { id: string } }>('/tasks', {
         body: {
           title: title.trim(),
           description: description.trim(),
@@ -101,15 +103,15 @@ export default function NewTask() {
           assignedTo: to || user?.id,
           caseId,
         },
-      });
-      if (files.length > 0 && created.task?.id) {
-        await uploadAttachments('tasks', created.task.id, files, { category: 'General' });
+      })).task?.id;
+      if (files.length > 0 && savedId.current) {
+        await uploadAttachments('tasks', savedId.current, files, { category: 'General' });
       }
       success();
       router.back();
     } catch (err) {
       warn();
-      Alert.alert('Could not create task', (err as Error).message);
+      Alert.alert(savedId.current ? 'Task saved, file not sent' : 'Could not create task', savedId.current ? `${(err as Error).message}\nPress save to send the file again, or remove the file.` : (err as Error).message);
     } finally {
       setBusy(false);
     }

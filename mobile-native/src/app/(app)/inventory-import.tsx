@@ -45,7 +45,7 @@ export default function InventoryImport() {
     setBusy('read');
     setPreview(null);
     try {
-      setPreview(await uploadForm<Preview>('/api/inventory-import/preview', [{ uri: a.uri, name: a.name || 'inventory', mimeType: a.mimeType, size: a.size, file: a.file }], projectId ? { project_id: String(projectId) } : {}, 120_000));
+      setPreview(await uploadForm<Preview>('/api/inventory-import/preview', [{ uri: a.uri, name: a.name || 'inventory', mimeType: a.mimeType, size: a.size, file: a.file }], projectId ? { project_id: String(projectId) } : {}));
     } catch (e) {
       Alert.alert('Could not read the list', (e as Error).message);
     } finally {

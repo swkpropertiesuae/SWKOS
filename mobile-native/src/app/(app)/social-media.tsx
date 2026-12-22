@@ -212,6 +212,14 @@ function platformShareUrl(platform: PlatformKey, title: string, fullText: string
   }
 }
 
+/** The title typed, else the first line of the text, else the file name: a post is never refused for a missing title. */
+function postTitle(title: string, files: UploadedAttachment[], text: string): string {
+  const own = title.trim();
+  if (own.length > 1) return own;
+  const line = text.trim().split('\n')[0]!.slice(0, 80);
+  return line.length > 1 ? line : (files[0]?.name.replace(/\.\w+$/, '') ?? '').padEnd(2, '.') || 'New post';
+}
+
 async function pickMediaFiles(): Promise<PickedMobileFile[]> {
   const res = await DocumentPicker.getDocumentAsync({
     type: ['video/*', 'image/*', 'application/pdf', '*/*'],
@@ -304,9 +312,9 @@ export default function SocialMediaScreen() {
       const picked = await pickMediaFiles();
       if (!picked.length) return;
       setUploading(true);
-      const uploaded = await uploadSocialMediaFiles(picked);
+      // One at a time, so the files that arrived stay in the form when a later one fails.
+      for (const file of picked) append(await uploadSocialMediaFiles([file]));
       success();
-      append(uploaded);
     } catch (err) {
       warn();
       Alert.alert('Upload failed', (err as Error).message);
@@ -316,10 +324,6 @@ export default function SocialMediaScreen() {
   };
 
   const createSubmission = async () => {
-    if (subTitle.trim().length < 2) {
-      warn();
-      return Alert.alert('Add a title', 'Enter a short title for your video or content.');
-    }
     if (!subFiles.length && !subCaption.trim() && !subBrief.trim()) {
       warn();
       return Alert.alert('Add video or content', 'Upload at least one video/photo/file or enter your script/caption.');
@@ -328,7 +332,7 @@ export default function SocialMediaScreen() {
     try {
       await api('/api/social-media/submissions', {
         body: {
-          title: subTitle.trim(),
+          title: postTitle(subTitle, subFiles, subCaption || subBrief),
           contentType: subType,
           caption: subCaption.trim(),
           briefNotes: subBrief.trim(),
@@ -424,15 +428,15 @@ export default function SocialMediaScreen() {
   };
 
   const createDailyUpdate = async () => {
-    if (updTitle.trim().length < 2) {
+    if (updTitle.trim().length < 2 && !updFiles.length && !updCaption.trim()) {
       warn();
-      return Alert.alert('Add a title', 'Enter a title for today’s social media update.');
+      return Alert.alert('Add content', 'Add a photo or video, a caption or a title.');
     }
     setUpdBusy(true);
     try {
       await api('/api/social-media/daily-updates', {
         body: {
-          title: updTitle.trim(),
+          title: postTitle(updTitle, updFiles, updCaption),
           caption: updCaption.trim(),
           hashtags: updHashtags.trim(),
           shareLink: updLink.trim(),

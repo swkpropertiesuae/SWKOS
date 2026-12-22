@@ -4,6 +4,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
+import { pipeline } from 'node:stream/promises'
 import type { FastifyInstance } from 'fastify'
 import QRCode from 'qrcode'
 import { z } from 'zod'
@@ -42,7 +43,7 @@ import { bad, fromCents, HttpError, notFound, nowIso, nowLocal, toCents, toCsv }
 import { attendanceClock, ensureTeamGroup, postAutomationMessage } from './chat'
 import { cleanWordHtml } from './utilities'
 import { BLOCKED_UPLOAD_EXTS, INLINE_MEDIA_MIMES, OWNER_ONLY_WORKSPACE_SCOPES, sendStoredAttachment, verifyFileMagicBytes } from './files'
-import { escapeLike, idOf } from './helpers'
+import { escapeLike, idOf, uploadName } from './helpers'
 import { computeDubaiShiftInfo,ipMatchesConfiguredRule } from './swk-ops'
 import {
   SWK_COMPANY_ADDRESS_LINE1,
@@ -79,6 +80,8 @@ import {
   buildTeamPlanAudit,
   computePlanVsActual,
   extractNextDayPlan,
+  last9,
+  planItemDone,
   normalizeDailyActivities,
   normalizeDailyActivity,
   normalizeDailyMetrics,
@@ -3250,18 +3253,6 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const clean = (v: string) => v.replace(/^[\s,;:–-]+|[\s,;:–-]+$/g, '')
     return { category, phone, clientOrProject: clean(before), details: clean(after), outcome: outcome && outcome[0]!.toUpperCase() + outcome.slice(1).toLowerCase() }
   }
-  const last9 = (p: string) => p.replace(/\D/g, '').slice(-9)
-  /** A plan item is done when an entry was logged from it, or has the same type and the same phone or client. */
-  const planItemDone = (p: ReturnType<typeof normalizeDailyActivities>[number], entries: ReturnType<typeof normalizeDailyActivities>) =>
-    // A planned count ("20 calls") is done when that many were logged, one by one or as a count.
-    p.id.startsWith('q-') ? entries.reduce((n, e) => n + (e.category === p.category ? e.qty : 0), 0) >= p.qty :
-    entries.some(e =>
-      e.id === `p-${p.id}` ||
-      (e.category === p.category &&
-        ((last9(p.phone).length === 9 && last9(e.phone) === last9(p.phone)) ||
-          (!!p.clientOrProject && e.clientOrProject.toLowerCase() === p.clientOrProject.toLowerCase()))),
-    )
-
   const isWorkSupervisor = seesTeam
   /** Managers can open a staff member's work or plan (read-only); everyone else sees their own. */
   function viewedUser(me: any, userId: string | undefined): any {
@@ -4425,27 +4416,22 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           part.file.resume()
           throw bad('Maximum 10 files per upload')
         }
-        const safeName =
-          String(part.filename || 'attachment')
-            .replace(/[^\w.\-() ]+/g, '_')
-            .replace(/^\.+/, '')
-            .slice(0, 140) || 'attachment'
+        const safeName = uploadName(part.filename, 'attachment')
         const ext = path.extname(safeName).slice(1).toLowerCase()
         if (ext && BLOCKED_UPLOAD_EXTS.has(ext)) {
           part.file.resume()
           throw bad(`File extension ".${ext}" is not allowed`)
-        }
-        const buf = await part.toBuffer()
-        if ((part.file as any).truncated) {
-          throw bad(`File exceeds the ${config.maxUploadMb} MB upload limit`)
         }
         const storedName = path.join(monthFolder, `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext ? `.${ext}` : ''}`)
         const rawMime = String(part.mimetype || '').split(';')[0]!.trim()
         const isDangerousMime = /html|script|svg|xml|xhtml/i.test(rawMime)
         const mime = INLINE_MEDIA_MIMES[ext] ?? (!isDangerousMime && rawMime ? rawMime : 'application/octet-stream')
         const diskPath = path.join(dirs.uploads, storedName)
-        fs.writeFileSync(diskPath, buf)
-        staged.push({ safeName, ext, storedName, diskPath, mime, size: buf.length })
+        const entry = { safeName, ext, storedName, diskPath, mime, size: 0 }
+        staged.push(entry)
+        await pipeline(part.file, fs.createWriteStream(diskPath))
+        if ((part.file as any).truncated) throw bad(`File exceeds the ${config.maxUploadMb} MB upload limit`)
+        entry.size = fs.statSync(diskPath).size
         verifyFileMagicBytes(diskPath, ext)
       }
 

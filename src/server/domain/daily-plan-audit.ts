@@ -184,7 +184,19 @@ export function addDaysIso(isoDate: string, days: number): string {
   return d.toISOString().slice(0, 10)
 }
 
-function parseStaffReport(row: any): Record<string, any> {
+export const last9 = (p: string) => p.replace(/\D/g, '').slice(-9)
+/** A plan item is done when an entry was logged from it, or has the same type and the same phone or client. */
+export const planItemDone = (p: DailyActivity, entries: DailyActivity[]) =>
+  // A planned count ("20 calls") is done when that many were logged, one by one or as a count.
+  p.id.startsWith('q-') ? entries.reduce((n, e) => n + (e.category === p.category ? e.qty : 0), 0) >= p.qty :
+  entries.some(e =>
+    e.id === `p-${p.id}` ||
+    (e.category === p.category &&
+      ((last9(p.phone).length === 9 && last9(e.phone) === last9(p.phone)) ||
+        (!!p.clientOrProject && e.clientOrProject.toLowerCase() === p.clientOrProject.toLowerCase()))),
+  )
+
+export function parseStaffReport(row: any): Record<string, any> {
   if (!row?.system_snapshot) return {}
   try {
     const snap = typeof row.system_snapshot === 'string' ? JSON.parse(row.system_snapshot) : row.system_snapshot

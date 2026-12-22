@@ -27,6 +27,7 @@ const RULES: Record<string, Rule> = {
   dld_filings: { agents: ['agent_id'] },
   leases: { users: ['prepared_by_id'], agents: ['agent_id'] },
   agent_commissions: { agents: ['agent_id'] },
+  expenses: { employees: ['employee_id'] },
   commission_payments: { agents: ['agent_id'] },
   commission_entitlements: { agents: ['agent_id'], employees: ['employee_id'] },
   communications: { users: ['assigned_user_id'], via: [['lead_id', 'leads'], ['job_id', 'jobs']] },

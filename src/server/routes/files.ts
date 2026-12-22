@@ -17,7 +17,7 @@ import {
 } from '../../shared/swk-staff-access'
 import { assertCan, getDef, getRecord, insertRow, can, audit } from '../engine'
 import { bad, forbidden, notFound, nowIso, todayStr } from '../util'
-import { idOf, verifyMagicHeaderBytes } from './helpers'
+import { idOf, uploadName, verifyMagicHeaderBytes } from './helpers'
 import { isR2Name, openStored, persistUpload, removeStored } from '../integrations/storage'
 import { emitChange } from '../changefeed'
 import { notify } from '../notify'
@@ -322,7 +322,7 @@ export default async function (app: FastifyInstance) {
     try {
       for await (const part of req.parts()) {
         if (part.type === 'field') { fields[part.fieldname] = String(part.value); continue }
-        const orig = path.basename(part.filename || 'file').replace(/[^\w.\- ()]+/g, '_').slice(0, 150)
+        const orig = uploadName(part.filename, 'file')
         const ext = path.extname(orig).slice(1).toLowerCase()
         if (BLOCKED.has(ext)) { part.file.resume(); throw bad(`Files of type .${ext} are not allowed`) }
         const stored = path.join(todayStr().slice(0, 7), crypto.randomBytes(16).toString('hex') + (ext ? '.' + ext : ''))
