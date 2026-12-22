@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Txt } from '@/components/ui';
@@ -30,8 +30,10 @@ export function AppUpdateBanner() {
   const needsUpdate = Boolean(data?.needsUpdate || data?.updateRequired);
   const url = data?.downloadUrl || data?.releasePageUrl || null;
 
+  const required = needsUpdate && Boolean(data?.forceUpdate);
+
   useEffect(() => {
-    if (!needsUpdate || !data?.latestBuild || !url) return;
+    if (!needsUpdate || required || !data?.latestBuild || !url) return;
     if (Date.now() - lastAlertAt < ALERT_EVERY_MS) return;
     lastAlertAt = Date.now();
     Alert.alert(
@@ -42,9 +44,39 @@ export function AppUpdateBanner() {
         { text: 'Update now', onPress: () => void Linking.openURL(url) },
       ],
     );
-  }, [data, needsUpdate, url]);
+  }, [data, needsUpdate, required, url]);
 
   if (!needsUpdate || !url || !data?.latestBuild) return null;
+  // Required update: a full-screen block with no way to close it until the new build is installed.
+  if (required) {
+    return (
+      <Modal visible animationType="fade" onRequestClose={() => undefined}>
+        <View style={styles.block}>
+          <View style={styles.iconWrap}>
+            <Icon name="warning" size={22} color={Brand.navy} />
+          </View>
+          <Txt variant="label" style={{ color: Brand.goldGleam, letterSpacing: 1 }}>
+            REQUIRED UPDATE
+          </Txt>
+          <Txt variant="title" style={{ color: '#ffffff', textAlign: 'center' }}>
+            Install SWK OS build {data.latestBuild}
+          </Txt>
+          <Txt variant="body" style={{ color: '#d7e7f5', textAlign: 'center' }}>
+            {data.myBuild ? `You have build ${data.myBuild}. ` : ''}Update to keep working with the office.
+          </Txt>
+          <Pressable
+            onPress={() => void Linking.openURL(url)}
+            accessibilityRole="button"
+            accessibilityLabel={`Update SWK OS app to build ${data.latestBuild}`}
+            style={({ pressed }) => [styles.ctaPill, styles.blockCta, pressed && { opacity: 0.85 }]}>
+            <Txt variant="bodyStrong" style={{ color: Brand.navy }}>
+              Update now
+            </Txt>
+          </Pressable>
+        </View>
+      </Modal>
+    );
+  }
   return (
     <Pressable
       onPress={() => void Linking.openURL(url)}
@@ -75,6 +107,8 @@ export function AppUpdateBanner() {
 }
 
 const styles = StyleSheet.create({
+  block: { flex: 1, backgroundColor: Brand.navy, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.md },
+  blockCta: { paddingHorizontal: space.xl, paddingVertical: space.md, marginTop: space.md },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
