@@ -20,7 +20,8 @@ import {
   isRestrictedStaffUser,
   recordVisibility,
   canAssignCalls,
-} from './swk-staff-access'
+  type AccessFlags,
+} from './access'
 
 export type NavItem = { label: string; to: string; icon: string; module?: string; isNew?: boolean; desc?: string; group?: string }
 export type NavSection = { key: string; label: string; items: NavItem[] }
@@ -580,6 +581,7 @@ export type NavAccessUser = {
   role_name?: string | null
   party_id?: number | null
   permissions?: any
+  access?: AccessFlags | null
 } | null | undefined
 
 export function isAdminOnlyItem(item: Pick<NavItem, 'to' | 'module'>): boolean {

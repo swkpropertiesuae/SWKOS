@@ -23,7 +23,7 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react'
-import { isAdminSwkUser, isOwnerSwkUser } from '@shared/swk-staff-access'
+import { isAdminSwkUser, isOwnerSwkUser } from '@shared/access'
 import { api, del, get, post } from '../../lib/api'
 import { cls } from '../../lib/format'
 import { useMeta } from '../../lib/meta'

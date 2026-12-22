@@ -17,7 +17,7 @@ import { z } from 'zod'
 import { filterHtmlBlocks, mergeDocCustomization, type DocumentCustomization } from '../../shared/document-customization'
 import { ENTITIES } from '../../shared/entities'
 import { looksLikeHtml, markdownToHtml } from '../../shared/studio-html'
-import { canAccessCrmVault, canAccessDocumentTemplates, canUseCompanySealDirectly } from '../../shared/swk-staff-access'
+import { canAccessCrmVault, canAccessDocumentTemplates, canUseCompanySealDirectly } from '../staff-access'
 import { assertSealOrSignatureAuthorized, computeSealContentHash } from './seal-approvals'
 import { getUserQuotaStatus, omniChat, omniConfigured, recordUserUsage } from '../ai/omni-router'
 import { scrubSensitivePii } from '../ai/pii-shield'
@@ -435,7 +435,7 @@ async function renderDocumentToPdfBuffer(opts: {
   include_signature?: boolean
   customization?: DocumentCustomization
 }): Promise<Buffer> {
-  const pdfDoc = await PDFDocument.create()
+  const pdfDoc = await PDFDocument.create({ updateMetadata: false })
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica)
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
   const lhImgs = opts.include_letterhead ? await embedPdfLetterheadImages(pdfDoc) : null
@@ -1143,7 +1143,7 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
     ) {
       if ((ext === '.pdf' || file.mime === 'application/pdf') && target === 'pdf' && !includeLetterhead && !rtl) {
         try {
-          const loaded = await PDFDocument.load(file.buf, { ignoreEncryption: true })
+          const loaded = await PDFDocument.load(file.buf, { ignoreEncryption: true, updateMetadata: false })
           const out = Buffer.from(await loaded.save())
           reply
             .header('content-type', 'application/pdf')
@@ -1224,7 +1224,7 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
 
     let pdfDoc: PDFDocument
     try {
-      pdfDoc = await PDFDocument.load(file.buf, { ignoreEncryption: true })
+      pdfDoc = await PDFDocument.load(file.buf, { ignoreEncryption: true, updateMetadata: false })
     } catch {
       throw bad('The uploaded file is not a valid or readable PDF.')
     }

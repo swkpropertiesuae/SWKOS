@@ -1,9 +1,9 @@
 /**
- * Whose leads, enquiries, deals and pipeline a user may read (rule: recordVisibility in shared/swk-staff-access).
+ * Whose leads, enquiries, deals and pipeline a user may read (rule: recordVisibility in src/server/staff-access.ts).
  * The engine applies it to every generic list and record; routes with their own SQL read through scopedDb(user).
  */
 import { q } from '../db'
-import { INDEPENDENT_EMAILS, OWNER_EMAILS, recordVisibility } from '../../shared/swk-staff-access'
+import { INDEPENDENT_EMAILS, OWNER_EMAILS, recordVisibility } from '../staff-access'
 
 type User = { id: number; email?: string | null; role_name?: string | null; party_id?: number | null; permissions?: unknown } | null | undefined
 /** users / agents / employees = columns naming the person responsible; via = visible when the linked record is. */

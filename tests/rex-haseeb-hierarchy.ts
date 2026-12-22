@@ -19,7 +19,7 @@ async function main() {
   const { leadershipUserIds, liveRoster, dailyPlanSweep, reportSubmittedOrExempt } = await import('../src/server/domain/dailyplan')
   const { buildBoard } = await import('../src/server/routes/home-board')
   const { computeRbacRoleTier, isToolAllowedForUser } = await import('../src/server/ai/policy')
-  const { SWK_TEAM_PROFILES } = await import('../src/shared/swk-team-profiles')
+  const { SWK_TEAM_PROFILES } = await import('../src/server/team-profiles')
   const {
     CANONICAL_ELEVATED_EMAILS,
     SWK_STAFF_ACCOUNTS,
@@ -35,7 +35,7 @@ async function main() {
     isIndependentExecutiveUser,
     isManagerSwkUser,
     isRestrictedStaffUser,
-  } = await import('../src/shared/swk-staff-access')
+  } = await import('../src/server/staff-access')
 
   syncSchema()
   await seedReference()

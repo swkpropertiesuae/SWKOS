@@ -1,6 +1,6 @@
 /**
  * Direct Connect, Publishers (Role & Person Assignment) & OS Inventory Sync Panel for Website Studio.
- * - Owner (Shabib) & Admin: assign Website Listing roles/persons, toggle auto-deploy, and configure direct GitHub/hook connection.
+ * - Owner (Shabib) & Admin: assign Website Listing roles/persons, toggle auto-deploy, and set the publishing connection.
  * - Owner, Admin, and assigned Website Publishers: push any OS Property or Unit straight to swkpropertiesuae.com in 1 click.
  */
 import { useEffect, useState } from 'react'
@@ -32,7 +32,7 @@ export function WebsiteDirectConnectPanel({
   config,
   onSynced,
 }: {
-  config?: { repo: string; branch: string; tokenSet: boolean; hookSet: boolean; siteUrl?: string; cmsFeedPath?: string; listingsFeedPath?: string }
+  config?: { tokenSet: boolean; hookSet: boolean; siteUrl?: string; cmsFeedPath?: string; listingsFeedPath?: string }
   onSynced: () => void
 }) {
   const toast = useToast()
@@ -48,8 +48,8 @@ export function WebsiteDirectConnectPanel({
   const [autoDeploy, setAutoDeploy] = useState(true)
   const [pickUser, setPickUser] = useState('')
 
-  const [repo, setRepo] = useState(config?.repo || 'swkpropertiesuae/swkpropertiesuae.com')
-  const [branch, setBranch] = useState(config?.branch || 'main')
+  const [repo, setRepo] = useState('')
+  const [branch, setBranch] = useState('')
   const [token, setToken] = useState(config?.tokenSet ? '********' : '')
   const [hookUrl, setHookUrl] = useState(config?.hookSet ? '********' : '')
 
@@ -63,8 +63,6 @@ export function WebsiteDirectConnectPanel({
 
   useEffect(() => {
     if (config) {
-      setRepo(config.repo)
-      setBranch(config.branch)
       setToken(config.tokenSet ? '********' : '')
       setHookUrl(config.hookSet ? '********' : '')
     }
@@ -87,8 +85,8 @@ export function WebsiteDirectConnectPanel({
     setBusyKey('conn')
     try {
       await put('/api/website/connection', {
-        website_github_repo: repo,
-        website_github_branch: branch,
+        website_github_repo: repo.trim() || undefined,
+        website_github_branch: branch.trim() || undefined,
         website_github_token: token,
         website_deploy_hook_url: hookUrl,
       })
@@ -311,26 +309,26 @@ export function WebsiteDirectConnectPanel({
               <KeyRound size={18} className="text-amber-600" /> Direct Connection to swkpropertiesuae.com
             </h3>
             <p className="mt-1 text-xs text-slate-600">
-              Connect the main website repository (encrypted at rest) so publishes push live automatically, or consume the real-time public JSON feeds below.
+              Save the publishing key (encrypted at rest) so approved listings go live automatically. The website can also read the public feeds below.
             </p>
             <div className="mt-4 space-y-2.5 text-xs">
               <div className="grid gap-2 sm:grid-cols-2">
                 <div>
-                  <label className="font-medium text-slate-600">Website GitHub Repo</label>
+                  <label className="font-medium text-slate-600">Website source (empty = keep saved)</label>
                   <input value={repo} onChange={e => setRepo(e.target.value)} className="mt-1 w-full rounded-lg border border-black/15 px-2.5 py-1.5" />
                 </div>
                 <div>
-                  <label className="font-medium text-slate-600">Branch</label>
+                  <label className="font-medium text-slate-600">Source version (empty = keep saved)</label>
                   <input value={branch} onChange={e => setBranch(e.target.value)} className="mt-1 w-full rounded-lg border border-black/15 px-2.5 py-1.5" />
                 </div>
               </div>
               <div>
-                <label className="font-medium text-slate-600">GitHub Token (Contents Read &amp; Write)</label>
-                <input type="password" value={token} onChange={e => setToken(e.target.value)} placeholder="github_pat_…" className="mt-1 w-full rounded-lg border border-black/15 px-2.5 py-1.5" />
+                <label className="font-medium text-slate-600">Publishing key</label>
+                <input type="password" value={token} onChange={e => setToken(e.target.value)} className="mt-1 w-full rounded-lg border border-black/15 px-2.5 py-1.5" />
               </div>
               <div>
-                <label className="font-medium text-slate-600">Optional Deploy Webhook URL (Cloudflare / Vercel)</label>
-                <input type="password" value={hookUrl} onChange={e => setHookUrl(e.target.value)} placeholder="https://api.cloudflare.com/client/v4/pages/webhooks/…" className="mt-1 w-full rounded-lg border border-black/15 px-2.5 py-1.5" />
+                <label className="font-medium text-slate-600">Publish signal address (optional)</label>
+                <input type="password" value={hookUrl} onChange={e => setHookUrl(e.target.value)} placeholder="https://…" className="mt-1 w-full rounded-lg border border-black/15 px-2.5 py-1.5" />
               </div>
               <button
                 type="button"

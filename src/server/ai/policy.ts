@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import type { SessionUser } from '../engine'
 import { inDemo } from '../db'
-import { canAccessCrmVault, isAdminSwkUser, isIndependentExecutiveUser, isOwnerSwkUser, isRestrictedStaffUser } from '../../shared/swk-staff-access'
+import { canAccessCrmVault, isAdminSwkUser, isIndependentExecutiveUser, isOwnerSwkUser, isRestrictedStaffUser } from '../staff-access'
 import { AGENT_TEMPLATES } from './templates'
 
 /** Only reviewed tool capabilities may execute. New tools fail closed until reviewed here (tests/ai-controls.ts checks every tool is listed). */

@@ -65,19 +65,6 @@ export async function hydratePreferredServerUrl(): Promise<string> {
   return getActiveApiBaseUrl();
 }
 
-export async function setPreferredServerUrl(rawUrl: string): Promise<string> {
-  const clean = normalizeApiBaseUrl(rawUrl);
-  if (!clean) {
-    throw new ApiError('Enter a valid https:// server address.', 400);
-  }
-  if (!isTrustedApiBaseUrl(clean)) {
-    throw new ApiError('This server is not an approved SWK server.', 403);
-  }
-  setActiveApiBaseUrl(clean);
-  await secure.set(K_API_BASE_URL, clean).catch(() => {});
-  return clean;
-}
-
 function makeAbortError(): Error {
   const err = new Error('Request aborted');
   err.name = 'AbortError';
@@ -116,37 +103,6 @@ async function fetchWithTimeout(
   } finally {
     clearTimeout(timer);
     parentSignal?.removeEventListener('abort', onParentAbort);
-  }
-}
-
-export async function pingServerUrl(rawUrl?: string): Promise<{ ok: boolean; url: string; latencyMs: number; detail: string }> {
-  const parsed = normalizeApiBaseUrl(rawUrl);
-  const target = parsed && isTrustedApiBaseUrl(parsed) ? parsed : getActiveApiBaseUrl();
-  const started = Date.now();
-  try {
-    const res = await fetchWithTimeout(
-      `${target}/api/v1/auth/me`,
-      {
-        method: 'GET',
-        headers: { Accept: 'application/json', ...nativeClientHeaders() },
-      },
-      undefined,
-      8000,
-    );
-    const latencyMs = Date.now() - started;
-    if (res.ok || res.status === 401) {
-      return { ok: true, url: target, latencyMs, detail: `Connected (${latencyMs}ms)` };
-    }
-    return { ok: false, url: target, latencyMs, detail: `Server returned HTTP ${res.status}` };
-  } catch (err) {
-    const latencyMs = Date.now() - started;
-    const isTimeout = isAbortError(err);
-    return {
-      ok: false,
-      url: target,
-      latencyMs,
-      detail: isTimeout ? 'Timed out reaching server' : 'Host unreachable or no internet',
-    };
   }
 }
 

@@ -22,7 +22,7 @@ import { useToast } from '../lib/toast'
 import { ErrorBox } from '../ui/kit'
 import { fmtDate, fmtMoney, fmtNum, fmtRoe, todayIso } from '../lib/format'
 import { amountInWords } from '@shared/words'
-import { canRequestCompanySeal, canUseCompanySealDirectly } from '@shared/swk-staff-access'
+import { canRequestCompanySeal, canUseCompanySealDirectly } from '@shared/access'
 import { StudioDoc } from '../pages/StudioPage'
 import { EmailPdfDialog } from '../pages/EntityPages'
 import { SealApprovalPanel, type SealApprovalStatus } from '../components/SealApprovalPanel'
@@ -887,7 +887,7 @@ export function PrintPage() {
   const { meta, me } = useMeta()
   const rid = Number(id) || undefined
   const srcType: 'studio' | 'print' = entity === 'studio_documents' ? 'studio' : 'print'
-  const isDemoAdmin = Boolean((me as any)?.demo || String(me?.email || '').trim().toLowerCase() === 'demo@swkpropertiesuae.com')
+  const isDemoAdmin = Boolean((me as any)?.demo)
   const directSeal = canUseCompanySealDirectly(me) || isDemoAdmin
   const sealCheckQ = useQuery({
     queryKey: ['seal-approval-check', srcType, rid ?? 'none'],

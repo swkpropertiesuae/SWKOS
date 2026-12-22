@@ -23,7 +23,8 @@ import {
   isAllowedPathForRestrictedStaff,
   isIndependentExecutiveUser,
   isRestrictedStaffUser,
-} from './swk-staff-access'
+  type AccessFlags,
+} from './access'
 
 export type UiMode = 'light' | 'dark' | 'custom'
 export type BgStyle = 'solid' | 'gradient' | 'mesh'
@@ -973,6 +974,7 @@ export interface UiAccessUser {
   role_name?: string | null
   party_id?: number | null
   permissions?: '*' | Record<string, string[]> | null
+  access?: AccessFlags | null
 }
 
 const PORTAL_PINNABLE_PREFIXES = [

@@ -4,7 +4,8 @@ import { q, tableExists } from '../db'
 import { HttpError, forbidden, fromCents, monthStart, nowIso, safeJson, todayStr } from '../util'
 import { notify } from '../notify'
 import { getDef, patchRecord } from '../engine'
-import { canAccessSwkAdminLogic, hardcodedAccountFor, isIndependentExecutiveUser } from '../../shared/swk-staff-access'
+import { canAccessSwkAdminLogic, canViewEmployeeRecords, hardcodedAccountFor, isIndependentExecutiveUser } from '../staff-access'
+import { SWK_OS_TEAM_PROFILES } from '../team-profiles'
 import { dubaiNowFrom, dueOccurrence, minutesBetween } from '../../shared/note-alarms'
 import { isOwnerUser } from '../domain/owner-custom'
 import { idOf } from './helpers'
@@ -137,6 +138,23 @@ function myWarnings(user: any) {
 }
 
 export default async function (app: FastifyInstance) {
+  /** Team page. Contact details only for HR, management and the person themselves. */
+  app.get('/api/team/directory', async req => {
+    const u = staffOnly(req)
+    const all = canViewEmployeeRecords(u)
+    return SWK_OS_TEAM_PROFILES.map(({ email, phone, ...p }) => {
+      const acc = hardcodedAccountFor(email)
+      const contact = acc && (all || email!.toLowerCase() === u.email.toLowerCase())
+      return {
+        ...p,
+        phone: p.onWebsite ? phone : undefined,
+        role: acc?.roleName ?? null,
+        designation: acc?.designation ?? null,
+        contact: contact ? { email: acc.displayEmail, emp_no: acc.empNo, phone: q.val<string>(`SELECT work_phone FROM users WHERE lower(email) = ? AND deleted_at IS NULL`, acc.email) ?? null } : null,
+      }
+    })
+  })
+
   app.get('/api/my/warnings', async req => ({ warnings: myWarnings(staffOnly(req)) }))
   app.post('/api/my/warnings/:id/acknowledge', async req => {
     const user = staffOnly(req)

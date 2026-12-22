@@ -25,7 +25,7 @@ import {
 import { downloadAuthFile, get, openAuthFile, post } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
-import { canAccessSwkAdminLogic } from '@shared/swk-staff-access'
+import { canAccessSwkAdminLogic } from '@shared/access'
 import { BROCHURE_PRESETS, type BrochureCoverLayout, type BrochurePresetKey, type BrochureThemeConfig } from '@shared/brochure-theme'
 import type { SocialKitBundle, SocialPlatformDraft } from '@shared/social-templates'
 import { MediaTour3DEmbed } from './AuthMedia'

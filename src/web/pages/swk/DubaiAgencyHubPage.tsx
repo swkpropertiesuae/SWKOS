@@ -25,7 +25,7 @@ import { useToast } from '../../lib/toast'
 import { ErrorBox, Loading } from '../../ui/kit'
 import { BracketLink, SwissHeroHeader } from '../../components/ui/SwissPrimitives'
 import { GlossyBlackCard, ShineButton } from '../../components/ui/PremiumPrimitives'
-import { isAdminSwkUser, isOwnerSwkUser } from '@shared/swk-staff-access'
+import { isAdminSwkUser, isOwnerSwkUser } from '@shared/access'
 
 type HubTab = 'portals' | 'sla-matcher' | 'compare' | 'leaderboard' | 'compliance'
 

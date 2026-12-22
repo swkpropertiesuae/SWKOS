@@ -8,8 +8,9 @@ import { encryptSecret, decryptSecret, getSetting, hmacWithAppSecret } from '../
 import { bad, forbidden, HttpError, notFound, nowIso, safeJson } from '../util'
 import { notify } from '../notify'
 import { sendWhatsApp, normalizePhone } from '../integrations/whatsapp'
+import { assertMayCall, assertMayContact } from './telemarketing'
 import { assertSafeExternalUrl, readBoundedText, safeFetch } from '../lib/net-guard'
-import { SWK_STAFF_ACCOUNTS, canAccessCrmVault } from '../../shared/swk-staff-access'
+import { SWK_STAFF_ACCOUNTS, canAccessCrmVault } from '../staff-access'
 import type { SessionUser } from '../engine'
 import { custodyFilter, isTopCustodian } from './handover'
 
@@ -1057,7 +1058,7 @@ interface BridgeSession {
   expiresAt: number
 }
 
-const activeBridgeTokens = new Map<string, BridgeSession>()
+export const activeBridgeTokens = new Map<string, BridgeSession>()
 
 function pruneBridgeTokens() {
   const now = Date.now()
@@ -1075,47 +1076,18 @@ function escapeXml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
 }
 
-/** Verifies Twilio's X-Twilio-Signature HMAC-SHA1 header against the configured auth token. */
-export function verifyTwilioSignature(
-  requestUrl: string,
-  params: Record<string, string> | undefined,
-  signature: string,
-  authToken: string,
-): boolean {
-  if (!signature || !authToken || !requestUrl) return false
-  let payload = requestUrl
-  if (params) {
-    for (const k of Object.keys(params).sort()) payload += k + String(params[k] ?? '')
-  }
-  const expected = crypto.createHmac('sha1', authToken).update(payload).digest('base64')
-  const a = Buffer.from(expected)
-  const b = Buffer.from(signature)
-  return a.length === b.length && crypto.timingSafeEqual(a, b)
-}
-
-/** Consumes a single-use 90-second bridge token and returns TwiML that connects the agent's answered call to the owner's real number via SWK Caller ID. */
-export function consumeBridgeTwiml(
-  token: string,
-  opts?: { signature?: string; requestUrl?: string; params?: Record<string, string> },
-): string {
+/** Consumes a single-use 90-second bridge token and returns TwiML that connects the agent's answered call to the owner's real number via SWK Caller ID. The route checks Twilio's signature first. */
+export function consumeBridgeTwiml(token: string): string {
   pruneBridgeTokens()
-  const expiredXml = `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="alice">This SWK masked call link has expired. Please initiate the call again from SWK OS.</Say><Hangup/></Response>`
   const sess = activeBridgeTokens.get(token)
-  if (!sess) return expiredXml
-  const twilioToken = String(getSetting('masked_call_twilio_token') || '').trim()
-  if (twilioToken) {
-    const sig = String(opts?.signature || '').trim()
-    const checkUrl = String(opts?.requestUrl || sess.twimlUrl || '')
-    const valid = sig && (
-      verifyTwilioSignature(checkUrl, opts?.params, sig, twilioToken) ||
-      (sess.twimlUrl && checkUrl !== sess.twimlUrl && verifyTwilioSignature(sess.twimlUrl, opts?.params, sig, twilioToken))
-    )
-    if (!valid) return expiredXml
-  }
+  if (!sess) return `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="alice">This SWK masked call link has expired. Please initiate the call again from SWK OS.</Say><Hangup/></Response>`
   activeBridgeTokens.delete(token)
   const recordAttr = sess.record ? ' record="record-from-answer-dual"' : ''
-  return `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="alice">SWK Properties masked bridge. Connecting you to the property owner now.</Say><Dial callerId="${escapeXml(sess.callerId)}"${recordAttr} timeout="30"><Number>${escapeXml(sess.ownerPhone)}</Number></Dial></Response>`
+  // The person called hears that the call is recorded before anyone speaks (Cabinet Resolution 57 of 2024).
+  const notice = sess.record ? ` url="${escapeXml(sess.twimlUrl.replace(/\/twiml\/.*$/, '/recording-notice'))}"` : ''
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="alice">SWK Properties. Connecting you now.${sess.record ? ' This call is recorded.' : ''}</Say><Dial callerId="${escapeXml(sess.callerId)}"${recordAttr} timeout="30"><Number${notice}>${escapeXml(sess.ownerPhone)}</Number></Dial></Response>`
 }
+export const RECORDING_NOTICE_TWIML = `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="alice">Hello, this is SWK Properties. This call is recorded.</Say></Response>`
 
 function resolveAgentPhone(user: SessionUser): string {
   const emp = q.get<{ phone: string }>(`SELECT phone FROM employees WHERE user_id = ? AND deleted_at IS NULL LIMIT 1`, user.id)
@@ -1153,6 +1125,7 @@ export function resolveVaultOwnerForMaskedCall(
 
   const ownerE164 = toE164(decryptSecret(row.direct_mobile_enc))
   if (!ownerE164) throw bad('Stored phone number could not be normalised.')
+  assertMayCall(ownerE164)
   return { row, ownerE164 }
 }
 
@@ -1301,6 +1274,7 @@ export async function sendMaskedWhatsAppRelay(user: SessionUser, propertyId: num
   if (!row.direct_mobile_enc) throw bad('No phone number on file for this property.')
 
   const ownerPhone = decryptSecret(row.direct_mobile_enc)
+  assertMayContact(ownerPhone)
   const now = nowIso()
   const signedMessage = `${text}\n\n— ${user.name}, SWK Properties LLC (Dubai)`
   const res = await sendWhatsApp(ownerPhone, signedMessage)

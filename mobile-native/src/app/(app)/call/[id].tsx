@@ -90,8 +90,8 @@ export default function CallScreen() {
         if (closing.current) return;
         closing.current = true;
         Alert.alert(
-          'LiveKit calling not connected',
-          'LiveKit credentials are not configured yet. Ask an Owner, Manager, or Office Admin to connect LiveKit in SWK Web OS → Integrations → LiveKit.',
+          'Calling is not set up yet',
+          'Ask an Owner, Manager or Office Admin to turn on calling in SWK OS, Integrations.',
         );
         void act('end');
         if (router.canGoBack()) router.back();
@@ -121,7 +121,7 @@ export default function CallScreen() {
         if (isPerm) {
           Alert.alert(c.video ? 'Camera or microphone needed' : 'Microphone needed', msg || 'Allow access in Settings to make calls.');
         } else {
-          Alert.alert('Could not connect call', msg || 'Check your internet connection or LiveKit server settings.');
+          Alert.alert('Could not connect call', msg || 'Check your internet connection and try again.');
         }
         void act('end');
         throw err;

@@ -23,7 +23,7 @@ import { useLocation } from 'react-router-dom'
 import { useMeta } from './meta'
 import { del, get, put } from './api'
 import { useToast } from './toast'
-import { isOwnerSwkUser } from '@shared/swk-staff-access'
+import { isOwnerSwkUser } from '@shared/access'
 import {
   DEFAULT_UI_PINNING,
   DEFAULT_UI_THEME,

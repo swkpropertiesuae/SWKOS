@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api, apiFetch, buildClientHeaders, errorMessageFor, get, getFetchCredentials, post, resolveApiUrl } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
-import { canAccessCrmVault } from '@shared/swk-staff-access'
+import { canAccessCrmVault } from '@shared/access'
 import { ErrorBox, Loading } from '../../ui/kit'
 import { HandoverCustody } from './HandoverCustody'
 import { CustomSelect } from '../../components/CustomSelect'
@@ -671,7 +671,7 @@ export default function CrmVaultPage() {
               )}
               <label className="flex items-center gap-2 pt-1 text-body">
                 <input type="checkbox" checked={!!bridge.masked_call_record} onChange={e => setBridge({ ...bridge, masked_call_record: e.target.checked })} />
-                <span>Record bridged calls for leadership QA compliance</span>
+                <span>Record the calls. The person called hears that the call is recorded (UAE marketing-call rules).</span>
               </label>
               <button disabled={busy} onClick={saveBridge} className="w-full py-2.5 rounded-xl bg-[#144272] text-white font-bold">
                 Save Masked Bridge Configuration

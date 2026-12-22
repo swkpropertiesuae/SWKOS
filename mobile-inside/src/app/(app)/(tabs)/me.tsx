@@ -141,6 +141,12 @@ export default function Me() {
             onPress={() => void Linking.openURL(`${getActiveApiBaseUrl()}/privacy`).catch(() => {})}
           />
           <ListRow
+            title="Licence and open-source notices"
+            subtitle="Opens in SWK OS; sign in there"
+            left={<Icon name="shield" size={22} color={t.brand} />}
+            onPress={() => void Linking.openURL(`${getActiveApiBaseUrl()}/legal`).catch(() => {})}
+          />
+          <ListRow
             title="Sign out"
             left={<Icon name="logout" size={22} color={t.danger} />}
             onPress={() =>

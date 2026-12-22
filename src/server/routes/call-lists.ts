@@ -12,11 +12,12 @@ import { dirs } from '../config'
 import { inDemo, q, tx } from '../db'
 import { phoneOf, readBulkRows, sheetShape, type BulkRow, type SheetShape } from '../domain/bulk-rows'
 import { peopleFor } from '../domain/deal-scope'
+import { DNC_RESULT, doNotContact, phoneKey } from '../domain/telemarketing'
 import { audit, createRecord, getDef, patchRecord } from '../engine'
 import { notify } from '../notify'
 import { bad, conflict, forbidden, notFound, nowIso, safeJson, todayStr, toCsv } from '../util'
 import { COLD_CALL_STATUSES } from '../../shared/entities/crm'
-import { canAssignCalls as canAssign, recordVisibility } from '../../shared/swk-staff-access'
+import { canAssignCalls as canAssign, recordVisibility } from '../staff-access'
 import { staffOnly } from './expenses'
 import { idOf } from './helpers'
 import { showDates } from '../../shared/dates'
@@ -33,7 +34,7 @@ const tick = () => new Promise(r => setImmediate(r))
 
 /** Reads the uploaded file into call_numbers in batches, letting other requests through between them. */
 export async function importCallList(id: number, file: string) {
-  const columns: string[] = [], seen = new Set<number>()
+  const columns: string[] = [], seen = new Set<number>(), blocked = doNotContact()
   let total = 0, noNumber = 0, duplicates = 0, batch: unknown[][] = []
   const flush = () => {
     if (!batch.length) return
@@ -49,7 +50,7 @@ export async function importCallList(id: number, file: string) {
     let phone = ''
     for (const c of shape.phone) if ((phone = phoneOf(cells[c] ?? ''))) break
     const key = Number(phone.slice(1))
-    const status = !phone ? 'No number' : seen.has(key) ? 'Duplicate' : 'New'
+    const status = !phone ? 'No number' : seen.has(key) ? 'Duplicate' : blocked.has(phoneKey(phone)) ? 'Do not contact' : 'New'
     total++
     if (!phone) noNumber++
     else if (status === 'Duplicate') duplicates++
@@ -246,6 +247,8 @@ export default async function (app: FastifyInstance) {
     if (!n) throw notFound('This number is not assigned to you.')
     const now = nowIso(), remark = b.remark || n.remark
     tx(() => {
+      // the same person in another list is not called again (UAE marketing-call rules)
+      if (b.status === DNC_RESULT) q.run(`UPDATE call_numbers SET status = 'Do not contact', assigned_to = NULL WHERE phone = ? AND id <> ? AND last_called_at IS NULL`, n.phone, n.id)
       const ctx = { ...req.ctx, system: true }, def = getDef('cold_calls')
       const rec = { status: b.status, remarks: remark, follow_up_date: b.followUp || null, attempts: Number(n.attempts) + 1, last_called_at: now }
       const known = n.cold_call_id && q.get(`SELECT id FROM cold_calls WHERE id = ? AND deleted_at IS NULL`, n.cold_call_id)

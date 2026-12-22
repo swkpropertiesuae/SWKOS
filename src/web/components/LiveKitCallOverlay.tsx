@@ -17,7 +17,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react'
-import { canPrintReceptionQr, isOfficeAdminUser } from '@shared/swk-staff-access'
+import { canPrintReceptionQr, isOfficeAdminUser } from '@shared/access'
 import { get, patch, post } from '../lib/api'
 import { subscribeChat } from '../lib/chatLive'
 import {
@@ -451,7 +451,7 @@ export function LiveKitCallOverlay() {
         connectedRoomIdRef.current = null
         roomRef.current = null
         setMedia('failed')
-        setMediaError(String(err?.message || err || 'Could not connect to LiveKit server'))
+        setMediaError(String(err?.message || err || 'Could not connect to the call server'))
       }
     },
     [myId, toast],
@@ -698,14 +698,14 @@ export function LiveKitCallOverlay() {
       if (testRes?.ok) {
         setLkFeedback({
           ok: true,
-          text: `LiveKit connected${typeof testRes.latencyMs === 'number' ? ` (${testRes.latencyMs}ms)` : ''}. Calls are now live across Web, iOS & Android.`,
+          text: `Call server connected${typeof testRes.latencyMs === 'number' ? ` (${testRes.latencyMs}ms)` : ''}. Calls are now live across Web, iOS & Android.`,
         })
-        toast.ok('LiveKit connected — voice & video calls are live')
+        toast.ok('Calling connected: voice & video calls are live')
       } else {
         setLkFeedback({ ok: false, text: testRes?.error || 'Saved, but connection handshake failed.' })
       }
     } catch (err: any) {
-      setLkFeedback({ ok: false, text: err?.message || 'Could not save LiveKit settings' })
+      setLkFeedback({ ok: false, text: err?.message || 'Could not save the call server settings' })
     } finally {
       setLkBusy(false)
     }
@@ -721,7 +721,7 @@ export function LiveKitCallOverlay() {
           className="fixed inset-0 z-[230] flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px] no-print"
           role="dialog"
           aria-modal="true"
-          aria-label="LiveKit setup required"
+          aria-label="Calling is not set up yet"
         >
           <div className="w-full max-w-md rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-card)] p-5 text-[var(--bw-ink)] shadow-2xl">
             <div className="flex items-start gap-3">
@@ -729,9 +729,9 @@ export function LiveKitCallOverlay() {
                 {unconfiguredNotice.video ? <Video size={20} /> : <Phone size={20} />}
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="m-0 text-base font-bold">LiveKit Call Server Not Connected</h3>
+                <h3 className="m-0 text-base font-bold">Calling is not set up yet</h3>
                 <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--bw-muted)]">
-                  Real-time voice and video calls run over LiveKit WebRTC. Add your LiveKit Cloud or self-hosted LiveKit URL, API Key, and API Secret to activate instant calling on Web, iOS, and Android.
+                  {canConfigureLiveKit ? 'Enter the call server address, key and secret to turn on voice and video calls on web and phones.' : 'Ask the Owner, Manager or Office Admin to turn on voice and video calls.'}
                 </p>
               </div>
               <button
@@ -754,21 +754,21 @@ export function LiveKitCallOverlay() {
                   type="text"
                   value={lkUrl}
                   onChange={e => setLkUrl(e.target.value)}
-                  placeholder="LiveKit Server URL (wss://your-project.livekit.cloud)"
+                  placeholder="Call server address (wss://…)"
                   className="input w-full text-xs"
                 />
                 <input
                   type="text"
                   value={lkKey}
                   onChange={e => setLkKey(e.target.value)}
-                  placeholder="LiveKit API Key (API…)"
+                  placeholder="Key"
                   className="input w-full text-xs"
                 />
                 <input
                   type="password"
                   value={lkSecret}
                   onChange={e => setLkSecret(e.target.value)}
-                  placeholder="LiveKit API Secret"
+                  placeholder="Secret"
                   className="input w-full text-xs"
                 />
                 {lkFeedback && (
@@ -788,7 +788,7 @@ export function LiveKitCallOverlay() {
                   onClick={() => void saveAndTestLiveKit()}
                   className="btn green sm w-full"
                 >
-                  {lkBusy ? 'Connecting & testing…' : 'Save & Test LiveKit Connection'}
+                  {lkBusy ? 'Connecting & testing…' : 'Save and test'}
                 </button>
               </div>
             )}

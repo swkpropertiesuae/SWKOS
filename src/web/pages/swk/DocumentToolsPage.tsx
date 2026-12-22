@@ -179,7 +179,7 @@ export default function DocumentToolsPage({ embedded = false }: { embedded?: boo
     }
     setBusy('cam-pdf')
     try {
-      const out = await PDFDocument.create()
+      const out = await PDFDocument.create({ updateMetadata: false })
       const A4: [number, number] = [595.28, 841.89]
       for (const cap of captures) {
         const bytes = await cap.blob.arrayBuffer()
@@ -226,9 +226,9 @@ export default function DocumentToolsPage({ embedded = false }: { embedded?: boo
     }
     setBusy('merge')
     try {
-      const out = await PDFDocument.create()
+      const out = await PDFDocument.create({ updateMetadata: false })
       for (const f of Array.from(files)) {
-        const src = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true })
+        const src = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false })
         ;(await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p))
       }
       saveClientBlob(new Uint8Array(await out.save()), 'merged.pdf', 'application/pdf')
@@ -244,7 +244,7 @@ export default function DocumentToolsPage({ embedded = false }: { embedded?: boo
     if (!files?.length) return
     setBusy('img')
     try {
-      const out = await PDFDocument.create()
+      const out = await PDFDocument.create({ updateMetadata: false })
       for (const f of Array.from(files)) {
         const bytes = await f.arrayBuffer()
         const img = /png$/i.test(f.type) ? await out.embedPng(bytes) : /jpe?g$/i.test(f.type) ? await out.embedJpg(bytes) : null
@@ -277,7 +277,7 @@ export default function DocumentToolsPage({ embedded = false }: { embedded?: boo
     if (!f) return
     setBusy('split')
     try {
-      const src = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true })
+      const src = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false })
       const n = src.getPageCount()
       const pageSet = new Set<number>()
       for (const part of range.split(',')) {
@@ -301,7 +301,7 @@ export default function DocumentToolsPage({ embedded = false }: { embedded?: boo
         toast.error(`Pages must be between 1 and ${n}`)
         return
       }
-      const out = await PDFDocument.create()
+      const out = await PDFDocument.create({ updateMetadata: false })
       ;(await out.copyPages(src, pages.map(p => p - 1))).forEach(p => out.addPage(p))
       const safeBase = sanitizeFilenameBase(f.name.replace(/\.pdf$/i, ''), 'document')
       const safeRange = sanitizeFilenameBase(range.replace(/\s/g, ''), 'pages').slice(0, 40)

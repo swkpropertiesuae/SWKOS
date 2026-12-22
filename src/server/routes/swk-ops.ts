@@ -12,7 +12,7 @@ import { burnQrNonce, checkPasswordForCheckin, currentQrToken, deviceGate, inspe
 import { config } from '../config'
 import { isPrivateIp } from '../lib/net-guard'
 import { idOf, need } from './helpers'
-import { canAccessSwkAdminLogic, canPrintReceptionQr, isAdminSwkUser, isElevatedCanonicalEmail, isExemptFromOperationalTracking, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { canAccessSwkAdminLogic, canPrintReceptionQr, isAdminSwkUser, isElevatedCanonicalEmail, isExemptFromOperationalTracking, isOwnerSwkUser } from '../staff-access'
 import { attendanceClock, ensureTeamGroup, postAutomationMessage } from './chat'
 import { checkEmployeeAndDocumentExpiries, computeMonthlyTargetSummaries, notifyEmployeeTargets } from '../domain/compliance'
 import { UAE_COMMUNITIES } from '../../shared/uae-catalog/communities'
@@ -1021,11 +1021,16 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
     }
   }
 
-  // Public pages need only the network status. Never disclose public IPs or exact office GPS coordinates unauthenticated.
-  const publicWifi = (cfg: ReturnType<typeof getWifiCfg>) => {
-    const { public_ips: _a, allowed_public_ips: _b, office_gps_lat: _d, office_gps_lng: _e, ...rest } = cfg
-    return rest
-  }
+  // Signed-out pages need only the network status: a fixed list, so a new setting never becomes public by accident.
+  const publicWifi = (cfg: ReturnType<typeof getWifiCfg>) => ({
+    ssid: cfg.ssid,
+    detected_client_ip: cfg.detected_client_ip,
+    ip_matches_office: cfg.ip_matches_office,
+    office_ip_locked: cfg.office_ip_locked,
+    qr_mode: cfg.qr_mode,
+    qr_step_s: cfg.qr_step_s,
+    qr_require_live_camera: cfg.qr_require_live_camera,
+  })
   app.get('/api/public/reception-qr/current', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req) => ({
     standalone: true,
     requires_login: false,

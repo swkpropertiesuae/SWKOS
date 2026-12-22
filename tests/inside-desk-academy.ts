@@ -27,7 +27,7 @@ const { seedReference, syncSwkStaffRoster } = await import('../src/server/seed')
 const { q } = await import('../src/server/db')
 const { buildApp } = await import('../src/server/app')
 const { liveBus, liveScope } = await import('../src/server/notify')
-const { isAllowedPathForRestrictedStaff, isSalesDeskAgent } = await import('../src/shared/swk-staff-access')
+const { isAllowedPathForRestrictedStaff, isSalesDeskAgent } = await import('../src/server/staff-access')
 const { ACADEMY_COURSES } = await import('../src/shared/academy')
 
 ensureDirs()

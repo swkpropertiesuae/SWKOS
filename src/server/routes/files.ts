@@ -14,7 +14,7 @@ import {
   isAdminSwkUser,
   isOwnerSwkUser,
   isRestrictedStaffUser,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 import { assertCan, getDef, getRecord, insertRow, can, audit } from '../engine'
 import { bad, forbidden, notFound, nowIso, todayStr } from '../util'
 import { idOf, uploadName, verifyMagicHeaderBytes } from './helpers'

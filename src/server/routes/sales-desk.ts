@@ -10,7 +10,7 @@ import { q } from '../db'
 import { liveBus, liveScope, notify } from '../notify'
 import { bad, forbidden, fromCents, notFound, nowIso } from '../util'
 import { escapeLike, idOf } from './helpers'
-import { canSuperviseSalesDesk, canUseSalesDesk, isSalesDeskAgent } from '../../shared/swk-staff-access'
+import { canSuperviseSalesDesk, canUseSalesDesk, isSalesDeskAgent } from '../staff-access'
 import {
   BUSINESS_LINES,
   COMMISSION_FROM,

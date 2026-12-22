@@ -8,7 +8,7 @@ import { ENTITIES } from '../shared/entities'
 import { createRecord,patchRecord,insertRow,getDef,SYSTEM_CTX,type Rec } from './engine'
 import type { Hooks } from './hooks'
 import { postAutomationMessage } from './routes/chat'
-import { RESTRICTED_HR_PII_ENTITIES } from '../shared/swk-staff-access'
+import { RESTRICTED_HR_PII_ENTITIES } from './staff-access'
 
 const BLOCKED_AUTOMATION_ENTITIES = new Set([
   'automation_rules', 'workflow_runs', 'email_outbox', 'ai_actions', 'ai_agents', 'ai_runs',

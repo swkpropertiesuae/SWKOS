@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { q } from '../db'
 import { audit, getDef } from '../engine'
 import { HttpError } from '../util'
-import { isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { isOwnerSwkUser } from '../staff-access'
 import { RBAC_MODULES, RBAC_PERMISSIONS, RBAC_ROLES, resolveEffectiveRbac } from '../../shared/rbac-matrix'
 import { effectiveRbacFor, getAllUserOverrides, getRoleOverrides, saveRoleOverrides, saveUserOverrides } from '../lib/rbac-enforce'
 

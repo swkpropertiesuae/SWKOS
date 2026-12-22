@@ -146,7 +146,7 @@ export default function TabsLayout() {
         <QuickActionRow
           icon="call"
           tone={Brand.emerald}
-          title="Start LiveKit Voice Call"
+          title="Start Voice Call"
           subtitle="1:1 or group HD voice call with colleagues"
           onPress={() => {
             setQuickOpen(false);
@@ -156,7 +156,7 @@ export default function TabsLayout() {
         <QuickActionRow
           icon="video"
           tone={Brand.midnight}
-          title="Start LiveKit HD Video Call"
+          title="Start HD Video Call"
           subtitle="Instant encrypted team video meeting room"
           onPress={() => {
             setQuickOpen(false);

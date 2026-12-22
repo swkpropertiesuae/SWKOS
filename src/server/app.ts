@@ -190,7 +190,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         formAction: ["'self'"],
       },
     },
-    crossOriginEmbedderPolicy: false, hsts: config.isProd ? { maxAge: 15552000 } : false,
+    crossOriginEmbedderPolicy: false, hsts: config.isProd ? { maxAge: 31536000 } : false,
   })
   await app.register(cookie)
   await app.register(multipart, { limits: { fileSize: Math.max(1, config.maxUploadMb) * 1024 * 1024, files: 25 } })
@@ -383,7 +383,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     import('./routes/studio'), import('./routes/writing'), import('./routes/sync'), import('./routes/daily'), import('./routes/email'), import('./routes/auth'), import('./routes/meta'), import('./routes/crud'), import('./routes/panel'), import('./routes/files'),
     import('./routes/enterprise'), import('./routes/work'), import('./routes/jobs'), import('./routes/sales'), import('./routes/finance'), import('./routes/insights'), import('./routes/admin'), import('./routes/integrations'), import('./routes/compliance'), import('./routes/demo'),
     import('./routes/properties'), import('./routes/mandates'), import('./routes/transactions'), import('./routes/leases'), import('./routes/aml'), import('./routes/voice'), import('./routes/sip'), import('./routes/pbx'), import('./routes/inside-app'), import('./routes/sales-desk'), import('./routes/inventory-import'), import('./routes/academy'), import('./routes/social-media'), import('./routes/staff-desk'), import('./routes/expenses'), import('./routes/sheets'), import('./routes/call-lists'),
-    import('./routes/swk-ops'), import('./routes/chat'), import('./routes/push'), import('./routes/growth'), import('./routes/crm-vault'), import('./routes/website'), import('./routes/share'), import('./routes/promo'), import('./routes/ocr'), import('./routes/omni-ai'), import('./routes/utilities'), import('./routes/search-unified'), import('./routes/field-gps'), import('./routes/seal-approvals'), import('./routes/ecosystem'), import('./routes/executive-os'), import('./routes/catalog-kit'), import('./routes/shabib-workspace'), import('./routes/agency-hub'), import('./routes/ui-preferences'), import('./routes/task-followups'), import('./routes/dld'), import('./routes/owner-home'), import('./routes/layout'), import('./routes/owner-custom'), import('./routes/home-board'), import('./routes/app-download'), import('./routes/brokerage-insights'), import('./routes/mobile-v1'), import('./routes/rbac'), import('./routes/partners'), import('./routes/qr-login'),
+    import('./routes/swk-ops'), import('./routes/chat'), import('./routes/push'), import('./routes/growth'), import('./routes/crm-vault'), import('./routes/website'), import('./routes/share'), import('./routes/promo'), import('./routes/ocr'), import('./routes/omni-ai'), import('./routes/utilities'), import('./routes/search-unified'), import('./routes/field-gps'), import('./routes/seal-approvals'), import('./routes/ecosystem'), import('./routes/executive-os'), import('./routes/catalog-kit'), import('./routes/shabib-workspace'), import('./routes/agency-hub'), import('./routes/ui-preferences'), import('./routes/task-followups'), import('./routes/dld'), import('./routes/owner-home'), import('./routes/layout'), import('./routes/owner-custom'), import('./routes/home-board'), import('./routes/app-download'), import('./routes/brokerage-insights'), import('./routes/mobile-v1'), import('./routes/rbac'), import('./routes/partners'), import('./routes/qr-login'), import('./routes/legal'),
   ])
   for (const m of mods) await app.register(m.default)
   app.get('/api/health', async () => ({ ok: true, time: new Date().toISOString() }))
@@ -397,10 +397,10 @@ export async function buildApp(): Promise<FastifyInstance> {
     return { ok: true, driver: isPg ? 'postgresql' : 'sqlite', avg_query_ms: Math.round(ms * 100) / 100, verdict: !isPg ? 'local database' : ms < 10 ? 'excellent' : ms < 40 ? 'good' : ms < 100 ? 'slow - pages will feel sluggish' : 'too slow - move the app closer to the database' }
   })
 
-  // static web app
+  // static web app; the two build files are for the Cloudflare container's own check, not for visitors
   const webDir = path.resolve('dist/web')
   if (fs.existsSync(webDir)) {
-    await app.register(fstatic, { root: webDir, wildcard: false, index: false, cacheControl: false, setHeaders(res, p) { if (/[/\\]assets[/\\]/.test(p)) res.header('Cache-Control', 'public, max-age=31536000, immutable'); else res.header('Cache-Control', 'no-cache') } })
+    await app.register(fstatic, { root: webDir, wildcard: false, index: false, cacheControl: false, allowedPath: (p, _root, req) => !['/_headers', '/release.json'].includes(p) || req.hostname === 'container', setHeaders(res, p) { if (/[/\\]assets[/\\]/.test(p)) res.header('Cache-Control', 'public, max-age=31536000, immutable'); else res.header('Cache-Control', 'no-cache') } })
     const { buildPromoOgMeta } = await import('./routes/promo')
     const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     app.setNotFoundHandler((req, reply) => {

@@ -24,7 +24,7 @@ import {
   isManagerSwkUser,
   isOfficeAdminUser,
   isOwnerSwkUser,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 
 export const SOCIAL_PLATFORM_KEYS = [
   'facebook',

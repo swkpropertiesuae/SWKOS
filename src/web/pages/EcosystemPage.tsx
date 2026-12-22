@@ -81,7 +81,7 @@ export function EcosystemList() {
           <div className="flex items-center gap-2.5">
             <ShieldCheck size={16} className="shrink-0 text-emerald-400" />
             <span>
-              <b className="text-white">Free Studio Models Ready (AED 0):</b> SWK Corporate Poster Engine, Pollinations Flux AI, Free Storyboard Director &amp; 3D PBR Studio work instantly{data.providers.gemini ? ' · Google Gemini Connected' : ' · Gemini Optional'}.
+              <b className="text-white">Creative studio ready:</b> posters, renders, storyboards and 3D models are included.
             </span>
           </div>
           {data.manager && (
@@ -281,7 +281,7 @@ export function EcosystemDetail() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Btn tone="gold" onClick={() => gen('full_suite', {}, 'Full Ecosystem production launched (Free Studio + Corporate Posters + 3D + PDF)!')}>
+            <Btn tone="gold" onClick={() => gen('full_suite', {}, 'Full Ecosystem production launched (posters, 3D and PDF)!')}>
               {work === 'full_suite' ? <Loader2 size={14} className="animate-spin" /> : <Rocket size={14} />}
               Generate Full Ecosystem
             </Btn>
@@ -308,11 +308,11 @@ export function EcosystemDetail() {
         </div>
       </div>
 
-      {/* Free AI Models & Gemini Selector Strip */}
+      {/* AI engine selector */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2A6DB0]/25 bg-[#EEF2F7] px-4 py-2.5 text-sm text-[#061428] dark:border-slate-700 dark:bg-[#091a31] dark:text-slate-200">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/15 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-            <ShieldCheck size={13} /> Free Studio Active (AED 0)
+            <ShieldCheck size={13} /> Studio active
           </span>
           <span className="text-xs opacity-80">Choose AI engine for storyboards, corporate posters &amp; renders:</span>
         </div>
@@ -323,14 +323,7 @@ export function EcosystemDetail() {
             onChange={e => setAiModel(e.target.value)}
             className="rounded-lg border border-[#144272]/25 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#061428] dark:border-slate-600 dark:bg-slate-900 dark:text-white"
           >
-            {(eco.providers.models || [
-              { id: 'auto', label: 'Auto — Free Studio + Gemini', cost: 'Free' },
-              { id: 'swk_free', label: 'SWK Corporate Studio (100% Free · Instant)', cost: 'Free' },
-              { id: 'pollinations_free', label: 'Pollinations Flux & Open AI (100% Free)', cost: 'Free' },
-              { id: 'openrouter_free', label: 'OpenRouter Free Tier', cost: 'Free Key' },
-              { id: 'groq_free', label: 'Groq Free Tier (Llama 3.3)', cost: 'Free Key' },
-              { id: 'gemini', label: 'Google Gemini (2.5 Flash / Veo)', cost: 'Key' },
-            ]).map(m => (
+            {(eco.providers.models || [{ id: 'auto', label: 'Best available', cost: 'Included' }]).map(m => (
               <option key={m.id} value={m.id}>{m.label} ({m.cost})</option>
             ))}
           </select>
@@ -363,7 +356,7 @@ export function EcosystemDetail() {
         <div className="space-y-5">
           <Card
             title="Hollywood Cinema Trailer Studio"
-            subtitle={`Veo live-action clips (${eco.providers.veo_model}) + Gemini TTS narration + non-generic luxury typography + instant Ken Burns preview & .webm export`}
+            subtitle={`Live-action clips, narration, luxury typography, instant preview and video export`}
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 <select value={voice} onChange={e => setVoice(e.target.value)} className="rounded-lg border border-black/15 px-2.5 py-1.5 text-xs">
@@ -559,8 +552,8 @@ export function EcosystemDetail() {
           </Card>
 
           <Card
-            title="Photoreal Architectural Renders & Floor Plans (Free Flux / Studio / Gemini)"
-            subtitle="Generate unlimited SWK-framed architectural visualizations and orthographic floor plans using Free Studio models, Pollinations Flux, or Gemini."
+            title="Photoreal Architectural Renders & Floor Plans"
+            subtitle="Generate unlimited SWK-framed architectural visualizations and orthographic floor plans in the SWK style."
             actions={
               <div className="flex flex-wrap gap-2">
                 <Btn tone="solid" onClick={() => gen('render', {}, 'Generating corporate-framed render suite…')}><ImageIcon size={14} /> Auto-Generate Render Suite</Btn>
@@ -570,7 +563,7 @@ export function EcosystemDetail() {
           >
             {/* Custom prompt studio (no limits!) */}
             <div className="rounded-xl border border-black/12 bg-black/[0.02] p-3">
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wider opacity-70">Custom Render / Plan Prompt (Unlimited · Free or Gemini)</div>
+              <div className="mb-2 text-xs font-semibold uppercase tracking-wider opacity-70">Custom Render / Plan Prompt </div>
               <div className="grid gap-2 sm:grid-cols-4">
                 <input value={customTitle} onChange={e => setCustomTitle(e.target.value)} placeholder="Title (e.g. Rooftop Infinity Pool Dusk)" className="rounded-lg border border-black/15 bg-white px-2.5 py-2 text-sm" />
                 <input value={customPrompt} onChange={e => setCustomPrompt(e.target.value)} placeholder="Describe camera angle, time of day, room or floor plan layout…" className="sm:col-span-2 rounded-lg border border-black/15 bg-white px-2.5 py-2 text-sm" />

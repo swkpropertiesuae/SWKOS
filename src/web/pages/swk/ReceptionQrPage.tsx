@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { canPrintReceptionQr } from '@shared/swk-staff-access'
+import { canPrintReceptionQr } from '@shared/access'
 import { qrCodeFrom } from '@shared/qr-payload'
 import jsQR from 'jsqr'
 import {

@@ -22,7 +22,7 @@ import {
   Trash2,
   Wand2,
 } from 'lucide-react'
-import { canAccessCrmVault, canAccessDocumentTemplates, canRequestCompanySeal } from '@shared/swk-staff-access'
+import { canAccessCrmVault, canAccessDocumentTemplates, canRequestCompanySeal } from '@shared/access'
 import {
   createDefaultCustomization,
   filterHtmlBlocks,

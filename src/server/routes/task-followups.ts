@@ -4,7 +4,7 @@ import { q, tableExists, tx } from '../db'
 import { audit, can, getDef } from '../engine'
 import { notify } from '../notify'
 import { bad, forbidden, notFound, nowIso, safeJson } from '../util'
-import { isAdminSwkUser, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { isAdminSwkUser, isOwnerSwkUser } from '../staff-access'
 import {
   mapFollowUpStageToTaskStatus,
   TASK_FOLLOWUP_CHANNELS,

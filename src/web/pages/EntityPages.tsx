@@ -21,7 +21,7 @@ import { ProjectMediaStudio } from '../components/ProjectMediaStudio'
 import { CatalogMarketingKit } from '../components/CatalogMarketingKit'
 import { normalizeMediaList } from '@shared/media'
 import { EmployeeAccess } from '../components/EmployeeAccess'
-import { canAccessDocumentTemplates, canOpenEmployeeRecords, canUseCompanySealDirectly } from '@shared/swk-staff-access'
+import { canAccessDocumentTemplates, canOpenEmployeeRecords, canUseCompanySealDirectly } from '@shared/access'
 import { ChildEditor } from '../components/ChildEditor'
 import { SidePanel } from '../components/SidePanel'
 import { QuickPayDialog,AllocateDialog,ReconcileDialog } from '../components/Dialogs'
@@ -114,7 +114,7 @@ export function EntityRecordPage() {
     ...(def.children ?? []).map(c => ({ key: 'c:' + c.key, label: c.label, count: rec.children?.[c.key]?.length })),
     // A related list whose entity is not in this user's metadata (e.g. Finance expenses for HR) is skipped, not thrown on.
     ...(RELATED[entity] ?? []).filter(r => { const rd = meta?.entities.find(e => e.key === r.entity); return !!rd && can(rd.module, 'view') }).map(r => ({ key: 'r:' + r.key, label: r.label })),
-    ...(entity === 'employees' && canOpenEmployeeRecords(me && { email: me.email, role: me.role, party_id: me.party_id }) ? [{ key: 'access', label: 'Access & usage' }] : []),
+    ...(entity === 'employees' && canOpenEmployeeRecords(me) ? [{ key: 'access', label: 'Access & usage' }] : []),
   ]
   const status = def.statusField ? rec[def.statusField] : null
   const del_ = () => {

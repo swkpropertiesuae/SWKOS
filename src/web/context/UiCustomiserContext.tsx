@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { Check, Edit3, Eye, EyeOff, RotateCcw, Save, SlidersHorizontal, X } from 'lucide-react'
-import { isOwnerSwkUser, isAdminSwkUser } from '@shared/swk-staff-access'
+import { isOwnerSwkUser, isAdminSwkUser } from '@shared/access'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
 

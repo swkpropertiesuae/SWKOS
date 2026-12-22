@@ -12,7 +12,7 @@ import {
   isAdminSwkUser,
   isElevatedCanonicalEmail,
   isOwnerSwkUser,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 
 const digest = (v: string) => createHash('sha256').update(v).digest('hex')
 const dateValid = (v: string) => !!v && v >= todayStr()

@@ -37,7 +37,7 @@ import {
   Zap,
   Brain,
 } from 'lucide-react'
-import { canAccessCrmVault, canOpenEmployeeRecords } from '@shared/swk-staff-access'
+import { canAccessCrmVault, canOpenEmployeeRecords } from '@shared/access'
 import { api, apiFetch, buildClientHeaders, del, errorMessageFor, get, getFetchCredentials, post, put, resolveApiUrl } from '../lib/api'
 import { cls, fmtIsoStamp } from '../lib/format'
 import { useMeta } from '../lib/meta'

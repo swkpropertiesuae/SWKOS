@@ -14,7 +14,7 @@ import { can, createRecord, getDef, patchRecord } from '../engine'
 import { persistUpload, removeStored } from '../integrations/storage'
 import { notify, notifyRole } from '../notify'
 import { bad, forbidden, fromCents, HttpError, notFound, nowIso, toCents, todayStr } from '../util'
-import { isOwnerSwkUser, recordVisibility } from '../../shared/swk-staff-access'
+import { isOwnerSwkUser, recordVisibility } from '../staff-access'
 import { BLOCKED_UPLOAD_EXTS, sendStoredAttachment, verifyFileMagicBytes } from './files'
 import { idOf, uploadName } from './helpers'
 

@@ -1,7 +1,7 @@
 import type { Hooks } from '../hooks'
 import { bad,forbidden,nowIso } from '../util'
 import { cleanStudioHtml } from '../studio/sanitize'
-import { canAccessDocumentTemplates, canUseCompanySealDirectly } from '../../shared/swk-staff-access'
+import { canAccessDocumentTemplates, canUseCompanySealDirectly } from '../staff-access'
 
 /** Built-in templates keep their text; companies copy them to make their own versions. */
 export const docTemplateHooks: Hooks = {

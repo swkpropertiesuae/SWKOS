@@ -2,8 +2,9 @@ import type { FastifyInstance } from 'fastify'
 import { q, tableExists } from '../db'
 import { HttpError, forbidden, fromCents, nowIso, safeJson, todayStr } from '../util'
 import { z } from 'zod'
-import { canAccessSwkAdminLogic } from '../../shared/swk-staff-access'
+import { canAccessSwkAdminLogic } from '../staff-access'
 import { isOwnerUser } from '../domain/owner-custom'
+import { scopedDb } from '../domain/deal-scope'
 
 /**
  * Live figures for the brokerage dashboard (Corbel UI, /brokerage), built from SWK OS records:
@@ -19,8 +20,8 @@ const SCOPES: Scope[] = ['all', 'sales', 'leasing']
 const STAGE: Record<string, string> = { Prospecting: 'lead', Qualification: 'viewing', Quotation: 'offer', Negotiation: 'contract', Won: 'closed' }
 export const STAGE_BACK: Record<string, string> = { lead: 'Prospecting', viewing: 'Qualification', offer: 'Quotation', contract: 'Negotiation', closed: 'Won' }
 
-const safeAll = <T = any>(table: string, sql: string, ...args: unknown[]): T[] => {
-  try { return tableExists(table) ? q.all<T>(sql, ...args) : [] } catch { return [] }
+const safeAll = <T = any>(db: Pick<typeof q, 'all'>, table: string, sql: string, ...args: unknown[]): T[] => {
+  try { return tableExists(table) ? db.all<T>(sql, ...args) : [] } catch { return [] }
 }
 const chOfDept = (d: unknown): Channel => (/leas/i.test(String(d ?? '')) ? 'leasing' : 'sales')
 const chOfSource = (s: unknown): Channel => (/lease|renewal/i.test(String(s ?? '')) ? 'leasing' : 'sales')
@@ -49,14 +50,15 @@ export function brokerageTarget(scope: Scope, activeAgents: Record<Channel, numb
 const ratioDelta = (now: number, before: number) => (before > 0 ? (now - before) / before : now > 0 ? 1 : 0)
 const hueOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)
 
-export function brokerageInsights() {
+/** Read through scopedDb: the Owner and Admin get the whole company, the Manager his departments. */
+export function brokerageInsights(db: Pick<typeof q, 'all'> = q) {
   const today = todayStr()
   const year = Number(today.slice(0, 4)), month = Number(today.slice(5, 7)) - 1
   const monthStart = today.slice(0, 8) + '01'
   const prevMonthDate = new Date(Date.UTC(year, month - 1, 1)).toISOString().slice(0, 10)
 
   // ---- commission revenue (AED thousands)
-  const comms = safeAll<any>('agent_commissions', `SELECT gross_commission, third_party_a2a_share, source_type, transaction_date FROM agent_commissions WHERE deleted_at IS NULL AND status <> 'Cancelled' AND transaction_date >= ?`, `${year - 1}-01-01`)
+  const comms = safeAll<any>(db, 'agent_commissions', `SELECT gross_commission, third_party_a2a_share, source_type, transaction_date FROM agent_commissions WHERE deleted_at IS NULL AND status <> 'Cancelled' AND transaction_date >= ?`, `${year - 1}-01-01`)
   const revenue: Record<Channel, Record<'cur' | 'prev', number[]>> = { sales: { cur: Array(12).fill(0), prev: Array(12).fill(0) }, leasing: { cur: Array(12).fill(0), prev: Array(12).fill(0) } }
   for (const c of comms) {
     const y = Number(String(c.transaction_date).slice(0, 4)), m = Number(String(c.transaction_date).slice(5, 7)) - 1
@@ -67,7 +69,7 @@ export function brokerageInsights() {
   for (const ch of ['sales', 'leasing'] as Channel[]) for (const k of ['cur', 'prev'] as const) revenue[ch][k] = revenue[ch][k].map(v => Math.round(v * 10) / 10)
 
   // ---- deals (opportunities)
-  const opps = safeAll<any>('opportunities', `SELECT o.*, p.name AS client_name, u.name AS owner_name FROM opportunities o LEFT JOIN parties p ON p.id = o.party_id LEFT JOIN users u ON u.id = o.owner_id WHERE o.deleted_at IS NULL AND o.stage <> 'Lost' ORDER BY o.id DESC LIMIT 200`)
+  const opps = safeAll<any>(db, 'opportunities', `SELECT o.*, p.name AS client_name, u.name AS owner_name FROM opportunities o LEFT JOIN parties p ON p.id = o.party_id LEFT JOIN users u ON u.id = o.owner_id WHERE o.deleted_at IS NULL AND o.stage <> 'Lost' ORDER BY o.id DESC LIMIT 200`)
   const deals = opps.map(o => {
     const channel = chOfDept(o.department_division)
     const dept = channel === 'leasing' ? 'Leasing' : /off.?plan/i.test(String(o.department_division)) ? 'Off-Plan' : 'Secondary'
@@ -84,7 +86,7 @@ export function brokerageInsights() {
 
   // ---- leads
   const since = new Date(Date.UTC(year, month - 3, 1)).toISOString()
-  const leads = safeAll<any>('leads', `SELECT department_division, source, created_at, status FROM leads WHERE deleted_at IS NULL AND created_at >= ?`, since)
+  const leads = safeAll<any>(db, 'leads', `SELECT department_division, source, created_at, status FROM leads WHERE deleted_at IS NULL AND created_at >= ?`, since)
   const leadsIn = (scope: Scope, from: string, to?: string) => leads.filter(l => inScope(scope, chOfDept(l.department_division)) && l.created_at >= from && (!to || l.created_at < to))
   const isoMonthStart = new Date(Date.UTC(year, month, 1)).toISOString(), isoPrevMonth = new Date(Date.UTC(year, month - 1, 1)).toISOString()
 
@@ -109,7 +111,7 @@ export function brokerageInsights() {
   })) as Record<Scope, { total: number; delta: number; label: string; parts: { label: string; value: number }[] }>
 
   // ---- targets: the Owner's setting (default two closed deals a month per active agent, at least 2 per department)
-  const agents = safeAll<any>('agents', `SELECT department_division FROM agents WHERE deleted_at IS NULL AND status = 'Active'`)
+  const agents = safeAll<any>(db, 'agents', `SELECT department_division FROM agents WHERE deleted_at IS NULL AND status = 'Active'`)
   const active = { sales: agents.filter(a => chOfDept(a.department_division) === 'sales').length, leasing: agents.filter(a => chOfDept(a.department_division) === 'leasing').length }
   const targetSettings = readTargetSettings()
   const target = (scope: Scope) => brokerageTarget(scope, active, targetSettings)
@@ -157,12 +159,12 @@ export function brokerageInsights() {
 
   // ---- notifications
   const notices: { id: string; kind: string; text: string; ago: number }[] = []
-  for (const l of safeAll<any>('leads', `SELECT id, company, source, destination, created_at FROM leads WHERE deleted_at IS NULL ORDER BY id DESC LIMIT 3`)) {
+  for (const l of safeAll<any>(db, 'leads', `SELECT id, company, source, destination, created_at FROM leads WHERE deleted_at IS NULL ORDER BY id DESC LIMIT 3`)) {
     notices.push({ id: `l${l.id}`, kind: 'lead', text: `New ${l.source ?? ''} lead: ${l.company ?? 'client'}${l.destination ? ` · ${l.destination}` : ''}`.replace('  ', ' '), ago: minutesAgo(l.created_at) })
   }
   for (const o of opps.filter(x => x.stage === 'Quotation').slice(0, 2)) notices.push({ id: `o${o.id}`, kind: 'offer', text: `Offer stage: ${o.title} (${o.client_name ?? 'client'})`, ago: minutesAgo(o.updated_at) })
   const in60 = new Date(Date.now() + 60 * 86400_000).toISOString().slice(0, 10)
-  for (const l of safeAll<any>('leases', `SELECT id, lease_no, end_date, updated_at FROM leases WHERE deleted_at IS NULL AND end_date >= ? AND end_date <= ? ORDER BY end_date LIMIT 2`, today, in60)) {
+  for (const l of safeAll<any>(db, 'leases', `SELECT id, lease_no, end_date, updated_at FROM leases WHERE deleted_at IS NULL AND end_date >= ? AND end_date <= ? ORDER BY end_date LIMIT 2`, today, in60)) {
     notices.push({ id: `e${l.id}`, kind: 'expiry', text: `Lease ${l.lease_no ?? l.id} ends on ${l.end_date}: renewal and Ejari`, ago: minutesAgo(l.updated_at) })
   }
   notices.sort((a, b) => a.ago - b.ago)
@@ -185,6 +187,6 @@ export default async function (app: FastifyInstance) {
   app.get('/api/home/insights', async req => {
     const u = req.user
     if (!u || u.party_id || !(isOwnerUser(u) || canAccessSwkAdminLogic(u))) throw new HttpError(403, 'The brokerage dashboard is for the Owner and management')
-    return brokerageInsights()
+    return brokerageInsights(scopedDb(u))
   })
 }

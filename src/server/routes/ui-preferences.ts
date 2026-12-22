@@ -17,7 +17,7 @@ import { inDemo, q } from '../db'
 import { audit, can, getDef } from '../engine'
 import { forbidden, nowIso, safeJson } from '../util'
 import { ENTITIES } from '../../shared/entities'
-import { isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { accessFlags, isOwnerSwkUser } from '../staff-access'
 import {
   DEFAULT_UI_PINNING,
   DEFAULT_UI_THEME,
@@ -208,7 +208,7 @@ function buildPayload(user: any, strippedCount = 0) {
   const companyDefault = readCompanyDefault()
   const stored = readUserRow(user.id)
   const canFn = (mod: string, act: 'view' = 'view') => can(user, mod, act)
-  const filtered = filterPinningForUser(stored.pinning, user, canFn, lookupEntityModule)
+  const filtered = filterPinningForUser(stored.pinning, { ...user, access: accessFlags(user) }, canFn, lookupEntityModule)
   const effectivePrefs = resolveUiCustomization(companyDefault, stored.theme, filtered.pinning)
   return {
     ok: true,
@@ -268,7 +268,7 @@ export default async function uiPreferencesRoutes(app: FastifyInstance) {
         },
       }
       const sanitized = sanitizeUiPinning(mergedRaw, existing.pinning)
-      const filtered = filterPinningForUser(sanitized, u, canFn, lookupEntityModule)
+      const filtered = filterPinningForUser(sanitized, { ...u, access: accessFlags(u) }, canFn, lookupEntityModule)
       nextPinning = filtered.pinning
       strippedCount = filtered.strippedCount
     }

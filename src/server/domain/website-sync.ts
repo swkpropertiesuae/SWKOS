@@ -10,10 +10,10 @@
 import { q } from '../db'
 import { audit, can, createRecord, getDef, getRecord, patchRecord, SYSTEM_CTX, type Ctx, type SessionUser } from '../engine'
 import { bad, forbidden, nowIso, safeJson } from '../util'
-import { isAdminSwkUser, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { isAdminSwkUser, isOwnerSwkUser } from '../staff-access'
 import { normalizeMediaList } from '../../shared/media'
 import { WEBSITE_TYPES, WEBSITE_URL } from '../../shared/entities/website'
-import { SWK_TEAM_PROFILES } from '../../shared/swk-team-profiles'
+import { SWK_TEAM_PROFILES } from '../team-profiles'
 import { assertZeroShabibPublicPayload, isRestrictedPublicProfile } from '../../shared/zero-shabib-guard'
 import { deployWebsite, websiteDeployConfig } from '../website'
 import { assetsOf, getEcoFor } from './ecosystem'
@@ -363,7 +363,7 @@ export async function publishOsRecordToWebsite(opts: {
       deploy = { status: 'deploy_error', error: String(e?.message || e) }
     }
   } else if (shouldDeploy && !deployCfg.tokenSet) {
-    deploy = { status: 'cms_live_only', note: 'Published to SWK OS live CMS feed. Add Website GitHub Token in Website Studio to auto-push commits to swkpropertiesuae.com.' }
+    deploy = { status: 'cms_live_only', note: 'Published to SWK OS live CMS feed. Save the publishing key in Website Studio to update swkpropertiesuae.com automatically.' }
   }
 
   return {

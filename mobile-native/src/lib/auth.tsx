@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 
 import { api, ApiError, hydratePreferredServerUrl, setAuthToken, setUnauthorizedHandler } from './api';
+import { signInDevice } from './device';
 import { secure } from './secure';
 import { clearApiCache } from './use-api';
 import type { Capabilities, SessionUser } from './types';
@@ -13,6 +14,9 @@ const K_CREDS = 'swk.creds'; // biometric-gated email+password, opt-in
 const LOCK_AFTER_MS = 5 * 60 * 1000;
 const K_CREDS_FLAG = 'swk.creds.flag'; // non-biometric marker so boot can check without a prompt
 
+/** The server's answer when the password is right and only the authenticator code is missing or wrong. */
+export const needsTwoStep = (err: unknown) => err instanceof Error && /two-step verification|authenticator/i.test(err.message);
+
 type Status = 'loading' | 'signedOut' | 'signedIn';
 
 interface AuthState {
@@ -22,8 +26,8 @@ interface AuthState {
   locked: boolean;
   biometricLabel: string | null; // "Face ID" / "Fingerprint" when available
   biometricEnabled: boolean;
-  signIn: (email: string, password: string, rememberBiometric: boolean) => Promise<void>;
-  signInWithBiometrics: () => Promise<boolean>;
+  signIn: (email: string, password: string, rememberBiometric: boolean, totp?: string) => Promise<void>;
+  signInWithBiometrics: (totp?: string) => Promise<boolean>;
   signOut: () => Promise<void>;
   unlock: () => Promise<void>;
   setBiometricEnabled: (on: boolean, password?: string) => Promise<void>;
@@ -65,8 +69,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedOut');
   }, []);
 
-  const loginRequest = useCallback(async (email: string, password: string) => {
-    const res = await api<{ user: SessionUser; token?: string }>('/auth/login', { body: { email, password } });
+  const loginRequest = useCallback(async (email: string, password: string, totp?: string) => {
+    const code = totp?.replace(/\s/g, '');
+    const res = await api<{ user: SessionUser; token?: string }>('/auth/login', { body: { email, password, ...(code ? { totp: code } : {}), ...(await signInDevice()) } });
     if (!res.token) throw new ApiError('Server does not support the mobile app yet. Update SWK OS.', 500);
     setAuthToken(res.token);
     await secure.set(K_TOKEN, res.token);
@@ -78,15 +83,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedIn');
   }, []);
 
-  const signInWithBiometrics = useCallback(async () => {
+  const signInWithBiometrics = useCallback(async (totp?: string) => {
     try {
       const raw = await secure.get(K_CREDS, true); // OS shows Face ID / fingerprint prompt
       if (!raw) return false;
       const { email, password } = JSON.parse(raw) as { email: string; password: string };
-      await loginRequest(email, password);
+      await loginRequest(email, password, totp);
       return true;
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
+      if (err instanceof ApiError && err.status === 401 && !needsTwoStep(err)) {
         // Password changed on the web OS: forget the stale stored credentials.
         await secure.del(K_CREDS);
         await secure.del(K_CREDS_FLAG);
@@ -175,7 +180,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (!user || !password) throw new Error('Password required');
-      await api('/auth/login', { body: { email: user.email, password } }); // verify before storing
+      try {
+        await api('/auth/login', { body: { email: user.email, password, ...(await signInDevice()) } }); // verify before storing
+      } catch (err) {
+        if (!needsTwoStep(err)) throw err; // the server asks for the code only after the password is right
+      }
       await secure.set(K_CREDS, JSON.stringify({ email: user.email, password }), true);
       await secure.set(K_CREDS_FLAG, '1');
       setBioEnabled(true);
@@ -214,8 +223,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       locked,
       biometricLabel: bioLabel,
       biometricEnabled: bioEnabled,
-      signIn: async (email, password, rememberBiometric) => {
-        await loginRequest(email.trim().toLowerCase(), password);
+      signIn: async (email, password, rememberBiometric, totp) => {
+        await loginRequest(email.trim().toLowerCase(), password, totp);
         if (rememberBiometric && bioLabel) {
           try {
             await secure.set(K_CREDS, JSON.stringify({ email: email.trim().toLowerCase(), password }), true);

@@ -27,7 +27,7 @@ import {
   isOfficeAdminMeenakshi,
   isOwnerSwkUser,
   isRestrictedStaffUser,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 import {
   CLIENT_VAULT_REQUIRED_DOCS,
   CORE_MASTER_REGISTRIES,

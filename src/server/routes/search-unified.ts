@@ -10,7 +10,7 @@ import {
   RESTRICTED_HR_PII_ENTITIES,
   RESTRICTED_STAFF_ALLOWED_ENTITIES,
   RESTRICTED_STAFF_SELF_SCOPED_ENTITIES,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 import { omniChat, omniConfigured } from '../ai/omni-router'
 import { inDemo, q } from '../db'
 import { scopedDb } from '../domain/deal-scope'

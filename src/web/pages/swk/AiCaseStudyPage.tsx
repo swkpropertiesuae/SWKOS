@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Plus, Search, Sparkles } from 'lucide-react'
-import { canAccessCrmVault } from '@shared/swk-staff-access'
+import { canAccessCrmVault } from '@shared/access'
 import { get, post } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'

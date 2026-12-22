@@ -16,7 +16,7 @@ import { scopedDb } from '../domain/deal-scope'
 import { can, getDef, getRecord } from '../engine'
 import { getSetting } from '../settings'
 import { bad, forbidden, fromCents, notFound, nowIso, todayStr } from '../util'
-import { canViewEmployeeRecords, isRestrictedStaffUser } from '../../shared/swk-staff-access'
+import { canViewEmployeeRecords, isRestrictedStaffUser } from '../staff-access'
 import { assertZeroShabibPublicPayload } from '../../shared/zero-shabib-guard'
 import {
   SWK_COMPANY_EMAIL,

@@ -1,7 +1,7 @@
 import type { SessionUser } from '../engine'
 import { getSetting, setSettings } from '../settings'
 import { HttpError } from '../util'
-import { isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { isOwnerSwkUser } from '../staff-access'
 import {
   permissionForApiPath,
   resolveEffectiveRbac,

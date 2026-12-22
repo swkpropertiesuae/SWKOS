@@ -21,7 +21,7 @@ canAccessDocumentTemplates,
 canAccessShabibsCorner,
 isAdminSwkUser,
 isOwnerSwkUser,
-} from '../shared/swk-staff-access'
+} from './staff-access'
 import { canUserViewAttachment } from './domain/user-documents'
 
 export type Perms = '*' | Record<string, string[]>

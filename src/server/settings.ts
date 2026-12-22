@@ -55,6 +55,8 @@ export const SETTING_DEFAULTS: Record<string, any> = {
   voice_enabled: false, voice_secret: '', lead_webhook_secret: '', voice_transfer_number: '', voice_greeting_en: '', voice_greeting_ar: '', voice_record_notice: true, voice_retention_days: 90,
   // --- Hard-Masked Agent Bridge Calling (Zero Phone History Exposure)
   masked_call_provider: 'none', masked_call_caller_id: '', masked_call_twilio_sid: '', masked_call_twilio_token: '', masked_call_webhook_url: '', masked_call_webhook_secret: '', masked_call_record: true,
+  // --- Marketing calls: the hours UAE rules allow (Cabinet Resolution 57 of 2024), as HH:MM-HH:MM in Dubai time
+  marketing_call_hours: '09:00-18:00',
   // --- AI
   ai_enabled: false, ai_provider: 'groq', ai_base_url: '', ai_api_key: '', ai_model: '', ai_fallback_provider: '', ai_fallback_base_url: '', ai_fallback_api_key: '', ai_fallback_model: '', ai_fallback2_provider: '', ai_fallback2_base_url: '', ai_fallback2_api_key: '', ai_fallback2_model: '', ai_cloudflare_account_id: '', ai_cloudflare_gateway_token: '', ai_company_context: '',
   // AI providers nobody's data may be sent to (Owner can change in Integrations → AI). DeepSeek: data stored in China.

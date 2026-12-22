@@ -649,7 +649,7 @@ export async function buildCatalogBrochurePdf(
     },
     `Brochure PDF (${effTitle})`,
   )
-  const pdf = await PDFDocument.create()
+  const pdf = await PDFDocument.create({ updateMetadata: false })
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
   const lhImgs = await embedPdfLetterheadImages(pdf)
@@ -927,7 +927,7 @@ export async function buildPaymentPlanPdf(
     },
     `Payment Plan PDF (${effTitle})`,
   )
-  const pdf = await PDFDocument.create()
+  const pdf = await PDFDocument.create({ updateMetadata: false })
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
   const lhImgs = await embedPdfLetterheadImages(pdf)

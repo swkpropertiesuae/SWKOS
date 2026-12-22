@@ -11,7 +11,7 @@ import {
   canRequestCompanySeal,
   canUseCompanySealDirectly,
   isOwnerSwkUser,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 
 export type SealSourceType = 'studio' | 'word' | 'print'
 

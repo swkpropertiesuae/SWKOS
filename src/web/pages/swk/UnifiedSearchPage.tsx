@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
-import { canAccessCrmVault } from '@shared/swk-staff-access'
+import { canAccessCrmVault } from '@shared/access'
 import { post } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'

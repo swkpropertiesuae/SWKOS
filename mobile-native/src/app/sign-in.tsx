@@ -16,14 +16,10 @@ import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Icon } from '@/components/icon';
 import { SirenActionCapsule } from '@/components/siren-ui';
 import { Button, Row, success, Txt, warn } from '@/components/ui';
-import { pingServerUrl, setPreferredServerUrl } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { needsTwoStep, useAuth } from '@/lib/auth';
 import {
   COMPANY,
   getActiveApiBaseUrl,
-  LIVE_API_BASE_URL,
-  VERCEL_API_URL,
-  subscribeApiBaseUrl,
 } from '@/lib/config';
 import { Brand, fontFor, radius, space, useTheme } from '@/lib/theme';
 
@@ -42,39 +38,18 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Server endpoint switcher (defaults to os.swk.properties; automatic failover to os.swkpropertiesuae.com)
-  const [serverUrl, setServerUrl] = useState(() => getActiveApiBaseUrl());
-  const [showServerPanel, setShowServerPanel] = useState(false);
-  const [customServerInput, setCustomServerInput] = useState(() => getActiveApiBaseUrl());
-  const [pingStatus, setPingStatus] = useState<{ ok: boolean; detail: string } | null>(null);
-  const [pingBusy, setPingBusy] = useState(false);
+  // Shown once the server says this account has two-step verification turned on.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState('');
+  const [demo, setDemo] = useState<{ email: string; password: string } | null>(null);
 
+  // The demo workspace is offered only while the server has it switched on.
   useEffect(() => {
-    return subscribeApiBaseUrl((next) => {
-      setServerUrl(next);
-      setCustomServerInput(next);
-    });
+    fetch(`${getActiveApiBaseUrl()}/api/demo/status`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d?.enabled && setDemo({ email: d.email, password: d.password }))
+      .catch(() => {});
   }, []);
-
-  const applyServer = async (target: string) => {
-    setPingBusy(true);
-    setPingStatus(null);
-    setError(null);
-    try {
-      const clean = await setPreferredServerUrl(target);
-      setServerUrl(clean);
-      setCustomServerInput(clean);
-      const res = await pingServerUrl(clean);
-      setPingStatus({ ok: res.ok, detail: res.detail });
-      if (res.ok) success();
-      else warn();
-    } catch (err) {
-      setPingStatus({ ok: false, detail: (err as Error).message });
-      warn();
-    } finally {
-      setPingBusy(false);
-    }
-  };
 
   // Seat request handoff to SWK Properties executive management
   const [reqName, setReqName] = useState('');
@@ -90,7 +65,8 @@ export default function SignIn() {
   };
 
   const submit = async () => {
-    if (!email.trim() || !password) {
+    const quick = needsCode && !password && biometricEnabled; // the code finishes a fingerprint or face sign-in
+    if (!quick && (!email.trim() || !password)) {
       setError('Enter your work email and password.');
       warn();
       return;
@@ -98,9 +74,11 @@ export default function SignIn() {
     setBusy(true);
     setError(null);
     try {
-      await signIn(email, password, remember);
+      if (quick) await signInWithBiometrics(code);
+      else await signIn(email, password, remember, needsCode ? code : undefined);
       success();
     } catch (err) {
+      if (needsTwoStep(err)) setNeedsCode(true);
       setError((err as Error).message);
       warn();
     } finally {
@@ -113,6 +91,7 @@ export default function SignIn() {
     try {
       await signInWithBiometrics();
     } catch (err) {
+      if (needsTwoStep(err)) setNeedsCode(true);
       setError((err as Error).message);
     }
   };
@@ -133,7 +112,7 @@ export default function SignIn() {
       `Work Email: ${reqEmail.trim()}`,
       `Requested Role: ${reqRole}`,
     ].join('\n');
-    const url = `mailto:shabib@swk.properties,haseeb@swk.properties?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const url = `mailto:${COMPANY.supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     void Linking.openURL(url).catch(() => {});
     success();
   };
@@ -311,6 +290,35 @@ export default function SignIn() {
                   </Pressable>
                 </View>
 
+                {needsCode ? (
+                  <View
+                    style={[
+                      styles.inputWrap,
+                      {
+                        backgroundColor: isDark ? '#0E213A' : '#F4F8FC',
+                        borderColor: isDark ? '#1E3A5F' : '#DCE6F2',
+                      },
+                    ]}>
+                    <Icon name="lock" size={17} color={t.textMuted} />
+                    <TextInput
+                      autoFocus
+                      onFocus={revealCard}
+                      style={[styles.input, { color: t.text }]}
+                      placeholder="6-digit code from your authenticator app"
+                      placeholderTextColor={t.textFaint}
+                      accessibilityLabel="Two-step verification code"
+                      keyboardType="number-pad"
+                      autoComplete="one-time-code"
+                      textContentType="oneTimeCode"
+                      maxLength={7}
+                      value={code}
+                      onChangeText={setCode}
+                      returnKeyType="go"
+                      onSubmitEditing={submit}
+                    />
+                  </View>
+                ) : null}
+
                 {biometricLabel ? (
                   <View style={styles.rememberRow}>
                     <Txt variant="caption" tone="muted" style={{ flex: 1 }}>
@@ -347,7 +355,7 @@ export default function SignIn() {
                   />
                 ) : null}
 
-                <Button
+                {demo ? <Button
                   title="Explore Demo Workspace"
                   icon="globe"
                   kind="secondary"
@@ -355,7 +363,7 @@ export default function SignIn() {
                     setBusy(true);
                     setError(null);
                     try {
-                      await signIn('demo@swkpropertiesuae.com', 'Demo@SWK2026', false);
+                      await signIn(demo.email, demo.password, false);
                       success();
                     } catch (err) {
                       setError((err as Error).message);
@@ -364,7 +372,7 @@ export default function SignIn() {
                       setBusy(false);
                     }
                   }}
-                />
+                /> : null}
               </View>
             ) : (
               <View style={{ gap: space.md, marginTop: space.lg }}>
@@ -458,99 +466,6 @@ export default function SignIn() {
             )}
           </View>
 
-          <View style={{ marginTop: space.lg, alignItems: 'center' }}>
-            <Pressable
-              onPress={() => setShowServerPanel((v) => !v)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                maxWidth: '100%',
-                gap: 6,
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-                borderRadius: radius.pill,
-                backgroundColor: t.surface,
-                borderWidth: 1,
-                borderColor: t.border,
-              }}>
-              <View style={[styles.liveDot, { backgroundColor: pingStatus && !pingStatus.ok ? t.danger : t.success }]} />
-              <Text numberOfLines={1} style={{ fontSize: 11, fontFamily: fontFor(600), color: t.textMuted, flexShrink: 1 }}>
-                Server: {serverUrl.replace(/^https?:\/\//, '')} · {showServerPanel ? 'Hide' : 'Switch'}
-              </Text>
-            </Pressable>
-
-            {showServerPanel ? (
-              <View
-                style={{
-                  width: '100%',
-                  marginTop: space.sm,
-                  padding: space.md,
-                  borderRadius: 20,
-                  backgroundColor: t.surface,
-                  borderWidth: 1,
-                  borderColor: t.border,
-                  gap: space.sm,
-                }}>
-                <Txt variant="label" tone="muted">
-                  SWK OS Server Endpoint
-                </Txt>
-                <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-                  {[
-                    { label: 'os.swk.properties (Default)', url: LIVE_API_BASE_URL },
-                    { label: 'os.swkpropertiesuae.com', url: VERCEL_API_URL },
-                  ].map((opt) => {
-                    const active = serverUrl === opt.url;
-                    return (
-                      <Pressable
-                        key={opt.url}
-                        onPress={() => void applyServer(opt.url)}
-                        style={[
-                          styles.rolePill,
-                          {
-                            backgroundColor: active ? t.primary : t.surfaceAlt,
-                            borderColor: active ? t.primary : t.border,
-                          },
-                        ]}>
-                        <Text style={{ fontSize: 11, fontFamily: fontFor(600), color: active ? t.primaryText : t.textMuted }}>
-                          {opt.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </Row>
-                <View
-                  style={[
-                    styles.inputWrap,
-                    { height: 42, backgroundColor: t.surfaceAlt, borderColor: t.border },
-                  ]}>
-                  <Icon name="globe" size={15} color={t.textFaint} />
-                  <TextInput
-                    style={[styles.input, { fontSize: 13, color: t.text }]}
-                    placeholder="https://os.swk.properties"
-                    placeholderTextColor={t.textFaint}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="url"
-                    value={customServerInput}
-                    onChangeText={setCustomServerInput}
-                  />
-                </View>
-                <Button
-                  title={pingBusy ? 'Checking server…' : 'Save & Test Connection'}
-                  icon="check"
-                  kind="secondary"
-                  loading={pingBusy}
-                  onPress={() => void applyServer(customServerInput)}
-                />
-                {pingStatus ? (
-                  <Txt variant="caption" style={{ color: pingStatus.ok ? t.success : t.danger, textAlign: 'center' }}>
-                    {pingStatus.detail}
-                  </Txt>
-                ) : null}
-              </View>
-            ) : null}
-          </View>
-
           <View style={{ flex: 1, minHeight: 16 }} />
 
           <Pressable
@@ -570,7 +485,7 @@ export default function SignIn() {
             accessibilityRole="link"
             hitSlop={12}
             style={{ alignSelf: 'center', paddingVertical: space.sm }}
-            onPress={() => void Linking.openURL(`${serverUrl.replace(/\/$/, '')}/privacy`).catch(() => {})}>
+            onPress={() => void Linking.openURL(`${getActiveApiBaseUrl()}/privacy`).catch(() => {})}>
             <Txt variant="caption" tone="muted" style={{ textDecorationLine: 'underline' }}>
               Privacy policy
             </Txt>

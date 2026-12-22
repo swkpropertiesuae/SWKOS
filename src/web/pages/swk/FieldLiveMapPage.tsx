@@ -21,7 +21,7 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import { canAccessFieldLiveMap } from '@shared/swk-staff-access'
+import { canAccessFieldLiveMap } from '@shared/access'
 import { get, post } from '../../lib/api'
 import { buildStreamUrl } from '../../lib/chatLive'
 import { useMeta } from '../../lib/meta'

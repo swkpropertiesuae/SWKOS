@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { chromium,type Browser } from 'playwright-core'
+import { PDFDocument } from 'pdf-lib'
 import { corporatePdfFooter } from '../../shared/corporate-footer'
 import type { DocumentCustomization } from '../../shared/document-customization'
 import { publicSettings } from '../settings'
@@ -14,6 +15,14 @@ function findChrome(): string | undefined {
   return cand.find(p => { try { return fs.existsSync(p) } catch { return false } })
 }
 export const pdfAvailable = () => !!findChrome()
+
+/** Clients receive these files: the document properties name the company, not the software that drew the page. */
+export async function withCompanyMetadata(bytes: Uint8Array): Promise<Buffer> {
+  const pdf = await PDFDocument.load(bytes, { updateMetadata: false })
+  pdf.setProducer('SWK Properties L.L.C')
+  pdf.setCreator('SWK Properties L.L.C')
+  return Buffer.from(await pdf.save())
+}
 
 const MAX_CONCURRENT_RENDERS = 3
 let activeRenders = 0
@@ -152,7 +161,7 @@ export async function renderPrintPdf(
       overrides: cust?.letterhead,
     })
     const hasFooter = show?.footer !== false || show?.bottomBar !== false || effectivePageNumbers !== false
-    return Buffer.from(
+    return await withCompanyMetadata(
       await page.pdf({
         format: 'A4',
         printBackground: true,

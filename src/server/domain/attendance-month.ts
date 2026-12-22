@@ -9,7 +9,7 @@
 import { q } from '../db'
 import { getSetting } from '../settings'
 import { r2, todayStr } from '../util'
-import { isExemptFromOperationalTracking } from '../../shared/swk-staff-access'
+import { isExemptFromOperationalTracking } from '../staff-access'
 
 /** P present, L late, F field visit, R remote, H half day, A absent, V paid leave, U unpaid leave, O weekly off, PH public holiday, '' not counted. */
 export type DayCode = 'P' | 'L' | 'F' | 'R' | 'H' | 'A' | 'V' | 'U' | 'O' | 'PH' | ''

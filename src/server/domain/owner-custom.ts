@@ -1,6 +1,6 @@
 import type { Hooks } from '../hooks'
 import { ENTITIES } from '../../shared/entities'
-import { isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { isOwnerSwkUser } from '../staff-access'
 import { inDemo, q } from '../db'
 import { bad, forbidden, fromCents, r2, todayStr } from '../util'
 import { createRecord, getDef, getRecord, type Ctx } from '../engine'

@@ -4,6 +4,7 @@ import { bad,nowIso,nowLocal } from '../util'
 import { createRecord,getDef,SYSTEM_CTX } from '../engine'
 import { notify } from '../notify'
 import { queueEmail } from '../mailer'
+import { assertMayContact } from './telemarketing'
 import { sendWhatsApp, normalizePhone } from '../integrations/whatsapp'
 import type { Hooks } from '../hooks'
 
@@ -112,6 +113,7 @@ export async function sendDraft(id: number) {
       throw bad('This lead has opted out of marketing communications')
     }
   }
+  if (d.channel === 'WhatsApp') assertMayContact(d.to_phone)
   const claimed = q.run(`UPDATE message_drafts SET status = 'Sending' WHERE id = ? AND status = 'Approved' AND deleted_at IS NULL`, id)
   if (claimed.changes !== 1) throw bad('This draft is already being sent or has been processed')
   let ok = true, error = ''

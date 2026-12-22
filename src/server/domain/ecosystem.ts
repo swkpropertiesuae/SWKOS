@@ -24,7 +24,7 @@ import { getSetting, publicSettings } from '../settings'
 import { nowIso, safeJson } from '../util'
 import { persistUpload, openStored, removeStored } from '../integrations/storage'
 import { normalizeMediaList } from '../../shared/media'
-import { isAdminSwkUser, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { isAdminSwkUser, isOwnerSwkUser } from '../staff-access'
 import { SWK_COMPANY_ADDRESS, SWK_COMPANY_EMAIL, SWK_COMPANY_PHONE, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
 import { extractText } from '../ocr'
 import { buildArchitecturalGlb } from './ecosystem-3d'
@@ -99,17 +99,18 @@ const openrouterKey = () => String(process.env.OPENROUTER_API_KEY || getSetting(
 const groqKey = () => String(process.env.GROQ_API_KEY || getSetting('groq_api_key') || (getSetting('ai_provider') === 'groq' ? getSetting('ai_api_key') : '') || '').trim()
 const meshyKey = () => String(process.env.MESHY_API_KEY || getSetting('meshy_api_key') || '').trim()
 const veoModel = () => String(process.env.VEO_MODEL || getSetting('veo_model') || 'veo-3.0-fast-generate-001').trim()
-export const providerStatus = () => ({
+/** Supplier names, model names and keys are for the Owner and Admin; everyone else sees neutral engine names. */
+export const providerStatus = (manager: boolean) => ({
   swk_free: true,
   pollinations_free: true,
   openrouter_free: !!openrouterKey(),
   groq_free: !!groqKey(),
   gemini: !!geminiKey(),
-  veo_model: veoModel(),
+  veo_model: manager ? veoModel() : '',
   meshy: !!meshyKey(),
   procedural_3d: true,
-  models: ECOSYSTEM_AI_MODELS,
-  note: !geminiKey()
+  models: manager ? ECOSYSTEM_AI_MODELS : ECOSYSTEM_AI_MODELS.map((m, i) => ({ ...m, label: m.id === 'auto' ? 'Best available' : m.id === 'swk_free' ? 'SWK Corporate Studio' : `AI engine ${i - 1}`, cost: m.id === 'gemini' ? 'Premium' : 'Included' })),
+  note: manager && !geminiKey()
     ? 'Free Studio Models are active at AED 0 cost: SWK Corporate Poster Studio, Pollinations Flux AI Renders, Free Storyboard Director, Instant 3D PBR Models, and Luxury PDF Dossiers work immediately. Add Gemini anytime for Veo video clips & TTS voice-overs.'
     : '',
 })
@@ -941,7 +942,7 @@ export async function buildPdfPack(eco: Row, assetId: number) {
   const script = safeJson(eco.script_json, {}) as Row
   const brief = safeJson(eco.brief_json, {}) as Row
   const co = publicSettings()
-  const pdf = await PDFDocument.create()
+  const pdf = await PDFDocument.create({ updateMetadata: false })
   const serifBold = await pdf.embedFont(StandardFonts.TimesRomanBold)
   const serifItalic = await pdf.embedFont(StandardFonts.TimesRomanItalic)
   const sans = await pdf.embedFont(StandardFonts.Helvetica)

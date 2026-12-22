@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { CANONICAL_ELEVATED_EMAILS, canAccessFieldLiveMap } from '../../shared/swk-staff-access'
+import { CANONICAL_ELEVATED_EMAILS, canAccessFieldLiveMap } from '../staff-access'
 import { currentDb, q, runInDb, tx } from '../db'
 import { distanceM, gpsFlags } from '../domain/attendance-security'
 import { recordEnterpriseAudit } from '../domain/enterprise'

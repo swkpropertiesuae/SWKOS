@@ -3,7 +3,7 @@ import { q } from '../db'
 import { notify } from '../notify'
 import { nowLocal, todayStr } from '../util'
 import { config } from '../config'
-import { CANONICAL_ELEVATED_EMAILS, canAccessFieldLiveMap, isExemptFromOperationalTracking, isIndependentExecutiveUser } from '../../shared/swk-staff-access'
+import { CANONICAL_ELEVATED_EMAILS, canAccessFieldLiveMap, isExemptFromOperationalTracking, isIndependentExecutiveUser } from '../staff-access'
 
 const trim = (s: unknown, n: number) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t }
 /** Owner (Shabib Siraj), Admin, and sole Operations Manager (Mohammad Haseeb) — aligned with CANONICAL_ELEVATED_EMAILS. */

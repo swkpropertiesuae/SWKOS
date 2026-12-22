@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { q, tx } from '../db'
 import { HttpError, nowIso, toCsv } from '../util'
 import { getSetting, setSettings } from '../settings'
-import { canAccessSwkAdminLogic } from '../../shared/swk-staff-access'
+import { canAccessSwkAdminLogic } from '../staff-access'
 import { isOwnerUser } from '../domain/owner-custom'
 import { idOf } from './helpers'
 

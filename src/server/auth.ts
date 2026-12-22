@@ -16,11 +16,12 @@ import {
   isSwkCompanyEmail,
   hasWildcardPermission,
   type NonElevatedAssignableRole,
-} from '../shared/swk-staff-access'
+} from './staff-access'
 import { syncSwkStaffRoster } from './seed'
 
 // ---------------------------------------------------------------- passwords (scrypt)
-const N = 16384, R = 8, P = 1, KEYLEN = 64
+// OWASP Password Storage: scrypt N=2^14, r=8, p=5. An older, cheaper hash is replaced at the next successful sign-in.
+const N = 16384, R = 8, P = 5, KEYLEN = 64
 export function hashPassword(pw: string): string {
   const salt = crypto.randomBytes(16)
   const hash = crypto.scryptSync(pw, salt, KEYLEN, { N, r: R, p: P })
@@ -33,7 +34,7 @@ export function verifyPassword(pw: string, stored: string | null | undefined): b
   const nVal = Number(n), rVal = Number(r), pVal = Number(p)
   if (!Number.isInteger(nVal) || !Number.isInteger(rVal) || !Number.isInteger(pVal)) return false
   // Guard against DoS from tampered scrypt cost parameters
-  if (nVal < 1024 || nVal > 131072 || (nVal & (nVal - 1)) !== 0 || rVal < 1 || rVal > 16 || pVal < 1 || pVal > 4) return false
+  if (nVal < 1024 || nVal > 131072 || (nVal & (nVal - 1)) !== 0 || rVal < 1 || rVal > 16 || pVal < 1 || pVal > P) return false
   const exp = Buffer.from(hash, 'base64')
   if (exp.length !== KEYLEN) return false
   const calc = crypto.scryptSync(pw, Buffer.from(salt, 'base64'), KEYLEN, { N: nVal, r: rVal, p: pVal })
@@ -45,6 +46,7 @@ export function validatePasswordStrength(pw: string) {
   if (!/[a-z]/.test(pw) || !/[A-Z]/.test(pw) || !(/\d/.test(pw) || /[^a-zA-Z0-9]/.test(pw))) {
     throw bad('Password needs upper-case, lower-case letters and a digit or symbol')
   }
+  if (/@swk\d{4}$/i.test(pw)) throw bad('This password is easy to guess. Choose a different one.')
 }
 
 // ---------------------------------------------------------------- sessions & SSE stream tickets
@@ -92,6 +94,7 @@ export function destroyUserSessions(userId: number, exceptHash?: string) {
   liveBus.emit(`revoke:${liveScope()}:${userId}`, { exceptHash: exceptHash ?? null })
 }
 
+const SESSION_MAX_DAYS = 30
 const STREAM_TICKET_TTL_MS = 30_000
 interface StreamTicketEntry {
   userId: number
@@ -400,7 +403,8 @@ export function userFromToken(token: string | undefined): { user: SessionUser; h
   const s = q.get(`SELECT * FROM sessions WHERE id = ?`, h)
   if (!s) return null
   const now = new Date()
-  if (new Date(s.expires_at) < now) { q.run(`DELETE FROM sessions WHERE id = ?`, h); return null }
+  // The sliding expiry never carries one sign-in past SESSION_MAX_DAYS.
+  if (new Date(s.expires_at) < now || now.getTime() - new Date(s.created_at).getTime() > SESSION_MAX_DAYS * 86_400_000) { q.run(`DELETE FROM sessions WHERE id = ?`, h); return null }
   const deviceId: string | null = s.device_id ? String(s.device_id) : null
   if (deviceId && !isDeviceSessionAuthorized(s.user_id, deviceId)) {
     q.run(`DELETE FROM sessions WHERE id = ?`, h)
@@ -486,6 +490,7 @@ export function attemptLogin(email: string, password: string, totp: string | und
   } else {
     q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = ? WHERE id = ?`, nowMin, row.id)
   }
+  if (!String(row.password_hash).startsWith(`scrypt$${N}$${R}$${P}$`)) q.run(`UPDATE users SET password_hash = ? WHERE id = ?`, hashPassword(password), row.id)
   log(true, 'ok')
   const user = loadUser(row.id)
   if (!user) throw new HttpError(401, 'Account unavailable')

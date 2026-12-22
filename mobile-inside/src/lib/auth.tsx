@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 
 import { api, ApiError, setAuthToken, setMustChangePasswordHandler, setUnauthorizedHandler } from './api';
+import { signInDevice } from './device';
 import { startLive, stopLive } from './live';
 import { unregisterPush } from './push';
 import { SwkLive } from '../../modules/swk-live';
@@ -122,7 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     async (email: string, password: string, totp?: string) => {
       const code = totp?.replace(/\s/g, '');
-      const res = await api<{ token?: string }>('/api/v1/auth/login', { body: { email: email.trim(), password, ...(code ? { totp: code } : {}) } });
+      const res = await api<{ token?: string }>('/api/v1/auth/login', { body: { email: email.trim(), password, ...(code ? { totp: code } : {}), ...(await signInDevice()) } });
       if (!res.token) throw new ApiError('This server does not support SWK Inside yet.', 500);
       setAuthToken(res.token);
       await secure.set(K_TOKEN, res.token);

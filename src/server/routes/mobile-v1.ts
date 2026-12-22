@@ -14,6 +14,7 @@ import { config, dirs } from '../config'
 import { getDemoDb } from '../demo/workspace'
 import { inDemo, q, runInDb } from '../db'
 import { inspectQrToken } from '../domain/attendance-security'
+import { checkIpLoginRate, registerStaffDevice } from '../domain/sign-in-guard'
 import { alertReportSubmitted } from '../domain/dailyplan'
 import { computeActivitySnapshot } from '../domain/enterprise'
 import {
@@ -73,7 +74,7 @@ import {
   isRestrictedStaffUser,
   recordVisibility,
   staffHierarchyRank,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 import {
   DAILY_WORK_SECTIONS,
   EMPTY_DAILY_METRICS,
@@ -313,10 +314,15 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   /* ------------------------------------------------------------------ Auth */
 
   app.post('/api/v1/auth/login', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {
+    checkIpLoginRate(req)
     const b = z.object({
       email: z.string().min(3).max(200),
       password: z.string().min(1).max(200),
       totp: z.string().max(10).optional(),
+      device_id: z.string().trim().regex(/^[A-Za-z0-9._:-]{16,80}$/).optional(),
+      device_name: z.string().trim().max(120).optional(),
+      platform: z.string().trim().max(40).optional(),
+      app_version: z.string().trim().max(40).optional(),
     }).parse(req.body)
 
     const isDemoLogin = config.demo.enabled && b.email.trim().toLowerCase() === config.demo.email
@@ -333,7 +339,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       if (user.party_id) {
         throw new HttpError(403, 'SWK OS mobile app is for company staff accounts.')
       }
-      const sess = createSession(user.id, req.ip, String(req.headers['user-agent'] || 'SWK-Mobile-Native'), null)
+      const userAgent = String(req.headers['user-agent'] || 'SWK-Mobile-Native')
+      registerStaffDevice(user, { deviceId: b.device_id, name: b.device_name, platform: b.platform, appVersion: b.app_version, userAgent })
+      const sess = createSession(user.id, req.ip, userAgent, b.device_id ?? null)
       return {
         token: isDemoLogin ? `${DEMO_PREFIX}${sess.token}` : sess.token,
         user: formatNativeUser(user),
@@ -376,7 +384,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     }
     validatePasswordStrength(b.next)
     if (b.next === b.current) {
-      throw bad('Choose a different password from your temporary demo password')
+      throw bad('Choose a different password')
     }
     q.run(
       `UPDATE users SET password_hash = ?, must_change_password = 0, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?`,
@@ -3752,6 +3760,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
             : `Connect to Office Wi-Fi (${netInfo.ssid}) to check in. Mobile data and external Wi-Fi are not accepted.`,
         )
       }
+      // Until the office network is locked, the phone's own word about its network proves nothing: the reception code does.
+      if (!netInfo.publicIpMatches && !String(b.qrToken ?? '').trim()) throw new HttpError(403, 'Scan the reception QR code to check in.')
     }
 
     const empId = ensureEmployeeRecord(u)

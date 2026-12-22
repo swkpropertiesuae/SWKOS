@@ -7,10 +7,11 @@ import { pipeline } from 'node:stream/promises'
 import { config, dirs } from '../config'
 import { q } from '../db'
 import { bad, forbidden, notFound, nowIso, todayStr } from '../util'
-import { canAccessCrmVault } from '../../shared/swk-staff-access'
+import { canAccessCrmVault } from '../staff-access'
 import {
   assignVaultProperties,
   consumeBridgeTwiml,
+  RECORDING_NOTICE_TWIML,
   getVaultSummary,
   initiateMaskedBridgeCall,
   listAgentAssignedProperties,
@@ -440,7 +441,7 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
     } else if (provider === 'twilio') {
       return reply.status(503).send({ error: 'Twilio auth token not configured' })
     }
-    const xml = consumeBridgeTwiml(String(req.params?.token || ''))
+    const xml = req.params?.token ? consumeBridgeTwiml(String(req.params.token)) : RECORDING_NOTICE_TWIML
     return reply
       .header('Content-Type', 'application/xml; charset=utf-8')
       .header('X-Content-Type-Options', 'nosniff')
@@ -448,4 +449,5 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
   }
   app.get('/api/public/crm-bridge/twiml/:token', twimlRateLimit, twimlHandler)
   app.post('/api/public/crm-bridge/twiml/:token', twimlRateLimit, twimlHandler)
+  app.post('/api/public/crm-bridge/recording-notice', twimlRateLimit, twimlHandler)
 }

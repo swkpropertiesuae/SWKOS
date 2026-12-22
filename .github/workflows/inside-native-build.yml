@@ -31,9 +31,9 @@ permissions:
   contents: read
 
 env:
-  APP_VERSION: '1.2.4'
+  APP_VERSION: '1.2.5'
   # Android versionCode; equal to mobile-inside/app.json. The server reads it from the release title to know when to ask phones to update.
-  APP_BUILD: '7'
+  APP_BUILD: '8'
 
 jobs:
   verify:
@@ -151,5 +151,5 @@ jobs:
           gh release delete inside-latest --cleanup-tag --yes 2>/dev/null || true
           gh release create inside-latest "${ASSETS[@]}" \
             --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "SWK Inside v${APP_VERSION} build ${APP_BUILD} (native app, latest main build)" \
-            --notes "Native SWK Inside for Android from $GITHUB_SHA. Served to staff at /get-inside. iPhone: open /inside in Safari and Add to Home Screen."
+            --title "SWK Inside v${APP_VERSION} build ${APP_BUILD} (Android)" \
+            --notes "SWK Inside for Android. Staff download it at /get-inside. iPhone: open /inside in Safari and Add to Home Screen."

@@ -15,36 +15,48 @@ import {
   ShieldCheck,
   Star,
 } from 'lucide-react'
-import { useMeta } from '../../lib/meta'
+import { useQuery } from '@tanstack/react-query'
+import { get } from '../../lib/api'
+import { ErrorBox, Spinner } from '../../ui/kit'
 import { ProfileCard, ProfileAvatar } from '../../components/ui/profile-card'
-import { SWK_OS_TEAM_PROFILES, teamProfileBySlug, type SwkTeamProfile } from '@shared/swk-team-profiles'
-import { SWK_STAFF_ACCOUNTS, canViewEmployeeRecords } from '@shared/swk-staff-access'
 
 const WEBSITE = 'https://www.swkpropertiesuae.com'
 
-/** What each OS role can open, in plain words (mirrors the role permissions in src/shared/swk-staff-access.ts and the seed). */
+type TeamMember = {
+  slug: string; name: string; title: string; photo: string; bio: string; deals: string; experience: string
+  developers: string[]; projects: string[]; specialties: string[]; languages: string[]
+  onWebsite: boolean; nationality?: string; brn?: string; bayutUrl?: string; phone?: string; whatsappUrl?: string
+  role: string | null; designation: string | null
+  /** Sent only to HR, management and the person themselves. */
+  contact: { email: string; emp_no: string; phone: string | null } | null
+}
+const useTeam = () => useQuery({ queryKey: ['team-directory'], queryFn: () => get<TeamMember[]>('/api/team/directory'), staleTime: 5 * 60_000 })
+
+/** What each OS role can open, in plain words (mirrors the role permissions in src/server/staff-access.ts). */
 const ACCESS_SUMMARY: Record<string, string[]> = {
   Owner: ['Full access to every SWK OS module', 'Final approver for deletions, withdrawals and admin decisions', 'Website inventory, hot offers & deploy'],
   Admin: ['Full access to every SWK OS module', 'Website inventory, hot offers & deploy', 'Operates under Owner supervision'],
-  Manager: ['Sole Operations Manager (Mohammad Haseeb): manages all staff actions and reports directly to Owner', 'CRM, sales, properties, leases, finance, HR, attendance & reports', 'Deletions need Owner approval; view-only administration'],
+  Manager: ['Operations Manager: manages all staff actions and reports directly to Owner', 'CRM, sales, properties, leases, finance, HR, attendance & reports', 'Deletions need Owner approval; view-only administration'],
   Independent: ['All major brokerage & advisory modules: CRM, Deals Board, Properties, Mandates, Transactions, Leases, Documents, Compliance, Reports & AI', 'Independent profile outside company operations, HR, finance, and management supervision'],
   HR: ['HR & Payroll: employees, leave, attendance, payroll (with approvals)', 'Employee records', 'HR documents, tasks and HR reports'],
   'Office Admin': ['Reception & walk-in enquiries (create leads)', 'Company documents, calendar and tasks', 'Support tickets; own attendance & leave'],
   'Staff (Attendance & General)': ['Attendance check-in, own leave & daily reports', 'Company manual, Market Pulse and company calendar', 'Assigned deals only'],
 }
 
-const accountOf = (p: SwkTeamProfile) => (p.email ? SWK_STAFF_ACCOUNTS.find(a => a.email.toLowerCase() === p.email!.toLowerCase()) : undefined)
-const titleOf = (p: SwkTeamProfile) => p.title || accountOf(p)?.designation || ''
-const websiteSlugOf = (p: SwkTeamProfile) => (p.slug === 'mohammed-islam-rex' ? 'mohammed-islam' : p.slug)
+const titleOf = (p: TeamMember) => p.title || p.designation || ''
+const roleLabel = (role: string) => (role === 'Staff (Attendance & General)' ? 'Advisor' : role)
+const websiteSlugOf = (p: TeamMember) => (p.slug === 'mohammed-islam-rex' ? 'mohammed-islam' : p.slug)
 
 export function TeamDirectoryPage() {
   const [filter, setFilter] = useState<'all' | 'website' | 'office'>('all')
   const [term, setTerm] = useState('')
-  const websiteCount = useMemo(() => SWK_OS_TEAM_PROFILES.filter(p => p.onWebsite).length, [])
-  const officeCount = useMemo(() => SWK_OS_TEAM_PROFILES.filter(p => !p.onWebsite).length, [])
+  const teamQ = useTeam()
+  const team = teamQ.data ?? []
+  const websiteCount = team.filter(p => p.onWebsite).length
+  const officeCount = team.length - websiteCount
   const rows = useMemo(() => {
     const q = term.trim().toLowerCase()
-    return SWK_OS_TEAM_PROFILES.filter(p => {
+    return (teamQ.data ?? []).filter(p => {
       if (filter === 'website' && !p.onWebsite) return false
       if (filter === 'office' && p.onWebsite) return false
       if (!q) return true
@@ -52,7 +64,7 @@ export function TeamDirectoryPage() {
         .filter(Boolean)
         .some(v => String(v).toLowerCase().includes(q))
     })
-  }, [filter, term])
+  }, [filter, term, teamQ.data])
 
   return (
     <div className="mx-auto max-w-[1280px] pb-10">
@@ -90,7 +102,7 @@ export function TeamDirectoryPage() {
           </label>
           <div className="inline-flex flex-wrap gap-1.5 rounded-full border border-line bg-soft p-1" role="tablist" aria-label="Filter team">
             {([
-              ['all', `All (${SWK_OS_TEAM_PROFILES.length})`],
+              ['all', `All (${team.length})`],
               ['website', `Website Team (${websiteCount})`],
               ['office', `Office & Management (${officeCount})`],
             ] as const).map(([k, l]) => (
@@ -129,9 +141,9 @@ export function TeamDirectoryPage() {
                       <BadgeCheck size={11} className="text-[#72bfe8]" /> BRN {p.brn}
                     </span>
                   )}
-                  {accountOf(p) ? (
+                  {p.role ? (
                     <span className="rounded-full border border-white/25 bg-[#0A192F]/80 px-2.5 py-0.5 text-[10px] font-semibold text-[#72bfe8] backdrop-blur-md">
-                      {accountOf(p)!.roleName === 'Staff (Attendance & General)' ? 'Advisor' : accountOf(p)!.roleName}
+                      {roleLabel(p.role)}
                     </span>
                   ) : (
                     <span className="rounded-full border border-white/25 bg-white/20 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md">
@@ -154,7 +166,9 @@ export function TeamDirectoryPage() {
         ))}
       </div>
 
-      {!rows.length && (
+      {teamQ.isLoading && <Spinner />}
+      {teamQ.error && <ErrorBox error={teamQ.error} />}
+      {teamQ.data && !rows.length && (
         <div className="web-card p-12 text-center text-sm text-muted">
           No team members match &ldquo;{term}&rdquo;.
         </div>
@@ -186,9 +200,10 @@ function Section({ icon: Icon, title, items }: { icon: typeof Star; title: strin
 
 export function TeamProfilePage() {
   const { slug = '' } = useParams()
-  const { me } = useMeta()
-  const raw = teamProfileBySlug(slug)
-  const p = raw && !raw.websiteOnly ? raw : undefined
+  const teamQ = useTeam()
+  const p = teamQ.data?.find(m => m.slug === slug)
+  if (teamQ.isLoading) return <Spinner />
+  if (teamQ.error) return <ErrorBox error={teamQ.error} />
   if (!p) {
     return (
       <div className="web-card mx-auto max-w-xl p-10 text-center">
@@ -197,12 +212,11 @@ export function TeamProfilePage() {
       </div>
     )
   }
-  const acc = accountOf(p)
-  const showContact = canViewEmployeeRecords(me) || (Boolean(p.email) && me?.email?.toLowerCase() === p.email!.toLowerCase())
-  const access = acc ? ACCESS_SUMMARY[acc.roleName] ?? [] : []
+  const access = p.role ? ACCESS_SUMMARY[p.role] ?? [] : []
   const whatsappHref = p.whatsappUrl || (p.phone ? `https://wa.me/${p.phone.replace(/\D/g, '')}` : undefined)
   const links = [
-    ...(showContact && acc ? [{ label: 'Email', href: `mailto:${acc.displayEmail}`, icon: Mail }, { label: 'Phone', href: `tel:${acc.phone.replace(/\s/g, '')}`, icon: Phone }] : []),
+    ...(p.contact ? [{ label: 'Email', href: `mailto:${p.contact.email}`, icon: Mail }] : []),
+    ...(p.contact?.phone ? [{ label: 'Phone', href: `tel:${p.contact.phone.replace(/\s/g, '')}`, icon: Phone }] : []),
     ...(p.onWebsite && whatsappHref ? [{ label: 'WhatsApp', href: whatsappHref, icon: MessageCircle }] : []),
     ...(p.onWebsite ? [{ label: 'Website profile', href: `${WEBSITE}/agents/${websiteSlugOf(p)}`, icon: Globe }] : []),
   ]
@@ -226,9 +240,9 @@ export function TeamProfilePage() {
                     <BadgeCheck size={11} className="text-[#72bfe8]" /> BRN {p.brn}
                   </span>
                 )}
-                {acc && (
+                {p.role && (
                   <span className="rounded-full border border-white/25 bg-[#0A192F]/80 px-2.5 py-0.5 text-[10px] font-semibold text-[#72bfe8] backdrop-blur-md">
-                    {acc.roleName === 'Staff (Attendance & General)' ? 'Advisor' : acc.roleName}
+                    {roleLabel(p.role)}
                   </span>
                 )}
               </>
@@ -277,9 +291,9 @@ export function TeamProfilePage() {
                 )}
               </div>
               <div className="mt-1 text-[16px] font-semibold text-ink">
-                {acc ? `${acc.designation}${showContact ? ` · ${acc.empNo}` : ''}` : 'Website profile only (no OS sign-in yet)'}
+                {p.role ? `${p.designation}${p.contact ? ` · ${p.contact.emp_no}` : ''}` : 'Website profile only (no OS sign-in yet)'}
               </div>
-              {showContact && acc && <div className="mt-1 text-[13px] text-muted">{acc.displayEmail} · {acc.phone}</div>}
+              {p.contact && <div className="mt-1 text-[13px] text-muted">{[p.contact.email, p.contact.phone].filter(Boolean).join(' · ')}</div>}
             </div>
             {p.experience && (
               <div className="rounded-2xl border border-line bg-soft px-4 py-2.5 text-right">
@@ -295,7 +309,7 @@ export function TeamProfilePage() {
                 <span className="grid size-8 place-items-center rounded-xl bg-soft text-eyebrow">
                   <ShieldCheck size={15} />
                 </span>
-                <h2 className="m-0 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-muted">Role access · {acc!.roleName}</h2>
+                <h2 className="m-0 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-muted">Role access · {p.role}</h2>
               </div>
               <ul className="m-0 grid list-none gap-2.5 p-0 sm:grid-cols-2">
                 {access.map(a => (

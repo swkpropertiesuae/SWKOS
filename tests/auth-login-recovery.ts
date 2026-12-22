@@ -19,10 +19,10 @@ async function run() {
   const { syncSchema } = await import('../src/server/schema')
   const { seedReference, applyConfiguredPasswords, syncSwkStaffRoster } = await import('../src/server/seed')
   const { runStartupDataTasks } = await import('../src/server/startup-data')
-  const { attemptLogin, hashPassword } = await import('../src/server/auth')
+  const { attemptLogin, hashPassword, validatePasswordStrength } = await import('../src/server/auth')
   const { checkPasswordForCheckin } = await import('../src/server/domain/attendance-security')
   const { buildApp } = await import('../src/server/app')
-  const { SWK_STAFF_ACCOUNTS, swkPatternPassword } = await import('../src/shared/swk-staff-access')
+  const { SWK_STAFF_ACCOUNTS } = await import('../src/server/staff-access')
   const crypto = await import('node:crypto')
 
   let checks = 0
@@ -45,32 +45,45 @@ async function run() {
     }
   }
 
-  // 1. Owner & Admin stay strictly protected by their configured env secrets (NEVER reset to Name@swk2026).
+  // The temporary password pattern that was once published. No account may ever open with it again.
+  const published = (first: string) => `${first}@swk2026`
+
+  // 1. Owner & Admin stay strictly protected by their configured env secrets.
   check('Owner signs in with trimmed OWNER_PASSWORD', canLogin('shabib@swk.properties', 'Owner#Prod2026x'))
-  check('Owner is NEVER reset to Shabib@swk2026', !canLogin('shabib@swk.properties', swkPatternPassword('shabib@swk.properties')))
+  check('Owner cannot sign in with the published pattern', !canLogin('shabib@swk.properties', published('Shabib')))
   check('Admin signs in with trimmed ADMIN_PASSWORD fallback', canLogin('admin@swk.properties', 'Admin#Prod2026x'))
-  check('Admin is NEVER reset to Admin@swk2026', !canLogin('admin@swk.properties', swkPatternPassword('admin@swk.properties')))
+  check('Admin cannot sign in with the published pattern', !canLogin('admin@swk.properties', published('Admin')))
   check('Admin alias signs in (admin@swk.property -> admin@swk.properties)', canLogin('admin@swk.property', 'Admin#Prod2026x'))
 
-  // 1b. Every non-Owner, non-Admin active staff account is reset ONCE to <Name>@swk2026 with must_change_password = 1.
-  const expectedDemoStaff: Array<[string, string]> = [
-    ['haseeb@swk.properties', 'Haseeb@swk2026'],
-    ['fareed@swk.rent', 'Fareed@swk2026'],
-    ['shahid@swk.rent', 'Shahid@swk2026'],
-    ['talha@swk.properties', 'Talha@swk2026'],
-    ['saifullah@swk.properties', 'Saifullah@swk2026'],
-    ['rahaba@swk.properties', 'Rahaba@swk2026'],
-    ['umar@swk.rent', 'Umar@swk2026'],
-    ['sanketh@swk.rent', 'Sanketh@swk2026'],
-    ['rex@swk.properties', 'Rex@swk2026'],
-    ['asif@swk.properties', 'Asifkhan@swk2026'],
+  // 1b. A production database from before 22/12/2026: staff still hold the published temporary password. Start-up closes those accounts.
+  const staleStaff: Array<[string, string]> = [
+    ['haseeb@swk.properties', 'Haseeb'],
+    ['fareed@swk.rent', 'Fareed'],
+    ['rahaba@swk.properties', 'Rahaba'],
+    ['rex@swk.properties', 'Rex'],
+    ['asif@swk.properties', 'Asifkhan'],
   ]
-  for (const [email, demoPw] of expectedDemoStaff) {
-    check(`Staff demo reset applies ${demoPw} for ${email}`, canLogin(email, demoPw))
-    const must = q.val<number>(`SELECT must_change_password FROM users WHERE lower(email) = ? AND deleted_at IS NULL`, email)
-    check(`Staff ${email} has must_change_password = 1 until they set a personal password`, must === 1)
-  }
-  check('Alias fareed@swk.properties resolves to Fareed@swk2026 demo password', canLogin('fareed@swk.properties', 'Fareed@swk2026'))
+  const setPw = (email: string, pw: string, must = 1) =>
+    q.run(`UPDATE users SET password_hash = ?, must_change_password = ?, failed_logins = 0, locked_until = NULL WHERE lower(email) = ?`, hashPassword(pw), must, email)
+  for (const [email, first] of staleStaff) setPw(email, published(first))
+  setPw('umar@swk.rent', 'Umar-Personal#77', 0)
+  check('before start-up the published password still opens the account', canLogin('fareed@swk.rent', published('Fareed')))
+  const fareedUid = q.val<number>(`SELECT id FROM users WHERE lower(email) = 'fareed@swk.rent' AND deleted_at IS NULL`)
+  q.run(`INSERT INTO sessions(id, user_id, created_at, expires_at, last_seen) VALUES ('stale-session', ?, ?, ?, ?)`, fareedUid, new Date().toISOString(), new Date(Date.now() + 3600_000).toISOString(), new Date().toISOString())
+  q.run(`DELETE FROM settings WHERE key = 'pwreset:retire-published-2026-12-22'`)
+  await runStartupDataTasks()
+  for (const [email, first] of staleStaff) check(`start-up closes the published password of ${email}`, !canLogin(email, published(first)))
+  check('start-up ends the sessions of a closed account', !q.val(`SELECT 1 FROM sessions WHERE id = 'stale-session'`))
+  check('the Manager returns to the configured secret', canLogin('haseeb@swk.properties', 'Manager#Prod2026x'))
+  check('a personal password is left alone', canLogin('umar@swk.rent', 'Umar-Personal#77'))
+  let refused = ''
+  try { validatePasswordStrength(published('Fareed')) } catch (e: any) { refused = e.message }
+  check('the published pattern cannot be chosen again', /easy to guess/.test(refused))
+
+  // An Admin hands out one-time temporary passwords; each must be replaced at the first sign-in.
+  const tmp = { haseeb: 'Temp-Haseeb#4471', fareed: 'Temp-Fareed#9025' }
+  setPw('haseeb@swk.properties', tmp.haseeb)
+  setPw('fareed@swk.rent', tmp.fareed)
 
   // 2. Simulate production damage from a28edb2's retireSwk2026PatternPasswords() on Owner & Admin
   //    while Saifullah has already set a personal password (must_change_password = 0):
@@ -90,7 +103,7 @@ async function run() {
   check('recovery restores Admin to configured env password & unlocks', canLogin('admin@swk.properties', 'Admin#Prod2026x'))
   check('recovery clears Admin must_change_password when env secret applied', q.val<number>(`SELECT must_change_password FROM users WHERE lower(email) = 'admin@swk.properties'`) === 0)
   check('recovery restores Owner to configured env password & unlocks', canLogin('shabib@swk.properties', 'Owner#Prod2026x'))
-  check('subsequent startup preserves Saifullah personal password (one-time staff demo reset is idempotent)', canLogin('saifullah@swk.properties', 'Saifullah-Personal#99'))
+  check('subsequent startup preserves Saifullah personal password ', canLogin('saifullah@swk.properties', 'Saifullah-Personal#99'))
 
   // 2b. Verify recovery is idempotent (a subsequent personal password change is NOT overwritten on next restart).
   q.run(`UPDATE users SET password_hash = ?, must_change_password = 0 WHERE lower(email) = 'admin@swk.properties'`, hashPassword('Admin-NewPersonal#2026'))
@@ -104,7 +117,7 @@ async function run() {
   q.run(`DELETE FROM settings WHERE key = 'pwreset:recover-retired-2026-11-25'`)
   q.run(`UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 5, locked_until = ? WHERE lower(email) = 'admin@swk.properties'`, randomClobber(), futureLock)
   await runStartupDataTasks()
-  check('hardened recovery refuses Admin@swk2026 fallback when env secret is unset', !canLogin('admin@swk.properties', swkPatternPassword('admin@swk.properties')))
+  check('hardened recovery refuses Admin@swk2026 fallback when env secret is unset', !canLogin('admin@swk.properties', published('Admin')))
   // Restore env password and verify applyConfiguredPasswords unlocks and applies a new env secret.
   process.env.ADMIN_SWK_PASSWORD = 'Admin#Fresh2026!'
   applyConfiguredPasswords()
@@ -119,73 +132,73 @@ async function run() {
   check('expired lockout resets failed_logins to 1 instead of instant re-lock', afterExpiredFail.failed_logins === 1 && afterExpiredFail.locked_until === null)
   check('Saifullah can still sign in right after 1 typo post-lockout', canLogin('saifullah@swk.properties', 'Saifullah-Personal#99'))
 
-  // 4. checkPasswordForCheckin blocks temporary demo passwords until replaced, resolves aliases, and isolates failures per account on shared office IP.
+  // 4. checkPasswordForCheckin blocks temporary passwords until replaced, resolves aliases, and isolates failures per account on shared office IP.
   const officeIp = '2.50.42.191'
   let blockedOnDemoPw = false
-  try { checkPasswordForCheckin('fareed@swk.properties', 'Fareed@swk2026', officeIp) } catch (e: any) { blockedOnDemoPw = e?.status === 403 }
-  check('QR check-in requires staff to replace temporary demo password before checking in', blockedOnDemoPw)
+  try { checkPasswordForCheckin('fareed@swk.properties', tmp.fareed, officeIp) } catch (e: any) { blockedOnDemoPw = e?.status === 403 }
+  check('QR check-in requires staff to replace temporary password before checking in', blockedOnDemoPw)
   for (let i = 0; i < 8; i++) {
     try { checkPasswordForCheckin('talha@swk.properties', 'Wrong-Pass!', officeIp) } catch { /* expected */ }
   }
 
-  // 5. HTTP app tests: Web + Mobile forced demo password reset flow, shared IP rate limit, Admin reset & Owner reset_password.
+  // 5. HTTP app tests: Web + Mobile forced temporary password reset flow, shared IP rate limit, Admin reset & Owner reset_password.
   const app = await buildApp()
   try {
-    // 5a. Web OS forced demo password reset flow for Mohammad Haseeb (Haseeb@swk2026 -> personal password).
-    // Reset Haseeb back to Haseeb@swk2026 + must_change_password=1 in case prior recovery step applied MANAGER_PASSWORD.
-    q.run(`UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL WHERE lower(email) = 'haseeb@swk.properties'`, hashPassword('Haseeb@swk2026'))
+    // 5a. Web OS forced temporary password reset flow for Mohammad Haseeb (temporary -> personal password).
+    // Give Haseeb a temporary password + must_change_password=1 in case prior recovery step applied MANAGER_PASSWORD.
+    q.run(`UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL WHERE lower(email) = 'haseeb@swk.properties'`, hashPassword(tmp.haseeb))
     const haseebLoginRes = await app.inject({
       method: 'POST',
       url: '/api/auth/login',
       headers: { 'x-swk-client': 'web' },
-      payload: { email: 'haseeb@swk.properties', password: 'Haseeb@swk2026' },
+      payload: { email: 'haseeb@swk.properties', password: tmp.haseeb },
     })
-    check('Web login with Haseeb@swk2026 succeeds', haseebLoginRes.statusCode === 200)
+    check('Web login with a temporary password succeeds', haseebLoginRes.statusCode === 200)
     const haseebCookie = 'swk_sid=' + haseebLoginRes.cookies.find((c: any) => c.name === 'swk_sid')!.value
     const haseebMeBefore = await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie: haseebCookie } })
     const haseebMeBodyBefore = haseebMeBefore.json()
-    check('Web /api/auth/me flags mustChangePassword=true & defaultPassword=true for Haseeb@swk2026', haseebMeBodyBefore.mustChangePassword === true && haseebMeBodyBefore.defaultPassword === true)
+    check('Web /api/auth/me flags mustChangePassword and sends the access flags', haseebMeBodyBefore.mustChangePassword === true && haseebMeBodyBefore.access.manager === true && haseebMeBodyBefore.access.owner === false)
 
     const haseebChangeRes = await app.inject({
       method: 'POST',
       url: '/api/auth/change-password',
       headers: { 'x-swk-client': 'web', cookie: haseebCookie },
-      payload: { current: 'Haseeb@swk2026', next: 'Haseeb-Personal#2026!' },
+      payload: { current: tmp.haseeb, next: 'Haseeb-Personal#2026!' },
     })
-    check('Web /api/auth/change-password replaces demo password cleanly', haseebChangeRes.statusCode === 200)
+    check('Web /api/auth/change-password replaces temporary password cleanly', haseebChangeRes.statusCode === 200)
     const haseebMeAfter = await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie: haseebCookie } })
     const haseebMeBodyAfter = haseebMeAfter.json()
-    check('Web /api/auth/me clears mustChangePassword & defaultPassword after personal reset', haseebMeBodyAfter.mustChangePassword === false && haseebMeBodyAfter.defaultPassword === false)
+    check('Web /api/auth/me clears mustChangePassword after personal reset', haseebMeBodyAfter.mustChangePassword === false)
 
     // Verify restart does NOT overwrite Haseeb's new personal password
     await runStartupDataTasks()
     check('Restart preserves Haseeb personal password after demo reset', canLogin('haseeb@swk.properties', 'Haseeb-Personal#2026!'))
 
-    // 5b. Mobile Native forced demo password reset flow for Fareed (Fareed@swk2026 -> personal password).
+    // 5b. Mobile Native forced temporary password reset flow for Fareed (temporary -> personal password).
     const mobileLoginRes = await app.inject({
       method: 'POST',
       url: '/api/v1/auth/login',
       headers: { 'x-swk-client': 'native' },
-      payload: { email: 'fareed@swk.rent', password: 'Fareed@swk2026' },
+      payload: { email: 'fareed@swk.rent', password: tmp.fareed },
     })
-    check('Mobile /api/v1/auth/login with Fareed@swk2026 succeeds', mobileLoginRes.statusCode === 200)
+    check('Mobile /api/v1/auth/login with a temporary password succeeds', mobileLoginRes.statusCode === 200)
     const mobileLoginBody = mobileLoginRes.json()
-    check('Mobile login returns user.mustChangePassword === true for temporary demo password', mobileLoginBody.user?.mustChangePassword === true && typeof mobileLoginBody.token === 'string')
+    check('Mobile login returns user.mustChangePassword === true for temporary password', mobileLoginBody.user?.mustChangePassword === true && typeof mobileLoginBody.token === 'string')
 
     const mobileBlockedRes = await app.inject({
       method: 'GET',
       url: '/api/v1/dashboard/overview',
       headers: { 'x-swk-client': 'native', authorization: `Bearer ${mobileLoginBody.token}` },
     })
-    check('Mobile API blocks dashboard until temporary demo password is replaced (403)', mobileBlockedRes.statusCode === 403)
+    check('Mobile API blocks dashboard until temporary password is replaced (403)', mobileBlockedRes.statusCode === 403)
 
     const mobileChangeRes = await app.inject({
       method: 'POST',
       url: '/api/v1/auth/change-password',
       headers: { 'x-swk-client': 'native', authorization: `Bearer ${mobileLoginBody.token}` },
-      payload: { current: 'Fareed@swk2026', next: 'Fareed-Personal#2026!' },
+      payload: { current: tmp.fareed, next: 'Fareed-Personal#2026!' },
     })
-    check('Mobile /api/v1/auth/change-password replaces temporary demo password', mobileChangeRes.statusCode === 200 && mobileChangeRes.json().user?.mustChangePassword === false)
+    check('Mobile /api/v1/auth/change-password replaces temporary password', mobileChangeRes.statusCode === 200 && mobileChangeRes.json().user?.mustChangePassword === false)
     const mobileMeAfter = await app.inject({
       method: 'GET',
       url: '/api/v1/auth/me',
@@ -197,7 +210,7 @@ async function run() {
       url: '/api/v1/dashboard/overview',
       headers: { 'x-swk-client': 'native', authorization: `Bearer ${mobileLoginBody.token}` },
     })
-    check('Mobile dashboard unlocks immediately after demo password is replaced (200)', mobileUnlockedRes.statusCode === 200)
+    check('Mobile dashboard unlocks immediately after temporary password is replaced (200)', mobileUnlockedRes.statusCode === 200)
     check('Fareed signs in with new personal password after mobile reset', canLogin('fareed@swk.rent', 'Fareed-Personal#2026!'))
     const fareedId = checkPasswordForCheckin('fareed@swk.properties', 'Fareed-Personal#2026!', officeIp)
     check('QR check-in resolves fareed@swk.properties alias after personal reset and is not blocked by Talha failures on shared office IP', fareedId > 0)

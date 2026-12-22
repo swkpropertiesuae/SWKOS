@@ -1,5 +1,5 @@
 import { q } from '../db'
-import { config } from '../config'
+import { config,DEV_DEFAULT_PASSWORDS } from '../config'
 import { createRecord,getDef,SYSTEM_CTX } from '../engine'
 import { hmacWithAppSecret } from '../settings'
 import { nowIso } from '../util'
@@ -19,9 +19,8 @@ import {
   INDEPENDENT_EXECUTIVE_PERMISSIONS,
   MANAGER_PERMISSIONS,
   hardcodedAccountFor,
-  swkPatternPassword,
   type SwkHardcodedStaffAccount,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 import { SWK_COMPANY_ADDRESS,SWK_COMPANY_EMAIL,SWK_COMPANY_PHONE,SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
 import { seedUaeDevelopersAndCommunities } from '../domain/uae-catalog-sync'
 import crypto from 'node:crypto'
@@ -31,14 +30,12 @@ function generateInitialPassword(): string {
 }
 
 function resolveStaffAccountPassword(acc: SwkHardcodedStaffAccount): string {
-  // Production: NEVER use repo-disclosed pattern passwords (Firstname@swk2026) for leadership accounts.
-  // Leadership reads from env secrets (or random generated in config); non-leadership accounts use an explicit initialPassword when configured for onboarding (with must_change_password = 1) or a per-user random initial password.
+  // Leadership reads from env secrets (or a random one from config). In production everyone else starts with a random password that nobody knows: an Admin issues the first one.
   if (acc.roleName === 'Owner') return config.accounts.ownerPassword
   if (acc.roleName === 'Admin') return config.accounts.adminSwkPassword
   if (process.env.SWK_DEV_FIXTURE_PASSWORD && !config.isProd) return process.env.SWK_DEV_FIXTURE_PASSWORD
   // MANAGER_PASSWORD belongs exclusively to Mohammad Haseeb (the sole hardcoded Operations Manager).
   if (acc.email === 'haseeb@swk.properties') return config.accounts.managerPassword
-  if (acc.initialPassword) return acc.initialPassword
   if (config.isProd) return generateInitialPassword()
   return config.accounts.bdmPassword
 }
@@ -349,75 +346,34 @@ export function recoverFromRetiredPatternPasswords() {
   console.log(`Recovered ${recovered} leadership account(s) from configured environment secrets.`)
 }
 
-/** Retired legacy hook — predictable @swk2026 pattern passwords are permanently disabled in production. */
-export function applySwk2026Passwords() {
-  const key = 'pwreset:swk2026-pattern'
-  if (!config.isProd || q.val(`SELECT 1 FROM settings WHERE key = ?`, key)) return
-  q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO NOTHING`, key, nowIso())
+/** Passwords that were once written in this repository or shown on a screen: the `Name@swk2026` pattern and the development defaults. */
+function retiredPasswordsFor(user: { email: string; name: string }): string[] {
+  const acc = hardcodedAccountFor(user.email)
+  const words = [user.email, acc?.email, ...(acc?.aliases ?? [])].map(e => String(e ?? '').split('@')[0]!)
+  words.push(user.name.split(' ')[0]!, user.name.replace(/[^a-z]/gi, ''))
+  const locals = [...new Set(words.map(w => w.trim().toLowerCase()).filter(Boolean))]
+  return [...locals.map(l => l.charAt(0).toUpperCase() + l.slice(1) + '@swk2026'), ...DEV_DEFAULT_PASSWORDS]
 }
 
-export const STAFF_DEMO_RESET_KEY_2026 = 'pwreset:staff-demo-swk2026-2026-12-10'
-
 /**
- * One-time Owner-directed temporary demo password reset for every active internal staff user
- * EXCEPT Owner (shabib@swk.properties / role 'Owner') and Admin (admin@swk.properties / role 'Admin').
- *
- * - Sets each active non-Owner, non-Admin staff user's temporary demo password to `swkPatternPassword(email)`
- *   (e.g. Haseeb@swk2026, Fareed@swk2026, Shahid@swk2026, Talha@swk2026, Saifullah@swk2026, Rahaba@swk2026,
- *   Umar@swk2026, Sanketh@swk2026, Rex@swk2026).
- * - Sets `must_change_password = 1`, clears lockouts (`failed_logins = 0, locked_until = NULL`), and revokes
- *   active sessions so every staff member signs in with the temporary demo password and is immediately prompted
- *   (on both Web OS and Mobile App) to replace it with their own strong personal password.
- * - Strictly idempotent via `settings[STAFF_DEMO_RESET_KEY_2026]` so personal passwords chosen afterwards
- *   are NEVER overwritten on subsequent server restarts.
+ * Closes every account that still uses a published password. The account gets a random password nobody knows, its
+ * sessions end, and the person gets a new password from "Forgot password" or from the Admin (Users & access).
+ * Owner, Admin and Manager go back to their environment secret when one is set: applyConfiguredPasswords() runs next.
  */
-export function applyStaffDemoPasswordReset2026() {
-  if (!config.isProd) return
-  if (q.val(`SELECT 1 FROM settings WHERE key = ?`, STAFF_DEMO_RESET_KEY_2026)) return
-  const ts = nowIso()
-  const excludedEmails = new Set<string>([
-    ...OWNER_EMAILS,
-    ...ADMIN_EMAILS,
-    'demo@swkpropertiesuae.com',
-    'system@swk.properties',
-    String(config.demo.email || '').trim().toLowerCase(),
-  ])
-  const rows = q.all<{ id: number; email: string; role_name: string | null }>(
-    `SELECT u.id, u.email, r.name AS role_name
-       FROM users u
-       LEFT JOIN roles r ON r.id = u.role_id
-      WHERE u.party_id IS NULL
-        AND u.active = 1
-        AND u.deleted_at IS NULL`,
-  )
-  let count = 0
-  for (const row of rows) {
-    const cleanEmail = String(row.email || '').trim().toLowerCase()
-    const roleName = String(row.role_name || '').trim()
-    if (!cleanEmail || excludedEmails.has(cleanEmail)) continue
-    if (roleName === 'Owner' || roleName === 'Admin') continue
-    const demoPw = hardcodedAccountFor(cleanEmail)?.initialPassword || swkPatternPassword(cleanEmail)
-    q.run(
-      `UPDATE users
-          SET password_hash = ?,
-              must_change_password = 1,
-              failed_logins = 0,
-              locked_until = NULL,
-              updated_at = ?
-        WHERE id = ? AND active = 1`,
-      hashPassword(demoPw),
-      ts,
-      row.id,
-    )
-    q.run(`DELETE FROM sessions WHERE user_id = ?`, row.id)
-    count++
+export function retirePublishedPasswords() {
+  const key = 'pwreset:retire-published-2026-12-22'
+  if (!config.isProd || q.val(`SELECT 1 FROM settings WHERE key = ?`, key)) return
+  const closed: string[] = []
+  for (const u of q.all<{ id: number; email: string; name: string; password_hash: string | null }>(`SELECT id, email, name, password_hash FROM users WHERE party_id IS NULL AND deleted_at IS NULL`)) {
+    if (!u.password_hash || !retiredPasswordsFor(u).some(pw => verifyPassword(pw, u.password_hash!))) continue
+    q.run(`UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?`, hashPassword(generateInitialPassword()), nowIso(), u.id)
+    q.run(`DELETE FROM sessions WHERE user_id = ?`, u.id)
+    const secret = { Owner: 'pwsecret:owner', Admin: 'pwsecret:admin', Manager: 'pwsecret:manager' }[hardcodedAccountFor(u.email)?.roleName as string]
+    if (secret) q.run(`DELETE FROM settings WHERE key = ?`, secret)
+    closed.push(u.email)
   }
-  q.run(
-    `INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO UPDATE SET value = '1', updated_at = excluded.updated_at`,
-    STAFF_DEMO_RESET_KEY_2026,
-    ts,
-  )
-  console.log(`Staff temporary demo password reset applied to ${count} account(s) (Owner & Admin excluded; must_change_password=1).`)
+  q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO NOTHING`, key, nowIso())
+  if (closed.length) console.warn(`[security] ${closed.length} account(s) still used a published temporary password and now need a new one: ${closed.join(', ')}`)
 }
 
 /**
@@ -425,7 +381,6 @@ export function applyStaffDemoPasswordReset2026() {
  * Security invariants:
  * - NEVER resets Owner (shabib@swk.properties) or Admin (admin@swk.properties); leadership passwords
  *   are controlled strictly via OWNER_PASSWORD / ADMIN_SWK_PASSWORD in applyConfiguredPasswords().
- * - PASSWORD_RESET_SUFFIX NEVER applies to Owner, Admin, or Manager.
  * - Disabled users (active = 0) are NEVER reactivated.
  */
 export function applyPasswordReset() {
@@ -433,30 +388,25 @@ export function applyPasswordReset() {
   if (!id) return
   const key = `pwreset:${id}`
   if (q.get(`SELECT 1 AS x FROM settings WHERE key = ?`, key)) return
-  const suffix = process.env.PASSWORD_RESET_SUFFIX?.trim()
   const PROTECTED_EMAILS = new Set(['shabib@swk.properties', 'admin@swk.properties'])
-  const set = (emails: string[], pw: string | undefined, mustChange = 1, allowSuffix = false) => {
+  const set = (emails: string[], pw: string | undefined) => {
     const cleanPw = pw?.trim()
-    const useSuffix = allowSuffix && Boolean(suffix)
-    if (!cleanPw && !useSuffix) return 0
+    if (!cleanPw) return 0
     let n = 0
     for (const email of emails) {
       if (PROTECTED_EMAILS.has(email.toLowerCase())) continue
-      const own = useSuffix ? email.split('@')[0] + suffix! : cleanPw!
       const row = findStaffUserRow(email)
       if (!row || !row.active) continue
-      q.run(`UPDATE users SET password_hash = ?, must_change_password = ?, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ? AND active = 1`, hashPassword(own), mustChange, nowIso(), row.id)
+      q.run(`UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ? AND active = 1`, hashPassword(cleanPw), nowIso(), row.id)
       q.run(`DELETE FROM sessions WHERE user_id = ?`, row.id)
       n++
     }
     return n
   }
-  const mgr = set(['haseeb@swk.properties'], process.env.MANAGER_PASSWORD, 1, false)
+  const mgr = set(['haseeb@swk.properties'], process.env.MANAGER_PASSWORD)
   const staff = set(
     SWK_STAFF_ACCOUNTS.filter(a => !a.fullAccess && a.roleName !== 'Manager').map(a => a.email),
     process.env.BDM_PASSWORD,
-    1,
-    true,
   )
   q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?)`, key, JSON.stringify(true), nowIso())
   console.log(`Password reset ${id}: manager ${mgr}, staff ${staff} account(s) (Owner/Admin excluded by policy).`)
@@ -716,7 +666,7 @@ export function ensureHardcodedSwkStaffAccounts() {
             ? config.accounts.adminSwkPasswordGenerated
             : acc.roleName === 'Manager'
               ? config.accounts.managerPasswordGenerated
-              : config.isProd && !acc.initialPassword
+              : config.isProd
       if (wasGenerated && config.isProd) {
         console.warn(`[first start] ${acc.email} initialized with a random password (${envKey} not set in env). Use environment secrets or Admin invite reset to provision access.`)
       }

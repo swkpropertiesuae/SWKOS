@@ -177,4 +177,4 @@ jobs:
           gh release create inside-latest "${ASSETS[@]}" \
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "SWK Inside Standalone App (latest main build)" \
-            --notes "Standalone SWK Inside Android build from $GITHUB_SHA. Served cleanly to staff at /get-inside and /api/public/app/inside-android.apk."
+            --notes "SWK Inside for Android. Staff download it at /get-inside."

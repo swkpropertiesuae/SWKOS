@@ -8,7 +8,7 @@ import { hmacWithAppSecret } from '../settings'
 import { notifyLeadership } from '../notify'
 import { HttpError, nowIso } from '../util'
 import { ingestLead } from './integrations'
-import { isAdminSwkUser, isManagerSwkUser, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { isAdminSwkUser, isManagerSwkUser, isOwnerSwkUser } from '../staff-access'
 
 /**
  * SWK Partner Portal (ported from Betterway OS, reworded for real estate).

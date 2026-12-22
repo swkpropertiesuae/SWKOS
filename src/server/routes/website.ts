@@ -17,7 +17,7 @@ import {
   lastWebsitePull,
   pullSyncFromWebsite,
   saveWebsiteSiteUpdates,
-  websiteDeployConfig,
+  websiteConnection,
 } from '../website'
 import {
   assertCanPublishToWebsite,
@@ -89,7 +89,7 @@ export default async function (app: FastifyInstance) {
       canPublish: canPublishToWebsite(req.user),
       canManage: canManageWebsiteAccess(req.user),
       autoDeploy: getWebsitePublisherConfig().auto_deploy,
-      tokenSet: websiteDeployConfig().tokenSet,
+      tokenSet: websiteConnection().tokenSet,
     }
   })
 
@@ -134,7 +134,7 @@ export default async function (app: FastifyInstance) {
       patch.website_deploy_hook_url = b.website_deploy_hook_url
     }
     if (Object.keys(patch).length) setSettings(patch)
-    return { ok: true, config: websiteDeployConfig() }
+    return { ok: true, config: websiteConnection() }
   })
 
   // ── Direct OS Inventory <-> Website Publishing ──
@@ -216,7 +216,7 @@ export default async function (app: FastifyInstance) {
     requirePublisher(req)
     const { listings, promotions, siteUpdates, publicTeam, websiteTeam, problems } = buildWebsiteExport()
     return {
-      config: websiteDeployConfig(),
+      config: websiteConnection(),
       publishers: getWebsitePublisherConfig(),
       canManage: canManageWebsiteAccess(req.user),
       last: lastWebsiteDeploy(),
@@ -225,7 +225,7 @@ export default async function (app: FastifyInstance) {
       hot: promotions.filter(p => String(p.id).startsWith('hot-')).length,
       promotions: promotions.length,
       teamCount: websiteTeam.length,
-      team: publicTeam,
+      team: publicTeam.map(({ email, ...m }) => m),
       siteUpdates,
       zeroShabibGuard: true,
       problems,
@@ -284,7 +284,6 @@ export default async function (app: FastifyInstance) {
     const payload = {
       company: 'SWK Properties LLC',
       orn: '51517',
-      repo: websiteDeployConfig().repo,
       updatedAt: siteUpdates.updated_at,
       siteUpdates,
       promotions,

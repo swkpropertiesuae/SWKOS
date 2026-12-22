@@ -41,28 +41,26 @@ import { safeExternalUrl } from '../../lib/format'
 import { useToast } from '../../lib/toast'
 import { useMeta } from '../../lib/meta'
 import { websiteImage, WEBSITE_URL } from '@shared/entities/website'
-import { SWK_TEAM_PROFILES } from '@shared/swk-team-profiles'
 
 type Listing = { id: number; version: number; reference: string; slug: string; title: string; purpose: string; status: string; property_type: string; published: boolean; hot_offer: boolean; badge?: string | null; community: string; building?: string; developer?: string; price_aed: number; bedrooms?: number; bathrooms?: number; area_sqft?: number; image_url?: string; video_url?: string; virtual_tour_url?: string; model_3d_url?: string }
 type Promo = { id: number; version: number; title: string; eyebrow?: string; tab: string; active: boolean; price_guide?: string; plan_highlight?: string; image?: string; href?: string; community?: string }
 type Status = {
-  config: { repo: string; branch: string; tokenSet: boolean; hookSet: boolean; siteUrl?: string; cmsFeedPath?: string }
+  config: { tokenSet: boolean; hookSet: boolean; siteUrl?: string; cmsFeedPath?: string }
   last: Record<string, any> | null
   lastPull?: Record<string, any> | null
   published: number
   hot: number
   promotions: number
   teamCount?: number
+  team: WebsiteMember[]
   siteUpdates?: any
   problems: string[]
 }
 type LiveCheck = {
   checkedAt: string
-  repo: string
-  branch: string
   siteUrl: string
-  repoReachable: boolean
-  latestCommit: { sha: string; message: string; date: string; url: string } | null
+  sourceReachable: boolean
+  lastPublishedAt: string | null
   remoteCounts: { listings: number; promotions: number; team: number } | null
   localCounts: { listings: number; promotions: number; team: number }
   inSync: boolean
@@ -70,7 +68,7 @@ type LiveCheck = {
   errors: string[]
 }
 
-const WEBSITE_TEAM = SWK_TEAM_PROFILES.filter(m => m.onWebsite)
+type WebsiteMember = { slug: string; name: string; title: string; photo: string; bio: string; deals: string; experience: string; languages: string[]; brn?: string; nationality?: string }
 const websiteSlugOf = (slug: string) => (slug === 'mohammed-islam-rex' ? 'mohammed-islam' : slug)
 
 const aed = (n: number) => 'AED ' + Math.round(n || 0).toLocaleString('en-US')
@@ -182,6 +180,8 @@ export default function WebsiteStudioPage() {
   const listingsQ = { data: { rows: studioQ.data?.listings ?? [] } }
   const promosQ = { data: { rows: studioQ.data?.promotions ?? [] } }
   const statusQ = useQuery({ queryKey: ['website', 'status'], queryFn: () => get<Status>('/api/website/status') })
+  const websiteTeam = statusQ.data?.team ?? []
+  const teamTotal = websiteTeam.length
   const socialQ = useQuery({ queryKey: ['website', 'social'], queryFn: () => get<{ rows: any[] }>('/api/website/social-campaigns'), retry: false })
 
   const [siteForm, setSiteForm] = useState({
@@ -236,8 +236,8 @@ export default function WebsiteStudioPage() {
     try {
       const r = await get<LiveCheck>('/api/website/live-check')
       setLiveInfo(r)
-      if (r.repoReachable) toast.ok(`Connected to ${r.repo} (${r.latestCommit?.sha ?? r.branch})`)
-      else toast.error(r.errors[0] || 'Could not reach swkpropertiesuae.com repository')
+      if (r.sourceReachable) toast.ok('The live website data is reachable')
+      else toast.error(r.errors[0] || 'Could not reach the live website data')
     } catch (e: any) {
       toast.error(e.message)
     } finally {
@@ -248,7 +248,7 @@ export default function WebsiteStudioPage() {
     setPulling(true)
     try {
       const r = await post<Record<string, any>>('/api/website/pull-sync')
-      toast.ok(`Pulled live data from ${r.repo}: ${r.listingsCreated} new / ${r.listingsUpdated} updated listings, ${r.promotionsCreated + r.promotionsUpdated} promotions synced.`)
+      toast.ok(`Pulled live website data: ${r.listingsCreated} new / ${r.listingsUpdated} updated listings, ${r.promosCreated + r.promosUpdated} promotions synced.`)
       refresh()
     } catch (e: any) {
       toast.error(e.message)
@@ -263,7 +263,7 @@ export default function WebsiteStudioPage() {
       toast.ok(
         r.status === 'unchanged'
           ? 'Website already up to date — nothing to deploy'
-          : `Deployed to swkpropertiesuae.com: ${r.listings} listings, ${r.promotions} promotions, ${r.team ?? WEBSITE_TEAM.length} team profiles & ${r.teamPhotosUploaded ?? 0} portraits.`,
+          : `Deployed to swkpropertiesuae.com: ${r.listings} listings, ${r.promotions} promotions, ${r.team ?? teamTotal} team profiles.`,
       )
       refresh()
     } catch (e: any) { toast.error(e.message) } finally { setDeploying(false) }
@@ -297,8 +297,6 @@ export default function WebsiteStudioPage() {
 
   const st = statusQ.data
   const canEdit = can('website', 'edit') || Boolean(statusQ.data)
-  const safeLastUrl = safeExternalUrl(st?.last?.url)
-  const teamTotal = st?.teamCount ?? WEBSITE_TEAM.length
 
   return (
     <div className="mx-auto max-w-[1280px] pb-10">
@@ -313,7 +311,7 @@ export default function WebsiteStudioPage() {
             </div>
             <h1 className="web-title mt-1.5">Website &amp; Social Studio</h1>
             <p className="web-lead">
-              Directly synced with <b className="text-ink">{st?.config.repo ?? 'swkpropertiesuae/swkpropertiesuae.com'}</b>. Manage inventory, hot offers, live site banners, and all {teamTotal} advisory portfolios (including portraits) from SWK OS.
+              Directly synced with <b className="text-ink">swkpropertiesuae.com</b>. Manage inventory, hot offers, live site banners, and all {teamTotal} advisory portfolios (including portraits) from SWK OS.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -355,12 +353,12 @@ export default function WebsiteStudioPage() {
           </div>
           <div className="min-w-0 flex-1 text-[13.5px] text-body">
             <div className="font-semibold text-ink">
-              Direct Integration · <span className="font-mono text-[12.5px]">{st?.config.repo ?? 'swkpropertiesuae/swkpropertiesuae.com'}</span> ({st?.config.branch ?? 'main'})
+              Direct connection · swkpropertiesuae.com
             </div>
             <div className="mt-0.5 text-[12.5px] text-muted">
               {st?.config.tokenSet
-                ? <>Publishing atomically commits listings, promotions, site banners, <b>team.json</b> &amp; all staff WebP portraits directly to GitHub + triggers Vercel rebuild.</>
-                : <>Live CMS feed (<code className="font-mono text-[11.5px]">/api/public/website/cms</code>) and Pull Sync are active. Set <code className="font-mono text-[11.5px]">WEBSITE_GITHUB_TOKEN</code> to enable one-click push deploys.</>}
+                ? <>Publishing sends listings, promotions, site banners, team profiles and portraits to the live website in one step.</>
+                : <>The live website feed and Pull from Website are active. An Admin can save the publishing key below to turn on one-click publishing.</>}
             </div>
             {st?.problems.length ? <div className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-700"><AlertTriangle size={13} /> Needs attention: {st.problems.slice(0, 3).join(' · ')}</div> : null}
           </div>
@@ -383,13 +381,12 @@ export default function WebsiteStudioPage() {
           <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3.5 text-[12px] text-muted">
             {liveInfo && (
               <>
-                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold ${liveInfo.repoReachable ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>
-                  {liveInfo.repoReachable ? 'GitHub Repo Online' : 'Repo Unreachable'}
-                  {liveInfo.latestCommit ? ` · ${liveInfo.latestCommit.sha}` : ''}
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold ${liveInfo.sourceReachable ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>
+                  {liveInfo.sourceReachable ? 'Website data reachable' : 'Website data unreachable'}
                 </span>
                 {liveInfo.remoteCounts && (
                   <span>
-                    Website Repo: <b className="text-ink">{liveInfo.remoteCounts.listings}</b> listings · <b className="text-ink">{liveInfo.remoteCounts.promotions}</b> promos · <b className="text-ink">{liveInfo.remoteCounts.team}</b> team
+                    Website: <b className="text-ink">{liveInfo.remoteCounts.listings}</b> listings · <b className="text-ink">{liveInfo.remoteCounts.promotions}</b> promos · <b className="text-ink">{liveInfo.remoteCounts.team}</b> team
                     {' '}vs OS: <b className="text-ink">{liveInfo.localCounts.listings}</b> listings · <b className="text-ink">{liveInfo.localCounts.promotions}</b> promos · <b className="text-ink">{liveInfo.localCounts.team}</b> team
                   </span>
                 )}
@@ -403,7 +400,6 @@ export default function WebsiteStudioPage() {
                 <GitCommitHorizontal size={14} />
                 Last deploy: <b className="text-ink">{st.last.status}</b> {new Date(st.last.at).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 {st.last.by ? ` · ${st.last.by}` : ''}
-                {safeLastUrl && <a href={safeLastUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center font-semibold text-eyebrow hover:underline">commit <ArrowUpRight size={12} /></a>}
               </span>
             )}
           </div>
@@ -417,7 +413,7 @@ export default function WebsiteStudioPage() {
             ['inventory', `Inventory (${rows.length})`],
             ['connect', 'OS Sync & Publishers'],
             ['promotions', `Offers & Spotlight (${promosQ.data?.rows.length ?? 0})`],
-            ['team', `Website Team (${WEBSITE_TEAM.length})`],
+            ['team', `Website Team (${websiteTeam.length})`],
             ['updates', 'Site Updates & Banners'],
             ['social', `Social Media (${socialQ.data?.rows?.length ?? 0})`],
           ] as const).map(([k, label]) => (
@@ -484,9 +480,9 @@ export default function WebsiteStudioPage() {
         <div className="space-y-4">
           <div className="web-card p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="web-eyebrow">Published Advisory Roster ({WEBSITE_TEAM.length} Specialists)</div>
+              <div className="web-eyebrow">Published Advisory Roster ({websiteTeam.length} Specialists)</div>
               <p className="m-0 mt-1 text-[13px] text-muted">
-                Every advisor portrait, RERA BRN, track record, developer portfolio, and language list is synced to <code className="font-mono text-[12px]">src/data/team.json</code> and <code className="font-mono text-[12px]">public/img/team/*.webp</code> on deploy, and served live via <code className="font-mono text-[12px]">/api/public/website/cms</code>.
+                Every advisor portrait, RERA BRN, track record, developer portfolio, and language list is sent to the website when you publish.
               </p>
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-semibold text-emerald-800">
@@ -494,7 +490,7 @@ export default function WebsiteStudioPage() {
             </span>
           </div>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {WEBSITE_TEAM.map(member => (
+            {websiteTeam.map(member => (
               <article key={member.slug} className="web-card hoverable overflow-hidden flex flex-col">
                 <div className="relative h-64 w-full overflow-hidden bg-soft">
                   {member.photo && (

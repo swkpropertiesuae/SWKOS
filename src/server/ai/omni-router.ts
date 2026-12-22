@@ -7,7 +7,7 @@ import { assertSafeExternalUrl, isBlockedHostname, isPrivateIp, readBoundedText 
 import { notifyLeadership } from '../notify'
 import { decryptSecret, getSetting } from '../settings'
 import { HttpError, nowIso, safeJson, todayStr } from '../util'
-import { canAccessCrmVault } from '../../shared/swk-staff-access'
+import { canAccessCrmVault } from '../staff-access'
 import { getOmniPreset, normalizeLane, OMNI_PRESETS, type OmniLane, type OmniTier } from './omni-catalog'
 import { findPendingPlaceholderStart, restoreScrubbedPii, restoreValueWithPii, scrubMessages } from './pii-shield'
 import { buildRbacSystemGuard, isToolAllowedForUser, RBAC_GUARD_MARKER, rbacPromptFingerprint } from './policy'

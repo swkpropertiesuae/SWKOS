@@ -539,7 +539,7 @@ async function main() {
     manifest[rel] = crypto.createHash('sha256').update(fs.readFileSync(pubPath(rel))).digest('hex').slice(0, 16)
   }
   fs.writeFileSync(
-    pubPath('brand/site/SOURCE.json'),
+    path.join(path.dirname(new URL(import.meta.url).pathname), 'SOURCE.json'),
     JSON.stringify({ source: 'swkpropertiesuae/swkpropertiesuae.com (7d18c81)', files: manifest }, null, 2) + '\n',
   )
 

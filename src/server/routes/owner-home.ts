@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { q, tableExists } from '../db'
 import { getDef } from '../engine'
 import { forbidden, fromCents, todayStr } from '../util'
-import { isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { isOwnerSwkUser } from '../staff-access'
 import { OWNER_WITHDRAWAL_STATUS, ownerDecisionCounts } from '../domain/owner-approvals'
 import { einvoiceReadiness } from '../integrations/einvoice'
 

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { tx } from '../db'
 import { can } from '../engine'
 import { bad,forbidden } from '../util'
-import { canAccessFieldLiveMap,canOpenEmployeeRecords,canViewEmployeeRecords } from '../../shared/swk-staff-access'
+import { canAccessFieldLiveMap,canOpenEmployeeRecords,canViewEmployeeRecords } from '../staff-access'
 import { body,idOf,need } from './helpers'
 import {
 publishKnowledge,reviseKnowledge,acknowledgeKnowledge,
