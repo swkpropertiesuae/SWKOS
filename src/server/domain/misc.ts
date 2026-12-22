@@ -1,4 +1,5 @@
 import crypto from 'node:crypto'
+import { attendanceMonth, grossOf } from './attendance-month'
 import { q,inDemo,tx } from '../db'
 import type { Hooks } from '../hooks'
 import { bad,forbidden,r2,todayStr,nowLocal,safeJson } from '../util'
@@ -417,18 +418,14 @@ export function generatePayroll(period: string, ctx: any): { created: number; sk
   return tx(() => {
     const emps = q.all(`SELECT * FROM employees WHERE deleted_at IS NULL AND status IN ('Active','On leave','Probation')`)
     let created = 0, skipped = 0
-    const [y, m] = period.split('-').map(Number)
-    const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate()
-    const first = `${period}-01`, last = `${period}-${String(lastDay).padStart(2, '0')}`
+    const sheet = new Map(attendanceMonth(period).map(r => [r.employeeId, r]))
     for (const e of emps) {
       if (q.get(`SELECT id FROM payslips WHERE employee_id = ? AND period = ? AND deleted_at IS NULL`, e.id, period)) { skipped++; continue }
-      const unpaid = q.all(`SELECT from_date, to_date FROM leave_requests WHERE employee_id = ? AND type = 'Unpaid' AND status = 'Approved' AND deleted_at IS NULL AND from_date <= ? AND to_date >= ?`, e.id, last, first)
-      let days = 0
-      for (const l of unpaid) days += weekdays(l.from_date < first ? first : l.from_date, l.to_date > last ? last : l.to_date)
-      const isCommissionOnly = e.compensation_model === 'Commission Only (50/50 Company Visa – 0 Basic)' && !(Number(e.basic_salary) > 0)
-      const basic = isCommissionOnly ? 0 : (e.basic_salary ?? 0) / 100, allow = ((e.housing_allowance ?? 0) + (e.transport_allowance ?? 0) + (e.other_allowance ?? 0)) / 100
-      const grossPay = r2(basic + allow)
-      const ded = Math.min(grossPay, r2(((basic + allow) / 30) * days * (30 / 22)))
+      const { basic, allowances: allow, gross: grossPay } = grossOf(e)
+      // Same figures as the monthly attendance sheet; people outside daily tracking (Owner, Independent) have no deduction.
+      const month = sheet.get(Number(e.id))
+      const days = month?.deductionDays ?? 0
+      const ded = month?.deduction ?? 0
       const netPay = Math.max(0, r2(grossPay - ded))
       const now = new Date().toISOString()
       q.run(`INSERT INTO payslips(employee_id, period, basic, allowances, overtime, deductions, net_pay, unpaid_days, status, version, created_at, updated_at, created_by, updated_by) VALUES (?,?,?,?,?,?,?,?,'Draft',1,?,?,?,?)`,

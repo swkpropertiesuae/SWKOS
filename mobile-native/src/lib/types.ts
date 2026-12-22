@@ -126,6 +126,8 @@ export interface DailyActivityItem {
   source?: string;
   /** Buy, Sell, Take on rent, Give on rent. */
   interest?: string;
+  /** How many this entry stands for; more than 1 for a quick count. */
+  qty?: number;
 }
 
 export interface DailySheetResponse {
@@ -536,6 +538,11 @@ export interface StaffWorkflowRow {
   planTotal: number;
   tomorrowPlanned: number;
   dueToday: number;
+  followUpsDone: number;
+  meetings: number;
+  /** AED; null when this viewer may not see the person's money. */
+  commission: number | null;
+  commissionPaid: number | null;
 }
 
 export interface StaffWorkflowReport {

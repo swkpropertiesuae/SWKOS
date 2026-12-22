@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, Row, SectionHeader, Skeleton, success, tap, Txt, warn } from '@/components/ui';
+import { QuickCounts, QuickLines } from '@/components/quick-entry';
 import { api } from '@/lib/api';
 import { ACTIVITY_TYPES, OUTCOMES, isoDay } from '@/lib/segments';
 import { space, useTheme } from '@/lib/theme';
@@ -83,6 +84,7 @@ export default function DayLogScreen() {
 
       {data ? (
         <>
+          {data.canEdit ? <QuickCounts target="work" items={data.entries} onSaved={reload} /> : null}
           <Card>
             <Txt variant="label" tone="muted">
               Work done, by section
@@ -120,6 +122,7 @@ export default function DayLogScreen() {
                     <Row style={{ justifyContent: 'space-between', gap: space.sm }}>
                       <View style={{ flex: 1 }}>
                         <Txt variant="bodyStrong" numberOfLines={1}>
+                          {(p.qty ?? 1) > 1 ? `${p.qty} × ` : ''}
                           {p.category}
                           {p.clientOrProject ? ` · ${p.clientOrProject}` : ''}
                         </Txt>
@@ -131,7 +134,7 @@ export default function DayLogScreen() {
                       </View>
                       <Badge label={p.done ? 'Done' : isToday ? 'Due today' : 'Not done'} tone={p.done ? 'success' : isToday ? 'warning' : 'danger'} />
                     </Row>
-                    {!p.done && data.canEdit ? (
+                    {!p.done && data.canEdit && !p.id.startsWith('q-') ? (
                       <Button title="Log as done" icon="check" kind="secondary" small style={{ marginTop: space.sm, alignSelf: 'flex-start' }} onPress={() => logFromPlan(p)} />
                     ) : null}
                   </Card>
@@ -144,9 +147,11 @@ export default function DayLogScreen() {
             )}
           </View>
 
+          {data.canEdit ? <QuickLines target="work" onSaved={reload} /> : null}
+
           {data.canEdit ? (
             <Card>
-              <Txt variant="bodyStrong">Log work done</Txt>
+              <Txt variant="bodyStrong">Log one in detail</Txt>
               {draft.planItemId ? (
                 <Row style={{ justifyContent: 'space-between', marginTop: 6, gap: space.sm }}>
                   <Txt variant="caption" tone="primary" style={{ flex: 1 }}>
@@ -198,6 +203,7 @@ export default function DayLogScreen() {
                   <Row style={{ justifyContent: 'space-between', gap: space.sm }}>
                     <View style={{ flex: 1 }}>
                       <Txt variant="bodyStrong" numberOfLines={1}>
+                        {(e.qty ?? 1) > 1 ? `${e.qty} × ` : ''}
                         {e.category}
                         {e.clientOrProject ? ` · ${e.clientOrProject}` : ''}
                       </Txt>

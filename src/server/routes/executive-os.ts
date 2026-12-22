@@ -12,6 +12,7 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { q, qi, tableExists, tx } from '../db'
+import { scopedDb } from '../domain/deal-scope'
 import { can, createRecord, getDef, getRecord, listRecords, updateRecord } from '../engine'
 import { notify } from '../notify'
 import { getSetting } from '../settings'
@@ -250,7 +251,8 @@ function nextFastTrackCode(prefix: 'FT' | 'FT-INV'): string {
   return `${prefix}-${yr}-${String(c).padStart(4, '0')}`
 }
 
-function build12StageSnapshot() {
+function build12StageSnapshot(user: any) {
+  const q = scopedDb(user)
   const jobs = q.all<any>(
     `SELECT j.id, j.job_no, j.deal_name, j.deal_type, j.department_division, j.job_status, j.operational_status, j.stage_12,
             j.deal_value, j.commission_pct, j.target_close, j.deal_date, j.updated_at, j.buyer_finance_type,
@@ -488,7 +490,7 @@ export default async function (app: FastifyInstance) {
   // =========================================================================
   app.get('/api/owner-corner/overview', async (req) => {
     requireOwnerOnly(req)
-    const pipeline = build12StageSnapshot()
+    const pipeline = build12StageSnapshot(req.user)
     const fastJobs = q.all<any>(`SELECT * FROM privacy_fast_track_jobs WHERE deleted_at IS NULL ORDER BY CASE WHEN urgency = 'CASH_IMMEDIATE' THEN 0 ELSE 1 END, id DESC LIMIT 100`)
     const fastInvoices = q.all<any>(`SELECT * FROM privacy_fast_track_invoices ORDER BY id DESC LIMIT 100`)
     const fastDocs = q.all<any>(`SELECT * FROM privacy_fast_track_docs ORDER BY id DESC LIMIT 50`)
@@ -751,7 +753,7 @@ export default async function (app: FastifyInstance) {
       throw forbidden('12-Stage Pipeline Playbook requires brokerage advisory or management access.')
     }
     need(req, 'sales', 'view')
-    return build12StageSnapshot()
+    return build12StageSnapshot(req.user)
   })
 
   app.post('/api/pipeline/12-stage/:jobId/move', async (req) => {
@@ -772,6 +774,7 @@ export default async function (app: FastifyInstance) {
   })
 
   app.get('/api/command-center/overview', async (req) => {
+    const q = scopedDb(req.user)
     if (!canAccessSwkAdminLogic(req.user) && !isOfficeAdminMeenakshi(req.user)) {
       throw forbidden('Command Center is restricted to Leadership & Operations.')
     }
@@ -780,7 +783,7 @@ export default async function (app: FastifyInstance) {
     const canSeeCrm = canAccessSwkAdminLogic(req.user) && can(req.user, 'crm', 'view')
     const canSeeGps = canAccessFieldLiveMap(req.user)
     const pipeline = canSeeSales
-      ? build12StageSnapshot()
+      ? build12StageSnapshot(req.user)
       : {
           stages: [],
           totals: {
@@ -1116,6 +1119,7 @@ export default async function (app: FastifyInstance) {
   app.get('/api/mortgage-desk/overview', async (req) => {
     if (req.user?.party_id || isRestrictedStaffUser(req.user)) throw forbidden('Mortgage Desk requires advisory or leadership access.')
     need(req, 'sales', 'view')
+    const q = scopedDb(req.user)
     const cases = q.all<any>(
       `SELECT m.*, u.name AS advisor_name FROM mortgage_cases m LEFT JOIN users u ON u.id = m.owner_id WHERE m.deleted_at IS NULL ORDER BY m.id DESC LIMIT 100`,
     )

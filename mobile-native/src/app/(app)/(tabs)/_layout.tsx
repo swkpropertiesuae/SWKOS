@@ -61,8 +61,8 @@ const ORB_ACTIONS: readonly OrbQuickAction[] = [
 /**
  * Role-adaptive + Owner-governed 5-slot floating dock with raised center Scanner & Tools Orb:
  * - Owner: Command · Pipeline · [ Scanner Orb ] · Approvals · Team
- * - Management (Team / Ops / Office Admin): Today · Pipeline · [ Scanner Orb ] · Tasks · Team
- * - Advisor / Staff: Today · Pipeline · [ Scanner Orb ] · Tasks · Me
+ * - Management (Team / Ops / Office Admin): Home · Pipeline · [ Scanner Orb ] · Tasks · Team
+ * - Advisor / Staff: Home · Pipeline · [ Scanner Orb ] · Tasks · Me
  * Inbox is intentionally hidden because messaging & calling live in standalone SWK Inside.
  */
 export default function TabsLayout() {
@@ -95,7 +95,7 @@ export default function TabsLayout() {
 
   const homeItem: SirenDockItem = {
     key: 'index',
-    label: owner ? 'Command' : 'Today',
+    label: 'Home',
     icon: 'home',
   };
   const pipelineItem: SirenDockItem = {
@@ -168,7 +168,7 @@ export default function TabsLayout() {
             />
           );
         }}>
-        <Tabs.Screen name="index" options={{ title: owner ? 'Command' : 'Today' }} />
+        <Tabs.Screen name="index" options={{ title: 'Home' }} />
         <Tabs.Screen name="pipeline" options={{ title: 'Pipeline' }} />
         <Tabs.Screen name="approvals" options={{ title: 'Approvals' }} />
         <Tabs.Screen name="tasks" options={{ title: 'Tasks' }} />

@@ -633,6 +633,7 @@ async function run() {
       phone: '+971504447788',
       status: 'New',
       source: 'Website',
+      owner_id: q.val<number>(`SELECT id FROM users WHERE lower(email) = 'office-e2e@swk.properties'`),
     }, SYSTEM_CTX)
 
     const rawOwnerPhoneAssigned = '+971507778899'
@@ -1036,7 +1037,7 @@ async function run() {
     assert.equal(hrHits.filter(h => h.entity === 'crm_vault_properties').length, 0)
     assert.ok(!hrSearch.body.includes('Kensington Owner Executive Strategy Memo'))
 
-    // Office Admin sees leads (zero employees, zero invoices, zero vault)
+    // Office Admin sees the lead given to them (zero employees, zero invoices, zero vault)
     const officeSearch = await server.inject({
       method: 'POST',
       url: '/api/search/unified',

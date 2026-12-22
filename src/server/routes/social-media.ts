@@ -1,8 +1,7 @@
 /**
  * SWK Social Media Studio & Daily Publishing Hub:
- * 1. Staff upload raw videos/photos/content briefs -> Admin / IT edits & returns final edited content.
- * 2. Shared Daily Social Updates feed on the app with per-platform live status across
- *    Facebook, Instagram, X, Reddit, YouTube, WhatsApp, LinkedIn, and TikTok.
+ * 1. Owner / Admin / IT send a finished post to chosen staff, who post it on their own accounts and tick each platform.
+ * 2. Staff send raw videos / photos; the team edits them and returns the files, SEO text and captions to that person only.
  */
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -14,6 +13,7 @@ import { q } from '../db'
 import { dispatchPushToUser } from '../integrations/push'
 import { persistUpload } from '../integrations/storage'
 import { notify } from '../notify'
+import { emitChange } from '../changefeed'
 import { bad, forbidden, HttpError, notFound, nowIso } from '../util'
 import { BLOCKED_UPLOAD_EXTS, INLINE_MEDIA_MIMES, sendStoredAttachment, verifyFileMagicBytes } from './files'
 import { idOf } from './helpers'
@@ -164,6 +164,8 @@ function serializeSubmission(r: any) {
     editedCaption: String(r.edited_caption || ''),
     editedHashtags: String(r.edited_hashtags || ''),
     editorNotes: String(r.editor_notes || ''),
+    seoTitle: String(r.seo_title || ''),
+    seoDescription: String(r.seo_description || ''),
     editedAt: r.edited_at ? String(r.edited_at) : null,
     createdAt: String(r.created_at || ''),
     updatedAt: String(r.updated_at || ''),
@@ -195,6 +197,8 @@ function serializeDailyUpdate(r: any) {
     caption: String(r.caption || ''),
     hashtags: String(r.hashtags || ''),
     shareLink: String(r.share_link || ''),
+    seoTitle: String(r.seo_title || ''),
+    seoDescription: String(r.seo_description || ''),
     files: safeJsonParse<StoredFile[]>(r.files_json, []),
     platforms: normalizedPlatforms,
     postedCount,
@@ -203,6 +207,33 @@ function serializeDailyUpdate(r: any) {
     updatedAt: String(r.updated_at || ''),
   }
 }
+
+type PostTarget = { userId: number; name: string; posted: Record<string, { url: string; at: string }>; postedAt: string | null }
+/** Who each post was sent to, and what they have posted so far. */
+function targetsOf(updateIds: number[]): Map<number, PostTarget[]> {
+  const out = new Map<number, PostTarget[]>()
+  if (!updateIds.length) return out
+  for (const r of q.all<any>(`SELECT t.*, u.name FROM social_media_post_targets t JOIN users u ON u.id = t.user_id WHERE t.update_id IN (${updateIds.map(() => '?').join(',')}) ORDER BY u.name`, ...updateIds)) {
+    const list = out.get(Number(r.update_id)) ?? []
+    list.push({ userId: Number(r.user_id), name: String(r.name || ''), posted: safeJsonParse(r.posted_json, {}), postedAt: r.posted_at ? String(r.posted_at) : null })
+    out.set(Number(r.update_id), list)
+  }
+  return out
+}
+/** Staff see the posts sent to them (or to nobody in particular) and their own content; the media team sees all. */
+const postVisible = (u: any, targets: PostTarget[] | undefined) => isSocialMediaEditor(u) || !targets?.length || targets.some(t => t.userId === Number(u.id))
+
+/** The post is live for its receivers: a message in the app and on the phone. */
+function sendPostTo(userIds: number[], updateId: number, title: string, from: any) {
+  const now = nowIso()
+  for (const uid of userIds) {
+    q.run(`INSERT INTO social_media_post_targets (update_id, user_id, created_at) VALUES (?,?,?) ON CONFLICT (update_id, user_id) DO NOTHING`, updateId, uid, now)
+    if (uid === Number(from.id)) continue
+    notify(uid, `Post this on your accounts: ${title}`, `${from.name || 'Media team'} sent you a ready post. Share it, then tick the platforms.`, '/social-media', 'task', `sm-post-${updateId}-${uid}`)
+    void dispatchPushToUser(uid, { title: 'A post is ready for you', body: title, url: '/social-media', tag: `swk-sm-post-${updateId}`, channel: 'swk_ops_alerts' }).catch(() => {})
+  }
+}
+const staffList = () => q.all<any>(`SELECT id, name FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL ORDER BY name`).map(r => ({ id: Number(r.id), name: String(r.name || '') }))
 
 export default async function (app: FastifyInstance) {
   app.get('/api/social-media/overview', async (req) => {
@@ -217,7 +248,7 @@ export default async function (app: FastifyInstance) {
       : q.all<any>(
           `SELECT * FROM social_media_submissions
             WHERE deleted_at IS NULL
-              AND (user_id = ? OR status IN ('Edited & Returned', 'Shared to Daily Feed'))
+              AND user_id = ?
             ORDER BY updated_at DESC, id DESC
             LIMIT 100`,
           u.id,
@@ -228,7 +259,11 @@ export default async function (app: FastifyInstance) {
     )
 
     const submissions = subRows.map(serializeSubmission)
-    const dailyUpdates = updateRows.map(serializeDailyUpdate)
+    const targets = targetsOf(updateRows.map(r => Number(r.id)))
+    const dailyUpdates = updateRows.filter(r => postVisible(u, targets.get(Number(r.id)))).map(r => {
+      const list = targets.get(Number(r.id)) ?? []
+      return { ...serializeDailyUpdate(r), sentTo: list.length, mine: list.find(t => t.userId === Number(u.id)) ?? null, targets: editor ? list : [] }
+    })
     const todaysUpdates = dailyUpdates.filter(d => d.updateDate === targetDate)
 
     const dailyPlatformSummary = SOCIAL_PLATFORMS_META.map(pm => {
@@ -268,6 +303,7 @@ export default async function (app: FastifyInstance) {
       todayDubai: today,
       date: targetDate,
       isEditor: editor,
+      staff: editor ? staffList() : [],
       platforms: SOCIAL_PLATFORMS_META,
       contentTypes: CONTENT_TYPES,
       dailyPlatformSummary,
@@ -278,6 +314,7 @@ export default async function (app: FastifyInstance) {
         inEditing: submissions.filter(s => s.status === 'In Editing').length,
         editedReturned: submissions.filter(s => s.status === 'Edited & Returned').length,
         todayUpdatesCount: todaysUpdates.length,
+        toPost: dailyUpdates.filter(d => d.mine && !d.mine.postedAt).length,
         platformsPostedToday: dailyPlatformSummary.filter(p => p.postedToday > 0).length,
         totalPlatforms: SOCIAL_PLATFORMS_META.length,
       },
@@ -352,10 +389,15 @@ export default async function (app: FastifyInstance) {
 
   /** Stream or download original raw / edited social media files for authenticated SWK staff. */
   app.get('/api/social-media/files/:id', async (req, reply) => {
-    ensureStaff(req)
+    const u = ensureStaff(req)
     const id = idOf((req.params as any).id)
     const f = q.get<any>(`SELECT * FROM attachments WHERE id = ? AND link_entity = 'social_media' AND deleted_at IS NULL`, id)
-    if (!f) throw notFound('Social media file not found')
+    const link = `%"/api/social-media/files/${id}"%`
+    const posts = f ? q.all<any>(`SELECT id FROM social_media_daily_updates WHERE deleted_at IS NULL AND files_json LIKE ?`, link).map(r => Number(r.id)) : []
+    const mayOpen = f && (isSocialMediaEditor(u) || Number(f.created_by) === Number(u.id)
+      || Boolean(q.val(`SELECT 1 FROM social_media_submissions WHERE deleted_at IS NULL AND user_id = ? AND (raw_files_json LIKE ? OR edited_files_json LIKE ?)`, u.id, link, link))
+      || posts.some(pid => postVisible(u, targetsOf([pid]).get(pid))))
+    if (!mayOpen) throw notFound('Social media file not found')
     return sendStoredAttachment(f, req, reply, { forceDownload: (req.query as any)?.download === '1' })
   })
 
@@ -418,6 +460,7 @@ export default async function (app: FastifyInstance) {
       }).catch(() => {})
     }
 
+    emitChange('social_media', '', Number(id), 'update')
     return { ok: true, submission: serializeSubmission(row) }
   })
 
@@ -438,6 +481,8 @@ export default async function (app: FastifyInstance) {
         editedCaption: z.string().trim().max(4000).optional(),
         editedHashtags: z.string().trim().max(1000).optional(),
         editorNotes: z.string().trim().max(4000).optional(),
+        seoTitle: z.string().trim().max(200).optional(),
+        seoDescription: z.string().trim().max(1000).optional(),
         publishToDailyFeed: z.boolean().optional().default(false),
         shareLink: z.string().trim().max(500).optional().default(''),
       })
@@ -461,6 +506,8 @@ export default async function (app: FastifyInstance) {
               edited_caption = ?,
               edited_hashtags = ?,
               editor_notes = ?,
+              seo_title = ?,
+              seo_description = ?,
               edited_at = ?,
               updated_at = ?
         WHERE id = ?`,
@@ -471,6 +518,8 @@ export default async function (app: FastifyInstance) {
       nextCaption,
       nextHashtags,
       nextNotes,
+      b.seoTitle ?? String(existing.seo_title || ''),
+      b.seoDescription ?? String(existing.seo_description || ''),
       nextStatus === 'Edited & Returned' || nextStatus === 'Shared to Daily Feed' ? now : existing.edited_at,
       now,
       id,
@@ -508,6 +557,8 @@ export default async function (app: FastifyInstance) {
       )
       const updRow = q.get<any>(`SELECT * FROM social_media_daily_updates WHERE id = ?`, updId)
       createdUpdate = serializeDailyUpdate(updRow)
+      q.run(`UPDATE social_media_daily_updates SET seo_title = ?, seo_description = ? WHERE id = ?`, b.seoTitle ?? String(existing.seo_title || ''), b.seoDescription ?? String(existing.seo_description || ''), updId)
+      sendPostTo(staffList().map(x => x.id).filter(x => x !== Number(u.id)), updId, String(existing.title), u)
     }
 
     if (Number(existing.user_id) !== Number(u.id)) {
@@ -532,6 +583,7 @@ export default async function (app: FastifyInstance) {
       }).catch(() => {})
     }
 
+    emitChange('social_media', '', Number(id), 'update')
     const updated = q.get<any>(`SELECT * FROM social_media_submissions WHERE id = ?`, id)
     return {
       ok: true,
@@ -552,9 +604,10 @@ export default async function (app: FastifyInstance) {
     return { ok: true }
   })
 
-  /** Share new content directly into the Daily Social Updates feed (or promote an edited submission). */
+  /** The media team sends a finished post to chosen staff, or to everyone. */
   app.post('/api/social-media/daily-updates', async (req) => {
     const u = ensureStaff(req)
+    if (!isSocialMediaEditor(u)) throw forbidden('Only the Owner, Admin and the IT / media team send posts to staff. Send your video or photos for editing instead.')
     const b = z
       .object({
         submissionId: z.coerce.number().int().positive().optional(),
@@ -566,6 +619,10 @@ export default async function (app: FastifyInstance) {
         files: z.array(FILE_SCHEMA).max(12).optional(),
         postedPlatforms: z.array(PLATFORM_ENUM).optional().default([]),
         scheduledPlatforms: z.array(PLATFORM_ENUM).optional().default([]),
+        seoTitle: z.string().trim().max(200).optional().default(''),
+        seoDescription: z.string().trim().max(1000).optional().default(''),
+        /** Staff who should post it; empty = everyone. */
+        assignTo: z.array(z.coerce.number().int().positive()).max(500).optional().default([]),
       })
       .parse(req.body || {})
 
@@ -598,8 +655,8 @@ export default async function (app: FastifyInstance) {
 
     const updId = q.insert(
       `INSERT INTO social_media_daily_updates
-        (update_date, submission_id, created_by, author_name, title, caption, hashtags, share_link, files_json, platforms_json, created_at, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+        (update_date, submission_id, created_by, author_name, title, caption, hashtags, share_link, files_json, platforms_json, created_at, updated_at, seo_title, seo_description)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       b.updateDate || dubaiToday(),
       sub ? sub.id : null,
       u.id,
@@ -612,12 +669,17 @@ export default async function (app: FastifyInstance) {
       JSON.stringify(platformsMap),
       now,
       now,
+      b.seoTitle || String(sub?.seo_title || ''),
+      b.seoDescription || String(sub?.seo_description || ''),
     )
+    const staffIds = staffList().map(x => x.id)
+    sendPostTo(b.assignTo.length ? staffIds.filter(x => b.assignTo.includes(x)) : staffIds.filter(x => x !== Number(u.id)), updId, title, u)
 
     if (sub) {
       q.run(`UPDATE social_media_submissions SET status = 'Shared to Daily Feed', updated_at = ? WHERE id = ?`, now, sub.id)
     }
 
+    emitChange('social_media', '', Number(updId), 'update')
     const row = q.get<any>(`SELECT * FROM social_media_daily_updates WHERE id = ?`, updId)
     return { ok: true, dailyUpdate: serializeDailyUpdate(row) }
   })
@@ -625,6 +687,7 @@ export default async function (app: FastifyInstance) {
   /** Update a single platform's daily update status (Pending / Scheduled / Posted + optional live URL). */
   app.patch('/api/social-media/daily-updates/:id/platform', async (req) => {
     const u = ensureStaff(req)
+    if (!isSocialMediaEditor(u)) throw forbidden('The company accounts are updated by the media team. Tick your own posts under “My accounts”.')
     const id = idOf((req.params as any).id)
     const existing = q.get<any>(`SELECT * FROM social_media_daily_updates WHERE id = ? AND deleted_at IS NULL`, id)
     if (!existing) throw notFound('Daily update not found')
@@ -653,8 +716,24 @@ export default async function (app: FastifyInstance) {
       id,
     )
 
+    emitChange('social_media', '', Number(id), 'update')
     const updated = q.get<any>(`SELECT * FROM social_media_daily_updates WHERE id = ?`, id)
     return { ok: true, dailyUpdate: serializeDailyUpdate(updated) }
+  })
+
+  /** The receiver ticks a platform as posted on their own account, with the link when they have one. */
+  app.patch('/api/social-media/daily-updates/:id/my-post', async (req) => {
+    const u = ensureStaff(req)
+    const id = idOf((req.params as any).id)
+    const b = z.object({ platform: PLATFORM_ENUM, posted: z.boolean(), postUrl: z.union([z.literal(''), z.string().trim().max(500).regex(/^https?:\/\//i, 'Paste the full link, starting with https://')]).optional().default('') }).parse(req.body || {})
+    const row = q.get<any>(`SELECT t.* FROM social_media_post_targets t JOIN social_media_daily_updates d ON d.id = t.update_id AND d.deleted_at IS NULL WHERE t.update_id = ? AND t.user_id = ?`, id, u.id)
+    if (!row) throw notFound('This post was not sent to you.')
+    const posted = safeJsonParse<PostTarget['posted']>(row.posted_json, {})
+    if (b.posted) posted[b.platform] = { url: b.postUrl, at: nowIso() }
+    else delete posted[b.platform]
+    q.run(`UPDATE social_media_post_targets SET posted_json = ?, posted_at = ? WHERE id = ?`, JSON.stringify(posted), Object.keys(posted).length ? row.posted_at || nowIso() : null, row.id)
+    emitChange('social_media', '', id, 'update')
+    return { ok: true, posted }
   })
 
   app.delete('/api/social-media/daily-updates/:id', async (req) => {

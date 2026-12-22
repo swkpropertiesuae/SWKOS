@@ -4,6 +4,7 @@ import { Alert, Pressable, RefreshControl, ScrollView, TextInput, View } from 'r
 
 import { Icon } from '@/components/icon';
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, Row, SectionHeader, Skeleton, success, Txt, warn } from '@/components/ui';
+import { QuickCounts, QuickLines } from '@/components/quick-entry';
 import { api } from '@/lib/api';
 import { ACTIVITY_TYPES } from '@/lib/segments';
 import { fontFor, radius, space, useTheme } from '@/lib/theme';
@@ -16,7 +17,7 @@ const STATUS: Record<DayPlanItem['status'], { label: string; tone: 'info' | 'suc
   due: { label: 'Due today', tone: 'warning' },
   missed: { label: 'Not done', tone: 'danger' },
 };
-const itemTitle = (i: DayPlanItem) => `${i.category}${i.clientOrProject ? ` · ${i.clientOrProject}` : ''}`;
+const itemTitle = (i: DayPlanItem) => `${(i.qty ?? 1) > 1 ? `${i.qty} × ` : ''}${i.category}${i.clientOrProject ? ` · ${i.clientOrProject}` : ''}`;
 
 /** Next-day plan (Betterway Day plan): plan tomorrow item by item, check earlier plans, explain what was not done. */
 export default function DayPlanScreen() {
@@ -47,6 +48,21 @@ export default function DayPlanScreen() {
       Alert.alert('Could not add to the plan', (err as Error).message);
     } finally {
       setSaving(false);
+    }
+  };
+  const [filling, setFilling] = useState(false);
+  const fill = async () => {
+    setFilling(true);
+    try {
+      const r = await api<{ added: number }>('/day-plan/fill', { method: 'POST' });
+      success();
+      Alert.alert(r.added ? `${r.added} added to tomorrow` : 'Nothing more is due');
+      reload();
+    } catch (err) {
+      warn();
+      Alert.alert('Could not fill the plan', (err as Error).message);
+    } finally {
+      setFilling(false);
     }
   };
   const remove = (i: DayPlanItem) =>
@@ -120,6 +136,13 @@ export default function DayPlanScreen() {
 
       {view ? (
         <>
+          {view.canEdit ? (
+            <>
+              <Button title="Add follow-ups and unfinished work" icon="bolt" kind="gold" loading={filling} onPress={() => void fill()} />
+              <QuickCounts target="plan" items={view.items} onSaved={reload} />
+              <QuickLines target="plan" onSaved={reload} />
+            </>
+          ) : null}
           <View style={{ gap: space.sm }}>
             <SectionHeader title={`${pick === 'tomorrow' ? 'Tomorrow' : pick === 'today' ? 'Today' : 'Yesterday'} · ${view.items.length} item${view.items.length === 1 ? '' : 's'}`} />
             {view.items.length ? (

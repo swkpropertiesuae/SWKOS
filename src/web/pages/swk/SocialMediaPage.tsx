@@ -63,10 +63,14 @@ interface SocialSubmission {
   editedCaption: string
   editedHashtags: string
   editorNotes: string
+  seoTitle: string
+  seoDescription: string
   editedAt: string | null
   createdAt: string
   updatedAt: string
 }
+
+interface PostTarget { userId: number; name: string; posted: Partial<Record<PlatformKey, { url: string; at: string }>>; postedAt: string | null }
 
 interface SocialDailyUpdate {
   id: number
@@ -78,6 +82,11 @@ interface SocialDailyUpdate {
   caption: string
   hashtags: string
   shareLink: string
+  seoTitle: string
+  seoDescription: string
+  sentTo: number
+  mine: PostTarget | null
+  targets: PostTarget[]
   files: MediaFile[]
   platforms: Record<PlatformKey, PlatformStatusEntry>
   postedCount: number
@@ -103,6 +112,7 @@ interface SocialOverview {
   todayDubai: string
   date: string
   isEditor: boolean
+  staff: { id: number; name: string }[]
   platforms: PlatformMeta[]
   contentTypes: string[]
   dailyPlatformSummary: PlatformDailySummary[]
@@ -114,6 +124,7 @@ interface SocialOverview {
     editedReturned: number
     todayUpdatesCount: number
     platformsPostedToday: number
+    toPost: number
     totalPlatforms: number
   }
 }
@@ -189,6 +200,17 @@ function MediaGallery({ files }: { files: MediaFile[] }) {
   )
 }
 
+function SeoText({ title, description }: { title: string; description: string }) {
+  if (!title && !description) return null
+  return (
+    <div className="rounded-xl bg-[var(--bw-soft)] px-3.5 py-2.5 text-sm">
+      <div className="text-xs font-semibold text-[var(--bw-muted)]">SEO text</div>
+      {title && <b className="block">{title}</b>}
+      {description && <span>{description}</span>}
+    </div>
+  )
+}
+
 export default function SocialMediaPage() {
   const toast = useToast()
   const qc = useQueryClient()
@@ -209,6 +231,9 @@ export default function SocialMediaPage() {
   const [updLink, setUpdLink] = useState('https://www.swkpropertiesuae.com')
   const [updFiles, setUpdFiles] = useState<MediaFile[]>([])
   const [updPosted, setUpdPosted] = useState<PlatformKey[]>([])
+  const [updSeoTitle, setUpdSeoTitle] = useState('')
+  const [updSeoDesc, setUpdSeoDesc] = useState('')
+  const [updStaff, setUpdStaff] = useState<number[]>([])
   const [updUploading, setUpdUploading] = useState(false)
   const updFileRef = useRef<HTMLInputElement>(null)
 
@@ -228,8 +253,10 @@ export default function SocialMediaPage() {
   const [editCaption, setEditCaption] = useState('')
   const [editHashtags, setEditHashtags] = useState('')
   const [editNotes, setEditNotes] = useState('')
+  const [editSeoTitle, setEditSeoTitle] = useState('')
+  const [editSeoDesc, setEditSeoDesc] = useState('')
   const [editFiles, setEditFiles] = useState<MediaFile[]>([])
-  const [editPublish, setEditPublish] = useState(true)
+  const [editPublish, setEditPublish] = useState(false)
   const [editUploading, setEditUploading] = useState(false)
   const editFileRef = useRef<HTMLInputElement>(null)
 
@@ -287,7 +314,9 @@ export default function SocialMediaPage() {
     setEditHashtags(s.editedHashtags || '#SWKProperties #DubaiRealEstate')
     setEditNotes(s.editorNotes)
     setEditFiles(s.editedFiles)
-    setEditPublish(s.status !== 'Shared to Daily Feed')
+    setEditSeoTitle(s.seoTitle)
+    setEditSeoDesc(s.seoDescription)
+    setEditPublish(false)
   }
 
   const submitEdit = async (id: number) => {
@@ -298,6 +327,8 @@ export default function SocialMediaPage() {
         editedCaption: editCaption.trim(),
         editedHashtags: editHashtags.trim(),
         editorNotes: editNotes.trim(),
+        seoTitle: editSeoTitle.trim(),
+        seoDescription: editSeoDesc.trim(),
         publishToDailyFeed: editPublish && editStatus === 'Edited & Returned',
       })
       toast.ok('Edited content returned to staff')
@@ -318,12 +349,18 @@ export default function SocialMediaPage() {
         shareLink: updLink.trim(),
         files: updFiles,
         postedPlatforms: updPosted,
+        seoTitle: updSeoTitle.trim(),
+        seoDescription: updSeoDesc.trim(),
+        assignTo: updStaff,
       })
-      toast.ok('Daily social update published')
+      toast.ok(updStaff.length ? `Sent to ${updStaff.length} staff` : 'Sent to all staff')
       setUpdTitle('')
       setUpdCaption('')
       setUpdFiles([])
       setUpdPosted([])
+      setUpdSeoTitle('')
+      setUpdSeoDesc('')
+      setUpdStaff([])
       setShowNewUpd(false)
       refresh()
     } catch (e: any) {
@@ -336,6 +373,18 @@ export default function SocialMediaPage() {
     const next = cur === 'pending' ? 'posted' : cur === 'posted' ? 'scheduled' : 'pending'
     try {
       await patch(`/api/social-media/daily-updates/${upd.id}/platform`, { platform: p, status: next })
+      refresh()
+    } catch (e: any) {
+      toast.error(e.message)
+    }
+  }
+
+  const tickMine = async (upd: SocialDailyUpdate, p: PlatformKey) => {
+    const done = Boolean(upd.mine?.posted[p])
+    const postUrl = done ? '' : window.prompt('Link to your post (you can leave this empty)', '')
+    if (postUrl === null) return
+    try {
+      await patch(`/api/social-media/daily-updates/${upd.id}/my-post`, { platform: p, posted: !done, postUrl: postUrl.trim() })
       refresh()
     } catch (e: any) {
       toast.error(e.message)
@@ -357,23 +406,23 @@ export default function SocialMediaPage() {
               {data ? `${data.counts.platformsPostedToday}/${data.counts.totalPlatforms} Social Platforms Updated Today` : 'Social Media Studio'}
             </h1>
             <p className="mt-1 text-sm text-white/75">
-              Staff upload raw videos &amp; content → Admin / IT sends back edited files → Team shares daily updates across Facebook, Instagram, X, Reddit, YouTube, WhatsApp, LinkedIn &amp; TikTok.
+              {data?.isEditor ? 'Send finished posts for staff to share on their own accounts, and return their raw videos edited with SEO text and captions.' : 'Share the posts sent to you on your own accounts, or send your raw videos and photos to be edited.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
+            {data?.isEditor && <button
               type="button"
               onClick={() => { setTab('daily'); setShowNewUpd(v => !v) }}
               className="inline-flex items-center gap-2 rounded-xl bg-[#5E9ED2] px-4 py-2.5 text-sm font-bold text-[#071726] hover:opacity-90 cursor-pointer border-0"
             >
-              <Plus size={16} /> Share Daily Update
-            </button>
+              <Plus size={16} /> Send a post to staff
+            </button>}
             <button
               type="button"
               onClick={() => { setTab('studio'); setShowNewSub(v => !v) }}
               className="inline-flex items-center gap-2 rounded-xl bg-white/12 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20 cursor-pointer border border-white/15"
             >
-              <Video size={16} /> Upload Raw Video / Content
+              <Video size={16} /> Send raw video or photos
             </button>
           </div>
         </div>
@@ -411,7 +460,7 @@ export default function SocialMediaPage() {
             tab === 'daily' ? 'bg-[#061428] text-white border-[#0A192F]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
           }`}
         >
-          <Share2 size={14} className="inline mr-1.5 -mt-0.5" /> Daily Social Updates ({data?.dailyUpdates.length ?? 0})
+          <Share2 size={14} className="inline mr-1.5 -mt-0.5" /> {data?.isEditor ? 'Posts to staff' : 'Posts for me'} ({data?.isEditor ? data.dailyUpdates.length : data?.counts.toPost ?? 0})
         </button>
         <button
           type="button"
@@ -420,7 +469,7 @@ export default function SocialMediaPage() {
             tab === 'studio' ? 'bg-[#061428] text-white border-[#0A192F]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
           }`}
         >
-          <Film size={14} className="inline mr-1.5 -mt-0.5" /> Video Upload &amp; Admin/IT Edit Desk ({data?.submissions.length ?? 0})
+          <Film size={14} className="inline mr-1.5 -mt-0.5" /> {data?.isEditor ? 'Content to edit' : 'My content'} ({data?.submissions.length ?? 0})
         </button>
         {data?.isEditor ? (
           <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
@@ -437,13 +486,26 @@ export default function SocialMediaPage() {
         <div className="space-y-4">
           {showNewUpd && (
             <div className="rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-card)] p-5 space-y-4">
-              <h2 className="text-lg font-bold">Publish Daily Social Update</h2>
+              <h2 className="text-lg font-bold">Send a post to staff</h2>
               <div className="grid gap-3 md:grid-cols-2">
                 <input value={updTitle} onChange={e => setUpdTitle(e.target.value)} placeholder="Headline / Topic *" className="input" />
                 <input value={updLink} onChange={e => setUpdLink(e.target.value)} placeholder="Share URL (optional)" className="input" />
               </div>
               <textarea value={updCaption} onChange={e => setUpdCaption(e.target.value)} rows={3} placeholder="Daily update caption…" className="input w-full" />
               <input value={updHashtags} onChange={e => setUpdHashtags(e.target.value)} placeholder="Hashtags" className="input w-full" />
+              <div className="grid gap-3 md:grid-cols-2">
+                <input value={updSeoTitle} onChange={e => setUpdSeoTitle(e.target.value)} placeholder="SEO title (for YouTube and search)" className="input" />
+                <input value={updSeoDesc} onChange={e => setUpdSeoDesc(e.target.value)} placeholder="SEO description" className="input" />
+              </div>
+              <div>
+                <div className="mb-1.5 text-xs font-semibold text-[var(--bw-muted)]">Who should post it:</div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button type="button" aria-pressed={!updStaff.length} className={`btn sm ${updStaff.length ? 'outline' : 'primary'}`} onClick={() => setUpdStaff([])}>All staff</button>
+                  {data?.staff.map(p => (
+                    <button key={p.id} type="button" aria-pressed={updStaff.includes(p.id)} className={`btn sm ${updStaff.includes(p.id) ? 'primary' : 'outline'}`} onClick={() => setUpdStaff(l => (l.includes(p.id) ? l.filter(x => x !== p.id) : [...l, p.id]))}>{p.name}</button>
+                  ))}
+                </div>
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 <input ref={updFileRef} type="file" multiple className="hidden" onChange={e => void handleUpload(e.target.files, setUpdUploading, f => setUpdFiles(p => [...p, ...f]))} />
                 <button type="button" onClick={() => updFileRef.current?.click()} className="btn outline text-xs">
@@ -459,7 +521,7 @@ export default function SocialMediaPage() {
                 ))}
               </div>
               <div>
-                <div className="mb-1.5 text-xs font-semibold text-[var(--bw-muted)]">Already posted on:</div>
+                <div className="mb-1.5 text-xs font-semibold text-[var(--bw-muted)]">Already on the company accounts:</div>
                 <div className="flex flex-wrap gap-1.5">
                   {platforms.map(pm => {
                     const sel = updPosted.includes(pm.key)
@@ -479,7 +541,7 @@ export default function SocialMediaPage() {
               </div>
               <div className="flex gap-2">
                 <button type="button" onClick={() => void createUpdate()} className="btn primary">
-                  <Send size={14} /> Publish to Daily Feed
+                  <Send size={14} /> Send to {updStaff.length ? `${updStaff.length} staff` : 'all staff'}
                 </button>
                 <button type="button" onClick={() => setShowNewUpd(false)} className="btn outline">Cancel</button>
               </div>
@@ -495,12 +557,12 @@ export default function SocialMediaPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-                    {upd.postedCount}/{upd.totalPlatforms} Posted
+                    {data?.isEditor && upd.sentTo ? `${upd.targets.filter(t => t.postedAt).length} of ${upd.sentTo} staff posted` : upd.mine?.postedAt ? 'You posted this' : 'To post'}
                   </span>
                   <button
                     type="button"
                     onClick={() => {
-                      void navigator.clipboard?.writeText([upd.title, upd.caption, upd.hashtags, upd.shareLink].filter(Boolean).join('\n\n'))
+                      void navigator.clipboard?.writeText([upd.seoTitle || upd.title, upd.caption, upd.hashtags, upd.shareLink].filter(Boolean).join('\n\n'))
                       toast.ok('Caption & hashtags copied')
                     }}
                     className="btn outline text-xs"
@@ -514,10 +576,21 @@ export default function SocialMediaPage() {
 
               {upd.caption && <p className="whitespace-pre-wrap text-sm">{upd.caption}</p>}
               {upd.hashtags && <div className="text-xs font-semibold text-[#144272]">{upd.hashtags}</div>}
+              <SeoText title={upd.seoTitle} description={upd.seoDescription} />
+              {data?.isEditor && upd.targets.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {upd.targets.map(t => (
+                    <span key={t.userId} className={`inline-flex flex-wrap items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${t.postedAt ? 'bg-emerald-100 text-emerald-900' : 'bg-[var(--bw-soft)] text-[var(--bw-muted)]'}`}>
+                      {t.name}: {t.postedAt ? platforms.filter(p => t.posted[p.key]).map(p => { const url = t.posted[p.key]!.url; return url ? <a key={p.key} href={url} target="_blank" rel="noopener noreferrer" className="underline">{p.label}</a> : <span key={p.key}>{p.label}</span> }) : 'not yet'}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="text-xs font-semibold text-[var(--bw-muted)]">{upd.mine ? 'My accounts: share, then tick' : 'Company accounts'}</div>
 
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {platforms.map(pm => {
-                  const st = upd.platforms[pm.key]?.status ?? 'pending'
+                  const st = upd.mine ? (upd.mine.posted[pm.key] ? 'posted' : 'pending') : upd.platforms[pm.key]?.status ?? 'pending'
                   const href = shareHref(pm.key, upd.title, upd.caption, upd.hashtags, upd.shareLink)
                   return (
                     <div key={pm.key} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] px-3 py-2">
@@ -526,7 +599,7 @@ export default function SocialMediaPage() {
                         target={href ? '_blank' : undefined}
                         rel="noopener noreferrer"
                         onClick={e => {
-                          void navigator.clipboard?.writeText([upd.title, upd.caption, upd.hashtags, upd.shareLink].filter(Boolean).join('\n\n'))
+                          void navigator.clipboard?.writeText([upd.seoTitle || upd.title, upd.caption, upd.hashtags, upd.shareLink].filter(Boolean).join('\n\n'))
                           if (!href) {
                             e.preventDefault()
                             toast.ok(`Caption copied for ${pm.label} — download the original file above to post`)
@@ -542,7 +615,8 @@ export default function SocialMediaPage() {
                       </a>
                       <button
                         type="button"
-                        onClick={() => void cyclePlatform(upd, pm.key)}
+                        disabled={!upd.mine && !data?.isEditor}
+                        onClick={() => void (upd.mine ? tickMine(upd, pm.key) : cyclePlatform(upd, pm.key))}
                         className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold cursor-pointer border ${
                           st === 'posted'
                             ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
@@ -676,7 +750,7 @@ export default function SocialMediaPage() {
                       {editStatus === 'Edited & Returned' && (
                         <label className="flex items-center gap-2 text-xs font-semibold">
                           <input type="checkbox" checked={editPublish} onChange={e => setEditPublish(e.target.checked)} />
-                          Also publish to Today&apos;s Daily Social Updates feed
+                          Also send this post to all other staff
                         </label>
                       )}
                       <button type="button" onClick={() => void submitEdit(s.id)} className="btn primary">

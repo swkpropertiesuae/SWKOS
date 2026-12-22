@@ -1,4 +1,5 @@
 import { syncWorkQueues } from './domain/work'
+import { recordScopeSql } from './domain/deal-scope'
 import { isPg,db,q,qi,tx,currentDb,inDemo,type Row } from './db'
 import { ENTITIES } from '../shared/entities'
 import { recordTitle,optValue,type EntityDef,type FieldDef,type Action } from '../shared/types'
@@ -353,16 +354,9 @@ function buildWhere(def: EntityDef, p: ListParams, ctx: Ctx): { where: string; a
       }
     }
   }
-  if (!ctx.system && ctx.user && !ctx.user.party_id && ctx.user.permissions !== '*' && !can(ctx.user, 'admin', 'view') && !can(ctx.user, 'sales_director', 'view') && /broker|advisor|consultant/i.test(ctx.user.role_name || '')) {
-    const uid = ctx.user.id ?? 0
-    const uemail = (ctx.user.email || '').toLowerCase()
-    if (def.key === 'leads' || def.key === 'opportunities') {
-      cl.push(`(owner_id = ? OR created_by = ? OR agent_id IN (SELECT id FROM agents WHERE deleted_at IS NULL AND (lower(email) = ? OR employee_id IN (SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL))))`)
-      args.push(uid, uid, uemail, uid)
-    } else if (def.key === 'commission_entitlements') {
-      cl.push(`(employee_id IN (SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL) OR agent_id IN (SELECT id FROM agents WHERE deleted_at IS NULL AND (lower(email) = ? OR employee_id IN (SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL))))`)
-      args.push(uid, uemail, uid)
-    }
+  if (!ctx.system && ctx.user && !ctx.user.party_id) {
+    const mine = recordScopeSql(ctx.user, def.key)
+    if (mine) cl.push(mine)
   }
   const masked = new Set(maskedFieldsFor(def, ctx))
   if (p.q && p.q.trim()) {
@@ -508,17 +502,9 @@ export function getRecord(def: EntityDef, id: number, ctx: Ctx, opts: { children
     }
   }
   if(!ctx.system&&def.key==='shift_handovers'&&!can(ctx.user,'admin','view')&&row.from_user_id!==ctx.user?.id&&row.to_user_id!==ctx.user?.id)throw notFound()
-  if (!ctx.system && ctx.user && !ctx.user.party_id && ctx.user.permissions !== '*' && !can(ctx.user, 'admin', 'view') && !can(ctx.user, 'sales_director', 'view') && /broker|advisor|consultant/i.test(ctx.user.role_name || '')) {
-    const uid = ctx.user.id ?? 0
-    const uemail = (ctx.user.email || '').toLowerCase()
-    if (def.key === 'leads' || def.key === 'opportunities') {
-      const myAgent = row.agent_id ? q.val<number>(`SELECT 1 FROM agents WHERE id = ? AND deleted_at IS NULL AND (lower(email) = ? OR employee_id IN (SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL))`, row.agent_id, uemail, uid) : null
-      if (row.owner_id !== uid && row.created_by !== uid && !myAgent) throw notFound()
-    } else if (def.key === 'commission_entitlements') {
-      const myEmp = row.employee_id ? q.val<number>(`SELECT 1 FROM employees WHERE id = ? AND user_id = ? AND deleted_at IS NULL`, row.employee_id, uid) : null
-      const myAgent = row.agent_id ? q.val<number>(`SELECT 1 FROM agents WHERE id = ? AND deleted_at IS NULL AND (lower(email) = ? OR employee_id IN (SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL))`, row.agent_id, uemail, uid) : null
-      if (!myEmp && !myAgent) throw notFound()
-    }
+  if (!ctx.system && ctx.user && !ctx.user.party_id) {
+    const mine = recordScopeSql(ctx.user, def.key)
+    if (mine && !q.val(`SELECT 1 FROM ${qi(def.key)} WHERE id = ? AND ${mine}`, id)) throw notFound()
   }
   const rec = rowToApi(def, row)
   attachLabels(def, [rec])

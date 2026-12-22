@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useLiveSync } from '../lib/useLiveSync'
 import { useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
 import { AlertTriangle, Bell, CheckCircle2, PhoneCall, ShieldAlert, Siren, X } from 'lucide-react'
@@ -41,6 +42,7 @@ export function LiveNotifications() {
   const dismissTimers = useRef<number[]>([])
   const nav = useNavigate()
   const qc = useQueryClient()
+  useLiveSync()
 
   useEffect(() => {
     return () => {

@@ -12,6 +12,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { q, tableExists } from '../db'
+import { scopedDb } from '../domain/deal-scope'
 import { can, getDef, getRecord } from '../engine'
 import { getSetting } from '../settings'
 import { bad, forbidden, fromCents, notFound, nowIso, todayStr } from '../util'
@@ -31,12 +32,6 @@ function callerBranchScope(req: FastifyRequest): number | null {
   if (!u || u.party_id || !u.branch_id) return null
   const roles = String(getSetting('branch_scoped_roles') || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)
   return roles.includes(String(u.role_name || '').toLowerCase()) ? u.branch_id : null
-}
-
-function isBrokerScopedUser(req: FastifyRequest): boolean {
-  const u = req.user
-  if (!u || u.party_id || u.permissions === '*' || can(u, 'admin', 'view') || can(u, 'sales_director', 'view')) return false
-  return /broker|advisor|consultant/i.test(u.role_name || '')
 }
 
 function requireAgencyHubAccess(req: FastifyRequest) {
@@ -152,7 +147,7 @@ export default async function (app: FastifyInstance) {
     const today = todayStr()
     const nowMs = Date.now()
     const bs = callerBranchScope(req)
-    const brokerScoped = isBrokerScopedUser(req)
+    const q = scopedDb(req.user)
 
     // --- A. Listing Quality & Portal Syndication Readiness ---
     const propWhere = [`p.deleted_at IS NULL`, `COALESCE(p.active, 1) = 1`]
@@ -177,12 +172,6 @@ export default async function (app: FastifyInstance) {
     const leadWhere = [`l.deleted_at IS NULL`, `l.status NOT IN ('Converted', 'Unqualified')`]
     const leadArgs: any[] = []
     if (bs) { leadWhere.push(`(l.branch_id = ? OR l.branch_id IS NULL)`); leadArgs.push(bs) }
-    if (brokerScoped) {
-      const uid = req.user!.id
-      const uemail = String(req.user!.email || '').toLowerCase()
-      leadWhere.push(`(l.owner_id = ? OR l.created_by = ? OR l.agent_id IN (SELECT id FROM agents WHERE deleted_at IS NULL AND (lower(email) = ? OR employee_id IN (SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL))))`)
-      leadArgs.push(uid, uid, uemail, uid)
-    }
     const leadRows = can(req.user, 'crm', 'view')
       ? q.all(
           `SELECT l.id, l.lead_no, l.company, l.contact_name, l.phone, l.source, l.status,

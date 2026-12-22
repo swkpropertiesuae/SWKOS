@@ -57,9 +57,9 @@ async function main() {
 
   const roles = (await a.get('/api/e/roles?pageSize=50')).data.rows
   const roleId = roles.find((r: any) => r.name === 'Sales').id
-  await a.post('/api/e/users', { name: 'Scoped PM', email: 'scoped@a.example', password: 'Manager-Pass-2026!', role_id: roleId, branch_id: dxb, active: true })
+  const pm = (await a.post('/api/e/users', { name: 'Scoped PM', email: 'scoped@a.example', password: 'Manager-Pass-2026!', role_id: roleId, branch_id: dxb, active: true })).data.id
   await a.put('/api/admin/settings', { branch_scoped_roles: 'Sales', masked_fields: 'parties.phone' })
-  await a.put(`/api/e/parties/${cust}`, { phone: '+971500000001' })
+  await a.put(`/api/e/parties/${cust}`, { phone: '+971500000001', salesperson_id: pm }) // staff see their own clients only
   const w = new Api(); ok('scoped user signs in', await w.login('scoped@a.example', 'Manager-Pass-2026!'))
   const seen = (await w.get('/api/e/parties?pageSize=50')).data.rows.find((r: any) => r.id === cust)
   ok('masked field shows the placeholder to a non-admin', seen?.phone === '••••', seen)
@@ -68,7 +68,9 @@ async function main() {
   ok('saving with the placeholder does not overwrite the value', put.status === 200 && (await a.get(`/api/e/parties/${cust}`)).data.phone === '+971500000001', put)
 
   const br2 = (await a.post('/api/e/branches', { name: 'Abu Dhabi', code: 'AUH' })).data.id
-  const otherJob = (await a.post('/api/e/jobs', { deal_name: 'AUH deal', deal_type: 'Sale', client_id: cust, branch_id: br2, deal_date: '2026-10-01' })).data.id
+  const agent = (await a.post('/api/e/agents', { name: 'Scoped PM', email: 'scoped@a.example', dld_broker_id: '99001', status: 'Active' })).data.id
+  await a.put(`/api/e/jobs/${job}`, { agent_id: agent })
+  const otherJob = (await a.post('/api/e/jobs', { deal_name: 'AUH deal', deal_type: 'Sale', client_id: cust, branch_id: br2, agent_id: agent, deal_date: '2026-10-01' })).data.id
   const jobs = (await w.get('/api/e/jobs?pageSize=50')).data.rows.map((r: any) => r.id)
   ok('branch-scoped role sees its own branch only', jobs.includes(job) && !jobs.includes(otherJob), jobs)
   ok('direct read of another branch record is hidden', (await w.get(`/api/e/jobs/${otherJob}`)).status === 404)

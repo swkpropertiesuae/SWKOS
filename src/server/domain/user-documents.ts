@@ -137,14 +137,12 @@ export function buildUserDocIdentity(u: any): UserDocIdentity {
     userId,
   )
 
-  const jobIds = agArr.length
-    ? safeIdSet(
-        `SELECT id FROM jobs WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ? OR agent_id IN (${agArr.map(() => '?').join(',')}))`,
-        userId,
-        userId,
-        ...agArr,
-      )
-    : safeIdSet(`SELECT id FROM jobs WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?)`, userId, userId)
+  // jobs.owner_id is the property owner (a client), so only the agent and the creator count.
+  const jobIds = safeIdSet(
+    `SELECT id FROM jobs WHERE deleted_at IS NULL AND (created_by = ? OR agent_id IN (${agArr.length ? agArr.map(() => '?').join(',') : '-1'}))`,
+    userId,
+    ...agArr,
+  )
 
   const taskIds = safeIdSet(
     `SELECT id FROM tasks WHERE deleted_at IS NULL AND (assignee_id = ? OR created_by = ?)`,
@@ -294,7 +292,7 @@ export function canUserViewAttachment(f: Record<string, any>, u: any, prebuilt?:
   }
   if (ent === 'jobs') {
     if (lid > 0 && id.jobIds.has(lid)) return true
-    return id.isFull || id.isIndependent || isCreator
+    return id.isFull || isCreator
   }
   if (ent === 'parties') {
     if (lid > 0 && id.partyIds.has(lid)) return true
@@ -420,9 +418,8 @@ export function resolveTargetUserForNotification(linkEntity: string | null | und
     } else if (ent === 'leads') {
       target = q.val<number>(`SELECT owner_id FROM leads WHERE id = ? AND deleted_at IS NULL`, lid) ?? null
     } else if (ent === 'jobs') {
-      const j = q.get<{ owner_id: number | null; agent_id: number | null }>(`SELECT owner_id, agent_id FROM jobs WHERE id = ? AND deleted_at IS NULL`, lid)
-      if (j?.owner_id) target = Number(j.owner_id)
-      else if (j?.agent_id) target = resolveTargetUserForNotification('agents', j.agent_id, actorUserId)
+      const j = q.get<{ agent_id: number | null }>(`SELECT agent_id FROM jobs WHERE id = ? AND deleted_at IS NULL`, lid)
+      if (j?.agent_id) target = resolveTargetUserForNotification('agents', j.agent_id, actorUserId)
     }
     if (target && Number(target) > 0 && Number(target) !== Number(actorUserId)) return Number(target)
   } catch {
@@ -761,7 +758,7 @@ export function resolveMobileUploadTarget(
       jobId,
     )
     if (!jb) throw bad('Deal file not found')
-    if (!id.isFull && !id.isIndependent && !id.jobIds.has(jb.id)) {
+    if (!id.isFull && !id.jobIds.has(jb.id)) {
       throw forbidden('You do not have permission to attach files to this deal file.')
     }
     return {

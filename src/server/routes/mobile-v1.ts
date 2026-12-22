@@ -21,7 +21,7 @@ import {
   listUserDocuments,
   resolveMobileUploadTarget,
 } from '../domain/user-documents'
-import { audit, createRecord, getDef, patchRecord } from '../engine'
+import { audit, can, createRecord, getDef, patchRecord } from '../engine'
 import { dispatchPushToUser, fcmConfigured, sendFcmData } from '../integrations/push'
 import { persistUpload, removeStored } from '../integrations/storage'
 import {
@@ -58,6 +58,7 @@ import { qrCodeFrom } from '../../shared/qr-payload'
 import { publishedAndroidBuild } from './app-download'
 import { PIPELINE_12_STAGES, resolveStage12Code } from '../../shared/swk-pipeline'
 import {
+  OWNER_EMAILS,
   RESTRICTED_HR_PII_ENTITIES,
   canAccessShabibsCorner,
   canAssignTaskTo,
@@ -68,6 +69,7 @@ import {
   isOfficeAdminUser,
   isOwnerSwkUser,
   isRestrictedStaffUser,
+  recordVisibility,
   staffHierarchyRank,
 } from '../../shared/swk-staff-access'
 import {
@@ -82,6 +84,7 @@ import {
   normalizeDailyMetrics,
   normalizeSectionNotes,
 } from '../domain/daily-plan-audit'
+import { scopedDb } from '../domain/deal-scope'
 
 function dubaiToday(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date())
@@ -115,8 +118,11 @@ function mapNativeRole(u: { email?: string; role_name?: string; is_owner?: boole
   return 'ADVISOR'
 }
 
-/** Native roles that see the whole team's workflow table (mirrors the app's supervisor roles). */
-const WORKFLOW_SUPERVISOR_ROLES = new Set(['OWNER', 'OPERATIONS_MANAGER', 'HR_MANAGER', 'OFFICE_ADMIN'])
+/** Owner, Admin (everyone) and the Operations Manager (his departments) oversee other people's work. */
+const seesTeam = (u: any) => recordVisibility(u) !== 'own'
+/** People whose work this supervisor may open: the Manager does not oversee the Owner or the Independent advisor. */
+const inMyTeam = (me: any, x: any) =>
+  recordVisibility(me) === 'all' || Number(x.id) === Number(me.id) || !(OWNER_EMAILS.has(String(x.email || '').toLowerCase()) || isIndependentExecutiveUser(x))
 
 function mapNotificationSeverity(kind: unknown): 'info' | 'warning' | 'critical' {
   const k = String(kind || '').trim().toLowerCase()
@@ -138,28 +144,17 @@ function agentIdsForUser(u: any): number[] {
   return rows.map(r => Number(r.id)).filter(n => Number.isInteger(n) && n > 0)
 }
 
-function dealsForUser(u: any, full: boolean, limit = 200): any[] {
-  if (full) {
-    return q.all<any>(`SELECT * FROM jobs WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT ?`, limit)
-  }
-  const agIds = agentIdsForUser(u)
-  if (agIds.length > 0) {
-    const placeholders = agIds.map(() => '?').join(',')
-    return q.all<any>(
-      `SELECT * FROM jobs WHERE deleted_at IS NULL AND (agent_id IN (${placeholders}) OR owner_id = ? OR created_by = ?) ORDER BY updated_at DESC LIMIT ?`,
-      ...agIds,
-      u.id,
-      u.id,
-      limit,
-    )
-  }
-  return q.all<any>(
-    `SELECT * FROM jobs WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) ORDER BY updated_at DESC LIMIT ?`,
-    u.id,
-    u.id,
-    limit,
-  )
+/** Pings the person's own devices and everyone allowed to follow the module (Owner, Admin, Manager screens refresh at once). */
+function emitLive(entity: string, module: string, id: number, op: 'create' | 'update' | 'delete', userId: number) {
+  emitChange(entity, module, id, op, userId)
+  emitChange(entity, module, id, op)
 }
+
+/** The deals this user may see, latest first (own, own departments or all: recordVisibility). */
+function dealsForUser(u: any, limit = 200): any[] {
+  return scopedDb(u).all<any>(`SELECT * FROM jobs WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT ?`, limit)
+}
+const canSeeLead = (u: any, id: number) => Boolean(scopedDb(u).val(`SELECT 1 FROM leads WHERE id = ?`, id))
 
 function formatNativeUser(u: any) {
   const emp = q.get<{ emp_no?: string; designation?: string; phone?: string; department_id?: number }>(
@@ -197,7 +192,7 @@ function capabilitiesFor(u: any) {
   const full = isFullAccessSwkUser(u)
   const independent = isIndependentExecutiveUser(u)
   return {
-    pipelineScope: full || independent ? 'ALL' : 'OWN',
+    pipelineScope: full ? 'ALL' : 'OWN',
     canViewFieldGpsAll: full,
     canApprove: isOwnerSwkUser(u) || full,
     isIndependent: independent,
@@ -399,11 +394,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   app.get('/api/v1/dashboard/overview', async (req) => {
     const u = ensureStaff(req)
     const full = isFullAccessSwkUser(u)
-    const brokerageWide = full || isIndependentExecutiveUser(u)
+    const brokerageWide = seesTeam(u)
     const today = dubaiToday()
-    const myAgIds = agentIdsForUser(u)
 
-    const deals = dealsForUser(u, brokerageWide, 300)
+    const deals = dealsForUser(u, 300)
     const activeDeals = deals.filter(d => !['Cancelled', 'Lost'].includes(String(d.job_status || '')))
     const loanBookAed = activeDeals.reduce((s, d) => s + fromCents(d.deal_value || d.total_revenue || 0), 0)
     const expectedDsaAed = activeDeals.reduce((s, d) => s + fromCents(d.commission_amount || d.profit || 0), 0)
@@ -421,9 +415,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       }
     })
 
-    const leads = brokerageWide
-      ? q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 200`)
-      : q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) ORDER BY created_at DESC LIMIT 120`, u.id, u.id)
+    const leads = scopedDb(u).all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 200`)
 
     const todayEnquiriesCount = leads.filter(l => String(l.created_at || '').slice(0, 10) === today).length
 
@@ -527,23 +519,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       created_at: String(n.created_at || nowIso()),
     }))
 
-    const upcomingViewingsRows = brokerageWide
-      ? q.all<any>(
-          `SELECT id, viewing_no, property_title, scheduled_at, meeting_point, status FROM viewings WHERE deleted_at IS NULL AND scheduled_at >= ? ORDER BY scheduled_at ASC LIMIT 12`,
-          today,
-        )
-      : myAgIds.length > 0
-        ? q.all<any>(
-            `SELECT id, viewing_no, property_title, scheduled_at, meeting_point, status FROM viewings WHERE deleted_at IS NULL AND scheduled_at >= ? AND (agent_id IN (${myAgIds.map(() => '?').join(',')}) OR created_by = ?) ORDER BY scheduled_at ASC LIMIT 12`,
-            today,
-            ...myAgIds,
-            u.id,
-          )
-        : q.all<any>(
-            `SELECT id, viewing_no, property_title, scheduled_at, meeting_point, status FROM viewings WHERE deleted_at IS NULL AND scheduled_at >= ? AND created_by = ? ORDER BY scheduled_at ASC LIMIT 12`,
-            today,
-            u.id,
-          )
+    const upcomingViewingsRows = scopedDb(u).all<any>(
+      `SELECT id, viewing_no, property_title, scheduled_at, meeting_point, status FROM viewings WHERE deleted_at IS NULL AND scheduled_at >= ? ORDER BY scheduled_at ASC LIMIT 12`,
+      today,
+    )
 
     const upcomingViewings = upcomingViewingsRows.map(v => ({
       id: `v-${v.id}`,
@@ -839,15 +818,14 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   app.get('/api/v1/follow-ups', async (req) => {
     const u = ensureStaff(req)
     const today = dubaiToday()
-    const nativeRole = mapNativeRole({ email: u.email, role_name: u.role_name, is_owner: isOwnerSwkUser(u) })
-    const canSeeTeam = isFullAccessSwkUser(u) || WORKFLOW_SUPERVISOR_ROLES.has(nativeRole)
+    const canSeeTeam = seesTeam(u)
     const scope = (req.query as Record<string, string | undefined>).scope === 'team' && canSeeTeam ? 'team' : 'mine'
-    const canLogAny = isFullAccessSwkUser(u) || isIndependentExecutiveUser(u) // same rule as POST /followups/log
+    const canLogAny = canSeeTeam // same rule as POST /followups/log
     const restricted = isRestrictedStaffUser(u)
     const names = new Map(q.all<any>(`SELECT id, name, email FROM users`).map(x => [Number(x.id), String(x.name || x.email)]))
     const CLOSED = `('Converted', 'Lost', 'Unqualified', 'Cancelled')`
     const rows = scope === 'team'
-      ? q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND status NOT IN ${CLOSED} ORDER BY id DESC LIMIT 500`)
+      ? scopedDb(u).all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND status NOT IN ${CLOSED} ORDER BY id DESC LIMIT 500`)
       : q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND status NOT IN ${CLOSED} AND (owner_id = ? OR created_by = ?) ORDER BY id DESC LIMIT 500`, u.id, u.id)
 
     const items = rows.map(l => enquiryItem(l, u, { today, restricted, names, canLogAny }))
@@ -867,18 +845,16 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   app.get('/api/v1/my-cases', async (req) => {
     const u = ensureStaff(req)
     const today = dubaiToday()
-    const brokerageWide = isFullAccessSwkUser(u) || isIndependentExecutiveUser(u)
+    const brokerageWide = seesTeam(u)
     const restricted = isRestrictedStaffUser(u)
     const names = new Map(q.all<any>(`SELECT id, name, email FROM users`).map(x => [Number(x.id), String(x.name || x.email)]))
-    const leads = brokerageWide
-      ? q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 300`)
-      : q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) ORDER BY created_at DESC LIMIT 300`, u.id, u.id)
+    const leads = scopedDb(u).all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 300`)
     const enquiries = leads.map(l => ({
       ...enquiryItem(l, u, { today, restricted, names, canLogAny: brokerageWide }),
       createdAt: String(l.created_at || '').slice(0, 10),
     }))
     const stageLabel = new Map(PIPELINE_12_STAGES.map(st => [st.code, st.label]))
-    const cases = dealsForUser(u, brokerageWide, 300).map(d => {
+    const cases = dealsForUser(u, 300).map(d => {
       const party = d.client_id ? q.get<any>(`SELECT name, phone FROM parties WHERE id = ?`, d.client_id) : null
       const prop = d.property_id ? q.get<any>(`SELECT title, project_name, community_ref FROM properties WHERE id = ?`, d.property_id) : null
       const code = resolveStage12Code(d.stage_12, d.operational_status, d.job_status)
@@ -887,13 +863,13 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         id: String(d.id),
         ref: String(d.job_no || `SWK-DEAL-${d.id}`),
         client: String(party?.name || d.deal_name || `Client case #${d.id}`),
-        phone: restricted && Number(d.owner_id) !== Number(u.id) && Number(d.created_by) !== Number(u.id) ? maskPhone(party?.phone) : String(party?.phone || ''),
+        phone: String(party?.phone || ''),
         stage: lost ? String(d.job_status) : stageLabel.get(code) || String(d.operational_status || d.job_status || ''),
         state: lost ? ('lost' as const) : code === 'DISBURSED_CLOSED' || String(d.job_status || '').toLowerCase().includes('complet') ? ('closed' as const) : ('open' as const),
         dealType: String(d.deal_type || ''),
         community: String(prop?.project_name || prop?.title || prop?.community_ref || ''),
         valueAed: fromCents(d.deal_value || d.total_revenue || 0),
-        ownerName: names.get(Number(d.owner_id || d.created_by)) || '',
+        ownerName: (d.agent_id && q.val<string>(`SELECT name FROM agents WHERE id = ?`, d.agent_id)) || names.get(Number(d.created_by)) || '',
         openedAt: String(d.created_at || '').slice(0, 10),
       }
     })
@@ -907,6 +883,45 @@ export default async function mobileV1Routes(app: FastifyInstance) {
    * offers, closings, losses, conversion and overdue follow-ups. Owners and managers see the
    * whole team; everyone else sees only their own row.
    */
+  /** Everything one person entered: work day by day, today's and tomorrow's plan, follow-ups, closings and commission. */
+  app.get('/api/v1/team/workflow/:userId', async (req) => {
+    const me = ensureStaff(req)
+    const x = viewedUser(me, String((req.params as { userId: string }).userId))
+    const today = dubaiToday()
+    const range = String((req.query as Record<string, string | undefined>).range || 'today')
+    const from = range === 'month' ? `${today.slice(0, 7)}-01` : range === 'week' ? addDaysIso(today, -6) : today
+    const fromTs = new Date(`${from}T00:00:00+04:00`).toISOString()
+    const uid = Number(x.id)
+    const agIds = agentIdsForUser(x)
+    const agIn = agIds.length ? `agent_id IN (${agIds.map(() => '?').join(',')})` : '0 = 1'
+    const seeMoney = uid === Number(me.id) || recordVisibility(me) === 'all' || can(me, 'finance', 'view')
+    const reports = q.all<any>(`SELECT report_date, status, system_snapshot FROM daily_reports WHERE deleted_at IS NULL AND user_id = ? AND report_date >= ? AND report_date <= ? ORDER BY report_date DESC, id DESC`, uid, from, today)
+    const todayReport = latestDailyReportForDay(employeeIdForUser(x), uid, today)
+    const next = todayReport ? extractNextDayPlan(todayReport, addDaysIso(today, 1)) : null
+    return {
+      userId: String(uid),
+      name: String(x.name || x.email),
+      from,
+      to: today,
+      work: reports.map(r => ({ date: String(r.report_date), closed: SUBMITTED_DAILY_STATUSES.has(String(r.status || '')), entries: normalizeDailyActivities(parseSnapshotJson(r.system_snapshot).staff_report?.activities) })),
+      planToday: startedDayPlan(employeeIdForUser(x), uid, today),
+      planTomorrow: next && next.targetDate === addDaysIso(today, 1) ? next.plannedActivities : [],
+      planNote: next?.summary ?? '',
+      followUps: q.all<any>(
+        `SELECT id, lead_no, contact_name, phone, status, next_follow_up FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND next_follow_up IS NOT NULL AND next_follow_up <> ''
+            AND status NOT IN ('Converted', 'Lost', 'Unqualified', 'Cancelled') ORDER BY next_follow_up LIMIT 100`, uid, uid,
+      ).map(l => ({ id: Number(l.id), ref: String(l.lead_no || ''), client: String(l.contact_name || ''), phone: String(l.phone || ''), status: String(l.status || ''), date: String(l.next_follow_up) })),
+      closed: q.all<any>(
+        `SELECT id, job_no, deal_name, job_status, updated_at FROM jobs WHERE deleted_at IS NULL AND job_status IN ('Contract Signed', 'DLD Approved', 'Title Deed Issued', 'Completed') AND (${agIn} OR created_by = ?) AND updated_at >= ? ORDER BY updated_at DESC LIMIT 100`,
+        ...agIds, uid, fromTs,
+      ).map(j => ({ id: Number(j.id), ref: String(j.job_no || ''), name: String(j.deal_name || ''), status: String(j.job_status || ''), date: String(j.updated_at).slice(0, 10) })),
+      commissions: !seeMoney || !agIds.length ? [] : q.all<any>(
+        `SELECT id, transaction_date, gross_commission, agent_share, status FROM agent_commissions WHERE deleted_at IS NULL AND ${agIn} AND status <> 'Cancelled' AND transaction_date >= ? AND transaction_date <= ? ORDER BY transaction_date DESC LIMIT 100`,
+        ...agIds, from, today,
+      ).map(c => ({ id: Number(c.id), date: String(c.transaction_date), gross: fromCents(Number(c.gross_commission) || 0), share: fromCents(Number(c.agent_share) || 0), status: String(c.status || '') })),
+    }
+  })
+
   app.get('/api/v1/team/workflow', async (req) => {
     const u = ensureStaff(req)
     const range = String((req.query as Record<string, string | undefined>).range || 'today')
@@ -916,12 +931,12 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     // Timestamps are stored in UTC; turn the Dubai day bounds into UTC instants so 00:00-04:00 Dubai is not dropped.
     const fromTs = new Date(`${from}T00:00:00+04:00`).toISOString()
     const toTs = new Date(`${toExcl}T00:00:00+04:00`).toISOString()
-    const nativeRole = mapNativeRole({ email: u.email, role_name: u.role_name, is_owner: isOwnerSwkUser(u) })
-    const seeTeam = isFullAccessSwkUser(u) || WORKFLOW_SUPERVISOR_ROLES.has(nativeRole)
+    const seeTeam = seesTeam(u)
+    const seeMoney = (id: number) => id === Number(u.id) || recordVisibility(u) === 'all' || (seeTeam && can(u, 'finance', 'view'))
 
     const staff = q.all<any>(
       `SELECT id, name, email, designation FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL ORDER BY name ASC`,
-    ).filter(s => seeTeam || Number(s.id) === Number(u.id))
+    ).filter(s => (seeTeam ? inMyTeam(u, s) : Number(s.id) === Number(u.id)))
 
     const inRange = (col: string) => `${col} >= ? AND ${col} < ?`
     const count = (sql: string, ...p: any[]) => Number(q.val<number>(sql, ...p) ?? 0)
@@ -965,8 +980,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         uid, uid, fromTs, toTs,
       )
       const closedDeals = count(
-        `SELECT COUNT(*) FROM jobs WHERE deleted_at IS NULL AND job_status IN ${CLOSED_DEAL} AND (${agIn} OR owner_id = ? OR created_by = ?) AND ${inRange('updated_at')}`,
-        ...agIds, uid, uid, fromTs, toTs,
+        `SELECT COUNT(*) FROM jobs WHERE deleted_at IS NULL AND job_status IN ${CLOSED_DEAL} AND (${agIn} OR created_by = ?) AND ${inRange('updated_at')}`,
+        ...agIds, uid, fromTs, toTs,
       )
       const lost = count(
         `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND status IN ('Lost', 'Unqualified', 'Cancelled') AND (owner_id = ? OR created_by = ?) AND ${inRange('updated_at')}`,
@@ -978,6 +993,13 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         uid, uid, today,
       )
       const closed = wonLeads + closedDeals
+      // What the person reported (daily work entries and quick counts); the phone system's own count wins when it is higher.
+      const reported = q.all<any>(`SELECT system_snapshot FROM daily_reports WHERE deleted_at IS NULL AND user_id = ? AND report_date >= ? AND report_date <= ?`, uid, from, today)
+        .map(r => normalizeDailyMetrics(parseSnapshotJson(r.system_snapshot).staff_report?.metrics))
+        .reduce((a, m) => ({ calls: a.calls + m.callsMade, followUps: a.followUps + m.followUpsDone, meetings: a.meetings + m.clientMeetings, viewings: a.viewings + m.viewingsConducted }), { calls: 0, followUps: 0, meetings: 0, viewings: 0 })
+      const money = (paidOnly: boolean) => agIds.length && seeMoney(uid)
+        ? fromCents(Number(q.val<number>(`SELECT COALESCE(SUM(agent_share), 0) FROM agent_commissions WHERE deleted_at IS NULL AND ${agIn} AND status <> 'Cancelled'${paidOnly ? ` AND status = 'Paid'` : ''} AND transaction_date >= ? AND transaction_date <= ?`, ...agIds, from, today) ?? 0))
+        : seeMoney(uid) ? 0 : null
       // Today columns (always today, whatever the range): attendance, work logged, plan done, tomorrow's plan, follow-ups due.
       const day = staffDay(uid, today)
       const todayReport = latestDailyReportForDay(employeeIdForUser(s), uid, today)
@@ -992,11 +1014,15 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         name: String(s.name || s.email),
         designation: String(s.designation || ''),
         initials: initialsOf(s.name || s.email),
-        calls: pbxCalls + loggedCalls + coldCalls,
+        calls: Math.max(pbxCalls + loggedCalls + coldCalls, reported.calls),
+        followUpsDone: reported.followUps,
+        meetings: reported.meetings,
+        commission: money(false),
+        commissionPaid: money(true),
         connected,
         enquiries,
         worked,
-        viewings,
+        viewings: Math.max(viewings, reported.viewings),
         offers,
         closed,
         lost,
@@ -1013,9 +1039,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
     const sum = (
       k: 'calls' | 'connected' | 'enquiries' | 'worked' | 'viewings' | 'offers' | 'closed' | 'lost' | 'overdueFollowUps'
-        | 'logged' | 'planDone' | 'planTotal' | 'tomorrowPlanned' | 'dueToday',
+        | 'logged' | 'planDone' | 'planTotal' | 'tomorrowPlanned' | 'dueToday' | 'followUpsDone' | 'meetings' | 'commission' | 'commissionPaid',
     ) =>
-      rows.reduce((a, r) => a + r[k], 0)
+      rows.reduce((a, r) => a + (r[k] ?? 0), 0)
     const totals = {
       calls: sum('calls'),
       connected: sum('connected'),
@@ -1032,6 +1058,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       planTotal: sum('planTotal'),
       tomorrowPlanned: sum('tomorrowPlanned'),
       dueToday: sum('dueToday'),
+      followUpsDone: sum('followUpsDone'),
+      meetings: sum('meetings'),
+      commission: sum('commission'),
+      commissionPaid: sum('commissionPaid'),
     }
     return {
       range: range === 'month' || range === 'week' ? range : 'today',
@@ -1047,11 +1077,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.get('/api/v1/crm/leads', async (req) => {
     const u = ensureStaff(req)
-    const brokerageWide = isFullAccessSwkUser(u) || isIndependentExecutiveUser(u)
     const today = dubaiToday()
-    const rows = brokerageWide
-      ? q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 200`)
-      : q.all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) ORDER BY created_at DESC LIMIT 150`, u.id, u.id)
+    const rows = scopedDb(u).all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 200`)
     const leads = rows.map(l => ({
       id: String(l.id),
       reference_code: l.lead_no || `SWK-${l.id}`,
@@ -1119,7 +1146,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       now,
       now,
     )
-    emitChange('leads', 'crm', Number(id), 'create', u.id)
+    emitLive('leads', 'crm', Number(id), 'create', u.id)
     return {
       ok: true,
       lead: {
@@ -1144,8 +1171,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const id = idOf((req.params as any).id)
     const existing = q.get<any>(`SELECT * FROM leads WHERE id = ? AND deleted_at IS NULL`, id)
     if (!existing) throw new HttpError(404, 'Lead not found')
-    const brokerageWide = isFullAccessSwkUser(u) || isIndependentExecutiveUser(u)
-    if (!brokerageWide && Number(existing.owner_id) !== u.id && Number(existing.created_by) !== u.id) {
+    if (!canSeeLead(u, id)) {
       throw new HttpError(403, 'You can only view and update your own leads and enquiries.')
     }
     const b = z.object({
@@ -1179,7 +1205,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       now,
       id,
     )
-    emitChange('leads', 'crm', id, 'update', u.id)
+    emitLive('leads', 'crm', id, 'update', u.id)
     return { ok: true, id: String(id), status: b.status ?? existing.status }
   })
 
@@ -1197,8 +1223,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     if (b.entity === 'lead') {
       const lead = q.get<any>(`SELECT * FROM leads WHERE id = ? AND deleted_at IS NULL`, b.recordId)
       if (!lead) throw new HttpError(404, 'Lead not found')
-      const brokerageWide = isFullAccessSwkUser(u) || isIndependentExecutiveUser(u)
-      if (!brokerageWide && Number(lead.owner_id) !== u.id && Number(lead.created_by) !== u.id) {
+      if (!canSeeLead(u, b.recordId)) {
         throw new HttpError(403, 'You can only log follow-ups on your own leads.')
       }
       const nextNotes = `${lead.notes ? `${lead.notes}\n` : ''}[${dubaiToday()} · ${u.name}] ${b.outcomeNote}`
@@ -1211,7 +1236,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         now,
         b.recordId,
       )
-      emitChange('leads', 'crm', b.recordId, 'update', u.id)
+      emitLive('leads', 'crm', b.recordId, 'update', u.id)
       return { ok: true }
     }
     const task = q.get<any>(`SELECT * FROM tasks WHERE id = ? AND deleted_at IS NULL`, b.recordId)
@@ -1230,7 +1255,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       now,
       b.recordId,
     )
-    emitChange('tasks', 'projects', b.recordId, 'update', u.id)
+    emitLive('tasks', 'projects', b.recordId, 'update', u.id)
     return { ok: true }
   })
 
@@ -1345,7 +1370,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       now,
       now,
     )
-    emitChange('tasks', 'projects', Number(id), 'create', u.id)
+    emitLive('tasks', 'projects', Number(id), 'create', u.id)
     if (assigneeId !== u.id) {
       notify(assigneeId, `New Task Assigned: ${b.title.trim()}`, `From ${u.name} · Due ${due} · Priority: ${b.priority}`, '/e/tasks', 'task')
     }
@@ -1400,7 +1425,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       nowIso(),
       id,
     )
-    emitChange('tasks', 'projects', id, 'update', u.id)
+    emitLive('tasks', 'projects', id, 'update', u.id)
     const row = q.get<any>(`SELECT * FROM tasks WHERE id = ?`, id)
     return {
       ok: true,
@@ -2953,6 +2978,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     nextAction: z.string().trim().max(300).optional().default(''),
     source: z.string().trim().max(40).optional().default(''),
     interest: z.string().trim().max(30).optional().default(''),
+    qty: z.coerce.number().int().min(1).max(999).optional(),
   }).refine(a => a.clientOrProject || a.details || a.area, { message: 'Each activity needs a client, area or detail.' })
 
   app.post('/api/v1/daily-report', async (req) => {
@@ -3030,7 +3056,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       const tail = [a.source && `Source: ${a.source}`, a.interest && `Wants: ${a.interest}`, a.requirement && `Req: ${a.requirement}`, a.stage && `Stage: ${a.stage}`, a.outcome, a.nextFollowUp && `Next: ${a.nextFollowUp}${a.nextAction ? ` ${a.nextAction}` : ''}`]
         .filter(Boolean)
         .join(' — ')
-      return `${idx + 1}. ${prefix ? `[${prefix}] ` : ''}${a.details}${tail ? ` — ${tail}` : ''}`
+      return `${idx + 1}. ${prefix ? `[${prefix}] ` : ''}${a.qty > 1 ? `${a.qty} × ` : ''}${a.details}${tail ? ` — ${tail}` : ''}`
     }
     const activityLines = activities.map(activityLine)
     const plannedLines = plannedActivities.map(activityLine)
@@ -3136,7 +3162,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     )
 
     const updatedRow = q.get<any>(`SELECT * FROM daily_reports WHERE id = ?`, savedBase.id)
-    emitChange('daily_reports', 'hr', Number(updatedRow.id), 'update', u.id)
+    emitLive('daily_reports', 'hr', Number(updatedRow.id), 'update', u.id)
 
     if (!b.saveAsDraft) {
       if (b.confidentialEscalation) {
@@ -3216,9 +3242,19 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     Offer: 'offersSubmitted',
     Deal: 'dealsProgressed',
   }
+  /** "Ahmed 050 123 4567 interested, 2BR in JVC" → client, phone, result and note. */
+  function parseQuickLine(line: string, category: string) {
+    const phone = /\+?\d[\d\s-]{6,16}\d/.exec(line)?.[0].trim() ?? ''
+    const outcome = [/not interested/i, /no answer/i, /call ?back/i, /viewing booked/i, /options sent/i, /interested/i].map(r => r.exec(line)?.[0]).find(Boolean) ?? ''
+    const [before, after] = phone ? [line.slice(0, line.indexOf(phone)), line.slice(line.indexOf(phone) + phone.length)] : [line.split(/[,;:–-]/)[0]!, line.split(/[,;:–-]/).slice(1).join(',')]
+    const clean = (v: string) => v.replace(/^[\s,;:–-]+|[\s,;:–-]+$/g, '')
+    return { category, phone, clientOrProject: clean(before), details: clean(after), outcome: outcome && outcome[0]!.toUpperCase() + outcome.slice(1).toLowerCase() }
+  }
   const last9 = (p: string) => p.replace(/\D/g, '').slice(-9)
   /** A plan item is done when an entry was logged from it, or has the same type and the same phone or client. */
   const planItemDone = (p: ReturnType<typeof normalizeDailyActivities>[number], entries: ReturnType<typeof normalizeDailyActivities>) =>
+    // A planned count ("20 calls") is done when that many were logged, one by one or as a count.
+    p.id.startsWith('q-') ? entries.reduce((n, e) => n + (e.category === p.category ? e.qty : 0), 0) >= p.qty :
     entries.some(e =>
       e.id === `p-${p.id}` ||
       (e.category === p.category &&
@@ -3226,8 +3262,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           (!!p.clientOrProject && e.clientOrProject.toLowerCase() === p.clientOrProject.toLowerCase()))),
     )
 
-  const isWorkSupervisor = (me: any) =>
-    isFullAccessSwkUser(me) || WORKFLOW_SUPERVISOR_ROLES.has(mapNativeRole({ email: me.email, role_name: me.role_name, is_owner: isOwnerSwkUser(me) }))
+  const isWorkSupervisor = seesTeam
   /** Managers can open a staff member's work or plan (read-only); everyone else sees their own. */
   function viewedUser(me: any, userId: string | undefined): any {
     if (!userId || Number(userId) === Number(me.id)) return me
@@ -3237,7 +3272,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       if (team?.leaderUserId !== Number(me.id) || !team.memberIds.includes(Number(userId))) throw new HttpError(403, 'Only managers can open another person’s work or plan.')
     }
     const u = q.get<any>(`SELECT id, name, email FROM users WHERE id = ? AND deleted_at IS NULL`, Number(userId))
-    if (!u) throw new HttpError(404, 'Staff member not found.')
+    if (!u || (isWorkSupervisor(me) && !inMyTeam(me, u))) throw new HttpError(404, 'Staff member not found.')
     return u
   }
   /** A started day's planned items (from the report that planned it), each done / due / missed, with any reason given. */
@@ -3266,7 +3301,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const pva = computePlanVsActual(empId, u.id, date)
     const plan = pva.plannedActivities.map(p => ({ ...p, done: planItemDone(p, entries) }))
     const counts: Record<string, number> = {}
-    for (const e of entries) counts[e.category] = (counts[e.category] || 0) + 1
+    for (const e of entries) counts[e.category] = (counts[e.category] || 0) + e.qty
     const snap = empId
       ? computeActivitySnapshot(empId, u.id, date)
       : { sys_calls_count: 0, sys_tasks_completed: 0, sys_leads_contacted: 0, sys_viewings_completed: 0, sys_offers_logged: 0 }
@@ -3320,12 +3355,12 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const move = (list: WorkList, dir: 1 | -1) => {
       for (const a of list) {
         const k = WORK_METRIC_FOR[a.category]
-        if (k) metrics[k] = Math.max(0, metrics[k] + dir)
+        if (k) metrics[k] = Math.max(0, metrics[k] + dir * a.qty)
         if (a.stage === 'New enquiry') metrics.newLeadsLogged = Math.max(0, metrics.newLeadsLogged + dir)
       }
     }
-    move(before.filter(a => !after.some(b => b.id === a.id)), -1)
-    move(after.filter(a => !before.some(b => b.id === a.id)), 1)
+    move(before.filter(a => !after.some(b => b.id === a.id && b.qty === a.qty)), -1)
+    move(after.filter(a => !before.some(b => b.id === a.id && b.qty === a.qty)), 1)
     const now = nowIso()
     const nextSr =
       which === 'work'
@@ -3347,7 +3382,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       now,
       row.id,
     )
-    emitChange('daily_reports', 'hr', Number(row.id), 'update', u.id)
+    emitLive('daily_reports', 'hr', Number(row.id), 'update', u.id)
     return after
   }
 
@@ -3379,6 +3414,62 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const pva = computePlanVsActual(employeeIdForUser(u), u.id, dubaiToday())
     const matched = pva.plannedActivities.find(p => planItemDone(p, [entry]))
     return { entry, total: entries.length, matchedPlan: matched ? matched.clientOrProject || matched.details || matched.category : null }
+  })
+
+  // ── Quick entry: counts by tap, many clients in one paste, tomorrow filled from follow-ups and unfinished work ──
+  const clockNow = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }).format(new Date())
+  const target = z.enum(['work', 'plan'])
+
+  /** One tap: 5 more calls today, or 20 calls planned for tomorrow. Kept as one "count" entry per type. */
+  app.post('/api/v1/daily-work/quick', async (req) => {
+    const u = ensureStaff(req)
+    const b = z.object({ target, category: z.string().trim().min(1).max(60), delta: z.number().int().min(-500).max(500) }).parse(req.body || {})
+    if (!WORK_METRIC_FOR[b.category]) throw new HttpError(400, 'This type cannot be counted. Add it as an entry.')
+    const id = `q-${b.category}`
+    const list = editTodayDraft(req, u, b.target, list => {
+      const qty = Math.min(999, (list.find(a => a.id === id)?.qty ?? 0) + b.delta)
+      const others = list.filter(a => a.id !== id)
+      return qty > 0 ? [normalizeDailyActivity({ id, time: b.target === 'work' ? clockNow() : '', category: b.category, details: 'Quick count', qty }, 0), ...others] : others
+    })
+    return { qty: list.find(a => a.id === id)?.qty ?? 0 }
+  })
+
+  /** Many entries in one go, one client per line: "Ahmed 050 123 4567 interested, 2BR in JVC". */
+  app.post('/api/v1/daily-work/lines', async (req) => {
+    const u = ensureStaff(req)
+    const b = z.object({ target, category: z.string().trim().min(1).max(60), text: z.string().trim().min(2).max(12_000) }).parse(req.body || {})
+    const stamp = Date.now().toString(36)
+    const added = b.text.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+      .map((line, i) => normalizeDailyActivity({ ...parseQuickLine(line, b.category), id: `l-${stamp}-${i}`, time: b.target === 'work' ? clockNow() : '' }, i))
+    editTodayDraft(req, u, b.target, list => {
+      if (list.length + added.length > 100) throw new HttpError(400, `A day holds 100 entries. ${Math.max(0, 100 - list.length)} more fit; use the counters for the rest.`)
+      return [...added, ...list]
+    })
+    return { added: added.length }
+  })
+
+  /** Tomorrow in one tap: follow-ups due by then and today's planned items that are not done yet. */
+  app.post('/api/v1/day-plan/fill', async (req) => {
+    const u = ensureStaff(req)
+    const today = dubaiToday()
+    const due = q.all<any>(
+      `SELECT id, contact_name, phone, next_follow_up FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR (owner_id IS NULL AND created_by = ?))
+          AND next_follow_up IS NOT NULL AND next_follow_up <> '' AND next_follow_up <= ? AND status NOT IN ('Converted', 'Lost', 'Unqualified', 'Cancelled')
+        ORDER BY next_follow_up LIMIT 60`,
+      u.id, u.id, addDaysIso(today, 1),
+    ).map((l, i) => normalizeDailyActivity({ id: `f-${l.id}`, category: 'Follow-up', clientOrProject: l.contact_name, phone: l.phone, details: `Follow-up due ${l.next_follow_up}` }, i))
+    const open = startedDayPlan(employeeIdForUser(u), u.id, today).filter(i => i.status !== 'done').map((i, n) => normalizeDailyActivity(i, n))
+    let added = 0
+    editTodayDraft(req, u, 'plan', list => {
+      const next = [...list]
+      for (const item of [...open, ...due]) {
+        if (next.length >= 100 || next.some(a => a.id === item.id || (last9(item.phone).length === 9 && last9(a.phone) === last9(item.phone)))) continue
+        next.push(item)
+        added++
+      }
+      return next
+    })
+    return { added }
   })
 
   app.delete('/api/v1/daily-work/:id', async (req) => {
@@ -3527,12 +3618,12 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         const x = users.get(id)
         const day = staffDay(id, date)
         const open = canOpen || id === Number(me.id)
-        // Teammates see what is open, not the client's phone or e-mail.
-        if (!open) day.plan.open = day.plan.open.map(i => ({ ...i, phone: '', email: '' }))
+        // Teammates see how much is open, never whose client it is.
+        if (!open) day.plan.open = day.plan.open.map(i => ({ ...i, clientOrProject: '', details: '', area: '', requirement: '', phone: '', email: '' }))
         return { name: String(x.name || x.email), designation: String(x.designation || ''), isLeader: id === team.leaderUserId, isYou: id === Number(me.id), canOpen: open, ...day }
       })
-    // Updates name the client and result only: teammates do not see each other's client phone numbers.
     const updates = members
+      .filter(m => m.canOpen) // staff see their own entries; only leaders see other people's clients
       .flatMap(m => m.entryList.map(e => ({ userId: m.userId, name: m.name, time: e.time, category: e.category, client: e.clientOrProject, outcome: e.outcome, details: e.details })))
       .sort((a, b) => b.time.localeCompare(a.time))
       .slice(0, 50)
@@ -3584,7 +3675,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       now,
       src.id,
     )
-    emitChange('daily_reports', 'hr', Number(src.id), 'update', u.id)
+    emitLive('daily_reports', 'hr', Number(src.id), 'update', u.id)
     return { ok: true }
   })
 
@@ -4407,7 +4498,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           now,
         )
         audit(req.ctx, getDef('attachments'), Number(id), 'upload', { file: [null, s.safeName] }, s.safeName)
-        emitChange('attachments', 'documents', Number(id), 'create', u.id)
+        emitLive('attachments', 'documents', Number(id), 'create', u.id)
 
         if (target.notifyUserId) {
           notify(
@@ -4465,7 +4556,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     }
     q.run(`UPDATE attachments SET deleted_at = ?, updated_at = ? WHERE id = ?`, nowIso(), nowIso(), id)
     audit(req.ctx, getDef('attachments'), id, 'delete', { file: [f.file_name, null] }, f.file_name)
-    emitChange('attachments', 'documents', id, 'delete', u.id)
+    emitLive('attachments', 'documents', id, 'delete', u.id)
     return { ok: true, id: String(id) }
   })
 
@@ -4476,16 +4567,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const term = String((req.query as any)?.q || '').trim()
     if (term.length < 2) return { results: [] }
     const like = `%${escapeLike(term)}%`
-    const full = isFullAccessSwkUser(u)
-    const agIds = agentIdsForUser(u)
-    const deals = full
-      ? q.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (job_no LIKE ? ESCAPE '\\' OR deal_name LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\') LIMIT 15`, like, like, like)
-      : agIds.length > 0
-        ? q.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (agent_id IN (${agIds.map(() => '?').join(',')}) OR owner_id = ? OR created_by = ?) AND (job_no LIKE ? ESCAPE '\\' OR deal_name LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\') LIMIT 15`, ...agIds, u.id, u.id, like, like, like)
-        : q.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND (job_no LIKE ? ESCAPE '\\' OR deal_name LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\') LIMIT 15`, u.id, u.id, like, like, like)
-    const leads = full
-      ? q.all<any>(`SELECT id, lead_no, contact_name, source FROM leads WHERE deleted_at IS NULL AND (lead_no LIKE ? ESCAPE '\\' OR contact_name LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\') LIMIT 15`, like, like, like)
-      : q.all<any>(`SELECT id, lead_no, contact_name, source FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND (lead_no LIKE ? ESCAPE '\\' OR contact_name LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\') LIMIT 15`, u.id, u.id, like, like, like)
+    const db = scopedDb(u)
+    const deals = db.all<any>(`SELECT id, job_no, deal_name, department_division FROM jobs WHERE deleted_at IS NULL AND (job_no LIKE ? ESCAPE '\\' OR deal_name LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\') LIMIT 15`, like, like, like)
+    const leads = db.all<any>(`SELECT id, lead_no, contact_name, source FROM leads WHERE deleted_at IS NULL AND (lead_no LIKE ? ESCAPE '\\' OR contact_name LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\') LIMIT 15`, like, like, like)
     return {
       results: [
         ...deals.map(d => ({ type: 'Case', title: d.deal_name || d.job_no, subtitle: `${d.job_no} · ${d.department_division || 'Real Estate'}`, href: `/pipeline` })),
@@ -4606,21 +4690,18 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.get('/api/v1/utilities/excel-export', async (req, reply) => {
     const u = ensureStaff(req)
-    const full = isFullAccessSwkUser(u)
     const rawScope = String((req.query as any)?.scope || 'deals').toLowerCase()
     const scope = rawScope === 'leads' ? 'leads' : 'deals'
     let csv = ''
     const filename = `swk-${scope}-${dubaiToday()}.csv`
     if (scope === 'leads') {
-      const rows = full
-        ? q.all<any>(`SELECT lead_no, contact_name, phone, source, status, est_value, created_at FROM leads WHERE deleted_at IS NULL ORDER BY id DESC LIMIT 1000`)
-        : q.all<any>(`SELECT lead_no, contact_name, phone, source, status, est_value, created_at FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) ORDER BY id DESC LIMIT 500`, u.id, u.id)
+      const rows = scopedDb(u).all<any>(`SELECT lead_no, contact_name, phone, source, status, est_value, created_at FROM leads WHERE deleted_at IS NULL ORDER BY id DESC LIMIT 1000`)
       csv = toCsv(
         ['Ref', 'Contact', 'Phone', 'Source', 'Status', 'Budget AED', 'Created'],
         rows.map(r => [r.lead_no, r.contact_name, isRestrictedStaffUser(u) ? maskPhone(r.phone) : r.phone, r.source, r.status, fromCents(r.est_value || 0), r.created_at]),
       )
     } else {
-      const rows = dealsForUser(u, full, 1000)
+      const rows = dealsForUser(u, 1000)
       csv = toCsv(
         ['Deal No', 'Deal Name', 'Type', 'Stage', 'Status', 'Deal Value AED', 'Commission AED', 'Target Close'],
         rows.map(r => [r.job_no, r.deal_name, r.deal_type, resolveStage12Code(r.stage_12, r.operational_status, r.job_status), r.job_status, fromCents(r.deal_value || 0), fromCents(r.commission_amount || 0), r.target_close]),
@@ -4635,7 +4716,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   app.get('/api/v1/utilities/master-backup-excel', async (req, reply) => {
     const u = ensureStaff(req)
     if (!isFullAccessSwkUser(u)) throw new HttpError(403, 'Owner or Manager access required for master backup export')
-    const deals = dealsForUser(u, true, 1000)
+    const deals = dealsForUser(u, 1000)
     const csv = toCsv(
       ['Deal No', 'Deal Name', 'Division', 'Stage 12', 'Status', 'Value AED', 'Commission AED', 'Updated At'],
       deals.map(r => [r.job_no, r.deal_name, r.department_division, resolveStage12Code(r.stage_12, r.operational_status, r.job_status), r.job_status, fromCents(r.deal_value || 0), fromCents(r.commission_amount || 0), r.updated_at]),

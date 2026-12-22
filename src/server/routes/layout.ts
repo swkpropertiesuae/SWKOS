@@ -124,12 +124,15 @@ const auditList = (req: FastifyRequest, id: number, action: string, label: strin
   q.run(`INSERT INTO audit_log(at, user_id, user_name, entity, record_id, record_label, action, changes, ip) VALUES (?,?,?,?,?,?,?,?,?)`,
     nowIso(), req.user?.id ?? null, req.user?.name ?? 'System', 'custom_lists', id, label, action, changes ? JSON.stringify(changes) : null, req.ip ?? null)
 
+/** Company lists this person may open. */
+export const customListsFor = (user: any) => q.all<any>(`SELECT * FROM custom_lists WHERE deleted_at IS NULL ORDER BY name`).map(listRow)
+  .filter(l => l.visible_to !== 'management' || canManageLists(user))
+
 export default async function layoutRoutes(app: FastifyInstance) {
   // Layout + the custom lists this person can see (drives the menu and launcher).
   app.get('/api/layout', async (req) => {
     const user = staffOnly(req)
-    const lists = q.all<any>(`SELECT * FROM custom_lists WHERE deleted_at IS NULL ORDER BY name`).map(listRow)
-      .filter(l => l.visible_to !== 'management' || canManageLists(user))
+    const lists = customListsFor(user)
     return { layout: readLayout(), lists, can_edit_layout: canEditLayout(user), can_manage_lists: canDefineLists(user), locked_sections: LOCKED_SECTIONS, locked_items: LOCKED_ITEMS }
   })
 

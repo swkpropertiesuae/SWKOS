@@ -57,7 +57,7 @@ export type SidebarFolder = {
  */
 type GroupDef = { key: string; label: string; icon: LucideIcon; paths: string[]; heading?: string }
 const GROUPS: GroupDef[] = [
-  { heading: 'Deal Pipeline', key: 'my_day', label: 'My Day', icon: Sun, paths: ['/sales-desk', '/my-work', '/my-deals', '/calendar'] },
+  { heading: 'Deal Pipeline', key: 'my_day', label: 'My Day', icon: Sun, paths: ['/sales-desk', '/daily-work', '/my-work', '/my-deals', '/calendar'] },
   { key: 'step_leads', label: '1. Lead Generation', icon: PhoneCall, paths: ['/cold-calling', '/cold-calling?tab=followups', '/dubai-agency-hub', '/whatsapp', '/email'] },
   { key: 'step_crm', label: '2. CRM & Clients', icon: UserPlus, paths: ['/crm', '/e/parties', '/e/opportunities', '/e/lead_routing_rules', '/crm-vault', '/partner-agents'] },
   { key: 'step_listings', label: '3. Listings & Inventory', icon: Building2, paths: ['/e/mandates', '/offplan', '/ecosystem', '/listings', '/portal-listings', '/smart-search'] },
@@ -76,7 +76,7 @@ const GROUPS: GroupDef[] = [
   },
   { key: 'management', label: 'Management & Reports', icon: LayoutDashboard, paths: ['/dashboard', '/command-center', '/e/universal_approvals', '/reports', '/market'] },
   { key: 'operations', label: 'Operations & Field', icon: ListChecks, paths: ['/e/tasks', '/e/projects', '/e/daily_reports', '/field-duty', '/field-live', '/e/field_sessions'] },
-  { key: 'hr', label: 'HR & Payroll', icon: Users, paths: ['/team', '/e/employees', '/reception-qr', '/e/attendance', '/e/leave_requests', '/e/immigration_cases', '/e/payslips', '/warnings', '/agents'] },
+  { key: 'hr', label: 'HR & Payroll', icon: Users, paths: ['/team', '/staff-report', '/e/employees', '/reception-qr', '/attendance-sheet', '/e/attendance', '/e/leave_requests', '/e/immigration_cases', '/e/payslips', '/warnings', '/agents'] },
   { key: 'accounts', label: 'Accounts & Finance', icon: Wallet, paths: ['/expenses', '/invoice-designer', '/e/bills', '/e/payments', '/e/bank_transactions', '/finance/statements'] },
   { key: 'docs', label: 'Documents & Compliance', icon: FileCheck2, paths: ['/client-vault', '/documents', '/e/esign_requests', '/e/kyc_checks', '/rera', '/e/aml_reports', '/compliance', '/e/agent_authorisations', '/e/compliance_cases'] },
   { key: 'records', label: 'Company Records', icon: Database, paths: ['/master-log', '/e/communities', '/e/developers', '/e/properties', '/e/units', '/e/payment_plan_templates', '/dld-import', '/inventory-import'] },

@@ -60,6 +60,8 @@ const FUNNEL: Col[] = [
   num('connected', 'Answered', 80),
   num('enquiries', 'Enquiries', 80),
   num('worked', 'Worked', 66),
+  num('followUpsDone', 'Followed', 78),
+  num('meetings', 'Meetings', 78),
   num('viewings', 'Viewings', 76),
   num('offers', 'Offers', 62),
   num('closed', 'Closed', 62, { good: true }),
@@ -73,6 +75,15 @@ const FUNNEL: Col[] = [
     n: (r) => r.conversionPct ?? 0,
   },
   num('overdueFollowUps', 'Overdue', 72, { bad: true }),
+  {
+    key: 'commission',
+    label: 'Comm. AED',
+    width: 96,
+    row: (r) => (r.commission === null ? '—' : Math.round(r.commission).toLocaleString('en-US')),
+    total: (x) => Math.round(x.commission ?? 0).toLocaleString('en-US'),
+    n: (r) => r.commission ?? 0,
+    good: true,
+  },
 ];
 const COLUMNS = [...TODAY, ...FUNNEL];
 const todayW = TODAY.reduce((a, c) => a + c.width, 0);
@@ -150,7 +161,7 @@ export function StaffWorkflowTable() {
                     key={r.userId}
                     onPress={() => {
                       tap();
-                      router.push(`/staff/${r.userId}`);
+                      router.push(`/staff-report/${r.userId}?range=${range}` as never);
                     }}
                     style={({ pressed }) => [st.row, { borderColor: t.border, opacity: pressed ? 0.7 : 1 }]}>
                     <View style={[st.name, { width: NAME_W }]}>
@@ -192,7 +203,7 @@ export function StaffWorkflowTable() {
           Today: In at = check-in time · Logged = work entries · Plan = today’s plan done · Tomorrow = items planned · Due = follow-ups due today.
           {'\n'}
           Other columns follow the chip above. Calls = phone line, logged and cold calls · Closed = converted enquiries and signed deals · Conv. = closed ÷ enquiries ·
-          Overdue = open enquiries past their follow-up date. Tap a row to open the staff member.
+          Overdue = open enquiries past their follow-up date · Comm. = agent share. Tap a row for everything the person entered.
         </Txt>
       </Card>
     </View>
