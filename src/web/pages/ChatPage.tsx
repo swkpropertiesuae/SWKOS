@@ -693,8 +693,8 @@ function Conversation({
               <PhoneCall size={13} /> Ext {peerExtension}
             </button>
           )}
-          <button type="button" className="swk-tbtn shrink-0" aria-label="Voice call" title="Voice call (LiveKit)" onClick={() => void startCall(false)}><Phone size={16} /></button>
-          <button type="button" className="swk-tbtn shrink-0" aria-label="Video call" title="Video call (LiveKit)" onClick={() => void startCall(true)}><Video size={16} /></button>
+          <button type="button" className="swk-tbtn shrink-0" aria-label="Voice call" title="Voice call" onClick={() => void startCall(false)}><Phone size={16} /></button>
+          <button type="button" className="swk-tbtn shrink-0" aria-label="Video call" title="Video call" onClick={() => void startCall(true)}><Video size={16} /></button>
           <button type="button" className="swk-tbtn shrink-0" aria-label="Chat info" onClick={() => setShowInfo(!showInfo)}><Info size={17} /></button>
         </header>
 

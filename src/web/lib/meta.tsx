@@ -2,7 +2,7 @@ import { tr,lang } from './i18n'
 import { createContext,useCallback,useContext,useEffect,useMemo,useState,type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { EntityDef,FieldDef,NavGroup,Action } from '@shared/types'
-import { isRestrictedStaffUser,RESTRICTED_STAFF_PERMISSIONS } from '@shared/swk-staff-access'
+import { isRestrictedStaffUser,RESTRICTED_STAFF_PERMISSIONS,type AccessFlags } from '@shared/access'
 import { get } from './api'
 import { clearMobileSession, hydrateMobileSession } from './mobileBridge'
 import { BOOT_META_CACHE_KEY, clearBootMetaCache, clearFastQueryCache, setFastCacheIdentity } from './prefetch'
@@ -64,7 +64,7 @@ function isPublicPreAuthPath(p: string): boolean {
 }
 
 export interface MetaEntity extends EntityDef { customFieldDefs: FieldDef[] }
-export interface Me { demo?: boolean; id: number; name: string; email: string; role: string; permissions: '*' | Record<string, string[]>; branch_id: number | null; party_id: number | null; totp: boolean; mustChangePassword: boolean; defaultPassword: boolean; lastLogin?: string }
+export interface Me { demo?: boolean; id: number; name: string; email: string; role: string; permissions: '*' | Record<string, string[]>; branch_id: number | null; party_id: number | null; totp: boolean; mustChangePassword: boolean; access: AccessFlags; lastLogin?: string }
 export interface Meta { canCustomise?: boolean; entities: MetaEntity[]; nav: NavGroup[]; modules: { key: string; label: string }[]; perms: Record<string, string[]>; settings: Record<string, any> }
 interface Ctx { me: Me | null; meta: Meta | null; loading: boolean; def: (k: string) => MetaEntity; can: (module: string, a?: Action) => boolean; reload: () => Promise<void>; setMe: (m: Me | null) => void }
 const C = createContext<Ctx>(null as any)

@@ -1,6 +1,6 @@
 # Launching SWK on Google Play (and on iPhone from the Home Screen)
 
-The app talks to `https://os.swk.properties` (`app.json` → `extra.apiBaseUrl`), with the older addresses in `fallbackApiBaseUrls` as a backup. Make sure that domain serves the live OS (see `docs/AWS_CLOUDFLARE_DEPLOYMENT.md`) before release. Calls run on your own
+The app talks to `https://os.swk.properties` (`app.json` → `extra.apiBaseUrl`), with the older addresses in `fallbackApiBaseUrls` as a backup. Make sure that domain serves the live OS (see `docs/DEPLOY-FREE.md`) before release. Calls run on your own
 LiveKit server and ring like a normal phone call (the system call screen on Android).
 
 iPhone: no store build. Staff open os.swk.properties in Safari → Share → **Add to Home Screen**, then tap

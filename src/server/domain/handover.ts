@@ -10,7 +10,7 @@ import { dirs } from '../config'
 import { openStored, persistUpload, removeStored, useR2 } from '../integrations/storage'
 import { bad, forbidden, notFound, nowIso } from '../util'
 import { notify } from '../notify'
-import { canAccessCrmVault, canOpenEmployeeRecords, hardcodedAccountFor, SWK_STAFF_ACCOUNTS } from '../../shared/swk-staff-access'
+import { canAccessCrmVault, canOpenEmployeeRecords, hardcodedAccountFor, SWK_STAFF_ACCOUNTS } from '../staff-access'
 import type { SessionUser } from '../engine'
 
 const execFileAsync = promisify(execFile)
@@ -101,7 +101,13 @@ export function handoverOverview(u: SessionUser) {
     `SELECT d.id, d.title, d.kind, d.staff_email, d.contains_contacts, d.size, d.stage, d.manager_released_at, d.staff_released_at, u.name AS recipient_name
      FROM custody_documents d LEFT JOIN users u ON u.id = d.recipient_user_id
      ${isTopCustodian(u) ? '' : `WHERE d.stage <> 'Admin Custody'`} ORDER BY d.staff_email, d.kind`)
-  return { can_release_to_manager: isTopCustodian(u), desks, docs }
+  const top = isTopCustodian(u)
+  return {
+    can_release_to_manager: top,
+    desks: desks.map(d => ({ ...d, email: top ? staffEmail(String(d.desk)) : null })),
+    recipients: top ? SWK_STAFF_ACCOUNTS.filter(a => a.roleName !== 'Owner' && a.roleName !== 'Admin').map(a => ({ email: a.email, name: a.name })) : [],
+    docs,
+  }
 }
 
 /** Owner/Admin: hand a desk (staff_email) or the whole handover to the Operations Manager. */

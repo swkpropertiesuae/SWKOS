@@ -9,7 +9,7 @@ import { cls,fmtIsoStamp } from '../lib/format'
 import { ACTIONS } from '@shared/types'
 import { CustomSelect } from '../components/CustomSelect'
 import { OfficeWifiLock } from '../components/OfficeWifiLock'
-import { isAdminSwkUser, isOwnerSwkUser } from '@shared/swk-staff-access'
+import { isAdminSwkUser, isOwnerSwkUser } from '@shared/access'
 
 export function RolesPage() {
   const { meta } = useMeta(); const qc = useQueryClient(); const toast = useToast(); const dlg = useDialogs()
@@ -234,7 +234,7 @@ export function BackupPage() {
               Full Database + All-Data Master Excel Workbook (.xlsx)
             </h2>
             <p className="m-0 text-xs text-white/75 max-w-2xl">
-              Every day at <b>02:30 AM Dubai Time (GST)</b>, SWK OS automatically saves both a consistent database backup AND a multi-sheet Excel workbook containing Projects, Units, Developers, Communities, Leads, Clients, Deals, Leases, Cheques, Forensic Visits, Closing Dossiers, Commissions, Staff, Attendance, Tasks, Invoices, and Receipts (30-day rolling archive + Cloudflare R2 cloud sync when configured).
+              Every day at <b>02:30 AM Dubai Time (GST)</b>, SWK OS automatically saves both a consistent database backup AND a multi-sheet Excel workbook containing Projects, Units, Developers, Communities, Leads, Clients, Deals, Leases, Cheques, Forensic Visits, Closing Dossiers, Commissions, Staff, Attendance, Tasks, Invoices, and Receipts (30-day rolling archive + off-site copy when configured).
             </p>
           </div>
           <div className="rounded-xl border border-[#72bfe8]/35 bg-white/[0.06] px-4 py-3 text-xs space-y-1 min-w-[240px]">

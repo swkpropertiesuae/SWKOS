@@ -8,7 +8,7 @@ import { iconByName } from '../lib/icons'
 import { cls, safeInternalPath } from '../lib/format'
 import { navSections, QUICK_CREATE, isNavItemVisible } from '../swk/nav'
 import { useNavLayout } from '../lib/navLayout'
-import { isRestrictedStaffUser, isAllowedPathForRestrictedStaff } from '@shared/swk-staff-access'
+import { isRestrictedStaffUser, isAllowedPathForRestrictedStaff } from '@shared/access'
 import { SWK_EASE } from './ui/CorporatePrimitives21'
 
 type Item = { group: string; label: string; link: string; Icon: LucideIcon; sub: string }

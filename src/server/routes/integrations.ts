@@ -1,3 +1,4 @@
+import { assertMayContact } from '../domain/telemarketing'
 import type { FastifyInstance } from 'fastify'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -32,7 +33,7 @@ import {
   isOwnerSwkUser,
   isRestrictedStaffUser,
   RESTRICTED_HR_PII_ENTITIES,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 import { assertSealOrSignatureAuthorized,hasApprovedSealUsage } from './seal-approvals'
 import { buildEinvoiceXml,einvoiceReadiness,submitEinvoice } from '../integrations/einvoice'
 import { buildWps } from '../integrations/wps'
@@ -569,6 +570,7 @@ export default async function (app: FastifyInstance) {
 
     if (isOpaqueVaultToken(b.to)) {
       const { lead, phoneDigits } = resolveVaultTargetForUser(req.user!, b.to)
+      assertMayContact(phoneDigits)
       const res = await sendWhatsApp(phoneDigits, b.text, {
         origin: `${VAULT_REF_PREFIX}${lead.vault_ref}`,
         vaultMask: { vaultRef: lead.vault_ref, vaultLeadId: lead.id },

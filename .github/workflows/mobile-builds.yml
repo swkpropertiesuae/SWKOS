@@ -71,8 +71,12 @@ jobs:
   android-apk-aab:
     needs: web-and-mobile-sync
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -198,26 +202,18 @@ jobs:
           fi
           ls -lh dist-android dist-android/unsigned-play-release
 
+      # Only for a build started by hand, e.g. to get the Play Store file.
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: swk-os-android-apk-aab
           path: dist-android/**
-          retention-days: 14
+          retention-days: 3
 
-  # Publishes the signed APK of every main build as the "android-latest" release, so SWK OS can serve it
-  # at /api/app/android.apk without staff ever opening GitHub. Release assets on a public repo need no token.
-  publish-android:
-    needs: android-apk-aab
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: swk-os-android-apk-aab
-          path: dist-android
+      # The signed APK of every main build becomes the "android-latest" release, which SWK OS serves at /api/app/android.apk.
+      # Published from this job: passing the files on as an artifact would fail whenever the private repo's storage quota is full.
       - name: Replace the android-latest release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -231,4 +227,4 @@ jobs:
           gh release create android-latest "$APK#SWK-OS-Android.apk" \
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "SWK OS Android (latest main build)" \
-            --notes "Signed APK built from $GITHUB_SHA. Served to staff by SWK OS at /api/app/android.apk."
+            --notes "Signed app for staff, served by SWK OS at /get-app."

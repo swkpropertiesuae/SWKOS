@@ -12,7 +12,7 @@ import type { QueryClient } from '@tanstack/react-query'
 
 const preloaded = new Set<string>()
 
-export const BOOT_META_CACHE_KEY = 'swk.boot.meta.v1'
+export const BOOT_META_CACHE_KEY = 'swk.boot.meta.v2'
 
 export function clearBootMetaCache() {
   try {

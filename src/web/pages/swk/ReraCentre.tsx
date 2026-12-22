@@ -296,12 +296,12 @@ export default function ReraCentre() {
           <Card className="xl:col-span-4" title="UAE PDPL (Federal Decree-Law 45/2021)" subtitle="Personal data protection & DSAR controls" tone="champ">
             <div className="grid gap-3 text-[13px]">
               <div className="p-3.5 rounded-xl bg-white border border-[#dce6f0]">
-                <div className="font-semibold text-ink flex items-center gap-2"><Lock size={15} className="text-[#144272]" />Explicit marketing consent</div>
-                <div className="text-xs text-muted mt-1">All WhatsApp & email campaigns check party opt-in flags before dispatch.</div>
+                <div className="font-semibold text-ink flex items-center gap-2"><Lock size={15} className="text-[#144272]" />Marketing calls and messages (Cabinet Resolutions 56 and 57 of 2024)</div>
+                <div className="text-xs text-muted mt-1">Calls and WhatsApp messages that SWK OS places to Vault leads, follow-up messages and calling lists leave out anyone marked Opted out or Not Interested / DNC. Vault calls are placed only from 09:00 to 18:00. Check the national Do Not Call Registry before each calling campaign.</div>
               </div>
               <div className="p-3.5 rounded-xl bg-white border border-[#dce6f0]">
-                <div className="font-semibold text-ink flex items-center gap-2"><Scale size={15} className="text-[#144272]" />5-year AML retention rule</div>
-                <div className="text-xs text-muted mt-1">Emirates ID, passport, UBO declarations and Form F contracts are retained for 5 years per Ministry of Economy DNFBP rules.</div>
+                <div className="font-semibold text-ink flex items-center gap-2"><Scale size={15} className="text-[#144272]" />AML records: at least 5 years</div>
+                <div className="text-xs text-muted mt-1">Emirates ID, passport, UBO declarations and Form F contracts are kept for at least 5 years from the most recent event (Federal Decree-Law 10 of 2025 and Cabinet Resolution 134 of 2025).</div>
               </div>
             </div>
           </Card>

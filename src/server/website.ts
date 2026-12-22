@@ -20,9 +20,9 @@ import { createRecord, getDef, patchRecord, SYSTEM_CTX } from './engine'
 import { getSetting } from './settings'
 import { HttpError, fromCents, nowIso } from './util'
 import { assertSafeExternalUrl } from './lib/net-guard'
-import { WEBSITE_REPO_DEFAULT, WEBSITE_URL } from '../shared/entities/website'
+import { WEBSITE_URL } from '../shared/entities/website'
 import { normalizeMediaList } from '../shared/media'
-import { SWK_TEAM_PROFILES, type SwkTeamProfile } from '../shared/swk-team-profiles'
+import { SWK_TEAM_PROFILES, type SwkTeamProfile } from './team-profiles'
 import { assertZeroShabibPublicPayload, findShabibViolations, isRestrictedPublicProfile } from '../shared/zero-shabib-guard'
 import seedListings from './seed/website/listings.json'
 import seedPromotions from './seed/website/promotions.json'
@@ -271,29 +271,46 @@ export function buildWebsiteExport() {
   return { listings: exportListings, promotions: exportPromotions, siteUpdates, publicTeam, websiteTeam, problems }
 }
 
+const WEBSITE_REPO_DEFAULT = 'swkpropertiesuae/swkpropertiesuae.com'
 const websiteToken = () => String(process.env.WEBSITE_GITHUB_TOKEN || getSetting('website_github_token') || '').trim()
 const websiteHookUrl = () => String(process.env.WEBSITE_DEPLOY_HOOK_URL || getSetting('website_deploy_hook_url') || '').trim()
 
+/** Server use only: names the source repository. Screens get websiteConnection(). */
 export function websiteDeployConfig() {
   return {
     repo: String(process.env.WEBSITE_GITHUB_REPO || getSetting('website_github_repo') || WEBSITE_REPO_DEFAULT).trim(),
     branch: String(process.env.WEBSITE_GITHUB_BRANCH || getSetting('website_github_branch') || 'main').trim(),
     tokenSet: Boolean(websiteToken()),
     hookSet: Boolean(websiteHookUrl()),
+  }
+}
+
+/** What Website Studio may show: whether publishing works, never where the source is kept. */
+export function websiteConnection() {
+  const { tokenSet, hookSet } = websiteDeployConfig()
+  return {
+    tokenSet,
+    hookSet,
     siteUrl: WEBSITE_URL,
     cmsFeedPath: '/api/public/website/cms',
     listingsFeedPath: '/api/public/website/listings',
   }
 }
 
+const withoutSource = (r: Record<string, any> | null) => {
+  if (!r) return null
+  const { repo, branch, commit, url, ...rest } = r
+  return rest
+}
+
 export function lastWebsiteDeploy(): Record<string, any> | null {
   const v = q.val<string>(`SELECT value FROM settings WHERE key = ?`, LAST_DEPLOY_KEY)
-  return v ? asJson(v) : null
+  return v ? withoutSource(asJson(v)) : null
 }
 
 export function lastWebsitePull(): Record<string, any> | null {
   const v = q.val<string>(`SELECT value FROM settings WHERE key = ?`, LAST_PULL_KEY)
-  return v ? asJson(v) : null
+  return v ? withoutSource(asJson(v)) : null
 }
 
 async function gh(apiPath: string, init: RequestInit = {}) {
@@ -308,14 +325,24 @@ async function gh(apiPath: string, init: RequestInit = {}) {
   if (token) headers.Authorization = `Bearer ${token}`
   const res = await fetch(`https://api.github.com${apiPath}`, { ...init, headers, signal: init.signal ?? AbortSignal.timeout(12_000) })
   const data = await res.json().catch(() => ({})) as any
-  if (!res.ok) throw new HttpError(502, `GitHub ${res.status}: ${data?.message ?? 'request failed'}`)
+  if (!res.ok) {
+    console.warn(`[website] source service answered ${res.status} for ${apiPath}: ${data?.message ?? 'request failed'}`)
+    throw new HttpError(502, res.status === 401 || res.status === 403 ? 'The website publishing key was refused. An Admin must save a new key in Website Studio.' : 'The website publishing service did not accept the request. Try again in a minute.')
+  }
   return data
 }
 
 async function fetchRawWebsiteJson<T>(repo: string, branch: string, relPath: string): Promise<T> {
-  const url = `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(branch)}/${relPath}`
-  const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'swk-os' }, signal: AbortSignal.timeout(10_000) })
-  if (!res.ok) throw new HttpError(502, `Could not fetch ${relPath} from ${repo} (HTTP ${res.status})`)
+  // The contents API (not the public raw address), so this keeps working when the website source is private.
+  const token = websiteToken()
+  const res = await fetch(`https://api.github.com/repos/${repo}/contents/${relPath}?ref=${encodeURIComponent(branch)}`, {
+    headers: { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'swk-os', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    signal: AbortSignal.timeout(10_000),
+  })
+  if (!res.ok) {
+    console.warn(`[website] could not read ${relPath}: HTTP ${res.status}`)
+    throw new HttpError(502, 'Could not read the live website data. Try again in a minute.')
+  }
   return (await res.json()) as T
 }
 
@@ -323,8 +350,8 @@ async function fetchRawWebsiteJson<T>(repo: string, branch: string, relPath: str
 export async function inspectLiveWebsite() {
   const cfg = websiteDeployConfig()
   const local = buildWebsiteExport()
-  let repoReachable = false
-  let latestCommit: { sha: string; message: string; date: string; url: string } | null = null
+  let sourceReachable = false
+  let lastPublishedAt: string | null = null
   let remoteCounts: { listings: number; promotions: number; team: number } | null = null
   let liveCms: { reachable: boolean; source?: string; updatedAt?: string } = { reachable: false }
   const errors: string[] = []
@@ -336,22 +363,15 @@ export async function inspectLiveWebsite() {
       fetchRawWebsiteJson<any[]>(cfg.repo, cfg.branch, 'src/data/promotions.json'),
       fetchRawWebsiteJson<any[]>(cfg.repo, cfg.branch, 'src/data/team.json'),
     ])
-    repoReachable = true
-    if (commit?.sha) {
-      latestCommit = {
-        sha: String(commit.sha).slice(0, 7),
-        message: String(commit.commit?.message ?? '').split('\n')[0] || '',
-        date: String(commit.commit?.author?.date ?? ''),
-        url: String(commit.html_url ?? `https://github.com/${cfg.repo}/commit/${commit.sha}`),
-      }
-    }
+    sourceReachable = true
+    lastPublishedAt = commit?.commit?.author?.date ? String(commit.commit.author.date) : null
     remoteCounts = {
       listings: Array.isArray(rListings) ? rListings.length : 0,
       promotions: Array.isArray(rPromos) ? rPromos.length : 0,
       team: Array.isArray(rTeam) ? rTeam.length : 0,
     }
   } catch (e: any) {
-    errors.push(e?.message || 'Could not reach swkpropertiesuae.com GitHub repository')
+    errors.push(e?.message || 'Could not reach the live website data')
   }
 
   try {
@@ -366,11 +386,9 @@ export async function inspectLiveWebsite() {
 
   return {
     checkedAt: nowIso(),
-    repo: cfg.repo,
-    branch: cfg.branch,
     siteUrl: WEBSITE_URL,
-    repoReachable,
-    latestCommit,
+    sourceReachable,
+    lastPublishedAt,
     remoteCounts,
     localCounts: {
       listings: local.listings.length,
@@ -494,8 +512,6 @@ export async function pullSyncFromWebsite(by: { name?: string | null; email?: st
 
   const summary = {
     status: 'synced',
-    repo: cfg.repo,
-    branch: cfg.branch,
     listingsCreated,
     listingsUpdated,
     promosCreated,
@@ -516,7 +532,7 @@ export async function pullSyncFromWebsite(by: { name?: string | null; email?: st
 export async function deployWebsite(by: { name?: string | null; email?: string | null } | null) {
   if (inDemo()) throw new HttpError(403, 'Website deploys are disabled in the demo workspace')
   const cfg = websiteDeployConfig()
-  if (!cfg.tokenSet) throw new HttpError(400, 'Website deploy is not connected yet. Set WEBSITE_GITHUB_TOKEN on the server (a GitHub token with Contents read & write on ' + cfg.repo + ').')
+  if (!cfg.tokenSet) throw new HttpError(400, 'Website publishing is not connected yet. An Admin can save the publishing key in Website Studio.')
   const { listings, promotions, siteUpdates, publicTeam, websiteTeam, problems } = buildWebsiteExport()
   enforceZeroShabib({ listings, promotions, siteUpdates, websiteTeam }, 'Website Deploy Export')
   if (problems.length) throw new HttpError(400, `Fix before deploying: ${problems.slice(0, 5).join('; ')}${problems.length > 5 ? ` (+${problems.length - 5} more)` : ''}`)
@@ -584,7 +600,7 @@ export async function deployWebsite(by: { name?: string | null; email?: string |
       hook = 'blocked'
     }
   }
-  return record({ status: 'deployed', commit: commit.sha, url: commit.html_url ?? `https://github.com/${cfg.repo}/commit/${commit.sha}`, listings: listings.length, promotions: promotions.length, team: websiteTeam.length, hook, by: by?.name ?? null, at: nowIso() })
+  return record({ status: 'deployed', listings: listings.length, promotions: promotions.length, team: websiteTeam.length, hook, by: by?.name ?? null, at: nowIso() })
 }
 
 function record(r: Record<string, any>) {

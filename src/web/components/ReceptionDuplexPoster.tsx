@@ -796,7 +796,7 @@ export function ReceptionDuplexPoster({
               overflow: 'hidden',
             }}
           >
-            {/* HERO BAND: OFFICIAL MOBILE APP DOWNLOAD QR (ZERO GITHUB LINK!) */}
+            {/* HERO BAND: OFFICIAL MOBILE APP DOWNLOAD QR */}
             <div
               style={{
                 background: 'linear-gradient(142deg, #071726 0%, #0D2540 58%, #134A6E 100%)',

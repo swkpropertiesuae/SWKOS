@@ -160,11 +160,12 @@ const { publicSettings, setSettings } = await import('../src/server/settings')
 const { signPbxRequest } = await import('../src/server/integrations/pbx')
 const { liveBus, liveScope } = await import('../src/server/notify')
 const { handleWebhook: handleWaWebhook } = await import('../src/server/integrations/whatsapp')
-const { isAllowedPathForRestrictedStaff, swkPatternPassword } = await import('../src/shared/swk-staff-access')
+const { isAllowedPathForRestrictedStaff } = await import('../src/server/staff-access')
 
 ensureDirs()
 syncSchema()
 await seedReference()
+;(await import('../src/server/settings')).setSettings({ marketing_call_hours: '00:00-24:00' }) // this suite runs at any hour; the hours have their own suite
 syncSwkStaffRoster()
 q.run(`UPDATE users SET must_change_password = 0 WHERE deleted_at IS NULL`)
 

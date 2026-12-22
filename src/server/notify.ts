@@ -3,7 +3,7 @@ import { nowIso } from './util'
 import { EventEmitter } from 'node:events'
 import { loadUser } from './auth'
 import { can } from './engine'
-import { canAccessCrmVault } from '../shared/swk-staff-access'
+import { canAccessCrmVault } from './staff-access'
 
 /** Pushes each new notification to the signed-in person's open pages the moment it is saved. */
 import { emitChange } from './changefeed'

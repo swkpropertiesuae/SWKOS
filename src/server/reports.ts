@@ -2,7 +2,7 @@ import { q } from './db';
 import { scopedDb } from './domain/deal-scope';
 import { fromCents,r2,todayStr,addDays,yearStart,monthStart,daysBetween,bad,forbidden } from './util';
 import type { SessionUser } from './engine';
-import { canViewEmployeeRecords, isRestrictedStaffUser, RESTRICTED_HR_PII_ENTITIES } from '../shared/swk-staff-access';
+import { canViewEmployeeRecords, isRestrictedStaffUser, RESTRICTED_HR_PII_ENTITIES } from './staff-access';
 
 export type ColType = 'text' | 'money' | 'number' | 'date' | 'percent' | 'datetime'
 export interface Col { key: string; label: string; type?: ColType; align?: 'left' | 'right' }

@@ -7,7 +7,7 @@
  * planned item to both the staff member and leadership (Owner Shabib / Operations Manager Haseeb).
  */
 import { q } from '../db'
-import { isExemptFromOperationalTracking } from '../../shared/swk-staff-access'
+import { isExemptFromOperationalTracking } from '../staff-access'
 
 export interface DailyWorkMetrics {
   callsMade: number

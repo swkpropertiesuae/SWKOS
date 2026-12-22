@@ -1,11 +1,8 @@
 name: Build Oracle Image
 
+# Only by hand: no server uses this image, and the package has its own visibility, so an automatic build could publish the program.
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: read
@@ -14,7 +11,6 @@ permissions:
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -24,7 +20,7 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const sha = context.payload.workflow_run?.head_sha || context.sha;
+            const sha = context.sha;
             const { owner, repo } = context.repo;
             const { data } = await github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id: 'ci.yml', head_sha: sha, per_page: 20 });
             const run = data.workflow_runs.find(r => r.head_sha === sha && r.event === 'push' && r.head_branch === 'main');

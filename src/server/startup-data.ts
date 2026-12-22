@@ -7,7 +7,7 @@ import { isPg,PgDatabase,q } from './db'
 import { SYSTEM_CTX } from './engine'
 import { nowIso } from './util'
 import { businessDataSummary,clearStarterDeclined,loadSwkStarterData,resetBusinessData,starterDeclined,starterLoaded } from './domain/business-data'
-import { ensureHardcodedSwkStaffAccounts,applyConfiguredPasswords,applyStaffDemoPasswordReset2026,applyPasswordReset,recoverFromRetiredPatternPasswords,syncSwkStaffRoster } from './seed'
+import { ensureHardcodedSwkStaffAccounts,applyConfiguredPasswords,applyPasswordReset,recoverFromRetiredPatternPasswords,retirePublishedPasswords,syncSwkStaffRoster } from './seed'
 import { runUaeCatalogMigrationAndSeed } from './domain/uae-catalog-sync'
 
 /** Fictional demo databases left from an earlier start are deleted when the demo workspace is switched off. */
@@ -46,8 +46,8 @@ export async function runStartupDataTasks() {
     if (br.seeded) console.log(`SWK Bayut listings synced (${br.seeded} imported, ${br.total} total).`)
   } catch (e) { console.warn('[bayut] seed skipped:', (e as Error).message) }
   recoverFromRetiredPatternPasswords()
+  retirePublishedPasswords()
   applyConfiguredPasswords()
-  applyStaffDemoPasswordReset2026()
   applyPasswordReset()
   if (config.starterData && !starterLoaded() && !starterDeclined() && businessDataSummary().total === 0) {
     const r = loadSwkStarterData(SYSTEM_CTX) as any

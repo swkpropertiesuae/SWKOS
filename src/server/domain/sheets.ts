@@ -5,7 +5,7 @@
  */
 import { q } from '../db'
 import { fromCents, todayStr } from '../util'
-import { canViewEmployeeRecords, recordVisibility } from '../../shared/swk-staff-access'
+import { canViewEmployeeRecords, recordVisibility } from '../staff-access'
 import { companyExpenses, staffClaims } from '../routes/expenses'
 import { clock24 } from './attendance-month'
 import { addDaysIso, DAILY_WORK_SECTIONS, extractNextDayPlan, normalizeDailyActivities, normalizeDailyMetrics, parseStaffReport, planItemDone, type DailyActivity } from './daily-plan-audit'

@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { q } from '../db'
 import { bad, forbidden, notFound, nowIso } from '../util'
 import { buildPptxBuffer, type PptxSlideSpec } from '../domain/pptx-builder'
-import { canSuperviseSalesDesk } from '../../shared/swk-staff-access'
+import { canSuperviseSalesDesk } from '../staff-access'
 import {
   ACADEMY_BRAND,
   ACADEMY_COURSES,

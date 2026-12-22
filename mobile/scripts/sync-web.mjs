@@ -84,7 +84,7 @@ export function syncWeb() {
     /^brand\/os\/SWK_Emblem_Transparent_1024\.png$/i,
     /^brand\/os\/SWK_OS_Horizontal_Logo_Transparent_2048\.png$/i,
     /^brand\/site\/.*(2048|4096)\.png$/i,
-    /^fonts\/(clash-display|general-sans|instrument-sans|plus-jakarta-sans)/i,
+    /^fonts\/(instrument-sans|plus-jakarta-sans)/i,
     // iPhone Home Screen launch images: only Safari uses them, never the Android app.
     /^splash\//i,
   ]

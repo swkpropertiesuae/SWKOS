@@ -146,7 +146,7 @@ export default function CallScreen() {
       if (!lk) {
         if (closing.current) return;
         closing.current = true;
-        Alert.alert('Calling is not set up yet', 'Ask an Owner, Manager or Office Admin to connect LiveKit in SWK OS → Integrations → LiveKit.');
+        Alert.alert('Calling is not set up yet', 'Ask an Owner, Manager or Office Admin to turn on calling in SWK OS, Integrations.');
         void act('end');
         leave();
         return;

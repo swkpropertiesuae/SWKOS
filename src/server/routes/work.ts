@@ -6,7 +6,7 @@ import { idOf } from './helpers'
 import { bad, forbidden, notFound, nowIso } from '../util'
 import { notify } from '../notify'
 import { eligibleForActivity } from '../domain/enterprise'
-import { isAdminSwkUser, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { isAdminSwkUser, isOwnerSwkUser } from '../staff-access'
 
 function isQueueManager(user: any): boolean {
   if (!user || user.party_id) return false

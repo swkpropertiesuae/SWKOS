@@ -4,7 +4,7 @@ import { z } from 'zod'
 import {
   canAccessCrmVault,
   canOpenEmployeeRecords,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 import { q, tx } from '../db'
 import { audit, can, getDef } from '../engine'
 import { liveBus, liveScope } from '../notify'
@@ -57,6 +57,7 @@ import {
   updateVaultLead,
   VAULT_REF_PREFIX,
 } from '../domain/lead-vault'
+import { assertMayCall, assertMayContact } from '../domain/telemarketing'
 
 const activeStreams = new Map<string, number>()
 
@@ -260,6 +261,7 @@ export default async function (app: FastifyInstance) {
     // Support opaque 'vault:VL-0001' target safely in server memory
     if (isOpaqueVaultToken(b.to)) {
       const { lead, phoneE164 } = resolveVaultTargetForUser(req.user!, b.to)
+      assertMayCall(phoneE164)
       const res = await requestPbxCallback({
         from: fromExt,
         to: phoneE164,
@@ -568,6 +570,7 @@ export default async function (app: FastifyInstance) {
     // Support opaque 'vault:VL-0001' target cleanly
     if (isOpaqueVaultToken(b.number)) {
       const { lead, phoneDigits } = resolveVaultTargetForUser(req.user!, b.number)
+      assertMayContact(phoneDigits)
       const r = await sendPbxSms({
         number: phoneDigits,
         message: b.message,
@@ -798,6 +801,7 @@ export default async function (app: FastifyInstance) {
     const id = idOf((req.params as any).id)
     const b = z.object({ use_secondary: z.boolean().optional() }).parse(req.body ?? {})
     const { lead, phoneE164 } = resolveVaultTargetForUser(req.user!, id, Boolean(b.use_secondary))
+    assertMayCall(phoneE164)
     const now = nowIso()
 
     // 1) Primary: Cloud PBX server-side callback (rings agent extension, then bridges to lead without ever revealing phone)
@@ -879,6 +883,7 @@ export default async function (app: FastifyInstance) {
       use_secondary: z.boolean().optional(),
     }).parse(req.body ?? {})
     const { lead, phoneDigits } = resolveVaultTargetForUser(req.user!, id, Boolean(b.use_secondary))
+    assertMayContact(phoneDigits)
     if (!pbxConfigured()) {
       throw new HttpError(409, 'SWK Cloud PBX SMS is not configured yet. Lead contact details remain strictly masked.')
     }
@@ -911,6 +916,7 @@ export default async function (app: FastifyInstance) {
       use_secondary: z.boolean().optional(),
     }).parse(req.body ?? {})
     const { lead, phoneDigits } = resolveVaultTargetForUser(req.user!, id, Boolean(b.use_secondary))
+    assertMayContact(phoneDigits)
     const signedMessage = `${b.message}\n\n— ${req.user!.name}, SWK Properties LLC (Dubai)`
     const res = await sendWhatsApp(phoneDigits, signedMessage, {
       origin: `vault:${lead.vault_ref}`,

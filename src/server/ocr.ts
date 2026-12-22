@@ -13,7 +13,7 @@ import { config } from './config'
 import type { EntityDef,FieldDef } from '../shared/types'
 import { optValue } from '../shared/types'
 import { aiConfigured,chat } from './ai/llm'
-import { RESTRICTED_HR_PII_ENTITIES } from '../shared/swk-staff-access'
+import { RESTRICTED_HR_PII_ENTITIES } from './staff-access'
 import { HttpError } from './util'
 
 const require = createRequire(import.meta.url)

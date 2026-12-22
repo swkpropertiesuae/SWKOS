@@ -37,7 +37,7 @@ import { findNav, isNavItemVisible, navSections, type NavItem } from '../swk/nav
 import { useMeta } from '../lib/meta'
 import { useUiCustomization } from '../lib/uiCustomization'
 import { useUiCustomiser } from '../context/UiCustomiserContext'
-import { isOwnerSwkUser } from '@shared/swk-staff-access'
+import { isOwnerSwkUser } from '@shared/access'
 import { cls } from '../lib/format'
 import { preloadRoute } from '../lib/prefetch'
 import { SWK_EASE } from './ui/CorporatePrimitives21'

@@ -10,8 +10,6 @@ import { space, useTheme } from '@/lib/theme';
 
 interface SwkReleaseManifest {
   available?: boolean;
-  tag?: string;
-  title?: string;
   version?: string;
   buildNumber?: number | null;
   published_at?: string | null;
@@ -167,7 +165,7 @@ export default function LatestAppsScreen() {
 
       {renderAppCard(
         'SWK Inside',
-        'LiveKit HD Calling, Team Chat, Office PBX Desk, Lead Queue & WhatsApp Bridge',
+        'HD Calling, Team Chat, Office PBX Desk, Lead Queue & WhatsApp Bridge',
         insideRel,
         '1.0.0',
         1,

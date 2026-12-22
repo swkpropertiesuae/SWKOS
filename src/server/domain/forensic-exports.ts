@@ -31,7 +31,7 @@ import type { DocumentCustomization } from '../../shared/document-customization'
 import { htmlToText } from '../studio/sanitize'
 import { forbidden } from '../util'
 import type { Ctx } from '../engine'
-import { canUseCompanySealDirectly } from '../../shared/swk-staff-access'
+import { canUseCompanySealDirectly } from '../staff-access'
 import { toPdfSafeText } from './catalog-kit'
 
 const MAX_CONCURRENT_CANVAS = 4
@@ -102,7 +102,7 @@ function wrapPdf(text: string, font: PDFFont, size: number, maxWidth: number): s
 }
 
 export async function buildStructuredForensicPdf(doc: StructuredForensicDoc): Promise<Buffer> {
-  const pdf = await PDFDocument.create()
+  const pdf = await PDFDocument.create({ updateMetadata: false })
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
   const lhImgs = await embedPdfLetterheadImages(pdf)

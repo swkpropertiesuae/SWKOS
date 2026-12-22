@@ -100,7 +100,7 @@ export function PublicInsideDownloadPage() {
         <LatestAppDeploymentCard
           channel="inside"
           manifest={manifest}
-          subtitle="Standalone live calling desk, Cloud PBX WebRTC & LiveKit HD voice/video, FLAG_SECURE Private Leads Vault, WhatsApp & always-on team messenger."
+          subtitle="Company calling desk, HD voice and video, private leads vault, WhatsApp and team messenger."
           fallbackIcon={BRAND.insideIcon}
           fallbackVersion="1.3.2"
           fallbackBuild={9}

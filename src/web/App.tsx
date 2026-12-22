@@ -1,7 +1,7 @@
 import { Navigate,Route,Routes,useLocation,useParams,Link } from 'react-router-dom'
 import { Suspense,lazy,useCallback,useState,type ReactNode } from 'react'
 import { useMeta } from './lib/meta'
-import { canAccessSwkAdminLogic,canAccessMasterLog,canAccessShabibsCorner,canPrintReceptionQr,canAccessCrmVault,canAccessDocumentTemplates,canAccessFieldLiveMap,isRestrictedStaffUser,isAllowedPathForRestrictedStaff,isOwnerSwkUser,isAdminSwkUser,isManagerSwkUser,canUseSalesDesk } from '@shared/swk-staff-access'
+import { canAccessSwkAdminLogic,canAccessMasterLog,canAccessShabibsCorner,canPrintReceptionQr,canAccessCrmVault,canAccessDocumentTemplates,canAccessFieldLiveMap,isRestrictedStaffUser,isAllowedPathForRestrictedStaff,isOwnerSwkUser,isAdminSwkUser,isManagerSwkUser,canUseSalesDesk } from '@shared/access'
 import { Shell } from './components/Shell'
 import { NoticePanel } from './components/NoticePanel'
 import { BrandSplashScreen } from './components/BrandSplashScreen'
@@ -31,6 +31,7 @@ const ReportsPage = lazy(() => import('./pages/ReportPages').then(m => ({ defaul
 const ToolsPage = lazy(() => import('./pages/ToolsPage').then(m => ({ default: m.ToolsPage })))
 const DocumentsPage = lazy(() => import('./pages/DocumentsPage').then(m => ({ default: m.DocumentsPage })))
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
+const LegalPage = lazy(() => import('./pages/LegalPage').then(m => ({ default: m.LegalPage })))
 const RolesPage = lazy(() => import('./pages/AdminPages').then(m => ({ default: m.RolesPage })))
 const SettingsPage = lazy(() => import('./pages/AdminPages').then(m => ({ default: m.SettingsPage })))
 const AuditPage = lazy(() => import('./pages/AdminPages').then(m => ({ default: m.AuditPage })))
@@ -468,6 +469,7 @@ export default function App() {
           <Route path="/documents" element={<Guard module="documents"><DocumentsPage /></Guard>} />
           <Route path="/tools" element={<ToolsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/legal" element={<LegalPage />} />
           <Route path="/admin/roles" element={<Guard module="admin"><RolesPage /></Guard>} />
           <Route path="/settings" element={<Navigate to="/admin/settings" replace />} />
           <Route path="/admin/settings" element={<Guard module="admin"><SettingsPage /></Guard>} />

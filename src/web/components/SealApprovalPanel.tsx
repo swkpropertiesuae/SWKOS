@@ -5,7 +5,7 @@ import { get, post } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
 import { Modal } from '../ui/kit'
-import { canRequestCompanySeal, canUseCompanySealDirectly } from '@shared/swk-staff-access'
+import { canRequestCompanySeal, canUseCompanySealDirectly } from '@shared/access'
 
 export interface SealApprovalStatus {
   canDirect: boolean

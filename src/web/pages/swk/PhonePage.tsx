@@ -26,7 +26,7 @@ import {
   Users,
   Volume2,
 } from 'lucide-react'
-import { isAdminSwkUser, isOwnerSwkUser } from '@shared/swk-staff-access'
+import { isAdminSwkUser, isOwnerSwkUser } from '@shared/access'
 import { del, get, put } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { sipClient, useSipClient, type SipIceServer } from '../../lib/sipClient'

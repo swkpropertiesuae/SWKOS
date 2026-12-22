@@ -61,7 +61,9 @@ async function main() {
     assert.equal(pubWifi.qr_mode, 'rotating', 'Default QR mode must be rotating')
     assert.equal(pubWifi.qr_step_s, 20, 'Default QR rotation step must be 20 seconds')
     assert.equal(pubWifi.qr_require_live_camera, true, 'Live camera capture must be required by default')
-    assert.equal(pubWifi.office_gps_enforce, false, 'Office QR check-in must rely on Office Wi-Fi lock only (no GPS check)')
+    assert.deepEqual(Object.keys(pubWifi).sort(), ['detected_client_ip', 'ip_matches_office', 'office_ip_locked', 'qr_mode', 'qr_require_live_camera', 'qr_step_s', 'ssid'], 'signed-out pages get only the network status')
+    const staffWifi = (await app.inject({ method: 'GET', url: '/api/swk-ops/attendance-setup', headers: { cookie: cookieAdmin } })).json()
+    assert.equal(staffWifi.office_gps_enforce, false, 'Office QR check-in must rely on Office Wi-Fi lock only (no GPS check)')
 
     // 2. Verify short-TTL rotating token expiry math (valid at t0 & t0+19s, EXPIRED at t0+45s!)
     const t0 = Date.now()

@@ -11,7 +11,7 @@ process.env.APP_SECRET = process.env.APP_SECRET || 'test-swk-role-visibility-sec
 process.env.DEMO_ENABLED = 'false'
 
 async function main() {
-  const { recordVisibility, SWK_STAFF_ACCOUNTS } = await import('../src/shared/swk-staff-access')
+  const { recordVisibility, SWK_STAFF_ACCOUNTS } = await import('../src/server/staff-access')
   const want: Record<string, string> = { Owner: 'all', Admin: 'all', Manager: 'team' }
   for (const a of SWK_STAFF_ACCOUNTS) assert.equal(recordVisibility({ email: a.email, role_name: a.roleName }), want[a.roleName] ?? 'own', a.email)
   assert.equal(recordVisibility({ email: 'new@example.com', role_name: 'Advisor', permissions: { crm: ['view'], sales: ['view'] } }), 'own')
@@ -76,7 +76,7 @@ async function main() {
       '/api/v1/dashboard/overview', ...['enquiries', 'deals', 'follow-ups', 'cold-calls', 'viewings', 'commissions', 'tasks'].map(k => `/api/v1/sheets/${k}?from=2000-01-01&to=2099-12-31`), '/api/v1/follow-ups', '/api/v1/follow-ups?scope=team', '/api/v1/utilities/excel-export?scope=deals', '/api/v1/daily-report/sheet', '/api/v1/my-team', '/api/v1/team-day', '/api/v1/pipeline',
       '/api/e/leads', '/api/e/jobs', '/api/e/opportunities', '/api/e/viewings', '/api/e/parties', `/api/e/leads/lookup?q=Client`, '/api/dashboard', '/api/dashboard/pulse', '/api/search/global?q=Client', '/api/pipeline/12-stage',
       '/api/agency-hub/overview', '/api/client-vault', '/api/mortgage-desk/overview', '/api/command-center/overview', `/api/reports/job_register?from=2020-01-01&to=2099-01-01`, '/api/reports/customer_profitability?from=2020-01-01&to=2099-01-01',
-      '/api/calendar?from=2020-01-01&to=2099-01-01', '/api/v1/documents',
+      '/api/calendar?from=2020-01-01&to=2099-01-01', '/api/v1/documents', '/api/home/insights', ...holders.map(c => `/api/finance/statement/${party[c]}`),
     ]) await check(url)
     await check('/api/search/unified', { method: 'POST', payload: { q: 'Client', scope: 'all' } })
     for (const c of holders) {

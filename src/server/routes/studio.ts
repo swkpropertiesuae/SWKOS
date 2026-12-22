@@ -9,7 +9,7 @@ import { aiConfigured,chat } from '../ai/llm'
 import { cleanStudioHtml,htmlToText } from '../studio/sanitize'
 import { looksLikeHtml,markPlaceholders,markdownToHtml,mergeCompanyTokens,presentDocumentHtml } from '../../shared/studio-html'
 import { SWK_COMPANY_ADDRESS,SWK_COMPANY_EMAIL,SWK_COMPANY_HOURS,SWK_COMPANY_PHONE,SWK_RERA_ORN,SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
-import { canAccessDocumentTemplates } from '../../shared/swk-staff-access'
+import { canAccessDocumentTemplates } from '../staff-access'
 
 const company = () => publicSettings()
 const staffOnly = (req: any) => {

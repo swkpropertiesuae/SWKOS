@@ -1,5 +1,5 @@
 import { buildRbacSystemGuard, getReviewedTemplateTools, isToolAllowedForUser, RBAC_GUARD_MARKER, toolPolicy } from './policy'
-import { canAccessCrmVault } from '../../shared/swk-staff-access'
+import { canAccessCrmVault } from '../staff-access'
 import { q } from '../db'
 import { getSetting } from '../settings'
 import { chat,aiConfigured,type ChatMsg,type ToolDef } from './llm'

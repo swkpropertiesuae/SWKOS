@@ -175,7 +175,7 @@ export function QuickInsideHomeWidget() {
         video,
       })
     } catch (err: any) {
-      toast.error(err?.message || 'Could not start LiveKit call')
+      toast.error(err?.message || 'Could not start the call')
     }
   }
 

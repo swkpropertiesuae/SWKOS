@@ -16,13 +16,13 @@ import { getSetting, setSettings } from '../settings'
 import { emitChange } from '../changefeed'
 import { bad, forbidden, HttpError, toCsv, todayStr } from '../util'
 import { launcherApps, setNavLayout } from '../../shared/os-menu'
-import { canViewEmployeeRecords, INDEPENDENT_EMAILS, isAdminSwkUser, isOwnerSwkUser, OWNER_EMAILS, recordVisibility } from '../../shared/swk-staff-access'
+import { accessFlags, canViewEmployeeRecords, INDEPENDENT_EMAILS, isAdminSwkUser, isOwnerSwkUser, OWNER_EMAILS, recordVisibility } from '../staff-access'
 import { canLookup } from './crud'
 import { customListsFor, readLayout } from './layout'
 import { applyEntityLayout, readEntityLayouts } from './owner-custom'
 
 const LINK_TTL_MS = 60_000
-type Link = { userId: number; path: string; at: number }
+type Link = { userId: number; deviceId: string | null; path: string; at: number }
 /** shortcut: one-minute links live in memory, enough for the single server; move to the DB if there are ever two. */
 const links = new Map<string, Link>()
 
@@ -38,7 +38,7 @@ export default async function (app: FastifyInstance) {
   app.get('/api/v1/launcher', async req => {
     const u = staff(req)
     setNavLayout(readLayout(), customListsFor(u))
-    return { apps: launcherApps(m => can(u, m, 'view'), u).map(({ key, label, blurb, icon, items }) => ({ key, label, blurb, icon, items: items.map(i => ({ label: i.label, to: i.to, icon: i.icon, desc: i.desc ?? '' })) })) }
+    return { apps: launcherApps(m => can(u, m, 'view'), { ...u, access: accessFlags(u) }).map(({ key, label, blurb, icon, items }) => ({ key, label, blurb, icon, items: items.map(i => ({ label: i.label, to: i.to, icon: i.icon, desc: i.desc ?? '' })) })) }
   })
 
   /** Labels and columns of one list, for the app's record screens. The records themselves come from /api/e. */
@@ -62,7 +62,7 @@ export default async function (app: FastifyInstance) {
     const now = Date.now()
     for (const [k, l] of links) if (now - l.at > LINK_TTL_MS) links.delete(k)
     const code = crypto.randomBytes(32).toString('base64url')
-    links.set(crypto.createHash('sha256').update(code).digest('hex'), { userId: u.id, path, at: now })
+    links.set(crypto.createHash('sha256').update(code).digest('hex'), { userId: u.id, deviceId: req.sessionDeviceId ?? null, path, at: now })
     reply.header('cache-control', 'no-store')
     return { url: `/api/public/app-open/${code}` }
   })
@@ -73,7 +73,7 @@ export default async function (app: FastifyInstance) {
     const user = l && Date.now() - l.at <= LINK_TTL_MS ? loadUser(l.userId) : null
     reply.header('cache-control', 'no-store').header('referrer-policy', 'no-referrer')
     if (!l || !user || user.party_id) return reply.redirect('/login')
-    const s = createSession(user.id, req.ip, String(req.headers['user-agent'] ?? ''))
+    const s = createSession(user.id, req.ip, String(req.headers['user-agent'] ?? ''), l.deviceId)
     const secure = config.cookieSecure ?? (config.isProd && (req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https'))
     reply.setCookie(COOKIE, s.token, { httpOnly: true, sameSite: 'lax', secure: !!secure, path: '/', expires: s.expires })
     audit({ user, ip: req.ip } as any, getDef('users'), user.id, 'app-open-os-page', { path: l.path }, user.name)

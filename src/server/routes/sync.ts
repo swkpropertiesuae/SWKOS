@@ -11,7 +11,7 @@ import {
   RESTRICTED_HR_PII_ENTITIES,
   RESTRICTED_STAFF_ALLOWED_ENTITIES,
   RESTRICTED_STAFF_SELF_SCOPED_ENTITIES,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 
 export default async function (app: FastifyInstance) {
   // Long-poll: returns immediately if events exist, otherwise holds up to `wait` seconds (max 25).

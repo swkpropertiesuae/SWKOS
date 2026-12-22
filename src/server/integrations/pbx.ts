@@ -9,7 +9,7 @@ import { leadByPhone } from '../ai/tools'
 import { http, logIntegration } from './log'
 import { dispatchPushToUser } from './push'
 import { findPartyByPhone, normalizePhone } from './whatsapp'
-import { canAccessCrmVault } from '../../shared/swk-staff-access'
+import { canAccessCrmVault } from '../staff-access'
 import { loadUser } from '../auth'
 import {
   getVaultLeadSecretsForServerMemory,

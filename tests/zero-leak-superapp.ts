@@ -168,7 +168,7 @@ async function run() {
   const { seedReference } = await import('../src/server/seed')
   const { config } = await import('../src/server/config')
   const authMod = await import('../src/server/auth')
-  const staffAccess = await import('../src/shared/swk-staff-access')
+  const staffAccess = await import('../src/server/staff-access')
   const { ensureAgents, chatWithAgent } = await import('../src/server/ai/agents')
   const { isToolAllowedForUser } = await import('../src/server/ai/policy')
   const { createRecord, getDef, SYSTEM_CTX } = await import('../src/server/engine')
@@ -265,6 +265,7 @@ async function run() {
   try {
     syncSchema()
     await seedReference()
+    ;(await import('../src/server/settings')).setSettings({ marketing_call_hours: '00:00-24:00' }) // this suite runs at any hour; the hours have their own suite
     ensureAgents()
 
     const {

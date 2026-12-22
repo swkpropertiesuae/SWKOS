@@ -192,7 +192,7 @@ async function main() {
 
   sec('Attendance: office Wi-Fi lock, rotating short-TTL QR, live camera & device keys')
   const cfg = (await a.get('/api/public/reception-qr/wifi-config')).data
-  ok('office Wi-Fi is hardcoded to the XAVIER BUSINESS network with rotating QR and no GPS lock', cfg.ssid === 'XAVIER BUSINESS' && cfg.gateway_ip === '192.168.0.1' && cfg.office_gps_enforce === false && cfg.qr_mode === 'rotating', cfg)
+  ok('office Wi-Fi is hardcoded to the XAVIER BUSINESS network with rotating QR and no GPS lock', cfg.ssid === 'XAVIER BUSINESS' && !('gateway_ip' in cfg) && !('office_gps_enforce' in cfg) && cfg.qr_mode === 'rotating', cfg)
   const hm = new Api(); await hm.login('haseeb@swk.properties', 'SWK@Manager2026')
   const PW = 'Manager-Pass-2026!'
   const mkKey = () => { const kp = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }); const j = kp.publicKey.export({ format: 'jwk' }) as any; return { priv: kp.privateKey, pub: { kty: j.kty, crv: j.crv, x: j.x, y: j.y } } }

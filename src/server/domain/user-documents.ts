@@ -15,7 +15,7 @@ import {
   isFullAccessSwkUser,
   isIndependentExecutiveUser,
   isRestrictedStaffUser,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 export const OWNER_ONLY_WORKSPACE_SCOPES = new Set([
   'closing_forensic_dossiers',
   'shabib_commission_expenses',

@@ -95,7 +95,7 @@ for (const [from, to] of MAP) {
   fs.writeFileSync(dest, buf)
   manifest[to] = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16)
 }
-fs.writeFileSync(path.join(root, 'public/brand/site/SOURCE.json'),
+fs.writeFileSync(path.join(root, 'tools/brand/SOURCE.json'),
   JSON.stringify({ source: isRemote ? SOURCE : 'local checkout of swkpropertiesuae.com', files: manifest }, null, 2) + '\n')
 console.log(`brand:sync ${MAP.length} files from ${SOURCE}`)
 console.log(`Now bump BRAND_VERSION in src/web/lib/brand.ts so browsers drop the old images.`)

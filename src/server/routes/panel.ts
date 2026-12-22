@@ -12,7 +12,7 @@ import {
   isRestrictedStaffUser,
   RESTRICTED_HR_PII_ENTITIES,
   RESTRICTED_STAFF_ALLOWED_ENTITIES,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 import { notify } from '../notify'
 import { z } from 'zod'
 

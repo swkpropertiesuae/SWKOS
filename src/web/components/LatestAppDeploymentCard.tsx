@@ -21,7 +21,6 @@ export interface LatestReleaseManifest {
   iconUrl?: string
   version?: string
   build?: number
-  commitSha?: string | null
   apkSizeBytes?: number | null
   apkFileName?: string | null
   publishedAt?: string | null
@@ -35,7 +34,6 @@ export interface LatestReleaseManifest {
     title?: string
     notes?: string
     publishedAt?: string
-    commitSha?: string
     apkSizeBytes?: number
   }
 }
@@ -80,7 +78,6 @@ export function LatestAppDeploymentCard({
   const iconUrl = manifest?.iconUrl || fallbackIcon
   const version = manifest?.version || manifest?.release?.version || fallbackVersion
   const build = manifest?.build || manifest?.release?.build || fallbackBuild
-  const commitSha = manifest?.commitSha || manifest?.release?.commitSha || null
   const apkSizeBytes = manifest?.apkSizeBytes ?? manifest?.release?.apkSizeBytes ?? null
   const publishedAt = manifest?.publishedAt || manifest?.release?.publishedAt || null
   const notes = manifest?.release?.notes || ''
@@ -157,10 +154,8 @@ export function LatestAppDeploymentCard({
             <div className="text-xs font-bold text-[var(--bwos-ink,#061428)] mt-0.5 truncate">{formatReleaseDate(publishedAt)}</div>
           </div>
           <div className="rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] border border-[var(--bwos-border,#d6e0ec)] p-2.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#50647e)]">Commit SHA</div>
-            <div className="text-xs font-bold font-mono text-[var(--bwos-ink,#061428)] mt-0.5 truncate">
-              {commitSha ? commitSha.slice(0, 8) : 'Verified'}
-            </div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#50647e)]">Signed by</div>
+            <div className="text-xs font-bold text-[var(--bwos-ink,#061428)] mt-0.5 truncate">SWK Properties</div>
           </div>
         </div>
 

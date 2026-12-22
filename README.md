@@ -1,4 +1,4 @@
-# SWK Properties OS v1.0
+# SWK Properties OS
 
 <p align="center">
   <img src="public/brand/logo-png/swk-logo-gold-512.png" alt="SWK Properties LLC" width="180" />
@@ -15,10 +15,12 @@
 | **Owner & Managing Director** | Shabib Siraj | `shabib@swk.properties` | Full control. Only the Owner can change the Owner account. Final approver for deletions and withdrawals. |
 | **Admin** | SWK Admin | `admin@swk.properties` | Full access, under the Owner. The only account that can lock or change the office Wi-Fi (Settings, Attendance Wi-Fi). |
 | **Operations Manager** | Mohammad Haseeb | `haseeb@swk.properties` | Broad operational access, employee records, the CRM Vault and the reception code screen. Deletions and administrative decisions need Owner approval. |
-| **Staff** | Talha, Saifullah, Samarth, Meenakshi | `@swk.properties` | Attendance and general work. Staff see leads only through masked dispatch. |
-| **Staff (swk.rent addresses)** | Fareed, Shahid, Umar, Sanketh | `@swk.rent` | Same as Staff. Their old `@swk.properties` address stays as an alias. |
+| **Independent** | Mohammed Islam (Rex) | `rex@swk.properties` | Works with SWK, sees only their own work. |
+| **HR** | Rahaba Azeez | `rahaba@swk.properties` | Employee files, attendance, leave, payroll. |
+| **Staff** | Talha Shabbir, Saifullah, Asif Khan | `@swk.properties` | Attendance and their own leads, deals and pipeline. Vault numbers stay hidden. |
+| **Staff (swk.rent addresses)** | Fareed, Shahid, Umar, Sanket Katariya | `@swk.rent` | Same as Staff. Their old `@swk.properties` address stays as an alias. |
 
-The roster lives in `src/shared/swk-staff-access.ts`. Passwords and access rules are explained in [docs/ACCESS-AND-PASSWORDS.md](docs/ACCESS-AND-PASSWORDS.md).
+Who sees which records: staff see only their own, the Manager sees the departments they manage, the Owner and Admin see everything (`src/server/domain/deal-scope.ts`). The roster lives in `src/server/staff-access.ts`; it is on the server only and never reaches a browser. Passwords and access rules are explained in [docs/ACCESS-AND-PASSWORDS.md](docs/ACCESS-AND-PASSWORDS.md).
 
 ---
 
@@ -104,7 +106,7 @@ Full detail: [docs/ATTENDANCE.md](docs/ATTENDANCE.md).
 - **Invoice designer (`/invoice-designer`)**: free-form UAE tax invoice with live preview — supplier and client TRN, date of supply, VAT per line (5 % / 0 % / exempt), VAT summary, AED equivalent for foreign currency, amount in words, our bank (IBAN with check-digit validation, SWIFT/BIC, IFSC for Indian accounts) and optionally the client's own account details; concerned person, company, phone and email. Saves to `custom_invoices` (`SWK-INV-YY#####`; totals recomputed on the server), prints or saves as PDF.
 - **Owner-only customisation**: only the Owner can customise SWK OS. On every list and form the Owner sees **Customise screen** to rename any field, hide it from the form, choose the list columns, rename form sections, and **add new fields** (text, long text, number, amount, percent, date, date & time, drop-down, yes/no, phone, email, link) to an existing section or a new section, optionally as a list column. Everyone gets the Owner's layout. Sections & menus (`/admin/sections`), defining custom lists (`/lists`) and the UI theme are also Owner-only now. API: `/api/owner/entity-layouts`, `custom_fields` (Owner-only on the server).
 - **Look (Corbel design language)**: the whole OS uses the Corbel look — mono palette, drifting mesh canvas, glass panes, pill buttons and tabs (`src/web/styles/corbel.css`). A company theme the Owner sets in Customise UI still takes priority.
-- **Brokerage dashboard (`/brokerage`, Owner and management)**: the Corbel component (`src/web/components/ui/corbel-sales-dashboard.tsx`, shadcn path `@/components/ui`) rebuilt for a UAE brokerage and fed live from SWK OS (`GET /api/home/insights`): pipeline value (open opportunities, AED), gross commission per month (Agent Commissions, sales vs leasing), deals closed against a target of two per active agent, lead conversion, a brokerage score, enquiries by time of day (Dubai time), lead sources (Bayut, Property Finder…), and a Deals queue following the UAE steps (enquiry → viewing → offer → Form F / SPA-Oqood / tenancy contract → DLD transfer / booking / Ejari) with commission and 5 % VAT on commission. Moving a deal updates the opportunity's stage. Properties, Clients, Leads, WhatsApp, Email, Commissions, Bayut & PF, Market Pulse, Tasks and the Company manual open the real SWK OS screens. "Sample figures" shows UAE example data. Opportunity stages now read New enquiry / Qualified-viewing / Offer made / Negotiation-MOU / Closed-won (stored values unchanged).
+- **Deal pipeline (`/pipeline`)**: the former brokerage dashboard. `/brokerage` and `/design/corbel` open it. Figures come from `GET /api/home/insights`, limited to the records each person may see.
 
 ---
 
@@ -137,16 +139,12 @@ After a sync, bump `BRAND_VERSION` in `src/web/lib/brand.ts` so browsers drop th
 
 ## ⚖️ 7a. Legal, privacy and ownership
 
-| Topic | Document |
-| :--- | :--- |
-| Staff privacy and IT policy (to sign) | [docs/legal/STAFF-PRIVACY-AND-IT-POLICY.md](docs/legal/STAFF-PRIVACY-AND-IT-POLICY.md) |
-| Client privacy notice, plus text for the website privacy page | [docs/legal/CLIENT-PRIVACY-NOTICE.md](docs/legal/CLIENT-PRIVACY-NOTICE.md) |
-| Copyright, ownership and the IP assignment template | [docs/legal/COPYRIGHT-AND-OWNERSHIP.md](docs/legal/COPYRIGHT-AND-OWNERSHIP.md) |
-| Third-party licences (generated: `node tools/legal/licence-report.mjs …`) | [docs/legal/THIRD-PARTY-LICENCES.md](docs/legal/THIRD-PARTY-LICENCES.md) |
+Start with [docs/legal/README.md](docs/legal/README.md): software licence, ownership, privacy notices, data protection register, UAE rules, third-party licences and what is still to be signed. Users read the software licence and the open-source notices in the system under **Legal** (`/legal`).
 
 - **AI providers:** the Owner chooses which AI companies may receive data (Integrations → AI → Blocked AI providers). DeepSeek is blocked by default and is never treated as zero-retention, so personal details are always hidden before anything is sent to it.
 - **E-invoicing:** record your accredited service provider under Integrations → E-invoicing. Owner Home warns from four months before the appointment deadline (30 Oct 2026 for revenue of AED 50m or more, 31 Mar 2027 otherwise) and shows the remaining steps. Readiness: `GET /api/einvoice/readiness`.
-- SWK OS is proprietary software of SWK Properties LLC; see [LICENSE](LICENSE).
+- **Marketing calls:** Vault calls work only in the hours of the setting `marketing_call_hours` (09:00-18:00), and never to a number marked *Opted out* or *Not Interested / DNC*. Code: `src/server/domain/telemarketing.ts`.
+- SWK OS is proprietary software of SWK Properties LLC; see [LICENSE](LICENSE). The repository is private: do not copy or publish any part of it.
 
 ---
 
@@ -178,6 +176,7 @@ bash tests/run-all.sh        # All API suites, each on a fresh server (build fir
 | Website enquiries into the CRM | [docs/WEBSITE-LEADS.md](docs/WEBSITE-LEADS.md) |
 | Database (Supabase Postgres) | [docs/POSTGRES.md](docs/POSTGRES.md) |
 | Dashboard and navigation | [docs/DASHBOARD.md](docs/DASHBOARD.md) |
+| Security, dead-end and leak review of the web system and the apps (Dec 2026) | [docs/OS-REVIEW.md](docs/OS-REVIEW.md) |
 | Owner review of workflow and ease of use (Nov 2026) | [docs/OWNER-REVIEW.md](docs/OWNER-REVIEW.md) |
 | **Owner's Book (screen-by-screen manual, PDF, Nov 2026)** | [docs/owner-manual/SWK-OS-Owners-Book.pdf](docs/owner-manual/SWK-OS-Owners-Book.pdf) |
 | Owner and Manager handbooks | [docs/OWNER_MASTER_HANDBOOK.md](docs/OWNER_MASTER_HANDBOOK.md), [docs/MANAGER_OPERATIONS_HANDBOOK_HASEEB.md](docs/MANAGER_OPERATIONS_HANDBOOK_HASEEB.md) |

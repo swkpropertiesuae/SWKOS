@@ -13,7 +13,7 @@ import { dirs,config } from '../config'
 import { openStored,persistUpload,removeStored } from '../integrations/storage'
 import { dispatchPushToUser, setActiveChatThread } from '../integrations/push'
 import { loadUser } from '../auth'
-import { canAccessSwkAdminLogic,isAdminSwkUser,isFullAccessSwkUser,isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { canAccessSwkAdminLogic,isAdminSwkUser,isFullAccessSwkUser,isOwnerSwkUser } from '../staff-access'
 
 /**
  * Inside — SWK's internal messenger (WhatsApp-style). Clients are reached through WhatsApp and e-mail, which have their own threads.

@@ -1,7 +1,7 @@
 # Document Studio, starter data and data reset
 
 ## Document Studio (`/studio`)
-A library of ready-made company documents (company profile, brochure, quotations, contracts, policies, HR letters, forms and more; 51 templates). Open one, edit the text, paste your own, or use **AI draft** (needs the AI provider configured under Admin), then **Print / PDF**. Placeholders in `[square brackets]` are highlighted; `{{company.name}}`-style tokens are filled from Admin → Company settings. Saved copies live in Studio → My documents.
+A library of ready-made company documents (company profile, brochure, quotations, contracts, policies, HR letters, forms and more; 164 templates). Open one, edit the text, paste your own, or use **AI draft** (needs the AI provider configured under Admin), then **Print / PDF**. Placeholders in `[square brackets]` are highlighted; `{{company.name}}`-style tokens are filled from Admin → Company settings. Saved copies live in Studio → My documents.
 - Output is sanitised on the server and in the browser; only safe formatting survives.
 - PDF uses the company letterhead, page numbers and footer.
 
@@ -14,7 +14,7 @@ On an empty production workspace the first start loads SWK OS's own clients, ven
 ## Clearing data
 Customers, leads, deals, invoices and every record tied to them can be removed:
 1. Admin → Backup & data → "Delete all business data" (type `DELETE ALL BUSINESS DATA`), or
-2. `npm run data:reset`, or
+2. a new, empty data directory (`DATA_DIR`), or
 3. `RESET_BUSINESS_DATA_ON_START=DELETE ALL BUSINESS DATA` for one start, then remove the line.
 A backup is written first. After a deliberate reset starter data is not re-added.
 Users, roles, chart of accounts, settings and the template library are kept.

@@ -129,7 +129,7 @@ export default async function (app: FastifyInstance) {
     if (b.meshy_api_key !== undefined && b.meshy_api_key !== '********') patch.meshy_api_key = b.meshy_api_key.trim()
     if (b.veo_model !== undefined && b.veo_model.trim()) patch.veo_model = b.veo_model.trim()
     if (Object.keys(patch).length) setSettings(patch)
-    return { ok: true, providers: providerStatus() }
+    return { ok: true, providers: providerStatus(true) }
   })
 
   app.post('/api/ecosystem/providers/test', async (req) => {
@@ -144,7 +144,7 @@ export default async function (app: FastifyInstance) {
     staff(req)
     const rows = q.all(`SELECT * FROM project_ecosystems WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT 500`) as Record<string, any>[]
     return {
-      providers: providerStatus(),
+      providers: providerStatus(isEcoManager(req.user)),
       manager: isEcoManager(req.user),
       items: rows.filter(e => canOpenEco(req.user, e)).map(e => {
         const as = assetsOf(e.id)
@@ -209,7 +209,7 @@ export default async function (app: FastifyInstance) {
       manager: isEcoManager(req.user),
       brief: safeJson(eco.brief_json, {}),
       script: safeJson(eco.script_json, {}),
-      providers: providerStatus(),
+      providers: providerStatus(isEcoManager(req.user)),
       catalog: { fonts: TRAILER_FONTS, voices: NARRATION_VOICES, styles: TRAILER_STYLES },
       readiness: rec ? readiness(eco.entity, rec, eco.id) : { ready: false, checks: [], photos: 0, hasDoc: false },
       source_media: rec ? sourceMediaSummary(eco.entity, rec) : [],
@@ -279,7 +279,7 @@ export default async function (app: FastifyInstance) {
     }).parse(body(req))
     const script = safeJson(eco.script_json, {}) as any
     const uid = req.user!.id
-    const prov = providerStatus()
+    const prov = providerStatus(true)
     const started: number[] = []
     const aspect = b.aspectRatio || (b.what === 'corporate_poster' ? '4:5' : '16:9')
     const voice = b.voice || 'Charon'

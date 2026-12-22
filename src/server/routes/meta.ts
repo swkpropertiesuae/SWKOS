@@ -11,7 +11,7 @@ import {
   isRestrictedStaffUser,
   RESTRICTED_HR_PII_ENTITIES,
   RESTRICTED_STAFF_ALLOWED_ENTITIES,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 import { canLookup } from './crud'
 import { applyEntityLayout, readEntityLayouts } from './owner-custom'
 import { isOwnerUser } from '../domain/owner-custom'

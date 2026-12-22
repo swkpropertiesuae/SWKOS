@@ -29,6 +29,7 @@ async function run() {
   try {
     syncSchema()
     await seedReference()
+    ;(await import('../src/server/settings')).setSettings({ marketing_call_hours: '00:00-24:00' }) // this suite runs at any hour; the hours have their own suite
 
     // Ensure redactUrl hides /api/public/sip/<secret>/...
     assert.equal(

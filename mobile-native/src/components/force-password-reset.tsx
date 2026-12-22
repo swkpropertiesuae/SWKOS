@@ -18,8 +18,8 @@ import { useAuth } from '@/lib/auth';
 import { Brand, radius, space } from '@/lib/theme';
 
 /**
- * Full-screen mandatory temporary demo password reset screen for mobile staff.
- * Shown immediately after signing in with a temporary `Name@swk2026` password
+ * Full-screen mandatory temporary password reset screen for mobile staff.
+ * Shown immediately after signing in with a temporary password
  * until the staff member saves their own strong personal password.
  */
 export function ForcePasswordResetScreen() {
@@ -42,7 +42,7 @@ export function ForcePasswordResetScreen() {
 
   const submit = async () => {
     if (!current) {
-      setError('Enter your current temporary demo password (e.g. Name@swk2026).');
+      setError('Enter your current temporary password.');
       warn();
       return;
     }
@@ -57,7 +57,7 @@ export function ForcePasswordResetScreen() {
       return;
     }
     if (nextPw === current) {
-      setError('Choose a personal password different from your temporary demo password.');
+      setError('Choose a personal password different from your temporary password.');
       warn();
       return;
     }
@@ -88,9 +88,9 @@ export function ForcePasswordResetScreen() {
           <View style={styles.header}>
             <Animated3dAppIcon size={84} />
             <Text style={styles.eyebrow}>SECURITY · FIRST-TIME PASSWORD RESET</Text>
-            <Text style={styles.title}>Reset Your Demo Password</Text>
+            <Text style={styles.title}>Choose Your Own Password</Text>
             <Text style={styles.subtitle}>
-              Welcome{user?.name ? `, ${user.name.split(' ')[0]}` : ''}. Your account ({user?.email}) was reset to a temporary demo password (Name@swk2026). Create your own personal password below to unlock SWK OS.
+              Welcome{user?.name ? `, ${user.name.split(' ')[0]}` : ''}. Your account ({user?.email}) has a temporary password. Set your own below to unlock SWK OS.
             </Text>
           </View>
 
@@ -101,12 +101,12 @@ export function ForcePasswordResetScreen() {
               </View>
             ) : null}
 
-            <Text style={styles.label}>CURRENT DEMO PASSWORD</Text>
+            <Text style={styles.label}>CURRENT TEMPORARY PASSWORD</Text>
             <View style={styles.inputRow}>
               <TextInput
                 value={current}
                 onChangeText={setCurrent}
-                placeholder="e.g. Haseeb@swk2026"
+                placeholder="Temporary password"
                 placeholderTextColor="#7C96B0"
                 secureTextEntry={!showCur}
                 autoCapitalize="none"

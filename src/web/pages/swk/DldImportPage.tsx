@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, ExternalLink, FileSpreadsheet, RotateCcw, Upload } from 'lucide-react'
 import { get, post, upload } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
-import { canAccessSwkAdminLogic } from '@shared/swk-staff-access'
+import { canAccessSwkAdminLogic } from '@shared/access'
 import { Badge, ErrorBox, Loading, Modal, PageHeader } from '../../ui/kit'
 import { useToast } from '../../lib/toast'
 

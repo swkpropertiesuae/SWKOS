@@ -10,6 +10,7 @@
  *
  * The Cloud PBX account balance is never read or returned here (owner policy).
  */
+import { assertMayContact } from '../domain/telemarketing'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { q, tx } from '../db'
@@ -49,7 +50,7 @@ import {
   MASKED_PHONE,
   MASKED_DETAIL,
 } from '../domain/lead-vault'
-import { canUseSalesDesk, canSuperviseSalesDesk, isSalesDeskAgent } from '../../shared/swk-staff-access'
+import { canUseSalesDesk, canSuperviseSalesDesk, isSalesDeskAgent } from '../staff-access'
 
 function staffId(req: FastifyRequest): number {
   if (!req.user || req.user.party_id) throw forbidden('Company staff only')
@@ -542,6 +543,7 @@ export default async function (app: FastifyInstance) {
     const b = z.object({ to: z.string().trim().min(5).max(80), text: z.string().trim().min(1).max(4096) }).parse(req.body ?? {})
     if (isOpaqueVaultToken(b.to)) {
       const { lead, phoneDigits } = resolveVaultTargetForUser(req.user!, b.to)
+      assertMayContact(phoneDigits)
       const res = await sendWhatsApp(phoneDigits, b.text, {
         origin: `${VAULT_REF_PREFIX}${lead.vault_ref}`,
         vaultMask: { vaultRef: lead.vault_ref, vaultLeadId: lead.id },

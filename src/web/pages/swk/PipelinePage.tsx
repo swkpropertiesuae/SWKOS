@@ -23,7 +23,7 @@ import {
 import { get, post } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
-import { canAccessShabibsCorner } from '@shared/swk-staff-access'
+import { canAccessShabibsCorner } from '@shared/access'
 import { PIPELINE_12_STAGES, type PipelineStageDef } from '@shared/swk-pipeline'
 import { Loading, ErrorBox } from '../../ui/kit'
 import { fmtAed, MetricTile, PageHeader, StatusPill } from '../../components/os/UiKit'

@@ -27,7 +27,7 @@ import {
   ADMIN_EMAILS,
   hasWildcardPermission,
   type NonElevatedAssignableRole,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 
 export default async function (app: FastifyInstance) {
   app.post('/api/workflow-runs/:id/retry',async req=>{
@@ -74,6 +74,7 @@ export default async function (app: FastifyInstance) {
     if ('company_trn' in patch) patch.company_trn = String(patch.company_trn ?? '').replace(/\s/g, '')
     for (const [k, opts] of [['compliance_mode', ['enforce', 'advisory']], ['activity_scope_mode', ['off', 'warn', 'block']], ['vat_filing_frequency', ['Quarterly', 'Monthly']], ['rent_cap_mode', ['enforce', 'advisory']]] as const) if (k in patch && !(opts as readonly string[]).includes(patch[k])) throw bad(`${k} must be one of ${opts.join(', ')}`)
     if ('financial_year_end' in patch && !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(patch.financial_year_end)) throw bad('Financial year end must be MM-DD, e.g. 12-31')
+    if ('marketing_call_hours' in patch && !/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-4]):[0-5]\d$/.test(patch.marketing_call_hours)) throw bad('Write the marketing call hours like 09:00-18:00')
     if ('lock_date' in patch && patch.lock_date && !/^\d{4}-\d{2}-\d{2}$/.test(patch.lock_date)) throw bad('Lock date must be YYYY-MM-DD')
     if ('invoice_no_pattern' in patch) {
       const pat = String(patch.invoice_no_pattern ?? '').trim()

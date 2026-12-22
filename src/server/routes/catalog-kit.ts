@@ -17,7 +17,7 @@ import {
 } from '../domain/catalog-kit'
 import { BROCHURE_PRESETS, normalizeBrochureTheme, type BrochureThemeConfig } from '../../shared/brochure-theme'
 import { normalizeMediaList } from '../../shared/media'
-import { isAdminSwkUser, isOfficeAdminMeenakshi, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { isAdminSwkUser, isOfficeAdminMeenakshi, isOwnerSwkUser } from '../staff-access'
 import { OFFICE_ADMIN_GATED_MASTER_ENTITIES, OWNER_ONLY_MASTER_ENTITIES } from '../../shared/swk-pipeline'
 import { assertZeroShabibPublicPayload } from '../../shared/zero-shabib-guard'
 

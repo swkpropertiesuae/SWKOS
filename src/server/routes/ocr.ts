@@ -12,7 +12,7 @@ import {
   isRestrictedStaffUser,
   RESTRICTED_HR_PII_ENTITIES,
   RESTRICTED_STAFF_ALLOWED_ENTITIES,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 
 const MAX_OCR_UPLOAD_BYTES = 20 * 1024 * 1024
 const PII_SENSITIVE_OCR_ENTITIES = new Set([...RESTRICTED_HR_PII_ENTITIES, 'kyc_checks', 'aml_reports', 'users', 'parties', 'contacts'])

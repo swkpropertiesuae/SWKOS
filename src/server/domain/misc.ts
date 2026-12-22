@@ -21,7 +21,7 @@ import {
   hasWildcardPermission,
   NON_ELEVATED_ASSIGNABLE_ROLES,
   type NonElevatedAssignableRole,
-} from '../../shared/swk-staff-access'
+} from '../staff-access'
 
 // ---------------------------------------------------------------- users & roles
 /** True when everything in `target` is already held by `actor`: nobody can hand out rights they do not have themselves. */
@@ -55,7 +55,7 @@ export const userHooks: Hooks = {
     const emailChanged = !old || recEmail !== oldEmail
     const isProtectedPolicyEmail = (e: string) =>
       Boolean(e && (hardcodedAccountFor(e) || isElevatedCanonicalEmail(e) || OWNER_EMAILS.has(e) || ADMIN_EMAILS.has(e)))
-    // SWK staff roles are fixed in code (swk-staff-access.ts); a role or email change involving policy accounts is refused plainly.
+    // SWK staff roles are fixed in code (src/server/staff-access.ts); a role or email change involving policy accounts is refused plainly.
     if (!ctx.system && old && rec.role_id !== old.role_id && (isProtectedPolicyEmail(oldEmail) || isProtectedPolicyEmail(recEmail))) {
       throw bad('The role of this SWK staff account is fixed by company policy and cannot be changed here.')
     }

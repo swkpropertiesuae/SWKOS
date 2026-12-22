@@ -14,7 +14,6 @@ import {
   Trash2,
 } from 'lucide-react'
 import { api, del, get, post, upload } from '../lib/api'
-import { teamProfileByEmail } from '@shared/swk-team-profiles'
 import { useMeta } from '../lib/meta'
 import { Badge, ErrorBox, PageHeader, Spinner } from '../ui/kit'
 import { useToast } from '../lib/toast'
@@ -92,6 +91,7 @@ export function ProfilePage() {
         icon={<KeyRound size={20} />}
         title="Profile & security"
         subtitle={`${me?.name} · ${me?.email} · ${me?.role}`}
+        actions={<button type="button" className="btn outline sm" onClick={() => nav('/legal')}>Legal</button>}
       />
       {me?.mustChangePassword && (
         <div className="p-4 rounded-[14px] border border-[#bfd7ee] bg-[#eef5fc] text-[#061428] text-[13.5px] shadow-xs">
@@ -100,9 +100,9 @@ export function ProfilePage() {
               <KeyRound size={16} />
             </div>
             <div>
-              <div className="font-bold text-[14.5px] text-[#061428]">Reset your temporary demo password to continue</div>
+              <div className="font-bold text-[14.5px] text-[#061428]">Choose your own password to continue</div>
               <p className="m-0 mt-1 text-[#26415e] leading-relaxed">
-                Your account was reset to a temporary demo password (<code className="px-1.5 py-0.5 rounded bg-white/80 font-mono text-[12px] text-[#144272]">Name@swk2026</code>). Enter it below as your current password and set a strong personal password (10+ characters with uppercase, lowercase, and a number or symbol) — SWK OS unlocks immediately after saving.
+                You signed in with a temporary password. Enter it below as your current password, then set your own: 10 or more characters with upper-case and lower-case letters and a number or symbol. SWK OS unlocks as soon as you save.
               </p>
             </div>
           </div>
@@ -122,12 +122,6 @@ export function ProfilePage() {
                 Security
               </span>
             </div>
-
-            {me?.defaultPassword && (
-              <div className="text-xs bg-[#fffbeb] border border-[#fde68a] text-[#92400e] rounded-[9px] px-3 py-2 font-semibold">
-                You are signed in with a temporary demo password — please reset it to your own personal password now.
-              </div>
-            )}
 
             <div>
               <label className="label" htmlFor="prof-cur-pw">Current password</label>
@@ -441,6 +435,7 @@ type Profile = {
   about: string
   languages: string
   has_photo: boolean
+  suggested_languages?: string
   photo_url: string | null
 }
 
@@ -460,8 +455,7 @@ function MyProfileCard() {
   }, [prof.data, form])
 
   const p = prof.data
-  const web = teamProfileByEmail(p?.email)
-  const photo = p?.has_photo && p.photo_url ? `${p.photo_url}?v=${stamp}` : web?.photo
+  const photo = p?.photo_url ? `${p.photo_url}?v=${stamp}` : undefined
   const refresh = () => {
     setStamp(Date.now())
     void qc.invalidateQueries({ queryKey: ['my-profile'] })
@@ -575,7 +569,7 @@ function MyProfileCard() {
               value={form.languages}
               maxLength={120}
               onChange={e => setForm({ ...form, languages: e.target.value })}
-              placeholder={web?.languages.join(', ') || 'English, Arabic'}
+              placeholder={p?.suggested_languages || 'English, Arabic'}
             />
           </label>
           <label className="sm:col-span-2">

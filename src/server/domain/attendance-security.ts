@@ -3,7 +3,7 @@ import { q } from '../db'
 import { HttpError,nowIso } from '../util'
 import { getSetting,setSettings } from '../settings'
 import { verifyPassword } from '../auth'
-import { hardcodedAccountFor } from '../../shared/swk-staff-access'
+import { hardcodedAccountFor } from '../staff-access'
 
 // ---------------------------------------------------------------- encrypted, short-TTL rotating reception QR payload
 const DEFAULT_STEP_S = 20 // rotates every 20 seconds by default

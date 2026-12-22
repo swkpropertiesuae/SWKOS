@@ -16,7 +16,7 @@ import {
 import { downloadAuthFile, get, post } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
-import { isOwnerSwkUser, isAdminSwkUser } from '@shared/swk-staff-access'
+import { isOwnerSwkUser, isAdminSwkUser } from '@shared/access'
 import { MetricTile, StatusPill } from './os/UiKit'
 import { ActionButton, SectionCard, StatusBadge } from '../ui/kit'
 

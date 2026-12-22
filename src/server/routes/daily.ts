@@ -6,7 +6,7 @@ import { bad, forbidden, nowIso, todayStr } from '../util'
 import { getDef, createRecord, patchRecord } from '../engine'
 import { submitDailyReport } from '../domain/enterprise'
 import { liveRoster } from '../domain/dailyplan'
-import { canAccessFieldLiveMap } from '../../shared/swk-staff-access'
+import { canAccessFieldLiveMap } from '../staff-access'
 import { need } from './helpers'
 
 export default async function (app: FastifyInstance) {

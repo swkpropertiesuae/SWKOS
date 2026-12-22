@@ -1,6 +1,6 @@
 # SWK Properties OS — Complete Owner’s Master Handbook
 
-> **Current system notes (November 2026).** Where this handbook differs, these points apply: production runs on AWS Lightsail (Stockholm), not Cloudflare or Oracle ([docs/DEPLOY-FREE.md](DEPLOY-FREE.md)); the reception QR is a fixed link by default and can be switched to a code that rotates every 30 seconds; only the Admin locks or changes the office Wi-Fi (Settings, Attendance Wi-Fi) and it is locked once ([docs/ATTENDANCE.md](ATTENDANCE.md)); the reception screen is visible only to the Owner, Admin and Haseeb; the CRM Vault starts empty and leads are imported by hand ([docs/HANDOVER-PROCESS.md](HANDOVER-PROCESS.md)); passwords and roles are in [docs/ACCESS-AND-PASSWORDS.md](ACCESS-AND-PASSWORDS.md).
+> **Current system notes (22/12/2026).** Where this handbook differs, these points apply: production runs on AWS Lightsail (Stockholm), not Cloudflare or Oracle ([docs/DEPLOY-FREE.md](DEPLOY-FREE.md)); the reception QR is a fixed link by default and can be switched to a code that rotates every 30 seconds; only the Admin locks or changes the office Wi-Fi (Settings, Attendance Wi-Fi) and it is locked once ([docs/ATTENDANCE.md](ATTENDANCE.md)); the reception screen is visible only to the Owner, Admin and Haseeb; the CRM Vault starts empty and leads are imported by hand ([docs/HANDOVER-PROCESS.md](HANDOVER-PROCESS.md)); passwords and roles are in [docs/ACCESS-AND-PASSWORDS.md](ACCESS-AND-PASSWORDS.md). Since December 2026: staff see only their own leads, deals and pipeline, and the Manager sees the departments they manage; Vault calls work only from 09:00 to 18:00 and never to a person who refused or opted out; each phone is registered at sign-in and a blocked phone is refused; and the licence and notices are under Profile, **Legal**.
 
 **SWK Properties L.L.C · Dubai, UAE · RERA ORN 51517**  
 *From arrival to address — Every listing, viewing, lease, transfer, cheque, commission, and staff member in one private business workspace.*
@@ -11,7 +11,7 @@
 
 Press **Play** below to watch the complete step-by-step visual tour of **SWK Properties OS**, from the sign-in screen through all 12 departments:
 
-![SWK Properties OS — Complete 20-Chapter Guided Video Tour](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/swk_os_complete_owner_tour.webm)
+![SWK Properties OS — Complete 20-Chapter Guided Video Tour](handbook-assets/swk_os_complete_owner_tour.webm)
 
 ---
 
@@ -33,7 +33,7 @@ Press **Play** below to watch the complete step-by-step visual tour of **SWK Pro
    - [Department 11: Documents (Instant Deal Calculators, Letter Studio & Reports)](#department-11-documents-instant-deal-calculators-letter-studio--reports)
    - [Department 12: Settings (Company Profile, Permissions, Backups & Audit Trail)](#department-12-settings-company-profile-permissions-backups--audit-trail)
 5. [**Part 5 — Four End-to-End Business Playbooks (How Daily Work Flows)**](#part-5--four-end-to-end-business-playbooks-how-daily-work-flows)
-6. [**Part 6 — Repository Transfer, Commercial Valuation & Strategic Advantages for SWK Properties**](#part-6--repository-transfer-commercial-valuation--strategic-advantages-for-swk-properties)
+6. [**Part 6 — Software Ownership, Commercial Valuation & Strategic Advantages for SWK Properties**](#part-6--software-ownership-commercial-valuation--strategic-advantages-for-swk-properties)
 7. [**Part 7 — Owner’s Quick-Reference Cheat Sheet**](#part-7--owners-quick-reference-cheat-sheet)
 
 ---
@@ -79,7 +79,7 @@ You never need to memorize complicated menus. Every single screen in SWK Propert
 
 ### Rule 1: Sign In at the Private Gate
 
-![Chapter 1 — Secure Sign-In Screen](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-01-login.png)
+![Chapter 1 — Secure Sign-In Screen](handbook-assets/hb-01-login.png)
 
 - **Left Side**: Your secure sign-in form. If two-factor security is enabled on your account, it will ask for the 6-digit code from your phone’s authenticator app.
 - **Right Side**: Live Dubai time, RERA ORN 51517 identity, and the **Dubai Market Pulse** ticker showing current prices per sq ft and rental yields in prime Dubai communities.
@@ -89,7 +89,7 @@ You never need to memorize complicated menus. Every single screen in SWK Propert
 ### Rule 2: Start at the 12-Department Home Screen (“All Apps”)
 Right after signing in, you land on the **All Apps Home Screen**.
 
-![Chapter 2 — All Apps Home Screen](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-02-launcher.png)
+![Chapter 2 — All Apps Home Screen](handbook-assets/hb-02-launcher.png)
 
 Think of this screen like the home screen of an iPhone or iPad:
 - **12 Department Icons**: Every activity in your company belongs to one of these 12 icons (**Dashboards**, **Properties**, **CRM**, **Sales**, **Leasing**, **Landlords**, **Accounting**, **Compliance**, **Employees**, **Field Service**, **Documents**, **Settings**).
@@ -102,9 +102,9 @@ Think of this screen like the home screen of an iPhone or iPad:
 When you click any department icon (for example, **Leasing** or **Sales**), the workspace opens that department and shows a **compact 2-column App-Icon Sidebar on the left**.
 
 ````carousel
-![Inside Dashboards — Numbered 1 to 10 Workflow Icons on the Left](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-03-dashboard-overview.png)
+![Inside Dashboards — Numbered 1 to 10 Workflow Icons on the Left](handbook-assets/hb-03-dashboard-overview.png)
 <!-- slide -->
-![Inside Leasing — Numbered 1 to 8 Workflow Icons on the Left](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-12-leasing-ejari.png)
+![Inside Leasing — Numbered 1 to 8 Workflow Icons on the Left](handbook-assets/hb-12-leasing-ejari.png)
 ````
 
 Look at the left sidebar in any department:
@@ -166,13 +166,13 @@ Below is the complete guide to all **12 Departments** and every tool inside them
 **Purpose**: Gives the Owner and Management a live 360-degree view of revenue, pipeline, approvals, deleted items, market prices, and field operations.
 
 ````carousel
-![Dashboards Step 1 — Company Overview](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-03-dashboard-overview.png)
+![Dashboards Step 1 — Company Overview](handbook-assets/hb-03-dashboard-overview.png)
 <!-- slide -->
-![Dashboards Step 6 — Daily Operations (Company Operations Centre)](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-04-daily-operations.png)
+![Dashboards Step 6 — Daily Operations (Company Operations Centre)](handbook-assets/hb-04-daily-operations.png)
 <!-- slide -->
-![Dashboards Step 4 — Delete Bin (Owner Protection Gate)](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-05-delete-bin.png)
+![Dashboards Step 4 — Delete Bin (Owner Protection Gate)](handbook-assets/hb-05-delete-bin.png)
 <!-- slide -->
-![Dashboards Step 7 — Dubai Market Pulse](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-06-market-pulse.png)
+![Dashboards Step 7 — Dubai Market Pulse](handbook-assets/hb-06-market-pulse.png)
 ````
 
 #### All 10 Icons Inside **Dashboards**:
@@ -195,9 +195,9 @@ Below is the complete guide to all **12 Departments** and every tool inside them
 **Purpose**: Controls every building, villa, apartment, commercial unit, owner permit, and portal advertisement so SWK Properties never advertises an unpermitted or duplicate unit.
 
 ````carousel
-![Properties Step 3 — Approved Buildings & Villas](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-07-properties-units.png)
+![Properties Step 3 — Approved Buildings & Villas](handbook-assets/hb-07-properties-units.png)
 <!-- slide -->
-![Properties Step 5 — Listing Studio & Portal Syndication](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-08-listing-studio.png)
+![Properties Step 5 — Listing Studio & Portal Syndication](handbook-assets/hb-08-listing-studio.png)
 ````
 
 #### All 8 Icons Inside **Properties** (In Exact Workflow Order):
@@ -222,9 +222,9 @@ Below is the complete guide to all **12 Departments** and every tool inside them
 > **Client Privacy Protection**: Inside the CRM, each broker only sees the leads and clients assigned to them. The Owner and Managers see all leads across the company and can reassign a lead in one click if a broker is slow to respond.
 
 ````carousel
-![CRM Step 1 — Leads & Enquiries](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-09-crm-leads.png)
+![CRM Step 1 — Leads & Enquiries](handbook-assets/hb-09-crm-leads.png)
 <!-- slide -->
-![CRM & Sales — Visual Deal Pipeline Board](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-10-deal-pipeline.png)
+![CRM & Sales — Visual Deal Pipeline Board](handbook-assets/hb-10-deal-pipeline.png)
 ````
 
 #### All 11 Icons Inside **CRM**:
@@ -248,7 +248,7 @@ Below is the complete guide to all **12 Departments** and every tool inside them
 
 **Purpose**: Guides every property sale from the Seller’s Form A agreement all the way through Form F (MOU), Escrow deposit, Developer NOC, Dubai Land Department (DLD) Trustee transfer, and Deal Folder closing—plus safe handling of deal cancellations and refunds.
 
-![Sales & Mandates — Full Sale & Transfer Tracker](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-11-sales-mandates.png)
+![Sales & Mandates — Full Sale & Transfer Tracker](handbook-assets/hb-11-sales-mandates.png)
 
 #### All 10 Icons Inside **Sales & Mandates**:
 | Step | App Icon | What It Does & Why It Matters | How to Use It |
@@ -271,9 +271,9 @@ Below is the complete guide to all **12 Departments** and every tool inside them
 **Purpose**: Runs the entire residential and commercial leasing business—from signing the Ejari tenancy contract and storing post-dated rent cheques (PDCs) in the vault, to move-in inspections, key handovers, and repair requests.
 
 ````carousel
-![Leasing Step 1 — Leases & Ejari Contracts](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-12-leasing-ejari.png)
+![Leasing Step 1 — Leases & Ejari Contracts](handbook-assets/hb-12-leasing-ejari.png)
 <!-- slide -->
-![Leasing Step 3 — PDC Cheque Vault](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-13-pdc-cheques.png)
+![Leasing Step 3 — PDC Cheque Vault](handbook-assets/hb-13-pdc-cheques.png)
 ````
 
 #### All 8 Icons Inside **Leasing & Management**:
@@ -294,7 +294,7 @@ Below is the complete guide to all **12 Departments** and every tool inside them
 
 **Purpose**: Gives property owners who entrust their buildings or units to SWK Properties transparent, institutional-grade reporting on their gross rent, maintenance deductions, management fees, and net payouts.
 
-![Landlords — Landlord Hub & Portfolio Yields](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-14-landlords.png)
+![Landlords — Landlord Hub & Portfolio Yields](handbook-assets/hb-14-landlords.png)
 
 #### Both Icons Inside **Landlords**:
 | Step | App Icon | What It Does & Why It Matters | How to Use It |
@@ -308,7 +308,7 @@ Below is the complete guide to all **12 Departments** and every tool inside them
 
 **Purpose**: Manages every Dirham coming into and going out of SWK Properties—client tax invoices, payment receipts, the **50% Company / 50% Broker commission split** (and 3rd-party A2A co-broker splits), supplier bills, bank reconciliation, Profit & Loss, and UAE 5% VAT returns.
 
-![Accounting — Financial Statements, P&L, Balance Sheet & UAE 5% VAT](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-15-accounting.png)
+![Accounting — Financial Statements, P&L, Balance Sheet & UAE 5% VAT](handbook-assets/hb-15-accounting.png)
 
 #### How SWK Commission Math Works Automatically:
 Whenever a deal closes:
@@ -335,7 +335,7 @@ Whenever a deal closes:
 
 **Purpose**: Protects SWK Properties L.L.C (`RERA ORN 51517`) from regulatory fines by tracking every RERA form, Trakheesi permit, broker BRN card expiry, client KYC identity check, and UAE Ministry of Economy Anti-Money Laundering (goAML) requirement.
 
-![Compliance — RERA Centre, Permits & Statutory Forms](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-16-compliance-rera.png)
+![Compliance — RERA Centre, Permits & Statutory Forms](handbook-assets/hb-16-compliance-rera.png)
 
 #### All 8 Icons Inside **Compliance**:
 | Step | App Icon | What It Does & Why It Matters | How to Use It |
@@ -355,7 +355,7 @@ Whenever a deal closes:
 
 **Purpose**: Manages the entire SWK Properties team—staff profiles, broker BRN cards, joining & exit checklists, UAE residence visas and Emirates IDs, daily `10:00 AM – 7:00 PM` attendance, leave requests, monthly UAE WPS payroll, and the Broker Leaderboard.
 
-![Employees — Broker Leaderboard, Targets & Performance](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-17-employees-hr.png)
+![Employees — Broker Leaderboard, Targets & Performance](handbook-assets/hb-17-employees-hr.png)
 
 #### All 8 Icons Inside **Employees**:
 | Step | App Icon | What It Does & Why It Matters | How to Use It |
@@ -392,7 +392,7 @@ Whenever a deal closes:
 
 **Purpose**: Gives brokers and management instant financial calculators for client meetings, standardized company contract templates, and custom Excel/PDF business reports.
 
-![Documents — Instant DLD 4% Fee, Mortgage, Yield & Commission Calculators](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-19-documents-calculators.png)
+![Documents — Instant DLD 4% Fee, Mortgage, Yield & Commission Calculators](handbook-assets/hb-19-documents-calculators.png)
 
 #### All 3 Icons Inside **Documents**:
 | Step | App Icon | What It Does & Why It Matters | How to Use It |
@@ -407,7 +407,7 @@ Whenever a deal closes:
 
 **Purpose**: The Owner’s control room for company details, office geofences, staff access permissions, approval limits, portal/WhatsApp integrations, database backups, and the security audit trail.
 
-![Settings — Company Info, Roles, Backups & Audit Trail](C:/Users/shamh/.gemini/antigravity/brain/b88d8f66-b16c-41a0-bfad-2b1ae807bc51/hb-20-settings-security.png)
+![Settings — Company Info, Roles, Backups & Audit Trail](handbook-assets/hb-20-settings-security.png)
 
 #### All 9 Icons Inside **Settings**:
 | Step | App Icon | What It Does & Why It Matters | How to Use It |
@@ -462,14 +462,17 @@ To make training your team effortless, here is how the four main workflows opera
 
 ---
 
-## Part 6 — Repository Transfer, Commercial Valuation & Strategic Advantages for SWK Properties
+## Part 6 — Software Ownership, Commercial Valuation & Strategic Advantages for SWK Properties
 
-### 6.1 What Has Been Transferred into the Official SWK Properties Repository
-100% of the source code, intellectual property, web platform, mobile application, database architecture, and automated cloud pipelines have been transferred directly into SWK Properties L.L.C’s official repository (`github.com/swkpropertiesuae/swkpropertiesOS`).
+### 6.1 What Is in the SWK Properties Repository
 
-Instead of renting third-party software each month, **SWK Properties L.L.C now owns its entire technology stack outright as a permanent company asset**:
+> **Ownership is not fully documented yet.** Some parts were taken from Betterway OS, the first version was delivered by an outside developer, and the signed assignments are missing. Until the steps in [COPYRIGHT-AND-OWNERSHIP.md](legal/COPYRIGHT-AND-OWNERSHIP.md) are done, do not present the software to a bank, investor or buyer as an asset that SWK owns 100%. The amounts in this part are rough estimates from 2026, not a valuation.
 
-| Transferred Asset | What Is Inside the SWK Properties Repository |
+The source code of the web platform, the phone apps, the database design and the build pipelines is kept in the company's private repository (`swkpropertiesuae/SWKOS`).
+
+Instead of renting third-party software each month, SWK Properties runs its own system:
+
+| Part | What Is Inside the SWK Properties Repository |
 |---|---|
 | **2. Full-Stack Web & Cloud Operating System** | The complete browser-based workspace (`src/web/` and `src/server/`) supporting desktop computers, laptops, iPads, and mobile browsers with zero third-party license fees. |
 | **4. UAE Legal, Tax & Real Estate Rules Engine** | Built-in Dubai Land Department (DLD) 4% transfer math, RERA Forms A / B / F / I, Trakheesi permit verification, Ejari & 90-day renewal engine, Post-Dated Cheque (PDC) Vault with UAE Federal Decree-Law 14/2020 recovery steps, 50/50 + A2A Commission Split engine, UAE FTA 5% VAT accounting, and MOHRE WPS salary file generation. |
@@ -480,7 +483,7 @@ Instead of renting third-party software each month, **SWK Properties L.L.C now o
 
 #### A. Custom Engineering Replacement Value (Market Cost to Build from Scratch in the UAE)
 
-| System Component Transferred to SWK Properties | Equivalent Standalone Software | Market Build Value (AED) | Market Build Value (USD) |
+| System Component | Equivalent Standalone Software | Market Build Value (AED) | Market Build Value (USD) |
 |---|---|---|---|
 | **1. Real Estate CRM, Lead Routing, Call Log, WhatsApp & Deal Pipeline** | Salesforce / HubSpot / PropSpace | AED 180,000 – 250,000 | \$49,000 – \$68,000 |
 | **2. Secondary Sales, Off-Plan Desk, Form A/F, Escrow, NOC & DLD Transfer** | Custom Transaction Management | AED 160,000 – 220,000 | \$43,500 – \$60,000 |
@@ -488,11 +491,11 @@ Instead of renting third-party software each month, **SWK Properties L.L.C now o
 | **4. Double-Entry Accounting, 50/50 + A2A Commissions, Landlord Ledgers & 5% VAT** | Zoho Books / QuickBooks + Commission ERP | AED 165,000 – 230,000 | \$45,000 – \$62,500 |
 | **5. RERA / Trakheesi Hub, KYC Screening, goAML & Owner Delete-Bin Governance** | LexisNexis KYC + Compliance Suite | AED 110,000 – 150,000 | \$30,000 – \$41,000 |
 | **6. UAE HR, Visa/Emirates ID Tracker, `10am–7pm` Attendance & WPS Payroll** | Bayzat / BambooHR / WPS Payroll | AED 110,000 – 150,000 | \$30,000 – \$41,000 |
-| **8. Cloud Deployment Pipelines (Cloudflare + Oracle + Docker) & Automated Test Suite** | DevOps & QA Automation Architecture | AED 90,000 – 130,000 | \$24,500 – \$35,500 |
-| **Total Custom Engineering Asset Value Transferred** | **Complete All-in-One Operating System** | **AED 1,100,000 – 1,530,000** | **\$300,000 – \$417,000** |
+| **8. Cloud Deployment Pipelines (AWS Lightsail + Cloudflare Tunnel + Docker) & Automated Test Suite** | DevOps & QA Automation Architecture | AED 90,000 – 130,000 | \$24,500 – \$35,500 |
+| **Total Estimated Build Cost** | **Complete All-in-One Operating System** | **AED 1,100,000 – 1,530,000** | **\$300,000 – \$417,000** |
 
 > [!IMPORTANT]
-> **12 to 18 Months of Engineering Time Saved Immediately**: Beyond the **AED 1.1M – 1.53M** development value, building and testing a platform of this depth normally takes **12 to 18 months** before a company can use it. SWK Properties owns the finished, production-tested system today.
+> **12 to 18 Months of Engineering Time Saved Immediately**: Beyond the **AED 1.1M – 1.53M** development value, building and testing a platform of this depth normally takes **12 to 18 months** before a company can use it. SWK Properties uses the finished system today.
 
 ---
 
@@ -501,19 +504,19 @@ Without its own platform, a growing Dubai brokerage of 25 to 50 staff members ty
 
 | Software Category Replaced by SWK OS | Typical External Subscription Cost (25–50 Staff) | Cost with SWK Properties OS |
 |---|---|---|
-| Real Estate CRM & Portal Syndication Tool | AED 5,500 – 11,000 / month | **AED 0 / month (Owned Outright)** |
-| Accounting, VAT & Commission Software | AED 1,800 – 3,500 / month | **AED 0 / month (Owned Outright)** |
-| Property Management & PDC Cheque System | AED 2,500 – 5,000 / month | **AED 0 / month (Owned Outright)** |
-| HR, Attendance, Visa & WPS Payroll Software | AED 1,800 – 3,800 / month | **AED 0 / month (Owned Outright)** |
-| Field GPS Tracking & Document Signing Tools | AED 1,200 – 2,500 / month | **AED 0 / month (Owned Outright)** |
+| Real Estate CRM & Portal Syndication Tool | AED 5,500 – 11,000 / month | **AED 0 / month (own system)** |
+| Accounting, VAT & Commission Software | AED 1,800 – 3,500 / month | **AED 0 / month (own system)** |
+| Property Management & PDC Cheque System | AED 2,500 – 5,000 / month | **AED 0 / month (own system)** |
+| HR, Attendance, Visa & WPS Payroll Software | AED 1,800 – 3,800 / month | **AED 0 / month (own system)** |
+| Field GPS Tracking & Document Signing Tools | AED 1,200 – 2,500 / month | **AED 0 / month (own system)** |
 | **Total Recurring Subscription Cost** | **AED 12,800 – 25,800 / month** (*AED 153K – 310K / year*) | **Saves AED 765,000 – 1,550,000 over 5 years** |
 
 ---
 
-### 6.3 The 7 Strategic Advantages of Owning This Repository Outright
+### 6.3 Strategic Advantages of an Own System
 
-1. **100% Intellectual Property (IP) Ownership on Your Balance Sheet**  
-   Because the code lives in SWK Properties’ own repository (`swkpropertiesuae/swkpropertiesOS`), the software is a **proprietary capital asset of SWK Properties L.L.C**. If you ever bring in partners, apply for corporate banking facilities, open franchise branches, or value the company, owning your own enterprise operating system and mobile app significantly increases company valuation compared to a brokerage that merely rents software.
+1. **An Asset of the Company, Once the Papers Are Signed**  
+   When the ownership steps above are complete, the software can be shown as an asset of SWK Properties L.L.C to partners, banks or buyers.
 2. **Unlimited Staff & Unlimited Growth at Zero Extra License Cost**  
    External software companies charge you more every time you hire a new broker. With SWK Properties OS, whether you have **10 brokers, 50 brokers, or 500 brokers across multiple Dubai branches**, you never pay a single Dirham in per-user licensing fees.
 3. **100% Data Privacy & Protection Against Client Poaching**  

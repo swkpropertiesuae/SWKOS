@@ -1,6 +1,9 @@
 /**
  * SWK Properties Staff Accounts & Role-Based Access Policy
  *
+ * SERVER ONLY. Never import this file from src/web or src/shared: it names every staff account. Screens use the
+ * yes/no flags from accessFlags() through src/shared/access.ts. tests/client-leak.ts checks the built web app.
+ *
  * Official Governance & Access Hierarchy:
  * - Tier 1 — Supreme Company Owner (Controls Admin, Manager & All Company Operations):
  *   1. Shabib Siraj (Owner & Managing Director — shabib@swk.properties)
@@ -25,6 +28,10 @@
  *   - Any other staff account assigned the 'Staff (Attendance & General)' role.
  */
 
+import { RESTRICTED_STAFF_PERMISSIONS, type AccessFlags } from '../shared/access'
+
+export { RESTRICTED_HR_PII_ENTITIES, RESTRICTED_STAFF_ALLOWED_ENTITIES, RESTRICTED_STAFF_PERMISSIONS, isAllowedPathForRestrictedStaff } from '../shared/access'
+
 export interface SwkHardcodedStaffAccount {
   email: string
   displayEmail: string
@@ -37,8 +44,6 @@ export interface SwkHardcodedStaffAccount {
   phone: string
   fullAccess: boolean
   controlledBy?: string
-  /** Optional one-time initial password used ONLY when first creating a newly onboarded non-leadership staff account. */
-  initialPassword?: string
 }
 
 export const SWK_OWNER_ACCOUNT: SwkHardcodedStaffAccount = {
@@ -203,7 +208,6 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     phone: '+971 50 100 0012',
     fullAccess: false,
     controlledBy: 'haseeb@swk.properties',
-    initialPassword: 'Asifkhan@swk2026',
   },
 ] as const
 
@@ -405,44 +409,11 @@ const RESTRICTED_STAFF_EMAILS = new Set<string>([
   'asif@swk.rent',
 ])
 
-export const RESTRICTED_STAFF_PERMISSIONS: Record<string, string[]> = {
-  dashboard: ['view'],
-  hr: ['view', 'create'],
-  masters: ['view'],
-  ai: ['view', 'create'],
-}
-
-export const RESTRICTED_STAFF_ALLOWED_ENTITIES = new Set<string>([
-  'attendance',
-  'attendance_events',
-  'leave_requests',
-  'daily_reports',
-  'knowledge_articles',
-  'staff_qualifications',
-  'activity_skill_rules',
-  'communities',
-  'developers',
-  'dld_market_transactions',
-  'real_estate_news',
-  'branches',
-  'departments',
-])
-
 export const RESTRICTED_STAFF_SELF_SCOPED_ENTITIES = new Set<string>([
   'attendance',
   'attendance_events',
   'leave_requests',
   'daily_reports',
-])
-
-/** Sensitive HR, payroll, WPS, immigration/visa, and lifecycle entities gated strictly behind canViewEmployeeRecords(). */
-export const RESTRICTED_HR_PII_ENTITIES = new Set<string>([
-  'employees',
-  'employee_warnings',
-  'payslips',
-  'wps_batches',
-  'immigration_cases',
-  'hr_lifecycle_cases',
 ])
 
 export function isSwkCompanyEmail(email: string | null | undefined): boolean {
@@ -594,81 +565,6 @@ export function canAssignCalls(user: Parameters<typeof recordVisibility>[0]): bo
   return recordVisibility(user) === 'all' || (canViewEmployeeRecords(user) && !isManagerSwkUser(user))
 }
 
-export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
-  const clean = String(pathname || '/').split('?')[0] || '/'
-  const exactAllowed = new Set([
-    '/',
-    '/home',
-    '/login',
-    '/qr-checkin',
-    '/reception-qr',
-    '/swk/reception-qr',
-    '/qr-reception',
-    '/market',
-    '/competency',
-    '/toolkit',
-    '/tools',
-    '/calendar',
-    '/profile',
-    '/team',
-    '/chat',
-    '/inside',
-    '/my-deals',
-    '/my-warnings',
-    '/workspace-tools',
-    '/handover',
-    '/handover-portal',
-    '/utilities',
-    '/phone',
-    '/field-duty',
-    '/mobile-apps',
-    '/customise-ui',
-    '/sidebar',
-    // Custom lists the Owner shared with all staff (the server still checks each list's visibility).
-    '/lists',
-    // Sales Desk (each agent's own deal board, inventory, viewings, NOCs and contacts; the server checks who may use it).
-    '/sales-desk',
-    // Own daily work, next-day plan and own attendance month (the server returns only their own rows).
-    '/daily-work',
-    '/attendance-sheet',
-    // Own entries as sheets, own expenses and claims, own numbers to call.
-    '/sheets',
-    '/expenses-claims',
-    '/my-calls',
-    // SWK Real Estate Academy is open to every staff member.
-    '/academy',
-    // Social Media Studio (staff upload videos/content, Admin/IT return edited files, daily platform updates).
-    '/social-media',
-    // Bayut & Portal Inventory + Simple Inventory Quick-Add (submission requires Manager Haseeb -> Owner Shabib approval).
-    '/portals',
-  ])
-  if (exactAllowed.has(clean)) return true
-  if (
-    clean.startsWith('/inside/') ||
-    clean.startsWith('/reception-qr/') ||
-    clean.startsWith('/swk/reception-qr/') ||
-    clean.startsWith('/qr-reception/') ||
-    clean.startsWith('/handover/') ||
-    clean.startsWith('/team/') ||
-    clean.startsWith('/print/') ||
-    clean.startsWith('/utilities/') ||
-    clean.startsWith('/phone/') ||
-    clean.startsWith('/field-duty/') ||
-    clean.startsWith('/lists/') ||
-    clean.startsWith('/academy/') ||
-    clean.startsWith('/social-media/') ||
-    clean.startsWith('/sheets/') ||
-    clean.startsWith('/portals/')
-  ) {
-    return true
-  }
-  if (clean.startsWith('/e/')) {
-    const entity = clean.split('/')[2] || ''
-    return RESTRICTED_STAFF_ALLOWED_ENTITIES.has(entity)
-  }
-  return false
-}
-
 /** Employee records (and the Access & usage view) open only for the Owner and the Admin. */
 export function canOpenEmployeeRecords(
   user: { email?: string | null; role?: string | null; role_name?: string | null; party_id?: number | null } | null | undefined,
@@ -723,12 +619,6 @@ export function canRequestCompanySeal(
   user: { email?: string | null; role?: string | null; role_name?: string | null; name?: string | null; party_id?: number | null } | null | undefined,
 ): boolean {
   return canAccessDocumentTemplates(user)
-}
-
-/** Password pattern for every hardcoded account except the Manager: first part of the email, capitalised, + '@swk2026' (Shabib@swk2026). */
-export function swkPatternPassword(email: string): string {
-  const local = String(email).split('@')[0]
-  return local.charAt(0).toUpperCase() + local.slice(1).toLowerCase() + '@swk2026'
 }
 
 /** Office Admin role permissions (Meenakshi): front office, documents, calendar, support and walk-in enquiries. No finance, deals or settings. */
@@ -891,4 +781,29 @@ export function recordVisibility(user: (NonNullable<AccessUser> & { permissions?
   const p = user.permissions as '*' | Record<string, string[]> | undefined
   if (p === '*' || p?.admin?.length || p?.sales_director?.length) return 'all'
   return 'own'
+}
+
+/** The signed-in person's access as plain yes/no flags: the only part of these rules a browser or phone receives. */
+export function accessFlags(user: (NonNullable<AccessUser> & { permissions?: any }) | null | undefined): AccessFlags {
+  return {
+    owner: isOwnerSwkUser(user),
+    admin: isAdminSwkUser(user),
+    manager: isManagerSwkUser(user),
+    independent: isIndependentExecutiveUser(user),
+    officeAdmin: isOfficeAdminUser(user),
+    restricted: isRestrictedStaffUser(user),
+    crmVault: canAccessCrmVault(user),
+    fieldLiveMap: canAccessFieldLiveMap(user),
+    adminLogic: canAccessSwkAdminLogic(user),
+    masterLog: canAccessMasterLog(user),
+    documentTemplates: canAccessDocumentTemplates(user),
+    sealDirect: canUseCompanySealDirectly(user),
+    sealRequest: canRequestCompanySeal(user),
+    printReceptionQr: canPrintReceptionQr(user),
+    salesDesk: canUseSalesDesk(user),
+    assignCalls: canAssignCalls(user),
+    openEmployees: canOpenEmployeeRecords(user),
+    viewEmployees: canViewEmployeeRecords(user),
+    visibility: recordVisibility(user),
+  }
 }

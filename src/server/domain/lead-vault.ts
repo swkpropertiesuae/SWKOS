@@ -5,7 +5,7 @@ import { bad, forbidden, notFound, nowIso } from '../util'
 import { liveBus, liveScope, notify } from '../notify'
 import { dispatchPushToUser } from '../integrations/push'
 import { normalizePhone } from '../integrations/whatsapp'
-import { canAccessCrmVault, isAdminSwkUser, isManagerSwkUser, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { canAccessCrmVault, isAdminSwkUser, isManagerSwkUser, isOwnerSwkUser } from '../staff-access'
 import type { SessionUser } from '../engine'
 
 export const MASKED_PHONE = '•••••••••• (Vault Masked)'

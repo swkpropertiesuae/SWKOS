@@ -27,7 +27,7 @@ Buttons can be reached with Tab and activated with Enter or Space. The shared mo
 
 ## Typography and retained assets
 
-Font families remain **Instrument Sans** for body text and controls and **Plus Jakarta Sans** for headings and display figures, with the existing system fallbacks. Arabic retains **Noto Sans Arabic**. The local font declarations remain in `src/web/index.css`; the final screen sizes below are applied by `src/web/reference.css`.
+The web system uses the font families declared in `src/web/index.css` (Plus Jakarta Sans, IBM Plex Sans, IBM Plex Sans Arabic, Switzer), with system fallbacks. The Owner can choose another set in Customise UI. Colours and sizes are in `src/web/styles/tokens.css` and `src/web/styles/corbel.css`.
 
 | Element | Implemented size |
 | --- | --- |
@@ -50,8 +50,7 @@ The palette continues to use the existing emerald (`#007b52`), graphite (`#161d1
 - [Dashboard source](../src/web/pages/Dashboard.tsx)
 - [Shell and workspace explanations](../src/web/components/Shell.tsx)
 - [Shared dialog behavior](../src/web/ui/kit.tsx)
-- [Applied screen styles](../src/web/reference.css) and [base fonts and colors](../src/web/index.css)
-- [Product attribution](../src/web/components/ProductBrand.tsx)
+- [Screen styles](../src/web/styles/) and [base fonts and colors](../src/web/index.css)
 - [Email screen](../src/web/pages/EmailPage.tsx) and [email operation guide](EMAIL.md)
 
 The Email screen uses the same typography and controls. Write email contains explicit From, To, Cc, Subject and Message labels; Sent & queued shows outgoing status, and Sender settings is available to administrators with edit access.

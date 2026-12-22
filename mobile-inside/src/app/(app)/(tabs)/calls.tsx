@@ -177,7 +177,7 @@ export default function Calls() {
 
   const statusLine =
     mode === 'team'
-      ? 'LiveKit HD Voice & Video'
+      ? 'HD Voice & Video'
       : ext
         ? `SWK Cloud PBX · Ext ${ext.number}`
         : boot?.line.pbx_configured
@@ -208,7 +208,7 @@ export default function Calls() {
           value={mode}
           onChange={setMode}
           options={[
-            { value: 'team', label: 'Team LiveKit', icon: 'video' },
+            { value: 'team', label: 'Team calls', icon: 'video' },
             { value: 'line', label: 'Cloud PBX Line', count: calls.data?.rows?.length || undefined, icon: 'call' },
           ]}
         />

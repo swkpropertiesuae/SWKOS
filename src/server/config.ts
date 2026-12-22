@@ -16,12 +16,15 @@ const initialPassword = (value: string | undefined, fallback: string) => {
   const clean = value?.trim()
   return clean ? { password: clean, generated: false } : production ? { password: crypto.randomBytes(12).toString('base64url') + 'aA1', generated: true } : { password: fallback, generated: false }
 }
-const ownerInit = initialPassword(env.OWNER_PASSWORD, 'Shabib@swk.properties')
-const adminInit = initialPassword(env.ADMIN_PASSWORD, 'SWK@Admin2026')
-const adminSwkInit = initialPassword(env.ADMIN_SWK_PASSWORD?.trim() || env.ADMIN_PASSWORD?.trim(), 'Admin@swk.properties')
-const managerInit = initialPassword(env.MANAGER_PASSWORD, 'SWK@Manager2026')
-const bdmInit = initialPassword(env.BDM_PASSWORD, 'SWK@Talha2026')
-const advisorInit = initialPassword(env.ADVISOR_PASSWORD, 'SWK@Advisor2026')
+/** Development and test sign-ins only. A production account that still has one of these is closed at start-up (retirePublishedPasswords). */
+export const DEV_DEFAULT_PASSWORDS = ['Shabib@swk.properties', 'SWK@Admin2026', 'Admin@swk.properties', 'SWK@Manager2026', 'SWK@Talha2026', 'SWK@Advisor2026'] as const
+const [devOwner, devAdmin, devAdminSwk, devManager, devBdm, devAdvisor] = DEV_DEFAULT_PASSWORDS
+const ownerInit = initialPassword(env.OWNER_PASSWORD, devOwner)
+const adminInit = initialPassword(env.ADMIN_PASSWORD, devAdmin)
+const adminSwkInit = initialPassword(env.ADMIN_SWK_PASSWORD?.trim() || env.ADMIN_PASSWORD?.trim(), devAdminSwk)
+const managerInit = initialPassword(env.MANAGER_PASSWORD, devManager)
+const bdmInit = initialPassword(env.BDM_PASSWORD, devBdm)
+const advisorInit = initialPassword(env.ADVISOR_PASSWORD, devAdvisor)
 
 export const config = {
   env: env.NODE_ENV ?? 'development',

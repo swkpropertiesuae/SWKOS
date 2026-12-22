@@ -5,6 +5,7 @@ import { getDef,getRecord,patchRecord } from '../engine'
 import { getSetting } from '../settings'
 import { bad,forbidden,fromCents,todayStr } from '../util'
 import { idOf,need } from './helpers'
+import { scopedDb } from '../domain/deal-scope'
 import { allocateOnAccount,expenseAction,postBill,postInvoice,postPayment,postReceipt,reverseEntry,voidBill,voidInvoice,voidPayment,voidReceipt } from '../domain/finance'
 
 export default async function (app: FastifyInstance) {
@@ -108,6 +109,7 @@ export default async function (app: FastifyInstance) {
     if (from > to) throw bad('Statement start date must be on or before the end date')
     const party = q.get(`SELECT id, code, name, trn, address1, city FROM parties WHERE id = ? AND deleted_at IS NULL`, pid)
     if (!party) throw bad('Party not found')
+    if (!req.user!.party_id && !scopedDb(req.user).get(`SELECT id FROM parties WHERE id = ?`, pid)) throw forbidden('This client belongs to another team')
     const lines = q.all(`
       SELECT l.id, e.entry_date AS date, e.entry_no, e.source_type AS type, e.source_no AS doc_no, l.description, l.debit, l.credit, e.id AS entry_id
       FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id JOIN accounts a ON a.id = l.account_id

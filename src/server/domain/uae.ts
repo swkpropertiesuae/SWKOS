@@ -4,7 +4,7 @@ import type { Hooks } from '../hooks'
 import { bad,forbidden,todayStr,addDays } from '../util'
 import { getSetting } from '../settings'
 import { noticeDeadline,reraIncrease } from '../../shared/uae-rules'
-import { isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { isOwnerSwkUser } from '../staff-access'
 import { q } from '../db'
 import { resolveA2AAmount,splitNetPool } from './commission-split'
 

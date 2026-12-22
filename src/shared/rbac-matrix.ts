@@ -1,7 +1,7 @@
 /**
  * SWK Properties LLC — Owner-controlled Role & Per-User Access Matrix.
  *
- * Layered on top of the existing SWK OS role rules (src/shared/swk-staff-access.ts and engine.can()).
+ * Layered on top of the existing SWK OS role rules (src/server/staff-access.ts and engine.can()).
  * Every permission defaults to "allowed", so SWK OS works exactly as before until the Owner switches
  * something off. The matrix can only narrow access: it never grants what the base role rules refuse.
  * The Owner (Shabib Siraj) can never be restricted, and only the Owner can change the matrix.

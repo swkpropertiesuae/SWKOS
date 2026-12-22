@@ -25,7 +25,7 @@ import {
   type ClosingStageItem,
   type ClosingTrack,
 } from '../../shared/shabib-workspace'
-import { canAccessShabibsCorner, isOwnerSwkUser } from '../../shared/swk-staff-access'
+import { canAccessShabibsCorner, isOwnerSwkUser } from '../staff-access'
 import { exportStructuredDossier, type ForensicExportFormat, type StructuredForensicDoc } from '../domain/forensic-exports'
 import { hydrateTasksWithFollowUps } from './task-followups'
 import { body, idOf } from './helpers'

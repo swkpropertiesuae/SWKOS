@@ -82,7 +82,7 @@ import { clearMobileSession, lockScreenNow, openManageLockPin, registerNativePus
 import { sipClient, useSipClient } from '../lib/sipClient'
 import { Animated3dAppIcon } from './Animated3dAppIcon'
 import { QUICK_CREATE, findNav, isNavItemVisible, launcherApps, rememberVisit } from '../swk/nav'
-import { canAccessFieldLiveMap, canPrintReceptionQr, isAllowedPathForRestrictedStaff, isIndependentExecutiveUser, isRestrictedStaffUser, isOwnerSwkUser, canUseSalesDesk } from '@shared/swk-staff-access'
+import { canAccessFieldLiveMap, canPrintReceptionQr, isAllowedPathForRestrictedStaff, isIndependentExecutiveUser, isRestrictedStaffUser, isOwnerSwkUser, canUseSalesDesk } from '@shared/access'
 import { SwkLogo } from './SwkBrand'
 import { SWK_EASE } from './ui/CorporatePrimitives21'
 import { useNavLayout } from '../lib/navLayout'
@@ -1105,11 +1105,11 @@ export function Shell() {
             </button>
           </div>
         )}
-        {me?.defaultPassword && !me?.demo && (
+        {me?.mustChangePassword && !me?.demo && (
           <div className="no-print bg-[#eef5fc] text-[#144272] border-b border-[#bfd7ee] dark:bg-[#144272]/25 dark:text-[#dcebfb] dark:border-[#5e9ed2]/35 px-5 py-2 text-sm font-semibold flex items-center gap-3 flex-wrap">
-            You are signed in with a temporary demo password. Please reset it to your own personal password.{' '}
+            You are signed in with a temporary password. Please choose your own.{' '}
             <Link to="/profile" className="underline text-[#061428] dark:text-white">
-              Reset demo password now
+              Change password now
             </Link>
           </div>
         )}

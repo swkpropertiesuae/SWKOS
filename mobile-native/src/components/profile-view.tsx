@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { COMPANY, getActiveApiBaseUrl } from '@/lib/config';
 import { humanize } from '@/lib/format';
 import { officeRemindersOn, startOfficeReminders, stopOfficeReminders, type AttendanceToday } from '@/lib/geofence';
+import { openOsPage } from '@/lib/os-nav';
 import { Brand, fontFor, space, useTheme } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
 import { Icon } from './icon';
@@ -210,6 +211,13 @@ export function ProfileView({ showHeader }: { showHeader: boolean }) {
             title="Open full SWK OS"
             subtitle="Reports, HR, finance and studio"
             onPress={() => void Linking.openURL(`${getActiveApiBaseUrl()}/home`).catch(() => {})}
+          />
+          <Divider inset={64} />
+          <ListRow
+            left={<IconBubble name="shield" color={t.info} />}
+            title="Legal"
+            subtitle="Licence, privacy policy, open-source notices"
+            onPress={() => void openOsPage('/legal')}
           />
         </Card>
 

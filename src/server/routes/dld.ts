@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { q } from '../db'
 import { HttpError, fromCents } from '../util'
-import { canAccessSwkAdminLogic } from '../../shared/swk-staff-access'
+import { canAccessSwkAdminLogic } from '../staff-access'
 import { idOf, need } from './helpers'
 import {
   DLD_COLUMNS, DLD_FIELD_LABELS, DLD_REQUIRED, analyseDld, commitDldImport, readDldFile, undoDldImport,
