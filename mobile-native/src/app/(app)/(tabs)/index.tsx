@@ -217,9 +217,11 @@ const PLAN_LABEL: Record<string, string> = {
 function EntryRow({ time, title, note }: { time?: string; title: string; note?: string }) {
   return (
     <Row style={{ gap: space.sm, paddingVertical: 8, alignItems: 'flex-start' }}>
-      <Txt variant="caption" tone="muted" style={{ width: 44 }}>
-        {time || '—'}
-      </Txt>
+      {time ? (
+        <Txt variant="caption" tone="muted" style={{ width: 44 }}>
+          {time}
+        </Txt>
+      ) : null}
       <View style={{ flex: 1 }}>
         <Txt variant="field" numberOfLines={1}>
           {title}
