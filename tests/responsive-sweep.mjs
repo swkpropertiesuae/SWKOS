@@ -31,7 +31,7 @@ for (let i = 0; i < 120 && !up; i++) {
 }
 if (!up) { console.error('server did not start\n' + logs.slice(-3000)); process.exit(2) }
 
-const nav = fs.readFileSync(new URL('../src/web/swk/nav.ts', import.meta.url), 'utf8')
+const nav = fs.readFileSync(new URL('../src/shared/os-menu.ts', import.meta.url), 'utf8')
 const navRoutes = [...nav.matchAll(/to: '([^']+)'/g)].map(m => m[1]).filter(r => r.startsWith('/') && !r.startsWith('/print/'))
 const extra = ['/home', '/owner', '/decisions', '/profile', '/chat', '/inside', '/sales-desk', '/academy', '/get-app', '/get-inside', '/reception-qr', '/login']
 const routes = process.env.SWEEP_ROUTES ? process.env.SWEEP_ROUTES.split(',') : [...new Set([...extra, ...navRoutes])]

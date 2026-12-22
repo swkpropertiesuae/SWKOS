@@ -81,7 +81,7 @@ export const people: EntityDef[] = [
     fields: [
       R('employee_id', 'Employee', 'employees', { required: true, list: true, section: 'Payslip' }), T('period', 'Period (YYYY-MM)', { required: true, list: true }),
       M('basic', 'Basic', { list: true }), M('allowances', 'Allowances'), M('overtime', 'Overtime'), M('deductions', 'Deductions'), M('net_pay', 'Net pay', { computed: true, list: true }),
-      N('unpaid_days', 'Unpaid leave days'), S('status', 'Status', ['Draft', 'Approved', 'Paid'], { default: 'Draft', list: true }), D('paid_on', 'Paid on'), TA('notes', 'Notes'),
+      N('unpaid_days', 'Deducted days'), S('status', 'Status', ['Draft', 'Approved', 'Paid'], { default: 'Draft', list: true }), D('paid_on', 'Paid on'), TA('notes', 'Notes'),
     ],
     defaultSort: { field: 'period', dir: 'desc' },
   },

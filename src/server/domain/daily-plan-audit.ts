@@ -50,6 +50,8 @@ export interface DailyActivity {
   source: string
   /** Buy, Sell, Take on rent, Give on rent. */
   interest: string
+  /** How many of this type one entry stands for: 1, or more for a quick count such as 20 calls. */
+  qty: number
 }
 
 export interface StructuredNextDayPlan {
@@ -81,6 +83,7 @@ export function normalizeDailyActivity(a: any, idx: number): DailyActivity {
     nextAction: str(a?.nextAction, 300),
     source: str(a?.source, 40),
     interest: str(a?.interest, 30),
+    qty: Math.min(999, Math.max(1, Math.trunc(Number(a?.qty)) || 1)),
   }
 }
 

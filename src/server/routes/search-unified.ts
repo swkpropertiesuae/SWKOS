@@ -13,6 +13,7 @@ import {
 } from '../../shared/swk-staff-access'
 import { omniChat, omniConfigured } from '../ai/omni-router'
 import { inDemo, q } from '../db'
+import { scopedDb } from '../domain/deal-scope'
 import { listAgentAssignedProperties } from '../domain/crm-vault'
 import { custodyFilter } from '../domain/handover'
 import { can, getDef, getRecord, type Ctx, type SessionUser } from '../engine'
@@ -188,7 +189,8 @@ function searchEmployees(pat: string, limit: number): UnifiedSearchHit[] {
   }))
 }
 
-function searchLeads(pat: string, limit: number): UnifiedSearchHit[] {
+function searchLeads(user: SessionUser, pat: string, limit: number): UnifiedSearchHit[] {
+  const q = scopedDb(user)
   const c = likeClause(['lead_no', 'company', 'contact_name', 'email', 'destination', 'notes'], pat)
   const rows = q.all<any>(
     `SELECT id, lead_no, company, contact_name, destination, status
@@ -337,6 +339,7 @@ function interleaveHits(buckets: UnifiedSearchHit[][], limit: number): UnifiedSe
 }
 
 function searchInternalScoped(user: SessionUser, ctx: Ctx, tier: RoleSearchTier, rawQ: string, pat: string, limit: number): UnifiedSearchHit[] {
+  const q = scopedDb(user)
   const buckets: UnifiedSearchHit[][] = []
   const perEntity = Math.min(8, Math.max(3, limit))
 
@@ -416,7 +419,7 @@ function searchInternalScoped(user: SessionUser, ctx: Ctx, tier: RoleSearchTier,
   }
 
   if (tier === 'office_admin') {
-    buckets.push(searchLeads(pat, perEntity))
+    buckets.push(searchLeads(user, pat, perEntity))
     const tC = likeClause(['ticket_no', 'subject', 'description', 'status'], pat)
     const tickets = q.all<any>(
       `SELECT id, ticket_no, subject, priority, status, description
@@ -444,7 +447,7 @@ function searchInternalScoped(user: SessionUser, ctx: Ctx, tier: RoleSearchTier,
 
   // Leadership (Owner, Admin, Manager)
   buckets.push(searchEmployees(pat, perEntity))
-  buckets.push(searchLeads(pat, perEntity))
+  buckets.push(searchLeads(user, pat, perEntity))
   buckets.push(searchTasks(user, tier, pat, perEntity))
   buckets.push(searchAttachments(user, ctx, tier, pat, perEntity))
 

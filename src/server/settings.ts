@@ -110,6 +110,8 @@ export const SETTING_DEFAULTS: Record<string, any> = {
   einv_enabled: false, einv_asp_name: '', einv_asp_appointed_on: '', einv_endpoint: '', einv_api_key: '', einv_endpoint_id: '', einv_scheme_id: '0235', einv_auto_submit: false,
   // --- bank feed
   bank_webhook_secret: '',
+  // --- attendance (monthly sheet and payroll): N late days = one day of pay (0 = lates cost nothing), public holidays
+  attendance_policy: { latesPerDay: 0, holidays: [] },
   // --- WPS
   wps_employer_id: '', wps_bank_routing: '', wps_employer_ref: '',
   // --- UAE compliance

@@ -1375,6 +1375,22 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
   { id: '030_sales_desk_extra', sql: `
     ALTER TABLE sales_desk_entries ADD COLUMN extra TEXT NOT NULL DEFAULT '{}';
   ` },
+  { id: '031_social_post_targets', sql: `
+    ALTER TABLE social_media_submissions ADD COLUMN seo_title TEXT NOT NULL DEFAULT '';
+    ALTER TABLE social_media_submissions ADD COLUMN seo_description TEXT NOT NULL DEFAULT '';
+    ALTER TABLE social_media_daily_updates ADD COLUMN seo_title TEXT NOT NULL DEFAULT '';
+    ALTER TABLE social_media_daily_updates ADD COLUMN seo_description TEXT NOT NULL DEFAULT '';
+    CREATE TABLE IF NOT EXISTS social_media_post_targets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      update_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      posted_json TEXT NOT NULL DEFAULT '{}',
+      posted_at TEXT,
+      created_at TEXT NOT NULL,
+      UNIQUE (update_id, user_id)
+    );
+    CREATE INDEX IF NOT EXISTS ix_sm_target_user ON social_media_post_targets(user_id);
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */

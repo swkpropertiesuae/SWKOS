@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8080'
-const nav = readFileSync(new URL('../src/web/swk/nav.ts', import.meta.url), 'utf8')
+const nav = readFileSync(new URL('../src/shared/os-menu.ts', import.meta.url), 'utf8')
 const routes = [...new Set(['/home', '/profile', ...[...nav.matchAll(/to: '([^']+)'/g)].map(m => m[1])])].filter(r => r.startsWith('/'))
 const res = await fetch(BASE + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-swk-client': 'web' }, body: JSON.stringify({ email: process.env.CRAWL_EMAIL, password: process.env.CRAWL_PASSWORD }) })
 if (res.status !== 200) { console.log('login failed', res.status, await res.text()); process.exit(2) }

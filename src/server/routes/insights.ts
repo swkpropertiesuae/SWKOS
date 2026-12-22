@@ -5,6 +5,7 @@ import { calendarEvents } from '../calendar'
 import { config } from '../config'
 import type { FastifyInstance } from 'fastify'
 import { currentDb, q, runInDb } from '../db'
+import { scopedDb } from '../domain/deal-scope'
 import { ENTITIES } from '../../shared/entities'
 import { can,labelsFor,listRecords } from '../engine'
 import { addDays,bad,daysBetween,forbidden,fromCents,HttpError,monthStart,r2,todayStr,toCsv,nowIso } from '../util'
@@ -38,6 +39,7 @@ export default async function (app: FastifyInstance) {
   app.get('/api/dashboard/pulse', async (req) => {
     need(req, 'dashboard', 'view')
     const user = req.user!
+    const q = scopedDb(user)
     const restricted = isRestrictedStaffUser(user)
     const canHrPii = canViewEmployeeRecords(user)
     const canTemplates = canAccessDocumentTemplates(user)
@@ -72,6 +74,7 @@ export default async function (app: FastifyInstance) {
   })
   app.get('/api/dashboard', async (req) => {
     const user = req.user!
+    const q = scopedDb(user)
     const today = todayStr(), mStart = monthStart(), n = (sql: string, ...a: any[]) => q.val<number>(sql, ...a) ?? 0
 
     if (user.party_id) {
@@ -685,6 +688,7 @@ export default async function (app: FastifyInstance) {
   // ------------------------------------------------------------------ KPI board
   app.get('/api/kpi', async (req) => {
     need(req, 'reports', 'view')
+    const q = scopedDb(req.user)
     const today = todayStr(), d90 = addDays(today, -90), mStart = monthStart()
     const n = (sql: string, ...a: any[]) => q.val<number>(sql, ...a) ?? 0
     const pct = (a: number, b: number) => (b ? r2((a / b) * 100) : null)

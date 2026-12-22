@@ -623,6 +623,9 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/lists',
     // Sales Desk (each agent's own deal board, inventory, viewings, NOCs and contacts; the server checks who may use it).
     '/sales-desk',
+    // Own daily work, next-day plan and own attendance month (the server returns only their own rows).
+    '/daily-work',
+    '/attendance-sheet',
     // SWK Real Estate Academy is open to every staff member.
     '/academy',
     // Social Media Studio (staff upload videos/content, Admin/IT return edited files, daily platform updates).
@@ -861,3 +864,21 @@ export function canAssignTaskTo(
   return true
 }
 
+export type RecordVisibility = 'all' | 'team' | 'own'
+
+/**
+ * HARD RULE (Owner's instruction, checked by tests/role-visibility.ts on every deployment):
+ * Owner and Admin see everyone's leads, enquiries, deals and pipeline; the Operations Manager sees his
+ * departments' (not the Owner's or the Independent advisor's); everyone else sees only their own.
+ * src/server/domain/deal-scope.ts turns this into the database filter. Change visibility only here.
+ */
+export function recordVisibility(user: (NonNullable<AccessUser> & { permissions?: unknown }) | null | undefined): RecordVisibility {
+  if (!user || user.party_id) return 'own'
+  if (isOwnerSwkUser(user) || isAdminSwkUser(user)) return 'all'
+  if (isManagerSwkUser(user)) return 'team'
+  if (hardcodedAccountFor(user.email) || isRestrictedStaffUser(user)) return 'own'
+  // Accounts outside the fixed staff table: only administrators and sales directors oversee others.
+  const p = user.permissions as '*' | Record<string, string[]> | undefined
+  if (p === '*' || p?.admin?.length || p?.sales_director?.length) return 'all'
+  return 'own'
+}

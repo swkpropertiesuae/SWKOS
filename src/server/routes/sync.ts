@@ -1,11 +1,13 @@
 import type { FastifyInstance } from 'fastify'
 import { can } from '../engine'
-import { inDemo } from '../db'
+import { inDemo, q } from '../db'
+import { recordScopeSql } from '../domain/deal-scope'
 import { headSeq, oldestSeq, waitForChanges, type Change } from '../changefeed'
 import {
   canAccessDocumentTemplates,
   canViewEmployeeRecords,
   isRestrictedStaffUser,
+  recordVisibility,
   RESTRICTED_HR_PII_ENTITIES,
   RESTRICTED_STAFF_ALLOWED_ENTITIES,
   RESTRICTED_STAFF_SELF_SCOPED_ENTITIES,
@@ -31,6 +33,10 @@ export default async function (app: FastifyInstance) {
       if (isPortal) return c.uid === u.id
       if (c.entity && RESTRICTED_HR_PII_ENTITIES.has(c.entity) && !canHrPii) return false
       if (c.entity && (c.entity === 'doc_templates' || c.entity === 'studio_documents') && !canDocTpl) return false
+      // Leads, deals and the rest of a person's pipeline: only pings about their own records.
+      const scope = c.entity && c.id && recordVisibility(u) === 'own' ? recordScopeSql(u, c.entity) : null
+      if (scope && c.uid !== u.id) return Boolean(q.val(`SELECT 1 FROM ${c.entity} WHERE id = ? AND ${scope}`, c.id))
+      if (c.entity === 'social_media') return true
       if (isRestricted && c.uid !== u.id) {
         if (!c.entity || !RESTRICTED_STAFF_ALLOWED_ENTITIES.has(c.entity)) return false
         if (RESTRICTED_STAFF_SELF_SCOPED_ENTITIES.has(c.entity)) return false
