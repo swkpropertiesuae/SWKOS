@@ -49,7 +49,9 @@ jobs:
         env: { UI_CAPTURE_PRINT: 'true', CALENDAR_CAPTURE_DIR: '.impeccable/review/calendar' }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: dashboard-review, path: .impeccable/review/*.png }
+        # Screenshots for people to look at: a full artifact quota must not stop the suites below.
+        continue-on-error: true
+        with: { name: dashboard-review, path: .impeccable/review/*.png, retention-days: 3 }
       - name: Run every suite against a fresh, empty database
         run: bash tests/run-all.sh
   verify-postgres:

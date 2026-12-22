@@ -62,8 +62,12 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -121,32 +125,21 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/inside-release.jks" mobile-inside/google-services.json mobile-inside/android/app/google-services.json
       - uses: actions/upload-artifact@v4
+        if: github.ref != 'refs/heads/main'
         with:
           name: SWK-Inside-Android
           path: out/*
-          retention-days: 30
-
-
-  publish:
-    name: Publish inside-latest for /get-inside
-    needs: [build-android]
-    if: always() && needs.build-android.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: SWK-Inside-Android
-          path: dist
+          retention-days: 3
+      # Published from this job: passing the files on as an artifact would fail whenever the private repo's storage quota is full.
       - name: Replace the inside-latest release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -eo pipefail
           ASSETS=()
-          for f in dist/*.apk dist/*.aab; do [ -f "$f" ] && ASSETS+=("$f"); done
+          for f in out/*.apk out/*.aab; do [ -f "$f" ] && ASSETS+=("$f"); done
           if [ ${#ASSETS[@]} -eq 0 ]; then echo "::warning::No build files found"; exit 0; fi
           gh release delete inside-latest --cleanup-tag --yes 2>/dev/null || true
           gh release create inside-latest "${ASSETS[@]}" \

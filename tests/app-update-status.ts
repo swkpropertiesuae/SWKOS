@@ -30,6 +30,8 @@ assert.match(read('../.github/workflows/mobile-android.yml'), new RegExp(`APP_BU
 assert.match(read('../.github/workflows/mobile-android.yml'), /TITLE="[^"]*build \$\{APP_BUILD\}/)
 assert.match(read('../.github/workflows/inside-native-build.yml'), new RegExp(`APP_BUILD: '${SWK_INSIDE_ANDROID_BUILD}'`))
 assert.match(read('../.github/workflows/inside-native-build.yml'), /--title "[^"]*build \$\{APP_BUILD\}/)
+// The app files must not pass between jobs as artifacts: the private repository's storage quota is small, and a full one stops releases.
+for (const f of ['mobile-android', 'inside-native-build', 'mobile-builds']) assert.doesNotMatch(read(`../.github/workflows/${f}.yml`), /download-artifact/)
 assert.equal(buildFromReleaseTitle('SWK Properties OS app v4.1.0 build 49 (Android APK/AAB · abc1234)'), 49)
 assert.equal(buildFromReleaseTitle('SWK Inside v1.2.0 build 3 (native app, latest main build)'), 3)
 assert.equal(buildFromReleaseTitle('SWK Inside (native app, latest main build)'), null)

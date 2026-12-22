@@ -67,9 +67,12 @@ jobs:
     # A cold release build (all native ABIs, no warm Gradle cache) takes
     # 20-45 min depending on the runner; 45 was too tight.
     timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
@@ -137,37 +140,17 @@ jobs:
         run: |
           rm -f "$RUNNER_TEMP/swk-release.jks" mobile-native/google-services.json mobile-native/android/app/google-services.json
       - uses: actions/upload-artifact@v4
+        if: github.ref != 'refs/heads/main'
         with:
           name: SWK-Properties-Android
           path: out/*
-          retention-days: 30
-
-
-  publish:
-    name: Publish Android APK/AAB to mobile-latest release
-    if: >-
-      always() &&
-      needs.verify.result == 'success' &&
-      (github.ref == 'refs/heads/main' ||
-       (github.event_name == 'workflow_run' &&
-        github.event.workflow_run.event == 'push' &&
-        github.event.workflow_run.head_branch == 'main' &&
-        github.event.workflow_run.head_repository.full_name == github.repository)) &&
-      needs.build-android.result == 'success'
-    needs: [verify, build-android]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: out
-          merge-multiple: true
+          retention-days: 3
+      # Published from this job: passing the files on as an artifact would fail whenever the private repo's storage quota is full.
       - name: Publish Android APK/AAB to mobile-latest release
+        if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          ANDROID_STATUS: ${{ needs.build-android.result }}
           COMMIT_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -eo pipefail
@@ -175,16 +158,16 @@ jobs:
           REPO="$GH_REPO"
           PUBLISHED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
           TITLE="SWK Properties OS app v${APP_VERSION} build ${APP_BUILD} (Android)"
-          NOTES="SWK Properties OS for Android, published ${PUBLISHED_AT}. Android build: ${ANDROID_STATUS}. Staff download it at /get-app. iPhone: open the site in Safari and Add to Home Screen."
+          NOTES="SWK Properties OS for Android, published ${PUBLISHED_AT}. Staff download it at /get-app. iPhone: open the site in Safari and Add to Home Screen."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --repo "$REPO" --clobber
             gh release edit "$TAG" --repo "$REPO" --latest --title "$TITLE" --notes "$NOTES"
           else
             gh release create "$TAG" out/* --repo "$REPO" --target "$COMMIT_SHA" --latest --title "$TITLE" --notes "$NOTES"
           fi
-          # Remove older versioned files for platforms that succeeded in this run.
+          # Remove older versioned files.
           gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name' | while read -r NAME; do
-            if [ "$ANDROID_STATUS" = "success" ] && [[ "$NAME" == *Android* ]] && [ ! -f "out/$NAME" ]; then
+            if [[ "$NAME" == *Android* ]] && [ ! -f "out/$NAME" ]; then
               gh release delete-asset "$TAG" "$NAME" --repo "$REPO" --yes
             fi
             # iPhone now installs from Safari (Add to Home Screen): drop the old iOS files.

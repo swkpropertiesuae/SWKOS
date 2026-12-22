@@ -106,7 +106,8 @@ end Field Duty, and receive a push notification.
 
 **Google Play** (Play Console, app `ae.swkproperties.os`)
 
-- Upload `SWK-OS-PlayStore.aab` from the workflow artifact, signed with the upload key.
+- Start *SWK OS Mobile Builds* by hand on `main` (GitHub, Actions, Run workflow) and upload
+  `SWK-OS-PlayStore.aab` from its artifact, signed with the upload key. The file is kept for 3 days.
 - *Foreground service* declaration: `location` (Field Duty: live location while an agent is on a
   viewing; the agent starts and ends it, a notification is shown throughout) and `microphone`
   (keeps call audio running for an active SIP call). Attach a short screen recording of each.

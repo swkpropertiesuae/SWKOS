@@ -40,9 +40,9 @@ Making the GitHub repository private stops two things on the server until it has
 
    Visitors never see GitHub: the server fetches the file and hands it out itself.
 3. **Switch the repository to private:** GitHub, SWKOS, Settings, General, Danger Zone, Change visibility.
-4. **Container package.** It has its own visibility. GitHub, organization, Packages, `swkpropertiesos`, Package settings, Danger Zone: change it to private, or delete it. The live server does not use it.
+4. **Container package.** It has its own visibility. GitHub, your profile, Packages, `swkpropertiesos`, Package settings, Danger Zone: delete it, or change it to private. The live server does not use it, and new images are only built when someone starts *Build Oracle Image* by hand. A private package uses the same storage allowance as build files.
 5. Check: `/get-app` downloads the Android app in a private browser window, and `git pull` works on the server.
-6. Private repositories have a monthly limit of free GitHub Actions minutes. The checks and the app builds use them: look at Settings, Billing.
+6. Private repositories have a monthly limit of free GitHub Actions minutes and of storage for build files. The checks and the app builds use them: look at Settings, Billing. App releases do not need that storage. Test builds and screenshots are kept for 3 days.
 
 ## First start after the December 2026 security update
 

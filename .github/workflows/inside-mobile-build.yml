@@ -145,7 +145,7 @@ jobs:
         with:
           name: swk-inside-android
           path: dist-inside/**
-          retention-days: 14
+          retention-days: 1
 
   publish-inside:
     needs: build-inside-android
