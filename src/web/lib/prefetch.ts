@@ -46,7 +46,7 @@ const ROUTE_LOADERS: Array<[RegExp, () => Promise<unknown>]> = [
   [/^\/cold-calling/, () => import('../pages/swk/ColdCallingPage')],
   [/^\/client-vault/, () => import('../pages/swk/ClientDocumentVaultPage')],
   [/^\/documents/, () => import('../pages/DocumentsPage')],
-  [/^\/expenses/, () => import('../pages/swk/ExpensesPage')],
+  [/^\/expenses(?!-)/, () => import('../pages/swk/ExpensesPage')],
   [/^\/team/, () => import('../pages/swk/TeamPage')],
   [/^\/calendar/, () => import('../pages/CalendarPage')],
   [/^\/ai/, () => import('../pages/AiPage')],

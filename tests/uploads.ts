@@ -16,6 +16,9 @@ async function main() {
     if (/new FormData\(/.test(s)) assert.ok(f === path.join('lib', 'api.ts') && /xhr\.send\(form\)/.test(s) && !/body: form\b/.test(s), `${f}: send files with uploadForm()`)
   }
 
+  // The website's JSON helper must send a FormData untouched, or the files are lost.
+  assert.match(fs.readFileSync('src/web/lib/api.ts', 'utf8'), /isForm \? body : JSON\.stringify\(body\)/)
+
   const { q } = await import('../src/server/db')
   const { syncSchema } = await import('../src/server/schema')
   const { seedReference } = await import('../src/server/seed')

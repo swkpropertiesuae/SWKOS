@@ -101,6 +101,8 @@ export default function Home() {
       { key: 'followups', label: 'Follow-ups', icon: 'call', onPress: () => router.push('/follow-ups') },
     ];
     const common: Shortcut[] = [
+      { key: 'expenses', label: 'Expenses', icon: 'money', onPress: () => router.push('/expenses' as never) },
+      { key: 'sheets', label: 'Sheets', icon: 'doc', onPress: () => router.push('/sheets' as never) },
       { key: 'desk', label: 'Sales desk', icon: 'pipeline', onPress: () => router.push('/sales-desk') },
       { key: 'calc', label: 'Calculator', icon: 'calculator', onPress: () => router.push('/calculator') },
       { key: 'academy', label: 'Academy', icon: 'book', onPress: () => router.push('/academy') },
@@ -115,6 +117,7 @@ export default function Home() {
         { key: 'team', label: 'Team', icon: 'team', onPress: () => router.navigate('/team') },
         { key: 'report', label: 'Staff report', icon: 'trend', onPress: () => router.push('/staff-report' as never) },
         { key: 'teamday', label: 'Team day', icon: 'clock', onPress: () => router.push('/team-day') },
+        { key: 'calllists', label: 'Calling lists', icon: 'dialpad', onPress: () => router.push('/call-lists' as never) },
         ...common,
         ...tail,
       ];
@@ -122,6 +125,7 @@ export default function Home() {
     return [
       attendance,
       ...daily,
+      { key: 'mycalls', label: 'Numbers to call', icon: 'dialpad', onPress: () => router.push('/my-calls' as never) },
       { key: 'inside', label: 'Inside', icon: 'inbox', onPress: () => router.navigate('/inbox') },
       ...common,
       { key: 'field', label: 'Field duty', icon: 'pin', onPress: () => router.push('/field-duty') },

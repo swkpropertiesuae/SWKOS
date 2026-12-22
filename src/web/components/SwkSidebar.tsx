@@ -57,8 +57,8 @@ export type SidebarFolder = {
  */
 type GroupDef = { key: string; label: string; icon: LucideIcon; paths: string[]; heading?: string }
 const GROUPS: GroupDef[] = [
-  { heading: 'Deal Pipeline', key: 'my_day', label: 'My Day', icon: Sun, paths: ['/sales-desk', '/daily-work', '/my-work', '/my-deals', '/calendar'] },
-  { key: 'step_leads', label: '1. Lead Generation', icon: PhoneCall, paths: ['/cold-calling', '/cold-calling?tab=followups', '/dubai-agency-hub', '/whatsapp', '/email'] },
+  { heading: 'Deal Pipeline', key: 'my_day', label: 'My Day', icon: Sun, paths: ['/sales-desk', '/daily-work', '/my-calls', '/sheets', '/expenses-claims', '/my-work', '/my-deals', '/calendar'] },
+  { key: 'step_leads', label: '1. Lead Generation', icon: PhoneCall, paths: ['/call-lists', '/cold-calling', '/cold-calling?tab=followups', '/dubai-agency-hub', '/whatsapp', '/email'] },
   { key: 'step_crm', label: '2. CRM & Clients', icon: UserPlus, paths: ['/crm', '/e/parties', '/e/opportunities', '/e/lead_routing_rules', '/crm-vault', '/partner-agents'] },
   { key: 'step_listings', label: '3. Listings & Inventory', icon: Building2, paths: ['/e/mandates', '/offplan', '/ecosystem', '/listings', '/portal-listings', '/smart-search'] },
   { key: 'step_viewings', label: '4. Viewings & Offers', icon: CalendarCheck, paths: ['/e/viewings', '/e/offers'] },

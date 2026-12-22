@@ -16,7 +16,7 @@ import { audit, createRecord, getDef, patchRecord } from '../engine'
 import { notify } from '../notify'
 import { bad, conflict, forbidden, notFound, nowIso, safeJson, todayStr, toCsv } from '../util'
 import { COLD_CALL_STATUSES } from '../../shared/entities/crm'
-import { canViewEmployeeRecords, isManagerSwkUser, recordVisibility } from '../../shared/swk-staff-access'
+import { canAssignCalls as canAssign, recordVisibility } from '../../shared/swk-staff-access'
 import { staffOnly } from './expenses'
 import { idOf } from './helpers'
 import { showDates } from '../../shared/dates'
@@ -25,7 +25,6 @@ import { showDates } from '../../shared/dates'
 const CHUNK = 8 * 1024 * 1024
 const RESULTS = COLD_CALL_STATUSES.filter(s => s !== 'New')
 const canUpload = (u: any) => recordVisibility(u) === 'all'
-const canAssign = (u: any) => canUpload(u) || (canViewEmployeeRecords(u) && !isManagerSwkUser(u))
 const tempFile = (id: number) => path.join(dirs.data, 'call-lists', `${runKey(id)}.upload`)
 /** Imports running in this process. A list still marked Reading without one was cut off by a restart. */
 const running = new Set<string>()

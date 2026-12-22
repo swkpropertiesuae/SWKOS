@@ -701,7 +701,7 @@ export default function SocialMediaScreen() {
                   <Card style={{ gap: space.md, borderColor: t.primary, borderWidth: 1 }}>
                     <Txt variant="h2">Send a post to staff</Txt>
                     <Field
-                      label="Headline / Topic *"
+                      label="Headline / Topic"
                       value={updTitle}
                       onChangeText={setUpdTitle}
                       placeholder="e.g. Dubai Marina Waterfront 2BR Launch"
@@ -774,7 +774,7 @@ export default function SocialMediaScreen() {
                       </Row>
                     </View>
 
-                    <Button title={updStaff.length ? `Send to ${updStaff.length} staff` : 'Send to all staff'} icon="send" loading={updBusy} onPress={() => void createDailyUpdate()} />
+                    <Button title={updStaff.length ? `Send to ${updStaff.length} staff` : 'Send to all staff'} icon="send" loading={updBusy} disabled={updUploading} onPress={() => void createDailyUpdate()} />
                   </Card>
                 ) : null}
 
@@ -931,7 +931,7 @@ export default function SocialMediaScreen() {
               /* ==================== TAB 2: STAFF UPLOAD -> ADMIN / IT EDITED RETURN ==================== */
               <View style={{ gap: space.md }}>
                 <Button
-                  title={showNewSub ? 'Close Upload Form' : 'Upload Raw Video / Content for Editing'}
+                  title={showNewSub ? 'Close Upload Form' : 'Send raw video or photos'}
                   kind={showNewSub ? 'secondary' : 'gold'}
                   icon={showNewSub ? 'close' : 'video'}
                   onPress={() => setShowNewSub((v) => !v)}
@@ -941,7 +941,7 @@ export default function SocialMediaScreen() {
                   <Card style={{ gap: space.md, borderColor: t.primary, borderWidth: 1 }}>
                     <Txt variant="h2">Send Raw Content to Admin / IT</Txt>
                     <Field
-                      label="Title *"
+                      label="Title"
                       value={subTitle}
                       onChangeText={setSubTitle}
                       placeholder="e.g. Palm Jumeirah Villa Walkthrough Video"
@@ -1015,7 +1015,7 @@ export default function SocialMediaScreen() {
                       />
                     </View>
 
-                    <Button title="Submit to Admin / IT for Editing" icon="send" loading={subBusy} onPress={() => void createSubmission()} />
+                    <Button title="Submit to Admin / IT for Editing" icon="send" loading={subBusy} disabled={subUploading} onPress={() => void createSubmission()} />
                   </Card>
                 ) : null}
 
@@ -1235,6 +1235,7 @@ export default function SocialMediaScreen() {
                                 kind="gold"
                                 icon="send"
                                 loading={editBusy}
+                                disabled={editUploading}
                                 onPress={() => void sendBackEdited(s.id)}
                               />
                             </View>

@@ -4,8 +4,38 @@ import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
 import { ddmmyyyy } from '@/lib/dates';
-import { api, getAuthToken } from './api';
+import { api, getAuthToken, httpErrorText, nativeClientHeaders } from './api';
 import { COMPANY, getActiveApiBaseUrl, isTrustedApiBaseUrl, normalizeApiBaseUrl } from './config';
+
+/** Sends a file of any size in pieces, so a big Excel file never has to fit in memory or in one request. */
+export async function uploadInParts(path: string, file: { uri: string; file?: Blob }, chunk: number, onProgress: (share: number) => void) {
+  const handle = Platform.OS === 'web' ? null : new File(file.uri).open();
+  try {
+    const size = handle ? (handle.size ?? 0) : file.file!.size;
+    if (!size) throw new Error('This file is empty.');
+    for (let at = 0, tries = 0; at < size; ) {
+      if (handle) handle.offset = at;
+      const body = handle ? handle.readBytes(chunk) : file.file!.slice(at, at + chunk);
+      try {
+        const res = await fetch(`${getActiveApiBaseUrl()}/api/v1${path}?at=${at}`, {
+          method: 'PUT',
+          headers: { ...nativeClientHeaders(), Authorization: `Bearer ${getAuthToken()}`, 'Content-Type': 'application/octet-stream' },
+          body: body as BodyInit,
+        });
+        const data = (await res.json().catch(() => ({}))) as { size?: number; error?: string };
+        if (!res.ok || !data.size) throw Object.assign(new Error(httpErrorText(res.status, data.error)), { refused: res.status >= 400 && res.status < 500 && res.status !== 429 });
+        at = data.size;
+        tries = 0;
+        onProgress(at / size);
+      } catch (e) {
+        if ((e as { refused?: boolean }).refused || ++tries > 5) throw e;
+        await new Promise((r) => setTimeout(r, 1000 * 2 ** tries));
+      }
+    }
+  } finally {
+    handle?.close();
+  }
+}
 
 function safeDownloadName(raw: string): string {
   const base = String(raw || '').split(/[\\/]/).pop() ?? '';

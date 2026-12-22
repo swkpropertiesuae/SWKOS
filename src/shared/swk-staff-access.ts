@@ -589,6 +589,11 @@ export function canUseSalesDesk(user: AccessUser): boolean {
   return isSalesDeskAgent(user) || canSuperviseSalesDesk(user)
 }
 
+/** Owner, Admin and HR hand out the numbers of a calling list. */
+export function canAssignCalls(user: Parameters<typeof recordVisibility>[0]): boolean {
+  return recordVisibility(user) === 'all' || (canViewEmployeeRecords(user) && !isManagerSwkUser(user))
+}
+
 export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
   const clean = String(pathname || '/').split('?')[0] || '/'
   const exactAllowed = new Set([
@@ -626,6 +631,10 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     // Own daily work, next-day plan and own attendance month (the server returns only their own rows).
     '/daily-work',
     '/attendance-sheet',
+    // Own entries as sheets, own expenses and claims, own numbers to call.
+    '/sheets',
+    '/expenses-claims',
+    '/my-calls',
     // SWK Real Estate Academy is open to every staff member.
     '/academy',
     // Social Media Studio (staff upload videos/content, Admin/IT return edited files, daily platform updates).
@@ -648,6 +657,7 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     clean.startsWith('/lists/') ||
     clean.startsWith('/academy/') ||
     clean.startsWith('/social-media/') ||
+    clean.startsWith('/sheets/') ||
     clean.startsWith('/portals/')
   ) {
     return true

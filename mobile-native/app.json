@@ -2,7 +2,7 @@
   "expo": {
     "name": "SWK OS",
     "slug": "swk-properties",
-    "version": "4.2.0",
+    "version": "4.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "swkos",
@@ -11,7 +11,7 @@
     "primaryColor": "#134A6E",
     "android": {
       "package": "ae.swkproperties.os",
-      "versionCode": 54,
+      "versionCode": 55,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {

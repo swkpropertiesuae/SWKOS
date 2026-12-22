@@ -497,7 +497,7 @@ export default function SocialMediaPage() {
             <div className="rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-card)] p-5 space-y-4">
               <h2 className="text-lg font-bold">Send a post to staff</h2>
               <div className="grid gap-3 md:grid-cols-2">
-                <input value={updTitle} onChange={e => setUpdTitle(e.target.value)} placeholder="Headline / Topic *" className="input" />
+                <input value={updTitle} onChange={e => setUpdTitle(e.target.value)} placeholder="Headline / Topic" className="input" />
                 <input value={updLink} onChange={e => setUpdLink(e.target.value)} placeholder="Share URL (optional)" className="input" />
               </div>
               <textarea value={updCaption} onChange={e => setUpdCaption(e.target.value)} rows={3} placeholder="Daily update caption…" className="input w-full" />
@@ -549,7 +549,7 @@ export default function SocialMediaPage() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={() => void createUpdate()} className="btn primary">
+                <button type="button" disabled={updUploading} onClick={() => void createUpdate()} className="btn primary">
                   <Send size={14} /> Send to {updStaff.length ? `${updStaff.length} staff` : 'all staff'}
                 </button>
                 <button type="button" onClick={() => setShowNewUpd(false)} className="btn outline">Cancel</button>
@@ -649,7 +649,7 @@ export default function SocialMediaPage() {
             <div className="rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-card)] p-5 space-y-4">
               <h2 className="text-lg font-bold">Upload Raw Video / Content for Admin &amp; IT Editing</h2>
               <div className="grid gap-3 md:grid-cols-2">
-                <input value={subTitle} onChange={e => setSubTitle(e.target.value)} placeholder="Content Title *" className="input" />
+                <input value={subTitle} onChange={e => setSubTitle(e.target.value)} placeholder="Content title" className="input" />
                 <select value={subType} onChange={e => setSubType(e.target.value)} className="input">
                   {(data?.contentTypes ?? []).map(ct => <option key={ct} value={ct}>{ct}</option>)}
                 </select>
@@ -687,7 +687,7 @@ export default function SocialMediaPage() {
                 ))}
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={() => void submitRaw()} className="btn primary">
+                <button type="button" disabled={subUploading} onClick={() => void submitRaw()} className="btn primary">
                   <Send size={14} /> Send for Editing
                 </button>
                 <button type="button" onClick={() => setShowNewSub(false)} className="btn outline">Cancel</button>
@@ -762,7 +762,7 @@ export default function SocialMediaPage() {
                           Also send this post to all other staff
                         </label>
                       )}
-                      <button type="button" onClick={() => void submitEdit(s.id)} className="btn primary">
+                      <button type="button" disabled={editUploading} onClick={() => void submitEdit(s.id)} className="btn primary">
                         <Send size={14} /> Send Edited Content Back
                       </button>
                     </div>

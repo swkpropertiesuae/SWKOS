@@ -19,6 +19,7 @@ import {
   isOwnerSwkUser,
   isRestrictedStaffUser,
   recordVisibility,
+  canAssignCalls,
 } from './swk-staff-access'
 
 export type NavItem = { label: string; to: string; icon: string; module?: string; isNew?: boolean; desc?: string; group?: string }
@@ -55,6 +56,8 @@ export const SWK_NAV: NavSection[] = [
     items: [
       { label: 'My Work', to: '/my-work', icon: 'ListChecks', module: 'projects', isNew: true, desc: 'My tasks today, by due date' },
       { label: 'Daily work & plan', to: '/daily-work', icon: 'SquareCheckBig', isNew: true, desc: 'Log today in a few taps and plan tomorrow' },
+      { label: 'Sheets', to: '/sheets', icon: 'Table2', isNew: true, desc: 'Every entry as rows and columns: daily work, plans, calls, deals, expenses and more' },
+      { label: 'Expenses & claims', to: '/expenses-claims', icon: 'Receipt', isNew: true, desc: 'Add an expense, claim it once approved, or claim from a colleague' },
       { label: 'Team Tasks', to: '/e/tasks', icon: 'ListChecks', module: 'projects', desc: 'Table, board & calendar of all team tasks' },
       { label: 'Internal projects', to: '/e/projects', icon: 'FolderKanban', module: 'projects', desc: 'Projects with owners, budgets & dates' },
       { label: 'Automations', to: '/automations', icon: 'Zap', module: 'admin', isNew: true, desc: 'No-code workflow rules' },
@@ -105,6 +108,8 @@ export const SWK_NAV: NavSection[] = [
     key: 'cold_calling',
     label: 'Cold Calling',
     items: [
+      { label: 'My numbers to call', to: '/my-calls', icon: 'PhoneCall', isNew: true, desc: 'The numbers assigned to you, with the result of each call' },
+      { label: 'Calling lists', to: '/call-lists', icon: 'FileSpreadsheet', isNew: true, desc: 'Upload any Excel of numbers, assign them to staff, see who called' },
       { label: 'Cold Calling Sheet', to: '/cold-calling', icon: 'PhoneCall', module: 'crm', desc: 'Daily cold calling log, remarks, SIP click-to-dial & Ref # conversion' },
       { label: 'Follow-Ups Queue', to: '/cold-calling?tab=followups', icon: 'CalendarCheck', module: 'crm', desc: 'Overdue, due today & scheduled client callbacks' },
     ],
@@ -455,6 +460,19 @@ export type LauncherApp = { key: string; label: string; blurb: string; icon: str
 
 export const RESTRICTED_STAFF_LAUNCHER_APPS: LauncherApp[] = [
   {
+    key: 'my_sheets',
+    label: 'Sheets, calls & expenses',
+    blurb: 'Numbers to call, your entries as sheets, expenses and claims',
+    icon: 'Table2',
+    tone: 'navy',
+    landing: '/my-calls',
+    items: [
+      { label: 'My numbers to call', to: '/my-calls', icon: 'PhoneCall', desc: 'The numbers assigned to you' },
+      { label: 'Expenses & claims', to: '/expenses-claims', icon: 'Receipt', desc: 'Add an expense or claim from a colleague' },
+      { label: 'Sheets', to: '/sheets', icon: 'Table2', desc: 'Everything you entered, in rows and columns' },
+    ],
+  },
+  {
     key: 'sales_desk',
     label: 'Sales Desk',
     blurb: 'Deal board, inventory, viewings, NOCs and new contacts for the day',
@@ -612,7 +630,8 @@ export function isNavItemVisible(
   if (clean === '/master-log') return canAccessMasterLog(user)
   if (clean === '/sales-desk') return canUseSalesDesk(user)
   if (clean === '/get-inside' || clean === '/academy' || clean === '/social-media') return true
-  if (clean === '/daily-work' || clean === '/attendance-sheet') return true
+  if (['/daily-work', '/attendance-sheet', '/sheets', '/expenses-claims', '/my-calls'].includes(clean)) return true
+  if (clean === '/call-lists') return canAssignCalls(user)
   if (clean === '/staff-report') return recordVisibility(user) !== 'own'
   if (clean === '/command-center') return canAccessSwkAdminLogic(user) || canPrintReceptionQr(user)
   if (clean === '/crm-vault' && !canAccessCrmVault(user)) return false
