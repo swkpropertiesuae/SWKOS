@@ -150,6 +150,8 @@ function parseDuckDuckGoHtml(html: string, limit: number): WebSearchResult[] {
     const block = html.slice(cur.index, Math.min(nextIdx, cur.index + 4000))
     const url = normalizeHttpUrl(decodeBasicEntities(cur.href))
     if (!url || seen.has(url)) continue
+    // Sponsored results point at DuckDuckGo's own ad redirect.
+    if (hostnameOf(url).endsWith('duckduckgo.com')) continue
     const title = sanitizePlainText(cur.titleHtml, 200)
     if (!title) continue
     const snipMatch =
@@ -181,19 +183,20 @@ async function searchDuckDuckGo(query: string, limit: number, timeoutMs: number)
     },
     timeoutMs,
   )
-  if (!res.ok) throw new HttpError(502, `DuckDuckGo search returned HTTP ${res.status}`)
+  // 202 is DuckDuckGo's "too many searches" page, not an empty result.
+  if (!res.ok || res.status === 202) throw new HttpError(502, `DuckDuckGo search returned HTTP ${res.status}`)
   return parseDuckDuckGoHtml(res.text, limit)
 }
 
-async function searchTavily(query: string, limit: number, timeoutMs: number): Promise<WebSearchResult[]> {
-  const apiKey = String(getSetting('web_search_api_key') || '').trim()
+async function searchTavily(query: string, limit: number, timeoutMs: number, sites: string[]): Promise<WebSearchResult[]> {
+  const apiKey = String(getSetting('web_search_api_key') || process.env.WEB_SEARCH_API_KEY || '').trim()
   if (!apiKey) throw bad('Tavily API key (web_search_api_key) is not configured in Settings.')
   const res = await fetchTextWithTimeout(
     'https://api.tavily.com/search',
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ api_key: apiKey, query, max_results: limit, search_depth: 'basic' }),
+      body: JSON.stringify({ api_key: apiKey, query, max_results: limit, search_depth: 'basic', ...(sites.length ? { include_domains: sites } : {}) }),
     },
     timeoutMs,
   )
@@ -217,7 +220,7 @@ async function searchTavily(query: string, limit: number, timeoutMs: number): Pr
 }
 
 async function searchBrave(query: string, limit: number, timeoutMs: number): Promise<WebSearchResult[]> {
-  const apiKey = String(getSetting('web_search_api_key') || '').trim()
+  const apiKey = String(getSetting('web_search_api_key') || process.env.WEB_SEARCH_API_KEY || '').trim()
   if (!apiKey) throw bad('Brave Search API key (web_search_api_key) is not configured in Settings.')
   const endpoint = `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=${limit}`
   const res = await fetchTextWithTimeout(
@@ -287,9 +290,15 @@ async function searchSearxng(query: string, limit: number, timeoutMs: number): P
     .slice(0, limit)
 }
 
+/** Settings first; the .env choice applies while Settings still has the free default. */
+function configuredProvider(): string {
+  const set = String(getSetting('web_search_provider') || 'duckduckgo')
+  return set === 'duckduckgo' ? process.env.WEB_SEARCH_PROVIDER || set : set
+}
+
 export async function searchWeb(
   query: string,
-  opts: { limit?: number; timeoutMs?: number; provider?: WebSearchProvider } = {},
+  opts: { limit?: number; timeoutMs?: number; provider?: WebSearchProvider; /** Only return results from these domains. */ sites?: string[] } = {},
 ): Promise<WebSearchResponse> {
   const cleanQ = String(query ?? '').trim().slice(0, 400)
   if (!cleanQ) throw bad('Search query is required')
@@ -316,15 +325,23 @@ export async function searchWeb(
     }
   }
 
-  const rawProvider = String(opts.provider ?? (getSetting('web_search_provider') || 'duckduckgo')).trim().toLowerCase()
+  const rawProvider = String(opts.provider ?? configuredProvider()).trim().toLowerCase()
   const provider: WebSearchProvider =
     rawProvider === 'tavily' || rawProvider === 'brave' || rawProvider === 'searxng' ? rawProvider : 'duckduckgo'
 
+  const sites = opts.sites ?? []
+  const siteQ = sites.length ? `${cleanQ} (${sites.map((s) => `site:${s}`).join(' OR ')})` : cleanQ
   let results: WebSearchResult[]
-  if (provider === 'tavily') results = await searchTavily(cleanQ, limit, timeoutMs)
-  else if (provider === 'brave') results = await searchBrave(cleanQ, limit, timeoutMs)
-  else if (provider === 'searxng') results = await searchSearxng(cleanQ, limit, timeoutMs)
-  else results = await searchDuckDuckGo(cleanQ, limit, timeoutMs)
+  if (provider === 'tavily') results = await searchTavily(cleanQ, limit, timeoutMs, sites)
+  else if (provider === 'brave') results = await searchBrave(siteQ, limit, timeoutMs)
+  else if (provider === 'searxng') results = await searchSearxng(siteQ, limit, timeoutMs)
+  else results = await searchDuckDuckGo(siteQ, limit, timeoutMs)
+  if (sites.length) {
+    results = results.filter((r) => {
+      const host = hostnameOf(r.url).toLowerCase()
+      return sites.some((s) => host === s || host.endsWith(`.${s}`))
+    })
+  }
 
   return { provider, results }
 }

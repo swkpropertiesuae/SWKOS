@@ -1,3 +1,5 @@
+import { searchUae, UAE_SEARCH_GROUPS } from '../domain/uae-search'
+import { searchMarketScope, searchWebsiteScope } from './search-unified'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
@@ -4489,6 +4491,31 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         ...deals.map(d => ({ type: 'Case', title: d.deal_name || d.job_no, subtitle: `${d.job_no} · ${d.department_division || 'Real Estate'}`, href: `/pipeline` })),
         ...leads.map(l => ({ type: 'Enquiry', title: l.contact_name || l.lead_no, subtitle: `${l.lead_no} · ${l.source || 'Direct'}`, href: `/pipeline?view=leads` })),
       ],
+    }
+  })
+
+  /**
+   * UAE property search. `swk` = our own area guide, developers and website listings; every other group is a
+   * public web search. The app asks for one group at a time and only when the person taps Search.
+   */
+  app.get('/api/v1/utilities/uae-search', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req) => {
+    const u = ensureStaff(req)
+    const { q: term, group } = z
+      .object({ q: z.string().trim().min(2).max(120), group: z.enum(['swk', ...UAE_SEARCH_GROUPS]) })
+      .parse(req.query)
+    if (group !== 'swk') return searchUae(term, group)
+    const pat = `%${escapeLike(term.toLowerCase())}%`
+    const hits = [...searchMarketScope(term, pat, 8), ...searchWebsiteScope(Number(u.id), pat, 8)]
+    return {
+      group,
+      ok: true,
+      links: [],
+      results: hits.map((h) => ({
+        title: h.title,
+        snippet: h.subtitle || h.snippet || '',
+        source: h.scope === 'market' ? 'SWK area guide' : 'SWK listing',
+        url: /^https:\/\//i.test(h.url || '') ? h.url! : '',
+      })),
     }
   })
 

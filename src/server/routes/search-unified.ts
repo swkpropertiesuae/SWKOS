@@ -607,7 +607,7 @@ function searchInternalScoped(user: SessionUser, ctx: Ctx, tier: RoleSearchTier,
   return interleaveHits(buckets, limit)
 }
 
-function searchWebsiteScope(userId: number, pat: string, limit: number): UnifiedSearchHit[] {
+export function searchWebsiteScope(userId: number, pat: string, limit: number): UnifiedSearchHit[] {
   const hits: UnifiedSearchHit[] = []
   const now = nowIso()
   const shareLinks = q.all<{ token: string; ref_ids: string }>(
@@ -688,7 +688,7 @@ function searchWebsiteScope(userId: number, pat: string, limit: number): Unified
   return hits.slice(0, limit)
 }
 
-function searchMarketScope(rawQ: string, pat: string, limit: number): UnifiedSearchHit[] {
+export function searchMarketScope(rawQ: string, pat: string, limit: number): UnifiedSearchHit[] {
   const hits: UnifiedSearchHit[] = []
   const ql = rawQ.toLowerCase()
 
