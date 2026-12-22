@@ -2,8 +2,9 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Platform, TextInput, View } from 'react-native';
 
-import { Badge, Card, EmptyState, ErrorBanner, Row, Skeleton, Txt } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorBanner, Row, Skeleton, Txt } from '@/components/ui';
 import { Icon } from '@/components/icon';
+import { UaeResults } from '@/components/uae-results';
 import { api, ApiError, isAbortError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { mapWebHrefToNativeRoute } from '@/lib/notifications-engine';
@@ -21,12 +22,15 @@ export default function Search() {
   const t = useTheme();
   const { user } = useAuth();
   const [q, setQ] = useState('');
+  /** Set only when the person taps Search: the typed words then go to a public search engine. */
+  const [uaeTerm, setUaeTerm] = useState('');
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleQueryChange = (next: string) => {
     setQ(next);
+    setUaeTerm('');
     const nextTerm = next.trim();
     if (nextTerm.length < 2) {
       setHits(null);
@@ -81,6 +85,9 @@ export default function Search() {
   };
 
   const term = q.trim();
+  const searchUae = () => {
+    if (term.length >= 2) setUaeTerm(term);
+  };
 
   return (
     <FlatList
@@ -97,7 +104,10 @@ export default function Search() {
               autoFocus
               value={q}
               onChangeText={handleQueryChange}
-              placeholder="Client, deal code, bank, developer, community"
+              placeholder="Area, building, developer, client"
+              returnKeyType="search"
+              maxLength={120}
+              onSubmitEditing={searchUae}
               placeholderTextColor={t.textFaint}
               autoCorrect={false}
               clearButtonMode="while-editing"
@@ -105,6 +115,14 @@ export default function Search() {
               style={[{ flex: 1, height: 54, color: t.text, fontSize: 16, fontFamily: fontFor(600) }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
             />
           </View>
+          {term.length >= 2 && !uaeTerm ? (
+            <View style={{ gap: 6 }}>
+              <Button title="Search all UAE property" icon="search" onPress={searchUae} />
+              <Txt variant="caption" tone="faint">
+                Bayut, Dubizzle, Property Finder, projects, prices, mortgage and news. Uses a public search engine, so leave out client names.
+              </Txt>
+            </View>
+          ) : null}
           {error ? <ErrorBanner message={error} /> : null}
           {searching ? (
             <View style={{ gap: space.sm }}>
@@ -115,14 +133,15 @@ export default function Search() {
         </View>
       }
       ListEmptyComponent={
-        searching ? undefined : (
+        searching || uaeTerm ? undefined : (
           <EmptyState
             icon="pipeline"
-            title={term.length < 2 ? 'Search everything' : 'No matches'}
-            body={term.length < 2 ? 'Type at least 2 letters.' : undefined}
+            title={term.length < 2 ? 'Search everything' : 'No matches in SWK OS'}
+            body={term.length < 2 ? 'Your deals and enquiries, plus property across the UAE.' : undefined}
           />
         )
       }
+      ListFooterComponent={uaeTerm ? <UaeResults key={uaeTerm} term={uaeTerm} /> : undefined}
       renderItem={({ item }) => {
         const onOpen = targetFor(item);
         return (

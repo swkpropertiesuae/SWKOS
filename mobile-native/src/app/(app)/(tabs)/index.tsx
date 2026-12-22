@@ -144,6 +144,23 @@ export default function Home() {
           <AppUpdateBanner />
           {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
 
+          <Pressable
+            onPress={() => {
+              tap();
+              router.push('/search');
+            }}
+            accessibilityRole="search"
+            accessibilityLabel="Search UAE property, mortgage, deals and clients"
+            style={({ pressed }) => [
+              { flexDirection: 'row', alignItems: 'center', gap: space.md, height: 52, borderRadius: radius.pill, paddingHorizontal: space.lg },
+              { backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, opacity: pressed ? 0.8 : 1 },
+            ]}>
+            <Icon name="search" size={20} color={t.primary} />
+            <Txt variant="body" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+              Search any UAE area or property
+            </Txt>
+          </Pressable>
+
           <DeskShortcuts items={shortcuts} />
 
           {loading && !data ? (
