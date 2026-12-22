@@ -111,3 +111,13 @@ export function scopedDb(user: User): Pick<typeof q, 'all' | 'get' | 'val'> {
     val: ((sql: string, ...a: any[]) => q.val(scopeSql(user, sql), ...a)) as typeof q.val,
   }
 }
+
+export type Person = { id: number; name: string; email: string }
+/** The staff whose own entries (daily work, plans, claims, calls) this user may read. */
+export function peopleFor(user: User): Person[] {
+  const mode = recordVisibility(user)
+  const outside = (e: string) => OWNER_EMAILS.has(e.toLowerCase()) || INDEPENDENT_EMAILS.has(e.toLowerCase())
+  return q.all<any>(`SELECT id, name, email FROM users WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL ORDER BY name`)
+    .map(u => ({ id: Number(u.id), name: String(u.name || u.email), email: String(u.email || '') }))
+    .filter(u => mode === 'all' || u.id === Number(user?.id) || (mode === 'team' && !outside(u.email)))
+}

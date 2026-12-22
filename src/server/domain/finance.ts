@@ -602,7 +602,7 @@ export function expenseAction(id: number, action: 'submit' | 'approve' | 'reject
         if (!ctx.system && !can(ctx.user, 'finance', 'create')) throw forbidden('You do not have permission to submit expense claims')
         if (!['Draft', 'Rejected'].includes(e.status)) throw bad('Only draft claims can be submitted')
         patchRecord(def, id, { status: 'Submitted' }, { ...ctx, system: true })
-        notifyRole('finance', `Expense claim ${e.expense_no} submitted`, `${e._labels.employee_id} – ${e.amount}`, `/e/expenses/${id}`, 'approval', `exp-${id}`)
+        notifyRole('finance', `Expense claim ${e.expense_no} submitted`, `${e._labels.employee_id} – ${e.amount}`, '/expenses-claims', 'approval', `exp-${id}`)
         break
       case 'reject':
         if (!ctx.system && !can(ctx.user, 'finance', 'approve')) throw forbidden('You cannot reject expense claims')
@@ -622,7 +622,7 @@ export function expenseAction(id: number, action: 'submit' | 'approve' | 'reject
         lines.push({ account_id: accountByRole('employee_payable'), description: `${e.expense_no} payable to ${e._labels.employee_id}`, credit: e.amount })
         const jid = postJournal(ctx, { date: e.expense_date, memo: `Expense ${e.expense_no}`, source_type: 'Expense', source_id: id, source_no: e.expense_no, lines })
         patchRecord(def, id, { status: 'Approved', approver_id: ctx.user?.id, journal_id: jid }, { ...ctx, system: true })
-        notify(empUserId ?? undefined, `Expense ${e.expense_no} approved`, '', `/e/expenses/${id}`)
+        notify(empUserId ?? undefined, `Expense ${e.expense_no} approved`, '', '/expenses-claims')
         break
       }
       case 'pay': {

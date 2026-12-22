@@ -316,7 +316,7 @@ const PHONE_HEAD = /phone|mobile|\bmob\b|\btel|\bcell|whats\s?app|contact\s*(no|
 const NAME_HEAD = /name|owner|client|customer|contact\s*person/i
 /** The first phone number in a cell, as +971501234567, or '' when there is none. */
 export function phoneOf(cell: string): string {
-  for (const part of cell.split(/[/,;|\n]|\bor\b|&/i)) {
+  for (const part of cell.replace(/^\s*['’`]/, '').split(/[/,;|\n]|\bor\b|&/i)) {
     if (/^\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[.-]\d{1,2}[.-]\d{2,4})/.test(part)) continue
     const raw = part.replace(/^\s*[a-z :.()]*/i, m => (m.includes('(') ? '(' : '')).trim()
     if (!/^\+?[\d\s().-]+$/.test(raw)) continue

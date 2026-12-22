@@ -43,6 +43,7 @@ import { bad, fromCents, HttpError, notFound, nowIso, nowLocal, toCents, toCsv }
 import { attendanceClock, ensureTeamGroup, postAutomationMessage } from './chat'
 import { cleanWordHtml } from './utilities'
 import { BLOCKED_UPLOAD_EXTS, INLINE_MEDIA_MIMES, OWNER_ONLY_WORKSPACE_SCOPES, sendStoredAttachment, verifyFileMagicBytes } from './files'
+import { expenseAction } from '../domain/finance'
 import { escapeLike, idOf, uploadName } from './helpers'
 import { computeDubaiShiftInfo,ipMatchesConfiguredRule } from './swk-ops'
 import {
@@ -2488,7 +2489,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const full = isFullAccessSwkUser(u)
     const list: any[] = []
     const expenses = full
-      ? q.all<any>(`SELECT * FROM expenses WHERE deleted_at IS NULL AND status IN ('Submitted', 'Pending', 'Approved', 'Rejected') ORDER BY created_at DESC LIMIT 60`)
+      ? scopedDb(u).all<any>(`SELECT * FROM expenses WHERE deleted_at IS NULL AND status IN ('Submitted', 'Pending', 'Approved', 'Rejected') ORDER BY created_at DESC LIMIT 60`)
       : q.all<any>(`SELECT * FROM expenses WHERE deleted_at IS NULL AND created_by = ? ORDER BY created_at DESC LIMIT 30`, u.id)
     for (const ex of expenses) {
       list.push({
@@ -2573,14 +2574,11 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       if (!isOwnerSwkUser(u) && Number(existing.created_by) === Number(u.id)) {
         throw new HttpError(403, 'You cannot approve your own expense claim')
       }
-      q.run(
-        `UPDATE expenses SET status = ?, approver_id = ?, notes = COALESCE(notes, '') || ?, updated_at = ? WHERE id = ?`,
-        approve ? 'Approved' : 'Rejected',
-        u.id,
-        b.note ? `\n[${u.name}] ${b.note}` : '',
-        now,
-        recId,
-      )
+      if (existing.status !== 'Submitted') throw bad('Only submitted claims can be decided.')
+      if (!scopedDb(u).get(`SELECT id FROM expenses WHERE id = ?`, recId)) throw notFound('Expense not found')
+      if (b.note) q.run(`UPDATE expenses SET notes = COALESCE(notes, '') || ? WHERE id = ?`, `\n[${u.name}] ${b.note}`, recId)
+      // The same step as on the website: it also writes the accounting entry. Who may decide was checked above.
+      expenseAction(recId, approve ? 'approve' : 'reject', {}, { ...req.ctx, system: true })
     } else if (kind === 'wd') {
       const existing = q.get<any>(`SELECT id, status, requested_by FROM deal_withdrawals WHERE id = ? AND deleted_at IS NULL`, recId)
       if (!existing) throw notFound('Withdrawal not found')
