@@ -64,9 +64,9 @@ jobs:
     name: Android APK & Play Store AAB
     needs: verify
     runs-on: ubuntu-latest
-    # A cold release build (all native ABIs, no warm Gradle cache) takes
-    # 20-45 min depending on the runner; 45 was too tight.
-    timeout-minutes: 60
+    # A cold release build (all native ABIs, no warm Gradle cache) took
+    # 20-45 min on the 4-core machine of a public repository; now it has 2 cores.
+    timeout-minutes: 100
     permissions:
       contents: write
     steps:
@@ -129,10 +129,11 @@ jobs:
           else
             echo "::warning::ANDROID_KEYSTORE_BASE64 not set (or non-main branch): release is signed with the debug key (sideload preview only, not Play Store)."
           fi
-          ./gradlew assembleRelease -Pexpo.useLegacyPackaging=true --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8"
+          # Private repositories get a 2-core, 8 GB machine: 3 GB heap and no second Kotlin process, or the machine runs out of memory.
+          ./gradlew assembleRelease -Pexpo.useLegacyPackaging=true -Pkotlin.compiler.execution.strategy=in-process --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8"
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/SWK-Properties-Android-v${APP_VERSION}.apk"
-          ./gradlew bundleRelease -Pexpo.useLegacyPackaging=false --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8"
+          ./gradlew bundleRelease -Pexpo.useLegacyPackaging=false -Pkotlin.compiler.execution.strategy=in-process --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8"
           cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/out/SWK-Properties-Android-v${APP_VERSION}.aab"
           ls -lh "$GITHUB_WORKSPACE/out"
       - name: Cleanup temporary signing material
