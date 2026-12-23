@@ -30,7 +30,7 @@ permissions:
 env:
   APP_VERSION: '4.4.0'
   # Android versionCode; equal to mobile-native/app.json. The server reads it from the release title to know when to ask phones to update.
-  APP_BUILD: '57'
+  APP_BUILD: '58'
 
 jobs:
   verify:

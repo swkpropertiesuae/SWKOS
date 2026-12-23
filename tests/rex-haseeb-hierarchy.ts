@@ -285,7 +285,7 @@ async function main() {
 
   assert.equal(rexMob.user.role, 'INDEPENDENT')
   assert.equal(rexMob.user.isIndependent, true)
-  assert.equal(rexMob.capabilities.pipelineScope, 'ALL', 'Rex mobile must have ALL major brokerage pipeline scope')
+  assert.equal(rexMob.capabilities.pipelineScope, 'OWN', 'Rex mobile sees only his own pipeline (recordVisibility)')
   assert.equal(rexMob.capabilities.canApprove, false, 'Rex mobile must NOT have operational approval rights')
   assert.equal(rexMob.capabilities.canViewFieldGpsAll, false, 'Rex mobile must NOT view all-staff field GPS')
   assert.ok(!ukRe.test(String(rexMob.user.designation || '')), 'Rex mobile designation must not mention UK')

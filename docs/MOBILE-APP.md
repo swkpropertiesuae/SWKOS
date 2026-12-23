@@ -13,7 +13,7 @@ Google Play: SWK OS → [`mobile-native/LAUNCH.md`](../mobile-native/LAUNCH.md),
 [`mobile-inside/PLAY-STORE.md`](../mobile-inside/PLAY-STORE.md). Both apps link the public privacy
 policy at `/privacy` (`public/privacy.html`), which Google Play requires.
 
-Current versions: SWK OS 4.4.0 (build 57) and SWK Inside 1.2.6 (build 9), from `mobile-native/app.json` and
+Current versions: SWK OS 4.4.0 (build 58) and SWK Inside 1.2.6 (build 9), from `mobile-native/app.json` and
 `mobile-inside/app.json`. Every change to an app raises its build number in three places together:
 `src/shared/app-builds.ts`, the app's `app.json` and its workflow; `tests/app-update-status.ts` fails when
 they differ. Older builds must update before they work again (`MOBILE_FORCE_UPDATE`).
