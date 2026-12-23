@@ -107,7 +107,7 @@ export function AppUpdateBanner() {
 }
 
 const styles = StyleSheet.create({
-  block: { flex: 1, backgroundColor: Brand.navy, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.md },
+  block: { flex: 1, backgroundColor: '#2F5F8F', alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.md },
   blockCta: { paddingHorizontal: space.xl, paddingVertical: space.md, marginTop: space.md },
   banner: {
     flexDirection: 'row',

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { SirenFilterPills } from '@/components/siren-ui';
-import { Avatar, Badge, Card, EmptyState, ErrorBanner, ProgressBar, Row, ScreenHeader, Skeleton, Txt } from '@/components/ui';
+import { Avatar, Badge, Button, Card, EmptyState, ErrorBanner, ProgressBar, Row, ScreenHeader, Skeleton, Txt } from '@/components/ui';
 import { fontFor, space, useTheme } from '@/lib/theme';
 import type { DashboardOverview } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
@@ -47,19 +47,19 @@ export default function Team() {
           <EmptyState
             icon="team"
             title={filter === 'all' ? 'No team members yet' : 'No matching team members'}
-            body={filter !== 'all' ? 'Switch back to All Team to view everyone.' : undefined}
+            body={filter !== 'all' ? 'Switch back to Everyone to see everyone.' : undefined}
           />
         )
       }
       ListHeaderComponent={
         <View>
-          <ScreenHeader subtitle={`${inOffice.length} of ${sortedTeam.length} in office today`} title="Team" />
+          <ScreenHeader subtitle={`${inOffice.length} of ${sortedTeam.length} in office today`} title="Team" right={<Button small title="Activity" icon="trend" onPress={() => router.push('/my-team')} />} />
           <View style={{ paddingHorizontal: space.xl, gap: space.md, marginBottom: space.md }}>
             <SirenFilterPills
               items={[
-                { key: 'all', label: 'All Team', count: sortedTeam.length },
-                { key: 'office', label: 'In Office', count: inOffice.length },
-                { key: 'critical', label: 'Critical Tasks', count: withCritical.length },
+                { key: 'all', label: 'Everyone', count: sortedTeam.length },
+                { key: 'office', label: 'In office', count: inOffice.length },
+                { key: 'critical', label: 'Urgent tasks', count: withCritical.length },
               ]}
               selectedKey={filter}
               onSelect={(k) => setFilter(k as TeamFilter)}
@@ -92,7 +92,7 @@ export default function Team() {
                     <Txt variant="bodyStrong" numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: 16 }}>
                       {m.name}
                     </Txt>
-                    {m.criticalCount ? <Badge label={`${m.criticalCount} critical`} tone="danger" /> : null}
+                    {m.criticalCount ? <Badge label={`${m.criticalCount} urgent`} tone="danger" /> : null}
                   </Row>
                   <Txt variant="caption" tone="muted" numberOfLines={1}>
                     {m.designation}
@@ -113,7 +113,7 @@ export default function Team() {
                     },
                   ]}>
                   <Txt style={[styles.metaPillText, { color: dark ? '#C4DAE8' : '#2A4354' }]}>
-                    {m.checkedInToday ? 'Checked In · HQ' : 'Away / Field'}
+                    {m.checkedInToday ? 'In office' : 'Not checked in'}
                   </Txt>
                 </View>
                 <View
@@ -125,7 +125,7 @@ export default function Team() {
                     },
                   ]}>
                   <Txt style={[styles.metaPillText, { color: dark ? '#C4DAE8' : '#2A4354' }]}>
-                    {m.openCount} Open
+                    {m.openCount} open tasks
                   </Txt>
                 </View>
                 <View
@@ -137,7 +137,7 @@ export default function Team() {
                     },
                   ]}>
                   <Txt style={[styles.metaPillText, { color: dark ? '#C4DAE8' : '#2A4354' }]}>
-                    {m.doneCount} Done
+                    {m.doneCount} done
                   </Txt>
                 </View>
               </View>

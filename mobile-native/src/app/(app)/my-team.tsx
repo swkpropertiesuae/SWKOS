@@ -1,89 +1,97 @@
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
-import { DayTiles, StaffDayCard } from '@/components/staff-day-card';
-import { Card, Chip, EmptyState, ErrorBanner, Row, SectionHeader, Skeleton, Txt } from '@/components/ui';
-import { isoDay } from '@/lib/segments';
+import { TeamDayView } from '@/components/team-day-view';
+import { TeamReports } from '@/components/team-reports';
+import { Avatar, Badge, Button, Card, ErrorBanner, Row, SectionHeader, Segmented, Skeleton, Txt } from '@/components/ui';
+import { teamGroups, type TeamPeople, type TeamPerson } from '@/lib/team';
 import { space, useTheme } from '@/lib/theme';
-import type { MyTeam } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
-/** My team (Betterway): my leader and teammates (from "Reports to"), their day, and what the team logged. */
+type Tab = 'people' | 'day' | 'reports';
+
+/** Teams and their day. A name opens everything that person did; the Owner, Admin and HR also set up teams here. */
 export default function MyTeamScreen() {
   const t = useTheme();
-  const [day, setDay] = useState<'today' | 'yesterday'>('today');
-  const { data, error, loading, refreshing, refresh, reload } = useApi<MyTeam>(`/my-team${day === 'yesterday' ? `?date=${isoDay(-1)}` : ''}`, { pollMs: 60_000 });
-  const isToday = data ? data.date === data.today : true;
-
+  const { tab: wanted } = useLocalSearchParams<{ tab?: Tab }>();
+  const { data, error, loading, refreshing, refresh, reload } = useApi<TeamPeople>('/team/people', { pollMs: 60_000 });
+  const [picked, setTab] = useState<Tab | null>(wanted ?? null);
+  const leads = !!data && data.people.some((p) => p.id !== data.me);
+  const tab = picked ?? (data && !leads ? 'day' : 'people');
+  const tabs = (
+    <Segmented
+      value={tab}
+      onChange={setTab}
+      options={[...(leads ? [{ value: 'people' as const, label: 'People' }] : []), { value: 'day', label: 'My team’s day' }, { value: 'reports', label: 'Reports' }]}
+    />
+  );
+  if (tab === 'day') return <TeamDayView header={tabs} />;
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={{ padding: space.xl, paddingBottom: 60, gap: space.lg }}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ padding: space.xl, paddingBottom: 60, gap: space.md }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}>
-      <Txt variant="caption" tone="muted">
-        Your team’s day
-      </Txt>
-      {data?.team ? (
-        <Txt variant="bodyStrong">
-          {data.team.youLead ? 'You lead' : `Led by ${data.team.leaderName}`} · {data.team.size} people
-        </Txt>
-      ) : null}
-      <Row style={{ gap: 6 }}>
-        <Chip label="Today" selected={day === 'today'} onPress={() => setDay('today')} />
-        <Chip label="Yesterday" selected={day === 'yesterday'} onPress={() => setDay('yesterday')} />
-      </Row>
+      {tabs}
       {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
-      {loading && !data ? <Skeleton height={200} /> : null}
-
-      {data && !data.team ? (
-        <EmptyState icon="team" title="You are not in a team yet" body="Ask HR to set who you report to on your employee record." />
-      ) : null}
-
-      {data?.summary ? <DayTiles s={data.summary} isToday={isToday} /> : null}
-
-      {data?.team
-        ? data.members.map((m) => (
-            <StaffDayCard
-              key={m.userId}
-              row={m}
-              date={data.date}
-              isToday={isToday}
-              canOpen={m.canOpen}
-              tags={[...(m.isLeader ? [{ label: 'Team leader', tone: 'gold' as const }] : []), ...(m.isYou ? [{ label: 'You', tone: 'info' as const }] : [])]}
-            />
-          ))
-        : null}
-
-      {data?.team ? (
-        <View style={{ gap: space.sm }}>
-          <SectionHeader title="Team updates" />
-          {data.updates.length ? (
-            <Card>
-              {data.updates.map((u, i) => (
-                <View key={`${u.userId}-${i}`} style={{ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: t.border }}>
-                  <Txt variant="caption" tone="faint">
-                    {[u.time, u.name].filter(Boolean).join(' · ')}
-                  </Txt>
-                  <Txt variant="body" numberOfLines={1}>
-                    {u.category}
-                    {u.client ? ` · ${u.client}` : ''}
-                    {u.outcome ? ` — ${u.outcome}` : ''}
-                  </Txt>
-                  {u.details ? (
-                    <Txt variant="caption" tone="muted" numberOfLines={2}>
-                      {u.details}
-                    </Txt>
-                  ) : null}
+      {tab === 'reports' ? <TeamReports /> : null}
+      {tab === 'people' ? (
+        <>
+          {data?.canBuild ? <Button title="Create a team" icon="personAdd" onPress={() => router.push('/team-build')} /> : null}
+          {loading && !data ? <Skeleton height={260} /> : null}
+          {data
+            ? teamGroups(data.people).map((g) => (
+                <View key={g.id} style={{ gap: space.sm }}>
+                  <SectionHeader title={g.title} />
+                  {[...(g.leader ? [g.leader] : []), ...g.members].map((p) => (
+                    <PersonCard key={p.id} p={p} leads={p.id === g.leader?.id} />
+                  ))}
                 </View>
-              ))}
-            </Card>
-          ) : (
-            <Txt variant="caption" tone="faint">
-              Nothing logged by the team for this day yet.
-            </Txt>
-          )}
-        </View>
+              ))
+            : null}
+        </>
       ) : null}
     </ScrollView>
+  );
+}
+
+function PersonCard({ p, leads }: { p: TeamPerson; leads: boolean }) {
+  const late = p.attendance === 'Late';
+  return (
+    <Card onPress={() => router.push(`/team-person/${p.id}` as never)} style={{ gap: space.sm }}>
+      <Row>
+        <Avatar name={p.name} size={42} online={!!p.checkIn && !p.checkOut} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Txt variant="bodyStrong" numberOfLines={1}>
+            {p.name}
+          </Txt>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Txt variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+              {leads ? 'Team leader' : p.designation}
+            </Txt>
+            <Badge label={p.checkIn ? `${late ? 'Late' : 'In'} ${p.checkIn}` : p.attendance || 'Not checked in'} tone={p.checkIn ? (late ? 'warning' : 'success') : 'neutral'} />
+          </Row>
+        </View>
+      </Row>
+      <Row style={{ justifyContent: 'space-between' }}>
+        {(
+          [
+            ['Calls', p.calls],
+            ['Work', p.work],
+            ['Follow-ups', p.followUpsDue],
+            ['Leads', p.leads],
+            ['To call', p.numbersLeft],
+          ] as const
+        ).map(([label, n]) => (
+          <View key={label} style={{ alignItems: 'center' }}>
+            <Txt variant="bodyStrong">{n}</Txt>
+            <Txt variant="caption" tone="muted" style={{ fontSize: 11.5 }}>
+              {label}
+            </Txt>
+          </View>
+        ))}
+      </Row>
+    </Card>
   );
 }

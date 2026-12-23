@@ -224,7 +224,7 @@ export default function DocumentsScreen() {
       setStaffTargetId('');
       setTargetIdx(0);
       reload();
-      Alert.alert('Uploaded', 'Your document is saved and synced live across SWK OS and Mobile.');
+      Alert.alert('Uploaded', 'Your document is saved. It shows in SWK OS at once.');
     } catch (err) {
       warn();
       Alert.alert('Upload failed', (err as Error).message);
@@ -235,11 +235,11 @@ export default function DocumentsScreen() {
 
   const sectionTabs: { key: SectionTab; label: string; count: number }[] = [
     { key: 'all', label: 'All', count: counts.all },
-    { key: 'personal', label: 'For Me & HR', count: counts.personal },
-    { key: 'deals', label: 'Deals & Leads', count: counts.deals },
+    { key: 'personal', label: 'From the office', count: counts.personal },
+    { key: 'deals', label: 'Deals and leads', count: counts.deals },
     { key: 'tasks', label: 'Tasks', count: counts.tasks },
     { key: 'company', label: 'Company', count: counts.company },
-    { key: 'myuploads', label: 'My Uploads', count: counts.myUploads },
+    { key: 'myuploads', label: 'My files', count: counts.myUploads },
   ];
 
   return (
@@ -252,9 +252,9 @@ export default function DocumentsScreen() {
         <Card>
           <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: space.md }}>
             <View style={{ flex: 1 }}>
-              <Txt variant="h2">My Documents Vault</Txt>
+              <Txt variant="h2">My documents</Txt>
               <Txt variant="caption" tone="muted" style={{ marginTop: 2 }}>
-                Every document uploaded for you in SWK OS plus files you upload from your phone — synced live.
+                Files the office gave you, and files you add from this phone.
               </Txt>
             </View>
             <IconBubble name="doc" color={Brand.teal} size={42} />
@@ -266,7 +266,7 @@ export default function DocumentsScreen() {
                 {counts.all}
               </Txt>
               <Txt variant="caption" tone="muted">
-                Total Files
+                All files
               </Txt>
             </View>
             <View style={[st.statTile, { backgroundColor: dark ? '#0F293B' : '#F0F7FC' }]}>
@@ -274,7 +274,7 @@ export default function DocumentsScreen() {
                 {counts.personal}
               </Txt>
               <Txt variant="caption" tone="muted">
-                For Me / HR
+                From the office
               </Txt>
             </View>
             <View style={[st.statTile, { backgroundColor: dark ? '#0F293B' : '#F0F7FC' }]}>
@@ -282,14 +282,14 @@ export default function DocumentsScreen() {
                 {counts.myUploads}
               </Txt>
               <Txt variant="caption" tone="muted">
-                My Uploads
+                My files
               </Txt>
             </View>
           </Row>
 
           <Row style={{ gap: space.sm, marginTop: space.md }}>
             <Button
-              title="Upload Files"
+              title="Add a file"
               icon="plus"
               style={{ flex: 1 }}
               onPress={() => {
@@ -347,8 +347,8 @@ export default function DocumentsScreen() {
                 style={[
                   st.chip,
                   {
-                    backgroundColor: active ? Brand.navy : t.surface,
-                    borderColor: active ? Brand.navy : t.border,
+                    backgroundColor: active ? t.primary : t.surface,
+                    borderColor: active ? t.primary : t.border,
                   },
                 ]}>
                 <Txt
@@ -450,9 +450,9 @@ export default function DocumentsScreen() {
             body={
               search
                 ? 'Try clearing your search or switching folders above.'
-                : 'Documents uploaded for you in SWK OS appear here automatically. Tap "Upload Files" to add your own documents now.'
+                : 'Files the office gives you appear here by themselves. Tap Add a file to add your own.'
             }
-            action={<Button small title="Upload Files" icon="plus" onPress={() => setUploadOpen(true)} />}
+            action={<Button small title="Add a file" icon="plus" onPress={() => setUploadOpen(true)} />}
           />
         )}
       </KeyboardScroll>
@@ -601,8 +601,8 @@ export default function DocumentsScreen() {
                       style={[
                         st.chip,
                         {
-                          backgroundColor: active ? Brand.navy : t.surface,
-                          borderColor: active ? Brand.navy : t.border,
+                          backgroundColor: active ? t.primary : t.surface,
+                          borderColor: active ? t.primary : t.border,
                         },
                       ]}>
                       <Txt

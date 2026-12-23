@@ -5,7 +5,7 @@
  */
 
 export type ControlKind = 'button' | 'link' | 'tab' | 'field' | 'choice'
-export interface GuidePage { label: string; desc?: string; section?: string }
+export interface GuidePage { label: string; desc?: string; section?: string; to?: string }
 export interface Scenario { when: string; then: string }
 export interface Explanation { title: string; what: string; steps: string[]; scenarios: Scenario[]; after: string; who?: string }
 
@@ -311,12 +311,45 @@ export function explainControl(c: { label: string; kind: ControlKind; page?: Gui
 
 /** Explains a whole page of the menu. */
 export function explainPage(p: GuidePage, label = p.label): Explanation {
-  const flow = WORKFLOWS[SECTION_FLOW[p.section ?? ''] ?? 'list']!
+  const own = PAGE_GUIDE[p.to ?? '']
+  const flow = own?.flow ?? WORKFLOWS[SECTION_FLOW[p.section ?? ''] ?? 'list']!
   return {
     title: label, what: `Opens “${p.label}”: ${lower(p.desc ?? '').replace(/\.$/, '')}.`, steps: flow.map(s => `${s[0]} ${s[1]}`),
-    scenarios: [{ when: 'You cannot find a record there', then: 'Clear the filters first. If it is still missing, it may belong to a colleague: ask your manager.' }, { when: 'The page is not in your menu', then: 'Your role does not use it. The Owner or Admin can change that in Roles & access.' }],
+    scenarios: [...(own?.cases ?? []).map(([when, then]) => ({ when, then })), { when: 'You cannot find a record there', then: 'Clear the filters first. If it is still missing, it may belong to a colleague: ask your manager.' }, { when: 'The page is not in your menu', then: 'Your role does not use it. The Owner or Admin can change that in Roles & access.' }],
     after: 'The page opens. Nothing is changed until you save something.', who: SECTION_WHO[p.section ?? ''] ?? 'All staff',
   }
+}
+
+/** The pages staff use every day have their own steps and cases. */
+const PAGE_GUIDE: Record<string, { flow: [string, string][]; cases: [string, string][] }> = {
+  '/call-lists': {
+    flow: [['Press Upload and choose the Excel file.', 'The phone column is found by itself.'], ['Press “Give numbers to staff”, tick the names and write how many each person gets.', 'They see their numbers at once in “My numbers to call”.'], ['Open the list during the day.', 'You see who called, the result and the remark next to each number.']],
+    cases: [['Two staff got the same number', 'A number that stands twice in one file is given only once. When you upload a second file, look at the column Repeated first.'], ['A staff member is absent', 'Press “Take back” next to the name. Then give the numbers to somebody else.'], ['Who can see the file', 'Owner, HR and Admin see the whole file. A team leader sees only the numbers given to the own team.']],
+  },
+  '/my-calls': {
+    flow: [['Press Call next to the first number.', 'The phone starts the call.'], ['After the call choose the result: No Answer, Callback Later, Follow-Up Required, Interested or Not Interested.', 'Your manager sees it at once.'], ['Write a short remark, for example “2 bedroom in JVC, budget 1.2 million”.', 'You remember it on the next call.']],
+    cases: [['The client is interested', 'Choose “Interested - Lead Generated”. Then open the Cold calling sheet and make the lead from that call.'], ['The client asks for a call tomorrow', 'Choose “Callback Later” and set the date. The number is under Follow-ups on that day.'], ['The client says do not call again', 'Choose “Not Interested / DNC”. This number is not given to anybody again.']],
+  },
+  '/enquiries': {
+    flow: [['Open the enquiry at the top. It is waiting the longest.', 'You see the message, the phone number and where it came from.'], ['Press Call or WhatsApp, or write in the chat box if it is a website chat.', 'A chat answer appears on the website of the visitor in a few seconds.'], ['If you called, press “I answered another way”.', 'The one-hour clock stops.']],
+    cases: [['Nobody answers within one hour', 'The person who has it and the managers get an alert, and again every hour until somebody answers.'], ['It is not for you', 'Press “Give to” and choose the right colleague. They are told at once.'], ['It is spam', 'Press Close and write “spam”.']],
+  },
+  '/my-team': {
+    flow: [['Press a person in your team.', 'You see everything they did: sign-ins, attendance, calls, follow-ups, leads, daily work and the plan for tomorrow.'], ['Choose Today, Yesterday, 7 days or Month, and what you want to see.', 'Every line has its time.'], ['Tick the lines that are a problem and press “Report to the Owner”.', 'The Owner gets your note with those lines attached.']],
+    cases: [['The Owner asks for more', 'The question appears under Reports. Answer there.'], ['A person is missing', 'They are not in your team yet. The Owner, HR or Admin adds them with “Create a team”.'], ['You see no client name', 'HR sees the work, but not the names and numbers of clients.']],
+  },
+  '/daily-work': {
+    flow: [['Press +1 after each call, message, viewing or meeting.', 'Your work is counted for today.'], ['Write the clients of today, one per line, with name, phone and result.', 'Your manager reads it without asking you.'], ['Before you leave, write the plan for tomorrow.', 'It is on your screen when you arrive.']],
+    cases: [['You forgot yesterday', 'Choose Yesterday at the top and add it.'], ['You pressed +1 by mistake', 'Press -1.'], ['The plan is not finished', 'Press “Add follow-ups and unfinished work”. It moves to tomorrow.']],
+  },
+  '/digital-card': {
+    flow: [['Choose what you need: business card, email signature, profile picture or a post for a property.', 'It is made with your own name and phone, in the company style.'], ['Press Download or Share.', 'You can send it in WhatsApp or print it.']],
+    cases: [['Your phone or title is wrong', 'Ask HR or Admin to correct your staff profile. All cards change by themselves.'], ['The property has no photo', 'Add a photo to the property first, then make the post again.']],
+  },
+  '/expenses-claims': {
+    flow: [['Choose who pays you back and write the amount.', 'The company or a colleague.'], ['Add a photo of the receipt.', 'Without it the claim can be refused.'], ['Press Send for approval.', 'The Owner or your manager gets it at once.']],
+    cases: [['It is approved', 'Press “Claim the money”. Accounts pays you.'], ['It is refused', 'Read the reason, correct it and send it again.']],
+  },
 }
 
 /** What you do, and what happens then, for each kind of page. */

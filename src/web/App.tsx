@@ -342,7 +342,7 @@ export default function App() {
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <BracketLink to="/reception-qr?scan=1" variant="dark" size="sm">
-                        <QrCode size={14} className="text-[#c9e9fb] dark:text-[#1b2a38]" /> Scan &amp; Check In Attendance
+                        <QrCode size={14} className="text-[#c9e9fb]" /> Scan &amp; Check In Attendance
                       </BracketLink>
                       <Link to="/get-inside" className="btn outline sm no-underline">SWK Inside App</Link>
                       {canUseSalesDesk(me) && <Link to="/sales-desk" className="btn outline sm no-underline">Sales Desk</Link>}

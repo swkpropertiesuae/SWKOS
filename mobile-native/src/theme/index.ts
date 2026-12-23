@@ -11,7 +11,7 @@ export const Brand = {
   emeraldBright: '#3F70A0',
   emeraldDeep: '#096CA3',
   mint: '#BFE4F9',
-  gold: '#35ADED',
+  gold: '#2C86BD',
   goldGleam: '#C9E9FB',
   goldDeep: '#096CA3',
   alabaster: '#F0F7FC',

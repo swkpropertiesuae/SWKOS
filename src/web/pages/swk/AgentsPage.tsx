@@ -279,7 +279,7 @@ export default function AgentsPage() {
                   const cpdDue = lic.d !== null ? lic.d - 60 : null
                   return (
                     <motion.div key={a.id} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }} whileHover={{ y: -2 }}
-                      className="rounded-2xl p-3.5 relative overflow-hidden" style={{ background: paused ? '#fdf1ed' : 'linear-gradient(150deg,#ffffff,#fff)', border: `1px solid ${paused ? '#f1c2b5' : '#ece2cc'}` }}>
+                      className="rounded-2xl p-3.5 relative overflow-hidden" style={{ background: paused ? '#fdf1ed' : 'var(--bw-card)', border: `1px solid ${paused ? '#f1c2b5' : '#ece2cc'}` }}>
                       <div className="flex items-center gap-2.5"><Avatar name={a.name} size={34} /><div className="min-w-0"><b className="block text-[13px] truncate" style={{ color: INK }}>{a.name}</b><span className="text-[11px]" style={{ color: MUTED }}>BRN {a.brn} · Card {a.card}</span></div></div>
                       <div className="flex items-center justify-between mt-2.5"><Pill tone={lic.tone}>{lic.label}</Pill><span className="text-[11.5px] tabular-nums" style={{ color: MUTED }}><CalendarClock size={11} className="inline" /> {fmtD(a.expiry)}</span></div>
                       {paused ? <div className="mt-2 text-[11.5px] font-semibold flex items-center gap-1" style={{ color: SWK.dune }}><PauseCircle size={13} />{a.listings} listings paused</div>

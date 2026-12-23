@@ -496,8 +496,8 @@
   }
   .dark .btn.red,
   :root[data-theme='dark'] .btn.red {
-    color: #f39191;
-    background: rgba(243, 145, 145, 0.14);
+    color: #ffc2c2;
+    background: #5a2a33;
     border-color: rgba(243, 145, 145, 0.28);
   }
   .swk-btn-gold {

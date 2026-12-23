@@ -20,5 +20,5 @@ export function useGuideMode(): boolean {
 /** The menu page behind an address, or null. */
 export function guidePage(pathname: string, search = ''): GuidePage | null {
   const here = findNav(pathname, search)
-  return here ? { label: here.item.label, desc: here.item.desc, section: here.section.key } : null
+  return here ? { label: here.item.label, desc: here.item.desc, section: here.section.key, to: here.item.to } : null
 }

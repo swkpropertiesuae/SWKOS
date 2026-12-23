@@ -133,7 +133,7 @@ const inMyTeam = (me: any, x: any) =>
 function mapNotificationSeverity(kind: unknown): 'info' | 'warning' | 'critical' {
   const k = String(kind || '').trim().toLowerCase()
   if (['error', 'critical', 'sos', 'call', 'danger', 'urgent', 'alert'].includes(k)) return 'critical'
-  if (['warning', 'warn', 'approval', 'withdrawal', 'audit', 'sla', 'followup'].includes(k)) return 'warning'
+  if (['warning', 'warn', 'approval', 'withdrawal', 'audit', 'sla', 'followup', 'enquiry'].includes(k)) return 'warning'
   return 'info'
 }
 
@@ -3997,7 +3997,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       cardBgColor: '#ffffff',
       heroBgColor: '#bfe4f9',
       highlightColor: '#2f5f8f',
-      goldColor: '#35aded',
+      goldColor: '#2c86bd',
       cardRadiusPx: 24,
       hiddenNav: [],
     },

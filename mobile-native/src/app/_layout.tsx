@@ -8,6 +8,8 @@ import { AppState, Platform } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { ForcePasswordResetScreen } from '@/components/force-password-reset';
+import { GuideLayer } from '@/components/guide-sheet';
+import { LivePopup } from '@/components/live-popup';
 import { LockScreen, PrivacyCover } from '@/components/lock-screen';
 import { api } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -16,7 +18,7 @@ import '@/lib/geofence'; // registers the background geofence task before the OS
 import '@/lib/calls/globals'; // LiveKit WebRTC globals + system call UI listeners, before anything rings
 import { takePendingAnswer, unregisterVoipToken, useVoipTokenSync } from '@/lib/calls/native-ring';
 import { openIncomingCall, useIncomingCalls } from '@/lib/incoming-calls';
-import { startChanges, startLive, stopChanges, stopLive, useLive } from '@/lib/live';
+import { onChange, startChanges, startLive, stopChanges, stopLive, useLive } from '@/lib/live';
 import {
   mapWebHrefToNativeRoute,
   registerDeviceForPushNotifications,
@@ -35,8 +37,11 @@ if (Platform.OS !== 'web') {
     handleNotification: async (n) => {
       // No banner or sound for messages in the chat already on screen, or for a call (the call screen rings).
       const inOpenChat = isActiveThread(n.request.content.data?.channel) || n.request.content.data?.type === 'call';
+      // An alert opens as a pop-up in the middle of the screen (LivePopup), so it needs no second banner.
+      const alert = !inOpenChat && !n.request.content.data?.channel;
+      if (alert) void syncLiveNotificationsAndBadge();
       return {
-        shouldShowBanner: !inOpenChat,
+        shouldShowBanner: !inOpenChat && !alert,
         shouldShowList: !inOpenChat,
         shouldPlaySound: !inOpenChat,
         shouldSetBadge: true,
@@ -93,6 +98,9 @@ function Gate() {
       sub.remove();
     };
   }, [status, user?.id]);
+
+  // Anything saved anywhere may have raised an alert for this person.
+  useEffect(() => (status === 'signedIn' ? onChange(() => void syncLiveNotificationsAndBadge(user?.id)) : undefined), [status, user?.id]);
 
   // Instant heads-up native push banner whenever live events deliver a new Inside chat message.
   useLive((e) => {
@@ -163,6 +171,8 @@ function Gate() {
         </Stack.Protected>
       </Stack>
       {status === 'signedIn' && !locked && user?.mustChangePassword ? <ForcePasswordResetScreen /> : null}
+      {status === 'signedIn' && !locked ? <LivePopup isOwner={!!user?.isOwner} /> : null}
+      {status === 'signedIn' && !locked ? <GuideLayer /> : null}
       {status === 'signedIn' && locked ? <LockScreen /> : null}
       {status === 'signedIn' && Platform.OS !== 'web' ? <PrivacyCover /> : null}
     </ThemeProvider>

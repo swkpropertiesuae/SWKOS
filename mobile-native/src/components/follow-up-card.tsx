@@ -100,7 +100,7 @@ function Action({ icon, label, strong, onPress }: { icon: IconName; label: strin
         tap();
         onPress();
       }}
-      style={[st.action, { borderColor: strong ? Brand.navy : t.border, backgroundColor: strong ? Brand.navy : t.surface }]}>
+      style={[st.action, { borderColor: strong ? t.primary : t.border, backgroundColor: strong ? t.primary : t.surface }]}>
       <Icon name={icon} size={13} color={strong ? '#FFFFFF' : Brand.teal} />
       <Txt variant="caption" style={{ fontWeight: '700', fontSize: 11.5, color: strong ? '#FFFFFF' : t.text }}>
         {label}

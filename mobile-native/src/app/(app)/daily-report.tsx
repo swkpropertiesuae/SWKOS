@@ -10,7 +10,7 @@ import { Badge, Button, Card, Chip, Divider, ErrorBanner, Field, ProgressBar, Ro
 import { WorkSheet } from '@/components/work-sheet';
 import { api } from '@/lib/api';
 import { applyActivity } from '@/lib/segments';
-import { Brand, fontFor, radius, space, useTheme } from '@/lib/theme';
+import { fontFor, radius, space, useTheme } from '@/lib/theme';
 import type {
   DailyActivityItem,
   DailyReportMetrics,
@@ -304,7 +304,7 @@ function DailyReportContent({
         {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
 
         {/* Plan-vs-Execution Live Match Card (Boss Verification Preview) */}
-        <Card style={{ backgroundColor: Brand.navy, borderColor: 'rgba(53, 173, 237,0.35)' }}>
+        <Card style={{ backgroundColor: t.primary, borderColor: 'rgba(53, 173, 237,0.35)' }}>
           <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
             <View style={{ flex: 1 }}>
               <Txt variant="label" style={{ color: '#C9E9FB', letterSpacing: 1 }}>
@@ -366,14 +366,14 @@ function DailyReportContent({
         <View style={[st.segWrap, { backgroundColor: t.surface, borderColor: t.border }]}>
           <Pressable
             onPress={() => { tap(); setMode('today'); }}
-            style={[st.segBtn, mode === 'today' && { backgroundColor: Brand.navy }]}>
+            style={[st.segBtn, mode === 'today' && { backgroundColor: t.primary }]}>
             <Txt variant="field" style={{ color: mode === 'today' ? '#FFFFFF' : t.textMuted }}>
               Today’s Work ({data?.date ?? 'Today'})
             </Txt>
           </Pressable>
           <Pressable
             onPress={() => { tap(); setMode('plan'); }}
-            style={[st.segBtn, mode === 'plan' && { backgroundColor: Brand.navy }]}>
+            style={[st.segBtn, mode === 'plan' && { backgroundColor: t.primary }]}>
             <Txt variant="field" style={{ color: mode === 'plan' ? '#FFFFFF' : t.textMuted }}>
               Plan Tomorrow ({data?.tomorrowDate ?? 'Next Day'})
             </Txt>

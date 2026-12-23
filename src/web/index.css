@@ -16,6 +16,7 @@
 @import "./styles/native-app.css";
 @import "./styles/mobile-ui.css";
 @import "./styles/install-guide.css";
+@import "./styles/dark.css";
 
 /* Self-hosted Plus Jakarta Sans + IBM Plex + Switzer Typography Suite (100% offline) */
 @font-face {

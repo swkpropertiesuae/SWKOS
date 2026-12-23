@@ -42,7 +42,7 @@ export default async function (app: FastifyInstance) {
     // Only pages this person has in the menu.
     for (const app of to ? launcherApps(m => can(u, m, 'view'), { ...u, access: accessFlags(u) }) : []) {
       const item = app.items.find(i => i.to === to)
-      if (item) return explainPage({ label: item.label, desc: item.desc, section: app.key }, label.trim().slice(0, 80) || item.label)
+      if (item) return explainPage({ label: item.label, desc: item.desc, section: app.key, to: item.to }, label.trim().slice(0, 80) || item.label)
     }
     return explainControl({ label, kind: kind === 'field' || kind === 'tab' ? kind : 'button' })
   })

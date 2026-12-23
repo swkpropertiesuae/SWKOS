@@ -291,7 +291,7 @@ function Spotlight({ items, now, onOpen }: { items: Project[]; now: Date; onOpen
           </motion.div>
         </AnimatePresence>
         <div className="flex md:flex-col items-center gap-4">
-          <div className="rounded-full p-2" style={{ background: 'rgba(255,255,255,.95)' }}><ProgressRing key={p.id} value={p.completion} size={96} color={SWK.oasis} sub="built" /></div>
+          <div className="rounded-full p-2" style={{ background: 'var(--bw-card)' }}><ProgressRing key={p.id} value={p.completion} size={96} color={SWK.oasis} sub="built" /></div>
           <div className="text-white/80 text-[12px] text-center">{countdown(p.handover, now).text}</div>
         </div>
       </div>
