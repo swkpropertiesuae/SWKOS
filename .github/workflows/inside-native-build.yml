@@ -61,7 +61,7 @@ jobs:
     needs: verify
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     permissions:
       contents: write
     steps:
@@ -115,10 +115,11 @@ jobs:
           else
             echo "::warning::INSIDE_ANDROID_KEYSTORE_BASE64 not set (or non-main branch): signed with the debug key (sideload preview only)."
           fi
-          ./gradlew assembleRelease -Pexpo.useLegacyPackaging=true --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+          # Private repositories get a 2-core, 8 GB machine: 3 GB heap and no second Kotlin process, or the machine runs out of memory.
+          ./gradlew assembleRelease -Pexpo.useLegacyPackaging=true -Pkotlin.compiler.execution.strategy=in-process --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/SWK-Inside-Android-v${APP_VERSION}.apk"
-          ./gradlew bundleRelease -Pexpo.useLegacyPackaging=false --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+          ./gradlew bundleRelease -Pexpo.useLegacyPackaging=false -Pkotlin.compiler.execution.strategy=in-process --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
           cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/out/SWK-Inside-Android-v${APP_VERSION}.aab"
           ls -lh "$GITHUB_WORKSPACE/out"
       - name: Cleanup signing material
