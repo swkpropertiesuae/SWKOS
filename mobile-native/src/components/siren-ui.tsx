@@ -404,7 +404,7 @@ export function SirenAttributeStrip({ items }: { items: readonly SirenAttributeI
       {items.slice(0, 3).map((item, idx) => {
         const tint = item.iconColor ?? Brand.teal;
         const valueColor =
-          item.valueTone === 'danger' ? '#B91C1C' : item.valueTone === 'success' ? '#059669' : Brand.navy;
+          item.valueTone === 'danger' ? '#B91C1C' : item.valueTone === 'success' ? '#047857' : Brand.navy;
         return (
           <View key={`${item.label}-${idx}`} style={styles.attributeColWrap}>
             {idx > 0 ? <View style={styles.attributeDivider} /> : null}
@@ -923,7 +923,7 @@ const styles = StyleSheet.create({
   bentoHint: {
     fontFamily: fontFor(500),
     fontSize: 11.5,
-    color: '#748A98',
+    color: '#4E6577',
   },
   capsuleOuter: {
     height: 60,

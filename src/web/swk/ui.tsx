@@ -15,8 +15,8 @@ export const SWK = {
   navy: '#2f5f8f', midnight: '#2f5f8f', ocean: '#3f70a0', sky: '#4bb6ef', champ: '#047857', champDeep: '#047857',
   champSoft: '#ecfdf5', sand: '#f3f8fb', oasis: '#047857', dune: '#dc2626', ink: '#121212', muted: '#455664', line: '#e0eaf0',
 }
-/** Restrained Swiss corporate chart palette — obsidian → deep emerald → architectural sky → slate → crimson */
-export const CHART = ['#121212', '#047857', '#3f70a0', '#3a4853', '#3f70a0', '#5a7082', '#047857', '#dc2626']
+/** Chart colours, readable on white and on the dark theme. */
+export const CHART = ['#3f7fb5', '#0b8a63', '#7cc4ef', '#5f7686', '#c9822b', '#5a7082', '#047857', '#dc2626']
 
 export const aed = (n: number | null | undefined, opts: { compact?: boolean; decimals?: number } = {}) => {
   const v = Number(n ?? 0)

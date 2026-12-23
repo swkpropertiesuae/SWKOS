@@ -30,7 +30,7 @@ const stamp = (v: unknown) => {
   const iso = Number.isNaN(d.getTime()) ? s : d.toISOString()
   return { at: iso, day: Number.isNaN(d.getTime()) ? s.slice(0, 10) : todayStr(d), time: s.length <= 10 ? '' : attendanceClock(s) }
 }
-const join = (...parts: unknown[]) => parts.map(p => String(p ?? '').trim()).filter(Boolean).join(' · ')
+const join = (...parts: unknown[]) => parts.map(p => String(p || '').trim()).filter(Boolean).join(' · ')
 const device = (ua: unknown) => { const s = String(ua ?? ''); return !s ? '' : /okhttp|Expo|SWK/i.test(s) ? 'SWK app' : describeBrowser(s) }
 
 const Range = z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() })

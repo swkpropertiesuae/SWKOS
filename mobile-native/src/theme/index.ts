@@ -40,7 +40,7 @@ const light = {
   border: '#DDEBF5',
   text: '#122535',
   textMuted: '#4E6577',
-  textFaint: '#647B8D',
+  textFaint: '#566E80',
   primary: '#35658F',
   primaryText: '#FFFFFF',
   /** Selected chips, tabs and the active bottom tab: light sky with dark text. */

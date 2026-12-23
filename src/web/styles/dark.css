@@ -28,3 +28,7 @@
 :root[data-theme='dark'] .bg-mint { background-color: #24405a; }
 :root[data-theme='dark'] .swk-app :is([style*='background: rgb(255, 255, 255)'], [style*='background-color: rgb(255, 255, 255)']):not([data-keep-white], [data-keep-white] *, [data-print-root], [data-print-root] *, iframe, canvas, img, svg) { background: var(--bw-card) !important; }
 :root[data-theme='dark'] .recharts-legend-item-text { color: #b9c8d3 !important; }
+:root[data-theme='dark'] .recharts-cartesian-grid line { stroke: #2c3e4c !important; }
+:root[data-theme='dark'] .recharts-wrapper :is([fill='#121212'], [fill='#122535'], [fill='#3a4853']) { fill: #7cc4ef; }
+:root[data-theme='dark'] .recharts-wrapper :is([stroke='#121212'], [stroke='#122535'], [stroke='#3a4853']) { stroke: #7cc4ef; }
+:root[data-theme='dark'] .swk-customise-studio-panel.bg-white { background: #1a2631 !important; }
