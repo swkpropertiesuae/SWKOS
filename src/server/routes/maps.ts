@@ -1,14 +1,15 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { q, tx } from '../db'
-import { can, createRecord, getDef, patchRecord } from '../engine'
+import { can, createRecord, getDef, getRecord, patchRecord } from '../engine'
+import { scopedDb } from '../domain/deal-scope'
 import { getSetting } from '../settings'
-import { canAccessFieldLiveMap, isFullAccessSwkUser, isManagerSwkUser, isOwnerSwkUser, isAdminSwkUser } from '../staff-access'
-import { bad, forbidden, notFound, nowIso, safeJson } from '../util'
+import { canAccessFieldLiveMap } from '../staff-access'
+import { forbidden, nowIso, safeJson } from '../util'
 import { coverPhotoUrl } from '../../shared/media'
 import { UAE_COMMUNITIES } from '../../shared/uae-catalog/communities'
 import { deterministicJitter, parseCoordPair, resolveCommunityCoords, SWK_HQ_DEFAULT } from '../../shared/geo'
-import { getFieldVerifiers } from './shabib-workspace'
+import { isFieldVerificationAuthority } from './shabib-workspace'
 
 const pinSchema = z.object({
   entity: z.enum(['properties', 'units', 'communities', 'viewings']),
@@ -25,11 +26,6 @@ function requireStaff(req: FastifyRequest) {
     throw forbidden('Live map endpoints are restricted to company staff.')
   }
   return req.user
-}
-
-function isVerifierOrLeader(user: { id: number; email: string } & any): boolean {
-  if (isOwnerSwkUser(user) || isAdminSwkUser(user) || isManagerSwkUser(user) || isFullAccessSwkUser(user)) return true
-  return getFieldVerifiers().some(v => Number(v.user_id) === Number(user.id))
 }
 
 interface GeocodeHit {
@@ -62,7 +58,7 @@ export default async function mapsRoutes(app: FastifyInstance) {
     const canViewProps = can(user, 'properties', 'view')
     const canViewMandates = can(user, 'mandates', 'view')
     const canViewLeases = can(user, 'leases', 'view')
-    const canSeeAllReports = isVerifierOrLeader(user)
+    const canSeeAllReports = isFieldVerificationAuthority(user)
 
     // 1. Office HQ Geofence
     const dxbBranch = q.get<any>(`SELECT name, gps_lat, gps_lng, geofence_radius_m FROM branches WHERE code = 'DXB' AND deleted_at IS NULL LIMIT 1`)
@@ -294,7 +290,7 @@ export default async function mapsRoutes(app: FastifyInstance) {
     // 5. Viewings
     const viewings: any[] = []
     if (canViewMandates) {
-      const rawViewings = q.all<any>(
+      const rawViewings = scopedDb(user).all<any>(
         `SELECT v.id, v.viewing_no, v.property_id, v.property_title, v.unit_id, v.lead_id, v.agent_id,
                 v.scheduled_at, v.duration_min, v.status, v.meeting_point, v.checkin_lat, v.checkin_lng,
                 v.checked_in_at, v.checked_out_at, v.virtual,
@@ -470,7 +466,7 @@ export default async function mapsRoutes(app: FastifyInstance) {
       }
     }
 
-    // 7. Forensic Field Reports (scoped to user unless leader/verifier)
+    // 7. Forensic Field Reports (same rule as GET /api/field-reports: own reports unless Owner or named verifier)
     const rawReports = canSeeAllReports
       ? q.all<any>(
           `SELECT id, report_no, report_type, visit_date, community, building_or_project, unit_no,
@@ -478,6 +474,7 @@ export default async function mapsRoutes(app: FastifyInstance) {
                   asking_price_aed, final_price_aed, yearly_rent_aed, outcome, verification_status,
                   submitted_by_name, photos_json
            FROM forensic_field_reports
+           WHERE deleted_at IS NULL
            ORDER BY id DESC LIMIT 300`,
         )
       : q.all<any>(
@@ -486,7 +483,7 @@ export default async function mapsRoutes(app: FastifyInstance) {
                   asking_price_aed, final_price_aed, yearly_rent_aed, outcome, verification_status,
                   submitted_by_name, photos_json
            FROM forensic_field_reports
-           WHERE submitted_by_user_id = ?
+           WHERE submitted_by_user_id = ? AND deleted_at IS NULL
            ORDER BY id DESC LIMIT 200`,
           user.id,
         )
@@ -685,12 +682,13 @@ export default async function mapsRoutes(app: FastifyInstance) {
             ...(b.makani && (b.entity === 'properties' || b.entity === 'units') ? { makani: b.makani } : {}),
           }
 
-    const updated = patchRecord(def, b.id, patchData, {
+    // patchRecord skips the engine's own-records rule, so open the record as this person first (404 when it is not theirs).
+    getRecord(def, b.id, req.ctx, { children: false })
+    patchRecord(def, b.id, patchData, {
       ...req.ctx,
       auditReason: b.reason || `Pinned exact GPS coordinates (${latStr}, ${lngStr}) via Live Map`,
     })
-    if (!updated) throw notFound(`${def.label} not found`)
-    return { ok: true, entity: b.entity, id: b.id, lat: Number(latStr), lng: Number(lngStr), record: updated }
+    return { ok: true, entity: b.entity, id: b.id, lat: Number(latStr), lng: Number(lngStr) }
   })
 
   /**

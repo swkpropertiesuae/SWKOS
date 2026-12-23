@@ -35,6 +35,18 @@ function Picker({ label, options, value, onChange }: { label: string; options: s
   );
 }
 
+/** Where the phone is now, or null when location is off or refused. */
+async function gpsFix() {
+  try {
+    const perm = await Location.requestForegroundPermissionsAsync();
+    if (!perm.granted) return null;
+    const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+    return { lat: p.coords.latitude, lng: p.coords.longitude, accuracyM: Math.round(p.coords.accuracy ?? 15) };
+  } catch {
+    return null;
+  }
+}
+
 export default function FieldReport() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -52,16 +64,8 @@ export default function FieldReport() {
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
 
-  const refreshGps = async () => {
-    try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (!perm.granted) return;
-      const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      setGpsPreview({ lat: p.coords.latitude, lng: p.coords.longitude, accuracyM: Math.round(p.coords.accuracy ?? 15) });
-    } catch {
-      // keep existing preview if location lookup fails
-    }
-  };
+  // Keeps the existing preview if location lookup fails.
+  const refreshGps = () => gpsFix().then((g) => { if (g) setGpsPreview(g); });
 
   useEffect(() => {
     void refreshGps();

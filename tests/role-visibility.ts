@@ -39,15 +39,20 @@ async function main() {
 
   // One client, lead, opportunity, deal and viewing for each person, plus an unassigned lead the Admin brought in.
   const holders: Who[] = ['owner', 'rex', 'talha', 'fareed']
-  const deal = {} as Record<string, number>, lead = {} as Record<string, number>, party = {} as Record<string, number>
+  const deal = {} as Record<string, number>, lead = {} as Record<string, number>, party = {} as Record<string, number>, viewing = {} as Record<string, number>
+  const tower = insert('properties', { property_no: 'P-1', title: 'Marina Tower', status: 'Available', created_at: now, updated_at: now })
+  const formA = insert('mandates', { mandate_no: 'M-1', status: 'Active', created_at: now, updated_at: now })
   for (const w of holders) {
     const agent = q.val<number>(`SELECT id FROM agents WHERE lower(email) = ?`, PEOPLE[w]) ?? insert('agents', { agent_no: `T-${w}`, name: w, email: PEOPLE[w], status: 'Active', created_at: now, updated_at: now })
     party[w] = insert('parties', { code: `C-${w}`, name: `Client-${w}`, is_customer: 1, status: 'Active', created_by: id.admin, created_at: now, updated_at: now })
     lead[w] = insert('leads', { lead_no: `L-${w}`, contact_name: `Client-${w}`, company: `Client-${w}`, phone: '+971500000000', status: 'New', owner_id: id[w], created_by: id.admin, next_follow_up: today, created_at: now, updated_at: now })
     insert('opportunities', { opp_no: `O-${w}`, title: `Client-${w}`, stage: 'Qualified', value: 100, owner_id: id[w], created_by: id.admin, created_at: now, updated_at: now })
     deal[w] = insert('jobs', { job_no: `D-${w}`, deal_name: `Client-${w}`, deal_type: 'Sale', job_status: 'Active Mandate', deal_date: today, client_id: party[w], agent_id: agent, created_by: id.admin, created_at: now, updated_at: now })
-    insert('viewings', { viewing_no: `V-${w}`, property_title: `Client-${w}`, agent_id: agent, status: 'Scheduled', scheduled_at: `${today}T23:00`, created_by: id.admin, created_at: now, updated_at: now })
+    viewing[w] = insert('viewings', { viewing_no: `V-${w}`, property_title: `Client-${w}`, meeting_point: 'Dubai Marina', mandate_id: formA, property_id: tower, lead_id: lead[w], agent_id: agent, status: 'Scheduled', scheduled_at: `${today}T23:00`, created_by: id.admin, created_at: now, updated_at: now })
   }
+  // Site visit reports, one of them deleted: the map shows a person the same ones as the field reports list.
+  for (const [w, gone] of [['owner', null], ['rex', null], ['talha', null], ['talha', now]] as [Who, string | null][])
+    insert('forensic_field_reports', { report_no: `R-${w}-${gone ? 'deleted' : 'open'}`, report_type: 'Viewing', visit_date: today, community: 'Dubai Marina', submitted_by_user_id: id[w], submitted_by_name: w, deleted_at: gone, created_at: now, updated_at: now })
   insert('leads', { lead_no: 'L-new', contact_name: 'Client-new', company: 'Client-new', status: 'New', created_by: id.admin, created_at: now, updated_at: now })
   // A deal's owner_id is the property owner (a client). It must never open the deal to the staff member with the same number.
   q.run(`UPDATE jobs SET owner_id = ? WHERE id = ?`, id.talha, deal.fareed)
@@ -77,7 +82,7 @@ async function main() {
       '/api/e/leads', '/api/e/jobs', '/api/e/opportunities', '/api/e/viewings', '/api/e/parties', `/api/e/leads/lookup?q=Client`, '/api/dashboard', '/api/dashboard/pulse', '/api/search/global?q=Client', '/api/pipeline/12-stage',
       '/api/v1/enquiries?view=all', '/api/v1/enquiries?view=open', '/api/v1/team/people', '/api/v1/team/reports', ...holders.map(c => `/api/v1/team/activity/${id[c]}?days=30`),
       '/api/agency-hub/overview', '/api/client-vault', '/api/mortgage-desk/overview', '/api/command-center/overview', `/api/reports/job_register?from=2020-01-01&to=2099-01-01`, '/api/reports/customer_profitability?from=2020-01-01&to=2099-01-01',
-      '/api/calendar?from=2020-01-01&to=2099-01-01', '/api/v1/documents', '/api/home/insights', ...holders.map(c => `/api/finance/statement/${party[c]}`),
+      '/api/calendar?from=2020-01-01&to=2099-01-01', '/api/v1/documents', '/api/home/insights', '/api/maps/overview', '/api/maps/overview?include_team=1', ...holders.map(c => `/api/finance/statement/${party[c]}`),
     ]) await check(url)
     await check('/api/search/unified', { method: 'POST', payload: { q: 'Client', scope: 'all' } })
     for (const c of holders) {
@@ -88,6 +93,22 @@ async function main() {
       }
       const log = await app.inject({ method: 'POST', url: '/api/v1/followups/log', headers, payload: { entity: 'lead', recordId: lead[c], outcomeNote: 'Called' } })
       assert.equal(log.statusCode, sees[who].includes(c) ? 200 : 403, `${who} logs a follow-up on ${c}'s lead`)
+    }
+    // The live map: the same viewings and site visit reports as their lists, and no check-in on a viewing the person may not open.
+    const map = (await app.inject({ method: 'GET', url: '/api/maps/overview', headers })).json()
+    const reports = (await app.inject({ method: 'GET', url: '/api/field-reports', headers })).json()
+    const numbers = (rows: any[]) => rows.map(r => r.report_no).sort()
+    assert.deepEqual(numbers(map.forensic_reports), numbers(reports.rows), `${who}'s site visit reports on the map`)
+    if (['owner', 'admin', 'manager', 'rex'].includes(who)) {
+      assert.deepEqual(map.viewings.map((v: any) => v.lead_name).sort(), holders.filter(c => sees[who].includes(c)).map(c => `Client-${c}`).sort(), `${who}'s viewings on the map`)
+    }
+    for (const c of holders) {
+      const before = q.val(`SELECT checkin_lat FROM viewings WHERE id = ?`, viewing[c])
+      const lat = 25 + Object.keys(PEOPLE).indexOf(who) / 100
+      const pin = await app.inject({ method: 'POST', url: '/api/maps/pin', headers, payload: { entity: 'viewings', id: viewing[c], lat, lng: 55.2 } })
+      const may = ['owner', 'admin', 'manager', 'rex'].includes(who) && sees[who].includes(c)
+      assert.equal(pin.statusCode, may ? 200 : who === 'rex' || who === 'manager' ? 404 : 403, `${who} pins ${c}'s viewing: ${pin.body.slice(0, 200)}`)
+      if (!may) assert.equal(q.val(`SELECT checkin_lat FROM viewings WHERE id = ?`, viewing[c]), before, `${who} must not change ${c}'s viewing`)
     }
   }
   assert.match(scopeSql({ id: 5, email: PEOPLE.talha }, 'SELECT l.id FROM leads l LEFT JOIN users u ON u.id = l.owner_id'), /FROM \(SELECT \* FROM leads WHERE .+\) l LEFT JOIN users u/)

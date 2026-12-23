@@ -5,7 +5,7 @@ import { calendarEvents } from '../calendar'
 import { config } from '../config'
 import type { FastifyInstance } from 'fastify'
 import { currentDb, q, runInDb } from '../db'
-import { scopedDb } from '../domain/deal-scope'
+import { recordScopeSql, scopedDb } from '../domain/deal-scope'
 import { ENTITIES } from '../../shared/entities'
 import { can,labelsFor,listRecords } from '../engine'
 import { addDays,bad,daysBetween,forbidden,fromCents,HttpError,monthStart,r2,todayStr,toCsv,nowIso } from '../util'
@@ -57,12 +57,17 @@ export default async function (app: FastifyInstance) {
         return false
       }
     }
-    const feed = q.all(`SELECT at, user_id, user_name, entity, record_id, record_label, action FROM audit_log WHERE entity NOT IN ('users','roles','audit_events','api_keys','sessions') ORDER BY id DESC LIMIT 60`)
+    const recent = q.all(`SELECT at, user_id, user_name, entity, record_id, record_label, action FROM audit_log WHERE entity NOT IN ('users','roles','audit_events','api_keys','sessions') ORDER BY id DESC LIMIT 60`)
       .filter(r => {
         if (!mods(r.entity)) return false
         if (restricted && RESTRICTED_STAFF_SELF_SCOPED_ENTITIES.has(r.entity) && Number(r.user_id) !== Number(user.id)) return false
         return true
       })
+    // The feed names clients and deals: of those, only the records this person may open (q is limited to them).
+    const visible = new Map([...new Set(recent.map(r => String(r.entity)))].filter(e => recordScopeSql(user, e)).map(e =>
+      [e, new Set(q.all(`SELECT id FROM ${e} WHERE id IN (${recent.filter(r => r.entity === e).map(r => Number(r.record_id)).join(',')})`).map(r => Number(r.id)))] as const))
+    const feed = recent
+      .filter(r => visible.get(r.entity)?.has(Number(r.record_id)) ?? true)
       .slice(0, 12)
       .map(r => ({ at: r.at, who: r.user_name || 'System', action: r.action, entity: ENTITIES[r.entity]?.label ?? r.entity, label: r.record_label || '', link: `/e/${r.entity}/${r.record_id}` }))
     return {

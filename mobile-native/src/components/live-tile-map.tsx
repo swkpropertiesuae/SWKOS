@@ -75,7 +75,7 @@ export function LiveTileMap({
     const minTy = Math.max(0, Math.floor(originY / TILE_SIZE));
     const maxTy = Math.min(maxTile, Math.floor((originY + height) / TILE_SIZE));
 
-    const tileList: Array<{ key: string; x: number; y: number; left: number; top: number }> = [];
+    const tileList: { key: string; x: number; y: number; left: number; top: number }[] = [];
     for (let tx = minTx; tx <= maxTx; tx++) {
       for (let ty = minTy; ty <= maxTy; ty++) {
         tileList.push({

@@ -41,7 +41,7 @@ async function main() {
     const roleId = q.val<number>(`SELECT id FROM roles WHERE lower(name) = 'office admin'`)!
     assert.ok(roleId, 'Office Admin role must exist')
     const ts = new Date().toISOString()
-    const res = q.run(
+    officeAdminId = q.insert(
       `INSERT INTO users (email, name, password_hash, role_id, active, must_change_password, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 0, ?, ?)`,
       officeAdminEmail,
       'SWK Office Admin',
@@ -50,7 +50,6 @@ async function main() {
       ts,
       ts,
     )
-    officeAdminId = Number(res.lastInsertRowid)
     const sig = signRoleGrant(officeAdminId, officeAdminEmail, 'Office Admin')
     q.run(`UPDATE users SET role_grant_sig = ? WHERE id = ?`, sig, officeAdminId)
   } else {

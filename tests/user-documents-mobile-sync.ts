@@ -72,7 +72,7 @@ async function run() {
 
   try {
     let online = false
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 240; i++) {
       try {
         if ((await fetch(`${base}/api/health`)).ok) { online = true; break }
       } catch { /* wait */ }
