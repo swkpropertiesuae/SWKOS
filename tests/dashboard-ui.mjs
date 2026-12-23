@@ -47,6 +47,13 @@ try {
   await page.getByRole('link', { name: 'Rent payment dates' }).first().waitFor()
   await tiles.filter({ hasText: /Sales & leasing/i }).click()
   await page.waitForURL(/\/e\/(jobs|properties|mandates|esign_requests)/)
+  // Each connection's Generate button makes its own address: the website link once came out as /tracking/.
+  for (const [section, address] of [['leads', '/api/public/lead/'], ['pbx', '/api/public/pbx/']]) {
+    await page.goto(`${base}/admin/integrations?open=${section}`)
+    await page.getByRole('button', { name: 'Generate URL' }).click()
+    const url = page.locator('input[readonly]').first(); await url.waitFor()
+    assert.match(await url.inputValue(), new RegExp(`${address}[0-9a-f]{40}$`), `${section} address`)
+  }
   // Mobile: tiles fit the viewport and the app strip stays reachable.
   await page.setViewportSize({ width: 390, height: 844 }); await page.goto(base + '/home')
   await tiles.first().waitFor(); await page.waitForTimeout(300)
@@ -56,5 +63,5 @@ try {
   await page.getByRole('navigation', { name: /pages$/ }).waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'mobile app page fits viewport')
   assert.deepEqual(errors.filter(e => !/401/.test(e)), [])
-  console.log('PASS: sign-in lands on the app launcher, search, app sub-navigation, recents, mobile layout')
+  console.log('PASS: sign-in lands on the app launcher, search, app sub-navigation, recents, connection addresses, mobile layout')
 } finally { await browser?.close(); server.kill('SIGTERM'); try { fs.rmSync(data, { recursive: true, force: true }) } catch {} }
