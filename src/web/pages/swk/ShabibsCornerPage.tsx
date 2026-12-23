@@ -262,7 +262,6 @@ export default function ShabibsCornerPage() {
     <div className="mx-auto max-w-[1360px] space-y-6 pb-10">
       {/* Clean Single-Section Owner Header — all navigation lives exclusively in the left Owner Sidebar */}
       <SwissHeroHeader
-        eyebrow={`${activeMeta.group} · Owner Only`}
         title={activeMeta.title}
         subtitle={activeMeta.subtitle}
       >

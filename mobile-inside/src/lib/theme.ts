@@ -2,7 +2,7 @@
  * SWK Institutional Palette for SWK Inside:
  * Bright frosted corporate light theme matching SWK OS (#F0F7FC cool alabaster canvas,
  * #FFFFFF crisp cards, #122535 Midnight Navy ink, #2F5F8F Institutional Sapphire brand,
- * #35ADED Glacial Chrome accents).
+ * #2A78AD accents).
  */
 export const Brand = {
   alabaster: '#F0F7FC',
@@ -11,7 +11,7 @@ export const Brand = {
   emerald: '#2F5F8F',
   emeraldDeep: '#096CA3',
   emeraldBright: '#35658F',
-  gold: '#35ADED',
+  gold: '#2A78AD',
   goldSoft: '#EEF7FC',
 } as const;
 
@@ -23,13 +23,13 @@ const light = {
   border: '#DBE9F1',
   text: '#122535',
   textMuted: '#4D6372',
-  textFaint: '#7B909E',
+  textFaint: '#566E80',
   brand: '#2F5F8F',
   brandSoft: '#E3F1FA',
   onBrand: '#FFFFFF',
-  accent: '#35ADED',
+  accent: '#2A78AD',
   accentInk: '#096CA3',
-  panel: '#122535',
+  panel: '#2F5F8F',
   header: '#FFFFFF',
   onHeader: '#122535',
   onHeaderMuted: '#4D6372',
@@ -40,7 +40,7 @@ const light = {
   bubbleIn: '#FFFFFF',
   bubbleInText: '#122535',
   chatBg: '#E6F3FB',
-  success: '#059669',
+  success: '#047857',
   warning: '#B45309',
   danger: '#DC2626',
   whatsapp: '#15803D',

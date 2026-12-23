@@ -65,7 +65,6 @@ export function EcosystemList() {
   return (
     <div className="space-y-5">
       <ModuleHeader
-        eyebrow="SWK Production Studio"
         title="Project presentations"
         icon={<Clapperboard size={20} />}
         subtitle="Posters, floor plans, 3D, video and a PDF pack for every project."

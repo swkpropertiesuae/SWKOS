@@ -8,12 +8,12 @@ iPhone users install SWK OS from Safari with **Add to Home Screen** (steps on `/
 
 | Tab | What it shows |
 | --- | --- |
-| Home | Management: approvals, team and pipeline at a glance. Staff: own day, check-in, tasks and clients |
+| Home | Sky blue header, search, round quick buttons, then today: approvals and team for management; own day, check-in, tasks and clients for staff |
 | Pipeline | Leads and deals: staff see only their own, the Manager the departments they manage, the Owner and Admin all |
 | Approvals / Tasks | Management decides requests; staff work through their tasks |
 | Team / Inbox / Me | People and attendance; messages; profile, tools and settings |
 
-Other screens (`src/app/(app)/`): office check-in, field visit with SOS, field report, daily report, day log and day plan, follow-ups, my numbers to call, calling lists, sheets, expenses, commission statement, Sales Desk, invoices, notes, warnings, documents, letters, scan to PDF, calculators, UAE property search, translator, QR and digital card, Academy, Social Media Studio, notifications. **Me, Legal** opens the software licence, the privacy policy and the open-source notices.
+Other screens (`src/app/(app)/`): new enquiries with chat, what each team member did, create a team, business cards and company files, button guide, office check-in, field visit with SOS, field report, daily report, day log and day plan, follow-ups, my numbers to call, calling lists, sheets, expenses, commission statement, Sales Desk, invoices, notes, warnings, documents, letters, scan to PDF, calculators, UAE property search, translator, QR and digital card, Academy, Social Media Studio, notifications. **Me, Legal** opens the software licence, the privacy policy and the open-source notices.
 
 ## Security
 

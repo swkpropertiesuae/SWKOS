@@ -379,7 +379,6 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
     <div className="grid gap-5 max-w-[1640px] mx-auto">
       {!embedded && (
         <ModuleHeader
-          eyebrow="DLD · RERA · CBUAE · FTA"
           title="Calculators"
           subtitle="DLD fees, mortgage, rent increase, yield, Golden Visa, cheques and unit conversion."
           icon={<Calculator size={24} />}

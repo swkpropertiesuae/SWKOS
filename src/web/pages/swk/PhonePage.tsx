@@ -438,7 +438,6 @@ export default function PhonePage({ embeddedInInside = false }: { embeddedInInsi
   return (
     <div className="p-5 max-w-6xl mx-auto space-y-5">
       <ModuleHeader
-        eyebrow="SWK Voice & Masked Vault Protocol"
         title="Office phone"
         subtitle="Call colleagues and clients from here. The client number can stay hidden."
         icon={<PhoneCall size={22} />}

@@ -120,7 +120,6 @@ export default function ReraCentre() {
   return (
     <div className="grid gap-5 max-w-[1640px] mx-auto">
       <ModuleHeader
-        eyebrow="DLD · RERA ORN 51517 · Ministry of Economy DNFBP · UAE PDPL"
         title="RERA forms & Trakheesi"
         subtitle="Advert permits, Form A, B, F and I, broker cards, company licence, goAML and data privacy."
         icon={<Gavel size={24} />}

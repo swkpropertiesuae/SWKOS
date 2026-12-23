@@ -1,22 +1,42 @@
-# Website enquiries into the CRM
+# Enquiries from outside: website, live chat, portals and partners
 
-The company website (swkpropertiesuae.com, repository `swkpropertiesuae/SWKPROPERTY.COM`) already has property pages, calculators and enquiry forms with a viewing-date picker. Every form posts to the website's `/api/enquiries`, which can forward each enquiry to a webhook. SWK OS accepts that webhook directly, so website leads land in the CRM with no change to the website code.
+Every message from outside the company lands in one list: **Leads & Clients, New enquiries** (`/enquiries`), on the web and in the SWK OS app.
+
+| Where it comes from | How it arrives |
+| --- | --- |
+| Website forms (swkpropertiesuae.com) | The website sends the form to `POST /api/public/lead/<secret>` |
+| Live chat on the website | The visitor writes on the website, the team answers in SWK OS or the app |
+| Property portals, WhatsApp, ads | The same lead address, or a lead added with that source |
+| Partners | A message in the partner portal |
+| Clients | A message in the client portal |
+
+## What happens
+
+1. The enquiry is saved with its lead. A phone number or e-mail that already has an open lead is added to that lead, so there are no duplicates.
+2. The Owner, Admin, the Operations Manager and IT are told at once. A box opens in the middle of the screen, on the web and in the app, with **Answer** and **Later**. The person the enquiry was given to is told as well.
+3. If nobody answers within **one hour**, all of them are told again, and then every hour between 09:00 and 21:00 Dubai time until somebody answers.
+4. An answer to a live chat, a partner or a client reaches them in the same place, within seconds. For the other sources, answer by e-mail from the same page, or by phone or WhatsApp and then choose how under **I answered by**. That stops the reminder.
+
+Staff see only the enquiries given to them. On the public website the Owner is shown as "SWK Properties", never by name.
 
 ## Set it up
 
-1. In SWK OS go to Settings, Connections (Integrations) and set the **Lead webhook secret** to a long random value. Note the lead intake address shown there: `https://os.swk.properties/api/public/lead/<secret>`.
-2. In Cloudflare, open the website's Worker settings and set these variables:
+1. In SWK OS go to Settings, Connections and set the **Lead webhook secret** to a long random value. The address is shown there: `https://os.swk.properties/api/public/lead/<secret>`.
+2. In Cloudflare, open the website's Worker settings and set two secrets:
    - `LEAD_WEBHOOK_URL` = `https://os.swk.properties/api/public/lead/<secret>`
-   - `LEAD_WEBHOOK_SECRET` = any value (it is sent as a Bearer header and ignored; the secret in the address is what is checked)
-3. Submit a test enquiry on the website. A lead with source **Website** appears in CRM, Leads.
+   - `LEAD_WEBHOOK_SECRET` = any value (it is sent as a Bearer header; the secret in the address is what is checked)
+3. Send a test form and a test chat from the website. Both appear in New enquiries.
 
-## What the lead contains
+Live chat uses the same address, so there is nothing more to set. If SWK OS cannot be reached, the website shows the visitor the WhatsApp number.
 
-- Name, phone and email from the form.
-- A note with the enquiry text, the property (title, reference, community), the **viewing the visitor asked for** (date, time, mode), the qualification answers, preferred contact and the page it came from.
-- The website's enquiry id is used to ignore repeated deliveries. An enquiry from a phone or email that already has an open lead is added to that lead as a comment instead of creating a duplicate.
+## What a website lead contains
+
+- Name, phone and e-mail from the form.
+- The message, the property (title, reference, community), the **viewing the visitor asked for** (date, time, in person or video), the answers to the questions, the preferred contact and the page it came from.
+- The website's own number of the enquiry, so a repeated delivery is ignored.
 
 ## Notes
 
 - Treat the secret like a password. If it leaks, set a new one in both places.
-- The viewing request is a note on the lead; the agent confirms the slot with the client. A self-service booking calendar is not built.
+- The viewing request is a note on the lead. The agent confirms the time with the client.
+- Code: `src/server/domain/enquiries.ts`, `src/server/routes/enquiries.ts`; website repository `swkpropertiesuae/swkpropertiesuae.com`, `src/app/api/chat/route.ts`. Test: `tests/enquiries.ts`.

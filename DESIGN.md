@@ -1,53 +1,67 @@
 ---
 name: SWK OS
-description: SWK Properties LLC Corporate Executive operating system — unified brand assets across github.com/swkpropertiesuae (3D sculpted ribbon SWK emblem, pure vector monochrome emblems, Al Saqr Business Tower HQ photography) paired with a restrained corporate palette (Warm Limestone #F5F4F0, Crisp White #FFFFFF, Executive Charcoal-Navy #111824/#121C2B, Restrained Brand Navy #1E3A5F, Warm Brushed Bronze #9A7B4F/#C8A870, UAE Emerald #166534, Deep Crimson #9F1239) and 21st.dev interactive forms.
+description: Sky blue pages, white cards, soft navy buttons. Everything readable, plain words, few things on a screen.
 colors:
-  obsidian: "#0E1116"
-  charcoal-navy: "#111824"
-  executive-navy: "#121C2B"
-  brand-navy: "#1E3A5F"
-  bronze: "#9A7B4F"
-  champagne-bronze: "#C8A870"
-  canvas: "#F5F4F0"
-  surface: "#FFFFFF"
-  soft: "#F7F6F2"
-  hover: "#EEECE6"
-  ink: "#111824"
-  body: "#374151"
-  muted: "#6B7280"
-  line: "#E4E1D8"
-  line-strong: "#D4D1C9"
-  emerald: "#166534"
-  crimson: "#9F1239"
+  page: "#F0F7FC"
+  card: "#FFFFFF"
+  soft: "#E6F3FB"
+  header: "#BFE4F9"
+  active: "#C9E9FB"
+  button: "#35658F"
+  button-strong: "#2F5F8F"
+  link: "#096CA3"
+  ink: "#122535"
+  body: "#1F2D38"
+  muted: "#445461"
+  line: "#D4E4EE"
+  success: "#047857"
+  warning: "#A36207"
+  danger: "#B92B27"
 typography:
-  sans: "Switzer, Noto Sans Arabic, system-ui, -apple-system, sans-serif"
-  mono: "JetBrains Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace"
+  sans: "Switzer, Noto Sans Arabic, system-ui, sans-serif"
   rtl: "Noto Sans Arabic"
-rounded:
-  surface: "14px"
-  control: "9px"
-  badge: "6px"
 ---
-# Design System: SWK OS (Corporate Executive Edition)
+# Design of SWK OS (web and apps)
 
-## Architectural Direction
-SWK OS pairs **high-density enterprise operational ergonomics** (scannable tables, structured collapsible left navigation, crisp 56px top bar, level architectural cards) with **SWK Properties LLC's authentic Dubai headquarters aesthetic** from `swkpropertiesuae.com` (25th Floor, Al Saqr Business Tower, Sheikh Zayed Road):
-- **Reduced Blue Discipline**: Replaces icy baby-blue frosted-glass washes (`#F3F7FB`, `#EAF3FB`, `#72BFE8`) with **Warm Limestone (`#F5F4F0`)**, **Crisp Pure White (`#FFFFFF`)**, **Executive Charcoal-Navy (`#111824` / `#121C2B`)**, and **Warm Brushed Bronze (`#9A7B4F` / `#C8A870`)**. Restrained Brand Navy (`#1E3A5F`) is reserved strictly for subtle accents and official corporate letterheads.
-- **True Graphite Dark Mode**: `#0E1116` canvas, `#151921` card surfaces, `#1C222D` elevated chrome, `#272E3A` hairline borders, `#F4F3EF` primary ink, and `#C8A870` champagne-bronze active highlights.
-- **Crisp Corporate Geometry**: `14px` elevated cards, `9px` inputs and buttons, `6px` status chips — replacing overly playful `24px–30px` bubbles and full-pill inputs.
+## The rules
 
-## Official Brand Asset Registry (`src/web/lib/brand.ts` & `public/brand/`)
-Synced directly from `github.com/swkpropertiesuae/swkpropertiesuae.com`:
-- **Tightly Cropped Lockups**: `public/brand/web/swk-logo-compact-light.webp`, `swk-logo-compact-dark.webp`, `swk-icon-compact-light.webp`, `swk-icon-compact-dark.webp`.
-- **Pure Vector Monochrome Emblems**: `public/brand/mono/swk-icon-mono-navy.svg` & `swk-icon-mono-white.svg` (1.7 KB vector watermarks and executive badges).
-- **Al Saqr HQ Architectural Photography**: `public/brand/hq/` (`al-saqr-boardroom.webp`, `al-saqr-suite.webp`, `contact-reception.webp`, `architectural-atrium.webp`, `management-lobby.webp`, `legal-pavilion.webp`, `dubai-skyline-twilight.webp`).
-- **Official Corporate Letterhead**: Preserved verbatim in `public/brand/letterhead/` for print invoices, PDFs, Studio templates, and official DLD/RERA documents (print-immune from Customise UI).
+1. **Sky blue is the look.** Pages, headers, the active tab and chosen chips are light sky blue with dark text.
+2. **Buttons and icon boxes are soft navy** (`#35658F`, `#2F5F8F`) with white text and icons. Never near-black, never bright blue.
+3. **Everything can be read.** Text has a contrast of at least 4.5:1 (3:1 for large text) in the light and the dark theme. Check a new page in both before it is merged.
+4. **Few things on one screen.** The first screen shows what a person needs today. The rest is one press away under All apps.
+5. **Plain words.** Use the words a Dubai property office uses: "Tenancy contracts & Ejari", "Rent payment dates", "Listing agreements (Form A)". No computer words, no slogans above titles.
+6. **Green, amber and red keep their meaning**: done, needs attention, problem. Do not use them as decoration.
+7. **Dates are DD/MM/YYYY** on screens and in exports. Amounts are in AED.
 
-## 21st.dev Active Forms & Interactive Components (`src/web/components/ui/CorporatePrimitives21.tsx`)
-All motion respects `prefers-reduced-motion` (`MotionConfig reducedMotion="user"` and CSS reduced-motion guards):
-- **`SpotlightSurface` & `BorderBeam`**: Subtle pointer-tracking warm bronze surface sheen and hairline metallic perimeter trace on auth and key form cards.
-- **`AnimatedTabRail`**: Spring `layoutId` corporate tab switcher (`Login` showcase & auth modes).
-- **`InteractiveField`**: Focus-reactive icon transitions, spring bottom highlight beam, live validation checkmarks, Caps Lock indicator pills, and error shake feedback.
-- **`PasswordStrengthMeter`**: Real-time 4-segment gauge and requirement checklist (`AcceptInvite`, `ProfilePage`).
-- **`FormProgressStrip`**: Live required-field readiness bar, unsaved-edits indicator, and clickable section jump pills powering all 30+ entity forms in `EntityForm.tsx`.
-- **`ArchitecturalShowcase`**: Smooth crossfade gallery cycling through Al Saqr Business Tower HQ photography on `Login`.
+Colours live in one place: `src/web/styles/tokens.css` (dark theme in `dark.css`) for the web, `mobile-native/src/theme/index.ts` and `mobile-inside/src/lib/theme.ts` for the apps. Do not write colour codes into pages.
+
+## The phone app
+
+- Sky blue header with the greeting, the bell and the photo; search under it.
+- A row of round quick buttons, then white cards on the sky page.
+- Five tabs at the bottom; the chosen one is sky blue with dark text. **More** shows the same menu as the web, drawn from the server, so a new screen appears in both.
+- One look, the light one.
+
+## Notices
+
+A new notice opens as a box in the middle of the screen, on the web and in the app, with one clear button. Several notices come one after another. The bell keeps them all.
+
+## Business cards, posts and company files
+
+Made on the server in one company style from one set of drawings, so the web, the app and the printed copy are the same:
+
+- business card (front and back), profile picture, e-mail signature, property post, logos
+- white or navy ground, the logo with clear space around it, one thin line, name and numbers in one column, no effects
+- open to everybody under **Business cards & company files** (`/digital-card`)
+
+Code: `src/server/domain/brand-kit.ts` and `src/server/routes/brand-kit.ts`. Test: `tests/brand-kit.ts`.
+
+The logo, the letterhead and printed papers keep their own navy artwork (`public/brand/`, `src/web/lib/brand.ts`). They do not change with the look of the screens. Never stretch, recolour or put effects on the logo.
+
+## Button guide
+
+Turn on **Guide: explain every button** in the menu under your name (on the phone app: the guide button at the top). Then click any button: a box explains what it is for, when to use it, what happens after you press it, and what can go wrong. The texts are in `src/shared/button-guide.ts`. A new page needs its text there; `tests/button-guide.ts` fails without it.
+
+## Movement
+
+Short and quiet. All movement stops when the phone or computer asks for less motion.

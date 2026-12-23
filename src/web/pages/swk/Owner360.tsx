@@ -237,7 +237,6 @@ export default function Owner360() {
   return (
     <div className="grid gap-5 max-w-[1640px] mx-auto">
       <ModuleHeader
-        eyebrow="Landlords · Net Yield · Mollak Service Charges · Golden Visa"
         title="Landlords"
         subtitle="Each landlord: property values, rent, service charges, renewals and maintenance quotes."
         icon={<UserRoundCog size={24} />}

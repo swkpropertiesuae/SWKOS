@@ -44,7 +44,6 @@ export default function CommandCenterPage() {
     <div className="mx-auto max-w-[1380px] space-y-6 pb-10">
       {/* Swiss Architectural Header */}
       <SwissHeroHeader
-        eyebrow="Today"
         badge={
           <span className="swk-tone swk-tone-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold" data-tone="emerald">
             <LiveStatusDot /> Live
@@ -87,7 +86,6 @@ export default function CommandCenterPage() {
       <TonePanel
         tone="navy"
         icon={<Layers size={17} />}
-        eyebrow="Pipeline Velocity"
         title="Deals by stage"
         actions={
           <BracketLink to="/pipeline" variant="light" size="sm">
@@ -124,7 +122,6 @@ export default function CommandCenterPage() {
         <TonePanel
           tone="navy"
           icon={<ClipboardList size={17} />}
-          eyebrow="Personal"
           title={`My Tasks Today (${tasks.my_tasks.length})`}
           actions={<Link to="/my-work" className="text-xs font-semibold link">View all</Link>}
         >
@@ -166,7 +163,6 @@ export default function CommandCenterPage() {
         <TonePanel
           tone="violet"
           icon={<Users size={17} />}
-          eyebrow="Team"
           title="Individual Staff Tasks"
           actions={<Link to="/e/tasks" className="text-xs font-semibold link">All tasks</Link>}
         >
@@ -186,7 +182,6 @@ export default function CommandCenterPage() {
         <TonePanel
           tone="gold"
           icon={<Landmark size={17} />}
-          eyebrow="Finance"
           title="Mortgage & Valuation"
           actions={<Link to="/mortgage-desk" className="text-xs font-semibold link">Mortgage Desk</Link>}
         >
@@ -207,7 +202,6 @@ export default function CommandCenterPage() {
           className="lg:col-span-5"
           tone="emerald"
           icon={<Clock size={17} />}
-          eyebrow="Attendance"
           title={`Office Attendance Today (${att.checked_in}/${att.total})`}
           actions={<Link to="/reception-qr" className="text-xs font-semibold link">QR Screen</Link>}
         >
@@ -233,7 +227,6 @@ export default function CommandCenterPage() {
           className="lg:col-span-7"
           tone="navy"
           icon={<Users size={17} />}
-          eyebrow="CRM"
           title="Assigned Clients (Referrals & Staff Desk)"
           actions={<Link to="/e/leads" className="text-xs font-semibold link">All CRM Leads</Link>}
         >

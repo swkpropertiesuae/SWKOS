@@ -8,13 +8,16 @@ SWK OS is a real estate operating system for a UAE brokerage and property-manage
 | Search | Filter-based record search and global Ctrl+K search |
 | Dashboard | Pipeline and revenue figures, recent deals, calls, tasks, expiring leases and documents |
 | CRM | Parties, contacts, leads, opportunities, calls and activities, campaigns, contracts |
+| New enquiries | Website forms, live chat, portals, partners and clients in one list; pop-up at once, reminder after one hour until somebody answers |
+| Teams | Leader and members set in one go; each person's sign-ins, attendance, calls, follow-ups, daily work and changes; report to the Owner with proof |
+| Mortgage desk | Affordability, papers, bank rates, bank statement check, reminders before a fixed rate ends |
 | Sales | Quotations with approval, e-mail and print, conversion into deals |
 | Properties | Properties, units, communities, developers, viewings, snagging and handover |
 | Leasing | Leases, rent schedules and receipts, service charges, maintenance requests, inspections, owner statements |
 | Mandates and offers | Listing mandates, offers, agent commissions |
 | Transactions | Sales contracts, escrow accounts and escrow transactions, DLD filings tracker (broker forms, NOC, Oqood, title deed, mortgage, Ejari) |
 | Accounting | Invoices, bills, receipts, payments, expenses, double-entry ledger, VAT codes, FX gain/loss, lock date, statements, year-end close, multiple legal entities |
-| People | Employees, registered agents, attendance, leave, payroll records |
+| People | Employees, registered agents, attendance, leave, payroll records, letter requests, work handover |
 | Support | Tickets, disputes and claims |
 | Work | Projects, tasks, work queues, calendar |
 | Documents | Document Studio template library, server-rendered PDF (download and e-mail with attachment), bilingual EN/AR document headings |

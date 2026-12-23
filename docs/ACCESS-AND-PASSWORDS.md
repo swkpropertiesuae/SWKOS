@@ -12,10 +12,17 @@ The company roster is in `src/server/staff-access.ts` (server only). Owner and A
 | Lock or change the office Wi-Fi (Settings, Attendance Wi-Fi) | No | **Yes** | No | No |
 | See the reception code screen and print the QR | Yes | Yes | Yes | No |
 | See leads, enquiries, deals and pipeline | All | All | Their departments | Only their own |
+| Create teams (leader and members) | Yes | Yes | No (HR: yes) | No |
+| See what a person did (My team) | All | All | Their team | Only themselves |
+| Decide on a report about a person | Yes, and issue warnings | Yes, no warnings | Sends reports | No |
+| Answer new enquiries | Yes | Yes | Yes | Only those given to them (IT: all) |
+| Open uploaded calling sheets | Yes | Yes | Only their team's numbers | Only their own numbers |
 | Open the CRM Vault and dispatch leads | Yes | Yes | Yes | No (masked queue only) |
 | Open employee records | Yes | Yes | Yes | No |
 | Employee "Access & usage" tab, handover custody, release to Manager | Yes | Yes | No | No |
 | Approve deletions and withdrawals | Final approver | Yes | Reviews | No |
+
+HR sees everybody's activity in My team, with client names and phone numbers hidden, and can open the uploaded calling sheets. Details: [TEAM.md](TEAM.md).
 
 The reception QR is visible only to `shabib@`, `admin@` and `haseeb@swk.properties`. This list is fixed in code (`QR_VIEWER_EMAILS`); nobody can widen it from the screen.
 

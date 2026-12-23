@@ -124,7 +124,6 @@ export default function MobileAppsPage() {
   return (
     <CorporatePageTransition className="space-y-6 pb-10">
       <PageHeader
-        eyebrow="Android APK · iPhone Safari PWA · Official Brand Kit"
         title="Mobile apps"
         subtitle="Install SWK OS and SWK Inside on a phone. The code always gives the newest version."
         actions={

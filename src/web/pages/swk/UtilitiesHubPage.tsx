@@ -171,7 +171,6 @@ export default function UtilitiesHubPage() {
   return (
     <div className="mx-auto max-w-[1640px] grid gap-5">
       <ModuleHeader
-        eyebrow="SWK OMNI UTILITY SUITE"
         title="Tools"
         subtitle="Word editor, scanner, translator, search and calculators."
         icon={<Wrench size={24} />}

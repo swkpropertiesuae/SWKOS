@@ -181,7 +181,7 @@ export default function OffPlanPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <ModuleHeader eyebrow="Primary Market · Dubai & Abu Dhabi Off-Plan Launches & Promotions" icon={<Rocket size={22} />} title="Off-plan projects"
+      <ModuleHeader icon={<Rocket size={22} />} title="Off-plan projects"
         subtitle="New launches in Dubai and Abu Dhabi with brochure, payment plan, slides and videos."
         actions={<>
           {all.length > 0 && <Pill tone="oasis">{all.length} active ({dubaiCount} DXB · {auhCount} AUH)</Pill>}

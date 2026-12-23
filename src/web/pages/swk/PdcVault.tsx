@@ -141,7 +141,6 @@ export default function PdcVault() {
   return (
     <div className="grid gap-5 max-w-[1640px] mx-auto">
       <ModuleHeader
-        eyebrow="Leasing · Post-Dated Cheques · UAEDDS"
         title="Rent cheques (PDC)"
         subtitle="Cheques we hold, the date each goes to the bank, and which ones cleared or bounced."
         icon={<Wallet size={24} />}

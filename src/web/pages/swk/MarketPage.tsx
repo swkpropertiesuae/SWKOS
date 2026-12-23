@@ -119,7 +119,6 @@ export default function MarketPage() {
   return (
     <div className="space-y-6 pb-10">
       <ModuleHeader
-        eyebrow={`Market · ${COMMUNITIES.length} Dubai & Abu Dhabi areas`}
         icon={<Activity size={22} />}
         title="Dubai market prices"
         subtitle={`Area prices, rents and yields for ${COMMUNITIES.length} areas, DLD transactions, area guides and mortgage rates.`}
@@ -148,11 +147,11 @@ export default function MarketPage() {
             title={
               <span className="flex items-center gap-2 flex-wrap">
                 <img src="/brand/os/SWK_Emblem_Transparent.svg" alt="" className="w-6 h-6 object-contain" />
-                <span>Site-Visit Area Companion — Stock-Market Brief & 15-Year Outlook (2026–2041)</span>
+                <span>Area guide for site visits</span>
                 <Pill tone="champ">{companionArea.ticker}</Pill>
               </span>
             }
-            subtitle="Designed for Sales Advisors on live client site visits: instant stock-market metrics, what’s nearby, ongoing projects, 15-year future forecast, and top closing keywords to excite the client."
+            subtitle="Prices, what is nearby, projects under construction and what to tell the client about this area."
             actions={
               <select
                 className="input !h-9 !text-xs font-bold min-w-[220px]"
@@ -201,7 +200,7 @@ export default function MarketPage() {
                 <div className="rounded-2xl border border-[#edf4f9] bg-[#ffffff] p-4">
                   <div className="flex items-center justify-between mb-2">
                     <div className="text-xs font-extrabold uppercase tracking-wider text-ink flex items-center gap-1.5">
-                      <TrendingUp size={14} className="text-[#096ca3]" /> 15-Year Future Trajectory (2026 → 2041)
+                      <TrendingUp size={14} className="text-[#096ca3]" /> 15-year price outlook, 2026 to 2041
                     </div>
                     <Pill tone="oasis">{companionArea.emirate === 'Abu Dhabi' ? 'Abu Dhabi Vision 2030/2040' : 'Dubai 2040 Aligned'}</Pill>
                   </div>
@@ -223,9 +222,9 @@ export default function MarketPage() {
                 <div className="rounded-2xl border-2 border-[#35658f]/50 bg-[#35658f]/10 p-4">
                   <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
                     <div className="text-xs font-extrabold uppercase tracking-wider text-ink flex items-center gap-1.5">
-                      <Flame size={15} className="text-[#7E3039]" /> Top Closing Keywords to Say on Field Visit
+                      <Flame size={15} className="text-[#7E3039]" /> Good points about this area
                     </div>
-                    <span className="text-[11px] text-muted">Tap any keyword to copy for client WhatsApp / pitch</span>
+                    <span className="text-[11px] text-muted">Tap one to copy it for WhatsApp</span>
                   </div>
                   <div className="flex flex-wrap gap-2 mb-3">
                     {(companionArea.closingKeywords ?? []).map((kw: string) => (
@@ -247,7 +246,7 @@ export default function MarketPage() {
                     ))}
                   </div>
                   <div className="space-y-2 mt-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Verbatim Site-Visit Pitch Lines (What to Tell the Client):</div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-muted">What to tell the client</div>
                     {(companionArea.fieldVisitPitchScript ?? []).map((line: string, idx: number) => (
                       <div key={idx} className="p-2.5 rounded-xl bg-white border border-[#edf4f9] text-xs font-medium text-ink flex items-start justify-between gap-2">
                         <span><strong className="text-[#7E3039]">#{idx + 1}:</strong> “{line}”</span>
@@ -618,9 +617,9 @@ function TrendCard() {
             const on = sel.includes(c.id)
             return (
               <motion.button key={c.id} type="button" layout onClick={() => toggle(c.id)} aria-pressed={on} whileTap={{ scale: 0.95 }}
-                className={cls('inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11.5px] font-semibold border transition-colors', on ? 'text-white' : 'text-ink bg-white border-[#dbe8f1] hover:border-[#35658f]')}
-                style={on ? { background: colorOf(c.id), borderColor: colorOf(c.id) } : undefined}>
-                {on ? <Check size={12} /> : <span className="w-2 h-2 rounded-full" style={{ background: colorOf(c.id) }} />}{c.name}
+                className={cls('inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11.5px] font-semibold border transition-colors', on ? 'text-ink bg-[#c9e9fb] border-2 dark:bg-[#24405a]' : 'text-ink bg-white border-[#dbe8f1] hover:border-[#35658f]')}
+                style={on ? { borderColor: colorOf(c.id) } : undefined}>
+                <span className="w-2 h-2 rounded-full" style={{ background: colorOf(c.id) }} />{c.name}{on && <Check size={12} />}
               </motion.button>
             )
           })}

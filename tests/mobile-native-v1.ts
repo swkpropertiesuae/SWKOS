@@ -391,7 +391,7 @@ async function main() {
 
     const uiRes = await app.inject({ method: 'GET', url: '/api/v1/office/ui-config', headers: authHeaders })
     assert.equal(uiRes.statusCode, 200)
-    assert.equal(uiRes.json().config.heroBgColor, '#061428')
+    assert.equal(uiRes.json().config.heroBgColor, '#bfe4f9')
 
     const lhRes = await app.inject({ method: 'GET', url: '/api/v1/office/letterhead', headers: authHeaders })
     assert.equal(lhRes.statusCode, 200)

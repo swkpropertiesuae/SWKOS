@@ -195,7 +195,6 @@ export default function PipelinePage() {
   return (
     <div className="space-y-5 pb-10">
       <PageHeader
-        eyebrow="Corporate Real Estate Pipeline · Agent → Operations Manager (Haseeb) → Developer / DLD / Bank → Owner Intelligence"
         title="Deals board"
         subtitle={DEPTS.find((d) => d.key === dept)?.hint || 'Every off-plan, secondary and leasing deal, from the first step to the commission.'}
         actions={

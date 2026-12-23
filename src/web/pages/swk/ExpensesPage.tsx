@@ -14,7 +14,6 @@ export default function ExpensesPage() {
   return (
     <div className="space-y-5 pb-10">
       <PageHeader
-        eyebrow="Finance & Petty Cash · SWK Properties L.L.C."
         title="Company expenses"
         subtitle="What the company spent, petty cash, VAT and approvals."
         actions={

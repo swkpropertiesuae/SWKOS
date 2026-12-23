@@ -70,7 +70,7 @@ export default function Me() {
           </Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
             <Pill label={user.role} tone={t.brand} />
-            <Pill label={live ? 'Live SSE Active' : 'Reconnecting…'} tone={live ? t.success : t.warning} />
+            <Pill label={live ? 'Connected' : 'Reconnecting…'} tone={live ? t.success : t.warning} />
           </View>
         </LinearGradient>
 

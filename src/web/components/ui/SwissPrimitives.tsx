@@ -166,7 +166,6 @@ export function SwissHeroHeader({
   children,
   className,
 }: {
-  eyebrow?: ReactNode
   badge?: ReactNode
   title: ReactNode
   mutedTitle?: ReactNode

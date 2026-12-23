@@ -622,6 +622,8 @@
     border: 1px solid rgba(53, 173, 237, 0.30);
     box-shadow: 0 6px 14px -8px rgba(18, 37, 53, 0.50);
   }
+  /* chart names are read as text, the dot beside them carries the colour */
+  .recharts-legend-item-text { color: var(--bw-body) !important; }
   .swk-eyebrow,
   .bwos-eyebrow,
   .web-eyebrow {

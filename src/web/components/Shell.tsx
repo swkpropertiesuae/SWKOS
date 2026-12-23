@@ -1134,7 +1134,7 @@ export function Shell() {
                 ? { key: 'desk', label: 'Desk', icon: <ClipboardList size={20} />, to: '/sales-desk', active: !opsSheet && loc.pathname.startsWith('/sales-desk'), ariaLabel: 'Sales Desk' }
                 : { key: 'academy', label: 'Academy', icon: <GraduationCap size={20} />, to: '/academy', active: !opsSheet && loc.pathname.startsWith('/academy'), ariaLabel: 'SWK Real Estate Academy' },
               isIndependent
-                ? { key: 'crm', label: 'CRM', icon: <Users size={20} />, to: '/crm', active: !opsSheet && (loc.pathname.startsWith('/crm') || loc.pathname.startsWith('/pipeline')), ariaLabel: 'CRM & Deals' }
+                ? { key: 'crm', label: 'Clients', icon: <Users size={20} />, to: '/crm', active: !opsSheet && (loc.pathname.startsWith('/crm') || loc.pathname.startsWith('/pipeline')), ariaLabel: 'CRM & Deals' }
                 : { key: 'checkin', label: 'Check-in', icon: <QrCode size={20} />, to: '/reception-qr', active: !opsSheet && (loc.pathname.startsWith('/reception-qr') || loc.pathname.startsWith('/qr-checkin')), ariaLabel: 'Office QR Check-In' },
               { key: 'ai', label: canAi ? 'AI' : 'Calendar', icon: <Sparkles size={20} />, to: canAi ? '/ai' : '/calendar', active: !opsSheet && loc.pathname.startsWith(canAi ? '/ai' : '/calendar') },
               { key: 'apps', label: 'Apps', icon: <Wrench size={20} />, onClick: () => setOpsSheet(o => !o), active: opsSheet || (isFieldOrVoicePath && !loc.pathname.startsWith('/reception-qr')), dot: sipSnap.activeCall ? 'green' : sipSnap.registration === 'registered' ? 'gold' : null, ariaLabel: 'Field, Calling and All Company Ops' },

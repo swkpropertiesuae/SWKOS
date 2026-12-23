@@ -16,7 +16,7 @@ export const SWK = {
   champSoft: '#ecfdf5', sand: '#f3f8fb', oasis: '#047857', dune: '#dc2626', ink: '#121212', muted: '#455664', line: '#e0eaf0',
 }
 /** Chart colours, readable on white and on the dark theme. */
-export const CHART = ['#3f7fb5', '#0b8a63', '#7cc4ef', '#5f7686', '#c9822b', '#5a7082', '#047857', '#dc2626']
+export const CHART = ['#3f7fb5', '#0b8a63', '#7cc4ef', '#5f7686', '#a36207', '#5a7082', '#047857', '#dc2626']
 
 export const aed = (n: number | null | undefined, opts: { compact?: boolean; decimals?: number } = {}) => {
   const v = Number(n ?? 0)
@@ -63,13 +63,12 @@ export function RevealItem({ children, className, ...rest }: { children: ReactNo
 }
 
 /** Page header used by every SWK module. */
-export function ModuleHeader({ eyebrow, title, subtitle, actions, icon }: { eyebrow?: string; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
+export function ModuleHeader({ title, subtitle, actions, icon }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
   return (
     <motion.header className="swk-module-head" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}>
       <div className="flex items-start gap-4 min-w-0">
         {icon && <div className="swk-module-icon">{icon}</div>}
         <div className="min-w-0">
-          {eyebrow && <div className="swk-eyebrow">{eyebrow}</div>}
           <h1 className="swk-module-title">{title}</h1>
           {subtitle && <p className="swk-module-sub">{subtitle}</p>}
         </div>

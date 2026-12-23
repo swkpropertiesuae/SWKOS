@@ -147,7 +147,7 @@ export default function AgentsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <ModuleHeader eyebrow="People · Performance" icon={<Trophy size={22} />} title="Top agents"
+      <ModuleHeader icon={<Trophy size={22} />} title="Top agents"
         subtitle={`${qLabel()} ranking of our agents: deals, commission, targets and broker cards.`}
         actions={<>
           {canAdminOps && (

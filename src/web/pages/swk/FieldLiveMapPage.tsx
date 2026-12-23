@@ -478,7 +478,6 @@ export default function FieldLiveMapPage() {
   return (
     <div className="space-y-6 pb-10">
       <ModuleHeader
-        eyebrow="Control 3.10 / 7.03 · Leadership Field Presence"
         title="Team on the map"
         subtitle="Where field staff are now, and SOS alerts. Every time someone opens this map it is recorded."
         icon={<MapPinned size={22} />}

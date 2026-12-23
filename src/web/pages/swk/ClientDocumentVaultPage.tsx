@@ -97,7 +97,6 @@ export default function ClientDocumentVaultPage() {
   return (
     <div className="mx-auto max-w-[1380px] space-y-6 pb-10">
       <SwissHeroHeader
-        eyebrow="Per-Client Compliance Document Vault"
         title="Client documents"
         subtitle="What each client gave us and what is missing: passport, Emirates ID, visa, bank papers, Form F and title deed."
         actions={

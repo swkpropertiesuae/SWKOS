@@ -315,7 +315,6 @@ export default function TranslatorPage({ embedded = false }: { embedded?: boolea
     <div className="mx-auto max-w-[1440px] grid gap-4">
       {!embedded && (
         <ModuleHeader
-          eyebrow="UAE REAL ESTATE TRANSLATOR · GLOSSARY LOCK · DOCX"
           title="Translator"
           subtitle="Nine languages, with the correct RERA and DLD words. Text, PDF or Word."
           icon={<Languages size={24} />}

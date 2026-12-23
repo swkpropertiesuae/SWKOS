@@ -198,7 +198,7 @@ export default function ListingsStudio() {
 
   return (
     <div className="flex flex-col gap-6">
-      <ModuleHeader eyebrow="Marketing · Dubai & Abu Dhabi Projects" icon={<Wand2 size={22} />} title="Brochures & adverts"
+      <ModuleHeader icon={<Wand2 size={22} />} title="Brochures & adverts"
         subtitle="Brochure, payment plan, slides and social posts for every project."
         actions={<>
           <button className="swk-btn swk-btn-ghost" disabled={!filtered.length} onClick={() => filtered[0] && setPanel({ id: filtered[0].p.id, tab: 'kit' })}><Sparkles size={16} /> Brochure &amp; Social Kit</button>

@@ -80,7 +80,7 @@ Full detail: [docs/ATTENDANCE.md](docs/ATTENDANCE.md).
 - **24 Dubai Communities with Stock-Style Tickers (`/swk/market`)**: Covers Palm Jumeirah, Downtown Dubai, Dubai Marina, Business Bay, Dubai Hills Estate, Dubai Creek Harbour, JVC, JLT, Emaar Beachfront, MBR City / Sobha Hartland, DIFC, Arabian Ranches, DAMAC Hills & Lagoons, Dubai South & Expo City, Palm Jebel Ali, Al Furjan, City Walk, Bluewaters Island, Dubai Islands, Al Barari, Jumeirah Golf Estates, Arjan, Sheikh Zayed Road, and Motor City / Sports City.
 - **DLD Import (`/dld-import`)**: real registered transactions come from the official Dubai Land Department open-data download (dubailand.gov.ae → Open Data → Transactions or Rents, or the Dubai Pulse datasets), as CSV or Excel. The importer recognises the DLD website and Dubai Pulse column names, asks you to pick any column it does not recognise, converts sq m to sq ft, maps DLD area names (e.g. *Marsa Dubai* → Dubai Marina) to Market Pulse areas, skips transactions already imported (same DLD number), explains every rejected row, and records each file as an import that the Owner, Admin or Manager can undo. Code: `src/server/domain/dld-import.ts`, `src/server/routes/dld.ts`, test `tests/dld-import.ts`.
 - The old "daily DLD sync" inserted the same six sample transactions every morning; it no longer adds anything and hides those sample rows. Area prices, rents and yields on Market Pulse are SWK reference figures, and the page says so.
-- **Site-Visit Area Companion**: Provides Sales Advisors on a field visit with the community's stock-style price/sqft & yield ticker, nearby landmarks/metro/schools, ongoing projects, **15-year future outlook (2026–2041)**, and **top closing keywords & pitch phrases** tailored to the client.
+- **Area guide for site visits**: Provides Sales Advisors on a field visit with the community's stock-style price/sqft & yield ticker, nearby landmarks/metro/schools, ongoing projects, **15-year future outlook (2026–2041)**, and **top closing keywords & pitch phrases** tailored to the client.
 - **UAE Mortgage Calculator**: Interactive calculator with Expat (80% LTV) / UAE National (85% LTV) / Off-Plan rules, DLD 4% fee + trustee/agency fee breakdown, and live UAE bank rates (FAB, Emirates NBD, ADCB, DIB, Mashreq, HSBC UAE).
 
 ---
@@ -105,8 +105,22 @@ Full detail: [docs/ATTENDANCE.md](docs/ATTENDANCE.md).
 - **Warning register (`/warnings`)**: warnings issued by the Owner to staff (`employee_warnings`, `WRN-YY####`): level, reason, what happened, policy clause, what must change, consequence, review date, acknowledgement and the employee's response, with a printable warning letter. Only the Owner can issue, change or withdraw a warning; HR and management can read it.
 - **Invoice designer (`/invoice-designer`)**: free-form UAE tax invoice with live preview — supplier and client TRN, date of supply, VAT per line (5 % / 0 % / exempt), VAT summary, AED equivalent for foreign currency, amount in words, our bank (IBAN with check-digit validation, SWIFT/BIC, IFSC for Indian accounts) and optionally the client's own account details; concerned person, company, phone and email. Saves to `custom_invoices` (`SWK-INV-YY#####`; totals recomputed on the server), prints or saves as PDF.
 - **Owner-only customisation**: only the Owner can customise SWK OS. On every list and form the Owner sees **Customise screen** to rename any field, hide it from the form, choose the list columns, rename form sections, and **add new fields** (text, long text, number, amount, percent, date, date & time, drop-down, yes/no, phone, email, link) to an existing section or a new section, optionally as a list column. Everyone gets the Owner's layout. Sections & menus (`/admin/sections`), defining custom lists (`/lists`) and the UI theme are also Owner-only now. API: `/api/owner/entity-layouts`, `custom_fields` (Owner-only on the server).
-- **Look (Corbel design language)**: the whole OS uses the Corbel look — mono palette, drifting mesh canvas, glass panes, pill buttons and tabs (`src/web/styles/corbel.css`). A company theme the Owner sets in Customise UI still takes priority.
+- **Look**: sky blue pages, white cards, soft navy buttons ([DESIGN.md](DESIGN.md)). A company theme the Owner sets in Customise UI still takes priority.
 - **Deal pipeline (`/pipeline`)**: the former brokerage dashboard. `/brokerage` and `/design/corbel` open it. Figures come from `GET /api/home/insights`, limited to the records each person may see.
+
+---
+
+## 🧑‍🤝‍🧑 6b-2. Teams, New Enquiries, Button Guide & Company Files (December 2026)
+
+- **My team (`/my-team`)**: the Owner, Admin and HR create a team in one go: the leader and everybody under them. A leader opens a person and sees sign-ins, attendance, calls, follow-ups, daily work, tomorrow's plan and every change, and can report to the Owner with proof attached. Guide: [docs/TEAM.md](docs/TEAM.md).
+- **New enquiries (`/enquiries`)**: website forms, live chat, portals, partners and clients in one list, with a pop-up at once and a reminder after one hour. Guide: [docs/WEBSITE-LEADS.md](docs/WEBSITE-LEADS.md).
+- **Pop-up notices**: a new notice opens in the middle of the screen, on the web and in the app, at the same time.
+- **Button guide**: turn it on under your name, then click any button to read what it does, when to use it and what can go wrong.
+- **Business cards & company files (`/digital-card`)**: business card, profile picture, e-mail signature, property posts and logos in one company style, for everybody, on the web and in the app.
+- **Bank statement check (Mortgage desk)**: upload a client's statement (PDF, scan, photo, Excel or CSV) and read the monthly figures and what the bank will ask about. The file is read and not kept.
+- **Letters from HR (`/e/hr_letters`)**: staff ask for a letter, HR marks it ready, the person is told.
+- **Fixed-rate end date** on a mortgage case: reminders 90 and 30 days before.
+- **Hand over my work (`/work/handovers`)**: pass open work to a colleague before leave.
 
 ---
 
@@ -173,7 +187,9 @@ bash tests/run-all.sh        # All API suites, each on a fresh server (build fir
 | Attendance, Wi-Fi lock, reception QR | [docs/ATTENDANCE.md](docs/ATTENDANCE.md) |
 | CRM Vault and lead/document custody | [docs/HANDOVER-PROCESS.md](docs/HANDOVER-PROCESS.md) |
 | Review requests after a won deal | [docs/REVIEW-REQUESTS.md](docs/REVIEW-REQUESTS.md) |
-| Website enquiries into the CRM | [docs/WEBSITE-LEADS.md](docs/WEBSITE-LEADS.md) |
+| Enquiries from the website, live chat, portals and partners | [docs/WEBSITE-LEADS.md](docs/WEBSITE-LEADS.md) |
+| Teams, staff activity and reports to the Owner | [docs/TEAM.md](docs/TEAM.md) |
+| Design rules for the web and the apps | [DESIGN.md](DESIGN.md) |
 | Database (Supabase Postgres) | [docs/POSTGRES.md](docs/POSTGRES.md) |
 | Dashboard and navigation | [docs/DASHBOARD.md](docs/DASHBOARD.md) |
 | Security, dead-end and leak review of the web system and the apps (Dec 2026) | [docs/OS-REVIEW.md](docs/OS-REVIEW.md) |

@@ -90,7 +90,6 @@ export default function EnterpriseMasterOsPage() {
   return (
     <div className="flex flex-col gap-6">
       <ModuleHeader
-        eyebrow="SWK Properties · Operations & Approvals"
         icon={<ShieldCheck size={22} />}
         title="Company operations"
         subtitle="Daily reports, approvals, NOCs, commission payouts and staff compliance."

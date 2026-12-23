@@ -424,7 +424,6 @@ export default function DocumentToolsPage({ embedded = false }: { embedded?: boo
     <div className="mx-auto max-w-[1380px] grid gap-5">
       {!embedded && (
         <ModuleHeader
-          eyebrow="DOCUMENTS · OCR · CAMERA SCAN · DOCX · WATERMARK"
           title="PDF & scan tools"
           subtitle="Read text from a scan, scan with the camera, change PDF to Word, merge, split or watermark."
           icon={<ScanText size={24} />}

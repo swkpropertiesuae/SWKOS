@@ -65,7 +65,6 @@ export default function AiCaseStudyPage() {
   return (
     <div className="mx-auto max-w-[1360px] space-y-6 pb-10">
       <SwissHeroHeader
-        eyebrow="Continuous AI Model Knowledge & Training Studio"
         title="AI case studies"
         subtitle="Real Dubai deals and how they were solved. The AI assistant learns from them."
         actions={

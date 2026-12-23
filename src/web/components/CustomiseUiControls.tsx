@@ -557,7 +557,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
             <div>
               <div className="flex items-center justify-between text-xs font-semibold">
                 <span>Base Font Size</span>
-                <span className="font-mono font-bold text-[#8f6720]">{ui.prefs.typography.fontSizePx}px</span>
+                <span className="font-mono font-bold text-[#096ca3]">{ui.prefs.typography.fontSizePx}px</span>
               </div>
               <input
                 type="range"
@@ -595,7 +595,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
             <div>
               <div className="flex items-center justify-between text-xs font-semibold">
                 <span>Heading Size Scale</span>
-                <span className="font-mono font-bold text-[#8f6720]">
+                <span className="font-mono font-bold text-[#096ca3]">
                   {Math.round(ui.prefs.typography.headingScale * 100)}%
                 </span>
               </div>
@@ -722,7 +722,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
             <div>
               <div className="flex items-center justify-between text-xs font-semibold">
                 <span>Card Corner Roundness</span>
-                <span className="font-mono font-bold text-[#8f6720]">{ui.prefs.layout.cardRadiusPx}px</span>
+                <span className="font-mono font-bold text-[#096ca3]">{ui.prefs.layout.cardRadiusPx}px</span>
               </div>
               <input
                 type="range"
@@ -874,7 +874,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5c6270]">
                   Highlight Priority Apps on Home
                 </span>
-                <span className="font-mono text-[11px] font-bold text-[#8f6720]">
+                <span className="font-mono text-[11px] font-bold text-[#096ca3]">
                   {ui.prefs.pinning.highlightedAppKeys.length} starred
                 </span>
               </div>
@@ -891,7 +891,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                       onClick={() => ui.toggleAppHighlight(app.key)}
                       className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold cursor-pointer transition-all ${
                         starred
-                          ? 'border-[#58bbf0] bg-[#fbf6ea] text-[#12171b]'
+                          ? 'border-[#58bbf0] bg-[#e8f4fb] text-[#12171b]'
                           : 'border-black/10 bg-white text-[#323f49] hover:border-black/25'
                       }`}
                     >
@@ -940,7 +940,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
           <div className="space-y-2.5 rounded-2xl border border-black/10 bg-white p-3.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Move size={15} className="text-[#8f6720]" />
+                <Move size={15} className="text-[#096ca3]" />
                 <div>
                   <div className="text-xs font-bold">Draggable Floating Quick-Pad</div>
                   <div className="text-[11px] text-[#5c6270]">
@@ -1061,7 +1061,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onDrop={e => onPinDrop(idx, e)}
                     onDragEnd={() => setDragIdx(null)}
                     className={`flex items-center gap-2 rounded-xl border bg-white px-2.5 py-2 text-xs transition-all ${
-                      item.highlighted ? 'border-[#58bbf0] bg-[#fbf6ea]' : 'border-black/10'
+                      item.highlighted ? 'border-[#58bbf0] bg-[#e8f4fb]' : 'border-black/10'
                     } ${dragIdx === idx ? 'opacity-50' : ''}`}
                   >
                     <GripVertical size={14} className="text-[#8c9aa6] cursor-grab shrink-0" />
@@ -1135,7 +1135,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                       : 'Using SWK Sapphire Signature default'}
                 </div>
               </div>
-              {ui.saving && <span className="font-mono text-[10.5px] font-bold text-[#8f6720]">Saving…</span>}
+              {ui.saving && <span className="font-mono text-[10.5px] font-bold text-[#096ca3]">Saving…</span>}
             </div>
 
             <div className="flex flex-wrap gap-2">

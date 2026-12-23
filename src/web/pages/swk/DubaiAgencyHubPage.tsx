@@ -151,7 +151,6 @@ export default function DubaiAgencyHubPage() {
   return (
     <div className="mx-auto max-w-[1440px] space-y-6 pb-12">
       <SwissHeroHeader
-        eyebrow="Dubai Real Estate Agency Suite · PropSpace · Pixxi · Reelly · Behomes"
         title="Portal leads & matching"
         subtitle="Portal feeds, how fast we answer leads, matching buyers with units, and dates that are about to expire."
         actions={

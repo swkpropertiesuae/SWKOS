@@ -613,7 +613,6 @@ export default function FieldDutyPage() {
   return (
     <div className="space-y-6 pb-10">
       <ModuleHeader
-        eyebrow="Control 3.10 · Work-Hours Field Presence"
         title="Site visit"
         subtitle="Share your location during a viewing or site visit. It stops by itself at 21:00."
         icon={<MapPinned size={22} />}

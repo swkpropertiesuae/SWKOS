@@ -429,7 +429,6 @@ export default function MortgageDeskPage() {
   return (
     <div className="mx-auto max-w-[1360px] space-y-6 pb-10">
       <SwissHeroHeader
-        eyebrow="Mortgage & Bank Advisory Desk · UAE CBUAE 2026 Rules"
         title="Mortgage calculator & banks"
         subtitle="Bank rates, documents the client must bring, and how much the client can borrow."
         actions={

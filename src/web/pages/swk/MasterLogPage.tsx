@@ -108,7 +108,6 @@ export default function MasterLogPage() {
     <div className="mx-auto max-w-[1360px] space-y-6 pb-10">
       {/* Swiss Architectural Header */}
       <SwissHeroHeader
-        eyebrow="The core lists the company runs on"
         title="Company master lists"
         subtitle="Developers, areas, projects, branches and other core lists. The Owner and Admin change them directly; the Office Admin asks, and the Owner approves."
         actions={

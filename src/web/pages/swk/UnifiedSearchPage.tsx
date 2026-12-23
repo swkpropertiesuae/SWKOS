@@ -244,7 +244,6 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
     <div className="mx-auto max-w-[1440px] grid gap-4">
       {!embedded && (
         <ModuleHeader
-          eyebrow="HYBRID SEARCH · RBAC SCOPED · AI CITATIONS"
           title="Search everything"
           subtitle="Records you can see, our listings, Dubai areas and the web."
           icon={<Search size={24} />}

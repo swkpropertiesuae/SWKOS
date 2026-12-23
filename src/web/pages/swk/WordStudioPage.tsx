@@ -634,7 +634,6 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
     <div className="mx-auto max-w-[1620px] grid gap-4">
       {!embedded && (
         <ModuleHeader
-          eyebrow="PRIVATE WORD STUDIO · DOCX · PDF · RTL"
           title="Word editor"
           subtitle="Write letters and contracts on our letterhead. Save as Word, PDF or picture."
           icon={<FileCode2 size={24} />}
