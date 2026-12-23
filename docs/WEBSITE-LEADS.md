@@ -21,10 +21,8 @@ Staff see only the enquiries given to them. On the public website the Owner is s
 
 ## Set it up
 
-1. In SWK OS go to Settings, Connections and set the **Lead webhook secret** to a long random value. The address is shown there: `https://os.swk.properties/api/public/lead/<secret>`.
-2. In Cloudflare, open the website's Worker settings and set two secrets:
-   - `LEAD_WEBHOOK_URL` = `https://os.swk.properties/api/public/lead/<secret>`
-   - `LEAD_WEBHOOK_SECRET` = any value (it is sent as a Bearer header; the secret in the address is what is checked)
+1. In SWK OS open **Settings, Website, WhatsApp & email, Website and portal lead intake** (`/admin/integrations?open=leads`), press **Generate URL** and copy the whole address: `https://os.swk.properties/api/public/lead/<secret>`. It is shown once. A new address stops the old one, so update every portal or form that used it.
+2. In Cloudflare, open the website's Worker, Settings, Variables and Secrets. Save the whole address as `LEAD_WEBHOOK_URL`, type **Secret**. A plain text value is removed by the next deploy.
 3. Send a test form and a test chat from the website. Both appear in New enquiries.
 
 Live chat uses the same address, so there is nothing more to set. If SWK OS cannot be reached, the website shows the visitor the WhatsApp number.
