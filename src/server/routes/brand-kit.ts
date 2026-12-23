@@ -98,7 +98,7 @@ export default async function (app: FastifyInstance) {
     reply.type('text/html; charset=utf-8').header('x-robots-tag', 'noindex')
     if (!p) return reply.status(404).send(page('Card not found', '<main><h1>This card is not available</h1><p>Call the office: <a href="tel:' + esc(companyDetails().phone.replace(/[^\d+]/g, '')) + '">' + esc(companyDetails().phone) + '</a></p></main>'))
     const tel = p.phone.replace(/[^\d+]/g, ''), wa = tel.replace(/\D/g, '')
-    return reply.send(page(`${p.name}, ${c.name}`, `<header><img src="/brand/swk-logo-white.png" alt="${esc(c.name)}" width="190"><h1>${esc(p.name)}</h1><p>${esc(p.title)}</p></header>
+    return reply.send(page(`${p.name}, ${c.name}`, `<header><img src="/brand/swk-full-logo-light.png" alt="${esc(c.name)}" width="190"><h1>${esc(p.name)}</h1><p>${esc(p.title)}</p></header>
 <main><a class="cta" href="/c/${esc(token)}/contact.vcf">Save my number</a><div class="two"><a href="tel:${esc(tel)}">Call</a><a href="https://wa.me/${esc(wa)}">WhatsApp</a></div>
 <dl><dt>Phone</dt><dd><a href="tel:${esc(tel)}">${esc(p.phone)}</a></dd><dt>Email</dt><dd><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></dd><dt>Website</dt><dd><a href="https://${esc(c.website)}">${esc(c.website)}</a></dd><dt>Office</dt><dd>${esc(c.address)}</dd></dl>
 <footer>${esc(c.name)}. RERA ORN ${esc(companyDetails().orn)}. Trade licence ${esc(companyDetails().tradeLicense)}.</footer></main>`))
@@ -110,8 +110,8 @@ export default async function (app: FastifyInstance) {
   })
 }
 
-const page = (title: string, body: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#103D43"><title>${esc(title)}</title><style>
+const page = (title: string, body: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#BFE4F9"><title>${esc(title)}</title><style>
 @font-face{font-family:Serif;src:url(/fonts/marcellus.woff2)}@font-face{font-family:Sans;src:url(/fonts/manrope-var.woff2);font-weight:400 700}
-*{box-sizing:border-box}body{margin:0;background:#EDF3F3;color:#10292D;font:500 17px/1.5 Sans,system-ui,sans-serif}header{background:#103D43;color:#fff;padding:40px 28px 84px}header,main{max-width:520px;margin:0 auto}h1{font:400 38px/1.15 Serif,serif;margin:44px 0 6px}header p{margin:0;color:#BFD6D8}
-main{background:#fff;border-radius:28px;margin-top:-44px;padding:28px;position:relative;box-shadow:0 20px 50px -30px #103D4366}a{color:#103D43}.cta,.two a{display:block;text-align:center;border-radius:16px;padding:15px;font-weight:700;text-decoration:none}.cta{background:#103D43;color:#fff}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 24px}.two a{background:#EDF3F3}
-dl{margin:0;display:grid;grid-template-columns:84px 1fr;row-gap:14px}dt{color:#5A7175}dd{margin:0;overflow-wrap:anywhere}dd a{text-decoration:none;font-weight:600}footer{margin-top:28px;color:#5A7175;font-size:14px}@media(min-width:560px){header{border-radius:28px 28px 0 0;margin-top:40px}main{margin-bottom:40px}}</style></head><body>${body}</body></html>`
+*{box-sizing:border-box}body{margin:0;background:#EDF7FD;color:#0E2738;font:500 17px/1.5 Sans,system-ui,sans-serif}header{background:#BFE4F9;padding:40px 28px 84px}header,main{max-width:520px;margin:0 auto}h1{font:400 38px/1.15 Serif,serif;margin:44px 0 6px}header p{margin:0}
+main{background:#fff;border-radius:28px;margin-top:-44px;padding:28px;position:relative;box-shadow:0 20px 50px -30px #0E273866}a{color:#0A74B0}.cta,.two a{display:block;text-align:center;border-radius:16px;padding:15px;font-weight:700;text-decoration:none}.cta{background:#0A74B0;color:#fff}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 24px}.two a{background:#EDF7FD}
+dl{margin:0;display:grid;grid-template-columns:84px 1fr;row-gap:14px}dt{color:#52697A}dd{margin:0;overflow-wrap:anywhere}dd a{text-decoration:none;font-weight:600}footer{margin-top:28px;color:#52697A;font-size:14px}@media(min-width:560px){header{border-radius:28px 28px 0 0;margin-top:40px}main{margin-bottom:40px}}</style></head><body>${body}</body></html>`

@@ -77,7 +77,7 @@ export default function StaffReportPage() {
             <button key={r.userId} type="button" title={`${r.name}: ${show(value(r))}`} onClick={() => setOpen(r.userId)}
               className="grid grid-cols-[minmax(90px,170px)_1fr_auto] items-center gap-3 border-0 bg-transparent p-0 text-left cursor-pointer hover:opacity-80">
               <span className="truncate text-[13px] text-ink">{r.name}</span>
-              <span className="h-4"><span className="block h-full rounded-r-[4px] bg-[#256d76]" style={{ width: `${(value(r) / max) * 100}%`, minWidth: value(r) ? 3 : 0 }} /></span>
+              <span className="h-4"><span className="block h-full rounded-r-[4px] bg-[#108cce]" style={{ width: `${(value(r) / max) * 100}%`, minWidth: value(r) ? 3 : 0 }} /></span>
               <span className="min-w-10 text-right text-[13px] font-semibold tabular-nums text-ink">{show(value(r))}</span>
             </button>
           ))}

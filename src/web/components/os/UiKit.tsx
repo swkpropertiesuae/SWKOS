@@ -23,12 +23,12 @@ export function StatusPill({
   shine?: boolean
 }) {
   const cls: Record<string, string> = {
-    emerald: 'bg-[#edf6f7] text-[#102f33] border-[#c6e0e3] dark:bg-[rgba(100,171,180,0.18)] dark:text-[#c3e4e9] dark:border-[rgba(100,171,180,0.34)]',
-    gold: 'bg-[#f1f8f9] text-[#215960] border-[#c8e2e5] dark:bg-[rgba(100,171,180,0.16)] dark:text-[#c3e4e9] dark:border-[rgba(100,171,180,0.34)]',
-    navy: 'bg-[linear-gradient(135deg,#113236,#1d5057)] text-[#c3e4e9] border-[#64abb4]/45 dark:bg-[#113236] dark:text-[#c3e4e9] dark:border-[#64abb4]/40',
+    emerald: 'bg-[#e8f4fb] text-[#112332] border-[#b9daf0] dark:bg-[rgba(74,177,237,0.18)] dark:text-[#b9dcf2] dark:border-[rgba(74,177,237,0.34)]',
+    gold: 'bg-[#edf7fd] text-[#096ca3] border-[#bbdcf2] dark:bg-[rgba(74,177,237,0.16)] dark:text-[#b9dcf2] dark:border-[rgba(74,177,237,0.34)]',
+    navy: 'bg-[linear-gradient(135deg,#0a74b0,#0a7cbc)] text-[#e7f5fe] border-[#35aded]/45 dark:bg-[#172430] dark:text-[#b9dcf2] dark:border-[#4ab1ed]/40',
     red: 'bg-[#fdf0ef] text-[#9b1f1c] border-[#f3c6c3] dark:bg-[rgba(243,145,145,0.14)] dark:text-[#f39191] dark:border-[rgba(243,145,145,0.24)]',
     blue: 'bg-[var(--bw-info-tint)] text-[var(--bw-info)] border-[var(--bw-info-line)] dark:text-[var(--bw-info-soft)]',
-    slate: 'bg-[#f5f9fa] text-[var(--bw-body)] border-[var(--bw-line)] dark:bg-white/[0.07] dark:border-white/10',
+    slate: 'bg-[#f3f8fc] text-[var(--bw-body)] border-[var(--bw-line)] dark:bg-white/[0.07] dark:border-white/10',
     ongoing: 'bw-pill-ongoing',
     alert: 'bw-pill-alert-red',
     followup: 'bw-pill-followup',
@@ -77,7 +77,7 @@ export function StaffAvatar({
   }
   return (
     <div
-      className={`${dims} rounded-full bg-[linear-gradient(135deg,#113236,#1d5057)] text-[#c3e4e9] ring-2 ring-[var(--bw-gold-line)] font-bold flex items-center justify-center shrink-0`}
+      className={`${dims} rounded-full bg-[linear-gradient(135deg,#0a74b0,#0a7cbc)] text-[#e7f5fe] ring-2 ring-[var(--bw-gold-line)] font-bold flex items-center justify-center shrink-0`}
     >
       {initials}
     </div>
@@ -154,12 +154,12 @@ export function TonePanel({
   className?: string
 }) {
   const toneCls: Record<string, string> = {
-    alabaster: 'bg-[var(--bw-card,#FFFFFF)] border-[var(--bw-line,#dae6e8)] text-[var(--bw-ink,#113236)]',
-    emerald: 'bg-[#ecfdf5] dark:bg-[#052e20]/60 border-[#a7f3d0] dark:border-[#059669]/40 text-[var(--bw-ink,#113236)]',
-    sapphire: 'bg-[#edf6f7] dark:bg-[#113236]/60 border-[#c6e0e3] dark:border-[#64abb4]/40 text-[var(--bw-ink,#113236)]',
-    gold: 'bg-[#f1f8f9] dark:bg-[#133034]/60 border-[#c8e2e5] dark:border-[#64abb4]/35 text-[var(--bw-ink,#113236)]',
-    navy: 'bg-[#113236] border-[#64abb4]/35 text-white',
-    crimson: 'bg-[#fdf0ef] dark:bg-rose-950/40 border-[#f3c6c3] dark:border-rose-500/35 text-[var(--bw-ink,#113236)]',
+    alabaster: 'bg-[var(--bw-card,#FFFFFF)] border-[var(--bw-line,#d4e4ee)] text-[var(--bw-ink,#0a74b0)]',
+    emerald: 'bg-[#ecfdf5] dark:bg-[#052e20]/60 border-[#a7f3d0] dark:border-[#059669]/40 text-[var(--bw-ink,#0a74b0)]',
+    sapphire: 'bg-[#e8f4fb] dark:bg-[#172430]/60 border-[#b9daf0] dark:border-[#4ab1ed]/40 text-[var(--bw-ink,#0a74b0)]',
+    gold: 'bg-[#edf7fd] dark:bg-[#172430]/60 border-[#bbdcf2] dark:border-[#4ab1ed]/35 text-[var(--bw-ink,#0a74b0)]',
+    navy: 'bg-[#0a74b0] border-[#35aded]/35 text-white',
+    crimson: 'bg-[#fdf0ef] dark:bg-rose-950/40 border-[#f3c6c3] dark:border-rose-500/35 text-[var(--bw-ink,#0a74b0)]',
   }
 
   return (
@@ -190,17 +190,17 @@ export function SwissSectionHeader({
   rightSlot?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-2 pb-2.5 border-b border-[var(--bw-line,#dae6e8)]">
+    <div className="flex flex-wrap items-end justify-between gap-2 pb-2.5 border-b border-[var(--bw-line,#d4e4ee)]">
       <div className="min-w-0">
         {eyebrow && (
-          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1d5057] dark:text-[#64abb4]">
+          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#096ca3] dark:text-[#4ab1ed]">
             {eyebrow}
           </div>
         )}
         <div className="flex items-center gap-2 mt-0.5">
-          <h2 className="text-base sm:text-lg font-bold tracking-tight text-[var(--bw-ink,#113236)] m-0">{title}</h2>
+          <h2 className="text-base sm:text-lg font-bold tracking-tight text-[var(--bw-ink,#0a74b0)] m-0">{title}</h2>
           {typeof count === 'number' && (
-            <span className="font-mono-num px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1d5057]/10 text-[#1d5057] dark:bg-[#64abb4]/18 dark:text-[#c3e4e9]">
+            <span className="font-mono-num px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0a7cbc]/10 text-[#096ca3] dark:bg-[#4ab1ed]/18 dark:text-[#b9dcf2]">
               {count}
             </span>
           )}
@@ -249,7 +249,7 @@ export function MetricTile({
   hint?: string
   tone?: 'default' | 'navy' | 'sapphire' | 'emerald' | 'gold' | 'red'
 }) {
-  const plain = { wrap: 'bg-[var(--bw-card)] shadow-[0_10px_30px_-22px_rgba(16,45,49,0.35)]', lbl: 'text-[var(--bw-muted)]', val: 'text-[var(--bw-ink)]', sub: 'text-[var(--bw-muted)]' }
+  const plain = { wrap: 'bg-[var(--bw-card)] shadow-[0_10px_30px_-22px_rgba(16,34,49,0.35)]', lbl: 'text-[var(--bw-muted)]', val: 'text-[var(--bw-ink)]', sub: 'text-[var(--bw-muted)]' }
   const styles: Record<string, typeof plain> = {
     default: plain,
     navy: plain,
@@ -316,7 +316,7 @@ export function WalletPortfolioCard({
         <span className="font-semibold">{footerLeft}</span>
         <Link
           to={footerHref}
-          className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#64abb4]/20 hover:bg-[#64abb4]/32 text-[#c3e4e9] border border-[#64abb4]/45 font-bold transition"
+          className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#35aded]/20 hover:bg-[#35aded]/32 text-[#e7f5fe] border border-[#35aded]/45 font-bold transition"
         >
           {footerLinkLabel} <ArrowUpRight size={13} />
         </Link>

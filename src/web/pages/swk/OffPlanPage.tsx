@@ -270,12 +270,12 @@ function Spotlight({ items, now, onOpen }: { items: Project[]; now: Date; onOpen
           <AuthImg src={p.image} alt={p.project} className="h-full w-full object-cover" />
         </motion.div>
       </AnimatePresence>
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(100deg, rgba(28,61,65,.94) 0%, rgba(28,61,65,.7) 45%, rgba(28,61,65,.1) 100%)' }} />
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(100deg, rgba(28,48,65,.94) 0%, rgba(28,48,65,.7) 45%, rgba(28,48,65,.1) 100%)' }} />
       <div className="relative z-[1] p-6 md:p-10 flex flex-col md:flex-row gap-6 md:items-end justify-between min-h-[340px] md:min-h-[380px]">
         <AnimatePresence mode="wait">
           <motion.div key={p.id} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: .5, ease: [0.16, 1, 0.3, 1] }} className="max-w-[620px] text-white flex flex-col gap-3 mt-auto">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="swk-pill" style={{ background: 'rgba(29,80,87,.2)', color: '#f6fafa' }}>Featured launch</span>
+              <span className="swk-pill" style={{ background: 'rgba(29,61,87,.2)', color: '#f2f9fe' }}>Featured launch</span>
               <span className="swk-pill" style={{ background: 'rgba(255,255,255,.12)', color: '#fff' }}>{p.handoverQ} handover</span>
               {p.promoterName && <span className="swk-pill" style={{ background: 'rgba(200,162,83,.28)', color: '#fde7b2' }}><UserCheck size={12} /> CRM Promoter: {p.promoterName}</span>}
               {logo && <span className="h-7 px-2 rounded-lg bg-white/95 grid place-items-center"><img src={logo} alt={p.developer} className="h-5 object-contain" /></span>}
@@ -283,7 +283,7 @@ function Spotlight({ items, now, onOpen }: { items: Project[]; now: Date; onOpen
             <h2 className="font-display text-[30px] md:text-[42px] font-semibold leading-[1.05] !text-white" style={{ color: '#fff' }}>{p.project}</h2>
             <p className="text-[14px] text-white/75">{p.blurb}</p>
             <div className="flex flex-wrap gap-6 mt-1">
-              <div><div className="text-[11px] uppercase tracking-wider text-white/55">From</div><div className="font-display text-[22px] font-semibold" style={{ color: '#f6fafa' }}>{p.from ? aed(p.from, { compact: true }) : 'On request'}</div></div>
+              <div><div className="text-[11px] uppercase tracking-wider text-white/55">From</div><div className="font-display text-[22px] font-semibold" style={{ color: '#f2f9fe' }}>{p.from ? aed(p.from, { compact: true }) : 'On request'}</div></div>
               <div><div className="text-[11px] uppercase tracking-wider text-white/55">Payment plan</div><div className="font-display text-[22px] font-semibold">{planLabel(p.plan)}</div></div>
               <div><div className="text-[11px] uppercase tracking-wider text-white/55">Community</div><div className="font-display text-[22px] font-semibold">{p.community}</div></div>
             </div>
@@ -356,7 +356,7 @@ function ProjectCard({ p, i, now, onOpen }: { p: Project; i: number; now: Date; 
             <AuthImg src={src} fallback={communityImg(p.community)} alt={p.project} className="h-full w-full object-cover transition-transform duration-[1.2s] group-hover:scale-[1.06]" />
           </motion.div>
         </AnimatePresence>
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(28,61,65,0) 35%, rgba(28,61,65,.82) 100%)' }} />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(28,48,65,0) 35%, rgba(28,48,65,.82) 100%)' }} />
         <div className="absolute top-3 left-3 flex gap-1.5 flex-wrap">
           <Pill tone={p.emirate === 'Abu Dhabi' ? 'champ' : 'oasis'}>{p.emirate}</Pill>
           {p.promoBadge && <Pill tone="sky">{p.promoBadge}</Pill>}
@@ -473,9 +473,9 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            <div className="relative h-[200px] rounded-2xl overflow-hidden bg-[#112e32]">
+            <div className="relative h-[200px] rounded-2xl overflow-hidden bg-[#0a74b0]">
               <AuthImg src={p.image} alt={p.project} className="h-full w-full object-cover" />
-              <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, transparent 35%, rgba(28,61,65,.88))' }} />
+              <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, transparent 35%, rgba(28,48,65,.88))' }} />
               <div className="absolute bottom-3 left-4 right-4 text-white text-[12px] opacity-90 line-clamp-2">{p.blurb}</div>
             </div>
             {photos.length > 1 && (
@@ -504,7 +504,7 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
       {p.promoterName && (
         <div className="rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3" style={{ background: 'linear-gradient(135deg, #fdf8ee 0%, #f7efe0 100%)', border: '1px solid #e1cb99' }}>
           <div className="min-w-0 flex-1">
-            <div className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider" style={{ color: '#1d5057' }}>
+            <div className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider" style={{ color: '#096ca3' }}>
               <Megaphone size={12} /> Internal CRM Lead Promoter
             </div>
             <div className="font-display text-[17px] font-semibold text-ink mt-0.5 flex items-center gap-2 flex-wrap">
@@ -576,8 +576,8 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
       </div>
 
       <div className="rounded-2xl p-4 text-white" style={{ background: `linear-gradient(135deg, ${SWK.navy}, ${SWK.midnight})` }}>
-        <div className="flex items-center justify-between gap-2"><span className="swk-eyebrow" style={{ color: '#f6fafa' }}>SWK commission estimate</span><span className="text-[11px] text-white/60">{p.commission}% developer-paid</span></div>
-        <div className="font-display text-[28px] font-semibold mt-1" style={{ color: '#f6fafa' }}>{aed(gross)}</div>
+        <div className="flex items-center justify-between gap-2"><span className="swk-eyebrow" style={{ color: '#f2f9fe' }}>SWK commission estimate</span><span className="text-[11px] text-white/60">{p.commission}% developer-paid</span></div>
+        <div className="font-display text-[28px] font-semibold mt-1" style={{ color: '#f2f9fe' }}>{aed(gross)}</div>
         <div className="text-[12px] text-white/70">+ VAT {aed(gross * UAE.vat)} · invoice {aed(gross * (1 + UAE.vat))}</div>
         <label className="block mt-3 text-[12px] text-white/80">Agent split {split}% → agent {aed(gross * split / 100)} · SWK net {aed(gross * (100 - split) / 100)}
           <input type="range" min={30} max={80} step={5} value={split} onChange={e => setSplit(Number(e.target.value))} className="w-full mt-1" style={{ accentColor: SWK.champ }} aria-label="Agent split percent" />

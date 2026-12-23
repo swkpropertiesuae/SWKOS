@@ -68,7 +68,7 @@ export function PublicInsideDownloadPage() {
   }, [])
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[var(--bwos-bg,#F0F5F5)] text-[var(--bwos-ink,#113236)] p-4 sm:p-8">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[var(--bwos-bg,#eef3f7)] text-[var(--bwos-ink,#0a74b0)] p-4 sm:p-8">
       <div className="max-w-4xl mx-auto space-y-6 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 max-w-[200px] sm:max-w-none flex items-center gap-2.5">

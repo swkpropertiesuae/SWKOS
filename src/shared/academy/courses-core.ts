@@ -14,7 +14,7 @@ export const CORE_COURSES: AcademyCourse[] = [
     tagline: 'How the Dubai market works, who regulates it and where SWK fits in.',
     description:
       'The first course every SWK advisor completes. It explains the authorities, the main property types, freehold and leasehold areas, and the journey of a deal from enquiry to title deed.',
-    color: '#1d5057',
+    color: '#096ca3',
     lessons: [
       {
         id: 'foundations-1',
@@ -149,7 +149,7 @@ export const CORE_COURSES: AcademyCourse[] = [
     tagline: 'Prospecting, qualifying, viewings, objections and closing the SWK way.',
     description:
       'A practical sales course built on calls, WhatsApp and viewings. Every lesson ends with scripts you can use on your next call from SWK Inside.',
-    color: '#327780',
+    color: '#0a74b0',
     lessons: [
       {
         id: 'sales-1',
@@ -355,7 +355,7 @@ export const CORE_COURSES: AcademyCourse[] = [
     level: 'Beginner',
     tagline: 'RERA forms, advertising permits, AML/KYC, data privacy and the SWK code.',
     description: 'The rules that protect clients, the company and your licence. Mandatory for every advisor and refreshed every year.',
-    color: '#16393D',
+    color: '#162b3d',
     lessons: [
       {
         id: 'compliance-1',

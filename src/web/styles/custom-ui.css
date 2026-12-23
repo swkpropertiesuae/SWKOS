@@ -79,7 +79,7 @@
   }
 
   /* Dark-mode remapping for light-tinted badges, icon boxes & Mobile Ops Sheet */
-  html[data-ui-customized='1'][data-theme='dark'] .swk-main :where(.bg-\[\#faf7ef\], .bg-\[\#f7f7f9\], .bg-\[\#f5f8f9\], .bg-\[\#f9fafa\], .bg-\[\#f6f7f7\]):not(.swk-customise-studio-panel):not(.swk-customise-studio-panel *):not(.studio-paper *) {
+  html[data-ui-customized='1'][data-theme='dark'] .swk-main :where(.bg-\[\#faf7ef\], .bg-\[\#f7f7f9\], .bg-\[\#f3f8fb\], .bg-\[\#f8fafb\], .bg-\[\#f4f7f9\]):not(.swk-customise-studio-panel):not(.swk-customise-studio-panel *):not(.studio-paper *) {
     background-color: var(--soft) !important;
     border-color: var(--line) !important;
   }
@@ -93,26 +93,26 @@
     border-color: var(--line) !important;
     color: var(--ink) !important;
   }
-  html[data-ui-customized='1'][data-theme='dark'] .swk-ops-sheet :where(.text-\[\#16393D\], .text-\[\#121212\], .text-ink) {
+  html[data-ui-customized='1'][data-theme='dark'] .swk-ops-sheet :where(.text-\[\#1b2a38\], .text-\[\#121212\], .text-ink) {
     color: var(--ink) !important;
   }
-  html[data-ui-customized='1'][data-theme='dark'] .swk-ops-sheet :where(.text-\[\#3d4e50\], .text-muted) {
+  html[data-ui-customized='1'][data-theme='dark'] .swk-ops-sheet :where(.text-\[\#3b4752\], .text-muted) {
     color: var(--muted) !important;
   }
 
   /* Text ink override inside workspace */
-  html[data-ui-customized='1'] .swk-main :where(.text-\[\#16393D\], .text-\[\#141919\], .text-\[\#121212\], .text-ink):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
+  html[data-ui-customized='1'] .swk-main :where(.text-\[\#1b2a38\], .text-\[\#13171a\], .text-\[\#121212\], .text-ink):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
     color: var(--ink) !important;
   }
-  html[data-ui-customized='1'] .swk-main :where(.text-\[\#3f4a4c\], .text-\[\#5b616e\], .text-\[\#4c5b5d\], .text-\[\#3d4e50\], .text-\[\#61787b\], .text-muted):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
+  html[data-ui-customized='1'] .swk-main :where(.text-\[\#394752\], .text-\[\#5b616e\], .text-\[\#455664\], .text-\[\#3a4853\], .text-\[\#5a7082\], .text-muted):not(.swk-customise-studio-panel *):not(.studio-paper *):not(.print-sheet *) {
     color: var(--muted) !important;
   }
 
   /* Dark Executive Feature Cards & Midnight Navy Welcome Hero (always crisp white/sky ink) */
   html[data-ui-customized='1'] .swk-gloss-black,
   html[data-ui-customized='1'] .bw-glossy-black {
-    background: var(--swk-ui-gloss-bg, #113236) !important;
-    border-color: color-mix(in srgb, var(--swk-ui-accent, #64abb4) 45%, transparent) !important;
+    background: var(--swk-ui-gloss-bg, #0a74b0) !important;
+    border-color: color-mix(in srgb, var(--swk-ui-accent, #35aded) 45%, transparent) !important;
     border-radius: var(--radius) !important;
   }
   html[data-ui-customized='1'] .swk-gloss-black :where(h1, h2, h3, h4, .text-white),
@@ -141,9 +141,9 @@
 
   /* Primary Buttons (clean flat fill) */
   html[data-ui-customized='1'] :where(.btn:not(.outline):not(.ghost):not(.red):not(.emerald):not(.grey), .swk-btn:not(.swk-btn-outline):not(.swk-btn-ghost), .swk-create):not(.swk-customise-studio-panel *) {
-    background: var(--swk-ui-btn-bg, #1f3639) !important;
+    background: var(--swk-ui-btn-bg, #0a7cbc) !important;
     color: var(--swk-ui-btn-text, #ffffff) !important;
-    border-color: var(--swk-ui-btn-bg, #1f3639) !important;
+    border-color: var(--swk-ui-btn-bg, #0a7cbc) !important;
   }
   html[data-ui-customized='1'] :where(.btn.outline, .swk-btn-outline):not(.swk-customise-studio-panel *) {
     background: var(--card) !important;
@@ -180,25 +180,25 @@
   font-weight: 400 !important;
   letter-spacing: -0.006em !important;
   background-color: #ffffff !important;
-  color: #1d2f32 !important;
+  color: #1d2932 !important;
   border-color: #e4e1d8 !important;
 }
 .swk-customise-studio-panel input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
 .swk-customise-studio-panel select {
   background-color: #ffffff !important;
-  color: #1d2f32 !important;
+  color: #1d2932 !important;
   border-color: #d4d1c9 !important;
 }
 
 /* ---------------- 2. HIGHLIGHT FEATURE SYSTEM ---------------- */
 .swk-ui-highlighted {
   position: relative;
-  border-color: var(--swk-ui-highlight, #1d5057) !important;
-  box-shadow: 0 0 0 1px var(--swk-ui-highlight, #1d5057) !important;
+  border-color: var(--swk-ui-highlight, #0a7cbc) !important;
+  box-shadow: 0 0 0 1px var(--swk-ui-highlight, #0a7cbc) !important;
 }
 html[data-ui-highlight='vivid'] .swk-ui-highlighted:not(.swk-gloss-black) {
   background-color: var(--swk-ui-highlight-bg, #f7f3eb) !important;
-  box-shadow: 0 0 0 2px var(--swk-ui-highlight, #1d5057) !important;
+  box-shadow: 0 0 0 2px var(--swk-ui-highlight, #0a7cbc) !important;
 }
 html[data-ui-highlight='off'] .swk-ui-highlighted {
   box-shadow: none !important;
@@ -206,7 +206,7 @@ html[data-ui-highlight='off'] .swk-ui-highlighted {
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-main a:hover,
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .card:hover,
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
-  border-color: color-mix(in srgb, var(--swk-ui-highlight, #1d5057) 65%, transparent);
+  border-color: color-mix(in srgb, var(--swk-ui-highlight, #0a7cbc) 65%, transparent);
 }
 
 /* ---------------- 3. DOCKABLE PINNED QUICK-LAUNCH BAR ---------------- */
@@ -217,7 +217,7 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
   gap: 6px;
   background: var(--swk-ui-header-bg, var(--card));
   border-color: var(--line, #e4e1d8);
-  color: var(--ink, #1d2f32);
+  color: var(--ink, #0a74b0);
 }
 .swk-pin-dock--top {
   width: 100%;
@@ -297,7 +297,7 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
   border-radius: 6px;
   border: 1px solid var(--line, #e4e1d8);
   background: var(--card, #ffffff);
-  color: var(--ink, #1d2f32);
+  color: var(--ink, #0a74b0);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -306,7 +306,7 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
 }
 .swk-pin-pill:hover {
   background: var(--hover, #eeece6);
-  border-color: var(--swk-ui-highlight, #1d5057);
+  border-color: var(--swk-ui-highlight, #0a7cbc);
 }
 .swk-pin-pill.is-dragging {
   opacity: 0.5;

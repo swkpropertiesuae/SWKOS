@@ -137,12 +137,12 @@ export function ShabibTeamTasksTab() {
           <div className="text-[10px] font-bold uppercase tracking-wider text-[#166534]">Done Today</div>
           <div className="mt-1 font-mono text-2xl font-bold text-[#166534]">{totals.done_today}</div>
         </div>
-        <div className="rounded-xl border border-[#cce0e2] bg-[#f2f7f8] p-3.5">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#1d5057]">Site Visits Today</div>
-          <div className="mt-1 font-mono text-2xl font-bold text-[#16393D]">{totals.visits_today}</div>
+        <div className="rounded-xl border border-[#c2dbec] bg-[#eff6fb] p-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#096ca3]">Site Visits Today</div>
+          <div className="mt-1 font-mono text-2xl font-bold text-[#162b3d]">{totals.visits_today}</div>
         </div>
-        <div className="rounded-xl border border-[#16393D] bg-[#16393D] p-3.5 text-white">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#74c0ca]">Assigned Verifiers</div>
+        <div className="rounded-xl border border-[#0a74b0] bg-[#0a74b0] p-3.5 text-white">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#58bbf0]">Assigned Verifiers</div>
           <div className="mt-1 font-mono text-2xl font-bold">{totals.verifiers_count}</div>
         </div>
       </div>
@@ -200,12 +200,12 @@ export function ShabibTeamTasksTab() {
                 <td className="py-3 px-3 font-mono font-bold text-[#166534]">{s.tasks_done_today.length}</td>
                 <td className="py-3 px-3">
                   <span className="inline-flex items-center gap-1 font-mono font-semibold text-ink">
-                    <MapPin size={11} className="text-[#1d5057]" /> {s.field_reports_today.length}
+                    <MapPin size={11} className="text-[#096ca3]" /> {s.field_reports_today.length}
                   </span>
                 </td>
                 <td className="py-3 pl-3 text-right" onClick={e => e.stopPropagation()}>
                   {s.is_owner ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#16393D] px-3 py-1 text-[10.5px] font-bold text-[#74c0ca]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#0a74b0] px-3 py-1 text-[10.5px] font-bold text-white">
                       <ShieldCheck size={12} /> Owner (Always)
                     </span>
                   ) : (
@@ -216,7 +216,7 @@ export function ShabibTeamTasksTab() {
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold border cursor-pointer transition-all ${
                         s.is_verifier
                           ? 'border-[#166534] bg-[#166534] text-white'
-                          : 'border-line bg-white text-ink hover:border-[#16393D]'
+                          : 'border-line bg-white text-ink hover:border-[#0a74b0]'
                       }`}
                     >
                       <UserCheck size={12} /> {s.is_verifier ? 'Assigned Verifier' : 'Assign as Verifier'}
@@ -270,7 +270,7 @@ export function ShabibTeamTasksTab() {
             onChange={setTaskFiles}
             label="Attach files / brief"
           />
-          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#16393D] text-[#74c0ca] hover:bg-[#163539]">
+          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0a74b0] text-white hover:bg-[#0a74b0]">
             <Plus size={15} /> Add to Daily To-Do List
           </button>
         </form>
@@ -278,7 +278,7 @@ export function ShabibTeamTasksTab() {
         <div className="lg:col-span-4 rounded-xl border border-line bg-card p-5 shadow-xs">
           <div className="flex items-center justify-between mb-3">
             <h3 className="m-0 text-[15px] font-bold text-ink flex items-center gap-2">
-              <ClipboardList size={16} className="text-[#1d5057]" />
+              <ClipboardList size={16} className="text-[#096ca3]" />
               {focusedStaff ? `${focusedStaff.name}: To Do` : 'Team Tasks To Do'}
             </h3>
             {focusedStaff && (
@@ -324,7 +324,7 @@ export function ShabibTeamTasksTab() {
                     <button
                       type="button"
                       onClick={() => setActiveTask({ id: t.id, title: t.title })}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#16393D] px-2.5 py-1 text-[10.5px] font-bold text-[#74c0ca] hover:bg-[#163539] cursor-pointer"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#0a74b0] px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-[#0a74b0] cursor-pointer"
                     >
                       <MessageSquarePlus size={11} />
                       <span>Follow Up{t._followup_count > 0 ? ` (${t._followup_count})` : ''}</span>

@@ -180,7 +180,7 @@ function AppCard({
     >
       <SpotlightSurface
         lift
-        className={`swk-tint-card swk-app-card bw-app-card rounded-2xl border border-[var(--bwos-border,#dae6e8)] bg-[var(--bwos-surface-2,#f7fbfc)] hover:bg-[var(--bwos-surface,#FFFFFF)] hover:border-[#1d5057]/45 p-3.5 hover:shadow-md h-full ${
+        className={`swk-tint-card swk-app-card bw-app-card rounded-2xl border border-[var(--bwos-border,#d4e4ee)] bg-[var(--bwos-surface-2,#f5fafe)] hover:bg-[var(--bwos-surface,#FFFFFF)] hover:border-[#0a7cbc]/45 p-3.5 hover:shadow-md h-full ${
           highlighted ? 'swk-ui-highlighted' : ''
         }`}
       >
@@ -203,16 +203,16 @@ function AppCard({
             <AppTileIcon3d icon={<app.icon className="w-5 h-5" strokeWidth={1.9} />} accent={accentForTone(app.tone, catId)} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-sm font-bold text-[var(--bwos-ink,#113236)] truncate group-hover:text-[#1d5057] dark:group-hover:text-[#64abb4] transition-colors">
+                <span className="text-sm font-bold text-[var(--bwos-ink,#0a74b0)] truncate group-hover:text-[#096ca3] dark:group-hover:text-[#4ab1ed] transition-colors">
                   {app.label}
                 </span>
                 {highlighted && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#113236] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-[#c3e4e9]">
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#0a74b0] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-[#e7f5fe]">
                     <Star size={8} className="fill-current" /> VIP
                   </span>
                 )}
                 {app.isCustom && (
-                  <span className="rounded-full bg-[#f1f8f9] border border-[#c8e2e5] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#1d5057]">
+                  <span className="rounded-full bg-[#edf7fd] border border-[#bbdcf2] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#096ca3]">
                     Custom
                   </span>
                 )}
@@ -223,7 +223,7 @@ function AppCard({
                 )}
                 {badge}
               </div>
-              <p className="m-0 text-[11px] text-[var(--bwos-muted,#455d60)] mt-0.5 line-clamp-2 leading-snug">
+              <p className="m-0 text-[11px] text-[var(--bwos-muted,#445461)] mt-0.5 line-clamp-2 leading-snug">
                 {app.blurb}
               </p>
             </div>
@@ -235,7 +235,7 @@ function AppCard({
               <button type="button" onClick={onEditModule} title={`Edit ${app.label}`} aria-label={`Edit ${app.label}`} className="grid size-6 place-items-center rounded-full border-0 bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-hover)] cursor-pointer">
                 <Edit3 size={11} />
               </button>
-              <button type="button" onClick={onTogglePin} title={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`} aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`} className={`grid size-6 place-items-center rounded-full border-0 bg-transparent hover:bg-[var(--bw-hover)] cursor-pointer ${pinned ? 'text-[#1d5057] dark:text-[#64abb4]' : 'text-[var(--bw-muted)]'}`}>
+              <button type="button" onClick={onTogglePin} title={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`} aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`} className={`grid size-6 place-items-center rounded-full border-0 bg-transparent hover:bg-[var(--bw-hover)] cursor-pointer ${pinned ? 'text-[#096ca3] dark:text-[#4ab1ed]' : 'text-[var(--bw-muted)]'}`}>
                 <Pin size={11} />
               </button>
               <button type="button" onClick={onToggleHide} title={app.isHidden ? `Show ${app.label}` : `Hide ${app.label}`} aria-label={app.isHidden ? `Show ${app.label}` : `Hide ${app.label}`} className="grid size-6 place-items-center rounded-full border-0 bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-hover)] cursor-pointer">
@@ -256,8 +256,8 @@ function AppCard({
                 aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
                 className={`p-1 rounded-lg border-0 cursor-pointer transition-colors ${
                   pinned
-                    ? 'bg-[#113236] text-[#c3e4e9]'
-                    : 'bg-transparent text-[var(--bwos-muted,#455d60)] hover:bg-black/5'
+                    ? 'bg-[#0a74b0] text-[#e7f5fe]'
+                    : 'bg-transparent text-[var(--bwos-muted,#445461)] hover:bg-black/5'
                 }`}
               >
                 <Pin className="w-3.5 h-3.5" />
@@ -269,8 +269,8 @@ function AppCard({
                 aria-label={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
                 className={`p-1 rounded-lg border-0 cursor-pointer transition-colors ${
                   highlighted
-                    ? 'bg-[#113236] text-[#64abb4]'
-                    : 'bg-transparent text-[var(--bwos-muted,#455d60)] hover:bg-black/5'
+                    ? 'bg-[#0a74b0] text-white'
+                    : 'bg-transparent text-[var(--bwos-muted,#445461)] hover:bg-black/5'
                 }`}
               >
                 <Star className={`w-3.5 h-3.5 ${highlighted ? 'fill-current' : ''}`} />
@@ -607,7 +607,7 @@ export function Launcher() {
               openFirst()
             }}
           >
-            <Search className="w-4 h-4 text-[var(--bwos-muted,#455d60)] absolute left-3 top-3 pointer-events-none" />
+            <Search className="w-4 h-4 text-[var(--bwos-muted,#445461)] absolute left-3 top-3 pointer-events-none" />
             <input
               type="search"
               value={query}
@@ -618,14 +618,14 @@ export function Launcher() {
               placeholder="Find a page or tool"
               aria-label="Search apps and features"
               autoComplete="off"
-              className="w-full h-10 pl-9 pr-9 rounded-xl text-sm bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#dae6e8)] text-[var(--bwos-ink,#113236)] focus:outline-none focus:border-[#1d5057] transition-colors"
+              className="w-full h-10 pl-9 pr-9 rounded-xl text-sm bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d4e4ee)] text-[var(--bwos-ink,#0a74b0)] focus:outline-none focus:border-[#0a7cbc] transition-colors"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-[var(--bwos-surface-2,#e9f2f3)] text-[var(--bwos-ink,#113236)] border-0 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bwos-ink,#0a74b0)] border-0 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -661,8 +661,8 @@ export function Launcher() {
 
         {/* Instant Feature Search Matches */}
         {features.length > 0 && (
-          <div className="rounded-2xl border border-[var(--bwos-border,#dae6e8)] bg-[var(--bwos-surface,#FFFFFF)] p-3 shadow-sm">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#1d5057] dark:text-[#64abb4] mb-2 px-1">
+          <div className="rounded-2xl border border-[var(--bwos-border,#d4e4ee)] bg-[var(--bwos-surface,#FFFFFF)] p-3 shadow-sm">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#096ca3] dark:text-[#4ab1ed] mb-2 px-1">
               Press Enter to open the first one
             </div>
             <ul className="m-0 list-none p-0 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -670,16 +670,16 @@ export function Launcher() {
                 <li key={f.to}>
                   <Link
                     to={f.to}
-                    className="group flex items-center gap-2.5 rounded-xl border border-[var(--bwos-border,#dae6e8)] bg-[var(--bwos-surface-2,#f7fbfc)] hover:border-[#1d5057] hover:bg-[var(--bwos-surface,#FFFFFF)] px-3 py-2 text-[var(--bwos-ink,#113236)] no-underline transition"
+                    className="group flex items-center gap-2.5 rounded-xl border border-[var(--bwos-border,#d4e4ee)] bg-[var(--bwos-surface-2,#f5fafe)] hover:border-[#0a7cbc] hover:bg-[var(--bwos-surface,#FFFFFF)] px-3 py-2 text-[var(--bwos-ink,#0a74b0)] no-underline transition"
                   >
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#1d5057]/12 text-[#1d5057] dark:bg-[#64abb4]/20 dark:text-[#c3e4e9]">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#0a7cbc]/12 text-[#096ca3] dark:bg-[#4ab1ed]/20 dark:text-[#b9dcf2]">
                       <f.icon size={14} />
                     </span>
                     <span className="min-w-0 flex-1">
                       <b className="block text-xs font-bold truncate">{f.label}</b>
-                      <small className="block text-[10.5px] text-[var(--bwos-muted,#455d60)] truncate">{f.desc ?? f.app}</small>
+                      <small className="block text-[10.5px] text-[var(--bwos-muted,#445461)] truncate">{f.desc ?? f.app}</small>
                     </span>
-                    <ArrowUpRight size={13} className="text-[#1d5057] dark:text-[#64abb4] shrink-0" />
+                    <ArrowUpRight size={13} className="text-[#096ca3] dark:text-[#4ab1ed] shrink-0" />
                   </Link>
                 </li>
               ))}
@@ -704,7 +704,7 @@ export function Launcher() {
             )}
             {recents.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--bwos-muted,#455d60)] mr-1">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--bwos-muted,#445461)] mr-1">
                   <Clock className="w-3.5 h-3.5" /> Recent:
                 </span>
                 {recents.slice(0, 5).map(r => (
@@ -712,9 +712,9 @@ export function Launcher() {
                     key={r.to}
                     to={r.to}
                     onMouseEnter={() => preloadRoute(r.to)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#dae6e8)] hover:border-[#1d5057] text-xs font-semibold text-[var(--bwos-ink,#113236)] no-underline transition"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d4e4ee)] hover:border-[#0a7cbc] text-xs font-semibold text-[var(--bwos-ink,#0a74b0)] no-underline transition"
                   >
-                    <r.icon className="w-3.5 h-3.5 text-[#1d5057] dark:text-[#64abb4]" />
+                    <r.icon className="w-3.5 h-3.5 text-[#096ca3] dark:text-[#4ab1ed]" />
                     <span>{r.label}</span>
                   </Link>
                 ))}
@@ -728,7 +728,7 @@ export function Launcher() {
       <section aria-label="Apps" className="space-y-6">
         {shownApps.length === 0 ? (
           <SectionCard>
-            <div className="py-8 text-center text-sm text-[var(--bwos-muted,#455d60)]">
+            <div className="py-8 text-center text-sm text-[var(--bwos-muted,#445461)]">
               No app or screen matches &ldquo;{query}&rdquo;.
             </div>
           </SectionCard>
@@ -775,7 +775,7 @@ export function Launcher() {
                     <button
                       type="button"
                       onClick={openAddModule}
-                      className="flex min-h-[82px] items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#64abb4]/60 bg-[#f1f8f9] dark:bg-[#113236]/40 p-4 text-xs font-bold text-[#1d5057] dark:text-[#c3e4e9] cursor-pointer"
+                      className="flex min-h-[82px] items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#35aded]/60 bg-[#edf7fd] dark:bg-[#172430]/40 p-4 text-xs font-bold text-[#096ca3] dark:text-[#b9dcf2] cursor-pointer"
                     >
                       <Plus size={16} /> Add tile
                     </button>

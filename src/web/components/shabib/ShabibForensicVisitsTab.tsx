@@ -181,7 +181,7 @@ export function ShabibForensicVisitsTab() {
             Stage-wise complete forensic record of whom staff met, pinned location, unit photos, owner/3rd-party full details, asking vs. final price, yearly rent, cheques, closed/not-closed outcome &amp; payment breakdown.
           </p>
         </div>
-        <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#16393D] text-[#74c0ca] hover:bg-[#163539]">
+        <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#0a74b0] text-white hover:bg-[#0a74b0]">
           <Plus size={15} /> {showForm ? 'Close Form' : 'Add a site visit'}
         </button>
       </div>
@@ -210,7 +210,7 @@ export function ShabibForensicVisitsTab() {
 
       {/* Create Forensic Site Visit / Viewing Form */}
       {showForm && (
-        <form onSubmit={submitReport} className="rounded-xl border border-[#16393D]/20 bg-card p-5 space-y-4 shadow-sm">
+        <form onSubmit={submitReport} className="rounded-xl border border-[#0a74b0]/20 bg-card p-5 space-y-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="m-0 text-[15px] font-bold text-ink">New site visit report</h3>
             <button type="button" onClick={pinCurrentGps} className="btn outline !py-1.5 text-xs">
@@ -312,8 +312,8 @@ export function ShabibForensicVisitsTab() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#1d5057]">{r.report_no}</span>
-                    <span className="rounded-full bg-[#16393D] px-2.5 py-0.5 text-[10.5px] font-bold text-[#74c0ca]">{r.report_type}</span>
+                    <span className="font-mono text-xs font-bold text-[#096ca3]">{r.report_no}</span>
+                    <span className="rounded-full bg-[#0a74b0] px-2.5 py-0.5 text-[10.5px] font-bold text-white">{r.report_type}</span>
                     <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
                       r.verification_status === 'Verified' ? 'bg-[#f0fdf4] text-[#166534]'
                       : r.verification_status === 'Flagged' || r.verification_status === 'Rejected' ? 'bg-[#fff1f2] text-[#9f1239]'
@@ -324,7 +324,7 @@ export function ShabibForensicVisitsTab() {
                     <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
                       r.outcome === 'Closed' ? 'bg-[#166534] text-white'
                       : r.outcome === 'Not Closed' ? 'bg-[#9f1239] text-white'
-                      : 'bg-[#f2f7f8] text-[#1d5057]'
+                      : 'bg-[#eff6fb] text-[#096ca3]'
                     }`}>
                       {r.outcome}
                     </span>
@@ -339,7 +339,7 @@ export function ShabibForensicVisitsTab() {
                         href={`https://maps.google.com/?q=${encodeURIComponent(`${Number(r.gps_lat)},${Number(r.gps_lng)}`)}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="ml-2 inline-flex items-center gap-1 font-semibold text-[#1d5057] underline"
+                        className="ml-2 inline-flex items-center gap-1 font-semibold text-[#096ca3] underline"
                       >
                         GPS Pin ({Number(r.gps_lat).toFixed(5)}, {Number(r.gps_lng).toFixed(5)}) <ExternalLink size={11} />
                       </a>

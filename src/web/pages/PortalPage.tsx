@@ -54,7 +54,7 @@ export function PortalPage() {
 
       {!!leases.data?.rows.length && (
         <SpotlightSurface
-          spotlightColor="rgba(49, 117, 126, 0.11)"
+          spotlightColor="rgba(16, 140, 206, 0.11)"
           className="swk-form-section"
         >
           <div className="swk-form-section-title">
@@ -88,7 +88,7 @@ export function PortalPage() {
                     onClick={() => setForm(f => ({ ...f, category: cat }))}
                     className={`px-3 py-1 rounded-[7px] text-[11.5px] font-semibold border cursor-pointer transition-colors ${
                       active
-                        ? 'bg-[#1f3639] text-white border-[#1f3639]'
+                        ? 'bg-[#0a7cbc] text-white border-[#0a7cbc]'
                         : 'bg-soft text-body border-line hover:border-ink hover:text-ink'
                     }`}
                   >

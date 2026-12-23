@@ -449,7 +449,7 @@ export default function ColdCallingPage() {
                     }
                   })
                 }}
-                className="shrink-0 rounded-[8px] bg-[#1d5057] text-white px-2.5 py-1.5 text-[11px] font-bold border-0 cursor-pointer"
+                className="shrink-0 rounded-[8px] bg-[#0a7cbc] text-white px-2.5 py-1.5 text-[11px] font-bold border-0 cursor-pointer"
               >
                 Save
               </button>
@@ -524,7 +524,7 @@ export default function ColdCallingPage() {
             <button
               type="button"
               onClick={() => openScheduleModal(row)}
-              className="inline-flex items-center gap-1 rounded-full border border-[#64abb4]/60 bg-[#f1f8f9] px-2.5 py-1 text-[11px] font-bold text-[#1d5057] hover:bg-[#1d5057] hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full border border-[#35aded]/60 bg-[#edf7fd] px-2.5 py-1 text-[11px] font-bold text-[#096ca3] hover:bg-[#0a7cbc] hover:text-white cursor-pointer"
             >
               <CalendarClock size={11} /> Follow-Up
             </button>
@@ -539,7 +539,7 @@ export default function ColdCallingPage() {
             ) : (
               <Link
                 to={`/e/jobs?new=1&lead_id=${row.lead_id}`}
-                className="inline-flex items-center gap-1 rounded-full bg-[#113236] px-2.5 py-1 text-[11px] font-bold text-[#c3e4e9] no-underline hover:bg-[#1d5057]"
+                className="inline-flex items-center gap-1 rounded-full bg-[#0a74b0] px-2.5 py-1 text-[11px] font-bold text-[#e7f5fe] no-underline hover:bg-[#0a7cbc]"
               >
                 Open Deal File <ArrowRight size={11} />
               </Link>
@@ -569,7 +569,7 @@ export default function ColdCallingPage() {
               <button
                 type="button"
                 onClick={() => setView('followups')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#64abb4]/60 bg-[#f1f8f9] px-3.5 py-2 text-xs font-bold text-[#1d5057] hover:bg-[#1d5057] hover:text-white transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#35aded]/60 bg-[#edf7fd] px-3.5 py-2 text-xs font-bold text-[#096ca3] hover:bg-[#0a7cbc] hover:text-white transition cursor-pointer"
               >
                 <CalendarClock size={14} /> Follow-ups ({summary.followUpCount})
               </button>
@@ -616,7 +616,7 @@ export default function ColdCallingPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to={`/crm?ref=${encodeURIComponent(lastCreatedLead.ref)}`}
-              className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#113236] no-underline hover:bg-[#ecfdf5]"
+              className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#122535] no-underline hover:bg-[#ecfdf5]"
             >
               Open the lead
             </Link>
@@ -704,7 +704,7 @@ export default function ColdCallingPage() {
             <button
               type="submit"
               disabled={busy}
-              className="h-9 w-full rounded-[10px] border-0 bg-[#1d5057] hover:bg-[#11363a] text-[12px] font-bold text-white cursor-pointer"
+              className="h-9 w-full rounded-[10px] border-0 bg-[#0a7cbc] hover:bg-[#0a74b0] text-[12px] font-bold text-white cursor-pointer"
             >
               Add
             </button>
@@ -752,7 +752,7 @@ export default function ColdCallingPage() {
               onClick={() => setStatusFilter(st)}
               className={`rounded-full px-3 py-1 text-[11px] font-bold border transition cursor-pointer ${
                 statusFilter === st
-                  ? 'bg-[#1d5057] text-white border-[#1d5057]'
+                  ? 'bg-[#0a7cbc] text-white border-[#0a7cbc]'
                   : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line-strong)] hover:border-[var(--bw-primary)]'
               }`}
             >
@@ -856,7 +856,7 @@ export default function ColdCallingPage() {
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="rounded-full bg-[#113236] text-[#c3e4e9] px-2 py-0.5 font-mono text-[10px] font-bold">
+                          <span className="rounded-full bg-[#0a74b0] text-[#e7f5fe] px-2 py-0.5 font-mono text-[10px] font-bold">
                             {l.lead_no || `L-${l.id}`}
                           </span>
                           <span className="text-xs font-extrabold text-[var(--bw-ink)] truncate">
@@ -989,12 +989,12 @@ export default function ColdCallingPage() {
         <div className="fixed inset-0 z-[190] flex items-center justify-center bg-black/55 p-4" onClick={() => setSchedulingRow(null)}>
           <form
             onSubmit={saveFollowUp}
-            className="w-full max-w-[440px] max-h-[90dvh] overflow-y-auto rounded-[22px] border border-[#64abb4]/60 bg-[var(--bw-card)] p-5 shadow-2xl space-y-3"
+            className="w-full max-w-[440px] max-h-[90dvh] overflow-y-auto rounded-[22px] border border-[#35aded]/60 bg-[var(--bw-card)] p-5 shadow-2xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#1d5057] dark:text-[#93ccd4]">
+                <div className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#096ca3] dark:text-[#7dc7f2]">
                   Follow-Up Scheduler · {schedulingRow.phone}
                 </div>
                 <h3 className="m-0 font-display text-[17px] font-bold text-[var(--bw-ink)]">

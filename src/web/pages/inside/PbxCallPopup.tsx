@@ -76,7 +76,7 @@ export function PbxCallPopup({
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-4 top-4 z-50 w-[min(390px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#64ABB4]/40 bg-[#113236] text-white shadow-[0_24px_64px_rgba(13,40,44,0.55)]"
+      className="fixed right-4 top-4 z-50 w-[min(390px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#35aded]/40 bg-[#0a74b0] text-white shadow-[0_24px_64px_rgba(14,30,43,0.55)]"
     >
       <div className="flex items-center gap-3 px-4 py-3 border-b border-white/10">
         <span
@@ -85,13 +85,13 @@ export function PbxCallPopup({
               ? 'bg-slate-600/40 text-slate-200'
               : isAnswered
                 ? 'bg-emerald-500/20 text-emerald-300'
-                : 'bg-[#64ABB4]/20 text-[#C3E4E9] animate-pulse'
+                : 'bg-[#35aded]/20 text-[#e7f5fe] animate-pulse'
           }`}
         >
           {isEnded ? <PhoneOff size={18} /> : call.direction === 'out' ? <PhoneOutgoing size={18} /> : <PhoneIncoming size={18} />}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#64ABB4]">
+          <div className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#35aded]">
             <span>
               {isRinging ? (call.direction === 'out' ? 'Dialing Outbound' : 'Incoming SWK Call') : isAnswered ? 'Call Connected' : `Call Ended · ${call.disposition || 'done'}`}
             </span>
@@ -114,10 +114,10 @@ export function PbxCallPopup({
         </button>
       </div>
 
-      <div className="space-y-2.5 px-4 py-3 bg-[#132d31]/70">
+      <div className="space-y-2.5 px-4 py-3 bg-[#0a74b0]/70">
         {call.is_vault_masked ? (
           <div className="flex items-center gap-2 text-[12px]">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#64ABB4]/20 px-2.5 py-0.5 font-semibold text-[#C3E4E9]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#35aded]/20 px-2.5 py-0.5 font-semibold text-[#e7f5fe]">
               <Lock size={11} /> Hardcoded Vault Masking Active · Number Hidden
             </span>
           </div>
@@ -127,12 +127,12 @@ export function PbxCallPopup({
               <UserRound size={12} /> CRM Matched
             </span>
             {call.party_id && (
-              <Link to={`/e/parties/${call.party_id}`} target="_blank" className="inline-flex items-center gap-1 text-[#64ABB4] hover:underline no-underline">
+              <Link to={`/e/parties/${call.party_id}`} target="_blank" className="inline-flex items-center gap-1 text-[#35aded] hover:underline no-underline">
                 Open Client <ExternalLink size={11} />
               </Link>
             )}
             {call.lead_id && (
-              <Link to={`/e/leads/${call.lead_id}`} target="_blank" className="inline-flex items-center gap-1 text-[#64ABB4] hover:underline no-underline">
+              <Link to={`/e/leads/${call.lead_id}`} target="_blank" className="inline-flex items-center gap-1 text-[#35aded] hover:underline no-underline">
                 Open Lead <ExternalLink size={11} />
               </Link>
             )}
@@ -144,13 +144,13 @@ export function PbxCallPopup({
             value={note}
             onChange={e => setNote(e.target.value)}
             placeholder="Quick call remark or follow-up note…"
-            className="h-9 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-3 text-[13px] text-white placeholder:text-white/45 outline-none focus:border-[#64ABB4]"
+            className="h-9 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-3 text-[13px] text-white placeholder:text-white/45 outline-none focus:border-[#35aded]"
           />
           <button
             type="button"
             disabled={saving}
             onClick={() => void saveNote()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border-0 bg-[#64ABB4] px-3 text-[12.5px] font-semibold text-[#113236] hover:bg-[#74C0CA] cursor-pointer disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border-0 bg-[#35aded] px-3 text-[12.5px] font-semibold text-[#122535] hover:bg-[#58bbf0] cursor-pointer disabled:opacity-50"
           >
             <Save size={13} /> Save
           </button>

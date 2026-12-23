@@ -156,7 +156,7 @@ export default function PdcVault() {
       {schedQ.error && <ErrorBox error={schedQ.error} onRetry={() => void schedQ.refetch()} />}
 
       {notice && (
-        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="px-4 py-2.5 rounded-xl bg-[#ece6da] border border-[#b4dfcf] text-[#22393c] text-sm font-semibold flex items-center gap-2">
+        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="px-4 py-2.5 rounded-xl bg-[#ece6da] border border-[#b4dfcf] text-[#22303c] text-sm font-semibold flex items-center gap-2">
           <CheckCircle2 size={16} />{notice}
         </motion.div>
       )}
@@ -214,7 +214,7 @@ export default function PdcVault() {
                     <tr key={c.id}>
                       <td className="font-semibold">
                         <span className="inline-flex items-center gap-1.5">
-                          <CreditCard size={14} className="text-[#1d5057]" />
+                          <CreditCard size={14} className="text-[#096ca3]" />
                           {c.chequeNo}
                         </span>
                       </td>
@@ -269,7 +269,7 @@ export default function PdcVault() {
             <div style={{ height: 210 }}>
               <ResponsiveContainer>
                 <BarChart data={bankData} layout="vertical" margin={{ left: 12, right: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f5f6" horizontal={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#edf4f9" horizontal={false} />
                   <XAxis type="number" tickFormatter={v => aed(v, { compact: true }).replace('AED ', '')} />
                   <YAxis type="category" dataKey="bank" width={115} />
                   <Tooltip formatter={(v: any) => aed(Number(v))} />
@@ -288,7 +288,7 @@ export default function PdcVault() {
                 ['2. 7-day replacement window', 'Send a written notice first. Record a part payment or a new cheque here.'],
                 ['3. Writ of Execution / RDC filing', 'Under UAE Federal Decree-Law 14/2020, a dishonoured cheque constitutes an executive instrument directly enforceable at Dubai Rental Dispute Centre (RDC).'],
               ].map(([t, s]) => (
-                <li key={t} className="p-3 rounded-xl bg-white border border-[#e0ebec]">
+                <li key={t} className="p-3 rounded-xl bg-white border border-[#dbe8f1]">
                   <div className="font-semibold text-ink">{t}</div>
                   <div className="text-xs text-muted mt-0.5">{s}</div>
                 </li>

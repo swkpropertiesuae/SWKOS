@@ -136,7 +136,7 @@ export default function ClientDocumentVaultPage() {
                   <div className="flex items-center justify-between gap-2">
                     <b className="truncate text-[13.5px]">{c.name}</b>
                     <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
-                      active ? 'bg-[#74c0ca] text-[#112e32]' : c.completion_pct >= 80 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'
+                      active ? 'bg-[#58bbf0] text-[#112332]' : c.completion_pct >= 80 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'
                     }`}>
                       {c.uploaded_count}/13
                     </span>
@@ -163,7 +163,7 @@ export default function ClientDocumentVaultPage() {
             <>
               <div className="rounded-3xl border border-line bg-card p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-mono font-bold text-[#1d5057]">{detail.client.code}</div>
+                  <div className="text-xs font-mono font-bold text-[#096ca3]">{detail.client.code}</div>
                   <h2 className="m-0 text-[20px] font-bold text-ink">{detail.client.name}</h2>
                   <div className="text-xs text-muted mt-0.5">
                     {detail.client.phone || 'No phone'} · {detail.client.email || 'No email'} · KYC: <b>{detail.client.kyc_status || 'Pending'}</b>
@@ -178,7 +178,7 @@ export default function ClientDocumentVaultPage() {
                 const docs = checklist.filter(d => d.category === cat)
                 return (
                   <div key={cat} className="rounded-3xl border border-line bg-card p-5 shadow-xs space-y-3">
-                    <h3 className="m-0 text-[14px] font-bold uppercase tracking-wider text-[#1d5057]">{cat}</h3>
+                    <h3 className="m-0 text-[14px] font-bold uppercase tracking-wider text-[#096ca3]">{cat}</h3>
                     <div className="space-y-2.5">
                       {docs.map(doc => (
                         <div key={doc.key} className="rounded-2xl border border-line bg-soft/40 p-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -201,13 +201,13 @@ export default function ClientDocumentVaultPage() {
                             </div>
                             <div className="text-[11.5px] text-muted mt-0.5">{doc.hint}</div>
                             {doc.file_name && (
-                              <div className="mt-1 text-[11px] font-semibold text-[#112e32] dark:text-[#bfe3e8] flex items-center gap-1.5">
+                              <div className="mt-1 text-[11px] font-semibold text-[#112332] dark:text-[#b5daf2] flex items-center gap-1.5">
                                 <FileCheck2 size={12} /> {doc.file_name}
                                 {doc.attachment_id && (
                                   <button
                                     type="button"
                                     onClick={() => void downloadAuthFile(`/api/files/${doc.attachment_id}/download`, doc.file_name || 'document').catch((e: any) => toast.error(e?.message || 'Download failed'))}
-                                    className="underline text-[#3dafbe] bg-transparent border-0 p-0 cursor-pointer font-semibold"
+                                    className="underline text-[#1aa2eb] bg-transparent border-0 p-0 cursor-pointer font-semibold"
                                   >
                                     Download
                                   </button>

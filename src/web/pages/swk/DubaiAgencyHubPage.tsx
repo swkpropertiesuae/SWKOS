@@ -172,7 +172,7 @@ export default function DubaiAgencyHubPage() {
             </button>
             {canBackupExcel && (
               <BracketLink to="/admin/backup" variant="dark" size="sm">
-                <FileSpreadsheet size={13} className="text-[#bfe3e8]" /> Excel &amp; Daily Backup
+                <FileSpreadsheet size={13} className="text-[#e7f5fe]" /> Excel &amp; Daily Backup
               </BracketLink>
             )}
           </>
@@ -180,7 +180,7 @@ export default function DubaiAgencyHubPage() {
       >
         <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
           <GlossyBlackCard accent="gold" className="p-4">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-[#bfe3e8]">
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-[#e7f5fe]">
               <span>Avg Listing Quality</span> <BadgeCheck size={15} />
             </div>
             <div className="mt-2 font-mono text-[24px] font-bold text-white tabular-nums">{s.avg_quality_score ?? 0}%</div>
@@ -201,7 +201,7 @@ export default function DubaiAgencyHubPage() {
             <div className="mt-0.5 text-xs text-white/70">Live deals, viewings &amp; monthly targets</div>
           </GlossyBlackCard>
           <GlossyBlackCard accent="tricolor" className="p-4">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-[#bfe3e8]">
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-[#e7f5fe]">
               <span>Compliance Expiries</span> <ShieldAlert size={15} />
             </div>
             <div className="mt-2 font-mono text-[24px] font-bold text-white tabular-nums">{s.expiries_total ?? 0}</div>
@@ -227,8 +227,8 @@ export default function DubaiAgencyHubPage() {
               onClick={() => setTab(key)}
               className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold cursor-pointer transition-all ${
                 active
-                  ? 'bg-[#141919] text-[#bfe3e8] border border-[#74c0ca]/50 shadow-[0_12px_26px_-10px_rgba(20,25,25,0.5)]'
-                  : 'bg-white text-[#141919] border border-black/[0.1] hover:border-[#74c0ca]/50'
+                  ? 'bg-[#12171b] text-[#e7f5fe] border border-[#58bbf0]/50 shadow-[0_12px_26px_-10px_rgba(18,23,27,0.5)]'
+                  : 'bg-white text-[#12171b] border border-black/[0.1] hover:border-[#58bbf0]/50'
               }`}
             >
               <Icon size={14} />
@@ -244,7 +244,7 @@ export default function DubaiAgencyHubPage() {
           <div className="grid gap-4 md:grid-cols-2">
             <GlossyBlackCard accent="gold" className="p-5 flex flex-col justify-between gap-4">
               <div>
-                <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#bfe3e8]">Property Finder XML Feed</div>
+                <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#e7f5fe]">Property Finder XML Feed</div>
                 <h2 className="m-0 mt-1 font-display text-lg font-bold text-white">Direct Portal Syndication Ready</h2>
                 <p className="m-0 mt-1.5 text-xs text-white/75 leading-relaxed">
                   Standards-compliant XML feed with Trakheesi permits, AED prices, areas, bedrooms, and SWK advisory desk contact details.
@@ -332,7 +332,7 @@ export default function DubaiAgencyHubPage() {
                       <td className="font-mono text-xs">{p.rera_permit_no || <span className="text-[#96202f] font-semibold">Missing</span>}</td>
                       <td>
                         <div className="flex gap-1">
-                          {p.syndicate_pf && <span className="rounded bg-[#141919] text-[#bfe3e8] px-1.5 py-0.5 text-[10px] font-bold">PF</span>}
+                          {p.syndicate_pf && <span className="rounded bg-[#12171b] text-[#e7f5fe] px-1.5 py-0.5 text-[10px] font-bold">PF</span>}
                           {p.syndicate_bayut && <span className="rounded bg-[#1e6b43] text-white px-1.5 py-0.5 text-[10px] font-bold">Bayut</span>}
                           {p.syndicate_dubizzle && <span className="rounded bg-[#96202f] text-white px-1.5 py-0.5 text-[10px] font-bold">DBZ</span>}
                         </div>
@@ -420,7 +420,7 @@ export default function DubaiAgencyHubPage() {
           </div>
 
           <GlossyBlackCard accent="gold" className="p-5 lg:col-span-5">
-            <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#bfe3e8]">1-Click Smart Matcher</div>
+            <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#e7f5fe]">1-Click Smart Matcher</div>
             <h3 className="m-0 mt-1 font-display text-lg font-bold text-white">
               {matchResult ? `Best Matches for ${matchResult.lead?.client_name}` : 'Select a Lead to Match'}
             </h3>
@@ -428,7 +428,7 @@ export default function DubaiAgencyHubPage() {
               Scores every active project by budget, bedrooms, community, payment plan, and Trakheesi readiness.
             </p>
 
-            {matchBusy && <div className="mt-5 text-xs text-[#bfe3e8]">Matching properties…</div>}
+            {matchBusy && <div className="mt-5 text-xs text-[#e7f5fe]">Matching properties…</div>}
             {!matchBusy && !matchResult && (
               <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-5 text-xs text-white/75">
                 Click <b>Match Homes</b> on any lead on the left to generate instant matches and a ready-to-send WhatsApp message.
@@ -440,17 +440,17 @@ export default function DubaiAgencyHubPage() {
                   <div key={m.property_id} className="rounded-2xl border border-white/12 bg-white/[0.06] p-3.5 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <Link to={`/e/properties/${m.property_id}`} className="font-bold text-sm text-white no-underline hover:text-[#bfe3e8]">
+                        <Link to={`/e/properties/${m.property_id}`} className="font-bold text-sm text-white no-underline hover:text-[#e7f5fe]">
                           {m.title}
                         </Link>
                         <div className="text-[11px] text-white/70">{m.community} · {m.bedrooms || 'Studio'} BR · {m.area_sqft} sf</div>
                       </div>
-                      <span className="rounded-full bg-[#74c0ca] px-2.5 py-0.5 font-mono text-xs font-bold text-[#141919] shrink-0">
+                      <span className="rounded-full bg-[#58bbf0] px-2.5 py-0.5 font-mono text-xs font-bold text-[#12171b] shrink-0">
                         {m.match_score}% match
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-mono font-bold text-[#bfe3e8]">{m.price_aed > 0 ? aed(m.price_aed) : 'Price on request'}</span>
+                      <span className="font-mono font-bold text-[#e7f5fe]">{m.price_aed > 0 ? aed(m.price_aed) : 'Price on request'}</span>
                       <button
                         type="button"
                         onClick={() => void copyText(m.whatsapp_pitch, 'WhatsApp client pitch')}
@@ -522,8 +522,8 @@ export default function DubaiAgencyHubPage() {
                     onClick={() => toggleCompareId(p.id)}
                     className={`rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition-all ${
                       selected
-                        ? 'bg-[#141919] text-[#bfe3e8] border border-[#74c0ca]/60'
-                        : 'bg-[#f7f7f9] text-[#141919] border border-black/[0.08] hover:border-[#141919]'
+                        ? 'bg-[#12171b] text-[#e7f5fe] border border-[#58bbf0]/60'
+                        : 'bg-[#f7f7f9] text-[#12171b] border border-black/[0.08] hover:border-[#12171b]'
                     }`}
                   >
                     {selected ? '✓ ' : '+ '}
@@ -540,16 +540,16 @@ export default function DubaiAgencyHubPage() {
                 <GlossyBlackCard key={item.id} accent={item.golden_visa_eligible ? 'gold' : 'emerald'} className="p-5 flex flex-col justify-between gap-4">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#bfe3e8]">{item.community} · {item.emirate}</span>
+                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#e7f5fe]">{item.community} · {item.emirate}</span>
                       {item.golden_visa_eligible && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#74c0ca] px-2.5 py-0.5 text-[10px] font-bold text-[#141919]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#58bbf0] px-2.5 py-0.5 text-[10px] font-bold text-[#12171b]">
                           <Award size={11} /> 10Y Golden Visa
                         </span>
                       )}
                     </div>
                     <h4 className="m-0 mt-1.5 font-display text-lg font-bold text-white">{item.title}</h4>
                     <div className="text-xs text-white/70">{item.developer} · {item.bedrooms || 'Studio'} BR · {item.area_sqft} sq ft</div>
-                    <div className="mt-3 font-mono text-2xl font-bold text-[#bfe3e8]">{aed(item.price_aed)}</div>
+                    <div className="mt-3 font-mono text-2xl font-bold text-[#e7f5fe]">{aed(item.price_aed)}</div>
                     <div className="text-[11px] text-white/70 font-mono">
                       {item.psf_aed ? `AED ${item.psf_aed.toLocaleString('en-US')}/sqft` : '—'} · {item.handover}
                     </div>
@@ -561,7 +561,7 @@ export default function DubaiAgencyHubPage() {
                     <div className="flex justify-between"><span className="text-white/70">Est. Annual Rent</span><b className="font-mono text-[#34d399]">{aed(item.est_annual_rent_aed)}</b></div>
                     <div className="flex justify-between"><span className="text-white/70">Gross / Net ROI</span><b className="font-mono text-[#34d399]">{item.gross_roi_pct}% / {item.net_roi_pct}%</b></div>
                     <div className="flex justify-between"><span className="text-white/70">Monthly Mortgage</span><b className="font-mono text-white">{aed(item.monthly_mortgage_aed)}/mo</b></div>
-                    <div className="flex justify-between"><span className="text-white/70">5-Year Net Rental Yield</span><b className="font-mono text-[#bfe3e8]">{aed(item.five_year_net_yield_aed)}</b></div>
+                    <div className="flex justify-between"><span className="text-white/70">5-Year Net Rental Yield</span><b className="font-mono text-[#e7f5fe]">{aed(item.five_year_net_yield_aed)}</b></div>
                   </div>
                 </GlossyBlackCard>
               ))}
@@ -600,7 +600,7 @@ export default function DubaiAgencyHubPage() {
                 ) : leaderboard.map((ag, idx) => (
                   <tr key={ag.id}>
                     <td>
-                      <span className={`inline-grid size-7 place-items-center rounded-full font-mono text-xs font-bold ${idx === 0 ? 'bg-[#141919] text-[#bfe3e8]' : 'bg-[#f5f6f6] text-[#141919]'}`}>
+                      <span className={`inline-grid size-7 place-items-center rounded-full font-mono text-xs font-bold ${idx === 0 ? 'bg-[#12171b] text-[#e7f5fe]' : 'bg-[#f2f6f9] text-[#12171b]'}`}>
                         {idx + 1}
                       </span>
                     </td>
@@ -622,7 +622,7 @@ export default function DubaiAgencyHubPage() {
                           className="h-full rounded-full"
                           style={{
                             width: `${Math.min(100, ag.target_pct)}%`,
-                            background: 'linear-gradient(90deg, #96202f 0%, #74c0ca 55%, #1e6b43 100%)',
+                            background: 'linear-gradient(90deg, #96202f 0%, #58bbf0 55%, #1e6b43 100%)',
                           }}
                         />
                       </div>

@@ -40,7 +40,7 @@ export function BrandSplashScreen({
       }`}
       style={{
         background:
-          'radial-gradient(circle at 50% 38%, rgba(41, 96, 103, 0.28) 0%, rgba(17, 50, 54, 0.96) 58%, #0c2629 100%)',
+          'radial-gradient(circle at 50% 38%, rgba(41, 75, 103, 0.28) 0%, rgba(18, 37, 53, 0.96) 58%, #0a74b0 100%)',
       }}
     >
       <div className="relative z-10 flex w-full max-w-[340px] flex-col items-center text-center">
@@ -48,12 +48,12 @@ export function BrandSplashScreen({
         <div className="mt-6 font-display text-[18px] font-bold tracking-[-0.02em] text-white">
           SWK Properties OS
         </div>
-        <div className="mt-1.5 inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#acd3d8]">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#64abb4] shadow-[0_0_8px_#64abb4]" />
+        <div className="mt-1.5 inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#98d5f6]">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#35aded] shadow-[0_0_8px_#35aded]" />
           <span>Dubai Real Estate Operating System</span>
         </div>
         <div className="mt-5 h-[2px] w-40 overflow-hidden rounded-full bg-white/12">
-          <div className="swk-splash-bar h-full w-1/2 rounded-full bg-gradient-to-r from-[#337e88] via-[#e2f3f5] to-[#64abb4]" />
+          <div className="swk-splash-bar h-full w-1/2 rounded-full bg-gradient-to-r from-[#108cce] via-[#daeffd] to-[#35aded]" />
         </div>
       </div>
     </div>

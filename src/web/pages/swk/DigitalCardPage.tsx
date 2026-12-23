@@ -32,14 +32,14 @@ export default function DigitalCardPage() {
   return (
     <div className="grid gap-5">
       <ModuleHeader title="Business cards & company files" subtitle="Your card, your profile pictures, listing posts and the logos. All in the company style." actions={kit.people.length > 0 && (
-        <label className="flex items-center gap-2 text-sm text-[var(--bw-muted)]">Card of
+        <label className="flex items-center gap-2 text-sm whitespace-nowrap text-[var(--bw-muted)]">Card of
           <select className="input" value={user} onChange={e => setUser(e.target.value)}><option value="">Me</option>{kit.people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         </label>
       )} />
       <Card title="Business card">
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
           <div className="grid place-items-center rounded-2xl bg-[var(--bw-soft)] p-5 sm:p-8">
-            <img key={shown.url} src={shown.url} alt={`${shown.title} of ${kit.person.name}`} width={shown.width} height={shown.height} className="h-auto w-auto max-h-[420px] max-w-full rounded-lg shadow-[0_24px_50px_-30px_rgba(16,61,67,0.55)]" />
+            <img key={shown.url} src={shown.url} alt={`${shown.title} of ${kit.person.name}`} width={shown.width} height={shown.height} className="h-auto w-auto max-h-[420px] max-w-full rounded-lg shadow-[0_24px_50px_-30px_rgba(21,44,62,0.55)]" />
           </div>
           <div className="grid content-start gap-3">
             <Segmented value={side} onChange={setSide} options={[{ value: 'card-front', label: 'Front' }, { value: 'card-back', label: 'Back' }, { value: 'card-phone', label: 'WhatsApp' }]} />
@@ -69,7 +69,7 @@ export default function DigitalCardPage() {
         <div className="grid gap-4 md:grid-cols-3">
           {kit.logos.map(l => (
             <div key={l.id} className="grid gap-3">
-              <div className={`grid h-36 place-items-center rounded-2xl p-6 ${l.dark ? 'bg-[#103D43]' : 'bg-[#F4F8F8]'}`}><img src={l.svg ?? l.png} alt={l.title} loading="lazy" className="max-h-full max-w-full" /></div>
+              <div className={`grid h-36 place-items-center rounded-2xl p-6 ${l.dark ? 'bg-[#0a74b0]' : 'bg-[#f2f7fa]'}`}><img src={l.svg ?? l.png} alt={l.title} loading="lazy" className="max-h-full max-w-full" /></div>
               <div className="flex items-end justify-between gap-3"><div><div className="font-semibold text-[var(--bw-ink)]">{l.title}</div><div className="text-sm text-[var(--bw-muted)]">{l.use}</div></div>
                 <div className="flex gap-1.5"><Save href={l.png} name={`swk-${l.id}.png`} label="PNG" />{l.svg && <Save href={l.svg} name={`swk-${l.id}.svg`} label="SVG" />}</div></div>
             </div>
@@ -100,7 +100,7 @@ function ListingPost({ posts }: { posts: NonNullable<Kit['posts']> }) {
           <p className="m-0 text-xs text-[var(--bw-muted)]">The photo, price and facts come from the property. An advert in Dubai also needs its Trakheesi permit number in the text.</p>
         </div>
         <div className="grid min-h-60 place-items-center rounded-2xl bg-[var(--bw-soft)] p-5">
-          {url ? <img key={url} src={url} alt={`Post for ${pick!.title}`} className="max-h-[460px] max-w-full rounded-lg shadow-[0_24px_50px_-30px_rgba(16,61,67,0.55)]" /> : <EmptyState title="No property found" hint="Try another name, or add the property first." />}
+          {url ? <img key={url} src={url} alt={`Post for ${pick!.title}`} className="max-h-[460px] max-w-full rounded-lg shadow-[0_24px_50px_-30px_rgba(21,44,62,0.55)]" /> : <EmptyState title="No property found" hint="Try another name, or add the property first." />}
         </div>
       </div>
     </Card>

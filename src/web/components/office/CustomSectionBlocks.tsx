@@ -118,11 +118,11 @@ export function CustomSectionBlocks({
   }
 
   const kindIcon = (k: CustomSectionBlockItem['kind']) => {
-    if (k === 'table') return <Table className="w-3.5 h-3.5 text-[#1d5057] dark:text-[#64abb4]" />
-    if (k === 'checklist') return <CheckSquare className="w-3.5 h-3.5 text-[#1d5057] dark:text-[#64abb4]" />
-    if (k === 'kpi') return <BarChart3 className="w-3.5 h-3.5 text-[#64abb4]" />
-    if (k === 'kv') return <ListChecks className="w-3.5 h-3.5 text-[#1d5057] dark:text-[#64abb4]" />
-    return <FileText className="w-3.5 h-3.5 text-[#64abb4]" />
+    if (k === 'table') return <Table className="w-3.5 h-3.5 text-[#096ca3] dark:text-[#4ab1ed]" />
+    if (k === 'checklist') return <CheckSquare className="w-3.5 h-3.5 text-[#096ca3] dark:text-[#4ab1ed]" />
+    if (k === 'kpi') return <BarChart3 className="w-3.5 h-3.5 text-[#35aded]" />
+    if (k === 'kv') return <ListChecks className="w-3.5 h-3.5 text-[#096ca3] dark:text-[#4ab1ed]" />
+    return <FileText className="w-3.5 h-3.5 text-[#35aded]" />
   }
 
   return (
@@ -132,17 +132,17 @@ export function CustomSectionBlocks({
           <button
             type="button"
             onClick={() => setShowBuilder((v) => !v)}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border border-dashed border-[#64abb4] bg-[#f1f8f9]/80 dark:bg-[#113236] text-xs font-bold text-[#113236] dark:text-[#c3e4e9] cursor-pointer hover:border-[#1d5057]"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border border-dashed border-[#35aded] bg-[#edf7fd]/80 dark:bg-[#172430] text-xs font-bold text-[#122535] dark:text-[#b9dcf2] cursor-pointer hover:border-[#0a7cbc]"
           >
-            <Plus className="w-3.5 h-3.5 text-[#1d5057] dark:text-[#64abb4]" />
+            <Plus className="w-3.5 h-3.5 text-[#096ca3] dark:text-[#4ab1ed]" />
             {showBuilder ? 'Close Custom Section Builder' : `Add Custom Section Block (${blocks.length})`}
           </button>
         </div>
       )}
 
       {permitted && showBuilder && (
-        <div className="rounded-2xl border border-[#64abb4]/50 bg-[var(--bwos-surface,#FFFFFF)] p-3.5 shadow-xs space-y-2.5 text-xs">
-          <div className="font-bold text-[#1d5057] dark:text-[#64abb4] uppercase tracking-wider text-[10.5px]">
+        <div className="rounded-2xl border border-[#35aded]/50 bg-[var(--bwos-surface,#FFFFFF)] p-3.5 shadow-xs space-y-2.5 text-xs">
+          <div className="font-bold text-[#096ca3] dark:text-[#4ab1ed] uppercase tracking-wider text-[10.5px]">
             Add Custom Block to &ldquo;{scope}&rdquo;
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -150,12 +150,12 @@ export function CustomSectionBlocks({
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="Block title (optional)…"
-              className="sm:col-span-2 h-8 px-2.5 rounded-lg bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)]"
+              className="sm:col-span-2 h-8 px-2.5 rounded-lg bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)]"
             />
             <select
               value={newKind}
               onChange={(e) => setNewKind(e.target.value as CustomSectionBlockItem['kind'])}
-              className="h-8 px-2 rounded-lg bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)]"
+              className="h-8 px-2 rounded-lg bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)]"
             >
               <option value="note">Executive Note</option>
               <option value="checklist">Checklist / SOP</option>
@@ -166,7 +166,7 @@ export function CustomSectionBlocks({
             <button
               type="button"
               onClick={addBlock}
-              className="h-8 px-3 rounded-lg bg-[#1d5057] hover:bg-[#11363a] text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer border-0"
+              className="h-8 px-3 rounded-lg bg-[#0a7cbc] hover:bg-[#0a74b0] text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer border-0"
             >
               <Plus className="w-3.5 h-3.5" /> Add Block
             </button>
@@ -181,18 +181,18 @@ export function CustomSectionBlocks({
             key={blk.id}
             className={`rounded-2xl border p-4 bg-[var(--bwos-surface,#FFFFFF)] space-y-3 text-xs ${
               blk.hidden
-                ? 'border-dashed border-[#64abb4] opacity-65'
-                : 'border-[var(--bwos-border,#dae6e8)]'
+                ? 'border-dashed border-[#35aded] opacity-65'
+                : 'border-[var(--bwos-border,#d4e4ee)]'
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--bwos-border,#dae6e8)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--bwos-border,#d4e4ee)]">
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 {kindIcon(blk.kind)}
                 {permitted ? (
                   <input
                     value={blk.title}
                     onChange={(e) => updateBlock(blk.id, (b) => ({ ...b, title: e.target.value }))}
-                    className="flex-1 min-w-[140px] font-bold text-sm bg-transparent focus:bg-[#f1f8f9] dark:focus:bg-white/10 focus:outline-none rounded px-1 border-0"
+                    className="flex-1 min-w-[140px] font-bold text-sm bg-transparent focus:bg-[#edf7fd] dark:focus:bg-white/10 focus:outline-none rounded px-1 border-0"
                   />
                 ) : (
                   <strong className="text-sm truncate">{blk.title}</strong>
@@ -206,7 +206,7 @@ export function CustomSectionBlocks({
                     title={blk.hidden ? 'Unhide block' : 'Hide block'}
                     className="p-1 rounded hover:bg-black/5 cursor-pointer bg-transparent border-0"
                   >
-                    {blk.hidden ? <Eye className="w-3.5 h-3.5 text-[#1d5057]" /> : <EyeOff className="w-3.5 h-3.5" />}
+                    {blk.hidden ? <Eye className="w-3.5 h-3.5 text-[#096ca3]" /> : <EyeOff className="w-3.5 h-3.5" />}
                   </button>
                   <button
                     type="button"
@@ -242,7 +242,7 @@ export function CustomSectionBlocks({
                   rows={3}
                   value={blk.body || ''}
                   onChange={(e) => updateBlock(blk.id, (b) => ({ ...b, body: e.target.value }))}
-                  className="w-full p-2.5 rounded-xl bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)]"
+                  className="w-full p-2.5 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)]"
                 />
               ) : (
                 <p className="whitespace-pre-line leading-relaxed m-0">{blk.body}</p>
@@ -263,7 +263,7 @@ export function CustomSectionBlocks({
                           return { ...b, items }
                         })
                       }
-                      className="accent-[#1d5057]"
+                      className="accent-[#0a7cbc]"
                     />
                     <input
                       value={it.label}
@@ -275,7 +275,7 @@ export function CustomSectionBlocks({
                           return { ...b, items }
                         })
                       }
-                      className={`flex-1 bg-transparent focus:bg-[#f1f8f9] rounded px-1 border-0 ${
+                      className={`flex-1 bg-transparent focus:bg-[#edf7fd] rounded px-1 border-0 ${
                         it.checked ? 'line-through opacity-60' : ''
                       }`}
                     />
@@ -290,7 +290,7 @@ export function CustomSectionBlocks({
                         items: [...(b.items ?? []), { label: 'New checklist item', value: '', checked: false }],
                       }))
                     }
-                    className="text-[11px] font-bold text-[#1d5057] dark:text-[#64abb4] inline-flex items-center gap-1 cursor-pointer bg-transparent border-0"
+                    className="text-[11px] font-bold text-[#096ca3] dark:text-[#4ab1ed] inline-flex items-center gap-1 cursor-pointer bg-transparent border-0"
                   >
                     <Plus className="w-3 h-3" /> Add Item
                   </button>
@@ -312,7 +312,7 @@ export function CustomSectionBlocks({
                           return { ...b, items }
                         })
                       }
-                      className="h-8 px-2 rounded-lg bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)] font-semibold"
+                      className="h-8 px-2 rounded-lg bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] font-semibold"
                     />
                     <input
                       value={it.value}
@@ -324,7 +324,7 @@ export function CustomSectionBlocks({
                           return { ...b, items }
                         })
                       }
-                      className="h-8 px-2 rounded-lg bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)] font-mono"
+                      className="h-8 px-2 rounded-lg bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] font-mono"
                     />
                   </div>
                 ))}
@@ -337,7 +337,7 @@ export function CustomSectionBlocks({
                         items: [...(b.items ?? []), { label: 'Label', value: 'Value' }],
                       }))
                     }
-                    className="text-[11px] font-bold text-[#1d5057] dark:text-[#64abb4] inline-flex items-center gap-1 cursor-pointer bg-transparent border-0"
+                    className="text-[11px] font-bold text-[#096ca3] dark:text-[#4ab1ed] inline-flex items-center gap-1 cursor-pointer bg-transparent border-0"
                   >
                     <Plus className="w-3 h-3" /> Add Field
                   </button>
@@ -351,7 +351,7 @@ export function CustomSectionBlocks({
                   {(blk.items ?? []).map((it, i) => (
                     <div
                       key={i}
-                      className="p-3 rounded-xl bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)] border-t-2 border-t-[#1d5057]"
+                      className="p-3 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] border-t-2 border-t-[#0a7cbc]"
                     >
                       <input
                         value={it.label}
@@ -389,7 +389,7 @@ export function CustomSectionBlocks({
                         items: [...(b.items ?? []), { label: 'Metric', value: '0' }],
                       }))
                     }
-                    className="text-[11px] font-bold text-[#1d5057] dark:text-[#64abb4] inline-flex items-center gap-1 cursor-pointer bg-transparent border-0"
+                    className="text-[11px] font-bold text-[#096ca3] dark:text-[#4ab1ed] inline-flex items-center gap-1 cursor-pointer bg-transparent border-0"
                   >
                     <Plus className="w-3 h-3" /> Add KPI Card
                   </button>
@@ -402,9 +402,9 @@ export function CustomSectionBlocks({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-[11px] border-collapse">
                     <thead>
-                      <tr className="bg-[#113236] text-white">
+                      <tr className="bg-[#0a74b0] text-white">
                         {(blk.headers ?? []).map((h, ci) => (
-                          <th key={ci} className="p-1.5 border border-[#113236]">
+                          <th key={ci} className="p-1.5 border border-[#0a74b0]">
                             <input
                               value={h}
                               readOnly={!permitted}
@@ -425,7 +425,7 @@ export function CustomSectionBlocks({
                       {(blk.rows ?? []).map((row, ri) => (
                         <tr key={ri} className={ri % 2 === 0 ? 'bg-white dark:bg-transparent' : 'bg-black/[0.02]'}>
                           {(blk.headers ?? []).map((_, ci) => (
-                            <td key={ci} className="p-1 border border-[var(--bwos-border,#dae6e8)]">
+                            <td key={ci} className="p-1 border border-[var(--bwos-border,#d4e4ee)]">
                               <input
                                 value={row[ci] ?? ''}
                                 readOnly={!permitted}
@@ -436,7 +436,7 @@ export function CustomSectionBlocks({
                                     return { ...b, rows }
                                   })
                                 }
-                                className="w-full bg-transparent focus:bg-[#f1f8f9] rounded px-1 border-0"
+                                className="w-full bg-transparent focus:bg-[#edf7fd] rounded px-1 border-0"
                               />
                             </td>
                           ))}
@@ -455,7 +455,7 @@ export function CustomSectionBlocks({
                           rows: [...(b.rows ?? []), (b.headers ?? []).map(() => '')],
                         }))
                       }
-                      className="text-[11px] font-bold text-[#1d5057] dark:text-[#64abb4] inline-flex items-center gap-1 cursor-pointer bg-transparent border-0"
+                      className="text-[11px] font-bold text-[#096ca3] dark:text-[#4ab1ed] inline-flex items-center gap-1 cursor-pointer bg-transparent border-0"
                     >
                       <Rows className="w-3 h-3" /> + Row
                     </button>
@@ -468,7 +468,7 @@ export function CustomSectionBlocks({
                           rows: (b.rows ?? []).map((r) => [...r, '']),
                         }))
                       }
-                      className="text-[11px] font-bold text-[#215960] dark:text-[#c3e4e9] inline-flex items-center gap-1 cursor-pointer bg-transparent border-0"
+                      className="text-[11px] font-bold text-[#096ca3] dark:text-[#b9dcf2] inline-flex items-center gap-1 cursor-pointer bg-transparent border-0"
                     >
                       <Columns className="w-3 h-3" /> + Column
                     </button>

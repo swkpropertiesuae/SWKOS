@@ -142,9 +142,9 @@ export function ShabibCommissionsTab() {
           <div className="text-[10px] font-bold uppercase text-[#166534]">Received</div>
           <div className="mt-1 font-mono text-lg font-bold text-[#14532d]">{aed(totals.received_aed)}</div>
         </div>
-        <div className="rounded-xl border border-[#cce0e2] bg-[#f2f7f8] p-3.5">
-          <div className="text-[10px] font-bold uppercase text-[#1d5057]">Paid Out</div>
-          <div className="mt-1 font-mono text-lg font-bold text-[#16393D]">{aed(totals.paid_aed)}</div>
+        <div className="rounded-xl border border-[#c2dbec] bg-[#eff6fb] p-3.5">
+          <div className="text-[10px] font-bold uppercase text-[#096ca3]">Paid Out</div>
+          <div className="mt-1 font-mono text-lg font-bold text-[#162b3d]">{aed(totals.paid_aed)}</div>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
           <div className="text-[10px] font-bold uppercase text-amber-800">Pending</div>
@@ -158,8 +158,8 @@ export function ShabibCommissionsTab() {
           <div className="text-[10px] font-bold uppercase text-muted">3rd-Party Splits</div>
           <div className="mt-1 font-mono text-lg font-bold text-ink">{aed(totals.third_party_aed)}</div>
         </div>
-        <div className="rounded-xl border border-[#16393D] bg-[#16393D] p-3.5 text-white">
-          <div className="text-[10px] font-bold uppercase text-[#74c0ca]">Net Balance Due</div>
+        <div className="rounded-xl border border-[#0a74b0] bg-[#0a74b0] p-3.5 text-white">
+          <div className="text-[10px] font-bold uppercase text-[#58bbf0]">Net Balance Due</div>
           <div className="mt-1 font-mono text-lg font-bold">{aed(totals.net_payable_aed)}</div>
         </div>
       </div>
@@ -221,7 +221,7 @@ export function ShabibCommissionsTab() {
           )}
           <textarea className="input min-h-[54px] text-xs" placeholder="Notes / Deal breakdown…" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
           <FormAttachmentField compact files={entryFiles} onChange={setEntryFiles} label="Attach receipt / invoice / cheque copy" />
-          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#16393D] text-[#74c0ca] hover:bg-[#163539]">
+          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0a74b0] text-white hover:bg-[#0a74b0]">
             <Wallet size={14} /> Save to Commissions &amp; Expenses Ledger
           </button>
         </form>
@@ -249,7 +249,7 @@ export function ShabibCommissionsTab() {
                   <tr key={a.agent_name} className="border-b border-line/60">
                     <td className="py-2.5 pr-2 font-bold text-ink">{a.agent_name}</td>
                     <td className="py-2.5 px-2 font-mono text-[#166534]">{aed(a.commission_received)}</td>
-                    <td className="py-2.5 px-2 font-mono text-[#1d5057]">{aed(a.commission_paid)}</td>
+                    <td className="py-2.5 px-2 font-mono text-[#096ca3]">{aed(a.commission_paid)}</td>
                     <td className="py-2.5 px-2 font-mono text-amber-700">{aed(a.commission_pending)}</td>
                     <td className="py-2.5 px-2 font-mono text-[#9f1239]">-{aed(a.expenses_total)}</td>
                     <td className="py-2.5 px-2 font-mono text-muted">{aed(a.third_party_total)}</td>
@@ -310,7 +310,7 @@ export function ShabibCommissionsTab() {
             {entries.map(e => (
               <tr key={e.id} className="border-b border-line/60">
                 <td className="py-2.5 pr-2">
-                  <div className="font-mono font-bold text-[#1d5057]">{e.entry_no}</div>
+                  <div className="font-mono font-bold text-[#096ca3]">{e.entry_no}</div>
                   <div className="text-[11px] text-muted">{e.entry_date}</div>
                 </td>
                 <td className="py-2.5 px-2">
@@ -334,7 +334,7 @@ export function ShabibCommissionsTab() {
                 <td className="py-2.5 px-2 font-mono font-bold text-ink">{aed(e.net_amount_aed)}</td>
                 <td className="py-2.5 px-2">
                   <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
-                    e.status === 'Paid' ? 'bg-[#f2f7f8] text-[#1d5057]'
+                    e.status === 'Paid' ? 'bg-[#eff6fb] text-[#096ca3]'
                     : e.status === 'Received' ? 'bg-[#f0fdf4] text-[#166534]'
                     : 'bg-amber-100 text-amber-800'
                   }`}>{e.status}</span>
@@ -346,7 +346,7 @@ export function ShabibCommissionsTab() {
                     </button>
                   )}
                   {e.status !== 'Paid' && (
-                    <button type="button" onClick={() => void quickStatus(e.id, 'Paid')} className="text-[#1d5057] font-bold underline bg-transparent border-0 cursor-pointer text-[11px]">
+                    <button type="button" onClick={() => void quickStatus(e.id, 'Paid')} className="text-[#096ca3] font-bold underline bg-transparent border-0 cursor-pointer text-[11px]">
                       <CheckCircle2 size={11} className="inline" /> Paid
                     </button>
                   )}

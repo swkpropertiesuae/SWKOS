@@ -205,7 +205,7 @@ export default function PipelinePage() {
                 type="button"
                 onClick={() => setView('board')}
                 className={`px-2.5 sm:px-3 py-1.5 rounded-full border-0 cursor-pointer transition inline-flex items-center gap-1 whitespace-nowrap ${
-                  view === 'board' ? 'bg-[#113236] text-[#c3e4e9]' : 'bg-transparent text-[var(--bw-ink)]'
+                  view === 'board' ? 'bg-[#0a74b0] text-[#e7f5fe]' : 'bg-transparent text-[var(--bw-ink)]'
                 }`}
               >
                 <KanbanSquare size={12} /> Board
@@ -214,7 +214,7 @@ export default function PipelinePage() {
                 type="button"
                 onClick={() => setView('table')}
                 className={`px-2.5 sm:px-3 py-1.5 rounded-full border-0 cursor-pointer transition inline-flex items-center gap-1 whitespace-nowrap ${
-                  view === 'table' ? 'bg-[#113236] text-[#c3e4e9]' : 'bg-transparent text-[var(--bw-ink)]'
+                  view === 'table' ? 'bg-[#0a74b0] text-[#e7f5fe]' : 'bg-transparent text-[var(--bw-ink)]'
                 }`}
               >
                 <LayoutList size={12} /> Table
@@ -247,7 +247,7 @@ export default function PipelinePage() {
               onClick={() => setDept(d.key)}
               className={`rounded-full border-0 px-3.5 py-1.5 text-xs font-bold cursor-pointer transition ${
                 dept === d.key
-                  ? 'bg-[#113236] text-[#c3e4e9]'
+                  ? 'bg-[#0a74b0] text-[#e7f5fe]'
                   : 'bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-soft)]'
               }`}
             >
@@ -360,7 +360,7 @@ export default function PipelinePage() {
           {shownPhases.map((ph) => (
             <section key={ph.key} className="shrink-0">
               <div className="mb-2 flex items-center gap-2 px-1 text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-[var(--bw-muted)]">
-                <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#113236] text-[10px] font-bold text-[#c3e4e9]">
+                <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#0a74b0] text-[10px] font-bold text-[#e7f5fe]">
                   {PHASES.indexOf(ph) + 1}
                 </span>
                 {ph.label}
@@ -465,7 +465,7 @@ export default function PipelinePage() {
                                         e.stopPropagation()
                                         moveMut.mutate({ jobId: d.id, stage_12: nextSt.code })
                                       }}
-                                      className="w-full mt-1 py-1.5 rounded-lg bg-[#113236] hover:bg-[#1d5057] text-[#c3e4e9] text-[10.5px] font-bold inline-flex items-center justify-center gap-1 border-0 cursor-pointer transition"
+                                      className="w-full mt-1 py-1.5 rounded-lg bg-[#0a74b0] hover:bg-[#0a7cbc] text-[#e7f5fe] text-[10.5px] font-bold inline-flex items-center justify-center gap-1 border-0 cursor-pointer transition"
                                     >
                                       Move to {stageName(nextSt, dept)} <ArrowRight size={11} />
                                     </button>

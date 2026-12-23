@@ -108,7 +108,7 @@ function Overview() {
                   <div className="text-xs font-semibold uppercase tracking-wider text-muted">{c.track} · {c.level}</div>
                   <Link to={`/academy/course/${c.id}`} className="font-display text-lg font-bold text-ink no-underline hover:underline">{c.title}</Link>
                   <p className="text-sm text-muted m-0 leading-6 flex-1">{c.tagline}</p>
-                  <div className="h-1.5 rounded-full bg-[#f0f6f7] overflow-hidden"><div className="h-full" style={{ width: `${c.percent}%`, background: c.color }} /></div>
+                  <div className="h-1.5 rounded-full bg-[#edf5fa] overflow-hidden"><div className="h-full" style={{ width: `${c.percent}%`, background: c.color }} /></div>
                   <div className="flex items-center gap-2 text-xs text-muted">
                     <span className="flex-1">{c.completed}/{c.lessons} lessons · {c.minutes} min</span>
                     <button className="btn sm outline" title="Download slides" onClick={() => downloadAuthFile(`/api/academy/courses/${c.id}/slides.pptx`, `swk-academy-${c.id}.pptx`).catch(e => toast.error(e.message))}><Download size={13} /> PPT</button>
@@ -145,7 +145,7 @@ function Overview() {
                 <thead><tr className="text-left text-muted"><th className="p-3"><Users size={14} className="inline mr-1" />Person</th><th className="p-3">Lessons</th><th className="p-3">Progress</th><th className="p-3">Avg score</th><th className="p-3">Last activity</th></tr></thead>
                 <tbody>
                   {team.data.rows.map(r => (
-                    <tr key={r.user_id} className="border-t border-[var(--bw-line,#dfeaeb)]">
+                    <tr key={r.user_id} className="border-t border-[var(--bw-line,#dae7f0)]">
                       <td className="p-3 font-semibold">{r.name}</td><td className="p-3">{r.lessons_done}/{team.data!.lessons_total}</td><td className="p-3">{r.percent}%</td><td className="p-3">{r.average_score ?? '—'}</td><td className="p-3">{r.last_activity ? new Date(r.last_activity).toLocaleDateString('en-GB') : '—'}</td>
                     </tr>
                   ))}
@@ -245,7 +245,7 @@ function LessonView({ id }: { id: string }) {
               {qq.options.map((o, oi) => {
                 const res = result?.results[qi]
                 const picked = answers[qi] === oi
-                const ring = res ? (res.answer === oi ? 'border-emerald-500 bg-emerald-50' : picked ? 'border-red-400 bg-red-50' : 'border-[var(--bw-line,#dfeaeb)]') : picked ? 'border-[#1d5057] bg-[#e7f2f4]' : 'border-[var(--bw-line,#dfeaeb)]'
+                const ring = res ? (res.answer === oi ? 'border-emerald-500 bg-emerald-50' : picked ? 'border-red-400 bg-red-50' : 'border-[var(--bw-line,#dae7f0)]') : picked ? 'border-[#0a7cbc] bg-[#e1f0fa]' : 'border-[var(--bw-line,#dae7f0)]'
                 return (
                   <label key={oi} className={`flex items-center gap-3 rounded-xl border p-3 cursor-pointer ${ring}`}>
                     <input type="radio" name={`q${qi}`} disabled={Boolean(result)} checked={picked} onChange={() => setAnswers(a => Object.assign([...a], { [qi]: oi }))} />
@@ -287,7 +287,7 @@ function Handbook() {
         <button className="btn sm" onClick={() => window.print()}><Printer size={14} /> Print or save as PDF</button>
       </div>
       <header className="text-center py-10">
-        <GraduationCap size={40} className="mx-auto text-[#1d5057]" />
+        <GraduationCap size={40} className="mx-auto text-[#096ca3]" />
         <h1 className="font-display text-3xl font-bold mt-4 mb-2">{d.title}</h1>
         <p className="text-muted">{d.subtitle}</p>
       </header>

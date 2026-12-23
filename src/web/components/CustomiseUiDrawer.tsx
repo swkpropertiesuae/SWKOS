@@ -47,17 +47,17 @@ export function CustomiseUiDrawer() {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-            className="swk-customise-drawer swk-customise-studio-panel no-print fixed right-0 top-0 bottom-0 z-[95] flex w-full max-w-[432px] flex-col border-l border-[#e4e9ea] bg-white text-[#16393D] shadow-[-12px_0_40px_rgba(27,53,56,0.16)]"
+            className="swk-customise-drawer swk-customise-studio-panel no-print fixed right-0 top-0 bottom-0 z-[95] flex w-full max-w-[432px] flex-col border-l border-[#dfe9ef] bg-white text-[#162b3d] shadow-[-12px_0_40px_rgba(27,43,56,0.16)]"
           >
             {/* Header */}
-            <div className="flex items-center justify-between gap-2 border-b border-[#64abb4]/40 bg-[linear-gradient(135deg,#113236_0%,#12363b_55%,#1d5057_100%)] px-4 py-3 text-white shrink-0">
+            <div className="flex items-center justify-between gap-2 border-b border-[#35aded]/40 bg-[linear-gradient(135deg,#0a74b0_0%,#0a74b0_55%,#0a7cbc_100%)] px-4 py-3 text-white shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="grid size-8 place-items-center rounded-xl bg-white/10 text-[#c3e4e9] border border-[#64abb4]/45 shrink-0">
+                <span className="grid size-8 place-items-center rounded-xl bg-white/10 text-[#e7f5fe] border border-[#35aded]/45 shrink-0">
                   <Palette size={16} />
                 </span>
                 <div className="min-w-0">
                   <div className="text-[14px] font-bold tracking-[-0.015em] text-white leading-tight">Customise UI</div>
-                  <div className="text-[11px] text-[#acd3d8] truncate">SWK Studio · Colors, Patterns, Fonts &amp; Pins</div>
+                  <div className="text-[11px] text-[#98d5f6] truncate">SWK Studio · Colors, Patterns, Fonts &amp; Pins</div>
                 </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -66,7 +66,7 @@ export function CustomiseUiDrawer() {
                   onClick={ui.closeDrawer}
                   title="Open Full Customise UI Studio"
                   aria-label="Open Full Customise UI Studio"
-                  className="grid size-8 place-items-center rounded-full border border-white/20 bg-white/10 text-white no-underline hover:bg-[#64abb4] hover:text-[#113236] transition"
+                  className="grid size-8 place-items-center rounded-full border border-white/20 bg-white/10 text-white no-underline hover:bg-[#35aded] hover:text-[#122535] transition"
                 >
                   <Maximize2 size={14} />
                 </Link>
@@ -89,19 +89,19 @@ export function CustomiseUiDrawer() {
             </div>
 
             {/* Sticky Action Footer */}
-            <div className="flex items-center justify-between gap-2 border-t border-[#dae6e8] bg-[#f8fbfb] px-4 py-3 shrink-0">
+            <div className="flex items-center justify-between gap-2 border-t border-[#d4e4ee] bg-[#f7fafc] px-4 py-3 shrink-0">
               <button
                 type="button"
                 disabled={!ui.canUndo}
                 onClick={ui.undoTheme}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#c3d7d9] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#113236] cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#b9d2e3] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#122535] cursor-pointer disabled:opacity-40"
               >
                 <Undo2 size={13} /> Undo
               </button>
               <button
                 type="button"
                 onClick={() => void ui.saveNow()}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#113236] px-4 py-1.5 text-xs font-bold text-[#c3e4e9] border border-[#64abb4]/45 cursor-pointer hover:bg-[#1d5057] transition"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0a74b0] px-4 py-1.5 text-xs font-bold text-[#e7f5fe] border border-[#35aded]/45 cursor-pointer hover:bg-[#0a7cbc] transition"
               >
                 <Save size={13} /> {ui.saving ? 'Saving…' : 'Save & Sync'}
               </button>

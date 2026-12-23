@@ -215,7 +215,7 @@ export function BackupPage() {
       />
 
       {!canMasterExcel && (
-        <div className="rounded-xl border border-[#74c0ca]/40 bg-[#f0f6f7] px-4 py-3 text-xs font-semibold text-[#16393D]">
+        <div className="rounded-xl border border-[#58bbf0]/40 bg-[#edf5fa] px-4 py-3 text-xs font-semibold text-[#162b3d]">
           {me?.demo
             ? 'Demo workspace: production Master Excel exports and server backups are locked.'
             : 'Master Excel exports and daily full backups are restricted to Owner and Admin.'}
@@ -227,7 +227,7 @@ export function BackupPage() {
       <div className="swk-gloss-black p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#74c0ca]">
+            <div className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#58bbf0]">
               <Clock3 size={13} /> Automatic Daily Backup Engine · Active
             </div>
             <h2 className="m-0 font-display text-xl font-bold text-white">
@@ -237,7 +237,7 @@ export function BackupPage() {
               Every day at <b>02:30 AM Dubai Time (GST)</b>, SWK OS automatically saves both a consistent database backup AND a multi-sheet Excel workbook containing Projects, Units, Developers, Communities, Leads, Clients, Deals, Leases, Cheques, Forensic Visits, Closing Dossiers, Commissions, Staff, Attendance, Tasks, Invoices, and Receipts (30-day rolling archive + off-site copy when configured).
             </p>
           </div>
-          <div className="rounded-xl border border-[#74c0ca]/35 bg-white/[0.06] px-4 py-3 text-xs space-y-1 min-w-[240px]">
+          <div className="rounded-xl border border-[#58bbf0]/35 bg-white/[0.06] px-4 py-3 text-xs space-y-1 min-w-[240px]">
             <div className="flex items-center gap-1.5 font-bold text-[#bbf7d0]">
               <CheckCircle2 size={14} /> {fullStatus?.last_run_at ? 'Last Backup Complete' : 'Ready for First Run'}
             </div>
@@ -245,7 +245,7 @@ export function BackupPage() {
               {fullStatus?.last_run_at ? fmtIsoStamp(fullStatus.last_run_at) : 'Click “Run Daily Backup Now” to create immediately'}
             </div>
             {fullStatus?.sheet_count > 0 && (
-              <div className="font-mono text-[11px] text-[#74c0ca]">
+              <div className="font-mono text-[11px] text-[#58bbf0]">
                 {fullStatus.sheet_count} Excel sheets · {Number(fullStatus.total_rows || 0).toLocaleString()} rows
               </div>
             )}

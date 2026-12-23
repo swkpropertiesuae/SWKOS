@@ -181,7 +181,7 @@ export default function OwnerHome() {
             <SectionCard
               title={
                 <span className="inline-flex items-center gap-2">
-                  <Crown className="w-4 h-4 text-[#64abb4]" />
+                  <Crown className="w-4 h-4 text-[#35aded]" />
                   {title}
                 </span>
               }
@@ -305,7 +305,7 @@ export default function OwnerHome() {
             <SectionCard
               title={
                 <span className="inline-flex items-center gap-2">
-                  <ShieldCheck className={`w-4 h-4 ${d.counts.total > 0 ? 'text-rose-600' : 'text-[#1d5057] dark:text-[#64abb4]'}`} />
+                  <ShieldCheck className={`w-4 h-4 ${d.counts.total > 0 ? 'text-rose-600' : 'text-[#096ca3] dark:text-[#4ab1ed]'}`} />
                   {title}
                 </span>
               }

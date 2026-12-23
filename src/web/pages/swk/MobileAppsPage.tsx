@@ -189,11 +189,11 @@ export default function MobileAppsPage() {
       <SectionCard
         title={
           <span className="inline-flex items-center gap-2">
-            <ImageIcon className="w-4 h-4 text-[#1d5057] dark:text-[#64abb4]" />
+            <ImageIcon className="w-4 h-4 text-[#096ca3] dark:text-[#4ab1ed]" />
             Official SWK Logo, Standalone Icon, Favicon &amp; Watermark Kit
           </span>
         }
-        subtitle={`${SWK_COMPANY_NAME} (RERA ORN ${SWK_RERA_ORN}) — Midnight Navy (#113236), Institutional Sapphire (#1d5057) & Glacial Chrome (#64ABB4)`}
+        subtitle={`${SWK_COMPANY_NAME} (RERA ORN ${SWK_RERA_ORN}) — Midnight Navy (#0a74b0), Institutional Sapphire (#0a7cbc) & Glacial Chrome (#35aded)`}
         actions={
           <div className="flex flex-wrap gap-1.5">
             <a href={resolveApiUrl('/brand/web/swk-logo-desktop-light.svg?v=swk-brand-v10')} download="SWK-Properties-Logo-Vector-Light.svg" target="_blank" rel="noopener noreferrer" className="no-underline">
@@ -212,31 +212,31 @@ export default function MobileAppsPage() {
         }
       >
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-[#dae6e8] p-6 flex flex-col items-center justify-center gap-3 bg-white">
+          <div className="rounded-2xl border border-[#d4e4ee] p-6 flex flex-col items-center justify-center gap-3 bg-white">
             <SwkLogo tone="light" variant="master" label="SWK Properties Official Logo on Pure White" className="h-[88px] sm:h-[104px] w-auto" />
-            <div className="text-xs font-bold text-[#113236]">Light Surface · Official Website Lockup</div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1d5057]">
-              <CheckCircle2 size={12} /> Navy #113236 · Sapphire #1d5057
+            <div className="text-xs font-bold text-[#122535]">Light Surface · Official Website Lockup</div>
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#096ca3]">
+              <CheckCircle2 size={12} /> Navy #0a74b0 · Sapphire #0a7cbc
             </span>
           </div>
 
-          <div className="rounded-2xl border border-[#64abb4]/40 p-6 flex flex-col items-center justify-center gap-3 bg-[#113236]">
+          <div className="rounded-2xl border border-[#35aded]/40 p-6 flex flex-col items-center justify-center gap-3 bg-[#0a74b0]">
             <SwkLogo tone="dark" variant="master" label="SWK Properties Official Logo on Midnight Navy" className="h-[88px] sm:h-[104px] w-auto" />
             <div className="text-xs font-bold text-white">Dark Surface · Official Website Lockup</div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#c3e4e9]">
-              <ShieldCheck size={12} /> Pure White · Glacial Chrome #64ABB4
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#e7f5fe]">
+              <ShieldCheck size={12} /> Pure White · Glacial Chrome #35aded
             </span>
           </div>
 
-          <div className="rounded-2xl border border-[#dae6e8] p-6 flex flex-col items-center justify-center gap-4 bg-white">
+          <div className="rounded-2xl border border-[#d4e4ee] p-6 flex flex-col items-center justify-center gap-4 bg-white">
             <div className="flex items-end gap-4">
               <img src="/favicon-16x16.png?v=swk-brand-v10" alt="16px transparent favicon" className="size-4 object-contain" />
               <img src="/favicon-32x32.png?v=swk-brand-v10" alt="32px transparent favicon" className="size-8 object-contain" />
               <img src="/favicon-96x96.png?v=swk-brand-v10" alt="96px transparent favicon" className="size-12 object-contain" />
               <img src={BRAND.iconSquare} alt="Official Standalone Icon" className="size-16 object-contain" />
             </div>
-            <div className="text-xs font-bold text-[#113236]">Darkened Transparent Favicons &amp; Icon</div>
-            <span className="text-[11px] text-center text-[#455d60]">Zero-background darkened ICO/SVG/PNG · Exact website emblem</span>
+            <div className="text-xs font-bold text-[#122535]">Darkened Transparent Favicons &amp; Icon</div>
+            <span className="text-[11px] text-center text-[#445461]">Zero-background darkened ICO/SVG/PNG · Exact website emblem</span>
           </div>
         </div>
       </SectionCard>

@@ -95,7 +95,7 @@ export function ReceptionDisplayPage() {
       width: 680,
       margin: 2,
       errorCorrectionLevel: 'Q',
-      color: { dark: '#123034', light: '#ffffff' },
+      color: { dark: '#0a74b0', light: '#ffffff' },
     })
       .then((url) => {
         if (alive) setAppQr(url)
@@ -122,13 +122,13 @@ export function ReceptionDisplayPage() {
           width: 520,
           margin: 2,
           errorCorrectionLevel: 'M',
-          color: { dark: '#16393D', light: '#ffffff' },
+          color: { dark: '#0a74b0', light: '#ffffff' },
         }),
         QRCode.toDataURL(link, {
           width: 760,
           margin: 2,
           errorCorrectionLevel: 'Q',
-          color: { dark: '#123034', light: '#ffffff' },
+          color: { dark: '#0a74b0', light: '#ffffff' },
         }),
       ])
       if (stopRef.current) return
@@ -244,7 +244,7 @@ export function ReceptionDisplayPage() {
               onClick={() => switchTab('poster')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold border-0 cursor-pointer transition ${
                 tab === 'poster'
-                  ? 'bg-[#123034] text-white shadow-xs'
+                  ? 'bg-[#0a74b0] text-white shadow-xs'
                   : 'bg-transparent text-ink hover:bg-white/70 dark:hover:bg-white/10'
               }`}
             >
@@ -255,7 +255,7 @@ export function ReceptionDisplayPage() {
               onClick={() => switchTab('screen')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold border-0 cursor-pointer transition ${
                 tab === 'screen'
-                  ? 'bg-[#123034] text-white shadow-xs'
+                  ? 'bg-[#0a74b0] text-white shadow-xs'
                   : 'bg-transparent text-ink hover:bg-white/70 dark:hover:bg-white/10'
               }`}
             >
@@ -375,7 +375,7 @@ export function ReceptionDisplayPage() {
                       onClick={() => setSideFilter(k)}
                       className={`px-2.5 py-1 rounded-md text-[11px] font-bold border-0 cursor-pointer transition ${
                         sideFilter === k
-                          ? 'bg-[#123034] text-white'
+                          ? 'bg-[#0a74b0] text-white'
                           : 'bg-transparent text-emerald-950 dark:text-emerald-100 hover:bg-emerald-100/70'
                       }`}
                     >
@@ -387,7 +387,7 @@ export function ReceptionDisplayPage() {
             )}
           </div>
 
-          <div className="swk-poster-stage overflow-x-auto rounded-2xl border border-[var(--line)] bg-[#e9e6de] dark:bg-[#182527] p-4 sm:p-6">
+          <div className="swk-poster-stage overflow-x-auto rounded-2xl border border-[var(--line)] bg-[#e9e6de] dark:bg-[#182027] p-4 sm:p-6">
             <ReceptionDuplexPoster
               attendanceQrDataUrl={posterQr}
               mobileAppQrDataUrl={appQr}

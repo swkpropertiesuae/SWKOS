@@ -94,14 +94,14 @@ export function ProfilePage() {
         actions={<button type="button" className="btn outline sm" onClick={() => nav('/legal')}>Legal</button>}
       />
       {me?.mustChangePassword && (
-        <div className="p-4 rounded-[14px] border border-[#c8e2e5] bg-[#f1f8f9] text-[#113236] text-[13.5px] shadow-xs">
+        <div className="p-4 rounded-[14px] border border-[#bbdcf2] bg-[#edf7fd] text-[#122535] text-[13.5px] shadow-xs">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 size-8 shrink-0 rounded-[10px] bg-[#1d5057] text-white grid place-items-center">
+            <div className="mt-0.5 size-8 shrink-0 rounded-[10px] bg-[#0a7cbc] text-white grid place-items-center">
               <KeyRound size={16} />
             </div>
             <div>
-              <div className="font-bold text-[14.5px] text-[#113236]">Choose your own password to continue</div>
-              <p className="m-0 mt-1 text-[#27464a] leading-relaxed">
+              <div className="font-bold text-[14.5px] text-[#122535]">Choose your own password to continue</div>
+              <p className="m-0 mt-1 text-[#096ca3] leading-relaxed">
                 You signed in with a temporary password. Enter it below as your current password, then set your own: 10 or more characters with upper-case and lower-case letters and a number or symbol. SWK OS unlocks as soon as you save.
               </p>
             </div>
@@ -112,11 +112,11 @@ export function ProfilePage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Active Change Password Card */}
-        <SpotlightSurface className="card p-5" spotlightColor="rgba(49, 117, 126, 0.08)">
+        <SpotlightSurface className="card p-5" spotlightColor="rgba(16, 140, 206, 0.08)">
           <form onSubmit={changePw} className="grid gap-3.5 content-start">
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line">
               <h3 className="m-0 text-[16px] flex items-center gap-2">
-                <Lock size={16} className="text-[#1d5057]" /> Change password
+                <Lock size={16} className="text-[#096ca3]" /> Change password
               </h3>
               <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">
                 Security
@@ -202,11 +202,11 @@ export function ProfilePage() {
         </SpotlightSurface>
 
         {/* Two-Step Verification Card */}
-        <SpotlightSurface className="card p-5" spotlightColor="rgba(49, 117, 126, 0.08)">
+        <SpotlightSurface className="card p-5" spotlightColor="rgba(16, 140, 206, 0.08)">
           <div className="grid gap-3.5 content-start">
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line">
               <h3 className="m-0 text-[16px] flex items-center gap-2">
-                <Smartphone size={17} className="text-[#1d5057]" /> Two-step verification
+                <Smartphone size={17} className="text-[#096ca3]" /> Two-step verification
               </h3>
               {me?.totp ? <Badge value="Protected · On" tone="green" /> : <Badge value="Not enabled" tone="grey" />}
             </div>
@@ -303,7 +303,7 @@ export function ProfilePage() {
                       <span
                         key={n}
                         className={`h-1 flex-1 rounded-full transition-colors ${
-                          code.length > n ? 'bg-[#1d5057]' : 'bg-line'
+                          code.length > n ? 'bg-[#0a7cbc]' : 'bg-line'
                         }`}
                       />
                     ))}
@@ -337,7 +337,7 @@ export function ProfilePage() {
         {/* Active Sessions */}
         <div className="card p-5 lg:col-span-2">
           <h3 className="m-0 mb-3 text-[16px] flex items-center gap-2">
-            <MonitorSmartphone size={18} className="text-[#1d5057]" /> Active sessions
+            <MonitorSmartphone size={18} className="text-[#096ca3]" /> Active sessions
           </h3>
           {!sessions.data ? (
             <Spinner />
@@ -494,10 +494,10 @@ function MyProfileCard() {
   const bioPct = Math.min(100, Math.round((form.about.length / 280) * 100))
 
   return (
-    <SpotlightSurface className="web-card p-6" spotlightColor="rgba(49, 117, 126, 0.08)">
+    <SpotlightSurface className="web-card p-6" spotlightColor="rgba(16, 140, 206, 0.08)">
       <form onSubmit={save} className="grid gap-6 md:grid-cols-[190px_1fr]">
         <div className="flex flex-col items-center gap-3">
-          <span className="flex size-36 items-center justify-center overflow-hidden rounded-full bg-[#1f3639] text-3xl font-semibold text-[#64abb4] ring-4 ring-[#F0F5F5] border-2 border-[#64abb4]/50 shadow-[0_12px_28px_rgba(29,47,50,0.16)]">
+          <span className="flex size-36 items-center justify-center overflow-hidden rounded-full bg-[#0a7cbc] text-3xl font-semibold text-white ring-4 ring-[#eef3f7] border-2 border-[#35aded]/50 shadow-[0_12px_28px_rgba(29,41,50,0.16)]">
             {photo ? (
               <img src={photo} alt="Your profile photo" className="size-full object-cover object-top" />
             ) : (
@@ -589,7 +589,7 @@ function MyProfileCard() {
                 className="h-full rounded-full transition-all duration-200"
                 style={{
                   width: `${bioPct}%`,
-                  background: bioPct > 90 ? '#1d5057' : '#1f3639',
+                  background: bioPct > 90 ? '#0a7cbc' : '#0a7cbc',
                 }}
               />
             </div>

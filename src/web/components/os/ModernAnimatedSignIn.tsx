@@ -4,8 +4,8 @@ import { Eye, EyeOff } from 'lucide-react'
 
 export const BottomGradient = () => (
   <>
-    <span className="pointer-events-none absolute inset-x-0 -bottom-px block h-px w-full bg-gradient-to-r from-transparent via-[#64abb4] to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
-    <span className="pointer-events-none absolute inset-x-10 -bottom-px mx-auto block h-px w-1/2 bg-gradient-to-r from-transparent via-[#c3e4e9] to-transparent opacity-0 blur-sm transition duration-500 group-hover/btn:opacity-100" />
+    <span className="pointer-events-none absolute inset-x-0 -bottom-px block h-px w-full bg-gradient-to-r from-transparent via-[#35aded] to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
+    <span className="pointer-events-none absolute inset-x-10 -bottom-px mx-auto block h-px w-1/2 bg-gradient-to-r from-transparent via-[#b2ddfa] to-transparent opacity-0 blur-sm transition duration-500 group-hover/btn:opacity-100" />
   </>
 )
 
@@ -62,10 +62,10 @@ export const Ripple = memo(function Ripple({
               animationDelay: `${i * 0.14}s`,
               borderStyle,
               borderWidth: '1px',
-              borderColor: i % 2 === 0 ? 'rgba(100, 171, 180, 0.38)' : 'rgba(195, 228, 233, 0.28)',
+              borderColor: i % 2 === 0 ? 'rgba(53, 173, 237, 0.38)' : 'rgba(178, 221, 250, 0.28)',
               background:
                 i === 0
-                  ? 'radial-gradient(circle, rgba(41, 96, 103, 0.20), transparent 72%)'
+                  ? 'radial-gradient(circle, rgba(41, 75, 103, 0.20), transparent 72%)'
                   : 'rgba(255, 255, 255, 0.015)',
             }}
           />
@@ -112,7 +112,7 @@ export const OrbitingCircles = memo(function OrbitingCircles({
           cy="50%"
           r={radius}
           fill="none"
-          stroke="rgba(100, 171, 180, 0.20)"
+          stroke="rgba(53, 173, 237, 0.20)"
           strokeWidth="1"
           strokeDasharray="3 6"
         />
@@ -127,7 +127,7 @@ export const OrbitingCircles = memo(function OrbitingCircles({
             animationDelay: `-${delay}s`,
           } as React.CSSProperties
         }
-        className={`absolute left-1/2 top-1/2 -ml-6 -mt-6 flex size-12 items-center justify-center rounded-2xl border border-[#64abb4]/45 bg-[#113236]/85 text-[#c3e4e9] shadow-[inset_0_1px_0_rgba(195,228,233,0.28),0_12px_28px_-10px_rgba(0,0,0,0.65)] backdrop-blur-md ${
+        className={`absolute left-1/2 top-1/2 -ml-6 -mt-6 flex size-12 items-center justify-center rounded-2xl border border-[#35aded]/45 bg-[#0a74b0]/85 text-[#e7f5fe] shadow-[inset_0_1px_0_rgba(178,221,250,0.28),0_12px_28px_-10px_rgba(0,0,0,0.65)] backdrop-blur-md ${
           reverse ? 'bw-orbit-item-reverse' : 'bw-orbit-item'
         }`}
       >
@@ -191,7 +191,7 @@ export function AnimatedInput({
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-[12px] font-semibold text-[#1f3538]">
+      <label htmlFor={id} className="block text-[12px] font-semibold text-[#1f2d38]">
         {label}
       </label>
       <div className="relative">
@@ -204,14 +204,14 @@ export function AnimatedInput({
           placeholder={placeholder}
           autoComplete={autoComplete}
           required={required}
-          className="h-11 w-full rounded-xl border border-[#ccdcde] bg-white px-3.5 pr-10 text-[13.5px] text-[#113236] placeholder:text-[#779295] shadow-[inset_0_1px_2px_rgba(17,50,54,0.04)] transition focus:border-[#1d5057] focus:ring-2 focus:ring-[#1d5057]/20 outline-none"
+          className="h-11 w-full rounded-xl border border-[#c4d8e6] bg-white px-3.5 pr-10 text-[13.5px] text-[#122535] placeholder:text-[#778895] shadow-[inset_0_1px_2px_rgba(18,37,53,0.04)] transition focus:border-[#0a7cbc] focus:ring-2 focus:ring-[#0a7cbc]/20 outline-none"
         />
         {isPassword && (
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#455d60] hover:text-[#1d5057] transition cursor-pointer"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#445461] hover:text-[#096ca3] transition cursor-pointer"
           >
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>

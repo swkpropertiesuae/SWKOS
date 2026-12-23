@@ -107,7 +107,7 @@ export default function EnterpriseMasterOsPage() {
           role="alert"
           className="px-4 py-3 rounded-2xl text-[13px] font-semibold flex items-center justify-between gap-3"
           style={{
-            background: banner.tone === 'ok' ? '#ece6da' : '#f6fafa',
+            background: banner.tone === 'ok' ? '#ece6da' : '#f4f9fc',
             color: banner.tone === 'ok' ? SWK.oasis : SWK.dune,
             border: `1px solid ${banner.tone === 'ok' ? '#cabbaa' : '#f3b8a6'}`,
           }}
@@ -156,27 +156,27 @@ export default function EnterpriseMasterOsPage() {
 
             <Card title="Department Summary" subtitle="Click any box to open the full list">
               <div className="grid grid-cols-2 gap-2.5 text-[12.5px]">
-                <Link to="/e/daily_reports" className="p-2.5 rounded-xl bg-[#ffffff] hover:bg-[#f0f5f6]">
+                <Link to="/e/daily_reports" className="p-2.5 rounded-xl bg-[#ffffff] hover:bg-[#edf4f9]">
                   <div className="text-muted">Daily Work Reports</div>
                   <div className="font-semibold text-[15px] text-ink">{hr.daily_reports_submitted_today ?? 0} submitted today</div>
                 </Link>
-                <Link to="/e/agent_authorisations" className="p-2.5 rounded-xl bg-[#ffffff] hover:bg-[#f0f5f6]">
+                <Link to="/e/agent_authorisations" className="p-2.5 rounded-xl bg-[#ffffff] hover:bg-[#edf4f9]">
                   <div className="text-muted">Licensed Agents</div>
                   <div className="font-semibold text-[15px] text-ink">{hr.authorised_brokers ?? 0} active ({hr.expired_broker_credentials ?? 0} expired)</div>
                 </Link>
-                <Link to="/e/immigration_cases" className="p-2.5 rounded-xl bg-[#ffffff] hover:bg-[#f0f5f6]">
+                <Link to="/e/immigration_cases" className="p-2.5 rounded-xl bg-[#ffffff] hover:bg-[#edf4f9]">
                   <div className="text-muted">Staff Visas</div>
                   <div className="font-semibold text-[15px] text-ink">{hr.open_immigration_cases ?? 0} open ({hr.delayed_immigration_cases ?? 0} delayed)</div>
                 </Link>
-                <Link to="/e/commission_entitlements" className="p-2.5 rounded-xl bg-[#ffffff] hover:bg-[#f0f5f6]">
+                <Link to="/e/commission_entitlements" className="p-2.5 rounded-xl bg-[#ffffff] hover:bg-[#edf4f9]">
                   <div className="text-muted">Ready to Pay</div>
                   <div className="font-semibold text-[15px] text-ink">{aed(fin.commission_payable_total ?? 0, { compact: true })}</div>
                 </Link>
-                <Link to="/e/communications" className="p-2.5 rounded-xl bg-[#ffffff] hover:bg-[#f0f5f6]">
+                <Link to="/e/communications" className="p-2.5 rounded-xl bg-[#ffffff] hover:bg-[#edf4f9]">
                   <div className="text-muted">WhatsApp Alerts</div>
                   <div className="font-semibold text-[15px] text-ink">{sales.whatsapp_diversion_flags ?? 0} flagged chats</div>
                 </Link>
-                <Link to="/e/dr_exercises" className="p-2.5 rounded-xl bg-[#ffffff] hover:bg-[#f0f5f6]">
+                <Link to="/e/dr_exercises" className="p-2.5 rounded-xl bg-[#ffffff] hover:bg-[#edf4f9]">
                   <div className="text-muted">Backup Checks</div>
                   <div className="font-semibold text-[15px] text-ink">{comp.verified_dr_exercises ?? 0} verified</div>
                 </Link>
@@ -192,7 +192,7 @@ export default function EnterpriseMasterOsPage() {
                   { name: 'Smart Assistant', mode: cmd?.integration_honesty?.ai_concierge_mode || 'Approval Required', route: '/ai' },
                   { name: 'Property Portals & Permits', mode: 'Permit Check Active', route: '/listings' },
                 ].map(item => (
-                  <Link key={item.name} to={item.route} className="flex items-center justify-between p-2 rounded-xl bg-[#ffffff] hover:bg-[#f0f5f6]">
+                  <Link key={item.name} to={item.route} className="flex items-center justify-between p-2 rounded-xl bg-[#ffffff] hover:bg-[#edf4f9]">
                     <span className="font-medium text-ink">{item.name}</span>
                     <Pill tone={item.mode.includes('Live') ? 'oasis' : 'champ'}>{item.mode}</Pill>
                   </Link>
@@ -207,7 +207,7 @@ export default function EnterpriseMasterOsPage() {
                 <Link
                   key={m.code}
                   to={`/e/${m.entity}`}
-                  className="p-3 rounded-2xl border border-[#e0ebec] bg-white hover:border-[#c8a96b] transition flex flex-col justify-between gap-2"
+                  className="p-3 rounded-2xl border border-[#dbe8f1] bg-white hover:border-[#c8a96b] transition flex flex-col justify-between gap-2"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#f7efdc] text-[#6e521c]">Module {m.code}</span>
@@ -227,7 +227,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e0ebec] text-muted">
+                  <tr className="border-b border-[#dbe8f1] text-muted">
                     <th className="py-2 pr-3">Time</th>
                     <th className="py-2 pr-3">Area</th>
                     <th className="py-2 pr-3">Action</th>
@@ -236,7 +236,7 @@ export default function EnterpriseMasterOsPage() {
                 </thead>
                 <tbody>
                   {(audQ.data?.rows ?? []).slice(0, 12).map(a => (
-                    <tr key={a.id} className="border-b border-[#f0f5f6]">
+                    <tr key={a.id} className="border-b border-[#edf4f9]">
                       <td className="py-2 pr-3 tabular-nums text-muted">{String(a.occurred_at || '').slice(0, 19).replace('T', ' ')}</td>
                       <td className="py-2 pr-3"><Pill tone="navy">{a.module_code}</Pill></td>
                       <td className="py-2 pr-3 font-mono text-[11.5px]">{a.event_type}</td>
@@ -272,7 +272,7 @@ export default function EnterpriseMasterOsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
               <thead>
-                <tr className="border-b border-[#e0ebec] text-muted">
+                <tr className="border-b border-[#dbe8f1] text-muted">
                   <th className="py-2 pr-3">Report No.</th>
                   <th className="py-2 pr-3">Staff Member</th>
                   <th className="py-2 pr-3">Date</th>
@@ -284,7 +284,7 @@ export default function EnterpriseMasterOsPage() {
               </thead>
               <tbody>
                 {(dailyQ.data?.rows ?? []).map(r => (
-                  <tr key={r.id} className="border-b border-[#f0f5f6] align-top">
+                  <tr key={r.id} className="border-b border-[#edf4f9] align-top">
                     <td className="py-3 pr-3 font-semibold"><Link to={`/e/daily_reports/${r.id}`} className="underline">{r.report_no}</Link></td>
                     <td className="py-3 pr-3">{r._labels?.employee_id || `#${r.employee_id}`}</td>
                     <td className="py-3 pr-3">
@@ -365,7 +365,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e0ebec] text-muted">
+                  <tr className="border-b border-[#dbe8f1] text-muted">
                     <th className="py-2 pr-3">Ref No.</th>
                     <th className="py-2 pr-3">Building & Unit</th>
                     <th className="py-2 pr-3">Owner & Permit</th>
@@ -376,7 +376,7 @@ export default function EnterpriseMasterOsPage() {
                 </thead>
                 <tbody>
                   {(invQ.data?.rows ?? []).map(r => (
-                    <tr key={r.id} className="border-b border-[#f0f5f6]">
+                    <tr key={r.id} className="border-b border-[#edf4f9]">
                       <td className="py-3 pr-3 font-semibold"><Link to={`/e/inventory_submissions/${r.id}`} className="underline">{r.submission_no}</Link></td>
                       <td className="py-3 pr-3">
                         <div className="font-medium text-ink">{r.building_name} · Unit {r.unit_no}</div>
@@ -443,7 +443,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e0ebec] text-muted">
+                  <tr className="border-b border-[#dbe8f1] text-muted">
                     <th className="py-2 pr-3">Agreement No.</th>
                     <th className="py-2 pr-3">Property</th>
                     <th className="py-2 pr-3">Form A & Permit</th>
@@ -453,7 +453,7 @@ export default function EnterpriseMasterOsPage() {
                 </thead>
                 <tbody>
                   {(lmdQ.data?.rows ?? []).map(m => (
-                    <tr key={m.id} className="border-b border-[#f0f5f6]">
+                    <tr key={m.id} className="border-b border-[#edf4f9]">
                       <td className="py-2.5 pr-3 font-semibold"><Link to={`/e/listing_mandates/${m.id}`} className="underline">{m.listing_mandate_no}</Link></td>
                       <td className="py-2.5 pr-3">{m._labels?.property_id || `#${m.property_id}`}</td>
                       <td className="py-2.5 pr-3">Form A: {m.form_a_ref} · Permit: {m.trakheesi_permit_no}</td>
@@ -480,7 +480,7 @@ export default function EnterpriseMasterOsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
               <thead>
-                <tr className="border-b border-[#e0ebec] text-muted">
+                <tr className="border-b border-[#dbe8f1] text-muted">
                   <th className="py-2 pr-3">Request No.</th>
                   <th className="py-2 pr-3">Developer & Property</th>
                   <th className="py-2 pr-3">Application & Certificate</th>
@@ -491,7 +491,7 @@ export default function EnterpriseMasterOsPage() {
               </thead>
               <tbody>
                 {(nocQ.data?.rows ?? []).map(r => (
-                  <tr key={r.id} className="border-b border-[#f0f5f6]">
+                  <tr key={r.id} className="border-b border-[#edf4f9]">
                     <td className="py-3 pr-3 font-semibold"><Link to={`/e/developer_requests/${r.id}`} className="underline">{r.request_no}</Link></td>
                     <td className="py-3 pr-3">
                       <div className="font-medium text-ink">{r._labels?.developer_id} · {r._labels?.property_id}</div>
@@ -613,7 +613,7 @@ export default function EnterpriseMasterOsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
               <thead>
-                <tr className="border-b border-[#e0ebec] text-muted">
+                <tr className="border-b border-[#dbe8f1] text-muted">
                   <th className="py-2 pr-3">Sale No.</th>
                   <th className="py-2 pr-3">Property & Value</th>
                   <th className="py-2 pr-3">Completed Checks</th>
@@ -624,7 +624,7 @@ export default function EnterpriseMasterOsPage() {
               </thead>
               <tbody>
                 {(txnQ.data?.rows ?? []).map(t => (
-                  <tr key={t.id} className="border-b border-[#f0f5f6]">
+                  <tr key={t.id} className="border-b border-[#edf4f9]">
                     <td className="py-3 pr-3 font-semibold"><Link to={`/e/transactions/${t.id}`} className="underline">{t.transaction_no}</Link></td>
                     <td className="py-3 pr-3">
                       <div className="font-medium text-ink">{t._labels?.property_id}</div>
@@ -721,7 +721,7 @@ export default function EnterpriseMasterOsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
               <thead>
-                <tr className="border-b border-[#e0ebec] text-muted">
+                <tr className="border-b border-[#dbe8f1] text-muted">
                   <th className="py-2 pr-3">Ref No.</th>
                   <th className="py-2 pr-3">Agent & Bank IBAN</th>
                   <th className="py-2 pr-3">Amounts (Earned / Collected / Paid)</th>
@@ -731,7 +731,7 @@ export default function EnterpriseMasterOsPage() {
               </thead>
               <tbody>
                 {(cenQ.data?.rows ?? []).map(c => (
-                  <tr key={c.id} className="border-b border-[#f0f5f6]">
+                  <tr key={c.id} className="border-b border-[#edf4f9]">
                     <td className="py-3 pr-3 font-semibold"><Link to={`/e/commission_entitlements/${c.id}`} className="underline">{c.entitlement_no}</Link></td>
                     <td className="py-3 pr-3">
                       <div className="font-medium text-ink">{c._labels?.agent_id}</div>
@@ -804,7 +804,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e0ebec] text-muted">
+                  <tr className="border-b border-[#dbe8f1] text-muted">
                     <th className="py-2 pr-3">Ref No.</th>
                     <th className="py-2 pr-3">Agent & BRN</th>
                     <th className="py-2 pr-3">Card Expiry</th>
@@ -815,7 +815,7 @@ export default function EnterpriseMasterOsPage() {
                 </thead>
                 <tbody>
                   {(autQ.data?.rows ?? []).map(a => (
-                    <tr key={a.id} className="border-b border-[#f0f5f6]">
+                    <tr key={a.id} className="border-b border-[#edf4f9]">
                       <td className="py-2.5 pr-3 font-semibold"><Link to={`/e/agent_authorisations/${a.id}`} className="underline">{a.auth_no}</Link></td>
                       <td className="py-2.5 pr-3">{a._labels?.agent_id} · BRN: <strong>{a.brn_number}</strong></td>
                       <td className="py-2.5 pr-3">{a.rera_expiry_date}</td>
@@ -862,7 +862,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e0ebec] text-muted">
+                  <tr className="border-b border-[#dbe8f1] text-muted">
                     <th className="py-2 pr-3">Case No.</th>
                     <th className="py-2 pr-3">Staff Member & Type</th>
                     <th className="py-2 pr-3">Application No.</th>
@@ -873,7 +873,7 @@ export default function EnterpriseMasterOsPage() {
                 </thead>
                 <tbody>
                   {(proQ.data?.rows ?? []).map(p => (
-                    <tr key={p.id} className="border-b border-[#f0f5f6]">
+                    <tr key={p.id} className="border-b border-[#edf4f9]">
                       <td className="py-2.5 pr-3 font-semibold"><Link to={`/e/immigration_cases/${p.id}`} className="underline">{p.case_no}</Link></td>
                       <td className="py-2.5 pr-3">{p._labels?.employee_id} · {p.case_type}</td>
                       <td className="py-2.5 pr-3">{p.application_ref || '—'}</td>
@@ -911,7 +911,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e0ebec] text-muted">
+                  <tr className="border-b border-[#dbe8f1] text-muted">
                     <th className="py-2 pr-3">Ref No.</th>
                     <th className="py-2 pr-3">Client & Channel</th>
                     <th className="py-2 pr-3">Assigned Agent</th>
@@ -922,7 +922,7 @@ export default function EnterpriseMasterOsPage() {
                 </thead>
                 <tbody>
                   {(comQ.data?.rows ?? []).map(c => (
-                    <tr key={c.id} className="border-b border-[#f0f5f6]">
+                    <tr key={c.id} className="border-b border-[#edf4f9]">
                       <td className="py-2.5 pr-3 font-semibold"><Link to={`/e/communications/${c.id}`} className="underline">{c.comm_no}</Link></td>
                       <td className="py-2.5 pr-3">{c.customer_phone} · {c.channel}</td>
                       <td className="py-2.5 pr-3">{c._labels?.assigned_user_id}</td>
@@ -973,7 +973,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e0ebec] text-muted">
+                  <tr className="border-b border-[#dbe8f1] text-muted">
                     <th className="py-2 pr-3">Visit No.</th>
                     <th className="py-2 pr-3">Staff Member & Location</th>
                     <th className="py-2 pr-3">Scheduled Time</th>
@@ -983,7 +983,7 @@ export default function EnterpriseMasterOsPage() {
                 </thead>
                 <tbody>
                   {(fldQ.data?.rows ?? []).map(f => (
-                    <tr key={f.id} className="border-b border-[#f0f5f6]">
+                    <tr key={f.id} className="border-b border-[#edf4f9]">
                       <td className="py-2.5 pr-3 font-semibold"><Link to={`/e/field_sessions/${f.id}`} className="underline">{f.session_no}</Link></td>
                       <td className="py-2.5 pr-3">{f._labels?.employee_id} · {f.assigned_location}</td>
                       <td className="py-2.5 pr-3 tabular-nums">{String(f.scheduled_start || '').replace('T', ' ')} → {String(f.scheduled_end || '').replace('T', ' ')}</td>
@@ -1021,7 +1021,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e0ebec] text-muted">
+                  <tr className="border-b border-[#dbe8f1] text-muted">
                     <th className="py-2 pr-3">Case No.</th>
                     <th className="py-2 pr-3">Summary & Type</th>
                     <th className="py-2 pr-3">Priority</th>
@@ -1031,7 +1031,7 @@ export default function EnterpriseMasterOsPage() {
                 </thead>
                 <tbody>
                   {(casQ.data?.rows ?? []).map(c => (
-                    <tr key={c.id} className="border-b border-[#f0f5f6]">
+                    <tr key={c.id} className="border-b border-[#edf4f9]">
                       <td className="py-3 pr-3 font-semibold"><Link to={`/e/compliance_cases/${c.id}`} className="underline">{c.case_no}</Link></td>
                       <td className="py-3 pr-3">
                         <div className="font-medium text-ink">{c.title}</div>
@@ -1085,7 +1085,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e0ebec] text-muted">
+                  <tr className="border-b border-[#dbe8f1] text-muted">
                     <th className="py-2 pr-3">Review No.</th>
                     <th className="py-2 pr-3">Agent & Channel</th>
                     <th className="py-2 pr-3">Scores (Accuracy / Service / Overall)</th>
@@ -1095,7 +1095,7 @@ export default function EnterpriseMasterOsPage() {
                 </thead>
                 <tbody>
                   {(qaQ.data?.rows ?? []).map(q => (
-                    <tr key={q.id} className="border-b border-[#f0f5f6]">
+                    <tr key={q.id} className="border-b border-[#edf4f9]">
                       <td className="py-2.5 pr-3 font-semibold"><Link to={`/e/qa_reviews/${q.id}`} className="underline">{q.qa_no}</Link></td>
                       <td className="py-2.5 pr-3">{q._labels?.agent_id} · {q.channel}</td>
                       <td className="py-2.5 pr-3 tabular-nums">{q.accuracy_score}% / {q.etiquette_score}% / <strong>{q.overall_score}%</strong></td>
@@ -1136,7 +1136,7 @@ export default function EnterpriseMasterOsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#e0ebec] text-muted">
+                  <tr className="border-b border-[#dbe8f1] text-muted">
                     <th className="py-2 pr-3">Request No.</th>
                     <th className="py-2 pr-3">Request & Category</th>
                     <th className="py-2 pr-3">Priority</th>
@@ -1146,7 +1146,7 @@ export default function EnterpriseMasterOsPage() {
                 </thead>
                 <tbody>
                   {(aprQ.data?.rows ?? []).map(a => (
-                    <tr key={a.id} className="border-b border-[#f0f5f6]">
+                    <tr key={a.id} className="border-b border-[#edf4f9]">
                       <td className="py-2.5 pr-3 font-semibold"><Link to={`/e/universal_approvals/${a.id}`} className="underline">{a.approval_no}</Link></td>
                       <td className="py-2.5 pr-3">
                         <div className="font-medium text-ink">{a.title}</div>

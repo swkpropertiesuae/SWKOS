@@ -114,7 +114,7 @@ export default function MasterLogPage() {
         actions={
           <>
             <BracketButton type="button" onClick={() => setProposeOpen(v => !v)} variant="dark" size="sm">
-              <Plus size={13} className="text-[#74c0ca]" /> {requiresApproval ? 'Request Master Add (Needs Approval)' : 'Propose Master Change'}
+              <Plus size={13} className="text-[#58bbf0]" /> {requiresApproval ? 'Request Master Add (Needs Approval)' : 'Propose Master Change'}
             </BracketButton>
             {can('admin', 'view') && (
               <BracketLink to="/e/branches" variant="light" size="sm">
@@ -126,16 +126,16 @@ export default function MasterLogPage() {
       >
         {/* Head Office Geofence & Wi-Fi Strip */}
         {ho && (
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-black/[0.08] bg-[#f5f8f9]/85 px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-black/[0.08] bg-[#f3f8fb]/85 px-4 py-3 text-xs">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#121212]"><Building2 size={14} className="text-[#0e9f6e]" /> {ho.name}</span>
-            <span className="text-[#4c5b5d]">{ho.address}</span>
+            <span className="text-[#455664]">{ho.address}</span>
             {can('admin', 'view') && (
               <>
                 <span className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-0.5 text-[#121212]">
                   <Wifi size={12} className="text-[#0e9f6e]" /> Wi-Fi: {ho.wifi_ssid} ({ho.wifi_locked ? 'IP Locked' : 'Setup Pending'})
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-0.5 text-[#121212]">
-                  <MapPin size={12} className="text-[#256d76]" /> Geofence: {ho.gps_lat}, {ho.gps_lng} ({ho.geofence_radius_m}m)
+                  <MapPin size={12} className="text-[#0a74b0]" /> Geofence: {ho.gps_lat}, {ho.gps_lng} ({ho.geofence_radius_m}m)
                 </span>
               </>
             )}
@@ -166,7 +166,7 @@ export default function MasterLogPage() {
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setProposeOpen(false)} className="btn outline">Cancel</button>
             <button disabled={busy} type="submit" className="btn">
-              <Send size={14} className="text-[#74c0ca]" /> Send for Owner Sign-Off
+              <Send size={14} className="text-[#58bbf0]" /> Send for Owner Sign-Off
             </button>
           </div>
         </form>
@@ -180,7 +180,7 @@ export default function MasterLogPage() {
             type="button"
             onClick={() => setGroup(g)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer transition-colors ${
-              group === g ? 'border-[#112e32] bg-[#16393D] text-[#74c0ca]' : 'border-line bg-card text-ink hover:border-ink/30'
+              group === g ? 'border-[#0a74b0] bg-[#0a74b0] text-white' : 'border-line bg-card text-ink hover:border-ink/30'
             }`}
           >
             {g}
@@ -201,19 +201,19 @@ export default function MasterLogPage() {
           <Link
             key={card.key}
             to={card.route}
-            className="group rounded-[22px] border border-line bg-card p-5 no-underline shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#112e32]/40 hover:shadow-md flex flex-col justify-between gap-3"
+            className="group rounded-[22px] border border-line bg-card p-5 no-underline shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#0a74b0]/40 hover:shadow-md flex flex-col justify-between gap-3"
           >
             <div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#1d5057]">{card.group}</span>
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#096ca3]">{card.group}</span>
                 <span className="rounded-full bg-soft px-2.5 py-0.5 text-xs font-extrabold text-ink tabular-nums">{card.count}</span>
               </div>
-              <h3 className="m-0 mt-2 text-[16px] font-bold text-ink group-hover:text-[#33a0af]">{card.title}</h3>
+              <h3 className="m-0 mt-2 text-[16px] font-bold text-ink group-hover:text-[#0a74b0]">{card.title}</h3>
               <p className="mt-1 mb-0 text-xs text-muted leading-relaxed">{card.subtitle}</p>
             </div>
             <div className="pt-2.5 border-t border-line flex items-center justify-between text-xs">
               <span className="font-mono text-[11px] text-muted">{card.key}</span>
-              <span className="inline-flex items-center gap-1 font-bold text-[#112e32] dark:text-[#bfe3e8]">
+              <span className="inline-flex items-center gap-1 font-bold text-[#112332] dark:text-[#b5daf2]">
                 {card.ownerOnlyDirect && <Lock size={11} />} Open Master <ArrowUpRight size={13} />
               </span>
             </div>
@@ -231,7 +231,7 @@ export default function MasterLogPage() {
             {requests.slice(0, 15).map(r => (
               <div key={r.id} className="rounded-2xl border border-line p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div>
-                  <span className="font-mono font-bold uppercase text-[#1d5057] mr-2">{r.entity}</span>
+                  <span className="font-mono font-bold uppercase text-[#096ca3] mr-2">{r.entity}</span>
                   <b className="text-ink">{r.record_label}</b>
                   <span className="ml-2 text-muted">· {r.requested_by_name} · {r.reason}</span>
                 </div>

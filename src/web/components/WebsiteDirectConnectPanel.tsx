@@ -142,7 +142,7 @@ export function WebsiteDirectConnectPanel({
       <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="flex items-center gap-2 text-base font-semibold text-[#16393D]">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-[#162b3d]">
               <Globe size={18} className="text-sky-600" /> Direct OS Inventory → Main Website Sync
             </h3>
             <p className="text-xs text-slate-600">
@@ -175,7 +175,7 @@ export function WebsiteDirectConnectPanel({
                 return (
                   <tr key={k} className="hover:bg-slate-50/70">
                     <td className="px-3 py-2">
-                      <div className="font-medium text-[#16393D]">{item.title}</div>
+                      <div className="font-medium text-[#162b3d]">{item.title}</div>
                       <div className="text-xs text-slate-500">{item.code} · {item.kind}</div>
                     </td>
                     <td className="px-3 py-2 text-xs">{item.property_type}</td>
@@ -197,7 +197,7 @@ export function WebsiteDirectConnectPanel({
                           type="button"
                           disabled={busyKey === k}
                           onClick={() => void publishItem(item)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#16393D] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#17363a] disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#0a74b0] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#0a74b0] disabled:opacity-50"
                         >
                           {busyKey === k ? <Loader2 size={12} className="animate-spin" /> : live ? <RefreshCw size={12} /> : <Globe size={12} />}
                           {live ? 'Update Live' : 'Publish'}
@@ -230,7 +230,7 @@ export function WebsiteDirectConnectPanel({
       {canManage && (
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
-            <h3 className="flex items-center gap-2 text-base font-semibold text-[#16393D]">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-[#162b3d]">
               <ShieldCheck size={18} className="text-emerald-600" /> Who Can List on the Main Website
             </h3>
             <p className="mt-1 text-xs text-slate-600">
@@ -249,7 +249,7 @@ export function WebsiteDirectConnectPanel({
                         type="button"
                         onClick={() => setRoleNames(cur => (on ? cur.filter(x => x !== r) : [...cur, r]))}
                         className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                          on ? 'border-[#16393D] bg-[#16393D] text-amber-200' : 'border-black/15 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                          on ? 'border-[#0a74b0] bg-[#0a74b0] text-amber-200' : 'border-black/15 bg-slate-50 text-slate-700 hover:bg-slate-100'
                         }`}
                       >
                         {on ? '✓ ' : '+ '}{r}
@@ -296,7 +296,7 @@ export function WebsiteDirectConnectPanel({
                 type="button"
                 disabled={busyKey === 'pub'}
                 onClick={() => void savePublishers()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#16393D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#17363a]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0a74b0] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0a74b0]"
               >
                 {busyKey === 'pub' ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Save Publisher Access
               </button>
@@ -305,7 +305,7 @@ export function WebsiteDirectConnectPanel({
 
           {/* 3. Main Website Direct Connection (Encrypted) */}
           <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
-            <h3 className="flex items-center gap-2 text-base font-semibold text-[#16393D]">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-[#162b3d]">
               <KeyRound size={18} className="text-amber-600" /> Direct Connection to swkpropertiesuae.com
             </h3>
             <p className="mt-1 text-xs text-slate-600">

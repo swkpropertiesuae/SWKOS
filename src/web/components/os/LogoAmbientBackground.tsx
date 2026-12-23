@@ -24,7 +24,7 @@ export function LogoAmbientBackground({
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(125% 95% at 14% 8%, #1d5057 0%, #0e2c30 44%, #0d282c 100%)',
+              'radial-gradient(125% 95% at 14% 8%, #0a7cbc 0%, #0a74b0 44%, #0a74b0 100%)',
           }}
         />
         <div
@@ -35,7 +35,7 @@ export function LogoAmbientBackground({
             top: '-18vmax',
             left: '-14vmax',
             background:
-              'radial-gradient(circle at 42% 42%, rgba(41, 96, 103, 0.36) 0%, rgba(29, 80, 87, 0.18) 44%, rgba(17, 50, 54, 0) 72%)',
+              'radial-gradient(circle at 42% 42%, rgba(41, 75, 103, 0.36) 0%, rgba(29, 61, 87, 0.18) 44%, rgba(18, 37, 53, 0) 72%)',
           }}
         />
         <div
@@ -46,7 +46,7 @@ export function LogoAmbientBackground({
             top: '-14vmax',
             right: '-12vmax',
             background:
-              'radial-gradient(circle at 54% 46%, rgba(100, 171, 180, 0.28) 0%, rgba(36, 92, 100, 0.14) 48%, rgba(17, 50, 54, 0) 74%)',
+              'radial-gradient(circle at 54% 46%, rgba(53, 173, 237, 0.28) 0%, rgba(36, 71, 100, 0.14) 48%, rgba(18, 37, 53, 0) 74%)',
           }}
         />
         <div
@@ -57,7 +57,7 @@ export function LogoAmbientBackground({
             bottom: '-22vmax',
             left: '26%',
             background:
-              'radial-gradient(circle at 50% 50%, rgba(29, 80, 87, 0.30) 0%, rgba(100, 171, 180, 0.14) 46%, rgba(13, 40, 44, 0) 75%)',
+              'radial-gradient(circle at 50% 50%, rgba(29, 61, 87, 0.30) 0%, rgba(53, 173, 237, 0.14) 46%, rgba(14, 30, 43, 0) 75%)',
           }}
         />
         <div className="bw-sovereign-beam bw-sovereign-beam-1" />
@@ -67,18 +67,18 @@ export function LogoAmbientBackground({
           viewBox="0 0 600 600"
           fill="none"
         >
-          <circle cx="300" cy="300" r="260" stroke="#64abb4" strokeWidth="0.9" strokeDasharray="4 10" />
-          <circle cx="300" cy="300" r="205" stroke="#296067" strokeWidth="0.8" strokeDasharray="2 8" />
-          <circle cx="300" cy="300" r="145" stroke="#c3e4e9" strokeWidth="0.7" opacity="0.65" />
-          <path d="M40 300 H560 M300 40 V560" stroke="#64abb4" strokeWidth="0.5" opacity="0.35" />
+          <circle cx="300" cy="300" r="260" stroke="#35aded" strokeWidth="0.9" strokeDasharray="4 10" />
+          <circle cx="300" cy="300" r="205" stroke="#0a7cbc" strokeWidth="0.8" strokeDasharray="2 8" />
+          <circle cx="300" cy="300" r="145" stroke="#b2ddfa" strokeWidth="0.7" opacity="0.65" />
+          <path d="M40 300 H560 M300 40 V560" stroke="#35aded" strokeWidth="0.5" opacity="0.35" />
         </svg>
         <svg
           className="bw-sovereign-arcs-rev absolute -left-[16vmax] top-[12vh] w-[46vmax] h-[46vmax] opacity-[0.12]"
           viewBox="0 0 500 500"
           fill="none"
         >
-          <circle cx="250" cy="250" r="210" stroke="#296067" strokeWidth="0.9" strokeDasharray="6 14" />
-          <circle cx="250" cy="250" r="150" stroke="#c3e4e9" strokeWidth="0.75" opacity="0.7" />
+          <circle cx="250" cy="250" r="210" stroke="#0a7cbc" strokeWidth="0.9" strokeDasharray="6 14" />
+          <circle cx="250" cy="250" r="150" stroke="#b2ddfa" strokeWidth="0.75" opacity="0.7" />
         </svg>
       </div>
     )
@@ -97,7 +97,7 @@ export function LogoAmbientBackground({
           top: '-18vmax',
           left: '-12vmax',
           background:
-            'radial-gradient(circle at 40% 40%, rgba(29, 80, 87, 0.12) 0%, rgba(41, 96, 103, 0.06) 46%, rgba(29, 80, 87, 0) 74%)',
+            'radial-gradient(circle at 40% 40%, rgba(29, 61, 87, 0.12) 0%, rgba(41, 75, 103, 0.06) 46%, rgba(29, 61, 87, 0) 74%)',
         }}
       />
       <div
@@ -108,7 +108,7 @@ export function LogoAmbientBackground({
           top: '-14vmax',
           right: '-10vmax',
           background:
-            'radial-gradient(circle at 55% 42%, rgba(100, 171, 180, 0.14) 0%, rgba(195, 228, 233, 0.07) 48%, rgba(29, 80, 87, 0) 74%)',
+            'radial-gradient(circle at 55% 42%, rgba(53, 173, 237, 0.14) 0%, rgba(178, 221, 250, 0.07) 48%, rgba(29, 61, 87, 0) 74%)',
         }}
       />
       <div
@@ -119,7 +119,7 @@ export function LogoAmbientBackground({
           bottom: '-18vmax',
           left: '30%',
           background:
-            'radial-gradient(circle at 50% 50%, rgba(29, 80, 87, 0.09) 0%, rgba(100, 171, 180, 0.06) 46%, rgba(17, 50, 54, 0) 75%)',
+            'radial-gradient(circle at 50% 50%, rgba(29, 61, 87, 0.09) 0%, rgba(53, 173, 237, 0.06) 46%, rgba(18, 37, 53, 0) 75%)',
         }}
       />
     </div>

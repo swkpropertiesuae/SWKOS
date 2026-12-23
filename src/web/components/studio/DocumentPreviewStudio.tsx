@@ -176,41 +176,41 @@ export function DocumentPreviewStudio({ open, onClose, document: doc }: { open: 
         </aside>
 
         <div className="overflow-auto">
-          <article data-print-root data-keep-white className="studio-paper relative mx-auto bg-white text-[#16393D] shadow-md" style={{ width: '210mm', minHeight: '297mm', padding: '16mm 15mm' }}>
+          <article data-print-root data-keep-white className="studio-paper relative mx-auto bg-white text-[#162b3d] shadow-md" style={{ width: '210mm', minHeight: '297mm', padding: '16mm 15mm' }}>
             {vis.watermark && (
               <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center opacity-[0.05]">
                 <SwkLogo style={{ width: '60%' }} />
               </div>
             )}
-            <header className="relative flex items-start justify-between gap-4 border-b-2 border-[#1d5057] pb-3">
+            <header className="relative flex items-start justify-between gap-4 border-b-2 border-[#0a7cbc] pb-3">
               <div>
                 {vis.logo && <SwkLogo style={{ height: 42 }} />}
-                {vis.licences && <div className="text-[10px] mt-1 text-[#3d4e50]">RERA ORN {co.orn} · Trade Licence {co.tradeLicense}</div>}
+                {vis.licences && <div className="text-[10px] mt-1 text-[#3a4853]">RERA ORN {co.orn} · Trade Licence {co.tradeLicense}</div>}
               </div>
-              <div className="text-right text-[10.5px] text-[#3d4e50]">
+              <div className="text-right text-[10.5px] text-[#3a4853]">
                 {vis.contact && <><div>{co.addressLine1}</div><div>{co.addressLine2}</div><div>{co.phone} · {co.email}</div></>}
-                {vis.ref && <div className="mt-1 font-semibold text-[#16393D]">{f.ref && <>Ref {f.ref} · </>}{f.date}</div>}
+                {vis.ref && <div className="mt-1 font-semibold text-[#162b3d]">{f.ref && <>Ref {f.ref} · </>}{f.date}</div>}
               </div>
             </header>
 
             <section className="relative mt-5">
-              {doc.docCategory && <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1d5057]">{doc.docCategory}</div>}
+              {doc.docCategory && <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#096ca3]">{doc.docCategory}</div>}
               <h1 className="m-0 text-[22px] font-bold leading-tight">{f.title}</h1>
-              {vis.subtitle && f.subtitle && <p className="m-0 mt-1 text-[13px] text-[#3d4e50]">{f.subtitle}</p>}
+              {vis.subtitle && f.subtitle && <p className="m-0 mt-1 text-[13px] text-[#3a4853]">{f.subtitle}</p>}
             </section>
 
             {vis.client && (f.client || f.agent) && (
               <section className="relative mt-4 grid grid-cols-2 gap-3 text-[12px]">
-                {f.client && <div className="rounded-lg bg-[#f6fafa] p-2.5"><div className="text-[10px] uppercase text-[#3d4e50]">Client</div><b>{f.client}</b></div>}
-                {f.agent && <div className="rounded-lg bg-[#f6fafa] p-2.5"><div className="text-[10px] uppercase text-[#3d4e50]">Prepared by</div><b>{f.agent}</b></div>}
+                {f.client && <div className="rounded-lg bg-[#f4f9fc] p-2.5"><div className="text-[10px] uppercase text-[#3a4853]">Client</div><b>{f.client}</b></div>}
+                {f.agent && <div className="rounded-lg bg-[#f4f9fc] p-2.5"><div className="text-[10px] uppercase text-[#3a4853]">Prepared by</div><b>{f.agent}</b></div>}
               </section>
             )}
 
             {vis.metrics && metrics.length > 0 && (
               <section className="relative mt-4 grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(metrics.length, 4)}, 1fr)` }}>
                 {metrics.map(m => (
-                  <div key={m.label} className="rounded-lg border border-[#dae6e8] p-2.5">
-                    <div className="text-[10px] uppercase text-[#3d4e50]">{m.label}</div>
+                  <div key={m.label} className="rounded-lg border border-[#d4e4ee] p-2.5">
+                    <div className="text-[10px] uppercase text-[#3a4853]">{m.label}</div>
                     <div className="text-[16px] font-bold">{m.value}</div>
                   </div>
                 ))}
@@ -221,32 +221,32 @@ export function DocumentPreviewStudio({ open, onClose, document: doc }: { open: 
 
             {vis.sections && shown.map(s => (
               <section key={s.id} className="relative mt-5 break-inside-avoid">
-                <h2 className="m-0 mb-2 text-[13px] font-bold uppercase tracking-wider text-[#1d5057]">{s.title}</h2>
+                <h2 className="m-0 mb-2 text-[13px] font-bold uppercase tracking-wider text-[#096ca3]">{s.title}</h2>
                 {s.type === 'text' && <p className="m-0 text-[12px] whitespace-pre-line">{s.text}</p>}
                 {s.type === 'bullets' && <ul className="m-0 pl-5 text-[12px]">{s.bullets?.map((b, i) => <li key={i}>{b}</li>)}</ul>}
                 {s.type === 'kv' && (
-                  <table className="w-full text-[12px]"><tbody>{s.kv?.map((r, i) => <tr key={i} className="border-b border-[#e4e9ea]"><td className="py-1 text-[#3d4e50]">{r.label}</td><td className="py-1 text-right font-semibold">{r.value}</td></tr>)}</tbody></table>
+                  <table className="w-full text-[12px]"><tbody>{s.kv?.map((r, i) => <tr key={i} className="border-b border-[#dfe9ef]"><td className="py-1 text-[#3a4853]">{r.label}</td><td className="py-1 text-right font-semibold">{r.value}</td></tr>)}</tbody></table>
                 )}
                 {s.type === 'table' && (
                   <table className="w-full text-[11px] border-collapse">
-                    <thead><tr>{s.headers?.map(h => <th key={h} className="text-left bg-[#113236] text-white px-1.5 py-1">{h}</th>)}</tr></thead>
-                    <tbody>{s.rows?.map((r, i) => <tr key={i} className="border-b border-[#e4e9ea]">{r.map((c, j) => <td key={j} className="px-1.5 py-1">{c}</td>)}</tr>)}</tbody>
+                    <thead><tr>{s.headers?.map(h => <th key={h} className="text-left bg-[#0a74b0] text-white px-1.5 py-1">{h}</th>)}</tr></thead>
+                    <tbody>{s.rows?.map((r, i) => <tr key={i} className="border-b border-[#dfe9ef]">{r.map((c, j) => <td key={j} className="px-1.5 py-1">{c}</td>)}</tr>)}</tbody>
                   </table>
                 )}
               </section>
             ))}
 
-            {vis.note && f.note && <div className="relative mt-5 rounded-lg border border-[#dae6e8] bg-[#f6fafa] p-3 text-[12px] whitespace-pre-line"><b>Agent note: </b>{f.note}</div>}
+            {vis.note && f.note && <div className="relative mt-5 rounded-lg border border-[#d4e4ee] bg-[#f4f9fc] p-3 text-[12px] whitespace-pre-line"><b>Agent note: </b>{f.note}</div>}
 
             {vis.signature && (
               <section className="relative mt-10 grid grid-cols-2 gap-10 text-[11px]">
-                <div className="border-t border-[#16393D] pt-1">Authorised signatory · {co.name}</div>
-                <div className="border-t border-[#16393D] pt-1">Company stamp</div>
+                <div className="border-t border-[#0a74b0] pt-1">Authorised signatory · {co.name}</div>
+                <div className="border-t border-[#0a74b0] pt-1">Company stamp</div>
               </section>
             )}
-            {vis.disclaimer && f.disclaimer && <p className="relative mt-6 text-[9.5px] text-[#3d4e50] leading-snug">{f.disclaimer}</p>}
+            {vis.disclaimer && f.disclaimer && <p className="relative mt-6 text-[9.5px] text-[#3a4853] leading-snug">{f.disclaimer}</p>}
             {vis.footer && (
-              <footer className="relative mt-6 border-t border-[#dae6e8] pt-2 text-[9.5px] text-[#3d4e50] flex justify-between gap-3">
+              <footer className="relative mt-6 border-t border-[#d4e4ee] pt-2 text-[9.5px] text-[#3a4853] flex justify-between gap-3">
                 <span>{co.name} · {co.address}</span>
                 <span>{co.primaryWebsite}</span>
               </footer>

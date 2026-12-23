@@ -23,7 +23,7 @@
     left: 0;
     right: 0;
     height: var(--swk-safe-top);
-    background: #16393D;
+    background: #0a74b0;
     z-index: 2147483000;
     pointer-events: none;
   }
@@ -73,12 +73,12 @@
     max-width: calc(100vw - 24px);
     padding: 10px 18px;
     border-radius: 16px;
-    border: 1.5px solid rgba(100, 171, 180, 0.72);
-    background: #12363b;
+    border: 1.5px solid rgba(53, 173, 237, 0.72);
+    background: #0a74b0;
     color: #ffffff;
     font: 600 13px/1.35 var(--font-sans, system-ui, sans-serif);
     text-align: center;
-    box-shadow: 0 12px 32px rgba(17, 50, 54, 0.42);
+    box-shadow: 0 12px 32px rgba(18, 37, 53, 0.42);
     opacity: 0;
     transform: translate(-50%, -10px);
     transition: opacity 0.18s ease, transform 0.18s ease;

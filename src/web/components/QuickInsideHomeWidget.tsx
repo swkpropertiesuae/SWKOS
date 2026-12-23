@@ -207,12 +207,12 @@ export function QuickInsideHomeWidget() {
   return (
     <section
       aria-label="SWK Inside Quick Live Chat"
-      className="rounded-[18px] border-2 border-[#1B4D54]/35 dark:border-[#64abb4]/35 bg-white dark:bg-[#1d2f32] shadow-[0_16px_42px_-22px_rgba(18,48,52,0.28)] overflow-hidden"
+      className="rounded-[18px] border-2 border-[#0a7cbc]/35 dark:border-[#4ab1ed]/35 bg-white dark:bg-[#1d2832] shadow-[0_16px_42px_-22px_rgba(18,37,52,0.28)] overflow-hidden"
     >
       {/* Top Executive Header */}
       <div
         className="px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-white"
-        style={{ background: 'linear-gradient(135deg, #123034 0%, #133539 62%, #1B4D54 100%)' }}
+        style={{ background: 'linear-gradient(135deg, #0a74b0 0%, #0a74b0 62%, #0a7cbc 100%)' }}
       >
         <div className="flex items-center gap-3 min-w-0">
           <Animated3dAppIcon src={BRAND.insideIcon} size={38} glow={false} alt="SWK Inside" />
@@ -227,7 +227,7 @@ export function QuickInsideHomeWidget() {
                 </span>
               )}
             </div>
-            <div className="text-[11px] text-[#c4e4e8]">
+            <div className="text-[11px] text-[#e7f5fe]">
               Live team messages, instant push alerts &amp; 1-tap HD voice/video calls
             </div>
           </div>
@@ -238,7 +238,7 @@ export function QuickInsideHomeWidget() {
             <button
               type="button"
               onClick={() => void enablePush()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#64ABB4]/55 bg-[#64ABB4]/18 hover:bg-[#64ABB4]/30 px-2.5 py-1.5 text-[11px] font-bold text-[#C3E4E9] cursor-pointer transition"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#35aded]/55 bg-[#35aded]/18 hover:bg-[#35aded]/30 px-2.5 py-1.5 text-[11px] font-bold text-[#e7f5fe] cursor-pointer transition"
             >
               <BellRing size={13} /> Enable Alerts
             </button>
@@ -250,7 +250,7 @@ export function QuickInsideHomeWidget() {
           )}
           <Link
             to="/get-inside"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#64ABB4]/45 bg-[#64ABB4]/18 hover:bg-[#64ABB4]/30 px-2.5 py-1.5 text-[11px] font-bold text-[#C3E4E9] no-underline transition"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#35aded]/45 bg-[#35aded]/18 hover:bg-[#35aded]/30 px-2.5 py-1.5 text-[11px] font-bold text-[#e7f5fe] no-underline transition"
           >
             <Download size={12} /> Get Inside App
           </Link>
@@ -264,7 +264,7 @@ export function QuickInsideHomeWidget() {
       </div>
 
       {/* Unread-First Channel & DM Strip */}
-      <div className="px-4 py-2.5 border-b border-[var(--line)] bg-[#f8f9f9] dark:bg-[#182a2c] flex items-center gap-2 overflow-x-auto">
+      <div className="px-4 py-2.5 border-b border-[var(--line)] bg-[#f6f9fb] dark:bg-[#18232c] flex items-center gap-2 overflow-x-auto">
         {threads.slice(0, 8).map(t => {
           const isSel = activeThread?.id === t.id
           const label = t.kind === 'dm' ? (t.other?.name || 'Staff').split(' ')[0] : t.title || 'Team'
@@ -275,18 +275,18 @@ export function QuickInsideHomeWidget() {
               onClick={() => selectThread(t)}
               className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border cursor-pointer transition ${
                 isSel
-                  ? 'bg-[#123034] text-white border-[#123034] dark:bg-[#337E88] dark:border-[#337E88]'
+                  ? 'bg-[#0a74b0] text-white border-[#0a74b0] dark:bg-[#1485c6] dark:border-[#1485c6]'
                   : t.unread > 0
-                    ? 'bg-[#f1f9fa] text-[#123034] border-[#337E88] dark:bg-[#1B4D54]/35 dark:text-white dark:border-[#64abb4]'
-                    : 'bg-white text-[var(--ink)] border-[var(--line)] hover:border-[#1B4D54] dark:bg-[#23373a]'
+                    ? 'bg-[#edf7fe] text-[#122534] border-[#108cce] dark:bg-[#25394a]/35 dark:text-white dark:border-[#4ab1ed]'
+                    : 'bg-white text-[var(--ink)] border-[var(--line)] hover:border-[#0a7cbc] dark:bg-[#232f3a]'
               }`}
             >
               {t.kind === 'dm' ? (
-                <span className="relative size-4 rounded-full overflow-hidden bg-[#1B4D54] text-[9px] text-white inline-grid place-items-center shrink-0">
+                <span className="relative size-4 rounded-full overflow-hidden bg-[#0a7cbc] text-[9px] text-white inline-grid place-items-center shrink-0">
                   <StaffPhoto email={t.other?.email} className="size-full object-cover" fallback={label.slice(0, 1)} />
                 </span>
               ) : (
-                <Hash size={12} className={isSel ? 'text-[#74c0ca]' : 'text-[#1B4D54]'} />
+                <Hash size={12} className={isSel ? 'text-[#58bbf0]' : 'text-[#096ca3]'} />
               )}
               <span className="max-w-[120px] truncate">{label}</span>
               {t.unread > 0 && !t.muted && (
@@ -298,7 +298,7 @@ export function QuickInsideHomeWidget() {
           )
         })}
         {!threads.length && (
-          <Link to="/chat" className="text-xs font-semibold text-[#1B4D54] no-underline hover:underline inline-flex items-center gap-1">
+          <Link to="/chat" className="text-xs font-semibold text-[#096ca3] no-underline hover:underline inline-flex items-center gap-1">
             <Users size={13} /> Start a team chat or DM in SWK Inside
           </Link>
         )}
@@ -319,7 +319,7 @@ export function QuickInsideHomeWidget() {
                 type="button"
                 onClick={() => void launchCall(false)}
                 title={`Voice call ${activeTitle}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#1B4D54]/30 bg-[#f1f9fa] hover:bg-[#e2f2f4] dark:bg-[#1B4D54]/35 dark:hover:bg-[#1B4D54]/55 px-2.5 py-1.5 text-xs font-bold text-[#123034] dark:text-white cursor-pointer transition"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#0a7cbc]/30 bg-[#edf7fe] hover:bg-[#daeefc] dark:bg-[#25394a]/35 dark:hover:bg-[#25394a]/55 px-2.5 py-1.5 text-xs font-bold text-[#122534] dark:text-white cursor-pointer transition"
               >
                 <Phone size={13} className="text-[#166534] dark:text-[#4ade80]" /> Voice
               </button>
@@ -327,7 +327,7 @@ export function QuickInsideHomeWidget() {
                 type="button"
                 onClick={() => void launchCall(true)}
                 title={`HD Video call ${activeTitle}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border-0 bg-[#1B4D54] hover:bg-[#225c63] px-2.5 py-1.5 text-xs font-bold text-white cursor-pointer transition"
+                className="inline-flex items-center gap-1.5 rounded-lg border-0 bg-[#0a7cbc] hover:bg-[#0a7cbc] px-2.5 py-1.5 text-xs font-bold text-white cursor-pointer transition"
               >
                 <Video size={13} /> Video
               </button>
@@ -337,7 +337,7 @@ export function QuickInsideHomeWidget() {
           {/* Live Message Feed */}
           <div
             ref={feedRef}
-            className="max-h-[168px] overflow-y-auto rounded-xl border border-[var(--line)] bg-[#f9fafa] dark:bg-[#152628] p-3 space-y-2"
+            className="max-h-[168px] overflow-y-auto rounded-xl border border-[var(--line)] bg-[#f8fafb] dark:bg-[#151f28] p-3 space-y-2"
           >
             {recentMsgs.length ? (
               recentMsgs.map(m => {
@@ -347,12 +347,12 @@ export function QuickInsideHomeWidget() {
                     <div
                       className={`max-w-[85%] rounded-xl px-3 py-1.5 text-xs leading-relaxed ${
                         mine
-                          ? 'bg-[#123034] text-white'
-                          : 'bg-white dark:bg-[#172527] text-[var(--ink)] border border-[var(--line)]'
+                          ? 'bg-[#0a74b0] text-white'
+                          : 'bg-white dark:bg-[#172027] text-[var(--ink)] border border-[var(--line)]'
                       }`}
                     >
                       {!mine && (
-                        <div className="text-[10px] font-extrabold text-[#1B4D54] dark:text-[#74c0ca] mb-0.5">
+                        <div className="text-[10px] font-extrabold text-[#096ca3] dark:text-[#6cc0f0] mb-0.5">
                           {m.name}
                         </div>
                       )}
@@ -379,12 +379,12 @@ export function QuickInsideHomeWidget() {
               value={draft}
               onChange={e => setDraft(e.target.value)}
               placeholder={`Message ${activeTitle}…`}
-              className="flex-1 min-w-0 h-10 rounded-xl border border-[var(--line-strong)] bg-white dark:bg-[#23373a] px-3.5 text-xs text-[var(--ink)] outline-none focus:border-[#1B4D54]"
+              className="flex-1 min-w-0 h-10 rounded-xl border border-[var(--line-strong)] bg-white dark:bg-[#232f3a] px-3.5 text-xs text-[var(--ink)] outline-none focus:border-[#0a7cbc]"
             />
             <button
               type="submit"
               disabled={!draft.trim() || sending}
-              className="h-10 px-4 rounded-xl border-0 bg-[#123034] hover:bg-[#1B4D54] disabled:opacity-45 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+              className="h-10 px-4 rounded-xl border-0 bg-[#0a74b0] hover:bg-[#0a7cbc] disabled:opacity-45 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
             >
               <Send size={13} /> Send
             </button>

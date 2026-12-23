@@ -16,9 +16,9 @@ const CORP_EASE = [0.22, 1, 0.36, 1] as const
  * 1. BorderBeam (21st.dev style subtle architectural metallic border trace)
  * -------------------------------------------------------------------------- */
 export function BorderBeam({
-  colorFrom = '#64abb4',
-  colorVia = '#1d5057',
-  colorTo = 'rgba(31, 54, 57, 0.12)',
+  colorFrom = '#35aded',
+  colorVia = '#0a7cbc',
+  colorTo = 'rgba(31, 45, 57, 0.12)',
   durationSec = 11,
   className = '',
 }: {
@@ -76,7 +76,7 @@ export function SpotlightSurface({
   topAccent?: boolean
   style?: React.CSSProperties
 }) {
-  const resolvedSpot = spotColor ?? spotlightColor ?? 'rgba(100, 171, 180, 0.14)'
+  const resolvedSpot = spotColor ?? spotlightColor ?? 'rgba(53, 173, 237, 0.14)'
   const reduced = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ x: 50, y: 20, active: false })
@@ -104,7 +104,7 @@ export function SpotlightSurface({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-[3px] z-[2]"
           style={{
-            background: 'linear-gradient(90deg, #113236 0%, #1d5057 52%, #64abb4 100%)',
+            background: 'linear-gradient(90deg, #0a74b0 0%, #0a7cbc 52%, #35aded 100%)',
           }}
         />
       )}
@@ -157,7 +157,7 @@ export function AnimatedTabRail<T extends string>({
   const wrapClass =
     variant === 'dark'
       ? 'bg-white/[0.06] border-white/12'
-      : 'bg-[var(--bwos-surface-2,#e9f2f3)] dark:bg-white/[0.06] border-[var(--bwos-border,#dae6e8)]'
+      : 'bg-[var(--bwos-surface-2,#e5f0f7)] dark:bg-white/[0.06] border-[var(--bwos-border,#d4e4ee)]'
 
   return (
     <div
@@ -179,11 +179,11 @@ export function AnimatedTabRail<T extends string>({
             } ${
               active
                 ? variant === 'dark'
-                  ? 'text-[#113236]'
+                  ? 'text-[#122535]'
                   : 'text-white'
                 : variant === 'dark'
-                  ? 'text-[#cfdbdd] hover:text-white'
-                  : 'text-[var(--bwos-muted,#455d60)] hover:text-[var(--bwos-ink,#113236)]'
+                  ? 'text-[#e7f5fe] hover:text-white'
+                  : 'text-[var(--bwos-muted,#445461)] hover:text-[var(--bwos-ink,#0a74b0)]'
             }`}
           >
             {active && (
@@ -194,18 +194,18 @@ export function AnimatedTabRail<T extends string>({
                 style={
                   variant === 'dark'
                     ? {
-                        background: 'linear-gradient(135deg, #c3e4e9 0%, #64abb4 100%)',
+                        background: 'linear-gradient(135deg, #b2ddfa 0%, #35aded 100%)',
                         boxShadow: '0 4px 12px -4px rgba(0, 0, 0, 0.45)',
                       }
                     : {
-                        background: 'linear-gradient(135deg, #113236 0%, #1d5057 100%)',
-                        boxShadow: '0 6px 14px -6px rgba(17, 50, 54, 0.55), inset 0 1px 0 rgba(195, 228, 233, 0.22)',
+                        background: 'linear-gradient(135deg, #0a74b0 0%, #0a7cbc 100%)',
+                        boxShadow: '0 6px 14px -6px rgba(18, 37, 53, 0.55), inset 0 1px 0 rgba(178, 221, 250, 0.22)',
                       }
                 }
               />
             )}
             {item.icon && (
-              <span className={active ? (variant === 'dark' ? 'text-[#113236]' : 'text-[#c3e4e9]') : 'opacity-75'}>
+              <span className={active ? (variant === 'dark' ? 'text-[#122535]' : 'text-[#e7f5fe]') : 'opacity-75'}>
                 {item.icon}
               </span>
             )}
@@ -215,8 +215,8 @@ export function AnimatedTabRail<T extends string>({
                 className={`px-1.5 py-0.5 rounded text-[10px] font-mono-num ${
                   active
                     ? variant === 'dark'
-                      ? 'bg-[#113236]/15 text-[#113236]'
-                      : 'bg-white/15 text-[#e2f3f5]'
+                      ? 'bg-[#0a74b0]/15 text-[#122535]'
+                      : 'bg-white/15 text-[#e7f5fe]'
                     : 'bg-black/6 text-current'
                 }`}
               >
@@ -271,7 +271,7 @@ export function InteractiveField({
         <label
           htmlFor={fieldId}
           className={`text-[11.5px] font-semibold tracking-[0.01em] transition-colors ${
-            invalid ? 'text-rose-600' : focused ? 'text-[var(--bwos-ink,#113236)]' : 'text-[var(--bwos-ink,#113236)]'
+            invalid ? 'text-rose-600' : focused ? 'text-[var(--bwos-ink,#0a74b0)]' : 'text-[var(--bwos-ink,#0a74b0)]'
           }`}
         >
           {label}
@@ -294,7 +294,7 @@ export function InteractiveField({
               invalid
                 ? 'text-[#9f1239]'
                 : focused
-                  ? 'text-[#1d5057]'
+                  ? 'text-[#096ca3]'
                   : valid
                     ? 'text-[#166534]'
                     : 'text-[#6b7280]'
@@ -322,7 +322,7 @@ export function InteractiveField({
             transform: focused || invalid ? 'scaleX(1)' : 'scaleX(0)',
             background: invalid
               ? '#9f1239'
-              : 'linear-gradient(90deg, transparent 0%, #1d5057 22%, #1f3639 50%, #1d5057 78%, transparent 100%)',
+              : 'linear-gradient(90deg, transparent 0%, #0a7cbc 22%, #0a7cbc 50%, #0a7cbc 78%, transparent 100%)',
           }}
         />
       </div>
@@ -358,21 +358,21 @@ export function CorporateActionButton({
 }) {
   const variantClasses: Record<string, string> = {
     primary:
-      'bg-gradient-to-r from-[#11363a] via-[#1d5057] to-[#11363a] text-white border border-[#64abb4]/45 shadow-[0_10px_22px_-12px_rgba(29,80,87,0.62)] hover:brightness-110',
+      'bg-gradient-to-r from-[#0a74b0] via-[#0a7cbc] to-[#0a74b0] text-white border border-[#35aded]/45 shadow-[0_10px_22px_-12px_rgba(29,61,87,0.62)] hover:brightness-110',
     obsidian:
-      'bg-gradient-to-r from-[#113236] via-[#123337] to-[#1d5057] text-white border border-[#64abb4]/45 shadow-[0_12px_26px_-12px_rgba(17,50,54,0.68)] hover:brightness-110',
+      'bg-gradient-to-r from-[#0a74b0] via-[#0a74b0] to-[#0a7cbc] text-white border border-[#35aded]/45 shadow-[0_12px_26px_-12px_rgba(18,37,53,0.68)] hover:brightness-110',
     dark:
-      'bg-gradient-to-r from-[#113236] via-[#123337] to-[#1d5057] text-white border border-[#64abb4]/45 shadow-[0_12px_26px_-12px_rgba(17,50,54,0.68)] hover:brightness-110',
+      'bg-gradient-to-r from-[#0a74b0] via-[#0a74b0] to-[#0a7cbc] text-white border border-[#35aded]/45 shadow-[0_12px_26px_-12px_rgba(18,37,53,0.68)] hover:brightness-110',
     gold:
-      'bg-[#64abb4] text-[#113236] border border-[#31757e] hover:bg-[#7ebec7] font-bold',
+      'bg-[#35aded] text-[#122535] border border-[#108cce] hover:bg-[#5ebef1] font-bold',
     bronze:
-      'bg-[#1d5057] text-white border border-[#64abb4]/45 shadow-[0_8px_18px_-8px_rgba(29,80,87,0.55)] hover:bg-[#11363a]',
+      'bg-[#0a7cbc] text-white border border-[#35aded]/45 shadow-[0_8px_18px_-8px_rgba(29,61,87,0.55)] hover:bg-[#0a74b0]',
     secondary:
-      'bg-[var(--bwos-surface,#FFFFFF)] text-[var(--bwos-ink,#113236)] border border-[var(--bwos-border,#dae6e8)] shadow-[0_1px_2px_rgba(17,50,54,0.05)] hover:border-[#1d5057] hover:bg-[var(--bwos-surface-2,#e9f2f3)]',
+      'bg-[var(--bwos-surface,#FFFFFF)] text-[var(--bwos-ink,#0a74b0)] border border-[var(--bwos-border,#d4e4ee)] shadow-[0_1px_2px_rgba(18,37,53,0.05)] hover:border-[#0a7cbc] hover:bg-[var(--bwos-surface-2,#e5f0f7)]',
     outline:
-      'bg-[var(--bwos-surface,#FFFFFF)] text-[var(--bwos-ink,#113236)] border border-[var(--bwos-border,#dae6e8)] shadow-[0_1px_2px_rgba(17,50,54,0.05)] hover:border-[#1d5057] hover:bg-[var(--bwos-surface-2,#e9f2f3)]',
+      'bg-[var(--bwos-surface,#FFFFFF)] text-[var(--bwos-ink,#0a74b0)] border border-[var(--bwos-border,#d4e4ee)] shadow-[0_1px_2px_rgba(18,37,53,0.05)] hover:border-[#0a7cbc] hover:bg-[var(--bwos-surface-2,#e5f0f7)]',
     ghost:
-      'bg-transparent text-[var(--bwos-ink,#113236)] border border-transparent hover:bg-[var(--bwos-surface-2,#e9f2f3)]',
+      'bg-transparent text-[var(--bwos-ink,#0a74b0)] border border-transparent hover:bg-[var(--bwos-surface-2,#e5f0f7)]',
   }
   const sizeClasses: Record<string, string> = {
     sm: 'min-h-[34px] h-8 px-3 text-xs rounded-xl',
@@ -392,7 +392,7 @@ export function CorporateActionButton({
           className="pointer-events-none absolute inset-0 -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700 ease-out"
           style={{
             background:
-              'linear-gradient(108deg, transparent 32%, rgba(195, 228, 233, 0.24) 50%, transparent 68%)',
+              'linear-gradient(108deg, transparent 32%, rgba(178, 221, 250, 0.24) 50%, transparent 68%)',
           }}
         />
       )}
@@ -402,7 +402,7 @@ export function CorporateActionButton({
       </span>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-4 bottom-0 h-px bg-gradient-to-r from-transparent via-[#64abb4]/85 to-transparent opacity-0 group-hover/btn:opacity-100 transition-opacity duration-300"
+        className="pointer-events-none absolute inset-x-4 bottom-0 h-px bg-gradient-to-r from-transparent via-[#35aded]/85 to-transparent opacity-0 group-hover/btn:opacity-100 transition-opacity duration-300"
       />
     </button>
   )
@@ -421,13 +421,13 @@ export function evaluatePassword(password: string) {
   const score = rules.filter(r => r.ok).length
   const tier =
     password.length === 0
-      ? { label: 'Enter password', color: '#919d9f', bg: '#e6e9ea' }
+      ? { label: 'Enter password', color: '#91999f', bg: '#e0eaf0' }
       : score <= 1
         ? { label: 'Weak', color: '#9f1239', bg: '#be123c' }
         : score === 2
           ? { label: 'Fair', color: '#b45309', bg: '#d97706' }
           : score === 3
-            ? { label: 'Good', color: '#1d5057', bg: '#1d5057' }
+            ? { label: 'Good', color: '#096ca3', bg: '#0a7cbc' }
             : { label: 'Strong', color: '#166534', bg: '#15803d' }
   return { rules, score, tier }
 }
@@ -561,7 +561,7 @@ export function FormProgressStrip({
           </span>
           {dirty && (
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--muted)]">
-              <span className="size-1.5 rounded-full bg-[#1d5057]" />
+              <span className="size-1.5 rounded-full bg-[#0a7cbc]" />
               Unsaved edits
             </span>
           )}
@@ -579,7 +579,7 @@ export function FormProgressStrip({
           style={{
             background: ready
               ? 'linear-gradient(90deg, #166534 0%, #15803d 100%)'
-              : 'linear-gradient(90deg, #1f3639 0%, #1d5057 100%)',
+              : 'linear-gradient(90deg, #0a7cbc 0%, #0a7cbc 100%)',
           }}
         />
       </div>
@@ -607,7 +607,7 @@ export function FormProgressStrip({
                     ? '#9f1239'
                     : s.total > 0 && s.done >= s.total
                       ? '#166534'
-                      : '#1d5057',
+                      : '#0a7cbc',
                 }}
               />
               {s.label}
@@ -693,7 +693,7 @@ export function ArchitecturalShowcase({
     <div
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className={`relative w-full ${heightClass} rounded-[14px] overflow-hidden border border-[#d8d5cc] bg-[#1f3639] select-none`}
+      className={`relative w-full ${heightClass} rounded-[14px] overflow-hidden border border-[#d8d5cc] bg-[#0a7cbc] select-none`}
     >
       <AnimatePresence mode="wait">
         <motion.img
@@ -714,13 +714,13 @@ export function ArchitecturalShowcase({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(29, 47, 50, 0.24) 0%, rgba(29, 47, 50, 0.12) 38%, rgba(29, 47, 50, 0.86) 100%)',
+            'linear-gradient(180deg, rgba(29, 41, 50, 0.24) 0%, rgba(29, 41, 50, 0.12) 38%, rgba(29, 41, 50, 0.86) 100%)',
         }}
       />
 
       {/* Top corner SWK Monochrome Vector Seal */}
       <div className="absolute top-3 left-3.5 right-3.5 flex items-center justify-between gap-2 z-10">
-        <span className="inline-flex items-center gap-2 rounded-[7px] bg-[#1d2f32]/75 backdrop-blur-md border border-white/14 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#e6d5b8]">
+        <span className="inline-flex items-center gap-2 rounded-[7px] bg-[#0a74b0]/75 backdrop-blur-md border border-white/14 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#e6d5b8]">
           <img src={BRAND.monoWhite} alt="" aria-hidden className="h-3.5 w-auto opacity-95" />
           {slide.eyebrow}
         </span>
@@ -732,7 +732,7 @@ export function ArchitecturalShowcase({
               onClick={() => setIdx(i)}
               aria-label={`View ${s.title}`}
               className={`h-1.5 rounded-full border-0 cursor-pointer transition-all duration-300 ${
-                i === idx ? 'w-6 bg-[#64abb4]' : 'w-1.5 bg-white/45 hover:bg-white/75'
+                i === idx ? 'w-6 bg-[#35aded]' : 'w-1.5 bg-white/45 hover:bg-white/75'
               }`}
             />
           ))}
@@ -752,7 +752,7 @@ export function ArchitecturalShowcase({
             <div className="font-display text-[17px] font-bold tracking-[-0.02em] leading-snug">
               {slide.title}
             </div>
-            <p className="m-0 mt-0.5 text-[12px] text-[#e6e9ea]/90 leading-relaxed max-w-lg">
+            <p className="m-0 mt-0.5 text-[12px] text-[#e7f5fe]/90 leading-relaxed max-w-lg">
               {slide.caption}
             </p>
           </motion.div>

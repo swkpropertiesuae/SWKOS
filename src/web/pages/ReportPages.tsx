@@ -52,9 +52,9 @@ export function ReportResultView({ res }: { res: any }) {
           <tbody>
             {res.rows.map((r: any, i: number) =>
               r.kind === 'header' ? (
-                <tr key={i}><td colSpan={3} className="!bg-[#f5f9fa] dark:!bg-[var(--bw-soft)] font-bold uppercase text-[11px] tracking-wider !pt-3">{r.name}</td></tr>
+                <tr key={i}><td colSpan={3} className="!bg-[#f3f8fc] dark:!bg-[var(--bw-soft)] font-bold uppercase text-[11px] tracking-wider !pt-3">{r.name}</td></tr>
               ) : (
-                <tr key={i} className={cls(r.kind === 'total' && 'font-bold', r.kind === 'grand' && 'font-extrabold text-[13px] !bg-[#f5f9fa] dark:!bg-[var(--bw-soft)]', r.kind === 'check' && 'text-muted italic')}>
+                <tr key={i} className={cls(r.kind === 'total' && 'font-bold', r.kind === 'grand' && 'font-extrabold text-[13px] !bg-[#f3f8fc] dark:!bg-[var(--bw-soft)]', r.kind === 'check' && 'text-muted italic')}>
                   <td style={{ width: 70 }} className="text-muted">{r.code}</td>
                   <td style={{ paddingLeft: r.kind === 'line' ? 18 : 8 }}>{r.name}</td>
                   <td className="num" style={{ textAlign: 'right', width: 140 }}>
@@ -168,7 +168,7 @@ export function ReportsPage({ fixed }: { fixed?: string[] }) {
                       onClick={() => choose(r.key)}
                       className={cls(
                         'w-full text-start px-3 py-2 text-[13px] rounded-xl border-0 cursor-pointer transition-colors',
-                        r.key === key ? 'bg-[#1b3538] text-white font-semibold' : 'bg-transparent text-body hover:bg-hover',
+                        r.key === key ? 'bg-[#0a74b0] text-white font-semibold' : 'bg-transparent text-body hover:bg-hover',
                       )}
                     >
                       {r.label}

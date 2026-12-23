@@ -14,7 +14,7 @@ import { CALENDAR_CATEGORIES,calendarRange,companyToday,dateAt,calendarDate,shif
 type View = 'month' | 'week' | 'day' | 'agenda'
 type Notice = { id: number; title: string; body: string; link: string | null; read_at: string | null }
 const labelDate = (date: string, options: Intl.DateTimeFormatOptions = { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) => dateAt(date).toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' })
-const catTheme = (cat: string) => (CALENDAR_CATEGORIES as Record<string, { color: string; tint: string }>)[cat] ?? { color: '#16393D', tint: '#f0f5f6' }
+const catTheme = (cat: string) => (CALENDAR_CATEGORIES as Record<string, { color: string; tint: string }>)[cat] ?? { color: '#162b3d', tint: '#edf4f9' }
 const palette = (event: CalendarEvent) => { const t = catTheme(event.category); return ({ '--event-color': t.color, '--event-tint': t.tint } as CSSProperties) }
 
 export function CalendarPage() {

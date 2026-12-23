@@ -187,7 +187,7 @@ export function ChatNotifier({ headless = false }: { headless?: boolean } = {}) 
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, x: 40 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className="pointer-events-auto rounded-xl border-2 border-[#1d5057]/60 dark:border-[#64abb4]/60 bg-[var(--card)] text-[var(--ink)] p-3 shadow-[0_16px_40px_rgba(17,50,54,0.28)]"
+            className="pointer-events-auto rounded-xl border-2 border-[#0a7cbc]/60 dark:border-[#4ab1ed]/60 bg-[var(--card)] text-[var(--ink)] p-3 shadow-[0_16px_40px_rgba(18,37,53,0.28)]"
             role="status"
           >
             <div className="flex items-start gap-3">
@@ -199,7 +199,7 @@ export function ChatNotifier({ headless = false }: { headless?: boolean } = {}) 
                   nav(headless ? `/inside?tab=chat&t=${b.thread_id}` : `/chat?t=${b.thread_id}`)
                 }}
               >
-                <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#16393D] text-[13px] font-semibold text-[#74c0ca]">
+                <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0a74b0] text-[13px] font-semibold text-white">
                   <StaffPhoto
                     email={people?.find(p => p.id === b.user_id)?.email}
                     className="size-full object-cover object-top"
@@ -213,7 +213,7 @@ export function ChatNotifier({ headless = false }: { headless?: boolean } = {}) 
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <b className="truncate text-[14px] font-bold text-[var(--ink)]">{b.group ? b.title : b.sender}</b>
-                    <span className="ml-auto shrink-0 text-[10.5px] font-bold text-[#1d5057] dark:text-[#95dbe4]">now</span>
+                    <span className="ml-auto shrink-0 text-[10.5px] font-bold text-[#096ca3] dark:text-[#7dc7f2]">now</span>
                   </span>
                   <span className="line-clamp-2 text-[13px] text-[var(--body)]">
                     {b.group && <b className="font-semibold text-[var(--ink)]">{b.sender}: </b>}
@@ -248,13 +248,13 @@ export function ChatNotifier({ headless = false }: { headless?: boolean } = {}) 
                 onBlur={() => setFocusedThreadId(k => (k === b.thread_id ? null : k))}
                 placeholder="Quick reply…"
                 aria-label={`Quick reply to ${b.group ? b.title : b.sender}`}
-                className="h-9 min-w-0 flex-1 rounded-full border border-[var(--line-strong)] bg-[var(--soft)] px-3 text-[16px] sm:text-[13px] text-[var(--ink)] outline-none focus:border-[#1d5057] focus:bg-[var(--card)]"
+                className="h-9 min-w-0 flex-1 rounded-full border border-[var(--line-strong)] bg-[var(--soft)] px-3 text-[16px] sm:text-[13px] text-[var(--ink)] outline-none focus:border-[#0a7cbc] focus:bg-[var(--card)]"
               />
               <button
                 type="submit"
                 disabled={!(drafts[b.thread_id] ?? '').trim() || sendingThreadId === b.thread_id}
                 aria-label="Send quick reply"
-                className="flex size-9 shrink-0 items-center justify-center rounded-full border-0 bg-[#1d5057] text-white transition-transform active:scale-95 disabled:opacity-40 cursor-pointer"
+                className="flex size-9 shrink-0 items-center justify-center rounded-full border-0 bg-[#0a7cbc] text-white transition-transform active:scale-95 disabled:opacity-40 cursor-pointer"
               >
                 <Send size={13} />
               </button>

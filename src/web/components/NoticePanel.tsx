@@ -21,7 +21,7 @@ export function NoticePanel({ kind, message, title }: { kind: 'no-access' | 'not
         aria-live="polite"
         className="w-full max-w-md rounded-2xl border border-line bg-card p-6 text-center shadow-sm sm:p-8"
       >
-        <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-[#f1f8f9] text-[#1d5057]">
+        <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-[#edf7fd] text-[#096ca3]">
           {kind === 'no-access' ? <Lock size={26} aria-hidden /> : <Compass size={26} aria-hidden />}
         </div>
         <h1 className="m-0 font-display text-[20px] font-bold leading-tight text-ink">{heading}</h1>

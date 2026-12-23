@@ -1,6 +1,6 @@
 /**
  * The company's digital look in one place: business cards, email signature, profile cover, meeting background and
- * listing posts. One style for all of them: white paper, deep petrol, the logo untouched with free space around it,
+ * listing posts. One style for all of them: white paper, sky blue, the logo untouched with free space around it,
  * and the emblem cropped large as a quiet tone-on-tone pattern. Pictures are drawn on the server, so the website
  * and the phone app show exactly the same files.
  */
@@ -11,7 +11,7 @@ import { PDFDocument } from 'pdf-lib'
 import QRCode from 'qrcode'
 import { SWK_RERA_ORN, SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
 
-const PETROL = '#103D43', INK = '#10292D', MUTED = '#5A7175', MIST = '#EDF3F3', LINE = '#CFDCDD', PALE = '#BFD6D8'
+const SKY = '#BFE4F9', DEEP = '#0A74B0', INK = '#0E2738', MUTED = '#52697A', MIST = '#EDF7FD', LINE = '#C9DEEA'
 
 const file = (rel: string) => ['public', 'dist/web'].map(b => path.resolve(b, rel)).find(p => fs.existsSync(p)) ?? null
 const cache = new Map<string, Promise<Image | null>>()
@@ -99,7 +99,7 @@ const CARD_W = 2008, CARD_H = 1299
 async function cardFront(p: CardPerson, c: CardCompany) {
   const { canvas, ctx } = sheet(CARD_W, CARD_H, '#FFFFFF')
   const band = 452
-  ctx.fillStyle = PETROL
+  ctx.fillStyle = SKY
   ctx.fillRect(CARD_W - band, 0, band, CARD_H)
   ctx.save(); ctx.beginPath(); ctx.rect(CARD_W - band, 0, band, CARD_H); ctx.clip()
   await pattern(ctx, 'white', CARD_W - band - 60, -90, 1900, 0.13)
@@ -114,25 +114,25 @@ async function cardFront(p: CardPerson, c: CardCompany) {
   return canvas.toBuffer('image/png')
 }
 async function cardBack(p: CardPerson, c: CardCompany) {
-  const { canvas, ctx } = sheet(CARD_W, CARD_H, PETROL)
+  const { canvas, ctx } = sheet(CARD_W, CARD_H, SKY)
   await pattern(ctx, 'white', -260, -330, 2300, 0.07)
   const size = 420, qx = CARD_W - 132 - size - 48, qy = (CARD_H - size - 48) / 2 - 40
-  await logo(ctx, 'white', 132, (CARD_H - 350) / 2 - 20, 760)
+  await logo(ctx, 'colour', 132, (CARD_H - 350) / 2 - 20, 760)
   box(ctx, qx - 48, qy - 48, size + 96, size + 96, 36, '#FFFFFF')
   await qr(ctx, vcard(p, c), qx, qy, size)
   ctx.textAlign = 'center'
-  line(ctx, 'Scan to save my number', qx + size / 2, qy + size + 128, size + 160, 40, s => sans(s, 500), PALE)
+  line(ctx, 'Scan to save my number', qx + size / 2, qy + size + 128, size + 160, 40, s => sans(s, 500), INK)
   ctx.textAlign = 'left'
-  line(ctx, licence, 132, CARD_H - 112, 1000, 34, s => sans(s, 500), PALE)
+  line(ctx, licence, 132, CARD_H - 112, 1000, 34, s => sans(s, 500), INK)
   return canvas.toBuffer('image/png')
 }
 /** A tall card to send on WhatsApp or show on the phone. */
 async function cardPhone(p: CardPerson, c: CardCompany) {
-  const W = 1080, H = 1920, { canvas, ctx } = sheet(W, H, PETROL)
+  const W = 1080, H = 1920, { canvas, ctx } = sheet(W, H, SKY)
   await pattern(ctx, 'white', 420, -180, 1240, 0.1)
-  await logo(ctx, 'white', 88, 150, 470)
-  line(ctx, p.name, 88, 590, W - 176, 92, serif, '#FFFFFF')
-  line(ctx, p.title, 88, 656, W - 176, 38, s => sans(s, 500), PALE)
+  await logo(ctx, 'colour', 88, 150, 470)
+  line(ctx, p.name, 88, 590, W - 176, 92, serif, INK)
+  line(ctx, p.title, 88, 656, W - 176, 38, s => sans(s, 500), INK)
   box(ctx, 0, 760, W, H - 760, [72, 72, 0, 0], '#FFFFFF')
   const rows: [string, string][] = [['Phone', p.phone], ['Email', p.email], ['Website', c.website], ['Office', c.address]]
   let y = 880
@@ -161,25 +161,25 @@ async function signature(p: CardPerson, c: CardCompany) {
   line(ctx, p.name, x, 112, max, 54, serif, INK)
   line(ctx, p.title, x, 156, max, 28, s => sans(s, 500), MUTED)
   line(ctx, `${p.phone}    ${p.email}`, x, 230, max, 28, s => sans(s, 600), INK)
-  line(ctx, c.website, x, 272, max, 28, s => sans(s, 600), PETROL)
+  line(ctx, c.website, x, 272, max, 28, s => sans(s, 600), DEEP)
   line(ctx, `${c.address}    RERA ORN ${SWK_RERA_ORN}`, x, 330, max, 23, s => sans(s, 500), MUTED)
   return canvas.toBuffer('image/png')
 }
 /** LinkedIn cover. The profile photo covers the lower left, so everything sits to the right. */
 async function coverBanner(c: CardCompany) {
-  const W = 1584, H = 396, { canvas, ctx } = sheet(W * 2, H * 2, PETROL)
+  const W = 1584, H = 396, { canvas, ctx } = sheet(W * 2, H * 2, SKY)
   ctx.scale(2, 2)
   await pattern(ctx, 'white', 60, -210, 900, 0.08)
-  await logo(ctx, 'white', 1064, 70, 400)
+  await logo(ctx, 'colour', 1064, 70, 400)
   ctx.textAlign = 'right'
-  line(ctx, 'Property sales, leasing and off-plan in Dubai', 1464, 300, 620, 24, s => sans(s, 500), '#FFFFFF')
-  line(ctx, `${c.website}    RERA ORN ${SWK_RERA_ORN}`, 1464, 336, 620, 18, s => sans(s, 500), PALE)
+  line(ctx, 'Property sales, leasing and off-plan in Dubai', 1464, 300, 620, 24, s => sans(s, 500), INK)
+  line(ctx, `${c.website}    RERA ORN ${SWK_RERA_ORN}`, 1464, 336, 620, 18, s => sans(s, 500), INK)
   return canvas.toBuffer('image/png')
 }
 /** Behind you in a video call: the middle stays empty. */
 async function meeting() {
   const W = 1920, H = 1080, { canvas, ctx } = sheet(W, H, MIST)
-  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#F7FAFA'); g.addColorStop(1, '#D9E5E6')
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#FAFDFF'); g.addColorStop(1, '#D3EBF9')
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
   await pattern(ctx, 'navy', -170, -120, 1560, 0.045)
   await logo(ctx, 'colour', W - 380 - 90, 84, 380)
@@ -235,7 +235,7 @@ export async function drawPoster(o: PosterOptions, contactDefault: { phone: stri
   const photo = wide ? { x: 0, y: 0, w: 1180, h: H } : { x: 0, y: 0, w: W, h: Math.round(H * (aspect === '9:16' ? 0.6 : aspect === '4:5' ? 0.56 : 0.5)) }
   const hero = (o.heroImageBuffer ? await loadImage(o.heroImageBuffer).catch(() => null) : null) ?? await brandImage('brand/hq/dubai-skyline-twilight.webp')
   if (hero) cover(ctx, hero, photo.x, photo.y, photo.w, photo.h)
-  else { ctx.fillStyle = PETROL; ctx.fillRect(photo.x, photo.y, photo.w, photo.h) }
+  else { ctx.fillStyle = SKY; ctx.fillRect(photo.x, photo.y, photo.w, photo.h) }
 
   const pad = 72, x = wide ? photo.w + pad : pad, right = W - pad, max = right - x
   // the logo on its own white tab, flush with the edge, clear space on every side; a story keeps the top free for the app's own bar
@@ -246,8 +246,8 @@ export async function drawPoster(o: PosterOptions, contactDefault: { phone: stri
   const label = o.kind?.trim() || 'New listing'
   ctx.font = sans(30, 650)
   const lw = ctx.measureText(label).width + 56
-  box(ctx, wide ? pad : right - lw, wide ? pad : photo.h - 32, lw, 64, 32, PETROL)
-  ctx.fillStyle = '#FFFFFF'; ctx.fillText(label, (wide ? pad : right - lw) + 28, (wide ? pad : photo.h - 32) + 43)
+  box(ctx, wide ? pad : right - lw, wide ? pad : photo.h - 32, lw, 64, 32, SKY)
+  ctx.fillStyle = INK; ctx.fillText(label, (wide ? pad : right - lw) + 28, (wide ? pad : photo.h - 32) + 43)
 
   const facts = ([['Price', o.priceLabel], ['Payment plan', o.paymentPlan], ['Handover', o.handover], ['Size', o.specs]] as [string, string | undefined][]).filter((f): f is [string, string] => Boolean(f[1])).slice(0, wide ? 4 : 3)
   let y = wide ? 370 : photo.h + 112
@@ -287,16 +287,16 @@ export async function drawPoster(o: PosterOptions, contactDefault: { phone: stri
 
   const barH = aspect === '9:16' ? 170 : 116
   const bx = wide ? photo.w : 0
-  ctx.fillStyle = PETROL; ctx.fillRect(bx, H - barH, W - bx, barH)
+  ctx.fillStyle = SKY; ctx.fillRect(bx, H - barH, W - bx, barH)
   const who = o.contact ? `${o.contact.name}  ${o.contact.phone}` : contactDefault.phone
   const mid = H - barH / 2
   if (wide) {
-    line(ctx, who, x, mid - 6, max, 30, s => sans(s, 700), '#FFFFFF')
-    line(ctx, `${contactDefault.website}    RERA ORN ${SWK_RERA_ORN}`, x, mid + 32, max, 22, s => sans(s, 500), PALE)
+    line(ctx, who, x, mid - 6, max, 30, s => sans(s, 700), INK)
+    line(ctx, `${contactDefault.website}    RERA ORN ${SWK_RERA_ORN}`, x, mid + 32, max, 22, s => sans(s, 500), INK)
   } else {
-    line(ctx, who, x, mid + 11, max * 0.56, 32, s => sans(s, 700), '#FFFFFF')
+    line(ctx, who, x, mid + 11, max * 0.56, 32, s => sans(s, 700), INK)
     ctx.textAlign = 'right'
-    line(ctx, `${contactDefault.website}   ORN ${SWK_RERA_ORN}`, right, mid + 10, max * 0.42, 24, s => sans(s, 500), PALE)
+    line(ctx, `${contactDefault.website}   ORN ${SWK_RERA_ORN}`, right, mid + 10, max * 0.42, 24, s => sans(s, 500), INK)
     ctx.textAlign = 'left'
   }
   return canvas.toBuffer('image/png')
@@ -314,7 +314,7 @@ export async function brandFrame(buf: Buffer, label?: string): Promise<Buffer> {
   const text = [label, `RERA ORN ${SWK_RERA_ORN}`].filter(Boolean).join('   ')
   ctx.font = sans(22 * s, 600)
   const tw = ctx.measureText(text).width + 44 * s
-  box(ctx, W - tw, H - 54 * s, tw, 54 * s, [22 * s, 0, 0, 0], PETROL)
-  ctx.fillStyle = '#FFFFFF'; ctx.fillText(text, W - tw + 22 * s, H - 19 * s)
+  box(ctx, W - tw, H - 54 * s, tw, 54 * s, [22 * s, 0, 0, 0], SKY)
+  ctx.fillStyle = INK; ctx.fillText(text, W - tw + 22 * s, H - 19 * s)
   return canvas.toBuffer('image/png')
 }

@@ -215,8 +215,8 @@ export function SwkSidebarFolderList({
                   <FolderIcon
                     className={`w-3.5 h-3.5 shrink-0 ${
                       hasActive || isOpen
-                        ? 'text-[#1d5057] dark:text-[#64abb4]'
-                        : 'text-[var(--bwos-muted,#455d60)]'
+                        ? 'text-[#096ca3] dark:text-[#4ab1ed]'
+                        : 'text-[var(--bwos-muted,#445461)]'
                     }`}
                   />
                   <span className="truncate">{f.label}</span>
@@ -239,7 +239,7 @@ export function SwkSidebarFolderList({
                       const next = window.prompt('Rename sidebar folder:', f.label)
                       if (next !== null) customiser.renameFolder(f.key, next)
                     }}
-                    className="p-1 rounded-lg text-[#1d5057] dark:text-[#64abb4] hover:bg-[var(--bw-hover)] bg-transparent border-0 cursor-pointer"
+                    className="p-1 rounded-lg text-[#096ca3] dark:text-[#4ab1ed] hover:bg-[var(--bw-hover)] bg-transparent border-0 cursor-pointer"
                   >
                     <Edit3 className="w-3 h-3" />
                   </button>
@@ -289,12 +289,12 @@ export function SwkSidebarFolderList({
                             )}
                             <Icon
                               className={`w-3.5 h-3.5 shrink-0 relative z-10 ${
-                                active ? 'text-[#c3e4e9]' : 'text-[#1d5057] dark:text-[#64abb4]'
+                                active ? 'text-[var(--bw-ink)]' : 'text-[#096ca3] dark:text-[#4ab1ed]'
                               }`}
                             />
                             <span className="truncate flex-1 relative z-10">{item.label}</span>
                             {(badges?.[item.to] ?? 0) > 0 && (
-                              <span className="relative z-10 font-mono-num px-1.5 py-0.5 rounded-full bg-[#113236] text-[#c3e4e9] text-[10px] shrink-0">
+                              <span className="relative z-10 font-mono-num px-1.5 py-0.5 rounded-full bg-[#0a74b0] text-[#e7f5fe] text-[10px] shrink-0">
                                 {badges![item.to]}
                               </span>
                             )}
@@ -310,7 +310,7 @@ export function SwkSidebarFolderList({
       })}
 
       {shown.length === 0 && (
-        <div className="px-3 py-4 text-center text-[11px] text-[var(--bwos-muted,#455d60)]">
+        <div className="px-3 py-4 text-center text-[11px] text-[var(--bwos-muted,#445461)]">
           No page matches &ldquo;{filter}&rdquo;.
         </div>
       )}
@@ -370,28 +370,28 @@ export function SwkSidebar({
     <aside
       aria-label="Primary Workspace Sidebar"
       className={cls(
-        'swk-sidebar no-print hidden md:flex flex-col shrink-0 border-r border-[var(--bwos-border,#dae6e8)] bg-[var(--bwos-surface,#FFFFFF)]/92 backdrop-blur-md transition-all duration-200',
+        'swk-sidebar no-print hidden md:flex flex-col shrink-0 border-r border-[var(--bwos-border,#d4e4ee)] bg-[var(--bwos-surface,#FFFFFF)]/92 backdrop-blur-md transition-all duration-200',
         collapsed && 'is-collapsed',
       )}
     >
       {!collapsed && (
-        <div className="p-2.5 pb-1.5 space-y-2 border-b border-[var(--bwos-border,#dae6e8)]">
+        <div className="p-2.5 pb-1.5 space-y-2 border-b border-[var(--bwos-border,#d4e4ee)]">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[var(--bwos-muted,#455d60)] absolute left-2.5 top-2.5 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[var(--bwos-muted,#445461)] absolute left-2.5 top-2.5 pointer-events-none" />
             <input
               type="search"
               value={filter}
               onChange={e => setFilter(e.target.value)}
               placeholder="Find a page"
               aria-label="Filter sidebar folders"
-              className="w-full h-8 pl-8 pr-2.5 rounded-xl text-xs bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)] text-[var(--bwos-ink,#113236)] focus:outline-none focus:border-[#1d5057]"
+              className="w-full h-8 pl-8 pr-2.5 rounded-xl text-xs bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] text-[var(--bwos-ink,#0a74b0)] focus:outline-none focus:border-[#0a7cbc]"
             />
           </div>
           <div className="flex justify-end px-0.5 text-[11px]">
             <button
               type="button"
               onClick={toggleAll}
-              className="inline-flex items-center gap-1 border-0 bg-transparent p-0 font-semibold text-[#1d5057] dark:text-[#64abb4] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 border-0 bg-transparent p-0 font-semibold text-[#096ca3] dark:text-[#4ab1ed] hover:underline cursor-pointer"
             >
               {allExpanded ? (
                 <>
@@ -425,8 +425,8 @@ export function SwkSidebar({
                   className={cls(
                     'flex items-center justify-center w-10 h-10 rounded-xl transition-colors no-underline',
                     active
-                      ? 'bg-gradient-to-br from-[#113236] to-[#1d5057] text-[#c3e4e9] shadow-xs border border-[#64abb4]/45'
-                      : 'text-[#1d5057] dark:text-[#64abb4] hover:bg-[var(--bwos-surface-2,#e9f2f3)]',
+                      ? 'bg-gradient-to-br from-[#0a74b0] to-[#0a7cbc] text-[#e7f5fe] shadow-xs border border-[#35aded]/45'
+                      : 'text-[#096ca3] dark:text-[#4ab1ed] hover:bg-[var(--bwos-surface-2,#e5f0f7)]',
                   )}
                 >
                   <Icon className="w-4 h-4 shrink-0" />

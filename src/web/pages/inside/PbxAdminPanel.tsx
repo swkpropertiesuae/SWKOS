@@ -237,11 +237,11 @@ export function PbxAdminPanel() {
   const directNumbers = extQ.data?.direct_numbers ?? cfgQ.data?.direct_numbers ?? []
 
   return (
-    <div className="h-full overflow-y-auto bg-[#F0F5F5] dark:bg-[#0c2528] p-4 sm:p-6">
+    <div className="h-full overflow-y-auto bg-[#eef3f7] dark:bg-[#111b23] p-4 sm:p-6">
       <div className="mx-auto max-w-5xl space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#113236] p-5 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0a74b0] p-5 text-white">
           <div>
-            <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#64ABB4]">Owner &amp; Admin Control</div>
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#35aded]">Owner &amp; Admin Control</div>
             <h1 className="m-0 mt-1 text-[22px] font-semibold tracking-tight">Phone system and extensions</h1>
             <p className="m-0 mt-1 text-[13px] text-white/70">
               Connect your Cloud PBX gateway once to unlock in-browser WebRTC calling, Click-to-Call, masked Vault Lead calling, live call popups, cloud recordings, smart routing, and business SMS.
@@ -260,7 +260,7 @@ export function PbxAdminPanel() {
               type="button"
               disabled={busy !== null}
               onClick={() => void syncPbx()}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border-0 bg-[#64ABB4] px-4 text-[13px] font-semibold text-[#113236] hover:bg-[#74C0CA] cursor-pointer"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border-0 bg-[#35aded] px-4 text-[13px] font-semibold text-[#122535] hover:bg-[#58bbf0] cursor-pointer"
             >
               {busy === 'sync' ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Sync PBX Extensions
             </button>
@@ -281,13 +281,13 @@ export function PbxAdminPanel() {
         )}
 
         {/* 1. API Credentials & Global Toggles */}
-        <section className="rounded-2xl border border-[#E3E6E7] dark:border-[#212C2E] bg-white dark:bg-[#193b3f] p-5 space-y-4">
+        <section className="rounded-2xl border border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <KeyRound size={18} className="text-[#31757E]" />
-              <h2 className="m-0 text-[16px] font-semibold text-[#1d2f32] dark:text-[#F2F4F4]">1. Connection to the phone system</h2>
+              <KeyRound size={18} className="text-[#0a74b0]" />
+              <h2 className="m-0 text-[16px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">1. Connection to the phone system</h2>
             </div>
-            <label className="inline-flex items-center gap-2 text-[13px] font-medium text-[#1d2f32] dark:text-[#F2F4F4] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-[13px] font-medium text-[#1d2932] dark:text-[#f1f3f5] cursor-pointer">
               <input
                 type="checkbox"
                 checked={form.pbx_enabled}
@@ -299,57 +299,57 @@ export function PbxAdminPanel() {
 
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
             <label className="block">
-              <span className="mb-1 block text-[12px] font-medium text-[#3F4B4D] dark:text-slate-300">Cloud PBX API Key</span>
+              <span className="mb-1 block text-[12px] font-medium text-[#394753] dark:text-slate-300">Cloud PBX API Key</span>
               <input
                 type="password"
                 autoComplete="new-password"
                 value={form.pbx_api_key}
                 onChange={e => setForm(f => ({ ...f, pbx_api_key: e.target.value }))}
                 placeholder={cfgQ.data?.pbx_api_key_set ? 'Saved (encrypted) — enter new key to replace' : 'Paste Cloud PBX API Key'}
-                className="h-10 w-full rounded-xl border border-[#E3E6E7] dark:border-[#283436] bg-[#FAFAF8] dark:bg-[#163134] px-3 text-[13.5px] text-[#1d2f32] dark:text-[#F2F4F4]"
+                className="h-10 w-full rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-3 text-[13.5px] text-[#1d2932] dark:text-[#f1f3f5]"
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[12px] font-medium text-[#3F4B4D] dark:text-slate-300">Cloud PBX API Secret</span>
+              <span className="mb-1 block text-[12px] font-medium text-[#394753] dark:text-slate-300">Cloud PBX API Secret</span>
               <input
                 type="password"
                 autoComplete="new-password"
                 value={form.pbx_api_secret}
                 onChange={e => setForm(f => ({ ...f, pbx_api_secret: e.target.value }))}
                 placeholder={cfgQ.data?.pbx_api_secret_set ? 'Saved (encrypted) — enter new secret to replace' : 'Paste Cloud PBX API Secret'}
-                className="h-10 w-full rounded-xl border border-[#E3E6E7] dark:border-[#283436] bg-[#FAFAF8] dark:bg-[#163134] px-3 text-[13.5px] text-[#1d2f32] dark:text-[#F2F4F4]"
+                className="h-10 w-full rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-3 text-[13.5px] text-[#1d2932] dark:text-[#f1f3f5]"
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[12px] font-medium text-[#3F4B4D] dark:text-slate-300">Cloud PBX ID (auto-detected on Sync)</span>
+              <span className="mb-1 block text-[12px] font-medium text-[#394753] dark:text-slate-300">Cloud PBX ID (auto-detected on Sync)</span>
               <input
                 value={form.pbx_id}
                 onChange={e => setForm(f => ({ ...f, pbx_id: e.target.value }))}
                 placeholder="e.g. 123456"
-                className="h-10 w-full rounded-xl border border-[#E3E6E7] dark:border-[#283436] bg-[#FAFAF8] dark:bg-[#163134] px-3 font-mono text-[13.5px] text-[#1d2f32] dark:text-[#F2F4F4]"
+                className="h-10 w-full rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-3 font-mono text-[13.5px] text-[#1d2932] dark:text-[#f1f3f5]"
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[12px] font-medium text-[#3F4B4D] dark:text-slate-300">Default Outbound DID / CallerID</span>
+              <span className="mb-1 block text-[12px] font-medium text-[#394753] dark:text-slate-300">Default Outbound DID / CallerID</span>
               <input
                 value={form.pbx_default_did}
                 onChange={e => setForm(f => ({ ...f, pbx_default_did: e.target.value }))}
                 placeholder="e.g. +97145001234"
-                className="h-10 w-full rounded-xl border border-[#E3E6E7] dark:border-[#283436] bg-[#FAFAF8] dark:bg-[#163134] px-3 font-mono text-[13.5px] text-[#1d2f32] dark:text-[#F2F4F4]"
+                className="h-10 w-full rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-3 font-mono text-[13.5px] text-[#1d2932] dark:text-[#f1f3f5]"
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[12px] font-medium text-[#3F4B4D] dark:text-slate-300">Approved Business SMS Sender ID</span>
+              <span className="mb-1 block text-[12px] font-medium text-[#394753] dark:text-slate-300">Approved Business SMS Sender ID</span>
               <input
                 value={form.pbx_sms_sender_id}
                 onChange={e => setForm(f => ({ ...f, pbx_sms_sender_id: e.target.value }))}
                 placeholder="Optional alphanumeric sender or DID"
-                className="h-10 w-full rounded-xl border border-[#E3E6E7] dark:border-[#283436] bg-[#FAFAF8] dark:bg-[#163134] px-3 text-[13.5px] text-[#1d2f32] dark:text-[#F2F4F4]"
+                className="h-10 w-full rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-3 text-[13.5px] text-[#1d2932] dark:text-[#f1f3f5]"
               />
             </label>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-1 text-[13px] text-[#324143] dark:text-slate-200">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-1 text-[13px] text-[#303c45] dark:text-slate-200">
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={form.pbx_webrtc_enabled} onChange={e => setForm(f => ({ ...f, pbx_webrtc_enabled: e.target.checked }))} />
               Enable in-browser WebRTC softphone
@@ -381,7 +381,7 @@ export function PbxAdminPanel() {
               type="button"
               disabled={busy !== null}
               onClick={() => void syncHistory()}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#E3E6E7] dark:border-[#283436] bg-white dark:bg-[#163134] px-3.5 text-[13px] font-medium text-[#1d2f32] dark:text-[#F2F4F4] cursor-pointer"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-white dark:bg-[#182632] px-3.5 text-[13px] font-medium text-[#1d2932] dark:text-[#f1f3f5] cursor-pointer"
             >
               {busy === 'history' ? <Loader2 size={14} className="animate-spin" /> : <DownloadCloud size={14} />} Backfill Last 7d Calls
             </button>
@@ -389,31 +389,31 @@ export function PbxAdminPanel() {
         </section>
 
         {/* 2. Webhook Setup */}
-        <section className="rounded-2xl border border-[#E3E6E7] dark:border-[#212C2E] bg-white dark:bg-[#193b3f] p-5 space-y-3">
+        <section className="rounded-2xl border border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Webhook size={18} className="text-[#31757E]" />
-              <h2 className="m-0 text-[16px] font-semibold text-[#1d2f32] dark:text-[#F2F4F4]">2. Address for live call updates</h2>
+              <Webhook size={18} className="text-[#0a74b0]" />
+              <h2 className="m-0 text-[16px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">2. Address for live call updates</h2>
             </div>
             <button
               type="button"
               disabled={busy !== null}
               onClick={() => void saveConfig({ regenerate_webhook_secret: true })}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E3E6E7] dark:border-[#283436] bg-[#FAFAF8] dark:bg-[#163134] px-3 text-[12.5px] font-medium text-[#1d2f32] dark:text-[#F2F4F4] cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-3 text-[12.5px] font-medium text-[#1d2932] dark:text-[#f1f3f5] cursor-pointer"
             >
               <RefreshCw size={13} /> Generate / Rotate Webhook URL
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#113236] px-3.5 py-2.5 text-white">
-            <code className="min-w-0 flex-1 break-all font-mono text-[12.5px] text-[#C3E4E9]">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#0a74b0] px-3.5 py-2.5 text-white">
+            <code className="min-w-0 flex-1 break-all font-mono text-[12.5px] text-[#e7f5fe]">
               {generatedUrl || cfgQ.data?.webhook_url_preview || 'Generate a webhook URL above'}
             </code>
             {generatedUrl && (
               <button
                 type="button"
                 onClick={() => { void navigator.clipboard?.writeText(generatedUrl); toast.ok('Webhook URL copied') }}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border-0 bg-[#64ABB4] px-2.5 text-[12px] font-semibold text-[#113236] cursor-pointer"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border-0 bg-[#35aded] px-2.5 text-[12px] font-semibold text-[#122535] cursor-pointer"
               >
                 <Copy size={12} /> Copy Full URL
               </button>
@@ -424,19 +424,19 @@ export function PbxAdminPanel() {
               Copy this full URL now and configure it in your Cloud PBX provider&apos;s API Notifications settings. Every POST is verified with HMAC-SHA1 signature validation.
             </p>
           )}
-          <div className="flex flex-wrap gap-1.5 text-[11px] font-mono text-[#3F4B4D] dark:text-slate-300">
+          <div className="flex flex-wrap gap-1.5 text-[11px] font-mono text-[#394753] dark:text-slate-300">
             {['NOTIFY_START', 'NOTIFY_INTERNAL', 'NOTIFY_ANSWER', 'NOTIFY_END', 'NOTIFY_OUT_START', 'NOTIFY_OUT_END', 'NOTIFY_RECORD', 'SMS'].map(ev => (
-              <span key={ev} className="rounded-md bg-[#F0F5F5] dark:bg-[#163134] px-2 py-0.5">{ev}</span>
+              <span key={ev} className="rounded-md bg-[#eef3f7] dark:bg-[#182632] px-2 py-0.5">{ev}</span>
             ))}
           </div>
         </section>
 
         {/* 3. Staff Extension Assignments */}
-        <section className="rounded-2xl border border-[#E3E6E7] dark:border-[#212C2E] bg-white dark:bg-[#193b3f] p-5 space-y-4">
+        <section className="rounded-2xl border border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <UserCheck size={18} className="text-[#31757E]" />
-              <h2 className="m-0 text-[16px] font-semibold text-[#1d2f32] dark:text-[#F2F4F4]">3. Extension of each person</h2>
+              <UserCheck size={18} className="text-[#0a74b0]" />
+              <h2 className="m-0 text-[16px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">3. Extension of each person</h2>
             </div>
             {pbxNumbers.length > 0 && (
               <div className="flex flex-wrap items-center gap-1 text-[11.5px] text-[#6B7280]">
@@ -446,7 +446,7 @@ export function PbxAdminPanel() {
                     key={n}
                     type="button"
                     onClick={() => setExtForm(f => ({ ...f, extension_no: n }))}
-                    className="rounded-md border border-[#E3E6E7] dark:border-[#283436] bg-[#FAFAF8] dark:bg-[#163134] px-2 py-0.5 font-mono text-[11.5px] text-[#1d2f32] dark:text-[#F2F4F4] cursor-pointer hover:border-[#64ABB4]"
+                    className="rounded-md border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-2 py-0.5 font-mono text-[11.5px] text-[#1d2932] dark:text-[#f1f3f5] cursor-pointer hover:border-[#35aded]"
                   >
                     {n}
                   </button>
@@ -455,11 +455,11 @@ export function PbxAdminPanel() {
             )}
           </div>
 
-          <form onSubmit={e => void saveExtension(e)} className="grid grid-cols-1 gap-3 rounded-xl bg-[#FAFAF8] dark:bg-[#163134] p-3.5 md:grid-cols-4">
+          <form onSubmit={e => void saveExtension(e)} className="grid grid-cols-1 gap-3 rounded-xl bg-[#FAFAF8] dark:bg-[#182632] p-3.5 md:grid-cols-4">
             <select
               value={extForm.user_id}
               onChange={e => setExtForm(f => ({ ...f, user_id: e.target.value }))}
-              className="h-10 rounded-xl border border-[#E3E6E7] dark:border-[#283436] bg-white dark:bg-[#193b3f] px-3 text-[13px] text-[#1d2f32] dark:text-[#F2F4F4]"
+              className="h-10 rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-white dark:bg-[#1d2d3b] px-3 text-[13px] text-[#1d2932] dark:text-[#f1f3f5]"
             >
               <option value="">Select SWK staff member…</option>
               {(extQ.data?.staff ?? []).map(s => (
@@ -471,7 +471,7 @@ export function PbxAdminPanel() {
               value={extForm.extension_no}
               onChange={e => setExtForm(f => ({ ...f, extension_no: e.target.value }))}
               placeholder="Extension # (e.g. 100)"
-              className="h-10 rounded-xl border border-[#E3E6E7] dark:border-[#283436] bg-white dark:bg-[#193b3f] px-3 font-mono text-[13px] text-[#1d2f32] dark:text-[#F2F4F4]"
+              className="h-10 rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-white dark:bg-[#1d2d3b] px-3 font-mono text-[13px] text-[#1d2932] dark:text-[#f1f3f5]"
             />
 
             <input
@@ -479,7 +479,7 @@ export function PbxAdminPanel() {
               value={extForm.caller_id}
               onChange={e => setExtForm(f => ({ ...f, caller_id: e.target.value }))}
               placeholder="CallerID / DID (opt.)"
-              className="h-10 rounded-xl border border-[#E3E6E7] dark:border-[#283436] bg-white dark:bg-[#193b3f] px-3 font-mono text-[13px] text-[#1d2f32] dark:text-[#F2F4F4]"
+              className="h-10 rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-white dark:bg-[#1d2d3b] px-3 font-mono text-[13px] text-[#1d2932] dark:text-[#f1f3f5]"
             />
             <datalist id="pbx-did-list">
               {directNumbers.map(d => <option key={d.number} value={d.number} />)}
@@ -488,12 +488,12 @@ export function PbxAdminPanel() {
             <button
               type="submit"
               disabled={busy !== null}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border-0 bg-[#113236] px-4 text-[13px] font-semibold text-white hover:bg-[#163539] cursor-pointer"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border-0 bg-[#0a74b0] px-4 text-[13px] font-semibold text-white hover:bg-[#0a74b0] cursor-pointer"
             >
               <Plus size={14} /> Assign Extension
             </button>
 
-            <div className="md:col-span-4 flex flex-wrap gap-4 text-[12.5px] text-[#3F4B4D] dark:text-slate-300">
+            <div className="md:col-span-4 flex flex-wrap gap-4 text-[12.5px] text-[#394753] dark:text-slate-300">
               <label className="flex items-center gap-1.5 cursor-pointer">
                 <input type="checkbox" checked={extForm.recording_enabled} onChange={e => setExtForm(f => ({ ...f, recording_enabled: e.target.checked }))} />
                 Cloud recording enabled
@@ -512,7 +512,7 @@ export function PbxAdminPanel() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-[13px]">
               <thead>
-                <tr className="border-b border-[#E3E6E7] dark:border-[#212C2E] text-[11px] uppercase tracking-wider text-[#6B7280]">
+                <tr className="border-b border-[#dce7ee] dark:border-[#21282e] text-[11px] uppercase tracking-wider text-[#6B7280]">
                   <th className="py-2 pr-3">Staff Member</th>
                   <th className="py-2 pr-3">Extension</th>
                   <th className="py-2 pr-3">Calling from the browser</th>
@@ -528,19 +528,19 @@ export function PbxAdminPanel() {
                   </tr>
                 )}
                 {(extQ.data?.rows ?? []).map(r => (
-                  <tr key={r.id} className="border-b border-[#F1F3F3] dark:border-[#212C2E]/60">
+                  <tr key={r.id} className="border-b border-[#edf3f7] dark:border-[#21282e]/60">
                     <td className="py-2.5 pr-3">
-                      <div className="font-semibold text-[#1d2f32] dark:text-[#F2F4F4]">{r.user_name}</div>
+                      <div className="font-semibold text-[#1d2932] dark:text-[#f1f3f5]">{r.user_name}</div>
                       <div className="text-[11.5px] text-[#6B7280]">{r.user_email}</div>
                     </td>
-                    <td className="py-2.5 pr-3 font-mono font-semibold text-[#1d5057] dark:text-[#64ABB4]">
+                    <td className="py-2.5 pr-3 font-mono font-semibold text-[#096ca3] dark:text-[#4ab1ed]">
                       Ext {r.extension_no}
                       {r.is_default_responsible && (
                         <span className="ml-1.5 rounded bg-emerald-500/15 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">Default</span>
                       )}
                     </td>
-                    <td className="py-2.5 pr-3 font-mono text-[12px] text-[#3F4B4D] dark:text-slate-300">{r.sip_login}</td>
-                    <td className="py-2.5 pr-3 font-mono text-[12px] text-[#3F4B4D] dark:text-slate-300">{r.caller_id || 'Default'}</td>
+                    <td className="py-2.5 pr-3 font-mono text-[12px] text-[#394753] dark:text-slate-300">{r.sip_login}</td>
+                    <td className="py-2.5 pr-3 font-mono text-[12px] text-[#394753] dark:text-slate-300">{r.caller_id || 'Default'}</td>
                     <td className="py-2.5 pr-3">
                       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${r.is_online ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
                         <PhoneCall size={10} /> {r.is_online ? 'Online' : 'Standby'} · {r.recording_enabled ? 'Rec ON' : 'Rec OFF'}
@@ -564,23 +564,23 @@ export function PbxAdminPanel() {
         </section>
 
         {/* 4. Blacklist */}
-        <section className="rounded-2xl border border-[#E3E6E7] dark:border-[#212C2E] bg-white dark:bg-[#193b3f] p-5 space-y-3">
+        <section className="rounded-2xl border border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] p-5 space-y-3">
           <div className="flex items-center gap-2">
             <Ban size={18} className="text-rose-600" />
-            <h2 className="m-0 text-[16px] font-semibold text-[#1d2f32] dark:text-[#F2F4F4]">4. Inbound Spam / Caller Blacklist</h2>
+            <h2 className="m-0 text-[16px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">4. Inbound Spam / Caller Blacklist</h2>
           </div>
           <form onSubmit={e => void addBlacklist(e)} className="flex flex-wrap gap-2">
             <input
               value={blkPhone}
               onChange={e => setBlkPhone(e.target.value)}
               placeholder="+971 50 000 0000"
-              className="h-9 min-w-[180px] flex-1 rounded-xl border border-[#E3E6E7] dark:border-[#283436] bg-[#FAFAF8] dark:bg-[#163134] px-3 font-mono text-[13px] text-[#1d2f32] dark:text-[#F2F4F4]"
+              className="h-9 min-w-[180px] flex-1 rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-3 font-mono text-[13px] text-[#1d2932] dark:text-[#f1f3f5]"
             />
             <input
               value={blkReason}
               onChange={e => setBlkReason(e.target.value)}
               placeholder="Reason (e.g. Spam robocaller)"
-              className="h-9 min-w-[200px] flex-[2] rounded-xl border border-[#E3E6E7] dark:border-[#283436] bg-[#FAFAF8] dark:bg-[#163134] px-3 text-[13px] text-[#1d2f32] dark:text-[#F2F4F4]"
+              className="h-9 min-w-[200px] flex-[2] rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-3 text-[13px] text-[#1d2932] dark:text-[#f1f3f5]"
             />
             <button
               type="submit"
@@ -591,11 +591,11 @@ export function PbxAdminPanel() {
             </button>
           </form>
           {(blkQ.data?.rows ?? []).length > 0 && (
-            <div className="divide-y divide-[#F1F3F3] dark:divide-[#212C2E]">
+            <div className="divide-y divide-[#edf3f7] dark:divide-[#21282e]">
               {(blkQ.data?.rows ?? []).map(b => (
                 <div key={b.id} className="flex items-center justify-between gap-2 py-2 text-[13px]">
                   <div>
-                    <span className="font-mono font-semibold text-[#1d2f32] dark:text-[#F2F4F4]">+{b.phone}</span>
+                    <span className="font-mono font-semibold text-[#1d2932] dark:text-[#f1f3f5]">+{b.phone}</span>
                     {b.reason && <span className="ml-2 text-[#6B7280]">— {b.reason}</span>}
                   </div>
                   <button
@@ -605,7 +605,7 @@ export function PbxAdminPanel() {
                       void qc.invalidateQueries({ queryKey: ['pbx-admin-blacklist'] })
                       toast.ok('Removed from blacklist')
                     }}
-                    className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#E3E6E7] dark:border-[#283436] bg-transparent px-2 text-[11.5px] text-rose-600 cursor-pointer"
+                    className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#dce7ee] dark:border-[#273037] bg-transparent px-2 text-[11.5px] text-rose-600 cursor-pointer"
                   >
                     <Trash2 size={12} /> Unblock
                   </button>

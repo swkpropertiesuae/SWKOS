@@ -33,7 +33,7 @@ export function AuthImg({
   if (!resolved) {
     return (
       <div
-        className={`grid place-items-center bg-[#edf4f5] text-[11px] text-[#4c5b5d] ${rest.className || ''}`}
+        className={`grid place-items-center bg-[#e9f3f9] text-[11px] text-[#455664] ${rest.className || ''}`}
         style={rest.style}
         aria-label={alt}
       >
@@ -103,7 +103,7 @@ export function MediaVideoPlayer({
   const videoSrc = isAuthApi ? objUrl : safeUrl ? resolveApiUrl(safeUrl) : undefined
   if (!videoSrc) {
     return (
-      <div className={`grid aspect-video w-full place-items-center rounded-2xl bg-[#112e32] text-xs text-white/75 ${className}`}>
+      <div className={`grid aspect-video w-full place-items-center rounded-2xl bg-[#0a74b0] text-xs text-white/75 ${className}`}>
         {isAuthApi ? 'Loading video stream…' : 'Unsupported video URL'}
       </div>
     )
@@ -111,15 +111,15 @@ export function MediaVideoPlayer({
 
   if (classified?.mode === 'external') {
     return (
-      <div className={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-line bg-[#112e32] p-6 text-center text-white ${className}`}>
-        <Film size={28} className="text-[#bfe3e8]" />
+      <div className={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-line bg-[#0a74b0] p-6 text-center text-white ${className}`}>
+        <Film size={28} className="text-[#e7f5fe]" />
         <div className="text-sm font-semibold">{title}</div>
         {safeUrl && (
           <a
             href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#74c0ca] px-4 py-2 text-xs font-bold text-[#112e32] no-underline"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#58bbf0] px-4 py-2 text-xs font-bold text-[#112332] no-underline"
           >
             <ExternalLink size={13} /> Watch on {classified.provider}
           </a>
@@ -156,7 +156,7 @@ export function MediaTour3DEmbed({
     const safeOrig = safeExternalUrl(classified.originalUrl)
     if (safeEmbed) {
       return (
-        <div className={`relative aspect-[16/10] min-h-[320px] w-full overflow-hidden rounded-2xl bg-[#112e32] ${className}`}>
+        <div className={`relative aspect-[16/10] min-h-[320px] w-full overflow-hidden rounded-2xl bg-[#0a74b0] ${className}`}>
           <iframe
             src={safeEmbed}
             title={title}
@@ -172,7 +172,7 @@ export function MediaTour3DEmbed({
               href={safeOrig}
               target="_blank"
               rel="noopener noreferrer"
-              className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#112e32]/85 px-3 py-1.5 text-[11px] font-bold text-[#bfe3e8] no-underline backdrop-blur-md hover:bg-[#112e32]"
+              className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#0a74b0]/85 px-3 py-1.5 text-[11px] font-bold text-[#e7f5fe] no-underline backdrop-blur-md hover:bg-[#0a74b0]"
             >
               <ExternalLink size={12} /> Fullscreen ({classified.provider})
             </a>
@@ -183,12 +183,12 @@ export function MediaTour3DEmbed({
   }
 
   return (
-    <div className={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#74c0ca]/35 bg-[#112e32] p-7 text-center text-white ${className}`}>
-      <span className="grid size-12 place-items-center rounded-2xl bg-[#74c0ca]/20 text-[#bfe3e8] border border-[#74c0ca]/40">
+    <div className={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#58bbf0]/35 bg-[#0a74b0] p-7 text-center text-white ${className}`}>
+      <span className="grid size-12 place-items-center rounded-2xl bg-[#58bbf0]/20 text-[#e7f5fe] border border-[#58bbf0]/40">
         <Box size={22} />
       </span>
       <div>
-        <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#bfe3e8]">
+        <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#e7f5fe]">
           {classified?.mode === 'model3d' ? '3D ARCHITECTURAL MODEL FILE' : 'INTERACTIVE 360° / 3D TOUR'}
         </div>
         <div className="mt-1 text-base font-bold">{title}</div>
@@ -197,7 +197,7 @@ export function MediaTour3DEmbed({
         <button
           type="button"
           onClick={() => void openAuthFile(url, `${title}.glb`)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#74c0ca] px-4 py-2 text-xs font-extrabold text-[#112e32] border-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#58bbf0] px-4 py-2 text-xs font-extrabold text-[#112332] border-0 cursor-pointer"
         >
           <ExternalLink size={13} /> Open / Download 3D Asset
         </button>
@@ -206,7 +206,7 @@ export function MediaTour3DEmbed({
           href={safeUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#74c0ca] px-4 py-2 text-xs font-extrabold text-[#112e32] no-underline"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#58bbf0] px-4 py-2 text-xs font-extrabold text-[#112332] no-underline"
         >
           <ExternalLink size={13} /> Launch 3D Experience ({classified?.provider || 'External'})
         </a>

@@ -89,7 +89,7 @@ export default function AttendanceSheetPage() {
                       <td key={d.date} className="!px-0.5 text-center">
                         <button type="button" onClick={() => setSel({ row: r, day: d })} disabled={d.date > data.today}
                           title={[CODES[d.code]?.label, d.in, d.out].filter(Boolean).join(' · ') || undefined} aria-label={`${r.name}, ${d.date}: ${CODES[d.code]?.label ?? 'no record'}`}
-                          className={`h-7 min-w-7 rounded border-0 px-1 text-[11px] font-bold ${CODES[d.code]?.cls ?? 'bg-transparent text-muted'} ${d.date > data.today ? '' : 'cursor-pointer'} ${sel?.row.employeeId === r.employeeId && sel.day.date === d.date ? 'outline outline-2 outline-[#256d76]' : ''}`}>{d.code || '·'}</button>
+                          className={`h-7 min-w-7 rounded border-0 px-1 text-[11px] font-bold ${CODES[d.code]?.cls ?? 'bg-transparent text-muted'} ${d.date > data.today ? '' : 'cursor-pointer'} ${sel?.row.employeeId === r.employeeId && sel.day.date === d.date ? 'outline outline-2 outline-[#108cce]' : ''}`}>{d.code || '·'}</button>
                       </td>
                     ))}
                     {TOTALS.map(c => <td key={c.label} className="whitespace-nowrap tabular-nums">{c.get(r)}</td>)}

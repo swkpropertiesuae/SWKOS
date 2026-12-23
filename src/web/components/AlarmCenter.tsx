@@ -148,16 +148,16 @@ export function AlarmCenter() {
               className={`pointer-events-auto grid gap-2 rounded-[20px] p-4 border-2 shadow-xl ${
                 isAlarm
                   ? 'border-[#e11d48] bg-[var(--card)] text-[var(--ink)]'
-                  : 'border-[#33a0af] bg-[var(--card)] text-[var(--ink)]'
+                  : 'border-[#108cce] bg-[var(--card)] text-[var(--ink)]'
               }`}
               initial={{ opacity: 0, y: -12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98, transition: { duration: 0.18 } }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
               <div className="flex items-start gap-3">
-                <motion.span className={`grid h-10 w-10 flex-none place-items-center rounded-full text-white ${isAlarm ? 'bg-[#e11d48]' : 'bg-[#1d5057]'}`}
+                <motion.span className={`grid h-10 w-10 flex-none place-items-center rounded-full text-white ${isAlarm ? 'bg-[#e11d48]' : 'bg-[#0a7cbc]'}`}
                   animate={isAlarm ? { rotate: [0, -14, 14, -10, 10, 0] } : {}} transition={{ duration: 0.8, repeat: isAlarm ? Infinity : 0, repeatDelay: 1.2 }}>
                   <Icon size={19} aria-hidden />
                 </motion.span>
                 <div className="min-w-0 flex-1">
-                  <p className={`m-0 text-[11px] font-extrabold uppercase tracking-[0.06em] ${isAlarm ? 'text-[#be123c] dark:text-[#fda4af]' : 'text-[#1d5057] dark:text-[#95dbe4]'}`}>{label} · {r.occ.slice(11)} · {r.note.mine ? 'from you' : `from ${r.note.owner_name}`}</p>
+                  <p className={`m-0 text-[11px] font-extrabold uppercase tracking-[0.06em] ${isAlarm ? 'text-[#be123c] dark:text-[#fda4af]' : 'text-[#096ca3] dark:text-[#7dc7f2]'}`}>{label} · {r.occ.slice(11)} · {r.note.mine ? 'from you' : `from ${r.note.owner_name}`}</p>
                   <b className="block text-[15px] leading-snug text-[var(--ink)] break-words">{r.note.title || 'Reminder'}</b>
                   {r.note.body && <p className="m-0 mt-0.5 whitespace-pre-wrap break-words text-[13px] text-[var(--body)]">{r.note.body}</p>}
                 </div>

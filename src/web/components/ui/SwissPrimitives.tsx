@@ -13,9 +13,9 @@ type BracketVariant = 'light' | 'dark' | 'white'
 type BracketSize = 'sm' | 'md' | 'lg'
 
 const BUTTON_STYLES: Record<BracketVariant, string> = {
-  light: 'bg-[var(--card)] text-[var(--ink)] border border-[var(--line-strong)] shadow-xs hover:border-[#31757e]/50 hover:bg-[var(--soft)]',
-  dark: 'bg-[linear-gradient(135deg,#113236_0%,#12363b_58%,#1d5057_100%)] text-[#f1f8f9] border border-[#64abb4]/45 shadow-[0_8px_20px_-10px_rgba(17,50,54,0.60)] hover:brightness-110',
-  white: 'bg-white/95 text-[#113236] border border-[#64abb4]/40 shadow-sm hover:bg-[#f1f8f9]',
+  light: 'bg-[var(--card)] text-[var(--ink)] border border-[var(--line-strong)] shadow-xs hover:border-[#108cce]/50 hover:bg-[var(--soft)]',
+  dark: 'bg-[linear-gradient(135deg,#0a74b0_0%,#0a74b0_58%,#0a7cbc_100%)] text-[#ecf7fe] border border-[#35aded]/45 shadow-[0_8px_20px_-10px_rgba(18,37,53,0.60)] hover:brightness-110',
+  white: 'bg-white/95 text-[#122535] border border-[#35aded]/40 shadow-sm hover:bg-[#edf7fd]',
 }
 
 const BUTTON_SIZES: Record<BracketSize, string> = {
@@ -102,12 +102,12 @@ export function SectionEyebrow({
     accent === 'emerald'
       ? 'bg-emerald-600'
       : accent === 'mint' || accent === 'gold'
-        ? 'bg-[#64abb4]'
-        : 'bg-[#31757e]'
+        ? 'bg-[#35aded]'
+        : 'bg-[#108cce]'
   return (
     <div
       className={cls(
-        'inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#1d5057] dark:text-[#74c0ca]',
+        'inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#096ca3] dark:text-[#6cc0f0]',
         className,
       )}
     >
@@ -125,9 +125,9 @@ export function LiveStatusDot({
   onDark?: boolean
   className?: string
 }) {
-  const color = onDark ? 'bg-[#74c0ca]' : 'bg-[#31757e]'
+  const color = onDark ? 'bg-[#58bbf0]' : 'bg-[#108cce]'
   return (
-    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_rgba(49,117,126,0.18)]', color, className)} aria-hidden="true" />
+    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_rgba(16,140,206,0.18)]', color, className)} aria-hidden="true" />
   )
 }
 
@@ -268,7 +268,7 @@ export function SwissCarousel({
           <div className="hidden sm:flex items-center gap-2.5 flex-1 max-w-[220px]">
             <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-line">
               <div
-                className="h-full rounded-full bg-[#16393D] dark:bg-[#74c0ca] transition-all duration-200"
+                className="h-full rounded-full bg-[#0a74b0] dark:bg-[#6cc0f0] transition-all duration-200"
                 style={{ width: `${Math.max(22, Math.round(progress * 100))}%` }}
               />
             </div>
@@ -285,7 +285,7 @@ export function SwissCarousel({
             onClick={() => scrollByStep(-1)}
             disabled={!canPrev}
             aria-label={`Previous ${ariaLabel}`}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[7px] border border-line bg-card text-ink transition-colors hover:border-ink hover:bg-[#16393D] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[7px] border border-line bg-card text-ink transition-colors hover:border-ink hover:bg-[#0a74b0] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -294,7 +294,7 @@ export function SwissCarousel({
             onClick={() => scrollByStep(1)}
             disabled={!canNext}
             aria-label={`Next ${ariaLabel}`}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[7px] border border-line bg-card text-ink transition-colors hover:border-ink hover:bg-[#16393D] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[7px] border border-line bg-card text-ink transition-colors hover:border-ink hover:bg-[#0a74b0] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
