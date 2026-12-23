@@ -35,7 +35,7 @@ export default function DigitalCardScreen() {
   const shareText = `${fullName}\n${roleLabel} · ${COMPANY.legalName}\nPhone: ${phone}\nEmail: ${email}\n${COMPANY.website}`;
 
   const qr = useMemo(
-    () => buildQrSvgDataUri(vcard, { errorCorrectionLevel: 'M', darkColor: '#061428', lightColor: '#F4F7FB', margin: 1 }),
+    () => buildQrSvgDataUri(vcard, { errorCorrectionLevel: 'M', darkColor: '#122535', lightColor: '#F4F8FB', margin: 1 }),
     [vcard],
   );
 
@@ -83,7 +83,7 @@ export default function DigitalCardScreen() {
           {qr ? (
             <Image source={{ uri: qr.uri }} style={{ width: 176, height: 176 }} contentFit="contain" accessibilityLabel={`vCard QR code for ${fullName}`} />
           ) : (
-            <Txt variant="caption" style={{ color: '#061428' }}>
+            <Txt variant="caption" style={{ color: '#122535' }}>
               QR unavailable
             </Txt>
           )}
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: 'rgba(94, 158, 210, 0.42)',
+    borderColor: 'rgba(53, 173, 237, 0.42)',
     gap: 18,
     shadowColor: '#040e1e',
     shadowOffset: { width: 0, height: 14 },
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2.2,
   },
   subWordmark: {
-    color: '#9ec5e6',
+    color: '#BFE4F9',
     fontSize: 9,
     fontWeight: '700',
     letterSpacing: 0.8,
@@ -147,19 +147,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(94, 158, 210, 0.18)',
+    backgroundColor: 'rgba(53, 173, 237, 0.18)',
     borderWidth: 1,
-    borderColor: 'rgba(184, 216, 244, 0.40)',
+    borderColor: 'rgba(201, 233, 251, 0.40)',
   },
   badgeText: {
-    color: '#dcebfb',
+    color: '#DCEFFB',
     fontSize: 9,
     fontWeight: '700',
     letterSpacing: 1,
   },
   chromeRule: {
     height: 1,
-    backgroundColor: 'rgba(94, 158, 210, 0.36)',
+    backgroundColor: 'rgba(53, 173, 237, 0.36)',
   },
   name: {
     color: '#ffffff',
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   role: {
-    color: '#9ec5e6',
+    color: '#BFE4F9',
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.4,
@@ -177,9 +177,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     padding: 14,
     borderRadius: 18,
-    backgroundColor: '#f4f7fb',
+    backgroundColor: '#F4F8FB',
     borderWidth: 1,
-    borderColor: 'rgba(94, 158, 210, 0.45)',
+    borderColor: 'rgba(53, 173, 237, 0.45)',
   },
   footer: {
     gap: 3,
@@ -191,11 +191,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   contactMuted: {
-    color: '#b8d8f4',
+    color: '#C9E9FB',
     fontSize: 12,
   },
   licenceLine: {
-    color: '#7da5c9',
+    color: '#85A9C1',
     fontSize: 10,
     marginTop: 4,
     textAlign: 'center',

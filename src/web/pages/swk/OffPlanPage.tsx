@@ -473,7 +473,7 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            <div className="relative h-[200px] rounded-2xl overflow-hidden bg-[#0a74b0]">
+            <div className="relative h-[200px] rounded-2xl overflow-hidden bg-[#2f5f8f]">
               <AuthImg src={p.image} alt={p.project} className="h-full w-full object-cover" />
               <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, transparent 35%, rgba(28,48,65,.88))' }} />
               <div className="absolute bottom-3 left-4 right-4 text-white text-[12px] opacity-90 line-clamp-2">{p.blurb}</div>

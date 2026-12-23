@@ -81,7 +81,7 @@ export default function Team() {
                   style={[
                     styles.avatarRing,
                     {
-                      borderColor: dark ? '#24456E' : '#D4E4F4',
+                      borderColor: dark ? '#24506E' : '#D4E8F4',
                       backgroundColor: dark ? '#0D1E35' : '#FFFFFF',
                     },
                   ]}>
@@ -108,11 +108,11 @@ export default function Team() {
                   style={[
                     styles.metaPill,
                     {
-                      backgroundColor: dark ? '#112540' : '#EEF4FA',
-                      borderColor: dark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: dark ? '#112D40' : '#EEF5FA',
+                      borderColor: dark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
-                  <Txt style={[styles.metaPillText, { color: dark ? '#CBD5E1' : '#1E3A5F' }]}>
+                  <Txt style={[styles.metaPillText, { color: dark ? '#C4DAE8' : '#2A4354' }]}>
                     {m.checkedInToday ? 'Checked In · HQ' : 'Away / Field'}
                   </Txt>
                 </View>
@@ -120,11 +120,11 @@ export default function Team() {
                   style={[
                     styles.metaPill,
                     {
-                      backgroundColor: dark ? '#112540' : '#EEF4FA',
-                      borderColor: dark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: dark ? '#112D40' : '#EEF5FA',
+                      borderColor: dark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
-                  <Txt style={[styles.metaPillText, { color: dark ? '#CBD5E1' : '#1E3A5F' }]}>
+                  <Txt style={[styles.metaPillText, { color: dark ? '#C4DAE8' : '#2A4354' }]}>
                     {m.openCount} Open
                   </Txt>
                 </View>
@@ -132,11 +132,11 @@ export default function Team() {
                   style={[
                     styles.metaPill,
                     {
-                      backgroundColor: dark ? '#112540' : '#EEF4FA',
-                      borderColor: dark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: dark ? '#112D40' : '#EEF5FA',
+                      borderColor: dark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
-                  <Txt style={[styles.metaPillText, { color: dark ? '#CBD5E1' : '#1E3A5F' }]}>
+                  <Txt style={[styles.metaPillText, { color: dark ? '#C4DAE8' : '#2A4354' }]}>
                     {m.doneCount} Done
                   </Txt>
                 </View>

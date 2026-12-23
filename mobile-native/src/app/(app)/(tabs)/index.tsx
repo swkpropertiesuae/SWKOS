@@ -311,8 +311,8 @@ function DeskShortcuts({ items }: { items: Shortcut[] }) {
               s.onPress();
             }}
             style={({ pressed }) => [st.tile, { opacity: pressed ? 0.7 : 1 }]}>
-            <View style={[st.tileIcon, { backgroundColor: dark ? 'rgba(94,158,210,0.16)' : t.surface, borderColor: t.border }]}>
-              <Icon name={s.icon} size={22} color={dark ? '#B8D8F4' : Brand.teal} />
+            <View style={[st.tileIcon, { backgroundColor: dark ? 'rgba(53, 173, 237,0.16)' : t.surface, borderColor: t.border }]}>
+              <Icon name={s.icon} size={22} color={dark ? '#C9E9FB' : Brand.teal} />
               {s.badge ? (
                 <View style={st.badge}>
                   <Txt variant="label" style={{ color: '#FFFFFF', fontSize: 10 }}>

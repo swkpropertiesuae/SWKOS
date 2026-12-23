@@ -245,7 +245,7 @@ export default function LeadDetail() {
           />
 
           {detailTab === 'profile' ? (
-            <Card style={{ backgroundColor: '#F4F8FC', borderRadius: 22, gap: space.md }}>
+            <Card style={{ backgroundColor: '#F4F9FC', borderRadius: 22, gap: space.md }}>
               {[
                 ['Client', open ? lead.client_name : 'Hidden by SWK Vault'],
                 ['Phone', open ? lead.phone_display : lead.phone_display || 'Hidden'],
@@ -316,7 +316,7 @@ export default function LeadDetail() {
           paddingBottom: Math.max(insets.bottom, 14),
           backgroundColor: 'rgba(255,255,255,0.94)',
           borderTopWidth: 1,
-          borderTopColor: '#DCE5F0',
+          borderTopColor: '#DBE9F1',
         }}
       >
         <SirenActionCapsule

@@ -47,7 +47,7 @@ export function IntegrationsPage() {
                 onClick={() => setOpen(open === 'omni-route' ? null : 'omni-route')}
                 aria-expanded={open === 'omni-route'}
               >
-                <div className="w-10 h-10 rounded-xl bg-[#0a74b0] text-white grid place-items-center flex-none">
+                <div className="w-10 h-10 rounded-xl bg-[#2f5f8f] text-white grid place-items-center flex-none">
                   <Layers size={20} />
                 </div>
                 <div className="flex-1 min-w-0">

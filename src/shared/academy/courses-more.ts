@@ -72,7 +72,7 @@ export const MORE_COURSES: AcademyCourse[] = [
     level: 'Intermediate',
     tagline: 'Loan-to-value, debt burden, costs to buy and how to talk money with clients.',
     description: 'Help clients understand what they can afford and the true cost of buying. Always refer formal advice to a bank or licensed mortgage adviser.',
-    color: '#0a74b0',
+    color: '#2f5f8f',
     lessons: [
       {
         id: 'finance-1',

@@ -182,7 +182,7 @@ export function DocumentPreviewStudio({ open, onClose, document: doc }: { open: 
                 <SwkLogo style={{ width: '60%' }} />
               </div>
             )}
-            <header className="relative flex items-start justify-between gap-4 border-b-2 border-[#0a7cbc] pb-3">
+            <header className="relative flex items-start justify-between gap-4 border-b-2 border-[#35658f] pb-3">
               <div>
                 {vis.logo && <SwkLogo style={{ height: 42 }} />}
                 {vis.licences && <div className="text-[10px] mt-1 text-[#3a4853]">RERA ORN {co.orn} · Trade Licence {co.tradeLicense}</div>}
@@ -229,7 +229,7 @@ export function DocumentPreviewStudio({ open, onClose, document: doc }: { open: 
                 )}
                 {s.type === 'table' && (
                   <table className="w-full text-[11px] border-collapse">
-                    <thead><tr>{s.headers?.map(h => <th key={h} className="text-left bg-[#0a74b0] text-white px-1.5 py-1">{h}</th>)}</tr></thead>
+                    <thead><tr>{s.headers?.map(h => <th key={h} className="text-left bg-[#2f5f8f] text-white px-1.5 py-1">{h}</th>)}</tr></thead>
                     <tbody>{s.rows?.map((r, i) => <tr key={i} className="border-b border-[#dfe9ef]">{r.map((c, j) => <td key={j} className="px-1.5 py-1">{c}</td>)}</tr>)}</tbody>
                   </table>
                 )}
@@ -240,8 +240,8 @@ export function DocumentPreviewStudio({ open, onClose, document: doc }: { open: 
 
             {vis.signature && (
               <section className="relative mt-10 grid grid-cols-2 gap-10 text-[11px]">
-                <div className="border-t border-[#0a74b0] pt-1">Authorised signatory · {co.name}</div>
-                <div className="border-t border-[#0a74b0] pt-1">Company stamp</div>
+                <div className="border-t border-[#2f5f8f] pt-1">Authorised signatory · {co.name}</div>
+                <div className="border-t border-[#2f5f8f] pt-1">Company stamp</div>
               </section>
             )}
             {vis.disclaimer && f.disclaimer && <p className="relative mt-6 text-[9.5px] text-[#3a4853] leading-snug">{f.disclaimer}</p>}

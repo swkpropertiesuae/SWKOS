@@ -42,7 +42,7 @@ function RoundIcon({ icon, label, tone, onPress }: { icon: IconName; label: stri
         borderRadius: 21,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: pressed ? '#D0E4F7' : `${c}16`,
+        backgroundColor: pressed ? '#D0E8F7' : `${c}16`,
       })}
     >
       <Icon name={icon} size={19} color={c} />
@@ -79,7 +79,7 @@ function TeamCalls() {
             icon="video"
             tone="secondary"
             onPress={() => router.push({ pathname: '/call-people', params: { video: '1' } })}
-            style={{ flex: 1, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE5F0' }}
+            style={{ flex: 1, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DBE9F1' }}
           />
         </View>
       </View>
@@ -322,7 +322,7 @@ export default function Calls() {
                 justifyContent: 'center',
                 backgroundColor: pressed ? t.brandSoft : '#FFFFFF',
                 borderWidth: 1,
-                borderColor: '#DCE5F0',
+                borderColor: '#DBE9F1',
               })}
             >
               <Text style={{ fontFamily: font.semibold, fontSize: 25, color: t.text }}>{k}</Text>

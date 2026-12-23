@@ -435,7 +435,7 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
 
           <Card className="lg:col-span-7" title="Upfront cash required at transfer" subtitle="Breakdown of DLD, Registration Trustee, NOC, bank & agency fees" tone="champ">
             <div className="grid sm:grid-cols-3 gap-3 mb-4">
-              <div className="p-4 rounded-2xl bg-[#0a74b0] text-white">
+              <div className="p-4 rounded-2xl bg-[#2f5f8f] text-white">
                 <div className="text-[11px] uppercase tracking-wider text-[#f2f9fe]">Total cash to close</div>
                 <div className="font-display text-[24px] font-semibold mt-1"><AnimatedNumber value={costRes.cashRequired} format={v => aed(v)} /></div>
                 <div className="text-[11.5px] text-white/70 mt-1">Down payment + all closing costs</div>
@@ -507,7 +507,7 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
 
           <Card className="lg:col-span-7" title="CBUAE pre-qualification & amortisation" subtitle="Maximum LTV, monthly EMI & Debt-Burden Ratio check">
             <div className="grid sm:grid-cols-3 gap-3 mb-4">
-              <div className="p-4 rounded-2xl bg-[#0a74b0] text-white">
+              <div className="p-4 rounded-2xl bg-[#2f5f8f] text-white">
                 <div className="text-[11px] uppercase tracking-wider text-[#f2f9fe]">Monthly EMI</div>
                 <div className="font-display text-[24px] font-semibold mt-1"><AnimatedNumber value={mortRes.emi} format={v => aed(v)} /></div>
                 <div className="text-[11.5px] text-white/70 mt-1">Loan {aed(mortRes.loan, { compact: true })} ({(mortRes.appliedLtv * 100).toFixed(0)}% LTV)</div>
@@ -579,7 +579,7 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
 
           <Card className="lg:col-span-7" title="RERA renewal calculation" subtitle="90-day written notice required prior to lease expiry (Law 26/2007)">
             <div className="grid sm:grid-cols-3 gap-3 mb-4">
-              <div className="p-4 rounded-2xl bg-[#0a74b0] text-white">
+              <div className="p-4 rounded-2xl bg-[#2f5f8f] text-white">
                 <div className="text-[11px] uppercase tracking-wider text-[#f2f9fe]">Maximum new rent</div>
                 <div className="font-display text-[24px] font-semibold mt-1"><AnimatedNumber value={reraRes.maxRent} format={v => aed(v)} /></div>
                 <div className="text-[11.5px] text-white/70 mt-1">+{aed(reraRes.maxIncrease)} / year</div>
@@ -696,7 +696,7 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
 
           <Card className="lg:col-span-7" title="Residency eligibility verdict" subtitle="Assessed per owner share against statutory DLD thresholds" tone={visaRes.golden ? 'navy' : 'light'}>
             <div className="flex items-center gap-4 mb-5">
-              <div className={`w-14 h-14 rounded-2xl grid place-items-center flex-none ${visaRes.golden ? 'bg-[#35aded]/25 text-[#e7f5fe]' : 'bg-[#0a7cbc]/15 text-[#096ca3]'}`}>
+              <div className={`w-14 h-14 rounded-2xl grid place-items-center flex-none ${visaRes.golden ? 'bg-[#35aded]/25 text-[#e7f5fe]' : 'bg-[#35658f]/15 text-[#096ca3]'}`}>
                 <Award size={28} />
               </div>
               <div>
@@ -746,7 +746,7 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
 
           <Card className="lg:col-span-7" title="Commission waterfall & FTA tax invoice" subtitle="Net brokerage retention and agent wallet payout">
             <div className="grid sm:grid-cols-3 gap-3 mb-4">
-              <div className="p-4 rounded-2xl bg-[#0a74b0] text-white">
+              <div className="p-4 rounded-2xl bg-[#2f5f8f] text-white">
                 <div className="text-[11px] uppercase tracking-wider text-[#f2f9fe]">Tax invoice (incl. 5% VAT)</div>
                 <div className="font-display text-[22px] font-semibold mt-1"><AnimatedNumber value={commRes.invoiceTotal} format={v => aed(v)} /></div>
                 <div className="text-[11px] text-white/70 mt-1">VAT 5%: {aed(commRes.vat)}</div>
@@ -808,7 +808,7 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
 
           <Card className="lg:col-span-7" title="Day-1 tenant cash summary" subtitle="Includes first rent cheque, deposits, Ejari & agency fee">
             <div className="grid sm:grid-cols-3 gap-3 mb-4">
-              <div className="p-4 rounded-2xl bg-[#0a74b0] text-white">
+              <div className="p-4 rounded-2xl bg-[#2f5f8f] text-white">
                 <div className="text-[11px] uppercase tracking-wider text-[#f2f9fe]">Upfront move-in total</div>
                 <div className="font-display text-[22px] font-semibold mt-1"><AnimatedNumber value={moveRes.moveIn} format={v => aed(v)} /></div>
                 <div className="text-[11px] text-white/70 mt-1">Includes 1st cheque</div>

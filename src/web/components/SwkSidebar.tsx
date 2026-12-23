@@ -294,7 +294,7 @@ export function SwkSidebarFolderList({
                             />
                             <span className="truncate flex-1 relative z-10">{item.label}</span>
                             {(badges?.[item.to] ?? 0) > 0 && (
-                              <span className="relative z-10 font-mono-num px-1.5 py-0.5 rounded-full bg-[#0a74b0] text-[#e7f5fe] text-[10px] shrink-0">
+                              <span className="relative z-10 font-mono-num px-1.5 py-0.5 rounded-full bg-[#2f5f8f] text-[#e7f5fe] text-[10px] shrink-0">
                                 {badges![item.to]}
                               </span>
                             )}
@@ -384,7 +384,7 @@ export function SwkSidebar({
               onChange={e => setFilter(e.target.value)}
               placeholder="Find a page"
               aria-label="Filter sidebar folders"
-              className="w-full h-8 pl-8 pr-2.5 rounded-xl text-xs bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] text-[var(--bwos-ink,#0a74b0)] focus:outline-none focus:border-[#0a7cbc]"
+              className="w-full h-8 pl-8 pr-2.5 rounded-xl text-xs bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] text-[var(--bwos-ink,#2f5f8f)] focus:outline-none focus:border-[#35658f]"
             />
           </div>
           <div className="flex justify-end px-0.5 text-[11px]">
@@ -425,7 +425,7 @@ export function SwkSidebar({
                   className={cls(
                     'flex items-center justify-center w-10 h-10 rounded-xl transition-colors no-underline',
                     active
-                      ? 'bg-gradient-to-br from-[#0a74b0] to-[#0a7cbc] text-[#e7f5fe] shadow-xs border border-[#35aded]/45'
+                      ? 'bg-gradient-to-br from-[#2f5f8f] to-[#35658f] text-[#e7f5fe] shadow-xs border border-[#35aded]/45'
                       : 'text-[#096ca3] dark:text-[#4ab1ed] hover:bg-[var(--bwos-surface-2,#e5f0f7)]',
                   )}
                 >

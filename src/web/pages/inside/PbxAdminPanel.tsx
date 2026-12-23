@@ -239,9 +239,9 @@ export function PbxAdminPanel() {
   return (
     <div className="h-full overflow-y-auto bg-[#eef3f7] dark:bg-[#111b23] p-4 sm:p-6">
       <div className="mx-auto max-w-5xl space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0a74b0] p-5 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#2f5f8f] p-5 text-white">
           <div>
-            <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#35aded]">Owner &amp; Admin Control</div>
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#c9e9fb]">Owner &amp; Admin Control</div>
             <h1 className="m-0 mt-1 text-[22px] font-semibold tracking-tight">Phone system and extensions</h1>
             <p className="m-0 mt-1 text-[13px] text-white/70">
               Connect your Cloud PBX gateway once to unlock in-browser WebRTC calling, Click-to-Call, masked Vault Lead calling, live call popups, cloud recordings, smart routing, and business SMS.
@@ -284,7 +284,7 @@ export function PbxAdminPanel() {
         <section className="rounded-2xl border border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <KeyRound size={18} className="text-[#0a74b0]" />
+              <KeyRound size={18} className="text-[#2f5f8f]" />
               <h2 className="m-0 text-[16px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">1. Connection to the phone system</h2>
             </div>
             <label className="inline-flex items-center gap-2 text-[13px] font-medium text-[#1d2932] dark:text-[#f1f3f5] cursor-pointer">
@@ -392,7 +392,7 @@ export function PbxAdminPanel() {
         <section className="rounded-2xl border border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Webhook size={18} className="text-[#0a74b0]" />
+              <Webhook size={18} className="text-[#2f5f8f]" />
               <h2 className="m-0 text-[16px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">2. Address for live call updates</h2>
             </div>
             <button
@@ -405,7 +405,7 @@ export function PbxAdminPanel() {
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#0a74b0] px-3.5 py-2.5 text-white">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#2f5f8f] px-3.5 py-2.5 text-white">
             <code className="min-w-0 flex-1 break-all font-mono text-[12.5px] text-[#e7f5fe]">
               {generatedUrl || cfgQ.data?.webhook_url_preview || 'Generate a webhook URL above'}
             </code>
@@ -435,7 +435,7 @@ export function PbxAdminPanel() {
         <section className="rounded-2xl border border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <UserCheck size={18} className="text-[#0a74b0]" />
+              <UserCheck size={18} className="text-[#2f5f8f]" />
               <h2 className="m-0 text-[16px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">3. Extension of each person</h2>
             </div>
             {pbxNumbers.length > 0 && (
@@ -488,7 +488,7 @@ export function PbxAdminPanel() {
             <button
               type="submit"
               disabled={busy !== null}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border-0 bg-[#0a74b0] px-4 text-[13px] font-semibold text-white hover:bg-[#0a74b0] cursor-pointer"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border-0 bg-[#2f5f8f] px-4 text-[13px] font-semibold text-white hover:bg-[#2f5f8f] cursor-pointer"
             >
               <Plus size={14} /> Assign Extension
             </button>

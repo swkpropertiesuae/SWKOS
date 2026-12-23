@@ -111,7 +111,7 @@
   /* Dark Executive Feature Cards & Midnight Navy Welcome Hero (always crisp white/sky ink) */
   html[data-ui-customized='1'] .swk-gloss-black,
   html[data-ui-customized='1'] .bw-glossy-black {
-    background: var(--swk-ui-gloss-bg, #0a74b0) !important;
+    background: var(--swk-ui-gloss-bg, #2f5f8f) !important;
     border-color: color-mix(in srgb, var(--swk-ui-accent, #35aded) 45%, transparent) !important;
     border-radius: var(--radius) !important;
   }
@@ -141,9 +141,9 @@
 
   /* Primary Buttons (clean flat fill) */
   html[data-ui-customized='1'] :where(.btn:not(.outline):not(.ghost):not(.red):not(.emerald):not(.grey), .swk-btn:not(.swk-btn-outline):not(.swk-btn-ghost), .swk-create):not(.swk-customise-studio-panel *) {
-    background: var(--swk-ui-btn-bg, #0a7cbc) !important;
+    background: var(--swk-ui-btn-bg, #35658f) !important;
     color: var(--swk-ui-btn-text, #ffffff) !important;
-    border-color: var(--swk-ui-btn-bg, #0a7cbc) !important;
+    border-color: var(--swk-ui-btn-bg, #35658f) !important;
   }
   html[data-ui-customized='1'] :where(.btn.outline, .swk-btn-outline):not(.swk-customise-studio-panel *) {
     background: var(--card) !important;
@@ -193,12 +193,12 @@
 /* ---------------- 2. HIGHLIGHT FEATURE SYSTEM ---------------- */
 .swk-ui-highlighted {
   position: relative;
-  border-color: var(--swk-ui-highlight, #0a7cbc) !important;
-  box-shadow: 0 0 0 1px var(--swk-ui-highlight, #0a7cbc) !important;
+  border-color: var(--swk-ui-highlight, #35658f) !important;
+  box-shadow: 0 0 0 1px var(--swk-ui-highlight, #35658f) !important;
 }
 html[data-ui-highlight='vivid'] .swk-ui-highlighted:not(.swk-gloss-black) {
   background-color: var(--swk-ui-highlight-bg, #f7f3eb) !important;
-  box-shadow: 0 0 0 2px var(--swk-ui-highlight, #0a7cbc) !important;
+  box-shadow: 0 0 0 2px var(--swk-ui-highlight, #35658f) !important;
 }
 html[data-ui-highlight='off'] .swk-ui-highlighted {
   box-shadow: none !important;
@@ -206,7 +206,7 @@ html[data-ui-highlight='off'] .swk-ui-highlighted {
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-main a:hover,
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .card:hover,
 html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
-  border-color: color-mix(in srgb, var(--swk-ui-highlight, #0a7cbc) 65%, transparent);
+  border-color: color-mix(in srgb, var(--swk-ui-highlight, #35658f) 65%, transparent);
 }
 
 /* ---------------- 3. DOCKABLE PINNED QUICK-LAUNCH BAR ---------------- */
@@ -217,7 +217,7 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
   gap: 6px;
   background: var(--swk-ui-header-bg, var(--card));
   border-color: var(--line, #e4e1d8);
-  color: var(--ink, #0a74b0);
+  color: var(--ink, #2f5f8f);
 }
 .swk-pin-dock--top {
   width: 100%;
@@ -297,7 +297,7 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
   border-radius: 6px;
   border: 1px solid var(--line, #e4e1d8);
   background: var(--card, #ffffff);
-  color: var(--ink, #0a74b0);
+  color: var(--ink, #2f5f8f);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -306,7 +306,7 @@ html[data-ui-customized='1'][data-ui-focus-glow='1'] .swk-card:hover {
 }
 .swk-pin-pill:hover {
   background: var(--hover, #eeece6);
-  border-color: var(--swk-ui-highlight, #0a7cbc);
+  border-color: var(--swk-ui-highlight, #35658f);
 }
 .swk-pin-pill.is-dragging {
   opacity: 0.5;

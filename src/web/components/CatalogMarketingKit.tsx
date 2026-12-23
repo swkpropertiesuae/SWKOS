@@ -285,7 +285,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
   return (
     <div className="flex flex-col gap-5">
       {/* Corporate SWK Header + Instant Document Downloads */}
-      <div className="rounded-2xl p-5 text-white shadow-md" style={{ background: 'linear-gradient(135deg, #0a74b0 0%, #0a7cbc 62%, #0a7cbc 100%)', border: '1px solid rgba(85,186,240,0.35)' }}>
+      <div className="rounded-2xl p-5 text-white shadow-md" style={{ background: 'linear-gradient(135deg, #2f5f8f 0%, #35658f 62%, #35658f 100%)', border: '1px solid rgba(85,186,240,0.35)' }}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider" style={{ background: 'rgba(255,255,255,0.12)', color: '#e7f5fe' }}>
@@ -304,7 +304,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer border"
               style={{
                 background: showCustomize || hasCustomOverrides ? '#ffffff' : 'rgba(255,255,255,0.14)',
-                color: showCustomize || hasCustomOverrides ? '#0a74b0' : '#ffffff',
+                color: showCustomize || hasCustomOverrides ? '#2f5f8f' : '#ffffff',
                 borderColor: 'rgba(255,255,255,0.3)',
               }}
             >
@@ -382,7 +382,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
                   onClick={() => setCustom(c => ({ ...c, [key]: !c[key] }))}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border cursor-pointer transition-colors ${
                     on
-                      ? 'bg-[#0a74b0] text-white border-[#0a74b0]'
+                      ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]'
                       : 'bg-white text-[#3b4954] border-[#d3e4f0] line-through opacity-75'
                   }`}
                 >
@@ -499,7 +499,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               type="button"
               onClick={() => setSection(t.k)}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold border cursor-pointer transition-colors ${
-                active ? 'bg-[#0a74b0] text-white border-[#0a74b0]' : 'bg-white text-ink border-line hover:bg-soft'
+                active ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-white text-ink border-line hover:bg-soft'
               }`}
             >
               <Icon size={13} /> {t.label}
@@ -631,7 +631,7 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
                   type="button"
                   onClick={() => setPlatformIdx(idx)}
                   className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${
-                    idx === platformIdx ? 'bg-[#0a74b0] text-white border-[#0a74b0]' : 'bg-soft text-ink border-line hover:bg-white'
+                    idx === platformIdx ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-soft text-ink border-line hover:bg-white'
                   }`}
                 >
                   {p.channel}
@@ -642,14 +642,14 @@ export function CatalogMarketingKit({ entity, id, compact = false }: { entity: K
               <button
                 type="button"
                 onClick={() => setLang('english')}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold border cursor-pointer ${lang === 'english' ? 'bg-[#0a7cbc] text-white border-[#0a7cbc]' : 'bg-white text-ink border-line'}`}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold border cursor-pointer ${lang === 'english' ? 'bg-[#35658f] text-white border-[#35658f]' : 'bg-white text-ink border-line'}`}
               >
                 English
               </button>
               <button
                 type="button"
                 onClick={() => setLang('arabic')}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold border cursor-pointer ${lang === 'arabic' ? 'bg-[#0a7cbc] text-white border-[#0a7cbc]' : 'bg-white text-ink border-line'}`}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold border cursor-pointer ${lang === 'arabic' ? 'bg-[#35658f] text-white border-[#35658f]' : 'bg-white text-ink border-line'}`}
               >
                 العربية
               </button>

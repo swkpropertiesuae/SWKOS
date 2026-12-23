@@ -304,10 +304,10 @@ function DailyReportContent({
         {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
 
         {/* Plan-vs-Execution Live Match Card (Boss Verification Preview) */}
-        <Card style={{ backgroundColor: Brand.navy, borderColor: 'rgba(94,158,210,0.35)' }}>
+        <Card style={{ backgroundColor: Brand.navy, borderColor: 'rgba(53, 173, 237,0.35)' }}>
           <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
             <View style={{ flex: 1 }}>
-              <Txt variant="label" style={{ color: '#B8D8F4', letterSpacing: 1 }}>
+              <Txt variant="label" style={{ color: '#C9E9FB', letterSpacing: 1 }}>
                 {pva?.hasPlan ? `TODAY'S PLAN MATCH (PLANNED ${pva.plannedFromDate ?? 'PRIOR DAY'})` : `DAILY EXECUTION · ${data?.todayDubai ?? ''}`}
               </Txt>
               <Txt variant="h2" style={{ color: '#FFFFFF', marginTop: 2 }}>
@@ -356,7 +356,7 @@ function DailyReportContent({
               </View>
             </View>
           ) : (
-            <Txt variant="caption" style={{ color: '#D5E7F7' }}>
+            <Txt variant="caption" style={{ color: '#D5EAF7' }}>
               Set structured targets in “Plan Tomorrow” using the exact same sections — tomorrow your Boss and Home screen will automatically verify completion.
             </Txt>
           )}

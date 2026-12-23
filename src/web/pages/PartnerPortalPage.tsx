@@ -49,7 +49,7 @@ const aed = (n: number | null | undefined) => `AED ${Number(n ?? 0).toLocaleStri
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong')
 
 const inputCls =
-  'w-full h-10 rounded-xl border border-[#d4e4ee] bg-[#f7fafc] px-3 text-sm text-[#122535] focus:bg-white focus:border-[#0a7cbc] focus:outline-none transition-colors'
+  'w-full h-10 rounded-xl border border-[#d4e4ee] bg-[#f7fafc] px-3 text-sm text-[#122535] focus:bg-white focus:border-[#35658f] focus:outline-none transition-colors'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -75,7 +75,7 @@ function PortalShell() {
   if (me.isLoading) {
     return (
       <div className="grid min-h-screen place-items-center bg-[#eef3f7]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0a7cbc] border-t-transparent" aria-label="Loading" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#35658f] border-t-transparent" aria-label="Loading" />
       </div>
     )
   }
@@ -115,9 +115,9 @@ function SignInOrApply() {
   return (
     <div className="min-h-screen bg-[#eef3f7] text-[#122535] flex flex-col lg:flex-row">
       {/* Left 45% Midnight Navy Partner Brand Stage */}
-      <aside className="relative lg:w-[44%] bg-[#0a74b0] text-white p-8 lg:p-12 flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r border-[#35aded]/25">
+      <aside className="relative lg:w-[44%] bg-[#2f5f8f] text-white p-8 lg:p-12 flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r border-[#35aded]/25">
         <img src={BRAND.dubaiSkyline} alt="" aria-hidden className="absolute inset-0 size-full object-cover opacity-18 pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-br from-[#0a74b0]/95 via-[#0a74b0]/90 to-[#0a7cbc]/70 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#2f5f8f]/95 via-[#2f5f8f]/90 to-[#35658f]/70 pointer-events-none" />
         <div className="relative z-10 flex items-center justify-between gap-2">
           <SwkLogo tone="dark" variant="master" className="h-9 w-auto" />
           <span className="px-3 py-1 rounded-full bg-[#35aded]/20 border border-[#35aded]/45 text-[#e7f5fe] text-[10px] font-bold uppercase tracking-[0.16em]">
@@ -125,7 +125,7 @@ function SignInOrApply() {
           </span>
         </div>
         <div className="relative z-10 my-10 space-y-4 max-w-md">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#35aded]">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#c9e9fb]">
             <Handshake className="w-4 h-4" /> A2A Brokerage &amp; Referral Network
           </div>
           <h1 className="m-0 font-display text-3xl sm:text-4xl font-bold tracking-tight leading-tight text-white">
@@ -175,7 +175,7 @@ function SignInOrApply() {
               aria-selected={tab === 'signin'}
               onClick={() => setTab('signin')}
               className={`h-9 rounded-lg text-xs font-bold border-0 cursor-pointer transition ${
-                tab === 'signin' ? 'bg-[#0a74b0] text-white shadow-sm' : 'bg-transparent text-[#445461] hover:text-[#122535]'
+                tab === 'signin' ? 'bg-[#2f5f8f] text-white shadow-sm' : 'bg-transparent text-[#445461] hover:text-[#122535]'
               }`}
             >
               Partner Sign In
@@ -186,7 +186,7 @@ function SignInOrApply() {
               aria-selected={tab === 'apply'}
               onClick={() => setTab('apply')}
               className={`h-9 rounded-lg text-xs font-bold border-0 cursor-pointer inline-flex items-center justify-center gap-1.5 transition ${
-                tab === 'apply' ? 'bg-[#0a74b0] text-white shadow-sm' : 'bg-transparent text-[#445461] hover:text-[#122535]'
+                tab === 'apply' ? 'bg-[#2f5f8f] text-white shadow-sm' : 'bg-transparent text-[#445461] hover:text-[#122535]'
               }`}
             >
               <UserPlus size={14} /> Become a Partner
@@ -226,10 +226,10 @@ function SignInOrApply() {
                   </div>
                   <Field label="Choose a password"><input className={inputCls} type="password" required minLength={10} value={f.password ?? ''} onChange={set('password')} /></Field>
                   <label className="flex items-start gap-2 text-xs text-[#096ca3]">
-                    <input type="checkbox" checked={!!f.agreement} onChange={set('agreement')} className="mt-0.5 accent-[#0a7cbc]" />
+                    <input type="checkbox" checked={!!f.agreement} onChange={set('agreement')} className="mt-0.5 accent-[#35658f]" />
                     <span>I agree to the SWK Properties partner terms. Client funds are never received in a personal account, and commission is paid only to the bank details above after the deal closes.</span>
                   </label>
-                  <button type="submit" disabled={busy} className="h-11 rounded-xl bg-gradient-to-r from-[#0a74b0] to-[#0a7cbc] text-white text-sm font-bold border-0 cursor-pointer inline-flex items-center justify-center gap-2 hover:brightness-110">
+                  <button type="submit" disabled={busy} className="h-11 rounded-xl bg-gradient-to-r from-[#2f5f8f] to-[#35658f] text-white text-sm font-bold border-0 cursor-pointer inline-flex items-center justify-center gap-2 hover:brightness-110">
                     <Send size={15} /> {busy ? 'Sending…' : 'Send Application'}
                   </button>
                 </>
@@ -237,7 +237,7 @@ function SignInOrApply() {
                 <>
                   <Field label="Email"><input className={inputCls} type="email" required autoComplete="username" value={f.email ?? ''} onChange={set('email')} /></Field>
                   <Field label="Password"><input className={inputCls} type="password" required autoComplete="current-password" value={f.password ?? ''} onChange={set('password')} /></Field>
-                  <button type="submit" disabled={busy} className="h-11 rounded-xl bg-gradient-to-r from-[#0a74b0] to-[#0a7cbc] text-white text-sm font-bold border-0 cursor-pointer hover:brightness-110">
+                  <button type="submit" disabled={busy} className="h-11 rounded-xl bg-gradient-to-r from-[#2f5f8f] to-[#35658f] text-white text-sm font-bold border-0 cursor-pointer hover:brightness-110">
                     {busy ? 'Signing in…' : 'Sign in'}
                   </button>
                 </>
@@ -300,17 +300,17 @@ function PartnerHubWorkspace({ data }: { data: any }) {
   const partnerShare = Math.round(grossComm * (Number(p.splitPct ?? 0) / 100))
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#0a74b0] text-white">
+    <div className="flex h-full flex-col bg-[#2f5f8f] text-white">
       <div className="flex items-center justify-between px-5 pb-4 pt-6">
         <SwkLogo tone="dark" variant="nav" className="h-7 w-auto" />
         <button type="button" onClick={() => setDrawer(false)} className="rounded-lg p-1.5 text-white/70 hover:bg-white/10 lg:hidden bg-transparent border-0 cursor-pointer" aria-label="Close menu">
           <X className="h-5 w-5" />
         </button>
       </div>
-      <div className="mx-4 rounded-xl p-3 bg-[#0a74b0] border border-[#0a7cbc]">
+      <div className="mx-4 rounded-xl p-3 bg-[#2f5f8f] border border-[#35658f]">
         <p className="m-0 truncate text-[13.5px] font-semibold text-white">{p.agencyName || p.contactName}</p>
         <p className="m-0 mt-0.5 flex items-center gap-1.5 text-[11.5px] text-[#98d5f6]">
-          <Award className="h-3.5 w-3.5 text-[#35aded]" />
+          <Award className="h-3.5 w-3.5 text-[#c9e9fb]" />
           {p.partnerCode} · {p.splitPct}% Share
         </p>
       </div>
@@ -339,10 +339,10 @@ function PartnerHubWorkspace({ data }: { data: any }) {
                 setDrawer(false)
               }}
               className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold border-0 cursor-pointer transition ${
-                active ? 'bg-[#0a7cbc] text-white' : 'bg-transparent text-[#e7f5fe] hover:bg-white/8 hover:text-white'
+                active ? 'bg-[#35658f] text-white' : 'bg-transparent text-[#e7f5fe] hover:bg-white/8 hover:text-white'
               }`}
             >
-              <Icon className={`h-4 w-4 ${active ? 'text-[#e7f5fe]' : 'text-[#35aded]'}`} />
+              <Icon className={`h-4 w-4 ${active ? 'text-[#e7f5fe]' : 'text-[#c9e9fb]'}`} />
               <span>{item.label}</span>
             </button>
           )
@@ -390,7 +390,7 @@ function PartnerHubWorkspace({ data }: { data: any }) {
             <button
               type="button"
               onClick={() => setReferModal(true)}
-              className="h-8 px-3 rounded-xl bg-[#0a7cbc] hover:bg-[#0a74b0] text-white text-xs font-bold border-0 cursor-pointer inline-flex items-center gap-1.5"
+              className="h-8 px-3 rounded-xl bg-[#35658f] hover:bg-[#2f5f8f] text-white text-xs font-bold border-0 cursor-pointer inline-flex items-center gap-1.5"
             >
               <Send className="w-3.5 h-3.5" /> Refer Client
             </button>
@@ -401,8 +401,8 @@ function PartnerHubWorkspace({ data }: { data: any }) {
           {/* KPI Strip */}
           <section className="grid grid-cols-2 md:grid-cols-5 gap-3" aria-label="Your figures">
             {[
-              { k: 'Referrals', v: d.referrals, accent: 'border-l-[#0a74b0]' },
-              { k: 'Active', v: d.active, accent: 'border-l-[#0a7cbc]' },
+              { k: 'Referrals', v: d.referrals, accent: 'border-l-[#2f5f8f]' },
+              { k: 'Active', v: d.active, accent: 'border-l-[#35658f]' },
               { k: 'Converted', v: d.converted, accent: 'border-l-[#059669]' },
               { k: 'Paid to You', v: aed(d.paidAed), accent: 'border-l-[#35aded]' },
               { k: 'Approved Pending', v: aed(d.pendingAed), accent: 'border-l-amber-500' },
@@ -438,7 +438,7 @@ function PartnerHubWorkspace({ data }: { data: any }) {
                   <div className="text-xs font-semibold text-[#445461]">Estimated Gross Brokerage Fee</div>
                   <div className="text-2xl font-bold font-mono text-[#122535] mt-1">{aed(grossComm)}</div>
                 </div>
-                <div className="rounded-xl bg-[#0a74b0] text-white p-4">
+                <div className="rounded-xl bg-[#2f5f8f] text-white p-4">
                   <div className="text-xs font-semibold text-[#e7f5fe]">Your Partner Share ({p.splitPct}%)</div>
                   <div className="text-2xl font-bold font-mono text-white mt-1">{aed(partnerShare)}</div>
                 </div>
@@ -549,13 +549,13 @@ function PartnerHubWorkspace({ data }: { data: any }) {
               </div>
               <Field label="Note for SWK"><textarea className="w-full rounded-xl border border-[#d4e4ee] bg-[#f7fafc] p-2.5 text-sm" rows={3} value={f.note ?? ''} onChange={set('note')} /></Field>
               <label className="flex items-start gap-2 text-xs text-[#096ca3]">
-                <input type="checkbox" checked={!!f.clientConsent} onChange={set('clientConsent')} className="mt-0.5 accent-[#0a7cbc]" />
+                <input type="checkbox" checked={!!f.clientConsent} onChange={set('clientConsent')} className="mt-0.5 accent-[#35658f]" />
                 <span>My client agreed to be contacted by SWK Properties.</span>
               </label>
               {note && <p role="status" className="m-0 rounded-xl bg-[#e8f4fb] p-2.5 text-xs font-semibold text-[#096ca3]">{note}</p>}
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setReferModal(false)} className="h-9 px-4 rounded-xl border border-[#d4e4ee] bg-white text-xs font-semibold cursor-pointer">Cancel</button>
-                <button type="submit" disabled={busy} className="h-9 px-4 rounded-xl bg-[#0a7cbc] text-white text-xs font-bold border-0 cursor-pointer inline-flex items-center gap-1.5">
+                <button type="submit" disabled={busy} className="h-9 px-4 rounded-xl bg-[#35658f] text-white text-xs font-bold border-0 cursor-pointer inline-flex items-center gap-1.5">
                   <Send size={14} /> {busy ? 'Sending…' : 'Send Referral'}
                 </button>
               </div>

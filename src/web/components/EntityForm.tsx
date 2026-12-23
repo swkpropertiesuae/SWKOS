@@ -346,7 +346,7 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
         >
           <div className="swk-form-section-title">
             <span className="inline-flex items-center gap-1.5">
-              <ShieldAlert size={13} className={auditReady ? 'text-[#166534]' : 'text-[#0a74b0]'} />
+              <ShieldAlert size={13} className={auditReady ? 'text-[#166534]' : 'text-[#2f5f8f]'} />
               Mandatory Edit Reason — Audit Log &amp; Leadership Notification
             </span>
             <span

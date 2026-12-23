@@ -410,7 +410,7 @@ export default function MortgageDeskPage() {
         actions={
           <>
             <BracketLink to="/e/mortgage_cases?new=1" variant="dark" size="sm">
-              <Plus size={13} className="text-[#58bbf0]" /> New Mortgage Case
+              <Plus size={13} className="text-[#c9e9fb]" /> New Mortgage Case
             </BracketLink>
             <BracketLink to="/client-vault" variant="light" size="sm">
               <ShieldCheck size={13} className="text-[#166534]" /> Client Document Vault
@@ -452,11 +452,11 @@ export default function MortgageDeskPage() {
             onClick={() => setActiveTab(t.id)}
             className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[12.5px] font-bold cursor-pointer transition ${
               activeTab === t.id
-                ? 'border-[#0a74b0] bg-[#0a74b0] text-white shadow-sm'
+                ? 'border-[#2f5f8f] bg-[#2f5f8f] text-white shadow-sm'
                 : 'border-line-strong bg-card text-ink hover:bg-soft'
             }`}
           >
-            <t.icon size={14} className={activeTab === t.id ? 'text-[#58bbf0]' : 'text-[#096ca3]'} /> {t.label}
+            <t.icon size={14} className={activeTab === t.id ? 'text-[#c9e9fb]' : 'text-[#096ca3]'} /> {t.label}
           </button>
         ))}
       </div>
@@ -480,7 +480,7 @@ export default function MortgageDeskPage() {
                     onClick={() => setBorrowerKind(k.id)}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold cursor-pointer transition ${
                       borrowerKind === k.id
-                        ? 'border-[#0a7cbc] bg-[#0a7cbc] text-white'
+                        ? 'border-[#35658f] bg-[#35658f] text-white'
                         : 'border-line-strong bg-soft text-ink hover:bg-hover'
                     }`}
                   >
@@ -527,7 +527,7 @@ export default function MortgageDeskPage() {
                   {guide.documents.map((d, idx) => (
                     <label
                       key={d.id}
-                      className="flex items-start gap-3 rounded-2xl border border-line bg-card p-3 cursor-pointer hover:border-[#0a7cbc]/40 transition"
+                      className="flex items-start gap-3 rounded-2xl border border-line bg-card p-3 cursor-pointer hover:border-[#35658f]/40 transition"
                     >
                       <input
                         type="checkbox"
@@ -539,7 +539,7 @@ export default function MortgageDeskPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-[11px] font-bold text-muted">#{idx + 1}</span>
                           <span className={`text-[13px] font-semibold ${docChecks[d.id] ? 'line-through text-muted' : 'text-ink'}`}>{d.item}</span>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${d.required ? 'bg-[#0a74b0] text-white' : 'bg-soft text-muted'}`}>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${d.required ? 'bg-[#2f5f8f] text-white' : 'bg-soft text-muted'}`}>
                             {d.required ? 'Required' : 'When Ready'}
                           </span>
                         </div>
@@ -552,7 +552,7 @@ export default function MortgageDeskPage() {
 
               <div className="lg:col-span-4 space-y-3">
                 <div className="swk-gloss-black p-5 space-y-3">
-                  <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#58bbf0]">Advisor Guidance</div>
+                  <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#c9e9fb]">Advisor Guidance</div>
                   <h3 className="m-0 text-[15px] font-bold text-white">Key Tips Before Bank Submission</h3>
                   <ul className="m-0 space-y-2.5 pl-4 text-xs text-white/85 leading-relaxed">
                     {guide.tips.map(t => (
@@ -605,7 +605,7 @@ export default function MortgageDeskPage() {
                         type="button"
                         onClick={() => setCurrency(c)}
                         className={`rounded-full px-3 py-1 text-xs font-bold border-0 cursor-pointer ${
-                          currency === c ? 'bg-[#0a74b0] text-white' : 'bg-transparent text-muted'
+                          currency === c ? 'bg-[#2f5f8f] text-white' : 'bg-transparent text-muted'
                         }`}
                       >
                         {c}
@@ -709,12 +709,12 @@ export default function MortgageDeskPage() {
             {/* Live CTO & Avg Balance Verdict Card */}
             <div className="lg:col-span-4 space-y-4">
               <div className="swk-gloss-black p-5 space-y-3 text-xs">
-                <div className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#58bbf0]">
+                <div className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#c9e9fb]">
                   Live CTO &amp; Balance Assessment ({ctoSummary.monthsCount} Months)
                 </div>
                 <div className="space-y-2">
                   <div className="flex justify-between"><span>Total Credit Turnover (CTO)</span><b className="font-mono text-white">{aed(ctoSummary.totalCreditsAed)}</b></div>
-                  <div className="flex justify-between"><span>Monthly Average CTO</span><b className="font-mono text-[#58bbf0]">{aed(ctoSummary.avgMonthlyCreditsAed)} / mo</b></div>
+                  <div className="flex justify-between"><span>Monthly Average CTO</span><b className="font-mono text-[#c9e9fb]">{aed(ctoSummary.avgMonthlyCreditsAed)} / mo</b></div>
                   <div className="flex justify-between"><span>Annualized CTO</span><b className="font-mono text-white">{aed(ctoSummary.annualizedCtoAed)} / yr</b></div>
                   <div className="flex justify-between"><span>Assessed Monthly Income ({profitMarginPct}%)</span><b className="font-mono text-emerald-300">{aed(ctoSummary.assessedMonthlyIncomeAed)} / mo</b></div>
                   <div className="flex justify-between pt-2 border-t border-white/15"><span>Lowest Month-End Balance</span><b className={`font-mono ${ctoSummary.lowestEndBalanceAed >= 15_000 ? 'text-emerald-300' : 'text-rose-300'}`}>{aed(ctoSummary.lowestEndBalanceAed)}</b></div>
@@ -735,7 +735,7 @@ export default function MortgageDeskPage() {
                   </div>
                   <div className="flex justify-between pt-2 border-t border-white/15 text-sm">
                     <span>Max Loan by 50% Stress DBR</span>
-                    <b className="font-mono text-[#58bbf0]">{aed(ctoSummary.dbrEligibleLoanAed)}</b>
+                    <b className="font-mono text-[#c9e9fb]">{aed(ctoSummary.dbrEligibleLoanAed)}</b>
                   </div>
                 </div>
               </div>
@@ -898,7 +898,7 @@ export default function MortgageDeskPage() {
             </div>
 
             {editingRates && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 rounded-2xl border border-[#0a7cbc]/25 bg-soft p-3.5 text-xs">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 rounded-2xl border border-[#35658f]/25 bg-soft p-3.5 text-xs">
                 <label className="block"><span className="font-bold text-ink">1M EIBOR Benchmark</span><input className="input mt-1 h-9" value={draftEibor1m} onChange={e => setDraftEibor1m(e.target.value)} /></label>
                 <label className="block"><span className="font-bold text-ink">3M EIBOR Benchmark</span><input className="input mt-1 h-9" value={draftEibor3m} onChange={e => setDraftEibor3m(e.target.value)} /></label>
                 <label className="block"><span className="font-bold text-ink">6M EIBOR Benchmark</span><input className="input mt-1 h-9" value={draftEibor6m} onChange={e => setDraftEibor6m(e.target.value)} /></label>
@@ -997,7 +997,7 @@ export default function MortgageDeskPage() {
             </div>
 
             <div className="lg:col-span-6 swk-gloss-black p-6 flex flex-col justify-between gap-3 text-xs">
-              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#58bbf0]">Instant CBUAE Summary</div>
+              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#c9e9fb]">Instant CBUAE Summary</div>
               <div className="space-y-2.5">
                 <div className="flex justify-between"><span>Loan Amount ({ltvPct}% LTV)</span><b className="font-mono text-[#e7f5fe]">{aed(calc.loan)}</b></div>
                 <div className="flex justify-between"><span>Down Payment ({100 - ltvPct}%)</span><b className="font-mono text-white">{aed(calc.down)}</b></div>
@@ -1011,7 +1011,7 @@ export default function MortgageDeskPage() {
               </div>
               <div className="pt-3 border-t border-white/15 flex justify-between text-sm">
                 <span>Total Cash-to-Close (incl. DLD &amp; Fees)</span>
-                <b className="font-mono text-[#58bbf0]">{aed(calc.cashToClose)}</b>
+                <b className="font-mono text-[#c9e9fb]">{aed(calc.cashToClose)}</b>
               </div>
             </div>
           </div>
@@ -1062,7 +1062,7 @@ export default function MortgageDeskPage() {
                   <div key={item.id} className="rounded-2xl border border-line bg-soft p-3.5 flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-[#0a74b0] px-2.5 py-0.5 text-[10.5px] font-bold text-[#e7f5fe]">{item.event_type}</span>
+                        <span className="rounded-full bg-[#2f5f8f] px-2.5 py-0.5 text-[10.5px] font-bold text-[#e7f5fe]">{item.event_type}</span>
                         <b className="text-[13.5px] text-ink">{item.client_name}</b>
                         <span className="text-xs font-semibold text-[#096ca3]">{item.bank_name}</span>
                       </div>

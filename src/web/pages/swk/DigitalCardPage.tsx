@@ -69,7 +69,7 @@ export default function DigitalCardPage() {
         <div className="grid gap-4 md:grid-cols-3">
           {kit.logos.map(l => (
             <div key={l.id} className="grid gap-3">
-              <div className={`grid h-36 place-items-center rounded-2xl p-6 ${l.dark ? 'bg-[#0a74b0]' : 'bg-[#f2f7fa]'}`}><img src={l.svg ?? l.png} alt={l.title} loading="lazy" className="max-h-full max-w-full" /></div>
+              <div className={`grid h-36 place-items-center rounded-2xl p-6 ${l.dark ? 'bg-[#2f5f8f]' : 'bg-[#f2f7fa]'}`}><img src={l.svg ?? l.png} alt={l.title} loading="lazy" className="max-h-full max-w-full" /></div>
               <div className="flex items-end justify-between gap-3"><div><div className="font-semibold text-[var(--bw-ink)]">{l.title}</div><div className="text-sm text-[var(--bw-muted)]">{l.use}</div></div>
                 <div className="flex gap-1.5"><Save href={l.png} name={`swk-${l.id}.png`} label="PNG" />{l.svg && <Save href={l.svg} name={`swk-${l.id}.svg`} label="SVG" />}</div></div>
             </div>

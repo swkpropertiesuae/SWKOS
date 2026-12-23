@@ -170,8 +170,8 @@ export default function ApprovalSheet() {
                 style={[
                   styles.detailBox,
                   {
-                    backgroundColor: dark ? '#0F223B' : '#F4F8FC',
-                    borderColor: dark ? '#1E3A5F' : '#DCE6F2',
+                    backgroundColor: dark ? '#0F293B' : '#F4F9FC',
+                    borderColor: dark ? '#2A4354' : '#DCEAF2',
                   },
                 ]}>
                 <Txt variant="label" tone="faint" style={{ marginBottom: 4 }}>
@@ -184,8 +184,8 @@ export default function ApprovalSheet() {
             {isSecondOwnerStep ? (
               <Card
                 style={{
-                  backgroundColor: dark ? '#102642' : '#EEF5FC',
-                  borderColor: dark ? '#2A5585' : '#BDD6EF',
+                  backgroundColor: dark ? '#102E42' : '#EEF7FC',
+                  borderColor: dark ? '#2A6185' : '#BDDCEF',
                 }}>
                 <Txt variant="bodyStrong">First owner approved</Txt>
                 <Txt variant="caption" tone="muted">
@@ -233,7 +233,7 @@ export default function ApprovalSheet() {
         style={[
           styles.bottomBar,
           {
-            backgroundColor: dark ? 'rgba(6, 20, 40, 0.94)' : 'rgba(238, 242, 247, 0.94)',
+            backgroundColor: dark ? 'rgba(18, 37, 53, 0.94)' : 'rgba(240, 247, 252, 0.94)',
             paddingBottom: Math.max(insets.bottom, 14),
           },
         ]}>

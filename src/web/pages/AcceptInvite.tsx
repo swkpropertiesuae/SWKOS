@@ -130,12 +130,12 @@ export function AcceptInvite() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
                 style={{
-                  background: 'linear-gradient(90deg, #0a7cbc 0%, #0a7cbc 65%, #0a7cbc 65%, #35aded 100%)',
+                  background: 'linear-gradient(90deg, #35658f 0%, #35658f 65%, #35658f 65%, #35aded 100%)',
                 }}
               />
               <div className="relative z-10 h-full px-6 py-4 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 rounded-[6px] bg-[#0a74b0]/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#e7f5fe]">
+                  <span className="inline-flex items-center gap-2 rounded-[6px] bg-[#2f5f8f]/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#e7f5fe]">
                     <img src={BRAND.monoWhite} alt="" aria-hidden className="h-3.5 w-auto" />
                     SWK Security Desk
                   </span>
@@ -187,7 +187,7 @@ export function AcceptInvite() {
                   </div>
                   <Link
                     to="/login"
-                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[9px] bg-[#0a7cbc] px-5 text-[13px] font-semibold text-white no-underline hover:bg-[#0a74b0] transition"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[9px] bg-[#35658f] px-5 text-[13px] font-semibold text-white no-underline hover:bg-[#2f5f8f] transition"
                   >
                     Continue to Sign In
                   </Link>
@@ -235,7 +235,7 @@ export function AcceptInvite() {
                             setPassword(e.target.value)
                             if (err) setErr('')
                           }}
-                          className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-16 text-[13.5px] text-[#1d2932] outline-none no-focus-outline transition placeholder:text-[#91999f] focus:border-[#0a7cbc] focus:bg-white focus:ring-4 focus:ring-[#0a7cbc]/14"
+                          className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-16 text-[13.5px] text-[#1d2932] outline-none no-focus-outline transition placeholder:text-[#91999f] focus:border-[#35658f] focus:bg-white focus:ring-4 focus:ring-[#35658f]/14"
                         />
                         <button
                           type="button"
@@ -270,7 +270,7 @@ export function AcceptInvite() {
                             setConfirmPassword(e.target.value)
                             if (err) setErr('')
                           }}
-                          className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-16 text-[13.5px] text-[#1d2932] outline-none no-focus-outline transition placeholder:text-[#91999f] focus:border-[#0a7cbc] focus:bg-white focus:ring-4 focus:ring-[#0a7cbc]/14"
+                          className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-16 text-[13.5px] text-[#1d2932] outline-none no-focus-outline transition placeholder:text-[#91999f] focus:border-[#35658f] focus:bg-white focus:ring-4 focus:ring-[#35658f]/14"
                         />
                         <button
                           type="button"
@@ -311,7 +311,7 @@ export function AcceptInvite() {
                           setEmail(e.target.value)
                           if (err) setErr('')
                         }}
-                        className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-9 text-[13.5px] text-[#1d2932] outline-none no-focus-outline transition placeholder:text-[#91999f] focus:border-[#0a7cbc] focus:bg-white focus:ring-4 focus:ring-[#0a7cbc]/14"
+                        className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-9 text-[13.5px] text-[#1d2932] outline-none no-focus-outline transition placeholder:text-[#91999f] focus:border-[#35658f] focus:bg-white focus:ring-4 focus:ring-[#35658f]/14"
                       />
                     </InteractiveField>
                   )}

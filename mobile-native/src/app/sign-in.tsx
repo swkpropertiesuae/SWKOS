@@ -129,12 +129,12 @@ export default function SignIn() {
           ]}>
           {/* Frosted Sapphire-Mist Top Banner */}
           <LinearGradient
-            colors={isDark ? ['#0F2744', '#0A1C34', '#061428'] : [Brand.mistStart, Brand.mistMid, Brand.mistEnd]}
+            colors={isDark ? ['#0F2F44', '#0A1C34', '#122535'] : [Brand.mistStart, Brand.mistMid, Brand.mistEnd]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={[
               styles.heroBanner,
-              { borderColor: isDark ? '#1E3A5F' : '#FFFFFF' },
+              { borderColor: isDark ? '#2A4354' : '#FFFFFF' },
             ]}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <Image
@@ -151,12 +151,12 @@ export default function SignIn() {
                 style={[
                   styles.livePill,
                   {
-                    backgroundColor: isDark ? '#122947' : '#FFFFFF',
-                    borderColor: isDark ? '#24456E' : '#D4E4F4',
+                    backgroundColor: isDark ? '#123247' : '#FFFFFF',
+                    borderColor: isDark ? '#24506E' : '#D4E8F4',
                   },
                 ]}>
                 <View style={[styles.liveDot, { backgroundColor: Brand.teal }]} />
-                <Text style={[styles.livePillText, { color: isDark ? '#F1F5F9' : Brand.navy }]}>ORN 51517</Text>
+                <Text style={[styles.livePillText, { color: isDark ? '#F0F6F9' : Brand.navy }]}>ORN 51517</Text>
               </View>
             </Row>
 
@@ -189,7 +189,7 @@ export default function SignIn() {
             <View
               style={[
                 styles.switcher,
-                { backgroundColor: isDark ? '#0D1E35' : '#ECF2F8' },
+                { backgroundColor: isDark ? '#0D1E35' : '#ECF3F8' },
               ]}>
               {(
                 [
@@ -237,8 +237,8 @@ export default function SignIn() {
                   style={[
                     styles.inputWrap,
                     {
-                      backgroundColor: isDark ? '#0E213A' : '#F4F8FC',
-                      borderColor: isDark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: isDark ? '#0E283A' : '#F4F9FC',
+                      borderColor: isDark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
                   <Icon name="mail" size={17} color={t.textMuted} />
@@ -263,8 +263,8 @@ export default function SignIn() {
                   style={[
                     styles.inputWrap,
                     {
-                      backgroundColor: isDark ? '#0E213A' : '#F4F8FC',
-                      borderColor: isDark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: isDark ? '#0E283A' : '#F4F9FC',
+                      borderColor: isDark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
                   <Icon name="lock" size={17} color={t.textMuted} />
@@ -295,8 +295,8 @@ export default function SignIn() {
                     style={[
                       styles.inputWrap,
                       {
-                        backgroundColor: isDark ? '#0E213A' : '#F4F8FC',
-                        borderColor: isDark ? '#1E3A5F' : '#DCE6F2',
+                        backgroundColor: isDark ? '#0E283A' : '#F4F9FC',
+                        borderColor: isDark ? '#2A4354' : '#DCEAF2',
                       },
                     ]}>
                     <Icon name="lock" size={17} color={t.textMuted} />
@@ -387,8 +387,8 @@ export default function SignIn() {
                   style={[
                     styles.inputWrap,
                     {
-                      backgroundColor: isDark ? '#0E213A' : '#F4F8FC',
-                      borderColor: isDark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: isDark ? '#0E283A' : '#F4F9FC',
+                      borderColor: isDark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
                   <Icon name="me" size={17} color={t.textMuted} />
@@ -406,8 +406,8 @@ export default function SignIn() {
                   style={[
                     styles.inputWrap,
                     {
-                      backgroundColor: isDark ? '#0E213A' : '#F4F8FC',
-                      borderColor: isDark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: isDark ? '#0E283A' : '#F4F9FC',
+                      borderColor: isDark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
                   <Icon name="mail" size={17} color={t.textMuted} />
@@ -433,15 +433,15 @@ export default function SignIn() {
                         style={[
                           styles.rolePill,
                           {
-                            backgroundColor: active ? Brand.teal : isDark ? '#10233D' : '#EEF4FA',
-                            borderColor: active ? Brand.teal : isDark ? '#1E3A5F' : '#D5E2F0',
+                            backgroundColor: active ? Brand.teal : isDark ? '#102B3D' : '#EEF5FA',
+                            borderColor: active ? Brand.teal : isDark ? '#2A4354' : '#D5E6F0',
                           },
                         ]}>
                         <Text
                           style={{
                             fontFamily: fontFor(600),
                             fontSize: 12,
-                            color: active ? '#FFFFFF' : isDark ? '#CBD5E1' : '#334155',
+                            color: active ? '#FFFFFF' : isDark ? '#C4DAE8' : '#374751',
                           }}>
                           {r}
                         </Text>
@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     borderWidth: 1.5,
     padding: 18,
-    shadowColor: '#144272',
+    shadowColor: '#2F5F8F',
     shadowOpacity: 0.08,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
@@ -526,7 +526,7 @@ const styles = StyleSheet.create({
     padding: space.xl,
     borderWidth: 1,
     overflow: 'hidden',
-    shadowColor: '#061428',
+    shadowColor: '#122535',
     shadowOpacity: 0.06,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#144272',
+    shadowColor: '#2F5F8F',
     shadowOpacity: 0.22,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },

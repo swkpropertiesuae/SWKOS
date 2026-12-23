@@ -501,7 +501,7 @@ export function Dashboard() {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Link
                               to={`/e/leads/${l.id}`}
-                              className="rounded-full bg-[#0a74b0] text-[#e7f5fe] px-2.5 py-0.5 font-mono text-[10.5px] font-extrabold no-underline"
+                              className="rounded-full bg-[#2f5f8f] text-[#e7f5fe] px-2.5 py-0.5 font-mono text-[10.5px] font-extrabold no-underline"
                             >
                               {l.reference_code}
                             </Link>
@@ -617,7 +617,7 @@ export function Dashboard() {
                       type="button"
                       onClick={() => setLedgerWindow(win)}
                       className={`px-3 py-1 rounded-full border-0 cursor-pointer transition ${
-                        ledgerWindow === win ? 'bg-[#0a74b0] text-[#e7f5fe]' : 'bg-transparent text-[var(--bw-muted)]'
+                        ledgerWindow === win ? 'bg-[#2f5f8f] text-[#e7f5fe]' : 'bg-transparent text-[var(--bw-muted)]'
                       }`}
                     >
                       {lbl}
@@ -759,7 +759,7 @@ export function Dashboard() {
                     formatter={(v: any) => fmtAed(v)}
                     contentStyle={{ borderRadius: 12, border: '1px solid var(--bw-line)', fontSize: 12 }}
                   />
-                  <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#0a7cbc" fill="#096ca3" fillOpacity={0.16} strokeWidth={2.2} />
+                  <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#35658f" fill="#096ca3" fillOpacity={0.16} strokeWidth={2.2} />
                   <Area type="monotone" dataKey="cost" name="Cost" stroke="#b92b27" fill="#b92b27" fillOpacity={0.07} strokeWidth={1.6} />
                   <Area type="monotone" dataKey="profit" name="Profit" stroke="#059669" fill="#059669" fillOpacity={0.16} strokeWidth={2.2} />
                 </AreaChart>

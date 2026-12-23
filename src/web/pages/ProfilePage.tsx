@@ -96,7 +96,7 @@ export function ProfilePage() {
       {me?.mustChangePassword && (
         <div className="p-4 rounded-[14px] border border-[#bbdcf2] bg-[#edf7fd] text-[#122535] text-[13.5px] shadow-xs">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 size-8 shrink-0 rounded-[10px] bg-[#0a7cbc] text-white grid place-items-center">
+            <div className="mt-0.5 size-8 shrink-0 rounded-[10px] bg-[#35658f] text-white grid place-items-center">
               <KeyRound size={16} />
             </div>
             <div>
@@ -303,7 +303,7 @@ export function ProfilePage() {
                       <span
                         key={n}
                         className={`h-1 flex-1 rounded-full transition-colors ${
-                          code.length > n ? 'bg-[#0a7cbc]' : 'bg-line'
+                          code.length > n ? 'bg-[#35658f]' : 'bg-line'
                         }`}
                       />
                     ))}
@@ -497,7 +497,7 @@ function MyProfileCard() {
     <SpotlightSurface className="web-card p-6" spotlightColor="rgba(16, 140, 206, 0.08)">
       <form onSubmit={save} className="grid gap-6 md:grid-cols-[190px_1fr]">
         <div className="flex flex-col items-center gap-3">
-          <span className="flex size-36 items-center justify-center overflow-hidden rounded-full bg-[#0a7cbc] text-3xl font-semibold text-white ring-4 ring-[#eef3f7] border-2 border-[#35aded]/50 shadow-[0_12px_28px_rgba(29,41,50,0.16)]">
+          <span className="flex size-36 items-center justify-center overflow-hidden rounded-full bg-[#35658f] text-3xl font-semibold text-white ring-4 ring-[#eef3f7] border-2 border-[#35aded]/50 shadow-[0_12px_28px_rgba(29,41,50,0.16)]">
             {photo ? (
               <img src={photo} alt="Your profile photo" className="size-full object-cover object-top" />
             ) : (
@@ -589,7 +589,7 @@ function MyProfileCard() {
                 className="h-full rounded-full transition-all duration-200"
                 style={{
                   width: `${bioPct}%`,
-                  background: bioPct > 90 ? '#0a7cbc' : '#0a7cbc',
+                  background: bioPct > 90 ? '#35658f' : '#35658f',
                 }}
               />
             </div>

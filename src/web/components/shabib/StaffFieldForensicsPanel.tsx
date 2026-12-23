@@ -185,7 +185,7 @@ export function StaffFieldForensicsPanel() {
             <p className="m-0 text-xs text-muted">Tasks assigned to you by Owner / Leadership — tick off as you complete each task today.</p>
           </div>
           {isVerifier && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#0a74b0] px-3 py-1 text-[11px] font-bold text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#2f5f8f] px-3 py-1 text-[11px] font-bold text-white">
               <ShieldCheck size={12} /> Designated Site-Visit Verification Authority
             </span>
           )}
@@ -223,7 +223,7 @@ export function StaffFieldForensicsPanel() {
                   <button
                     type="button"
                     onClick={() => setActiveTask({ id: t.id, title: t.title })}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#0a74b0] px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-[#0a74b0] cursor-pointer"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#2f5f8f] px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-[#2f5f8f] cursor-pointer"
                   >
                     <MessageSquarePlus size={11} />
                     <span>Follow Up{t._followup_count > 0 ? ` (${t._followup_count})` : ''}</span>
@@ -256,7 +256,7 @@ export function StaffFieldForensicsPanel() {
               Pin your live GPS location, attach unit photos, log whom you met, owner/3rd-party full details, asking/final price, cheques &amp; closing outcome.
             </p>
           </div>
-          <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#0a74b0] text-white hover:bg-[#0a74b0] text-xs">
+          <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#2f5f8f] text-white hover:bg-[#2f5f8f] text-xs">
             <Plus size={14} /> {showForm ? 'Close Form' : 'Send visit report'}
           </button>
         </div>

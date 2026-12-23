@@ -194,7 +194,7 @@ export default function AutomationsPage() {
       {/* Top Studio Header */}
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-line bg-card/95 px-5 py-4 shadow-[0_10px_28px_-18px_rgba(27,43,56,0.12)]">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-[#0a74b0] dark:bg-[#16222c] text-white shrink-0">
+          <span className="flex size-10 items-center justify-center rounded-2xl bg-[#2f5f8f] dark:bg-[#16222c] text-white shrink-0">
             <Workflow size={18} />
           </span>
           <div className="min-w-0">
@@ -278,7 +278,7 @@ export default function AutomationsPage() {
                         : 'border-line bg-soft text-ink hover:border-ink/35'
                     }`}
                   >
-                    <Zap size={13} className={isSel ? 'text-[#58bbf0] dark:text-[#16222d] shrink-0' : 'text-[var(--eyebrow)] shrink-0'} />
+                    <Zap size={13} className={isSel ? 'text-[#c9e9fb] dark:text-[#16222d] shrink-0' : 'text-[var(--eyebrow)] shrink-0'} />
                     <span className="truncate text-[12px] font-semibold">{t.title}</span>
                   </button>
                 )
@@ -386,15 +386,15 @@ export default function AutomationsPage() {
                   onClick={() => { setSelectedNode('action'); setInspectorTab('setup') }}
                   className={`flex items-center gap-3 rounded-[20px] border p-3.5 text-left shadow-md transition-all cursor-pointer ${
                     selectedNode === 'action'
-                      ? 'border-[#0a74b0] dark:border-[#6cc0f0]/50 bg-[#0a74b0] dark:bg-[#16222c] text-white'
-                      : 'border-[#0a74b0]/80 dark:border-line bg-[#0a74b0]/92 dark:bg-[#16222c]/90 text-white hover:bg-[#0a74b0]'
+                      ? 'border-[#2f5f8f] dark:border-[#6cc0f0]/50 bg-[#2f5f8f] dark:bg-[#16222c] text-white'
+                      : 'border-[#2f5f8f]/80 dark:border-line bg-[#2f5f8f]/92 dark:bg-[#16222c]/90 text-white hover:bg-[#2f5f8f]'
                   }`}
                 >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#58bbf0]">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#c9e9fb]">
                     <Play size={16} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#58bbf0]">Action</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#c9e9fb]">Action</div>
                     <div className="truncate text-[13px] font-bold text-white">{activeRule.action}</div>
                   </div>
                 </button>

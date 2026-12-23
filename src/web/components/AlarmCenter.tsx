@@ -152,7 +152,7 @@ export function AlarmCenter() {
               }`}
               initial={{ opacity: 0, y: -12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98, transition: { duration: 0.18 } }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
               <div className="flex items-start gap-3">
-                <motion.span className={`grid h-10 w-10 flex-none place-items-center rounded-full text-white ${isAlarm ? 'bg-[#e11d48]' : 'bg-[#0a7cbc]'}`}
+                <motion.span className={`grid h-10 w-10 flex-none place-items-center rounded-full text-white ${isAlarm ? 'bg-[#e11d48]' : 'bg-[#35658f]'}`}
                   animate={isAlarm ? { rotate: [0, -14, 14, -10, 10, 0] } : {}} transition={{ duration: 0.8, repeat: isAlarm ? Infinity : 0, repeatDelay: 1.2 }}>
                   <Icon size={19} aria-hidden />
                 </motion.span>

@@ -613,7 +613,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
             isSafeStampSrc(meta?.settings?.document_seal) ? (
               <AuthImg src={meta!.settings!.document_seal} alt="SWK Company Seal" className="h-20 w-20 object-contain" />
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#0a7cbc]/40 bg-[#f3f8fb] px-3 py-1.5 text-xs font-semibold text-[#162b3d]">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#35658f]/40 bg-[#f3f8fb] px-3 py-1.5 text-xs font-semibold text-[#162b3d]">
                 <Shield size={14} className="text-[#096ca3]" /> SWK Seal attached on export
               </span>
             )
@@ -653,14 +653,14 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
               </button>
               <button
                 type="button"
-                className={`btn sm ${customizeOpen ? 'bg-[#0a74b0] text-white' : 'outline'}`}
+                className={`btn sm ${customizeOpen ? 'bg-[#2f5f8f] text-white' : 'outline'}`}
                 onClick={() => setCustomizeOpen(v => !v)}
               >
                 <SlidersHorizontal size={15} /> View / Hide / Edit
               </button>
               <button
                 type="button"
-                className={`btn sm ${previewFinal ? 'bg-[#0a7cbc] text-white' : 'outline'}`}
+                className={`btn sm ${previewFinal ? 'bg-[#35658f] text-white' : 'outline'}`}
                 onClick={() => setPreviewFinal(v => !v)}
               >
                 <Eye size={15} /> {previewFinal ? 'Back to Editor' : 'Final Preview'}
@@ -717,8 +717,8 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
             <button type="button" className="btn outline sm" onClick={() => void newBlank()}><FilePlus2 size={14} /> Blank</button>
             {canViewTemplates && <button type="button" className="btn outline sm" onClick={() => setTplOpen(true)}><BookTemplate size={14} /> Templates</button>}
             <button type="button" className="btn outline sm" onClick={() => setFillOpen(v => !v)}><Sparkles size={14} /> Fill Form ({detectedPlaceholders.length})</button>
-            <button type="button" className={`btn sm ${customizeOpen ? 'bg-[#0a74b0] text-white' : 'outline'}`} onClick={() => setCustomizeOpen(v => !v)}><SlidersHorizontal size={14} /> View / Hide / Edit</button>
-            <button type="button" className={`btn sm ${previewFinal ? 'bg-[#0a7cbc] text-white' : 'outline'}`} onClick={() => setPreviewFinal(v => !v)}><Eye size={14} /> {previewFinal ? 'Edit' : 'Final Preview'}</button>
+            <button type="button" className={`btn sm ${customizeOpen ? 'bg-[#2f5f8f] text-white' : 'outline'}`} onClick={() => setCustomizeOpen(v => !v)}><SlidersHorizontal size={14} /> View / Hide / Edit</button>
+            <button type="button" className={`btn sm ${previewFinal ? 'bg-[#35658f] text-white' : 'outline'}`} onClick={() => setPreviewFinal(v => !v)}><Eye size={14} /> {previewFinal ? 'Edit' : 'Final Preview'}</button>
             <button type="button" className="btn outline sm" disabled={importing} onClick={() => importInputRef.current?.click()}>
               {importing ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />} Open .docx
             </button>
@@ -738,7 +738,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
       )}
 
       {fillOpen && (
-        <div className="rounded-2xl border border-[#0a7cbc]/30 bg-card p-4 space-y-3 shadow-xs">
+        <div className="rounded-2xl border border-[#35658f]/30 bg-card p-4 space-y-3 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <b className="text-sm text-ink">Fillable Form Mode ({detectedPlaceholders.length} detected field{detectedPlaceholders.length === 1 ? '' : 's'})</b>
@@ -800,7 +800,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
                   <div
                     key={d.id}
                     className={`group flex items-start gap-2 rounded-xl border p-2.5 transition-colors ${
-                      active ? 'border-[#0a7cbc] bg-[#f3f8fb]' : 'border-line bg-card hover:bg-hover'
+                      active ? 'border-[#35658f] bg-[#f3f8fb]' : 'border-line bg-card hover:bg-hover'
                     }`}
                   >
                     <button
@@ -910,7 +910,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
           <aside className="rounded-2xl border border-line bg-card p-3.5 grid gap-3">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink">
-              <Sparkles size={15} className="text-[#0e9f6e]" /> Inline AI Assist
+              <Sparkles size={15} className="text-[#047857] dark:text-[#34d399]" /> Inline AI Assist
             </span>
             <button
               type="button"
@@ -934,7 +934,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
                     checked={aiConfidential}
                     onChange={e => setAiConfidential(e.target.checked)}
                   />
-                  <Shield size={13} className="text-[#0e9f6e] shrink-0" />
+                  <Shield size={13} className="text-[#047857] dark:text-[#34d399] shrink-0" />
                   <span>Leadership Confidential (Zero-Retention route)</span>
                 </label>
               )}
@@ -948,7 +948,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
                     onClick={() => void runAiAssist(p.prompt, 'chat', p.label)}
                     className="rounded-xl border border-line bg-soft px-2.5 py-2 text-left text-[12px] font-medium text-ink hover:bg-hover cursor-pointer disabled:opacity-50"
                   >
-                    <Wand2 size={12} className="inline mr-1 text-[#0e9f6e]" />
+                    <Wand2 size={12} className="inline mr-1 text-[#047857] dark:text-[#34d399]" />
                     {p.label}
                   </button>
                 ))}
@@ -958,7 +958,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
                   onClick={() => void runAiAssist('', 'translate-ar', 'Arabic (UAE Legal)')}
                   className="rounded-xl border border-line bg-soft px-2.5 py-2 text-left text-[12px] font-medium text-ink hover:bg-hover cursor-pointer disabled:opacity-50"
                 >
-                  <Languages size={12} className="inline mr-1 text-[#0e9f6e]" />
+                  <Languages size={12} className="inline mr-1 text-[#047857] dark:text-[#34d399]" />
                   To Arabic
                 </button>
                 <button
@@ -967,7 +967,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
                   onClick={() => void runAiAssist('', 'translate-en', 'English (UAE Legal)')}
                   className="rounded-xl border border-line bg-soft px-2.5 py-2 text-left text-[12px] font-medium text-ink hover:bg-hover cursor-pointer disabled:opacity-50"
                 >
-                  <Languages size={12} className="inline mr-1 text-[#0e9f6e]" />
+                  <Languages size={12} className="inline mr-1 text-[#047857] dark:text-[#34d399]" />
                   To English
                 </button>
               </div>
@@ -995,7 +995,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
               {aiResult && (
                 <div className="grid gap-2 border-t border-line pt-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#0e9f6e]">{aiResult.label}</span>
+                    <span className="text-xs font-semibold text-[#047857] dark:text-[#34d399]">{aiResult.label}</span>
                     <button type="button" className="text-xs text-muted underline bg-transparent border-0 cursor-pointer" onClick={() => setAiResult(null)}>
                       Clear
                     </button>

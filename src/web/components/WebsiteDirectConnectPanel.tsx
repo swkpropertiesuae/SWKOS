@@ -197,7 +197,7 @@ export function WebsiteDirectConnectPanel({
                           type="button"
                           disabled={busyKey === k}
                           onClick={() => void publishItem(item)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#0a74b0] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#0a74b0] disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#2f5f8f] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#2f5f8f] disabled:opacity-50"
                         >
                           {busyKey === k ? <Loader2 size={12} className="animate-spin" /> : live ? <RefreshCw size={12} /> : <Globe size={12} />}
                           {live ? 'Update Live' : 'Publish'}
@@ -249,7 +249,7 @@ export function WebsiteDirectConnectPanel({
                         type="button"
                         onClick={() => setRoleNames(cur => (on ? cur.filter(x => x !== r) : [...cur, r]))}
                         className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                          on ? 'border-[#0a74b0] bg-[#0a74b0] text-amber-200' : 'border-black/15 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                          on ? 'border-[#2f5f8f] bg-[#2f5f8f] text-amber-200' : 'border-black/15 bg-slate-50 text-slate-700 hover:bg-slate-100'
                         }`}
                       >
                         {on ? '✓ ' : '+ '}{r}
@@ -296,7 +296,7 @@ export function WebsiteDirectConnectPanel({
                 type="button"
                 disabled={busyKey === 'pub'}
                 onClick={() => void savePublishers()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0a74b0] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0a74b0]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2f5f8f] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2f5f8f]"
               >
                 {busyKey === 'pub' ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Save Publisher Access
               </button>

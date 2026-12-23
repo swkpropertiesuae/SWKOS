@@ -233,7 +233,7 @@ export function DocumentCustomizePanel({
         <button
           type="button"
           className={`flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold border-0 cursor-pointer transition-colors ${
-            editMode ? 'bg-[#0a74b0] text-white shadow-xs' : 'bg-transparent text-muted hover:text-ink'
+            editMode ? 'bg-[#2f5f8f] text-white shadow-xs' : 'bg-transparent text-muted hover:text-ink'
           }`}
           onClick={() => onToggleEditMode(true)}
         >
@@ -242,7 +242,7 @@ export function DocumentCustomizePanel({
         <button
           type="button"
           className={`flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold border-0 cursor-pointer transition-colors ${
-            !editMode ? 'bg-[#0a7cbc] text-white shadow-xs' : 'bg-transparent text-muted hover:text-ink'
+            !editMode ? 'bg-[#35658f] text-white shadow-xs' : 'bg-transparent text-muted hover:text-ink'
           }`}
           onClick={() => onToggleEditMode(false)}
         >
@@ -251,7 +251,7 @@ export function DocumentCustomizePanel({
       </div>
 
       {editMode && (
-        <div className="rounded-xl border border-[#0a7cbc]/30 bg-[#f3f8fb] px-3 py-2 text-[11.5px] text-[#162b3d]">
+        <div className="rounded-xl border border-[#35658f]/30 bg-[#f3f8fb] px-3 py-2 text-[11.5px] text-[#162b3d]">
           Click any dashed field on the document to edit its text directly. Switch to <b>Final Preview</b> to inspect the exact client copy before downloading or sending.
         </div>
       )}
@@ -261,7 +261,7 @@ export function DocumentCustomizePanel({
         <button
           type="button"
           className={`flex-1 flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-semibold border cursor-pointer ${
-            tab === 'sections' ? 'bg-[#0a74b0] text-white border-[#0a74b0]' : 'bg-card text-muted border-line hover:text-ink'
+            tab === 'sections' ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-card text-muted border-line hover:text-ink'
           }`}
           onClick={() => setTab('sections')}
         >
@@ -271,7 +271,7 @@ export function DocumentCustomizePanel({
           <button
             type="button"
             className={`flex-1 flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-semibold border cursor-pointer ${
-              tab === 'blocks' ? 'bg-[#0a74b0] text-white border-[#0a74b0]' : 'bg-card text-muted border-line hover:text-ink'
+              tab === 'blocks' ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-card text-muted border-line hover:text-ink'
             }`}
             onClick={() => setTab('blocks')}
           >
@@ -281,7 +281,7 @@ export function DocumentCustomizePanel({
         <button
           type="button"
           className={`flex-1 flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-semibold border cursor-pointer ${
-            tab === 'letterhead' ? 'bg-[#0a74b0] text-white border-[#0a74b0]' : 'bg-card text-muted border-line hover:text-ink'
+            tab === 'letterhead' ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-card text-muted border-line hover:text-ink'
           }`}
           onClick={() => setTab('letterhead')}
         >

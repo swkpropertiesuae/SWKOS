@@ -236,8 +236,8 @@ export function ProjectMediaStudio({
             }}
             className={`rounded-xl border p-3 text-left transition-all cursor-pointer ${
               filter === k
-                ? 'border-[#0a74b0] bg-[#0a74b0] text-white'
-                : 'border-line bg-soft/70 text-ink hover:border-[#0a74b0]/40'
+                ? 'border-[#2f5f8f] bg-[#2f5f8f] text-white'
+                : 'border-line bg-soft/70 text-ink hover:border-[#2f5f8f]/40'
             }`}
           >
             <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider opacity-75">
@@ -370,7 +370,7 @@ export function ProjectMediaStudio({
           type="button"
           onClick={() => setFilter('all')}
           className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border cursor-pointer ${
-            filter === 'all' ? 'bg-[#0a74b0] text-white border-[#0a74b0]' : 'bg-white text-ink border-line hover:border-[#0a74b0]/40'
+            filter === 'all' ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-white text-ink border-line hover:border-[#2f5f8f]/40'
           }`}
         >
           All Media ({items.length})
@@ -381,7 +381,7 @@ export function ProjectMediaStudio({
             type="button"
             onClick={() => setFilter(k)}
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold border cursor-pointer ${
-              filter === k ? 'bg-[#0a74b0] text-white border-[#0a74b0]' : 'bg-white text-ink border-line hover:border-[#0a74b0]/40'
+              filter === k ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-white text-ink border-line hover:border-[#2f5f8f]/40'
             }`}
           >
             {iconFor(k)} {KIND_META[k].short} ({counts[k]})
@@ -414,7 +414,7 @@ export function ProjectMediaStudio({
                   />
                   <div className="absolute left-2.5 top-2.5 flex gap-1.5">
                     {it.is_cover && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0a74b0] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#2f5f8f] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
                         <Star size={10} fill="currentColor" /> Cover
                       </span>
                     )}
@@ -426,11 +426,11 @@ export function ProjectMediaStudio({
                   </div>
                 </div>
               ) : it.kind === 'video' ? (
-                <div className="p-2 bg-[#0a74b0]">
+                <div className="p-2 bg-[#2f5f8f]">
                   <MediaVideoPlayer url={it.url} mime={it.mime} title={it.title || 'Project Video'} />
                 </div>
               ) : it.kind === 'tour3d' ? (
-                <div className="p-2 bg-[#0a74b0]">
+                <div className="p-2 bg-[#2f5f8f]">
                   <MediaTour3DEmbed url={it.url} mime={it.mime} title={it.title || '3D / 360° Tour'} className="!min-h-[210px] !aspect-[16/10]" />
                 </div>
               ) : it.kind === 'floorplan' && (it.mime?.startsWith('image/') || /\.(jpg|jpeg|png|webp)(\?|$)/i.test(it.url)) ? (
@@ -441,13 +441,13 @@ export function ProjectMediaStudio({
                     className="h-full w-full object-contain p-2 cursor-zoom-in"
                     onClick={() => setLightbox(it)}
                   />
-                  <span className="absolute left-2.5 top-2.5 rounded-full bg-[#0a74b0] px-2.5 py-1 text-[10px] font-bold uppercase text-white">
+                  <span className="absolute left-2.5 top-2.5 rounded-full bg-[#2f5f8f] px-2.5 py-1 text-[10px] font-bold uppercase text-white">
                     Floor Plan
                   </span>
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center gap-2 bg-[#f8fafb] p-6 text-center min-h-[160px]">
-                  <span className="grid size-11 place-items-center rounded-xl bg-[#0a74b0] text-white">
+                  <span className="grid size-11 place-items-center rounded-xl bg-[#2f5f8f] text-white">
                     {iconFor(it.kind)}
                   </span>
                   <div className="text-xs font-bold uppercase tracking-wider text-muted">{it.category || KIND_META[it.kind].label}</div>
@@ -529,7 +529,7 @@ export function ProjectMediaStudio({
       {/* Lightbox Modal */}
       {lightbox && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[220] bg-[#0a74b0]/92 backdrop-blur-xs flex flex-col items-center justify-center p-4"
+          className="fixed inset-0 z-[220] bg-[#2f5f8f]/92 backdrop-blur-xs flex flex-col items-center justify-center p-4"
           onClick={() => setLightbox(null)}
         >
           <button

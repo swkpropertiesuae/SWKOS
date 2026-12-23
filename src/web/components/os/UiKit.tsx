@@ -25,7 +25,7 @@ export function StatusPill({
   const cls: Record<string, string> = {
     emerald: 'bg-[#e8f4fb] text-[#112332] border-[#b9daf0] dark:bg-[rgba(74,177,237,0.18)] dark:text-[#b9dcf2] dark:border-[rgba(74,177,237,0.34)]',
     gold: 'bg-[#edf7fd] text-[#096ca3] border-[#bbdcf2] dark:bg-[rgba(74,177,237,0.16)] dark:text-[#b9dcf2] dark:border-[rgba(74,177,237,0.34)]',
-    navy: 'bg-[linear-gradient(135deg,#0a74b0,#0a7cbc)] text-[#e7f5fe] border-[#35aded]/45 dark:bg-[#172430] dark:text-[#b9dcf2] dark:border-[#4ab1ed]/40',
+    navy: 'bg-[linear-gradient(135deg,#2f5f8f,#35658f)] text-[#e7f5fe] border-[#35aded]/45 dark:bg-[#172430] dark:text-[#b9dcf2] dark:border-[#4ab1ed]/40',
     red: 'bg-[#fdf0ef] text-[#9b1f1c] border-[#f3c6c3] dark:bg-[rgba(243,145,145,0.14)] dark:text-[#f39191] dark:border-[rgba(243,145,145,0.24)]',
     blue: 'bg-[var(--bw-info-tint)] text-[var(--bw-info)] border-[var(--bw-info-line)] dark:text-[var(--bw-info-soft)]',
     slate: 'bg-[#f3f8fc] text-[var(--bw-body)] border-[var(--bw-line)] dark:bg-white/[0.07] dark:border-white/10',
@@ -77,7 +77,7 @@ export function StaffAvatar({
   }
   return (
     <div
-      className={`${dims} rounded-full bg-[linear-gradient(135deg,#0a74b0,#0a7cbc)] text-[#e7f5fe] ring-2 ring-[var(--bw-gold-line)] font-bold flex items-center justify-center shrink-0`}
+      className={`${dims} rounded-full bg-[linear-gradient(135deg,#2f5f8f,#35658f)] text-[#e7f5fe] ring-2 ring-[var(--bw-gold-line)] font-bold flex items-center justify-center shrink-0`}
     >
       {initials}
     </div>
@@ -154,12 +154,12 @@ export function TonePanel({
   className?: string
 }) {
   const toneCls: Record<string, string> = {
-    alabaster: 'bg-[var(--bw-card,#FFFFFF)] border-[var(--bw-line,#d4e4ee)] text-[var(--bw-ink,#0a74b0)]',
-    emerald: 'bg-[#ecfdf5] dark:bg-[#052e20]/60 border-[#a7f3d0] dark:border-[#059669]/40 text-[var(--bw-ink,#0a74b0)]',
-    sapphire: 'bg-[#e8f4fb] dark:bg-[#172430]/60 border-[#b9daf0] dark:border-[#4ab1ed]/40 text-[var(--bw-ink,#0a74b0)]',
-    gold: 'bg-[#edf7fd] dark:bg-[#172430]/60 border-[#bbdcf2] dark:border-[#4ab1ed]/35 text-[var(--bw-ink,#0a74b0)]',
-    navy: 'bg-[#0a74b0] border-[#35aded]/35 text-white',
-    crimson: 'bg-[#fdf0ef] dark:bg-rose-950/40 border-[#f3c6c3] dark:border-rose-500/35 text-[var(--bw-ink,#0a74b0)]',
+    alabaster: 'bg-[var(--bw-card,#FFFFFF)] border-[var(--bw-line,#d4e4ee)] text-[var(--bw-ink,#2f5f8f)]',
+    emerald: 'bg-[#ecfdf5] dark:bg-[#052e20]/60 border-[#a7f3d0] dark:border-[#059669]/40 text-[var(--bw-ink,#2f5f8f)]',
+    sapphire: 'bg-[#e8f4fb] dark:bg-[#172430]/60 border-[#b9daf0] dark:border-[#4ab1ed]/40 text-[var(--bw-ink,#2f5f8f)]',
+    gold: 'bg-[#edf7fd] dark:bg-[#172430]/60 border-[#bbdcf2] dark:border-[#4ab1ed]/35 text-[var(--bw-ink,#2f5f8f)]',
+    navy: 'bg-[#2f5f8f] border-[#35aded]/35 text-white',
+    crimson: 'bg-[#fdf0ef] dark:bg-rose-950/40 border-[#f3c6c3] dark:border-rose-500/35 text-[var(--bw-ink,#2f5f8f)]',
   }
 
   return (
@@ -198,9 +198,9 @@ export function SwissSectionHeader({
           </div>
         )}
         <div className="flex items-center gap-2 mt-0.5">
-          <h2 className="text-base sm:text-lg font-bold tracking-tight text-[var(--bw-ink,#0a74b0)] m-0">{title}</h2>
+          <h2 className="text-base sm:text-lg font-bold tracking-tight text-[var(--bw-ink,#2f5f8f)] m-0">{title}</h2>
           {typeof count === 'number' && (
-            <span className="font-mono-num px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0a7cbc]/10 text-[#096ca3] dark:bg-[#4ab1ed]/18 dark:text-[#b9dcf2]">
+            <span className="font-mono-num px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#35658f]/10 text-[#096ca3] dark:bg-[#4ab1ed]/18 dark:text-[#b9dcf2]">
               {count}
             </span>
           )}

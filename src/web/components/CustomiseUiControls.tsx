@@ -82,9 +82,9 @@ const HIGHLIGHT_SWATCHES = [
   { name: 'Burnished Brass', color: '#096ca3', bg: '#edf5fa', darkBg: '#232018' },
   { name: 'UAE Emerald', color: '#166534', bg: '#f0fdf4', darkBg: '#10261b' },
   { name: 'UAE Crimson', color: '#9f1239', bg: '#fff1f2', darkBg: '#2b1216' },
-  { name: 'Corporate Slate', color: '#096ca3', bg: '#eff6fb', darkBg: '#0a7cbc' },
+  { name: 'Corporate Slate', color: '#096ca3', bg: '#eff6fb', darkBg: '#35658f' },
   { name: 'Amber Accent', color: '#b45309', bg: '#fffbeb', darkBg: '#291f10' },
-  { name: 'Deep Petrol', color: '#162b3d', bg: '#f1f6f9', darkBg: '#0a74b0' },
+  { name: 'Deep Petrol', color: '#162b3d', bg: '#f1f6f9', darkBg: '#2f5f8f' },
 ]
 
 const PIN_DRAG_MIME = 'application/x-swk-pin-idx'
@@ -270,7 +270,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
               onClick={() => setTab(t.id)}
               className={`inline-flex flex-1 min-w-[74px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11.5px] font-bold transition-all cursor-pointer border-0 ${
                 active
-                  ? 'bg-[#0a74b0] text-[#e7f5fe] shadow-sm'
+                  ? 'bg-[#2f5f8f] text-[#e7f5fe] shadow-sm'
                   : 'bg-transparent text-[#34414c] hover:bg-white hover:text-[#122535]'
               }`}
             >
@@ -294,8 +294,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.setMode(m)}
                   className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] border cursor-pointer ${
                     ui.prefs.mode === m
-                      ? 'bg-[#0a74b0] text-[#e7f5fe] border-[#35aded]'
-                      : 'bg-white text-[#34414c] border-black/10 hover:border-[#0a7cbc]/40'
+                      ? 'bg-[#2f5f8f] text-[#e7f5fe] border-[#35aded]'
+                      : 'bg-white text-[#34414c] border-black/10 hover:border-[#35658f]/40'
                   }`}
                 >
                   {m}
@@ -305,21 +305,21 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
             <button
               type="button"
               onClick={ui.autoFixContrast}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#35aded]/55 bg-[#edf7fd] px-3 py-1 text-[11px] font-bold text-[#096ca3] cursor-pointer hover:bg-[#0a74b0] hover:text-[#e7f5fe]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#35aded]/55 bg-[#edf7fd] px-3 py-1 text-[11px] font-bold text-[#096ca3] cursor-pointer hover:bg-[#2f5f8f] hover:text-[#e7f5fe]"
             >
               <Wand2 size={12} /> Auto-Fix Text Contrast
             </button>
           </div>
 
           {/* Ambient Motion + Page Builder Launchpad */}
-          <div className="rounded-2xl border border-[#0a7cbc]/20 bg-[#e8f4fb] p-3 space-y-2.5">
+          <div className="rounded-2xl border border-[#35658f]/20 bg-[#e8f4fb] p-3 space-y-2.5">
             <label className="flex items-center justify-between gap-2 text-xs font-bold text-[#122535] cursor-pointer">
               <span>Floating Frosted Glass Ambient Motion</span>
               <input
                 type="checkbox"
                 checked={ui.prefs.layout.ambientMotion !== false}
                 onChange={e => ui.updateLayout({ ambientMotion: e.target.checked })}
-                className="size-4 accent-[#0a7cbc]"
+                className="size-4 accent-[#35658f]"
               />
             </label>
             <button
@@ -328,7 +328,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                 ui.closeDrawer()
                 window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT))
               }}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-[#0a74b0] hover:bg-[#0a7cbc] text-[#e7f5fe] px-3.5 py-2 text-xs font-bold cursor-pointer border-0 transition"
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-[#2f5f8f] hover:bg-[#35658f] text-[#e7f5fe] px-3.5 py-2 text-xs font-bold cursor-pointer border-0 transition"
             >
               <Edit3 size={13} /> Open Page Builder (Edit Active Page)
             </button>
@@ -349,8 +349,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.applyPreset(p.id)}
                     className={`flex items-center justify-between gap-3 rounded-2xl border p-3 text-left transition-all cursor-pointer ${
                       selected
-                        ? 'border-[#0a7cbc] bg-[#e8f4fb] ring-2 ring-[#35aded]/40'
-                        : 'border-black/10 bg-white hover:border-[#0a7cbc]/60'
+                        ? 'border-[#35658f] bg-[#e8f4fb] ring-2 ring-[#35aded]/40'
+                        : 'border-black/10 bg-white hover:border-[#35658f]/60'
                     }`}
                   >
                     <div className="min-w-0">
@@ -390,8 +390,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.updateLayout({ canvasPattern: pat.id })}
                     className={`rounded-xl border px-2 py-1.5 text-[11px] font-bold cursor-pointer transition ${
                       active
-                        ? 'bg-[#0a74b0] text-[#e7f5fe] border-[#35aded]'
-                        : 'bg-white text-[#34414c] border-black/10 hover:border-[#0a7cbc]/50'
+                        ? 'bg-[#2f5f8f] text-[#e7f5fe] border-[#35aded]'
+                        : 'bg-white text-[#34414c] border-black/10 hover:border-[#35658f]/50'
                     }`}
                   >
                     {pat.label}
@@ -416,8 +416,8 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.updateLayout({ cardStyle: cs.id })}
                     className={`rounded-xl border px-2 py-1.5 text-[11px] font-bold cursor-pointer transition ${
                       active
-                        ? 'bg-[#0a74b0] text-[#e7f5fe] border-[#35aded]'
-                        : 'bg-white text-[#34414c] border-black/10 hover:border-[#0a7cbc]/50'
+                        ? 'bg-[#2f5f8f] text-[#e7f5fe] border-[#35aded]'
+                        : 'bg-white text-[#34414c] border-black/10 hover:border-[#35658f]/50'
                     }`}
                   >
                     {cs.label}
@@ -446,7 +446,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.updateColors({ bgStyle: val })}
                   className={`rounded-xl border px-2 py-2 text-[11.5px] font-bold cursor-pointer ${
                     ui.prefs.colors.bgStyle === val
-                      ? 'bg-[#0a74b0] text-[#e7f5fe] border-[#35aded]'
+                      ? 'bg-[#2f5f8f] text-[#e7f5fe] border-[#35aded]'
                       : 'bg-white text-[#34414c] border-black/10'
                   }`}
                 >
@@ -494,7 +494,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                       type="checkbox"
                       checked={!appHidden}
                       onChange={() => ui.toggleHiddenNav(`app:${sec.key}`)}
-                      className="size-4 accent-[#0a7cbc]"
+                      className="size-4 accent-[#35658f]"
                     />
                     <span>{sec.label}</span>
                   </label>
@@ -506,7 +506,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                             type="checkbox"
                             checked={!hiddenList.includes(item.to)}
                             onChange={() => ui.toggleHiddenNav(item.to)}
-                            className="size-3.5 accent-[#0a7cbc]"
+                            className="size-3.5 accent-[#35658f]"
                           />
                           <span className="truncate">{item.label}</span>
                         </label>
@@ -898,7 +898,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                       <span className="truncate">{app.label}</span>
                       <Star
                         size={14}
-                        className={starred ? 'fill-[#58bbf0] text-[#58bbf0] shrink-0' : 'text-[#8c9aa6] shrink-0'}
+                        className={starred ? 'fill-[#58bbf0] text-[#096ca3] shrink-0' : 'text-[#8c9aa6] shrink-0'}
                       />
                     </button>
                   )
@@ -1084,7 +1084,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                       onClick={() => ui.togglePinHighlight(item.id)}
                       className="grid size-7 place-items-center rounded-lg border border-black/10 bg-white cursor-pointer"
                     >
-                      <Star size={13} className={item.highlighted ? 'fill-[#58bbf0] text-[#58bbf0]' : 'text-[#8c9aa6]'} />
+                      <Star size={13} className={item.highlighted ? 'fill-[#58bbf0] text-[#096ca3]' : 'text-[#8c9aa6]'} />
                     </button>
                     <button
                       type="button"

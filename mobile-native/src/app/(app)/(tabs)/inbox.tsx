@@ -46,7 +46,7 @@ export default function Inbox() {
     (latest[b.id]?.created_at ?? '').localeCompare(latest[a.id]?.created_at ?? ''),
   );
   const preview = (last: ChannelSummary) => `${last.sender_id === user?.id ? 'You' : last.sender_name.split(' ')[0]}: ${last.body || '📎 Attachment'}`;
-  const mutedBadgeBg = t.scheme === 'dark' ? '#334155' : '#64748b';
+  const mutedBadgeBg = t.scheme === 'dark' ? '#374751' : '#697A86';
   const meta = (last?: ChannelSummary) =>
     last ? (
       <View style={{ alignItems: 'flex-end', gap: 4 }}>

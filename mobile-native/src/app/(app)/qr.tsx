@@ -52,9 +52,9 @@ export default function QrGenerator() {
               </View>
             </View>
           ) : (
-            <Txt style={{ color: '#475b75' }}>Enter a link or text.</Txt>
+            <Txt style={{ color: '#4D616F' }}>Enter a link or text.</Txt>
           )}
-          <Txt variant="caption" style={{ color: '#475b75', marginTop: space.md }}>
+          <Txt variant="caption" style={{ color: '#4D616F', marginTop: space.md }}>
             SWK Properties · scan with any phone camera
           </Txt>
         </Card>

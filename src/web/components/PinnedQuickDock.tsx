@@ -71,7 +71,7 @@ export function PinnedQuickDock() {
       className={`swk-pin-dock swk-pin-dock--${pos} no-print`}
     >
       <span className="inline-flex items-center gap-1.5 px-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted shrink-0">
-        <Pin size={11} className="text-[#58bbf0]" />
+        <Pin size={11} className="text-[#096ca3]" />
         {!isVertical && <span>Pinned</span>}
       </span>
 
@@ -106,7 +106,7 @@ export function PinnedQuickDock() {
               aria-label={`Highlight ${item.label}`}
               className="grid size-4 place-items-center rounded-full border-0 bg-transparent text-muted hover:text-[#58bbf0] cursor-pointer shrink-0 p-0"
             >
-              <Star size={10} className={item.highlighted ? 'fill-[#58bbf0] text-[#58bbf0]' : 'opacity-45'} />
+              <Star size={10} className={item.highlighted ? 'fill-[#58bbf0] text-[#096ca3]' : 'opacity-45'} />
             </button>
             <button
               type="button"

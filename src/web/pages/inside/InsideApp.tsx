@@ -292,7 +292,7 @@ export default function InsideApp() {
       />
 
       {/* =============================================== TOP EXECUTIVE BAR */}
-      <header className="flex h-13 shrink-0 items-center gap-3 border-b border-[#0a74b0] bg-[#0a74b0] px-3 sm:px-4 text-white">
+      <header className="flex h-13 shrink-0 items-center gap-3 border-b border-[#2f5f8f] bg-[#2f5f8f] px-3 sm:px-4 text-white">
         <div className="flex items-center gap-2.5 min-w-0">
           <Animated3dAppIcon src={BRAND.insideIcon} size={36} glow={false} priority alt="SWK Inside" />
           <div className="min-w-0 leading-tight">
@@ -352,7 +352,7 @@ export default function InsideApp() {
           </Link>
 
           <div className="hidden sm:flex items-center gap-2 pl-1 border-l border-white/15">
-            <span className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-[#0a7cbc] text-[11px] font-semibold text-white">
+            <span className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-[#35658f] text-[11px] font-semibold text-white">
               <StaffPhoto
                 email={me?.email}
                 name={me?.name || ''}
@@ -377,7 +377,7 @@ export default function InsideApp() {
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <nav
           aria-label="Inside App channels"
-          className="hidden md:flex w-[74px] shrink-0 flex-col items-center gap-1.5 border-r border-[#0a74b0] bg-[#0a7cbc] py-3 px-1.5 text-white overflow-y-auto"
+          className="hidden md:flex w-[74px] shrink-0 flex-col items-center gap-1.5 border-r border-[#2f5f8f] bg-[#35658f] py-3 px-1.5 text-white overflow-y-auto"
         >
           {navItems.map(item => {
             const Icon = item.icon
@@ -399,7 +399,7 @@ export default function InsideApp() {
                 <Icon size={19} />
                 <span className="text-[10px] font-semibold tracking-tight leading-none">{item.short}</span>
                 {!!item.badge && item.badge > 0 && (
-                  <span className={`absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9.5px] font-bold text-white ${item.key === 'vault' ? 'bg-[#0a7cbc] border border-[#35aded]/60' : 'bg-rose-600'}`}>
+                  <span className={`absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9.5px] font-bold text-white ${item.key === 'vault' ? 'bg-[#35658f] border border-[#35aded]/60' : 'bg-rose-600'}`}>
                     {item.badge > 99 ? '99+' : item.badge}
                   </span>
                 )}
@@ -454,7 +454,7 @@ export default function InsideApp() {
       {/* =============================================== MOBILE BOTTOM TAB BAR */}
       <nav
         aria-label="Inside App mobile navigation"
-        className="flex md:hidden shrink-0 items-center justify-around border-t border-[#0a74b0] bg-[#0a74b0] px-1 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom,0px))] text-white"
+        className="flex md:hidden shrink-0 items-center justify-around border-t border-[#2f5f8f] bg-[#2f5f8f] px-1 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom,0px))] text-white"
       >
         {navItems.slice(0, 6).map(item => {
           const Icon = item.icon
@@ -465,7 +465,7 @@ export default function InsideApp() {
               type="button"
               onClick={() => setTab(item.key)}
               className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-lg border-0 py-1.5 text-[10px] font-semibold cursor-pointer ${
-                active ? 'text-[#35aded] bg-white/10' : 'text-white/70 bg-transparent'
+                active ? 'text-[#c9e9fb] bg-white/10' : 'text-white/70 bg-transparent'
               }`}
             >
               <Icon size={18} />

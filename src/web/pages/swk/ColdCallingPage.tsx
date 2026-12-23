@@ -449,7 +449,7 @@ export default function ColdCallingPage() {
                     }
                   })
                 }}
-                className="shrink-0 rounded-[8px] bg-[#0a7cbc] text-white px-2.5 py-1.5 text-[11px] font-bold border-0 cursor-pointer"
+                className="shrink-0 rounded-[8px] bg-[#35658f] text-white px-2.5 py-1.5 text-[11px] font-bold border-0 cursor-pointer"
               >
                 Save
               </button>
@@ -524,7 +524,7 @@ export default function ColdCallingPage() {
             <button
               type="button"
               onClick={() => openScheduleModal(row)}
-              className="inline-flex items-center gap-1 rounded-full border border-[#35aded]/60 bg-[#edf7fd] px-2.5 py-1 text-[11px] font-bold text-[#096ca3] hover:bg-[#0a7cbc] hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full border border-[#35aded]/60 bg-[#edf7fd] px-2.5 py-1 text-[11px] font-bold text-[#096ca3] hover:bg-[#35658f] hover:text-white cursor-pointer"
             >
               <CalendarClock size={11} /> Follow-Up
             </button>
@@ -539,7 +539,7 @@ export default function ColdCallingPage() {
             ) : (
               <Link
                 to={`/e/jobs?new=1&lead_id=${row.lead_id}`}
-                className="inline-flex items-center gap-1 rounded-full bg-[#0a74b0] px-2.5 py-1 text-[11px] font-bold text-[#e7f5fe] no-underline hover:bg-[#0a7cbc]"
+                className="inline-flex items-center gap-1 rounded-full bg-[#2f5f8f] px-2.5 py-1 text-[11px] font-bold text-[#e7f5fe] no-underline hover:bg-[#35658f]"
               >
                 Open Deal File <ArrowRight size={11} />
               </Link>
@@ -569,7 +569,7 @@ export default function ColdCallingPage() {
               <button
                 type="button"
                 onClick={() => setView('followups')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#35aded]/60 bg-[#edf7fd] px-3.5 py-2 text-xs font-bold text-[#096ca3] hover:bg-[#0a7cbc] hover:text-white transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#35aded]/60 bg-[#edf7fd] px-3.5 py-2 text-xs font-bold text-[#096ca3] hover:bg-[#35658f] hover:text-white transition cursor-pointer"
               >
                 <CalendarClock size={14} /> Follow-ups ({summary.followUpCount})
               </button>
@@ -704,7 +704,7 @@ export default function ColdCallingPage() {
             <button
               type="submit"
               disabled={busy}
-              className="h-9 w-full rounded-[10px] border-0 bg-[#0a7cbc] hover:bg-[#0a74b0] text-[12px] font-bold text-white cursor-pointer"
+              className="h-9 w-full rounded-[10px] border-0 bg-[#35658f] hover:bg-[#2f5f8f] text-[12px] font-bold text-white cursor-pointer"
             >
               Add
             </button>
@@ -752,7 +752,7 @@ export default function ColdCallingPage() {
               onClick={() => setStatusFilter(st)}
               className={`rounded-full px-3 py-1 text-[11px] font-bold border transition cursor-pointer ${
                 statusFilter === st
-                  ? 'bg-[#0a7cbc] text-white border-[#0a7cbc]'
+                  ? 'bg-[#35658f] text-white border-[#35658f]'
                   : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line-strong)] hover:border-[var(--bw-primary)]'
               }`}
             >
@@ -856,7 +856,7 @@ export default function ColdCallingPage() {
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="rounded-full bg-[#0a74b0] text-[#e7f5fe] px-2 py-0.5 font-mono text-[10px] font-bold">
+                          <span className="rounded-full bg-[#2f5f8f] text-[#e7f5fe] px-2 py-0.5 font-mono text-[10px] font-bold">
                             {l.lead_no || `L-${l.id}`}
                           </span>
                           <span className="text-xs font-extrabold text-[var(--bw-ink)] truncate">

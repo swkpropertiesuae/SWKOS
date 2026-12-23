@@ -39,7 +39,7 @@ const sanitizeFilenameBase = (raw: string, fallback: string) =>
 function ToolCard({ icon: I, title, blurb, children }: { icon: typeof ScanText; title: string; blurb: string; children: React.ReactNode }) {
   return (
     <section className="web-card flex flex-col gap-3 p-6">
-      <span className="flex size-11 items-center justify-center rounded-full bg-[#0a74b0] text-white"><I size={19} /></span>
+      <span className="flex size-11 items-center justify-center rounded-full bg-[#2f5f8f] text-white"><I size={19} /></span>
       <div>
         <h2 className="m-0 text-[17px] font-medium tracking-[-0.02em]">{title}</h2>
         <p className="m-0 mt-1 text-[13px] text-[#5b676e]">{blurb}</p>
@@ -588,7 +588,7 @@ export default function DocumentToolsPage({ embedded = false }: { embedded?: boo
                   type="button"
                   disabled={!camReady}
                   onClick={() => void capturePhoto()}
-                  className="rounded-full bg-[#0e9f6e] text-white px-5 py-2.5 text-sm font-semibold shadow-lg border-0 cursor-pointer disabled:opacity-50 inline-flex items-center gap-2"
+                  className="rounded-full bg-[#047857] text-white px-5 py-2.5 text-sm font-semibold shadow-lg border-0 cursor-pointer disabled:opacity-50 inline-flex items-center gap-2"
                 >
                   <Camera size={16} /> Capture Page ({captures.length + 1})
                 </button>

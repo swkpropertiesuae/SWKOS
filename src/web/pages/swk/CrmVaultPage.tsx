@@ -282,9 +282,9 @@ export default function CrmVaultPage() {
   return (
     <div className="p-5 max-w-[1600px] mx-auto space-y-5">
       {/* Header Banner */}
-      <div className="rounded-2xl bg-[#0a74b0] text-white p-5 border border-[#58bbf0]/30 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-2xl bg-[#2f5f8f] text-white p-5 border border-[#58bbf0]/30 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#58bbf0]">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#c9e9fb]">
             <ShieldCheck className="w-4 h-4" /> Leadership Eyes Only · Authorized Management
           </div>
           <h1 className="text-2xl font-bold mt-1" style={{ color: "#fff" }}>SWK Master CRM Property Vault &amp; Hard-Masked Dispatch</h1>
@@ -357,7 +357,7 @@ export default function CrmVaultPage() {
                 value={q}
                 onChange={e => { setQ(e.target.value); setPage(1) }}
                 placeholder="Search building, unit, community, owner, deal ID..."
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-line bg-soft text-ink focus:outline-none focus:border-[#0a7cbc]"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-line bg-soft text-ink focus:outline-none focus:border-[#35658f]"
               />
             </div>
             <select value={dataset} onChange={e => { setDataset(e.target.value); setPage(1) }} className="px-2.5 py-2 text-xs rounded-lg border border-line bg-soft text-ink">
@@ -404,7 +404,7 @@ export default function CrmVaultPage() {
               <button
                 disabled={!selected.size}
                 onClick={() => setAssignOpen(true)}
-                className="px-3.5 py-1.5 rounded-lg bg-[#0a7cbc] text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
+                className="px-3.5 py-1.5 rounded-lg bg-[#35658f] text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
               >
                 <Users className="w-3.5 h-3.5" /> Assign Selected to Agent ({selected.size})
               </button>
@@ -600,7 +600,7 @@ export default function CrmVaultPage() {
             <p className="text-xs text-muted leading-relaxed">
               Upload <code>SWK_6_Agents_1920_Cluster_Closing_Deals_Master.xlsx</code>, <code>SWK_6_Agents_Master_Closing_Territories_Nov2026.xlsx</code>, individual <code>Agent_*_320_Closing_Deals.xlsx</code> workbooks, or <code>swk_6agent_daily_route_and_audit_tracker.csv</code>. Existing deal IDs are updated idempotently, and all phone numbers &amp; emails are AES-256-GCM encrypted in the database.
             </p>
-            <label className="block border-2 border-dashed border-line hover:border-[#0a7cbc] rounded-xl p-6 text-center cursor-pointer transition">
+            <label className="block border-2 border-dashed border-line hover:border-[#35658f] rounded-xl p-6 text-center cursor-pointer transition">
               <input
                 type="file"
                 multiple
@@ -673,7 +673,7 @@ export default function CrmVaultPage() {
                 <input type="checkbox" checked={!!bridge.masked_call_record} onChange={e => setBridge({ ...bridge, masked_call_record: e.target.checked })} />
                 <span>Record the calls. The person called hears that the call is recorded (UAE marketing-call rules).</span>
               </label>
-              <button disabled={busy} onClick={saveBridge} className="w-full py-2.5 rounded-xl bg-[#0a7cbc] text-white font-bold">
+              <button disabled={busy} onClick={saveBridge} className="w-full py-2.5 rounded-xl bg-[#35658f] text-white font-bold">
                 Save Masked Bridge Configuration
               </button>
             </div>
@@ -731,7 +731,7 @@ export default function CrmVaultPage() {
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button onClick={() => setAssignOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold">Cancel</button>
-              <button disabled={busy || !targetAgentId} onClick={handleAssign} className="px-4 py-2 rounded-xl bg-[#0a7cbc] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-40">
+              <button disabled={busy || !targetAgentId} onClick={handleAssign} className="px-4 py-2 rounded-xl bg-[#35658f] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-40">
                 <Send className="w-3.5 h-3.5" /> Confirm Dispatch
               </button>
             </div>

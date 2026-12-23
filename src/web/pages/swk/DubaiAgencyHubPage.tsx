@@ -194,10 +194,10 @@ export default function DubaiAgencyHubPage() {
             <div className="mt-0.5 text-xs text-white/70">{s.open_leads ?? 0} open leads · {s.sla_met_count ?? 0} met 5-min SLA</div>
           </GlossyBlackCard>
           <GlossyBlackCard accent="emerald" className="p-4">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-[#34d399]">
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em] text-[#a7f3d0]">
               <span>Active Brokers Ranked</span> <Trophy size={15} />
             </div>
-            <div className="mt-2 font-mono text-[24px] font-bold text-[#34d399] tabular-nums">{leaderboard.length}</div>
+            <div className="mt-2 font-mono text-[24px] font-bold text-[#a7f3d0] tabular-nums">{leaderboard.length}</div>
             <div className="mt-0.5 text-xs text-white/70">Live deals, viewings &amp; monthly targets</div>
           </GlossyBlackCard>
           <GlossyBlackCard accent="tricolor" className="p-4">
@@ -270,7 +270,7 @@ export default function DubaiAgencyHubPage() {
 
             <GlossyBlackCard accent="emerald" className="p-5 flex flex-col justify-between gap-4">
               <div>
-                <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#34d399]">Bayut &amp; Dubizzle XML Feed</div>
+                <div className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#a7f3d0]">Bayut &amp; Dubizzle XML Feed</div>
                 <h2 className="m-0 mt-1 font-display text-lg font-bold text-white">Dual-Portal Bayut / Dubizzle Export</h2>
                 <p className="m-0 mt-1.5 text-xs text-white/75 leading-relaxed">
                   Instant XML export mapped to Bayut &amp; Dubizzle fields (Buy/Rent purpose, SQFT size, off-plan flag, RERA permit, and portal tags).
@@ -339,7 +339,7 @@ export default function DubaiAgencyHubPage() {
                       </td>
                       <td>
                         <div className="flex items-center gap-2">
-                          <span className={`font-mono font-bold text-xs ${p.quality_score >= 85 ? 'text-[#1e6b43]' : p.quality_score >= 65 ? 'text-[#9e7427]' : 'text-[#96202f]'}`}>
+                          <span className={`font-mono font-bold text-xs ${p.quality_score >= 85 ? 'text-[#1e6b43]' : p.quality_score >= 65 ? 'text-[#855f1b]' : 'text-[#96202f]'}`}>
                             {p.quality_score}%
                           </span>
                           <span className="text-[10.5px] text-muted">{p.grade}</span>
@@ -558,8 +558,8 @@ export default function DubaiAgencyHubPage() {
                   <div className="space-y-1.5 border-t border-white/12 pt-3 text-xs">
                     <div className="flex justify-between"><span className="text-white/70">{item.gov_fee_label}</span><b className="font-mono text-white">{aed(item.gov_fee_aed)}</b></div>
                     <div className="flex justify-between"><span className="text-white/70">Upfront Cash Needed</span><b className="font-mono text-white">{aed(item.total_cash_required_aed)}</b></div>
-                    <div className="flex justify-between"><span className="text-white/70">Est. Annual Rent</span><b className="font-mono text-[#34d399]">{aed(item.est_annual_rent_aed)}</b></div>
-                    <div className="flex justify-between"><span className="text-white/70">Gross / Net ROI</span><b className="font-mono text-[#34d399]">{item.gross_roi_pct}% / {item.net_roi_pct}%</b></div>
+                    <div className="flex justify-between"><span className="text-white/70">Est. Annual Rent</span><b className="font-mono text-[#a7f3d0]">{aed(item.est_annual_rent_aed)}</b></div>
+                    <div className="flex justify-between"><span className="text-white/70">Gross / Net ROI</span><b className="font-mono text-[#a7f3d0]">{item.gross_roi_pct}% / {item.net_roi_pct}%</b></div>
                     <div className="flex justify-between"><span className="text-white/70">Monthly Mortgage</span><b className="font-mono text-white">{aed(item.monthly_mortgage_aed)}/mo</b></div>
                     <div className="flex justify-between"><span className="text-white/70">5-Year Net Rental Yield</span><b className="font-mono text-[#e7f5fe]">{aed(item.five_year_net_yield_aed)}</b></div>
                   </div>

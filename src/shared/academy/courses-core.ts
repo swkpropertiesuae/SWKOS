@@ -149,7 +149,7 @@ export const CORE_COURSES: AcademyCourse[] = [
     tagline: 'Prospecting, qualifying, viewings, objections and closing the SWK way.',
     description:
       'A practical sales course built on calls, WhatsApp and viewings. Every lesson ends with scripts you can use on your next call from SWK Inside.',
-    color: '#0a74b0',
+    color: '#2f5f8f',
     lessons: [
       {
         id: 'sales-1',

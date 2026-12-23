@@ -160,8 +160,8 @@ function endCard(ctx: CanvasRenderingContext2D, W: number, H: number, text: Laun
   ctx.save()
   ctx.globalAlpha = alpha
   const g = ctx.createLinearGradient(0, 0, 0, H)
-  g.addColorStop(0, '#0a74b0')
-  g.addColorStop(1, '#0a74b0')
+  g.addColorStop(0, '#2f5f8f')
+  g.addColorStop(1, '#2f5f8f')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, W, H)
   ctx.textAlign = 'center'
@@ -197,7 +197,7 @@ function buildScenes(sources: LaunchSource[], text: LaunchText, W: number, H: nu
         ctx.filter = 'blur(6px) brightness(0.55)'
         drawCover(ctx, first.img, W, H, 1.15 - 0.05 * t, 0, 0)
         ctx.filter = 'none'
-      } else { ctx.fillStyle = '#0a74b0'; ctx.fillRect(0, 0, W, H) }
+      } else { ctx.fillStyle = '#2f5f8f'; ctx.fillRect(0, 0, W, H) }
       brandBar(ctx, W, H, logo)
       captionBlock(ctx, W, H, text, ease(clamp01(t * 2)), true)
     },
@@ -385,7 +385,7 @@ export async function renderSocialPost(src: LaunchSource, text: LaunchText, form
     ctx.beginPath()
     ctx.roundRect(bx, by, tw + 56 * u, 64 * u, 32 * u)
     ctx.fill()
-    ctx.fillStyle = '#0a74b0'
+    ctx.fillStyle = '#2f5f8f'
     ctx.fillText(text.cta, bx + 28 * u, by + 43 * u)
   }
   return toPng(c)

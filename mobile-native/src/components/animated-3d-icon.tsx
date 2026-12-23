@@ -152,7 +152,7 @@ export function Animated3dAppIcon({ size = 84, glow = true, style }: Animated3dA
               },
             ]}>
             <LinearGradient
-              colors={['rgba(255,255,255,0)', 'rgba(220,242,255,0.34)', 'rgba(255,255,255,0)']}
+              colors={['rgba(255,255,255,0)', 'rgba(224, 241, 252,0.34)', 'rgba(255,255,255,0)']}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
               style={StyleSheet.absoluteFill}
@@ -174,8 +174,8 @@ const styles = StyleSheet.create({
   },
   halo: {
     position: 'absolute',
-    backgroundColor: 'rgba(94, 158, 210, 0.32)',
-    shadowColor: '#5E9ED2',
+    backgroundColor: 'rgba(53, 173, 237, 0.32)',
+    shadowColor: '#35ADED',
     shadowOpacity: 0.65,
     shadowRadius: 22,
     shadowOffset: { width: 0, height: 6 },
@@ -203,6 +203,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderWidth: 1,
-    borderColor: 'rgba(216, 238, 255, 0.28)',
+    borderColor: 'rgba(220, 239, 251, 0.28)',
   },
 });

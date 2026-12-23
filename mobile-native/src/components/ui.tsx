@@ -124,7 +124,7 @@ export function Button({
     secondary: { bg: t.surfaceAlt, fg: t.text, border: t.border },
     ghost: { bg: 'transparent', fg: t.primary, border: 'transparent' },
     danger: { bg: dangerFill, fg: '#ffffff', border: dangerFill },
-    gold: { bg: t.gold, fg: '#061428', border: t.gold },
+    gold: { bg: t.gold, fg: '#122535', border: t.gold },
   }[kind];
   const palette = color ? { ...base, fg: color } : base;
   const off = disabled || loading;
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 22,
     borderWidth: 1,
-    shadowColor: '#061428',
+    shadowColor: '#122535',
     shadowOpacity: 0.05,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 5 },

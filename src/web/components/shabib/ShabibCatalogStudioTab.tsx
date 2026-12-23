@@ -272,7 +272,7 @@ export function ShabibCatalogStudioTab() {
               type="button"
               onClick={() => { setEntity(item.id as CatalogEntity); setSelectedRecordId('') }}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
-                entity === item.id ? 'border-[#0a74b0] bg-[#0a74b0] text-white' : 'border-line bg-white text-ink'
+                entity === item.id ? 'border-[#2f5f8f] bg-[#2f5f8f] text-white' : 'border-line bg-white text-ink'
               }`}
             >
               <item.icon size={13} /> {item.label}
@@ -377,7 +377,7 @@ export function ShabibCatalogStudioTab() {
             <input className="input" placeholder="Custom PPTX Deck URL (optional)" value={f.ppt_url} onChange={e => setF({ ...f, ppt_url: e.target.value })} />
           </div>
 
-          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0a74b0] text-white hover:bg-[#0a74b0]">
+          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#2f5f8f] text-white hover:bg-[#2f5f8f]">
             <Sparkles size={15} /> Create {entity.slice(0, -1)} + Apply Custom Brochure Theme
           </button>
         </form>
@@ -432,7 +432,7 @@ export function ShabibCatalogStudioTab() {
                   type="button"
                   onClick={() => applyPreset(p.key)}
                   className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs cursor-pointer transition-all ${
-                    theme.preset === p.key ? 'border-[#0a74b0] bg-soft font-bold' : 'border-line bg-white hover:bg-soft/40'
+                    theme.preset === p.key ? 'border-[#2f5f8f] bg-soft font-bold' : 'border-line bg-white hover:bg-soft/40'
                   }`}
                 >
                   <span>{p.label}</span>

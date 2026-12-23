@@ -55,7 +55,7 @@ function FilterSlidersGlyph({ color = Brand.teal }: { color?: string }) {
 }
 
 function BookmarkRibbonGlyph({ color = Brand.gold, active = true }: { color?: string; active?: boolean }) {
-  const fill = active ? color : '#94A3B8';
+  const fill = active ? color : '#98A9B4';
   return (
     <View style={{ width: 12, height: 15, alignItems: 'center' }}>
       <View
@@ -213,7 +213,7 @@ export function SirenTopBar({
         accessibilityRole="button"
         accessibilityLabel={`Notifications, ${unreadCount} unread`}
         style={({ pressed }) => [styles.bellCircle, pressed && { opacity: 0.85, transform: [{ scale: 0.95 }] }]}>
-        <Icon name="bell" size={20} color={unreadCount > 0 ? Brand.navy : '#334155'} />
+        <Icon name="bell" size={20} color={unreadCount > 0 ? Brand.navy : '#374751'} />
         {unreadCount > 0 ? (
           <View style={styles.bellBadge}>
             <Text style={styles.bellBadgeText}>{unreadCount > 99 ? '99+' : String(unreadCount)}</Text>
@@ -314,13 +314,13 @@ export function SirenReminderHero({
       </Pressable>
 
       <View style={styles.searchPill}>
-        <Icon name="search" size={18} color="#475B75" />
+        <Icon name="search" size={18} color="#4D616F" />
         {onChangeSearch ? (
           <TextInput
             value={searchValue ?? ''}
             onChangeText={onChangeSearch}
             placeholder={searchPlaceholder}
-            placeholderTextColor="#6E839E"
+            placeholderTextColor="#748A98"
             accessibilityLabel={searchPlaceholder}
             style={styles.searchInput}
             autoCorrect={false}
@@ -477,7 +477,7 @@ export function SirenFeaturedCard({
   const inner = (
     <>
       <View style={styles.cardHeaderRow}>
-        <View style={[styles.medallion42, { backgroundColor: featured ? '#FFFFFF' : '#E6F0FA' }]}>
+        <View style={[styles.medallion42, { backgroundColor: featured ? '#FFFFFF' : '#E6F2FA' }]}>
           <Icon name={icon} size={20} color={Brand.teal} />
         </View>
 
@@ -486,7 +486,7 @@ export function SirenFeaturedCard({
             {orgName}
           </Text>
           <View style={styles.verifiedRow}>
-            <Text style={[styles.verifiedSub, { color: featured ? '#CFE5F8' : '#50647E' }]} numberOfLines={1}>
+            <Text style={[styles.verifiedSub, { color: featured ? '#CFE8F8' : '#566A78' }]} numberOfLines={1}>
               {verifiedLabel}
             </Text>
             <Icon name="checkCircle" size={13} color={featured ? Brand.goldGleam : Brand.teal} />
@@ -496,7 +496,7 @@ export function SirenFeaturedCard({
         <View
           style={[
             styles.bookmarkCircle,
-            { backgroundColor: featured ? 'rgba(255,255,255,0.16)' : '#F2F6FB' },
+            { backgroundColor: featured ? 'rgba(255,255,255,0.16)' : '#F2F8FB' },
           ]}>
           <BookmarkRibbonGlyph color={featured ? Brand.goldGleam : Brand.gold} active={bookmarked} />
         </View>
@@ -511,7 +511,7 @@ export function SirenFeaturedCard({
           {headline}
         </Text>
         <Text
-          style={[styles.featuredMetric, { color: featured ? '#DCECFB' : '#475B75' }]}
+          style={[styles.featuredMetric, { color: featured ? '#DCEFFB' : '#4D616F' }]}
           numberOfLines={2}>
           {metricSubtitle}
         </Text>
@@ -538,7 +538,7 @@ export function SirenFeaturedCard({
                 styles.avatarOverflowPill,
                 {
                   marginLeft: shownAvatars.length > 0 ? -6 : 0,
-                  backgroundColor: featured ? 'rgba(255,255,255,0.22)' : '#E7F0FA',
+                  backgroundColor: featured ? 'rgba(255,255,255,0.22)' : '#E7F3FA',
                   borderColor: featured ? Brand.teal : '#FFFFFF',
                 },
               ]}>
@@ -554,7 +554,7 @@ export function SirenFeaturedCard({
             styles.openCtaPill,
             featured
               ? { backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.28)' }
-              : { backgroundColor: '#EAF2FA', borderColor: '#CFE0F2' },
+              : { backgroundColor: '#EAF4FA', borderColor: '#CFE5F2' },
           ]}>
           <Text style={[styles.openCtaText, { color: featured ? '#FFFFFF' : Brand.teal }]}>
             {ctaLabel} ↗
@@ -641,7 +641,7 @@ export function SirenActivityCard({
           ) : null}
         </View>
 
-        <View style={[styles.bookmarkCircle, { backgroundColor: '#F3F7FC' }]}>
+        <View style={[styles.bookmarkCircle, { backgroundColor: '#F3F9FC' }]}>
           <BookmarkRibbonGlyph color={Brand.gold} active={bookmarked} />
         </View>
       </View>
@@ -730,7 +730,7 @@ export function SirenFloatingDock({
         }}
         style={styles.dockSlot}>
         <View style={{ position: 'relative', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={tab.icon} size={22} color={active ? Brand.teal : '#6B7E96'} />
+          <Icon name={tab.icon} size={22} color={active ? Brand.teal : '#708491'} />
           {badge > 0 ? (
             <View style={styles.dockBadge}>
               <Text style={styles.dockBadgeText}>{badge > 99 ? '99+' : String(badge)}</Text>
@@ -742,7 +742,7 @@ export function SirenFloatingDock({
           style={[
             styles.dockLabel,
             {
-              color: active ? Brand.teal : '#6B7E96',
+              color: active ? Brand.teal : '#708491',
               fontFamily: fontFor(active ? 700 : 500),
             },
           ]}>
@@ -939,14 +939,14 @@ export function SirenMedallionSheet({
                 }}
                 style={[styles.sheetSegmentBtn, active && styles.sheetSegmentBtnActive]}>
                 {tab.icon ? (
-                  <Icon name={tab.icon} size={15} color={active ? Brand.teal : '#64748B'} />
+                  <Icon name={tab.icon} size={15} color={active ? Brand.teal : '#697A86'} />
                 ) : null}
                 <Text
                   numberOfLines={1}
                   style={[
                     styles.sheetSegmentText,
                     {
-                      color: active ? Brand.navy : '#64748B',
+                      color: active ? Brand.navy : '#697A86',
                       fontFamily: fontFor(active ? 700 : 600),
                     },
                   ]}>
@@ -1164,7 +1164,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFor(600),
     fontSize: 12,
     lineHeight: 16,
-    color: '#50647E',
+    color: '#566A78',
   },
   topLocationRow: {
     flexDirection: 'row',
@@ -1253,7 +1253,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFor(500),
     fontSize: 12.5,
     lineHeight: 17,
-    color: '#475B75',
+    color: '#4D616F',
     marginTop: 1,
   },
   clockRow: {
@@ -1268,7 +1268,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D6E4F2',
+    borderColor: '#D6E7F2',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: Brand.navy,
@@ -1300,7 +1300,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderWidth: 1,
-    borderColor: '#E3ECF5',
+    borderColor: '#E3EEF5',
     shadowColor: Brand.navy,
     shadowOpacity: 0.05,
     shadowRadius: 12,
@@ -1317,13 +1317,13 @@ const styles = StyleSheet.create({
   searchPlaceholder: {
     fontFamily: fontFor(500),
     fontSize: 14.5,
-    color: '#647994',
+    color: '#6A808E',
   },
   filterTile: {
     width: 38,
     height: 38,
     borderRadius: 13,
-    backgroundColor: '#E6F0FA',
+    backgroundColor: '#E6F2FA',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1377,25 +1377,25 @@ const styles = StyleSheet.create({
   pillTextInactive: {
     fontFamily: fontFor(600),
     fontSize: 13.5,
-    color: '#2B3F59',
+    color: '#2A4354',
   },
   pillCountInactive: {
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 999,
-    backgroundColor: '#ECF2F8',
+    backgroundColor: '#ECF3F8',
   },
   pillCountTextInactive: {
     fontFamily: fontFor(700),
     fontSize: 11.5,
-    color: '#475B75',
+    color: '#4D616F',
     fontVariant: ['tabular-nums'],
   },
   featuredGradientCard: {
     borderRadius: 26,
     padding: 18,
     borderWidth: 1,
-    borderColor: 'rgba(184,216,244,0.28)',
+    borderColor: 'rgba(201, 233, 251,0.28)',
     shadowColor: Brand.emeraldDeep,
     shadowOpacity: 0.26,
     shadowRadius: 18,
@@ -1524,13 +1524,13 @@ const styles = StyleSheet.create({
   activityEyebrow: {
     fontFamily: fontFor(700),
     fontSize: 13,
-    color: '#475B75',
+    color: '#4D616F',
     flexShrink: 1,
   },
   activityTimestamp: {
     fontFamily: fontFor(500),
     fontSize: 11.5,
-    color: '#6E839E',
+    color: '#748A98',
     marginTop: 1,
   },
   activityHeadline: {
@@ -1544,7 +1544,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFor(500),
     fontSize: 13.5,
     lineHeight: 19,
-    color: '#475B75',
+    color: '#4D616F',
     fontVariant: ['tabular-nums'],
   },
   activityTagsRow: {
@@ -1554,18 +1554,18 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   softMetaPill: {
-    backgroundColor: '#EFF5FB',
+    backgroundColor: '#EFF6FB',
     borderRadius: 999,
     paddingHorizontal: 11,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: '#D6E4F2',
+    borderColor: '#D6E7F2',
     maxWidth: '100%',
   },
   softMetaPillText: {
     fontFamily: fontFor(600),
     fontSize: 12,
-    color: '#14385E',
+    color: '#0B5C8A',
   },
   dockBar: {
     flexDirection: 'row',
@@ -1632,7 +1632,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: 'rgba(42, 109, 176, 0.18)',
+    backgroundColor: 'rgba(47, 95, 143, 0.18)',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: Brand.teal,
@@ -1744,7 +1744,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFor(500),
     fontSize: 14.5,
     lineHeight: 20,
-    color: '#475B75',
+    color: '#4D616F',
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
@@ -1758,7 +1758,7 @@ const styles = StyleSheet.create({
   sheetSegmentTrack: {
     marginTop: 16,
     flexDirection: 'row',
-    backgroundColor: '#EBF2F9',
+    backgroundColor: '#EBF4F9',
     borderRadius: 999,
     padding: 4,
     gap: 4,
@@ -1787,7 +1787,7 @@ const styles = StyleSheet.create({
   attributeStrip: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    backgroundColor: '#F5F9FD',
+    backgroundColor: '#F5FAFD',
     borderRadius: 20,
     borderWidth: 1,
     borderColor: Brand.cardBorder,
@@ -1802,7 +1802,7 @@ const styles = StyleSheet.create({
   attributeDivider: {
     width: 1,
     alignSelf: 'stretch',
-    backgroundColor: '#D6E2EE',
+    backgroundColor: '#D5E5EF',
   },
   attributeCol: {
     flex: 1,
@@ -1829,7 +1829,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFor(500),
     fontSize: 11.5,
     lineHeight: 15,
-    color: '#50647E',
+    color: '#566A78',
     textAlign: 'center',
   },
   bentoRow: {
@@ -1861,7 +1861,7 @@ const styles = StyleSheet.create({
   bentoLabel: {
     fontFamily: fontFor(500),
     fontSize: 12,
-    color: '#50647E',
+    color: '#566A78',
   },
   bentoValue: {
     fontFamily: fontFor(800),
@@ -1873,7 +1873,7 @@ const styles = StyleSheet.create({
   bentoHint: {
     fontFamily: fontFor(500),
     fontSize: 11.5,
-    color: '#6E839E',
+    color: '#748A98',
   },
   capsuleOuter: {
     height: 60,

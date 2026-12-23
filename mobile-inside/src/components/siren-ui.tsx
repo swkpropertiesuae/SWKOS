@@ -188,7 +188,7 @@ export function SirenTopBar({
         }}
         style={{ flex: 1, minWidth: 0, gap: 2 }}
       >
-        <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 12.5, color: '#536782' }}>
+        <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 12.5, color: '#596E7C' }}>
           {eyebrow}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -212,9 +212,9 @@ export function SirenTopBar({
             width: 44,
             height: 44,
             borderRadius: 22,
-            backgroundColor: pressed ? '#EEF4FA' : '#FFFFFF',
+            backgroundColor: pressed ? '#EEF5FA' : '#FFFFFF',
             borderWidth: 1,
-            borderColor: '#DCE5F0',
+            borderColor: '#DBE9F1',
             alignItems: 'center',
             justifyContent: 'center',
             shadowColor: Brand.midnight,
@@ -297,7 +297,7 @@ export function SirenReminderHero({
 
   return (
     <LinearGradient
-      colors={['#DDEAF7', '#EDF4FB', '#F7FAFD']}
+      colors={['#DDEDF7', '#EDF6FB', '#F7FBFD']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={[
@@ -325,7 +325,7 @@ export function SirenReminderHero({
             borderRadius: 21,
             backgroundColor: '#FFFFFF',
             borderWidth: 1,
-            borderColor: '#D6E4F3',
+            borderColor: '#D6E8F3',
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -337,7 +337,7 @@ export function SirenReminderHero({
           <Text numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 15, color: Brand.midnight }}>
             {title}
           </Text>
-          <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 12.5, color: '#4B607B' }}>
+          <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 12.5, color: '#516775' }}>
             {subtitle}
           </Text>
         </View>
@@ -367,7 +367,7 @@ export function SirenReminderHero({
           paddingRight: 7,
           gap: 10,
           borderWidth: 1,
-          borderColor: '#E1EAF4',
+          borderColor: '#E1EDF4',
           shadowColor: Brand.midnight,
           shadowOpacity: 0.05,
           shadowRadius: 12,
@@ -375,13 +375,13 @@ export function SirenReminderHero({
           elevation: 2,
         }}
       >
-        <Icon name="search" size={18} color="#7689A3" />
+        <Icon name="search" size={18} color="#7B909E" />
         {onChangeSearch ? (
           <TextInput
             value={searchValue ?? ''}
             onChangeText={onChangeSearch}
             placeholder={searchPlaceholder}
-            placeholderTextColor="#7D8FA7"
+            placeholderTextColor="#8195A3"
             style={{
               flex: 1,
               fontFamily: font.medium,
@@ -399,7 +399,7 @@ export function SirenReminderHero({
             }}
             style={{ flex: 1, justifyContent: 'center', paddingVertical: 8 }}
           >
-            <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 14.5, color: '#7D8FA7' }}>
+            <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 14.5, color: '#8195A3' }}>
               {searchPlaceholder}
             </Text>
           </Pressable>
@@ -417,7 +417,7 @@ export function SirenReminderHero({
               width: 38,
               height: 38,
               borderRadius: 13,
-              backgroundColor: pressed ? '#D0E4F7' : '#E3EFFA',
+              backgroundColor: pressed ? '#D0E8F7' : '#E3F1FA',
               alignItems: 'center',
               justifyContent: 'center',
             })}
@@ -516,15 +516,15 @@ export function SirenFilterPills<T extends string>({
               paddingHorizontal: 16,
               paddingVertical: 10,
               borderRadius: 999,
-              backgroundColor: pressed ? '#EEF4FA' : '#FFFFFF',
+              backgroundColor: pressed ? '#EEF5FA' : '#FFFFFF',
               borderWidth: 1,
-              borderColor: '#DCE5F0',
+              borderColor: '#DBE9F1',
             })}
           >
             {opt.icon ? <Icon name={opt.icon} size={14} color={Brand.emerald} /> : null}
-            <Text style={{ fontFamily: font.semibold, fontSize: 13.5, color: '#2A405D' }}>{opt.label}</Text>
+            <Text style={{ fontFamily: font.semibold, fontSize: 13.5, color: '#304757' }}>{opt.label}</Text>
             {opt.count ? (
-              <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999, backgroundColor: '#EDF3FA' }}>
+              <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999, backgroundColor: '#EDF5FA' }}>
                 <Text style={{ fontFamily: font.bold, fontSize: 11.5, color: Brand.emerald, fontVariant: ['tabular-nums'] }}>
                   {opt.count}
                 </Text>
@@ -576,7 +576,7 @@ export function SirenFeaturedCard({
             width: 42,
             height: 42,
             borderRadius: 21,
-            backgroundColor: featured ? '#FFFFFF' : '#E3EFFA',
+            backgroundColor: featured ? '#FFFFFF' : '#E3F1FA',
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -596,7 +596,7 @@ export function SirenFeaturedCard({
               style={{
                 fontFamily: font.medium,
                 fontSize: 11.5,
-                color: featured ? 'rgba(255,255,255,0.82)' : '#64748B',
+                color: featured ? 'rgba(255,255,255,0.82)' : '#697A86',
               }}
             >
               {orgSubtitle}
@@ -605,7 +605,7 @@ export function SirenFeaturedCard({
               style={{
                 fontFamily: font.bold,
                 fontSize: 11,
-                color: featured ? '#B8D8F4' : Brand.emerald,
+                color: featured ? '#C9E9FB' : Brand.emerald,
               }}
             >
               ✓ {badgeLabel}
@@ -617,12 +617,12 @@ export function SirenFeaturedCard({
             width: 34,
             height: 34,
             borderRadius: 17,
-            backgroundColor: featured ? 'rgba(255,255,255,0.16)' : '#EEF4FA',
+            backgroundColor: featured ? 'rgba(255,255,255,0.16)' : '#EEF5FA',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Icon name={pinIcon} size={15} color={featured ? '#B8D8F4' : Brand.gold} />
+          <Icon name={pinIcon} size={15} color={featured ? '#C9E9FB' : Brand.gold} />
         </View>
       </View>
 
@@ -644,7 +644,7 @@ export function SirenFeaturedCard({
             fontFamily: font.medium,
             fontSize: 13,
             lineHeight: 18,
-            color: featured ? 'rgba(255,255,255,0.82)' : '#536782',
+            color: featured ? 'rgba(255,255,255,0.82)' : '#596E7C',
           }}
         >
           {subtitle}
@@ -678,7 +678,7 @@ export function SirenFeaturedCard({
                 paddingHorizontal: 8,
                 borderRadius: 14,
                 marginLeft: -6,
-                backgroundColor: featured ? 'rgba(255,255,255,0.22)' : '#E3EFFA',
+                backgroundColor: featured ? 'rgba(255,255,255,0.22)' : '#E3F1FA',
                 borderWidth: 2,
                 borderColor: featured ? Brand.emerald : '#FFFFFF',
                 alignItems: 'center',
@@ -704,7 +704,7 @@ export function SirenFeaturedCard({
             paddingHorizontal: 13,
             paddingVertical: 7,
             borderRadius: 999,
-            backgroundColor: featured ? 'rgba(255,255,255,0.18)' : '#E3EFFA',
+            backgroundColor: featured ? 'rgba(255,255,255,0.18)' : '#E3F1FA',
           }}
         >
           <Text style={{ fontFamily: font.bold, fontSize: 13, color: featured ? '#FFFFFF' : Brand.emerald }}>
@@ -763,9 +763,9 @@ export function SirenFeaturedCard({
         width: 276,
         borderRadius: 26,
         padding: 18,
-        backgroundColor: pressed ? '#F4F8FC' : '#FFFFFF',
+        backgroundColor: pressed ? '#F4F9FC' : '#FFFFFF',
         borderWidth: 1,
-        borderColor: '#DCE5F0',
+        borderColor: '#DBE9F1',
         justifyContent: 'space-between',
         shadowColor: Brand.midnight,
         shadowOpacity: 0.06,
@@ -825,11 +825,11 @@ export function SirenActivityCard({
       onLongPress={onLongPress}
       style={({ pressed }) => [
         {
-          backgroundColor: pressed ? '#F4F8FC' : '#FFFFFF',
+          backgroundColor: pressed ? '#F4F9FC' : '#FFFFFF',
           borderRadius: 24,
           padding: 18,
           borderWidth: 1,
-          borderColor: unread ? '#B0D0EE' : '#DCE5F0',
+          borderColor: unread ? '#B0D6EE' : '#DBE9F1',
           gap: 12,
           shadowColor: Brand.midnight,
           shadowOpacity: 0.05,
@@ -859,13 +859,13 @@ export function SirenActivityCard({
         </View>
 
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 13.5, color: '#2A405D' }}>
+          <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 13.5, color: '#304757' }}>
             {orgTitle}
           </Text>
           {verifiedText ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Text style={{ fontFamily: font.bold, fontSize: 11.5, color: Brand.emerald }}>✓</Text>
-              <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.medium, fontSize: 12, color: '#64748B' }}>
+              <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.medium, fontSize: 12, color: '#697A86' }}>
                 {verifiedText}
               </Text>
             </View>
@@ -873,7 +873,7 @@ export function SirenActivityCard({
         </View>
 
         {metaRight ? (
-          <Text style={{ fontFamily: font.medium, fontSize: 11.5, color: unread ? Brand.emerald : '#7689A3' }}>
+          <Text style={{ fontFamily: font.medium, fontSize: 11.5, color: unread ? Brand.emerald : '#7B909E' }}>
             {metaRight}
           </Text>
         ) : null}
@@ -883,7 +883,7 @@ export function SirenActivityCard({
             width: 34,
             height: 34,
             borderRadius: 17,
-            backgroundColor: '#EEF4FA',
+            backgroundColor: '#EEF5FA',
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -905,7 +905,7 @@ export function SirenActivityCard({
           {headline}
         </Text>
         {subtitle ? (
-          <Text numberOfLines={2} style={{ fontFamily: font.regular, fontSize: 13.5, lineHeight: 19, color: '#4B607B' }}>
+          <Text numberOfLines={2} style={{ fontFamily: font.regular, fontSize: 13.5, lineHeight: 19, color: '#516775' }}>
             {subtitle}
           </Text>
         ) : null}
@@ -917,15 +917,15 @@ export function SirenActivityCard({
             <View
               key={`${p}-${idx}`}
               style={{
-                backgroundColor: '#EEF4FA',
+                backgroundColor: '#EEF5FA',
                 borderRadius: 999,
                 paddingHorizontal: 11,
                 paddingVertical: 5,
                 borderWidth: 1,
-                borderColor: '#DCE5F0',
+                borderColor: '#DBE9F1',
               }}
             >
-              <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 12, color: '#2A405D' }}>
+              <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 12, color: '#304757' }}>
                 {p}
               </Text>
             </View>
@@ -980,7 +980,7 @@ export function SirenFloatingDock({
         style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 4, gap: 3 }}
       >
         <View style={{ width: 32, height: 26, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={tab.icon} size={22} color={active ? Brand.emerald : '#7689A3'} />
+          <Icon name={tab.icon} size={22} color={active ? Brand.emerald : '#7B909E'} />
           {badge > 0 ? (
             <View
               style={{
@@ -1009,7 +1009,7 @@ export function SirenFloatingDock({
           style={{
             fontFamily: active ? font.bold : font.medium,
             fontSize: 11.5,
-            color: active ? Brand.emerald : '#7689A3',
+            color: active ? Brand.emerald : '#7B909E',
           }}
         >
           {tab.label}
@@ -1033,7 +1033,7 @@ export function SirenFloatingDock({
         borderTopLeftRadius: 28,
         borderTopRightRadius: 28,
         borderTopWidth: 1,
-        borderColor: '#DCE5F0',
+        borderColor: '#DBE9F1',
         paddingTop: 8,
         paddingBottom: Math.max(insets.bottom, 10),
         paddingHorizontal: 10,
@@ -1061,7 +1061,7 @@ export function SirenFloatingDock({
             width: 68,
             height: 68,
             borderRadius: 34,
-            backgroundColor: 'rgba(42, 109, 176, 0.16)',
+            backgroundColor: 'rgba(47, 95, 143, 0.16)',
             alignItems: 'center',
             justifyContent: 'center',
             transform: [{ scale: pressed ? 0.95 : 1 }],
@@ -1115,7 +1115,7 @@ export function SirenDetailHeader({
   const insets = useSafeAreaInsets();
   return (
     <LinearGradient
-      colors={['#DCEAF8', '#ECF4FC', '#EEF2F7']}
+      colors={['#DCEDF8', '#ECF6FC', '#F0F7FC']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={{
@@ -1137,9 +1137,9 @@ export function SirenDetailHeader({
             width: 40,
             height: 40,
             borderRadius: 20,
-            backgroundColor: pressed ? '#EEF4FA' : '#FFFFFF',
+            backgroundColor: pressed ? '#EEF5FA' : '#FFFFFF',
             borderWidth: 1,
-            borderColor: '#DCE5F0',
+            borderColor: '#DBE9F1',
             alignItems: 'center',
             justifyContent: 'center',
             shadowColor: Brand.midnight,
@@ -1167,7 +1167,7 @@ export function SirenDetailHeader({
                 paddingHorizontal: 9,
                 paddingVertical: 3,
                 borderWidth: 1,
-                borderColor: '#D6E4F3',
+                borderColor: '#D6E8F3',
               }}
             >
               <Icon name="checkCircle" size={12} color={Brand.emerald} />
@@ -1189,9 +1189,9 @@ export function SirenDetailHeader({
               width: 40,
               height: 40,
               borderRadius: 20,
-              backgroundColor: pressed ? '#EEF4FA' : '#FFFFFF',
+              backgroundColor: pressed ? '#EEF5FA' : '#FFFFFF',
               borderWidth: 1,
-              borderColor: '#DCE5F0',
+              borderColor: '#DBE9F1',
               alignItems: 'center',
               justifyContent: 'center',
               shadowColor: Brand.midnight,
@@ -1246,7 +1246,7 @@ export function SirenMedallionSheet<T extends string>({
         paddingHorizontal: 20,
         paddingBottom: 28,
         borderTopWidth: 1,
-        borderColor: '#E1EAF4',
+        borderColor: '#E1EDF4',
         shadowColor: Brand.midnight,
         shadowOpacity: 0.06,
         shadowRadius: 18,
@@ -1310,7 +1310,7 @@ export function SirenMedallionSheet<T extends string>({
           fontFamily: font.medium,
           fontSize: 15,
           lineHeight: 21,
-          color: '#536782',
+          color: '#596E7C',
           textAlign: 'center',
           marginTop: 4,
         }}
@@ -1332,19 +1332,19 @@ export function SirenMedallionSheet<T extends string>({
             <View
               key={`${tag}-${idx}`}
               style={{
-                backgroundColor: idx === 0 ? '#E3EFFA' : '#EEF4FA',
+                backgroundColor: idx === 0 ? '#E3F1FA' : '#EEF5FA',
                 borderRadius: 999,
                 paddingHorizontal: 13,
                 paddingVertical: 6,
                 borderWidth: 1,
-                borderColor: idx === 0 ? '#C2DAF2' : '#DCE5F0',
+                borderColor: idx === 0 ? '#C2E0F2' : '#DBE9F1',
               }}
             >
               <Text
                 style={{
                   fontFamily: font.semibold,
                   fontSize: 12.5,
-                  color: idx === 0 ? Brand.emerald : '#2A405D',
+                  color: idx === 0 ? Brand.emerald : '#304757',
                 }}
               >
                 {tag}
@@ -1358,7 +1358,7 @@ export function SirenMedallionSheet<T extends string>({
         <View
           style={{
             flexDirection: 'row',
-            backgroundColor: '#ECF2F8',
+            backgroundColor: '#ECF3F8',
             borderRadius: 999,
             padding: 4,
             gap: 4,
@@ -1396,8 +1396,8 @@ export function SirenMedallionSheet<T extends string>({
                     : null),
                 }}
               >
-                {tb.icon ? <Icon name={tb.icon} size={15} color={on ? Brand.emerald : '#64748B'} /> : null}
-                <Text style={{ fontFamily: font.bold, fontSize: 13.5, color: on ? Brand.midnight : '#64748B' }}>
+                {tb.icon ? <Icon name={tb.icon} size={15} color={on ? Brand.emerald : '#697A86'} /> : null}
+                <Text style={{ fontFamily: font.bold, fontSize: 13.5, color: on ? Brand.midnight : '#697A86' }}>
                   {tb.label}
                 </Text>
               </Pressable>
@@ -1411,7 +1411,7 @@ export function SirenMedallionSheet<T extends string>({
   );
 }
 
-/** 9. 3-column key-attribute strip card (#F4F8FC, borderRadius 20). */
+/** 9. 3-column key-attribute strip card (#F4F9FC, borderRadius 20). */
 export function SirenAttributeStrip({
   items,
 }: {
@@ -1420,10 +1420,10 @@ export function SirenAttributeStrip({
   return (
     <View
       style={{
-        backgroundColor: '#F4F8FC',
+        backgroundColor: '#F4F9FC',
         borderRadius: 20,
         borderWidth: 1,
-        borderColor: '#DCE5F0',
+        borderColor: '#DBE9F1',
         paddingVertical: 14,
         paddingHorizontal: 8,
         flexDirection: 'row',
@@ -1441,7 +1441,7 @@ export function SirenAttributeStrip({
               gap: 4,
               paddingHorizontal: 6,
               borderLeftWidth: idx === 0 ? 0 : StyleSheet.hairlineWidth,
-              borderLeftColor: '#D4E0EE',
+              borderLeftColor: '#D3E4EE',
             }}
           >
             <View
@@ -1468,7 +1468,7 @@ export function SirenAttributeStrip({
             >
               {it.value}
             </Text>
-            <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 11.5, color: '#64748B' }}>
+            <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 11.5, color: '#697A86' }}>
               {it.label}
             </Text>
           </View>
@@ -1499,7 +1499,7 @@ export function SirenBentoPair({
               borderRadius: 20,
               backgroundColor: '#FFFFFF',
               borderWidth: 1,
-              borderColor: '#DCE5F0',
+              borderColor: '#DBE9F1',
               padding: 15,
               gap: 6,
               shadowColor: Brand.midnight,
@@ -1521,7 +1521,7 @@ export function SirenBentoPair({
             >
               <Icon name={it.icon} size={17} color={tone} />
             </View>
-            <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 12, color: '#64748B', marginTop: 2 }}>
+            <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 12, color: '#697A86', marginTop: 2 }}>
               {it.label}
             </Text>
             <Text
@@ -1650,7 +1650,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D6E4F3',
+    borderColor: '#D6E8F3',
     alignItems: 'center',
     justifyContent: 'center',
   },

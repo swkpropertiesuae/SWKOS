@@ -228,10 +228,10 @@ export function StudioEditor() {
         subtitle={`${f.doc_no}${f._labels?.template_id ? ` · from ${f._labels.template_id}` : ''}`}
         actions={<>
           {canEdit && <button className="btn green" disabled={saving || !dirty} onClick={() => void save()}><Save /> {saving ? 'Saving…' : 'Save'}</button>}
-          <button className={`btn ${customizeOpen ? 'bg-[#0a74b0] text-white' : 'outline'}`} onClick={() => setCustomizeOpen(v => !v)}>
+          <button className={`btn ${customizeOpen ? 'bg-[#2f5f8f] text-white' : 'outline'}`} onClick={() => setCustomizeOpen(v => !v)}>
             <SlidersHorizontal size={15} /> View / Hide / Edit
           </button>
-          <button className={`btn ${previewFinal ? 'bg-[#0a7cbc] text-white' : 'outline'}`} onClick={() => setPreviewFinal(v => !v)}>
+          <button className={`btn ${previewFinal ? 'bg-[#35658f] text-white' : 'outline'}`} onClick={() => setPreviewFinal(v => !v)}>
             <Eye size={15} /> {previewFinal ? 'Back to Editor' : 'Final Preview'}
           </button>
           <button className="btn outline" onClick={() => void goPrint()}><Printer /> Print / preview</button>

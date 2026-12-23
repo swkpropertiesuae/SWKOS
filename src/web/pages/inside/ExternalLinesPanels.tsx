@@ -125,7 +125,7 @@ export function InsideWhatsAppPanel({
                 }`}
               >
                 <div className="flex items-center gap-1.5">
-                  {isVault && <Lock size={12} className="shrink-0 text-[#0a74b0]" />}
+                  {isVault && <Lock size={12} className="shrink-0 text-[#2f5f8f]" />}
                   <span className="truncate text-[14.5px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">
                     {t.name || (isVault ? `Vault Lead ${String(t.wa_id).slice(6)}` : '+' + t.wa_id)}
                   </span>

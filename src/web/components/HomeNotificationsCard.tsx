@@ -111,7 +111,7 @@ export function HomeNotificationsCard() {
                         urgent && isUnread
                           ? 'bg-rose-500/10 border-rose-500/35 hover:bg-rose-500/15'
                           : isUnread
-                            ? 'bg-[#0a7cbc]/8 dark:bg-[#4ab1ed]/12 border-[#108cce]/25 hover:bg-[#0a7cbc]/12 font-medium'
+                            ? 'bg-[#35658f]/8 dark:bg-[#4ab1ed]/12 border-[#108cce]/25 hover:bg-[#35658f]/12 font-medium'
                             : 'bg-[var(--bwos-surface-2,var(--soft))] border-[var(--bwos-border,var(--line))] hover:border-[#108cce]/35'
                       }`}
                     >

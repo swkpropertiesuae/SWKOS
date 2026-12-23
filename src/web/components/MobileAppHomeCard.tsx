@@ -21,7 +21,7 @@ export function MobileAppHomeCard() {
         <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-2.5">
           <Link
             to="/get-app"
-            className="p-3 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] hover:border-[#0a7cbc]/45 border border-[var(--bwos-border,#d4e4ee)] flex items-center gap-2.5 transition-colors no-underline text-[var(--bwos-ink,#0a74b0)]"
+            className="p-3 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] hover:border-[#35658f]/45 border border-[var(--bwos-border,#d4e4ee)] flex items-center gap-2.5 transition-colors no-underline text-[var(--bwos-ink,#2f5f8f)]"
           >
             <Smartphone className="w-5 h-5 text-[#096ca3] dark:text-[#4ab1ed] shrink-0" />
             <div className="min-w-0">
@@ -32,9 +32,9 @@ export function MobileAppHomeCard() {
           <section aria-label="SWK Inside app" className="min-w-0">
             <Link
               to="/get-inside"
-              className="h-full p-3 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] hover:border-[#0a7cbc]/45 border border-[var(--bwos-border,#d4e4ee)] flex items-center gap-2.5 transition-colors no-underline text-[var(--bwos-ink,#0a74b0)]"
+              className="h-full p-3 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] hover:border-[#35658f]/45 border border-[var(--bwos-border,#d4e4ee)] flex items-center gap-2.5 transition-colors no-underline text-[var(--bwos-ink,#2f5f8f)]"
             >
-              <PhoneCall className="w-5 h-5 text-[#35aded] shrink-0" />
+              <PhoneCall className="w-5 h-5 text-[#c9e9fb] shrink-0" />
               <div className="min-w-0">
                 <div className="text-xs font-bold truncate">SWK Inside</div>
                 <div className="text-[10px] text-[var(--bwos-muted,#445461)] truncate">Chat, leads &amp; calls</div>
@@ -43,7 +43,7 @@ export function MobileAppHomeCard() {
           </section>
           <Link
             to="/reception-qr"
-            className="p-3 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] hover:border-[#0a7cbc]/45 border border-[var(--bwos-border,#d4e4ee)] flex items-center gap-2.5 transition-colors no-underline text-[var(--bwos-ink,#0a74b0)]"
+            className="p-3 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] hover:border-[#35658f]/45 border border-[var(--bwos-border,#d4e4ee)] flex items-center gap-2.5 transition-colors no-underline text-[var(--bwos-ink,#2f5f8f)]"
           >
             <QrCode className="w-5 h-5 text-[#096ca3] dark:text-[#4ab1ed] shrink-0" />
             <div className="min-w-0">

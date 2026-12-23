@@ -44,8 +44,8 @@ export default function Pipeline() {
           style={[
             styles.frostedSearch,
             {
-              backgroundColor: dark ? '#10233D' : '#FFFFFF',
-              borderColor: dark ? '#1E3A5F' : '#DCE5F0',
+              backgroundColor: dark ? '#102B3D' : '#FFFFFF',
+              borderColor: dark ? '#2A4354' : '#DBE9F1',
             },
           ]}>
           <Icon name="search" size={18} color={t.textMuted} />
@@ -65,7 +65,7 @@ export default function Pipeline() {
               accessibilityLabel="Clear search"
               hitSlop={8}
               onPress={() => setQ('')}
-              style={[styles.clearBtn, { backgroundColor: dark ? '#1A3457' : '#EDF3F9' }]}>
+              style={[styles.clearBtn, { backgroundColor: dark ? '#1A3F57' : '#EDF4F9' }]}>
               <Icon name="close" size={14} color={t.textMuted} />
             </Pressable>
           ) : (
@@ -74,7 +74,7 @@ export default function Pipeline() {
               accessibilityLabel="Quick quote calculator"
               hitSlop={8}
               onPress={() => router.push('/calculator')}
-              style={[styles.calcBtn, { backgroundColor: dark ? '#1A3457' : '#E3EFFA' }]}>
+              style={[styles.calcBtn, { backgroundColor: dark ? '#1A3F57' : '#E3F1FA' }]}>
               <Icon name="calculator" size={16} color={dark ? Brand.goldGleam : Brand.teal} />
             </Pressable>
           )}
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    shadowColor: '#061428',
+    shadowColor: '#122535',
     shadowOpacity: 0.05,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },

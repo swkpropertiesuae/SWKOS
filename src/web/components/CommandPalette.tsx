@@ -111,7 +111,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
           <Search className="w-4 h-4 text-[#096ca3] dark:text-[#4ab1ed] shrink-0" />
           <input
             autoFocus
-            className="flex-1 bg-transparent border-0 outline-none text-sm text-[var(--bwos-ink,#0a74b0)]"
+            className="flex-1 bg-transparent border-0 outline-none text-sm text-[var(--bwos-ink,#2f5f8f)]"
             placeholder="Jump to any SWK desk, property, client, deal, lease, or tool…"
             value={q}
             onChange={e => setQ(e.target.value)}
@@ -159,14 +159,14 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                   className={cls(
                     'w-full text-left flex items-center justify-between gap-3 px-3 py-2 border-0 cursor-pointer rounded-xl transition-colors',
                     active
-                      ? 'bg-[#e8f4fb] dark:bg-[#263b4e]/35 text-[var(--bwos-ink,#0a74b0)]'
-                      : 'bg-transparent text-[var(--bwos-ink,#0a74b0)] hover:bg-[var(--bwos-surface-2,#e5f0f7)]',
+                      ? 'bg-[#e8f4fb] dark:bg-[#263b4e]/35 text-[var(--bwos-ink,#2f5f8f)]'
+                      : 'bg-transparent text-[var(--bwos-ink,#2f5f8f)] hover:bg-[var(--bwos-surface-2,#e5f0f7)]',
                   )}
                   onMouseEnter={() => setHi(i)}
                   onClick={() => go(it.link)}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-7 h-7 rounded-lg grid place-items-center shrink-0 bg-[#0a7cbc]/10 dark:bg-[#4ab1ed]/18 text-[#096ca3] dark:text-[#b9dcf2]">
+                    <span className="w-7 h-7 rounded-lg grid place-items-center shrink-0 bg-[#35658f]/10 dark:bg-[#4ab1ed]/18 text-[#096ca3] dark:text-[#b9dcf2]">
                       <it.Icon className="w-3.5 h-3.5" />
                     </span>
                     <div className="min-w-0">

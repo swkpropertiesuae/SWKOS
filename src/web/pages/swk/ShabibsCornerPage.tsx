@@ -336,7 +336,7 @@ export default function ShabibsCornerPage() {
               </div>
               <textarea className="input min-h-[68px]" placeholder="Confidential instructions / cash arrangement notes…" value={ftJob.notes} onChange={e => setFtJob({ ...ftJob, notes: e.target.value })} />
               <FormAttachmentField compact files={ftJobFiles} onChange={setFtJobFiles} label="Attach confidential file / PDF" />
-              <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0a74b0] text-white">
+              <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#2f5f8f] text-white">
                 <Plus size={15} /> Create Private Fast-Track File
               </button>
             </form>
@@ -407,7 +407,7 @@ export default function ShabibsCornerPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono text-xs font-bold text-[#096ca3]">{j.ref_code}</span>
                             <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
-                              j.urgency === 'CASH_IMMEDIATE' ? 'bg-rose-600 text-white' : 'bg-[#0a74b0] text-white'
+                              j.urgency === 'CASH_IMMEDIATE' ? 'bg-rose-600 text-white' : 'bg-[#2f5f8f] text-white'
                             }`}>
                               {j.urgency === 'CASH_IMMEDIATE' ? 'CASH NEEDED IMMEDIATELY' : j.urgency.replace('_', ' ')}
                             </span>
@@ -520,7 +520,7 @@ export default function ShabibsCornerPage() {
               <h2 className="m-0 text-[18px] font-bold text-ink">Deals by stage and expected commission</h2>
               <p className="m-0 text-xs text-muted">Live deal count, total value, and weighted expected commission at every stage from Inventory to Final Closure.</p>
             </div>
-            <Link to="/pipeline" className="btn bg-[#0a74b0] text-white no-underline">
+            <Link to="/pipeline" className="btn bg-[#2f5f8f] text-white no-underline">
               Open deals board <ArrowUpRight size={14} />
             </Link>
           </div>
@@ -564,7 +564,7 @@ export default function ShabibsCornerPage() {
                   <div key={r.id} className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-[#0a74b0] px-2.5 py-0.5 text-[11px] font-bold text-[#e7f5fe] uppercase">{r.entity}</span>
+                        <span className="rounded-full bg-[#2f5f8f] px-2.5 py-0.5 text-[11px] font-bold text-[#e7f5fe] uppercase">{r.entity}</span>
                         <span className="text-xs font-bold uppercase text-amber-800">{r.action}</span>
                         <span className="text-xs text-muted">by {r.requested_by_name} ({r.requested_by_email})</span>
                       </div>
@@ -632,7 +632,7 @@ export default function ShabibsCornerPage() {
             <button disabled={busy || !bulkText.trim()} type="button" onClick={() => void runBulkAi(true)} className="btn outline">
               Preview Parsed Rows
             </button>
-            <button disabled={busy || !bulkText.trim()} type="button" onClick={() => void runBulkAi(false)} className="btn bg-[#0a74b0] text-white">
+            <button disabled={busy || !bulkText.trim()} type="button" onClick={() => void runBulkAi(false)} className="btn bg-[#2f5f8f] text-white">
               <Upload size={14} /> Commit Bulk Import Now
             </button>
           </div>

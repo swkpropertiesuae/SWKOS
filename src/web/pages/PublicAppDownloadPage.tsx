@@ -130,7 +130,7 @@ export function PublicAppDownloadPage() {
   }, [startAndroidStream])
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[var(--bwos-bg,#eef3f7)] text-[var(--bwos-ink,#0a74b0)] p-4 sm:p-8">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[var(--bwos-bg,#eef3f7)] text-[var(--bwos-ink,#2f5f8f)] p-4 sm:p-8">
       <div className="max-w-4xl mx-auto space-y-6 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 max-w-[200px] sm:max-w-none flex items-center gap-2.5">
@@ -163,10 +163,10 @@ export function PublicAppDownloadPage() {
         </div>
 
         {stage === 'downloading' && (
-          <div role="status" aria-live="polite" className="rounded-2xl border border-[#108cce]/35 bg-[#0a74b0] text-white p-4 space-y-2.5 shadow-md">
+          <div role="status" aria-live="polite" className="rounded-2xl border border-[#108cce]/35 bg-[#2f5f8f] text-white p-4 space-y-2.5 shadow-md">
             <div className="flex items-center justify-between gap-2 text-xs font-semibold">
               <span className="inline-flex items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin text-[#35aded]" />
+                <Loader2 className="w-4 h-4 animate-spin text-[#c9e9fb]" />
                 Downloading Official SWK OS Android APK…
               </span>
               <span className="font-mono text-[#e7f5fe]">{pct}%</span>

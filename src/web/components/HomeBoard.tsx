@@ -88,8 +88,8 @@ export const NOTE_COLORS: Record<string, { bg: string; ink: string; border: stri
 }
 const DEPT_META: Record<string, { bar: string; chipClass: string }> = {
   OFFPLAN: { bar: '#35aded', chipClass: 'bg-[#edf7fd] text-[#096ca3] border border-[#bbdcf2] dark:bg-[#4ab1ed]/16 dark:text-[#b9dcf2]' },
-  SECONDARY: { bar: '#0a7cbc', chipClass: 'bg-[#e8f4fb] text-[#112332] border border-[#b9daf0] dark:bg-[#304a60]/25 dark:text-[#7dc7f2]' },
-  LEASING: { bar: '#0a7cbc', chipClass: 'bg-[#ecf6fd] text-[#096ca3] border border-[#bcdef4] dark:bg-[#2d465b]/25 dark:text-[#7dc7f2]' },
+  SECONDARY: { bar: '#35658f', chipClass: 'bg-[#e8f4fb] text-[#112332] border border-[#b9daf0] dark:bg-[#304a60]/25 dark:text-[#7dc7f2]' },
+  LEASING: { bar: '#35658f', chipClass: 'bg-[#ecf6fd] text-[#096ca3] border border-[#bcdef4] dark:bg-[#2d465b]/25 dark:text-[#7dc7f2]' },
   UNASSIGNED: { bar: '#5a7082', chipClass: 'bg-[var(--bw-soft)] text-[var(--bw-muted)] border border-[var(--bw-line)]' },
 }
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
@@ -113,14 +113,14 @@ function TeamPerson({ s, lead }: { s: StaffRow; lead?: boolean }) {
   const status = s.today_status ?? 'Not checked in'
   return (
     <div className={cls('flex min-w-0 flex-1 items-center gap-2.5 rounded-[14px] border border-[var(--bw-line)] bg-[var(--bw-card)] px-3 py-2', lead && 'bg-[var(--bw-soft)]')}>
-      <span aria-hidden className="grid size-10 flex-none place-items-center overflow-hidden rounded-full bg-[linear-gradient(135deg,#0a74b0,#0a7cbc)] text-[11px] font-bold text-[#e7f5fe] ring-2 ring-[var(--bw-gold-line)]">
+      <span aria-hidden className="grid size-10 flex-none place-items-center overflow-hidden rounded-full bg-[linear-gradient(135deg,#2f5f8f,#35658f)] text-[11px] font-bold text-[#e7f5fe] ring-2 ring-[var(--bw-gold-line)]">
         <StaffPhoto email={s.email} name={s.name} className="size-full object-cover object-top" fallback={initials(s.name)} />
       </span>
       <span className="min-w-0 flex-1">
         <b className="flex min-w-0 items-center gap-1.5 text-[13.5px] text-[var(--bw-ink)]">
           <span className="truncate">{s.name}</span>
           {s.role && (
-            <span className="shrink-0 rounded-full bg-[#0a74b0] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#e7f5fe]">
+            <span className="shrink-0 rounded-full bg-[#2f5f8f] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#e7f5fe]">
               {s.role}
             </span>
           )}
@@ -133,7 +133,7 @@ function TeamPerson({ s, lead }: { s: StaffRow; lead?: boolean }) {
           <a href={`tel:${telOf(s.phone)}`} aria-label={`Call ${s.name}`} className="grid size-8 place-items-center rounded-full border border-[var(--bw-line)] bg-[var(--bw-soft)] text-[var(--bw-ink)] no-underline hover:border-[var(--bw-primary)]">
             <Phone size={14} />
           </a>
-          <a href={`https://wa.me/${waOf(s.phone)}`} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${s.name}`} className="grid size-8 place-items-center rounded-full bg-[#059669] text-white no-underline hover:brightness-110">
+          <a href={`https://wa.me/${waOf(s.phone)}`} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${s.name}`} className="grid size-8 place-items-center rounded-full bg-[#047857] text-white no-underline hover:brightness-110">
             <MessageCircle size={14} />
           </a>
         </span>
@@ -348,7 +348,7 @@ export function TaskFlow({ compact = false }: { compact?: boolean }) {
             className={cls(
               'rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer transition',
               tab === k
-                ? 'border-[#0a74b0] bg-[#0a74b0] text-[#e7f5fe]'
+                ? 'border-[#2f5f8f] bg-[#2f5f8f] text-[#e7f5fe]'
                 : 'border-[var(--bw-line)] bg-[var(--bw-soft)] text-[var(--bw-muted)] hover:text-[var(--bw-ink)]',
             )}
           >
@@ -384,8 +384,8 @@ export function TaskFlow({ compact = false }: { compact?: boolean }) {
                     className={cls(
                       'mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border cursor-pointer transition',
                       t.status === 'Done'
-                        ? 'border-[#059669] bg-[#059669] text-white'
-                        : 'border-[var(--bw-line-strong)] bg-[var(--bw-card)] text-transparent hover:border-[#0a7cbc]',
+                        ? 'border-[#059669] bg-[#047857] text-white'
+                        : 'border-[var(--bw-line-strong)] bg-[var(--bw-card)] text-transparent hover:border-[#35658f]',
                     )}
                   >
                     <Check size={11} />
@@ -480,7 +480,7 @@ export function StickyWall({ compact = false }: { compact?: boolean }) {
               role="tab"
               aria-selected={view === 'open'}
               onClick={() => setView('open')}
-              className={cls('rounded-full px-2.5 py-0.5 text-[11px] font-bold border-0 cursor-pointer', view === 'open' ? 'bg-[#0a74b0] text-[#e7f5fe]' : 'bg-transparent text-[var(--bw-muted)]')}
+              className={cls('rounded-full px-2.5 py-0.5 text-[11px] font-bold border-0 cursor-pointer', view === 'open' ? 'bg-[#2f5f8f] text-[#e7f5fe]' : 'bg-transparent text-[var(--bw-muted)]')}
             >
               To do
             </button>
@@ -489,7 +489,7 @@ export function StickyWall({ compact = false }: { compact?: boolean }) {
               role="tab"
               aria-selected={view === 'done'}
               onClick={() => setView('done')}
-              className={cls('rounded-full px-2.5 py-0.5 text-[11px] font-bold border-0 cursor-pointer', view === 'done' ? 'bg-[#0a74b0] text-[#e7f5fe]' : 'bg-transparent text-[var(--bw-muted)]')}
+              className={cls('rounded-full px-2.5 py-0.5 text-[11px] font-bold border-0 cursor-pointer', view === 'done' ? 'bg-[#2f5f8f] text-[#e7f5fe]' : 'bg-transparent text-[var(--bw-muted)]')}
             >
               Done{doneCount ? ` (${doneCount})` : ''}
             </button>
@@ -565,7 +565,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <fieldset className="m-0 grid gap-1.5 border-0 p-0">
       <legend className="mb-1 flex items-center gap-2 p-0 text-[12px] font-bold">
-        <span className="grid h-5 w-5 place-items-center rounded-full bg-[#0a74b0] text-[10.5px] text-[#e7f5fe]">{n}</span>
+        <span className="grid h-5 w-5 place-items-center rounded-full bg-[#2f5f8f] text-[10.5px] text-[#e7f5fe]">{n}</span>
         {title}
       </legend>
       {children}
@@ -625,7 +625,7 @@ function NoteComposer({ payload, onDone }: { payload?: NotesPayload; onDone: () 
   const chip = (on: boolean) =>
     cls(
       'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-bold cursor-pointer',
-      on ? 'border-[#0a74b0] bg-[#0a74b0] text-[#e7f5fe]' : 'border-black/15 bg-white/85 hover:bg-white',
+      on ? 'border-[#2f5f8f] bg-[#2f5f8f] text-[#e7f5fe]' : 'border-black/15 bg-white/85 hover:bg-white',
     )
   let step = 0
   return (

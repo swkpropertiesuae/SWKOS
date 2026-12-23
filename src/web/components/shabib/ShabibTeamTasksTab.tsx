@@ -141,8 +141,8 @@ export function ShabibTeamTasksTab() {
           <div className="text-[10px] font-bold uppercase tracking-wider text-[#096ca3]">Site Visits Today</div>
           <div className="mt-1 font-mono text-2xl font-bold text-[#162b3d]">{totals.visits_today}</div>
         </div>
-        <div className="rounded-xl border border-[#0a74b0] bg-[#0a74b0] p-3.5 text-white">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#58bbf0]">Assigned Verifiers</div>
+        <div className="rounded-xl border border-[#2f5f8f] bg-[#2f5f8f] p-3.5 text-white">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#c9e9fb]">Assigned Verifiers</div>
           <div className="mt-1 font-mono text-2xl font-bold">{totals.verifiers_count}</div>
         </div>
       </div>
@@ -205,7 +205,7 @@ export function ShabibTeamTasksTab() {
                 </td>
                 <td className="py-3 pl-3 text-right" onClick={e => e.stopPropagation()}>
                   {s.is_owner ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#0a74b0] px-3 py-1 text-[10.5px] font-bold text-white">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#2f5f8f] px-3 py-1 text-[10.5px] font-bold text-white">
                       <ShieldCheck size={12} /> Owner (Always)
                     </span>
                   ) : (
@@ -216,7 +216,7 @@ export function ShabibTeamTasksTab() {
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold border cursor-pointer transition-all ${
                         s.is_verifier
                           ? 'border-[#166534] bg-[#166534] text-white'
-                          : 'border-line bg-white text-ink hover:border-[#0a74b0]'
+                          : 'border-line bg-white text-ink hover:border-[#2f5f8f]'
                       }`}
                     >
                       <UserCheck size={12} /> {s.is_verifier ? 'Assigned Verifier' : 'Assign as Verifier'}
@@ -270,7 +270,7 @@ export function ShabibTeamTasksTab() {
             onChange={setTaskFiles}
             label="Attach files / brief"
           />
-          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0a74b0] text-white hover:bg-[#0a74b0]">
+          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#2f5f8f] text-white hover:bg-[#2f5f8f]">
             <Plus size={15} /> Add to Daily To-Do List
           </button>
         </form>
@@ -324,7 +324,7 @@ export function ShabibTeamTasksTab() {
                     <button
                       type="button"
                       onClick={() => setActiveTask({ id: t.id, title: t.title })}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#0a74b0] px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-[#0a74b0] cursor-pointer"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#2f5f8f] px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-[#2f5f8f] cursor-pointer"
                     >
                       <MessageSquarePlus size={11} />
                       <span>Follow Up{t._followup_count > 0 ? ` (${t._followup_count})` : ''}</span>

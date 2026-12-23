@@ -153,13 +153,13 @@ interface SocialOverview {
 }
 
 const DEFAULT_PLATFORMS: PlatformMeta[] = [
-  { key: 'facebook', label: 'Facebook', shortLabel: 'FB', color: '#1877F2' },
+  { key: 'facebook', label: 'Facebook', shortLabel: 'FB', color: '#1D9AED' },
   { key: 'instagram', label: 'Instagram', shortLabel: 'IG', color: '#E1306C' },
   { key: 'x', label: 'X (Twitter)', shortLabel: 'X', color: '#0F172A' },
   { key: 'reddit', label: 'Reddit', shortLabel: 'Reddit', color: '#FF4500' },
   { key: 'youtube', label: 'YouTube', shortLabel: 'YT', color: '#FF0000' },
   { key: 'whatsapp', label: 'WhatsApp', shortLabel: 'WA', color: '#25D366' },
-  { key: 'linkedin', label: 'LinkedIn', shortLabel: 'IN', color: '#0A66C2' },
+  { key: 'linkedin', label: 'LinkedIn', shortLabel: 'IN', color: '#0F77BD' },
   { key: 'tiktok', label: 'TikTok', shortLabel: 'TT', color: '#111827' },
 ];
 
@@ -623,7 +623,7 @@ export default function SocialMediaScreen() {
                       <Icon
                         name={done ? 'checkCircle' : sched ? 'clock' : 'circle'}
                         size={13}
-                        color={done ? Brand.mint : sched ? Brand.goldGleam : '#94a3b8'}
+                        color={done ? Brand.mint : sched ? Brand.goldGleam : '#98A9B4'}
                       />
                     </View>
                   );

@@ -292,11 +292,11 @@ export default function ReceptionQrPage() {
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
-            style={{ background: 'linear-gradient(90deg, #0a7cbc 0%, #0a7cbc 65%, #0a7cbc 65%, #35aded 100%)' }}
+            style={{ background: 'linear-gradient(90deg, #35658f 0%, #35658f 65%, #35658f 65%, #35aded 100%)' }}
           />
           <div className="relative z-10 h-full px-5 py-3 flex flex-col justify-between text-white">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0a74b0]/75 backdrop-blur-md border border-white/14 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#e7f5fe]">
+              <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#2f5f8f]/75 backdrop-blur-md border border-white/14 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#e7f5fe]">
                 <img src={BRAND.monoWhite} alt="" aria-hidden className="h-3 w-auto" />
                 Al Saqr Reception Desk
               </span>
@@ -335,7 +335,7 @@ export default function ReceptionQrPage() {
                   s.done
                     ? 'bg-[#ecfdf5] border-[#bbf7d0] text-[#166534]'
                     : s.active
-                      ? 'bg-[#0a7cbc] border-[#0a7cbc] text-white'
+                      ? 'bg-[#35658f] border-[#35658f] text-white'
                       : 'bg-[#faf9f6] border-[#e4e1d8] text-[#6b7280]'
                 }`}
               >
@@ -418,7 +418,7 @@ export default function ReceptionQrPage() {
                 </div>
               )}
 
-              <div className="relative rounded-[14px] overflow-hidden bg-[#0a74b0] aspect-square border border-[#242c33]">
+              <div className="relative rounded-[14px] overflow-hidden bg-[#2f5f8f] aspect-square border border-[#242c33]">
                 <video ref={video} muted playsInline className="w-full h-full object-cover" />
                 <canvas ref={canvas} className="hidden" />
                 {/* Architectural bronze corner viewfinder + active scan sweep */}
@@ -432,9 +432,9 @@ export default function ReceptionQrPage() {
                     }}
                   />
                 </div>
-                <ScanLine className="absolute left-1/2 top-3 -translate-x-1/2 text-[#35aded]" size={18} />
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-[7px] bg-[#0a74b0]/85 border border-white/14 text-[11px] font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <Camera size={12} className="text-[#35aded]" /> Live Browser Camera Only
+                <ScanLine className="absolute left-1/2 top-3 -translate-x-1/2 text-[#c9e9fb]" size={18} />
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-[7px] bg-[#2f5f8f]/85 border border-white/14 text-[11px] font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <Camera size={12} className="text-[#c9e9fb]" /> Live Browser Camera Only
                 </div>
               </div>
               <p className="text-xs text-[#3c4b57] m-0 leading-relaxed">
@@ -515,7 +515,7 @@ export default function ReceptionQrPage() {
                   onBlur={() => setFocusedField(f => (f === 'email' ? null : f))}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@swk.properties"
-                  className="w-full h-11 pl-10 pr-9 rounded-[9px] bg-[#fdfcfa] border border-[#d4d1c9] text-[#1d2932] text-sm outline-none focus:border-[#0a7cbc] focus:bg-white focus:ring-4 focus:ring-[#0a7cbc]/14"
+                  className="w-full h-11 pl-10 pr-9 rounded-[9px] bg-[#fdfcfa] border border-[#d4d1c9] text-[#1d2932] text-sm outline-none focus:border-[#35658f] focus:bg-white focus:ring-4 focus:ring-[#35658f]/14"
                 />
               </InteractiveField>
 
@@ -534,7 +534,7 @@ export default function ReceptionQrPage() {
                   onFocus={() => setFocusedField('pw')}
                   onBlur={() => setFocusedField(f => (f === 'pw' ? null : f))}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full h-11 pl-10 pr-10 rounded-[9px] bg-[#fdfcfa] border border-[#d4d1c9] text-[#1d2932] text-sm outline-none focus:border-[#0a7cbc] focus:bg-white focus:ring-4 focus:ring-[#0a7cbc]/14"
+                  className="w-full h-11 pl-10 pr-10 rounded-[9px] bg-[#fdfcfa] border border-[#d4d1c9] text-[#1d2932] text-sm outline-none focus:border-[#35658f] focus:bg-white focus:ring-4 focus:ring-[#35658f]/14"
                 />
                 <button
                   type="button"
@@ -554,7 +554,7 @@ export default function ReceptionQrPage() {
                   placeholder="6-digit authenticator code"
                   value={totp}
                   onChange={(e) => setTotp(e.target.value.replace(/\D/g, ''))}
-                  className="w-full h-11 px-3 rounded-[9px] bg-white border border-[#d4d1c9] text-center font-mono tracking-[0.35em] text-[#1d2932] text-sm outline-none focus:border-[#0a7cbc]"
+                  className="w-full h-11 px-3 rounded-[9px] bg-white border border-[#d4d1c9] text-center font-mono tracking-[0.35em] text-[#1d2932] text-sm outline-none focus:border-[#35658f]"
                 />
               )}
               <CorporateActionButton
@@ -606,13 +606,13 @@ export default function ReceptionQrPage() {
               </div>
               <a
                 href="/home"
-                className="mt-2 flex h-11 w-full items-center justify-center rounded-[9px] bg-[#0a7cbc] text-[12.5px] font-semibold text-white no-underline hover:bg-[#0a74b0] transition"
+                className="mt-2 flex h-11 w-full items-center justify-center rounded-[9px] bg-[#35658f] text-[12.5px] font-semibold text-white no-underline hover:bg-[#2f5f8f] transition"
               >
                 Continue to SWK OS
               </a>
               <a
                 href="/field-duty"
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-[9px] border border-[#d6d3cb] bg-white text-[12px] font-semibold text-[#1d2932] no-underline hover:border-[#0a7cbc] hover:bg-[#faf9f6] transition"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-[9px] border border-[#d6d3cb] bg-white text-[12px] font-semibold text-[#1d2932] no-underline hover:border-[#35658f] hover:bg-[#faf9f6] transition"
               >
                 <MapPinned size={15} className="text-[#096ca3]" /> Switch to Field Duty GPS
               </a>
@@ -686,7 +686,7 @@ function SetupPanel({ onChange }: { onChange: () => void }) {
               {d.status !== 'Blocked' && (
                 <button
                   type="button"
-                  className="px-2.5 py-1 rounded-[6px] bg-white text-[#1d2932] border border-[#d6d3cb] hover:border-[#0a74b0] cursor-pointer font-semibold"
+                  className="px-2.5 py-1 rounded-[6px] bg-white text-[#1d2932] border border-[#d6d3cb] hover:border-[#2f5f8f] cursor-pointer font-semibold"
                   onClick={() => void decide(d.id, false)}
                 >
                   Block

@@ -180,7 +180,7 @@ function AppCard({
     >
       <SpotlightSurface
         lift
-        className={`swk-tint-card swk-app-card bw-app-card rounded-2xl border border-[var(--bwos-border,#d4e4ee)] bg-[var(--bwos-surface-2,#f5fafe)] hover:bg-[var(--bwos-surface,#FFFFFF)] hover:border-[#0a7cbc]/45 p-3.5 hover:shadow-md h-full ${
+        className={`swk-tint-card swk-app-card bw-app-card rounded-2xl border border-[var(--bwos-border,#d4e4ee)] bg-[var(--bwos-surface-2,#f5fafe)] hover:bg-[var(--bwos-surface,#FFFFFF)] hover:border-[#35658f]/45 p-3.5 hover:shadow-md h-full ${
           highlighted ? 'swk-ui-highlighted' : ''
         }`}
       >
@@ -203,11 +203,11 @@ function AppCard({
             <AppTileIcon3d icon={<app.icon className="w-5 h-5" strokeWidth={1.9} />} accent={accentForTone(app.tone, catId)} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-sm font-bold text-[var(--bwos-ink,#0a74b0)] truncate group-hover:text-[#096ca3] dark:group-hover:text-[#4ab1ed] transition-colors">
+                <span className="text-sm font-bold text-[var(--bwos-ink,#2f5f8f)] truncate group-hover:text-[#096ca3] dark:group-hover:text-[#4ab1ed] transition-colors">
                   {app.label}
                 </span>
                 {highlighted && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#0a74b0] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-[#e7f5fe]">
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#2f5f8f] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-[#e7f5fe]">
                     <Star size={8} className="fill-current" /> VIP
                   </span>
                 )}
@@ -256,7 +256,7 @@ function AppCard({
                 aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
                 className={`p-1 rounded-lg border-0 cursor-pointer transition-colors ${
                   pinned
-                    ? 'bg-[#0a74b0] text-[#e7f5fe]'
+                    ? 'bg-[#2f5f8f] text-[#e7f5fe]'
                     : 'bg-transparent text-[var(--bwos-muted,#445461)] hover:bg-black/5'
                 }`}
               >
@@ -269,7 +269,7 @@ function AppCard({
                 aria-label={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
                 className={`p-1 rounded-lg border-0 cursor-pointer transition-colors ${
                   highlighted
-                    ? 'bg-[#0a74b0] text-white'
+                    ? 'bg-[#2f5f8f] text-white'
                     : 'bg-transparent text-[var(--bwos-muted,#445461)] hover:bg-black/5'
                 }`}
               >
@@ -618,14 +618,14 @@ export function Launcher() {
               placeholder="Find a page or tool"
               aria-label="Search apps and features"
               autoComplete="off"
-              className="w-full h-10 pl-9 pr-9 rounded-xl text-sm bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d4e4ee)] text-[var(--bwos-ink,#0a74b0)] focus:outline-none focus:border-[#0a7cbc] transition-colors"
+              className="w-full h-10 pl-9 pr-9 rounded-xl text-sm bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d4e4ee)] text-[var(--bwos-ink,#2f5f8f)] focus:outline-none focus:border-[#35658f] transition-colors"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bwos-ink,#0a74b0)] border-0 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bwos-ink,#2f5f8f)] border-0 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -670,9 +670,9 @@ export function Launcher() {
                 <li key={f.to}>
                   <Link
                     to={f.to}
-                    className="group flex items-center gap-2.5 rounded-xl border border-[var(--bwos-border,#d4e4ee)] bg-[var(--bwos-surface-2,#f5fafe)] hover:border-[#0a7cbc] hover:bg-[var(--bwos-surface,#FFFFFF)] px-3 py-2 text-[var(--bwos-ink,#0a74b0)] no-underline transition"
+                    className="group flex items-center gap-2.5 rounded-xl border border-[var(--bwos-border,#d4e4ee)] bg-[var(--bwos-surface-2,#f5fafe)] hover:border-[#35658f] hover:bg-[var(--bwos-surface,#FFFFFF)] px-3 py-2 text-[var(--bwos-ink,#2f5f8f)] no-underline transition"
                   >
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#0a7cbc]/12 text-[#096ca3] dark:bg-[#4ab1ed]/20 dark:text-[#b9dcf2]">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#35658f]/12 text-[#096ca3] dark:bg-[#4ab1ed]/20 dark:text-[#b9dcf2]">
                       <f.icon size={14} />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -712,7 +712,7 @@ export function Launcher() {
                     key={r.to}
                     to={r.to}
                     onMouseEnter={() => preloadRoute(r.to)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d4e4ee)] hover:border-[#0a7cbc] text-xs font-semibold text-[var(--bwos-ink,#0a74b0)] no-underline transition"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d4e4ee)] hover:border-[#35658f] text-xs font-semibold text-[var(--bwos-ink,#2f5f8f)] no-underline transition"
                   >
                     <r.icon className="w-3.5 h-3.5 text-[#096ca3] dark:text-[#4ab1ed]" />
                     <span>{r.label}</span>

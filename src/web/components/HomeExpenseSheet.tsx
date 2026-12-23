@@ -271,7 +271,7 @@ export function HomeExpenseSheet({
                     type="checkbox"
                     checked={vatMode !== 'EXEMPT'}
                     onChange={e => setVatMode(e.target.checked ? 'INCLUSIVE_5_PCT' : 'EXEMPT')}
-                    className="accent-[#0a7cbc]"
+                    className="accent-[#35658f]"
                   />
                   <span>5% VAT</span>
                 </label>
@@ -324,7 +324,7 @@ export function HomeExpenseSheet({
     <section id="home-expense-sheet" data-bw-guide="home-expense-hub" aria-label="Expenses and petty cash" className="bwos-card rounded-2xl overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--bw-line)] bg-[linear-gradient(150deg,var(--bw-card),var(--bw-primary-tint))] px-5 py-4">
         <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-[13px] bg-[linear-gradient(135deg,#0a74b0,#0a7cbc)] text-[#e7f5fe] border border-[#35aded]/45 shadow-sm">
+          <span className="grid size-10 place-items-center rounded-[13px] bg-[linear-gradient(135deg,#2f5f8f,#35658f)] text-[#e7f5fe] border border-[#35aded]/45 shadow-sm">
             <Receipt size={18} />
           </span>
           <div>
@@ -388,7 +388,7 @@ export function HomeExpenseSheet({
               onClick={() => setRange(rk)}
               className={`rounded-full px-2.5 py-1 text-[11px] font-bold border cursor-pointer transition ${
                 range === rk
-                  ? 'border-[#0a74b0] bg-[#0a74b0] text-[#e7f5fe]'
+                  ? 'border-[#2f5f8f] bg-[#2f5f8f] text-[#e7f5fe]'
                   : 'border-[var(--bw-line)] bg-[var(--bw-card)] text-[var(--bw-muted)]'
               }`}
             >
@@ -441,7 +441,7 @@ export function HomeExpenseSheet({
                       type="button"
                       onClick={() => setVatMode(vk)}
                       className={`rounded-full px-2.5 py-0.5 font-bold border cursor-pointer ${
-                        vatMode === vk ? 'bg-[#0a7cbc] text-white border-[#0a7cbc]' : 'bg-[var(--bw-card)] text-[var(--bw-body)] border-[var(--bw-line)]'
+                        vatMode === vk ? 'bg-[#35658f] text-white border-[#35658f]' : 'bg-[var(--bw-card)] text-[var(--bw-body)] border-[var(--bw-line)]'
                       }`}
                     >
                       {vl}
@@ -563,7 +563,7 @@ export function HomeExpenseSheet({
                     <td className="p-2.5 text-right whitespace-nowrap no-print">
                       {r.status === 'Submitted' && (
                         <div className="inline-flex gap-1">
-                          <button type="button" onClick={() => act.mutate({ id: r.id, action: 'approve' })} className="rounded-full bg-[#059669] px-2.5 py-1 text-[11px] font-bold text-white border-0 cursor-pointer inline-flex items-center gap-1">
+                          <button type="button" onClick={() => act.mutate({ id: r.id, action: 'approve' })} className="rounded-full bg-[#047857] px-2.5 py-1 text-[11px] font-bold text-white border-0 cursor-pointer inline-flex items-center gap-1">
                             <Check size={11} /> Approve
                           </button>
                           <button type="button" onClick={() => act.mutate({ id: r.id, action: 'reject' })} className="rounded-full bg-[#dc2626] px-2.5 py-1 text-[11px] font-bold text-white border-0 cursor-pointer inline-flex items-center gap-1">
@@ -634,7 +634,7 @@ function Bar({ label, value, max, onClick, active }: { label: string; value: num
         <span className="font-mono-num font-bold text-[var(--bw-ink)]">{money(value)}</span>
       </div>
       <div className="mt-1 h-1.5 rounded-full bg-[var(--bw-line)]/60">
-        <div className="h-1.5 rounded-full bg-[linear-gradient(90deg,#0a7cbc,#35aded)]" style={{ width: `${Math.max(3, (value / max) * 100)}%` }} />
+        <div className="h-1.5 rounded-full bg-[linear-gradient(90deg,#35658f,#35aded)]" style={{ width: `${Math.max(3, (value / max) * 100)}%` }} />
       </div>
     </button>
   )

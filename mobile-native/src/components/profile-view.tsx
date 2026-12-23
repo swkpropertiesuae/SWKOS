@@ -272,6 +272,6 @@ const styles = StyleSheet.create({
   softPillText: {
     fontFamily: fontFor(600),
     fontSize: 12,
-    color: '#14385E',
+    color: '#0B5C8A',
   },
 });

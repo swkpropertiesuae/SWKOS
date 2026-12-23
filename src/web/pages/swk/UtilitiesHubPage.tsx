@@ -197,7 +197,7 @@ export default function UtilitiesHubPage() {
                 className="rounded-2xl border border-line bg-card p-6 flex flex-col gap-3 transition-shadow hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="flex size-11 items-center justify-center rounded-full bg-[#0a74b0] text-white">
+                  <span className="flex size-11 items-center justify-center rounded-full bg-[#2f5f8f] text-white">
                     <card.icon size={20} />
                   </span>
                   {card.badge && <Pill tone="oasis">{card.badge}</Pill>}
@@ -225,7 +225,7 @@ export default function UtilitiesHubPage() {
           <section className="rounded-2xl border border-line bg-card p-5 grid gap-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#0e9f6e]">Quick Launch</div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#047857] dark:text-[#34d399]">Quick Launch</div>
                 <h2 className="m-0 text-[16px] font-semibold text-ink">Field Day Pack</h2>
               </div>
               <button type="button" className="btn outline sm" onClick={() => setTab('field')}>
@@ -239,7 +239,7 @@ export default function UtilitiesHubPage() {
                   to={item.to}
                   className="rounded-xl border border-line bg-soft p-3.5 flex items-center gap-3 no-underline text-ink hover:bg-hover transition-colors"
                 >
-                  <span className="flex size-9 items-center justify-center rounded-lg bg-[#0a74b0] text-white shrink-0">
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-[#2f5f8f] text-white shrink-0">
                     <item.icon size={16} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -292,14 +292,14 @@ export default function UtilitiesHubPage() {
               to={item.to}
               className="rounded-2xl border border-line bg-card p-6 flex flex-col gap-3 no-underline text-ink hover:shadow-md transition-shadow"
             >
-              <span className="flex size-11 items-center justify-center rounded-full bg-[#0a74b0] text-white">
+              <span className="flex size-11 items-center justify-center rounded-full bg-[#2f5f8f] text-white">
                 <item.icon size={20} />
               </span>
               <div>
                 <h2 className="m-0 text-[17px] font-semibold text-ink">{item.title}</h2>
                 <p className="m-0 mt-1 text-[13px] text-muted leading-relaxed">{item.desc}</p>
               </div>
-              <span className="mt-auto inline-flex items-center gap-1 text-xs font-semibold text-[#0e9f6e]">
+              <span className="mt-auto inline-flex items-center gap-1 text-xs font-semibold text-[#047857] dark:text-[#34d399]">
                 Open {item.title} <ArrowUpRight size={14} />
               </span>
             </Link>

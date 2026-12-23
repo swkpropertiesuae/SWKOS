@@ -71,7 +71,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error
             </pre>
           )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <button type="button" onClick={() => window.location.reload()} style={{ ...btn, border: 0, background: '#0a74b0', color: '#FFFFFF' }}>
+            <button type="button" onClick={() => window.location.reload()} style={{ ...btn, border: 0, background: '#2f5f8f', color: '#FFFFFF' }}>
               Reload
             </button>
             <button type="button" onClick={() => window.location.assign('/home')} style={{ ...btn, border: '1px solid #d3e4f0', background: '#FFFFFF', color: '#162b3d' }}>

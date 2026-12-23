@@ -88,7 +88,7 @@ export function PortalPage() {
                     onClick={() => setForm(f => ({ ...f, category: cat }))}
                     className={`px-3 py-1 rounded-[7px] text-[11.5px] font-semibold border cursor-pointer transition-colors ${
                       active
-                        ? 'bg-[#0a7cbc] text-white border-[#0a7cbc]'
+                        ? 'bg-[#35658f] text-white border-[#35658f]'
                         : 'bg-soft text-body border-line hover:border-ink hover:text-ink'
                     }`}
                   >

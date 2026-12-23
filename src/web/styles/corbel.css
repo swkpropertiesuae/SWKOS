@@ -22,8 +22,8 @@
   --cb-shadow-pop: 0 22px 48px -16px rgba(18, 37, 53, 0.22), 0 2px 6px rgba(18, 37, 53, 0.06);
   --cb-text: #122535;
   --cb-muted: #3e4d5a;
-  --cb-faint: #68828f;
-  --cb-pill: #0a74b0;
+  --cb-faint: #566f7d;
+  --cb-pill: #2f5f8f;
   --cb-on-pill: #ffffff;
   --cb-up: #166534; --cb-up-soft: #ecfdf5;
   --cb-down: #9f1239; --cb-down-soft: #fff1f2;
@@ -72,8 +72,8 @@ html.dark {
   }
   .cbx-well { background: var(--cb-well, rgba(29, 61, 87, 0.055)); }
   .cbx-muted { color: var(--cb-muted, #3e4d5a); }
-  .cbx-faint { color: var(--cb-faint, #68828f); }
-  .cbx-ink { background: var(--cb-pill, #0a74b0); color: var(--cb-on-pill, #ffffff); }
+  .cbx-faint { color: var(--cb-faint, #566f7d); }
+  .cbx-ink { background: var(--cb-pill, #2f5f8f); color: var(--cb-on-pill, #ffffff); }
   .cbx-tile { border-radius: 16px; color: #122535; }
   .cbx-tile.sky { background: #e6f3fc; }
   .cbx-tile.mint { background: #e8f5ef; }
@@ -107,7 +107,7 @@ html.dark {
   }
   .cbx-seg > button[aria-pressed='true'],
   .cbx-seg > button[aria-selected='true'] {
-    background: linear-gradient(135deg, #0a74b0 0%, #0a7cbc 100%);
+    background: linear-gradient(135deg, #2f5f8f 0%, #35658f 100%);
     color: #ffffff;
     box-shadow: 0 4px 10px -6px rgba(18, 37, 53, 0.45);
   }

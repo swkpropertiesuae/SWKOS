@@ -222,10 +222,10 @@ export function PbxDialerPanel({
     <div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] bg-[#eef3f7] dark:bg-[#111b23]">
       {/* ================================================= LEFT: SWK CLOUD PBX EXTENSION & DIALPAD */}
       <aside className="flex min-h-0 flex-col overflow-y-auto border-b lg:border-b-0 lg:border-r border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] p-4 sm:p-5 gap-4">
-        <div className="rounded-2xl bg-gradient-to-br from-[#0a74b0] via-[#0a74b0] to-[#0a7cbc] p-4 text-white shadow-sm">
+        <div className="rounded-2xl bg-gradient-to-br from-[#2f5f8f] via-[#2f5f8f] to-[#35658f] p-4 text-white shadow-sm">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#35aded]">SWK Cloud PBX</div>
+              <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#c9e9fb]">SWK Cloud PBX</div>
               <div className="mt-1 flex items-baseline gap-2">
                 <span className="text-[24px] font-semibold tracking-tight">
                   {ext ? `Ext ${ext.extension_no}` : 'Unassigned'}
@@ -399,7 +399,7 @@ export function PbxDialerPanel({
               onClick={() => setRightTab('history')}
               className={`inline-flex items-center gap-1.5 rounded-lg border-0 px-3 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
                 rightTab === 'history'
-                  ? 'bg-[#0a74b0] text-white shadow-sm'
+                  ? 'bg-[#2f5f8f] text-white shadow-sm'
                   : 'bg-transparent text-[#394753] dark:text-slate-300'
               }`}
             >
@@ -410,7 +410,7 @@ export function PbxDialerPanel({
               onClick={() => setRightTab('directory')}
               className={`inline-flex items-center gap-1.5 rounded-lg border-0 px-3 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
                 rightTab === 'directory'
-                  ? 'bg-[#0a74b0] text-white shadow-sm'
+                  ? 'bg-[#2f5f8f] text-white shadow-sm'
                   : 'bg-transparent text-[#394753] dark:text-slate-300'
               }`}
             >
@@ -424,7 +424,7 @@ export function PbxDialerPanel({
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={rightTab === 'history' ? 'Search caller, ext, ref, notes…' : 'Search staff or extension…'}
-              className="h-9 w-full rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] pl-9 pr-3 text-[13px] text-[#1d2932] dark:text-[#f1f3f5] outline-none focus:border-[#0a7cbc]"
+              className="h-9 w-full rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] pl-9 pr-3 text-[13px] text-[#1d2932] dark:text-[#f1f3f5] outline-none focus:border-[#35658f]"
             />
           </div>
 
@@ -455,7 +455,7 @@ export function PbxDialerPanel({
                   onClick={() => setDirFilter(k)}
                   className={`rounded-full border px-3 py-1 text-[12px] font-medium transition cursor-pointer ${
                     dirFilter === k
-                      ? 'border-[#0a7cbc] bg-[#0a7cbc] text-white'
+                      ? 'border-[#35658f] bg-[#35658f] text-white'
                       : 'border-[#dce7ee] dark:border-[#273037] bg-white dark:bg-[#182632] text-[#394753] dark:text-slate-300'
                   }`}
                 >
@@ -473,7 +473,7 @@ export function PbxDialerPanel({
               )}
               {!callsQ.isLoading && filteredCalls.length === 0 && (
                 <div className="rounded-2xl border border-dashed border-[#c8d9e4] dark:border-[#273037] bg-white dark:bg-[#1d2d3b] p-10 text-center">
-                  <PhoneCall size={28} className="mx-auto text-[#0a74b0] mb-2" />
+                  <PhoneCall size={28} className="mx-auto text-[#2f5f8f] mb-2" />
                   <h3 className="m-0 text-[16px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">No SWK Phone calls recorded yet</h3>
                   <p className="mt-1.5 mb-0 text-[13px] text-[#6B7280] max-w-md mx-auto">
                     Place a call from the dialpad on the left or configure your Cloud PBX webhook so inbound &amp; outbound extension calls appear live with cloud recordings.
@@ -498,11 +498,11 @@ export function PbxDialerPanel({
                       <span
                         className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${
                           c.is_vault_masked
-                            ? 'bg-[#0a74b0] text-white'
+                            ? 'bg-[#2f5f8f] text-white'
                             : isMissed
                               ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
                               : c.direction === 'out'
-                                ? 'bg-[#0a7cbc]/10 text-[#096ca3] dark:bg-sky-500/15 dark:text-sky-300'
+                                ? 'bg-[#35658f]/10 text-white dark:bg-sky-500/15 dark:text-sky-300'
                                 : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                         }`}
                       >
@@ -600,8 +600,8 @@ export function PbxDialerPanel({
                     )}
 
                     {playingCallId === c.id && recordingUrls[c.id] && (
-                      <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-[#0a74b0] p-2.5">
-                        <Volume2 size={15} className="text-[#35aded] shrink-0" />
+                      <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-[#2f5f8f] p-2.5">
+                        <Volume2 size={15} className="text-[#c9e9fb] shrink-0" />
                         <audio controls autoPlay src={recordingUrls[c.id]} className="h-8 w-full" />
                       </div>
                     )}
@@ -618,7 +618,7 @@ export function PbxDialerPanel({
                           type="button"
                           disabled={savingNote}
                           onClick={() => void saveCallNote(c.id)}
-                          className="inline-flex h-9 items-center gap-1 rounded-xl border-0 bg-[#0a74b0] px-3 text-[12.5px] font-semibold text-white cursor-pointer"
+                          className="inline-flex h-9 items-center gap-1 rounded-xl border-0 bg-[#2f5f8f] px-3 text-[12.5px] font-semibold text-white cursor-pointer"
                         >
                           <Save size={13} /> Save
                         </button>
@@ -640,7 +640,7 @@ export function PbxDialerPanel({
                   className="flex items-center gap-3 rounded-2xl border border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] p-3.5"
                 >
                   <div className="relative size-11 shrink-0">
-                    <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#0a74b0] text-[13px] font-semibold text-white">
+                    <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#2f5f8f] text-[13px] font-semibold text-white">
                       <StaffPhoto
                         email={person.email}
                         name={person.name}
@@ -660,7 +660,7 @@ export function PbxDialerPanel({
                     <div className="truncate text-[12px] text-[#6B7280] dark:text-[#5fbaef]">{person.designation || person.email}</div>
                     <div className="mt-1 flex items-center gap-1.5">
                       {person.has_extension ? (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-[#0a74b0]/8 dark:bg-[#4ab1ed]/15 px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#122535] dark:text-[#4ab1ed]">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-[#2f5f8f]/8 dark:bg-[#4ab1ed]/15 px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#122535] dark:text-[#4ab1ed]">
                           Ext {person.extension_no}
                         </span>
                       ) : (

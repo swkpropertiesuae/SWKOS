@@ -261,15 +261,15 @@ export default function DocumentsScreen() {
           </Row>
 
           <Row style={{ gap: space.sm, marginTop: space.md }}>
-            <View style={[st.statTile, { backgroundColor: dark ? '#0F223B' : '#EEF2F7' }]}>
-              <Txt variant="numeral" style={{ fontSize: 18, color: dark ? '#B8D8F4' : Brand.navy }}>
+            <View style={[st.statTile, { backgroundColor: dark ? '#0F293B' : '#F0F7FC' }]}>
+              <Txt variant="numeral" style={{ fontSize: 18, color: dark ? '#C9E9FB' : Brand.navy }}>
                 {counts.all}
               </Txt>
               <Txt variant="caption" tone="muted">
                 Total Files
               </Txt>
             </View>
-            <View style={[st.statTile, { backgroundColor: dark ? '#0F223B' : '#EEF2F7' }]}>
+            <View style={[st.statTile, { backgroundColor: dark ? '#0F293B' : '#F0F7FC' }]}>
               <Txt variant="numeral" style={{ fontSize: 18, color: Brand.teal }}>
                 {counts.personal}
               </Txt>
@@ -277,7 +277,7 @@ export default function DocumentsScreen() {
                 For Me / HR
               </Txt>
             </View>
-            <View style={[st.statTile, { backgroundColor: dark ? '#0F223B' : '#EEF2F7' }]}>
+            <View style={[st.statTile, { backgroundColor: dark ? '#0F293B' : '#F0F7FC' }]}>
               <Txt variant="numeral" style={{ fontSize: 18, color: Brand.emerald }}>
                 {counts.myUploads}
               </Txt>
@@ -417,11 +417,11 @@ export default function DocumentsScreen() {
                       <Pressable
                         onPress={() => void openDocument(doc)}
                         disabled={isOpening}
-                        style={[st.actionBtn, { backgroundColor: dark ? '#16355C' : '#EEF5FC' }]}>
+                        style={[st.actionBtn, { backgroundColor: dark ? '#16405C' : '#EEF7FC' }]}>
                         {isOpening ? (
                           <ActivityIndicator size="small" color={Brand.teal} />
                         ) : (
-                          <Icon name="download" size={16} color={dark ? '#B8D8F4' : Brand.teal} />
+                          <Icon name="download" size={16} color={dark ? '#C9E9FB' : Brand.teal} />
                         )}
                       </Pressable>
                       {doc.canDelete ? (
@@ -489,7 +489,7 @@ export default function DocumentsScreen() {
                       key={`${f.name}-${idx}`}
                       style={[
                         st.pickedRow,
-                        { backgroundColor: dark ? '#0F223B' : '#F4F8FC', borderColor: t.border },
+                        { backgroundColor: dark ? '#0F293B' : '#F4F9FC', borderColor: t.border },
                       ]}>
                       <Icon name="doc" size={16} color={Brand.teal} />
                       <View style={{ flex: 1, minWidth: 0 }}>
@@ -529,7 +529,7 @@ export default function DocumentsScreen() {
                         st.targetRow,
                         {
                           borderColor: selected ? Brand.teal : t.border,
-                          backgroundColor: selected ? (dark ? 'rgba(42,109,176,0.22)' : '#EEF5FC') : t.surface,
+                          backgroundColor: selected ? (dark ? 'rgba(47, 95, 143,0.22)' : '#EEF7FC') : t.surface,
                         },
                       ]}>
                       <Icon

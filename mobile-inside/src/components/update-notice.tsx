@@ -92,7 +92,7 @@ export function UpdateBanner() {
         <Txt variant="label" style={{ color: '#ffffff' }}>
           Update available{status?.latestVersion ? ` · v${status.latestVersion}` : ''}
         </Txt>
-        <Txt variant="small" style={{ color: '#e6eef7' }} numberOfLines={2}>
+        <Txt variant="small" style={{ color: '#E6F0F7' }} numberOfLines={2}>
           Tap to download the new SWK Inside. Your chats and settings stay as they are.
         </Txt>
       </View>

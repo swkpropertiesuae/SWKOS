@@ -195,10 +195,10 @@ export function FloatingQuickPad() {
           title="Drag anywhere or click to open Pinned Quick-Pad"
           aria-label="Expand Floating Quick-Pad"
           style={{
-            backgroundColor: 'var(--swk-ui-gloss-bg, #0a74b0)',
+            backgroundColor: 'var(--swk-ui-gloss-bg, #2f5f8f)',
             borderColor: 'var(--swk-ui-accent, #58bbf0)',
           }}
-          className="flex size-13 items-center justify-center rounded-full border-2 text-[#58bbf0] shadow-[0_14px_32px_rgba(28,48,65,0.35)] cursor-grab active:cursor-grabbing"
+          className="flex size-13 items-center justify-center rounded-full border-2 text-[#c9e9fb] shadow-[0_14px_32px_rgba(28,48,65,0.35)] cursor-grab active:cursor-grabbing"
         >
           <Pin size={19} />
         </button>
@@ -212,7 +212,7 @@ export function FloatingQuickPad() {
       style={{
         left: `${posPx.x}px`,
         top: `${posPx.y}px`,
-        backgroundColor: 'var(--swk-ui-gloss-bg, #0a74b0)',
+        backgroundColor: 'var(--swk-ui-gloss-bg, #2f5f8f)',
         borderColor: 'color-mix(in srgb, var(--swk-ui-accent, #58bbf0) 55%, transparent)',
       }}
       role="region"
@@ -230,7 +230,7 @@ export function FloatingQuickPad() {
         className="swk-floating-pad-handle flex items-center justify-between gap-2 border-b border-white/10 bg-white/[0.04] px-3 py-2 cursor-grab active:cursor-grabbing"
         title="Drag anywhere on screen"
       >
-        <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#58bbf0]">
+        <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#c9e9fb]">
           <GripHorizontal size={14} /> Quick Pad
         </span>
         <div className="flex items-center gap-1">
@@ -285,7 +285,7 @@ export function FloatingQuickPad() {
               style={item.accentColor ? { borderColor: item.accentColor } : undefined}
               className={`flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs transition-colors ${
                 item.highlighted
-                  ? 'border-[#58bbf0] bg-[#58bbf0]/18 text-[#58bbf0]'
+                  ? 'border-[#58bbf0] bg-[#58bbf0]/18 text-[#c9e9fb]'
                   : 'border-white/10 bg-white/[0.05] text-white hover:border-[#58bbf0]/60'
               } ${dragItemIdx === idx ? 'opacity-45' : ''}`}
             >
@@ -296,7 +296,7 @@ export function FloatingQuickPad() {
                 onMouseEnter={() => preloadRoute(item.to)}
                 className="flex flex-1 min-w-0 items-center gap-1.5 no-underline text-inherit font-semibold"
               >
-                {item.highlighted && <Star size={11} className="fill-[#58bbf0] text-[#58bbf0] shrink-0" />}
+                {item.highlighted && <Star size={11} className="fill-[#58bbf0] text-[#c9e9fb] shrink-0" />}
                 <span className="truncate">{item.label}</span>
               </Link>
               <button
@@ -326,7 +326,7 @@ export function FloatingQuickPad() {
                 aria-label={`Highlight ${item.label}`}
                 className="grid size-5 place-items-center rounded border-0 bg-transparent text-white/50 hover:text-[#58bbf0] cursor-pointer"
               >
-                <Star size={10} className={item.highlighted ? 'fill-[#58bbf0] text-[#58bbf0]' : ''} />
+                <Star size={10} className={item.highlighted ? 'fill-[#58bbf0] text-[#c9e9fb]' : ''} />
               </button>
               <button
                 type="button"

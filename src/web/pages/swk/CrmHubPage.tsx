@@ -511,7 +511,7 @@ export default function CrmHubPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             to={`/e/leads/${l.id}`}
-                            className="inline-flex items-center rounded-full bg-[#0a74b0] text-[#e7f5fe] px-2.5 py-0.5 font-mono text-[11px] font-extrabold tracking-wide no-underline hover:bg-[#0a7cbc]"
+                            className="inline-flex items-center rounded-full bg-[#2f5f8f] text-[#e7f5fe] px-2.5 py-0.5 font-mono text-[11px] font-extrabold tracking-wide no-underline hover:bg-[#35658f]"
                           >
                             {refCode}
                           </Link>
@@ -561,7 +561,7 @@ export default function CrmHubPage() {
                             href={wa}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-2.5 py-1.5 rounded-full bg-[#059669] text-white font-bold inline-flex items-center gap-1 no-underline"
+                            className="px-2.5 py-1.5 rounded-full bg-[#047857] text-white font-bold inline-flex items-center gap-1 no-underline"
                           >
                             <MessageCircle size={11} /> WA
                           </a>
@@ -579,7 +579,7 @@ export default function CrmHubPage() {
                                     `${refCode} moved to In Process (Green).`,
                                   )
                                 }
-                                className="px-3 py-1.5 rounded-full border border-[#35aded] bg-[#edf7fd] text-[#096ca3] hover:bg-[#0a7cbc] hover:text-white font-bold inline-flex items-center gap-1 cursor-pointer transition"
+                                className="px-3 py-1.5 rounded-full border border-[#35aded] bg-[#edf7fd] text-[#096ca3] hover:bg-[#35658f] hover:text-white font-bold inline-flex items-center gap-1 cursor-pointer transition"
                               >
                                 <CheckCircle2 size={11} /> Mark Ongoing
                               </button>

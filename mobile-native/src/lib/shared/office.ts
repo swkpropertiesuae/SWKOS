@@ -319,7 +319,7 @@ export const NOTE_COLORS = ['yellow', 'green', 'blue', 'pink', 'orange', 'violet
 export const NOTE_BG: Record<(typeof NOTE_COLORS)[number], string> = {
   yellow: '#fdf3c4',
   green: '#d9f0de',
-  blue: '#dbe7fb',
+  blue: '#DBEFFB',
   pink: '#fbdbe6',
   orange: '#fde2c4',
   violet: '#e8ddfa',

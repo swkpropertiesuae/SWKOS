@@ -65,7 +65,7 @@ function CallRow({ r, team, results, canCall, saved }: { r: Row; team: boolean; 
   return <>
     <tr>
       {team && <td className="whitespace-nowrap">{r.staff}</td>}
-      <td className="min-w-36"><b className="block text-ink">{r.name || 'No name'}</b>{!!r.details.length && <button type="button" className="border-0 bg-transparent p-0 text-[12px] text-[#0a74b0] underline" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide details' : 'All details'}</button>}</td>
+      <td className="min-w-36"><b className="block text-ink">{r.name || 'No name'}</b>{!!r.details.length && <button type="button" className="border-0 bg-transparent p-0 text-[12px] text-[#2f5f8f] underline" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide details' : 'All details'}</button>}</td>
       <td className="whitespace-nowrap"><a href={`tel:${r.phone}`} className="font-semibold tabular-nums">{r.phone}</a><a href={`https://wa.me/${r.phone.slice(1)}`} target="_blank" rel="noreferrer" className="block text-[12px]">WhatsApp</a></td>
       <td>{canCall ? <select className="input !w-44" aria-label={`Result for ${r.name || r.phone}`} value={status} onChange={e => setStatus(e.target.value)}><option value="">{r.status === 'New' ? 'Choose result' : r.status}</option>{results.map(s => <option key={s}>{s}</option>)}</select> : r.status}</td>
       <td>{canCall ? <input className="input !w-44" aria-label="Remark" value={remark} maxLength={2000} onChange={e => setRemark(e.target.value)} /> : r.remark}</td>

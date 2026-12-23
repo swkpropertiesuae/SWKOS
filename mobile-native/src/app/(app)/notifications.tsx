@@ -24,7 +24,7 @@ const isUrgent = (n: NotificationItem) => n.severity === 'critical' || n.severit
 function alertLook(n: NotificationItem, dark: boolean): { label: string; icon: IconName; accent: string; pill: string } {
   if (n.severity === 'critical') return { label: 'URGENT', icon: 'warning', accent: dark ? '#f87171' : '#dc2626', pill: '#dc2626' };
   if (n.severity === 'warning') return { label: 'ACTION', icon: 'warning', accent: dark ? '#fbbf24' : '#b45309', pill: '#b45309' };
-  return { label: 'UPDATE', icon: 'bell', accent: dark ? '#5E9ED2' : Brand.teal, pill: Brand.teal };
+  return { label: 'UPDATE', icon: 'bell', accent: dark ? '#35ADED' : Brand.teal, pill: Brand.teal };
 }
 
 export default function NotificationsScreen() {
@@ -192,8 +192,8 @@ export default function NotificationsScreen() {
               ? '#291e0b'
               : '#fffbeb'
             : dark
-              ? '#0e2440'
-              : '#edf5fc';
+              ? '#0E2C40'
+              : '#EDF6FC';
         const unreadBorder = isCritical
           ? dark
             ? '#991b1b'
@@ -203,7 +203,7 @@ export default function NotificationsScreen() {
               ? '#b45309'
               : '#f59e0b'
             : dark
-              ? '#2A6DB0'
+              ? '#35658F'
               : Brand.teal;
 
         return (

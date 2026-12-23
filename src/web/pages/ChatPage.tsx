@@ -17,7 +17,7 @@ type Info = { id: number; kind: string; title: string | null; description: strin
 
 const REACTIONS = ['👍', '❤️', '😂', '😮', '🙏', '✅']
 const EMOJI = ['😀', '😂', '😊', '😍', '👍', '👏', '🙏', '🔥', '🎉', '✅', '❤️', '💯', '🤝', '🏠', '🏢', '🔑', '📍', '📄', '📞', '⏰', '💰', '📈', '✨', '👀']
-const NAME_COLORS = ['#0a74b0', '#0a7cbc', '#166534', '#0a7cbc', '#9f1239', '#b45309', '#3a4853', '#0f766e']
+const NAME_COLORS = ['#2f5f8f', '#35658f', '#166534', '#35658f', '#9f1239', '#b45309', '#3a4853', '#0f766e']
 
 const dubai = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', ...o }).format(new Date(iso))
 const dayKey = (iso: string) => dubai(iso, { year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -36,7 +36,7 @@ const colorFor = (id: number) => NAME_COLORS[id % NAME_COLORS.length]
 function Avatar({ name, email, group, size = 48, online }: { name: string; email?: string | null; group?: boolean; size?: number; online?: boolean }) {
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
-      <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#0a74b0] font-semibold text-white" style={{ fontSize: size * 0.32 }}>
+      <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#2f5f8f] font-semibold text-white" style={{ fontSize: size * 0.32 }}>
         {group ? <Users size={size * 0.44} /> : <StaffPhoto email={email} name={name} className="size-full object-cover object-top" fallback={name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0]!.toUpperCase()).join('')} />}
       </span>
       {online && <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-white bg-[#22c55e]" aria-label="online" />}
@@ -81,7 +81,7 @@ function LocationPinCard({ body }: { body: string }) {
             href={mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-lg bg-[#0a74b0] px-2.5 py-1 text-[11.5px] font-medium text-white no-underline hover:bg-[#0a74b0]"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#2f5f8f] px-2.5 py-1 text-[11.5px] font-medium text-white no-underline hover:bg-[#2f5f8f]"
           >
             <ExternalLink size={12} /> Open in Maps
           </a>
@@ -201,7 +201,7 @@ export function ChatPage({
         <header className="flex items-center gap-2 px-5 pb-3 pt-5">
           <div className="min-w-0 flex-1"><div className="web-eyebrow">SWK internal</div><h1 className="m-0 text-[24px] font-medium tracking-[-0.035em]">{standalone ? 'Team Chat' : 'Inside'}</h1></div>
           {!standalone && (
-            <Link to="/get-inside" className="inline-flex h-8 items-center gap-1 rounded-full bg-[#0a74b0] px-2.5 text-[11.5px] font-semibold text-white no-underline hover:bg-[#0a74b0]" title="Get the SWK Inside app for Android and iPhone">
+            <Link to="/get-inside" className="inline-flex h-8 items-center gap-1 rounded-full bg-[#2f5f8f] px-2.5 text-[11.5px] font-semibold text-white no-underline hover:bg-[#2f5f8f]" title="Get the SWK Inside app for Android and iPhone">
               <ExternalLink size={12} /> Get the app
             </Link>
           )}
@@ -209,7 +209,7 @@ export function ChatPage({
           <button type="button" className="swk-tbtn" title="New group" aria-label="New group" onClick={() => setNewChat('group')}><Users size={17} /></button>
         </header>
         {notifPerm === 'default' && (
-          <button type="button" onClick={() => void askNotif()} className="mx-4 mb-3 flex items-center gap-3 rounded-2xl border-0 bg-[#0a74b0] px-4 py-3 text-left text-white">
+          <button type="button" onClick={() => void askNotif()} className="mx-4 mb-3 flex items-center gap-3 rounded-2xl border-0 bg-[#2f5f8f] px-4 py-3 text-left text-white">
             <span className="flex size-9 items-center justify-center rounded-full bg-[#58bbf0] text-[#122535]"><BellRing size={16} /></span>
             <span className="text-[12.5px] leading-snug"><b className="block font-semibold">Get notified of new messages</b><span className="text-white/70">Turn on desktop notifications</span></span>
           </button>
@@ -236,7 +236,7 @@ export function ChatPage({
                 <div className="pointer-events-none min-w-0 flex-1 border-b border-[#f0f0f0] dark:border-[var(--bw-line)] pb-3 group-last:border-0">
                   <div className="flex items-baseline gap-2">
                     <b className="truncate text-[15px] font-medium text-[#122535] dark:text-[var(--bw-ink)]">{t.title}</b>
-                    {peerExt && <span className="shrink-0 rounded bg-[#0a74b0]/8 dark:bg-[#4ab1ed]/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#096ca3] dark:text-[#4ab1ed]">Ext {peerExt.extension_no}</span>}
+                    {peerExt && <span className="shrink-0 rounded bg-[#2f5f8f]/8 dark:bg-[#4ab1ed]/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#096ca3] dark:text-[#4ab1ed]">Ext {peerExt.extension_no}</span>}
                     {t.last && <span className={`ml-auto shrink-0 text-[11.5px] ${t.unread ? 'font-semibold text-[#096ca3] dark:text-[#7dc7f2]' : 'text-[#5b676e] dark:text-[var(--bw-muted)]'}`}>{listTime(t.last.created_at)}</span>}
                   </div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[#5b676e] dark:text-[var(--bw-muted)]">
@@ -339,7 +339,7 @@ function NewChatModal({ mode, people, onClose, onOpen }: { mode: null | 'dm' | '
               onClick={() => mode === 'group' ? setChosen(c => on ? c.filter(x => x !== p.id) : [...c, p.id]) : void start([p.id])} aria-pressed={mode === 'group' ? on : undefined}>
               <Avatar name={p.name} email={p.email} size={42} online={p.online} />
               <span className="min-w-0 flex-1"><b className="block truncate text-[14.5px] font-medium">{p.name}</b><small className="text-[#5b676e]">{p.designation || lastSeenText(p)}</small></span>
-              {mode === 'group' && <span className={`flex size-6 items-center justify-center rounded-full border-2 ${on ? 'border-[#0a7cbc] bg-[#0a7cbc] text-white' : 'border-[#cfc6b4]'}`}>{on && <Check size={14} />}</span>}
+              {mode === 'group' && <span className={`flex size-6 items-center justify-center rounded-full border-2 ${on ? 'border-[#35658f] bg-[#35658f] text-white' : 'border-[#cfc6b4]'}`}>{on && <Check size={14} />}</span>}
             </button>
           )
         })}
@@ -713,9 +713,9 @@ function Conversation({
                 {showDay && <DayPill iso={m.created_at} />}
                 <div className={`group flex ${mine ? 'justify-end' : 'justify-start'} ${first ? 'mt-2' : 'mt-0.5'}`}>
                   {thread.kind === 'group' && !mine && <span className="mr-1.5 w-8 shrink-0">{first && <Avatar name={m.name} email={people.find(p => p.id === m.user_id)?.email} size={30} />}</span>}
-                  <div className={`relative max-w-[min(560px,78%)] rounded-2xl px-2.5 pb-1.5 pt-1.5 text-[14.2px] leading-[1.42] shadow-[0_1px_0.5px_rgba(21,31,39,.13)] ${mine ? 'bg-[#dcfce9] text-[#122535]' : 'bg-white text-[#122535]'} ${first ? (mine ? 'rounded-tr-md' : 'rounded-tl-md') : ''} ${m.kind === 'report' || m.kind === 'automation' ? 'ring-1 ring-[#0a7cbc]/40' : ''} ${m.pending ? 'opacity-85' : ''}`}>
+                  <div className={`relative max-w-[min(560px,78%)] rounded-2xl px-2.5 pb-1.5 pt-1.5 text-[14.2px] leading-[1.42] shadow-[0_1px_0.5px_rgba(21,31,39,.13)] ${mine ? 'bg-[#dcfce9] text-[#122535]' : 'bg-white text-[#122535]'} ${first ? (mine ? 'rounded-tr-md' : 'rounded-tl-md') : ''} ${m.kind === 'report' || m.kind === 'automation' ? 'ring-1 ring-[#35658f]/40' : ''} ${m.pending ? 'opacity-85' : ''}`}>
                     {thread.kind === 'group' && !mine && first && <div className="mb-0.5 text-[12.5px] font-semibold" style={{ color: colorFor(m.user_id) }}>{m.name}</div>}
-                    {(m.kind === 'report' || m.kind === 'automation') && <div className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-[#0a74b0] px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white"><ClipboardList size={12} />{m.kind === 'report' ? 'Attendance report' : 'Automation'}</div>}
+                    {(m.kind === 'report' || m.kind === 'automation') && <div className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-[#2f5f8f] px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white"><ClipboardList size={12} />{m.kind === 'report' ? 'Attendance report' : 'Automation'}</div>}
                     {m.forwarded && <div className="mb-0.5 flex items-center gap-1 text-[11.5px] italic text-[#5b676e]"><Forward size={12} />Forwarded</div>}
                     {m.reply && <button type="button" className="mb-1 block w-full rounded-lg border-0 border-l-4 bg-black/5 px-2.5 py-1.5 text-left" style={{ borderLeftColor: colorFor(msgs.find(x => x.id === m.reply!.id)?.user_id ?? 0) }} onClick={() => document.getElementById(`msg-${m.reply!.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
                       <span className="block text-[12px] font-semibold text-[#096ca3]">{m.reply.name}</span><span className="line-clamp-2 text-[12.5px] text-[#323e48]">{m.reply.body.replace(/\*/g, '')}</span></button>}
@@ -774,7 +774,7 @@ function Conversation({
         ) : (
           <div className="border-t border-[#dbe8f1] dark:border-[var(--bw-line)] bg-[#f4f9fc] dark:bg-[var(--bw-soft)] px-3 py-2.5" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (e.dataTransfer.files.length) void sendFiles(e.dataTransfer.files) }}>
             {(reply || editing) && (
-              <div className="mb-2 flex items-center gap-3 rounded-xl border border-[#0a7cbc]/30 bg-[#f7efdc] dark:bg-[#263b4e]/25 px-3 py-2">
+              <div className="mb-2 flex items-center gap-3 rounded-xl border border-[#35658f]/30 bg-[#f7efdc] dark:bg-[#263b4e]/25 px-3 py-2">
                 <div className="min-w-0 flex-1"><b className="block text-[12.5px] text-[#096ca3] dark:text-[#7dc7f2]">{editing ? 'Edit message' : reply!.user_id === me?.id ? 'You' : reply!.name}</b><span className="line-clamp-1 text-[12.5px] text-[#323e48] dark:text-[var(--bw-body)]">{previewOf(editing ?? reply!)}</span></div>
                 <button type="button" aria-label="Cancel" className="flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-[#5b676e] hover:bg-[#edf4f9]" onClick={() => { setReply(null); if (editing) { setEditing(null); setText('') } }}><X size={15} /></button>
               </div>
@@ -783,7 +783,7 @@ function Conversation({
               <div className="flex items-center gap-3 rounded-full bg-white dark:bg-[var(--bw-card)] px-3 py-2">
                 <button type="button" aria-label="Cancel recording" className="flex size-9 items-center justify-center rounded-full border-0 bg-transparent text-[#a3263a] hover:bg-[#fdeaea]" onClick={() => stopRec(false)}><Trash2 size={18} /></button>
                 <span className="size-2.5 animate-pulse rounded-full bg-[#a3263a]" /><span className="flex-1 font-mono text-[14px] tabular-nums text-[#122535] dark:text-[var(--bw-ink)]" data-tick={recTick}>{new Date(Date.now() - rec.started).toISOString().slice(14, 19)}</span>
-                <button type="button" aria-label="Send voice message" className="flex size-10 items-center justify-center rounded-full border-0 bg-[#0a7cbc] text-white" onClick={() => stopRec(true)}><Send size={17} /></button>
+                <button type="button" aria-label="Send voice message" className="flex size-10 items-center justify-center rounded-full border-0 bg-[#35658f] text-white" onClick={() => stopRec(true)}><Send size={17} /></button>
               </div>
             ) : (
               <div className="relative flex items-end gap-1.5">
@@ -799,9 +799,9 @@ function Conversation({
                   className="max-h-36 min-h-[42px] flex-1 resize-none rounded-xl border border-line bg-white dark:bg-[var(--bw-card)] dark:text-[var(--bw-ink)] px-4 py-[10px] text-[16px] sm:text-[14.5px] leading-[1.4] outline-none focus:ring-2 focus:ring-[#58bbf0]/50 no-focus-outline"
                   style={{ height: Math.min(144, 42 + Math.max(0, text.split('\n').length - 1) * 20) }} />
                 {text.trim() ? (
-                  <button type="button" aria-label={editing ? 'Save edit' : 'Send'} disabled={busy} className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-0 bg-[#0a7cbc] text-white transition-transform active:scale-95" onClick={() => void send()}>{editing ? <Check size={19} /> : <Send size={18} />}</button>
+                  <button type="button" aria-label={editing ? 'Save edit' : 'Send'} disabled={busy} className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-0 bg-[#35658f] text-white transition-transform active:scale-95" onClick={() => void send()}>{editing ? <Check size={19} /> : <Send size={18} />}</button>
                 ) : (
-                  <button type="button" aria-label="Record voice message" className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-0 bg-[#0a74b0] text-white" onClick={() => void startRec()}><Mic size={19} /></button>
+                  <button type="button" aria-label="Record voice message" className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-0 bg-[#2f5f8f] text-white" onClick={() => void startRec()}><Mic size={19} /></button>
                 )}
               </div>
             )}
@@ -888,7 +888,7 @@ function InfoPanel({ info, thread, people, onClose, onReport }: { info: Info; th
       <div className="mt-2 bg-white px-2 py-2">
         <button type="button" className="flex w-full items-center gap-4 rounded-xl border-0 bg-transparent px-4 py-3 text-left text-[14px] hover:bg-[#f4f9fc]" onClick={() => void run(() => post(`/api/chat/threads/${thread.id}/prefs`, { muted: !thread.muted }))}><BellOff size={18} className="text-[#5b676e]" />{thread.muted ? 'Unmute notifications' : 'Mute notifications'}</button>
         <button type="button" className="flex w-full items-center gap-4 rounded-xl border-0 bg-transparent px-4 py-3 text-left text-[14px] hover:bg-[#f4f9fc]" onClick={() => void run(() => post(`/api/chat/threads/${thread.id}/prefs`, { pinned: !thread.pinned }))}><Pin size={18} className="text-[#5b676e]" />{thread.pinned ? 'Unpin chat' : 'Pin chat'}</button>
-        {group && isAdmin && <label className="flex w-full cursor-pointer items-center gap-4 rounded-xl px-4 py-3 text-[14px] hover:bg-[#f4f9fc]"><Megaphone size={18} className="text-[#5b676e]" /><span className="flex-1">Only admins can send messages</span><input type="checkbox" checked={info.announce} onChange={e => void run(() => api('PATCH', `/api/chat/threads/${thread.id}`, { announce: e.target.checked }))} className="size-4 accent-[#0a7cbc]" /></label>}
+        {group && isAdmin && <label className="flex w-full cursor-pointer items-center gap-4 rounded-xl px-4 py-3 text-[14px] hover:bg-[#f4f9fc]"><Megaphone size={18} className="text-[#5b676e]" /><span className="flex-1">Only admins can send messages</span><input type="checkbox" checked={info.announce} onChange={e => void run(() => api('PATCH', `/api/chat/threads/${thread.id}`, { announce: e.target.checked }))} className="size-4 accent-[#35658f]" /></label>}
         {group && info.can_report && <button type="button" className="flex w-full items-center gap-4 rounded-xl border-0 bg-transparent px-4 py-3 text-left text-[14px] hover:bg-[#f4f9fc]" onClick={onReport}><ClipboardList size={18} className="text-[#096ca3]" />Send today's attendance report</button>}
       </div>
       {info.media.length > 0 && (
@@ -900,7 +900,7 @@ function InfoPanel({ info, thread, people, onClose, onReport }: { info: Info; th
       {group && (
         <div className="mt-2 bg-white py-3">
           <div className="web-eyebrow px-6 pb-2">{info.members.length} members</div>
-          {isAdmin && <button type="button" className="flex w-full items-center gap-4 border-0 bg-transparent px-6 py-2.5 text-left text-[14px] hover:bg-[#f4f9fc]" onClick={() => { setPick([]); setAdding(true) }}><span className="flex size-10 items-center justify-center rounded-full bg-[#0a7cbc] text-white"><UserPlus size={18} /></span>Add members</button>}
+          {isAdmin && <button type="button" className="flex w-full items-center gap-4 border-0 bg-transparent px-6 py-2.5 text-left text-[14px] hover:bg-[#f4f9fc]" onClick={() => { setPick([]); setAdding(true) }}><span className="flex size-10 items-center justify-center rounded-full bg-[#35658f] text-white"><UserPlus size={18} /></span>Add members</button>}
           {info.members.map(m => (
             <div key={m.id} className="group relative flex items-center gap-3 px-6 py-2.5 hover:bg-[#f4f9fc]">
               <Avatar name={m.name} email={m.email} size={40} online={m.online} />
@@ -919,7 +919,7 @@ function InfoPanel({ info, thread, people, onClose, onReport }: { info: Info; th
       <Modal open={adding} onClose={() => setAdding(false)} title="Add members" width={440} footer={<button className="web-btn" disabled={!pick.length} onClick={() => void run(() => post(`/api/chat/threads/${thread.id}/members`, { user_ids: pick })).then(ok => { if (ok) setAdding(false) })}>Add {pick.length || ''}</button>}>
         <div className="max-h-[50vh] overflow-y-auto">{notIn.length ? notIn.map(p => { const on = pick.includes(p.id); return (
           <button key={p.id} type="button" aria-pressed={on} className="flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-2 py-2.5 text-left hover:bg-[#f4f9fc]" onClick={() => setPick(c => on ? c.filter(x => x !== p.id) : [...c, p.id])}>
-            <Avatar name={p.name} email={p.email} size={40} /><b className="flex-1 truncate text-[14px] font-medium">{p.name}</b><span className={`flex size-6 items-center justify-center rounded-full border-2 ${on ? 'border-[#0a7cbc] bg-[#0a7cbc] text-white' : 'border-[#cfc6b4]'}`}>{on && <Check size={14} />}</span>
+            <Avatar name={p.name} email={p.email} size={40} /><b className="flex-1 truncate text-[14px] font-medium">{p.name}</b><span className={`flex size-6 items-center justify-center rounded-full border-2 ${on ? 'border-[#35658f] bg-[#35658f] text-white' : 'border-[#cfc6b4]'}`}>{on && <Check size={14} />}</span>
           </button>) }) : <p className="text-[13px] text-[#5b676e]">Everyone is already in this group.</p>}</div>
       </Modal>
     </aside>

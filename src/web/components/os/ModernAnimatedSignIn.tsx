@@ -127,7 +127,7 @@ export const OrbitingCircles = memo(function OrbitingCircles({
             animationDelay: `-${delay}s`,
           } as React.CSSProperties
         }
-        className={`absolute left-1/2 top-1/2 -ml-6 -mt-6 flex size-12 items-center justify-center rounded-2xl border border-[#35aded]/45 bg-[#0a74b0]/85 text-[#e7f5fe] shadow-[inset_0_1px_0_rgba(178,221,250,0.28),0_12px_28px_-10px_rgba(0,0,0,0.65)] backdrop-blur-md ${
+        className={`absolute left-1/2 top-1/2 -ml-6 -mt-6 flex size-12 items-center justify-center rounded-2xl border border-[#35aded]/45 bg-[#2f5f8f]/85 text-[#e7f5fe] shadow-[inset_0_1px_0_rgba(178,221,250,0.28),0_12px_28px_-10px_rgba(0,0,0,0.65)] backdrop-blur-md ${
           reverse ? 'bw-orbit-item-reverse' : 'bw-orbit-item'
         }`}
       >
@@ -204,7 +204,7 @@ export function AnimatedInput({
           placeholder={placeholder}
           autoComplete={autoComplete}
           required={required}
-          className="h-11 w-full rounded-xl border border-[#c4d8e6] bg-white px-3.5 pr-10 text-[13.5px] text-[#122535] placeholder:text-[#778895] shadow-[inset_0_1px_2px_rgba(18,37,53,0.04)] transition focus:border-[#0a7cbc] focus:ring-2 focus:ring-[#0a7cbc]/20 outline-none"
+          className="h-11 w-full rounded-xl border border-[#c4d8e6] bg-white px-3.5 pr-10 text-[13.5px] text-[#122535] placeholder:text-[#778895] shadow-[inset_0_1px_2px_rgba(18,37,53,0.04)] transition focus:border-[#35658f] focus:ring-2 focus:ring-[#35658f]/20 outline-none"
         />
         {isPassword && (
           <button

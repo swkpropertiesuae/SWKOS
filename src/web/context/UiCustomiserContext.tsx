@@ -504,10 +504,10 @@ export function UiCustomiserProvider({ children }: { children: React.ReactNode }
       {editMode && canEdit && (
         <div
           data-testid="edit-ui-floating-bar"
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[90] max-w-[calc(100vw-24px)] rounded-2xl bg-[#0a74b0]/95 text-white border border-[#35aded] shadow-2xl px-3.5 py-2.5 flex flex-wrap items-center gap-2.5 text-xs backdrop-blur-md no-print"
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[90] max-w-[calc(100vw-24px)] rounded-2xl bg-[#2f5f8f]/95 text-white border border-[#35aded] shadow-2xl px-3.5 py-2.5 flex flex-wrap items-center gap-2.5 text-xs backdrop-blur-md no-print"
         >
           <span className="inline-flex items-center gap-1.5 font-bold text-[#e7f5fe]">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#35aded]" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#c9e9fb]" />
             Edit UI Mode Active
           </span>
           <span className="hidden sm:inline text-white/75 text-[11px]">
@@ -518,7 +518,7 @@ export function UiCustomiserProvider({ children }: { children: React.ReactNode }
               type="button"
               disabled={saving}
               onClick={() => void saveToServer()}
-              className="h-7 px-3 rounded-lg bg-[#0a7cbc] hover:bg-[#0a7cbc] text-white font-bold inline-flex items-center gap-1 cursor-pointer border-0 disabled:opacity-60"
+              className="h-7 px-3 rounded-lg bg-[#35658f] hover:bg-[#35658f] text-white font-bold inline-flex items-center gap-1 cursor-pointer border-0 disabled:opacity-60"
             >
               <Save className="w-3.5 h-3.5" />
               {saving ? 'Saving…' : dirty ? 'Save Layout' : 'Saved'}
@@ -603,7 +603,7 @@ export function EditableUiBlock({
         <button
           type="button"
           onClick={() => toggleBlockHidden(id)}
-          className="px-2.5 py-1 rounded-lg bg-[#0a7cbc] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 border-0"
+          className="px-2.5 py-1 rounded-lg bg-[#35658f] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 border-0"
         >
           <Eye className="w-3 h-3" /> Unhide
         </button>
@@ -622,7 +622,7 @@ export function EditableUiBlock({
       data-editable-block={id}
       className={`relative rounded-2xl border-2 border-dashed border-[#35aded]/80 p-1 transition-all ${className}`}
     >
-      <div className="absolute -top-3 right-2.5 z-20 flex items-center gap-1 rounded-full bg-[#0a74b0] text-[#e7f5fe] border border-[#35aded] px-2 py-0.5 text-[10px] font-bold shadow-md">
+      <div className="absolute -top-3 right-2.5 z-20 flex items-center gap-1 rounded-full bg-[#2f5f8f] text-[#e7f5fe] border border-[#35aded] px-2 py-0.5 text-[10px] font-bold shadow-md">
         <span className="max-w-[130px] truncate">{title}</span>
         <button
           type="button"
@@ -693,7 +693,7 @@ export function EditableUiBlock({
                 setBlockText(id, draftTitle, draftSub)
                 setEditing(false)
               }}
-              className="h-7 px-3 rounded-lg bg-[#0a7cbc] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer border-0"
+              className="h-7 px-3 rounded-lg bg-[#35658f] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer border-0"
             >
               <Check className="w-3 h-3" /> Apply
             </button>

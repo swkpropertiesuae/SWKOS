@@ -185,7 +185,7 @@ function NotificationBell() {
       <button
         type="button"
         className={cls(
-          'relative p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bwos-ink,#0a74b0)] cursor-pointer border-0 bg-transparent transition-colors',
+          'relative p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bwos-ink,#2f5f8f)] cursor-pointer border-0 bg-transparent transition-colors',
           unread > 0 && 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
         )}
         onClick={() => setOpen(o => !o)}
@@ -204,9 +204,9 @@ function NotificationBell() {
         onClose={() => setOpen(false)}
         triggerRef={triggerRef}
         fullWidthMobile
-        className="swk-notif-menu !p-0 !overflow-hidden border border-[#0a7cbc]/35 dark:border-[#4ab1ed]/45"
+        className="swk-notif-menu !p-0 !overflow-hidden border border-[#35658f]/35 dark:border-[#4ab1ed]/45"
       >
-        <div className="flex items-center gap-2 px-4 py-3 bg-[linear-gradient(135deg,#0a74b0_0%,#0a7cbc_100%)] text-white">
+        <div className="flex items-center gap-2 px-4 py-3 bg-[linear-gradient(135deg,#2f5f8f_0%,#35658f_100%)] text-white">
           <Bell size={15} className="text-[#e7f5fe] shrink-0" />
           <b className="font-display text-[13.5px] text-white truncate">Corporate Alerts &amp; Briefings</b>
           {unread > 0 && (
@@ -276,7 +276,7 @@ function QuickCreate() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Quick Create"
-        className="h-8 px-2 sm:px-2.5 rounded-xl bg-[#0a7cbc] hover:bg-[#0a74b0] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer border-0 shadow-xs transition-colors"
+        className="h-8 px-2 sm:px-2.5 rounded-xl bg-[#35658f] hover:bg-[#2f5f8f] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer border-0 shadow-xs transition-colors"
       >
         <Plus className="w-3.5 h-3.5" />
         <span className="hidden sm:inline">New</span>
@@ -371,7 +371,7 @@ function BackButton({ startPage }: { startPage: string }) {
   return (
     <button
       type="button"
-      className="inline-flex items-center gap-1 h-8 px-2 rounded-xl border border-[var(--bwos-border,#d4e4ee)] bg-[var(--bwos-surface,#FFFFFF)] hover:bg-[var(--bwos-surface-2,#e5f0f7)] text-xs font-semibold text-[var(--bwos-ink,#0a74b0)] cursor-pointer shrink-0 swk-back-btn"
+      className="inline-flex items-center gap-1 h-8 px-2 rounded-xl border border-[var(--bwos-border,#d4e4ee)] bg-[var(--bwos-surface,#FFFFFF)] hover:bg-[var(--bwos-surface-2,#e5f0f7)] text-xs font-semibold text-[var(--bwos-ink,#2f5f8f)] cursor-pointer shrink-0 swk-back-btn"
       onClick={goBack}
       aria-label="Back to the previous page"
       title="Back (Alt + Left arrow)"
@@ -642,7 +642,7 @@ export function Shell() {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(v => !v)}
-                className="md:hidden p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bwos-ink,#0a74b0)] cursor-pointer border-0 bg-transparent shrink-0"
+                className="md:hidden p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bwos-ink,#2f5f8f)] cursor-pointer border-0 bg-transparent shrink-0"
                 aria-label="Toggle Menu"
               >
                 {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -653,7 +653,7 @@ export function Shell() {
               <button
                 type="button"
                 onClick={toggleSidebar}
-                className="hidden md:inline-flex p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bwos-ink,#0a74b0)] cursor-pointer border-0 bg-transparent shrink-0"
+                className="hidden md:inline-flex p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bwos-ink,#2f5f8f)] cursor-pointer border-0 bg-transparent shrink-0"
                 aria-label={sideCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
                 title={sideCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
               >
@@ -684,7 +684,7 @@ export function Shell() {
                 }}
                 aria-expanded={navigatorOpen}
                 aria-haspopup="dialog"
-                className="hidden sm:inline-flex items-center gap-2 h-8 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] hover:bg-[var(--bw-hover,#ebf5fc)] border border-[var(--bwos-border,#d4e4ee)] text-xs font-semibold text-[var(--bwos-ink,#0a74b0)] cursor-pointer transition-colors shrink-0"
+                className="hidden sm:inline-flex items-center gap-2 h-8 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] hover:bg-[var(--bw-hover,#ebf5fc)] border border-[var(--bwos-border,#d4e4ee)] text-xs font-semibold text-[var(--bwos-ink,#2f5f8f)] cursor-pointer transition-colors shrink-0"
               >
                 <LayoutGrid className="w-3.5 h-3.5 text-[#096ca3] dark:text-[#4ab1ed]" />
                 <span className="max-w-36 truncate">{here?.section.label || pageTitle || 'Workspace'}</span>
@@ -706,7 +706,7 @@ export function Shell() {
             <button
               type="button"
               onClick={() => setPalette(true)}
-              className="inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] hover:bg-[var(--bw-hover,#ebf5fc)] border border-[var(--bwos-border,#d4e4ee)] text-xs text-[var(--bwos-ink,#0a74b0)] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] hover:bg-[var(--bw-hover,#ebf5fc)] border border-[var(--bwos-border,#d4e4ee)] text-xs text-[var(--bwos-ink,#2f5f8f)] cursor-pointer transition-colors"
               title="Jump Search (Ctrl+K)"
               aria-label="Search Workspace"
             >
@@ -735,10 +735,10 @@ export function Shell() {
                 aria-label="Account menu"
                 aria-expanded={userMenu}
               >
-                <span className="w-7 h-7 rounded-full overflow-hidden ring-1 ring-[var(--bw-line-strong)] bg-[#0a74b0] text-white grid place-items-center text-[11px] font-bold shrink-0">
+                <span className="w-7 h-7 rounded-full overflow-hidden ring-1 ring-[var(--bw-line-strong)] bg-[#2f5f8f] text-white grid place-items-center text-[11px] font-bold shrink-0">
                   <StaffPhoto email={me?.email} name={me?.name} className="size-full object-cover object-top" fallback={initials} />
                 </span>
-                <span className="hidden lg:inline text-xs font-semibold text-[var(--bwos-ink,#0a74b0)] max-w-28 truncate">
+                <span className="hidden lg:inline text-xs font-semibold text-[var(--bwos-ink,#2f5f8f)] max-w-28 truncate">
                   {me?.name?.split(' ')[0] || 'Account'}
                 </span>
               </button>
@@ -852,7 +852,7 @@ export function Shell() {
               role="dialog"
               aria-label="SWK Workspace Navigator"
               style={{ top: `${navigatorCoords.top}px`, left: `${navigatorCoords.left}px` }}
-              className="bw-workspace-popup fixed z-[140] w-[680px] max-w-[calc(100vw-24px)] rounded-2xl bg-[var(--bwos-surface,#FFFFFF)] text-[var(--bwos-ink,#0a74b0)] border border-[var(--bwos-border,#d4e4ee)] shadow-2xl p-4 no-print"
+              className="bw-workspace-popup fixed z-[140] w-[680px] max-w-[calc(100vw-24px)] rounded-2xl bg-[var(--bwos-surface,#FFFFFF)] text-[var(--bwos-ink,#2f5f8f)] border border-[var(--bwos-border,#d4e4ee)] shadow-2xl p-4 no-print"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--bwos-border,#d4e4ee)]">
                 <div className="flex items-center gap-2">
@@ -873,7 +873,7 @@ export function Shell() {
                   <Link
                     to="/pipeline"
                     onClick={() => setNavigatorOpen(false)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#0a7cbc]/12 text-[#096ca3] dark:bg-[#4ab1ed]/20 dark:text-[#b9dcf2] font-semibold no-underline"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#35658f]/12 text-[#096ca3] dark:bg-[#4ab1ed]/20 dark:text-[#b9dcf2] font-semibold no-underline"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-[#35aded]" />
                     Deals: {pulse.openDealsCount}
@@ -911,8 +911,8 @@ export function Shell() {
                             className={cls(
                               'flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs transition-colors no-underline',
                               active
-                                ? 'bg-[#0a7cbc] text-white font-semibold'
-                                : 'hover:bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bwos-ink,#0a74b0)]',
+                                ? 'bg-[#35658f] text-white font-semibold'
+                                : 'hover:bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bwos-ink,#2f5f8f)]',
                             )}
                           >
                             <Icon className={cls('w-3.5 h-3.5 shrink-0', active ? 'text-[#e7f5fe]' : 'text-[#096ca3] dark:text-[#4ab1ed]')} />
@@ -928,7 +928,7 @@ export function Shell() {
                 <Link to="/sidebar" onClick={() => setNavigatorOpen(false)} className="font-semibold text-[#096ca3] dark:text-[#4ab1ed] hover:underline no-underline">
                   Open Full Dedicated Sidebar →
                 </Link>
-                <Link to="/home" onClick={() => setNavigatorOpen(false)} className="font-semibold text-[var(--bwos-muted,#445461)] hover:text-[var(--bwos-ink,#0a74b0)] no-underline">
+                <Link to="/home" onClick={() => setNavigatorOpen(false)} className="font-semibold text-[var(--bwos-muted,#445461)] hover:text-[var(--bwos-ink,#2f5f8f)] no-underline">
                   All Apps Launcher
                 </Link>
               </div>
@@ -939,7 +939,7 @@ export function Shell() {
         {!mustChangePw && <PinnedQuickDock />}
 
         {isStaff && activeCall && (
-          <div className="md:hidden no-print px-4 py-2 bg-[#0a74b0] text-white flex items-center justify-between gap-2 border-b border-[#35aded]/35">
+          <div className="md:hidden no-print px-4 py-2 bg-[#2f5f8f] text-white flex items-center justify-between gap-2 border-b border-[#35aded]/35">
             <Link to="/phone" className="flex items-center gap-2 min-w-0 flex-1 no-underline text-white">
               <span className="size-2 rounded-full bg-[#10b981] shrink-0" />
               <span className="truncate text-xs font-semibold">
@@ -954,7 +954,7 @@ export function Shell() {
                 <button
                   type="button"
                   onClick={() => void sipClient.answer().catch((e: any) => toast.error(e?.message || 'Could not answer call'))}
-                  className="rounded-full bg-[#059669] px-3 py-1 text-[11px] font-semibold text-white border-0 cursor-pointer inline-flex items-center gap-1"
+                  className="rounded-full bg-[#047857] px-3 py-1 text-[11px] font-semibold text-white border-0 cursor-pointer inline-flex items-center gap-1"
                 >
                   <Phone size={12} /> Answer
                 </button>
@@ -1029,7 +1029,7 @@ export function Shell() {
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="p-1.5 rounded-lg bg-transparent border-0 text-[var(--bwos-ink,#0a74b0)] cursor-pointer"
+                    className="p-1.5 rounded-lg bg-transparent border-0 text-[var(--bwos-ink,#2f5f8f)] cursor-pointer"
                     aria-label="Close Menu"
                   >
                     <X className="w-4 h-4" />
@@ -1040,7 +1040,7 @@ export function Shell() {
                   <button
                     type="button"
                     onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] text-xs font-semibold text-[var(--bwos-ink,#0a74b0)] border-0 cursor-pointer"
+                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] text-xs font-semibold text-[var(--bwos-ink,#2f5f8f)] border-0 cursor-pointer"
                   >
                     {lang === 'ar' ? 'English (LTR)' : 'العربية (RTL)'}
                   </button>
@@ -1050,7 +1050,7 @@ export function Shell() {
                       setMobileMenuOpen(false)
                       uiCustom.openDrawer()
                     }}
-                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] text-xs font-semibold text-[var(--bwos-ink,#0a74b0)] border-0 cursor-pointer"
+                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] text-xs font-semibold text-[var(--bwos-ink,#2f5f8f)] border-0 cursor-pointer"
                   >
                     Theme / UI
                   </button>
@@ -1063,7 +1063,7 @@ export function Shell() {
                     value={mobileSidebarFilter}
                     onChange={e => setMobileSidebarFilter(e.target.value)}
                     placeholder="Find a page"
-                    className="w-full h-8 pl-8 pr-2.5 rounded-xl text-xs bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] text-[var(--bwos-ink,#0a74b0)]"
+                    className="w-full h-8 pl-8 pr-2.5 rounded-xl text-xs bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] text-[var(--bwos-ink,#2f5f8f)]"
                   />
                 </div>
 
@@ -1155,7 +1155,7 @@ export function Shell() {
       <AnimatePresence>
         {isStaff && opsSheet && (
           <motion.div
-            className="fixed inset-0 z-[130] md:hidden no-print flex flex-col justify-end bg-[#0a74b0]/55"
+            className="fixed inset-0 z-[130] md:hidden no-print flex flex-col justify-end bg-[#2f5f8f]/55"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -1196,26 +1196,26 @@ export function Shell() {
                 {!isIndependent && (
                   <>
                     <Link to="/reception-qr" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                      <span className="size-9 rounded-xl bg-[#0a74b0] text-[#e7f5fe] grid place-items-center shrink-0"><QrCode size={17} /></span>
+                      <span className="size-9 rounded-xl bg-[#2f5f8f] text-[#e7f5fe] grid place-items-center shrink-0"><QrCode size={17} /></span>
                       <span className="min-w-0"><b className="block text-xs truncate">Office QR Scan</b><small className="text-[11px] text-[var(--bw-muted)]">Attendance check-in</small></span>
                     </Link>
                     <Link to="/field-duty" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                      <span className="size-9 rounded-xl bg-[#0a74b0] text-[#e7f5fe] grid place-items-center shrink-0"><Navigation size={17} /></span>
+                      <span className="size-9 rounded-xl bg-[#2f5f8f] text-[#e7f5fe] grid place-items-center shrink-0"><Navigation size={17} /></span>
                       <span className="min-w-0"><b className="block text-xs truncate">Field Duty GPS</b><small className="text-[11px] text-[var(--bw-muted)]">Viewing tracking &amp; SOS</small></span>
                     </Link>
                   </>
                 )}
                 <Link to="/academy" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                  <span className="size-9 rounded-xl bg-[#0a74b0] text-[#e7f5fe] grid place-items-center shrink-0"><GraduationCap size={17} /></span>
+                  <span className="size-9 rounded-xl bg-[#2f5f8f] text-[#e7f5fe] grid place-items-center shrink-0"><GraduationCap size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Academy</b><small className="text-[11px] text-[var(--bw-muted)]">Courses &amp; scripts</small></span>
                 </Link>
                 <Link to="/sidebar" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                  <span className="size-9 rounded-xl bg-[#0a74b0] text-[#e7f5fe] grid place-items-center shrink-0"><LayoutGrid size={17} /></span>
+                  <span className="size-9 rounded-xl bg-[#2f5f8f] text-[#e7f5fe] grid place-items-center shrink-0"><LayoutGrid size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Dedicated Sidebar</b><small className="text-[11px] text-[var(--bw-muted)]">Full directory &amp; live pulse</small></span>
                 </Link>
                 {canFieldLive && (
                   <Link to="/field-live" onClick={() => setOpsSheet(false)} className="col-span-2 rounded-xl border border-[#b9daf0] bg-[#e8f4fb] dark:border-[#4ab1ed]/40 dark:bg-[#263b4e]/25 p-3 flex items-center gap-2.5 no-underline text-[#122535] dark:text-[#eff6fb]">
-                    <span className="size-9 rounded-xl bg-[#0a74b0] text-[#e7f5fe] grid place-items-center shrink-0"><MapPinned size={17} /></span>
+                    <span className="size-9 rounded-xl bg-[#2f5f8f] text-[#e7f5fe] grid place-items-center shrink-0"><MapPinned size={17} /></span>
                     <span className="min-w-0"><b className="block text-xs truncate">Leadership Live Field GPS Map</b><small className="text-[11px] text-[#096ca3] dark:text-[#7dc7f2]">Real-time Dubai team pins &amp; route trails</small></span>
                   </Link>
                 )}

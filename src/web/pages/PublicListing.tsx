@@ -98,7 +98,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
 
   if (!resolved.length) {
     return (
-      <div className="grid aspect-[16/10] place-items-center rounded-2xl bg-[#0a74b0] text-sm text-white">
+      <div className="grid aspect-[16/10] place-items-center rounded-2xl bg-[#2f5f8f] text-sm text-white">
         SWK Private Portfolio Photography Available Upon Request
       </div>
     )
@@ -106,7 +106,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
 
   return (
     <div className="grid gap-3">
-      <div className="relative overflow-hidden rounded-2xl bg-[#0a74b0] border border-[#58bbf0]/25 shadow-lg group">
+      <div className="relative overflow-hidden rounded-2xl bg-[#2f5f8f] border border-[#58bbf0]/25 shadow-lg group">
         <img
           src={resolved[i]}
           alt={`${title} — watermarked photo ${i + 1} of ${resolved.length}`}
@@ -114,14 +114,14 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
           onClick={() => setLightbox(true)}
           onContextMenu={e => e.preventDefault()}
         />
-        <div className="pointer-events-none absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#0a74b0]/92 border border-[#58bbf0]/45 px-3 py-1 text-[11px] font-bold text-white">
+        <div className="pointer-events-none absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#2f5f8f]/92 border border-[#58bbf0]/45 px-3 py-1 text-[11px] font-bold text-white">
           <ShieldCheck size={13} /> SWK Logo &amp; Crest Watermarked
         </div>
         <button
           type="button"
           aria-label="Open fullscreen gallery"
           onClick={() => setLightbox(true)}
-          className="absolute bottom-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#0a74b0]/85 border border-white/20 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer hover:bg-[#58bbf0] hover:text-[#112332] transition-colors"
+          className="absolute bottom-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#2f5f8f]/85 border border-white/20 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer hover:bg-[#58bbf0] hover:text-[#112332] transition-colors"
         >
           <Maximize2 size={13} /> Fullscreen ({i + 1}/{resolved.length})
         </button>
@@ -131,7 +131,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
               type="button"
               aria-label="Previous photo"
               onClick={() => setI((i - 1 + resolved.length) % resolved.length)}
-              className="absolute left-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#0a74b0]/80 text-white shadow-lg cursor-pointer hover:bg-[#58bbf0] hover:text-[#112332] transition-colors"
+              className="absolute left-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#2f5f8f]/80 text-white shadow-lg cursor-pointer hover:bg-[#58bbf0] hover:text-[#112332] transition-colors"
             >
               <ChevronLeft size={20} />
             </button>
@@ -139,7 +139,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
               type="button"
               aria-label="Next photo"
               onClick={() => setI((i + 1) % resolved.length)}
-              className="absolute right-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#0a74b0]/80 text-white shadow-lg cursor-pointer hover:bg-[#58bbf0] hover:text-[#112332] transition-colors"
+              className="absolute right-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#2f5f8f]/80 text-white shadow-lg cursor-pointer hover:bg-[#58bbf0] hover:text-[#112332] transition-colors"
             >
               <ChevronRight size={20} />
             </button>
@@ -165,7 +165,7 @@ function WatermarkedGallery({ images, title }: { images: string[]; title: string
       )}
 
       {lightbox && (
-        <div className="fixed inset-0 z-50 bg-[#0a74b0]/96 backdrop-blur-xs flex flex-col items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#2f5f8f]/96 backdrop-blur-xs flex flex-col items-center justify-center p-4">
           <button
             type="button"
             aria-label="Close fullscreen gallery"
@@ -215,7 +215,7 @@ function DubaiInvestmentCalculator({ price, purpose, roiPercent, emirate }: { pr
     <div className="rounded-2xl border border-[#e3d9c6] bg-white p-5 sm:p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#0a74b0] text-[#e7f5fe]">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#2f5f8f] text-[#e7f5fe]">
             <Calculator size={17} />
           </span>
           <div>
@@ -235,24 +235,24 @@ function DubaiInvestmentCalculator({ price, purpose, roiPercent, emirate }: { pr
           <div className="flex justify-between text-xs font-semibold text-[#303c45] mb-1">
             <span>Down Payment</span><span className="font-mono">{downPct}% ({fmtAed(downPayment)})</span>
           </div>
-          <input type="range" min={15} max={80} step={5} value={downPct} onChange={e => setDownPct(Number(e.target.value))} className="w-full accent-[#0a74b0]" />
+          <input type="range" min={15} max={80} step={5} value={downPct} onChange={e => setDownPct(Number(e.target.value))} className="w-full accent-[#2f5f8f]" />
         </div>
         <div>
           <div className="flex justify-between text-xs font-semibold text-[#303c45] mb-1">
             <span>Interest Rate</span><span className="font-mono">{ratePct.toFixed(2)}% p.a.</span>
           </div>
-          <input type="range" min={3.25} max={7.5} step={0.25} value={ratePct} onChange={e => setRatePct(Number(e.target.value))} className="w-full accent-[#0a74b0]" />
+          <input type="range" min={3.25} max={7.5} step={0.25} value={ratePct} onChange={e => setRatePct(Number(e.target.value))} className="w-full accent-[#2f5f8f]" />
         </div>
         <div>
           <div className="flex justify-between text-xs font-semibold text-[#303c45] mb-1">
             <span>Mortgage Tenure</span><span className="font-mono">{years} Years</span>
           </div>
-          <input type="range" min={5} max={25} step={5} value={years} onChange={e => setYears(Number(e.target.value))} className="w-full accent-[#0a74b0]" />
+          <input type="range" min={5} max={25} step={5} value={years} onChange={e => setYears(Number(e.target.value))} className="w-full accent-[#2f5f8f]" />
         </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl bg-[#0a74b0] p-4 text-white">
+        <div className="rounded-2xl bg-[#2f5f8f] p-4 text-white">
           <div className="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">Est. Monthly Payment</div>
           <div className="mt-1 font-mono text-xl font-bold text-[#e7f5fe]">{fmtAed(monthly)}</div>
           <div className="text-[11px] text-slate-300 mt-0.5">Loan {fmtAed(loan)}</div>
@@ -342,7 +342,7 @@ export function PublicListing() {
 
   if (!data) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#0a74b0] text-white">
+      <div className="grid min-h-screen place-items-center bg-[#2f5f8f] text-white">
         <div className="text-center">
           <img src={BRAND.appIcon} alt="" className="mx-auto h-20 w-20 object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)] mb-4 animate-pulse" />
           <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#55baf0]">PREPARING SWK LUXURY BROCHURE…</div>
@@ -359,7 +359,7 @@ export function PublicListing() {
   return (
     <div className="min-h-screen text-[#172b3c]" style={pageBg}>
       {/* Sticky Luxury Concierge Header */}
-      <header className="no-print sticky top-0 z-30 border-b border-[#0a7cbc]/40 bg-[#0a74b0] text-white">
+      <header className="no-print sticky top-0 z-30 border-b border-[#35658f]/40 bg-[#2f5f8f] text-white">
         <div className="mx-auto flex h-[84px] max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <div className="min-w-0">
@@ -400,7 +400,7 @@ export function PublicListing() {
       </header>
 
       {/* Full-Bleed Architectural Cover Hero */}
-      <section className="relative overflow-hidden bg-[#0a74b0] text-white">
+      <section className="relative overflow-hidden bg-[#2f5f8f] text-white">
         <img src={heroBg} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-40 scale-[1.02]" />
         <div
           aria-hidden="true"
@@ -420,18 +420,18 @@ export function PublicListing() {
           </p>
 
           <div className="mt-8 grid gap-3 sm:grid-cols-3 max-w-2xl">
-            <div className="rounded-xl border border-white/15 bg-[#0a74b0]/85 px-4 py-3">
-              <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#58bbf0] font-bold">Curated Residences</div>
+            <div className="rounded-xl border border-white/15 bg-[#2f5f8f]/85 px-4 py-3">
+              <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#c9e9fb] font-bold">Curated Residences</div>
               <div className="mt-1 font-mono text-2xl font-bold">{data.items.length} {data.items.length === 1 ? 'Property' : 'Properties'}</div>
             </div>
             {totalPortfolioValue > 0 && (
-              <div className="rounded-xl border border-white/15 bg-[#0a74b0]/85 px-4 py-3">
-                <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#58bbf0] font-bold">Portfolio Value</div>
+              <div className="rounded-xl border border-white/15 bg-[#2f5f8f]/85 px-4 py-3">
+                <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#c9e9fb] font-bold">Portfolio Value</div>
                 <div className="mt-1 font-mono text-2xl font-bold">{fmtAed(totalPortfolioValue)}</div>
               </div>
             )}
-            <div className="rounded-xl border border-white/15 bg-[#0a74b0]/85 px-4 py-3">
-              <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#58bbf0] font-bold">Brokerage Assurance</div>
+            <div className="rounded-xl border border-white/15 bg-[#2f5f8f]/85 px-4 py-3">
+              <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#c9e9fb] font-bold">Brokerage Assurance</div>
               <div className="mt-1 font-mono text-lg font-bold">RERA ORN {data.company.orn}</div>
             </div>
           </div>
@@ -450,7 +450,7 @@ export function PublicListing() {
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#ece5d8] pb-5">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-[#0a74b0] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#e7f5fe]">{it.purpose}</span>
+                        <span className="rounded-full bg-[#2f5f8f] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#e7f5fe]">{it.purpose}</span>
                         {it.type && <span className="rounded-full bg-[#f4efe4] border border-[#e3d9c6] px-3 py-1 text-[11px] font-bold text-[#112332]">{it.type}</span>}
                         {it.reference && <span className="rounded-full bg-[#f4f9fc] border border-[#e3d9c6] px-3 py-1 font-mono text-[11px] font-semibold text-[#3a4853]">REF {it.reference}</span>}
                         {it.rera_permit_no && <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 font-mono text-[11px] font-semibold text-emerald-800">Trakheesi {it.rera_permit_no}</span>}
@@ -458,13 +458,13 @@ export function PublicListing() {
                       <h2 className="m-0 mt-3 text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#112332]">{it.title}</h2>
                       {it.location && (
                         <p className="m-0 mt-1.5 flex items-center gap-1.5 text-[14.5px] text-[#3a4853]">
-                          <MapPin size={15} className="text-[#0a74b0] shrink-0" />
+                          <MapPin size={15} className="text-[#2f5f8f] shrink-0" />
                           <span>{it.location}{it.developer ? ` · Developed by ${it.developer}` : ''}</span>
                         </p>
                       )}
                     </div>
                     {it.price_label && (
-                      <div className="rounded-2xl border border-[#58bbf0]/40 bg-gradient-to-br from-[#0a74b0] to-[#0a74b0] px-5 py-3 text-right text-white shadow-md">
+                      <div className="rounded-2xl border border-[#58bbf0]/40 bg-gradient-to-br from-[#2f5f8f] to-[#2f5f8f] px-5 py-3 text-right text-white shadow-md">
                         <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e7f5fe]">Asking Price</div>
                         <div className="font-mono text-2xl font-bold tracking-tight mt-0.5">{it.price_label}</div>
                         {it.price_per_sqft && (
@@ -515,7 +515,7 @@ export function PublicListing() {
                           <ul className="m-0 p-0 list-none grid gap-2">
                             {it.features.map(f => (
                               <li key={f} className="flex items-center gap-2.5 rounded-xl bg-[#f4f9fc] border border-[#ebe3d3] px-3 py-2 text-[13.5px] font-medium text-[#112332]">
-                                <CheckCircle2 size={15} className="text-[#0e9f6e] shrink-0" />
+                                <CheckCircle2 size={15} className="text-[#047857] dark:text-[#34d399] shrink-0" />
                                 <span>{f}</span>
                               </li>
                             ))}
@@ -528,7 +528,7 @@ export function PublicListing() {
                   {/* 4. Interactive 3D & 360° Experience (Live Developer 3D Tour + SWK Architectural Cutaway) */}
                   <div id={`model-3d-${idx}`} className="flex flex-col gap-4">
                     {(it.tour || it.model_3d_url) && (
-                      <div className="rounded-2xl overflow-hidden border border-[#58bbf0]/35 bg-[#0a74b0] p-3 shadow-lg">
+                      <div className="rounded-2xl overflow-hidden border border-[#58bbf0]/35 bg-[#2f5f8f] p-3 shadow-lg">
                         <div className="px-2 pb-2.5 flex items-center justify-between gap-2 text-white">
                           <div>
                             <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#e7f5fe]">INTERACTIVE 360° / 3D PROJECT TOUR</div>
@@ -623,8 +623,8 @@ export function PublicListing() {
           {/* Sticky Private Client Advisor Concierge Sidebar */}
           <aside className="no-print flex flex-col gap-6 lg:sticky lg:top-24">
             {a && (
-              <div className="rounded-2xl border border-[#58bbf0]/35 bg-[#0a74b0] p-6 text-center text-white shadow-lg">
-                <div className="mx-auto flex size-24 items-center justify-center overflow-hidden rounded-full border-2 border-[#58bbf0] bg-[#0a74b0] text-2xl font-bold text-[#e7f5fe] shadow-lg">
+              <div className="rounded-2xl border border-[#58bbf0]/35 bg-[#2f5f8f] p-6 text-center text-white shadow-lg">
+                <div className="mx-auto flex size-24 items-center justify-center overflow-hidden rounded-full border-2 border-[#58bbf0] bg-[#2f5f8f] text-2xl font-bold text-[#e7f5fe] shadow-lg">
                   {a.photo ? <img src={a.photo} alt={a.name} className="size-full object-cover object-top" /> : a.name.split(' ').map(x => x[0]).slice(0, 2).join('')}
                 </div>
                 <div className="mt-3 text-[11px] font-bold uppercase tracking-[0.18em] text-[#e7f5fe]">DEDICATED PRIVATE ADVISOR</div>
@@ -684,7 +684,7 @@ export function PublicListing() {
       </main>
 
       {/* SWK Corporate Footer */}
-      <footer className="border-t border-[#0a7cbc]/40 bg-[#0a74b0] py-10 px-4 text-center text-white">
+      <footer className="border-t border-[#35658f]/40 bg-[#2f5f8f] py-10 px-4 text-center text-white">
         <div className="mx-auto max-w-[1100px] flex flex-col items-center gap-3">
           <img src={BRAND.logoDark} alt="SWK Properties" className="h-16 object-contain" />
           <div className="text-xs text-slate-300 leading-relaxed">

@@ -46,7 +46,7 @@ import { QrDeskSignIn } from '../components/QrDeskSignIn'
 /**
  * SWK Properties OS — Split Architectural Sign-In.
  * Matches Betterway OS's exact 49% dark left orbital hero + right vaulted sign-in panel
- * in SWK's Midnight Navy (#0a74b0), Institutional Sapphire (#0a7cbc), and Glacial Chrome (#35aded).
+ * in SWK's Midnight Navy (#2f5f8f), Institutional Sapphire (#35658f), and Glacial Chrome (#35aded).
  */
 export function Login() {
   const { reload } = useMeta()
@@ -207,15 +207,15 @@ export function Login() {
   )
 
   return (
-    <div className="relative min-h-[100dvh] w-full bg-[var(--bwos-bg,#eef3f7)] dark:bg-[#111b23] text-[var(--bwos-ink,#0a74b0)] dark:text-[#eff6fb] flex flex-col lg:flex-row overflow-x-hidden">
+    <div className="relative min-h-[100dvh] w-full bg-[var(--bwos-bg,#eef3f7)] dark:bg-[#111b23] text-[var(--bwos-ink,#2f5f8f)] dark:text-[#eff6fb] flex flex-col lg:flex-row overflow-x-hidden">
       {/* Left 49% — Al Saqr Architectural Hero with TechOrbitDisplay */}
-      <div className="relative z-10 lg:w-[49%] bg-[#0a74b0] text-white p-6 sm:p-10 lg:p-12 flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r border-[#35aded]/25">
+      <div className="relative z-10 lg:w-[49%] bg-[#2f5f8f] text-white p-6 sm:p-10 lg:p-12 flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r border-[#35aded]/25">
         <img
           src={BRAND.dubaiSkyline}
           alt="Dubai Sheikh Zayed Road Skyline"
           className="absolute inset-0 w-full h-full object-cover opacity-22 pointer-events-none"
         />
-        <div className="absolute inset-0 bg-gradient-to-br from-[#0a74b0]/95 via-[#0a74b0]/90 to-[#0a7cbc]/70 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#2f5f8f]/95 via-[#2f5f8f]/90 to-[#35658f]/70 pointer-events-none" />
 
         <div className="relative z-10 flex items-center justify-between gap-2">
           <SwkLogo variant="master" className="h-9 w-auto" tone="dark" />
@@ -231,7 +231,7 @@ export function Login() {
               iconsArray={orbitPillars}
               centerContent={
                 <div className="flex flex-col items-center gap-2.5">
-                  <div className="w-16 h-16 rounded-2xl bg-[#0a74b0]/92 border border-[#35aded]/45 shadow-xl flex items-center justify-center p-2.5">
+                  <div className="w-16 h-16 rounded-2xl bg-[#2f5f8f]/92 border border-[#35aded]/45 shadow-xl flex items-center justify-center p-2.5">
                     <SwkEmblem tone="dark" detail="master" className="w-full h-full" />
                   </div>
                   <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e7f5fe]">
@@ -244,7 +244,7 @@ export function Login() {
 
           <div className="space-y-3 max-w-lg mx-auto lg:mx-0">
             <BoxReveal delay={0.04}>
-              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#35aded]">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c9e9fb]">
                 Dubai Real Estate Brokerage Operating System
               </div>
             </BoxReveal>
@@ -290,7 +290,7 @@ export function Login() {
         <div className="w-full max-w-md space-y-5">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="m-0 text-2xl font-bold tracking-tight text-[var(--bwos-ink,#0a74b0)] dark:text-[#eff6fb]">Sign in to SWK OS</h2>
+              <h2 className="m-0 text-2xl font-bold tracking-tight text-[var(--bwos-ink,#2f5f8f)] dark:text-[#eff6fb]">Sign in to SWK OS</h2>
               <p className="m-0 text-xs text-[var(--bwos-muted,#445461)] dark:text-[#7dc7f2] mt-1">
                 Authorized brokerage staff &amp; leadership access
               </p>
@@ -298,7 +298,7 @@ export function Login() {
             <button
               type="button"
               onClick={() => uiCustom.toggleDarkQuick()}
-              className="px-2.5 py-1.5 rounded-xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d4e4ee)] text-xs font-semibold text-[var(--bwos-ink,#0a74b0)] cursor-pointer hover:border-[#0a7cbc] transition-colors"
+              className="px-2.5 py-1.5 rounded-xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d4e4ee)] text-xs font-semibold text-[var(--bwos-ink,#2f5f8f)] cursor-pointer hover:border-[#35658f] transition-colors"
             >
               {uiCustom.darkMode ? 'Light' : 'Dark'}
             </button>
@@ -359,7 +359,7 @@ export function Login() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="name@swkpropertiesuae.com"
-                        className="w-full h-10 pl-9 pr-3 rounded-xl text-sm bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] text-[var(--bwos-ink,#0a74b0)] focus:outline-none focus:border-[#0a7cbc] transition-colors"
+                        className="w-full h-10 pl-9 pr-3 rounded-xl text-sm bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] text-[var(--bwos-ink,#2f5f8f)] focus:outline-none focus:border-[#35658f] transition-colors"
                       />
                     </InteractiveField>
 
@@ -380,7 +380,7 @@ export function Login() {
                           onChange={(e) => setPassword(e.target.value)}
                           onKeyUp={(e) => setCapsLock(e.getModifierState?.('CapsLock') ?? false)}
                           placeholder="Enter your SWK OS password"
-                          className="w-full h-10 pl-9 pr-10 rounded-xl text-sm bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] text-[var(--bwos-ink,#0a74b0)] focus:outline-none focus:border-[#0a7cbc] transition-colors"
+                          className="w-full h-10 pl-9 pr-10 rounded-xl text-sm bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] text-[var(--bwos-ink,#2f5f8f)] focus:outline-none focus:border-[#35658f] transition-colors"
                         />
                         <button
                           type="button"
@@ -407,7 +407,7 @@ export function Login() {
                           value={totp}
                           onChange={(e) => setTotp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                           placeholder="123456"
-                          className="w-full h-10 pl-9 pr-3 rounded-xl text-sm font-mono-num bg-[var(--bwos-surface-2,#e5f0f7)] border border-[#0a7cbc] text-[var(--bwos-ink,#0a74b0)] focus:outline-none"
+                          className="w-full h-10 pl-9 pr-3 rounded-xl text-sm font-mono-num bg-[var(--bwos-surface-2,#e5f0f7)] border border-[#35658f] text-[var(--bwos-ink,#2f5f8f)] focus:outline-none"
                         />
                       </InteractiveField>
                     )}
@@ -417,7 +417,7 @@ export function Login() {
                         type="checkbox"
                         checked={remember}
                         onChange={(e) => setRemember(e.target.checked)}
-                        className="accent-[#0a7cbc] rounded"
+                        className="accent-[#35658f] rounded"
                       />
                       <span>Remember my work email on this browser</span>
                     </label>

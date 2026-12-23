@@ -47,7 +47,7 @@ export const NOTIFICATION_CHANNELS: readonly {
     name: 'Deals, Viewings & Pipeline',
     description: 'Deal stage handoffs, property viewings, Form F, DLD transfers & closings',
     importance: AndroidImportance.HIGH,
-    lightColor: '#144272',
+    lightColor: '#2F5F8F',
     vibrationPattern: [0, 160],
   },
   {
@@ -55,7 +55,7 @@ export const NOTIFICATION_CHANNELS: readonly {
     name: 'SWK Inside Chat',
     description: 'Direct messages and team channel mentions',
     importance: AndroidImportance.DEFAULT,
-    lightColor: '#144272',
+    lightColor: '#2F5F8F',
     vibrationPattern: [0, 120],
   },
   {
@@ -64,7 +64,7 @@ export const NOTIFICATION_CHANNELS: readonly {
     name: 'Messages',
     description: 'SWK Inside chat messages, shown as heads-up banners with Reply',
     importance: AndroidImportance.HIGH,
-    lightColor: '#144272',
+    lightColor: '#2F5F8F',
     vibrationPattern: [0, 140, 80, 140],
   },
   {
@@ -80,7 +80,7 @@ export const NOTIFICATION_CHANNELS: readonly {
     name: 'Office Check-In & Daily Close',
     description: 'Al Saqr HQ Office Wi-Fi arrivals and EOD report reminders',
     importance: AndroidImportance.HIGH,
-    lightColor: '#061428',
+    lightColor: '#122535',
     vibrationPattern: [0, 140],
   },
 ];

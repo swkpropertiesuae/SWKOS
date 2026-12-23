@@ -72,11 +72,11 @@ export default function AiCaseStudyPage() {
           <>
             {canTrain && (
               <BracketButton type="button" onClick={() => setFormOpen(v => !v)} variant="dark" size="sm">
-                <Plus size={13} className="text-[#58bbf0]" /> Train New Case Study
+                <Plus size={13} className="text-[#c9e9fb]" /> Train New Case Study
               </BracketButton>
             )}
             <BracketLink to="/ai" variant="light" size="sm">
-              <Sparkles size={13} className="text-[#0e9f6e]" /> Open SWK AI Assistant
+              <Sparkles size={13} className="text-[#047857] dark:text-[#34d399]" /> Open SWK AI Assistant
             </BracketLink>
           </>
         }
@@ -85,7 +85,7 @@ export default function AiCaseStudyPage() {
       {/* Scenario Matcher */}
       <form onSubmit={runMatcher} className="card p-5 space-y-3">
         <div className="text-sm font-semibold text-[#121212] flex items-center gap-2">
-          <Search size={16} className="text-[#0e9f6e]" /> Ask the Trained Case-Study Model
+          <Search size={16} className="text-[#047857] dark:text-[#34d399]" /> Ask the Trained Case-Study Model
         </div>
         <div className="flex flex-wrap gap-2">
           <input
@@ -95,12 +95,12 @@ export default function AiCaseStudyPage() {
             onChange={e => setScenario(e.target.value)}
           />
           <button disabled={busy} type="submit" className="btn">
-            <Sparkles size={14} className="text-[#58bbf0]" /> Match Winning Playbook
+            <Sparkles size={14} className="text-[#c9e9fb]" /> Match Winning Playbook
           </button>
         </div>
         {matches && (
           <div className="pt-2 space-y-2.5">
-            <div className="text-xs font-semibold text-[#0e9f6e]">{matches.length} Matching Trained Precedent(s):</div>
+            <div className="text-xs font-semibold text-[#047857] dark:text-[#34d399]">{matches.length} Matching Trained Precedent(s):</div>
             {matches.length === 0 ? (
               <p className="text-xs text-muted">No close match yet — train this new scenario using the button above so the AI learns it permanently.</p>
             ) : matches.map(m => (
@@ -134,7 +134,7 @@ export default function AiCaseStudyPage() {
           <textarea className="input min-h-[60px]" placeholder="Reusable AI Rule / Lesson Learned for future deals" value={form.lessons_learned} onChange={e => setForm({ ...form, lessons_learned: e.target.value })} />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setFormOpen(false)} className="btn outline">Cancel</button>
-            <button disabled={busy} type="submit" className="btn bg-[#0a74b0] text-white">Save &amp; Train AI</button>
+            <button disabled={busy} type="submit" className="btn bg-[#2f5f8f] text-white">Save &amp; Train AI</button>
           </div>
         </form>
       )}
@@ -147,7 +147,7 @@ export default function AiCaseStudyPage() {
             type="button"
             onClick={() => setCat(c)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
-              cat === c ? 'border-[#0a74b0] bg-[#0a74b0] text-white' : 'border-line bg-card text-ink'
+              cat === c ? 'border-[#2f5f8f] bg-[#2f5f8f] text-white' : 'border-line bg-card text-ink'
             }`}
           >
             {c}
@@ -160,7 +160,7 @@ export default function AiCaseStudyPage() {
         {rows.map(cs => (
           <article key={cs.id} className="rounded-3xl border border-line bg-card p-5 shadow-xs space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="rounded-full bg-[#0a74b0] px-2.5 py-0.5 text-[10.5px] font-bold text-[#e7f5fe]">{cs.category}</span>
+              <span className="rounded-full bg-[#2f5f8f] px-2.5 py-0.5 text-[10.5px] font-bold text-[#e7f5fe]">{cs.category}</span>
               <span className="font-mono text-[11px] text-muted">{cs.code} · {cs.trained_by_name || 'SWK'}</span>
             </div>
             <h3 className="m-0 text-[16px] font-bold text-ink flex items-start gap-2">

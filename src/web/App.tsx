@@ -280,7 +280,7 @@ export default function App() {
     loc.pathname.startsWith('/app/')
   if (isPublicAppDownload) {
     return (
-      <Suspense fallback={<div className="min-h-[100dvh] grid place-items-center bg-[#0a74b0] text-white"><Loading label="Preparing SWK Properties Mobile App…" /></div>}>
+      <Suspense fallback={<div className="min-h-[100dvh] grid place-items-center bg-[#2f5f8f] text-white"><Loading label="Preparing SWK Properties Mobile App…" /></div>}>
         <PublicAppDownloadPage />
       </Suspense>
     )
@@ -294,7 +294,7 @@ export default function App() {
     loc.pathname.startsWith('/inside-app/')
   if (isPublicInsideDownload) {
     return (
-      <Suspense fallback={<div className="min-h-[100dvh] grid place-items-center bg-[#0a74b0] text-white"><Loading label="Preparing Standalone SWK Inside App…" /></div>}>
+      <Suspense fallback={<div className="min-h-[100dvh] grid place-items-center bg-[#2f5f8f] text-white"><Loading label="Preparing Standalone SWK Inside App…" /></div>}>
         <PublicInsideDownloadPage />
       </Suspense>
     )
@@ -310,7 +310,7 @@ export default function App() {
     loc.pathname.startsWith('/qr-reception/')
   if (isStandaloneReceptionQr) {
     return (
-      <Suspense fallback={<div className="h-full grid place-items-center bg-[#0a74b0] text-white"><Loading label="Starting Standalone Reception QR Terminal…" /></div>}>
+      <Suspense fallback={<div className="h-full grid place-items-center bg-[#2f5f8f] text-white"><Loading label="Starting Standalone Reception QR Terminal…" /></div>}>
         <ReceptionQrPage />
       </Suspense>
     )
@@ -342,7 +342,7 @@ export default function App() {
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <BracketLink to="/reception-qr?scan=1" variant="dark" size="sm">
-                        <QrCode size={14} className="text-[#58bbf0] dark:text-[#1b2a38]" /> Scan &amp; Check In Attendance
+                        <QrCode size={14} className="text-[#c9e9fb] dark:text-[#1b2a38]" /> Scan &amp; Check In Attendance
                       </BracketLink>
                       <Link to="/get-inside" className="btn outline sm no-underline">SWK Inside App</Link>
                       {canUseSalesDesk(me) && <Link to="/sales-desk" className="btn outline sm no-underline">Sales Desk</Link>}

@@ -114,7 +114,7 @@ export function ErrorBox({
   return (
     <div
       role="alert"
-      className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[var(--bwos-ink,#0a74b0)]"
+      className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[var(--bwos-ink,#2f5f8f)]"
     >
       <div className="min-w-0">
         {title && <div className="text-sm font-semibold text-rose-700 dark:text-rose-300">{title}</div>}
@@ -224,7 +224,7 @@ export function PageHeader({
           <div
             className="swk-hdr-icon hidden sm:grid size-10 shrink-0 place-items-center rounded-xl border border-[#35aded]/45 text-[#e7f5fe] shadow-[inset_0_1px_0_rgba(178,221,250,0.28),0_8px_18px_-10px_rgba(18,37,53,0.55)]"
             style={{
-              background: 'linear-gradient(145deg, #0a7cbc 0%, #0a74b0 58%, #0a74b0 100%)',
+              background: 'linear-gradient(145deg, #35658f 0%, #2f5f8f 58%, #2f5f8f 100%)',
             }}
           >
             {icon}
@@ -237,11 +237,11 @@ export function PageHeader({
                 <React.Fragment key={`${b.label}-${idx}`}>
                   {idx > 0 && <ChevronRight className="w-3.5 h-3.5 opacity-60" />}
                   {b.to ? (
-                    <Link to={b.to} className="hover:text-[var(--bw-primary,#0a7cbc)] transition-colors">
+                    <Link to={b.to} className="hover:text-[var(--bw-primary,#35658f)] transition-colors">
                       {b.label}
                     </Link>
                   ) : (
-                    <span className="font-medium text-[var(--bwos-ink,#0a74b0)]">{b.label}</span>
+                    <span className="font-medium text-[var(--bwos-ink,#2f5f8f)]">{b.label}</span>
                   )}
                 </React.Fragment>
               ))}
@@ -291,7 +291,7 @@ export function SectionCard({
         <div className="px-4 py-3.5 md:px-5 border-b border-[var(--bwos-border,#d4e4ee)] flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             {title && (
-              <h2 className="text-sm md:text-base font-semibold text-[var(--bwos-ink,#0a74b0)] leading-snug m-0">
+              <h2 className="text-sm md:text-base font-semibold text-[var(--bwos-ink,#2f5f8f)] leading-snug m-0">
                 {title}
               </h2>
             )}
@@ -322,9 +322,9 @@ export function StatTile({
 }) {
   const toneBorder: Record<string, string> = {
     emerald: 'border-l-[#059669]',
-    sapphire: 'border-l-[#0a7cbc] dark:border-l-[#4ab1ed]',
+    sapphire: 'border-l-[#35658f] dark:border-l-[#4ab1ed]',
     gold: 'border-l-[#35aded]',
-    navy: 'border-l-[#0a74b0] dark:border-l-[#4ab1ed]',
+    navy: 'border-l-[#2f5f8f] dark:border-l-[#4ab1ed]',
     amber: 'border-l-amber-500',
     crimson: 'border-l-rose-600',
   }
@@ -340,9 +340,9 @@ export function StatTile({
         <div className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--bwos-muted,#445461)]">
           {label}
         </div>
-        {icon && <div className="text-[var(--bw-primary,#0a7cbc)] dark:text-[#4ab1ed] opacity-85">{icon}</div>}
+        {icon && <div className="text-[var(--bw-primary,#35658f)] dark:text-[#4ab1ed] opacity-85">{icon}</div>}
       </div>
-      <div className="mt-1.5 text-xl md:text-2xl font-bold tracking-tight text-[var(--bwos-ink,#0a74b0)] font-mono-num">
+      <div className="mt-1.5 text-xl md:text-2xl font-bold tracking-tight text-[var(--bwos-ink,#2f5f8f)] font-mono-num">
         {value}
       </div>
       {hint && <div className="mt-1 text-xs text-[var(--bwos-muted,#445461)] truncate">{hint}</div>}
@@ -352,7 +352,7 @@ export function StatTile({
 }
 
 export function Kpi({ label, value, hint, tone, onClick, className }: { className?: string; label: string; value: ReactNode; hint?: ReactNode; tone?: 'red' | 'amber' | 'green'; onClick?: () => void }) {
-  const accent = tone === 'red' ? '#b91c1c' : tone === 'amber' ? '#d97706' : tone === 'green' ? '#059669' : '#0a7cbc'
+  const accent = tone === 'red' ? '#b91c1c' : tone === 'amber' ? '#d97706' : tone === 'green' ? '#059669' : '#35658f'
   return (
     <div
       className={cls('card kpi bwos-card bw-metric-tile rounded-xl', className, onClick && 'cursor-pointer hover:shadow-md hover:-translate-y-0.5 transition-all')}
@@ -374,7 +374,7 @@ export function StatusBadge({ status, label }: { status: unknown; label?: string
   const tone = statusTone(raw)
   const pillStyle: Record<string, string> = {
     green: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
-    blue: 'bg-[#0a7cbc]/10 text-[#096ca3] dark:bg-[#4ab1ed]/18 dark:text-[#b9dcf2] border-[#0a7cbc]/25 dark:border-[#4ab1ed]/35',
+    blue: 'bg-[#35658f]/10 text-[#096ca3] dark:bg-[#4ab1ed]/18 dark:text-[#b9dcf2] border-[#35658f]/25 dark:border-[#4ab1ed]/35',
     amber: 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25',
     red: 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/25',
     teal: 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/25',
@@ -411,13 +411,13 @@ export function ActionButton({
   icon?: ReactNode
 }) {
   const variantCls: Record<string, string> = {
-    primary: 'bg-[#0a7cbc] hover:bg-[#0a74b0] text-white border-transparent shadow-xs',
+    primary: 'bg-[#35658f] hover:bg-[#2f5f8f] text-white border-transparent shadow-xs',
     gold: 'bg-[#35aded] hover:bg-[#19a2eb] text-[#122535] border-transparent font-semibold shadow-xs',
     chrome: 'bg-[#35aded] hover:bg-[#19a2eb] text-[#122535] border-transparent font-semibold shadow-xs',
     secondary:
-      'bg-[var(--bwos-surface,#FFFFFF)] hover:bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bwos-ink,#0a74b0)] border-[var(--bwos-border,#d4e4ee)]',
+      'bg-[var(--bwos-surface,#FFFFFF)] hover:bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bwos-ink,#2f5f8f)] border-[var(--bwos-border,#d4e4ee)]',
     ghost:
-      'bg-transparent hover:bg-[var(--bwos-surface-2,rgba(18,37,53,0.06))] text-[var(--bwos-ink,#0a74b0)] border-transparent',
+      'bg-transparent hover:bg-[var(--bwos-surface-2,rgba(18,37,53,0.06))] text-[var(--bwos-ink,#2f5f8f)] border-transparent',
     danger: 'bg-rose-600 hover:bg-rose-700 text-white border-transparent shadow-xs',
   }
   const sizeCls: Record<string, string> = {
@@ -457,11 +457,11 @@ export function EmptyState({
   return (
     <div className="py-10 px-4 text-center flex flex-col items-center justify-center gap-2">
       {icon && (
-        <div className="w-11 h-11 rounded-2xl bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bw-primary,#0a7cbc)] dark:text-[#4ab1ed] flex items-center justify-center mb-1">
+        <div className="w-11 h-11 rounded-2xl bg-[var(--bwos-surface-2,#e5f0f7)] text-[var(--bw-primary,#35658f)] dark:text-[#4ab1ed] flex items-center justify-center mb-1">
           {icon}
         </div>
       )}
-      <div className="text-sm font-semibold text-[var(--bwos-ink,#0a74b0)]">{title}</div>
+      <div className="text-sm font-semibold text-[var(--bwos-ink,#2f5f8f)]">{title}</div>
       {description && <p className="text-xs text-[var(--bwos-muted,#445461)] max-w-md m-0">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
@@ -506,8 +506,8 @@ export function TabsBar<T extends string>({
             className={cls(
               'relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 bg-transparent border-0',
               active
-                ? 'text-[var(--bwos-ink,#0a74b0)]'
-                : 'text-[var(--bwos-muted,#445461)] hover:text-[var(--bwos-ink,#0a74b0)]',
+                ? 'text-[var(--bwos-ink,#2f5f8f)]'
+                : 'text-[var(--bwos-muted,#445461)] hover:text-[var(--bwos-ink,#2f5f8f)]',
             )}
           >
             {active && (
@@ -517,12 +517,12 @@ export function TabsBar<T extends string>({
                 className="absolute inset-0 rounded-lg bg-[var(--bwos-surface,#FFFFFF)] shadow-xs border border-[var(--bwos-border,#d4e4ee)]"
                 aria-hidden="true"
               >
-                <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-[#0a7cbc] to-[#35aded]" />
+                <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-[#35658f] to-[#35aded]" />
               </motion.span>
             )}
             <span className="relative z-10">{tab.label}</span>
             {typeof tab.count === 'number' && (
-              <span className="relative z-10 font-mono-num px-1.5 py-0.5 rounded-full text-[10px] bg-[#0a7cbc]/12 text-[#096ca3] dark:bg-[#4ab1ed]/20 dark:text-[#b9dcf2]">
+              <span className="relative z-10 font-mono-num px-1.5 py-0.5 rounded-full text-[10px] bg-[#35658f]/12 text-[#096ca3] dark:bg-[#4ab1ed]/20 dark:text-[#b9dcf2]">
                 {tab.count}
               </span>
             )}
@@ -563,7 +563,7 @@ export function ModalDialog({
       >
         <div className="px-5 py-4 border-b border-[var(--bwos-border,#d4e4ee)] flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-[var(--bwos-ink,#0a74b0)] m-0">{title}</h3>
+            <h3 className="text-base font-bold text-[var(--bwos-ink,#2f5f8f)] m-0">{title}</h3>
             {subtitle && <p className="text-xs text-[var(--bwos-muted,#445461)] mt-0.5 mb-0">{subtitle}</p>}
           </div>
           <button
@@ -591,7 +591,7 @@ export function CorporateFooterBar({ compact = false }: { compact?: boolean }) {
   return (
     <footer className="mt-8 pt-4 border-t border-[var(--bwos-border,#d4e4ee)] text-[11px] text-[var(--bwos-muted,#445461)] flex flex-col gap-1 md:flex-row md:items-center md:justify-between no-print">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-semibold text-[var(--bwos-ink,#0a74b0)]">{SWK_COMPANY_NAME}</span>
+        <span className="font-semibold text-[var(--bwos-ink,#2f5f8f)]">{SWK_COMPANY_NAME}</span>
         <span>RERA ORN {SWK_RERA_ORN}</span>
         <span>DET Licence #{SWK_TRADE_LICENSE}</span>
         {!compact && <span>{SWK_COMPANY_ADDRESS}</span>}

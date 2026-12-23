@@ -58,7 +58,7 @@ export function SmartImport({ def, onClose, onDone }: { def: MetaEntity; onClose
   return (
     <Modal open onClose={onClose} title={`Smart import into ${def.plural} (OCR)`} width={1000}
       footer={<><span className="flex-1 text-[12.5px] text-muted">{busy || (rows.length ? `${rows.length} record${rows.length === 1 ? '' : 's'} ready. Check every value before importing.` : 'PDF, Word, photos, scans, TIFF, text or CSV.')}</span><button className="btn outline" onClick={onClose}>Cancel</button><button className="web-btn" disabled={!rows.length || !!busy} onClick={() => void save()}>Import {rows.length || ''}</button></>}>
-      <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#cfc6b4] bg-[#f4f9fc] p-8 text-center hover:border-[#0a74b0]"
+      <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#cfc6b4] bg-[#f4f9fc] p-8 text-center hover:border-[#2f5f8f]"
         onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void read(e.dataTransfer.files) }}>
         {busy ? <Loader2 className="animate-spin text-[#096ca3]" /> : <Upload className="text-[#5b676e]" />}
         <b className="text-[14px] font-medium">{busy || 'Drop documents here or click to choose'}</b>
@@ -70,7 +70,7 @@ export function SmartImport({ def, onClose, onDone }: { def: MetaEntity; onClose
           {results.map((r, i) => <button key={i} type="button" className="web-pill border-0" style={{ cursor: 'pointer', textTransform: 'none', letterSpacing: 0 }} onClick={() => setShowText(showText === i ? null : i)}><FileSearch size={12} />{r.file} · {r.method === 'ocr' ? 'OCR' : r.method === 'mixed' ? 'text + OCR' : 'text'} · {r.pages}p</button>)}
         </div>
       )}
-      {showText !== null && <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-[#0a74b0] p-3 text-[12px] text-[#e7f5fe]">{results[showText]?.text}</pre>}
+      {showText !== null && <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-[#2f5f8f] p-3 text-[12px] text-[#e7f5fe]">{results[showText]?.text}</pre>}
       {rows.length > 0 && (
         <div className="mt-4 overflow-x-auto rounded-xl border border-line">
           <table className="grid">

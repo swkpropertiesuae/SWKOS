@@ -155,7 +155,7 @@ export default function SidebarPage() {
             </div>
             <Link
               to="/home"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#0a7cbc] hover:bg-[#0a74b0] text-white px-3.5 h-10 sm:h-9 text-xs font-bold no-underline transition shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#35658f] hover:bg-[#2f5f8f] text-white px-3.5 h-10 sm:h-9 text-xs font-bold no-underline transition shrink-0"
             >
               <LayoutGrid size={13} /> Home
             </Link>
@@ -223,7 +223,7 @@ export default function SidebarPage() {
               }}
               className={`shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-bold border cursor-pointer transition ${
                 activeCatId === 'all' && !focusedSection
-                  ? 'bg-[#0a74b0] text-white border-[#0a74b0]'
+                  ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]'
                   : 'bg-[var(--bw-soft)] text-[var(--bw-body)] border-[var(--bw-line)]'
               }`}
             >
@@ -241,7 +241,7 @@ export default function SidebarPage() {
                 }}
                 className={`shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-bold border cursor-pointer transition ${
                   activeCatId === cat.id && !focusedSection
-                    ? 'bg-[#0a7cbc] text-white border-[#0a7cbc]'
+                    ? 'bg-[#35658f] text-white border-[#35658f]'
                     : 'bg-[var(--bw-soft)] text-[var(--bw-body)] border-[var(--bw-line)]'
                 }`}
               >
@@ -271,7 +271,7 @@ export default function SidebarPage() {
               }}
               className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold border-0 cursor-pointer text-left transition ${
                 activeCatId === 'all' && !focusedSection
-                  ? 'bg-[#0a74b0] text-white'
+                  ? 'bg-[#2f5f8f] text-white'
                   : 'bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-soft)]'
               }`}
             >
@@ -291,7 +291,7 @@ export default function SidebarPage() {
                     }}
                     className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold border-0 cursor-pointer text-left transition ${
                       selected
-                        ? 'bg-[#0a7cbc] text-white'
+                        ? 'bg-[#35658f] text-white'
                         : 'bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-soft)]'
                     }`}
                   >

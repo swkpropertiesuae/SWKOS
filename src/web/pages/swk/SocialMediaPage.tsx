@@ -405,10 +405,10 @@ export default function SocialMediaPage() {
   return (
     <div className="mx-auto max-w-[1440px] space-y-5 pb-10">
       {/* HERO HEADER & LIVE DAILY PLATFORM STATUS */}
-      <section className="rounded-2xl bg-[#0a74b0] p-6 text-white shadow-lg">
+      <section className="rounded-2xl bg-[#2f5f8f] p-6 text-white shadow-lg">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#35aded]">
+            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#c9e9fb]">
               SWK Social Media Studio · {data?.todayDubai || ''}
             </div>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">
@@ -466,7 +466,7 @@ export default function SocialMediaPage() {
           type="button"
           onClick={() => setTab('daily')}
           className={`rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer border ${
-            tab === 'daily' ? 'bg-[#0a74b0] text-white border-[#0a74b0]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
+            tab === 'daily' ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
           }`}
         >
           <Share2 size={14} className="inline mr-1.5 -mt-0.5" /> {data?.isEditor ? 'Posts to staff' : 'Posts for me'} ({data?.isEditor ? data.dailyUpdates.length : data?.counts.toPost ?? 0})
@@ -475,7 +475,7 @@ export default function SocialMediaPage() {
           type="button"
           onClick={() => setTab('studio')}
           className={`rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer border ${
-            tab === 'studio' ? 'bg-[#0a74b0] text-white border-[#0a74b0]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
+            tab === 'studio' ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
           }`}
         >
           <Film size={14} className="inline mr-1.5 -mt-0.5" /> {data?.isEditor ? 'Content to edit' : 'My content'} ({data?.submissions.length ?? 0})
@@ -731,7 +731,7 @@ export default function SocialMediaPage() {
                   </button>
 
                   {editingId === s.id && (
-                    <div className="rounded-xl border border-[#0a7cbc] bg-[var(--bw-soft)] p-4 space-y-3">
+                    <div className="rounded-xl border border-[#35658f] bg-[var(--bw-soft)] p-4 space-y-3">
                       <div className="grid gap-3 md:grid-cols-2">
                         <select value={editStatus} onChange={e => setEditStatus(e.target.value as any)} className="input">
                           <option value="In Editing">In Editing</option>

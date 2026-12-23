@@ -1156,7 +1156,7 @@ export function PromoterShowcasePage() {
       </section>
 
       {/* FOOTER */}
-      <footer className="bg-[#0a7cbc] text-[#e7f5fe] py-8 text-xs border-t border-[#56baf0]/20">
+      <footer className="bg-[#35658f] text-[#e7f5fe] py-8 text-xs border-t border-[#56baf0]/20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-4">
             <img src={BRAND.logoDark} alt="SWK Properties" className="h-12 w-auto object-contain shrink-0" />

@@ -32,13 +32,13 @@ const initialsOf = (name: string) => name.replace(/\(.*?\)/g, '').split(/\s+/).f
 export function ProfileAvatar({ name, src, size = 'md', className }: { name: string; src?: string; size?: 'md' | 'lg' | 'xl'; className?: string }) {
   const px = size === 'xl' ? 'size-32 text-3xl' : size === 'lg' ? 'size-24 text-2xl' : 'size-12 text-sm'
   return (
-    <span className={cls('relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0a74b0] font-semibold tracking-[-0.02em] text-white', px, className)}>
+    <span className={cls('relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#2f5f8f] font-semibold tracking-[-0.02em] text-white', px, className)}>
       {src ? <img src={src} alt="" loading="lazy" className="size-full object-cover object-top" /> : <span aria-hidden="true">{initialsOf(name)}</span>}
     </span>
   )
 }
 
-const DEFAULT_COVER = 'linear-gradient(135deg, #0a74b0 0%, #0a7cbc 58%, #108cce 100%)'
+const DEFAULT_COVER = 'linear-gradient(135deg, #2f5f8f 0%, #35658f 58%, #108cce 100%)'
 
 export function ProfileCard({ name, role, avatarSrc, coverSrc, bio, stats, links, primaryAction, secondaryAction, badge, variant = 'full', headingLevel: Heading = 'h3', className }: ProfileCardProps) {
   const actions = (primaryAction || secondaryAction) && (
@@ -53,7 +53,7 @@ export function ProfileCard({ name, role, avatarSrc, coverSrc, bio, stats, links
         return (
           <li key={link.href}>
             <a href={safeHref} target={/^https?:/i.test(safeHref) ? '_blank' : undefined} rel="noopener noreferrer" aria-label={Icon ? link.label : undefined} title={Icon ? link.label : undefined}
-              className={cls('inline-flex items-center justify-center rounded-full border border-line bg-soft text-ink transition-all hover:bg-[#0a74b0] hover:text-white hover:border-[#0a74b0]', Icon ? 'size-10' : 'h-9 px-3.5 text-[12px] font-semibold')}>
+              className={cls('inline-flex items-center justify-center rounded-full border border-line bg-soft text-ink transition-all hover:bg-[#2f5f8f] hover:text-white hover:border-[#2f5f8f]', Icon ? 'size-10' : 'h-9 px-3.5 text-[12px] font-semibold')}>
               {Icon ? <Icon size={16} strokeWidth={2} aria-hidden="true" /> : link.label}
             </a>
           </li>

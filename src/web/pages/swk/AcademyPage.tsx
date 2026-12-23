@@ -245,7 +245,7 @@ function LessonView({ id }: { id: string }) {
               {qq.options.map((o, oi) => {
                 const res = result?.results[qi]
                 const picked = answers[qi] === oi
-                const ring = res ? (res.answer === oi ? 'border-emerald-500 bg-emerald-50' : picked ? 'border-red-400 bg-red-50' : 'border-[var(--bw-line,#dae7f0)]') : picked ? 'border-[#0a7cbc] bg-[#e1f0fa]' : 'border-[var(--bw-line,#dae7f0)]'
+                const ring = res ? (res.answer === oi ? 'border-emerald-500 bg-emerald-50' : picked ? 'border-red-400 bg-red-50' : 'border-[var(--bw-line,#dae7f0)]') : picked ? 'border-[#35658f] bg-[#e1f0fa]' : 'border-[var(--bw-line,#dae7f0)]'
                 return (
                   <label key={oi} className={`flex items-center gap-3 rounded-xl border p-3 cursor-pointer ${ring}`}>
                     <input type="radio" name={`q${qi}`} disabled={Boolean(result)} checked={picked} onChange={() => setAnswers(a => Object.assign([...a], { [qi]: oi }))} />

@@ -122,7 +122,7 @@ export function LeadsVaultPanel({
               type="button"
               onClick={() => setMode('custodian')}
               className={`inline-flex items-center gap-1.5 rounded-lg border-0 px-3 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
-                mode === 'custodian' ? 'bg-[#0a74b0] text-white shadow-sm' : 'bg-transparent text-[#394753] dark:text-slate-300'
+                mode === 'custodian' ? 'bg-[#2f5f8f] text-white shadow-sm' : 'bg-transparent text-[#394753] dark:text-slate-300'
               }`}
             >
               <ShieldCheck size={14} /> Owner &amp; Admin Vault
@@ -131,13 +131,13 @@ export function LeadsVaultPanel({
               type="button"
               onClick={() => setMode('agent')}
               className={`inline-flex items-center gap-1.5 rounded-lg border-0 px-3 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
-                mode === 'agent' ? 'bg-[#0a74b0] text-white shadow-sm' : 'bg-transparent text-[#394753] dark:text-slate-300'
+                mode === 'agent' ? 'bg-[#2f5f8f] text-white shadow-sm' : 'bg-transparent text-[#394753] dark:text-slate-300'
               }`}
             >
               <Lock size={14} /> Shared Agent View
             </button>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0a74b0]/8 dark:bg-[#4ab1ed]/15 px-3 py-1 text-[11.5px] font-semibold text-[#122535] dark:text-[#b9dcf2]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2f5f8f]/8 dark:bg-[#4ab1ed]/15 px-3 py-1 text-[11.5px] font-semibold text-[#122535] dark:text-[#b9dcf2]">
             <Lock size={11} /> Hardcoded Zero-Leak Masking Enabled for All Shared Leads
           </span>
         </div>
@@ -363,10 +363,10 @@ function CustodianVaultView() {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
       {/* Executive Header */}
-      <div className="rounded-2xl bg-gradient-to-r from-[#0a74b0] via-[#0a74b0] to-[#0a7cbc] p-5 text-white">
+      <div className="rounded-2xl bg-gradient-to-r from-[#2f5f8f] via-[#2f5f8f] to-[#35658f] p-5 text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#35aded]">
+            <div className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#c9e9fb]">
               <Lock size={12} /> Zero-Leak Confidential Custody · Owner &amp; Admin Only
             </div>
             <h1 className="m-0 mt-1 text-[22px] font-semibold tracking-tight">SWK Leads Vault</h1>
@@ -390,7 +390,7 @@ function CustodianVaultView() {
           </div>
           <div className="rounded-xl border border-white/10 bg-white/8 px-3.5 py-2.5">
             <div className="text-[10.5px] uppercase tracking-wider text-white/60">Shared (Masked)</div>
-            <div className="mt-0.5 text-[20px] font-semibold text-[#35aded]">{summary.shared}</div>
+            <div className="mt-0.5 text-[20px] font-semibold text-[#c9e9fb]">{summary.shared}</div>
           </div>
           <div className="rounded-xl border border-white/10 bg-white/8 px-3.5 py-2.5">
             <div className="text-[10.5px] uppercase tracking-wider text-white/60">In Vault</div>
@@ -404,7 +404,7 @@ function CustodianVaultView() {
         <form onSubmit={e => void submitForm(e)} className="rounded-2xl border border-[#35aded]/60 bg-white dark:bg-[#1d2d3b] p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#0a74b0]">
+              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#2f5f8f]">
                 {editingLead ? `Editing ${editingLead.vault_ref}` : 'New Encrypted Vault Record'}
               </div>
               <h2 className="m-0 text-[17px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">
@@ -534,7 +534,7 @@ function CustodianVaultView() {
       {vaultQ.isLoading && <div className="flex justify-center py-12"><Loader2 className="animate-spin text-[#6B7280]" /></div>}
       {!vaultQ.isLoading && rows.length === 0 && (
         <div className="rounded-2xl border border-dashed border-[#c8d9e4] dark:border-[#273037] bg-white dark:bg-[#1d2d3b] p-10 text-center">
-          <Lock size={30} className="mx-auto text-[#0a74b0] mb-2" />
+          <Lock size={30} className="mx-auto text-[#2f5f8f] mb-2" />
           <h3 className="m-0 text-[16px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">Leads Vault is empty</h3>
           <p className="mt-1 mb-0 text-[13px] text-[#6B7280] max-w-md mx-auto">
             Add your first confidential lead above. You can share it with any consultant while keeping phone numbers, emails, names, and unit details 100% hidden.
@@ -550,7 +550,7 @@ function CustodianVaultView() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-md bg-[#0a74b0] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">{l.vault_ref}</span>
+                    <span className="rounded-md bg-[#2f5f8f] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">{l.vault_ref}</span>
                     <span className="rounded-full bg-[#eef3f7] dark:bg-[#182632] px-2 py-0.5 text-[11px] font-medium text-[#096ca3] dark:text-slate-200">{l.lead_category}</span>
                     <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">{l.status}</span>
                   </div>
@@ -655,7 +655,7 @@ function CustodianVaultView() {
                       setShareNote('')
                       setShareDm(true)
                     }}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border-0 bg-[#0a74b0] px-3 text-[12px] font-semibold text-white hover:bg-[#0a74b0] cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border-0 bg-[#2f5f8f] px-3 text-[12px] font-semibold text-white hover:bg-[#2f5f8f] cursor-pointer"
                   >
                     <Share2 size={12} /> {l.assigned_user_id ? 'Reassign Masked' : 'Share Masked'}
                   </button>
@@ -672,15 +672,15 @@ function CustodianVaultView() {
           <form onSubmit={e => void doShare(e)} className="w-full max-w-md rounded-2xl border border-[#35aded]/40 bg-white dark:bg-[#1d2d3b] p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#0a74b0]">Hardcoded Masked Share</div>
+                <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#2f5f8f]">Hardcoded Masked Share</div>
                 <h3 className="m-0 text-[17px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">Share {shareLead.vault_ref}</h3>
               </div>
               <button type="button" onClick={() => setShareLead(null)} className="flex size-8 items-center justify-center rounded-lg border border-[#dce7ee] dark:border-[#273037] bg-transparent text-[#6B7280] cursor-pointer">
                 <X size={15} />
               </button>
             </div>
-            <div className="rounded-xl bg-[#0a74b0] p-3 text-[12px] text-white/85 flex items-start gap-2">
-              <Lock size={14} className="shrink-0 text-[#35aded] mt-0.5" />
+            <div className="rounded-xl bg-[#2f5f8f] p-3 text-[12px] text-white/85 flex items-start gap-2">
+              <Lock size={14} className="shrink-0 text-[#c9e9fb] mt-0.5" />
               <span>
                 The selected staff member will NEVER see the real client name, phone number, secondary phone, email, exact unit, or private details — anywhere in the app, API, call logs, SMS, or WhatsApp.
               </span>
@@ -716,7 +716,7 @@ function CustodianVaultView() {
           <div className="flex max-h-[80vh] w-full max-w-lg flex-col rounded-2xl border border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between border-b border-[#dce7ee] dark:border-[#21282e] px-5 py-3.5">
               <div>
-                <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#0a74b0]">Vault Audit Trail</div>
+                <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#2f5f8f]">Vault Audit Trail</div>
                 <h3 className="m-0 text-[16px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">{logsLead.vault_ref} Activity History</h3>
               </div>
               <button type="button" onClick={() => setLogsLead(null)} className="flex size-8 items-center justify-center rounded-lg border border-[#dce7ee] dark:border-[#273037] bg-transparent text-[#6B7280] cursor-pointer">
@@ -728,7 +728,7 @@ function CustodianVaultView() {
               {(logsQ.data?.rows ?? []).map((log: any) => (
                 <div key={log.id} className="rounded-xl border border-[#edf3f7] dark:border-[#21282e] bg-[#FAFAF8] dark:bg-[#182632] px-3 py-2 text-[12.5px]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#1d2932] dark:text-[#f1f3f5]">{log.user_name} · <span className="uppercase text-[10.5px] text-[#0a74b0]">{log.channel}</span></span>
+                    <span className="font-semibold text-[#1d2932] dark:text-[#f1f3f5]">{log.user_name} · <span className="uppercase text-[10.5px] text-[#2f5f8f]">{log.channel}</span></span>
                     <span className="text-[11px] text-[#6B7280]">{fmtTime(log.created_at)}</span>
                   </div>
                   <div className="mt-0.5 text-[#394753] dark:text-slate-300">{log.summary}</div>
@@ -828,8 +828,8 @@ function AgentMaskedVaultView() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
-      <div className="rounded-2xl bg-gradient-to-r from-[#0a74b0] to-[#0a7cbc] p-5 text-white">
-        <div className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#35aded]">
+      <div className="rounded-2xl bg-gradient-to-r from-[#2f5f8f] to-[#35658f] p-5 text-white">
+        <div className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#c9e9fb]">
           <Lock size={12} /> Hardcoded Masked Leads Vault
         </div>
         <h1 className="m-0 mt-1 text-[21px] font-semibold tracking-tight">Shared Protected Leads</h1>
@@ -860,7 +860,7 @@ function AgentMaskedVaultView() {
       {myQ.isLoading && <div className="flex justify-center py-12"><Loader2 className="animate-spin text-[#6B7280]" /></div>}
       {!myQ.isLoading && rows.length === 0 && (
         <div className="rounded-2xl border border-dashed border-[#c8d9e4] dark:border-[#273037] bg-white dark:bg-[#1d2d3b] p-10 text-center">
-          <Lock size={28} className="mx-auto text-[#0a74b0] mb-2" />
+          <Lock size={28} className="mx-auto text-[#2f5f8f] mb-2" />
           <h3 className="m-0 text-[16px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">No shared Vault Leads yet</h3>
           <p className="mt-1 mb-0 text-[13px] text-[#6B7280]">
             When Owner or Admin shares a protected lead with you, it will appear here ready for Call with hidden number, Blind SMS, and Blind WhatsApp.
@@ -874,7 +874,7 @@ function AgentMaskedVaultView() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-md bg-[#0a74b0] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">{lead.vault_ref}</span>
+                  <span className="rounded-md bg-[#2f5f8f] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">{lead.vault_ref}</span>
                   <span className="rounded-full bg-[#eef3f7] dark:bg-[#182632] px-2 py-0.5 text-[11px] font-medium text-[#096ca3] dark:text-slate-200">{lead.lead_category}</span>
                   <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">{lead.status}</span>
                 </div>
@@ -937,7 +937,7 @@ function AgentMaskedVaultView() {
                 type="button"
                 disabled={!lead.has_phone}
                 onClick={() => { setMsgModal({ lead, channel: 'sms' }); setMsgText('') }}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#0a74b0] px-2.5 text-[12px] font-semibold text-white hover:bg-[#0a74b0] cursor-pointer disabled:opacity-45"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#2f5f8f] px-2.5 text-[12px] font-semibold text-white hover:bg-[#2f5f8f] cursor-pointer disabled:opacity-45"
               >
                 <MessageSquareText size={13} /> Blind SMS
               </button>
@@ -962,7 +962,7 @@ function AgentMaskedVaultView() {
                 </div>
                 <div className="flex justify-end gap-1.5">
                   <button type="button" onClick={() => setEditingId(null)} className="h-8 rounded-lg border border-[#dce7ee] dark:border-[#273037] bg-transparent px-3 text-[12px] text-[#6B7280] cursor-pointer">Cancel</button>
-                  <button type="button" disabled={busyId === `save-${lead.id}`} onClick={() => void saveProgress(lead.id)} className="inline-flex h-8 items-center gap-1 rounded-lg border-0 bg-[#0a74b0] px-3 text-[12px] font-semibold text-white cursor-pointer">
+                  <button type="button" disabled={busyId === `save-${lead.id}`} onClick={() => void saveProgress(lead.id)} className="inline-flex h-8 items-center gap-1 rounded-lg border-0 bg-[#2f5f8f] px-3 text-[12px] font-semibold text-white cursor-pointer">
                     <Save size={12} /> Save
                   </button>
                 </div>
@@ -993,9 +993,9 @@ function AgentMaskedVaultView() {
       {msgModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
           <div className="flex max-h-[82vh] w-full max-w-lg flex-col rounded-2xl border border-[#35aded]/40 bg-white dark:bg-[#1d2d3b] shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#dce7ee] dark:border-[#21282e] bg-[#0a74b0] px-4 py-3 text-white">
+            <div className="flex items-center justify-between border-b border-[#dce7ee] dark:border-[#21282e] bg-[#2f5f8f] px-4 py-3 text-white">
               <div>
-                <div className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#35aded]">
+                <div className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#c9e9fb]">
                   <Lock size={10} /> {msgModal.channel === 'sms' ? 'Blind Masked SMS' : 'Blind WhatsApp (number hidden)'}
                 </div>
                 <div className="text-[15.5px] font-semibold">{msgModal.lead.client_name} · {msgModal.lead.phone_display}</div>
@@ -1020,7 +1020,7 @@ function AgentMaskedVaultView() {
                       mine
                         ? msgModal.channel === 'whatsapp'
                           ? 'rounded-tr-sm bg-[#dcfce9] text-[#122535]'
-                          : 'rounded-tr-sm bg-[#0a74b0] text-white'
+                          : 'rounded-tr-sm bg-[#2f5f8f] text-white'
                         : 'rounded-tl-sm border border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] text-[#1d2932] dark:text-[#f1f3f5]'
                     }`}>
                       {m.body}

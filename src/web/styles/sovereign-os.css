@@ -63,7 +63,7 @@
   border-radius: var(--bw-card-radius, 18px);
   background:
     linear-gradient(166deg, rgba(255, 255, 255, 0.14) 0%, rgba(178, 221, 250, 0.04) 34%, transparent 50%),
-    linear-gradient(138deg, #0a74b0 0%, #0a74b0 46%, #0a7cbc 82%, #0a7cbc 100%);
+    linear-gradient(138deg, #2f5f8f 0%, #2f5f8f 46%, #35658f 82%, #35658f 100%);
   color: #f5fbfe;
   border: 1px solid rgba(53, 173, 237, 0.38);
   box-shadow:
@@ -97,7 +97,7 @@
   border-radius: var(--bw-card-radius, 18px);
   background:
     linear-gradient(166deg, rgba(255, 255, 255, 0.14) 0%, rgba(178, 221, 250, 0.04) 34%, transparent 50%),
-    linear-gradient(148deg, #0a74b0 0%, #0a74b0 48%, #0a7cbc 84%, #0a7cbc 100%);
+    linear-gradient(148deg, #2f5f8f 0%, #2f5f8f 48%, #35658f 84%, #35658f 100%);
   color: #f5fbfe;
   border: 1px solid rgba(53, 173, 237, 0.40);
   box-shadow:
@@ -144,7 +144,7 @@
 .bw-btn-obsidian,
 .bw-btn-dark {
   background:
-    linear-gradient(135deg, #0a7cbc 0%, #0a74b0 100%);
+    linear-gradient(135deg, #35658f 0%, #2f5f8f 100%);
   color: #ffffff;
   border-color: transparent;
 }
@@ -159,7 +159,7 @@
 .bw-btn-primary {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.02) 48%, transparent 52%),
-    linear-gradient(135deg, #0a7cbc 0%, #0a74b0 100%);
+    linear-gradient(135deg, #35658f 0%, #2f5f8f 100%);
   color: #ffffff;
   border-color: rgba(53, 173, 237, 0.36);
   box-shadow: inset 0 1px 0 rgba(178, 221, 250, 0.26), 0 10px 22px -10px rgba(29, 61, 87, 0.54);
@@ -314,7 +314,7 @@
     padding: 0 11px;
     border-radius: 9999px;
     border: 1px solid rgba(53, 173, 237, 0.48);
-    background: linear-gradient(135deg, #0a74b0 0%, #0a74b0 56%, #0a7cbc 100%);
+    background: linear-gradient(135deg, #2f5f8f 0%, #2f5f8f 56%, #35658f 100%);
     color: #ffffff;
     font-size: 12px;
     font-weight: 700;
@@ -392,7 +392,7 @@
 
   .swk-create {
     border-radius: 9999px;
-    background: linear-gradient(135deg, #0a74b0, #0a7cbc);
+    background: linear-gradient(135deg, #2f5f8f, #35658f);
     color: #ffffff;
     border: 1px solid rgba(53, 173, 237, 0.36);
     box-shadow: var(--bw-cta-shadow);
@@ -437,7 +437,7 @@
   .btn,
   .swk-btn {
     border-radius: 9999px;
-    background: linear-gradient(135deg, #0a7cbc, #0a74b0);
+    background: linear-gradient(135deg, #35658f, #2f5f8f);
     color: #ffffff;
     border: 1px solid rgba(53, 173, 237, 0.32);
     font-weight: 700;
@@ -621,7 +621,7 @@
     }
     .swk-tabbar-pill {
       border-radius: 16px;
-      background: linear-gradient(180deg, #0a7cbc 0%, #0a74b0 100%);
+      background: linear-gradient(180deg, #35658f 0%, #2f5f8f 100%);
       box-shadow: inset 0 1px 0 rgba(178, 221, 250, 0.22), inset 0 -2px 0 #35aded, 0 6px 16px -8px rgba(18, 37, 53, 0.78);
     }
   }
@@ -755,7 +755,7 @@ a:hover > .bw-welcome-kpi { background: var(--bw-hover); }
   left: 8%; right: 8%;
   height: 2.5px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent 0%, #0a7cbc 25%, #35aded 50%, #0a7cbc 75%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, #35658f 25%, #35aded 50%, #35658f 75%, transparent 100%);
   box-shadow: 0 0 12px rgba(29, 61, 87, 0.72), 0 0 22px rgba(53, 173, 237, 0.46);
   animation: bwQrScanLine 2.4s ease-in-out infinite;
 }
@@ -802,7 +802,7 @@ a:hover > .bw-welcome-kpi { background: var(--bw-hover); }
   overflow: hidden;
   background:
     linear-gradient(175deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 45%, transparent 55%),
-    linear-gradient(135deg, #065f46 0%, #059669 48%, #047857 100%);
+    linear-gradient(135deg, #065f46 0%, #047857 100%);
   color: #ffffff;
   border: 1.5px solid #34d399;
   animation: bwGreenGlowRing 3.4s ease-in-out infinite;
@@ -860,7 +860,7 @@ a:hover > .bw-welcome-kpi { background: var(--bw-hover); }
 .bw-pill-ongoing {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, transparent 52%), linear-gradient(135deg, #047857 0%, #059669 55%, #10b981 100%);
+  background: linear-gradient(135deg, #065f46 0%, #047857 100%);
   color: #ffffff;
   border-color: #34d399;
   box-shadow: 0 4px 14px -4px rgba(5, 150, 105, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.35);
@@ -1245,7 +1245,7 @@ a .bw-welcome-kpi:active,
   border-radius: 12px;
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--bw-body, #0a7cbc);
+  color: var(--bw-body, #35658f);
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
@@ -1254,12 +1254,12 @@ a .bw-welcome-kpi:active,
     color 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .bw-sidebar-folder-btn:hover {
-  background: color-mix(in srgb, var(--bw-primary, #0a7cbc) 7%, transparent);
-  border-color: color-mix(in srgb, var(--bw-primary, #0a7cbc) 18%, transparent);
-  color: var(--bw-ink, #0a74b0);
+  background: color-mix(in srgb, var(--bw-primary, #35658f) 7%, transparent);
+  border-color: color-mix(in srgb, var(--bw-primary, #35658f) 18%, transparent);
+  color: var(--bw-ink, #2f5f8f);
 }
 .bw-sidebar-folder-btn[aria-expanded='true'] {
-  color: var(--bw-ink, #0a74b0);
+  color: var(--bw-ink, #2f5f8f);
 }
 .dark .bw-sidebar-folder-btn,
 :root[data-theme='dark'] .bw-sidebar-folder-btn {
@@ -1306,13 +1306,13 @@ html[dir='rtl'] .bw-sidebar-subrail {
   border-radius: 10px;
   font-size: 13px;
   font-weight: 400;
-  color: var(--bw-body, #0a7cbc);
+  color: var(--bw-body, #35658f);
   transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .bw-sidebar-item:hover {
-  background: color-mix(in srgb, var(--bw-primary, #0a7cbc) 8%, transparent);
-  color: var(--bw-ink, #0a74b0);
+  background: color-mix(in srgb, var(--bw-primary, #35658f) 8%, transparent);
+  color: var(--bw-ink, #2f5f8f);
 }
 .bw-sidebar-item.is-active {
   color: var(--bw-ink);

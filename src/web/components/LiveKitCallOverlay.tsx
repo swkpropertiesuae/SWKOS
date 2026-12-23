@@ -725,7 +725,7 @@ export function LiveKitCallOverlay() {
         >
           <div className="w-full max-w-md rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-card)] p-5 text-[var(--bw-ink)] shadow-2xl">
             <div className="flex items-start gap-3">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#0a74b0] text-white">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#2f5f8f] text-white">
                 {unconfiguredNotice.video ? <Video size={20} /> : <Phone size={20} />}
               </div>
               <div className="min-w-0 flex-1">
@@ -835,17 +835,17 @@ export function LiveKitCallOverlay() {
       {/* Incoming Ring Card */}
       {call && incoming && (
         <div
-          className="fixed left-3 right-3 sm:left-auto sm:right-5 z-[225] sm:w-[360px] rounded-2xl border-2 border-[#58bbf0]/60 bg-[#0a74b0] p-4 text-white shadow-[0_24px_60px_rgba(12,26,37,0.55)] no-print"
+          className="fixed left-3 right-3 sm:left-auto sm:right-5 z-[225] sm:w-[360px] rounded-2xl border-2 border-[#58bbf0]/60 bg-[#2f5f8f] p-4 text-white shadow-[0_24px_60px_rgba(12,26,37,0.55)] no-print"
           style={{ top: 'calc(72px + env(safe-area-inset-top, 0px))' }}
           role="alertdialog"
           aria-label={`Incoming call from ${peerTitle}`}
         >
           <div className="flex items-center gap-3.5">
-            <div className="relative flex size-13 shrink-0 items-center justify-center rounded-full bg-[#0a7cbc] text-base font-bold text-white ring-4 ring-[#58bbf0]/25 animate-pulse">
+            <div className="relative flex size-13 shrink-0 items-center justify-center rounded-full bg-[#35658f] text-base font-bold text-white ring-4 ring-[#58bbf0]/25 animate-pulse">
               {initialsOf(peerTitle)}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#58bbf0]">
+              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c9e9fb]">
                 {statusText}
               </div>
               <div className="truncate text-[16px] font-bold text-white">{peerTitle}</div>
@@ -876,7 +876,7 @@ export function LiveKitCallOverlay() {
       {/* Minimized Floating Call Pill */}
       {call && !incoming && minimized && (
         <div
-          className="fixed left-3 right-3 sm:left-auto sm:right-5 z-[220] flex sm:w-auto max-w-[calc(100vw-24px)] items-center gap-2.5 rounded-full border border-[#58bbf0]/45 bg-[#0a74b0] py-2 pl-3 pr-2 text-white shadow-[0_18px_44px_rgba(12,26,37,0.45)] no-print"
+          className="fixed left-3 right-3 sm:left-auto sm:right-5 z-[220] flex sm:w-auto max-w-[calc(100vw-24px)] items-center gap-2.5 rounded-full border border-[#58bbf0]/45 bg-[#2f5f8f] py-2 pl-3 pr-2 text-white shadow-[0_18px_44px_rgba(12,26,37,0.45)] no-print"
           style={{ top: 'calc(70px + env(safe-area-inset-top, 0px))' }}
           role="region"
           aria-label="Active call bar"
@@ -886,7 +886,7 @@ export function LiveKitCallOverlay() {
           </span>
           <div className="min-w-0 flex-1 pr-1">
             <div className="truncate text-[13px] font-semibold leading-tight">{peerTitle}</div>
-            <div className="text-[11px] font-medium text-[#58bbf0]">{statusText}</div>
+            <div className="text-[11px] font-medium text-[#c9e9fb]">{statusText}</div>
           </div>
           <button
             type="button"
@@ -920,7 +920,7 @@ export function LiveKitCallOverlay() {
       {/* Full-Screen Active Call Stage */}
       {call && !incoming && !minimized && (
         <div
-          className="fixed inset-0 z-[220] flex flex-col bg-[#0a74b0] text-white no-print"
+          className="fixed inset-0 z-[220] flex flex-col bg-[#2f5f8f] text-white no-print"
           style={{
             paddingTop: 'max(16px, env(safe-area-inset-top, 0px))',
             paddingBottom: 'max(20px, env(safe-area-inset-bottom, 0px))',
@@ -934,7 +934,7 @@ export function LiveKitCallOverlay() {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="inline-block size-2 rounded-full bg-[#22c55e] animate-pulse" />
-                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#58bbf0]">
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c9e9fb]">
                   SWK LiveKit {call.video ? 'HD Video' : 'Voice'}
                 </span>
               </div>
@@ -969,7 +969,7 @@ export function LiveKitCallOverlay() {
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-6 py-2">
             {peers.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-4 text-center">
-                <div className="flex size-28 items-center justify-center rounded-full bg-[#0a7cbc] text-3xl font-bold text-white ring-8 ring-[#58bbf0]/15">
+                <div className="flex size-28 items-center justify-center rounded-full bg-[#35658f] text-3xl font-bold text-white ring-8 ring-[#58bbf0]/15">
                   {initialsOf(peerTitle)}
                 </div>
                 <div>
@@ -997,7 +997,7 @@ export function LiveKitCallOverlay() {
                   return (
                     <div
                       key={p.sid}
-                      className={`relative flex min-h-[200px] items-center justify-center overflow-hidden rounded-2xl border bg-[#0a7cbc] ${
+                      className={`relative flex min-h-[200px] items-center justify-center overflow-hidden rounded-2xl border bg-[#35658f] ${
                         p.speaking ? 'border-[#58bbf0] ring-2 ring-[#58bbf0]/45' : 'border-white/10'
                       }`}
                     >
@@ -1008,7 +1008,7 @@ export function LiveKitCallOverlay() {
                         />
                       ) : (
                         <div className="flex flex-col items-center gap-3">
-                          <div className="flex size-20 items-center justify-center rounded-full bg-[#0a7cbc] text-2xl font-bold text-white">
+                          <div className="flex size-20 items-center justify-center rounded-full bg-[#35658f] text-2xl font-bold text-white">
                             {initialsOf(p.name)}
                           </div>
                           <div className="text-sm font-semibold text-white">{p.name}</div>
@@ -1016,7 +1016,7 @@ export function LiveKitCallOverlay() {
                       )}
                       <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
                         <span>{p.name}</span>
-                        {p.screenTrack && <span className="text-[#58bbf0]">· Screen</span>}
+                        {p.screenTrack && <span className="text-[#c9e9fb]">· Screen</span>}
                         {p.audioMuted && <MicOff size={12} className="text-red-400" />}
                       </div>
                     </div>

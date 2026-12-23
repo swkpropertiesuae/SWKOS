@@ -150,7 +150,7 @@ export function ShareToInsideModal({
                       picked ? 'bg-[#f0fdf4] text-[#162b3d]' : 'bg-card hover:bg-hover text-ink'
                     }`}
                   >
-                    <span className="flex size-8 items-center justify-center rounded-full bg-[#0a74b0] text-white shrink-0">
+                    <span className="flex size-8 items-center justify-center rounded-full bg-[#2f5f8f] text-white shrink-0">
                       {t.kind === 'group' ? <Users size={15} /> : <MessagesSquare size={15} />}
                     </span>
                     <span className="flex-1 min-w-0">

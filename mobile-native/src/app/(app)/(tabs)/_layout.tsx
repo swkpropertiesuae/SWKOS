@@ -188,12 +188,12 @@ export default function TabsLayout() {
             style={[
               styles.sheet,
               {
-                backgroundColor: dark ? '#0A192F' : '#F4F7FB',
-                borderColor: dark ? '#1E3A5F' : '#FFFFFF',
+                backgroundColor: dark ? '#17303F' : '#F4F8FB',
+                borderColor: dark ? '#2A4354' : '#FFFFFF',
                 paddingBottom: Math.max(insets.bottom, 18) + 8,
               },
             ]}>
-            <View style={[styles.grabber, { backgroundColor: dark ? '#334155' : '#CBD5E1' }]} />
+            <View style={[styles.grabber, { backgroundColor: dark ? '#374751' : '#C4DAE8' }]} />
             <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt variant="label" style={{ color: dark ? Brand.goldGleam : Brand.teal }}>
@@ -214,11 +214,11 @@ export default function TabsLayout() {
                 style={[
                   styles.closeBtn,
                   {
-                    backgroundColor: dark ? '#132844' : '#FFFFFF',
-                    borderColor: dark ? '#244166' : '#DCE5F0',
+                    backgroundColor: dark ? '#133044' : '#FFFFFF',
+                    borderColor: dark ? '#244C66' : '#DBE9F1',
                   },
                 ]}>
-                <Icon name="close" size={17} color={dark ? '#E2E8F0' : '#334155'} />
+                <Icon name="close" size={17} color={dark ? '#DFEBF3' : '#374751'} />
               </Pressable>
             </Row>
 
@@ -231,8 +231,8 @@ export default function TabsLayout() {
                   style={({ pressed }) => [
                     styles.actionCard,
                     {
-                      backgroundColor: dark ? '#10233D' : '#FFFFFF',
-                      borderColor: dark ? '#1E3A5F' : '#DCE5F0',
+                      backgroundColor: dark ? '#102B3D' : '#FFFFFF',
+                      borderColor: dark ? '#2A4354' : '#DBE9F1',
                     },
                     pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
                   ]}>
@@ -257,7 +257,7 @@ export default function TabsLayout() {
                       {item.subtitle}
                     </Txt>
                   </View>
-                  <Icon name="chevron" size={16} color={dark ? '#64748B' : '#94A3B8'} />
+                  <Icon name="chevron" size={16} color={dark ? '#697A86' : '#98A9B4'} />
                 </Pressable>
               ))}
             </View>
@@ -271,7 +271,7 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(6, 20, 40, 0.46)',
+    backgroundColor: 'rgba(18, 37, 53, 0.46)',
     justifyContent: 'flex-end',
   },
   sheet: {
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xl,
     paddingTop: 12,
     borderTopWidth: 1.5,
-    shadowColor: '#061428',
+    shadowColor: '#122535',
     shadowOpacity: 0.16,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: -8 },
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 15,
     borderWidth: 1,
-    shadowColor: '#061428',
+    shadowColor: '#122535',
     shadowOpacity: 0.04,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 3 },

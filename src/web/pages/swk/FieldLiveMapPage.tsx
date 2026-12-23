@@ -118,7 +118,7 @@ function fmtDubaiTime(iso: string | null | undefined): string {
 function makeAgentMarkerIcon(agent: LiveAgentPin, selected: boolean): L.DivIcon {
   const isSos = agent.session_status === 'SOS Emergency Active' || Boolean(agent.sos_triggered)
   const isFlagged = Boolean(agent.is_flagged)
-  const bg = isSos ? '#dc2626' : isFlagged ? '#d97706' : '#0e9f6e'
+  const bg = isSos ? '#dc2626' : isFlagged ? '#d97706' : '#047857'
   const border = selected ? '#121212' : '#ffffff'
   const initials = escapeHtml(initialsOf(agent.user_name || 'Agent'))
   const ring = isSos ? 'box-shadow: 0 0 0 6px rgba(220,38,38,0.28);' : selected ? 'box-shadow: 0 0 0 4px rgba(18,18,18,0.22);' : 'box-shadow: 0 4px 12px rgba(0,0,0,0.24);'
@@ -432,7 +432,7 @@ export default function FieldLiveMapPage() {
     }
     if (!activeTrail || activeTrail.points.length === 0) return
     const latLngs: L.LatLngExpression[] = activeTrail.points.map(p => [p.lat, p.lng])
-    polylineRef.current = L.polyline(latLngs, { color: '#0e9f6e', weight: 4, opacity: 0.9 }).addTo(map)
+    polylineRef.current = L.polyline(latLngs, { color: '#047857', weight: 4, opacity: 0.9 }).addTo(map)
     if (latLngs.length > 1) {
       map.fitBounds(polylineRef.current.getBounds(), { padding: [36, 36], maxZoom: 16 })
     } else {
@@ -523,7 +523,7 @@ export default function FieldLiveMapPage() {
                 )}
               </div>
               {activeTrail && (
-                <div className="flex items-center gap-2 text-[#0e9f6e] font-semibold">
+                <div className="flex items-center gap-2 text-[#047857] dark:text-[#34d399] font-semibold">
                   <Route size={13} />
                   <span>
                     {activeTrail.agentName} ({activeTrail.sessionNo}) · {activeTrail.points.length} pts · {(activeTrail.totalDistanceM / 1000).toFixed(2)} km
@@ -646,7 +646,7 @@ export default function FieldLiveMapPage() {
           <section className="swk-card p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-ink m-0">Active Field Staff ({agents.length})</h2>
-              <ShieldCheck size={15} className="text-[#0e9f6e]" />
+              <ShieldCheck size={15} className="text-[#047857] dark:text-[#34d399]" />
             </div>
 
             {agents.length === 0 ? (

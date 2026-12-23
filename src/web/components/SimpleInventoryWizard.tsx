@@ -121,10 +121,10 @@ export function SimpleInventoryWizard({ defaultDepartment = 'Off-Plan', onClose,
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[#0a74b0]/60 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-label="Simple Inventory Quick-Add">
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#0a7cbc]/20 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#1c2b38]">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-[#2f5f8f]/60 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-label="Simple Inventory Quick-Add">
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#35658f]/20 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#1c2b38]">
         {/* Header */}
-        <header className="flex items-center justify-between gap-3 border-b border-slate-200/80 bg-[#0a74b0] px-5 py-4 text-white dark:border-slate-800">
+        <header className="flex items-center justify-between gap-3 border-b border-slate-200/80 bg-[#2f5f8f] px-5 py-4 text-white dark:border-slate-800">
           <div>
             <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#e7f5fe]">All-Department Quick Inventory</p>
             <h2 className="m-0 mt-0.5 text-[17px] font-bold tracking-tight text-white">Add Property in 60 Seconds</h2>
@@ -156,11 +156,11 @@ export function SimpleInventoryWizard({ defaultDepartment = 'Off-Plan', onClose,
                     className={cls(
                       'flex items-center gap-3 rounded-xl border p-3.5 text-left transition',
                       active
-                        ? 'border-[#0a7cbc] bg-[#0a7cbc]/10 ring-2 ring-[#108cce]/30 dark:border-[#4ab1ed] dark:bg-[#263b4e]/35'
+                        ? 'border-[#35658f] bg-[#35658f]/10 ring-2 ring-[#108cce]/30 dark:border-[#4ab1ed] dark:bg-[#263b4e]/35'
                         : 'border-slate-200 bg-slate-50/70 hover:border-[#108cce]/50 dark:border-slate-700 dark:bg-slate-900/40',
                     )}
                   >
-                    <span className={cls('grid h-10 w-10 shrink-0 place-items-center rounded-lg', active ? 'bg-[#0a7cbc] text-white' : 'bg-white text-[#096ca3] dark:bg-slate-800 dark:text-[#7dc7f2]')}>
+                    <span className={cls('grid h-10 w-10 shrink-0 place-items-center rounded-lg', active ? 'bg-[#35658f] text-white' : 'bg-white text-[#096ca3] dark:bg-slate-800 dark:text-[#7dc7f2]')}>
                       <Icon size={18} />
                     </span>
                     <div className="min-w-0">
@@ -322,7 +322,7 @@ export function SimpleInventoryWizard({ defaultDepartment = 'Off-Plan', onClose,
                   {photos.map((url, idx) => (
                     <div key={url} className="group relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
                       <img src={url} alt="" className="h-full w-full object-cover" />
-                      {idx === 0 && <span className="absolute bottom-1 left-1 rounded bg-[#0a74b0]/85 px-1.5 py-0.5 text-[9px] font-bold text-white">COVER</span>}
+                      {idx === 0 && <span className="absolute bottom-1 left-1 rounded bg-[#2f5f8f]/85 px-1.5 py-0.5 text-[9px] font-bold text-white">COVER</span>}
                       <button type="button" onClick={() => setPhotos(p => p.filter(x => x !== url))} className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-black/70 text-white opacity-0 transition group-hover:opacity-100">
                         <Trash2 size={11} />
                       </button>
@@ -346,11 +346,11 @@ export function SimpleInventoryWizard({ defaultDepartment = 'Off-Plan', onClose,
               </label>
             </div>
 
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#0a7cbc]/25 bg-[#0a7cbc]/5 p-3.5 dark:border-[#4ab1ed]/30 dark:bg-[#263b4e]/20">
-              <input type="checkbox" checked={submitForWebsite} onChange={e => setSubmitForWebsite(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0a7cbc]" />
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#35658f]/25 bg-[#35658f]/5 p-3.5 dark:border-[#4ab1ed]/30 dark:bg-[#263b4e]/20">
+              <input type="checkbox" checked={submitForWebsite} onChange={e => setSubmitForWebsite(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#35658f]" />
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-[13.5px] font-bold text-[#122535] dark:text-white">
-                  <Globe size={15} className="text-[#0a74b0]" /> Submit to Website Approval Queue
+                  <Globe size={15} className="text-[#2f5f8f]" /> Submit to Website Approval Queue
                 </div>
                 <p className="m-0 mt-0.5 text-[12px] text-slate-600 dark:text-slate-300">
                   Sends immediately to <b>Manager (Mohammad Haseeb)</b> for Stage 1 review → then <b>Owner (Shabib Siraj)</b> for final sign-off → goes <b>LIVE on swkpropertiesuae.com</b> automatically!
@@ -363,7 +363,7 @@ export function SimpleInventoryWizard({ defaultDepartment = 'Off-Plan', onClose,
         {/* Footer */}
         <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200/80 bg-slate-50 px-5 py-3.5 dark:border-slate-800 dark:bg-[#172430]/70">
           <button type="button" onClick={onClose} className="btn outline">Cancel</button>
-          <button type="button" onClick={handleSubmit as any} disabled={saving} className="btn bg-[#0a7cbc] text-white hover:bg-[#0a7cbc]">
+          <button type="button" onClick={handleSubmit as any} disabled={saving} className="btn bg-[#35658f] text-white hover:bg-[#35658f]">
             {saving ? <Loader2 size={15} className="animate-spin" /> : submitForWebsite ? <CheckCircle2 size={15} /> : <Plus size={15} />}
             {saving ? 'Saving...' : submitForWebsite ? 'Save & Submit for Website Approval' : 'Save to SWK Inventory'}
           </button>

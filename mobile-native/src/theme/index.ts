@@ -2,23 +2,23 @@ import { useMemo } from 'react';
 
 import { DEFAULT_OWNER_UI_CONFIG, useOwnerConfig } from '@/lib/owner-config';
 
-// Official SWK Properties Corporate Logo Palette — Midnight Navy, Institutional Sapphire & Glacial Chrome.
+// Sky blue SWK palette. The logo and printed papers keep their own navy; the app does not use navy as a surface.
 export const Brand = {
-  navy: '#061428',
-  navySurface: '#0A192F',
-  teal: '#144272',
-  emerald: '#1B5288',
-  emeraldBright: '#2A6DB0',
-  emeraldDeep: '#0B2A4D',
-  mint: '#9EC5E6',
-  gold: '#5E9ED2',
-  goldGleam: '#B8D8F4',
-  goldDeep: '#0B2A4D',
-  alabaster: '#EEF2F7',
-  mistStart: '#DDEAF7',
-  mistMid: '#EDF4FB',
-  mistEnd: '#F7FAFD',
-  cardBorder: '#DCE5F0',
+  navy: '#122535',
+  navySurface: '#17303F',
+  teal: '#2F5F8F',
+  emerald: '#35658F',
+  emeraldBright: '#3F70A0',
+  emeraldDeep: '#096CA3',
+  mint: '#BFE4F9',
+  gold: '#35ADED',
+  goldGleam: '#C9E9FB',
+  goldDeep: '#096CA3',
+  alabaster: '#F0F7FC',
+  mistStart: '#BFE4F9',
+  mistMid: '#D9F0FD',
+  mistEnd: '#F0F7FC',
+  cardBorder: '#DDEBF5',
 };
 
 function isDarkHex(hex: string): boolean {
@@ -31,47 +31,49 @@ function isDarkHex(hex: string): boolean {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.45;
 }
 
-// High-contrast SWK Frosted Siren light corporate surfaces,
-// preserving vivid semantic Green (Ongoing/Approved), Red (Lost/Alert/SOS), and Amber (Follow-Up).
+// Light sky page, white cards. Green, amber and red keep their meaning (done, follow up, problem).
 const light = {
   scheme: 'light' as 'light' | 'dark',
-  bg: '#EEF2F7',
+  bg: '#F0F7FC',
   surface: '#FFFFFF',
-  surfaceAlt: '#E7EEF7',
-  border: '#D8E3F0',
-  text: '#061428',
-  textMuted: '#475B75',
-  textFaint: '#647994',
-  primary: '#061428',
+  surfaceAlt: '#E8F4FB',
+  border: '#DDEBF5',
+  text: '#122535',
+  textMuted: '#4E6577',
+  textFaint: '#647B8D',
+  primary: '#35658F',
   primaryText: '#FFFFFF',
+  /** Selected chips, tabs and the active bottom tab: light sky with dark text. */
+  active: '#C9E9FB',
   brand: Brand.teal,
-  accent: '#184B7E',
+  accent: '#096CA3',
   gold: Brand.gold,
-  success: '#059669',
+  success: '#047857',
   warning: '#B45309',
   danger: '#B91C1C',
   alertAccent: '#E11D48',
   alertBg: '#FFF1F2',
   alertBorder: '#FDA4AF',
-  info: '#1B5288',
-  hero: '#061428',
-  heroText: '#FFFFFF',
-  heroMuted: '#B8D8F4',
-  cardRadius: 22,
+  info: '#2F5F8F',
+  hero: '#BFE4F9',
+  heroText: '#122535',
+  heroMuted: '#35505F',
+  cardRadius: 24,
 };
 
 const dark: typeof light = {
   scheme: 'dark',
   bg: '#040E1E',
   surface: '#0A1B33',
-  surfaceAlt: '#112744',
-  border: '#254266',
-  text: '#F8FAFC',
-  textMuted: '#A8BFD8',
-  textFaint: '#7892B0',
-  primary: '#5E9ED2',
+  surfaceAlt: '#113044',
+  border: '#254C66',
+  text: '#F8FBFC',
+  textMuted: '#ADC4D3',
+  textFaint: '#7E98AA',
+  primary: '#35ADED',
   primaryText: '#040E1E',
-  brand: '#5E9ED2',
+  active: '#1F4A66',
+  brand: '#35ADED',
   accent: Brand.goldGleam,
   gold: Brand.goldGleam,
   success: '#34D399',
@@ -80,19 +82,18 @@ const dark: typeof light = {
   alertAccent: '#F43F5E',
   alertBg: '#2B0B17',
   alertBorder: '#BE123C',
-  info: '#9EC5E6',
-  hero: '#0B2242',
+  info: '#BFE4F9',
+  hero: '#0B2C42',
   heroText: '#FFFFFF',
-  heroMuted: '#B8D8F4',
+  heroMuted: '#C9E9FB',
   cardRadius: 22,
 };
 
 export type Theme = typeof light;
 
 /**
- * SWK OS Mobile always uses the locked SWK Frosted Sapphire light corporate look,
- * dynamically synchronized with the Owner's published company-wide colors and corner radius
- * from `/api/v1/office/ui-config`.
+ * The app always uses the light sky look, with the company colours and corner radius the Owner
+ * publishes from `/api/v1/office/ui-config`.
  */
 export function useTheme(): Theme {
   const scheme = 'light' as Theme['scheme'];
@@ -114,7 +115,7 @@ export function useTheme(): Theme {
 }
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const;
-export const radius = { sm: 8, md: 12, lg: 22, xl: 26, pill: 999 } as const;
+export const radius = { sm: 10, md: 16, lg: 24, xl: 28, pill: 999 } as const;
 
 /** Plus Jakarta Sans, the SWK OS UI font, one family per weight (React Native needs a family name per weight). */
 export const FONT_FILES = {

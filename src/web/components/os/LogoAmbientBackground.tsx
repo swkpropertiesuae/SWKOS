@@ -24,7 +24,7 @@ export function LogoAmbientBackground({
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(125% 95% at 14% 8%, #0a7cbc 0%, #0a74b0 44%, #0a74b0 100%)',
+              'radial-gradient(125% 95% at 14% 8%, #35658f 0%, #2f5f8f 44%, #2f5f8f 100%)',
           }}
         />
         <div
@@ -68,7 +68,7 @@ export function LogoAmbientBackground({
           fill="none"
         >
           <circle cx="300" cy="300" r="260" stroke="#35aded" strokeWidth="0.9" strokeDasharray="4 10" />
-          <circle cx="300" cy="300" r="205" stroke="#0a7cbc" strokeWidth="0.8" strokeDasharray="2 8" />
+          <circle cx="300" cy="300" r="205" stroke="#35658f" strokeWidth="0.8" strokeDasharray="2 8" />
           <circle cx="300" cy="300" r="145" stroke="#b2ddfa" strokeWidth="0.7" opacity="0.65" />
           <path d="M40 300 H560 M300 40 V560" stroke="#35aded" strokeWidth="0.5" opacity="0.35" />
         </svg>
@@ -77,7 +77,7 @@ export function LogoAmbientBackground({
           viewBox="0 0 500 500"
           fill="none"
         >
-          <circle cx="250" cy="250" r="210" stroke="#0a7cbc" strokeWidth="0.9" strokeDasharray="6 14" />
+          <circle cx="250" cy="250" r="210" stroke="#35658f" strokeWidth="0.9" strokeDasharray="6 14" />
           <circle cx="250" cy="250" r="150" stroke="#b2ddfa" strokeWidth="0.75" opacity="0.7" />
         </svg>
       </div>

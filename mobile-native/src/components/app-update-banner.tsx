@@ -61,7 +61,7 @@ export function AppUpdateBanner() {
           <Txt variant="title" style={{ color: '#ffffff', textAlign: 'center' }}>
             Install SWK OS build {data.latestBuild}
           </Txt>
-          <Txt variant="body" style={{ color: '#d7e7f5', textAlign: 'center' }}>
+          <Txt variant="body" style={{ color: '#D7EAF5', textAlign: 'center' }}>
             {data.myBuild ? `You have build ${data.myBuild}. ` : ''}Update to keep working with the office.
           </Txt>
           <Pressable
@@ -93,7 +93,7 @@ export function AppUpdateBanner() {
         <Txt variant="bodyStrong" style={{ color: '#ffffff' }} numberOfLines={2}>
           Install SWK OS build {data.latestBuild}
         </Txt>
-        <Txt variant="caption" style={{ color: '#d7e7f5' }} numberOfLines={2}>
+        <Txt variant="caption" style={{ color: '#D7EAF5' }} numberOfLines={2}>
           {data.myBuild ? `Running build ${data.myBuild}. Tap to download the latest SWK OS release.` : 'Tap to download the latest SWK OS release.'}
         </Txt>
       </View>

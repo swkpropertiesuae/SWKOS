@@ -536,7 +536,7 @@ export default function PhonePage({ embeddedInInside = false }: { embeddedInInsi
             {call ? (
               <div className="space-y-4">
                 <div className="rounded-2xl bg-[#121212] text-white p-4 text-center space-y-1.5">
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#58bbf0]">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#c9e9fb]">
                     {call.isMaskedVault ? (
                       <>
                         <Lock size={12} /> Masked Vault Session
@@ -1065,7 +1065,7 @@ export default function PhonePage({ embeddedInInside = false }: { embeddedInInsi
                       <td className="p-3 uppercase font-bold text-[11px] text-body">{c.direction}</td>
                       <td className="p-3 font-medium text-ink">
                         {c.is_vault_masked ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 text-[#58bbf0] font-mono text-[11px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 text-[#c9e9fb] font-mono text-[11px] font-bold">
                             <Lock size={10} /> Owner (number hidden)
                           </span>
                         ) : (

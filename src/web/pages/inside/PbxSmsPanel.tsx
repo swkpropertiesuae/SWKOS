@@ -146,7 +146,7 @@ export function PbxSmsPanel({
         <div className="border-b border-[#dce7ee] dark:border-[#21282e] p-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#0a74b0]">SWK External Line</div>
+              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#2f5f8f]">SWK External Line</div>
               <h2 className="m-0 text-[20px] font-semibold tracking-tight text-[#1d2932] dark:text-[#f1f3f5]">SMS Inbox</h2>
             </div>
             {threadsQ.data?.sender_id && (
@@ -167,7 +167,7 @@ export function PbxSmsPanel({
             <button
               type="button"
               onClick={startNewThread}
-              className="inline-flex h-9 items-center gap-1 rounded-xl border-0 bg-[#0a74b0] px-3 text-[12.5px] font-semibold text-white cursor-pointer"
+              className="inline-flex h-9 items-center gap-1 rounded-xl border-0 bg-[#2f5f8f] px-3 text-[12.5px] font-semibold text-white cursor-pointer"
             >
               <Plus size={14} /> New
             </button>
@@ -205,7 +205,7 @@ export function PbxSmsPanel({
                 }`}
               >
                 <div className="flex items-center gap-1.5">
-                  {t.is_vault_masked && <Lock size={12} className="shrink-0 text-[#0a74b0]" />}
+                  {t.is_vault_masked && <Lock size={12} className="shrink-0 text-[#2f5f8f]" />}
                   <span className="truncate text-[14.5px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">
                     {label.title}
                   </span>
@@ -280,7 +280,7 @@ export function PbxSmsPanel({
                     <div
                       className={`max-w-[min(520px,82%)] rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed shadow-xs ${
                         mine
-                          ? 'rounded-tr-sm bg-[#0a74b0] text-white'
+                          ? 'rounded-tr-sm bg-[#2f5f8f] text-white'
                           : 'rounded-tl-sm border border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] text-[#1d2932] dark:text-[#f1f3f5]'
                       }`}
                     >
@@ -311,7 +311,7 @@ export function PbxSmsPanel({
                   }
                 }}
                 placeholder={selectedIsVault ? `Send blind masked SMS to ${peerHeader.title}…` : `Write SMS to +${selectedPhone}…`}
-                className="min-h-[44px] max-h-[120px] flex-1 resize-none rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-3.5 py-2.5 text-[14px] text-[#1d2932] dark:text-[#f1f3f5] outline-none focus:border-[#0a7cbc]"
+                className="min-h-[44px] max-h-[120px] flex-1 resize-none rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-3.5 py-2.5 text-[14px] text-[#1d2932] dark:text-[#f1f3f5] outline-none focus:border-[#35658f]"
               />
               <button
                 type="submit"
@@ -324,7 +324,7 @@ export function PbxSmsPanel({
           </>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center p-10 text-center">
-            <MessageSquareText size={36} className="text-[#0a74b0] mb-3" />
+            <MessageSquareText size={36} className="text-[#2f5f8f] mb-3" />
             <h3 className="m-0 text-[20px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">SWK Business SMS</h3>
             <p className="mt-1.5 max-w-md text-[13.5px] text-[#6B7280]">
               Send and receive external client SMS messages through your SWK Cloud PBX numbers and approved sender IDs — including blind masked SMS for shared Vault Leads.

@@ -21,7 +21,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: 
 function Avatar({ name, email, online, size = 32 }: { name: string; email?: string; online?: boolean; size?: number }) {
   return (
     <span className="relative shrink-0" style={{ width: size, height: size }}>
-      <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#0a74b0] text-[11px] font-semibold text-white">
+      <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#2f5f8f] text-[11px] font-semibold text-white">
         <StaffPhoto email={email} name={name} className="size-full object-cover object-top" fallback={initials(name)} />
       </span>
       {online && <span className="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-white bg-[#2f9e6b]" aria-label="online" />}
@@ -121,9 +121,9 @@ export function ChatDock({
   if (!state.open) return (
     <button type="button" onClick={() => save({ open: true, min: false })} aria-label={`Open messages, ${unread} unread`}
       className={docked
-        ? 'no-print flex h-11 items-center gap-2 rounded-full border border-white/15 bg-[#0a74b0] pl-4 pr-5 text-[13px] font-semibold text-white shadow-[0_12px_30px_rgba(28,48,65,0.28)] transition-all hover:-translate-y-0.5 hover:bg-[#0a74b0] cursor-pointer'
-        : 'no-print fixed bottom-5 right-5 z-[65] hidden items-center gap-2 rounded-full border border-white/15 bg-[#0a74b0] py-2.5 pl-4 pr-5 text-[13px] font-semibold text-white shadow-[0_14px_34px_rgba(28,48,65,0.28)] hover:bg-[#0a74b0] md:flex cursor-pointer'}>
-      <MessageCircleMore size={17} className="text-[#58bbf0]" /> Inside
+        ? 'no-print flex h-11 items-center gap-2 rounded-full border border-white/15 bg-[#2f5f8f] pl-4 pr-5 text-[13px] font-semibold text-white shadow-[0_12px_30px_rgba(28,48,65,0.28)] transition-all hover:-translate-y-0.5 hover:bg-[#2f5f8f] cursor-pointer'
+        : 'no-print fixed bottom-5 right-5 z-[65] hidden items-center gap-2 rounded-full border border-white/15 bg-[#2f5f8f] py-2.5 pl-4 pr-5 text-[13px] font-semibold text-white shadow-[0_14px_34px_rgba(28,48,65,0.28)] hover:bg-[#2f5f8f] md:flex cursor-pointer'}>
+      <MessageCircleMore size={17} className="text-[#096ca3]" /> Inside
       {unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e11d48] px-1.5 text-[10.5px] font-bold">{unread > 99 ? '99+' : unread}</span>}
     </button>
   )
@@ -136,7 +136,7 @@ export function ChatDock({
         : 'no-print fixed bottom-4 right-5 z-[65] hidden w-[min(360px,calc(100vw-32px))] max-h-[calc(100dvh-100px)] flex-col overflow-hidden rounded-xl border border-[var(--line-strong)] bg-[var(--card)] text-[var(--ink)] shadow-[0_22px_54px_rgba(28,48,65,0.24)] md:flex'}
       style={{ height: state.min ? 46 : 'min(492px, calc(100dvh - 100px))' }}
     >
-      <header className="flex h-[46px] shrink-0 cursor-pointer items-center gap-1 bg-[#0a74b0] pl-3.5 pr-1.5 text-white" onClick={() => save({ ...state, min: !state.min })}>
+      <header className="flex h-[46px] shrink-0 cursor-pointer items-center gap-1 bg-[#2f5f8f] pl-3.5 pr-1.5 text-white" onClick={() => save({ ...state, min: !state.min })}>
         {view.kind !== 'list' && !state.min && <button type="button" aria-label="Back" className="dock-btn" onClick={e => { e.stopPropagation(); setView({ kind: 'list' }) }}><ArrowLeft size={15} /></button>}
         <b className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{title}</b>
         {unread > 0 && state.min && <span className="mr-1 rounded-full bg-[#e11d48] px-1.5 text-[10.5px] font-semibold">{unread}</span>}
@@ -194,7 +194,7 @@ export function ChatDock({
               ? <div key={m.id} className="my-2 text-center text-[11px] text-[var(--muted)]">{m.body}</div>
               : (
                 <div key={m.id} className={`mb-1.5 flex ${m.user_id === me?.id ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-[13px] leading-snug ${m.user_id === me?.id ? 'rounded-br-md bg-[#0a74b0] text-white' : 'rounded-bl-md border border-[var(--line)] bg-[var(--card)] text-[var(--ink)]'}`}>
+                  <div className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-[13px] leading-snug ${m.user_id === me?.id ? 'rounded-br-md bg-[#2f5f8f] text-white' : 'rounded-bl-md border border-[var(--line)] bg-[var(--card)] text-[var(--ink)]'}`}>
                     {m.user_id !== me?.id && view.email === undefined && <b className="block text-[11px] font-semibold text-[#096ca3] dark:text-[#7dc7f2]">{m.name}</b>}
                     <span className="whitespace-pre-wrap break-words">{m.kind === 'text' ? m.body : previewOf(m)}</span>
                     <span className={`ml-2 align-bottom text-[10px] ${m.user_id === me?.id ? 'text-white/60' : 'text-[var(--muted)]'}`}>{time(m.created_at)}</span>
@@ -206,8 +206,8 @@ export function ChatDock({
           <form className="flex items-end gap-2 border-t border-[var(--line)] bg-[var(--card)] p-2" onSubmit={e => { e.preventDefault(); void send() }}>
             <textarea value={text} onChange={e => setText(e.target.value)} rows={1} placeholder="Type a message" aria-label="Message"
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }}
-              className="max-h-28 min-h-[38px] flex-1 resize-none rounded-2xl border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-[16px] sm:text-[13.5px] text-[var(--ink)] outline-none no-focus-outline focus:border-[#0a7cbc] focus:ring-2 focus:ring-[#58bbf0]/40" />
-            <button type="submit" aria-label="Send" disabled={!text.trim() || sending} className="flex size-[38px] shrink-0 items-center justify-center rounded-full border-0 bg-[#0a74b0] text-white disabled:opacity-40 cursor-pointer"><Send size={16} /></button>
+              className="max-h-28 min-h-[38px] flex-1 resize-none rounded-2xl border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-[16px] sm:text-[13.5px] text-[var(--ink)] outline-none no-focus-outline focus:border-[#35658f] focus:ring-2 focus:ring-[#58bbf0]/40" />
+            <button type="submit" aria-label="Send" disabled={!text.trim() || sending} className="flex size-[38px] shrink-0 items-center justify-center rounded-full border-0 bg-[#2f5f8f] text-white disabled:opacity-40 cursor-pointer"><Send size={16} /></button>
           </form>
         </div>
       )}

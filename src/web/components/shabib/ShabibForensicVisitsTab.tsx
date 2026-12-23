@@ -181,7 +181,7 @@ export function ShabibForensicVisitsTab() {
             Stage-wise complete forensic record of whom staff met, pinned location, unit photos, owner/3rd-party full details, asking vs. final price, yearly rent, cheques, closed/not-closed outcome &amp; payment breakdown.
           </p>
         </div>
-        <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#0a74b0] text-white hover:bg-[#0a74b0]">
+        <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#2f5f8f] text-white hover:bg-[#2f5f8f]">
           <Plus size={15} /> {showForm ? 'Close Form' : 'Add a site visit'}
         </button>
       </div>
@@ -210,7 +210,7 @@ export function ShabibForensicVisitsTab() {
 
       {/* Create Forensic Site Visit / Viewing Form */}
       {showForm && (
-        <form onSubmit={submitReport} className="rounded-xl border border-[#0a74b0]/20 bg-card p-5 space-y-4 shadow-sm">
+        <form onSubmit={submitReport} className="rounded-xl border border-[#2f5f8f]/20 bg-card p-5 space-y-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="m-0 text-[15px] font-bold text-ink">New site visit report</h3>
             <button type="button" onClick={pinCurrentGps} className="btn outline !py-1.5 text-xs">
@@ -313,7 +313,7 @@ export function ShabibForensicVisitsTab() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-bold text-[#096ca3]">{r.report_no}</span>
-                    <span className="rounded-full bg-[#0a74b0] px-2.5 py-0.5 text-[10.5px] font-bold text-white">{r.report_type}</span>
+                    <span className="rounded-full bg-[#2f5f8f] px-2.5 py-0.5 text-[10.5px] font-bold text-white">{r.report_type}</span>
                     <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
                       r.verification_status === 'Verified' ? 'bg-[#f0fdf4] text-[#166534]'
                       : r.verification_status === 'Flagged' || r.verification_status === 'Rejected' ? 'bg-[#fff1f2] text-[#9f1239]'

@@ -206,7 +206,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
             href={href}
             target={href.startsWith('/') ? undefined : '_blank'}
             rel={href.startsWith('/') ? undefined : 'noopener noreferrer'}
-            className="underline text-[#0e9f6e] font-medium"
+            className="underline text-[#047857] dark:text-[#34d399] font-medium"
           >
             {m[1]}
           </a>,
@@ -238,7 +238,7 @@ function SafeMarkdown({ text }: { text: string }) {
           return (
             <div
               key={segIdx}
-              className="rounded-xl overflow-hidden border border-[#0a74b0] bg-[#0a74b0] text-[#eff8fe]"
+              className="rounded-xl overflow-hidden border border-[#2f5f8f] bg-[#2f5f8f] text-[#eff8fe]"
             >
               <div className="flex items-center justify-between px-3 py-1.5 text-[11px] uppercase tracking-wider text-white/70 border-b border-white/10">
                 <span>{lang || 'code'}</span>
@@ -924,7 +924,7 @@ function AiBrainWorkbench({
                     className={cls(
                       'group rounded-xl px-2.5 py-2 border transition-colors flex items-center gap-2',
                       active
-                        ? 'bg-[#0a74b0] text-white border-[#0a74b0]'
+                        ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]'
                         : 'bg-card border-transparent hover:border-line hover:bg-hover text-ink',
                     )}
                   >
@@ -1077,7 +1077,7 @@ function AiBrainWorkbench({
                     className={cls(
                       'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold border cursor-pointer transition-colors',
                       active
-                        ? 'bg-[#0a74b0] text-white border-[#0a74b0]'
+                        ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]'
                         : 'bg-card text-body border-line hover:bg-hover',
                     )}
                   >
@@ -1115,7 +1115,7 @@ function AiBrainWorkbench({
                 className={cls(
                   'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-bold border cursor-pointer select-none',
                   confidential
-                    ? 'bg-[#0a74b0] text-white border-[#0a74b0]'
+                    ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]'
                     : 'bg-card text-ink border-line',
                 )}
                 title="Restrict routing strictly to Zero-Retention endpoints (never hits free third-party logging tiers)"
@@ -1161,7 +1161,7 @@ function AiBrainWorkbench({
             <Loading label="Loading conversation…" />
           ) : messages.length === 0 ? (
             <div className="max-w-2xl mx-auto py-8 grid gap-4 text-center">
-              <div className="w-12 h-12 rounded-xl bg-[#0a74b0] text-white border border-[#0a74b0] grid place-items-center mx-auto">
+              <div className="w-12 h-12 rounded-xl bg-[#2f5f8f] text-white border border-[#2f5f8f] grid place-items-center mx-auto">
                 <Sparkles size={22} />
               </div>
               <div>
@@ -1193,7 +1193,7 @@ function AiBrainWorkbench({
                 className={cls(
                   'max-w-[90%] md:max-w-[82%] rounded-xl px-4 py-3 grid gap-2',
                   m.role === 'user'
-                    ? 'justify-self-end bg-[#0a74b0] text-white'
+                    ? 'justify-self-end bg-[#2f5f8f] text-white'
                     : 'justify-self-start bg-card border border-line text-ink shadow-xs',
                 )}
               >
@@ -1241,7 +1241,7 @@ function AiBrainWorkbench({
                           </span>
                         )}
                         {m.zero_retention && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0a74b0] text-white font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2f5f8f] text-white font-bold">
                             <Lock size={10} /> Zero-Retention
                           </span>
                         )}

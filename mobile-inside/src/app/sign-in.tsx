@@ -42,7 +42,7 @@ export default function SignIn() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <LinearGradient
-        colors={['#DCEAF8', '#EDF4FB', '#EEF2F7']}
+        colors={['#DCEDF8', '#EDF6FB', '#F0F7FC']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0.7 }}
         style={{ flex: 1 }}
@@ -84,7 +84,7 @@ export default function SignIn() {
               backgroundColor: '#FFFFFF',
               borderRadius: 28,
               borderWidth: 1,
-              borderColor: '#DCE5F0',
+              borderColor: '#DBE9F1',
               padding: space.xl,
               gap: space.lg,
               shadowColor: Brand.midnight,

@@ -103,7 +103,7 @@ export function MediaVideoPlayer({
   const videoSrc = isAuthApi ? objUrl : safeUrl ? resolveApiUrl(safeUrl) : undefined
   if (!videoSrc) {
     return (
-      <div className={`grid aspect-video w-full place-items-center rounded-2xl bg-[#0a74b0] text-xs text-white/75 ${className}`}>
+      <div className={`grid aspect-video w-full place-items-center rounded-2xl bg-[#2f5f8f] text-xs text-white/75 ${className}`}>
         {isAuthApi ? 'Loading video stream…' : 'Unsupported video URL'}
       </div>
     )
@@ -111,7 +111,7 @@ export function MediaVideoPlayer({
 
   if (classified?.mode === 'external') {
     return (
-      <div className={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-line bg-[#0a74b0] p-6 text-center text-white ${className}`}>
+      <div className={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-line bg-[#2f5f8f] p-6 text-center text-white ${className}`}>
         <Film size={28} className="text-[#e7f5fe]" />
         <div className="text-sm font-semibold">{title}</div>
         {safeUrl && (
@@ -156,7 +156,7 @@ export function MediaTour3DEmbed({
     const safeOrig = safeExternalUrl(classified.originalUrl)
     if (safeEmbed) {
       return (
-        <div className={`relative aspect-[16/10] min-h-[320px] w-full overflow-hidden rounded-2xl bg-[#0a74b0] ${className}`}>
+        <div className={`relative aspect-[16/10] min-h-[320px] w-full overflow-hidden rounded-2xl bg-[#2f5f8f] ${className}`}>
           <iframe
             src={safeEmbed}
             title={title}
@@ -172,7 +172,7 @@ export function MediaTour3DEmbed({
               href={safeOrig}
               target="_blank"
               rel="noopener noreferrer"
-              className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#0a74b0]/85 px-3 py-1.5 text-[11px] font-bold text-[#e7f5fe] no-underline backdrop-blur-md hover:bg-[#0a74b0]"
+              className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#2f5f8f]/85 px-3 py-1.5 text-[11px] font-bold text-[#e7f5fe] no-underline backdrop-blur-md hover:bg-[#2f5f8f]"
             >
               <ExternalLink size={12} /> Fullscreen ({classified.provider})
             </a>
@@ -183,7 +183,7 @@ export function MediaTour3DEmbed({
   }
 
   return (
-    <div className={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#58bbf0]/35 bg-[#0a74b0] p-7 text-center text-white ${className}`}>
+    <div className={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#58bbf0]/35 bg-[#2f5f8f] p-7 text-center text-white ${className}`}>
       <span className="grid size-12 place-items-center rounded-2xl bg-[#58bbf0]/20 text-[#e7f5fe] border border-[#58bbf0]/40">
         <Box size={22} />
       </span>

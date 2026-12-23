@@ -181,7 +181,7 @@ export default function OwnerHome() {
             <SectionCard
               title={
                 <span className="inline-flex items-center gap-2">
-                  <Crown className="w-4 h-4 text-[#35aded]" />
+                  <Crown className="w-4 h-4 text-[#c9e9fb]" />
                   {title}
                 </span>
               }

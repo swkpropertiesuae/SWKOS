@@ -40,7 +40,7 @@ export function BrandSplashScreen({
       }`}
       style={{
         background:
-          'radial-gradient(circle at 50% 38%, rgba(41, 75, 103, 0.28) 0%, rgba(18, 37, 53, 0.96) 58%, #0a74b0 100%)',
+          'radial-gradient(circle at 50% 38%, rgba(41, 75, 103, 0.28) 0%, rgba(18, 37, 53, 0.96) 58%, #2f5f8f 100%)',
       }}
     >
       <div className="relative z-10 flex w-full max-w-[340px] flex-col items-center text-center">

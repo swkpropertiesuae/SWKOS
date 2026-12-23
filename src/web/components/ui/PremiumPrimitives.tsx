@@ -57,14 +57,14 @@ export function ShineButton({
 
   const variantCls =
     variant === 'gold'
-      ? 'bg-[#108cce] text-white border-[#108cce] hover:bg-[#0a7cbc]'
+      ? 'bg-[#3f70a0] text-white border-[#108cce] hover:bg-[#35658f]'
       : variant === 'emerald'
         ? 'bg-[#166534] text-white border-[#166534] hover:bg-[#14532d]'
         : variant === 'crimson'
           ? 'bg-[#9f1239] text-white border-[#9f1239] hover:bg-[#881337]'
           : variant === 'white'
             ? 'bg-card text-ink border-line-strong hover:bg-hover'
-            : 'bg-[#0a74b0] text-white border-[#0a7cbc] hover:bg-[#0a7cbc]'
+            : 'bg-[#2f5f8f] text-white border-[#35658f] hover:bg-[#35658f]'
 
   return (
     <button

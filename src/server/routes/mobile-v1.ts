@@ -3993,12 +3993,12 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   app.get('/api/v1/office/ui-config', async () => ({
     config: {
-      bgColor: '#eef2f7',
+      bgColor: '#f0f7fc',
       cardBgColor: '#ffffff',
-      heroBgColor: '#061428',
-      highlightColor: '#144272',
-      goldColor: '#5e9ed2',
-      cardRadiusPx: 18,
+      heroBgColor: '#bfe4f9',
+      highlightColor: '#2f5f8f',
+      goldColor: '#35aded',
+      cardRadiusPx: 24,
       hiddenNav: [],
     },
   }))

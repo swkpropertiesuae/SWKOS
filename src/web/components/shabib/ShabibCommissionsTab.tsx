@@ -158,8 +158,8 @@ export function ShabibCommissionsTab() {
           <div className="text-[10px] font-bold uppercase text-muted">3rd-Party Splits</div>
           <div className="mt-1 font-mono text-lg font-bold text-ink">{aed(totals.third_party_aed)}</div>
         </div>
-        <div className="rounded-xl border border-[#0a74b0] bg-[#0a74b0] p-3.5 text-white">
-          <div className="text-[10px] font-bold uppercase text-[#58bbf0]">Net Balance Due</div>
+        <div className="rounded-xl border border-[#2f5f8f] bg-[#2f5f8f] p-3.5 text-white">
+          <div className="text-[10px] font-bold uppercase text-[#c9e9fb]">Net Balance Due</div>
           <div className="mt-1 font-mono text-lg font-bold">{aed(totals.net_payable_aed)}</div>
         </div>
       </div>
@@ -221,7 +221,7 @@ export function ShabibCommissionsTab() {
           )}
           <textarea className="input min-h-[54px] text-xs" placeholder="Notes / Deal breakdown…" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
           <FormAttachmentField compact files={entryFiles} onChange={setEntryFiles} label="Attach receipt / invoice / cheque copy" />
-          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#0a74b0] text-white hover:bg-[#0a74b0]">
+          <button disabled={busy} type="submit" className="btn w-full justify-center bg-[#2f5f8f] text-white hover:bg-[#2f5f8f]">
             <Wallet size={14} /> Save to Commissions &amp; Expenses Ledger
           </button>
         </form>

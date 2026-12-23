@@ -45,7 +45,7 @@ const addDays = (d: string, n: number) => {
   t.setUTCDate(t.getUTCDate() + n)
   return t.toISOString().slice(0, 10)
 }
-const PRIORITY: Record<string, string> = { Urgent: '#a3263a', High: '#b45309', Medium: '#0a7cbc', Low: '#5b676e' }
+const PRIORITY: Record<string, string> = { Urgent: '#a3263a', High: '#b45309', Medium: '#35658f', Low: '#5b676e' }
 
 /** monday-style "My work": everything assigned to me, bucketed by due date, with attachments and one-click follow-up drawer. */
 export default function MyWorkPage() {
@@ -231,7 +231,7 @@ export default function MyWorkPage() {
                     <button
                       type="button"
                       onClick={() => setActiveTask({ id: t.id, title: t.title })}
-                      className="inline-flex items-center gap-1.5 rounded-full border-0 bg-[#0a74b0] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#1e262c] cursor-pointer transition"
+                      className="inline-flex items-center gap-1.5 rounded-full border-0 bg-[#2f5f8f] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#1e262c] cursor-pointer transition"
                     >
                       <MessageSquarePlus size={12} />
                       <span>Follow Up{(t._followup_count ?? 0) > 0 ? ` (${t._followup_count})` : ''}</span>

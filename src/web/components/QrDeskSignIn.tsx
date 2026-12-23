@@ -25,7 +25,7 @@ export function QrDeskSignIn({ onSignedIn }: { onSignedIn: () => Promise<void> |
         await QRCode.toDataURL(`${window.location.origin}/qr-approve?code=${encodeURIComponent(r.code)}`, {
           width: 212,
           margin: 2,
-          color: { dark: '#0a74b0', light: '#ffffff' },
+          color: { dark: '#2f5f8f', light: '#ffffff' },
           errorCorrectionLevel: 'M',
         }),
       )
@@ -79,7 +79,7 @@ export function QrDeskSignIn({ onSignedIn }: { onSignedIn: () => Promise<void> |
   return (
     <div className="space-y-4 text-center">
       <div className="text-xs text-[var(--bwos-muted,#445461)] leading-relaxed">
-        Scan with a signed-in <span className="font-semibold text-[var(--bwos-ink,#0a74b0)]">SWK Properties OS</span> mobile
+        Scan with a signed-in <span className="font-semibold text-[var(--bwos-ink,#2f5f8f)]">SWK Properties OS</span> mobile
         session to authorize this workstation.
       </div>
 
@@ -87,10 +87,10 @@ export function QrDeskSignIn({ onSignedIn }: { onSignedIn: () => Promise<void> |
         className="relative mx-auto w-[216px] h-[216px] rounded-2xl bg-white p-3 border border-[#35aded]/45 shadow-md flex items-center justify-center overflow-hidden"
         aria-live="polite"
       >
-        <span aria-hidden="true" className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[#0a7cbc] rounded-tl" />
+        <span aria-hidden="true" className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[#35658f] rounded-tl" />
         <span aria-hidden="true" className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-[#35aded] rounded-tr" />
         <span aria-hidden="true" className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-[#35aded] rounded-bl" />
-        <span aria-hidden="true" className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-[#0a7cbc] rounded-br" />
+        <span aria-hidden="true" className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-[#35658f] rounded-br" />
 
         {status === 'loading' && <div className="text-xs text-[#445461] font-medium">Generating QR token…</div>}
 
@@ -124,7 +124,7 @@ export function QrDeskSignIn({ onSignedIn }: { onSignedIn: () => Promise<void> |
             <button
               type="button"
               onClick={() => void start()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0a7cbc] text-white text-xs font-semibold cursor-pointer border-0 hover:bg-[#0a74b0]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#35658f] text-white text-xs font-semibold cursor-pointer border-0 hover:bg-[#2f5f8f]"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Refresh QR

@@ -171,7 +171,7 @@ export default function MarketPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               {/* Left 5 cols: Stock Ticker Card + 15-Year Forecast */}
               <div className="lg:col-span-5 space-y-4">
-                <div className="rounded-2xl p-4 text-white border border-[#0a7cbc]/25" style={{ background: 'linear-gradient(135deg, #0a74b0 0%, #0a74b0 100%)' }}>
+                <div className="rounded-2xl p-4 text-white border border-[#35658f]/25" style={{ background: 'linear-gradient(135deg, #2f5f8f 0%, #2f5f8f 100%)' }}>
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="text-[11px] uppercase tracking-widest text-[#f2f9fe] font-bold">{companionArea.ticker} · {companionArea.segment} Index</div>
@@ -220,7 +220,7 @@ export default function MarketPage() {
 
               {/* Right 7 cols: Top Closing Keywords, Pitch Script, Nearby & Ongoing Projects */}
               <div className="lg:col-span-7 space-y-4">
-                <div className="rounded-2xl border-2 border-[#0a7cbc]/50 bg-[#0a7cbc]/10 p-4">
+                <div className="rounded-2xl border-2 border-[#35658f]/50 bg-[#35658f]/10 p-4">
                   <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
                     <div className="text-xs font-extrabold uppercase tracking-wider text-ink flex items-center gap-1.5">
                       <Flame size={15} className="text-[#7E3039]" /> Top Closing Keywords to Say on Field Visit
@@ -240,7 +240,7 @@ export default function MarketPage() {
                             toast.error('Clipboard unavailable')
                           }
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#0a74b0] text-[#f2f9fe] hover:opacity-90 transition"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#2f5f8f] text-[#f2f9fe] hover:opacity-90 transition"
                       >
                         <Sparkles size={11} /> {kw} <Copy size={10} />
                       </button>
@@ -489,7 +489,7 @@ export default function MarketPage() {
                 key={em}
                 type="button"
                 onClick={() => { setEmirateFilter(em); setCommVisible(24) }}
-                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${emirateFilter === em ? 'bg-[#0a7cbc] text-white border-[#0a7cbc]' : 'bg-white text-ink border-[#edf4f9]'}`}
+                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${emirateFilter === em ? 'bg-[#35658f] text-white border-[#35658f]' : 'bg-white text-ink border-[#edf4f9]'}`}
               >
                 {em}
               </button>
@@ -499,7 +499,7 @@ export default function MarketPage() {
                 key={seg}
                 type="button"
                 onClick={() => { setSegFilter(seg); setCommVisible(24) }}
-                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${segFilter === seg ? 'bg-[#0a74b0] text-white border-[#0a74b0]' : 'bg-white text-ink border-[#edf4f9]'}`}
+                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${segFilter === seg ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-white text-ink border-[#edf4f9]'}`}
               >
                 {seg}
               </button>
@@ -511,7 +511,7 @@ export default function MarketPage() {
             const ours = props.filter(p => matchCommunity(p)?.id === c.id).length
             return (
               <motion.button key={c.id} type="button" onClick={() => { setOpen(c); if (c.code) setCompanionCode(c.code) }} whileTap={{ scale: 0.98 }}
-                className="text-left block w-full rounded-[20px] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#0a7cbc]/50"
+                className="text-left block w-full rounded-[20px] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#35658f]/50"
                 aria-label={`Open ${c.name} market detail`}>
                 <PhotoCard src={c.image} title={`${c.name} (${c.ticker ?? c.code})`}
                   subtitle={`${c.emirate} · ${aed(c.ppsf)}/sq ft · ${pct(c.yieldPct)} gross · SC AED ${c.serviceCharge}/sq ft`}
@@ -569,12 +569,12 @@ function Ticker({ onPick }: { onPick: (c: Community) => void }) {
   return (
     <RevealItem className="swk-card overflow-hidden !p-0" >
       <div className="flex items-stretch">
-        <div className="flex-none flex items-center gap-2 px-4 text-[11px] font-semibold uppercase tracking-[.14em] text-white" style={{ background: `linear-gradient(135deg, ${SWK.navy}, ${SWK.midnight})` }}>
+        <div className="flex-none flex items-center gap-2 px-4 text-[11px] font-semibold uppercase tracking-[.14em] text-white bg-[var(--bw-primary)]">
           <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full rounded-full opacity-70 animate-ping" style={{ background: SWK.champ }} /><span className="relative inline-flex h-2 w-2 rounded-full" style={{ background: SWK.champ }} /></span>
-          UAE Live Index Ticker
+          Prices today
         </div>
         <div className="relative overflow-hidden flex-1" style={{ maskImage: 'linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)' }}>
-          <div className="swk-ticker" aria-label="Community price ticker">
+          <div className="swk-ticker-track" aria-label="Community price ticker">
             {items.map((c, i) => (
               <button key={`${c.id}-${i}`} type="button" onClick={() => onPick(c)} tabIndex={i >= base.length ? -1 : 0} aria-hidden={i >= base.length || undefined}
                 className="flex items-center gap-2.5 px-5 py-3 whitespace-nowrap border-r border-[#edf4f9] hover:bg-[#ffffff] transition-colors">
@@ -618,7 +618,7 @@ function TrendCard() {
             const on = sel.includes(c.id)
             return (
               <motion.button key={c.id} type="button" layout onClick={() => toggle(c.id)} aria-pressed={on} whileTap={{ scale: 0.95 }}
-                className={cls('inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11.5px] font-semibold border transition-colors', on ? 'text-white' : 'text-ink bg-white border-[#dbe8f1] hover:border-[#0a7cbc]')}
+                className={cls('inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11.5px] font-semibold border transition-colors', on ? 'text-white' : 'text-ink bg-white border-[#dbe8f1] hover:border-[#35658f]')}
                 style={on ? { background: colorOf(c.id), borderColor: colorOf(c.id) } : undefined}>
                 {on ? <Check size={12} /> : <span className="w-2 h-2 rounded-full" style={{ background: colorOf(c.id) }} />}{c.name}
               </motion.button>
@@ -773,7 +773,7 @@ function CommunityDrawer({ c, companion, props, onClose }: { c: Community; compa
   const rent = [{ k: 'Studio', v: c.rentStudio }, { k: '1 BR', v: c.rent1 }, { k: '2 BR', v: c.rent2 }, { k: '3 BR', v: c.rent3 }]
   return (
     <>
-      <motion.div className="fixed inset-0 z-[185] bg-[#0a74b0]/45 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+      <motion.div className="fixed inset-0 z-[185] bg-[#2f5f8f]/45 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
       <motion.aside role="dialog" aria-modal="true" aria-label={`${c.name} market detail`}
         className="fixed right-0 top-0 bottom-0 z-[186] w-full sm:w-[560px] bg-[#f4f9fc] dark:bg-[var(--bw-bg)] shadow-2xl overflow-y-auto"
         initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', stiffness: 260, damping: 32 }}>
@@ -813,7 +813,7 @@ function CommunityDrawer({ c, companion, props, onClose }: { c: Community; compa
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {(companion.closingKeywords ?? []).map((kw: string) => (
-                  <span key={kw} className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0a74b0] text-[#f2f9fe]">{kw}</span>
+                  <span key={kw} className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#2f5f8f] text-[#f2f9fe]">{kw}</span>
                 ))}
               </div>
               <p className="text-xs text-muted">{companion.future15YearOutlook}</p>

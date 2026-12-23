@@ -26,7 +26,7 @@ export function buildQrSvgDataUri(
     const data = qr.modules.data;
     const margin = opts.margin ?? 2;
     const total = size + margin * 2;
-    const dark = opts.darkColor ?? '#061428';
+    const dark = opts.darkColor ?? '#122535';
     const light = opts.lightColor ?? '#ffffff';
 
     // Compress horizontal runs of dark cells per row into compact single-path SVG commands.

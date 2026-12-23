@@ -227,7 +227,7 @@ export function BackupPage() {
       <div className="swk-gloss-black p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#58bbf0]">
+            <div className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#c9e9fb]">
               <Clock3 size={13} /> Automatic Daily Backup Engine · Active
             </div>
             <h2 className="m-0 font-display text-xl font-bold text-white">
@@ -245,7 +245,7 @@ export function BackupPage() {
               {fullStatus?.last_run_at ? fmtIsoStamp(fullStatus.last_run_at) : 'Click “Run Daily Backup Now” to create immediately'}
             </div>
             {fullStatus?.sheet_count > 0 && (
-              <div className="font-mono text-[11px] text-[#58bbf0]">
+              <div className="font-mono text-[11px] text-[#c9e9fb]">
                 {fullStatus.sheet_count} Excel sheets · {Number(fullStatus.total_rows || 0).toLocaleString()} rows
               </div>
             )}

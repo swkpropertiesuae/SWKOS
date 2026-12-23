@@ -215,7 +215,7 @@ export function LaunchMediaGenerator({
         </div>
 
         <div className="grid place-items-center rounded-[16px] bg-[#151a1e] p-2">
-          <canvas ref={previewRef} className="max-h-[340px] max-w-full rounded-[10px]" style={{ aspectRatio: format === 'story' ? '9 / 16' : format === 'square' ? '1 / 1' : '16 / 9', background: '#0a74b0' }} aria-label="Video preview while recording" />
+          <canvas ref={previewRef} className="max-h-[340px] max-w-full rounded-[10px]" style={{ aspectRatio: format === 'story' ? '9 / 16' : format === 'square' ? '1 / 1' : '16 / 9', background: '#2f5f8f' }} aria-label="Video preview while recording" />
         </div>
       </div>
       {sharing && <ShareWithClient entity={entity} ids={[id]} label={text.title || 'Selected for you'} onClose={() => setSharing(false)} />}

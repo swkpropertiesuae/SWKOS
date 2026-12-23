@@ -19,12 +19,12 @@ export interface OwnerUiConfig {
 }
 
 export const DEFAULT_OWNER_UI_CONFIG: OwnerUiConfig = {
-  bgColor: '#eef2f7',
+  bgColor: '#F0F7FC',
   cardBgColor: '#ffffff',
-  heroBgColor: '#061428',
-  highlightColor: '#144272',
-  goldColor: '#5e9ed2',
-  cardRadiusPx: 22,
+  heroBgColor: '#bfe4f9',
+  highlightColor: '#2F5F8F',
+  goldColor: '#35ADED',
+  cardRadiusPx: 24,
   hiddenNav: [],
 };
 

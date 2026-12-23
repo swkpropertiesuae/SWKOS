@@ -771,7 +771,7 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
                   <GripVertical size={14} />
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#0a7cbc]/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#096ca3] dark:text-[#6cc0f0]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#35658f]/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#096ca3] dark:text-[#6cc0f0]">
                 <Layers size={10} /> Custom Section
               </span>
               {savingState === 'saving' && <span className="text-[11px] text-muted">Saving…</span>}
@@ -809,7 +809,7 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
                 <div
                   key={pg.id}
                   className={`inline-flex items-center rounded-full border transition ${
-                    active ? 'border-[#0a74b0] bg-[#0a74b0] text-white' : 'border-line bg-soft text-ink'
+                    active ? 'border-[#2f5f8f] bg-[#2f5f8f] text-white' : 'border-line bg-soft text-ink'
                   }`}
                 >
                   <button
@@ -846,7 +846,7 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
                   patchPages([...pages, np], true)
                   setActiveSubPage(prev => ({ ...prev, [sec.id]: np.id }))
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#0a7cbc] bg-[#e8f5fd] px-3 py-1 text-[11px] font-bold text-[#096ca3] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#35658f] bg-[#e8f5fd] px-3 py-1 text-[11px] font-bold text-[#096ca3] cursor-pointer"
               >
                 <FilePlus size={12} /> Add Sub-Page
               </button>
@@ -899,10 +899,10 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
       {editing && canCustomise && (
         <div
           data-swk-page-added
-          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[22px] border border-[#0a7cbc]/30 bg-[#0a74b0] px-4 py-3 text-white shadow-lg no-print"
+          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[22px] border border-[#35658f]/30 bg-[#2f5f8f] px-4 py-3 text-white shadow-lg no-print"
         >
           <div className="flex items-center gap-2 text-xs">
-            <Edit3 size={15} className="text-[#58bbf0]" />
+            <Edit3 size={15} className="text-[#096ca3]" />
             <span>
               <b>Page Builder Active:</b> Hide/rename any card below, add custom sections with Excel sheets, tables &amp; dashboards, or paste draggable sticky notes.
             </span>
@@ -1030,13 +1030,13 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
           <div
             key={f.key}
             style={{ top: Math.max(64, r.top + 8), left: Math.max(12, r.right - 156) }}
-            className="fixed z-[55] flex items-center gap-1 rounded-full border border-[#0a7cbc]/35 bg-white/95 px-2 py-1 shadow-lg no-print"
+            className="fixed z-[55] flex items-center gap-1 rounded-full border border-[#35658f]/35 bg-white/95 px-2 py-1 shadow-lg no-print"
           >
             <button
               type="button"
               onClick={() => renameBuiltIn(f)}
               title="Rename heading"
-              className="inline-flex items-center gap-1 rounded-full border-0 bg-[#ecf6fc] px-2 py-0.5 text-[10.5px] font-bold text-[#162b3d] cursor-pointer hover:bg-[#0a7cbc] hover:text-white"
+              className="inline-flex items-center gap-1 rounded-full border-0 bg-[#ecf6fc] px-2 py-0.5 text-[10.5px] font-bold text-[#162b3d] cursor-pointer hover:bg-[#35658f] hover:text-white"
             >
               <Edit3 size={10} /> Rename
             </button>
@@ -1045,7 +1045,7 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
               onClick={() => toggleHideBuiltIn(f.key)}
               title={hidden ? 'Show section' : 'Hide section'}
               className={`inline-flex items-center gap-1 rounded-full border-0 px-2 py-0.5 text-[10.5px] font-bold cursor-pointer ${
-                hidden ? 'bg-[#9f1239] text-white' : 'bg-[#0a74b0] text-white'
+                hidden ? 'bg-[#9f1239] text-white' : 'bg-[#2f5f8f] text-white'
               }`}
             >
               {hidden ? <Eye size={10} /> : <EyeOff size={10} />} {hidden ? 'Show' : 'Hide'}

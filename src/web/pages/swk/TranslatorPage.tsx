@@ -399,7 +399,7 @@ export default function TranslatorPage({ embedded = false }: { embedded?: boolea
           <label className="swk-toggle text-xs">
             <input type="checkbox" checked={glossaryLock} onChange={e => setGlossaryLock(e.target.checked)} />
             <span className="inline-flex items-center gap-1 font-medium">
-              <BookOpenCheck size={14} className="text-[#0e9f6e]" /> UAE Glossary Lock
+              <BookOpenCheck size={14} className="text-[#047857] dark:text-[#34d399]" /> UAE Glossary Lock
             </span>
           </label>
 
@@ -407,7 +407,7 @@ export default function TranslatorPage({ embedded = false }: { embedded?: boolea
             <label className="swk-toggle text-xs" title="Enforces zero-retention AI routing for Leadership">
               <input type="checkbox" checked={confidential} onChange={e => setConfidential(e.target.checked)} />
               <span className="inline-flex items-center gap-1 font-medium">
-                <Lock size={14} className="text-[#0e9f6e]" /> Confidential Mode
+                <Lock size={14} className="text-[#047857] dark:text-[#34d399]" /> Confidential Mode
               </span>
             </label>
           )}

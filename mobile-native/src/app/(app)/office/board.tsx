@@ -9,7 +9,7 @@ import { dubaiToday, type BoardPayload, type BoardTask } from '@/lib/shared/offi
 import { radius, space, useTheme } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
 
-const DEPT_BG = ['#fdf3c4', '#d9f0de', '#dbe7fb'];
+const DEPT_BG = ['#fdf3c4', '#d9f0de', '#DBEFFB'];
 type Filter = 'open' | 'to-me' | 'by-me' | 'all';
 
 /** Home board: per-department daily tasks, completed and closings for every staff member, and tasks shown from → to. */

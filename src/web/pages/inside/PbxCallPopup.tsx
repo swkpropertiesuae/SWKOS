@@ -76,7 +76,7 @@ export function PbxCallPopup({
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-4 top-4 z-50 w-[min(390px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#35aded]/40 bg-[#0a74b0] text-white shadow-[0_24px_64px_rgba(14,30,43,0.55)]"
+      className="fixed right-4 top-4 z-50 w-[min(390px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#35aded]/40 bg-[#2f5f8f] text-white shadow-[0_24px_64px_rgba(14,30,43,0.55)]"
     >
       <div className="flex items-center gap-3 px-4 py-3 border-b border-white/10">
         <span
@@ -91,7 +91,7 @@ export function PbxCallPopup({
           {isEnded ? <PhoneOff size={18} /> : call.direction === 'out' ? <PhoneOutgoing size={18} /> : <PhoneIncoming size={18} />}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#35aded]">
+          <div className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#c9e9fb]">
             <span>
               {isRinging ? (call.direction === 'out' ? 'Dialing Outbound' : 'Incoming SWK Call') : isAnswered ? 'Call Connected' : `Call Ended · ${call.disposition || 'done'}`}
             </span>
@@ -114,7 +114,7 @@ export function PbxCallPopup({
         </button>
       </div>
 
-      <div className="space-y-2.5 px-4 py-3 bg-[#0a74b0]/70">
+      <div className="space-y-2.5 px-4 py-3 bg-[#2f5f8f]/70">
         {call.is_vault_masked ? (
           <div className="flex items-center gap-2 text-[12px]">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#35aded]/20 px-2.5 py-0.5 font-semibold text-[#e7f5fe]">
@@ -127,12 +127,12 @@ export function PbxCallPopup({
               <UserRound size={12} /> CRM Matched
             </span>
             {call.party_id && (
-              <Link to={`/e/parties/${call.party_id}`} target="_blank" className="inline-flex items-center gap-1 text-[#35aded] hover:underline no-underline">
+              <Link to={`/e/parties/${call.party_id}`} target="_blank" className="inline-flex items-center gap-1 text-[#c9e9fb] hover:underline no-underline">
                 Open Client <ExternalLink size={11} />
               </Link>
             )}
             {call.lead_id && (
-              <Link to={`/e/leads/${call.lead_id}`} target="_blank" className="inline-flex items-center gap-1 text-[#35aded] hover:underline no-underline">
+              <Link to={`/e/leads/${call.lead_id}`} target="_blank" className="inline-flex items-center gap-1 text-[#c9e9fb] hover:underline no-underline">
                 Open Lead <ExternalLink size={11} />
               </Link>
             )}

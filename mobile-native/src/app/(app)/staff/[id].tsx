@@ -99,7 +99,7 @@ export default function StaffDetail() {
                 },
                 {
                   icon: 'warning',
-                  iconColor: m.criticalCount > 0 ? '#B92B27' : '#94A3B8',
+                  iconColor: m.criticalCount > 0 ? '#B92B27' : '#98A9B4',
                   value: String(m.criticalCount),
                   label: 'Critical',
                   valueTone: m.criticalCount > 0 ? 'danger' : 'default',
@@ -162,7 +162,7 @@ export default function StaffDetail() {
           style={[
             styles.bottomBar,
             {
-              backgroundColor: dark ? 'rgba(6, 20, 40, 0.94)' : 'rgba(238, 242, 247, 0.94)',
+              backgroundColor: dark ? 'rgba(18, 37, 53, 0.94)' : 'rgba(240, 247, 252, 0.94)',
               paddingBottom: Math.max(insets.bottom, 14),
             },
           ]}>

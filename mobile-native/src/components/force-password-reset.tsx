@@ -75,7 +75,7 @@ export function ForcePasswordResetScreen() {
   };
 
   return (
-    <LinearGradient colors={['#050E1B', '#0A1E34', '#134A6E']} style={StyleSheet.absoluteFill}>
+    <LinearGradient colors={['#050E1B', '#0A1E34', '#1C86BF']} style={StyleSheet.absoluteFill}>
       <StatusBar style="light" />
       <View style={{ flex: 1 }}>
         <KeyboardScroll
@@ -107,14 +107,14 @@ export function ForcePasswordResetScreen() {
                 value={current}
                 onChangeText={setCurrent}
                 placeholder="Temporary password"
-                placeholderTextColor="#7C96B0"
+                placeholderTextColor="#819AAB"
                 secureTextEntry={!showCur}
                 autoCapitalize="none"
                 autoCorrect={false}
                 style={styles.input}
               />
               <Pressable onPress={() => setShowCur((v) => !v)} hitSlop={10} style={styles.eyeBtn}>
-                <Icon name={showCur ? 'eyeOff' : 'eye'} size={18} color="#9EC5E6" />
+                <Icon name={showCur ? 'eyeOff' : 'eye'} size={18} color="#BFE4F9" />
               </Pressable>
             </View>
 
@@ -124,14 +124,14 @@ export function ForcePasswordResetScreen() {
                 value={nextPw}
                 onChangeText={setNextPw}
                 placeholder="Min 10 chars, upper, lower & number/symbol"
-                placeholderTextColor="#7C96B0"
+                placeholderTextColor="#819AAB"
                 secureTextEntry={!showNext}
                 autoCapitalize="none"
                 autoCorrect={false}
                 style={styles.input}
               />
               <Pressable onPress={() => setShowNext((v) => !v)} hitSlop={10} style={styles.eyeBtn}>
-                <Icon name={showNext ? 'eyeOff' : 'eye'} size={18} color="#9EC5E6" />
+                <Icon name={showNext ? 'eyeOff' : 'eye'} size={18} color="#BFE4F9" />
               </Pressable>
             </View>
 
@@ -141,7 +141,7 @@ export function ForcePasswordResetScreen() {
                 value={confirmPw}
                 onChangeText={setConfirmPw}
                 placeholder="Re-enter your new personal password"
-                placeholderTextColor="#7C96B0"
+                placeholderTextColor="#819AAB"
                 secureTextEntry={!showNext}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -176,7 +176,7 @@ export function ForcePasswordResetScreen() {
             <Button
               title="Sign out"
               kind="ghost"
-              color="#9EC5E6"
+              color="#BFE4F9"
               onPress={() => void signOut()}
               style={{ marginTop: space.xs }}
             />
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: '800',
     letterSpacing: 1.6,
-    color: '#72BFE8',
+    color: '#7EB6DC',
     textAlign: 'center',
   },
   title: {
@@ -217,14 +217,14 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: 13.5,
     lineHeight: 20,
-    color: '#C7E2F7',
+    color: '#C7E5F7',
     textAlign: 'center',
     maxWidth: 340,
   },
   card: {
     borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: 'rgba(142, 198, 240, 0.24)',
+    borderColor: 'rgba(152, 199, 230, 0.24)',
     backgroundColor: 'rgba(7, 22, 40, 0.88)',
     padding: space.xl,
   },
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: '800',
     letterSpacing: 1.1,
-    color: '#9EC5E6',
+    color: '#BFE4F9',
     marginBottom: 6,
   },
   inputRow: {
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(142, 198, 240, 0.25)',
+    borderColor: 'rgba(152, 199, 230, 0.25)',
     backgroundColor: 'rgba(255, 255, 255, 0.06)',
     paddingHorizontal: 12,
     height: 46,
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   chip: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(158, 197, 230, 0.22)',
+    borderColor: 'rgba(191, 228, 249, 0.22)',
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94B2CE',
+    color: '#9AB6C8',
   },
   chipTextOk: {
     color: '#6EE7B7',

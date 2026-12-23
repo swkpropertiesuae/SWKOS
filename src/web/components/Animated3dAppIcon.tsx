@@ -127,7 +127,7 @@ export function Animated3dAppIcon({
           className="pointer-events-none absolute inset-[2%] block"
           style={{
             borderRadius: radius,
-            background: 'linear-gradient(155deg, #0a7cbc 0%, #0a74b0 52%, #0a74b0 100%)',
+            background: 'linear-gradient(155deg, #35658f 0%, #2f5f8f 52%, #2f5f8f 100%)',
             transform: 'translateZ(-7px) translateY(3px)',
             boxShadow:
               '0 18px 34px -10px rgba(12, 25, 35, 0.72), 0 4px 12px -2px rgba(29, 61, 87, 0.42)',
@@ -189,11 +189,11 @@ export function Animated3dAppIcon({
 }
 
 const TILE_ACCENT_CLASSES: Record<string, string> = {
-  sapphire: 'from-[#0a7cbc] to-[#0a74b0] text-white shadow-[#0a74b0]/25 border-[#35aded]/30',
+  sapphire: 'from-[#35658f] to-[#2f5f8f] text-white shadow-[#2f5f8f]/25 border-[#35aded]/30',
   emerald: 'from-[#0d6b56] to-[#074235] text-white shadow-emerald-950/25 border-[#35aded]/25',
-  gold: 'from-[#35aded] to-[#108cce] text-white shadow-[#0a7cbc]/25 border-white/30',
-  chrome: 'from-[#35aded] to-[#108cce] text-white shadow-[#0a7cbc]/25 border-white/30',
-  navy: 'from-[#0a74b0] to-[#0a74b0] text-[#e7f5fe] shadow-slate-950/30 border-[#35aded]/35',
+  gold: 'from-[#35aded] to-[#108cce] text-white shadow-[#35658f]/25 border-white/30',
+  chrome: 'from-[#35aded] to-[#108cce] text-white shadow-[#35658f]/25 border-white/30',
+  navy: 'from-[#2f5f8f] to-[#2f5f8f] text-[#e7f5fe] shadow-slate-950/30 border-[#35aded]/35',
   amber: 'from-amber-500 to-amber-700 text-white shadow-amber-950/20 border-white/20',
   crimson: 'from-rose-600 to-rose-800 text-white shadow-rose-950/20 border-white/20',
   slate: 'from-slate-600 to-slate-800 text-white shadow-slate-950/20 border-white/20',

@@ -86,7 +86,7 @@ export function GuideLayer() {
         <button type="button" className="btn sm" onClick={() => setGuideMode(false)}><X size={14} /> Turn off</button>
       </div>
       {found && (
-        <div className="fixed inset-0 z-[210] grid place-items-center bg-[#0a74b0]/45 p-4" onClick={() => setFound(null)}>
+        <div className="fixed inset-0 z-[210] grid place-items-center bg-[#2f5f8f]/45 p-4" onClick={() => setFound(null)}>
           <div role="dialog" aria-modal="true" aria-labelledby="swk-guide-title" className="swk-guide-card" onClick={e => e.stopPropagation()}>
             <header>
               <h2 id="swk-guide-title">{found.info.title}</h2>

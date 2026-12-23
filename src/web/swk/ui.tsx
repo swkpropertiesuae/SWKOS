@@ -12,11 +12,11 @@ import { AuthImg } from '../components/AuthMedia'
 import { BRAND } from '@/lib/brand'
 
 export const SWK = {
-  navy: '#121212', midnight: '#0a74b0', ocean: '#108cce', sky: '#4bb6ef', champ: '#0e9f6e', champDeep: '#047857',
-  champSoft: '#ecfdf5', sand: '#f3f8fb', oasis: '#0e9f6e', dune: '#dc2626', ink: '#121212', muted: '#455664', line: '#e0eaf0',
+  navy: '#2f5f8f', midnight: '#2f5f8f', ocean: '#3f70a0', sky: '#4bb6ef', champ: '#047857', champDeep: '#047857',
+  champSoft: '#ecfdf5', sand: '#f3f8fb', oasis: '#047857', dune: '#dc2626', ink: '#121212', muted: '#455664', line: '#e0eaf0',
 }
 /** Restrained Swiss corporate chart palette — obsidian → deep emerald → architectural sky → slate → crimson */
-export const CHART = ['#121212', '#0e9f6e', '#108cce', '#3a4853', '#108cce', '#5a7082', '#047857', '#dc2626']
+export const CHART = ['#121212', '#047857', '#3f70a0', '#3a4853', '#3f70a0', '#5a7082', '#047857', '#dc2626']
 
 export const aed = (n: number | null | undefined, opts: { compact?: boolean; decimals?: number } = {}) => {
   const v = Number(n ?? 0)

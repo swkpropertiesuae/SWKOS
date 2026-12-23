@@ -168,7 +168,7 @@ export function ReportsPage({ fixed }: { fixed?: string[] }) {
                       onClick={() => choose(r.key)}
                       className={cls(
                         'w-full text-start px-3 py-2 text-[13px] rounded-xl border-0 cursor-pointer transition-colors',
-                        r.key === key ? 'bg-[#0a74b0] text-white font-semibold' : 'bg-transparent text-body hover:bg-hover',
+                        r.key === key ? 'bg-[#2f5f8f] text-white font-semibold' : 'bg-transparent text-body hover:bg-hover',
                       )}
                     >
                       {r.label}

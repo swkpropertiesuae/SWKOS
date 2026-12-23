@@ -91,7 +91,7 @@ export function LatestAppDeploymentCard({
     QRCode.toDataURL(apkUrl, {
       margin: 1,
       width: 220,
-      color: { dark: '#0a74b0', light: '#FFFFFF' },
+      color: { dark: '#2f5f8f', light: '#FFFFFF' },
     })
       .then((url) => {
         if (active) setQrDataUrl(url)
@@ -119,7 +119,7 @@ export function LatestAppDeploymentCard({
       <div className="space-y-4">
         {/* Top Row: 3D App Icon + Title + Latest-Only Badge */}
         <div className="flex items-start gap-4 min-w-0">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-[22px] overflow-hidden border border-[#35aded]/45 shadow-[0_14px_28px_-12px_rgba(18,37,53,0.55)] bg-[#0a74b0]">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-[22px] overflow-hidden border border-[#35aded]/45 shadow-[0_14px_28px_-12px_rgba(18,37,53,0.55)] bg-[#2f5f8f]">
             <img
               src={iconUrl}
               alt={iconAlt || `${appName} 3D App Icon`}
@@ -131,7 +131,7 @@ export function LatestAppDeploymentCard({
               <StatusPill label="Current Latest Deployment Only" tone="emerald" />
               <StatusPill label={`v${version} · Build ${build}`} tone="gold" />
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-[var(--bwos-ink,#0a74b0)] leading-tight truncate m-0">
+            <h2 className="text-lg sm:text-xl font-bold text-[var(--bwos-ink,#2f5f8f)] leading-tight truncate m-0">
               {appName}
             </h2>
             <p className="text-xs text-[var(--bwos-muted,#445461)] leading-relaxed m-0">{subtitle}</p>
@@ -143,19 +143,19 @@ export function LatestAppDeploymentCard({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] p-2.5">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#445461)]">Version</div>
-            <div className="text-xs font-bold font-mono text-[var(--bwos-ink,#0a74b0)] mt-0.5">v{version} (b{build})</div>
+            <div className="text-xs font-bold font-mono text-[var(--bwos-ink,#2f5f8f)] mt-0.5">v{version} (b{build})</div>
           </div>
           <div className="rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] p-2.5">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#445461)]">APK Size</div>
-            <div className="text-xs font-bold font-mono text-[var(--bwos-ink,#0a74b0)] mt-0.5">{formatApkSize(apkSizeBytes)}</div>
+            <div className="text-xs font-bold font-mono text-[var(--bwos-ink,#2f5f8f)] mt-0.5">{formatApkSize(apkSizeBytes)}</div>
           </div>
           <div className="rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] p-2.5">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#445461)]">Published</div>
-            <div className="text-xs font-bold text-[var(--bwos-ink,#0a74b0)] mt-0.5 truncate">{formatReleaseDate(publishedAt)}</div>
+            <div className="text-xs font-bold text-[var(--bwos-ink,#2f5f8f)] mt-0.5 truncate">{formatReleaseDate(publishedAt)}</div>
           </div>
           <div className="rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] p-2.5">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#445461)]">Signed by</div>
-            <div className="text-xs font-bold text-[var(--bwos-ink,#0a74b0)] mt-0.5 truncate">SWK Properties</div>
+            <div className="text-xs font-bold text-[var(--bwos-ink,#2f5f8f)] mt-0.5 truncate">SWK Properties</div>
           </div>
         </div>
 
@@ -173,7 +173,7 @@ export function LatestAppDeploymentCard({
                 <QrCode className="w-10 h-10 text-[#096ca3] opacity-70" />
               </div>
             )}
-            <div className="text-[11px] font-bold text-[var(--bwos-ink,#0a74b0)]">Scan for Latest APK</div>
+            <div className="text-[11px] font-bold text-[var(--bwos-ink,#2f5f8f)]">Scan for Latest APK</div>
           </div>
 
           <div className="sm:col-span-8 space-y-3 min-w-0">
@@ -223,7 +223,7 @@ export function LatestAppDeploymentCard({
 
 export function IosPwaQuickInstallCard() {
   return (
-    <SpotlightSurface lift className="rounded-2xl border border-[#35aded]/35 bg-[linear-gradient(135deg,#0a74b0,#0a7cbc)] text-white p-5 shadow-md">
+    <SpotlightSurface lift className="rounded-2xl border border-[#35aded]/35 bg-[linear-gradient(135deg,#2f5f8f,#35658f)] text-white p-5 shadow-md">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2 max-w-2xl min-w-0">
           <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#35aded]/20 text-[#e7f5fe] text-[11px] font-bold uppercase tracking-wider border border-[#35aded]/35">

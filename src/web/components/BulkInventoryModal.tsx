@@ -168,7 +168,7 @@ export function BulkInventoryModal({ onClose, onDone }: { onClose: () => void; o
             onDrop={e => { e.preventDefault(); void handleFile(e.dataTransfer.files?.[0]) }}
             className="md:col-span-5 rounded-2xl border-2 border-dashed border-line-strong bg-soft/70 p-5 flex flex-col items-center justify-center text-center cursor-pointer hover:border-[#108cce] hover:bg-hover transition-colors"
           >
-            <FileSpreadsheet size={28} className="text-[#0e9f6e] mb-2" />
+            <FileSpreadsheet size={28} className="text-[#047857] dark:text-[#34d399] mb-2" />
             <div className="text-sm font-bold text-ink">{fileName || 'Drop Excel (.xlsx) or CSV Inventory File'}</div>
             <div className="text-xs text-muted mt-1">Auto-maps SWK, DLD, Bayut, PF &amp; Developer columns</div>
             <input
@@ -223,7 +223,7 @@ export function BulkInventoryModal({ onClose, onDone }: { onClose: () => void; o
         {/* Live Sorted Preview */}
         {busy && !result && (
           <div className="rounded-2xl border border-line bg-soft/60 p-8 text-center text-sm text-muted flex items-center justify-center gap-2">
-            <Loader2 size={18} className="animate-spin text-[#0e9f6e]" /> Parsing, normalizing &amp; sorting inventory rows…
+            <Loader2 size={18} className="animate-spin text-[#047857] dark:text-[#34d399]" /> Parsing, normalizing &amp; sorting inventory rows…
           </div>
         )}
 
@@ -258,7 +258,7 @@ export function BulkInventoryModal({ onClose, onDone }: { onClose: () => void; o
               <span className="font-bold text-muted">Auto-mapped columns:</span>
               {Object.entries(result.detectedColumns).map(([src, tgt]) => (
                 <span key={src} className="rounded-full border border-line bg-soft px-2.5 py-0.5 text-[11px] font-medium text-ink">
-                  {src} → <strong className="text-[#0e9f6e]">{tgt}</strong>
+                  {src} → <strong className="text-[#047857] dark:text-[#34d399]">{tgt}</strong>
                 </span>
               ))}
             </div>

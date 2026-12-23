@@ -193,7 +193,7 @@ export default function MobileAppsPage() {
             Official SWK Logo, Standalone Icon, Favicon &amp; Watermark Kit
           </span>
         }
-        subtitle={`${SWK_COMPANY_NAME} (RERA ORN ${SWK_RERA_ORN}) — Midnight Navy (#0a74b0), Institutional Sapphire (#0a7cbc) & Glacial Chrome (#35aded)`}
+        subtitle={`${SWK_COMPANY_NAME} (RERA ORN ${SWK_RERA_ORN}) — Midnight Navy (#2f5f8f), Institutional Sapphire (#35658f) & Glacial Chrome (#35aded)`}
         actions={
           <div className="flex flex-wrap gap-1.5">
             <a href={resolveApiUrl('/brand/web/swk-logo-desktop-light.svg?v=swk-brand-v10')} download="SWK-Properties-Logo-Vector-Light.svg" target="_blank" rel="noopener noreferrer" className="no-underline">
@@ -216,11 +216,11 @@ export default function MobileAppsPage() {
             <SwkLogo tone="light" variant="master" label="SWK Properties Official Logo on Pure White" className="h-[88px] sm:h-[104px] w-auto" />
             <div className="text-xs font-bold text-[#122535]">Light Surface · Official Website Lockup</div>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#096ca3]">
-              <CheckCircle2 size={12} /> Navy #0a74b0 · Sapphire #0a7cbc
+              <CheckCircle2 size={12} /> Navy #2f5f8f · Sapphire #35658f
             </span>
           </div>
 
-          <div className="rounded-2xl border border-[#35aded]/40 p-6 flex flex-col items-center justify-center gap-3 bg-[#0a74b0]">
+          <div className="rounded-2xl border border-[#35aded]/40 p-6 flex flex-col items-center justify-center gap-3 bg-[#2f5f8f]">
             <SwkLogo tone="dark" variant="master" label="SWK Properties Official Logo on Midnight Navy" className="h-[88px] sm:h-[104px] w-auto" />
             <div className="text-xs font-bold text-white">Dark Surface · Official Website Lockup</div>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#e7f5fe]">

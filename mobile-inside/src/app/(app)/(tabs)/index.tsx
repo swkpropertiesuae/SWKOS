@@ -224,7 +224,7 @@ export default function Chats() {
             return (
               <Pressable
                 onPress={() => router.push(`/chat/${item.id}`)}
-                style={({ pressed }) => [styles.waRow, pressed && { backgroundColor: '#EEF4FA' }]}
+                style={({ pressed }) => [styles.waRow, pressed && { backgroundColor: '#EEF5FA' }]}
               >
                 <View>
                   <Avatar
@@ -268,9 +268,9 @@ export default function Chats() {
 
                     <View style={styles.waBadges}>
                       {item.pinned ? <Icon name="pin" size={13} color={Brand.gold} /> : null}
-                      {item.muted ? <Icon name="bellOff" size={13} color="#94A3B8" /> : null}
+                      {item.muted ? <Icon name="bellOff" size={13} color="#98A9B4" /> : null}
                       {unread > 0 ? (
-                        <View style={[styles.unreadPill, item.muted ? { backgroundColor: '#94A3B8' } : null]}>
+                        <View style={[styles.unreadPill, item.muted ? { backgroundColor: '#98A9B4' } : null]}>
                           <Text style={styles.unreadPillText}>{unread > 99 ? '99+' : unread}</Text>
                         </View>
                       ) : null}
@@ -316,7 +316,7 @@ export default function Chats() {
           renderItem={({ item }) => (
             <Pressable
               onPress={() => router.push({ pathname: '/wa/[waId]', params: { waId: item.wa_id, name: item.name } })}
-              style={({ pressed }) => [styles.waRow, pressed && { backgroundColor: '#EEF4FA' }]}
+              style={({ pressed }) => [styles.waRow, pressed && { backgroundColor: '#EEF5FA' }]}
             >
               <Avatar name={item.name} size={52} tone={t.whatsapp} />
               <View style={styles.waCenter}>
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#DCE5F0',
+    borderColor: '#DBE9F1',
   },
   groupBadgeDot: {
     position: 'absolute',
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
   waTime: {
     fontFamily: font.medium,
     fontSize: 12,
-    color: '#64748B',
+    color: '#697A86',
   },
   waBottomLine: {
     flexDirection: 'row',
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
   waPreview: {
     fontFamily: font.regular,
     fontSize: 14,
-    color: '#4B607B',
+    color: '#516775',
     flex: 1,
   },
   waBadges: {

@@ -56,7 +56,7 @@ function formatDayPill(iso?: string): string {
 
 function Ticks({ status, color }: { status: ChatMessage['status']; color: string }) {
   if (!status) return null;
-  return <Icon name={status === 'sent' ? 'check' : 'doneAll'} size={14} color={status === 'read' ? '#7fd3ff' : color} />;
+  return <Icon name={status === 'sent' ? 'check' : 'doneAll'} size={14} color={status === 'read' ? '#8CC9F2' : color} />;
 }
 
 export default function ChatThreadScreen() {
@@ -185,7 +185,7 @@ export default function ChatThreadScreen() {
           paddingBottom: space.sm,
           paddingHorizontal: 14,
           borderBottomWidth: 1,
-          borderBottomColor: '#DCE5F0',
+          borderBottomColor: '#DBE9F1',
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46 }}>
@@ -262,18 +262,18 @@ export default function ChatThreadScreen() {
 
         {searchOpen ? (
           <View style={styles.searchStrip}>
-            <Icon name="search" size={16} color="#64748B" />
+            <Icon name="search" size={16} color="#697A86" />
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
               placeholder="Search messages in this thread…"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor="#98A9B4"
               autoFocus
               style={styles.searchStripInput}
             />
             {searchQuery ? (
               <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
-                <Icon name="close" size={16} color="#64748B" />
+                <Icon name="close" size={16} color="#697A86" />
               </Pressable>
             ) : null}
           </View>
@@ -356,18 +356,18 @@ export default function ChatThreadScreen() {
                         <View
                           style={{
                             borderLeftWidth: 3,
-                            borderLeftColor: mine ? '#9ec5e6' : Brand.emerald,
+                            borderLeftColor: mine ? '#BFE4F9' : Brand.emerald,
                             paddingLeft: 8,
                             marginBottom: 6,
                             opacity: 0.88,
                           }}
                         >
-                          <Text style={{ fontFamily: font.bold, fontSize: 12, color: mine ? '#cfe3f6' : Brand.emerald }}>
+                          <Text style={{ fontFamily: font.bold, fontSize: 12, color: mine ? '#CFE7F6' : Brand.emerald }}>
                             {m.reply.name}
                           </Text>
                           <Text
                             numberOfLines={2}
-                            style={{ fontFamily: font.regular, fontSize: 13, color: mine ? '#e6f0fa' : t.textMuted }}
+                            style={{ fontFamily: font.regular, fontSize: 13, color: mine ? '#E6F2FA' : t.textMuted }}
                           >
                             {m.reply.body}
                           </Text>
@@ -405,7 +405,7 @@ export default function ChatThreadScreen() {
                               }}
                               style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}
                             >
-                              <Icon name="pin" size={18} color={mine ? '#7fd3ff' : Brand.emerald} />
+                              <Icon name="pin" size={18} color={mine ? '#8CC9F2' : Brand.emerald} />
                               <View style={{ flexShrink: 1 }}>
                                 <Text
                                   style={{
@@ -421,7 +421,7 @@ export default function ChatThreadScreen() {
                                     style={{
                                       fontFamily: font.regular,
                                       fontSize: 12,
-                                      color: mine ? '#cfe3f6' : t.textMuted,
+                                      color: mine ? '#CFE7F6' : t.textMuted,
                                     }}
                                   >
                                     Tap to open in Maps ({loc!.lat!.toFixed(4)}, {loc!.lng!.toFixed(4)})
@@ -447,7 +447,7 @@ export default function ChatThreadScreen() {
                                     msgKind={m.kind}
                                     mine={mine}
                                     fg={mine ? t.bubbleOutText : t.bubbleInText}
-                                    muted={mine ? '#cfe3f6' : t.textMuted}
+                                    muted={mine ? '#CFE7F6' : t.textMuted}
                                   />
                                 ))}
                                 {trimmed && !isDuplicateName ? (
@@ -468,11 +468,11 @@ export default function ChatThreadScreen() {
                         </>
                       )}
                       <View style={{ flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                        {m.edited ? <Text style={{ fontSize: 11, color: mine ? '#cfe3f6' : t.textFaint }}>edited</Text> : null}
-                        <Text style={{ fontFamily: font.medium, fontSize: 11, color: mine ? '#cfe3f6' : t.textFaint }}>
+                        {m.edited ? <Text style={{ fontSize: 11, color: mine ? '#CFE7F6' : t.textFaint }}>edited</Text> : null}
+                        <Text style={{ fontFamily: font.medium, fontSize: 11, color: mine ? '#CFE7F6' : t.textFaint }}>
                           {clock(m.created_at)}
                         </Text>
-                        {mine ? <Ticks status={m.status} color="#cfe3f6" /> : null}
+                        {mine ? <Ticks status={m.status} color="#CFE7F6" /> : null}
                       </View>
                     </View>
                     {m.reactions.length ? (
@@ -518,7 +518,7 @@ export default function ChatThreadScreen() {
               paddingVertical: space.sm,
               gap: space.sm,
               borderTopWidth: 1,
-              borderTopColor: '#DCE5F0',
+              borderTopColor: '#DBE9F1',
             }}
           >
             <View style={{ flex: 1, borderLeftWidth: 3, borderLeftColor: Brand.emerald, paddingLeft: 8 }}>
@@ -559,7 +559,7 @@ export default function ChatThreadScreen() {
               backgroundColor: t.surface,
               borderRadius: 24,
               borderWidth: 1,
-              borderColor: '#DCE5F0',
+              borderColor: '#DBE9F1',
               paddingHorizontal: 18,
               paddingTop: 13,
               paddingBottom: 13,
@@ -641,7 +641,7 @@ export default function ChatThreadScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <Txt variant="heading">{title}</Txt>
               <Pressable onPress={() => setInfoOpen(false)} hitSlop={10}>
-                <Icon name="close" size={20} color="#64748B" />
+                <Icon name="close" size={20} color="#697A86" />
               </Pressable>
             </View>
             <Txt variant="caption" style={{ marginBottom: 8 }}>
@@ -653,7 +653,7 @@ export default function ChatThreadScreen() {
                   <Avatar name={m.name} size={38} online={m.online} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontFamily: font.bold, fontSize: 15, color: Brand.midnight }}>{m.name}</Text>
-                    <Text style={{ fontFamily: font.regular, fontSize: 12, color: '#64748B' }}>
+                    <Text style={{ fontFamily: font.regular, fontSize: 12, color: '#697A86' }}>
                       {m.online ? 'Online' : m.last_seen ? `Last seen ${dateTime(m.last_seen)}` : 'SWK Properties'}
                     </Text>
                   </View>
@@ -672,9 +672,9 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#EEF3F9',
+    backgroundColor: '#EEF5F9',
     borderWidth: 1,
-    borderColor: '#DCE5F0',
+    borderColor: '#DBE9F1',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -682,9 +682,9 @@ const styles = StyleSheet.create({
     marginTop: 8,
     height: 40,
     borderRadius: 14,
-    backgroundColor: '#F4F8FC',
+    backgroundColor: '#F4F9FC',
     borderWidth: 1,
-    borderColor: '#DCE5F0',
+    borderColor: '#DBE9F1',
     paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -706,16 +706,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderWidth: 1,
-    borderColor: '#DCE5F0',
+    borderColor: '#DBE9F1',
   },
   dayPillText: {
     fontFamily: font.semibold,
     fontSize: 11.5,
-    color: '#536782',
+    color: '#596E7C',
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(6, 20, 40, 0.46)',
+    backgroundColor: 'rgba(18, 37, 53, 0.46)',
     justifyContent: 'flex-end',
   },
   actionModal: {

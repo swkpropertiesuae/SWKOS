@@ -49,8 +49,8 @@ export function OsOptions() {
                   openOsOption(i.to);
                 }}
                 style={({ pressed }) => [st.tile, { opacity: pressed ? 0.7 : 1 }]}>
-                <View style={[st.icon, { backgroundColor: dark ? 'rgba(94,158,210,0.16)' : t.surface, borderColor: t.border }]}>
-                  <OsIcon name={i.icon} color={dark ? '#B8D8F4' : Brand.teal} />
+                <View style={[st.icon, { backgroundColor: dark ? 'rgba(53, 173, 237,0.16)' : t.surface, borderColor: t.border }]}>
+                  <OsIcon name={i.icon} color={dark ? '#C9E9FB' : Brand.teal} />
                 </View>
                 <Txt variant="caption" tone="text" numberOfLines={2} style={st.label}>
                   {i.label}

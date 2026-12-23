@@ -88,15 +88,15 @@ interface PortalApiResponse {
 const APPROVAL_BADGE: Record<string, { bg: string; ink: string; label: string }> = {
   'Not Submitted': { bg: '#eef3f7', ink: '#3a4853', label: 'OS Only' },
   'Pending Manager Approval': { bg: '#FEF3C7', ink: '#92400E', label: 'Stage 1 · Pending Haseeb' },
-  'Pending Owner Approval': { bg: '#dcf0fd', ink: '#0a74b0', label: 'Stage 2 · Pending Owner' },
+  'Pending Owner Approval': { bg: '#dcf0fd', ink: '#2f5f8f', label: 'Stage 2 · Pending Owner' },
   'Live on Website': { bg: '#DCFCE7', ink: '#166534', label: 'Live on Website' },
   Rejected: { bg: '#FEE2E2', ink: '#991B1B', label: 'Needs Revision' },
 }
 
 const DEPT_BADGE: Record<string, string> = {
-  'Off-Plan': 'bg-[#0a7cbc] text-white',
-  Secondary: 'bg-[#108cce] text-white',
-  Leasing: 'bg-[#0a74b0] text-[#e7f5fe]',
+  'Off-Plan': 'bg-[#35658f] text-white',
+  Secondary: 'bg-[#3f70a0] text-white',
+  Leasing: 'bg-[#2f5f8f] text-[#e7f5fe]',
 }
 
 const formatPrice = (l: PortalListing) =>
@@ -242,7 +242,7 @@ export default function PortalListingsPage() {
   return (
     <div className="mx-auto grid max-w-[1440px] gap-4 pb-16">
       {/* Executive Header */}
-      <header className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-[#0a7cbc]/15 bg-gradient-to-r from-[#0a74b0] via-[#0a74b0] to-[#0a7cbc] p-5 text-white shadow-sm">
+      <header className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-[#35658f]/15 bg-gradient-to-r from-[#2f5f8f] via-[#2f5f8f] to-[#35658f] p-5 text-white shadow-sm">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#e7f5fe]">
@@ -279,7 +279,7 @@ export default function PortalListingsPage() {
           <span className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">Active Bayut &amp; OS Inventory</span>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-[26px] font-extrabold tracking-tight text-[#122535] dark:text-white">{(counts?.total ?? 0).toLocaleString('en-US')}</span>
-            <span className="text-[11.5px] font-semibold text-[#0a74b0]">{counts?.bayut ?? 0} Bayut</span>
+            <span className="text-[11.5px] font-semibold text-[#2f5f8f]">{counts?.bayut ?? 0} Bayut</span>
           </div>
           <span className="text-[11.5px] text-slate-500">Off-Plan {counts?.offPlan ?? 0} · Secondary {counts?.secondary ?? 0} · Leasing {counts?.leasing ?? 0}</span>
         </div>
@@ -329,7 +329,7 @@ export default function PortalListingsPage() {
               onClick={() => switchTab(id)}
               className={cls(
                 'rounded-xl px-3.5 py-2 text-[12.5px] font-semibold transition',
-                tab === id ? 'bg-[#0a74b0] text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
+                tab === id ? 'bg-[#2f5f8f] text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
               )}
             >
               {label}
@@ -347,7 +347,7 @@ export default function PortalListingsPage() {
               onClick={() => setDept(d)}
               className={cls(
                 'rounded-lg px-2.5 py-1.5 text-[12px] font-semibold transition',
-                dept === d ? 'bg-[#0a7cbc] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
+                dept === d ? 'bg-[#35658f] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
               )}
             >
               {d === 'all' ? 'All Depts' : d}
@@ -366,10 +366,10 @@ export default function PortalListingsPage() {
         </label>
 
         <div className="flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700">
-          <button type="button" onClick={() => setView('grid')} className={cls('rounded-lg px-2.5 py-1 text-[12px] font-semibold', view === 'grid' ? 'bg-[#0a7cbc] text-white' : 'text-slate-600 dark:text-slate-300')}>
+          <button type="button" onClick={() => setView('grid')} className={cls('rounded-lg px-2.5 py-1 text-[12px] font-semibold', view === 'grid' ? 'bg-[#35658f] text-white' : 'text-slate-600 dark:text-slate-300')}>
             <LayoutGrid size={13} className="inline mr-1" />Cards
           </button>
-          <button type="button" onClick={() => setView('agents')} className={cls('rounded-lg px-2.5 py-1 text-[12px] font-semibold', view === 'agents' ? 'bg-[#0a7cbc] text-white' : 'text-slate-600 dark:text-slate-300')}>
+          <button type="button" onClick={() => setView('agents')} className={cls('rounded-lg px-2.5 py-1 text-[12px] font-semibold', view === 'agents' ? 'bg-[#35658f] text-white' : 'text-slate-600 dark:text-slate-300')}>
             <Users size={13} className="inline mr-1" />By Agent
           </button>
         </div>
@@ -377,7 +377,7 @@ export default function PortalListingsPage() {
 
       {/* Floating Multi-Select Bar */}
       {selectedIds.length > 0 && (
-        <div className="sticky top-2 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#35aded]/40 bg-[#0a74b0] px-4 py-3 text-white shadow-xl">
+        <div className="sticky top-2 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#35aded]/40 bg-[#2f5f8f] px-4 py-3 text-white shadow-xl">
           <div className="flex items-center gap-2.5">
             <span className="grid h-7 w-7 place-items-center rounded-full bg-[#108cce] text-[12px] font-bold">{selectedIds.length}</span>
             <span className="text-[13.5px] font-semibold">
@@ -386,7 +386,7 @@ export default function PortalListingsPage() {
           </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setSelectedIds([])} className="rounded-lg border border-white/25 px-3 py-1.5 text-[12.5px] font-semibold text-white/90 hover:bg-white/10">Clear</button>
-            <button type="button" onClick={() => submitSelectedToWebsite(selectedIds)} disabled={submittingBulk} className="inline-flex items-center gap-1.5 rounded-xl bg-[#108cce] px-4 py-1.5 text-[13px] font-bold text-white hover:bg-[#149de6]">
+            <button type="button" onClick={() => submitSelectedToWebsite(selectedIds)} disabled={submittingBulk} className="inline-flex items-center gap-1.5 rounded-xl bg-[#3f70a0] px-4 py-1.5 text-[13px] font-bold text-white hover:bg-[#149de6]">
               {submittingBulk ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
               Submit to Website (Haseeb → Owner)
             </button>
@@ -403,7 +403,7 @@ export default function PortalListingsPage() {
         </div>
       ) : shown.length === 0 ? (
         <div className="grid place-items-center gap-3 rounded-2xl border border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-[#1c2b38]">
-          <Globe size={32} className="text-[#0a74b0]" />
+          <Globe size={32} className="text-[#2f5f8f]" />
           <h3 className="m-0 text-[16px] font-bold text-slate-900 dark:text-white">
             {tab === 'approvals' ? 'Website Approval Queue is All Clear' : tab === 'live' ? 'No Bayut listings approved for website yet' : 'No matching listings found'}
           </h3>
@@ -414,7 +414,7 @@ export default function PortalListingsPage() {
           </p>
           <div className="flex gap-2">
             {tab !== 'all' && <button type="button" onClick={() => switchTab('all')} className="btn outline">Browse 182 Bayut Listings</button>}
-            <button type="button" onClick={() => setAddingWizard(true)} className="btn bg-[#0a7cbc] text-white"><Plus size={15} /> Simple Add Inventory</button>
+            <button type="button" onClick={() => setAddingWizard(true)} className="btn bg-[#35658f] text-white"><Plus size={15} /> Simple Add Inventory</button>
           </div>
         </div>
       ) : view === 'agents' ? (
@@ -423,7 +423,7 @@ export default function PortalListingsPage() {
             <section key={agent} className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#1c2b38]">
               <header className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-[#0a74b0] text-[13px] font-bold text-[#e7f5fe]">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-[#2f5f8f] text-[13px] font-bold text-[#e7f5fe]">
                     {agent.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()}
                   </span>
                   <div>
@@ -562,7 +562,7 @@ function BayutListingCard({
           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           onError={e => { (e.currentTarget as HTMLImageElement).src = '/media/communities/downtown-dubai-640.webp' }}
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0a74b0]/80 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#2f5f8f]/80 to-transparent" />
 
         {/* Select checkbox */}
         <button
@@ -571,7 +571,7 @@ function BayutListingCard({
           aria-label={selected ? 'Deselect listing' : 'Select listing for website'}
           className={cls(
             'absolute left-2.5 top-2.5 grid h-7 w-7 place-items-center rounded-lg border transition',
-            selected ? 'border-[#108cce] bg-[#108cce] text-white shadow' : 'border-white/60 bg-[#0a74b0]/55 text-white/90 hover:bg-[#0a74b0]',
+            selected ? 'border-[#108cce] bg-[#3f70a0] text-white shadow' : 'border-white/60 bg-[#2f5f8f]/55 text-white/90 hover:bg-[#2f5f8f]',
           )}
         >
           {selected && <Check size={14} strokeWidth={3} />}
@@ -579,11 +579,11 @@ function BayutListingCard({
 
         {/* Department + Portal Pills */}
         <div className="absolute right-2.5 top-2.5 flex items-center gap-1">
-          <span className={cls('rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider', DEPT_BADGE[l.department] || 'bg-[#0a74b0] text-white')}>
+          <span className={cls('rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider', DEPT_BADGE[l.department] || 'bg-[#2f5f8f] text-white')}>
             {l.department || 'Leasing'}
           </span>
           {l.verified && (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white" title="Bayut TruCheck Verified">
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-bold text-white" title="Bayut TruCheck Verified">
               <BadgeCheck size={11} /> TruCheck
             </span>
           )}
@@ -599,7 +599,7 @@ function BayutListingCard({
       {/* Body */}
       <div className="flex flex-1 flex-col gap-2 p-3.5">
         <div className="flex items-start justify-between gap-2">
-          <button type="button" onClick={onOpen} className="line-clamp-2 text-left text-[13.5px] font-bold leading-snug text-[#122535] hover:text-[#0a74b0] dark:text-white">
+          <button type="button" onClick={onOpen} className="line-clamp-2 text-left text-[13.5px] font-bold leading-snug text-[#122535] hover:text-[#2f5f8f] dark:text-white">
             {l.title}
           </button>
         </div>
@@ -637,7 +637,7 @@ function BayutListingCard({
           <button type="button" onClick={onOpen} className="btn outline sm flex-1 justify-center text-[11.5px]">Details &amp; Photos</button>
 
           {l.website_approval_status === 'Not Submitted' || l.website_approval_status === 'Rejected' ? (
-            <button type="button" onClick={onSubmitWebsite} className="btn sm bg-[#0a7cbc] text-white hover:bg-[#0a7cbc] text-[11.5px]">
+            <button type="button" onClick={onSubmitWebsite} className="btn sm bg-[#35658f] text-white hover:bg-[#35658f] text-[11.5px]">
               <Send size={12} /> To Website
             </button>
           ) : l.website_approval_status === 'Pending Manager Approval' && canManagerApprove ? (
@@ -649,13 +649,13 @@ function BayutListingCard({
             </>
           ) : l.website_approval_status === 'Pending Owner Approval' && canOwnerApprove ? (
             <>
-              <button type="button" onClick={onOwnerApprove} className="btn sm bg-emerald-600 text-white hover:bg-emerald-700 text-[11.5px]">
+              <button type="button" onClick={onOwnerApprove} className="btn sm bg-emerald-700 text-white hover:bg-emerald-700 text-[11.5px]">
                 <ShieldCheck size={12} /> Owner Publish Live
               </button>
               <button type="button" onClick={onReject} className="btn outline sm px-2 text-rose-600" title="Return for revision"><XCircle size={13} /></button>
             </>
           ) : l.website_approval_status === 'Live on Website' && l.website_listing_id ? (
-            <Link to={`/e/website_listings/${l.website_listing_id}`} className="btn sm bg-emerald-600 text-white no-underline text-[11.5px]">
+            <Link to={`/e/website_listings/${l.website_listing_id}`} className="btn sm bg-emerald-700 text-white no-underline text-[11.5px]">
               <Globe size={12} /> Live Listing
             </Link>
           ) : null}
@@ -762,10 +762,10 @@ function BayutDetailModal({
           : 0
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[#0a74b0]/70 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-label={l.title}>
-      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#0a7cbc]/25 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#1c2b38]">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-[#2f5f8f]/70 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-label={l.title}>
+      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#35658f]/25 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#1c2b38]">
         {/* Top Bar */}
-        <header className="flex items-center justify-between gap-3 bg-[#0a74b0] px-5 py-3.5 text-white">
+        <header className="flex items-center justify-between gap-3 bg-[#2f5f8f] px-5 py-3.5 text-white">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#e7f5fe]">
               <span className="font-mono font-bold">{l.portal_ref || `SWK-${l.id}`}</span>
@@ -845,7 +845,7 @@ function BayutDetailModal({
             </div>
 
             {/* 2-Gate Website Approval Stepper */}
-            <div className="grid gap-3 rounded-2xl border border-[#0a7cbc]/20 bg-[#eef3f7]/50 p-4 dark:border-slate-700 dark:bg-slate-900/50">
+            <div className="grid gap-3 rounded-2xl border border-[#35658f]/20 bg-[#eef3f7]/50 p-4 dark:border-slate-700 dark:bg-slate-900/50">
               <div className="flex items-center justify-between">
                 <span className="text-[12px] font-bold uppercase tracking-wider text-[#096ca3] dark:text-[#7dc7f2]">2-Gate Website Publishing Status</span>
                 <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ background: (APPROVAL_BADGE[l.website_approval_status] || APPROVAL_BADGE['Not Submitted']).bg, color: (APPROVAL_BADGE[l.website_approval_status] || APPROVAL_BADGE['Not Submitted']).ink }}>
@@ -874,7 +874,7 @@ function BayutDetailModal({
 
               <div className="flex flex-wrap gap-2">
                 {(l.website_approval_status === 'Not Submitted' || l.website_approval_status === 'Rejected') && (
-                  <button type="button" onClick={onSubmitWebsite} className="btn bg-[#0a7cbc] text-white"><Send size={14} /> Submit for Website (Haseeb → Owner)</button>
+                  <button type="button" onClick={onSubmitWebsite} className="btn bg-[#35658f] text-white"><Send size={14} /> Submit for Website (Haseeb → Owner)</button>
                 )}
                 {l.website_approval_status === 'Pending Manager Approval' && canManagerApprove && (
                   <>
@@ -884,7 +884,7 @@ function BayutDetailModal({
                 )}
                 {l.website_approval_status === 'Pending Owner Approval' && canOwnerApprove && (
                   <>
-                    <button type="button" onClick={onOwnerApprove} className="btn bg-emerald-600 text-white hover:bg-emerald-700"><ShieldCheck size={14} /> Final Owner Approve &amp; Publish Live</button>
+                    <button type="button" onClick={onOwnerApprove} className="btn bg-emerald-700 text-white hover:bg-emerald-700"><ShieldCheck size={14} /> Final Owner Approve &amp; Publish Live</button>
                     <button type="button" onClick={onReject} className="btn outline text-rose-600"><XCircle size={14} /> Return</button>
                   </>
                 )}
@@ -955,7 +955,7 @@ function BayutDetailModal({
               <div className="flex flex-wrap gap-2">
                 <input type="date" className="input h-9 w-[150px] text-[12px]" value={fuDate} onChange={e => setFuDate(e.target.value)} />
                 <input className="input h-9 flex-1 min-w-[160px] text-[12.5px]" placeholder="Add follow-up update (landlord call, price check, viewing)..." value={fuNote} onChange={e => setFuNote(e.target.value)} />
-                <button type="submit" disabled={savingFu || !fuNote.trim()} className="btn sm bg-[#0a7cbc] text-white">
+                <button type="submit" disabled={savingFu || !fuNote.trim()} className="btn sm bg-[#35658f] text-white">
                   {savingFu ? <Loader2 size={13} className="animate-spin" /> : 'Log'}
                 </button>
               </div>

@@ -8,9 +8,9 @@ import { BRAND } from '../../lib/brand'
 import type { EcoAsset } from './CinemaTrailerStudio'
 
 const ENVIRONMENTS = {
-  golden: { label: 'Dubai Golden Hour', bg: 'radial-gradient(circle at 50% 25%, #0a7cbc 0%, #0a7cbc 55%, #0a74b0 100%)', exposure: 1.25, shadow: 1.2 },
-  night: { label: 'Midnight Navy', bg: 'radial-gradient(circle at 50% 20%, #0a7cbc 0%, #0a7cbc 55%, #0a74b0 100%)', exposure: 0.95, shadow: 1.45 },
-  studio: { label: 'Architectural Studio', bg: 'radial-gradient(circle at 50% 30%, #0a7cbc 0%, #0a7cbc 65%, #0a74b0 100%)', exposure: 1.12, shadow: 1.0 },
+  golden: { label: 'Dubai Golden Hour', bg: 'radial-gradient(circle at 50% 25%, #35658f 0%, #35658f 55%, #2f5f8f 100%)', exposure: 1.25, shadow: 1.2 },
+  night: { label: 'Midnight Navy', bg: 'radial-gradient(circle at 50% 20%, #35658f 0%, #35658f 55%, #2f5f8f 100%)', exposure: 0.95, shadow: 1.45 },
+  studio: { label: 'Architectural Studio', bg: 'radial-gradient(circle at 50% 30%, #35658f 0%, #35658f 65%, #2f5f8f 100%)', exposure: 1.12, shadow: 1.0 },
   daylight: { label: 'Crisp Daylight', bg: 'radial-gradient(circle at 50% 20%, #eef3f7 0%, #cfe3f1 60%, #80cbf4 100%)', exposure: 1.15, shadow: 0.8 },
 } as const
 
@@ -57,8 +57,8 @@ export function Model3DStudio({ models, title }: { models: EcoAsset[]; title: st
       c.height = bmp.height
       const ctx = c.getContext('2d')!
       const bgGrad = ctx.createLinearGradient(0, 0, c.width, c.height)
-      bgGrad.addColorStop(0, '#0a74b0')
-      bgGrad.addColorStop(1, '#0a7cbc')
+      bgGrad.addColorStop(0, '#2f5f8f')
+      bgGrad.addColorStop(1, '#35658f')
       ctx.fillStyle = bgGrad
       ctx.fillRect(0, 0, c.width, c.height)
       ctx.drawImage(bmp, 0, 0)
@@ -104,7 +104,7 @@ export function Model3DStudio({ models, title }: { models: EcoAsset[]; title: st
   return (
     <div className="space-y-3">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#35aded]/25 bg-[#0a74b0] px-3 py-2 text-xs text-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#35aded]/25 bg-[#2f5f8f] px-3 py-2 text-xs text-slate-200">
         <div className="flex flex-wrap items-center gap-2">
           {models.length > 1 && (
             <select value={active.id} onChange={e => setActiveId(Number(e.target.value))} className="rounded border border-white/15 bg-black/40 px-2 py-1 text-white">
@@ -117,7 +117,7 @@ export function Model3DStudio({ models, title }: { models: EcoAsset[]; title: st
               <button
                 key={k}
                 onClick={() => { setEnv(k); setExposure(ENVIRONMENTS[k].exposure) }}
-                className={`rounded px-2 py-1 ${env === k ? 'bg-[#108cce] text-white font-semibold' : 'bg-black/30 text-slate-300 hover:text-white'}`}
+                className={`rounded px-2 py-1 ${env === k ? 'bg-[#3f70a0] text-white font-semibold' : 'bg-black/30 text-slate-300 hover:text-white'}`}
               >
                 {ENVIRONMENTS[k].label}
               </button>
@@ -129,10 +129,10 @@ export function Model3DStudio({ models, title }: { models: EcoAsset[]; title: st
             <span className="text-slate-400">Light</span>
             <input type="range" min="0.5" max="2" step="0.05" value={exposure} onChange={e => setExposure(Number(e.target.value))} className="w-20 accent-[#35aded]" />
           </label>
-          <button onClick={() => setBrandedFrame(f => !f)} className={`rounded border px-2 py-1 ${brandedFrame ? 'border-[#35aded]/60 bg-[#0a7cbc]/50 text-[#e7f5fe]' : 'border-white/15 text-slate-400'}`}>
+          <button onClick={() => setBrandedFrame(f => !f)} className={`rounded border px-2 py-1 ${brandedFrame ? 'border-[#35aded]/60 bg-[#35658f]/50 text-[#e7f5fe]' : 'border-white/15 text-slate-400'}`}>
             <ShieldCheck size={12} className="mr-1 inline" />SWK Frame
           </button>
-          <button onClick={() => setRotate(r => !r)} className={`rounded border px-2 py-1 ${rotate ? 'border-[#35aded]/60 bg-[#0a7cbc]/50 text-[#e7f5fe]' : 'border-white/15 text-slate-400'}`}>
+          <button onClick={() => setRotate(r => !r)} className={`rounded border px-2 py-1 ${rotate ? 'border-[#35aded]/60 bg-[#35658f]/50 text-[#e7f5fe]' : 'border-white/15 text-slate-400'}`}>
             <RotateCw size={12} className="mr-1 inline" />Orbit
           </button>
           <button onClick={() => void snapshot()} className="rounded border border-white/15 px-2 py-1 text-slate-200 hover:bg-white/10">
@@ -147,7 +147,7 @@ export function Model3DStudio({ models, title }: { models: EcoAsset[]; title: st
       {/* 3D Canvas with Pixel-Perfect Corporate SWK Logo Safe Zone */}
       <div ref={wrapRef} className="relative overflow-hidden rounded-2xl ring-1 ring-[#35aded]/30 shadow-2xl" style={{ background: preset.bg }}>
         {brandedFrame && (
-          <div className="pointer-events-none absolute inset-x-3.5 top-3.5 z-10 flex items-center justify-between gap-3 rounded-xl border border-[#35aded]/35 bg-[#0a74b0]/82 px-3.5 py-2 backdrop-blur-md">
+          <div className="pointer-events-none absolute inset-x-3.5 top-3.5 z-10 flex items-center justify-between gap-3 rounded-xl border border-[#35aded]/35 bg-[#2f5f8f]/82 px-3.5 py-2 backdrop-blur-md">
             <div className="flex items-center gap-2.5">
               <img src={BRAND.appIcon} alt="SWK Properties" className="h-8 w-8 rounded-lg object-cover ring-1 ring-white/25" />
               <div className="leading-tight">
@@ -155,7 +155,7 @@ export function Model3DStudio({ models, title }: { models: EcoAsset[]; title: st
                 <div className="text-[9.5px] font-semibold tracking-[0.12em] text-[#e7f5fe]">3D ARCHITECTURAL SHOWCASE</div>
               </div>
             </div>
-            <div className="rounded-full border border-[#35aded]/40 bg-[#0a7cbc]/60 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#e9f6fe]">
+            <div className="rounded-full border border-[#35aded]/40 bg-[#35658f]/60 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#e9f6fe]">
               RERA ORN 51517
             </div>
           </div>
@@ -180,11 +180,11 @@ export function Model3DStudio({ models, title }: { models: EcoAsset[]; title: st
         )}
 
         <div className="pointer-events-none absolute inset-x-3.5 bottom-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="rounded-full bg-[#0a74b0]/78 px-3 py-1 text-[11px] font-medium text-[#e7f5fe] backdrop-blur">
+          <div className="rounded-full bg-[#2f5f8f]/78 px-3 py-1 text-[11px] font-medium text-[#e7f5fe] backdrop-blur">
             Drag to orbit · Scroll to zoom · {active.provider === 'meshy-ai' ? 'AI Photoreal 3D' : active.provider === 'swk-3d-engine' ? 'SWK Architectural PBR 3D (Free)' : 'Custom 3D Model'}
           </div>
           {brandedFrame && (
-            <div className="rounded-full bg-[#0a74b0]/78 px-3 py-1 text-[10.5px] font-semibold text-white/90 backdrop-blur">
+            <div className="rounded-full bg-[#2f5f8f]/78 px-3 py-1 text-[10.5px] font-semibold text-white/90 backdrop-blur">
               {title} · swkpropertiesuae.com
             </div>
           )}
