@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CalendarClock,
@@ -16,12 +16,15 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react'
+import { DUBAI_CENTER, parseCoordPair, resolveCommunityCoords } from '@shared/geo'
 import { get, openAuthFile, patch, post, upload } from '../../lib/api'
 import { useToast } from '../../lib/toast'
 import { AuthImg } from '../AuthMedia'
 import { CustomSelect } from '../CustomSelect'
 import { AttachmentChips, FormAttachmentField } from '../FormAttachmentField'
 import { TaskFollowUpDrawer, followUpStageBadgeClass } from '../TaskFollowUpDrawer'
+import { LiveMap, type LiveMapMarker } from '../LiveMap'
+import { MapPinPicker } from '../MapPinPicker'
 
 export function StaffFieldForensicsPanel() {
   const qc = useQueryClient()
@@ -172,6 +175,26 @@ export function StaffFieldForensicsPanel() {
   const myTasks = ctxQ.data?.my_tasks ?? []
   const isVerifier = Boolean(ctxQ.data?.is_verifier)
   const reports = reportsQ.data?.rows ?? []
+  const [showVisitsMap, setShowVisitsMap] = useState(false)
+
+  const reportMarkers = useMemo<LiveMapMarker[]>(() => {
+    const out: LiveMapMarker[] = []
+    for (const r of reports) {
+      const c = parseCoordPair(r.gps_lat, r.gps_lng) ?? resolveCommunityCoords(`${r.building_or_project || ''} ${r.community || ''}`, 'Dubai')
+      if (!c) continue
+      out.push({
+        id: `ffr-${r.id}`,
+        lat: c.lat,
+        lng: c.lng,
+        kind: 'forensic',
+        badge: r.unit_no ? String(r.unit_no).slice(0, 4) : 'FR',
+        color: r.verification_status === 'Verified' ? '#166534' : r.verification_status === 'Flagged' || r.verification_status === 'Rejected' ? '#be123c' : '#b45309',
+        label: `${r.report_no} · ${r.building_or_project || r.community}${r.unit_no ? ` · Unit ${r.unit_no}` : ''}`,
+        sublabel: `${r.report_type} · ${r.outcome} · ${r.verification_status}`,
+      })
+    }
+    return out
+  }, [reports])
 
   return (
     <div className="space-y-5 mt-6">
@@ -253,13 +276,39 @@ export function StaffFieldForensicsPanel() {
               <MapPin size={15} className="text-[#166534]" /> Forensic Site Visits &amp; Viewings ({reports.length})
             </h2>
             <p className="m-0 text-xs text-muted">
-              Pin your live GPS location, attach unit photos, log whom you met, owner/3rd-party full details, asking/final price, cheques &amp; closing outcome.
+              Pin your live GPS location on the interactive map, attach unit photos, log whom you met, owner/3rd-party full details, asking/final price, cheques &amp; closing outcome.
             </p>
           </div>
-          <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#2f5f8f] text-white hover:bg-[#2f5f8f] text-xs">
-            <Plus size={14} /> {showForm ? 'Close Form' : 'Send visit report'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {reportMarkers.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={showVisitsMap}
+                onClick={() => setShowVisitsMap(v => !v)}
+                className="btn outline text-xs"
+              >
+                <MapPin size={13} /> {showVisitsMap ? 'Hide Visits Map' : `Show Visits Map (${reportMarkers.length})`}
+              </button>
+            )}
+            <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#2f5f8f] text-white hover:bg-[#2f5f8f] text-xs">
+              <Plus size={14} /> {showForm ? 'Close Form' : 'Send visit report'}
+            </button>
+          </div>
         </div>
+
+        {showVisitsMap && reportMarkers.length > 0 && (
+          <div className="rounded-2xl overflow-hidden border border-line">
+            <LiveMap
+              center={DUBAI_CENTER}
+              zoom={11}
+              heightClass="h-[300px]"
+              defaultStyle="hybrid"
+              markers={reportMarkers}
+              fitKey={`staff-ffr-${reportMarkers.length}`}
+              ariaLabel="Forensic site visits map"
+            />
+          </div>
+        )}
 
         {showForm && (
           <form onSubmit={submitReport} className="rounded-2xl border border-line bg-soft/40 p-4 space-y-3">
@@ -267,6 +316,20 @@ export function StaffFieldForensicsPanel() {
               <b className="text-xs text-ink">Finish the visit report</b>
               <button type="button" onClick={pinGps} className="btn outline !py-1 text-xs"><Navigation size={12} /> Pin GPS</button>
             </div>
+            <MapPinPicker
+              compact
+              lat={f.gps_lat}
+              lng={f.gps_lng}
+              heightClass="h-[220px]"
+              label="Pin Exact Visit / Building Location on Live Map"
+              onChange={c => setF(prev => ({
+                ...prev,
+                gps_lat: c.lat,
+                gps_lng: c.lng,
+                gps_address_label: c.label || prev.gps_address_label,
+                building_or_project: prev.building_or_project || c.label || '',
+              }))}
+            />
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               <CustomSelect className="select" value={f.report_type} onChange={e => setF({ ...f, report_type: e.target.value })}>
                 <option value="Viewing">Property Viewing</option>

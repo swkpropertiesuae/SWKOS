@@ -4,6 +4,7 @@ import { Alert, FlatList, Linking, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardFrame } from '@/components/keyboard-scroll';
+import { LiveTileMap, type MobileMapPin } from '@/components/live-tile-map';
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -93,6 +94,34 @@ export default function FieldDuty() {
     ]);
 
   const others = visits.filter((v) => v.id !== mine?.id);
+  const mapPins: MobileMapPin[] = [];
+  if (mine) {
+    mapPins.push({
+      id: `mine-${mine.id}`,
+      lat: mine.last_lat,
+      lng: mine.last_lng,
+      label: `${mine.destination_label || mine.purpose}`,
+      badge: mine.status === 'SOS' ? 'SOS' : 'LIVE',
+      color: mine.status === 'SOS' ? t.danger : t.success,
+    });
+  }
+  for (const v of others.slice(0, 12)) {
+    if (v.last_lat && v.last_lng) {
+      mapPins.push({
+        id: `v-${v.id}`,
+        lat: v.last_lat,
+        lng: v.last_lng,
+        label: `${v.user_name} · ${v.destination_label || v.purpose}`,
+        badge: v.status === 'SOS' ? 'SOS' : v.status === 'ACTIVE' ? 'LIVE' : 'PIN',
+        color: v.status === 'SOS' ? t.danger : v.status === 'ACTIVE' ? t.success : t.primary,
+      });
+    }
+  }
+  const mapCenter = mine
+    ? { lat: mine.last_lat, lng: mine.last_lng }
+    : mapPins[0]
+      ? { lat: mapPins[0].lat, lng: mapPins[0].lng }
+      : null;
 
   return (
     <KeyboardFrame style={{ flex: 1, backgroundColor: t.bg }}>
@@ -107,6 +136,14 @@ export default function FieldDuty() {
         ListHeaderComponent={
           <View style={{ gap: space.lg, marginBottom: space.md }}>
             {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
+            <LiveTileMap
+              center={mapCenter}
+              pins={mapPins}
+              initialZoom={mine ? 15 : 12}
+              height={230}
+              title={mine ? 'Live field visit map' : 'UAE field visit map'}
+              subtitle={mine ? `${mine.destination_label} · live synced with SWK OS` : `${mapPins.length} pinned visit${mapPins.length === 1 ? '' : 's'}`}
+            />
             {mine ? (
               <Card style={{ gap: space.md, borderColor: mine.status === 'SOS' ? t.danger : t.primary }}>
                 <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>

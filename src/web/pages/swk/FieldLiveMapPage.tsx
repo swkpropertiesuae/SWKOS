@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
 import {
   AlertTriangle,
+  ArrowUpRight,
   Battery,
+  Building2,
+  Calendar,
   Clock,
+  ExternalLink,
   Eye,
   History,
+  Home,
   Loader2,
   MapPin,
   MapPinned,
@@ -16,20 +19,21 @@ import {
   PhoneCall,
   RefreshCw,
   Route,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Users,
   X,
 } from 'lucide-react'
 import { canAccessFieldLiveMap } from '@shared/access'
+import { DUBAI_CENTER, formatDistance, googleMapsNavUrl, haversineMeters, parseCoordPair, wazeNavUrl } from '@shared/geo'
 import { get, post } from '../../lib/api'
 import { buildStreamUrl } from '../../lib/chatLive'
 import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { ModuleHeader, Pill } from '../../swk/ui'
 import { ErrorBox, Loading, useDialogs } from '../../ui/kit'
-
-const DUBAI_CENTER: [number, number] = [25.2048, 55.2708]
+import { LiveMap, type LiveMapCircle, type LiveMapMarker, type LiveMapPolyline } from '../../components/LiveMap'
 
 interface LiveAgentPin {
   user_id: number
@@ -58,6 +62,11 @@ interface LiveAgentPin {
   duty_date: string | null
   sos_triggered: number | boolean | null
   sos_reason: string | null
+  property_id?: number | null
+  viewing_id?: number | null
+  property_title?: string | null
+  property_lat?: string | number | null
+  property_lng?: string | number | null
 }
 
 interface ClosedSessionSummary {
@@ -85,13 +94,16 @@ interface TrailPoint {
   recorded_at: string
 }
 
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
+interface SelectedMapItem {
+  kind: 'property' | 'unit' | 'viewing' | 'visit' | 'handover' | 'inspection' | 'maintenance' | 'forensic' | 'community'
+  title: string
+  subtitle: string
+  status?: string
+  community?: string
+  lat: number
+  lng: number
+  href?: string
+  meta: Array<{ label: string; value: string }>
 }
 
 function initialsOf(name: string): string {
@@ -115,20 +127,9 @@ function fmtDubaiTime(iso: string | null | undefined): string {
   }).format(d)
 }
 
-function makeAgentMarkerIcon(agent: LiveAgentPin, selected: boolean): L.DivIcon {
-  const isSos = agent.session_status === 'SOS Emergency Active' || Boolean(agent.sos_triggered)
-  const isFlagged = Boolean(agent.is_flagged)
-  const bg = isSos ? '#dc2626' : isFlagged ? '#d97706' : '#047857'
-  const border = selected ? '#121212' : '#ffffff'
-  const initials = escapeHtml(initialsOf(agent.user_name || 'Agent'))
-  const ring = isSos ? 'box-shadow: 0 0 0 6px rgba(220,38,38,0.28);' : selected ? 'box-shadow: 0 0 0 4px rgba(18,18,18,0.22);' : 'box-shadow: 0 4px 12px rgba(0,0,0,0.24);'
-
-  return L.divIcon({
-    className: 'swk-gps-marker',
-    iconSize: [38, 38],
-    iconAnchor: [19, 19],
-    html: `<div style="width:38px;height:38px;border-radius:9999px;background:${bg};color:#fff;border:3px solid ${border};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;font-family:system-ui,sans-serif;${ring}">${initials}</div>`,
-  })
+function fmtAed(v: unknown): string {
+  const n = Number(v || 0)
+  return n > 0 ? `AED ${Math.round(n).toLocaleString('en-US')}` : '—'
 }
 
 export default function FieldLiveMapPage() {
@@ -145,8 +146,22 @@ export default function FieldLiveMapPage() {
   const agentsRef = useRef<LiveAgentPin[]>([])
   agentsRef.current = agents
   const [recentClosed, setRecentClosed] = useState<ClosedSessionSummary[]>([])
+  const [overview, setOverview] = useState<any | null>(null)
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null)
+  const [selectedItem, setSelectedItem] = useState<SelectedMapItem | null>(null)
   const [streamStatus, setStreamStatus] = useState<'connecting' | 'live' | 'reconnecting'>('connecting')
+  const [searchQ, setSearchQ] = useState('')
+  const [fitTick, setFitTick] = useState(0)
+
+  const [layers, setLayers] = useState({
+    agents: true,
+    properties: true,
+    units: true,
+    fieldOps: true,
+    forensic: true,
+    office: true,
+    communities: false,
+  })
 
   const [trailLoading, setTrailLoading] = useState(false)
   const [activeTrail, setActiveTrail] = useState<{
@@ -157,12 +172,6 @@ export default function FieldLiveMapPage() {
     totalDistanceM: number
   } | null>(null)
   const [openingChatUserId, setOpeningChatUserId] = useState<number | null>(null)
-  const [mapReady, setMapReady] = useState(0)
-
-  const mapContainerRef = useRef<HTMLDivElement>(null)
-  const mapRef = useRef<L.Map | null>(null)
-  const markersRef = useRef<Map<number, L.Marker>>(new Map())
-  const polylineRef = useRef<L.Polyline | null>(null)
 
   const selectedAgent = useMemo(
     () => agents.find(a => a.user_id === selectedUserId) ?? null,
@@ -173,11 +182,15 @@ export default function FieldLiveMapPage() {
     if (!allowed) return
     if (!silent) setLoading(true)
     try {
-      const res = await get<{ rows: LiveAgentPin[]; recent_closed_sessions?: ClosedSessionSummary[] }>('/api/field-gps/live')
+      const [res, mapData] = await Promise.all([
+        get<{ rows: LiveAgentPin[]; recent_closed_sessions?: ClosedSessionSummary[] }>('/api/field-gps/live'),
+        get<any>('/api/maps/overview').catch(() => null),
+      ])
       setAgents(res.rows || [])
       if (Array.isArray(res.recent_closed_sessions)) {
         setRecentClosed(res.recent_closed_sessions)
       }
+      if (mapData) setOverview(mapData)
       setError('')
     } catch (e: any) {
       if (!silent) setError(e?.message || 'Unable to load Live Field GPS Map')
@@ -203,6 +216,7 @@ export default function FieldLiveMapPage() {
           points: pts,
           totalDistanceM: Number(res.total_distance_m ?? 0),
         })
+        setFitTick(t => t + 1)
         if (pts.length === 0) {
           toast.ok(`Loaded ${sessionNo}: no trail points recorded yet`)
         }
@@ -333,13 +347,7 @@ export default function FieldLiveMapPage() {
           es = null
         }
         if (stopped) return
-        setStreamStatus('reconnecting')
-        if (reconnectTimer === null) {
-          reconnectTimer = window.setTimeout(() => {
-            reconnectTimer = null
-            void connect()
-          }, 3000)
-        }
+        scheduleReconnect()
       }
     }
 
@@ -350,95 +358,6 @@ export default function FieldLiveMapPage() {
       if (es) es.close()
     }
   }, [allowed, loadLiveAgents, toast])
-
-  // Initialize Leaflet Map once and destroy cleanly on unmount
-  useEffect(() => {
-    if (!allowed || metaLoading || loading || error) return
-    const el = mapContainerRef.current
-    if (!el || mapRef.current) return
-
-    const map = L.map(el, {
-      center: DUBAI_CENTER,
-      zoom: 11,
-      zoomControl: true,
-    })
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(map)
-    mapRef.current = map
-    setMapReady(v => v + 1)
-
-    return () => {
-      markersRef.current.forEach(m => m.remove())
-      markersRef.current.clear()
-      if (polylineRef.current) {
-        polylineRef.current.remove()
-        polylineRef.current = null
-      }
-      if (mapRef.current) {
-        mapRef.current.remove()
-        mapRef.current = null
-      }
-    }
-  }, [allowed, metaLoading, loading, error])
-
-  // Sync live markers on Leaflet map
-  useEffect(() => {
-    const map = mapRef.current
-    if (!map) return
-
-    const activeIds = new Set(agents.map(a => a.user_id))
-    markersRef.current.forEach((marker, uid) => {
-      if (!activeIds.has(uid)) {
-        marker.remove()
-        markersRef.current.delete(uid)
-      }
-    })
-
-    for (const agent of agents) {
-      if (!Number.isFinite(agent.lat) || !Number.isFinite(agent.lng)) continue
-      const icon = makeAgentMarkerIcon(agent, agent.user_id === selectedUserId)
-      const existing = markersRef.current.get(agent.user_id)
-      const label = `${escapeHtml(agent.user_name)} · ${escapeHtml(agent.community || agent.assigned_location || 'Dubai')}`
-      if (existing) {
-        existing.setLatLng([agent.lat, agent.lng])
-        existing.setIcon(icon)
-        existing.setTooltipContent(label)
-      } else {
-        const uid = agent.user_id
-        const marker = L.marker([agent.lat, agent.lng], { icon })
-          .bindTooltip(label)
-          .on('click', () => {
-            setSelectedUserId(uid)
-            const fresh = agentsRef.current.find(a => a.user_id === uid)
-            if (fresh?.field_session_id) {
-              void loadSessionTrail(fresh.field_session_id, fresh.user_name, fresh.session_no || `Session #${fresh.field_session_id}`)
-            }
-          })
-          .addTo(map)
-        markersRef.current.set(uid, marker)
-      }
-    }
-  }, [agents, selectedUserId, loadSessionTrail, mapReady])
-
-  // Draw selected route polyline
-  useEffect(() => {
-    const map = mapRef.current
-    if (!map) return
-    if (polylineRef.current) {
-      polylineRef.current.remove()
-      polylineRef.current = null
-    }
-    if (!activeTrail || activeTrail.points.length === 0) return
-    const latLngs: L.LatLngExpression[] = activeTrail.points.map(p => [p.lat, p.lng])
-    polylineRef.current = L.polyline(latLngs, { color: '#047857', weight: 4, opacity: 0.9 }).addTo(map)
-    if (latLngs.length > 1) {
-      map.fitBounds(polylineRef.current.getBounds(), { padding: [36, 36], maxZoom: 16 })
-    } else {
-      map.setView(latLngs[0]!, 15)
-    }
-  }, [activeTrail, mapReady])
 
   const openAgentChat = async (userId: number) => {
     setOpeningChatUserId(userId)
@@ -452,15 +371,424 @@ export default function FieldLiveMapPage() {
     }
   }
 
-  const selectAgent = (agent: LiveAgentPin) => {
+  const selectAgent = useCallback((agent: LiveAgentPin) => {
+    setSelectedItem(null)
     setSelectedUserId(agent.user_id)
-    if (mapRef.current && Number.isFinite(agent.lat) && Number.isFinite(agent.lng)) {
-      mapRef.current.setView([agent.lat, agent.lng], Math.max(mapRef.current.getZoom(), 14))
-    }
     if (agent.field_session_id) {
       void loadSessionTrail(agent.field_session_id, agent.user_name, agent.session_no || `Session #${agent.field_session_id}`)
     }
-  }
+  }, [loadSessionTrail])
+
+  const qLow = searchQ.trim().toLowerCase()
+  const matchesQ = useCallback(
+    (...fields: Array<unknown>) => {
+      if (!qLow) return true
+      return fields.some(f => String(f ?? '').toLowerCase().includes(qLow))
+    },
+    [qLow],
+  )
+
+  const markers = useMemo<LiveMapMarker[]>(() => {
+    const out: LiveMapMarker[] = []
+
+    if (layers.office && overview?.office) {
+      out.push({
+        id: 'office-hq',
+        lat: overview.office.lat,
+        lng: overview.office.lng,
+        kind: 'office',
+        badge: 'HQ',
+        label: overview.office.name || 'SWK Properties HQ',
+        sublabel: `Office Geofence (${overview.office.radius_m}m)`,
+      })
+    }
+
+    if (layers.communities && Array.isArray(overview?.communities)) {
+      for (const c of overview.communities) {
+        if (!matchesQ(c.name, c.emirate, c.code)) continue
+        out.push({
+          id: `comm-${c.code || c.name}`,
+          lat: c.lat,
+          lng: c.lng,
+          kind: 'community',
+          badge: `${c.name}${c.units_count ? ` (${c.units_count})` : ''}`,
+          label: `${c.name} · ${c.emirate}`,
+          sublabel: `Avg AED ${Math.round(c.avg_price_sqft || 0).toLocaleString('en-US')}/sqft · ${c.gross_yield_pct || 0}% yield`,
+          onClick: () => {
+            setSelectedUserId(null)
+            setSelectedItem({
+              kind: 'community',
+              title: c.name,
+              subtitle: `${c.segment} Community · ${c.emirate}`,
+              community: c.name,
+              lat: c.lat,
+              lng: c.lng,
+              href: c.id ? `/e/communities/${c.id}` : undefined,
+              meta: [
+                { label: 'Avg Price / sq ft', value: c.avg_price_sqft ? `AED ${Math.round(c.avg_price_sqft).toLocaleString('en-US')}` : '—' },
+                { label: 'Gross Yield', value: c.gross_yield_pct ? `${c.gross_yield_pct}%` : '—' },
+                { label: 'SWK Projects', value: String(c.properties_count || 0) },
+                { label: 'SWK Units', value: String(c.units_count || 0) },
+              ],
+            })
+          },
+        })
+      }
+    }
+
+    if (layers.properties && Array.isArray(overview?.properties)) {
+      for (const p of overview.properties) {
+        if (!matchesQ(p.title, p.community, p.building_name, p.developer, p.property_no, p.status)) continue
+        out.push({
+          id: `prop-${p.id}`,
+          lat: p.lat,
+          lng: p.lng,
+          kind: 'property',
+          badge: p.total_units > 0 ? `${p.total_units}U` : 'PRJ',
+          color: p.is_off_plan ? '#096ca3' : p.status === 'Available' ? '#2f5f8f' : '#64748b',
+          label: p.title,
+          sublabel: `${p.community} · ${p.status}${p.price ? ` · ${fmtAed(p.price)}` : ''}`,
+          onClick: () => {
+            setSelectedUserId(null)
+            setSelectedItem({
+              kind: 'property',
+              title: p.title,
+              subtitle: `${p.property_no || `Project #${p.id}`} · ${p.developer || p.property_type}`,
+              status: p.status,
+              community: p.community,
+              lat: p.lat,
+              lng: p.lng,
+              href: `/e/properties/${p.id}`,
+              meta: [
+                { label: 'Price / Rent', value: p.price ? fmtAed(p.price) : fmtAed(p.rent_annual) },
+                { label: 'Units', value: `${p.available_units || 0} avail / ${p.total_units || 0} total` },
+                { label: 'Type', value: p.property_type || 'Property' },
+                { label: 'Pin Precision', value: p.coord_source === 'exact' ? 'Exact Building GPS' : 'Community Area' },
+              ],
+            })
+          },
+        })
+      }
+    }
+
+    if (layers.units && Array.isArray(overview?.units)) {
+      for (const u of overview.units) {
+        if (!matchesQ(u.unit_no, u.property_title, u.community, u.status, u.unit_type, u.agent_name)) continue
+        const color =
+          u.status === 'Available'
+            ? '#047857'
+            : u.status === 'Reserved' || u.status === 'Under Offer'
+              ? '#d97706'
+              : u.status === 'Under Maintenance'
+                ? '#dc2626'
+                : '#475569'
+        out.push({
+          id: `unit-${u.id}`,
+          lat: u.lat,
+          lng: u.lng,
+          kind: 'unit',
+          badge: String(u.unit_no || 'U').slice(0, 5),
+          color,
+          label: `Unit ${u.unit_no} · ${u.property_title}`,
+          sublabel: `${u.status} · ${u.bedrooms ? `${u.bedrooms} BR` : u.unit_type} · ${u.sale_price ? fmtAed(u.sale_price) : fmtAed(u.rent_annual)}`,
+          onClick: () => {
+            setSelectedUserId(null)
+            setSelectedItem({
+              kind: 'unit',
+              title: `Unit ${u.unit_no} · ${u.property_title}`,
+              subtitle: `${u.unit_type} · ${u.community}`,
+              status: u.status,
+              community: u.community,
+              lat: u.lat,
+              lng: u.lng,
+              href: `/e/units/${u.id}`,
+              meta: [
+                { label: 'Sale / Rent', value: u.sale_price ? fmtAed(u.sale_price) : fmtAed(u.rent_annual) },
+                { label: 'Specs', value: `${u.bedrooms ?? '—'} BR · ${u.area_sqft ? `${Math.round(u.area_sqft)} sqft` : '—'}` },
+                { label: 'Floor / View', value: [u.floor_no ? `Fl ${u.floor_no}` : null, u.view].filter(Boolean).join(' · ') || '—' },
+                { label: 'Agent', value: u.agent_name || 'Unassigned' },
+              ],
+            })
+          },
+        })
+      }
+    }
+
+    if (layers.fieldOps) {
+      for (const v of overview?.viewings ?? []) {
+        if (!matchesQ(v.viewing_no, v.property_title, v.community, v.agent_name, v.lead_name, v.status)) continue
+        out.push({
+          id: `vw-${v.id}`,
+          lat: v.lat,
+          lng: v.lng,
+          kind: 'viewing',
+          badge: 'VW',
+          label: `${v.viewing_no} · ${v.property_title}`,
+          sublabel: `${v.status} · ${v.scheduled_at || ''} · ${v.agent_name || ''}`,
+          onClick: () => {
+            setSelectedUserId(null)
+            setSelectedItem({
+              kind: 'viewing',
+              title: `${v.viewing_no} · ${v.property_title}`,
+              subtitle: `Property Viewing · ${v.community}`,
+              status: v.status,
+              community: v.community,
+              lat: v.lat,
+              lng: v.lng,
+              href: `/e/viewings/${v.id}`,
+              meta: [
+                { label: 'Scheduled', value: v.scheduled_at || '—' },
+                { label: 'Agent', value: v.agent_name || '—' },
+                { label: 'Client / Lead', value: v.lead_name || '—' },
+                { label: 'GPS Check-In', value: v.checked_in_at || 'Pending' },
+              ],
+            })
+          },
+        })
+      }
+      for (const pv of overview?.property_visits ?? []) {
+        if (!matchesQ(pv.visit_no, pv.title, pv.community, pv.purpose, pv.conducted_by)) continue
+        out.push({
+          id: `pv-${pv.id}`,
+          lat: pv.lat,
+          lng: pv.lng,
+          kind: 'visit',
+          badge: 'PV',
+          label: `${pv.visit_no} · ${pv.title}`,
+          sublabel: `${pv.purpose} · ${pv.status}`,
+          onClick: () => {
+            setSelectedUserId(null)
+            setSelectedItem({
+              kind: 'visit',
+              title: `${pv.visit_no} · ${pv.title}`,
+              subtitle: `${pv.purpose} · ${pv.community}`,
+              status: pv.status,
+              community: pv.community,
+              lat: pv.lat,
+              lng: pv.lng,
+              href: `/e/property_visits/${pv.id}`,
+              meta: [
+                { label: 'Purpose', value: pv.purpose },
+                { label: 'Scheduled', value: pv.scheduled_at || '—' },
+                { label: 'Staff', value: pv.conducted_by || '—' },
+                { label: 'Unit', value: pv.unit_no || 'Whole property' },
+              ],
+            })
+          },
+        })
+      }
+      for (const h of overview?.handovers ?? []) {
+        if (!matchesQ(h.handover_no, h.unit_title, h.community, h.handover_type, h.inspector_name)) continue
+        out.push({
+          id: `hdo-${h.id}`,
+          lat: h.lat,
+          lng: h.lng,
+          kind: 'handover',
+          badge: 'HO',
+          label: `${h.handover_no} · ${h.unit_title}`,
+          sublabel: `${h.handover_type} · ${h.status}${h.open_snags ? ` · ${h.open_snags} open snags` : ''}`,
+          onClick: () => {
+            setSelectedUserId(null)
+            setSelectedItem({
+              kind: 'handover',
+              title: `${h.handover_no} · ${h.unit_title}`,
+              subtitle: `Property Handover · ${h.community}`,
+              status: h.status,
+              community: h.community,
+              lat: h.lat,
+              lng: h.lng,
+              href: `/e/handovers/${h.id}`,
+              meta: [
+                { label: 'Type', value: h.handover_type },
+                { label: 'Scheduled', value: h.scheduled_at || '—' },
+                { label: 'Inspector', value: h.inspector_name || '—' },
+                { label: 'Open Snags', value: String(h.open_snags || 0) },
+              ],
+            })
+          },
+        })
+      }
+      for (const ins of overview?.inspections ?? []) {
+        if (!matchesQ(ins.inspection_no, ins.unit_title, ins.community, ins.inspection_type)) continue
+        out.push({
+          id: `ins-${ins.id}`,
+          lat: ins.lat,
+          lng: ins.lng,
+          kind: 'inspection',
+          badge: 'IN',
+          label: `${ins.inspection_no} · ${ins.unit_title}`,
+          sublabel: `${ins.inspection_type} · ${ins.status}`,
+          onClick: () => {
+            setSelectedUserId(null)
+            setSelectedItem({
+              kind: 'inspection',
+              title: `${ins.inspection_no} · ${ins.unit_title}`,
+              subtitle: `Unit Inspection · ${ins.community}`,
+              status: ins.status,
+              community: ins.community,
+              lat: ins.lat,
+              lng: ins.lng,
+              href: `/inspect/${ins.id}`,
+              meta: [
+                { label: 'Type', value: ins.inspection_type },
+                { label: 'Scheduled', value: ins.scheduled_at || '—' },
+                { label: 'Inspector', value: ins.inspector_name || '—' },
+                { label: 'Status', value: ins.status },
+              ],
+            })
+          },
+        })
+      }
+      for (const m of overview?.maintenance ?? []) {
+        if (!matchesQ(m.request_no, m.unit_title, m.community, m.category, m.priority)) continue
+        out.push({
+          id: `mnt-${m.id}`,
+          lat: m.lat,
+          lng: m.lng,
+          kind: 'maintenance',
+          badge: 'MN',
+          label: `${m.request_no} · ${m.category}`,
+          sublabel: `${m.unit_title} · ${m.priority} · ${m.status}`,
+          onClick: () => {
+            setSelectedUserId(null)
+            setSelectedItem({
+              kind: 'maintenance',
+              title: `${m.request_no} · ${m.category} (${m.priority})`,
+              subtitle: `${m.unit_title} · ${m.community}`,
+              status: m.status,
+              community: m.community,
+              lat: m.lat,
+              lng: m.lng,
+              href: `/e/maintenance/${m.id}`,
+              meta: [
+                { label: 'Category', value: m.category },
+                { label: 'Priority', value: m.priority },
+                { label: 'Status', value: m.status },
+                { label: 'Summary', value: m.description || '—' },
+              ],
+            })
+          },
+        })
+      }
+    }
+
+    if (layers.forensic && Array.isArray(overview?.forensic_reports)) {
+      for (const r of overview.forensic_reports) {
+        if (!matchesQ(r.report_no, r.building_or_project, r.community, r.unit_no, r.submitted_by_name, r.met_person_name)) continue
+        const color =
+          r.verification_status === 'Verified'
+            ? '#166534'
+            : r.verification_status === 'Flagged' || r.verification_status === 'Rejected'
+              ? '#be123c'
+              : '#b45309'
+        out.push({
+          id: `ffr-${r.id}`,
+          lat: r.lat,
+          lng: r.lng,
+          kind: 'forensic',
+          badge: 'FR',
+          color,
+          label: `${r.report_no} · ${r.building_or_project || r.community}${r.unit_no ? ` #${r.unit_no}` : ''}`,
+          sublabel: `${r.report_type} · ${r.outcome} · ${r.verification_status} (${r.submitted_by_name})`,
+          onClick: () => {
+            setSelectedUserId(null)
+            setSelectedItem({
+              kind: 'forensic',
+              title: `${r.report_no} · ${r.building_or_project || r.community}${r.unit_no ? ` · Unit ${r.unit_no}` : ''}`,
+              subtitle: `${r.report_type} by ${r.submitted_by_name} on ${r.visit_date}`,
+              status: `${r.verification_status} · ${r.outcome}`,
+              community: r.community,
+              lat: r.lat,
+              lng: r.lng,
+              href: '/shabibs-corner?tab=visits',
+              meta: [
+                { label: 'Met Person', value: [r.met_person_name, r.met_person_role].filter(Boolean).join(' · ') || '—' },
+                { label: 'Ask → Final', value: `${fmtAed(r.asking_price_aed)} → ${fmtAed(r.final_price_aed)}` },
+                { label: 'Yearly Rent', value: fmtAed(r.yearly_rent_aed) },
+                { label: 'Evidence Photos', value: `${r.photos_count || 0} photo(s)` },
+              ],
+            })
+          },
+        })
+      }
+    }
+
+    if (layers.agents) {
+      for (const agent of agents) {
+        if (!Number.isFinite(agent.lat) || !Number.isFinite(agent.lng)) continue
+        if (!matchesQ(agent.user_name, agent.community, agent.assigned_location, agent.purpose, agent.session_no)) continue
+        const isSos = agent.session_status === 'SOS Emergency Active' || Boolean(agent.sos_triggered)
+        const isFlagged = Boolean(agent.is_flagged)
+        out.push({
+          id: `agent-${agent.user_id}`,
+          lat: agent.lat,
+          lng: agent.lng,
+          kind: isSos ? 'sos' : isFlagged ? 'flagged' : 'agent',
+          badge: initialsOf(agent.user_name || 'Agent'),
+          label: `${agent.user_name} · ${agent.community || agent.assigned_location || 'Dubai'}`,
+          sublabel: `${agent.purpose || 'Field Duty'} · ${fmtDubaiTime(agent.updated_at)}`,
+          selected: agent.user_id === selectedUserId,
+          onClick: () => selectAgent(agent),
+        })
+      }
+    }
+
+    return out
+  }, [layers, overview, agents, selectedUserId, matchesQ, selectAgent])
+
+  const polylines = useMemo<LiveMapPolyline[]>(() => {
+    const out: LiveMapPolyline[] = []
+    if (activeTrail && activeTrail.points.length > 1) {
+      out.push({
+        id: `trail-${activeTrail.sessionId}`,
+        points: activeTrail.points.map(p => [p.lat, p.lng]),
+        color: '#047857',
+        weight: 4,
+        opacity: 0.9,
+      })
+    }
+    if (selectedAgent) {
+      const target = parseCoordPair(selectedAgent.property_lat, selectedAgent.property_lng)
+      if (target && Number.isFinite(selectedAgent.lat) && Number.isFinite(selectedAgent.lng)) {
+        out.push({
+          id: `agent-target-${selectedAgent.user_id}`,
+          points: [[selectedAgent.lat, selectedAgent.lng], [target.lat, target.lng]],
+          color: '#ea580c',
+          weight: 3,
+          dashArray: '8 6',
+          opacity: 0.85,
+        })
+      }
+    }
+    return out
+  }, [activeTrail, selectedAgent])
+
+  const circles = useMemo<LiveMapCircle[]>(() => {
+    const out: LiveMapCircle[] = []
+    if (layers.office && overview?.office) {
+      out.push({
+        id: 'office-geofence',
+        lat: overview.office.lat,
+        lng: overview.office.lng,
+        radiusM: overview.office.radius_m || 250,
+        color: '#2f5f8f',
+        fillColor: '#58bbf0',
+        fillOpacity: 0.12,
+        label: `${overview.office.name} (${overview.office.radius_m}m geofence)`,
+      })
+    }
+    if (selectedAgent && Number.isFinite(selectedAgent.accuracy_m) && (selectedAgent.accuracy_m ?? 0) > 0) {
+      out.push({
+        id: `acc-${selectedAgent.user_id}`,
+        lat: selectedAgent.lat,
+        lng: selectedAgent.lng,
+        radiusM: Math.min(300, Number(selectedAgent.accuracy_m)),
+        color: '#047857',
+        fillOpacity: 0.08,
+      })
+    }
+    return out
+  }, [layers.office, overview?.office, selectedAgent])
 
   if (metaLoading || loading) return <Loading label="Loading Leadership Field Live Map…" />
   if (!allowed) {
@@ -474,22 +802,37 @@ export default function FieldLiveMapPage() {
 
   const sosCount = agents.filter(a => a.session_status === 'SOS Emergency Active' || a.sos_triggered).length
   const flaggedCount = agents.filter(a => Boolean(a.is_flagged)).length
+  const fieldOpsCount =
+    (overview?.viewings?.length ?? 0) +
+    (overview?.property_visits?.length ?? 0) +
+    (overview?.handovers?.length ?? 0) +
+    (overview?.inspections?.length ?? 0) +
+    (overview?.maintenance?.length ?? 0)
+
+  const toggleLayer = (key: keyof typeof layers) => setLayers(l => ({ ...l, [key]: !l[key] }))
+
+  const selectedTarget = selectedAgent ? parseCoordPair(selectedAgent.property_lat, selectedAgent.property_lng) : null
+  const distanceToTarget =
+    selectedAgent && selectedTarget ? haversineMeters(selectedAgent.lat, selectedAgent.lng, selectedTarget.lat, selectedTarget.lng) : null
 
   return (
     <div className="space-y-6 pb-10">
       <ModuleHeader
         title="Team on the map"
-        subtitle="Where field staff are now, and SOS alerts. Every time someone opens this map it is recorded."
+        subtitle="Live field staff, SOS alerts, properties, units, viewings, handovers, and site visits across UAE. Every live team access is recorded."
         icon={<MapPinned size={22} />}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Pill tone={streamStatus === 'live' ? 'oasis' : 'champ'}>
               {streamStatus === 'live' ? 'SSE LIVE' : streamStatus === 'connecting' ? 'CONNECTING' : 'RECONNECTING'}
             </Pill>
+            <Link to="/live-map" className="btn outline text-xs gap-1.5 no-underline">
+              <Building2 size={13} /> Full Field &amp; Units Map
+            </Link>
             <button type="button" className="btn outline text-xs gap-1.5" onClick={() => void loadLiveAgents(true)}>
-              <RefreshCw size={13} /> Refresh Pins
+              <RefreshCw size={13} /> Refresh
             </button>
-            <Link to="/e/location_access_logs" className="btn outline text-xs gap-1.5">
+            <Link to="/e/location_access_logs" className="btn outline text-xs gap-1.5 no-underline">
               <Eye size={13} /> Privacy Audit Logs
             </Link>
           </div>
@@ -500,21 +843,65 @@ export default function FieldLiveMapPage() {
         <div role="alert" className="rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-rose-900 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-sm font-semibold">
             <ShieldAlert size={18} className="text-rose-600 shrink-0" />
-            {sosCount} SOS Emergency Alert{sosCount > 1 ? 's' : ''} Active — Click the pulsing red marker to view exact coordinates and contact the agent immediately.
+            {sosCount} SOS Emergency Alert{sosCount > 1 ? 's' : ''} Active — Click the red SOS marker to view exact coordinates and contact the agent immediately.
           </div>
           <Pill tone="dune">URGENT SOS</Pill>
         </div>
       )}
 
+      {/* Layer Controls & Search */}
+      <div className="swk-card p-3.5 flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[210px] flex-1 sm:max-w-[280px]">
+          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            type="text"
+            className="input h-8 pl-8 text-xs w-full"
+            placeholder="Filter staff, unit, project, community…"
+            aria-label="Filter live map pins"
+            value={searchQ}
+            onChange={e => setSearchQ(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Map data layers">
+          {(
+            [
+              ['agents', `Field Staff (${agents.length})`, '#047857'],
+              ['properties', `Projects (${overview?.properties?.length ?? 0})`, '#2f5f8f'],
+              ['units', `Units (${overview?.units?.length ?? 0})`, '#096ca3'],
+              ['fieldOps', `Viewings & Visits (${fieldOpsCount})`, '#7c3aed'],
+              ['forensic', `Forensic Reports (${overview?.forensic_reports?.length ?? 0})`, '#166534'],
+              ['office', 'HQ Geofence', '#112332'],
+              ['communities', `UAE Communities (${overview?.communities?.length ?? 0})`, '#334155'],
+            ] as const
+          ).map(([k, label, dot]) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={layers[k]}
+              onClick={() => toggleLayer(k)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer transition ${
+                layers[k]
+                  ? 'border-[#2f5f8f]/40 bg-[#2f5f8f] text-white'
+                  : 'border-line bg-card text-muted hover:text-ink'
+              }`}
+            >
+              <span className="h-2 w-2 rounded-full shrink-0" style={{ background: layers[k] ? '#fff' : dot }} aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Map + Selected Agent Drawer */}
+        {/* Map + Selected Agent / Item Drawer */}
         <div className="lg:col-span-8 space-y-4">
           <section className="swk-card overflow-hidden relative">
-            <div className="px-5 py-3 border-b border-[#e5e5e5] flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-3">
+            <div className="px-5 py-3 border-b border-line flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="font-semibold text-ink flex items-center gap-1.5">
                   <Users size={14} /> {agents.length} Active on Field Duty
                 </span>
+                <span className="text-muted">· {markers.length} live pin{markers.length === 1 ? '' : 's'} shown</span>
                 {flaggedCount > 0 && (
                   <span className="text-amber-700 font-semibold flex items-center gap-1">
                     <AlertTriangle size={13} /> {flaggedCount} Flagged
@@ -538,7 +925,17 @@ export default function FieldLiveMapPage() {
                 </div>
               )}
             </div>
-            <div ref={mapContainerRef} className="w-full h-[460px] bg-[#eef4f2]" />
+            <LiveMap
+              center={selectedAgent ? [selectedAgent.lat, selectedAgent.lng] : DUBAI_CENTER}
+              zoom={selectedAgent ? 14 : 11}
+              heightClass="h-[500px]"
+              defaultStyle="street"
+              markers={markers}
+              polylines={polylines}
+              circles={circles}
+              fitKey={fitTick > 0 ? `fit-${fitTick}` : undefined}
+              ariaLabel="Leadership live field staff, units, and site visits map"
+            />
           </section>
 
           {/* Selected Agent Drawer */}
@@ -566,9 +963,17 @@ export default function FieldLiveMapPage() {
                     {openingChatUserId === selectedAgent.user_id ? <Loader2 size={13} className="animate-spin" /> : <MessagesSquare size={14} />}
                     Message on Inside
                   </button>
-                  <Link to="/phone" className="btn outline text-xs gap-1.5">
+                  <Link to="/phone" className="btn outline text-xs gap-1.5 no-underline">
                     <PhoneCall size={14} /> Call via SIP
                   </Link>
+                  <a
+                    href={googleMapsNavUrl(selectedAgent.lat, selectedAgent.lng)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn outline text-xs gap-1 no-underline"
+                  >
+                    Directions <ExternalLink size={12} />
+                  </a>
                   <button
                     type="button"
                     aria-label="Close agent drawer"
@@ -588,19 +993,19 @@ export default function FieldLiveMapPage() {
               )}
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="rounded-xl bg-[#f7f7f7] p-3">
+                <div className="rounded-xl bg-soft p-3">
                   <div className="text-muted flex items-center gap-1"><MapPin size={12} /> Purpose / Site</div>
                   <div className="font-semibold text-ink mt-1 truncate">
                     {[selectedAgent.purpose, selectedAgent.community || selectedAgent.assigned_location].filter(Boolean).join(' · ') || 'Field Duty'}
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#f7f7f7] p-3">
+                <div className="rounded-xl bg-soft p-3">
                   <div className="text-muted flex items-center gap-1"><Battery size={12} /> Battery</div>
                   <div className="font-semibold text-ink mt-1">
                     {selectedAgent.battery_pct !== null && selectedAgent.battery_pct !== undefined ? `${selectedAgent.battery_pct}%` : '—'}
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#f7f7f7] p-3">
+                <div className="rounded-xl bg-soft p-3">
                   <div className="text-muted flex items-center gap-1"><Navigation size={12} /> Speed &amp; Accuracy</div>
                   <div className="font-semibold text-ink mt-1">
                     {selectedAgent.speed_mps !== null && selectedAgent.speed_mps !== undefined
@@ -608,11 +1013,25 @@ export default function FieldLiveMapPage() {
                       : '0.0 km/h'} · ±{Math.round(selectedAgent.accuracy_m ?? 0)}m
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#f7f7f7] p-3">
+                <div className="rounded-xl bg-soft p-3">
                   <div className="text-muted flex items-center gap-1"><Clock size={12} /> Last Ping</div>
                   <div className="font-semibold text-ink mt-1">{fmtDubaiTime(selectedAgent.updated_at)}</div>
                 </div>
               </div>
+
+              {selectedAgent.property_title && (
+                <div className="rounded-xl border border-[#2f5f8f]/25 bg-soft/60 px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Target Project: <b className="text-ink">{selectedAgent.property_title}</b>
+                    {distanceToTarget !== null && <span className="ml-2 text-[#096ca3] font-semibold">({formatDistance(distanceToTarget)} away)</span>}
+                  </span>
+                  {selectedAgent.property_id && (
+                    <Link to={`/e/properties/${selectedAgent.property_id}`} className="font-semibold text-[#096ca3] inline-flex items-center gap-1 no-underline hover:underline">
+                      Open Project <ArrowUpRight size={12} />
+                    </Link>
+                  )}
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
                 <span className="font-mono text-muted">
@@ -638,9 +1057,58 @@ export default function FieldLiveMapPage() {
               </div>
             </section>
           )}
+
+          {/* Selected Property / Unit / Viewing / Visit Inspector */}
+          {selectedItem && (
+            <section className="swk-card p-5 space-y-3 border-l-4 border-l-[#2f5f8f]">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base font-bold text-ink m-0">{selectedItem.title}</h2>
+                    {selectedItem.status && <Pill tone="oasis">{selectedItem.status}</Pill>}
+                  </div>
+                  <div className="text-xs text-muted mt-0.5">{selectedItem.subtitle}</div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {selectedItem.href && (
+                    <Link to={selectedItem.href} className="btn green text-xs gap-1 no-underline">
+                      Open Record <ArrowUpRight size={13} />
+                    </Link>
+                  )}
+                  <a
+                    href={googleMapsNavUrl(selectedItem.lat, selectedItem.lng)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn outline text-xs gap-1 no-underline"
+                  >
+                    Google Maps <ExternalLink size={12} />
+                  </a>
+                  <a
+                    href={wazeNavUrl(selectedItem.lat, selectedItem.lng)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn outline text-xs gap-1 no-underline"
+                  >
+                    Waze <ExternalLink size={12} />
+                  </a>
+                  <button type="button" aria-label="Close details" className="btn ghost sm" onClick={() => setSelectedItem(null)}>
+                    <X size={15} />
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                {selectedItem.meta.map(m => (
+                  <div key={m.label} className="rounded-xl bg-soft p-2.5">
+                    <div className="text-[10.5px] text-muted">{m.label}</div>
+                    <div className="font-bold text-ink mt-0.5 truncate">{m.value}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
-        {/* Right column: Active Field Agents & Historical Session Audit */}
+        {/* Right column: Active Field Agents, Field Snapshot & Historical Session Audit */}
         <div className="lg:col-span-4 space-y-4">
           <section className="swk-card p-5 space-y-3">
             <div className="flex items-center justify-between">
@@ -649,27 +1117,25 @@ export default function FieldLiveMapPage() {
             </div>
 
             {agents.length === 0 ? (
-              <div className="py-8 text-center text-xs text-muted">
+              <div className="py-6 text-center text-xs text-muted">
                 No field staff are currently on active GPS duty.
               </div>
             ) : (
-              <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-[280px] overflow-y-auto pr-1">
                 {agents.map(agent => {
                   const isSos = agent.session_status === 'SOS Emergency Active' || Boolean(agent.sos_triggered)
                   const isSel = agent.user_id === selectedUserId
                   return (
-                    <div
+                    <button
                       key={agent.user_id}
+                      type="button"
                       onClick={() => selectAgent(agent)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') selectAgent(agent) }}
-                      className={`rounded-xl border p-3 cursor-pointer transition ${
+                      className={`w-full text-left rounded-xl border p-3 cursor-pointer transition ${
                         isSel
-                          ? 'border-[#0e9f6e] bg-[#f4fbf8]'
+                          ? 'border-[#0e9f6e] bg-[#f4fbf8] dark:bg-emerald-950/30'
                           : isSos
-                            ? 'border-rose-300 bg-rose-50/70'
-                            : 'border-[#e5e5e5] bg-white hover:border-[#0e9f6e]/60'
+                            ? 'border-rose-300 bg-rose-50/70 dark:bg-rose-950/30'
+                            : 'border-line bg-card hover:border-[#0e9f6e]/60'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -685,11 +1151,33 @@ export default function FieldLiveMapPage() {
                         <span>±{Math.round(agent.accuracy_m ?? 0)}m · {agent.battery_pct !== null && agent.battery_pct !== undefined ? `${agent.battery_pct}% bat` : 'bat n/a'}</span>
                         <span>{fmtDubaiTime(agent.updated_at)}</span>
                       </div>
-                    </div>
+                    </button>
                   )
                 })}
               </div>
             )}
+          </section>
+
+          {/* Live Units & Field Operations Counters */}
+          <section className="swk-card p-4 grid grid-cols-2 gap-2.5 text-xs">
+            <Link to="/e/properties" className="rounded-xl border border-line bg-soft/50 p-3 no-underline hover:border-[#2f5f8f]/50 transition">
+              <div className="text-muted flex items-center gap-1"><Building2 size={12} /> Projects Mapped</div>
+              <div className="text-lg font-bold text-ink mt-0.5">{overview?.properties?.length ?? 0}</div>
+            </Link>
+            <Link to="/e/units" className="rounded-xl border border-line bg-soft/50 p-3 no-underline hover:border-[#2f5f8f]/50 transition">
+              <div className="text-muted flex items-center gap-1"><Home size={12} /> Units Mapped</div>
+              <div className="text-lg font-bold text-ink mt-0.5">{overview?.units?.length ?? 0}</div>
+            </Link>
+            <Link to="/e/viewings" className="rounded-xl border border-line bg-soft/50 p-3 no-underline hover:border-[#2f5f8f]/50 transition">
+              <div className="text-muted flex items-center gap-1"><Calendar size={12} /> Viewings</div>
+              <div className="text-lg font-bold text-ink mt-0.5">{overview?.viewings?.length ?? 0}</div>
+            </Link>
+            <Link to="/e/handovers" className="rounded-xl border border-line bg-soft/50 p-3 no-underline hover:border-[#2f5f8f]/50 transition">
+              <div className="text-muted flex items-center gap-1"><MapPin size={12} /> Handovers &amp; Visits</div>
+              <div className="text-lg font-bold text-ink mt-0.5">
+                {(overview?.handovers?.length ?? 0) + (overview?.property_visits?.length ?? 0) + (overview?.inspections?.length ?? 0)}
+              </div>
+            </Link>
           </section>
 
           <section className="swk-card p-5 space-y-3">
@@ -704,7 +1192,7 @@ export default function FieldLiveMapPage() {
             ) : (
               <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1 text-xs">
                 {recentClosed.map(s => (
-                  <div key={s.id} className="rounded-xl border border-[#ececec] p-2.5 flex items-center justify-between gap-2">
+                  <div key={s.id} className="rounded-xl border border-line p-2.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="font-semibold text-ink truncate">{s.employee_name || `Emp #${s.employee_id}`} · {s.session_no}</div>
                       <div className="text-[11px] text-muted truncate">{s.duty_date} · {s.status} · {s.assigned_location}</div>

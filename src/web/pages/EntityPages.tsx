@@ -17,6 +17,7 @@ import { useMeta } from '../lib/meta'
 import { EntityList,recordPath } from '../components/EntityList'
 import { EntityFormModal } from '../components/EntityForm'
 import { RecordView } from '../components/RecordView'
+import { EntityLocationCard, GEO_ENTITIES } from '../components/EntityLocationCard'
 import { ProjectMediaStudio } from '../components/ProjectMediaStudio'
 import { CatalogMarketingKit } from '../components/CatalogMarketingKit'
 import { normalizeMediaList } from '@shared/media'
@@ -220,7 +221,12 @@ export function EntityRecordPage() {
         <div className="flex-1 min-w-0 w-full card overflow-hidden">
           {tabs.length > 1 && <Tabs variant="sub" tabs={tabs} value={tab} onChange={setTab} />}
           <div className="p-4 md:p-5">
-            {tab === 'details' && <RecordView def={def} rec={rec} />}
+            {tab === 'details' && (
+              <>
+                <RecordView def={def} rec={rec} />
+                {GEO_ENTITIES.has(entity) && <EntityLocationCard entity={entity} rec={rec} canEdit={canEdit} onSaved={reload} />}
+              </>
+            )}
             {tab === 'kit' && hasMarketingKit && <CatalogMarketingKit entity={entity as 'properties' | 'developers' | 'communities'} id={rid} />}
             {tab === 'media' && hasMediaStudio && <ProjectMediaStudio entity={entity as 'properties' | 'units' | 'website_listings' | 'developers' | 'communities'} id={rid} canEdit={canEdit} onChanged={reload} />}
             {tab === 'access' && <EmployeeAccess employeeId={rec.id} />}

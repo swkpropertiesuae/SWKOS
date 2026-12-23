@@ -104,6 +104,7 @@ const UaeSearchPage = lazy(() => import('./pages/swk/UaeSearchPage'))
 const PhonePage = lazy(() => import('./pages/swk/PhonePage'))
 const FieldDutyPage = lazy(() => import('./pages/swk/FieldDutyPage'))
 const FieldLiveMapPage = lazy(() => import('./pages/swk/FieldLiveMapPage'))
+const LiveOperationsMapPage = lazy(() => import('./pages/swk/LiveOperationsMapPage'))
 const ShabibsCornerPage = lazy(() => import('./pages/swk/ShabibsCornerPage'))
 const MasterLogPage = lazy(() => import('./pages/swk/MasterLogPage'))
 const CommandCenterPage = lazy(() => import('./pages/swk/CommandCenterPage'))
@@ -424,6 +425,7 @@ export default function App() {
           <Route path="/phone" element={<StaffGuard><PhonePage /></StaffGuard>} />
           <Route path="/field-duty" element={<StaffGuard><FieldDutyPage /></StaffGuard>} />
           <Route path="/field-live" element={<FieldLiveGuard><FieldLiveMapPage /></FieldLiveGuard>} />
+          <Route path="/live-map" element={<StaffGuard><LiveOperationsMapPage /></StaffGuard>} />
           <Route path="/document-tools" element={<Guard module="documents"><DocumentToolsPage /></Guard>} />
           <Route path="/my-work" element={<Guard module="projects"><MyWorkPage /></Guard>} />
           <Route path="/automations" element={<Guard module="admin"><AutomationsPage /></Guard>} />

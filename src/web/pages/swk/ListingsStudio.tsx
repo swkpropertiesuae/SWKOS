@@ -11,12 +11,14 @@ import { AnimatePresence,motion } from 'motion/react'
 import { Bar as RBar,BarChart,CartesianGrid,Legend,ResponsiveContainer,Tooltip,XAxis,YAxis } from 'recharts'
 import {
 AlertTriangle,ArrowUpRight,BadgeCheck,Bath,BedDouble,Box,Camera,CheckCircle2,Clock,Copy,FileSignature,Film,Globe2,LayoutGrid,
-ListChecks,Maximize2,MessageCircle,QrCode,Rocket,Rows3,Send,Share2,ShieldAlert,ShieldCheck,Sparkles,Upload,Wand2,XCircle,
+ListChecks,MapPin,Maximize2,MessageCircle,QrCode,Rocket,Rows3,Send,Share2,ShieldAlert,ShieldCheck,Sparkles,Upload,Wand2,XCircle,
 } from 'lucide-react'
+import { DUBAI_CENTER, deterministicJitter, parseCoordPair, resolveCommunityCoords } from '@shared/geo'
 import { coverPhotoUrl,normalizeMediaList } from '@shared/media'
 import { get,post } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { AuthImg } from '../../components/AuthMedia'
+import { LiveMap, type LiveMapMarker } from '../../components/LiveMap'
 import { DeveloperProjectLaunchModal } from '../../components/DeveloperProjectLaunchModal'
 import { ShareWithClient } from '../../components/ShareWithClient'
 import { BulkInventoryModal } from '../../components/BulkInventoryModal'
@@ -157,7 +159,7 @@ export default function ListingsStudio() {
   const qc = useQueryClient()
   const { listings, mandates, leads, loading, error, today } = useListings()
   const toasts = useToasts()
-  const [view, setView] = useState<'gallery' | 'table'>('gallery')
+  const [view, setView] = useState<'gallery' | 'table' | 'map'>('gallery')
   const [q, setQ] = useState('')
   const [emirate, setEmirate] = useState<'all' | 'Dubai' | 'Abu Dhabi'>('all')
   const [status, setStatus] = useState('all')
@@ -179,6 +181,29 @@ export default function ListingsStudio() {
       && (!s || `${l.p.title} ${l.p.project_name ?? ''} ${l.p.developer_id ?? ''} ${l.p.emirate ?? ''} ${l.p.property_no} ${l.p.rera_permit_no ?? ''} ${l.community?.name ?? ''} ${l.p.building_name ?? ''}`.toLowerCase().includes(s)))
     return out.sort((a, b) => sort === 'score' ? b.score - a.score : sort === 'price' ? Number(b.p.price || 0) - Number(a.p.price || 0) : a.days - b.days)
   }, [listings, q, emirate, status, type, comm, stage, sort])
+
+  const mapMarkers = useMemo<LiveMapMarker[]>(() => {
+    if (view !== 'map') return []
+    return filtered.slice(0, 400).map(l => {
+      const exact = parseCoordPair(l.p.latitude, l.p.longitude)
+      const hint = [l.community?.name, l.p.community_id, l.p.sub_community, l.p.address, l.p.title].filter(Boolean).join(' ')
+      const area = exact ? null : resolveCommunityCoords(hint, l.p.emirate)
+      const { lat, lng } = exact
+        ? exact
+        : deterministicJitter(area ? area.lat : DUBAI_CENTER[0], area ? area.lng : DUBAI_CENTER[1], Number(l.p.id) || 1)
+      const priceLabel = l.p.price ? aed(l.p.price) : l.p.rent_annual ? `${aed(l.p.rent_annual)}/yr` : 'POA'
+      return {
+        id: `ls-${l.p.id}`,
+        lat,
+        lng,
+        kind: 'property' as const,
+        color: l.p.is_off_plan ? '#096ca3' : l.p.status === 'Available' ? '#047857' : '#2f5f8f',
+        label: l.p.title || `Property #${l.p.id}`,
+        sublabel: `${l.community?.name ?? l.p.emirate ?? 'Dubai'} · ${priceLabel} · Score ${l.score}/100${exact ? '' : ' · Area pin'}`,
+        onClick: () => setPanel({ id: l.p.id, tab: 'kit' }),
+      }
+    })
+  }, [view, filtered])
 
   const live = listings.filter(l => ['Available', 'Off-Plan', 'Under Offer'].includes(l.p.status) && l.p.active !== false)
   const avgScore = listings.length ? listings.reduce((s, l) => s + l.score, 0) / listings.length : 0
@@ -269,7 +294,7 @@ export default function ListingsStudio() {
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-[12.5px] text-muted tabular-nums">{filtered.length} of {listings.length} projects</span>
-                <Segmented layoutId="ls-view" value={view} onChange={setView} options={[{ value: 'gallery', label: <span className="inline-flex items-center gap-1.5"><LayoutGrid size={14} /> Gallery</span> }, { value: 'table', label: <span className="inline-flex items-center gap-1.5"><Rows3 size={14} /> Table</span> }]} />
+                <Segmented layoutId="ls-view" value={view} onChange={setView} options={[{ value: 'gallery', label: <span className="inline-flex items-center gap-1.5"><LayoutGrid size={14} /> Gallery</span> }, { value: 'table', label: <span className="inline-flex items-center gap-1.5"><Rows3 size={14} /> Table</span> }, { value: 'map', label: <span className="inline-flex items-center gap-1.5"><MapPin size={14} /> Map</span> }]} />
               </div>
             </div>
           </div>
@@ -279,7 +304,20 @@ export default function ListingsStudio() {
       {loading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map(i => <div key={i} className="swk-card h-[420px] animate-pulse" />)}</div>
         : error ? <EmptyState title="Could not load projects" hint={error.message} />
           : !filtered.length ? <EmptyState title="No projects match" hint="Clear filters or add a project." />
-            : view === 'gallery' ? (
+            : view === 'map' ? (
+              <div className="swk-card p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                  <span>{mapMarkers.length} project{mapMarkers.length === 1 ? '' : 's'} plotted on live UAE map · Click any pin to open Brochure, PPT &amp; Quality Kit.</span>
+                  <Link to="/live-map" className="swk-btn swk-btn-ghost !h-8 text-xs"><MapPin size={13} /> Open full Field &amp; Units Map</Link>
+                </div>
+                <LiveMap
+                  markers={mapMarkers}
+                  heightClass="h-[540px]"
+                  fitKey={`ls-${emirate}-${status}-${type}-${comm}-${stage}-${filtered.length}`}
+                  ariaLabel="Listings Studio live UAE map"
+                />
+              </div>
+            ) : view === 'gallery' ? (
               <>
                 <motion.div layout className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                   <AnimatePresence mode="popLayout">

@@ -3,7 +3,10 @@ import { AccountCarousel } from './ui/account-card'
 import { useMemo,useState,useEffect,type ReactNode } from 'react'
 import { useNavigate,useSearchParams,Link } from 'react-router-dom'
 import { useQuery,useQueryClient } from '@tanstack/react-query'
-import { Plus,Search,Download,Upload,Filter,RefreshCw,Trash2,ArrowUp,ArrowDown,Columns3,Table2,X,CalendarDays,ChevronLeft,ChevronRight,Bookmark,Check,Share2,ScanText,MessageSquarePlus,Paperclip } from 'lucide-react'
+import { Plus,Search,Download,Upload,Filter,RefreshCw,Trash2,ArrowUp,ArrowDown,Columns3,Table2,X,CalendarDays,ChevronLeft,ChevronRight,Bookmark,Check,Share2,ScanText,MessageSquarePlus,Paperclip,MapPin } from 'lucide-react'
+import { DUBAI_CENTER, deterministicJitter, parseCoordPair, resolveCommunityCoords } from '@shared/geo'
+import { GEO_ENTITIES } from './EntityLocationCard'
+import { LiveMap, type LiveMapMarker } from './LiveMap'
 import { TaskFollowUpDrawer, followUpStageBadgeClass } from './TaskFollowUpDrawer'
 import { SmartImport } from './SmartImport'
 import { BulkInventoryModal } from './BulkInventoryModal'
@@ -57,9 +60,10 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
   const [search, setSearch] = useState(param('q'))
   const selectFields = def.fields.filter(f => f.type === 'select' && !f.hidden && !f.readonly && !f.computed && (f.options?.length ?? 0) > 0)
   const dateFields = def.fields.filter(f => (f.type === 'date' || f.type === 'datetime') && !f.secret && (!f.hidden || f.list))
+  const hasMapView = GEO_ENTITIES.has(entity)
   const remembered = (() => { try { return JSON.parse(localStorage.getItem(`swk.view.${entity}`) || '{}') } catch { return {} } })()
-  const viewParam = (param('view') || remembered.view || 'list') as 'list' | 'kanban' | 'calendar'
-  const view = viewParam === 'kanban' && !selectFields.length ? 'list' : viewParam === 'calendar' && !dateFields.length ? 'list' : viewParam
+  const viewParam = (param('view') || remembered.view || 'list') as 'list' | 'kanban' | 'calendar' | 'map'
+  const view = viewParam === 'kanban' && !selectFields.length ? 'list' : viewParam === 'calendar' && !dateFields.length ? 'list' : viewParam === 'map' && !hasMapView ? 'list' : viewParam
   const groupField = selectFields.find(f => f.name === (param('group') || remembered.group)) ?? selectFields.find(f => f.name === def.kanban?.field) ?? selectFields.find(f => f.name === def.statusField) ?? selectFields[0]
   const dateField = dateFields.find(f => f.name === (param('date') || remembered.date)) ?? dateFields.find(f => f.name === def.calendar?.field) ?? dateFields[0]
   const month = /^\d{4}-\d{2}$/.test(param('month')) ? param('month') : new Date().toISOString().slice(0, 7)
@@ -107,6 +111,70 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
   const open = (r: any) => (lockedRows ? undefined : onOpen ? onOpen(r) : nav(recordPath(entity, r.id)))
   const allSel = rows.length > 0 && rows.every(r => selected.has(r.id))
 
+  const mapMarkers = useMemo<LiveMapMarker[]>(() => {
+    if (!hasMapView || view !== 'map') return []
+    const kindMap: Record<string, LiveMapMarker['kind']> = {
+      properties: 'property',
+      units: 'unit',
+      communities: 'community',
+      viewings: 'viewing',
+      property_visits: 'visit',
+      handovers: 'handover',
+      inspections: 'inspection',
+      maintenance: 'maintenance',
+      field_sessions: 'agent',
+    }
+    const kind = kindMap[entity] ?? 'property'
+    const out: LiveMapMarker[] = []
+    for (const r of rows) {
+      const exact =
+        parseCoordPair(r.latitude, r.longitude) ??
+        parseCoordPair(r.checkin_lat, r.checkin_lng) ??
+        parseCoordPair(r.gps_lat, r.gps_lng) ??
+        parseCoordPair(r.last_lat, r.last_lng) ??
+        parseCoordPair(r.start_lat, r.start_lng)
+      let pt: { lat: number; lng: number }
+      if (exact) {
+        pt = exact
+      } else {
+        const hint = [
+          r._labels?.community_ref,
+          r._labels?.community_id,
+          r.community,
+          r.sub_community,
+          r.name,
+          r.building_name,
+          r.address,
+          r._labels?.property_id,
+          r.title,
+          r.destination_label,
+        ]
+          .filter(Boolean)
+          .join(' ')
+        const area = resolveCommunityCoords(hint, r.emirate)
+        pt = deterministicJitter(area ? area.lat : DUBAI_CENTER[0], area ? area.lng : DUBAI_CENTER[1], Number(r.id) || 1)
+      }
+      const { lat, lng } = pt
+      const label = String(r._title ?? r[def.title[0]] ?? r.title ?? r.unit_no ?? r.name ?? `${def.label} #${r.id}`)
+      const statusText = def.statusField && r[def.statusField] ? String(r[def.statusField]) : ''
+      const placeText = r._labels?.community_ref || r._labels?.property_id || r.sub_community || r.address || r.emirate || ''
+      const priceText = r.price ? `AED ${Number(r.price).toLocaleString('en-US')}` : r.rent_annual ? `AED ${Number(r.rent_annual).toLocaleString('en-US')}/yr` : ''
+      const sublabel = [statusText, placeText, priceText, exact ? 'Exact GPS pin' : 'Area pin'].filter(Boolean).join(' · ')
+      const isSos = String(r.status || '').toUpperCase() === 'SOS'
+      out.push({
+        id: `${entity}-${r.id}`,
+        lat,
+        lng,
+        kind: isSos ? 'sos' : kind,
+        label,
+        sublabel,
+        badge: entity === 'units' ? String(r.unit_no || 'U').slice(0, 5) : entity === 'communities' ? label.slice(0, 14) : undefined,
+        onClick: () => open(r),
+      })
+    }
+    return out
+  }, [hasMapView, view, rows, entity, def.title, def.label, def.statusField])
+
   const runBulk = async (kind: 'delete' | 'status', value?: string) => {
     const ids = [...selected]
     if (kind === 'delete' && !(await dlg.confirm({ title: `Delete ${ids.length} ${ids.length === 1 ? def.label : def.plural}?`, message: 'This cannot be undone. Records that are in use will be skipped.', danger: true, ok: 'Delete' }))) return
@@ -138,10 +206,11 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
           <div className="swk-list-search relative flex-1 min-w-[180px] max-w-[420px]"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input className="input pl-9" placeholder={`Search ${def.plural.toLowerCase()}…`} value={search} onChange={e => setSearch(e.target.value)} aria-label="Search" /></div>
           {statusOpts.length > 0 && <CustomSelect compact className="select w-full sm:w-[200px]" value={status} onChange={e => setParam({ status: e.target.value, page: null })} aria-label="Status filter"><option value="">All statuses</option>{statusOpts.map(o => <option key={o}>{o}</option>)}</CustomSelect>}
           <button className={cls('btn outline', filters.length > 0 && 'ring-2 ring-emerald/40')} onClick={() => setShowFilters(s => !s)}><Filter /> Filters{filters.length ? ` (${filters.length})` : ''}</button>
-          {(selectFields.length > 0 || dateFields.length > 0) && <div className="swk-view-seg flex gap-1" role="tablist" aria-label="View">
+          {(selectFields.length > 0 || dateFields.length > 0 || hasMapView) && <div className="swk-view-seg flex gap-1" role="tablist" aria-label="View">
             <button role="tab" aria-selected={view === 'list'} className={cls('btn sm', view === 'list' ? 'dark' : 'outline')} onClick={() => setView('list')}><Table2 /> Table</button>
             {selectFields.length > 0 && <button role="tab" aria-selected={view === 'kanban'} className={cls('btn sm', view === 'kanban' ? 'dark' : 'outline')} onClick={() => setView('kanban')}><Columns3 /> Board</button>}
             {dateFields.length > 0 && <button role="tab" aria-selected={view === 'calendar'} className={cls('btn sm', view === 'calendar' ? 'dark' : 'outline')} onClick={() => setView('calendar')}><CalendarDays /> Calendar</button>}
+            {hasMapView && <button role="tab" aria-selected={view === 'map'} className={cls('btn sm', view === 'map' ? 'dark' : 'outline')} onClick={() => setView('map')}><MapPin /> Map</button>}
           </div>}
           {view === 'kanban' && selectFields.length > 1 && <select className="select w-full sm:w-[180px]" aria-label="Group board by" value={groupField?.name} onChange={e => setView('kanban', { group: e.target.value })}>{selectFields.map(f => <option key={f.name} value={f.name}>Group by {f.label}</option>)}</select>}
           {view === 'calendar' && dateFields.length > 1 && <select className="select w-full sm:w-[180px]" aria-label="Calendar date field" value={dateField?.name} onChange={e => setView('calendar', { date: e.target.value })}>{dateFields.map(f => <option key={f.name} value={f.name}>By {f.label}</option>)}</select>}
@@ -165,6 +234,19 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
           <CalendarView def={def} field={dateField} month={month} rows={rows} onMonth={m => setParam({ month: m })} onOpen={open} onMoved={refresh} onAdd={canCreate ? d => { setNewPresets({ [dateField.name]: dateField.type === 'datetime' ? `${d}T09:00` : d }); setEditing('new') } : undefined} />
         ) : rows.length === 0 ? (
           <Empty title={param('q') || filters.length || status ? 'Nothing matches your search' : `No ${def.plural.toLowerCase()} yet`} hint={param('q') || filters.length ? 'Try clearing the filters or searching for something else.' : def.description} action={canCreate && !param('q') ? <button className="btn green" onClick={() => setEditing('new')}><Plus /> Add the first {def.label.toLowerCase()}</button> : undefined} />
+        ) : view === 'map' && hasMapView ? (
+          <div className="p-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+              <span>{mapMarkers.length} {def.plural.toLowerCase()} plotted on live UAE map · Click any pin to open the record.</span>
+              <Link to="/live-map" className="btn outline sm"><MapPin size={13} /> Open full Field &amp; Units Map</Link>
+            </div>
+            <LiveMap
+              markers={mapMarkers}
+              heightClass={embedded ? 'h-[420px]' : 'h-[540px]'}
+              fitKey={`${entity}-${rows.length}-${param('q')}-${status}`}
+              ariaLabel={`${def.plural} live UAE map`}
+            />
+          </div>
         ) : isPhone ? (
           <MobileRecordList
             rows={rows}

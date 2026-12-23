@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Camera,
@@ -12,10 +12,13 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react'
+import { DUBAI_CENTER, parseCoordPair, resolveCommunityCoords } from '@shared/geo'
 import { get, openAuthFile, post, upload } from '../../lib/api'
 import { useToast } from '../../lib/toast'
 import { AuthImg } from '../AuthMedia'
 import { CustomSelect } from '../CustomSelect'
+import { LiveMap, type LiveMapMarker } from '../LiveMap'
+import { MapPinPicker } from '../MapPinPicker'
 
 const aed = (n: unknown) => {
   const v = Number(n || 0)
@@ -169,6 +172,24 @@ export function ShabibForensicVisitsTab() {
   }
 
   const rows: any[] = q.data?.rows ?? []
+  const visitMarkers = useMemo<LiveMapMarker[]>(() => {
+    const out: LiveMapMarker[] = []
+    for (const r of rows) {
+      const c = parseCoordPair(r.gps_lat, r.gps_lng) ?? resolveCommunityCoords(`${r.building_or_project || ''} ${r.community || ''}`, 'Dubai')
+      if (!c) continue
+      out.push({
+        id: `sh-ffr-${r.id}`,
+        lat: c.lat,
+        lng: c.lng,
+        kind: 'forensic',
+        badge: r.unit_no ? String(r.unit_no).slice(0, 4) : 'FR',
+        color: r.verification_status === 'Verified' ? '#166534' : r.verification_status === 'Flagged' || r.verification_status === 'Rejected' ? '#be123c' : '#b45309',
+        label: `${r.report_no} · ${r.building_or_project || r.community}${r.unit_no ? ` · Unit ${r.unit_no}` : ''}`,
+        sublabel: `${r.submitted_by_name} · ${r.outcome} · ${r.verification_status}`,
+      })
+    }
+    return out
+  }, [rows])
 
   return (
     <div className="space-y-5">
@@ -185,6 +206,27 @@ export function ShabibForensicVisitsTab() {
           <Plus size={15} /> {showForm ? 'Close Form' : 'Add a site visit'}
         </button>
       </div>
+
+      {/* Live Forensic Site Visits Map */}
+      {visitMarkers.length > 0 && (
+        <section className="rounded-xl border border-line bg-card overflow-hidden shadow-xs">
+          <div className="px-4 py-2.5 border-b border-line flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-ink flex items-center gap-1.5">
+              <MapPin size={14} className="text-[#166534]" /> Live Site Visits Map ({visitMarkers.length} pinned)
+            </span>
+            <span className="text-muted">Green: Verified · Amber: Pending · Red: Flagged/Rejected</span>
+          </div>
+          <LiveMap
+            center={DUBAI_CENTER}
+            zoom={11}
+            heightClass="h-[320px]"
+            defaultStyle="hybrid"
+            markers={visitMarkers}
+            fitKey={`shabib-visits-${visitMarkers.length}`}
+            ariaLabel="Owner forensic site visits live map"
+          />
+        </section>
+      )}
 
       {/* Filters */}
       <div className="grid gap-2.5 sm:grid-cols-3 rounded-xl border border-line bg-card p-3.5">
@@ -217,6 +259,20 @@ export function ShabibForensicVisitsTab() {
               <Navigation size={13} /> Pin Live GPS Location
             </button>
           </div>
+          <MapPinPicker
+            compact
+            lat={form.gps_lat}
+            lng={form.gps_lng}
+            heightClass="h-[240px]"
+            label="Pin Exact Visit / Building Location on Live Map"
+            onChange={c => setForm(prev => ({
+              ...prev,
+              gps_lat: c.lat,
+              gps_lng: c.lng,
+              gps_address_label: c.label || prev.gps_address_label,
+              building_or_project: prev.building_or_project || c.label || '',
+            }))}
+          />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <CustomSelect className="select" value={form.report_type} onChange={e => setForm({ ...form, report_type: e.target.value })}>
               <option value="Viewing">Property Viewing</option>

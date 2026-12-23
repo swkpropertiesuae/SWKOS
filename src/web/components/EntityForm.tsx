@@ -12,6 +12,7 @@ import { cls, fmtMoney, nowIsoLocal, todayIso } from '../lib/format'
 import { canQueue, enqueue } from '../lib/offlineQueue'
 import { OwnerCustomiseButton } from './OwnerCustomise'
 import { FormProgressStrip, type FormSectionStatus } from './ui/CorporatePrimitives21'
+import { MapPinPicker } from './MapPinPicker'
 
 function isFilled(v: any): boolean {
   return v !== null && v !== undefined && v !== ''
@@ -302,6 +303,22 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
               })}
               {customDefs.filter(f => (f.section || 'Custom fields') === s.name).map(renderCustom)}
             </div>
+            {s.fields.some(f => f.name === 'latitude') && s.fields.some(f => f.name === 'longitude') && (
+              <div className="mt-3">
+                <MapPinPicker
+                  compact
+                  lat={vals.latitude}
+                  lng={vals.longitude}
+                  heightClass="h-[240px]"
+                  label={`Pin Exact ${def.label} Location on Live UAE Map`}
+                  hint="Click anywhere on the map, drag the pin, search any Dubai tower/community, or tap Use My Live GPS."
+                  onChange={c => {
+                    set('latitude', c.lat)
+                    set('longitude', c.lng)
+                  }}
+                />
+              </div>
+            )}
           </div>
         )
       })}

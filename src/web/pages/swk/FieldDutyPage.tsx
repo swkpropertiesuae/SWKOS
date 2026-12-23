@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CustomSelect } from '../../components/CustomSelect'
-import { Link } from 'react-router-dom'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle,
   Battery,
+  Building2,
   ClipboardCheck,
   Clock,
+  ExternalLink,
   Loader2,
   MapPin,
   MapPinned,
@@ -21,6 +21,7 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react'
+import { DUBAI_CENTER, formatDistance, googleMapsNavUrl, haversineMeters, parseCoordPair, wazeNavUrl } from '@shared/geo'
 import { get, post } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { getVerifiedDeviceFix, isNativeMobile, onNativeDutyEnded, startNativeFieldDuty, stopNativeFieldDuty } from '../../lib/mobileBridge'
@@ -28,8 +29,9 @@ import { useToast } from '../../lib/toast'
 import { ModuleHeader, Pill } from '../../swk/ui'
 import { ErrorBox, Loading, Modal } from '../../ui/kit'
 import { StaffFieldForensicsPanel } from '../../components/shabib/StaffFieldForensicsPanel'
+import { LiveMap, type LiveMapCircle, type LiveMapMarker, type LiveMapPolyline } from '../../components/LiveMap'
 
-const PURPOSES = ['Viewing', 'Snagging', 'Developer Visit', 'Key Handover', 'DLD Trustee'] as const
+const PURPOSES = ['Viewing', 'Snagging', 'Developer Visit', 'Key Handover', 'DLD Trustee', 'Unit Inspection', 'Maintenance Check'] as const
 
 const DUBAI_COMMUNITIES = [
   'Dubai Marina',
@@ -80,6 +82,7 @@ interface MySessionResponse {
   session: any | null
   latest_today_session: any | null
   live_location: any | null
+  target_property?: { id: number; title: string; community: string | null; lat: number | null; lng: number | null } | null
   points: TrailPoint[]
   batches_count: number
   config: {
@@ -135,15 +138,6 @@ function writeQueue(storageKey: string, items: QueuedPing[]) {
   }
 }
 
-function haversineM(aLat: number, aLng: number, bLat: number, bLng: number): number {
-  const rad = (d: number) => (d * Math.PI) / 180
-  const R = 6371000
-  const dLat = rad(bLat - aLat)
-  const dLng = rad(bLng - aLng)
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(dLng / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(h))
-}
-
 function currentDevicePosition(timeoutMs = 8000): Promise<{
   lat: number
   lng: number
@@ -159,17 +153,25 @@ function currentDevicePosition(timeoutMs = 8000): Promise<{
 export default function FieldDutyPage() {
   const { me } = useMeta()
   const toast = useToast()
+  const [sp] = useSearchParams()
 
   const storageKey = me?.id ? `swk.field_gps.queue.${me.id}` : 'swk.field_gps.queue.anon'
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [data, setData] = useState<MySessionResponse | null>(null)
+  const [mapOverview, setMapOverview] = useState<any | null>(null)
 
   const [purpose, setPurpose] = useState<(typeof PURPOSES)[number]>('Viewing')
+  const [selectedPropertyId, setSelectedPropertyId] = useState<string>(() => sp.get('property_id') || '')
+  const [selectedViewingId, setSelectedViewingId] = useState<string>(() => sp.get('viewing_id') || '')
   const [communityChoice, setCommunityChoice] = useState<string>('Dubai Marina')
   const [customCommunity, setCustomCommunity] = useState('')
   const [appointmentRef, setAppointmentRef] = useState('')
+
+  const [showUnitsLayer, setShowUnitsLayer] = useState(true)
+  const [showFieldOpsLayer, setShowFieldOpsLayer] = useState(true)
+  const [showOfficeLayer, setShowOfficeLayer] = useState(true)
 
   const [busy, setBusy] = useState(false)
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
@@ -193,10 +195,6 @@ export default function FieldDutyPage() {
   const [sosReason, setSosReason] = useState('')
   const [sosBusy, setSosBusy] = useState(false)
 
-  const mapContainerRef = useRef<HTMLDivElement>(null)
-  const mapRef = useRef<L.Map | null>(null)
-  const polylineRef = useRef<L.Polyline | null>(null)
-  const markerRef = useRef<L.CircleMarker | null>(null)
   const flushingRef = useRef(false)
   const sessionIdRef = useRef<number | null>(null)
   const lastFixTimestampRef = useRef<number>(0)
@@ -207,8 +205,12 @@ export default function FieldDutyPage() {
 
   const loadSession = useCallback(async () => {
     try {
-      const res = await get<MySessionResponse>('/api/field-gps/my-session')
+      const [res, ov] = await Promise.all([
+        get<MySessionResponse>('/api/field-gps/my-session'),
+        get<any>('/api/maps/overview').catch(() => null),
+      ])
       setData(res)
+      if (ov) setMapOverview(ov)
       setError('')
       if (res.live_location) {
         setLatestFix({
@@ -232,6 +234,20 @@ export default function FieldDutyPage() {
   useEffect(() => {
     void loadSession()
   }, [loadSession])
+
+  // Auto-sync community when a property preset is selected
+  useEffect(() => {
+    if (!selectedPropertyId || !mapOverview?.properties) return
+    const prop = mapOverview.properties.find((p: any) => String(p.id) === String(selectedPropertyId))
+    if (!prop?.community) return
+    const match = DUBAI_COMMUNITIES.find(c => c.toLowerCase() === String(prop.community).toLowerCase())
+    if (match) {
+      setCommunityChoice(match)
+    } else {
+      setCommunityChoice('Other / Custom')
+      setCustomCommunity(String(prop.title || prop.community))
+    }
+  }, [selectedPropertyId, mapOverview?.properties])
 
   // Battery & online status listeners
   useEffect(() => {
@@ -304,14 +320,12 @@ export default function FieldDutyPage() {
           writeQueue(storageKey, remaining)
           setQueuedCount(remaining.length)
         } else if (status === 400) {
-          // Bad accuracy (>150m), stale live fix, or session already stopped: drop rejected batch
           const failedKeys = new Set(batch.map(p => p.idempotency_key))
           const remaining = readQueue(storageKey).filter(p => !failedKeys.has(p.idempotency_key))
           writeQueue(storageKey, remaining)
           setQueuedCount(remaining.length)
           if (err?.message) setGpsError(err.message)
         } else {
-          // Network or server error: mark as offline_replay so next flush succeeds cleanly
           const updated = readQueue(storageKey).map(p => ({ ...p, offline_replay: true }))
           writeQueue(storageKey, updated)
           setQueuedCount(updated.length)
@@ -324,7 +338,6 @@ export default function FieldDutyPage() {
     [loadSession, storageKey, toast],
   )
 
-  // Native foreground GPS service binding when active duty session starts/stops
   useEffect(() => {
     const offEnded = onNativeDutyEnded(() => {
       setNativeDutyState('idle')
@@ -358,7 +371,6 @@ export default function FieldDutyPage() {
     }
   }, [activeSession?.id, activeSession?.assigned_location])
 
-  // Geolocation watchPosition (Web or native-start fallback ONLY) vs 20s state refresh when native service runs
   useEffect(() => {
     if (!activeSession || !me?.id) return
     if (isNativeMobile()) {
@@ -407,7 +419,7 @@ export default function FieldDutyPage() {
           }
 
           const prevQ = lastQueuedRef.current
-          const movedMeters = prevQ ? haversineM(prevQ.lat, prevQ.lng, fix.lat, fix.lng) : Infinity
+          const movedMeters = prevQ ? haversineMeters(prevQ.lat, prevQ.lng, fix.lat, fix.lng) : Infinity
           const elapsedSinceQueued = prevQ ? nowMs - prevQ.queuedAtMs : Infinity
           if (prevQ && movedMeters < 5 && elapsedSinceQueued < 30_000) return
           lastQueuedRef.current = { lat: fix.lat, lng: fix.lng, queuedAtMs: nowMs }
@@ -449,73 +461,201 @@ export default function FieldDutyPage() {
     }
   }, [activeSession?.id, data?.config?.max_accuracy_m, flushQueue, loadSession, me?.id, nativeDutyState, storageKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Own breadcrumb mini Leaflet map
   const trailPoints = useMemo(() => data?.points ?? [], [data?.points])
 
-  useEffect(() => {
-    if (loading || error || !me || me.party_id) return
-    const el = mapContainerRef.current
-    if (!el) return
-    if (!mapRef.current) {
-      const map = L.map(el, {
-        center: [25.2048, 55.2708],
-        zoom: 12,
-        zoomControl: true,
-      })
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
-        maxZoom: 19,
-      }).addTo(map)
-      mapRef.current = map
-    }
-
-    return () => {
-      if (mapRef.current) {
-        mapRef.current.remove()
-        mapRef.current = null
-        polylineRef.current = null
-        markerRef.current = null
+  // Resolve active or draft target property pin
+  const activeTarget = useMemo(() => {
+    if (data?.target_property?.lat && data?.target_property?.lng) {
+      return {
+        title: data.target_property.title,
+        lat: Number(data.target_property.lat),
+        lng: Number(data.target_property.lng),
       }
     }
-  }, [loading, error, me?.id, me?.party_id])
-
-  useEffect(() => {
-    const map = mapRef.current
-    if (!map) return
-    if (polylineRef.current) {
-      polylineRef.current.remove()
-      polylineRef.current = null
+    const targetId = activeSession?.property_id || (selectedPropertyId ? Number(selectedPropertyId) : null)
+    if (targetId && Array.isArray(mapOverview?.properties)) {
+      const p = mapOverview.properties.find((x: any) => Number(x.id) === Number(targetId))
+      if (p && Number.isFinite(p.lat) && Number.isFinite(p.lng)) {
+        return { title: p.title, lat: p.lat, lng: p.lng }
+      }
     }
-    if (markerRef.current) {
-      markerRef.current.remove()
-      markerRef.current = null
+    return null
+  }, [data?.target_property, activeSession?.property_id, selectedPropertyId, mapOverview?.properties])
+
+  const distanceToTarget = useMemo(() => {
+    if (!activeTarget || !latestFix) return null
+    return haversineMeters(latestFix.lat, latestFix.lng, activeTarget.lat, activeTarget.lng)
+  }, [activeTarget, latestFix])
+
+  const mapMarkers = useMemo<LiveMapMarker[]>(() => {
+    const out: LiveMapMarker[] = []
+
+    if (showOfficeLayer && mapOverview?.office) {
+      out.push({
+        id: 'hq',
+        lat: mapOverview.office.lat,
+        lng: mapOverview.office.lng,
+        kind: 'office',
+        badge: 'HQ',
+        label: mapOverview.office.name || 'SWK Properties HQ',
+        sublabel: `Office Geofence (${mapOverview.office.radius_m}m)`,
+      })
     }
 
-    const coords: L.LatLngExpression[] = trailPoints.map(p => [p.lat, p.lng])
+    if (showUnitsLayer) {
+      for (const p of mapOverview?.properties ?? []) {
+        out.push({
+          id: `p-${p.id}`,
+          lat: p.lat,
+          lng: p.lng,
+          kind: 'property',
+          badge: p.total_units > 0 ? `${p.total_units}U` : 'PRJ',
+          label: p.title,
+          sublabel: `${p.community} · ${p.status}`,
+        })
+      }
+      for (const u of mapOverview?.units ?? []) {
+        out.push({
+          id: `u-${u.id}`,
+          lat: u.lat,
+          lng: u.lng,
+          kind: 'unit',
+          badge: String(u.unit_no || 'U').slice(0, 5),
+          color: u.status === 'Available' ? '#047857' : '#096ca3',
+          label: `Unit ${u.unit_no} · ${u.property_title}`,
+          sublabel: `${u.status} · ${u.community}`,
+        })
+      }
+    }
+
+    if (showFieldOpsLayer) {
+      for (const v of mapOverview?.viewings ?? []) {
+        out.push({
+          id: `vw-${v.id}`,
+          lat: v.lat,
+          lng: v.lng,
+          kind: 'viewing',
+          badge: 'VW',
+          label: `${v.viewing_no} · ${v.property_title}`,
+          sublabel: `${v.status} · ${v.scheduled_at || ''}`,
+        })
+      }
+      for (const h of mapOverview?.handovers ?? []) {
+        out.push({
+          id: `hdo-${h.id}`,
+          lat: h.lat,
+          lng: h.lng,
+          kind: 'handover',
+          badge: 'HO',
+          label: `${h.handover_no} · ${h.unit_title}`,
+          sublabel: `${h.handover_type} · ${h.status}`,
+        })
+      }
+      for (const r of mapOverview?.forensic_reports ?? []) {
+        out.push({
+          id: `fr-${r.id}`,
+          lat: r.lat,
+          lng: r.lng,
+          kind: 'forensic',
+          badge: 'FR',
+          label: `${r.report_no} · ${r.building_or_project || r.community}`,
+          sublabel: `${r.report_type} · ${r.outcome}`,
+        })
+      }
+    }
+
+    if (activeTarget) {
+      out.push({
+        id: 'target-site',
+        lat: activeTarget.lat,
+        lng: activeTarget.lng,
+        kind: 'target',
+        badge: 'SITE',
+        label: `Target: ${activeTarget.title}`,
+        sublabel: distanceToTarget !== null ? `${formatDistance(distanceToTarget)} away` : 'Selected field destination',
+        selected: true,
+      })
+    }
+
+    const headPoint = latestFix
+      ? { lat: latestFix.lat, lng: latestFix.lng }
+      : trailPoints.length > 0
+        ? { lat: trailPoints[trailPoints.length - 1]!.lat, lng: trailPoints[trailPoints.length - 1]!.lng }
+        : null
+
+    if (headPoint && Number.isFinite(headPoint.lat) && Number.isFinite(headPoint.lng)) {
+      const isSos = activeSession?.status === 'SOS Emergency Active'
+      out.push({
+        id: 'my-live-pos',
+        lat: headPoint.lat,
+        lng: headPoint.lng,
+        kind: isSos ? 'sos' : 'agent',
+        badge: isSos ? 'SOS' : 'ME',
+        label: isSos ? 'SOS Active Position' : 'My Live GPS Position',
+        sublabel: latestFix ? `±${Math.round(latestFix.accuracy_m)}m · ${fmtDubaiTime(latestFix.recorded_at)}` : 'Latest recorded breadcrumb',
+        selected: true,
+      })
+    }
+
+    return out
+  }, [showOfficeLayer, showUnitsLayer, showFieldOpsLayer, mapOverview, activeTarget, distanceToTarget, latestFix, trailPoints, activeSession?.status])
+
+  const mapPolylines = useMemo<LiveMapPolyline[]>(() => {
+    const out: LiveMapPolyline[] = []
+    const coords: Array<[number, number]> = trailPoints.map(p => [p.lat, p.lng])
     if (latestFix && Number.isFinite(latestFix.lat) && Number.isFinite(latestFix.lng)) {
-      const last = coords[coords.length - 1] as [number, number] | undefined
+      const last = coords[coords.length - 1]
       if (!last || last[0] !== latestFix.lat || last[1] !== latestFix.lng) {
         coords.push([latestFix.lat, latestFix.lng])
       }
     }
-
-    if (coords.length > 0) {
-      polylineRef.current = L.polyline(coords, { color: '#047857', weight: 4, opacity: 0.85 }).addTo(map)
-      const head = coords[coords.length - 1]!
-      markerRef.current = L.circleMarker(head, {
-        radius: 8,
-        color: activeSession?.status === 'SOS Emergency Active' ? '#dc2626' : '#121212',
-        weight: 2,
-        fillColor: activeSession?.status === 'SOS Emergency Active' ? '#ef4444' : '#047857',
-        fillOpacity: 0.95,
-      }).addTo(map)
-      if (coords.length > 1) {
-        map.fitBounds(polylineRef.current.getBounds(), { padding: [28, 28], maxZoom: 16 })
-      } else {
-        map.setView(head, 15)
-      }
+    if (coords.length > 1) {
+      out.push({
+        id: 'my-trail',
+        points: coords,
+        color: '#047857',
+        weight: 4,
+        opacity: 0.9,
+      })
     }
-  }, [trailPoints, latestFix, activeSession?.status])
+    if (latestFix && activeTarget) {
+      out.push({
+        id: 'target-vector',
+        points: [[latestFix.lat, latestFix.lng], [activeTarget.lat, activeTarget.lng]],
+        color: '#ea580c',
+        weight: 3,
+        dashArray: '8 6',
+        opacity: 0.85,
+      })
+    }
+    return out
+  }, [trailPoints, latestFix, activeTarget])
+
+  const mapCircles = useMemo<LiveMapCircle[]>(() => {
+    const out: LiveMapCircle[] = []
+    if (showOfficeLayer && mapOverview?.office) {
+      out.push({
+        id: 'hq-radius',
+        lat: mapOverview.office.lat,
+        lng: mapOverview.office.lng,
+        radiusM: mapOverview.office.radius_m || 250,
+        color: '#2f5f8f',
+        fillColor: '#58bbf0',
+        fillOpacity: 0.1,
+      })
+    }
+    if (latestFix && Number.isFinite(latestFix.accuracy_m) && latestFix.accuracy_m > 0) {
+      out.push({
+        id: 'my-acc',
+        lat: latestFix.lat,
+        lng: latestFix.lng,
+        radiusM: Math.min(250, latestFix.accuracy_m),
+        color: '#047857',
+        fillOpacity: 0.1,
+      })
+    }
+    return out
+  }, [showOfficeLayer, mapOverview?.office, latestFix])
 
   const handleStartDuty = async () => {
     const community = communityChoice === 'Other / Custom' ? customCommunity.trim() : communityChoice
@@ -535,9 +675,13 @@ export default function FieldDutyPage() {
       }
       const maxAcc = data?.config?.max_accuracy_m || 150
       const includeCoords = initialFix && initialFix.accuracy_m <= maxAcc
+      const propIdNum = selectedPropertyId ? Number(selectedPropertyId) : undefined
+      const viewIdNum = selectedViewingId ? Number(selectedViewingId) : undefined
       await post('/api/field-gps/sessions/start', {
         purpose,
         community,
+        property_id: Number.isFinite(propIdNum) && propIdNum! > 0 ? propIdNum : undefined,
+        viewing_id: Number.isFinite(viewIdNum) && viewIdNum! > 0 ? viewIdNum : undefined,
         appointment_ref: appointmentRef.trim() || undefined,
         ...(includeCoords
           ? {
@@ -609,19 +753,29 @@ export default function FieldDutyPage() {
 
   const isSos = activeSession?.status === 'SOS Emergency Active'
   const isOnDuty = Boolean(activeSession)
+  const mapCenter: [number, number] = latestFix
+    ? [latestFix.lat, latestFix.lng]
+    : activeTarget
+      ? [activeTarget.lat, activeTarget.lng]
+      : parseCoordPair(mapOverview?.office?.lat, mapOverview?.office?.lng)
+        ? [mapOverview.office.lat, mapOverview.office.lng]
+        : DUBAI_CENTER
 
   return (
     <div className="space-y-6 pb-10">
       <ModuleHeader
         title="Site visit"
-        subtitle="Share your location during a viewing or site visit. It stops by itself at 21:00."
+        subtitle="Share your location during a viewing or site visit, see nearby properties & units live on the map. Stops automatically at 21:00."
         icon={<MapPinned size={22} />}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Link to="/reception-qr" className="btn outline text-xs">
+            <Link to="/live-map" className="btn outline text-xs no-underline">
+              <Building2 size={14} /> Full Field &amp; Units Map
+            </Link>
+            <Link to="/reception-qr" className="btn outline text-xs no-underline">
               <QrCode size={14} /> Camera QR Check-In
             </Link>
-            <Link to="/e/daily_reports?new=1" className="btn outline text-xs">
+            <Link to="/e/daily_reports?new=1" className="btn outline text-xs no-underline">
               <ClipboardCheck size={14} /> Daily Report
             </Link>
           </div>
@@ -663,21 +817,21 @@ export default function FieldDutyPage() {
 
             {/* Live telemetry badges */}
             <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="rounded-xl border border-[#e5e5e5] bg-[#f7f7f7] p-3">
+              <div className="rounded-xl border border-line bg-soft/60 p-3">
                 <div className="text-muted flex items-center gap-1.5"><Navigation size={13} /> Accuracy</div>
                 <div className="font-bold text-ink mt-1">
                   {latestFix ? `±${Math.round(latestFix.accuracy_m)}m` : 'No fix yet'}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#e5e5e5] bg-[#f7f7f7] p-3">
+              <div className="rounded-xl border border-line bg-soft/60 p-3">
                 <div className="text-muted flex items-center gap-1.5"><Battery size={13} /> Device Battery</div>
                 <div className="font-bold text-ink mt-1">{batteryPct !== null ? `${batteryPct}%` : 'Unavailable'}</div>
               </div>
-              <div className="rounded-xl border border-[#e5e5e5] bg-[#f7f7f7] p-3">
+              <div className="rounded-xl border border-line bg-soft/60 p-3">
                 <div className="text-muted flex items-center gap-1.5"><MapPin size={13} /> Logged Pings</div>
                 <div className="font-bold text-ink mt-1">{trailPoints.length} points</div>
               </div>
-              <div className="rounded-xl border border-[#e5e5e5] bg-[#f7f7f7] p-3">
+              <div className="rounded-xl border border-line bg-soft/60 p-3">
                 <div className="text-muted flex items-center gap-1.5">
                   {online ? <Wifi size={13} className="text-emerald-600" /> : <WifiOff size={13} className="text-amber-600" />}
                   Offline Queue
@@ -709,8 +863,27 @@ export default function FieldDutyPage() {
               </div>
             )}
 
+            {activeTarget && (
+              <div className="rounded-xl border border-[#2f5f8f]/25 bg-soft/60 px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold text-ink truncate">Target: {activeTarget.title}</div>
+                  {distanceToTarget !== null && (
+                    <div className="text-[11px] text-[#096ca3] font-semibold">{formatDistance(distanceToTarget)} from your current location</div>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <a href={googleMapsNavUrl(activeTarget.lat, activeTarget.lng)} target="_blank" rel="noopener noreferrer" className="btn outline !py-1 !px-2 text-[11px] no-underline">
+                    Maps <ExternalLink size={10} />
+                  </a>
+                  <a href={wazeNavUrl(activeTarget.lat, activeTarget.lng)} target="_blank" rel="noopener noreferrer" className="btn outline !py-1 !px-2 text-[11px] no-underline">
+                    Waze <ExternalLink size={10} />
+                  </a>
+                </div>
+              </div>
+            )}
+
             {gpsError && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                 {gpsError}
               </div>
             )}
@@ -728,6 +901,52 @@ export default function FieldDutyPage() {
                     {PURPOSES.map(p => <option key={p} value={p}>{p}</option>)}
                   </CustomSelect>
                 </div>
+
+                {Array.isArray(mapOverview?.properties) && mapOverview.properties.length > 0 && (
+                  <div>
+                    <label className="block text-xs font-semibold text-muted mb-1" htmlFor="fd-property">Project / Building (Optional — Pins Destination on Map)</label>
+                    <CustomSelect
+                      id="fd-property"
+                      className="select w-full"
+                      value={selectedPropertyId}
+                      onChange={e => setSelectedPropertyId(e.target.value)}
+                    >
+                      <option value="">— Any location / select community below —</option>
+                      {mapOverview.properties.slice(0, 150).map((p: any) => (
+                        <option key={p.id} value={String(p.id)}>
+                          {p.title} ({p.community})
+                        </option>
+                      ))}
+                    </CustomSelect>
+                  </div>
+                )}
+
+                {Array.isArray(mapOverview?.viewings) && mapOverview.viewings.length > 0 && (
+                  <div>
+                    <label className="block text-xs font-semibold text-muted mb-1" htmlFor="fd-viewing">Linked Viewing (Optional)</label>
+                    <CustomSelect
+                      id="fd-viewing"
+                      className="select w-full"
+                      value={selectedViewingId}
+                      onChange={e => {
+                        const vid = e.target.value
+                        setSelectedViewingId(vid)
+                        const vw = mapOverview.viewings.find((x: any) => String(x.id) === vid)
+                        if (vw) {
+                          if (vw.property_id) setSelectedPropertyId(String(vw.property_id))
+                          if (vw.viewing_no) setAppointmentRef(vw.viewing_no)
+                        }
+                      }}
+                    >
+                      <option value="">— No linked viewing —</option>
+                      {mapOverview.viewings.slice(0, 60).map((v: any) => (
+                        <option key={v.id} value={String(v.id)}>
+                          {v.viewing_no} · {v.property_title} ({v.status})
+                        </option>
+                      ))}
+                    </CustomSelect>
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-muted mb-1" htmlFor="fd-community">Dubai Community / Site</label>
@@ -777,7 +996,7 @@ export default function FieldDutyPage() {
               </div>
             ) : (
               <div className="space-y-2.5 pt-1">
-                <div className="rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3.5 py-2.5 text-xs space-y-1">
+                <div className="rounded-xl border border-line bg-soft/60 px-3.5 py-2.5 text-xs space-y-1">
                   <div className="flex justify-between"><span className="text-muted">Assignment</span><b className="text-ink">{activeSession.assigned_location}</b></div>
                   <div className="flex justify-between"><span className="text-muted">Started</span><b className="text-ink">{String(activeSession.started_at || '').replace('T', ' ')} UTC</b></div>
                   <div className="flex justify-between"><span className="text-muted">Auto-Stop Cutoff</span><b className="text-ink">{data?.config?.auto_stop_hour_dubai ?? 21}:00 Asia/Dubai</b></div>
@@ -796,7 +1015,7 @@ export default function FieldDutyPage() {
             )}
 
             {/* SOS Emergency Trigger */}
-            <div className="pt-2 border-t border-[#e5e5e5] space-y-2">
+            <div className="pt-2 border-t border-line space-y-2">
               <button
                 type="button"
                 onClick={() => setSosModalOpen(true)}
@@ -812,19 +1031,57 @@ export default function FieldDutyPage() {
           </section>
         </div>
 
-        {/* Right column: Own Breadcrumb Map & List */}
+        {/* Right column: Live Interactive Trail & Nearby Units Map */}
         <div className="lg:col-span-7 space-y-4">
           <section className="swk-card overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#e5e5e5] flex items-center justify-between gap-2">
+            <div className="px-5 py-3.5 border-b border-line flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-ink m-0">My Own Trail Preview</h2>
-                <p className="text-xs text-muted m-0">Personal breadcrumb path for your active or latest session today</p>
+                <h2 className="text-sm font-bold text-ink m-0">My Live Field Map &amp; Trail</h2>
+                <p className="text-xs text-muted m-0">Live GPS trail, target property/unit, nearby viewings &amp; SWK inventory</p>
               </div>
-              <button type="button" className="btn sm outline gap-1.5" onClick={() => void loadSession()}>
-                <RefreshCw size={13} /> Refresh
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-pressed={showUnitsLayer}
+                  onClick={() => setShowUnitsLayer(v => !v)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer ${showUnitsLayer ? 'border-[#2f5f8f] bg-[#2f5f8f] text-white' : 'border-line bg-card text-muted'}`}
+                >
+                  Projects &amp; Units
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={showFieldOpsLayer}
+                  onClick={() => setShowFieldOpsLayer(v => !v)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer ${showFieldOpsLayer ? 'border-[#7c3aed] bg-[#7c3aed] text-white' : 'border-line bg-card text-muted'}`}
+                >
+                  Viewings &amp; Visits
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={showOfficeLayer}
+                  onClick={() => setShowOfficeLayer(v => !v)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer ${showOfficeLayer ? 'border-[#112332] bg-[#112332] text-white' : 'border-line bg-card text-muted'}`}
+                >
+                  HQ
+                </button>
+                <button type="button" className="btn sm outline gap-1" onClick={() => void loadSession()}>
+                  <RefreshCw size={12} /> Refresh
+                </button>
+              </div>
             </div>
-            <div ref={mapContainerRef} className="w-full h-[320px] bg-[#eef4f2]" />
+            <LiveMap
+              center={mapCenter}
+              zoom={latestFix || activeTarget ? 14 : 11}
+              heightClass="h-[380px]"
+              defaultStyle="street"
+              markers={mapMarkers}
+              polylines={mapPolylines}
+              circles={mapCircles}
+              onLocate={(lat, lng, acc) => {
+                setLatestFix({ lat, lng, accuracy_m: acc, speed_mps: null, recorded_at: new Date().toISOString() })
+              }}
+              ariaLabel="Live field duty trail and nearby properties map"
+            />
           </section>
 
           <section className="swk-card p-5">
@@ -834,7 +1091,7 @@ export default function FieldDutyPage() {
                 No GPS breadcrumbs recorded yet for this session. Start Field Duty to begin 20-second batched tracking.
               </div>
             ) : (
-              <div className="max-h-60 overflow-y-auto divide-y divide-[#f0f0f0] text-xs">
+              <div className="max-h-60 overflow-y-auto divide-y divide-line text-xs">
                 {[...trailPoints].reverse().slice(0, 40).map((pt, idx) => (
                   <div key={`${pt.recorded_at}-${idx}`} className="py-2 flex items-center justify-between gap-3">
                     <div>
@@ -876,7 +1133,7 @@ export default function FieldDutyPage() {
         }
       >
         <div className="space-y-3 text-sm">
-          <p className="m-0 text-[#4a4a4a]">
+          <p className="m-0 text-muted">
             This immediately dispatches a high-priority SOS alert and your exact GPS coordinates to SWK Leadership and Operations Management.
           </p>
           <div>

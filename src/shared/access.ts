@@ -117,6 +117,7 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/utilities',
     '/phone',
     '/field-duty',
+    '/live-map',
     '/mobile-apps',
     '/customise-ui',
     '/sidebar',
