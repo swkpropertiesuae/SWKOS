@@ -73,8 +73,8 @@ export function DocumentsPage() {
     <div className="fade-in">
       <PageHeader
         icon={<FolderOpen size={20} />}
-        title="Documents Library"
-        subtitle="Every file attached to any record — search by name, category, linked user or expiry. Files uploaded here or on Employee, Deal, Lead & Task records sync live to each user’s SWK Mobile App."
+        title="All files"
+        subtitle="Every uploaded file. Search by name, type, person or expiry date."
         actions={
           canUploadDoc && (
             <button className="btn green" onClick={() => setOpen(true)}>

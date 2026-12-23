@@ -166,7 +166,7 @@ try {
   await settingsTile.waitFor()
   await settingsTile.click()
   await page.waitForURL(url => url.pathname === '/admin/settings')
-  await page.getByRole('heading', { name: /Company settings/i }).waitFor()
+  await page.getByRole('heading', { name: /Company details/i }).waitFor()
   assert.equal(new URL(page.url()).pathname, '/admin/settings', 'Settings tile must land on /admin/settings')
 
   assert.deepEqual(errors.filter(e => !/401/.test(e)), [])

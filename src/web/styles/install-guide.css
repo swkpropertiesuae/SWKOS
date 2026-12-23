@@ -8,7 +8,7 @@
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--card);
-  box-shadow: 0 6px 18px -14px rgba(6, 20, 40, 0.35);
+  box-shadow: 0 6px 18px -14px rgba(17, 50, 54, 0.35);
   max-width: 100%;
   box-sizing: border-box;
 }
@@ -79,7 +79,7 @@
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--soft);
-  color: #0a84ff;
+  color: #2eb4c5;
 }
 .swk-ig-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff7e6; color: #7a4b00; font-size: 12.5px; line-height: 1.45; }
 
@@ -90,7 +90,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(6, 20, 40, 0.42);
+  background: rgba(17, 50, 54, 0.42);
   padding: 12px;
   padding-bottom: max(12px, env(safe-area-inset-bottom));
   box-sizing: border-box;
@@ -106,7 +106,7 @@
   padding: 18px;
   display: grid;
   gap: 16px;
-  box-shadow: 0 24px 56px -22px rgba(6, 20, 40, 0.45);
+  box-shadow: 0 24px 56px -22px rgba(17, 50, 54, 0.45);
 }
 .swk-ig-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink); font-size: 16px; }
 .swk-ig-sheet .btn.block { width: 100%; justify-content: center; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
@@ -121,7 +121,7 @@
   align-items: center;
   justify-content: center;
   padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, #f5f7fa 0%, #eef2f7 100%);
+  background: linear-gradient(180deg, #f6f9f9 0%, #f0f5f5 100%);
   color: var(--ink);
 }
 .swk-getapp-card {
@@ -130,7 +130,7 @@
   border: 1px solid var(--line);
   border-radius: 20px;
   background: #fff;
-  box-shadow: 0 24px 60px -30px rgba(6, 20, 40, 0.35);
+  box-shadow: 0 24px 60px -30px rgba(17, 50, 54, 0.35);
   overflow: hidden;
 }
 .swk-getapp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
@@ -142,14 +142,14 @@
 .swk-getapp-panel.ok { background: #f0fdf4; border-color: #bbf7d0; }
 .swk-getapp-panel.bad { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 .swk-getapp-panel.warn { background: #fffbeb; border-color: #fde68a; color: #7a4b00; }
-.swk-getapp-bar { height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.swk-getapp-bar { height: 8px; border-radius: 999px; background: #e5eced; overflow: hidden; }
 .swk-getapp-bar > div { height: 100%; border-radius: 999px; background: var(--primary); transition: width 0.2s ease; }
 .swk-getapp-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .swk-getapp-list b { color: var(--ink); }
 .swk-getapp-btn { width: 100%; min-height: 46px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; border: 1px solid transparent; }
 .swk-getapp-btn.primary { background: var(--primary); color: #fff; }
 .swk-getapp-btn.primary:hover { filter: brightness(1.08); }
-.swk-getapp-btn.outline { background: #fff; color: var(--ink); border-color: var(--line-strong, #cbd5e1); }
+.swk-getapp-btn.outline { background: #fff; color: var(--ink); border-color: var(--line-strong, #cfdbdd); }
 .swk-getapp-btn.outline:hover { background: var(--soft); }
 .swk-getapp-link { text-align: center; font-size: 13px; font-weight: 600; color: var(--primary); }
 .swk-getapp-links { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }

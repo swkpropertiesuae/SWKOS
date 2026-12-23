@@ -1468,6 +1468,61 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     CREATE INDEX IF NOT EXISTS ix_call_logs_user ON call_logs(user_id, called_at);
     CREATE INDEX IF NOT EXISTS ix_call_logs_list ON call_logs(list_id);
   ` },
+  // A team leader reports a staff member's activity to the Owner, who asks for an explanation, issues a warning or closes it.
+  { id: '033_team_reports', sql: `
+    CREATE TABLE IF NOT EXISTS team_reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      staff_user_id INTEGER NOT NULL,
+      reported_by INTEGER NOT NULL,
+      category TEXT NOT NULL,
+      details TEXT NOT NULL,
+      events_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'With Owner',
+      owner_note TEXT NOT NULL DEFAULT '',
+      staff_reply TEXT NOT NULL DEFAULT '',
+      replied_at TEXT,
+      warning_id INTEGER,
+      decided_by INTEGER,
+      decided_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_team_reports_staff ON team_reports(staff_user_id);
+  ` },
+  { id: '034_enquiries', sql: `
+    CREATE TABLE IF NOT EXISTS enquiries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      source TEXT NOT NULL,
+      name TEXT NOT NULL DEFAULT '',
+      phone TEXT NOT NULL DEFAULT '',
+      email TEXT NOT NULL DEFAULT '',
+      page_url TEXT NOT NULL DEFAULT '',
+      lead_id INTEGER,
+      partner_id INTEGER,
+      party_id INTEGER,
+      visitor_hash TEXT,
+      status TEXT NOT NULL DEFAULT 'New',
+      assigned_to INTEGER,
+      waiting_since TEXT,
+      reminded_at TEXT,
+      first_response_at TEXT,
+      first_response_by INTEGER,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_enquiries_waiting ON enquiries(waiting_since);
+    CREATE INDEX IF NOT EXISTS ix_enquiries_updated ON enquiries(updated_at);
+    CREATE UNIQUE INDEX IF NOT EXISTS ux_enquiries_visitor ON enquiries(visitor_hash);
+    CREATE TABLE IF NOT EXISTS enquiry_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      enquiry_id INTEGER NOT NULL,
+      from_side TEXT NOT NULL,
+      user_id INTEGER,
+      body TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_enquiry_messages_thread ON enquiry_messages(enquiry_id, id);
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */

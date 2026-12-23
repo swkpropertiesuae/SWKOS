@@ -1,11 +1,12 @@
 import type { FastifyInstance } from 'fastify'
 import crypto from 'node:crypto'
-import { q } from '../db'
+import { q, tx } from '../db'
 import { bad,nowIso,fromCents } from '../util'
 import { publicSettings } from '../settings'
 import { z } from 'zod'
 import { createRecord,getDef,patchRecord,SYSTEM_CTX } from '../engine'
 import { idOf,isSafeHttpUrl,need,safePublicBaseUrl } from './helpers'
+import { accountThread, accountWrites } from '../domain/enquiries'
 import { sendDraft,hashToken } from '../domain/followups'
 import { corporateFooterDetails } from '../../shared/corporate-footer'
 
@@ -115,6 +116,13 @@ export default async function (app: FastifyInstance) {
   // ---- tenant / landlord / vendor portal. All three see only maintenance records that name their own party.
   const party = (req: any) => { need(req, 'dashboard', 'view', { portal: true }); if (!req.user?.party_id) throw bad('Portal accounts only'); return req.user.party_id as number }
   const note = (id: number, uid: number, text: string) => q.run(`INSERT INTO comments(entity, record_id, user_id, body, created_at) VALUES ('maintenance', ?, ?, ?, ?)`, id, uid, text, nowIso())
+  app.get('/api/portal/messages', async (req) => accountThread({ partyId: party(req) }))
+  app.post('/api/portal/messages', { config: { rateLimit: { max: 60, timeWindow: '1 hour' } } }, async (req) => {
+    const pid = party(req)
+    const { body } = z.object({ body: z.string().trim().min(1, 'Write a message').max(2000) }).parse(req.body ?? {})
+    const p = q.get<any>(`SELECT name, phone, email FROM parties WHERE id = ?`, pid)
+    return tx(() => accountWrites({ partyId: pid, source: 'Client portal', name: p?.name ?? '', phone: p?.phone ?? '', email: p?.email ?? '' }, body))
+  })
   app.post('/api/portal/maintenance', async (req) => {
     const pid = party(req)
     const b = z.object({ lease_id: z.number().int(), category: z.string().max(40), description: z.string().trim().min(5).max(2000), priority: z.enum(['Low', 'Medium', 'High', 'Urgent']).optional() }).parse(req.body ?? {})

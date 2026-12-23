@@ -155,7 +155,7 @@ export default function SidebarPage() {
             </div>
             <Link
               to="/home"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#144272] hover:bg-[#0b2a4d] text-white px-3.5 h-10 sm:h-9 text-xs font-bold no-underline transition shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#1d5057] hover:bg-[#11363a] text-white px-3.5 h-10 sm:h-9 text-xs font-bold no-underline transition shrink-0"
             >
               <LayoutGrid size={13} /> Home
             </Link>
@@ -195,7 +195,7 @@ export default function SidebarPage() {
             to="/pipeline"
             className="rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-soft)] px-3.5 py-2.5 no-underline block text-[var(--bw-ink)]"
           >
-            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#144272] dark:text-[#7dd3fc] truncate">Active Deals</div>
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#1d5057] dark:text-[#95dbe4] truncate">Active Deals</div>
             <div className="font-display font-mono-num text-xl font-extrabold mt-0.5 text-[var(--bw-ink)]">{pulse.openDealsCount}</div>
           </Link>
 
@@ -203,7 +203,7 @@ export default function SidebarPage() {
             to="/home#assigned-tasks"
             className="rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-soft)] px-3.5 py-2.5 no-underline block text-[var(--bw-ink)]"
           >
-            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#144272] dark:text-[#9ec5e6] truncate">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#1d5057] dark:text-[#acd3d8] truncate">
               Assigned Tasks
             </div>
             <div className="font-display font-mono-num text-xl font-extrabold mt-0.5 text-[var(--bw-ink)]">{pulse.openTasksCount}</div>
@@ -223,7 +223,7 @@ export default function SidebarPage() {
               }}
               className={`shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-bold border cursor-pointer transition ${
                 activeCatId === 'all' && !focusedSection
-                  ? 'bg-[#061428] text-white border-[#061428]'
+                  ? 'bg-[#113236] text-white border-[#113236]'
                   : 'bg-[var(--bw-soft)] text-[var(--bw-body)] border-[var(--bw-line)]'
               }`}
             >
@@ -241,7 +241,7 @@ export default function SidebarPage() {
                 }}
                 className={`shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-bold border cursor-pointer transition ${
                   activeCatId === cat.id && !focusedSection
-                    ? 'bg-[#144272] text-white border-[#144272]'
+                    ? 'bg-[#1d5057] text-white border-[#1d5057]'
                     : 'bg-[var(--bw-soft)] text-[var(--bw-body)] border-[var(--bw-line)]'
                 }`}
               >
@@ -271,7 +271,7 @@ export default function SidebarPage() {
               }}
               className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold border-0 cursor-pointer text-left transition ${
                 activeCatId === 'all' && !focusedSection
-                  ? 'bg-[#061428] text-white'
+                  ? 'bg-[#113236] text-white'
                   : 'bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-soft)]'
               }`}
             >
@@ -291,7 +291,7 @@ export default function SidebarPage() {
                     }}
                     className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold border-0 cursor-pointer text-left transition ${
                       selected
-                        ? 'bg-[#144272] text-white'
+                        ? 'bg-[#1d5057] text-white'
                         : 'bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-soft)]'
                     }`}
                   >

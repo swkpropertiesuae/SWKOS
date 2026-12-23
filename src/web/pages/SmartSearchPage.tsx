@@ -18,7 +18,7 @@ export function SmartSearchPage() {
   }
   const present = () => { if (!picked.length) return toast.error('Tick at least one unit'); void openAuthFile(buildApiPath('/api/growth/presentation', { units: picked.join(','), client })).catch(e => toast.error(e.message)) }
   return <div className="space-y-4">
-    <PageHeader icon={<Search size={22} />} title="Smart search" subtitle='Try "2 bed marina under 2.5m" or "studio for rent jvc under 60k". Tick units to make a printable buyer shortlist.' />
+    <PageHeader icon={<Search size={22} />} title="Find a property" subtitle='Try "2 bed marina under 2.5m" or "studio for rent jvc under 60k". Tick units to make a printable buyer shortlist.' />
     <form className="flex gap-2" onSubmit={e => { e.preventDefault(); void run() }}><input className="input flex-1" value={text} onChange={e => setText(e.target.value)} placeholder="Describe what the client wants" maxLength={200} /><button className="btn orange" type="submit" disabled={busy || !text.trim()}><Search />{busy ? 'Searching…' : 'Search'}</button></form>
     {err && <ErrorBox error={err} />}
     {hits && <div className="swk-card p-4">

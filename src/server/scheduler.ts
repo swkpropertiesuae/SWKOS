@@ -26,6 +26,9 @@ export function startScheduler() {
   // sticky-note alerts and alarms → phone / browser push, so they ring even when SWK OS is closed
   const alarmTick = () => { void import('./routes/home-board').then(m => m.stickyAlarmTick()).catch(e => console.error('note alarms', e)) }
   setInterval(alarmTick, 60 * 1000).unref(); setTimeout(alarmTick, 10_000)
+  // an enquiry nobody answered within the hour is raised again
+  const enquiryTick = () => { void import('./domain/enquiries').then(m => m.enquiryReminderTick()).catch(e => console.error('enquiries', e)) }
+  setInterval(enquiryTick, 60 * 1000).unref(); setTimeout(enquiryTick, 12_000)
   setTimeout(() => { void periodic().catch(e => console.error('periodic', e)) }, 20_000)
 }
 

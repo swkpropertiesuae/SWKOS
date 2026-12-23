@@ -86,17 +86,17 @@ interface PortalApiResponse {
 }
 
 const APPROVAL_BADGE: Record<string, { bg: string; ink: string; label: string }> = {
-  'Not Submitted': { bg: '#EEF2F7', ink: '#475569', label: 'OS Only' },
+  'Not Submitted': { bg: '#F0F5F5', ink: '#3d4e50', label: 'OS Only' },
   'Pending Manager Approval': { bg: '#FEF3C7', ink: '#92400E', label: 'Stage 1 · Pending Haseeb' },
-  'Pending Owner Approval': { bg: '#DBEAFE', ink: '#1E40AF', label: 'Stage 2 · Pending Owner' },
+  'Pending Owner Approval': { bg: '#E2F5F7', ink: '#28727C', label: 'Stage 2 · Pending Owner' },
   'Live on Website': { bg: '#DCFCE7', ink: '#166534', label: 'Live on Website' },
   Rejected: { bg: '#FEE2E2', ink: '#991B1B', label: 'Needs Revision' },
 }
 
 const DEPT_BADGE: Record<string, string> = {
-  'Off-Plan': 'bg-[#144272] text-white',
-  Secondary: 'bg-[#2A6DB0] text-white',
-  Leasing: 'bg-[#061428] text-[#B8D8F4]',
+  'Off-Plan': 'bg-[#1d5057] text-white',
+  Secondary: 'bg-[#31757E] text-white',
+  Leasing: 'bg-[#113236] text-[#C3E4E9]',
 }
 
 const formatPrice = (l: PortalListing) =>
@@ -242,10 +242,10 @@ export default function PortalListingsPage() {
   return (
     <div className="mx-auto grid max-w-[1440px] gap-4 pb-16">
       {/* Executive Header */}
-      <header className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-[#144272]/15 bg-gradient-to-r from-[#061428] via-[#0d2747] to-[#144272] p-5 text-white shadow-sm">
+      <header className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-[#1d5057]/15 bg-gradient-to-r from-[#113236] via-[#123236] to-[#1d5057] p-5 text-white shadow-sm">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#B8D8F4]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#C3E4E9]">
               <Globe size={12} /> Bayut &amp; Live Website Sync
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
@@ -253,7 +253,7 @@ export default function PortalListingsPage() {
             </span>
           </div>
           <h1 className="m-0 mt-2 text-[22px] font-bold tracking-tight text-white">SWK Bayut Inventory &amp; Website Listings</h1>
-          <p className="m-0 mt-1 max-w-2xl text-[13px] text-[#B8D8F4]/90">
+          <p className="m-0 mt-1 max-w-2xl text-[13px] text-[#C3E4E9]/90">
             All Bayut listing details &amp; galleries live inside SWK OS. Add Off-Plan, Secondary, or Leasing inventory in 60 seconds, select any listing for the website, and publish live after Manager (Haseeb) and Owner approval.
           </p>
         </div>
@@ -267,7 +267,7 @@ export default function PortalListingsPage() {
           <a href="/api/public/website/listings" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-[13px] font-semibold text-white no-underline transition hover:bg-white/20">
             <ExternalLink size={14} /> Live Website API
           </a>
-          <button type="button" onClick={() => setAddingWizard(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-[13px] font-bold text-[#061428] shadow-sm transition hover:bg-[#EEF2F7]">
+          <button type="button" onClick={() => setAddingWizard(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-[13px] font-bold text-[#113236] shadow-sm transition hover:bg-[#F0F5F5]">
             <Plus size={16} /> Simple Add Inventory
           </button>
         </div>
@@ -275,19 +275,19 @@ export default function PortalListingsPage() {
 
       {/* KPI Strip */}
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Bayut and website metrics">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#091a31]">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#153a3f]">
           <span className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">Active Bayut &amp; OS Inventory</span>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-[26px] font-extrabold tracking-tight text-[#061428] dark:text-white">{(counts?.total ?? 0).toLocaleString('en-US')}</span>
-            <span className="text-[11.5px] font-semibold text-[#2A6DB0]">{counts?.bayut ?? 0} Bayut</span>
+            <span className="text-[26px] font-extrabold tracking-tight text-[#113236] dark:text-white">{(counts?.total ?? 0).toLocaleString('en-US')}</span>
+            <span className="text-[11.5px] font-semibold text-[#31757E]">{counts?.bayut ?? 0} Bayut</span>
           </div>
           <span className="text-[11.5px] text-slate-500">Off-Plan {counts?.offPlan ?? 0} · Secondary {counts?.secondary ?? 0} · Leasing {counts?.leasing ?? 0}</span>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#091a31]">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#153a3f]">
           <span className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">Bayut Reach &amp; TruLeads™</span>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-[26px] font-extrabold tracking-tight text-[#061428] dark:text-white">{(counts?.totalImpressions ?? 0).toLocaleString('en-US')}</span>
+            <span className="text-[26px] font-extrabold tracking-tight text-[#113236] dark:text-white">{(counts?.totalImpressions ?? 0).toLocaleString('en-US')}</span>
             <span className="text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-400">{counts?.totalLeads ?? 0} leads</span>
           </div>
           <span className="text-[11.5px] text-slate-500">{(counts?.totalClicks ?? 0).toLocaleString('en-US')} listing clicks across portals</span>
@@ -313,7 +313,7 @@ export default function PortalListingsPage() {
       </section>
 
       {/* Tabs + Filters */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-2.5 dark:border-slate-800 dark:bg-[#091a31]">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-2.5 dark:border-slate-800 dark:bg-[#153a3f]">
         <div className="flex flex-wrap gap-1" role="tablist">
           {([
             ['all', `All Bayut & Inventory (${counts?.total ?? 0})`],
@@ -329,7 +329,7 @@ export default function PortalListingsPage() {
               onClick={() => switchTab(id)}
               className={cls(
                 'rounded-xl px-3.5 py-2 text-[12.5px] font-semibold transition',
-                tab === id ? 'bg-[#061428] text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
+                tab === id ? 'bg-[#113236] text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
               )}
             >
               {label}
@@ -347,7 +347,7 @@ export default function PortalListingsPage() {
               onClick={() => setDept(d)}
               className={cls(
                 'rounded-lg px-2.5 py-1.5 text-[12px] font-semibold transition',
-                dept === d ? 'bg-[#144272] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
+                dept === d ? 'bg-[#1d5057] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
               )}
             >
               {d === 'all' ? 'All Depts' : d}
@@ -366,10 +366,10 @@ export default function PortalListingsPage() {
         </label>
 
         <div className="flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700">
-          <button type="button" onClick={() => setView('grid')} className={cls('rounded-lg px-2.5 py-1 text-[12px] font-semibold', view === 'grid' ? 'bg-[#144272] text-white' : 'text-slate-600 dark:text-slate-300')}>
+          <button type="button" onClick={() => setView('grid')} className={cls('rounded-lg px-2.5 py-1 text-[12px] font-semibold', view === 'grid' ? 'bg-[#1d5057] text-white' : 'text-slate-600 dark:text-slate-300')}>
             <LayoutGrid size={13} className="inline mr-1" />Cards
           </button>
-          <button type="button" onClick={() => setView('agents')} className={cls('rounded-lg px-2.5 py-1 text-[12px] font-semibold', view === 'agents' ? 'bg-[#144272] text-white' : 'text-slate-600 dark:text-slate-300')}>
+          <button type="button" onClick={() => setView('agents')} className={cls('rounded-lg px-2.5 py-1 text-[12px] font-semibold', view === 'agents' ? 'bg-[#1d5057] text-white' : 'text-slate-600 dark:text-slate-300')}>
             <Users size={13} className="inline mr-1" />By Agent
           </button>
         </div>
@@ -377,16 +377,16 @@ export default function PortalListingsPage() {
 
       {/* Floating Multi-Select Bar */}
       {selectedIds.length > 0 && (
-        <div className="sticky top-2 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#5E9ED2]/40 bg-[#061428] px-4 py-3 text-white shadow-xl">
+        <div className="sticky top-2 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#64ABB4]/40 bg-[#113236] px-4 py-3 text-white shadow-xl">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-[#2A6DB0] text-[12px] font-bold">{selectedIds.length}</span>
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-[#31757E] text-[12px] font-bold">{selectedIds.length}</span>
             <span className="text-[13.5px] font-semibold">
               {selectedIds.length} listing{selectedIds.length === 1 ? '' : 's'} selected for Website publication
             </span>
           </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setSelectedIds([])} className="rounded-lg border border-white/25 px-3 py-1.5 text-[12.5px] font-semibold text-white/90 hover:bg-white/10">Clear</button>
-            <button type="button" onClick={() => submitSelectedToWebsite(selectedIds)} disabled={submittingBulk} className="inline-flex items-center gap-1.5 rounded-xl bg-[#2A6DB0] px-4 py-1.5 text-[13px] font-bold text-white hover:bg-[#3782CE]">
+            <button type="button" onClick={() => submitSelectedToWebsite(selectedIds)} disabled={submittingBulk} className="inline-flex items-center gap-1.5 rounded-xl bg-[#31757E] px-4 py-1.5 text-[13px] font-bold text-white hover:bg-[#4B9BA5]">
               {submittingBulk ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
               Submit to Website (Haseeb → Owner)
             </button>
@@ -398,12 +398,12 @@ export default function PortalListingsPage() {
       {q.error ? (
         <ErrorBox error={q.error} onRetry={() => q.refetch()} />
       ) : q.isLoading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-[13.5px] text-slate-500 dark:border-slate-800 dark:bg-[#091a31]">
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-[13.5px] text-slate-500 dark:border-slate-800 dark:bg-[#153a3f]">
           Loading SWK Bayut &amp; Website inventory...
         </div>
       ) : shown.length === 0 ? (
-        <div className="grid place-items-center gap-3 rounded-2xl border border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-[#091a31]">
-          <Globe size={32} className="text-[#2A6DB0]" />
+        <div className="grid place-items-center gap-3 rounded-2xl border border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-[#153a3f]">
+          <Globe size={32} className="text-[#31757E]" />
           <h3 className="m-0 text-[16px] font-bold text-slate-900 dark:text-white">
             {tab === 'approvals' ? 'Website Approval Queue is All Clear' : tab === 'live' ? 'No Bayut listings approved for website yet' : 'No matching listings found'}
           </h3>
@@ -414,16 +414,16 @@ export default function PortalListingsPage() {
           </p>
           <div className="flex gap-2">
             {tab !== 'all' && <button type="button" onClick={() => switchTab('all')} className="btn outline">Browse 182 Bayut Listings</button>}
-            <button type="button" onClick={() => setAddingWizard(true)} className="btn bg-[#144272] text-white"><Plus size={15} /> Simple Add Inventory</button>
+            <button type="button" onClick={() => setAddingWizard(true)} className="btn bg-[#1d5057] text-white"><Plus size={15} /> Simple Add Inventory</button>
           </div>
         </div>
       ) : view === 'agents' ? (
         <div className="grid gap-4">
           {byAgent.map(([agent, list]) => (
-            <section key={agent} className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#091a31]">
+            <section key={agent} className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#153a3f]">
               <header className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-[#061428] text-[13px] font-bold text-[#B8D8F4]">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-[#113236] text-[13px] font-bold text-[#C3E4E9]">
                     {agent.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()}
                   </span>
                   <div>
@@ -433,7 +433,7 @@ export default function PortalListingsPage() {
                     </p>
                   </div>
                 </div>
-                <span className="rounded-full bg-[#EEF2F7] px-3 py-1 text-[11.5px] font-semibold text-[#144272]">
+                <span className="rounded-full bg-[#F0F5F5] px-3 py-1 text-[11.5px] font-semibold text-[#1d5057]">
                   {list.filter(l => l.website_approval_status === 'Live on Website').length} Live on Website
                 </span>
               </header>
@@ -549,8 +549,8 @@ function BayutListingCard({
   return (
     <article
       className={cls(
-        'group flex flex-col overflow-hidden rounded-2xl border bg-white transition hover:shadow-md dark:bg-[#091a31]',
-        selected ? 'border-[#2A6DB0] ring-2 ring-[#2A6DB0]/35' : 'border-slate-200/85 dark:border-slate-800',
+        'group flex flex-col overflow-hidden rounded-2xl border bg-white transition hover:shadow-md dark:bg-[#153a3f]',
+        selected ? 'border-[#31757E] ring-2 ring-[#31757E]/35' : 'border-slate-200/85 dark:border-slate-800',
       )}
     >
       {/* Image Cover */}
@@ -562,7 +562,7 @@ function BayutListingCard({
           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           onError={e => { (e.currentTarget as HTMLImageElement).src = '/media/communities/downtown-dubai-640.webp' }}
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#061428]/80 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#113236]/80 to-transparent" />
 
         {/* Select checkbox */}
         <button
@@ -571,7 +571,7 @@ function BayutListingCard({
           aria-label={selected ? 'Deselect listing' : 'Select listing for website'}
           className={cls(
             'absolute left-2.5 top-2.5 grid h-7 w-7 place-items-center rounded-lg border transition',
-            selected ? 'border-[#2A6DB0] bg-[#2A6DB0] text-white shadow' : 'border-white/60 bg-[#061428]/55 text-white/90 hover:bg-[#061428]',
+            selected ? 'border-[#31757E] bg-[#31757E] text-white shadow' : 'border-white/60 bg-[#113236]/55 text-white/90 hover:bg-[#113236]',
           )}
         >
           {selected && <Check size={14} strokeWidth={3} />}
@@ -579,7 +579,7 @@ function BayutListingCard({
 
         {/* Department + Portal Pills */}
         <div className="absolute right-2.5 top-2.5 flex items-center gap-1">
-          <span className={cls('rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider', DEPT_BADGE[l.department] || 'bg-[#061428] text-white')}>
+          <span className={cls('rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider', DEPT_BADGE[l.department] || 'bg-[#113236] text-white')}>
             {l.department || 'Leasing'}
           </span>
           {l.verified && (
@@ -599,13 +599,13 @@ function BayutListingCard({
       {/* Body */}
       <div className="flex flex-1 flex-col gap-2 p-3.5">
         <div className="flex items-start justify-between gap-2">
-          <button type="button" onClick={onOpen} className="line-clamp-2 text-left text-[13.5px] font-bold leading-snug text-[#061428] hover:text-[#2A6DB0] dark:text-white">
+          <button type="button" onClick={onOpen} className="line-clamp-2 text-left text-[13.5px] font-bold leading-snug text-[#113236] hover:text-[#31757E] dark:text-white">
             {l.title}
           </button>
         </div>
 
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[15.5px] font-extrabold tracking-tight text-[#144272] dark:text-[#8DC0EA]">{formatPrice(l)}</span>
+          <span className="text-[15.5px] font-extrabold tracking-tight text-[#1d5057] dark:text-[#9FD2D8]">{formatPrice(l)}</span>
           <span className="rounded-full px-2 py-0.5 text-[10.5px] font-bold" style={{ background: badge.bg, color: badge.ink }}>
             {badge.label}
           </span>
@@ -619,10 +619,10 @@ function BayutListingCard({
         </div>
 
         {/* Bayut Insights Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-1 rounded-xl bg-[#EEF2F7]/75 px-2.5 py-1.5 text-[11px] text-slate-600 dark:bg-slate-900/60 dark:text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-1 rounded-xl bg-[#F0F5F5]/75 px-2.5 py-1.5 text-[11px] text-slate-600 dark:bg-slate-900/60 dark:text-slate-300">
           <span className="inline-flex items-center gap-1" title="Impressions"><Eye size={11} /> {(l.views ?? 0).toLocaleString('en-US')}</span>
           <span className="inline-flex items-center gap-1" title="Clicks"><MousePointerClick size={11} /> {(l.clicks ?? 0).toLocaleString('en-US')}</span>
-          <span className="inline-flex items-center gap-1 font-semibold text-[#144272] dark:text-[#8DC0EA]" title="TruLeads"><MessageSquare size={11} /> {l.leads ?? 0} leads</span>
+          <span className="inline-flex items-center gap-1 font-semibold text-[#1d5057] dark:text-[#9FD2D8]" title="TruLeads"><MessageSquare size={11} /> {l.leads ?? 0} leads</span>
           <span className="truncate max-w-[110px] opacity-80">{l.agent_name || 'SWK'}</span>
         </div>
 
@@ -637,7 +637,7 @@ function BayutListingCard({
           <button type="button" onClick={onOpen} className="btn outline sm flex-1 justify-center text-[11.5px]">Details &amp; Photos</button>
 
           {l.website_approval_status === 'Not Submitted' || l.website_approval_status === 'Rejected' ? (
-            <button type="button" onClick={onSubmitWebsite} className="btn sm bg-[#144272] text-white hover:bg-[#0e3259] text-[11.5px]">
+            <button type="button" onClick={onSubmitWebsite} className="btn sm bg-[#1d5057] text-white hover:bg-[#153e44] text-[11.5px]">
               <Send size={12} /> To Website
             </button>
           ) : l.website_approval_status === 'Pending Manager Approval' && canManagerApprove ? (
@@ -762,12 +762,12 @@ function BayutDetailModal({
           : 0
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[#061428]/70 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-label={l.title}>
-      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#144272]/25 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#091a31]">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-[#113236]/70 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-label={l.title}>
+      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#1d5057]/25 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#153a3f]">
         {/* Top Bar */}
-        <header className="flex items-center justify-between gap-3 bg-[#061428] px-5 py-3.5 text-white">
+        <header className="flex items-center justify-between gap-3 bg-[#113236] px-5 py-3.5 text-white">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#B8D8F4]">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#C3E4E9]">
               <span className="font-mono font-bold">{l.portal_ref || `SWK-${l.id}`}</span>
               {l.bayut_listing_id && <span>· Bayut ID #{l.bayut_listing_id}</span>}
               <span>· {l.department} · {l.purpose}</span>
@@ -819,7 +819,7 @@ function BayutDetailModal({
                   key={`${u}-${idx}`}
                   type="button"
                   onClick={() => setPhotoIdx(idx)}
-                  className={cls('h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition', idx === safeIdx ? 'border-[#2A6DB0]' : 'border-transparent opacity-70 hover:opacity-100')}
+                  className={cls('h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition', idx === safeIdx ? 'border-[#31757E]' : 'border-transparent opacity-70 hover:opacity-100')}
                 >
                   <img src={u} alt="" className="h-full w-full object-cover" />
                 </button>
@@ -827,7 +827,7 @@ function BayutDetailModal({
             </div>
 
             {/* Upload / Paste Additional Bayut Photos */}
-            <div className="grid gap-2 rounded-xl border border-slate-200/80 bg-[#EEF2F7]/60 p-3 dark:border-slate-700 dark:bg-slate-900/50">
+            <div className="grid gap-2 rounded-xl border border-slate-200/80 bg-[#F0F5F5]/60 p-3 dark:border-slate-700 dark:bg-slate-900/50">
               <div className="flex flex-wrap items-center gap-2">
                 <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={e => handlePhotoUpload(e.target.files)} />
                 <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="btn outline sm">
@@ -845,9 +845,9 @@ function BayutDetailModal({
             </div>
 
             {/* 2-Gate Website Approval Stepper */}
-            <div className="grid gap-3 rounded-2xl border border-[#144272]/20 bg-[#EEF2F7]/50 p-4 dark:border-slate-700 dark:bg-slate-900/50">
+            <div className="grid gap-3 rounded-2xl border border-[#1d5057]/20 bg-[#F0F5F5]/50 p-4 dark:border-slate-700 dark:bg-slate-900/50">
               <div className="flex items-center justify-between">
-                <span className="text-[12px] font-bold uppercase tracking-wider text-[#144272] dark:text-[#8DC0EA]">2-Gate Website Publishing Status</span>
+                <span className="text-[12px] font-bold uppercase tracking-wider text-[#1d5057] dark:text-[#9FD2D8]">2-Gate Website Publishing Status</span>
                 <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ background: (APPROVAL_BADGE[l.website_approval_status] || APPROVAL_BADGE['Not Submitted']).bg, color: (APPROVAL_BADGE[l.website_approval_status] || APPROVAL_BADGE['Not Submitted']).ink }}>
                   {l.website_approval_status}
                 </span>
@@ -874,7 +874,7 @@ function BayutDetailModal({
 
               <div className="flex flex-wrap gap-2">
                 {(l.website_approval_status === 'Not Submitted' || l.website_approval_status === 'Rejected') && (
-                  <button type="button" onClick={onSubmitWebsite} className="btn bg-[#144272] text-white"><Send size={14} /> Submit for Website (Haseeb → Owner)</button>
+                  <button type="button" onClick={onSubmitWebsite} className="btn bg-[#1d5057] text-white"><Send size={14} /> Submit for Website (Haseeb → Owner)</button>
                 )}
                 {l.website_approval_status === 'Pending Manager Approval' && canManagerApprove && (
                   <>
@@ -895,7 +895,7 @@ function BayutDetailModal({
           {/* Right Column: Complete Bayut Metadata + Follow-Up Tracker */}
           <div className="grid content-start gap-4 lg:col-span-6">
             <div>
-              <div className="text-[22px] font-extrabold text-[#061428] dark:text-white">{formatPrice(l)}</div>
+              <div className="text-[22px] font-extrabold text-[#113236] dark:text-white">{formatPrice(l)}</div>
               <p className="m-0 mt-1 text-[12.5px] text-slate-600 dark:text-slate-300">{l.location_path || `${l.community || 'Dubai'}${l.building ? ` · ${l.building}` : ''}`}</p>
             </div>
 
@@ -927,8 +927,8 @@ function BayutDetailModal({
 
             {(l.payment_plan || l.handover || l.permit_no) && (
               <div className="flex flex-wrap gap-2 text-[12px]">
-                {l.payment_plan && <span className="rounded-full bg-[#EEF2F7] px-3 py-1 font-semibold text-[#144272]"><Sparkles size={11} className="inline mr-1" />Plan: {l.payment_plan}</span>}
-                {l.handover && <span className="rounded-full bg-[#EEF2F7] px-3 py-1 font-semibold text-[#144272]"><Clock size={11} className="inline mr-1" />Handover: {l.handover}</span>}
+                {l.payment_plan && <span className="rounded-full bg-[#F0F5F5] px-3 py-1 font-semibold text-[#1d5057]"><Sparkles size={11} className="inline mr-1" />Plan: {l.payment_plan}</span>}
+                {l.handover && <span className="rounded-full bg-[#F0F5F5] px-3 py-1 font-semibold text-[#1d5057]"><Clock size={11} className="inline mr-1" />Handover: {l.handover}</span>}
                 {l.permit_no && <span className="rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-800">Permit: {l.permit_no}</span>}
               </div>
             )}
@@ -942,7 +942,7 @@ function BayutDetailModal({
             {/* Follow-Up Log & Update */}
             <form onSubmit={saveFollowup} className="grid gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-900/40">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-[#144272] dark:text-[#8DC0EA]">
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-[#1d5057] dark:text-[#9FD2D8]">
                   <CalendarClock size={14} /> Inventory Follow-Up Log
                 </span>
                 {l.followup_date && <span className="text-[11.5px] font-semibold text-amber-700">Next: {l.followup_date}</span>}
@@ -955,7 +955,7 @@ function BayutDetailModal({
               <div className="flex flex-wrap gap-2">
                 <input type="date" className="input h-9 w-[150px] text-[12px]" value={fuDate} onChange={e => setFuDate(e.target.value)} />
                 <input className="input h-9 flex-1 min-w-[160px] text-[12.5px]" placeholder="Add follow-up update (landlord call, price check, viewing)..." value={fuNote} onChange={e => setFuNote(e.target.value)} />
-                <button type="submit" disabled={savingFu || !fuNote.trim()} className="btn sm bg-[#144272] text-white">
+                <button type="submit" disabled={savingFu || !fuNote.trim()} className="btn sm bg-[#1d5057] text-white">
                   {savingFu ? <Loader2 size={13} className="animate-spin" /> : 'Log'}
                 </button>
               </div>

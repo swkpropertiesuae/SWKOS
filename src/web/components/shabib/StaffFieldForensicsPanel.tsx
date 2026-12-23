@@ -185,7 +185,7 @@ export function StaffFieldForensicsPanel() {
             <p className="m-0 text-xs text-muted">Tasks assigned to you by Owner / Leadership — tick off as you complete each task today.</p>
           </div>
           {isVerifier && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#0A192F] px-3 py-1 text-[11px] font-bold text-[#72bfe8]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#16393D] px-3 py-1 text-[11px] font-bold text-[#74c0ca]">
               <ShieldCheck size={12} /> Designated Site-Visit Verification Authority
             </span>
           )}
@@ -223,7 +223,7 @@ export function StaffFieldForensicsPanel() {
                   <button
                     type="button"
                     onClick={() => setActiveTask({ id: t.id, title: t.title })}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#0A192F] px-2.5 py-1 text-[10.5px] font-bold text-[#72bfe8] hover:bg-[#12284a] cursor-pointer"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-[#16393D] px-2.5 py-1 text-[10.5px] font-bold text-[#74c0ca] hover:bg-[#163539] cursor-pointer"
                   >
                     <MessageSquarePlus size={11} />
                     <span>Follow Up{t._followup_count > 0 ? ` (${t._followup_count})` : ''}</span>
@@ -256,15 +256,15 @@ export function StaffFieldForensicsPanel() {
               Pin your live GPS location, attach unit photos, log whom you met, owner/3rd-party full details, asking/final price, cheques &amp; closing outcome.
             </p>
           </div>
-          <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#0A192F] text-[#72bfe8] hover:bg-[#12284a] text-xs">
-            <Plus size={14} /> {showForm ? 'Close Form' : 'Submit Forensic Visit / Viewing'}
+          <button type="button" onClick={() => setShowForm(s => !s)} className="btn bg-[#16393D] text-[#74c0ca] hover:bg-[#163539] text-xs">
+            <Plus size={14} /> {showForm ? 'Close Form' : 'Send visit report'}
           </button>
         </div>
 
         {showForm && (
           <form onSubmit={submitReport} className="rounded-2xl border border-line bg-soft/40 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <b className="text-xs text-ink">Complete Forensic Visit / Viewing Dossier</b>
+              <b className="text-xs text-ink">Finish the visit report</b>
               <button type="button" onClick={pinGps} className="btn outline !py-1 text-xs"><Navigation size={12} /> Pin GPS</button>
             </div>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -310,9 +310,9 @@ export function StaffFieldForensicsPanel() {
                 <input type="file" accept="image/*" multiple className="hidden" onChange={e => setPhotos(e.target.files ? [...e.target.files] : [])} />
               </label>
             </div>
-            <textarea className="input min-h-[60px] text-xs" placeholder="Forensic summary & payment notes…" value={f.forensic_notes} onChange={e => setF({ ...f, forensic_notes: e.target.value })} />
+            <textarea className="input min-h-[60px] text-xs" placeholder="What happened, and payment notes" value={f.forensic_notes} onChange={e => setF({ ...f, forensic_notes: e.target.value })} />
             <FormAttachmentField compact files={docFiles} onChange={setDocFiles} label="Attach supporting docs (PDF / Cheques / Form F)" />
-            <button disabled={busy} type="submit" className="btn green text-xs">Submit Forensic Dossier</button>
+            <button disabled={busy} type="submit" className="btn green text-xs">Send visit report</button>
           </form>
         )}
 
@@ -321,7 +321,7 @@ export function StaffFieldForensicsPanel() {
             <div key={r.id} className="rounded-2xl border border-line bg-white p-3.5 text-xs space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-mono font-bold text-[#144272] mr-2">{r.report_no}</span>
+                  <span className="font-mono font-bold text-[#1d5057] mr-2">{r.report_no}</span>
                   <b className="text-ink">{r.building_or_project || r.community}{r.unit_no ? ` · Unit ${r.unit_no}` : ''}</b>
                   <span className="ml-2 text-muted">({r.report_type} · {r.outcome} · {r.verification_status})</span>
                 </div>

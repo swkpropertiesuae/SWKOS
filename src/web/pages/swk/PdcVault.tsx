@@ -142,8 +142,8 @@ export default function PdcVault() {
     <div className="grid gap-5 max-w-[1640px] mx-auto">
       <ModuleHeader
         eyebrow="Leasing · Post-Dated Cheques · UAEDDS"
-        title="PDC Cheque Vault"
-        subtitle="Track post-dated rent cheques held in the SWK safe, upcoming bank deposit windows, cleared collections, bounced cheque recovery under UAE civil execution rules, and Direct Debit (UAEDDS) migration."
+        title="Rent cheques (PDC)"
+        subtitle="Cheques we hold, the date each goes to the bank, and which ones cleared or bounced."
         icon={<Wallet size={24} />}
         actions={
           <div className="flex items-center gap-2">
@@ -156,7 +156,7 @@ export default function PdcVault() {
       {schedQ.error && <ErrorBox error={schedQ.error} onRetry={() => void schedQ.refetch()} />}
 
       {notice && (
-        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="px-4 py-2.5 rounded-xl bg-[#ece6da] border border-[#b4dfcf] text-[#22424c] text-sm font-semibold flex items-center gap-2">
+        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="px-4 py-2.5 rounded-xl bg-[#ece6da] border border-[#b4dfcf] text-[#22393c] text-sm font-semibold flex items-center gap-2">
           <CheckCircle2 size={16} />{notice}
         </motion.div>
       )}
@@ -192,7 +192,7 @@ export default function PdcVault() {
           {filtered.length === 0 ? (
             <EmptyState
               title="No cheques in this view"
-              hint={cheques.length === 0 ? "Create an Ejari lease or log rent schedule instalments to track post-dated cheques in the SWK Vault." : "No cheques match the selected status filter."}
+              hint={cheques.length === 0 ? "Add a tenancy contract or a rent payment, and its cheques show here." : "No cheques match the selected status filter."}
               action={cheques.length === 0 ? <div className="flex gap-2 justify-center"><Link to="/e/leases?new=1" className="swk-btn swk-btn-primary"><Plus size={15} /> New Ejari lease</Link><Link to="/e/rent_schedules?new=1" className="swk-btn swk-btn-ghost">Log rent schedule</Link></div> : undefined}
             />
           ) : (
@@ -206,7 +206,7 @@ export default function PdcVault() {
                     <th>Maturity date</th>
                     <th className="num">Amount</th>
                     <th>Status</th>
-                    <th>Vault action</th>
+                    <th>What to do</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -214,7 +214,7 @@ export default function PdcVault() {
                     <tr key={c.id}>
                       <td className="font-semibold">
                         <span className="inline-flex items-center gap-1.5">
-                          <CreditCard size={14} className="text-[#144272]" />
+                          <CreditCard size={14} className="text-[#1d5057]" />
                           {c.chequeNo}
                         </span>
                       </td>
@@ -269,7 +269,7 @@ export default function PdcVault() {
             <div style={{ height: 210 }}>
               <ResponsiveContainer>
                 <BarChart data={bankData} layout="vertical" margin={{ left: 12, right: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#eef3f8" horizontal={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f5f6" horizontal={false} />
                   <XAxis type="number" tickFormatter={v => aed(v, { compact: true }).replace('AED ', '')} />
                   <YAxis type="category" dataKey="bank" width={115} />
                   <Tooltip formatter={(v: any) => aed(Number(v))} />
@@ -285,10 +285,10 @@ export default function PdcVault() {
             <ol className="m-0 p-0 list-none grid gap-2.5 text-[13px]">
               {[
                 ['1. Return memo & 48-hr notice', 'Obtain bank return memo; notify tenant & landlord via WhatsApp and formal email; request replacement transfer + AED 500 admin fee.'],
-                ['2. 7-day replacement window', 'Issue formal cure notice before escalating; log partial payment or replacement cheque in SWK Vault.'],
+                ['2. 7-day replacement window', 'Send a written notice first. Record a part payment or a new cheque here.'],
                 ['3. Writ of Execution / RDC filing', 'Under UAE Federal Decree-Law 14/2020, a dishonoured cheque constitutes an executive instrument directly enforceable at Dubai Rental Dispute Centre (RDC).'],
               ].map(([t, s]) => (
-                <li key={t} className="p-3 rounded-xl bg-white border border-[#dce6f0]">
+                <li key={t} className="p-3 rounded-xl bg-white border border-[#e0ebec]">
                   <div className="font-semibold text-ink">{t}</div>
                   <div className="text-xs text-muted mt-0.5">{s}</div>
                 </li>

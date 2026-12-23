@@ -104,41 +104,38 @@ export default function OwnerHome() {
   const d = q.data!
   const t = d.today
   const first = String(me?.name ?? '').split(' ')[0]
-  const dateText = new Date(`${t.date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
 
   return (
     <CorporatePageTransition className="space-y-6 pb-8">
       <div data-testid="owner-home" className="space-y-6">
         <SovereignWelcomeBanner
           guideId="owner-welcome-banner"
-          eyebrow={`${dateText} · Owner Executive Overview`}
-          roleBadge="Company Owner · SWK Command"
           title={`${greeting()}${first ? `, ${first}` : ''}`}
-          subtitle="Today's numbers and decisions requiring your Owner sign-off across SWK Properties LLC."
+          subtitle="Today's numbers and what is waiting for your approval."
           metrics={[
             {
-              label: 'Pending Decisions',
+              label: 'My approvals',
               value: d.counts.total,
-              sub: d.counts.total > 0 ? 'Requires your Owner sign-off' : 'All decisions cleared',
+              sub: d.counts.total > 0 ? 'Waiting for you' : 'Nothing is waiting',
               tone: d.counts.total > 0 ? 'gold' : 'emerald',
               href: '/decisions',
             },
             {
-              label: 'Staff Checked In',
+              label: 'Staff checked in',
               value: `${t.staff_checked_in} / ${t.staff_total}`,
-              sub: 'Live Reception QR attendance',
+              sub: 'Office attendance today',
               tone: 'emerald',
               href: '/e/attendance',
             },
             {
-              label: 'Open Deals & Viewings',
+              label: 'Open deals / viewings today',
               value: `${t.open_deals} / ${t.viewings_today}`,
               sub: `${t.viewings_7d} viewings in 7 days`,
               tone: 'gold',
               href: '/pipeline',
             },
             {
-              label: 'Collected (Month)',
+              label: 'Collected this month',
               value: fmtAed(t.collected_month_aed, true),
               sub: `${t.new_leads_today} new leads today`,
               tone: 'emerald',
@@ -149,24 +146,24 @@ export default function OwnerHome() {
             <>
               <Link
                 to="/shabibs-corner"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5e9ed2] hover:bg-[#7fb6e2] text-[#061428] text-xs font-bold no-underline transition-colors"
+                className="btn outline"
               >
                 <Crown className="w-3.5 h-3.5" />
                 Shabib&apos;s Corner
               </Link>
               <Link
                 to="/pipeline"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#144272] hover:bg-[#1e548c] text-white text-xs font-semibold border border-[#5e9ed2]/35 no-underline transition-colors"
+                className="btn"
               >
                 <KanbanSquare className="w-3.5 h-3.5" />
-                12-Stage Board
+                Deals board
               </Link>
               <Link
                 to="/expenses"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/16 text-white text-xs font-semibold border border-white/15 no-underline transition-colors"
+                className="btn outline"
               >
-                <Wallet className="w-3.5 h-3.5 text-[#b8d8f4]" />
-                Expenses Hub
+                <Wallet className="w-3.5 h-3.5" />
+                Expenses
               </Link>
             </>
           }
@@ -184,7 +181,7 @@ export default function OwnerHome() {
             <SectionCard
               title={
                 <span className="inline-flex items-center gap-2">
-                  <Crown className="w-4 h-4 text-[#5e9ed2]" />
+                  <Crown className="w-4 h-4 text-[#64abb4]" />
                   {title}
                 </span>
               }
@@ -308,7 +305,7 @@ export default function OwnerHome() {
             <SectionCard
               title={
                 <span className="inline-flex items-center gap-2">
-                  <ShieldCheck className={`w-4 h-4 ${d.counts.total > 0 ? 'text-rose-600' : 'text-[#144272] dark:text-[#5e9ed2]'}`} />
+                  <ShieldCheck className={`w-4 h-4 ${d.counts.total > 0 ? 'text-rose-600' : 'text-[#1d5057] dark:text-[#64abb4]'}`} />
                   {title}
                 </span>
               }

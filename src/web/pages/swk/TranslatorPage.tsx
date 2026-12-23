@@ -316,8 +316,8 @@ export default function TranslatorPage({ embedded = false }: { embedded?: boolea
       {!embedded && (
         <ModuleHeader
           eyebrow="UAE REAL ESTATE TRANSLATOR · GLOSSARY LOCK · DOCX"
-          title="SWK UAE Translator"
-          subtitle="Bilingual and 9-language Dubai property translator with RERA/DLD statutory terminology lock, tone presets, full-document .pdf/.docx translation, and voice playback."
+          title="Translator"
+          subtitle="Nine languages, with the correct RERA and DLD words. Text, PDF or Word."
           icon={<Languages size={24} />}
           actions={
             <div className="flex flex-wrap items-center gap-2">

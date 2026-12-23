@@ -160,8 +160,8 @@ function endCard(ctx: CanvasRenderingContext2D, W: number, H: number, text: Laun
   ctx.save()
   ctx.globalAlpha = alpha
   const g = ctx.createLinearGradient(0, 0, 0, H)
-  g.addColorStop(0, '#111824')
-  g.addColorStop(1, '#05070b')
+  g.addColorStop(0, '#1d2f32')
+  g.addColorStop(1, '#0d1617')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, W, H)
   ctx.textAlign = 'center'
@@ -197,7 +197,7 @@ function buildScenes(sources: LaunchSource[], text: LaunchText, W: number, H: nu
         ctx.filter = 'blur(6px) brightness(0.55)'
         drawCover(ctx, first.img, W, H, 1.15 - 0.05 * t, 0, 0)
         ctx.filter = 'none'
-      } else { ctx.fillStyle = '#111824'; ctx.fillRect(0, 0, W, H) }
+      } else { ctx.fillStyle = '#1d2f32'; ctx.fillRect(0, 0, W, H) }
       brandBar(ctx, W, H, logo)
       captionBlock(ctx, W, H, text, ease(clamp01(t * 2)), true)
     },
@@ -209,7 +209,7 @@ function buildScenes(sources: LaunchSource[], text: LaunchText, W: number, H: nu
         draw: (ctx, t) => {
           const bg = ctx.createRadialGradient(W / 2, H * 0.4, 50, W / 2, H * 0.5, Math.max(W, H))
           bg.addColorStop(0, '#f4f4f7')
-          bg.addColorStop(1, '#c9ccd3')
+          bg.addColorStop(1, '#cbd0d1')
           ctx.fillStyle = bg
           ctx.fillRect(0, 0, W, H)
           const e = ease(clamp01(t))
@@ -339,7 +339,7 @@ export async function renderFloorPlan3D(src: LaunchSource, text: LaunchText): Pr
   const ctx = c.getContext('2d')!
   const bg = ctx.createRadialGradient(W / 2, H * 0.35, 60, W / 2, H * 0.5, W)
   bg.addColorStop(0, '#fafafc')
-  bg.addColorStop(1, '#c6c9d1')
+  bg.addColorStop(1, '#c8cecf')
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, W, H)
   ctx.save()
@@ -385,7 +385,7 @@ export async function renderSocialPost(src: LaunchSource, text: LaunchText, form
     ctx.beginPath()
     ctx.roundRect(bx, by, tw + 56 * u, 64 * u, 32 * u)
     ctx.fill()
-    ctx.fillStyle = '#111824'
+    ctx.fillStyle = '#1d2f32'
     ctx.fillText(text.cta, bx + 28 * u, by + 43 * u)
   }
   return toPng(c)

@@ -282,9 +282,9 @@ export default function CrmVaultPage() {
   return (
     <div className="p-5 max-w-[1600px] mx-auto space-y-5">
       {/* Header Banner */}
-      <div className="rounded-2xl bg-[#0a192f] text-white p-5 border border-[#72bfe8]/30 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-2xl bg-[#16393d] text-white p-5 border border-[#74c0ca]/30 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#72bfe8]">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#74c0ca]">
             <ShieldCheck className="w-4 h-4" /> Leadership Eyes Only · Authorized Management
           </div>
           <h1 className="text-2xl font-bold mt-1" style={{ color: "#fff" }}>SWK Master CRM Property Vault &amp; Hard-Masked Dispatch</h1>
@@ -295,7 +295,7 @@ export default function CrmVaultPage() {
         <div className="flex items-center gap-2">
           <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${summary?.bridge_configured ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' : 'bg-amber-500/20 border-amber-400/40 text-amber-200'}`}>
             <Lock className="w-3.5 h-3.5 inline mr-1" />
-            {summary?.bridge_configured ? `Masked Call Bridge: ${String(summary.bridge_provider).toUpperCase()}` : 'Masked Call Bridge: Setup Required'}
+            {summary?.bridge_configured ? `Call with hidden number Bridge: ${String(summary.bridge_provider).toUpperCase()}` : 'Call with hidden number Bridge: Setup Required'}
           </span>
           <button onClick={() => { loadMeta(); if (tab === 'vault') loadVault() }} className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold flex items-center gap-1.5">
             <RefreshCw className="w-3.5 h-3.5" /> Refresh
@@ -311,7 +311,7 @@ export default function CrmVaultPage() {
           { label: 'Dispatched to Agents', value: Number(totals.assigned_count || 0).toLocaleString(), sub: `${totals.unassigned_count || 0} Still in Vault` },
           { label: 'Pipeline Volume', value: AED(totals.total_deal_volume_aed), sub: 'Combined Target Value' },
           { label: 'Est. Commission Pool', value: AED(totals.total_commission_pool_aed), sub: 'Agency Fee Potential' },
-          { label: 'Daily Routes / Masked Calls', value: `${summary?.route_tracker_count || 0} / ${summary?.masked_calls_count || 0}`, sub: 'Audit Trackers & Bridge Logs' },
+          { label: 'Daily Routes / Call with hidden numbers', value: `${summary?.route_tracker_count || 0} / ${summary?.masked_calls_count || 0}`, sub: 'Audit Trackers & Bridge Logs' },
         ].map((k, i) => (
           <div key={i} className="rounded-xl border border-line bg-card p-3.5 shadow-xs">
             <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">{k.label}</div>
@@ -327,7 +327,7 @@ export default function CrmVaultPage() {
           { id: 'custody', label: 'Custody & Handover', icon: ShieldCheck },
           { id: 'vault', label: `Master Vault (${totals.total_properties || 0})`, icon: Building2 },
           { id: 'routes', label: `Daily Route & Audit Tracker (${summary?.route_tracker_count || 0})`, icon: MapPinned },
-          { id: 'calls', label: `Masked Call & WA Logs (${summary?.masked_calls_count || 0})`, icon: History },
+          { id: 'calls', label: `Call with hidden number & WA Logs (${summary?.masked_calls_count || 0})`, icon: History },
           { id: 'setup', label: 'Import Excel & Masked Bridge Setup', icon: Settings2 },
         ].map(t => {
           const Icon = t.icon
@@ -357,7 +357,7 @@ export default function CrmVaultPage() {
                 value={q}
                 onChange={e => { setQ(e.target.value); setPage(1) }}
                 placeholder="Search building, unit, community, owner, deal ID..."
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-line bg-soft text-ink focus:outline-none focus:border-[#144272]"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-line bg-soft text-ink focus:outline-none focus:border-[#1d5057]"
               />
             </div>
             <select value={dataset} onChange={e => { setDataset(e.target.value); setPage(1) }} className="px-2.5 py-2 text-xs rounded-lg border border-line bg-soft text-ink">
@@ -395,7 +395,7 @@ export default function CrmVaultPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 bg-soft border border-line rounded-xl px-3.5 py-2.5">
             <div className="flex items-center gap-3 text-xs">
               <button onClick={toggleSelectPage} className="font-semibold text-ink hover:opacity-80 flex items-center gap-1.5">
-                {rows.length > 0 && rows.every(r => selected.has(r.id)) ? <CheckSquare className="w-4 h-4 text-[#144272]" /> : <Square className="w-4 h-4" />}
+                {rows.length > 0 && rows.every(r => selected.has(r.id)) ? <CheckSquare className="w-4 h-4 text-[#1d5057]" /> : <Square className="w-4 h-4" />}
                 Select Page ({rows.length})
               </button>
               <span className="text-muted">Showing <b>{rows.length}</b> of <b>{total.toLocaleString()}</b> properties · Selected: <b>{selected.size}</b></span>
@@ -404,7 +404,7 @@ export default function CrmVaultPage() {
               <button
                 disabled={!selected.size}
                 onClick={() => setAssignOpen(true)}
-                className="px-3.5 py-1.5 rounded-lg bg-[#144272] text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
+                className="px-3.5 py-1.5 rounded-lg bg-[#1d5057] text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
               >
                 <Users className="w-3.5 h-3.5" /> Assign Selected to Agent ({selected.size})
               </button>
@@ -468,7 +468,7 @@ export default function CrmVaultPage() {
                     <td className="p-2.5 align-top max-w-[240px]">
                       <div className="font-semibold text-ink">{r.owner_name || r.owner_entity_type || '—'}</div>
                       {r.direct_mobile ? (
-                        <div className="font-mono text-[11px] font-bold text-[#144272] dark:text-[#72bfe8] mt-0.5">{r.direct_mobile}</div>
+                        <div className="font-mono text-[11px] font-bold text-[#1d5057] dark:text-[#74c0ca] mt-0.5">{r.direct_mobile}</div>
                       ) : (
                         <div className="text-[11px] text-muted">No direct mobile</div>
                       )}
@@ -595,12 +595,12 @@ export default function CrmVaultPage() {
           {/* Import Excel / CSV */}
           <div className="rounded-2xl border border-line bg-card p-5 space-y-4">
             <div className="flex items-center gap-2 font-bold text-ink">
-              <Upload className="w-4 h-4 text-[#144272] dark:text-[#72bfe8]" /> Import CRM Excel / CSV Workbooks
+              <Upload className="w-4 h-4 text-[#1d5057] dark:text-[#74c0ca]" /> Import CRM Excel / CSV Workbooks
             </div>
             <p className="text-xs text-muted leading-relaxed">
               Upload <code>SWK_6_Agents_1920_Cluster_Closing_Deals_Master.xlsx</code>, <code>SWK_6_Agents_Master_Closing_Territories_Nov2026.xlsx</code>, individual <code>Agent_*_320_Closing_Deals.xlsx</code> workbooks, or <code>swk_6agent_daily_route_and_audit_tracker.csv</code>. Existing deal IDs are updated idempotently, and all phone numbers &amp; emails are AES-256-GCM encrypted in the database.
             </p>
-            <label className="block border-2 border-dashed border-line hover:border-[#144272] rounded-xl p-6 text-center cursor-pointer transition">
+            <label className="block border-2 border-dashed border-line hover:border-[#1d5057] rounded-xl p-6 text-center cursor-pointer transition">
               <input
                 type="file"
                 multiple
@@ -609,7 +609,7 @@ export default function CrmVaultPage() {
                 onChange={e => { void handleUploadFiles(e.target.files); e.target.value = '' }}
                 className="hidden"
               />
-              <Upload className="w-6 h-6 text-[#144272] dark:text-[#72bfe8] mx-auto mb-2" />
+              <Upload className="w-6 h-6 text-[#1d5057] dark:text-[#74c0ca] mx-auto mb-2" />
               <div className="text-xs font-bold text-ink">{uploading ? 'Importing & Encrypting…' : 'Click to Select .xlsx / .csv Files'}</div>
               <div className="text-[11px] text-muted mt-1">Supports multi-file upload · Max 12 MB per upload</div>
             </label>
@@ -618,7 +618,7 @@ export default function CrmVaultPage() {
           {/* Hard-Masked Bridge Calling Configuration */}
           <div className="rounded-2xl border border-line bg-card p-5 space-y-3.5">
             <div className="flex items-center gap-2 font-bold text-ink">
-              <PhoneCall className="w-4 h-4 text-[#144272] dark:text-[#72bfe8]" /> Hard-Masked Bridge Calling (Zero Phone History Leak)
+              <PhoneCall className="w-4 h-4 text-[#1d5057] dark:text-[#74c0ca]" /> Hard-Masked Bridge Calling (Zero Phone History Leak)
             </div>
             <p className="text-xs text-muted leading-relaxed">
               When an agent clicks <b>Call Owner (Masked)</b>, SWKOS initiates a two-leg bridge call from SWK&apos;s official company number to the agent, then connects to the owner server-side. <b>The owner&apos;s real phone number never reaches the agent&apos;s screen, browser, app, SIM, or native call history.</b>
@@ -673,7 +673,7 @@ export default function CrmVaultPage() {
                 <input type="checkbox" checked={!!bridge.masked_call_record} onChange={e => setBridge({ ...bridge, masked_call_record: e.target.checked })} />
                 <span>Record the calls. The person called hears that the call is recorded (UAE marketing-call rules).</span>
               </label>
-              <button disabled={busy} onClick={saveBridge} className="w-full py-2.5 rounded-xl bg-[#144272] text-white font-bold">
+              <button disabled={busy} onClick={saveBridge} className="w-full py-2.5 rounded-xl bg-[#1d5057] text-white font-bold">
                 Save Masked Bridge Configuration
               </button>
             </div>
@@ -699,9 +699,9 @@ export default function CrmVaultPage() {
               </CustomSelect>
             </div>
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-950 flex items-start gap-2">
-              <Lock className="w-4 h-4 text-[#144272] shrink-0 mt-0.5" />
+              <Lock className="w-4 h-4 text-[#1d5057] shrink-0 mt-0.5" />
               <div>
-                <b>Phone Number Hard-Masking (Permanent):</b> The owner&apos;s direct mobile and email are NEVER sent to the agent&apos;s device or phone call log. Agents only interact via server-side Masked Bridge Call or Masked WhatsApp Relay.
+                <b>Phone Number Hard-Masking (Permanent):</b> The owner&apos;s direct mobile and email are NEVER sent to the agent&apos;s device or phone call log. Agents only interact via server-side Masked Bridge Call or WhatsApp (number hidden) Relay.
               </div>
             </div>
             <div className="space-y-2 text-xs">
@@ -716,7 +716,7 @@ export default function CrmVaultPage() {
                   ['show_owner_name', 'Owner Name (Off = "Protected Owner")'],
                   ['show_commission', 'Est. Agency Commission (AED)'],
                   ['allow_masked_call', 'Allow Masked Bridge Call'],
-                  ['allow_masked_whatsapp', 'Allow Masked WhatsApp Relay'],
+                  ['allow_masked_whatsapp', 'Allow WhatsApp (number hidden) Relay'],
                 ].map(([key, label]) => (
                   <label key={key} className="flex items-center gap-2 p-2 rounded-lg border border-line bg-soft text-ink cursor-pointer">
                     <input
@@ -731,7 +731,7 @@ export default function CrmVaultPage() {
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button onClick={() => setAssignOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold">Cancel</button>
-              <button disabled={busy || !targetAgentId} onClick={handleAssign} className="px-4 py-2 rounded-xl bg-[#144272] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-40">
+              <button disabled={busy || !targetAgentId} onClick={handleAssign} className="px-4 py-2 rounded-xl bg-[#1d5057] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-40">
                 <Send className="w-3.5 h-3.5" /> Confirm Dispatch
               </button>
             </div>

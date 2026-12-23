@@ -245,8 +245,8 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
       {!embedded && (
         <ModuleHeader
           eyebrow="HYBRID SEARCH · RBAC SCOPED · AI CITATIONS"
-          title="SWK Unified Search"
-          subtitle="Search across your role-scoped SWK Internal records, live SWKPROPERTY.COM listings, 24 Dubai communities & developers, and Live Web with optional AI brief synthesis."
+          title="Search everything"
+          subtitle="Records you can see, our listings, Dubai areas and the web."
           icon={<Search size={24} />}
         />
       )}
@@ -387,7 +387,7 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
                 return (
                   <div key={c.index} className="rounded-xl border border-line bg-soft p-2.5 text-xs">
                     <div className="flex items-center gap-1.5 font-semibold text-ink">
-                      <span className="rounded bg-[#0A192F] px-1.5 py-0.5 text-[10.5px] text-[#72bfe8]">[{c.index}]</span>
+                      <span className="rounded bg-[#16393D] px-1.5 py-0.5 text-[10.5px] text-[#74c0ca]">[{c.index}]</span>
                       <span className="truncate">{c.title}</span>
                     </div>
                     {c.snippet && <div className="mt-1 text-muted line-clamp-2">{c.snippet}</div>}

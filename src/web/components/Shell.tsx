@@ -5,18 +5,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowLeft,
-  ArrowRight,
   Bell,
   Camera,
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
   ClipboardList,
   Clock,
-  Crown,
   Edit3,
   GraduationCap,
   HelpCircle,
@@ -69,7 +65,8 @@ import { LiveKitCallOverlay } from './LiveKitCallOverlay'
 import { StaffPhoto } from './ui/staff-photo'
 import { LogoAmbientBackground } from './os/LogoAmbientBackground'
 import { CustomiseUiDrawer } from './CustomiseUiDrawer'
-import { GuideLayer } from './GuideOverlay'
+import { toggleGuideMode } from '../lib/guide'
+import { GuideLayer, GuideSwitch } from './GuideOverlay'
 import { PageSectionEditor, TOGGLE_SWK_PAGE_EDIT } from './PageSectionEditor'
 import { PinnedQuickDock } from './PinnedQuickDock'
 import { FloatingQuickPad } from './FloatingQuickPad'
@@ -172,26 +169,6 @@ function HeaderMenuPortal({
 }
 
 /** Live Dubai GST clock chip matching Betterway OS's topbar clock pill. */
-function DubaiClockPill() {
-  const [t, setT] = useState(() => new Date())
-  useEffect(() => {
-    const i = setInterval(() => setT(new Date()), 10_000)
-    return () => clearInterval(i)
-  }, [])
-  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(t)
-  const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).format(t)
-  return (
-    <div
-      className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] text-[11px] font-mono-num text-[var(--bwos-ink,#061428)] shrink-0"
-      title={`Dubai GST · ${day} · ${time} (UTC+4)`}
-    >
-      <Clock className="w-3.5 h-3.5 text-[#144272] dark:text-[#5e9ed2]" />
-      <span>{time}</span>
-      <span className="opacity-55">GST</span>
-    </div>
-  )
-}
-
 function NotificationBell() {
   const nav = useNavigate()
   const qc = useQueryClient()
@@ -208,7 +185,7 @@ function NotificationBell() {
       <button
         type="button"
         className={cls(
-          'relative p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent transition-colors',
+          'relative p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e9f2f3)] text-[var(--bwos-ink,#113236)] cursor-pointer border-0 bg-transparent transition-colors',
           unread > 0 && 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
         )}
         onClick={() => setOpen(o => !o)}
@@ -227,10 +204,10 @@ function NotificationBell() {
         onClose={() => setOpen(false)}
         triggerRef={triggerRef}
         fullWidthMobile
-        className="swk-notif-menu !p-0 !overflow-hidden border border-[#144272]/35 dark:border-[#5e9ed2]/45"
+        className="swk-notif-menu !p-0 !overflow-hidden border border-[#1d5057]/35 dark:border-[#64abb4]/45"
       >
-        <div className="flex items-center gap-2 px-4 py-3 bg-[linear-gradient(135deg,#061428_0%,#144272_100%)] text-white">
-          <Bell size={15} className="text-[#b8d8f4] shrink-0" />
+        <div className="flex items-center gap-2 px-4 py-3 bg-[linear-gradient(135deg,#113236_0%,#1d5057_100%)] text-white">
+          <Bell size={15} className="text-[#c3e4e9] shrink-0" />
           <b className="font-display text-[13.5px] text-white truncate">Corporate Alerts &amp; Briefings</b>
           {unread > 0 && (
             <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white shrink-0">
@@ -241,7 +218,7 @@ function NotificationBell() {
           {unread > 0 && (
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded-full bg-white text-[#061428] hover:bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold border-0 cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1 rounded-full bg-white text-[#113236] hover:bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold border-0 cursor-pointer shrink-0"
               onClick={() => void read()}
             >
               <Check size={12} /> Read all
@@ -258,7 +235,7 @@ function NotificationBell() {
                 key={n.id}
                 className={cls(
                   'w-full text-start px-4 py-3 border-0 bg-transparent cursor-pointer transition-colors hover:bg-[var(--bw-soft)]',
-                  !n.read_at && '!bg-[#eff6ff] dark:!bg-[#0e2646] border-l-4 border-l-rose-600',
+                  !n.read_at && '!bg-[#f2fbfc] dark:!bg-[#133135] border-l-4 border-l-rose-600',
                 )}
                 onClick={() => {
                   void read([n.id])
@@ -299,13 +276,13 @@ function QuickCreate() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Quick Create"
-        className="h-8 px-2 sm:px-2.5 rounded-xl bg-[#144272] hover:bg-[#0b2a4d] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer border-0 shadow-xs transition-colors"
+        className="h-8 px-2 sm:px-2.5 rounded-xl bg-[#1d5057] hover:bg-[#11363a] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer border-0 shadow-xs transition-colors"
       >
         <Plus className="w-3.5 h-3.5" />
         <span className="hidden sm:inline">New</span>
       </button>
       <HeaderMenuPortal open={open} onClose={() => setOpen(false)} triggerRef={triggerRef} role="menu" style={{ minWidth: 264 }}>
-        <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--bwos-muted,#50647e)]">
+        <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--bwos-muted,#455d60)]">
           Quick Create
         </div>
         {items.map((i, idx) => (
@@ -331,19 +308,15 @@ function QuickCreate() {
  */
 function WorkflowStepper({ pathname, search }: { pathname: string; search: string }) {
   const { me, can } = useMeta()
-  const nav = useNavigate()
   const activeRef = useRef<HTMLAnchorElement | null>(null)
   const here = findNav(pathname, search)
   const items = useMemo(() => (here?.section.items ?? []).filter(i => isNavItemVisible(i, can, me)), [here, can, me])
-  const currentIdx = items.findIndex(i => i.to === here?.item.to)
 
   useEffect(() => {
     activeRef.current?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' })
   }, [pathname, search])
 
   if (!here || here.section.key === 'shabib_corner' || items.length < 2 || pathname.startsWith('/chat') || pathname === '/dashboard') return null
-  const prev = currentIdx > 0 ? items[currentIdx - 1] : null
-  const next = currentIdx >= 0 && currentIdx < items.length - 1 ? items[currentIdx + 1] : null
 
   return (
     <nav className="swk-workflow-bar no-print" aria-label={`${here.section.label} pages`} data-bw-guide="workflow-stepper">
@@ -356,8 +329,8 @@ function WorkflowStepper({ pathname, search }: { pathname: string; search: strin
           <LayoutGrid size={13} className="text-[var(--bw-primary)]" />
           <span>All apps</span>
         </Link>
-        {items.map((step, idx) => {
-          const active = idx === currentIdx
+        {items.map(step => {
+          const active = step.to === here.item.to
           return (
             <Link
               key={step.to}
@@ -369,31 +342,10 @@ function WorkflowStepper({ pathname, search }: { pathname: string; search: strin
               aria-current={active ? 'step' : undefined}
               title={step.desc || step.label}
             >
-              <span className="swk-wf-num">{idx + 1}</span>
               <span>{step.label}</span>
             </Link>
           )
         })}
-      </div>
-      <div className="swk-wf-nav">
-        <button
-          type="button"
-          className="btn outline sm"
-          disabled={!prev}
-          onClick={() => prev && nav(prev.to)}
-          title={prev ? `Previous: ${prev.label}` : 'First step'}
-        >
-          <ChevronLeft size={14} /> Prev
-        </button>
-        <button
-          type="button"
-          className="btn green sm"
-          disabled={!next}
-          onClick={() => next && nav(next.to)}
-          title={next ? `Next: ${next.label}` : 'Final step'}
-        >
-          {next ? `Next: ${next.label}` : 'Final step'} <ArrowRight size={14} />
-        </button>
       </div>
     </nav>
   )
@@ -419,7 +371,7 @@ function BackButton({ startPage }: { startPage: string }) {
   return (
     <button
       type="button"
-      className="inline-flex items-center gap-1 h-8 px-2 rounded-xl border border-[var(--bwos-border,#d6e0ec)] bg-[var(--bwos-surface,#FFFFFF)] hover:bg-[var(--bwos-surface-2,#e6edf6)] text-xs font-semibold text-[var(--bwos-ink,#061428)] cursor-pointer shrink-0 swk-back-btn"
+      className="inline-flex items-center gap-1 h-8 px-2 rounded-xl border border-[var(--bwos-border,#dae6e8)] bg-[var(--bwos-surface,#FFFFFF)] hover:bg-[var(--bwos-surface-2,#e9f2f3)] text-xs font-semibold text-[var(--bwos-ink,#113236)] cursor-pointer shrink-0 swk-back-btn"
       onClick={goBack}
       aria-label="Back to the previous page"
       title="Back (Alt + Left arrow)"
@@ -631,8 +583,6 @@ export function Shell() {
   const isHome = loc.pathname === '/home'
   const isSidebarPage = loc.pathname === '/sidebar'
   const here = isHome || isSidebarPage ? null : findNav(loc.pathname, loc.search)
-  const sectionItems = useMemo(() => (here?.section.items ?? []).filter(i => isNavItemVisible(i, can, me)), [here, can, me])
-  const isOwnerWorkspace = here?.section.key === 'shabib_corner'
   const startPage = isOwner ? '/owner' : '/home'
   const pageTitle = isHome ? 'All Apps' : isSidebarPage ? 'Dedicated Sidebar' : here?.item.label ?? titleFromPath(loc.pathname)
 
@@ -692,7 +642,7 @@ export function Shell() {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(v => !v)}
-                className="md:hidden p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent shrink-0"
+                className="md:hidden p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e9f2f3)] text-[var(--bwos-ink,#113236)] cursor-pointer border-0 bg-transparent shrink-0"
                 aria-label="Toggle Menu"
               >
                 {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -703,7 +653,7 @@ export function Shell() {
               <button
                 type="button"
                 onClick={toggleSidebar}
-                className="hidden md:inline-flex p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent shrink-0"
+                className="hidden md:inline-flex p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e9f2f3)] text-[var(--bwos-ink,#113236)] cursor-pointer border-0 bg-transparent shrink-0"
                 aria-label={sideCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
                 title={sideCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
               >
@@ -734,10 +684,9 @@ export function Shell() {
                 }}
                 aria-expanded={navigatorOpen}
                 aria-haspopup="dialog"
-                className="hidden sm:inline-flex items-center gap-2 h-8 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] hover:bg-[var(--bw-hover,#edf3fa)] border border-[var(--bwos-border,#d6e0ec)] text-xs font-semibold text-[var(--bwos-ink,#061428)] cursor-pointer transition-colors shrink-0"
+                className="hidden sm:inline-flex items-center gap-2 h-8 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e9f2f3)] hover:bg-[var(--bw-hover,#eff7f8)] border border-[var(--bwos-border,#dae6e8)] text-xs font-semibold text-[var(--bwos-ink,#113236)] cursor-pointer transition-colors shrink-0"
               >
-                <span className="bw-status-pulse-dot is-live" title="SWK OS Workspace Live" />
-                <LayoutGrid className="w-3.5 h-3.5 text-[#144272] dark:text-[#5e9ed2]" />
+                <LayoutGrid className="w-3.5 h-3.5 text-[#1d5057] dark:text-[#64abb4]" />
                 <span className="max-w-36 truncate">{here?.section.label || pageTitle || 'Workspace'}</span>
                 <ChevronDown className={cls('w-3.5 h-3.5 opacity-60 transition-transform', navigatorOpen && 'rotate-180')} />
               </button>
@@ -753,18 +702,17 @@ export function Shell() {
 
           {/* Right Action Cluster — Betterway Order & Controls */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            <DubaiClockPill />
 
             <button
               type="button"
               onClick={() => setPalette(true)}
-              className="inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] hover:bg-[var(--bw-hover,#edf3fa)] border border-[var(--bwos-border,#d6e0ec)] text-xs text-[var(--bwos-ink,#061428)] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e9f2f3)] hover:bg-[var(--bw-hover,#eff7f8)] border border-[var(--bwos-border,#dae6e8)] text-xs text-[var(--bwos-ink,#113236)] cursor-pointer transition-colors"
               title="Jump Search (Ctrl+K)"
               aria-label="Search Workspace"
             >
-              <Search className="w-3.5 h-3.5 text-[#144272] dark:text-[#5e9ed2]" />
-              <span className="hidden lg:inline text-[var(--bwos-muted,#50647e)]">Search</span>
-              <kbd className="hidden xl:inline text-[10px] px-1.5 py-0.5 rounded bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d6e0ec)] font-mono">
+              <Search className="w-3.5 h-3.5 text-[#1d5057] dark:text-[#64abb4]" />
+              <span className="hidden lg:inline text-[var(--bwos-muted,#455d60)]">Search</span>
+              <kbd className="hidden xl:inline text-[10px] px-1.5 py-0.5 rounded bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#dae6e8)] font-mono">
                 Ctrl+K
               </kbd>
             </button>
@@ -776,83 +724,21 @@ export function Shell() {
             {!mustChangePw && <ChatNotifier />}
             {!mustChangePw && <NotificationBell />}
 
-            <button
-              type="button"
-              onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-              className="hidden sm:inline-flex items-center gap-1 h-8 px-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[11px] font-bold text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent transition-colors"
-              title="Toggle English / Arabic RTL"
-              aria-label="Toggle Language"
-            >
-              <Languages className="w-3.5 h-3.5 text-[#144272] dark:text-[#5e9ed2]" />
-              <span>{lang === 'ar' ? 'EN' : 'AR'}</span>
-            </button>
-
-            {!mustChangePw && (
-              <button
-                type="button"
-                onClick={() => uiCustom.toggleDarkQuick()}
-                className="p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent transition-colors"
-                title={uiCustom.darkMode ? 'Switch to Light Mode' : 'Switch to Midnight Navy Dark'}
-                aria-label="Toggle Light or Dark Theme"
-              >
-                {uiCustom.darkMode ? <Sun className="w-4 h-4 text-[#5e9ed2]" /> : <Moon className="w-4 h-4" />}
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setGuide(true)}
-              className="hidden md:inline-flex p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent transition-colors"
-              title="Desk Guide"
-              aria-label="Open Guide"
-            >
-              <HelpCircle className="w-4 h-4" />
-            </button>
-
-            {!mustChangePw && uiCustomiser.canEdit && (
-              <button
-                type="button"
-                onClick={uiCustomiser.toggleEditMode}
-                data-testid="topbar-edit-ui-btn"
-                className={cls(
-                  'hidden md:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl text-[11px] font-bold border cursor-pointer transition',
-                  uiCustomiser.editMode
-                    ? 'bg-[#061428] text-[#b8d8f4] border-[#5e9ed2]'
-                    : 'bg-[var(--bwos-surface-2,#e6edf6)] hover:bg-[var(--bw-hover,#edf3fa)] border-[var(--bwos-border,#d6e0ec)] text-[var(--bwos-ink,#061428)]',
-                )}
-                title="Toggle Live Inline Edit UI Mode"
-                aria-label="Toggle Edit UI Mode"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#144272] dark:text-[#5e9ed2]" />
-                <span className="hidden xl:inline">{uiCustomiser.editMode ? 'Editing UI' : 'Edit UI'}</span>
-              </button>
-            )}
-
-            {!mustChangePw && (
-              <button
-                type="button"
-                onClick={() => uiCustom.openDrawer()}
-                className="hidden md:inline-flex p-2 rounded-xl hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] cursor-pointer border-0 bg-transparent transition-colors"
-                title="Customise UI Studio"
-                aria-label="Customise UI"
-              >
-                <Palette className="w-4 h-4" />
-              </button>
-            )}
+            <span className="hidden md:inline-flex shrink-0"><GuideSwitch /></span>
 
             {/* Profile Pill & Account Menu (Preserves exact "Account menu" & "Customise UI (Colors..." test contract) */}
             <div className="relative shrink-0" ref={userRef}>
               <button
                 type="button"
-                className="flex items-center gap-2 pl-1 pr-1.5 py-1 rounded-full hover:bg-[var(--bwos-surface-2,#e6edf6)] cursor-pointer border-0 bg-transparent transition-colors"
+                className="flex items-center gap-2 pl-1 pr-1.5 py-1 rounded-full hover:bg-[var(--bwos-surface-2,#e9f2f3)] cursor-pointer border-0 bg-transparent transition-colors"
                 onClick={() => setUserMenu(o => !o)}
                 aria-label="Account menu"
                 aria-expanded={userMenu}
               >
-                <span className="w-7 h-7 rounded-full overflow-hidden ring-1 ring-[var(--bw-line-strong)] bg-[#061428] text-white grid place-items-center text-[11px] font-bold shrink-0">
+                <span className="w-7 h-7 rounded-full overflow-hidden ring-1 ring-[var(--bw-line-strong)] bg-[#113236] text-white grid place-items-center text-[11px] font-bold shrink-0">
                   <StaffPhoto email={me?.email} name={me?.name} className="size-full object-cover object-top" fallback={initials} />
                 </span>
-                <span className="hidden lg:inline text-xs font-semibold text-[var(--bwos-ink,#061428)] max-w-28 truncate">
+                <span className="hidden lg:inline text-xs font-semibold text-[var(--bwos-ink,#113236)] max-w-28 truncate">
                   {me?.name?.split(' ')[0] || 'Account'}
                 </span>
               </button>
@@ -867,7 +753,7 @@ export function Shell() {
                   <div className="font-semibold text-[var(--bw-ink)] text-[13.5px] truncate">{me?.name}</div>
                   <div className="text-[11px] text-[var(--bw-muted)] truncate">{me?.email}</div>
                   {me?.role && (
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#144272] dark:text-[#5e9ed2] mt-0.5">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#1d5057] dark:text-[#64abb4] mt-0.5">
                       {me.role}
                     </div>
                   )}
@@ -910,6 +796,9 @@ export function Shell() {
                 <Link to="/profile" onClick={() => setUserMenu(false)}>
                   <span className="ic"><UserRound size={15} /></span>My profile &amp; password
                 </Link>
+                <button type="button" className="item" onClick={() => { setUserMenu(false); setLang(lang === 'ar' ? 'en' : 'ar') }}>
+                  <span className="ic"><Languages size={15} /></span>{lang === 'ar' ? 'English' : 'العربية'}
+                </button>
                 <Link to="/workspace-tools" onClick={() => setUserMenu(false)}>
                   <span className="ic"><Languages size={15} /></span>Language &amp; preferences
                 </Link>
@@ -923,6 +812,11 @@ export function Shell() {
                     <span className="ic"><Palette size={15} /></span>Customise UI (Colors, Fonts &amp; Pins)
                   </button>
                 )}
+                {!mustChangePw && uiCustomiser.canEdit && (
+                  <button type="button" className="item" data-testid="edit-ui-btn" onClick={() => { setUserMenu(false); uiCustomiser.toggleEditMode() }}>
+                    <span className="ic"><SlidersHorizontal size={15} /></span>{uiCustomiser.editMode ? 'Stop editing titles' : 'Edit titles on this page'}
+                  </button>
+                )}
                 {!mustChangePw && canCustomise && (
                   <button type="button" className="item" onClick={() => { setUserMenu(false); window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT)) }}>
                     <span className="ic"><Edit3 size={15} /></span>Edit this page (Page Builder)
@@ -934,6 +828,9 @@ export function Shell() {
                 <Link to="/home" onClick={() => setUserMenu(false)}>
                   <span className="ic"><LayoutGrid size={15} /></span>All apps
                 </Link>
+                <button type="button" className="item" onClick={() => { setUserMenu(false); toggleGuideMode() }}>
+                  <span className="ic"><HelpCircle size={15} /></span>Guide: explain every button
+                </button>
                 <button type="button" className="item" onClick={() => { setUserMenu(false); setGuide(true) }}>
                   <span className="ic"><LifeBuoy size={15} /></span>Help guide
                 </button>
@@ -955,12 +852,12 @@ export function Shell() {
               role="dialog"
               aria-label="SWK Workspace Navigator"
               style={{ top: `${navigatorCoords.top}px`, left: `${navigatorCoords.left}px` }}
-              className="bw-workspace-popup fixed z-[140] w-[680px] max-w-[calc(100vw-24px)] rounded-2xl bg-[var(--bwos-surface,#FFFFFF)] text-[var(--bwos-ink,#061428)] border border-[var(--bwos-border,#d6e0ec)] shadow-2xl p-4 no-print"
+              className="bw-workspace-popup fixed z-[140] w-[680px] max-w-[calc(100vw-24px)] rounded-2xl bg-[var(--bwos-surface,#FFFFFF)] text-[var(--bwos-ink,#113236)] border border-[var(--bwos-border,#dae6e8)] shadow-2xl p-4 no-print"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--bwos-border,#d6e0ec)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--bwos-border,#dae6e8)]">
                 <div className="flex items-center gap-2">
                   <span className="bw-status-pulse-dot is-live" />
-                  <div className="text-xs font-bold uppercase tracking-wider text-[var(--bwos-muted,#50647e)]">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[var(--bwos-muted,#455d60)]">
                     SWK Workspace Navigator
                   </div>
                 </div>
@@ -976,9 +873,9 @@ export function Shell() {
                   <Link
                     to="/pipeline"
                     onClick={() => setNavigatorOpen(false)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#144272]/12 text-[#144272] dark:bg-[#5e9ed2]/20 dark:text-[#b8d8f4] font-semibold no-underline"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1d5057]/12 text-[#1d5057] dark:bg-[#64abb4]/20 dark:text-[#c3e4e9] font-semibold no-underline"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#5e9ed2]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#64abb4]" />
                     Deals: {pulse.openDealsCount}
                   </Link>
                   {pulse.cancelledLostCount > 0 && (
@@ -998,7 +895,7 @@ export function Shell() {
                   const FolderIcon = folder.icon
                   return (
                     <div key={folder.key} className="space-y-1">
-                      <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#144272] dark:text-[#5e9ed2] px-1">
+                      <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#1d5057] dark:text-[#64abb4] px-1">
                         <FolderIcon className="w-3 h-3 shrink-0" />
                         <span className="truncate">{folder.label}</span>
                       </div>
@@ -1014,11 +911,11 @@ export function Shell() {
                             className={cls(
                               'flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs transition-colors no-underline',
                               active
-                                ? 'bg-[#144272] text-white font-semibold'
-                                : 'hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)]',
+                                ? 'bg-[#1d5057] text-white font-semibold'
+                                : 'hover:bg-[var(--bwos-surface-2,#e9f2f3)] text-[var(--bwos-ink,#113236)]',
                             )}
                           >
-                            <Icon className={cls('w-3.5 h-3.5 shrink-0', active ? 'text-[#b8d8f4]' : 'text-[#144272] dark:text-[#5e9ed2]')} />
+                            <Icon className={cls('w-3.5 h-3.5 shrink-0', active ? 'text-[#c3e4e9]' : 'text-[#1d5057] dark:text-[#64abb4]')} />
                             <span className="truncate">{item.label}</span>
                           </Link>
                         )
@@ -1027,11 +924,11 @@ export function Shell() {
                   )
                 })}
               </div>
-              <div className="mt-3 pt-2.5 border-t border-[var(--bwos-border,#d6e0ec)] flex items-center justify-between text-[11px]">
-                <Link to="/sidebar" onClick={() => setNavigatorOpen(false)} className="font-semibold text-[#144272] dark:text-[#5e9ed2] hover:underline no-underline">
+              <div className="mt-3 pt-2.5 border-t border-[var(--bwos-border,#dae6e8)] flex items-center justify-between text-[11px]">
+                <Link to="/sidebar" onClick={() => setNavigatorOpen(false)} className="font-semibold text-[#1d5057] dark:text-[#64abb4] hover:underline no-underline">
                   Open Full Dedicated Sidebar →
                 </Link>
-                <Link to="/home" onClick={() => setNavigatorOpen(false)} className="font-semibold text-[var(--bwos-muted,#50647e)] hover:text-[var(--bwos-ink,#061428)] no-underline">
+                <Link to="/home" onClick={() => setNavigatorOpen(false)} className="font-semibold text-[var(--bwos-muted,#455d60)] hover:text-[var(--bwos-ink,#113236)] no-underline">
                   All Apps Launcher
                 </Link>
               </div>
@@ -1042,11 +939,11 @@ export function Shell() {
         {!mustChangePw && <PinnedQuickDock />}
 
         {isStaff && activeCall && (
-          <div className="md:hidden no-print px-4 py-2 bg-[#061428] text-white flex items-center justify-between gap-2 border-b border-[#5e9ed2]/35">
+          <div className="md:hidden no-print px-4 py-2 bg-[#113236] text-white flex items-center justify-between gap-2 border-b border-[#64abb4]/35">
             <Link to="/phone" className="flex items-center gap-2 min-w-0 flex-1 no-underline text-white">
               <span className="size-2 rounded-full bg-[#10b981] shrink-0" />
               <span className="truncate text-xs font-semibold">
-                {activeCall.isMaskedVault ? 'Masked Vault Call' : activeCall.remoteDisplay} ·{' '}
+                {activeCall.isMaskedVault ? 'Call with hidden number' : activeCall.remoteDisplay} ·{' '}
                 {activeCall.state === 'connected'
                   ? `${Math.floor(activeCall.durationSec / 60)}:${String(activeCall.durationSec % 60).padStart(2, '0')}`
                   : 'Ringing…'}
@@ -1084,9 +981,9 @@ export function Shell() {
         )}
 
         {me?.demo && (
-          <div className="no-print bg-[#061428] text-white border-b border-[#5e9ed2]/40 px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+          <div className="no-print bg-[#113236] text-white border-b border-[#64abb4]/40 px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full bg-[#5e9ed2] text-[#061428] font-extrabold text-[10px] uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-full bg-[#64abb4] text-[#113236] font-extrabold text-[10px] uppercase tracking-wider">
                 Demo Sandbox
               </span>
               <span>Sample real estate data · external email &amp; WhatsApp switched off</span>
@@ -1106,9 +1003,9 @@ export function Shell() {
           </div>
         )}
         {me?.mustChangePassword && !me?.demo && (
-          <div className="no-print bg-[#eef5fc] text-[#144272] border-b border-[#bfd7ee] dark:bg-[#144272]/25 dark:text-[#dcebfb] dark:border-[#5e9ed2]/35 px-5 py-2 text-sm font-semibold flex items-center gap-3 flex-wrap">
+          <div className="no-print bg-[#f1f8f9] text-[#1d5057] border-b border-[#c8e2e5] dark:bg-[#1d5057]/25 dark:text-[#e2f3f5] dark:border-[#64abb4]/35 px-5 py-2 text-sm font-semibold flex items-center gap-3 flex-wrap">
             You are signed in with a temporary password. Please choose your own.{' '}
-            <Link to="/profile" className="underline text-[#061428] dark:text-white">
+            <Link to="/profile" className="underline text-[#113236] dark:text-white">
               Change password now
             </Link>
           </div>
@@ -1127,12 +1024,12 @@ export function Shell() {
                 className="w-72 max-w-[86vw] h-full bg-[var(--bwos-surface,#FFFFFF)] p-3.5 overflow-y-auto shadow-2xl space-y-3"
                 onClick={e => e.stopPropagation()}
               >
-                <div className="flex items-center justify-between pb-2 border-b border-[var(--bwos-border,#d6e0ec)]">
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--bwos-border,#dae6e8)]">
                   <SwkLogo variant="nav" className="h-6 w-auto" tone={uiCustom.darkMode ? 'dark' : 'light'} />
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="p-1.5 rounded-lg bg-transparent border-0 text-[var(--bwos-ink,#061428)] cursor-pointer"
+                    className="p-1.5 rounded-lg bg-transparent border-0 text-[var(--bwos-ink,#113236)] cursor-pointer"
                     aria-label="Close Menu"
                   >
                     <X className="w-4 h-4" />
@@ -1143,7 +1040,7 @@ export function Shell() {
                   <button
                     type="button"
                     onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] text-xs font-semibold text-[var(--bwos-ink,#061428)] border-0 cursor-pointer"
+                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e9f2f3)] text-xs font-semibold text-[var(--bwos-ink,#113236)] border-0 cursor-pointer"
                   >
                     {lang === 'ar' ? 'English (LTR)' : 'العربية (RTL)'}
                   </button>
@@ -1153,20 +1050,20 @@ export function Shell() {
                       setMobileMenuOpen(false)
                       uiCustom.openDrawer()
                     }}
-                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] text-xs font-semibold text-[var(--bwos-ink,#061428)] border-0 cursor-pointer"
+                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-[var(--bwos-surface-2,#e9f2f3)] text-xs font-semibold text-[var(--bwos-ink,#113236)] border-0 cursor-pointer"
                   >
                     Theme / UI
                   </button>
                 </div>
 
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-[var(--bwos-muted,#50647e)] absolute left-2.5 top-2.5 pointer-events-none" />
+                  <Search className="w-3.5 h-3.5 text-[var(--bwos-muted,#455d60)] absolute left-2.5 top-2.5 pointer-events-none" />
                   <input
                     type="search"
                     value={mobileSidebarFilter}
                     onChange={e => setMobileSidebarFilter(e.target.value)}
-                    placeholder="Filter folders & desks…"
-                    className="w-full h-8 pl-8 pr-2.5 rounded-xl text-xs bg-[var(--bwos-surface-2,#e6edf6)] border border-[var(--bwos-border,#d6e0ec)] text-[var(--bwos-ink,#061428)]"
+                    placeholder="Find a page"
+                    className="w-full h-8 pl-8 pr-2.5 rounded-xl text-xs bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)] text-[var(--bwos-ink,#113236)]"
                   />
                 </div>
 
@@ -1174,7 +1071,7 @@ export function Shell() {
                   <button
                     type="button"
                     onClick={toggleAllMobileFolders}
-                    className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#144272] dark:text-[#5e9ed2] bg-transparent border-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1d5057] dark:text-[#64abb4] bg-transparent border-0 cursor-pointer"
                   >
                     {mobileAllExpanded ? (
                       <>
@@ -1202,37 +1099,11 @@ export function Shell() {
           )}
 
           <div className="swk-body">
+            <GuideLayer />
             <main className="swk-main flex-1 min-w-0 flex flex-col" id="main">
-              <GuideLayer>
                 {!isHome && !isSidebarPage && <WorkflowStepper pathname={loc.pathname} search={loc.search} />}
-                {!isHome && !isSidebarPage && here && isOwnerWorkspace && sectionItems.length > 1 && (
-                  <div className="swk-owner-bar mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--bw-gold-line)] bg-[var(--bw-card)] px-4 py-2.5 shadow-xs no-print">
-                    <div className="flex items-center gap-2 text-xs">
-                      <Crown size={15} className="text-[var(--bw-gold-deep)]" />
-                      <span className="font-bold text-[var(--bw-ink)]">Owner Dedicated Page:</span>
-                      <span className="bw-pill-ongoing rounded-full border px-2.5 py-0.5 text-[11px] font-bold">{pageTitle}</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link to="/home" className="bw-btn bw-btn-outline text-xs min-h-[32px] px-3 py-1 no-underline">
-                        All apps
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          updateNavigatorCoords()
-                          setNavigatorOpen(true)
-                        }}
-                        className="bw-btn bw-btn-obsidian text-xs min-h-[32px] px-3 py-1"
-                      >
-                        <LayoutGrid size={13} /> Switch Owner Page ({sectionItems.length})
-                      </button>
-                    </div>
-                  </div>
-                )}
-
                 <div className="flex-1 min-w-0 max-w-[1600px] w-full mx-auto swk-print-flow">
                   {(isHome || loc.pathname === '/owner') && isStaff && <InstallAppBanner appName="SWK OS" />}
-                  {(isHome || loc.pathname === '/owner') && isStaff && <UaeSearchBar />}
                   <motion.div
                     key={loc.pathname}
                     initial={{ opacity: 0, y: 6 }}
@@ -1244,12 +1115,12 @@ export function Shell() {
                       <Outlet context={{ openGuide: () => setGuide(true), openSearch: () => setPalette(true), logout }} />
                     </PageSectionEditor>
                   </motion.div>
+                  {(isHome || loc.pathname === '/owner') && isStaff && <UaeSearchBar />}
 
                   <div className="no-print">
                     <CorporateFooterBar />
                   </div>
                 </div>
-              </GuideLayer>
             </main>
           </div>
         </div>
@@ -1284,7 +1155,7 @@ export function Shell() {
       <AnimatePresence>
         {isStaff && opsSheet && (
           <motion.div
-            className="fixed inset-0 z-[130] md:hidden no-print flex flex-col justify-end bg-[#061428]/55"
+            className="fixed inset-0 z-[130] md:hidden no-print flex flex-col justify-end bg-[#113236]/55"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -1306,7 +1177,7 @@ export function Shell() {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--bw-gold-deep)]">
-                    <span className="inline-block size-[5px] bg-[#5e9ed2]" />
+                    <span className="inline-block size-[5px] bg-[#64abb4]" />
                     {isIndependent ? 'SWK Voice · Advisory Apps' : 'SWK Field · Voice · All Ops'}
                   </div>
                   <h2 className="m-0 mt-1 text-base font-semibold tracking-[-0.02em] text-[var(--bw-ink)]">Quick Actions &amp; Apps</h2>
@@ -1325,27 +1196,27 @@ export function Shell() {
                 {!isIndependent && (
                   <>
                     <Link to="/reception-qr" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                      <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><QrCode size={17} /></span>
+                      <span className="size-9 rounded-xl bg-[#113236] text-[#c3e4e9] grid place-items-center shrink-0"><QrCode size={17} /></span>
                       <span className="min-w-0"><b className="block text-xs truncate">Office QR Scan</b><small className="text-[11px] text-[var(--bw-muted)]">Attendance check-in</small></span>
                     </Link>
                     <Link to="/field-duty" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                      <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><Navigation size={17} /></span>
+                      <span className="size-9 rounded-xl bg-[#113236] text-[#c3e4e9] grid place-items-center shrink-0"><Navigation size={17} /></span>
                       <span className="min-w-0"><b className="block text-xs truncate">Field Duty GPS</b><small className="text-[11px] text-[var(--bw-muted)]">Viewing tracking &amp; SOS</small></span>
                     </Link>
                   </>
                 )}
                 <Link to="/academy" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                  <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><GraduationCap size={17} /></span>
+                  <span className="size-9 rounded-xl bg-[#113236] text-[#c3e4e9] grid place-items-center shrink-0"><GraduationCap size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Academy</b><small className="text-[11px] text-[var(--bw-muted)]">Courses &amp; scripts</small></span>
                 </Link>
                 <Link to="/sidebar" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
-                  <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><LayoutGrid size={17} /></span>
+                  <span className="size-9 rounded-xl bg-[#113236] text-[#c3e4e9] grid place-items-center shrink-0"><LayoutGrid size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Dedicated Sidebar</b><small className="text-[11px] text-[var(--bw-muted)]">Full directory &amp; live pulse</small></span>
                 </Link>
                 {canFieldLive && (
-                  <Link to="/field-live" onClick={() => setOpsSheet(false)} className="col-span-2 rounded-xl border border-[#bdd4ec] bg-[#eaf2fa] dark:border-[#5e9ed2]/40 dark:bg-[#144272]/25 p-3 flex items-center gap-2.5 no-underline text-[#061428] dark:text-[#eef5fc]">
-                    <span className="size-9 rounded-xl bg-[#061428] text-[#b8d8f4] grid place-items-center shrink-0"><MapPinned size={17} /></span>
-                    <span className="min-w-0"><b className="block text-xs truncate">Leadership Live Field GPS Map</b><small className="text-[11px] text-[#144272] dark:text-[#9ec5e6]">Real-time Dubai team pins &amp; route trails</small></span>
+                  <Link to="/field-live" onClick={() => setOpsSheet(false)} className="col-span-2 rounded-xl border border-[#c6e0e3] bg-[#edf6f7] dark:border-[#64abb4]/40 dark:bg-[#1d5057]/25 p-3 flex items-center gap-2.5 no-underline text-[#113236] dark:text-[#f1f8f9]">
+                    <span className="size-9 rounded-xl bg-[#113236] text-[#c3e4e9] grid place-items-center shrink-0"><MapPinned size={17} /></span>
+                    <span className="min-w-0"><b className="block text-xs truncate">Leadership Live Field GPS Map</b><small className="text-[11px] text-[#1d5057] dark:text-[#acd3d8]">Real-time Dubai team pins &amp; route trails</small></span>
                   </Link>
                 )}
               </div>
@@ -1415,10 +1286,10 @@ export function Shell() {
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
       <Modal open={guide} onClose={() => setGuide(false)} title="How to use SWK OS" width={660}>
         <div className="grid gap-4 text-sm text-[var(--bw-body)]">
-          <div><b className="font-display text-[var(--bw-ink)]">Collapsible Sub-Folder Sidebar &amp; Workspace Navigator</b> — Use the left folder sidebar or the top-left Workspace Navigator button to see live Ongoing/Deal counts and jump cleanly to any desk.</div>
-          <div><b className="font-display text-[var(--bw-ink)]">Step-by-step workflow bar</b> — Inside any section, click numbered pills or Prev/Next to move smoothly through the agency chain without hunting through menus.</div>
-          <div><b className="font-display text-[var(--bw-ink)]">Real Estate Agency Flow</b> — 01 Cold Calling &amp; Follow-Ups → 02 Permanent Ref # CRM → 03 12-Step Deals Board &amp; Property Matching → 04 Form A/F, Viewings, Offers, NOC &amp; DLD Transfer → 05 Expenses &amp; Commission Split.</div>
-          <div><b className="font-display text-[var(--bw-ink)]">Quick search &amp; Live Edit UI</b> — Press <kbd className="border border-[var(--bw-line)] rounded px-1.5">Ctrl</kbd> + <kbd className="border border-[var(--bw-line)] rounded px-1.5">K</kbd> anytime to search properties, leads, deals, leases, cheques, and invoices.</div>
+          <div><b className="text-[var(--bw-ink)]">Learn any button.</b> Turn on Guide at the top, then click any button, link or box. You read what it does, how to use it and what to do in special cases. Nothing is changed while Guide is on.</div>
+          <div><b className="text-[var(--bw-ink)]">Follow the numbers in the menu.</b> The left menu goes from 1. Leads to 9. Commission, the same order as a real deal. My Day and My Team are at the top.</div>
+          <div><b className="text-[var(--bw-ink)]">A normal day.</b> Check in, open My calls, save each result, book viewings, move your deals, then fill in Daily work and plan tomorrow.</div>
+          <div><b className="text-[var(--bw-ink)]">Find anything.</b> Press <kbd className="border border-[var(--bw-line)] rounded px-1.5">Ctrl</kbd> + <kbd className="border border-[var(--bw-line)] rounded px-1.5">K</kbd> and type a name, phone number, unit or reference.</div>
           <div className="text-[var(--bw-muted)] text-xs">{meta?.settings.company_name} · Al Saqr Business Tower, SZR · Dubai, UAE · Gulf Standard Time</div>
         </div>
       </Modal>

@@ -212,8 +212,8 @@ export function ShabibClosingsTab() {
             Every milestone from lead/viewing through KYC, agreements, cheque-by-cheque ledger, NOC/Ejari/DLD transfer &amp; key handover across Off-Plan, Secondary, Handover, Leasing, and Property Management.
           </p>
         </div>
-        <button type="button" onClick={() => setShowCreate(s => !s)} className="btn bg-[#0A192F] text-[#72bfe8] hover:bg-[#12284a]">
-          <Plus size={15} /> {showCreate ? 'Close Creator' : 'New Closing Dossier'}
+        <button type="button" onClick={() => setShowCreate(s => !s)} className="btn bg-[#16393D] text-[#74c0ca] hover:bg-[#163539]">
+          <Plus size={15} /> {showCreate ? 'Close Creator' : 'New closing file'}
         </button>
       </div>
 
@@ -225,7 +225,7 @@ export function ShabibClosingsTab() {
             type="button"
             onClick={() => setTrackFilter(t)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
-              trackFilter === t ? 'border-[#0A192F] bg-[#0A192F] text-[#72bfe8]' : 'border-line bg-white text-ink hover:bg-soft'
+              trackFilter === t ? 'border-[#16393D] bg-[#16393D] text-[#74c0ca]' : 'border-line bg-white text-ink hover:bg-soft'
             }`}
           >
             {t === 'all' ? `All 5 Tracks (${dossiers.length})` : t}
@@ -234,8 +234,8 @@ export function ShabibClosingsTab() {
       </div>
 
       {showCreate && (
-        <form onSubmit={createDossier} className="rounded-xl border border-[#0A192F]/20 bg-card p-5 space-y-4 shadow-sm">
-          <h3 className="m-0 text-[15px] font-bold text-ink">Create Pin-to-Pin Closing Dossier (Scratch or Import from Live Deal / Lease)</h3>
+        <form onSubmit={createDossier} className="rounded-xl border border-[#16393D]/20 bg-card p-5 space-y-4 shadow-sm">
+          <h3 className="m-0 text-[15px] font-bold text-ink">New closing file (empty, or from a deal or lease)</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <CustomSelect className="select" value={form.track} onChange={e => setForm({ ...form, track: e.target.value as ClosingTrack })}>
               {CLOSING_TRACKS.map(t => <option key={t} value={t}>{t} Track</option>)}
@@ -248,7 +248,7 @@ export function ShabibClosingsTab() {
               <option value="">Optional: Import from Live Lease…</option>
               {(q.data?.live_leases ?? []).map((l: any) => <option key={l.id} value={l.id}>{l.lease_no} · {l.tenant_name}</option>)}
             </CustomSelect>
-            <input className="input" placeholder="Dossier Title (e.g. Shahrukhz Unit 1402) *" required={!form.job_id && !form.lease_id} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
+            <input className="input" placeholder="File name (e.g. Shahrukhz Unit 1402) *" required={!form.job_id && !form.lease_id} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
             <input className="input" placeholder="Client Full Name *" required={!form.job_id && !form.lease_id} value={form.client_name} onChange={e => setForm({ ...form, client_name: e.target.value })} />
             <input className="input" placeholder="Client Phone" value={form.client_phone} onChange={e => setForm({ ...form, client_phone: e.target.value })} />
             <input className="input" placeholder="Client Email" value={form.client_email} onChange={e => setForm({ ...form, client_email: e.target.value })} />
@@ -275,7 +275,7 @@ export function ShabibClosingsTab() {
           <FormAttachmentField compact files={dossierFiles} onChange={setDossierFiles} label="Attach Title Deed / Form F / NOC / Cheque copies" />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setShowCreate(false)} className="btn outline">Cancel</button>
-            <button disabled={busy} type="submit" className="btn green">Create Closing Dossier</button>
+            <button disabled={busy} type="submit" className="btn green">Create closing file</button>
           </div>
         </form>
       )}
@@ -285,7 +285,7 @@ export function ShabibClosingsTab() {
         <div className="lg:col-span-4 space-y-2.5">
           {dossiers.length === 0 ? (
             <div className="rounded-xl border border-dashed border-line bg-card p-8 text-center text-xs text-muted">
-              No closing dossiers yet for this track. Click &ldquo;New Closing Dossier&rdquo; to start from scratch or import any active Deal / Lease.
+              No closing dossiers yet for this track. Click &ldquo;New closing file&rdquo; to start from scratch or import any active Deal / Lease.
             </div>
           ) : dossiers.map(d => {
             const doneCount = (d.stages || []).filter((s: any) => s.status === 'Completed').length
@@ -296,11 +296,11 @@ export function ShabibClosingsTab() {
                 type="button"
                 onClick={() => setSelectedId(d.id)}
                 className={`w-full text-left rounded-xl border p-4 cursor-pointer transition-all ${
-                  active?.id === d.id ? 'border-[#0A192F] bg-[#0A192F] text-white shadow-sm' : 'border-line bg-card text-ink hover:border-[#0A192F]/40'
+                  active?.id === d.id ? 'border-[#16393D] bg-[#16393D] text-white shadow-sm' : 'border-line bg-card text-ink hover:border-[#16393D]/40'
                 }`}
               >
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className={`font-mono font-bold ${active?.id === d.id ? 'text-[#72bfe8]' : 'text-[#144272]'}`}>{d.dossier_no}</span>
+                  <span className={`font-mono font-bold ${active?.id === d.id ? 'text-[#74c0ca]' : 'text-[#1d5057]'}`}>{d.dossier_no}</span>
                   <span className="rounded-full bg-white/15 px-2 py-0.5 font-semibold">{d.track}</span>
                 </div>
                 <div className="mt-1 font-bold text-sm truncate">{d.title}</div>
@@ -322,8 +322,8 @@ export function ShabibClosingsTab() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#144272]">{active.dossier_no}</span>
-                    <span className="rounded-full bg-[#0A192F] px-2.5 py-0.5 text-[10.5px] font-bold text-[#72bfe8]">{active.track}</span>
+                    <span className="font-mono text-xs font-bold text-[#1d5057]">{active.dossier_no}</span>
+                    <span className="rounded-full bg-[#16393D] px-2.5 py-0.5 text-[10.5px] font-bold text-[#74c0ca]">{active.track}</span>
                     <CustomSelect
                       compact
                       className="select !h-7 !text-xs !w-auto"

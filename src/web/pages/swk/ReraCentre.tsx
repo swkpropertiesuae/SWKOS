@@ -121,8 +121,8 @@ export default function ReraCentre() {
     <div className="grid gap-5 max-w-[1640px] mx-auto">
       <ModuleHeader
         eyebrow="DLD · RERA ORN 51517 · Ministry of Economy DNFBP · UAE PDPL"
-        title="RERA & Regulatory Governance Centre"
-        subtitle="Real-time oversight of Trakheesi advertising permits, Madmoun QR verification, Form A/B/F/I statutory contracts, broker BRN cards, DET trade licences, goAML REAR filings (cash ≥ AED 55,000) and UAE PDPL data privacy."
+        title="RERA forms & Trakheesi"
+        subtitle="Advert permits, Form A, B, F and I, broker cards, company licence, goAML and data privacy."
         icon={<Gavel size={24} />}
         actions={
           <div className="flex items-center gap-2">
@@ -133,7 +133,7 @@ export default function ReraCentre() {
       />
 
       {notice && (
-        <div className="px-4 py-2.5 rounded-xl bg-[#ece6da] border border-[#b4dfcf] text-[#22424c] text-sm font-semibold flex items-center gap-2">
+        <div className="px-4 py-2.5 rounded-xl bg-[#ece6da] border border-[#b4dfcf] text-[#22393c] text-sm font-semibold flex items-center gap-2">
           <CheckCircle2 size={16} />{notice}
         </div>
       )}
@@ -153,7 +153,7 @@ export default function ReraCentre() {
             { value: 'overview', label: 'Regulatory Overview & Licences' },
             { value: 'permits', label: 'Trakheesi & Madmoun Permits' },
             { value: 'aml', label: 'goAML / KYC & DNFBP Screening' },
-            { value: 'forms', label: 'Statutory RERA Forms Library' },
+            { value: 'forms', label: 'RERA forms' },
           ]}
           layoutId="rera-tabs"
         />
@@ -184,7 +184,7 @@ export default function ReraCentre() {
             </div>
           </Card>
 
-          <Card className="xl:col-span-8" title="Corporate licences & statutory registrations" subtitle="Synced with /compliance register" to="/compliance">
+          <Card className="xl:col-span-8" title="Company licences and registrations" subtitle="Synced with /compliance register" to="/compliance">
             <div className="overflow-x-auto max-h-[360px]">
               <table className="swk-table">
                 <thead>
@@ -242,7 +242,7 @@ export default function ReraCentre() {
                           </td>
                           <td>
                             {usable
-                              ? <span className="text-xs font-semibold text-[#22424c]">Cleared for PF / Bayut / dubizzle</span>
+                              ? <span className="text-xs font-semibold text-[#22393c]">Cleared for PF / Bayut / dubizzle</span>
                               : <span className="text-xs font-semibold text-[#a33a22]">{pState === 'Expired' ? 'Syndication locked — permit expired' : 'Syndication locked'}</span>}
                           </td>
                         </tr>
@@ -295,12 +295,12 @@ export default function ReraCentre() {
 
           <Card className="xl:col-span-4" title="UAE PDPL (Federal Decree-Law 45/2021)" subtitle="Personal data protection & DSAR controls" tone="champ">
             <div className="grid gap-3 text-[13px]">
-              <div className="p-3.5 rounded-xl bg-white border border-[#dce6f0]">
-                <div className="font-semibold text-ink flex items-center gap-2"><Lock size={15} className="text-[#144272]" />Marketing calls and messages (Cabinet Resolutions 56 and 57 of 2024)</div>
+              <div className="p-3.5 rounded-xl bg-white border border-[#e0ebec]">
+                <div className="font-semibold text-ink flex items-center gap-2"><Lock size={15} className="text-[#1d5057]" />Marketing calls and messages (Cabinet Resolutions 56 and 57 of 2024)</div>
                 <div className="text-xs text-muted mt-1">Calls and WhatsApp messages that SWK OS places to Vault leads, follow-up messages and calling lists leave out anyone marked Opted out or Not Interested / DNC. Vault calls are placed only from 09:00 to 18:00. Check the national Do Not Call Registry before each calling campaign.</div>
               </div>
-              <div className="p-3.5 rounded-xl bg-white border border-[#dce6f0]">
-                <div className="font-semibold text-ink flex items-center gap-2"><Scale size={15} className="text-[#144272]" />AML records: at least 5 years</div>
+              <div className="p-3.5 rounded-xl bg-white border border-[#e0ebec]">
+                <div className="font-semibold text-ink flex items-center gap-2"><Scale size={15} className="text-[#1d5057]" />AML records: at least 5 years</div>
                 <div className="text-xs text-muted mt-1">Emirates ID, passport, UBO declarations and Form F contracts are kept for at least 5 years from the most recent event (Federal Decree-Law 10 of 2025 and Cabinet Resolution 134 of 2025).</div>
               </div>
             </div>

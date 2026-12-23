@@ -72,7 +72,7 @@ type WebsiteMember = { slug: string; name: string; title: string; photo: string;
 const websiteSlugOf = (slug: string) => (slug === 'mohammed-islam-rex' ? 'mohammed-islam' : slug)
 
 const aed = (n: number) => 'AED ' + Math.round(n || 0).toLocaleString('en-US')
-const statusDot = (l: Listing) => (l.purpose === 'off-plan' ? '#72bfe8' : l.status === 'sold' || l.status === 'rented' ? '#dc2626' : l.status === 'reserved' ? '#f59e0b' : '#22c55e')
+const statusDot = (l: Listing) => (l.purpose === 'off-plan' ? '#74c0ca' : l.status === 'sold' || l.status === 'rented' ? '#dc2626' : l.status === 'reserved' ? '#f59e0b' : '#22c55e')
 const statusText = (l: Listing) => (l.purpose === 'off-plan' ? 'Off-Plan Launch' : l.purpose === 'rent' ? 'For Rent' : l.status === 'available' ? 'For Sale · Ready' : l.status)
 const beds = (l: Listing) => (l.property_type === 'Office' ? 'Commercial' : !l.bedrooms ? 'Studio' : `${l.bedrooms} ${l.bedrooms === 1 ? 'Bed' : 'Beds'}`)
 
@@ -89,27 +89,27 @@ function ListingCard({ l, canEdit, onToggle, onShare }: { l: Listing; canEdit: b
           />
         ) : <div className="grid size-full place-items-center text-[12px] text-muted">No image yet</div>}
         <div className="pointer-events-none absolute left-3.5 top-3.5 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#0A192F]/82 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-md">
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#16393D]/82 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-md">
             <span className="size-1.5 rounded-full" style={{ background: statusDot(l) }} aria-hidden="true" />
             {statusText(l)}
           </span>
-          {l.hot_offer && <span className="inline-flex items-center gap-1 rounded-full bg-[#0A192F] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#72bfe8]"><Flame size={11} /> Hot offer</span>}
-          {l.video_url && <span className="inline-flex items-center gap-1 rounded-full bg-[#0A192F]/85 px-2.5 py-1 text-[10px] font-semibold text-white"><Film size={10} /> Video</span>}
-          {(l.virtual_tour_url || l.model_3d_url) && <span className="inline-flex items-center gap-1 rounded-full bg-[#0A192F]/85 px-2.5 py-1 text-[10px] font-semibold text-[#72bfe8]"><Box size={10} /> 3D</span>}
-          {!l.published && <span className="rounded-full bg-white/92 px-2.5 py-1 text-[10px] font-semibold text-[#0A192F]">Hidden</span>}
+          {l.hot_offer && <span className="inline-flex items-center gap-1 rounded-full bg-[#16393D] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#74c0ca]"><Flame size={11} /> Hot offer</span>}
+          {l.video_url && <span className="inline-flex items-center gap-1 rounded-full bg-[#16393D]/85 px-2.5 py-1 text-[10px] font-semibold text-white"><Film size={10} /> Video</span>}
+          {(l.virtual_tour_url || l.model_3d_url) && <span className="inline-flex items-center gap-1 rounded-full bg-[#16393D]/85 px-2.5 py-1 text-[10px] font-semibold text-[#74c0ca]"><Box size={10} /> 3D</span>}
+          {!l.published && <span className="rounded-full bg-white/92 px-2.5 py-1 text-[10px] font-semibold text-[#16393D]">Hidden</span>}
         </div>
         <div className="absolute right-3.5 top-3.5 flex items-center gap-1.5">
           {canEdit && (
             <button type="button" onClick={() => onToggle('hot_offer')} aria-pressed={l.hot_offer} aria-label={l.hot_offer ? 'Remove hot offer' : 'Promote as hot offer'} title={l.hot_offer ? 'Remove hot offer' : 'Promote as hot offer'}
-              className={`flex size-8 cursor-pointer items-center justify-center rounded-full border-0 backdrop-blur-md transition-colors ${l.hot_offer ? 'bg-[#0A192F] text-[#72bfe8]' : 'bg-white/92 text-[#0A192F] hover:bg-[#0A192F] hover:text-[#72bfe8]'}`}><Flame size={14} /></button>
+              className={`flex size-8 cursor-pointer items-center justify-center rounded-full border-0 backdrop-blur-md transition-colors ${l.hot_offer ? 'bg-[#16393D] text-[#74c0ca]' : 'bg-white/92 text-[#16393D] hover:bg-[#16393D] hover:text-[#74c0ca]'}`}><Flame size={14} /></button>
           )}
-          <button type="button" onClick={onShare} aria-label="Share with client" title="Share with client" className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/92 text-[#0A192F] backdrop-blur-md transition-colors hover:bg-[#0A192F] hover:text-[#72bfe8]"><Share2 size={14} /></button>
+          <button type="button" onClick={onShare} aria-label="Share with client" title="Share with client" className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/92 text-[#16393D] backdrop-blur-md transition-colors hover:bg-[#16393D] hover:text-[#74c0ca]"><Share2 size={14} /></button>
           {canEdit && (
             <button type="button" onClick={() => onToggle('published')} aria-pressed={l.published} aria-label={l.published ? 'Hide from website' : 'Show on website'} title={l.published ? 'Hide from website' : 'Show on website'}
-              className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/92 text-[#0A192F] backdrop-blur-md transition-colors hover:bg-[#0A192F] hover:text-[#72bfe8]">{l.published ? <Eye size={14} /> : <EyeOff size={14} />}</button>
+              className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/92 text-[#16393D] backdrop-blur-md transition-colors hover:bg-[#16393D] hover:text-[#74c0ca]">{l.published ? <Eye size={14} /> : <EyeOff size={14} />}</button>
           )}
         </div>
-        {canEdit && <Link to={`/e/website_listings/${l.id}`} aria-label={`Edit ${l.title}`} className="absolute bottom-3.5 right-3.5 flex size-10 translate-y-2 items-center justify-center rounded-full bg-white text-[#0A192F] opacity-0 shadow-lg transition-all duration-300 hover:bg-[#0A192F] hover:text-[#72bfe8] group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100"><Pencil size={15} /></Link>}
+        {canEdit && <Link to={`/e/website_listings/${l.id}`} aria-label={`Edit ${l.title}`} className="absolute bottom-3.5 right-3.5 flex size-10 translate-y-2 items-center justify-center rounded-full bg-white text-[#16393D] opacity-0 shadow-lg transition-all duration-300 hover:bg-[#16393D] hover:text-[#74c0ca] group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100"><Pencil size={15} /></Link>}
       </div>
       <div className="flex flex-1 flex-col justify-between p-5">
         <div>
@@ -425,7 +425,7 @@ export default function WebsiteStudioPage() {
               onClick={() => setTab(k)}
               className={`h-9 rounded-full px-4 text-[12.5px] font-semibold transition-all cursor-pointer border-0 ${
                 tab === k
-                  ? 'bg-[#0A192F] text-white shadow-sm'
+                  ? 'bg-[#16393D] text-white shadow-sm'
                   : 'bg-transparent text-body hover:text-ink'
               }`}
             >
@@ -501,22 +501,22 @@ export default function WebsiteStudioPage() {
                       className="size-full object-cover object-top transition-transform duration-500 hover:scale-105"
                     />
                   )}
-                  <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0A192F]/90 via-[#0A192F]/45 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#16393D]/90 via-[#16393D]/45 to-transparent" />
                   <div className="absolute left-3.5 top-3.5 flex flex-wrap gap-1.5">
                     {member.brn && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0A192F]/82 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md">
-                        <BadgeCheck size={11} className="text-[#72bfe8]" /> BRN {member.brn}
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#16393D]/82 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md">
+                        <BadgeCheck size={11} className="text-[#74c0ca]" /> BRN {member.brn}
                       </span>
                     )}
                     {member.nationality && (
-                      <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-[#0A192F] backdrop-blur-md">
+                      <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-[#16393D] backdrop-blur-md">
                         {member.nationality}
                       </span>
                     )}
                   </div>
                   <div className="absolute inset-x-4 bottom-3.5 text-white">
                     <h3 className="m-0 text-[18px] font-bold tracking-[-0.02em] text-white">{member.name}</h3>
-                    <div className="text-[11.5px] font-medium text-[#bde2f7]">{member.title}</div>
+                    <div className="text-[11.5px] font-medium text-[#c8e8ec]">{member.title}</div>
                   </div>
                 </div>
                 <div className="flex flex-1 flex-col gap-3 p-5">
@@ -528,7 +528,7 @@ export default function WebsiteStudioPage() {
                   {member.languages.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {member.languages.map(lang => (
-                        <span key={lang} className="rounded-full bg-[#edf4fb] px-2.5 py-0.5 text-[11px] font-medium text-[#144272] dark:bg-soft dark:text-[#72bfe8]">
+                        <span key={lang} className="rounded-full bg-[#f0f7f8] px-2.5 py-0.5 text-[11px] font-medium text-[#1d5057] dark:bg-soft dark:text-[#74c0ca]">
                           {lang}
                         </span>
                       ))}

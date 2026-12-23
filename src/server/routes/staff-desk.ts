@@ -16,6 +16,7 @@ import { getSetting, setSettings } from '../settings'
 import { emitChange } from '../changefeed'
 import { bad, forbidden, HttpError, toCsv, todayStr } from '../util'
 import { launcherApps, setNavLayout } from '../../shared/os-menu'
+import { explainControl, explainPage } from '../../shared/button-guide'
 import { accessFlags, canViewEmployeeRecords, INDEPENDENT_EMAILS, isAdminSwkUser, isOwnerSwkUser, OWNER_EMAILS, recordVisibility } from '../staff-access'
 import { canLookup } from './crud'
 import { customListsFor, readLayout } from './layout'
@@ -33,6 +34,18 @@ export default async function (app: FastifyInstance) {
     if (u.party_id || u.apiKey) throw forbidden('Company staff access required')
     return u
   }
+
+  // Plain-word explanation of one button for the phone app; the web OS uses the same texts directly.
+  app.get('/api/v1/guide/explain', async req => {
+    const { label = '', to = '', kind = 'button' } = req.query as Record<string, string>
+    const u = staff(req)
+    // Only pages this person has in the menu.
+    for (const app of to ? launcherApps(m => can(u, m, 'view'), { ...u, access: accessFlags(u) }) : []) {
+      const item = app.items.find(i => i.to === to)
+      if (item) return explainPage({ label: item.label, desc: item.desc, section: app.key }, label.trim().slice(0, 80) || item.label)
+    }
+    return explainControl({ label, kind: kind === 'field' || kind === 'tab' ? kind : 'button' })
+  })
 
   /** Every OS option this person has, grouped as on the website. */
   app.get('/api/v1/launcher', async req => {

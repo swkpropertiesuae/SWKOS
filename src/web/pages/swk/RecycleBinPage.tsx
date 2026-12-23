@@ -129,8 +129,8 @@ export default function RecycleBinPage() {
     <div className="fade-in space-y-5">
       <PageHeader
         icon={<Trash2 size={20} />}
-        title="Delete requests & Manager decisions"
-        subtitle="All record deletions & Manager administrative decisions require mandatory reasons, audit logging, and final approval from the Company Owner."
+        title="Delete requests"
+        subtitle="Nothing is deleted until the Owner approves. Each request needs a reason."
         actions={
           <div className="flex items-center gap-2 flex-wrap">
             <button className="btn green" onClick={() => setNewDecisionOpen(true)}>
@@ -144,12 +144,12 @@ export default function RecycleBinPage() {
       />
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-        <div className="card p-4 border-l-4 border-[#144272]">
+        <div className="card p-4 border-l-4 border-[#1d5057]">
           <div className="text-xs font-bold uppercase tracking-wider text-muted">Pending Owner Deletion Approval</div>
           <div className="text-2xl font-display font-extrabold text-ink mt-1">{counts.pending}</div>
           <div className="text-xs text-muted mt-1">Held safely in Bin until Company Owner approves</div>
         </div>
-        <div className="card p-4 border-l-4 border-[#144272]">
+        <div className="card p-4 border-l-4 border-[#1d5057]">
           <div className="text-xs font-bold uppercase tracking-wider text-muted">Rejected & Restored Records</div>
           <div className="text-2xl font-display font-extrabold text-ink mt-1">{counts.rejected}</div>
           <div className="text-xs text-muted mt-1">Protected from unauthorized deletion</div>

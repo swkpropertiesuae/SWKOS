@@ -50,15 +50,15 @@ export default function CommandCenterPage() {
             <LiveStatusDot /> Live
           </span>
         }
-        title="Team today"
-        subtitle="Who is in, deals by stage, urgent alerts, today's tasks, assigned clients and staff on field visits."
+        title="Office today"
+        subtitle="Who is in, deals by stage, alerts, today's tasks and staff on site visits."
         actions={
           <>
             <BracketLink to="/reception-qr" variant="light" size="sm">
               <QrCode size={14} /> Checked in ({att.checked_in}/{att.total})
             </BracketLink>
             <BracketLink to="/field-live" variant="dark" size="sm">
-              <MapPinned size={14} className="text-[#72bfe8] dark:text-[#0A192F]" /> On field visits ({gps.active_count})
+              <MapPinned size={14} className="text-[#74c0ca] dark:text-[#16393D]" /> On field visits ({gps.active_count})
             </BracketLink>
           </>
         }

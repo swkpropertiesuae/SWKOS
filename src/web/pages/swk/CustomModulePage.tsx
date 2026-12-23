@@ -31,7 +31,7 @@ export default function CustomModulePage() {
     <div className="mx-auto max-w-[1360px] space-y-5 pb-10">
       <div className="swk-gloss-black p-6 sm:p-7 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#b9e2f8]">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#c5e7ec]">
             <Layers size={12} /> Custom SWK Workspace Module
           </div>
           <h1 className="m-0 font-display text-[26px] sm:text-[32px] font-semibold tracking-[-0.03em] text-white">
@@ -49,7 +49,7 @@ export default function CustomModulePage() {
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event(TOGGLE_SWK_PAGE_EDIT))}
-              className="inline-flex items-center gap-1.5 rounded-full border-0 bg-[#72bfe8] px-4 py-2 text-xs font-bold text-[#0A192F] cursor-pointer hover:brightness-105"
+              className="inline-flex items-center gap-1.5 rounded-full border-0 bg-[#74c0ca] px-4 py-2 text-xs font-bold text-[#16393D] cursor-pointer hover:brightness-105"
             >
               <Edit3 size={14} /> Edit Page &amp; Add Blocks
             </button>

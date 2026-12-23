@@ -114,11 +114,11 @@ export function ErrorBox({
   return (
     <div
       role="alert"
-      className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[var(--bwos-ink,#061428)]"
+      className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[var(--bwos-ink,#113236)]"
     >
       <div className="min-w-0">
         {title && <div className="text-sm font-semibold text-rose-700 dark:text-rose-300">{title}</div>}
-        <div className={cls('break-words', title ? 'text-xs text-[var(--bwos-muted,#50647e)] mt-0.5' : 'text-sm text-rose-800 dark:text-rose-200')}>
+        <div className={cls('break-words', title ? 'text-xs text-[var(--bwos-muted,#455d60)] mt-0.5' : 'text-sm text-rose-800 dark:text-rose-200')}>
           {resolvedMessage}
         </div>
       </div>
@@ -183,7 +183,7 @@ export function Pagination({ page, pageSize, total, onPage, onSize }: { page: nu
   )
 }
 
-export function Panel({ title, color = '#061428', tools, children, className, bodyClass = '', collapsible = true }: { title: ReactNode; color?: string; tools?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; collapsible?: boolean }) {
+export function Panel({ title, color = '#113236', tools, children, className, bodyClass = '', collapsible = true }: { title: ReactNode; color?: string; tools?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; collapsible?: boolean }) {
   const [open, setOpen] = useState(true)
   return (
     <section className={cls('panel bwos-card rounded-2xl', className)}>
@@ -222,9 +222,9 @@ export function PageHeader({
         {back}
         {icon && (
           <div
-            className="swk-hdr-icon hidden sm:grid size-10 shrink-0 place-items-center rounded-xl border border-[#5e9ed2]/45 text-[#b8d8f4] shadow-[inset_0_1px_0_rgba(184,216,244,0.28),0_8px_18px_-10px_rgba(6,20,40,0.55)]"
+            className="swk-hdr-icon hidden sm:grid size-10 shrink-0 place-items-center rounded-xl border border-[#64abb4]/45 text-[#c3e4e9] shadow-[inset_0_1px_0_rgba(195,228,233,0.28),0_8px_18px_-10px_rgba(17,50,54,0.55)]"
             style={{
-              background: 'linear-gradient(145deg, #1b5288 0%, #0d2c54 58%, #041022 100%)',
+              background: 'linear-gradient(145deg, #225961 0%, #143b40 58%, #0d2c30 100%)',
             }}
           >
             {icon}
@@ -232,16 +232,16 @@ export function PageHeader({
         )}
         <div className="min-w-0 flex-1">
           {breadcrumbs && breadcrumbs.length > 0 && (
-            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--bwos-muted,#50647e)] mb-1.5">
+            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--bwos-muted,#455d60)] mb-1.5">
               {breadcrumbs.map((b, idx) => (
                 <React.Fragment key={`${b.label}-${idx}`}>
                   {idx > 0 && <ChevronRight className="w-3.5 h-3.5 opacity-60" />}
                   {b.to ? (
-                    <Link to={b.to} className="hover:text-[var(--bw-primary,#144272)] transition-colors">
+                    <Link to={b.to} className="hover:text-[var(--bw-primary,#1d5057)] transition-colors">
                       {b.label}
                     </Link>
                   ) : (
-                    <span className="font-medium text-[var(--bwos-ink,#061428)]">{b.label}</span>
+                    <span className="font-medium text-[var(--bwos-ink,#113236)]">{b.label}</span>
                   )}
                 </React.Fragment>
               ))}
@@ -253,7 +253,7 @@ export function PageHeader({
             {badge}
           </div>
           {subtitle && (
-            <div className="text-sm text-[var(--bwos-muted,#50647e)] mt-1 max-w-3xl leading-relaxed">{subtitle}</div>
+            <div className="text-sm text-[var(--bwos-muted,#455d60)] mt-1 max-w-3xl leading-relaxed">{subtitle}</div>
           )}
         </div>
       </div>
@@ -283,19 +283,19 @@ export function SectionCard({
     <section
       data-testid={testId}
       className={cls(
-        'bwos-card rounded-2xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d6e0ec)] shadow-sm',
+        'bwos-card rounded-2xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#dae6e8)] shadow-sm',
         className,
       )}
     >
       {(title || actions || subtitle) && (
-        <div className="px-4 py-3.5 md:px-5 border-b border-[var(--bwos-border,#d6e0ec)] flex flex-wrap items-center justify-between gap-2">
+        <div className="px-4 py-3.5 md:px-5 border-b border-[var(--bwos-border,#dae6e8)] flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             {title && (
-              <h2 className="text-sm md:text-base font-semibold text-[var(--bwos-ink,#061428)] leading-snug m-0">
+              <h2 className="text-sm md:text-base font-semibold text-[var(--bwos-ink,#113236)] leading-snug m-0">
                 {title}
               </h2>
             )}
-            {subtitle && <div className="text-xs text-[var(--bwos-muted,#50647e)] mt-0.5">{subtitle}</div>}
+            {subtitle && <div className="text-xs text-[var(--bwos-muted,#455d60)] mt-0.5">{subtitle}</div>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
@@ -322,37 +322,37 @@ export function StatTile({
 }) {
   const toneBorder: Record<string, string> = {
     emerald: 'border-l-[#059669]',
-    sapphire: 'border-l-[#144272] dark:border-l-[#5e9ed2]',
-    gold: 'border-l-[#5e9ed2]',
-    navy: 'border-l-[#061428] dark:border-l-[#5e9ed2]',
+    sapphire: 'border-l-[#1d5057] dark:border-l-[#64abb4]',
+    gold: 'border-l-[#64abb4]',
+    navy: 'border-l-[#113236] dark:border-l-[#64abb4]',
     amber: 'border-l-amber-500',
     crimson: 'border-l-rose-600',
   }
   const body = (
     <div
       className={cls(
-        'bwos-kpi bwos-card rounded-xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d6e0ec)] border-l-4 p-4 shadow-xs transition-all',
+        'bwos-kpi bwos-card rounded-xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#dae6e8)] border-l-4 p-4 shadow-xs transition-all',
         toneBorder[tone] || toneBorder.navy,
         to && 'hover:shadow-md hover:-translate-y-0.5 cursor-pointer',
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--bwos-muted,#50647e)]">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--bwos-muted,#455d60)]">
           {label}
         </div>
-        {icon && <div className="text-[var(--bw-primary,#144272)] dark:text-[#5e9ed2] opacity-85">{icon}</div>}
+        {icon && <div className="text-[var(--bw-primary,#1d5057)] dark:text-[#64abb4] opacity-85">{icon}</div>}
       </div>
-      <div className="mt-1.5 text-xl md:text-2xl font-bold tracking-tight text-[var(--bwos-ink,#061428)] font-mono-num">
+      <div className="mt-1.5 text-xl md:text-2xl font-bold tracking-tight text-[var(--bwos-ink,#113236)] font-mono-num">
         {value}
       </div>
-      {hint && <div className="mt-1 text-xs text-[var(--bwos-muted,#50647e)] truncate">{hint}</div>}
+      {hint && <div className="mt-1 text-xs text-[var(--bwos-muted,#455d60)] truncate">{hint}</div>}
     </div>
   )
   return to ? <Link to={to} className="block no-underline">{body}</Link> : body
 }
 
 export function Kpi({ label, value, hint, tone, onClick, className }: { className?: string; label: string; value: ReactNode; hint?: ReactNode; tone?: 'red' | 'amber' | 'green'; onClick?: () => void }) {
-  const accent = tone === 'red' ? '#b91c1c' : tone === 'amber' ? '#d97706' : tone === 'green' ? '#059669' : '#144272'
+  const accent = tone === 'red' ? '#b91c1c' : tone === 'amber' ? '#d97706' : tone === 'green' ? '#059669' : '#1d5057'
   return (
     <div
       className={cls('card kpi bwos-card bw-metric-tile rounded-xl', className, onClick && 'cursor-pointer hover:shadow-md hover:-translate-y-0.5 transition-all')}
@@ -374,7 +374,7 @@ export function StatusBadge({ status, label }: { status: unknown; label?: string
   const tone = statusTone(raw)
   const pillStyle: Record<string, string> = {
     green: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
-    blue: 'bg-[#144272]/10 text-[#144272] dark:bg-[#5e9ed2]/18 dark:text-[#b8d8f4] border-[#144272]/25 dark:border-[#5e9ed2]/35',
+    blue: 'bg-[#1d5057]/10 text-[#1d5057] dark:bg-[#64abb4]/18 dark:text-[#c3e4e9] border-[#1d5057]/25 dark:border-[#64abb4]/35',
     amber: 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25',
     red: 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/25',
     teal: 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/25',
@@ -411,13 +411,13 @@ export function ActionButton({
   icon?: ReactNode
 }) {
   const variantCls: Record<string, string> = {
-    primary: 'bg-[#144272] hover:bg-[#0b2a4d] text-white border-transparent shadow-xs',
-    gold: 'bg-[#5e9ed2] hover:bg-[#4b8dc4] text-[#061428] border-transparent font-semibold shadow-xs',
-    chrome: 'bg-[#5e9ed2] hover:bg-[#4b8dc4] text-[#061428] border-transparent font-semibold shadow-xs',
+    primary: 'bg-[#1d5057] hover:bg-[#11363a] text-white border-transparent shadow-xs',
+    gold: 'bg-[#64abb4] hover:bg-[#569ba4] text-[#113236] border-transparent font-semibold shadow-xs',
+    chrome: 'bg-[#64abb4] hover:bg-[#569ba4] text-[#113236] border-transparent font-semibold shadow-xs',
     secondary:
-      'bg-[var(--bwos-surface,#FFFFFF)] hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] border-[var(--bwos-border,#d6e0ec)]',
+      'bg-[var(--bwos-surface,#FFFFFF)] hover:bg-[var(--bwos-surface-2,#e9f2f3)] text-[var(--bwos-ink,#113236)] border-[var(--bwos-border,#dae6e8)]',
     ghost:
-      'bg-transparent hover:bg-[var(--bwos-surface-2,rgba(6,20,40,0.06))] text-[var(--bwos-ink,#061428)] border-transparent',
+      'bg-transparent hover:bg-[var(--bwos-surface-2,rgba(17,50,54,0.06))] text-[var(--bwos-ink,#113236)] border-transparent',
     danger: 'bg-rose-600 hover:bg-rose-700 text-white border-transparent shadow-xs',
   }
   const sizeCls: Record<string, string> = {
@@ -457,12 +457,12 @@ export function EmptyState({
   return (
     <div className="py-10 px-4 text-center flex flex-col items-center justify-center gap-2">
       {icon && (
-        <div className="w-11 h-11 rounded-2xl bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bw-primary,#144272)] dark:text-[#5e9ed2] flex items-center justify-center mb-1">
+        <div className="w-11 h-11 rounded-2xl bg-[var(--bwos-surface-2,#e9f2f3)] text-[var(--bw-primary,#1d5057)] dark:text-[#64abb4] flex items-center justify-center mb-1">
           {icon}
         </div>
       )}
-      <div className="text-sm font-semibold text-[var(--bwos-ink,#061428)]">{title}</div>
-      {description && <p className="text-xs text-[var(--bwos-muted,#50647e)] max-w-md m-0">{description}</p>}
+      <div className="text-sm font-semibold text-[var(--bwos-ink,#113236)]">{title}</div>
+      {description && <p className="text-xs text-[var(--bwos-muted,#455d60)] max-w-md m-0">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   )
@@ -472,7 +472,7 @@ export function SkeletonRows({ rows = 5 }: { rows?: number }) {
   return (
     <div className="space-y-2.5 animate-pulse" aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="h-10 rounded-xl bg-[var(--bwos-surface-2,rgba(6,20,40,0.06))]" />
+        <div key={i} className="h-10 rounded-xl bg-[var(--bwos-surface-2,rgba(17,50,54,0.06))]" />
       ))}
     </div>
   )
@@ -491,7 +491,7 @@ export function TabsBar<T extends string>({
   return (
     <div
       role="tablist"
-      className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] border border-[var(--bwos-border,#d6e0ec)]"
+      className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)]"
     >
       {tabs.map((tab) => {
         const active = tab.id === value
@@ -506,23 +506,23 @@ export function TabsBar<T extends string>({
             className={cls(
               'relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 bg-transparent border-0',
               active
-                ? 'text-[var(--bwos-ink,#061428)]'
-                : 'text-[var(--bwos-muted,#50647e)] hover:text-[var(--bwos-ink,#061428)]',
+                ? 'text-[var(--bwos-ink,#113236)]'
+                : 'text-[var(--bwos-muted,#455d60)] hover:text-[var(--bwos-ink,#113236)]',
             )}
           >
             {active && (
               <motion.span
                 layoutId={`swk-tabs-pill-${railId}`}
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute inset-0 rounded-lg bg-[var(--bwos-surface,#FFFFFF)] shadow-xs border border-[var(--bwos-border,#d6e0ec)]"
+                className="absolute inset-0 rounded-lg bg-[var(--bwos-surface,#FFFFFF)] shadow-xs border border-[var(--bwos-border,#dae6e8)]"
                 aria-hidden="true"
               >
-                <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-[#144272] to-[#5e9ed2]" />
+                <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-[#1d5057] to-[#64abb4]" />
               </motion.span>
             )}
             <span className="relative z-10">{tab.label}</span>
             {typeof tab.count === 'number' && (
-              <span className="relative z-10 font-mono-num px-1.5 py-0.5 rounded-full text-[10px] bg-[#144272]/12 text-[#144272] dark:bg-[#5e9ed2]/20 dark:text-[#b8d8f4]">
+              <span className="relative z-10 font-mono-num px-1.5 py-0.5 rounded-full text-[10px] bg-[#1d5057]/12 text-[#1d5057] dark:bg-[#64abb4]/20 dark:text-[#c3e4e9]">
                 {tab.count}
               </span>
             )}
@@ -559,17 +559,17 @@ export function ModalDialog({
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
       <div
-        className={`w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-2xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d6e0ec)] shadow-2xl overflow-hidden`}
+        className={`w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-2xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#dae6e8)] shadow-2xl overflow-hidden`}
       >
-        <div className="px-5 py-4 border-b border-[var(--bwos-border,#d6e0ec)] flex items-start justify-between gap-3">
+        <div className="px-5 py-4 border-b border-[var(--bwos-border,#dae6e8)] flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-[var(--bwos-ink,#061428)] m-0">{title}</h3>
-            {subtitle && <p className="text-xs text-[var(--bwos-muted,#50647e)] mt-0.5 mb-0">{subtitle}</p>}
+            <h3 className="text-base font-bold text-[var(--bwos-ink,#113236)] m-0">{title}</h3>
+            {subtitle && <p className="text-xs text-[var(--bwos-muted,#455d60)] mt-0.5 mb-0">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-muted,#50647e)] bg-transparent border-0 cursor-pointer"
+            className="p-1.5 rounded-lg hover:bg-[var(--bwos-surface-2,#e9f2f3)] text-[var(--bwos-muted,#455d60)] bg-transparent border-0 cursor-pointer"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -577,7 +577,7 @@ export function ModalDialog({
         </div>
         <div className="p-5 overflow-y-auto flex-1">{children}</div>
         {footer && (
-          <div className="px-5 py-3.5 border-t border-[var(--bwos-border,#d6e0ec)] bg-[var(--bwos-surface-2,#f6f9fd)] flex flex-wrap justify-end gap-2">
+          <div className="px-5 py-3.5 border-t border-[var(--bwos-border,#dae6e8)] bg-[var(--bwos-surface-2,#f7fbfc)] flex flex-wrap justify-end gap-2">
             {footer}
           </div>
         )}
@@ -589,9 +589,9 @@ export function ModalDialog({
 
 export function CorporateFooterBar({ compact = false }: { compact?: boolean }) {
   return (
-    <footer className="mt-8 pt-4 border-t border-[var(--bwos-border,#d6e0ec)] text-[11px] text-[var(--bwos-muted,#50647e)] flex flex-col gap-1 md:flex-row md:items-center md:justify-between no-print">
+    <footer className="mt-8 pt-4 border-t border-[var(--bwos-border,#dae6e8)] text-[11px] text-[var(--bwos-muted,#455d60)] flex flex-col gap-1 md:flex-row md:items-center md:justify-between no-print">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-semibold text-[var(--bwos-ink,#061428)]">{SWK_COMPANY_NAME}</span>
+        <span className="font-semibold text-[var(--bwos-ink,#113236)]">{SWK_COMPANY_NAME}</span>
         <span>RERA ORN {SWK_RERA_ORN}</span>
         <span>DET Licence #{SWK_TRADE_LICENSE}</span>
         {!compact && <span>{SWK_COMPANY_ADDRESS}</span>}

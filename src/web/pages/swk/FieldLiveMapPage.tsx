@@ -479,8 +479,8 @@ export default function FieldLiveMapPage() {
     <div className="space-y-6 pb-10">
       <ModuleHeader
         eyebrow="Control 3.10 / 7.03 · Leadership Field Presence"
-        title="Live Field GPS Map"
-        subtitle="Real-time Dubai field team pins, route trails, and SOS/anti-spoof alerts. Every map access is logged to Location Privacy Logs."
+        title="Team on the map"
+        subtitle="Where field staff are now, and SOS alerts. Every time someone opens this map it is recorded."
         icon={<MapPinned size={22} />}
         actions={
           <div className="flex flex-wrap items-center gap-2">

@@ -54,7 +54,7 @@ export default function AndroidDownloadButton({ className = '' }: { className?: 
           <div
             role="status"
             aria-live="polite"
-            className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-5 bg-[#040d1b] text-white"
+            className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-5 bg-[#0c2629] text-white"
           >
             <Animated3dAppIcon size={96} loading interactive={false} priority alt="" />
             <div className="text-[15px] font-semibold tracking-tight">Preparing SWK OS for Android…</div>

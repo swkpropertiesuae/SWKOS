@@ -159,7 +159,7 @@ export default function UtilitiesHubPage() {
     },
     {
       title: 'My Assigned Deals',
-      desc: 'View your dispatched CRM Vault units with masked calling and status updates.',
+      desc: 'Units given to you. Call without seeing the number and update the status.',
       to: '/my-deals',
       icon: Briefcase,
       show: true,
@@ -172,8 +172,8 @@ export default function UtilitiesHubPage() {
     <div className="mx-auto max-w-[1640px] grid gap-5">
       <ModuleHeader
         eyebrow="SWK OMNI UTILITY SUITE"
-        title="Real Estate Utility Suite"
-        subtitle="Everything an SWK advisor or manager needs on the move — Word Studio, PDF & Camera OCR, UAE Translator, Unified Search, 11 Deal Calculators, Public QR, and Field Day tools."
+        title="Tools"
+        subtitle="Word editor, scanner, translator, search and calculators."
         icon={<Wrench size={24} />}
         actions={
           currentMeta && active !== 'field' ? (
@@ -197,7 +197,7 @@ export default function UtilitiesHubPage() {
                 className="rounded-2xl border border-line bg-card p-6 flex flex-col gap-3 transition-shadow hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="flex size-11 items-center justify-center rounded-full bg-[#0A192F] text-[#72bfe8]">
+                  <span className="flex size-11 items-center justify-center rounded-full bg-[#16393D] text-[#74c0ca]">
                     <card.icon size={20} />
                   </span>
                   {card.badge && <Pill tone="oasis">{card.badge}</Pill>}
@@ -239,7 +239,7 @@ export default function UtilitiesHubPage() {
                   to={item.to}
                   className="rounded-xl border border-line bg-soft p-3.5 flex items-center gap-3 no-underline text-ink hover:bg-hover transition-colors"
                 >
-                  <span className="flex size-9 items-center justify-center rounded-lg bg-[#0A192F] text-[#72bfe8] shrink-0">
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-[#16393D] text-[#74c0ca] shrink-0">
                     <item.icon size={16} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -292,7 +292,7 @@ export default function UtilitiesHubPage() {
               to={item.to}
               className="rounded-2xl border border-line bg-card p-6 flex flex-col gap-3 no-underline text-ink hover:shadow-md transition-shadow"
             >
-              <span className="flex size-11 items-center justify-center rounded-full bg-[#0A192F] text-[#72bfe8]">
+              <span className="flex size-11 items-center justify-center rounded-full bg-[#16393D] text-[#74c0ca]">
                 <item.icon size={20} />
               </span>
               <div>

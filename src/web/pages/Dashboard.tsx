@@ -8,10 +8,8 @@ import {
   Building2,
   CalendarCheck,
   CalendarClock,
-  CheckCircle2,
   Crown,
   Info,
-  KanbanSquare,
   PhoneCall,
   Receipt,
   Users,
@@ -174,7 +172,6 @@ export function Dashboard() {
 
   const isOwner = canAccessShabibsCorner(me)
   const isLeadership = d.role_profile === 'owner' || d.role_profile === 'admin' || d.role_profile === 'manager'
-  const firstName = String(me?.name || '').split(' ')[0]
 
   const updateLeadStatus = async (leadId: number, patch: Record<string, unknown>, okMsg: string) => {
     setBusy(true)
@@ -206,7 +203,7 @@ export function Dashboard() {
         non_conversion_reason: cancelReason,
         non_conversion_notes: cancelNotes.trim(),
       },
-      `${cancelModal.ref} marked ${cancelModal.mode} — RED alert published!`,
+      `${cancelModal.ref} marked ${cancelModal.mode} and shown on the dashboard.`,
     )
     if (ok) {
       setCancelModal(null)
@@ -229,50 +226,34 @@ export function Dashboard() {
       {/* 1. Sovereign DIFC Executive Welcome Hero Card */}
       <SovereignWelcomeBanner
         guideId="dash-hero"
-        eyebrow={
-          isOwner
-            ? 'Owner Global Command · All Real Estate Leads & Day-by-Day'
-            : isLeadership
-              ? 'Operations Management Command · All Team Leads & Alerts'
-              : 'Real Estate Advisor Desk · Live Status Monitor'
-        }
-        roleBadge={d.role_label || me?.role || 'SWK Properties Dubai'}
-        title={isOwner ? 'Executive Real Estate' : 'Your Daily Brokerage'}
-        accentText={isOwner ? 'Command Dashboard' : 'Dashboard'}
-        subtitle={
-          <>
-            {firstName ? `Welcome back, ${firstName}. ` : ''}Live visibility across{' '}
-            <strong className="text-white">Ongoing Leads (Highlighted Green)</strong>,{' '}
-            <strong className="text-[#fecaca]">Cancelled / Lost Alerts (Highlighted Red + Reason)</strong> &amp;{' '}
-            <strong className="text-white">12-Stage Off-Plan, Secondary &amp; Leasing Deals</strong>.
-          </>
-        }
+        title={isOwner || isLeadership ? 'Company dashboard' : 'My dashboard'}
+        subtitle="Deals, leads, viewings and what each person did."
         metrics={[
           {
-            label: 'Active Pipeline Book',
+            label: 'Value of open deals',
             value: fmtAed(totalDealValue || k.pipeline_value || 0, true),
-            sub: `Est. Commission ${fmtAed(totalCommission || k.commission_expected || 0, true)}`,
+            sub: `Expected commission ${fmtAed(totalCommission || k.commission_expected || 0, true)}`,
             tone: 'gold',
             href: '/pipeline',
           },
           {
-            label: 'Ongoing Leads (Green)',
+            label: 'Leads in progress',
             value: k.ongoing_leads_count ?? ongoingLeads.length,
-            sub: `${deals.length} active deals · ${k.leads_today ?? 0} new today`,
+            sub: `${deals.length} open deals, ${k.leads_today ?? 0} new today`,
             tone: 'emerald',
             href: '/crm',
           },
           {
-            label: 'Cancelled / Lost Alerts',
+            label: 'Lost leads',
             value: k.cancelled_lost_leads_count ?? cancelledLostLeads.length,
-            sub: (k.cancelled_lost_leads_count ?? cancelledLostLeads.length) > 0 ? 'Red alert & reason below' : 'Zero lost alerts',
+            sub: (k.cancelled_lost_leads_count ?? cancelledLostLeads.length) > 0 ? 'See the reasons below' : 'None',
             tone: 'neutral',
             href: '/crm',
           },
           {
-            label: 'Viewings & Open Tasks',
+            label: 'Viewings / tasks',
             value: `${k.viewings_week ?? 0} / ${k.open_tasks_count ?? k.my_tasks ?? 0}`,
-            sub: `${k.offers_pending ?? 0} pending offers · ${k.properties_available ?? 0} units live`,
+            sub: `${k.offers_pending ?? 0} offers waiting, ${k.properties_available ?? 0} listings`,
             tone: 'gold',
             href: '/e/viewings',
           },
@@ -281,28 +262,28 @@ export function Dashboard() {
           <>
             <Link
               to="/cold-calling"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 px-3.5 py-2 text-xs font-bold text-white no-underline transition"
+              className="btn outline"
             >
-              <PhoneCall size={13} className="text-[#9ec5e6]" /> Cold Calling
+              <PhoneCall size={13} /> Cold calls
             </Link>
             <ShineLink href="/crm" variant="gold">
-              CRM &amp; Ref #
+              Leads
             </ShineLink>
             <ShineLink href="/pipeline" variant="emerald">
-              12-Stage Deals Board
+              Deals board
             </ShineLink>
             {can('finance', 'view') && (
               <Link
                 to="/expenses"
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 px-3.5 py-2 text-xs font-bold text-white no-underline transition"
+                className="btn outline"
               >
-                <Wallet size={13} className="text-[#b8d8f4]" /> Expenses
+                <Wallet size={13} /> Expenses
               </Link>
             )}
             {isOwner && (
               <Link
                 to="/shabibs-corner"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#5e9ed2]/22 hover:bg-[#5e9ed2]/34 border border-[#5e9ed2]/55 px-3.5 py-2 text-xs font-bold text-[#b8d8f4] no-underline transition"
+                className="btn outline"
               >
                 <Crown size={13} /> Shabib&apos;s Corner <ArrowRight size={13} />
               </Link>
@@ -315,71 +296,44 @@ export function Dashboard() {
       <section
         data-bw-guide="dash-ops-chain"
         className="rounded-[22px] border border-[var(--bw-line)] bg-[var(--bw-card)] overflow-hidden shadow-sm"
-        aria-label="SWK Real Estate Operations Briefing"
+        aria-label="Open deals by department"
       >
-        <div className="bg-[#061428] text-white px-5 py-4 border-b border-[#5e9ed2]/38 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-xl bg-[#5e9ed2]/20 border border-[#5e9ed2]/50 text-[#b8d8f4]">
-              <KanbanSquare size={18} />
-            </span>
-            <div>
-              <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#b8d8f4]">
-                SWK Properties Corporate Brokerage Chain · Live Telemetry
-              </div>
-              <h2 className="m-0 font-display text-[17px] font-extrabold text-white">
-                {deals.length} Active Deals · {k.offers_pending ?? 0} Pending Offers · {k.mandates_active ?? 0} Active Mandates · {k.viewings_week ?? 0} Viewings This Week
-              </h2>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-bold text-slate-200">
-              Agent → Ops Manager (Haseeb) → DLD / Developer / Bank → Owner (Shabib)
-            </span>
-            <Link
-              to="/pipeline"
-              className="rounded-full bg-[#b8d8f4] hover:bg-[#dcebfb] text-[#061428] px-3.5 py-1.5 text-[11px] font-extrabold no-underline inline-flex items-center gap-1 transition"
-            >
-              Open 12-Stage Deal Desk <ArrowRight size={12} />
-            </Link>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
+          <h2 className="m-0 font-display text-lg font-semibold text-[var(--bw-ink)]">Open deals by department</h2>
+          <Link to="/pipeline" className="btn outline sm">Open deals board <ArrowRight size={13} /></Link>
         </div>
 
         <div className="p-4 sm:p-5 grid gap-3 md:grid-cols-4">
-          {[{ key: 'all', label: 'Whole Company (All Desks)' }, ...DEPTS].map((dep) => {
+          {[{ key: 'all', label: 'Whole company' }, ...DEPTS].map((dep) => {
             const list = dep.key === 'all' ? deals : deals.filter((x) => x.department_division === dep.key)
             const val = list.reduce((s, x) => s + Number(x.deal_value_aed || 0), 0)
             const comm = list.reduce((s, x) => s + Number(x.commission_aed || 0), 0)
             const likely = list.reduce((s, x) => s + Number(x.commission_aed || 0) * Number(x.prob || 0), 0)
-            const isAll = dep.key === 'all'
             return (
               <div
                 key={dep.key}
-                className={`rounded-[16px] border p-4 ${
-                  isAll
-                    ? 'bw-glossy-black border-[#5e9ed2]/42 text-white'
-                    : 'border-[var(--bw-line-strong)] bg-[var(--bw-soft)]/55 text-[var(--bw-ink)]'
-                }`}
+                className="rounded-[16px] border p-4 border-[var(--bw-line-strong)] bg-[var(--bw-soft)]/55 text-[var(--bw-ink)]"
               >
                 <div className="relative z-10">
-                  <div className={`text-[10.5px] font-extrabold uppercase tracking-[0.1em] ${isAll ? 'text-[#b8d8f4]' : 'text-[var(--bw-muted)]'}`}>
+                  <div className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[var(--bw-muted)]">
                     {dep.label}
                   </div>
-                  <div className={`mt-1 font-display text-[24px] font-extrabold font-mono-num leading-tight ${isAll ? 'text-white' : 'text-[var(--bw-ink)]'}`}>
+                  <div className="mt-1 font-display text-[24px] font-extrabold font-mono-num leading-tight text-[var(--bw-ink)]">
                     {list.length}{' '}
-                    <span className={`text-[12px] font-semibold ${isAll ? 'text-[#9ec5e6]' : 'text-[var(--bw-muted)]'}`}>deals</span>
+                    <span className="text-[12px] font-semibold text-[var(--bw-muted)]">deals</span>
                   </div>
-                  <dl className={`m-0 mt-2.5 grid grid-cols-3 gap-2 text-[11px] pt-2 border-t ${isAll ? 'border-white/15' : 'border-[var(--bw-line)]'}`}>
+                  <dl className="m-0 mt-2.5 grid grid-cols-3 gap-2 text-[11px] pt-2 border-t border-[var(--bw-line)]">
                     <div>
-                      <dt className={isAll ? 'text-[#9ec5e6]/85' : 'text-[var(--bw-muted)]'}>Volume</dt>
-                      <dd className={`m-0 font-bold font-mono-num ${isAll ? 'text-white' : 'text-[var(--bw-ink)]'}`}>{fmtAed(val, true)}</dd>
+                      <dt className="text-[var(--bw-muted)]">Volume</dt>
+                      <dd className="m-0 font-bold font-mono-num text-[var(--bw-ink)]">{fmtAed(val, true)}</dd>
                     </div>
                     <div>
-                      <dt className={isAll ? 'text-[#9ec5e6]/85' : 'text-[var(--bw-muted)]'}>Comm.</dt>
-                      <dd className={`m-0 font-bold font-mono-num ${isAll ? 'text-[#b8d8f4]' : 'text-[var(--bw-primary)]'}`}>{fmtAed(comm, true)}</dd>
+                      <dt className="text-[var(--bw-muted)]">Comm.</dt>
+                      <dd className="m-0 font-bold font-mono-num text-[var(--bw-primary)]">{fmtAed(comm, true)}</dd>
                     </div>
                     <div>
-                      <dt className={isAll ? 'text-[#9ec5e6]/85' : 'text-[var(--bw-muted)]'}>Weighted</dt>
-                      <dd className={`m-0 font-bold font-mono-num ${isAll ? 'text-white' : 'text-[var(--bw-ink)]'}`}>{fmtAed(likely, true)}</dd>
+                      <dt className="text-[var(--bw-muted)]">Weighted</dt>
+                      <dd className="m-0 font-bold font-mono-num text-[var(--bw-ink)]">{fmtAed(likely, true)}</dd>
                     </div>
                   </dl>
                 </div>
@@ -428,20 +382,13 @@ export function Dashboard() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <AlertTriangle size={20} className="shrink-0 text-[#fecaca]" />
-                  <div>
-                    <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#fecaca]">
-                      Red Alert Notice · Cancelled &amp; Lost Leads ({cancelledLostLeads.length})
-                    </div>
-                    <h2 className="m-0 font-display text-[17px] font-extrabold text-white">
-                      Immediate Visibility for Agent, Operations Management &amp; Owner
-                    </h2>
-                  </div>
+                  <h2 className="m-0 font-display text-lg font-semibold text-white">Lost leads ({cancelledLostLeads.length})</h2>
                 </div>
                 <Link
                   to="/crm"
                   className="rounded-full bg-white/18 hover:bg-white/28 border border-white/30 px-3.5 py-1.5 text-[11.5px] font-bold text-white no-underline transition"
                 >
-                  Inspect in CRM Hub →
+                  Open leads
                 </Link>
               </div>
 
@@ -497,26 +444,17 @@ export function Dashboard() {
 
           {/* Glossing Green Ongoing & Full Lead Status Monitor Card */}
           <div className="rounded-[22px] border border-[var(--bw-line)] bg-[var(--bw-card)] overflow-hidden shadow-sm">
-            <div className="bw-shine-green !rounded-none px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="px-5 pt-5 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <CheckCircle2 size={22} className="shrink-0 text-[#bbf7d0]" />
-                <div>
-                  <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#d1fae5]">
-                    Live Lead Status Monitor ·{' '}
-                    {isOwner ? 'Owner Global View (All Company Leads)' : isLeadership ? 'Management View (All Team Leads)' : 'Your Assigned Leads'}
-                  </div>
-                  <h2 className="m-0 font-display text-[18px] font-extrabold text-white">
-                    {ongoingLeads.length} In Process / Ongoing (Green) · {cancelledLostLeads.length} Cancelled / Lost Alert
-                  </h2>
-                </div>
+                <h2 className="m-0 font-display text-lg font-semibold text-[var(--bw-ink)]">{isOwner || isLeadership ? 'Leads of the whole team' : 'My leads'}</h2>
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
                     ['ALL', `All (${leadMonitor.length})`],
-                    ['ONGOING', `Ongoing Green (${ongoingLeads.length})`],
-                    ['CANCELLED_LOST', `Cancelled / Lost Red (${cancelledLostLeads.length})`],
+                    ['ONGOING', `In progress (${ongoingLeads.length})`],
+                    ['CANCELLED_LOST', `Lost (${cancelledLostLeads.length})`],
                     ['NEW_FOLLOWUP', `New (${newFollowupLeads.length})`],
                   ] as const
                 ).map(([key, lbl]) => (
@@ -526,8 +464,8 @@ export function Dashboard() {
                     onClick={() => setLeadFilter(key)}
                     className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold border transition cursor-pointer ${
                       leadFilter === key
-                        ? 'bg-white text-[#061428] border-white shadow-sm'
-                        : 'bg-white/15 text-white border-white/25 hover:bg-white/25'
+                        ? 'bg-[var(--bw-primary)] text-white border-[var(--bw-primary)]'
+                        : 'bg-transparent text-[var(--bw-ink)] border-[var(--bw-line-strong)] hover:bg-[var(--bw-hover)]'
                     }`}
                   >
                     {lbl}
@@ -540,7 +478,7 @@ export function Dashboard() {
               {visibleMonitorLeads.length === 0 ? (
                 <div className="md:col-span-2 py-8 text-center text-xs text-[var(--bw-muted)]">
                   No leads in this status filter. Add a lead in{' '}
-                  <Link to="/crm" className="font-bold text-[var(--bw-primary)]">CRM &amp; Permanent Ref #</Link> or{' '}
+                  <Link to="/crm" className="font-bold text-[var(--bw-primary)]">Leads</Link> or{' '}
                   <Link to="/cold-calling" className="font-bold text-[var(--bw-primary)]">Cold Calling</Link>.
                 </div>
               ) : (
@@ -563,7 +501,7 @@ export function Dashboard() {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Link
                               to={`/e/leads/${l.id}`}
-                              className="rounded-full bg-[#061428] text-[#b8d8f4] px-2.5 py-0.5 font-mono text-[10.5px] font-extrabold no-underline"
+                              className="rounded-full bg-[#113236] text-[#c3e4e9] px-2.5 py-0.5 font-mono text-[10.5px] font-extrabold no-underline"
                             >
                               {l.reference_code}
                             </Link>
@@ -679,7 +617,7 @@ export function Dashboard() {
                       type="button"
                       onClick={() => setLedgerWindow(win)}
                       className={`px-3 py-1 rounded-full border-0 cursor-pointer transition ${
-                        ledgerWindow === win ? 'bg-[#061428] text-[#b8d8f4]' : 'bg-transparent text-[var(--bw-muted)]'
+                        ledgerWindow === win ? 'bg-[#113236] text-[#c3e4e9]' : 'bg-transparent text-[var(--bw-muted)]'
                       }`}
                     >
                       {lbl}
@@ -778,7 +716,7 @@ export function Dashboard() {
       {moneyTiles.length > 0 && (
         <section className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <h2 className="m-0 font-display text-base font-extrabold text-[var(--bw-ink)]">Finance &amp; Cash Telemetry</h2>
+            <h2 className="m-0 font-display text-base font-extrabold text-[var(--bw-ink)]">Money today</h2>
             <Link to="/finance/statements" className="text-xs font-bold text-[var(--bw-primary-ink)] no-underline hover:underline">
               Financial statements →
             </Link>
@@ -821,7 +759,7 @@ export function Dashboard() {
                     formatter={(v: any) => fmtAed(v)}
                     contentStyle={{ borderRadius: 12, border: '1px solid var(--bw-line)', fontSize: 12 }}
                   />
-                  <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#144272" fill="#144272" fillOpacity={0.16} strokeWidth={2.2} />
+                  <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#1d5057" fill="#1d5057" fillOpacity={0.16} strokeWidth={2.2} />
                   <Area type="monotone" dataKey="cost" name="Cost" stroke="#b92b27" fill="#b92b27" fillOpacity={0.07} strokeWidth={1.6} />
                   <Area type="monotone" dataKey="profit" name="Profit" stroke="#059669" fill="#059669" fillOpacity={0.16} strokeWidth={2.2} />
                 </AreaChart>
@@ -877,7 +815,7 @@ export function Dashboard() {
         />
         <ListCard
           title="Viewings This Week"
-          icon={<Building2 size={15} className="text-[#144272]" />}
+          icon={<Building2 size={15} className="text-[#1d5057]" />}
           rows={lists.upcoming_viewings}
           empty="No viewings scheduled this week."
           render={(r: any) => (

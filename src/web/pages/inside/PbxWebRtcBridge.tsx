@@ -30,7 +30,7 @@ function loadScriptOnce(id: string, src: string): Promise<void> {
     if (existing) {
       if (existing.dataset.loaded === '1') return resolve()
       existing.addEventListener('load', () => resolve(), { once: true })
-      existing.addEventListener('error', () => reject(new Error('Could not load SWK Cloud PBX WebRTC module')), { once: true })
+      existing.addEventListener('error', () => reject(new Error('Calling could not start')), { once: true })
       return
     }
     const s = document.createElement('script')
@@ -41,7 +41,7 @@ function loadScriptOnce(id: string, src: string): Promise<void> {
       s.dataset.loaded = '1'
       resolve()
     }
-    s.onerror = () => reject(new Error('Could not load SWK Cloud PBX WebRTC module. Check network or firewall access.'))
+    s.onerror = () => reject(new Error('Calling could not start. Check the internet connection.'))
     document.head.appendChild(s)
   })
 }
@@ -71,7 +71,7 @@ export function usePbxWebRtc(opts: {
 
   const launch = useCallback(async (forceRefresh = false) => {
     if (!opts.configured || !opts.enabled || !opts.extension) {
-      setError('Assign a Cloud PBX extension and enable in-browser WebRTC calling first.')
+      setError('You have no extension yet. Ask Admin.')
       setState('error')
       return
     }
@@ -98,7 +98,7 @@ export function usePbxWebRtc(opts: {
 
       const bootstrap = getWidgetBootstrap()
       if (!bootstrap) {
-        throw new Error('SWK Phone WebRTC module could not initialize. Check browser extensions or firewall settings.')
+        throw new Error('Calling could not start in this browser. Try another browser.')
       }
 
       const mountFingerprint = `${res.sip_login}:${res.key}`
@@ -117,7 +117,7 @@ export function usePbxWebRtc(opts: {
       setState('ready')
       toast.ok(`SWK Phone WebRTC active on Ext ${res.extension_no}`)
     } catch (e: any) {
-      const msg = String(e?.message || 'Failed to launch SWK Phone WebRTC softphone')
+      const msg = String(e?.message || 'Calling could not start')
       setError(msg)
       setState('error')
       toast.error(msg)
@@ -172,7 +172,7 @@ export function PbxWebRtcStatusPill({
   }
   if (webrtc.state === 'loading') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5E9ED2]/40 bg-[#5E9ED2]/15 px-2.5 py-1 text-[11.5px] font-medium text-[#B8D8F4]">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#64ABB4]/40 bg-[#64ABB4]/15 px-2.5 py-1 text-[11.5px] font-medium text-[#C3E4E9]">
         <Loader2 size={12} className="animate-spin" /> Starting Ext {extension.extension_no}…
       </span>
     )
@@ -196,7 +196,7 @@ export function PbxWebRtcStatusPill({
       <button
         type="button"
         onClick={() => void webrtc.launch(false)}
-        className="inline-flex items-center gap-1.5 rounded-full border border-[#5E9ED2]/50 bg-[#5E9ED2]/15 px-2.5 py-1 text-[11.5px] font-medium text-[#B8D8F4] hover:bg-[#5E9ED2]/25 transition cursor-pointer"
+        className="inline-flex items-center gap-1.5 rounded-full border border-[#64ABB4]/50 bg-[#64ABB4]/15 px-2.5 py-1 text-[11.5px] font-medium text-[#C3E4E9] hover:bg-[#64ABB4]/25 transition cursor-pointer"
       >
         <PhoneCall size={12} /> Launch WebRTC · Ext {extension.extension_no}
       </button>

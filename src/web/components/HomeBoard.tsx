@@ -81,23 +81,23 @@ interface FeedTask {
 export const NOTE_COLORS: Record<string, { bg: string; ink: string; border: string; label: string }> = {
   yellow: { bg: '#fffbeb', ink: '#78350f', border: '#fde68a', label: 'Executive Amber' },
   pink: { bg: '#fdf0ef', ink: '#7f1d1d', border: '#f3c6c3', label: 'Alert Blush' },
-  blue: { bg: '#eaf2fa', ink: '#0a2444', border: '#bdd4ec', label: 'SWK Sapphire' },
+  blue: { bg: '#edf6f7', ink: '#102f33', border: '#c6e0e3', label: 'SWK Sapphire' },
   green: { bg: '#ecfdf5', ink: '#065f46', border: '#a7f3d0', label: 'Active Green' },
   purple: { bg: '#f5f1f9', ink: '#3b2452', border: '#ddd2ea', label: 'Executive Plum' },
   orange: { bg: '#fff7ed', ink: '#7c2d12', border: '#fed7aa', label: 'Warm Sand' },
 }
 const DEPT_META: Record<string, { bar: string; chipClass: string }> = {
-  OFFPLAN: { bar: '#5e9ed2', chipClass: 'bg-[#eef5fc] text-[#184b7e] border border-[#bfd7ee] dark:bg-[#5e9ed2]/16 dark:text-[#b8d8f4]' },
-  SECONDARY: { bar: '#144272', chipClass: 'bg-[#eaf2fa] text-[#0a2444] border border-[#bdd4ec] dark:bg-[#246090]/25 dark:text-[#9ec5e6]' },
-  LEASING: { bar: '#246090', chipClass: 'bg-[#edf5fc] text-[#144272] border border-[#c0d9f0] dark:bg-[#1e548c]/25 dark:text-[#85bce8]' },
-  UNASSIGNED: { bar: '#64748b', chipClass: 'bg-[var(--bw-soft)] text-[var(--bw-muted)] border border-[var(--bw-line)]' },
+  OFFPLAN: { bar: '#64abb4', chipClass: 'bg-[#f1f8f9] text-[#215960] border border-[#c8e2e5] dark:bg-[#64abb4]/16 dark:text-[#c3e4e9]' },
+  SECONDARY: { bar: '#1d5057', chipClass: 'bg-[#edf6f7] text-[#102f33] border border-[#c6e0e3] dark:bg-[#296067]/25 dark:text-[#acd3d8]' },
+  LEASING: { bar: '#296067', chipClass: 'bg-[#f0f8f9] text-[#1d5057] border border-[#c9e3e7] dark:bg-[#245c64]/25 dark:text-[#98ced5]' },
+  UNASSIGNED: { bar: '#61787b', chipClass: 'bg-[var(--bw-soft)] text-[var(--bw-muted)] border border-[var(--bw-line)]' },
 }
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
 
 const STATUS_TONE: Record<string, string> = {
   'In office': 'bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0] dark:bg-[#059669]/20 dark:text-[#6ee7b7] dark:border-[#059669]/40',
   Late: 'bg-[#fffbeb] text-[#b45309] border border-[#fde68a] dark:bg-[#d97706]/20 dark:text-[#fcd34d] dark:border-[#d97706]/40',
-  'In the field': 'bg-[#edf5fc] text-[#144272] border border-[#c0d9f0] dark:bg-[#1e548c]/25 dark:text-[#9ec5e6] dark:border-[#5e9ed2]/35',
+  'In the field': 'bg-[#f0f8f9] text-[#1d5057] border border-[#c9e3e7] dark:bg-[#245c64]/25 dark:text-[#acd3d8] dark:border-[#64abb4]/35',
   'On leave': 'bg-[#f5f1f9] text-[#5e3a78] border border-[#ddd2ea] dark:bg-[#7c3aed]/20 dark:text-[#d8b4fe] dark:border-[#7c3aed]/40',
   'Checked out': 'bg-[var(--bw-soft)] text-[var(--bw-muted)] border border-[var(--bw-line)]',
   Absent: 'bg-[#fdf0ef] text-[#9b1f1c] border border-[#f3c6c3] dark:bg-[#dc2626]/20 dark:text-[#fca5a5] dark:border-[#dc2626]/40',
@@ -113,14 +113,14 @@ function TeamPerson({ s, lead }: { s: StaffRow; lead?: boolean }) {
   const status = s.today_status ?? 'Not checked in'
   return (
     <div className={cls('flex min-w-0 flex-1 items-center gap-2.5 rounded-[14px] border border-[var(--bw-line)] bg-[var(--bw-card)] px-3 py-2', lead && 'bg-[var(--bw-soft)]')}>
-      <span aria-hidden className="grid size-10 flex-none place-items-center overflow-hidden rounded-full bg-[linear-gradient(135deg,#061428,#144272)] text-[11px] font-bold text-[#b8d8f4] ring-2 ring-[var(--bw-gold-line)]">
+      <span aria-hidden className="grid size-10 flex-none place-items-center overflow-hidden rounded-full bg-[linear-gradient(135deg,#113236,#1d5057)] text-[11px] font-bold text-[#c3e4e9] ring-2 ring-[var(--bw-gold-line)]">
         <StaffPhoto email={s.email} name={s.name} className="size-full object-cover object-top" fallback={initials(s.name)} />
       </span>
       <span className="min-w-0 flex-1">
         <b className="flex min-w-0 items-center gap-1.5 text-[13.5px] text-[var(--bw-ink)]">
           <span className="truncate">{s.name}</span>
           {s.role && (
-            <span className="shrink-0 rounded-full bg-[#061428] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#b8d8f4]">
+            <span className="shrink-0 rounded-full bg-[#113236] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#c3e4e9]">
               {s.role}
             </span>
           )}
@@ -202,7 +202,7 @@ export function HomeTeam() {
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-1 text-[11px] font-bold text-[#047857]">
             <CheckCircle2 size={12} /> {all.reduce((s, x) => s + x.completed_today, 0)} done today
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#bfd7ee] bg-[#eef5fc] px-3 py-1 text-[11px] font-bold text-[#144272]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c8e2e5] bg-[#f1f8f9] px-3 py-1 text-[11px] font-bold text-[#1d5057]">
             <Trophy size={12} /> {all.reduce((s, x) => s + x.closings_mtd, 0)} closings MTD
           </span>
         </div>
@@ -348,7 +348,7 @@ export function TaskFlow({ compact = false }: { compact?: boolean }) {
             className={cls(
               'rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer transition',
               tab === k
-                ? 'border-[#061428] bg-[#061428] text-[#b8d8f4]'
+                ? 'border-[#113236] bg-[#113236] text-[#c3e4e9]'
                 : 'border-[var(--bw-line)] bg-[var(--bw-soft)] text-[var(--bw-muted)] hover:text-[var(--bw-ink)]',
             )}
           >
@@ -385,7 +385,7 @@ export function TaskFlow({ compact = false }: { compact?: boolean }) {
                       'mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border cursor-pointer transition',
                       t.status === 'Done'
                         ? 'border-[#059669] bg-[#059669] text-white'
-                        : 'border-[var(--bw-line-strong)] bg-[var(--bw-card)] text-transparent hover:border-[#144272]',
+                        : 'border-[var(--bw-line-strong)] bg-[var(--bw-card)] text-transparent hover:border-[#1d5057]',
                     )}
                   >
                     <Check size={11} />
@@ -406,7 +406,7 @@ export function TaskFlow({ compact = false }: { compact?: boolean }) {
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--bw-muted)]">
                       <span className="font-semibold text-[var(--bw-body)]">{t.from_name ?? 'System'}</span>
                       <ArrowRight size={11} />
-                      <span className="font-bold text-[var(--bw-primary-ink)] dark:text-[#9ec5e6]">{t.to_name ?? 'Unassigned'}</span>
+                      <span className="font-bold text-[var(--bw-primary-ink)] dark:text-[#acd3d8]">{t.to_name ?? 'Unassigned'}</span>
                       {t.due_date && (
                         <span className={cls('inline-flex items-center gap-0.5 font-mono-num', t.overdue && 'font-bold text-[#b92b27]')}>
                           <Clock size={10} /> {t.due_date}
@@ -480,7 +480,7 @@ export function StickyWall({ compact = false }: { compact?: boolean }) {
               role="tab"
               aria-selected={view === 'open'}
               onClick={() => setView('open')}
-              className={cls('rounded-full px-2.5 py-0.5 text-[11px] font-bold border-0 cursor-pointer', view === 'open' ? 'bg-[#061428] text-[#b8d8f4]' : 'bg-transparent text-[var(--bw-muted)]')}
+              className={cls('rounded-full px-2.5 py-0.5 text-[11px] font-bold border-0 cursor-pointer', view === 'open' ? 'bg-[#113236] text-[#c3e4e9]' : 'bg-transparent text-[var(--bw-muted)]')}
             >
               To do
             </button>
@@ -489,7 +489,7 @@ export function StickyWall({ compact = false }: { compact?: boolean }) {
               role="tab"
               aria-selected={view === 'done'}
               onClick={() => setView('done')}
-              className={cls('rounded-full px-2.5 py-0.5 text-[11px] font-bold border-0 cursor-pointer', view === 'done' ? 'bg-[#061428] text-[#b8d8f4]' : 'bg-transparent text-[var(--bw-muted)]')}
+              className={cls('rounded-full px-2.5 py-0.5 text-[11px] font-bold border-0 cursor-pointer', view === 'done' ? 'bg-[#113236] text-[#c3e4e9]' : 'bg-transparent text-[var(--bw-muted)]')}
             >
               Done{doneCount ? ` (${doneCount})` : ''}
             </button>
@@ -517,7 +517,7 @@ export function StickyWall({ compact = false }: { compact?: boolean }) {
                 key={n.id}
                 data-bw-sticky-card="1"
                 className={cls('relative grid content-start gap-1.5 rounded-[14px] border p-3', n.done && 'opacity-60')}
-                style={{ background: c.bg, color: c.ink, borderColor: c.border, boxShadow: '0 6px 16px -10px rgba(6,20,40,0.18)' }}
+                style={{ background: c.bg, color: c.ink, borderColor: c.border, boxShadow: '0 6px 16px -10px rgba(17,50,54,0.18)' }}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: n.done ? 0.6 : 1, y: 0 }}
                 transition={{ duration: 0.25, ease: EXPO, delay: Math.min(i, 6) * 0.025 }}
@@ -565,7 +565,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <fieldset className="m-0 grid gap-1.5 border-0 p-0">
       <legend className="mb-1 flex items-center gap-2 p-0 text-[12px] font-bold">
-        <span className="grid h-5 w-5 place-items-center rounded-full bg-[#061428] text-[10.5px] text-[#b8d8f4]">{n}</span>
+        <span className="grid h-5 w-5 place-items-center rounded-full bg-[#113236] text-[10.5px] text-[#c3e4e9]">{n}</span>
         {title}
       </legend>
       {children}
@@ -625,7 +625,7 @@ function NoteComposer({ payload, onDone }: { payload?: NotesPayload; onDone: () 
   const chip = (on: boolean) =>
     cls(
       'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-bold cursor-pointer',
-      on ? 'border-[#061428] bg-[#061428] text-[#b8d8f4]' : 'border-black/15 bg-white/85 hover:bg-white',
+      on ? 'border-[#113236] bg-[#113236] text-[#c3e4e9]' : 'border-black/15 bg-white/85 hover:bg-white',
     )
   let step = 0
   return (

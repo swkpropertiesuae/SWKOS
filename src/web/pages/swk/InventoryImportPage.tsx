@@ -68,8 +68,8 @@ export default function InventoryImportPage() {
     <div className="space-y-4">
       <PageHeader
         icon={<PackagePlus size={20} />}
-        title="Inventory Import"
-        subtitle="Upload the inventory list a developer or management company sent, in any format. Review what changes, then apply: OS, Sales Desk and the app update at once."
+        title="Upload developer inventory"
+        subtitle="Upload the price list a developer sent. Check the changes, then apply them everywhere at once."
         actions={<Link to="/e/units" className="btn outline sm no-underline">All units</Link>}
       />
 

@@ -40,13 +40,13 @@ export default function CustomiseUiPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {ui.isOwner && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#72bfe8]/50 bg-[#72bfe8]/15 px-3 py-1.5 text-xs font-bold text-[#b3dcf4]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#74c0ca]/50 bg-[#74c0ca]/15 px-3 py-1.5 text-xs font-bold text-[#bfe3e8]">
                 <Crown size={13} /> Owner · Can Set Company Default
               </span>
             )}
             <Link
               to={backTarget}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white no-underline hover:bg-[#72bfe8] hover:text-[#0a0b0e]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white no-underline hover:bg-[#74c0ca] hover:text-[#141919]"
             >
               <ArrowLeft size={14} /> {backLabel}
             </Link>
@@ -92,7 +92,7 @@ export default function CustomiseUiPage() {
               </div>
 
               <div className="swk-gloss-black rounded-2xl p-3.5 text-white">
-                <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b3dcf4]">
+                <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#bfe3e8]">
                   Glossy Dark Card
                 </div>
                 <div className="mt-1.5 font-mono text-lg font-bold text-white">12 Active Deals</div>

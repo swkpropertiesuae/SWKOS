@@ -41,6 +41,7 @@ import { liveBus, liveScope, notify } from '../notify'
 import { emitChange } from '../changefeed'
 import { getSetting } from '../settings'
 import { bad, fromCents, HttpError, notFound, nowIso, nowLocal, toCents, toCsv } from '../util'
+import { activityPeople, seesClientsOf } from '../domain/team'
 import { attendanceClock, ensureTeamGroup, postAutomationMessage } from './chat'
 import { cleanWordHtml } from './utilities'
 import { BLOCKED_UPLOAD_EXTS, INLINE_MEDIA_MIMES, OWNER_ONLY_WORKSPACE_SCOPES, sendStoredAttachment, verifyFileMagicBytes } from './files'
@@ -907,6 +908,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const agIds = agentIdsForUser(x)
     const agIn = agIds.length ? `agent_id IN (${agIds.map(() => '?').join(',')})` : '0 = 1'
     const seeMoney = uid === Number(me.id) || recordVisibility(me) === 'all' || can(me, 'finance', 'view')
+    const named = seesClientsOf(me, uid)
     const reports = q.all<any>(`SELECT report_date, status, system_snapshot FROM daily_reports WHERE deleted_at IS NULL AND user_id = ? AND report_date >= ? AND report_date <= ? ORDER BY report_date DESC, id DESC`, uid, from, today)
     const todayReport = latestDailyReportForDay(employeeIdForUser(x), uid, today)
     const next = todayReport ? extractNextDayPlan(todayReport, addDaysIso(today, 1)) : null
@@ -915,18 +917,18 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       name: String(x.name || x.email),
       from,
       to: today,
-      work: reports.map(r => ({ date: String(r.report_date), closed: SUBMITTED_DAILY_STATUSES.has(String(r.status || '')), entries: normalizeDailyActivities(parseSnapshotJson(r.system_snapshot).staff_report?.activities) })),
-      planToday: startedDayPlan(employeeIdForUser(x), uid, today),
-      planTomorrow: next && next.targetDate === addDaysIso(today, 1) ? next.plannedActivities : [],
+      work: reports.map(r => ({ date: String(r.report_date), closed: SUBMITTED_DAILY_STATUSES.has(String(r.status || '')), entries: hideClients(me, uid, normalizeDailyActivities(parseSnapshotJson(r.system_snapshot).staff_report?.activities)) })),
+      planToday: hideClients(me, uid, startedDayPlan(employeeIdForUser(x), uid, today)),
+      planTomorrow: next && next.targetDate === addDaysIso(today, 1) ? hideClients(me, uid, next.plannedActivities) : [],
       planNote: next?.summary ?? '',
       followUps: q.all<any>(
         `SELECT id, lead_no, contact_name, phone, status, next_follow_up FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND next_follow_up IS NOT NULL AND next_follow_up <> ''
             AND status NOT IN ('Converted', 'Lost', 'Unqualified', 'Cancelled') ORDER BY next_follow_up LIMIT 100`, uid, uid,
-      ).map(l => ({ id: Number(l.id), ref: String(l.lead_no || ''), client: String(l.contact_name || ''), phone: String(l.phone || ''), status: String(l.status || ''), date: String(l.next_follow_up) })),
+      ).map(l => ({ id: Number(l.id), ref: String(l.lead_no || ''), client: named ? String(l.contact_name || '') : '', phone: named ? String(l.phone || '') : '', status: String(l.status || ''), date: String(l.next_follow_up) })),
       closed: q.all<any>(
         `SELECT id, job_no, deal_name, job_status, updated_at FROM jobs WHERE deleted_at IS NULL AND job_status IN ('Contract Signed', 'DLD Approved', 'Title Deed Issued', 'Completed') AND (${agIn} OR created_by = ?) AND updated_at >= ? ORDER BY updated_at DESC LIMIT 100`,
         ...agIds, uid, fromTs,
-      ).map(j => ({ id: Number(j.id), ref: String(j.job_no || ''), name: String(j.deal_name || ''), status: String(j.job_status || ''), date: String(j.updated_at).slice(0, 10) })),
+      ).map(j => ({ id: Number(j.id), ref: String(j.job_no || ''), name: named ? String(j.deal_name || '') : '', status: String(j.job_status || ''), date: String(j.updated_at).slice(0, 10) })),
       commissions: !seeMoney || !agIds.length ? [] : q.all<any>(
         `SELECT id, transaction_date, gross_commission, agent_share, status FROM agent_commissions WHERE deleted_at IS NULL AND ${agIn} AND status <> 'Cancelled' AND transaction_date >= ? AND transaction_date <= ? ORDER BY transaction_date DESC LIMIT 100`,
         ...agIds, from, today,
@@ -3263,15 +3265,15 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   /** Managers can open a staff member's work or plan (read-only); everyone else sees their own. */
   function viewedUser(me: any, userId: string | undefined): any {
     if (!userId || Number(userId) === Number(me.id)) return me
-    if (!isWorkSupervisor(me)) {
-      // Team leaders (people with direct reports) may open their own reports' work.
-      const team = myTeam(me)
-      if (team?.leaderUserId !== Number(me.id) || !team.memberIds.includes(Number(userId))) throw new HttpError(403, 'Only managers can open another person’s work or plan.')
-    }
     const u = q.get<any>(`SELECT id, name, email FROM users WHERE id = ? AND deleted_at IS NULL`, Number(userId))
-    if (!u || (isWorkSupervisor(me) && !inMyTeam(me, u))) throw new HttpError(404, 'Staff member not found.')
+    if (!u) throw new HttpError(404, 'Staff member not found.')
+    // Managers their departments, team leaders everyone below them, HR all staff (src/server/domain/team.ts).
+    if (!activityPeople(me).some(p => p.id === Number(u.id))) throw new HttpError(isWorkSupervisor(me) ? 404 : 403, isWorkSupervisor(me) ? 'Staff member not found.' : 'Only managers can open another person’s work or plan.')
     return u
   }
+  /** HR opens everybody's day without whose client it is. */
+  const hideClients = <T extends object>(me: any, userId: number, items: T[]): T[] =>
+    seesClientsOf(me, userId) ? items : items.map(i => ({ ...i, clientOrProject: '', details: '', area: '', requirement: '', phone: '', email: '' }))
   /** A started day's planned items (from the report that planned it), each done / due / missed, with any reason given. */
   function startedDayPlan(empId: number | null, userId: number, day: string) {
     const pva = computePlanVsActual(empId, userId, day)
@@ -3310,9 +3312,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       submitted,
       own,
       name: String(u.name || u.email),
-      entries,
+      entries: hideClients(me, Number(u.id), entries),
       counts,
-      plan,
+      plan: hideClients(me, Number(u.id), plan),
       planDone: plan.filter(p => p.done).length,
       system: {
         calls: snap.sys_calls_count,
@@ -3522,8 +3524,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       own,
       canEdit: view.canEdit,
       submitted: view.submitted,
-      items: view.items,
-      missed: { date: yesterday, items: missed },
+      items: hideClients(me, Number(u.id), view.items as (typeof view.items)[number][]),
+      missed: { date: yesterday, items: hideClients(me, Number(u.id), missed) },
     }
   })
 

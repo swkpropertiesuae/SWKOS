@@ -114,7 +114,7 @@ export function TeamDirectoryPage() {
                 onClick={() => setFilter(k)}
                 className={`h-8 rounded-full px-3.5 text-[12px] font-semibold transition-all cursor-pointer border-0 ${
                   filter === k
-                    ? 'bg-[#0A192F] text-white shadow-sm'
+                    ? 'bg-[#16393D] text-white shadow-sm'
                     : 'bg-transparent text-body hover:text-ink'
                 }`}
               >
@@ -138,11 +138,11 @@ export function TeamDirectoryPage() {
                 <>
                   {p.brn && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md">
-                      <BadgeCheck size={11} className="text-[#72bfe8]" /> BRN {p.brn}
+                      <BadgeCheck size={11} className="text-[#74c0ca]" /> BRN {p.brn}
                     </span>
                   )}
                   {p.role ? (
-                    <span className="rounded-full border border-white/25 bg-[#0A192F]/80 px-2.5 py-0.5 text-[10px] font-semibold text-[#72bfe8] backdrop-blur-md">
+                    <span className="rounded-full border border-white/25 bg-[#16393D]/80 px-2.5 py-0.5 text-[10px] font-semibold text-[#74c0ca] backdrop-blur-md">
                       {roleLabel(p.role)}
                     </span>
                   ) : (
@@ -237,11 +237,11 @@ export function TeamProfilePage() {
               <>
                 {p.brn && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md">
-                    <BadgeCheck size={11} className="text-[#72bfe8]" /> BRN {p.brn}
+                    <BadgeCheck size={11} className="text-[#74c0ca]" /> BRN {p.brn}
                   </span>
                 )}
                 {p.role && (
-                  <span className="rounded-full border border-white/25 bg-[#0A192F]/80 px-2.5 py-0.5 text-[10px] font-semibold text-[#72bfe8] backdrop-blur-md">
+                  <span className="rounded-full border border-white/25 bg-[#16393D]/80 px-2.5 py-0.5 text-[10px] font-semibold text-[#74c0ca] backdrop-blur-md">
                     {roleLabel(p.role)}
                   </span>
                 )}

@@ -348,6 +348,7 @@ export default async function (app: FastifyInstance) {
       email: b.email || undefined,
       message: details,
       source: 'WhatsApp',
+      channel: 'Promoter link',
       consent: b.consent,
     })
 

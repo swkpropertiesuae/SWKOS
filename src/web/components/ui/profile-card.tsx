@@ -32,13 +32,13 @@ const initialsOf = (name: string) => name.replace(/\(.*?\)/g, '').split(/\s+/).f
 export function ProfileAvatar({ name, src, size = 'md', className }: { name: string; src?: string; size?: 'md' | 'lg' | 'xl'; className?: string }) {
   const px = size === 'xl' ? 'size-32 text-3xl' : size === 'lg' ? 'size-24 text-2xl' : 'size-12 text-sm'
   return (
-    <span className={cls('relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0A192F] font-semibold tracking-[-0.02em] text-[#72bfe8]', px, className)}>
+    <span className={cls('relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#16393D] font-semibold tracking-[-0.02em] text-[#74c0ca]', px, className)}>
       {src ? <img src={src} alt="" loading="lazy" className="size-full object-cover object-top" /> : <span aria-hidden="true">{initialsOf(name)}</span>}
     </span>
   )
 }
 
-const DEFAULT_COVER = 'linear-gradient(135deg, #0A192F 0%, #144272 58%, #2f6d96 100%)'
+const DEFAULT_COVER = 'linear-gradient(135deg, #16393D 0%, #1d5057 58%, #31666c 100%)'
 
 export function ProfileCard({ name, role, avatarSrc, coverSrc, bio, stats, links, primaryAction, secondaryAction, badge, variant = 'full', headingLevel: Heading = 'h3', className }: ProfileCardProps) {
   const actions = (primaryAction || secondaryAction) && (
@@ -53,7 +53,7 @@ export function ProfileCard({ name, role, avatarSrc, coverSrc, bio, stats, links
         return (
           <li key={link.href}>
             <a href={safeHref} target={/^https?:/i.test(safeHref) ? '_blank' : undefined} rel="noopener noreferrer" aria-label={Icon ? link.label : undefined} title={Icon ? link.label : undefined}
-              className={cls('inline-flex items-center justify-center rounded-full border border-line bg-soft text-ink transition-all hover:bg-[#0A192F] hover:text-white hover:border-[#0A192F]', Icon ? 'size-10' : 'h-9 px-3.5 text-[12px] font-semibold')}>
+              className={cls('inline-flex items-center justify-center rounded-full border border-line bg-soft text-ink transition-all hover:bg-[#16393D] hover:text-white hover:border-[#16393D]', Icon ? 'size-10' : 'h-9 px-3.5 text-[12px] font-semibold')}>
               {Icon ? <Icon size={16} strokeWidth={2} aria-hidden="true" /> : link.label}
             </a>
           </li>
@@ -81,11 +81,11 @@ export function ProfileCard({ name, role, avatarSrc, coverSrc, bio, stats, links
     <div className={cls('web-card overflow-hidden flex flex-col', className)}>
       <div className="relative h-28 shrink-0" style={{ background: coverSrc ? undefined : DEFAULT_COVER }}>
         {coverSrc && <img src={coverSrc} alt="" className="size-full object-cover" />}
-        <div aria-hidden="true" className="absolute inset-0" style={{ background: 'radial-gradient(circle at 88% 12%, rgba(114, 191, 232, 0.34), transparent 55%)' }} />
+        <div aria-hidden="true" className="absolute inset-0" style={{ background: 'radial-gradient(circle at 88% 12%, rgba(116, 192, 202, 0.34), transparent 55%)' }} />
         {badge && <div className="absolute right-3.5 top-3.5 flex items-center gap-1.5">{badge}</div>}
       </div>
       <div className="flex flex-1 flex-col items-center gap-4 px-6 pb-6 text-center">
-        <ProfileAvatar name={name} src={avatarSrc} size="lg" className="-mt-14 size-28 ring-4 ring-card shadow-[0_14px_32px_-8px_rgba(10,25,47,0.32)]" />
+        <ProfileAvatar name={name} src={avatarSrc} size="lg" className="-mt-14 size-28 ring-4 ring-card shadow-[0_14px_32px_-8px_rgba(22,57,61,0.32)]" />
         <div className="flex flex-col items-center gap-1">
           <Heading className="m-0 text-[21px] font-bold tracking-[-0.03em] text-ink">{name}</Heading>
           {role && <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-eyebrow">{role}</span>}

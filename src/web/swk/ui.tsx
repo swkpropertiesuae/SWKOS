@@ -12,11 +12,11 @@ import { AuthImg } from '../components/AuthMedia'
 import { BRAND } from '@/lib/brand'
 
 export const SWK = {
-  navy: '#121212', midnight: '#0c1622', ocean: '#1b6aa7', sky: '#57d2f4', champ: '#0e9f6e', champDeep: '#047857',
-  champSoft: '#ecfdf5', sand: '#f4f7fa', oasis: '#0e9f6e', dune: '#dc2626', ink: '#121212', muted: '#5b6778', line: '#e5e7eb',
+  navy: '#121212', midnight: '#172d30', ocean: '#256d76', sky: '#60c3d0', champ: '#0e9f6e', champDeep: '#047857',
+  champSoft: '#ecfdf5', sand: '#f5f8f9', oasis: '#0e9f6e', dune: '#dc2626', ink: '#121212', muted: '#4c5b5d', line: '#e6e9ea',
 }
 /** Restrained Swiss corporate chart palette — obsidian → deep emerald → architectural sky → slate → crimson */
-export const CHART = ['#121212', '#0e9f6e', '#1b6aa7', '#475569', '#0284c7', '#64748b', '#047857', '#dc2626']
+export const CHART = ['#121212', '#0e9f6e', '#256d76', '#3d4e50', '#1f7782', '#61787b', '#047857', '#dc2626']
 
 export const aed = (n: number | null | undefined, opts: { compact?: boolean; decimals?: number } = {}) => {
   const v = Number(n ?? 0)
@@ -138,7 +138,7 @@ export function Sparkline({ data, color = SWK.navy, width = 92, height = 30 }: {
 }
 
 /** Animated circular progress (occupancy, compliance, completion %). */
-export function ProgressRing({ value, size = 92, stroke = 9, color = SWK.navy, track = '#eef3f8', label, sub }: { value: number; size?: number; stroke?: number; color?: string; track?: string; label?: ReactNode; sub?: ReactNode }) {
+export function ProgressRing({ value, size = 92, stroke = 9, color = SWK.navy, track = '#f0f5f6', label, sub }: { value: number; size?: number; stroke?: number; color?: string; track?: string; label?: ReactNode; sub?: ReactNode }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, value))
   return (
     <div className="relative grid place-items-center flex-none" style={{ width: size, height: size }}>
@@ -158,7 +158,7 @@ export function ProgressRing({ value, size = 92, stroke = 9, color = SWK.navy, t
 export function Bar({ value, max = 100, color = SWK.navy, height = 8, delay = 0 }: { value: number; max?: number; color?: string; height?: number; delay?: number }) {
   const w = max ? Math.max(0, Math.min(100, (value / max) * 100)) : 0
   return (
-    <div className="w-full rounded-full overflow-hidden" style={{ height, background: '#eef3f8' }}>
+    <div className="w-full rounded-full overflow-hidden" style={{ height, background: '#f0f5f6' }}>
       <motion.div className="h-full rounded-full" style={{ background: color }} initial={{ width: 0 }} whileInView={{ width: `${w}%` }} viewport={{ once: true }} transition={{ duration: 1, delay, ease: [0.16, 1, 0.3, 1] }} />
     </div>
   )

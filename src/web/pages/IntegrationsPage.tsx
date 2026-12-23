@@ -33,9 +33,9 @@ export function IntegrationsPage() {
     <div className="fade-in">
       <PageHeader
         icon={<Plug size={20} />}
-        title="Integrations"
-        subtitle="Connect e-mail, file storage, WhatsApp, AI, e-invoicing, portals and banks. Secrets are encrypted at rest in your database and never shown again."
-        actions={isOmniAdmin ? <Link className="btn outline" to="/ai?tab=omni-route"><Layers size={15} /> Open Omni-Route Console</Link> : undefined}
+        title="Website, WhatsApp & email"
+        subtitle="Connect the website, email, WhatsApp, property portals and banks. Keys are encrypted and never shown again."
+        actions={isOmniAdmin ? <Link className="btn outline" to="/ai?tab=omni-route"><Layers size={15} /> Open AI settings</Link> : undefined}
       />
       <div className="grid gap-3 max-w-5xl">
         {isOmniAdmin && (
@@ -47,12 +47,12 @@ export function IntegrationsPage() {
                 onClick={() => setOpen(open === 'omni-route' ? null : 'omni-route')}
                 aria-expanded={open === 'omni-route'}
               >
-                <div className="w-10 h-10 rounded-xl bg-[#0A192F] text-[#72bfe8] grid place-items-center flex-none">
+                <div className="w-10 h-10 rounded-xl bg-[#16393D] text-[#74c0ca] grid place-items-center flex-none">
                   <Layers size={20} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-display font-extrabold text-ink flex items-center gap-2 flex-wrap">
-                    <span>Omni-Route AI Pool &amp; Failover</span>
+                    <span>AI services</span>
                     <span className="badge green">15 Presets · Multi-Key</span>
                   </div>
                   <div className="text-[13px] text-muted">
@@ -118,7 +118,7 @@ function SectionCard({ s, open, onToggle, ready, presets, pdf, isOmniAdmin, onOp
         <div className="border-t border-line p-4 md:p-5 grid gap-4">
           {s.setup && <div className="text-[13px] bg-soft border border-line rounded-xl p-3 leading-relaxed"><b>Setup:</b> {s.setup}</div>}
           {s.key === 'ai' && isOmniAdmin && (
-            <div className="text-[13px] bg-[#f0fdf4] border border-[#bbf7d0] rounded-xl p-3 flex items-center justify-between gap-3 flex-wrap text-[#0A192F]">
+            <div className="text-[13px] bg-[#f0fdf4] border border-[#bbf7d0] rounded-xl p-3 flex items-center justify-between gap-3 flex-wrap text-[#16393D]">
               <span>
                 <b>Multi-Key Failover &amp; 15 Provider Presets:</b> Manage multiple API keys, lane routing, and staff fair-share quotas in the Omni-Route Pool panel above.
               </span>
@@ -147,7 +147,7 @@ function SectionCard({ s, open, onToggle, ready, presets, pdf, isOmniAdmin, onOp
               <button className="btn outline" disabled={!!busy} onClick={() => void act('full', async () => { const r = await post<any>('/api/integrations/supabase/sync', { full: true }); if (!r.ok) throw new Error(r.errors.join('; ')); return `Full resync: ${r.rows} rows` })}>Full resync</button></>}
             {s.key === 'storage' && <button className="btn outline" disabled={!!busy} onClick={() => void act('bk', async () => { const r = await post<any>('/api/integrations/backup-r2'); return `Backup ${r.name} ${r.r2 ? 'uploaded to R2' : 'saved locally (R2 not configured)'}` })}><Cloud /> Backup to R2 now</button>}
           </div>
-          {res && <div className={cls('flex items-center gap-2 text-sm rounded-xl p-3 border', res.ok ? 'bg-mint border-[#dce6f0] text-fold' : 'bg-blush border-[#f2bcc3] text-[#8f1325]')}>{res.ok ? <CheckCircle2 size={18} /> : <XCircle size={18} />} {res.text}</div>}
+          {res && <div className={cls('flex items-center gap-2 text-sm rounded-xl p-3 border', res.ok ? 'bg-mint border-[#e0ebec] text-fold' : 'bg-blush border-[#f2bcc3] text-[#8f1325]')}>{res.ok ? <CheckCircle2 size={18} /> : <XCircle size={18} />} {res.text}</div>}
         </div>
       )}
     </div>

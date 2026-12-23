@@ -76,7 +76,7 @@ export const swkExtras: EntityDef[] = [
     defaultSort: { field: 'payment_date', dir: 'desc' },
   },
   {
-    key: 'employee_warnings', label: 'Warning', plural: 'Warning register', module: 'hr', icon: 'TriangleAlert',
+    key: 'employee_warnings', label: 'Warning', plural: 'Staff warnings', module: 'hr', icon: 'TriangleAlert',
     title: ['warning_no', 'employee_name'], titleSep: ' – ', panel: true, statusField: 'status', print: 'warning',
     numbering: { field: 'warning_no', pattern: 'WRN-{YY}{seq:4}' },
     description: 'Warnings issued by the Owner to staff. Only the Owner can issue, change or withdraw a warning; every change is in the audit log.',
@@ -101,7 +101,7 @@ export const swkExtras: EntityDef[] = [
     defaultSort: { field: 'issue_date', dir: 'desc' },
   },
   {
-    key: 'custom_invoices', label: 'Custom invoice', plural: 'Custom invoices', module: 'finance', icon: 'ReceiptText',
+    key: 'custom_invoices', label: 'Invoice (own design)', plural: 'Invoices (own design)', module: 'finance', icon: 'ReceiptText',
     title: ['invoice_no', 'bill_to_company'], titleSep: ' – ', panel: true, statusField: 'status',
     numbering: { field: 'invoice_no', pattern: 'SWK-INV-{YY}{seq:5}' },
     description: 'Free-form UAE tax invoices with full bank and client account details. Built in the invoice designer.',

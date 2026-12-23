@@ -214,7 +214,7 @@ export function CinemaTrailerStudio({
       rec.start()
 
       const drawFrame = (img: HTMLImageElement | HTMLVideoElement | null, progress: number, heading: string, sub: string) => {
-        ctx.fillStyle = '#05070d'
+        ctx.fillStyle = '#0d1819'
         ctx.fillRect(0, 0, w, h)
         if (img) {
           const iw = img instanceof HTMLVideoElement ? (img.videoWidth || w) : (img.naturalWidth || w)
@@ -311,7 +311,7 @@ export function CinemaTrailerStudio({
   return (
     <div className="space-y-3">
       {/* Control strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/20 bg-[#0A1324] px-3 py-2 text-xs text-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/20 bg-[#152E32] px-3 py-2 text-xs text-slate-200">
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1.5">
             <span className="text-amber-300/80">Font</span>
@@ -366,7 +366,7 @@ export function CinemaTrailerStudio({
       {/* Cinema viewport */}
       <div
         ref={stageRef}
-        className={`relative mx-auto overflow-hidden rounded-2xl bg-[#04060b] text-white shadow-[0_25px_70px_rgba(0,0,0,0.6)] ring-1 ring-amber-200/20 ${aspect === '9:16' ? 'aspect-[9/16] max-w-sm' : 'aspect-video w-full max-w-5xl'}`}
+        className={`relative mx-auto overflow-hidden rounded-2xl bg-[#0c1617] text-white shadow-[0_25px_70px_rgba(0,0,0,0.6)] ring-1 ring-amber-200/20 ${aspect === '9:16' ? 'aspect-[9/16] max-w-sm' : 'aspect-video w-full max-w-5xl'}`}
       >
         {/* Visual layer */}
         {current?.clip?.url ? (

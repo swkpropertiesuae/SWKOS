@@ -1,12 +1,13 @@
 import crypto from 'node:crypto'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { q } from '../db'
+import { q, tx } from '../db'
 import { config } from '../config'
 import { hashPassword, validatePasswordStrength, verifyPassword } from '../auth'
 import { hmacWithAppSecret } from '../settings'
 import { notifyLeadership } from '../notify'
 import { HttpError, nowIso } from '../util'
+import { accountThread, accountWrites } from '../domain/enquiries'
 import { ingestLead } from './integrations'
 import { isAdminSwkUser, isManagerSwkUser, isOwnerSwkUser } from '../staff-access'
 
@@ -202,7 +203,7 @@ export default async function (app: FastifyInstance) {
     const p = activePartner(req, reply)
     const b = referralSchema.parse(req.body)
     const res = ingestLead({
-      name: b.clientName, phone: b.clientPhone, email: b.clientEmail || undefined, source: 'Partner agency (A2A)', consent: true,
+      name: b.clientName, phone: b.clientPhone, email: b.clientEmail || undefined, source: 'Partner agency (A2A)', channel: 'Partner referral', partnerId: p.id, consent: true,
       interest: b.interest, message: `Referred by partner ${p.partner_code} (${p.agency_name || p.contact_name}). ${b.note ?? ''}`.trim(),
     })
     if (!res.duplicate && res.created) {
@@ -216,6 +217,16 @@ export default async function (app: FastifyInstance) {
     )
     notifyLeadership('New partner referral', `${p.agency_name || p.contact_name} referred ${first} (${b.department}).`, `/e/leads/${res.lead_id}`, 'info')
     return reply.code(201).send({ ok: true, referralId: id })
+  })
+
+  // ---- messages between the partner and our team (the Enquiries page in the OS)
+  const Message = z.object({ body: z.string().trim().min(1, 'Write a message').max(2000) })
+  app.get('/api/public/partners/messages', async (req, reply) => ({ ok: true, ...accountThread({ partnerId: activePartner(req, reply).id }) }))
+  app.post('/api/public/partners/messages', strict(60, 60), async (req, reply) => {
+    needClientHeader(req)
+    const p = activePartner(req, reply)
+    const { body } = Message.parse(req.body)
+    return { ok: true, ...tx(() => accountWrites({ partnerId: p.id, source: 'Partner message', name: p.agency_name || p.contact_name, phone: p.phone ?? '', email: p.email }, body)) }
   })
 
   // ---- staff: Owner, Admin and Operations Manager manage partners

@@ -49,7 +49,7 @@ export function StudioHome() {
   }
   return (
     <div className="fade-in">
-      <PageHeader icon={<FilePenLine size={20} />} title="Document Studio" subtitle="Every company document, ready to fill in. Pick a template, edit or paste your text, let AI write it, then print or save as PDF."
+      <PageHeader icon={<FilePenLine size={20} />} title="Document templates" subtitle="Pick a template, fill it in, then print it or save it as PDF."
         actions={<>{can('finance', 'create') && <Link className="btn outline" to="/finance/new-invoice"><ReceiptText /> New invoice (no job needed)</Link>}{can('documents', 'create') && <button className="btn green" disabled={busy} onClick={() => void create({ title: 'Untitled document' })}><FileText /> Blank document</button>}</>} />
       {can('documents', 'create') && <div className="card p-4 mb-4">
         <div className="flex items-center gap-2 mb-2"><Sparkles size={18} className="text-emerald" /><b>Describe the document you need</b></div>
@@ -228,10 +228,10 @@ export function StudioEditor() {
         subtitle={`${f.doc_no}${f._labels?.template_id ? ` · from ${f._labels.template_id}` : ''}`}
         actions={<>
           {canEdit && <button className="btn green" disabled={saving || !dirty} onClick={() => void save()}><Save /> {saving ? 'Saving…' : 'Save'}</button>}
-          <button className={`btn ${customizeOpen ? 'bg-[#0A192F] text-white' : 'outline'}`} onClick={() => setCustomizeOpen(v => !v)}>
+          <button className={`btn ${customizeOpen ? 'bg-[#16393D] text-white' : 'outline'}`} onClick={() => setCustomizeOpen(v => !v)}>
             <SlidersHorizontal size={15} /> View / Hide / Edit
           </button>
-          <button className={`btn ${previewFinal ? 'bg-[#144272] text-white' : 'outline'}`} onClick={() => setPreviewFinal(v => !v)}>
+          <button className={`btn ${previewFinal ? 'bg-[#1d5057] text-white' : 'outline'}`} onClick={() => setPreviewFinal(v => !v)}>
             <Eye size={15} /> {previewFinal ? 'Back to Editor' : 'Final Preview'}
           </button>
           <button className="btn outline" onClick={() => void goPrint()}><Printer /> Print / preview</button>

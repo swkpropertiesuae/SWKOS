@@ -111,8 +111,8 @@ export function HomeNotificationsCard() {
                         urgent && isUnread
                           ? 'bg-rose-500/10 border-rose-500/35 hover:bg-rose-500/15'
                           : isUnread
-                            ? 'bg-[#144272]/8 dark:bg-[#5e9ed2]/12 border-[#2a6db0]/25 hover:bg-[#144272]/12 font-medium'
-                            : 'bg-[var(--bwos-surface-2,var(--soft))] border-[var(--bwos-border,var(--line))] hover:border-[#2a6db0]/35'
+                            ? 'bg-[#1d5057]/8 dark:bg-[#64abb4]/12 border-[#31757e]/25 hover:bg-[#1d5057]/12 font-medium'
+                            : 'bg-[var(--bwos-surface-2,var(--soft))] border-[var(--bwos-border,var(--line))] hover:border-[#31757e]/35'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -122,12 +122,12 @@ export function HomeNotificationsCard() {
                           ) : isUnread ? (
                             <span
                               aria-hidden
-                              className={`size-2 rounded-full shrink-0 ${warn ? 'bg-amber-500' : 'bg-[#2a6db0] dark:bg-[#72bfe8]'}`}
+                              className={`size-2 rounded-full shrink-0 ${warn ? 'bg-amber-500' : 'bg-[#31757e] dark:bg-[#74c0ca]'}`}
                             />
                           ) : null}
                           <span className="font-semibold text-[var(--bwos-ink,var(--ink))] truncate">{n.title || 'Workspace Update'}</span>
                         </div>
-                        {n.link && <ArrowRight className="w-3.5 h-3.5 text-[#144272] dark:text-[#72bfe8] shrink-0 mt-0.5" />}
+                        {n.link && <ArrowRight className="w-3.5 h-3.5 text-[#1d5057] dark:text-[#74c0ca] shrink-0 mt-0.5" />}
                       </div>
                       {n.body && (
                         <div className="text-[var(--bwos-muted,var(--muted))] mt-0.5 line-clamp-2 break-words">{n.body}</div>
@@ -155,7 +155,7 @@ export function HomeNotificationsCard() {
                 <button
                   type="button"
                   onClick={() => setExpanded(v => !v)}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#144272] dark:text-[#72bfe8] border-0 bg-transparent cursor-pointer hover:underline"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1d5057] dark:text-[#74c0ca] border-0 bg-transparent cursor-pointer hover:underline"
                 >
                   {expanded ? 'Show fewer alerts' : `Show all ${unreadRows.length} unread`}
                   {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}

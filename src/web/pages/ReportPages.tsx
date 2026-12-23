@@ -52,9 +52,9 @@ export function ReportResultView({ res }: { res: any }) {
           <tbody>
             {res.rows.map((r: any, i: number) =>
               r.kind === 'header' ? (
-                <tr key={i}><td colSpan={3} className="!bg-[#f4f6fb] dark:!bg-[var(--bw-soft)] font-bold uppercase text-[11px] tracking-wider !pt-3">{r.name}</td></tr>
+                <tr key={i}><td colSpan={3} className="!bg-[#f5f9fa] dark:!bg-[var(--bw-soft)] font-bold uppercase text-[11px] tracking-wider !pt-3">{r.name}</td></tr>
               ) : (
-                <tr key={i} className={cls(r.kind === 'total' && 'font-bold', r.kind === 'grand' && 'font-extrabold text-[13px] !bg-[#f4f6fb] dark:!bg-[var(--bw-soft)]', r.kind === 'check' && 'text-muted italic')}>
+                <tr key={i} className={cls(r.kind === 'total' && 'font-bold', r.kind === 'grand' && 'font-extrabold text-[13px] !bg-[#f5f9fa] dark:!bg-[var(--bw-soft)]', r.kind === 'check' && 'text-muted italic')}>
                   <td style={{ width: 70 }} className="text-muted">{r.code}</td>
                   <td style={{ paddingLeft: r.kind === 'line' ? 18 : 8 }}>{r.name}</td>
                   <td className="num" style={{ textAlign: 'right', width: 140 }}>
@@ -148,8 +148,8 @@ export function ReportsPage({ fixed }: { fixed?: string[] }) {
     <div className="fade-in max-w-[1480px] mx-auto pb-8">
       <PageHeader
         icon={<BarChart3 size={20} />}
-        title={fixed ? 'Financial Statements' : 'Reports'}
-        subtitle="Operational, sales, finance and compliance reports — export to CSV or print / save as PDF"
+        title={fixed ? 'Profit, loss & VAT' : 'Reports'}
+        subtitle="Sales, finance and team reports. Export to Excel, print or save as PDF."
       />
       <div className="grid gap-5 lg:grid-cols-[280px_1fr] items-start">
         <nav className="card p-2.5 no-print lg:sticky lg:top-4 max-h-[78vh] overflow-auto" aria-label="Reports">
@@ -168,7 +168,7 @@ export function ReportsPage({ fixed }: { fixed?: string[] }) {
                       onClick={() => choose(r.key)}
                       className={cls(
                         'w-full text-start px-3 py-2 text-[13px] rounded-xl border-0 cursor-pointer transition-colors',
-                        r.key === key ? 'bg-[#0f172a] text-white font-semibold' : 'bg-transparent text-body hover:bg-hover',
+                        r.key === key ? 'bg-[#1b3538] text-white font-semibold' : 'bg-transparent text-body hover:bg-hover',
                       )}
                     >
                       {r.label}

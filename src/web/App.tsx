@@ -113,6 +113,8 @@ const AiCaseStudyPage = lazy(() => import('./pages/swk/AiCaseStudyPage'))
 const DubaiAgencyHubPage = lazy(() => import('./pages/swk/DubaiAgencyHubPage'))
 const MobileAppsPage = lazy(() => import('./pages/swk/MobileAppsPage'))
 const DailyWorkPage = lazy(() => import('./pages/swk/DailyWorkPage'))
+const MyTeamPage = lazy(() => import('./pages/swk/MyTeamPage'))
+const EnquiriesPage = lazy(() => import('./pages/swk/EnquiriesPage'))
 const StaffReportPage = lazy(() => import('./pages/swk/StaffReportPage'))
 const SheetsPage = lazy(() => import('./pages/swk/SheetsPage'))
 const ExpenseClaimsPage = lazy(() => import('./pages/swk/ExpenseClaimsPage'))
@@ -277,7 +279,7 @@ export default function App() {
     loc.pathname.startsWith('/app/')
   if (isPublicAppDownload) {
     return (
-      <Suspense fallback={<div className="min-h-[100dvh] grid place-items-center bg-[#061322] text-white"><Loading label="Preparing SWK Properties Mobile App…" /></div>}>
+      <Suspense fallback={<div className="min-h-[100dvh] grid place-items-center bg-[#102c30] text-white"><Loading label="Preparing SWK Properties Mobile App…" /></div>}>
         <PublicAppDownloadPage />
       </Suspense>
     )
@@ -291,7 +293,7 @@ export default function App() {
     loc.pathname.startsWith('/inside-app/')
   if (isPublicInsideDownload) {
     return (
-      <Suspense fallback={<div className="min-h-[100dvh] grid place-items-center bg-[#050E1B] text-white"><Loading label="Preparing Standalone SWK Inside App…" /></div>}>
+      <Suspense fallback={<div className="min-h-[100dvh] grid place-items-center bg-[#0E2629] text-white"><Loading label="Preparing Standalone SWK Inside App…" /></div>}>
         <PublicInsideDownloadPage />
       </Suspense>
     )
@@ -307,7 +309,7 @@ export default function App() {
     loc.pathname.startsWith('/qr-reception/')
   if (isStandaloneReceptionQr) {
     return (
-      <Suspense fallback={<div className="h-full grid place-items-center bg-[#0A192F] text-white"><Loading label="Starting Standalone Reception QR Terminal…" /></div>}>
+      <Suspense fallback={<div className="h-full grid place-items-center bg-[#16393D] text-white"><Loading label="Starting Standalone Reception QR Terminal…" /></div>}>
         <ReceptionQrPage />
       </Suspense>
     )
@@ -339,7 +341,7 @@ export default function App() {
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <BracketLink to="/reception-qr?scan=1" variant="dark" size="sm">
-                        <QrCode size={14} className="text-[#72bfe8] dark:text-[#0A192F]" /> Scan &amp; Check In Attendance
+                        <QrCode size={14} className="text-[#74c0ca] dark:text-[#16393D]" /> Scan &amp; Check In Attendance
                       </BracketLink>
                       <Link to="/get-inside" className="btn outline sm no-underline">SWK Inside App</Link>
                       {canUseSalesDesk(me) && <Link to="/sales-desk" className="btn outline sm no-underline">Sales Desk</Link>}
@@ -403,6 +405,8 @@ export default function App() {
           <Route path="/academy/*" element={<StaffGuard><AcademyPage /></StaffGuard>} />
           <Route path="/utilities" element={<StaffGuard><UtilitiesHubPage /></StaffGuard>} />
           <Route path="/daily-work" element={<StaffGuard><DailyWorkPage /></StaffGuard>} />
+          <Route path="/my-team" element={<StaffGuard><MyTeamPage /></StaffGuard>} />
+          <Route path="/enquiries" element={<StaffGuard><EnquiriesPage /></StaffGuard>} />
           <Route path="/staff-report" element={<StaffGuard><StaffReportPage /></StaffGuard>} />
           <Route path="/sheets" element={<StaffGuard><SheetsPage /></StaffGuard>} />
           <Route path="/sheets/:key" element={<StaffGuard><SheetsPage /></StaffGuard>} />

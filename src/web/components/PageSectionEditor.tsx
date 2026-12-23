@@ -78,7 +78,7 @@ const layoutCache = new Map<string, PageLayout>()
 
 const NOTE_BG: Record<StickyTone, { bg: string; ink: string }> = {
   yellow: { bg: '#f8ecc2', ink: '#3b2e07' },
-  sky: { bg: '#cfe5f7', ink: '#0A192F' },
+  sky: { bg: '#d7edef', ink: '#16393D' },
   mint: { bg: '#d4efe2', ink: '#0b3326' },
   coral: { bg: '#f9d4cc', ink: '#4a170c' },
   lilac: { bg: '#e2daf7', ink: '#261947' },
@@ -771,7 +771,7 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
                   <GripVertical size={14} />
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#144272]/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#144272] dark:text-[#72bfe8]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#1d5057]/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#1d5057] dark:text-[#74c0ca]">
                 <Layers size={10} /> Custom Section
               </span>
               {savingState === 'saving' && <span className="text-[11px] text-muted">Saving…</span>}
@@ -809,7 +809,7 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
                 <div
                   key={pg.id}
                   className={`inline-flex items-center rounded-full border transition ${
-                    active ? 'border-[#0A192F] bg-[#0A192F] text-white' : 'border-line bg-soft text-ink'
+                    active ? 'border-[#16393D] bg-[#16393D] text-white' : 'border-line bg-soft text-ink'
                   }`}
                 >
                   <button
@@ -846,7 +846,7 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
                   patchPages([...pages, np], true)
                   setActiveSubPage(prev => ({ ...prev, [sec.id]: np.id }))
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#144272] bg-[#eaf3fb] px-3 py-1 text-[11px] font-bold text-[#144272] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#1d5057] bg-[#edf7f8] px-3 py-1 text-[11px] font-bold text-[#1d5057] cursor-pointer"
               >
                 <FilePlus size={12} /> Add Sub-Page
               </button>
@@ -899,10 +899,10 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
       {editing && canCustomise && (
         <div
           data-swk-page-added
-          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[22px] border border-[#144272]/30 bg-[#0A192F] px-4 py-3 text-white shadow-lg no-print"
+          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[22px] border border-[#1d5057]/30 bg-[#16393D] px-4 py-3 text-white shadow-lg no-print"
         >
           <div className="flex items-center gap-2 text-xs">
-            <Edit3 size={15} className="text-[#72bfe8]" />
+            <Edit3 size={15} className="text-[#74c0ca]" />
             <span>
               <b>Page Builder Active:</b> Hide/rename any card below, add custom sections with Excel sheets, tables &amp; dashboards, or paste draggable sticky notes.
             </span>
@@ -917,7 +917,7 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
             <button type="button" onClick={pasteFreeSticky} className="rounded-full bg-[#f8ecc2] hover:brightness-95 border-0 px-3 py-1.5 text-[11.5px] font-bold text-[#3b2e07] cursor-pointer inline-flex items-center gap-1">
               <StickyNote size={12} /> Paste Sticky
             </button>
-            <button type="button" onClick={() => setEditing(false)} className="rounded-full bg-[#72bfe8] border-0 px-3.5 py-1.5 text-[11.5px] font-bold text-[#0A192F] cursor-pointer">
+            <button type="button" onClick={() => setEditing(false)} className="rounded-full bg-[#74c0ca] border-0 px-3.5 py-1.5 text-[11.5px] font-bold text-[#16393D] cursor-pointer">
               Done
             </button>
           </div>
@@ -943,7 +943,7 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
               background: palette.bg,
               color: palette.ink,
             }}
-            className="absolute z-[48] w-[240px] max-w-[85vw] rounded-[18px] p-3.5 shadow-[0_18px_36px_-14px_rgba(10,25,47,0.34)] border border-black/10 space-y-2 no-print"
+            className="absolute z-[48] w-[240px] max-w-[85vw] rounded-[18px] p-3.5 shadow-[0_18px_36px_-14px_rgba(22,57,61,0.34)] border border-black/10 space-y-2 no-print"
           >
             <div className="flex items-center justify-between gap-1">
               <span
@@ -1030,13 +1030,13 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
           <div
             key={f.key}
             style={{ top: Math.max(64, r.top + 8), left: Math.max(12, r.right - 156) }}
-            className="fixed z-[55] flex items-center gap-1 rounded-full border border-[#144272]/35 bg-white/95 px-2 py-1 shadow-lg no-print"
+            className="fixed z-[55] flex items-center gap-1 rounded-full border border-[#1d5057]/35 bg-white/95 px-2 py-1 shadow-lg no-print"
           >
             <button
               type="button"
               onClick={() => renameBuiltIn(f)}
               title="Rename heading"
-              className="inline-flex items-center gap-1 rounded-full border-0 bg-[#eef4fa] px-2 py-0.5 text-[10.5px] font-bold text-[#0A192F] cursor-pointer hover:bg-[#144272] hover:text-white"
+              className="inline-flex items-center gap-1 rounded-full border-0 bg-[#f0f7f8] px-2 py-0.5 text-[10.5px] font-bold text-[#16393D] cursor-pointer hover:bg-[#1d5057] hover:text-white"
             >
               <Edit3 size={10} /> Rename
             </button>
@@ -1045,7 +1045,7 @@ export function PageSectionEditor({ children }: { children: ReactNode }) {
               onClick={() => toggleHideBuiltIn(f.key)}
               title={hidden ? 'Show section' : 'Hide section'}
               className={`inline-flex items-center gap-1 rounded-full border-0 px-2 py-0.5 text-[10.5px] font-bold cursor-pointer ${
-                hidden ? 'bg-[#9f1239] text-white' : 'bg-[#0A192F] text-white'
+                hidden ? 'bg-[#9f1239] text-white' : 'bg-[#16393D] text-white'
               }`}
             >
               {hidden ? <Eye size={10} /> : <EyeOff size={10} />} {hidden ? 'Show' : 'Hide'}

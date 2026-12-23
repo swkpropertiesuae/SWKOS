@@ -773,7 +773,8 @@ export function ensureHardcodedSwkStaffAccounts() {
         acc.displayEmail,
         acc.name,
         acc.designation,
-        managerForEmp,
+        // Teams set in the team builder survive a restart; only a missing or departed leader falls back to the default.
+        (managerForEmp === haseebEmpId && acc.roleName !== 'Manager' && q.val<number>(`SELECT id FROM employees WHERE id = ? AND deleted_at IS NULL`, emp.manager_id ?? 0)) || managerForEmp,
         nowIso(),
         emp.id,
       )

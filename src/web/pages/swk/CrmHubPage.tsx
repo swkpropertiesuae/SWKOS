@@ -4,21 +4,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle,
   ArrowRight,
-  Briefcase,
   Building2,
-  CalendarCheck,
   CalendarClock,
   CheckCircle2,
-  Mail,
   MessageCircle,
   PhoneCall,
   Plus,
-  Route,
   Search,
-  ShieldCheck,
-  Target,
-  UserPlus,
-  Users,
   X,
   XCircle,
 } from 'lucide-react'
@@ -132,11 +124,6 @@ export default function CrmHubPage() {
     queryFn: () => get<{ rows: LeadRow[]; total: number }>('/api/e/leads', { pageSize: 200, sort: 'id', dir: 'desc' }),
     refetchInterval: 45_000,
   })
-  const jobsQ = useQuery({
-    queryKey: ['crm-hub-jobs-count'],
-    queryFn: () => get<{ total: number }>('/api/e/jobs', { pageSize: 1 }),
-    retry: false,
-  })
 
   const leads = leadsQ.data?.rows ?? []
   const todayDubai = useMemo(() => new Date(Date.now() + 4 * 3600_000).toISOString().slice(0, 10), [])
@@ -197,7 +184,7 @@ export default function CrmHubPage() {
         status: 'In Process',
         owner_id: me?.id,
       })
-      toast.ok(`Lead ${created.lead_no || `#${created.id}`} created — Permanent Ref # issued!`)
+      toast.ok(`Lead ${created.lead_no || `#${created.id}`} saved`)
       setForm((prev) => ({ ...prev, company: '', contact_name: '', email: '', remarks: '', next_follow_up: '' }))
       refresh()
     } catch (err: any) {
@@ -240,7 +227,7 @@ export default function CrmHubPage() {
         non_conversion_reason: cancelReason,
         non_conversion_notes: cancelNotes.trim(),
       },
-      `${cancelModal.ref} marked ${cancelModal.mode} — RED alert raised on Dashboard.`,
+      `${cancelModal.ref} marked ${cancelModal.mode} and shown on the dashboard.`,
     )
     if (ok) {
       setCancelModal(null)
@@ -248,132 +235,49 @@ export default function CrmHubPage() {
     }
   }
 
-  const quickLinks = [
-    { to: '/e/leads', label: 'Full Leads Table', icon: UserPlus },
-    { to: '/e/contacts', label: 'Contacts & Clients', icon: Users },
-    { to: '/crm-vault', label: 'Property Vault', icon: ShieldCheck },
-    { to: '/my-deals', label: 'My Assigned Deals', icon: Briefcase },
-    { to: '/whatsapp', label: 'WhatsApp', icon: MessageCircle },
-    { to: '/email', label: 'Email Inbox', icon: Mail },
-    { to: '/cold-calling?tab=followups', label: 'Follow-Ups Queue', icon: CalendarCheck },
-    { to: '/e/opportunities', label: 'Opportunities', icon: Target },
-    { to: '/e/lead_routing_rules', label: 'Routing Rules', icon: Route },
-  ]
-
   return (
     <div className="space-y-5 pb-10">
       <PageHeader
-        eyebrow="SWK Real Estate CRM · Agent (Leads & Permanent Ref #) → Ops Manager (Haseeb) → 12-Stage Deals Board → Owner Intelligence"
-        title="CRM: Leads,"
-        accent="Enquiries & Permanent Ref #"
-        subtitle="Capture Dubai property leads from Cold Calling, portals, and referrals with an immutable Permanent Reference Number carried through Matching, Viewings, Form F / SPA, and 12-Stage Deal Close."
+        title="Leads"
+        subtitle="Everyone who wants to buy, sell or rent. Add a lead, call, set the next follow-up."
         actions={
           <div className="flex flex-wrap gap-2">
             <Link to="/cold-calling" className="bw-btn bw-btn-outline text-xs min-h-[34px] no-underline">
-              Cold Calling Sheet
+              Cold calls
             </Link>
             <Link to="/smart-search" className="bw-btn bw-btn-gold text-xs min-h-[34px] no-underline">
-              Stage 2: Match &amp; Viewings <ArrowRight size={13} />
+              Match a property <ArrowRight size={13} />
             </Link>
             <Link to="/pipeline" className="bw-btn bw-btn-obsidian text-xs min-h-[34px] no-underline">
-              Stage 3: 12-Stage Deals Board <ArrowRight size={13} />
+              Deals board <ArrowRight size={13} />
             </Link>
           </div>
         }
       />
 
-      {/* Interactive 3-Stage Dubai Real Estate Lifecycle Architecture Bar */}
-      <div className="grid md:grid-cols-3 gap-3">
-        <div className="bw-card p-3.5 border-s-4 border-s-[var(--bw-panel)] flex items-start justify-between gap-2">
-          <div>
-            <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--bw-muted)]">
-              Stage 01 · Permanent Ref #
-            </div>
-            <div className="font-display text-sm font-extrabold text-[var(--bw-ink)] mt-0.5">
-              1. Leads (Cold Calling + Portals)
-            </div>
-            <div className="text-[11px] text-[var(--bw-muted)] mt-0.5">
-              Every buyer, seller, or tenant enquiry mints an immutable SWK Lead Ref # tracked through closing.
-            </div>
-          </div>
-          <StatusPill label={`${stats.total} Leads`} tone="navy" />
-        </div>
-
-        <Link
-          to="/e/viewings"
-          className="bw-card p-3.5 border-s-4 border-s-[var(--bw-gold)] flex items-start justify-between gap-2 no-underline"
-        >
-          <div>
-            <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--bw-gold-deep)] dark:text-[var(--bw-gold)]">
-              Stage 02 · Property Advisory
-            </div>
-            <div className="font-display text-sm font-extrabold text-[var(--bw-ink)] mt-0.5">
-              2. Matching, Viewings &amp; Offers
-            </div>
-            <div className="text-[11px] text-[var(--bw-muted)] mt-0.5">
-              Match Off-Plan, Secondary, or Leasing units, book viewings, and submit signed offers.
-            </div>
-          </div>
-          <StatusPill label="Viewings →" tone="gold" />
-        </Link>
-
-        <Link
-          to="/pipeline"
-          className="bw-card p-3.5 border-s-4 border-s-[var(--bw-primary)] flex items-start justify-between gap-2 no-underline"
-        >
-          <div>
-            <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--bw-primary)]">
-              Stage 03 · Deal Desk &amp; Transfer
-            </div>
-            <div className="font-display text-sm font-extrabold text-[var(--bw-ink)] mt-0.5">
-              3. 12-Stage Deals Board &amp; Vault
-            </div>
-            <div className="text-[11px] text-[var(--bw-muted)] mt-0.5">
-              Carry the client into Form F / SPA, Mortgage Desk, Developer NOC, DLD / Ejari &amp; Commission Split.
-            </div>
-          </div>
-          <StatusPill label={`${jobsQ.data?.total ?? 0} Deals`} tone="emerald" />
-        </Link>
-      </div>
-
-      {/* Sub-Section Quick Access Rail (matching BETTERWAYOS SubFeatureTabs) */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {quickLinks.map((item, idx) => {
-          const Icon = item.icon
-          return (
-            <Link key={item.to} to={item.to} className="bw-subpage-tab">
-              <span className="font-mono text-[10px] opacity-65">{String(idx + 1).padStart(2, '0')}</span>
-              <Icon size={13} />
-              <span>{item.label}</span>
-            </Link>
-          )
-        })}
-      </div>
-
       {/* 4 Sovereign KPI Tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <MetricTile
-          label={`Today's New Leads (${todayDubai})`}
+          label="New today"
           value={stats.todayCount}
-          hint={`${stats.total} total leads in CRM`}
-          tone="navy"
+          hint={`${stats.total} leads in all`}
         />
         <MetricTile
-          label="In Process / Ongoing"
+          label="In progress"
           value={stats.ongoing}
-          hint="Highlighted glossing GREEN"
+          hint="Being worked on"
           tone="emerald"
         />
         <MetricTile
-          label="Cancelled / Lost Alerts"
+          label="Lost"
           value={stats.cancelled}
-          hint="Highlighted RED with reason"
+          hint="With the reason"
           tone="red"
         />
         <MetricTile
-          label="New & Follow-Up Queue"
+          label="To contact"
           value={stats.newFu}
-          hint="Awaiting first contact / callback"
+          hint="First call or call back"
           tone="gold"
         />
       </div>
@@ -383,21 +287,20 @@ export default function CrmHubPage() {
         <form onSubmit={createLead} className="lg:col-span-4 bw-card p-5 space-y-3 text-xs">
           <div className="flex items-center justify-between gap-2">
             <h2 className="m-0 text-sm font-extrabold flex items-center gap-1.5 text-[var(--bw-ink)]">
-              <Plus size={15} className="text-[var(--bw-primary)]" /> Add Lead (Permanent Ref #)
+              <Plus size={15} className="text-[var(--bw-primary)]" /> Add a lead
             </h2>
-            <StatusPill label="Auto Ref #" tone="gold" />
           </div>
           <p className="m-0 text-[11px] text-[var(--bw-muted)] leading-relaxed">
-            Log buyers, landlords, sellers, or tenants from <b>Cold Calling</b>, Property Finder, Bayut, or Walk-in. Mints an immutable Lead Ref # automatically.
+            The reference number is created for you and never changes.
           </p>
 
           <div>
-            <label className="font-bold block mb-1 text-[var(--bw-ink)]">Client / Company Name *</label>
+            <label className="font-bold block mb-1 text-[var(--bw-ink)]">Client name *</label>
             <input
               required
               value={form.company}
               onChange={(e) => setForm({ ...form, company: e.target.value })}
-              placeholder="Full legal name or family office"
+              placeholder="Name as in passport or trade licence"
               className={fieldCls}
             />
           </div>
@@ -521,14 +424,14 @@ export default function CrmHubPage() {
           </div>
 
           <button type="submit" disabled={busy} className="bw-btn bw-btn-primary w-full text-xs cursor-pointer">
-            {busy ? 'Creating…' : 'Create Lead & Generate Permanent Ref #'}
+            {busy ? 'Creating…' : 'Save lead'}
           </button>
         </form>
 
         <div className="lg:col-span-8 bw-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="m-0 text-sm font-extrabold text-[var(--bw-ink)]">
-              Leads Register · Permanent Ref # ({filteredLeads.length})
+              All leads ({filteredLeads.length})
             </h2>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <div className="relative">
@@ -608,7 +511,7 @@ export default function CrmHubPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             to={`/e/leads/${l.id}`}
-                            className="inline-flex items-center rounded-full bg-[#061428] text-[#b8d8f4] px-2.5 py-0.5 font-mono text-[11px] font-extrabold tracking-wide no-underline hover:bg-[#144272]"
+                            className="inline-flex items-center rounded-full bg-[#113236] text-[#c3e4e9] px-2.5 py-0.5 font-mono text-[11px] font-extrabold tracking-wide no-underline hover:bg-[#1d5057]"
                           >
                             {refCode}
                           </Link>
@@ -648,7 +551,7 @@ export default function CrmHubPage() {
                         {l.phone && (
                           <a
                             href={`tel:${l.phone.replace(/\s+/g, '')}`}
-                            className="px-2.5 py-1.5 rounded-full bg-[var(--bw-panel)] text-[#b8d8f4] font-bold inline-flex items-center gap-1 no-underline"
+                            className="px-2.5 py-1.5 rounded-full bg-[var(--bw-panel)] text-[#c3e4e9] font-bold inline-flex items-center gap-1 no-underline"
                           >
                             <PhoneCall size={11} /> Call
                           </a>
@@ -676,7 +579,7 @@ export default function CrmHubPage() {
                                     `${refCode} moved to In Process (Green).`,
                                   )
                                 }
-                                className="px-3 py-1.5 rounded-full border border-[#5e9ed2] bg-[#eef5fc] text-[#144272] hover:bg-[#144272] hover:text-white font-bold inline-flex items-center gap-1 cursor-pointer transition"
+                                className="px-3 py-1.5 rounded-full border border-[#64abb4] bg-[#f1f8f9] text-[#1d5057] hover:bg-[#1d5057] hover:text-white font-bold inline-flex items-center gap-1 cursor-pointer transition"
                               >
                                 <CheckCircle2 size={11} /> Mark Ongoing
                               </button>

@@ -614,8 +614,8 @@ export default function FieldDutyPage() {
     <div className="space-y-6 pb-10">
       <ModuleHeader
         eyebrow="Control 3.10 · Work-Hours Field Presence"
-        title="Field Duty GPS"
-        subtitle="Voluntary work-hours tracking for viewings, snagging & developer visits. Auto-stops at 21:00 Dubai time."
+        title="Site visit"
+        subtitle="Share your location during a viewing or site visit. It stops by itself at 21:00."
         icon={<MapPinned size={22} />}
         actions={
           <div className="flex flex-wrap items-center gap-2">

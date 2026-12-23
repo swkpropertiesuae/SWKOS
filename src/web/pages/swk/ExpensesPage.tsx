@@ -15,12 +15,11 @@ export default function ExpensesPage() {
     <div className="space-y-5 pb-10">
       <PageHeader
         eyebrow="Finance & Petty Cash · SWK Properties L.L.C."
-        title="Expenses &"
-        accent="All-Time Reports"
-        subtitle="Log staff reimbursements, petty cash vouchers, and company operating expenses with automatic UAE 5% Input VAT calculation, approval desk, and printable summaries."
+        title="Company expenses"
+        subtitle="What the company spent, petty cash, VAT and approvals."
         actions={
           <Link to="/e/expenses" className="bw-btn bw-btn-outline no-underline">
-            <FileSpreadsheet size={14} /> Raw Ledger <ArrowUpRight size={13} />
+            <FileSpreadsheet size={14} /> All entries <ArrowUpRight size={13} />
           </Link>
         }
       />

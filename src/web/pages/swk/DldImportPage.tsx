@@ -79,8 +79,8 @@ export default function DldImportPage() {
     <div className="space-y-4">
       <PageHeader
         icon={<FileSpreadsheet size={20} />}
-        title="DLD Import"
-        subtitle="Add registered Dubai Land Department transactions from the official DLD open-data download. These feed Market Pulse and the area guide."
+        title="Upload DLD transactions"
+        subtitle="Add transactions from the DLD open-data file. They feed Dubai market prices and the area guide."
         actions={<Link to="/e/dld_market_transactions" className="btn outline sm no-underline">All DLD transactions</Link>}
       />
 
@@ -133,7 +133,7 @@ export default function DldImportPage() {
             </div>
 
             {(preview.missing.length > 0 || preview.format === 'Other / custom columns') && (
-              <div className="rounded-lg border border-[#144272]/40 bg-[#144272]/5 p-3 space-y-2">
+              <div className="rounded-lg border border-[#1d5057]/40 bg-[#1d5057]/5 p-3 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-medium"><AlertTriangle size={15} /> {preview.missing.length ? 'Some columns were not recognised. Choose which column holds each item, then check again.' : 'Check the columns below are right.'}</div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {preview.fields.filter(f => f.required || mapping[f.key] !== undefined || preview.missing.length).map(f => (

@@ -8,7 +8,7 @@ export const MORE_COURSES: AcademyCourse[] = [
     level: 'Intermediate',
     tagline: 'Form F to transfer day, NOCs, Ejari, cheques and renewals.',
     description: 'The paperwork side of resale and rental deals, step by step, so nothing is missed on transfer or move-in day.',
-    color: '#12284a',
+    color: '#163539',
     lessons: [
       {
         id: 'secondary-1',
@@ -72,7 +72,7 @@ export const MORE_COURSES: AcademyCourse[] = [
     level: 'Intermediate',
     tagline: 'Loan-to-value, debt burden, costs to buy and how to talk money with clients.',
     description: 'Help clients understand what they can afford and the true cost of buying. Always refer formal advice to a bank or licensed mortgage adviser.',
-    color: '#2C74B3',
+    color: '#327780',
     lessons: [
       {
         id: 'finance-1',
@@ -122,7 +122,7 @@ export const MORE_COURSES: AcademyCourse[] = [
     level: 'Beginner',
     tagline: 'Professional English, Arabic essentials and greetings for Dubai\'s international clients.',
     description: 'Dubai buyers come from everywhere. Speak clearly, write professionally and greet clients in their language.',
-    color: '#72BFE8',
+    color: '#74C0CA',
     lessons: [
       {
         id: 'language-1',
@@ -266,7 +266,7 @@ export const MORE_COURSES: AcademyCourse[] = [
     level: 'Beginner',
     tagline: 'Listings that rank, photos that sell and a professional online presence.',
     description: 'Create portal listings that get leads, and build a personal brand that stays inside SWK rules.',
-    color: '#144272',
+    color: '#1d5057',
     lessons: [
       {
         id: 'marketing-1',
@@ -292,7 +292,7 @@ export const MORE_COURSES: AcademyCourse[] = [
     level: 'Beginner',
     tagline: 'Turn every closed deal into the next three.',
     description: 'How SWK treats clients after the deal, handles complaints and earns referrals honestly.',
-    color: '#0A192F',
+    color: '#16393D',
     lessons: [
       {
         id: 'care-1',

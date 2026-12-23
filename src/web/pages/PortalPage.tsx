@@ -4,6 +4,8 @@ import { Send, Wrench } from 'lucide-react'
 import { get, post } from '../lib/api'
 import { useToast } from '../lib/toast'
 import { Badge, PageHeader, Loading, ErrorBox, Empty, useDialogs } from '../ui/kit'
+import { Card } from '../swk/ui'
+import { MessageThread } from '../components/MessageThread'
 import { CustomSelect } from '../components/CustomSelect'
 import { CorporateActionButton, SpotlightSurface } from '../components/ui/CorporatePrimitives21'
 
@@ -48,9 +50,11 @@ export function PortalPage() {
         subtitle="Report a property issue, approve a maintenance quote, or update an assigned work order."
       />
 
+      <Card title="Messages with SWK Properties"><MessageThread id="portal" load={() => get('/api/portal/messages')} send={body => post('/api/portal/messages', { body })} /></Card>
+
       {!!leases.data?.rows.length && (
         <SpotlightSurface
-          spotlightColor="rgba(42, 109, 176, 0.11)"
+          spotlightColor="rgba(49, 117, 126, 0.11)"
           className="swk-form-section"
         >
           <div className="swk-form-section-title">
@@ -84,7 +88,7 @@ export function PortalPage() {
                     onClick={() => setForm(f => ({ ...f, category: cat }))}
                     className={`px-3 py-1 rounded-[7px] text-[11.5px] font-semibold border cursor-pointer transition-colors ${
                       active
-                        ? 'bg-[#121c2b] text-white border-[#121c2b]'
+                        ? 'bg-[#1f3639] text-white border-[#1f3639]'
                         : 'bg-soft text-body border-line hover:border-ink hover:text-ink'
                     }`}
                   >

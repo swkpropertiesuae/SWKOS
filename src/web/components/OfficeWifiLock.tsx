@@ -22,7 +22,7 @@ export function OfficeWifiLock() {
       {locked && <div>Locked network: <code>{c.public_ips}</code></div>}
       <div className="text-muted">You are on: <code>{c.detected_client_ip}</code>{locked ? (c.ip_matches_office ? ' (the locked office network)' : ' (not the locked office network)') : ''}</div>
       <div className="rounded-xl border border-line bg-soft p-3 text-xs space-y-1">
-        <div className="font-semibold text-ink">Anti-Spoof Reception QR Security</div>
+        <div className="font-semibold text-ink">Reception code security</div>
         <div>QR Rotation Mode: <b>{gps.qr_mode === 'fixed' ? 'Fixed Wall QR' : `Rotating Short-TTL (${gps.qr_step_s ?? 20}s)`}</b> · Live Camera Attestation: <b>{gps.require_live_camera !== false ? 'Required' : 'Optional'}</b> · Perimeter Check: <b>Office Wi-Fi Lock Only</b></div>
       </div>
       <div className="flex gap-2 flex-wrap">

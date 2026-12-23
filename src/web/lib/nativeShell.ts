@@ -214,7 +214,7 @@ export async function openExternalUrl(url: string): Promise<void> {
   const browser = plugin('Browser')
   try {
     if (browser && typeof browser.open === 'function') {
-      await browser.open({ url, toolbarColor: '#0A192F', presentationStyle: 'popover' })
+      await browser.open({ url, toolbarColor: '#16393D', presentationStyle: 'popover' })
       return
     }
   } catch {

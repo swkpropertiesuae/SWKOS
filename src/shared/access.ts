@@ -125,6 +125,9 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/sales-desk',
     // Own daily work, next-day plan and own attendance month (the server returns only their own rows).
     '/daily-work',
+    '/my-team',
+    '/enquiries',
+    '/digital-card',
     '/attendance-sheet',
     // Own entries as sheets, own expenses and claims, own numbers to call.
     '/sheets',

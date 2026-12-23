@@ -88,7 +88,7 @@ const OS_MODULES = [
   { icon: MessageSquare, title: 'SWK Inside & Calls', desc: 'Live chat, push alerts, HD voice & video' },
   { icon: FileText, title: 'Client Documents', desc: 'KYC, contracts, vault & e-sign' },
   { icon: TrendingUp, title: 'Market Pulse', desc: 'Dubai DLD comps & calculators' },
-  { icon: HelpCircle, title: 'Visual Guide (?)', desc: 'Plain-English help on every box' },
+  { icon: HelpCircle, title: 'Guide', desc: 'Click any button to learn what it does' },
 ]
 
 function PosterHeader({

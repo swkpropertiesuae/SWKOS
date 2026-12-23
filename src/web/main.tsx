@@ -58,11 +58,11 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error
     if (!this.state.error) return this.props.children
     const btn = { flex: '1 1 140px', minHeight: 44, borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: 'pointer' } as const
     return (
-      <div style={{ minHeight: '100svh', display: 'grid', placeItems: 'center', padding: 20, background: '#F3F6FA', color: '#0A192F', fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' }}>
-        <div role="alert" style={{ maxWidth: 420, width: '100%', background: '#FFFFFF', border: '1px solid #D5E3EE', borderRadius: 16, padding: 24, boxShadow: '0 6px 24px rgba(10, 25, 47, 0.06)' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#144272', marginBottom: 8 }}>SWK OS</div>
+      <div style={{ minHeight: '100svh', display: 'grid', placeItems: 'center', padding: 20, background: '#F4F8F9', color: '#16393D', fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' }}>
+        <div role="alert" style={{ maxWidth: 420, width: '100%', background: '#FFFFFF', border: '1px solid #DAE7E9', borderRadius: 16, padding: 24, boxShadow: '0 6px 24px rgba(22, 57, 61, 0.06)' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#1d5057', marginBottom: 8 }}>SWK OS</div>
           <h2 style={{ margin: '0 0 8px', fontSize: 20, lineHeight: 1.3 }}>Something went wrong on this screen</h2>
-          <p style={{ margin: '0 0 18px', fontSize: 14, color: '#4D6280', lineHeight: 1.55 }}>
+          <p style={{ margin: '0 0 18px', fontSize: 14, color: '#435D61', lineHeight: 1.55 }}>
             Nothing you saved was lost. Reload to carry on, or go back to Home.
           </p>
           {import.meta.env.DEV && (
@@ -71,10 +71,10 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error
             </pre>
           )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <button type="button" onClick={() => window.location.reload()} style={{ ...btn, border: 0, background: '#0A192F', color: '#FFFFFF' }}>
+            <button type="button" onClick={() => window.location.reload()} style={{ ...btn, border: 0, background: '#16393D', color: '#FFFFFF' }}>
               Reload
             </button>
-            <button type="button" onClick={() => window.location.assign('/home')} style={{ ...btn, border: '1px solid #D5E3EE', background: '#FFFFFF', color: '#0A192F' }}>
+            <button type="button" onClick={() => window.location.assign('/home')} style={{ ...btn, border: '1px solid #DAE7E9', background: '#FFFFFF', color: '#16393D' }}>
               Go to Home
             </button>
           </div>

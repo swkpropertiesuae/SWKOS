@@ -795,6 +795,7 @@ export default async function (app: FastifyInstance) {
       email: b.email || undefined,
       message: `Enquiry from SWK luxury brochure${l.client_name ? ` (${l.client_name})` : ''}${b.item ? ` about: ${b.item}` : ''}\n${b.message ?? ''}`.trim(),
       source: 'Website',
+      channel: 'Brochure link',
       consent: b.consent,
     })
     if (Number(l.created_by) > 0) {

@@ -95,7 +95,7 @@ function EntryCard({ e, onOpen, showAgent }: { e: Entry; onOpen: (e: Entry) => v
   const sub = [e.contact_name, e.scheduled_at ? when(e.scheduled_at) : '', aed(e.price_aed), showAgent ? e.agent_name : ''].filter(Boolean).join(' · ')
   return (
     <button type="button" onClick={() => onOpen(e)} className="card w-full text-left flex items-center gap-4 p-4 hover:shadow-md transition-shadow">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#e3edf8] text-[#144272]"><Icon size={18} /></span>
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#e7f2f4] text-[#1d5057]"><Icon size={18} /></span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-[15px] text-ink truncate">{e.title}</span>
         {sub && <span className="block text-[13px] text-muted truncate mt-0.5">{sub}</span>}
@@ -220,7 +220,7 @@ export default function SalesDeskPage() {
     <div className="max-w-[1200px] mx-auto px-1 sm:px-2 pb-16">
       <PageHeader
         icon={<Briefcase size={20} />}
-        title="Sales Desk"
+        title="My desk"
         subtitle={`Your day in one place · ${today.day}. Deals, inventory, viewings, NOCs and new contacts.`}
         actions={
           <>
@@ -310,7 +310,7 @@ export default function SalesDeskPage() {
                       {d.next_step_at && <div className="text-xs text-amber-700 mt-1">Next: {when(d.next_step_at)}</div>}
                     </button>
                   ))}
-                  {!col.deals.length && <div className="rounded-xl border border-dashed border-[var(--bw-line,#dbe4ef)] p-4 text-xs text-muted">No deals here</div>}
+                  {!col.deals.length && <div className="rounded-xl border border-dashed border-[var(--bw-line,#dfeaeb)] p-4 text-xs text-muted">No deals here</div>}
                 </div>
               </div>
             ))}
@@ -344,7 +344,7 @@ export default function SalesDeskPage() {
                   <thead><tr className="text-left text-muted"><th className="p-3">Date</th><th className="p-3">Client</th><th className="p-3">Project / unit</th><th className="p-3 text-right">Price</th><th className="p-3">Plan</th><th className="p-3 text-right">Returned</th><th className="p-3 text-right">Commission</th><th className="p-3 text-right">Advisor</th><th className="p-3 text-right">SWK</th><th className="p-3">Status</th></tr></thead>
                   <tbody>
                     {statement.deals.map(d => (
-                      <tr key={d.id} className="border-t border-[var(--bw-line,#dbe4ef)]">
+                      <tr key={d.id} className="border-t border-[var(--bw-line,#dfeaeb)]">
                         <td className="p-3 whitespace-nowrap">{d.date}</td><td className="p-3">{d.client}</td><td className="p-3">{[d.project, d.unit_ref].filter(Boolean).join(' · ')}</td>
                         <td className="p-3 text-right tabular-nums">{aed(d.price_aed)}</td><td className="p-3">{d.payment_plan}</td><td className="p-3 text-right tabular-nums">{aed(d.cashback_aed)}</td>
                         <td className="p-3 text-right tabular-nums">{aed(d.commission_aed)}</td><td className="p-3 text-right tabular-nums whitespace-nowrap">{d.advisor_pct}% · {aed(d.advisor_aed)}</td>
@@ -360,7 +360,7 @@ export default function SalesDeskPage() {
                   <thead><tr className="text-left text-muted"><th className="p-3">Date</th><th className="p-3">Description</th><th className="p-3 text-right">Debit</th><th className="p-3 text-right">Credit</th><th className="p-3 text-right">Balance</th></tr></thead>
                   <tbody>
                     {statement.lines.map((l, i) => (
-                      <tr key={`${l.deal_id}-${i}`} className="border-t border-[var(--bw-line,#dbe4ef)]">
+                      <tr key={`${l.deal_id}-${i}`} className="border-t border-[var(--bw-line,#dfeaeb)]">
                         <td className="p-3 whitespace-nowrap">{l.date}</td><td className="p-3">{l.description}</td>
                         <td className="p-3 text-right tabular-nums">{aed(l.debit)}</td><td className="p-3 text-right tabular-nums">{aed(l.credit)}</td><td className="p-3 text-right tabular-nums">{aed(l.balance) || 'AED 0'}</td>
                       </tr>
@@ -379,7 +379,7 @@ export default function SalesDeskPage() {
               <thead><tr className="text-left text-muted"><th className="p-3">Agent</th><th className="p-3">Deals</th><th className="p-3">Listings</th><th className="p-3">Viewings</th><th className="p-3">NOCs</th><th className="p-3">Contacts</th></tr></thead>
               <tbody>
                 {today.by_agent.map(a => (
-                  <tr key={a.user_id} className="border-t border-[var(--bw-line,#dbe4ef)] cursor-pointer hover:bg-[#f3f6fa]" onClick={() => setAgent(String(a.user_id))}>
+                  <tr key={a.user_id} className="border-t border-[var(--bw-line,#dfeaeb)] cursor-pointer hover:bg-[#f4f8f9]" onClick={() => setAgent(String(a.user_id))}>
                     <td className="p-3 font-semibold">{a.agent_name}</td><td className="p-3">{a.deal}</td><td className="p-3">{a.inventory}</td><td className="p-3">{a.viewing}</td><td className="p-3">{a.noc}</td><td className="p-3">{a.contact}</td>
                   </tr>
                 ))}

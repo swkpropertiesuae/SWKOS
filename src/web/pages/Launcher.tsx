@@ -23,7 +23,6 @@ import {
   Pin,
   Plus,
   Search,
-  Settings,
   ShieldCheck,
   Star,
   StickyNote,
@@ -181,7 +180,7 @@ function AppCard({
     >
       <SpotlightSurface
         lift
-        className={`swk-tint-card swk-app-card bw-app-card rounded-2xl border border-[var(--bwos-border,#d6e0ec)] bg-[var(--bwos-surface-2,#f6f9fd)] hover:bg-[var(--bwos-surface,#FFFFFF)] hover:border-[#144272]/45 p-3.5 hover:shadow-md h-full ${
+        className={`swk-tint-card swk-app-card bw-app-card rounded-2xl border border-[var(--bwos-border,#dae6e8)] bg-[var(--bwos-surface-2,#f7fbfc)] hover:bg-[var(--bwos-surface,#FFFFFF)] hover:border-[#1d5057]/45 p-3.5 hover:shadow-md h-full ${
           highlighted ? 'swk-ui-highlighted' : ''
         }`}
       >
@@ -204,16 +203,16 @@ function AppCard({
             <AppTileIcon3d icon={<app.icon className="w-5 h-5" strokeWidth={1.9} />} accent={accentForTone(app.tone, catId)} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-sm font-bold text-[var(--bwos-ink,#061428)] truncate group-hover:text-[#144272] dark:group-hover:text-[#5e9ed2] transition-colors">
+                <span className="text-sm font-bold text-[var(--bwos-ink,#113236)] truncate group-hover:text-[#1d5057] dark:group-hover:text-[#64abb4] transition-colors">
                   {app.label}
                 </span>
                 {highlighted && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#061428] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-[#b8d8f4]">
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#113236] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-[#c3e4e9]">
                     <Star size={8} className="fill-current" /> VIP
                   </span>
                 )}
                 {app.isCustom && (
-                  <span className="rounded-full bg-[#eef5fc] border border-[#bfd7ee] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#144272]">
+                  <span className="rounded-full bg-[#f1f8f9] border border-[#c8e2e5] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#1d5057]">
                     Custom
                   </span>
                 )}
@@ -224,7 +223,7 @@ function AppCard({
                 )}
                 {badge}
               </div>
-              <p className="m-0 text-[11px] text-[var(--bwos-muted,#50647e)] mt-0.5 line-clamp-2 leading-snug">
+              <p className="m-0 text-[11px] text-[var(--bwos-muted,#455d60)] mt-0.5 line-clamp-2 leading-snug">
                 {app.blurb}
               </p>
             </div>
@@ -236,7 +235,7 @@ function AppCard({
               <button type="button" onClick={onEditModule} title={`Edit ${app.label}`} aria-label={`Edit ${app.label}`} className="grid size-6 place-items-center rounded-full border-0 bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-hover)] cursor-pointer">
                 <Edit3 size={11} />
               </button>
-              <button type="button" onClick={onTogglePin} title={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`} aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`} className={`grid size-6 place-items-center rounded-full border-0 bg-transparent hover:bg-[var(--bw-hover)] cursor-pointer ${pinned ? 'text-[#144272] dark:text-[#5e9ed2]' : 'text-[var(--bw-muted)]'}`}>
+              <button type="button" onClick={onTogglePin} title={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`} aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`} className={`grid size-6 place-items-center rounded-full border-0 bg-transparent hover:bg-[var(--bw-hover)] cursor-pointer ${pinned ? 'text-[#1d5057] dark:text-[#64abb4]' : 'text-[var(--bw-muted)]'}`}>
                 <Pin size={11} />
               </button>
               <button type="button" onClick={onToggleHide} title={app.isHidden ? `Show ${app.label}` : `Hide ${app.label}`} aria-label={app.isHidden ? `Show ${app.label}` : `Hide ${app.label}`} className="grid size-6 place-items-center rounded-full border-0 bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-hover)] cursor-pointer">
@@ -249,7 +248,7 @@ function AppCard({
               )}
             </div>
           ) : (
-            <div className="absolute right-2 top-2 z-20 flex flex-col gap-1 shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
+            <div className="absolute right-2 top-2 z-20 flex flex-col gap-1 shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
               <button
                 type="button"
                 onClick={onTogglePin}
@@ -257,8 +256,8 @@ function AppCard({
                 aria-label={pinned ? `Unpin ${app.label}` : `Pin ${app.label}`}
                 className={`p-1 rounded-lg border-0 cursor-pointer transition-colors ${
                   pinned
-                    ? 'bg-[#061428] text-[#b8d8f4]'
-                    : 'bg-transparent text-[var(--bwos-muted,#50647e)] hover:bg-black/5'
+                    ? 'bg-[#113236] text-[#c3e4e9]'
+                    : 'bg-transparent text-[var(--bwos-muted,#455d60)] hover:bg-black/5'
                 }`}
               >
                 <Pin className="w-3.5 h-3.5" />
@@ -270,8 +269,8 @@ function AppCard({
                 aria-label={highlighted ? `Remove highlight on ${app.label}` : `Highlight ${app.label}`}
                 className={`p-1 rounded-lg border-0 cursor-pointer transition-colors ${
                   highlighted
-                    ? 'bg-[#061428] text-[#5e9ed2]'
-                    : 'bg-transparent text-[var(--bwos-muted,#50647e)] hover:bg-black/5'
+                    ? 'bg-[#113236] text-[#64abb4]'
+                    : 'bg-transparent text-[var(--bwos-muted,#455d60)] hover:bg-black/5'
                 }`}
               >
                 <Star className={`w-3.5 h-3.5 ${highlighted ? 'fill-current' : ''}`} />
@@ -449,20 +448,20 @@ export function Launcher() {
 
   const heroMetrics: WelcomeMetricPill[] = restricted
     ? [
-        { label: 'My Apps', value: apps.length, sub: 'Permitted workspaces', tone: 'gold', href: '/sidebar' },
+        { label: 'Numbers to call', value: 'My calls', sub: 'Lists given to you', tone: 'gold', href: '/my-calls' },
         salesDesk
-          ? { label: 'Sales Desk', value: 'Today', sub: 'Your day in one place', tone: 'emerald', href: '/sales-desk' }
+          ? { label: 'My day', value: 'Today', sub: 'Calls, follow-ups and plan', tone: 'emerald', href: '/sales-desk' }
           : { label: 'Academy', value: 'Learn', sub: 'Courses & quizzes', tone: 'emerald', href: '/academy' },
-        { label: 'My Deals', value: dashQ.data?.role_data?.agent_desk?.assigned_vault_deals ?? '—', sub: 'Assigned clients', tone: 'neutral', href: '/my-deals' },
-        { label: 'Office Check-In', value: 'QR Live', sub: 'Al Saqr Tower SZR', tone: 'emerald', href: '/reception-qr' },
+        { label: 'My deals', value: dashQ.data?.role_data?.agent_desk?.assigned_vault_deals ?? '—', sub: 'Clients given to you', tone: 'neutral', href: '/my-deals' },
+        { label: 'Attendance', value: 'Check in', sub: 'Scan the office code', tone: 'emerald', href: '/reception-qr' },
       ]
     : [
-        { label: 'Ongoing Leads', value: Number(kpis.ongoing_leads_count ?? 0), sub: 'Green in-process files', tone: 'emerald', href: '/dashboard' },
-        { label: 'Active Deals', value: Number(kpis.open_jobs ?? 0), sub: '12-stage deal board', tone: 'gold', href: '/pipeline' },
-        { label: 'Viewings (7d)', value: Number(kpis.viewings_week ?? 0), sub: 'Scheduled site visits', tone: 'neutral', href: '/e/viewings' },
+        { label: 'Leads in progress', value: Number(kpis.ongoing_leads_count ?? 0), sub: 'Being worked on now', tone: 'emerald', href: '/crm' },
+        { label: 'Open deals', value: Number(kpis.open_jobs ?? 0), sub: 'On the deals board', tone: 'gold', href: '/pipeline' },
+        { label: 'Viewings', value: Number(kpis.viewings_week ?? 0), sub: 'Next 7 days', tone: 'neutral', href: '/e/viewings' },
         ownerDecisions
-          ? { label: 'Owner Decisions', value: ownerDecisions.total, sub: 'Waiting for your seal', tone: 'gold', href: ownerDecisionLink(ownerDecisions) }
-          : { label: 'Offers Pending', value: Number(kpis.offers_pending ?? 0), sub: 'Negotiation & Form F', tone: 'gold', href: '/e/offers' },
+          ? { label: 'My approvals', value: ownerDecisions.total, sub: 'Waiting for you', tone: 'gold', href: ownerDecisionLink(ownerDecisions) }
+          : { label: 'Offers', value: Number(kpis.offers_pending ?? 0), sub: 'Waiting for an answer', tone: 'gold', href: '/e/offers' },
       ]
 
   const pinnedToSet = useMemo(() => new Set(uiCustom.prefs.pinning.pinnedItems.map(p => p.to)), [uiCustom.prefs.pinning.pinnedItems])
@@ -548,9 +547,9 @@ export function Launcher() {
     if (otherApps.length > 0) {
       blocks.push({
         id: 'assigned',
-        title: `${blocks.length + 1}. Permitted Staff Workspaces`,
+        title: 'My pages',
         shortLabel: 'My Apps',
-        subtitle: 'Workspaces assigned to your SWK Properties role',
+        subtitle: 'Pages your role can open',
         keys: otherApps.map(x => x.key),
         items: otherApps,
       })
@@ -566,42 +565,31 @@ export function Launcher() {
 
       <SovereignWelcomeBanner
         guideId="home-welcome"
-        eyebrow={isIndependent ? 'SWK Properties LLC · Independent Advisory' : 'SWK Properties LLC · Dubai HQ'}
         title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
-        roleBadge={me?.role || 'SWK Team'}
         subtitle={
           isIndependent
-            ? 'Your leads, deals, properties and client documents in one place.'
+            ? 'Your leads, deals, properties and client documents.'
             : restricted
-              ? 'Check in, work your day on the Sales Desk and learn in the Academy.'
-              : 'Your leads, deals, team and finance desks in one calm workspace.'
+              ? 'Check in, work your day and learn.'
+              : 'Here is your day.'
         }
         metrics={heroMetrics}
         actions={
           <>
             <Link
               to={isOwner ? '/owner' : restricted ? '/my-deals' : '/pipeline'}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#144272] hover:bg-[#1e548c] text-white text-xs font-semibold border border-[#5e9ed2]/35 no-underline transition-colors"
+              className="btn"
             >
               <KanbanSquare className="w-4 h-4" />
-              {isOwner ? 'Owner Home' : restricted ? 'My Deals' : 'Deals Board'}
+              {isOwner ? 'Owner home' : restricted ? 'My deals' : 'Deals board'}
             </Link>
             {!isIndependent && (
               <Link
                 to="/get-inside"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/16 text-white text-xs font-semibold border border-white/15 no-underline transition-colors"
+                className="btn outline"
               >
-                <MessagesSquare className="w-4 h-4 text-[#b8d8f4]" />
+                <MessagesSquare className="w-4 h-4" />
                 SWK Inside
-              </Link>
-            )}
-            {can('admin', 'view') && (
-              <Link
-                to="/admin/settings"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5e9ed2] hover:bg-[#7fb6e2] text-[#061428] text-xs font-bold no-underline transition-colors"
-              >
-                <Settings className="w-3.5 h-3.5" />
-                Settings
               </Link>
             )}
           </>
@@ -619,7 +607,7 @@ export function Launcher() {
               openFirst()
             }}
           >
-            <Search className="w-4 h-4 text-[var(--bwos-muted,#50647e)] absolute left-3 top-3 pointer-events-none" />
+            <Search className="w-4 h-4 text-[var(--bwos-muted,#455d60)] absolute left-3 top-3 pointer-events-none" />
             <input
               type="search"
               value={query}
@@ -627,17 +615,17 @@ export function Launcher() {
               onKeyDown={e => {
                 if (e.key === 'Escape') setQuery('')
               }}
-              placeholder="Filter desks, real estate tools, deals, or ledgers…"
+              placeholder="Find a page or tool"
               aria-label="Search apps and features"
               autoComplete="off"
-              className="w-full h-10 pl-9 pr-9 rounded-xl text-sm bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d6e0ec)] text-[var(--bwos-ink,#061428)] focus:outline-none focus:border-[#144272] transition-colors"
+              className="w-full h-10 pl-9 pr-9 rounded-xl text-sm bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#dae6e8)] text-[var(--bwos-ink,#113236)] focus:outline-none focus:border-[#1d5057] transition-colors"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-[var(--bwos-surface-2,#e6edf6)] text-[var(--bwos-ink,#061428)] border-0 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-[var(--bwos-surface-2,#e9f2f3)] text-[var(--bwos-ink,#113236)] border-0 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -647,51 +635,51 @@ export function Launcher() {
           <div className="flex flex-wrap items-center gap-2">
             {canCustomise && (
               <>
-                <ActionButton variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={openAddModule}>
-                  Add Module
-                </ActionButton>
+                {editModules && <ActionButton variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={openAddModule}>
+                  Add tile
+                </ActionButton>}
                 <ActionButton
                   variant={editModules ? 'chrome' : 'secondary'}
                   size="sm"
                   icon={<Edit3 className="w-3.5 h-3.5" />}
                   onClick={() => setEditModules(v => !v)}
                 >
-                  {editModules ? 'Done Editing' : 'Edit Modules'}
+                  {editModules ? 'Done' : 'Edit home page'}
                 </ActionButton>
               </>
             )}
-            <ActionButton
+            {editModules && <ActionButton
               variant="secondary"
               size="sm"
               icon={showHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
               onClick={() => setShowHidden(v => !v)}
             >
-              {showHidden ? 'Hide Hidden Tiles' : 'Show Hidden Tiles'}
-            </ActionButton>
+              {showHidden ? 'Hide hidden tiles' : 'Show hidden tiles'}
+            </ActionButton>}
           </div>
         </div>
 
         {/* Instant Feature Search Matches */}
         {features.length > 0 && (
-          <div className="rounded-2xl border border-[var(--bwos-border,#d6e0ec)] bg-[var(--bwos-surface,#FFFFFF)] p-3 shadow-sm">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#144272] dark:text-[#5e9ed2] mb-2 px-1">
-              Direct Feature Matches — Press Enter to Open First Match
+          <div className="rounded-2xl border border-[var(--bwos-border,#dae6e8)] bg-[var(--bwos-surface,#FFFFFF)] p-3 shadow-sm">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#1d5057] dark:text-[#64abb4] mb-2 px-1">
+              Press Enter to open the first one
             </div>
             <ul className="m-0 list-none p-0 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {features.map(f => (
                 <li key={f.to}>
                   <Link
                     to={f.to}
-                    className="group flex items-center gap-2.5 rounded-xl border border-[var(--bwos-border,#d6e0ec)] bg-[var(--bwos-surface-2,#f6f9fd)] hover:border-[#144272] hover:bg-[var(--bwos-surface,#FFFFFF)] px-3 py-2 text-[var(--bwos-ink,#061428)] no-underline transition"
+                    className="group flex items-center gap-2.5 rounded-xl border border-[var(--bwos-border,#dae6e8)] bg-[var(--bwos-surface-2,#f7fbfc)] hover:border-[#1d5057] hover:bg-[var(--bwos-surface,#FFFFFF)] px-3 py-2 text-[var(--bwos-ink,#113236)] no-underline transition"
                   >
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#144272]/12 text-[#144272] dark:bg-[#5e9ed2]/20 dark:text-[#b8d8f4]">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#1d5057]/12 text-[#1d5057] dark:bg-[#64abb4]/20 dark:text-[#c3e4e9]">
                       <f.icon size={14} />
                     </span>
                     <span className="min-w-0 flex-1">
                       <b className="block text-xs font-bold truncate">{f.label}</b>
-                      <small className="block text-[10.5px] text-[var(--bwos-muted,#50647e)] truncate">{f.desc ?? f.app}</small>
+                      <small className="block text-[10.5px] text-[var(--bwos-muted,#455d60)] truncate">{f.desc ?? f.app}</small>
                     </span>
-                    <ArrowUpRight size={13} className="text-[#144272] dark:text-[#5e9ed2] shrink-0" />
+                    <ArrowUpRight size={13} className="text-[#1d5057] dark:text-[#64abb4] shrink-0" />
                   </Link>
                 </li>
               ))}
@@ -716,7 +704,7 @@ export function Launcher() {
             )}
             {recents.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--bwos-muted,#50647e)] mr-1">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--bwos-muted,#455d60)] mr-1">
                   <Clock className="w-3.5 h-3.5" /> Recent:
                 </span>
                 {recents.slice(0, 5).map(r => (
@@ -724,9 +712,9 @@ export function Launcher() {
                     key={r.to}
                     to={r.to}
                     onMouseEnter={() => preloadRoute(r.to)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#d6e0ec)] hover:border-[#144272] text-xs font-semibold text-[var(--bwos-ink,#061428)] no-underline transition"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--bwos-surface,#FFFFFF)] border border-[var(--bwos-border,#dae6e8)] hover:border-[#1d5057] text-xs font-semibold text-[var(--bwos-ink,#113236)] no-underline transition"
                   >
-                    <r.icon className="w-3.5 h-3.5 text-[#144272] dark:text-[#5e9ed2]" />
+                    <r.icon className="w-3.5 h-3.5 text-[#1d5057] dark:text-[#64abb4]" />
                     <span>{r.label}</span>
                   </Link>
                 ))}
@@ -740,12 +728,12 @@ export function Launcher() {
       <section aria-label="Apps" className="space-y-6">
         {shownApps.length === 0 ? (
           <SectionCard>
-            <div className="py-8 text-center text-sm text-[var(--bwos-muted,#50647e)]">
+            <div className="py-8 text-center text-sm text-[var(--bwos-muted,#455d60)]">
               No app or screen matches &ldquo;{query}&rdquo;.
             </div>
           </SectionCard>
         ) : needle ? (
-          <SectionCard title="Matching Workspaces" subtitle={`${shownApps.length} matching modules`}>
+          <SectionCard title="Matching pages" subtitle={`${shownApps.length} found`}>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
               {shownApps.map(a => renderCard(a))}
             </div>
@@ -778,8 +766,8 @@ export function Launcher() {
 
             {(customModules.length > 0 || (editModules && canCustomise)) && (
               <SectionCard
-                title="7. Owner Custom Modules"
-                subtitle="Custom workspaces, sheets & reference pages synced across all devices"
+                title="Your own tiles"
+                subtitle="Pages your company added"
               >
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                   {customModules.map(item => renderCard(item, 'owner'))}
@@ -787,9 +775,9 @@ export function Launcher() {
                     <button
                       type="button"
                       onClick={openAddModule}
-                      className="flex min-h-[82px] items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#5e9ed2]/60 bg-[#eef5fc] dark:bg-[#0b2447]/40 p-4 text-xs font-bold text-[#144272] dark:text-[#b8d8f4] cursor-pointer"
+                      className="flex min-h-[82px] items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#64abb4]/60 bg-[#f1f8f9] dark:bg-[#113236]/40 p-4 text-xs font-bold text-[#1d5057] dark:text-[#c3e4e9] cursor-pointer"
                     >
-                      <Plus size={16} /> Add New Custom Module
+                      <Plus size={16} /> Add tile
                     </button>
                   )}
                 </div>

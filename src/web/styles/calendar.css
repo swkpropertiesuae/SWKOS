@@ -8,7 +8,7 @@
     flex-wrap: wrap;
     gap: 12px 24px;
     padding: 14px 18px;
-    background: #0A192F;
+    background: #16393D;
     color: #ffffff;
     border-radius: var(--radius);
     margin-bottom: 16px;
@@ -91,11 +91,11 @@
   }
   .calendar-views button.active {
     color: #ffffff;
-    background: #121c2b;
+    background: #1f3639;
   }
   :root[data-theme='dark'] .calendar-views button.active {
-    background: #5e9ed2;
-    color: #111824;
+    background: #64abb4;
+    color: #1d2f32;
   }
 
   .calendar-search {
@@ -129,7 +129,7 @@
     gap: 7px;
   }
   .calendar-options input {
-    accent-color: #121c2b;
+    accent-color: #1f3639;
     width: 16px;
     height: 16px;
   }
@@ -154,7 +154,7 @@
     cursor: pointer;
   }
   .calendar-legend button[aria-pressed='true'] {
-    outline: 2px solid #144272;
+    outline: 2px solid #1d5057;
     outline-offset: 1px;
   }
   .calendar-dot {
@@ -212,10 +212,10 @@
     background: var(--soft);
   }
   .calendar-cell.selected {
-    box-shadow: inset 0 0 0 2px #144272;
+    box-shadow: inset 0 0 0 2px #1d5057;
   }
   :root[data-theme='dark'] .calendar-cell.selected {
-    box-shadow: inset 0 0 0 2px #5e9ed2;
+    box-shadow: inset 0 0 0 2px #64abb4;
   }
   .calendar-day-number {
     display: flex;
@@ -234,10 +234,10 @@
   .calendar-day-number small {
     font-size: 10px;
     font-weight: 700;
-    color: #144272;
+    color: #1d5057;
   }
   .calendar-cell.is-today .calendar-day-number > span {
-    background: #121c2b;
+    background: #1f3639;
     color: #ffffff;
     border-radius: 6px;
     width: 24px;
@@ -246,8 +246,8 @@
     place-items: center;
   }
   :root[data-theme='dark'] .calendar-cell.is-today .calendar-day-number > span {
-    background: #5e9ed2;
-    color: #111824;
+    background: #64abb4;
+    color: #1d2f32;
   }
 
   .calendar-cell-events {
@@ -382,7 +382,7 @@
     color: var(--muted);
   }
   .calendar-event-title:hover {
-    color: #144272;
+    color: #1d5057;
   }
   .calendar-event-facts {
     display: grid;
@@ -446,7 +446,7 @@
     gap: 10px;
   }
   .calendar-agenda h3 > span {
-    color: #071324;
+    color: #112e32;
     font-size: 12px;
   }
   .calendar-footnote {
@@ -484,19 +484,19 @@
   /* Dark-mode guaranteed WCAG AA contrast (>= 4.5:1) */
   :root[data-theme='dark'] .calendar-type,
   :root[data-theme='dark'] .calendar-event-chip {
-    background: color-mix(in srgb, var(--event-color) 24%, #0f202b);
-    color: #f8fafc;
+    background: color-mix(in srgb, var(--event-color) 24%, #1c3639);
+    color: #f9fbfb;
   }
   :root[data-theme='dark'] .calendar-dot {
     background: var(--event-tint);
   }
   :root[data-theme='dark'] .calendar-day-number small,
   :root[data-theme='dark'] .calendar-agenda h3 > span {
-    color: #f8fafc;
+    color: #f9fbfb;
   }
   :root[data-theme='dark'] .calendar-panel-hint,
   :root[data-theme='dark'] .calendar-event-status {
-    color: #cbd5e1;
+    color: #cfdbdd;
   }
 
   .calendar-mobile-dots {

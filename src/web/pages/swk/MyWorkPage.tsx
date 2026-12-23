@@ -45,7 +45,7 @@ const addDays = (d: string, n: number) => {
   t.setUTCDate(t.getUTCDate() + n)
   return t.toISOString().slice(0, 10)
 }
-const PRIORITY: Record<string, string> = { Urgent: '#a3263a', High: '#b45309', Medium: '#144272', Low: '#5b676e' }
+const PRIORITY: Record<string, string> = { Urgent: '#a3263a', High: '#b45309', Medium: '#1d5057', Low: '#5b676e' }
 
 /** monday-style "My work": everything assigned to me, bucketed by due date, with attachments and one-click follow-up drawer. */
 export default function MyWorkPage() {
@@ -188,23 +188,23 @@ export default function MyWorkPage() {
           <section key={k} className="mb-6">
             <div className={`mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] ${k === 'Overdue' ? 'text-[#a3263a]' : 'text-[#5b676e]'}`}>
               {k}
-              <span className="rounded-full bg-[#eef3f8] px-2 py-0.5 text-[#3d4a51]">{list.length}</span>
+              <span className="rounded-full bg-[#f0f5f6] px-2 py-0.5 text-[#374243]">{list.length}</span>
             </div>
-            <div className="web-card divide-y divide-[#dce6f0]">
+            <div className="web-card divide-y divide-[#e0ebec]">
               {list.map(t => (
                 <div key={t.id} className="group px-4 py-3.5 space-y-2">
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
                       aria-label={`Mark ${t.title} done`}
-                      className="flex size-6 shrink-0 items-center justify-center rounded-full border-0 bg-transparent text-[#cfc6b4] hover:text-[#144272] cursor-pointer"
+                      className="flex size-6 shrink-0 items-center justify-center rounded-full border-0 bg-transparent text-[#cfc6b4] hover:text-[#1d5057] cursor-pointer"
                       onClick={() => void done(t)}
                     >
                       <Circle size={20} className="group-hover:hidden" />
                       <Check size={20} className="hidden group-hover:block" />
                     </button>
                     <Link to={`/e/tasks/${t.id}`} className="min-w-0 flex-1 no-underline">
-                      <span className="block truncate text-[14.5px] font-medium text-[#0A192F]">{t.title}</span>
+                      <span className="block truncate text-[14.5px] font-medium text-[#16393D]">{t.title}</span>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-[#5b676e]">
                         {[t.kind !== 'Task' && t.kind, t.link_label, t._labels?.project_id].filter(Boolean).length > 0 && (
                           <span>{[t.kind !== 'Task' && t.kind, t.link_label, t._labels?.project_id].filter(Boolean).join(' · ')}</span>
@@ -223,7 +223,7 @@ export default function MyWorkPage() {
                       </div>
                     </Link>
 
-                    <span className="hidden items-center gap-1.5 text-[12px] text-[#3d4a51] sm:flex">
+                    <span className="hidden items-center gap-1.5 text-[12px] text-[#374243] sm:flex">
                       <span className="size-2 rounded-full" style={{ background: PRIORITY[t.priority] ?? '#5b676e' }} />
                       {t.priority}
                     </span>
@@ -231,7 +231,7 @@ export default function MyWorkPage() {
                     <button
                       type="button"
                       onClick={() => setActiveTask({ id: t.id, title: t.title })}
-                      className="inline-flex items-center gap-1.5 rounded-full border-0 bg-[#0A192F] px-3 py-1.5 text-[11px] font-bold text-[#72bfe8] hover:bg-[#1f2937] cursor-pointer transition"
+                      className="inline-flex items-center gap-1.5 rounded-full border-0 bg-[#16393D] px-3 py-1.5 text-[11px] font-bold text-[#74c0ca] hover:bg-[#1e2b2c] cursor-pointer transition"
                     >
                       <MessageSquarePlus size={12} />
                       <span>Follow Up{(t._followup_count ?? 0) > 0 ? ` (${t._followup_count})` : ''}</span>
@@ -258,7 +258,7 @@ export default function MyWorkPage() {
 
                   {t._last_followup && (
                     <div className="pl-9 text-[11.5px] text-[#5b676e] truncate">
-                      <strong className="text-[#0A192F]">Latest ({t._last_followup.channel}):</strong> {t._last_followup.outcome} — {t._last_followup.note}
+                      <strong className="text-[#16393D]">Latest ({t._last_followup.channel}):</strong> {t._last_followup.outcome} — {t._last_followup.note}
                     </div>
                   )}
 

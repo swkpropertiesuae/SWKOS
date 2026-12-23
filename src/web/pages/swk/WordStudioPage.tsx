@@ -613,8 +613,8 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
             isSafeStampSrc(meta?.settings?.document_seal) ? (
               <AuthImg src={meta!.settings!.document_seal} alt="SWK Company Seal" className="h-20 w-20 object-contain" />
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#144272]/40 bg-[#f4f7fa] px-3 py-1.5 text-xs font-semibold text-[#0A192F]">
-                <Shield size={14} className="text-[#144272]" /> SWK Seal attached on export
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#1d5057]/40 bg-[#f5f8f9] px-3 py-1.5 text-xs font-semibold text-[#16393D]">
+                <Shield size={14} className="text-[#1d5057]" /> SWK Seal attached on export
               </span>
             )
           )}
@@ -635,8 +635,8 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
       {!embedded && (
         <ModuleHeader
           eyebrow="PRIVATE WORD STUDIO · DOCX · PDF · RTL"
-          title="SWK Word Studio"
-          subtitle="Draft private bilingual contracts, RERA notices, NOC letters, and client memos with official SWK letterhead, View/Hide/Edit review, inline AI Assist, and instant .docx / .pdf / .jpeg export."
+          title="Word editor"
+          subtitle="Write letters and contracts on our letterhead. Save as Word, PDF or picture."
           icon={<FileCode2 size={24} />}
           actions={
             <div className="flex flex-wrap items-center gap-2">
@@ -653,14 +653,14 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
               </button>
               <button
                 type="button"
-                className={`btn sm ${customizeOpen ? 'bg-[#0A192F] text-white' : 'outline'}`}
+                className={`btn sm ${customizeOpen ? 'bg-[#16393D] text-white' : 'outline'}`}
                 onClick={() => setCustomizeOpen(v => !v)}
               >
                 <SlidersHorizontal size={15} /> View / Hide / Edit
               </button>
               <button
                 type="button"
-                className={`btn sm ${previewFinal ? 'bg-[#144272] text-white' : 'outline'}`}
+                className={`btn sm ${previewFinal ? 'bg-[#1d5057] text-white' : 'outline'}`}
                 onClick={() => setPreviewFinal(v => !v)}
               >
                 <Eye size={15} /> {previewFinal ? 'Back to Editor' : 'Final Preview'}
@@ -717,8 +717,8 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
             <button type="button" className="btn outline sm" onClick={() => void newBlank()}><FilePlus2 size={14} /> Blank</button>
             {canViewTemplates && <button type="button" className="btn outline sm" onClick={() => setTplOpen(true)}><BookTemplate size={14} /> Templates</button>}
             <button type="button" className="btn outline sm" onClick={() => setFillOpen(v => !v)}><Sparkles size={14} /> Fill Form ({detectedPlaceholders.length})</button>
-            <button type="button" className={`btn sm ${customizeOpen ? 'bg-[#0A192F] text-white' : 'outline'}`} onClick={() => setCustomizeOpen(v => !v)}><SlidersHorizontal size={14} /> View / Hide / Edit</button>
-            <button type="button" className={`btn sm ${previewFinal ? 'bg-[#144272] text-white' : 'outline'}`} onClick={() => setPreviewFinal(v => !v)}><Eye size={14} /> {previewFinal ? 'Edit' : 'Final Preview'}</button>
+            <button type="button" className={`btn sm ${customizeOpen ? 'bg-[#16393D] text-white' : 'outline'}`} onClick={() => setCustomizeOpen(v => !v)}><SlidersHorizontal size={14} /> View / Hide / Edit</button>
+            <button type="button" className={`btn sm ${previewFinal ? 'bg-[#1d5057] text-white' : 'outline'}`} onClick={() => setPreviewFinal(v => !v)}><Eye size={14} /> {previewFinal ? 'Edit' : 'Final Preview'}</button>
             <button type="button" className="btn outline sm" disabled={importing} onClick={() => importInputRef.current?.click()}>
               {importing ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />} Open .docx
             </button>
@@ -738,7 +738,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
       )}
 
       {fillOpen && (
-        <div className="rounded-2xl border border-[#144272]/30 bg-card p-4 space-y-3 shadow-xs">
+        <div className="rounded-2xl border border-[#1d5057]/30 bg-card p-4 space-y-3 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <b className="text-sm text-ink">Fillable Form Mode ({detectedPlaceholders.length} detected field{detectedPlaceholders.length === 1 ? '' : 's'})</b>
@@ -800,7 +800,7 @@ export default function WordStudioPage({ embedded = false }: { embedded?: boolea
                   <div
                     key={d.id}
                     className={`group flex items-start gap-2 rounded-xl border p-2.5 transition-colors ${
-                      active ? 'border-[#144272] bg-[#f4f7fa]' : 'border-line bg-card hover:bg-hover'
+                      active ? 'border-[#1d5057] bg-[#f5f8f9]' : 'border-line bg-card hover:bg-hover'
                     }`}
                   >
                     <button

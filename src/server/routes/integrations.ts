@@ -45,6 +45,7 @@ import { cleanStudioHtml } from '../studio/sanitize'
 import { logIntegration } from '../integrations/log'
 import { LEAD_SOURCES,MODES } from '../../shared/entities/crm'
 import { leadByPhone } from '../ai/tools'
+import { openEnquiry } from '../domain/enquiries'
 import { safeFetch,readBoundedText } from '../lib/net-guard'
 import { livekitConfigured,testLiveKitConnection } from '../lib/livekit'
 import { pbxConfigured,testPbxConnection } from '../integrations/pbx'
@@ -61,7 +62,7 @@ import {
   VAULT_REF_PREFIX,
 } from '../domain/lead-vault'
 
-const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y) }
+export const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y) }
 const origin = () => safePublicBaseUrl()
 const MAX_META_CHANGES_PER_REQUEST = 50
 
@@ -104,9 +105,9 @@ export async function backupToR2(): Promise<string> {
   return name
 }
 
-type LeadIn = { external_id?: string; name?: string; email?: string; phone?: string; message?: string; source?: string; interest?: string; consent?: boolean }
+type LeadIn = { external_id?: string; name?: string; email?: string; phone?: string; message?: string; source?: string; interest?: string; consent?: boolean; /** Where it came from, for the enquiries list; the source otherwise. */ channel?: string; page?: string; partnerId?: number; visitorHash?: string }
 /** Creates or updates a lead from any intake channel. The sender's id (or the whole body) is the event key, so retries are harmless. */
-export function ingestLead(b: LeadIn): { duplicate: true; lead_id: number } | { duplicate: false; lead_id: number; created: boolean } {
+export function ingestLead(b: LeadIn): { duplicate: true; lead_id: number } | { duplicate: false; lead_id: number; created: boolean; enquiry_id: number } {
     const key = crypto.createHash('sha256').update(b.external_id ? `id:${b.source ?? ''}:${b.external_id}` : JSON.stringify(b)).digest('hex')
     const seen = q.get(`SELECT lead_id FROM lead_source_events WHERE event_key = ?`, key)
     if (seen) return { duplicate: true, lead_id: seen.lead_id }
@@ -122,7 +123,8 @@ export function ingestLead(b: LeadIn): { duplicate: true; lead_id: number } | { 
       created = true
     }
     q.run(`INSERT INTO lead_source_events (event_key, source, lead_id, new_lead, payload_json, received_at) VALUES (?,?,?,?,?,?)`, key, source, leadId, created ? 1 : 0, JSON.stringify(b), nowIso())
-  return { duplicate: false, lead_id: leadId, created }
+  const enquiryId = openEnquiry({ source: b.channel ?? (source === 'Website' ? 'Website form' : source), name: b.name, phone: phone ? '+' + phone : '', email: b.email, message: b.message, pageUrl: b.page, leadId, partnerId: b.partnerId, visitorHash: b.visitorHash })
+  return { duplicate: false, lead_id: leadId, created, enquiry_id: enquiryId }
 }
 
 /** The company website (swkpropertiesuae.com) posts its own enquiry shape: contact, propertyContext, viewingSlot, consent. Flatten it to the intake shape; flat bodies pass through unchanged. */
@@ -142,7 +144,7 @@ export function fromWebsiteEnquiry(body: any): any {
   const email = clip(c.email, 160)
   return {
     external_id: clip(body.enquiryId, 120) || undefined, name: clip(c.name, 120) || undefined, email: /^\S+@\S+\.\S+$/.test(email) ? email : undefined,
-    phone: clip(c.phone, 40) || undefined, message: lines.join('\n').slice(0, 2000) || undefined, source: 'Website', interest: clip(body.context, 60) || undefined,
+    phone: clip(c.phone, 40) || undefined, message: lines.join('\n').slice(0, 2000) || undefined, source: 'Website', page: clip(body.pageUrl, 300) || undefined, interest: clip(body.context, 60) || undefined,
     consent: body.consent?.enquiryProcessing === true,
   }
 }
@@ -191,7 +193,7 @@ export default async function (app: FastifyInstance) {
           const bodyText = await readBoundedText(r, 256 * 1024)
           const parsed = safeJson<any>(bodyText, {})
           const f = Object.fromEntries((parsed.field_data ?? []).map((x: any) => [x.name, x.values?.[0]]))
-          const out = ingestLead({ external_id: String(id), name: f.full_name || [f.first_name, f.last_name].filter(Boolean).join(' ') || undefined, email: f.email, phone: f.phone_number || f.phone, source: 'Other', message: `Meta Lead Ad ${c.value.form_id ?? ''}`.trim() })
+          const out = ingestLead({ external_id: String(id), name: f.full_name || [f.first_name, f.last_name].filter(Boolean).join(' ') || undefined, email: f.email, phone: f.phone_number || f.phone, source: 'Other', channel: 'Facebook & Instagram ad', message: `Meta Lead Ad ${c.value.form_id ?? ''}`.trim() })
           if (!out.duplicate && out.created) created++
         } catch (err: any) { logIntegration('meta', 'lead', false, String(err?.message ?? err).slice(0, 200)) }
       }
@@ -264,7 +266,7 @@ export default async function (app: FastifyInstance) {
     const b = z.object({
       external_id: z.string().max(120).optional(), name: z.string().max(120).optional(), email: z.string().email().max(160).optional(),
       phone: z.string().max(40).optional(), message: z.string().max(2000).optional(), source: z.string().max(60).optional(),
-      interest: z.string().max(60).optional(), consent: z.boolean().optional(),
+      interest: z.string().max(60).optional(), consent: z.boolean().optional(), page: z.string().max(300).optional(),
     }).refine(v => v.email || v.phone, 'Send an email or a phone number').parse(fromWebsiteEnquiry(req.body))
     const r = ingestLead(b)
     if (r.duplicate) return { ok: true, lead_id: r.lead_id, duplicate_delivery: true }

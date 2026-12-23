@@ -66,18 +66,18 @@ export function EcosystemList() {
     <div className="space-y-5">
       <ModuleHeader
         eyebrow="SWK Production Studio"
-        title="Project Ecosystems"
+        title="Project presentations"
         icon={<Clapperboard size={20} />}
-        subtitle="Every Off-Plan project, unit and secondary listing gets a complete corporate studio: SWK branded posters, free AI renders, floor plans, 3D PBR showcase, storyboard & PDF dossier."
+        subtitle="Posters, floor plans, 3D, video and a PDF pack for every project."
         actions={data?.manager ? (
-          <button onClick={() => setShowProviders(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#061428] px-3.5 py-2 text-sm font-medium text-[#B8D8F4] hover:bg-[#144272]">
+          <button onClick={() => setShowProviders(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#113236] px-3.5 py-2 text-sm font-medium text-[#C3E4E9] hover:bg-[#1d5057]">
             <Settings2 size={15} /> AI Providers &amp; Free Models
           </button>
         ) : undefined}
       />
 
       {data && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2A6DB0]/30 bg-[#061428] px-4 py-3 text-sm text-[#EAF4FD]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#31757E]/30 bg-[#113236] px-4 py-3 text-sm text-[#EEF8F9]">
           <div className="flex items-center gap-2.5">
             <ShieldCheck size={16} className="shrink-0 text-emerald-400" />
             <span>
@@ -85,7 +85,7 @@ export function EcosystemList() {
             </span>
           </div>
           {data.manager && (
-            <button onClick={() => setShowProviders(true)} className="rounded-lg bg-[#2A6DB0] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#3782CE]">
+            <button onClick={() => setShowProviders(true)} className="rounded-lg bg-[#31757E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4B9BA5]">
               {data.providers.gemini ? 'Manage Models' : 'Optional API Keys'}
             </button>
           )}
@@ -103,7 +103,7 @@ export function EcosystemList() {
           <button
             key={k}
             onClick={() => setKindFilter(k)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${kindFilter === k ? 'bg-[#0A192F] text-amber-200' : 'border border-black/15 hover:bg-black/5'}`}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${kindFilter === k ? 'bg-[#16393D] text-amber-200' : 'border border-black/15 hover:bg-black/5'}`}
           >
             {k}
           </button>
@@ -117,10 +117,10 @@ export function EcosystemList() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((e: any) => (
-            <Link key={e.id} to={`/ecosystem/${e.id}`} className="group block overflow-hidden rounded-2xl border border-black/10 bg-[#080E1B] text-white shadow-lg transition hover:-translate-y-0.5 hover:ring-2 hover:ring-amber-400/60">
-              <div className="relative h-40 w-full overflow-hidden bg-gradient-to-br from-[#0E1B33] to-[#050811]">
+            <Link key={e.id} to={`/ecosystem/${e.id}`} className="group block overflow-hidden rounded-2xl border border-black/10 bg-[#122628] text-white shadow-lg transition hover:-translate-y-0.5 hover:ring-2 hover:ring-amber-400/60">
+              <div className="relative h-40 w-full overflow-hidden bg-gradient-to-br from-[#1B3D41] to-[#0d1c1e]">
                 {e.cover && <img src={e.cover} alt={e.title} className="size-full object-cover opacity-80 transition duration-500 group-hover:scale-105" />}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#080E1B] via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#122628] via-transparent to-transparent" />
                 <div className="absolute right-3 top-3"><Pill tone={e.kind === 'Off-Plan' ? 'sky' : 'champ'}>{e.kind}</Pill></div>
                 <div className="absolute bottom-3 left-4 right-4">
                   <div className="truncate text-lg font-semibold tracking-wide text-[#f7e7c2]">{e.title}</div>
@@ -246,9 +246,9 @@ export function EcosystemDetail() {
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:opacity-45 ${
         tone === 'gold'
-          ? 'bg-[#2A6DB0] text-white hover:bg-[#3782CE]'
+          ? 'bg-[#31757E] text-white hover:bg-[#4B9BA5]'
           : tone === 'solid'
-            ? 'bg-[#061428] text-white hover:bg-[#144272]'
+            ? 'bg-[#113236] text-white hover:bg-[#1d5057]'
             : 'border border-black/15 hover:bg-black/5'
       }`}
     >
@@ -268,15 +268,15 @@ export function EcosystemDetail() {
   return (
     <div className="space-y-5">
       {/* Luxury Obsidian Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#061428] via-[#0e2647] to-[#144272] p-5 text-white shadow-xl ring-1 ring-[#5E9ED2]/30">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#113236] via-[#133236] to-[#1d5057] p-5 text-white shadow-xl ring-1 ring-[#64ABB4]/30">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs tracking-[0.22em] text-[#B8D8F4] uppercase">
+            <div className="flex flex-wrap items-center gap-2 text-xs tracking-[0.22em] text-[#C3E4E9] uppercase">
               <Clapperboard size={14} /> {eco.kind} Ecosystem · SWK Corporate Studio
               {eco.readiness.hasDoc && <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] tracking-normal text-emerald-300">Brochure Indexed</span>}
             </div>
             <h1 className="text-2xl font-bold tracking-wide text-white sm:text-3xl">{eco.title}</h1>
-            <p className="max-w-2xl text-sm text-[#D5E7F7]">
+            <p className="max-w-2xl text-sm text-[#DBEEF1]">
               {eco.script.logline || 'Complete corporate production suite: SWK branded posters, free AI renders, floor plans, 3D PBR showcase, storyboard & PDF investor dossier.'}
             </p>
           </div>
@@ -287,7 +287,7 @@ export function EcosystemDetail() {
             </Btn>
             <WebsiteDirectPublishButton entity={eco.entity} recordId={eco.record_id} variant="dark" />
             {eco.manager && (
-              <button onClick={() => setShowProviders(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#B8D8F4]/35 bg-white/10 px-3 py-1.5 text-sm text-white hover:bg-white/20">
+              <button onClick={() => setShowProviders(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#C3E4E9]/35 bg-white/10 px-3 py-1.5 text-sm text-white hover:bg-white/20">
                 <Settings2 size={14} /> AI Providers
               </button>
             )}
@@ -298,7 +298,7 @@ export function EcosystemDetail() {
         </div>
 
         {/* Readiness checklist strip */}
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-white/15 pt-3 text-xs text-[#D5E7F7]">
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-white/15 pt-3 text-xs text-[#DBEEF1]">
           {eco.readiness.checks.map(c => (
             <span key={c.key} className="inline-flex items-center gap-1.5">
               <CheckCircle2 size={13} className={c.ok ? 'text-emerald-400' : c.optional ? 'text-slate-400' : 'text-amber-300'} />
@@ -309,7 +309,7 @@ export function EcosystemDetail() {
       </div>
 
       {/* AI engine selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2A6DB0]/25 bg-[#EEF2F7] px-4 py-2.5 text-sm text-[#061428] dark:border-slate-700 dark:bg-[#091a31] dark:text-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#31757E]/25 bg-[#F0F5F5] px-4 py-2.5 text-sm text-[#113236] dark:border-slate-700 dark:bg-[#153a3f] dark:text-slate-200">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/15 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
             <ShieldCheck size={13} /> Studio active
@@ -321,14 +321,14 @@ export function EcosystemDetail() {
             aria-label="Ecosystem AI Model"
             value={aiModel}
             onChange={e => setAiModel(e.target.value)}
-            className="rounded-lg border border-[#144272]/25 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#061428] dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+            className="rounded-lg border border-[#1d5057]/25 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#113236] dark:border-slate-600 dark:bg-slate-900 dark:text-white"
           >
             {(eco.providers.models || [{ id: 'auto', label: 'Best available', cost: 'Included' }]).map(m => (
               <option key={m.id} value={m.id}>{m.label} ({m.cost})</option>
             ))}
           </select>
           {eco.manager && (
-            <button onClick={() => setShowProviders(true)} className="rounded-lg bg-[#061428] px-3 py-1.5 text-xs font-semibold text-[#B8D8F4] hover:bg-[#144272]">
+            <button onClick={() => setShowProviders(true)} className="rounded-lg bg-[#113236] px-3 py-1.5 text-xs font-semibold text-[#C3E4E9] hover:bg-[#1d5057]">
               Providers
             </button>
           )}
@@ -342,7 +342,7 @@ export function EcosystemDetail() {
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition ${
-              tab === t.key ? 'bg-[#0A192F] text-amber-200 shadow' : 'text-slate-700 hover:bg-black/5'
+              tab === t.key ? 'bg-[#16393D] text-amber-200 shadow' : 'text-slate-700 hover:bg-black/5'
             }`}
           >
             {t.icon} {t.label}
@@ -460,7 +460,7 @@ export function EcosystemDetail() {
                 {scenes.map((s, i) => (
                   <div key={`${s.n}-${i}`} className="rounded-xl border border-black/12 bg-black/[0.015] p-3 text-sm">
                     <div className="mb-2 flex flex-wrap items-center gap-2">
-                      <span className="grid size-6 place-items-center rounded-full bg-[#0A192F] text-xs font-bold text-amber-200">{s.n}</span>
+                      <span className="grid size-6 place-items-center rounded-full bg-[#16393D] text-xs font-bold text-amber-200">{s.n}</span>
                       <input
                         value={s.title}
                         onChange={e => updateScenes(scenes.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))}
@@ -679,7 +679,7 @@ export function EcosystemDetail() {
       {/* Inline PDF Preview Modal */}
       {previewPdf?.url && (
         <div className="fixed inset-0 z-50 flex flex-col bg-black/80 p-4 backdrop-blur-sm" onClick={() => setPreviewPdf(null)}>
-          <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col overflow-hidden rounded-2xl bg-[#0A1324] text-white shadow-2xl ring-1 ring-amber-300/30" onClick={e => e.stopPropagation()}>
+          <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col overflow-hidden rounded-2xl bg-[#152E32] text-white shadow-2xl ring-1 ring-amber-300/30" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="font-semibold text-amber-200">{previewPdf.title}</div>
               <div className="flex items-center gap-2">
@@ -763,7 +763,7 @@ function AssetGrid({
                     <audio src={a.url} controls className="w-full" />
                   </div>
                 ) : a.mime === 'application/pdf' ? (
-                  <div className="flex items-center justify-between rounded-lg bg-[#0A1324] px-3 py-4 text-amber-100">
+                  <div className="flex items-center justify-between rounded-lg bg-[#152E32] px-3 py-4 text-amber-100">
                     <div className="flex items-center gap-2 text-xs"><FileText size={18} className="text-amber-300" /> Luxury PDF Dossier</div>
                     <button onClick={() => onPreviewPdf(a)} className="inline-flex items-center gap-1 rounded bg-amber-400 px-2.5 py-1 text-xs font-semibold text-black">
                       <Eye size={12} /> Preview
@@ -843,7 +843,7 @@ function AssetGrid({
             <p className="mt-1 text-xs opacity-65">For AI items, this prompt/script is used when you click Regenerate.</p>
             <div className="mt-4 flex justify-end gap-2">
               <button className="rounded-lg border border-black/15 px-3 py-1.5 text-sm" onClick={() => setEdit(null)}>Cancel</button>
-              <button className="rounded-lg bg-[#0A192F] px-4 py-1.5 text-sm font-medium text-white" onClick={() => run('edit', () => patch(`/api/ecosystem/assets/${edit.id}`, { title, prompt, external_url: extUrl || undefined }), 'Saved').then(() => { setEdit(null); onChange() })}>
+              <button className="rounded-lg bg-[#16393D] px-4 py-1.5 text-sm font-medium text-white" onClick={() => run('edit', () => patch(`/api/ecosystem/assets/${edit.id}`, { title, prompt, external_url: extUrl || undefined }), 'Saved').then(() => { setEdit(null); onChange() })}>
                 Save
               </button>
             </div>
@@ -873,7 +873,7 @@ function AddAsset({ id, onDone }: { id: string; onDone: () => void }) {
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
-          className="rounded-lg bg-[#0A192F] px-3.5 py-2 text-xs font-medium text-white disabled:opacity-40"
+          className="rounded-lg bg-[#16393D] px-3.5 py-2 text-xs font-medium text-white disabled:opacity-40"
           disabled={!title.trim()}
           onClick={async () => {
             try {
@@ -943,7 +943,7 @@ function Assignees({ eco, onChange }: { eco: Eco; onChange: () => void }) {
             <option value="">Select staff member to assign…</option>
             {staff?.filter(s => !ids.includes(s.id)).map(s => <option key={s.id} value={s.id}>{s.name} — {s.email}</option>)}
           </select>
-          <button disabled={!pick} className="rounded-lg bg-[#0A192F] px-3.5 py-2 text-sm font-medium text-white disabled:opacity-40" onClick={() => { void save([...ids, Number(pick)]); setPick('') }}>
+          <button disabled={!pick} className="rounded-lg bg-[#16393D] px-3.5 py-2 text-sm font-medium text-white disabled:opacity-40" onClick={() => { void save([...ids, Number(pick)]); setPick('') }}>
             <UserPlus size={14} className="mr-1 inline" />Assign Access
           </button>
         </div>
@@ -989,9 +989,9 @@ function ProvidersModal({ providers, onClose, onSaved }: { providers: Eco['provi
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/65 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-lg rounded-2xl bg-[#061428] p-5 text-white shadow-2xl ring-1 ring-[#5E9ED2]/40" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-lg rounded-2xl bg-[#113236] p-5 text-white shadow-2xl ring-1 ring-[#64ABB4]/40" onClick={e => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2 font-semibold text-[#B8D8F4]"><KeyRound size={16} /> AI Studio Providers &amp; Free Models</div>
+          <div className="flex items-center gap-2 font-semibold text-[#C3E4E9]"><KeyRound size={16} /> AI Studio Providers &amp; Free Models</div>
           <button onClick={onClose} className="rounded p-1 hover:bg-white/10"><X size={16} /></button>
         </div>
         <div className="mb-3 rounded-xl border border-emerald-400/30 bg-emerald-950/40 p-2.5 text-xs text-emerald-200">
@@ -1030,7 +1030,7 @@ function ProvidersModal({ providers, onClose, onSaved }: { providers: Eco['provi
           </button>
           <div className="flex gap-2">
             <button onClick={onClose} className="rounded-lg border border-white/20 px-3 py-1.5 text-xs hover:bg-white/10">Cancel</button>
-            <button disabled={saving} onClick={() => void save()} className="rounded-lg bg-[#2A6DB0] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#3782CE]">
+            <button disabled={saving} onClick={() => void save()} className="rounded-lg bg-[#31757E] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#4B9BA5]">
               {saving ? 'Saving…' : 'Save Encrypted Keys'}
             </button>
           </div>

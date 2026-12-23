@@ -46,7 +46,7 @@ export function RolesPage() {
   if (q.error) return <ErrorBox error={q.error} />
   return (
     <div className="fade-in">
-      <PageHeader icon={<ShieldCheck size={20} />} title="Roles & permissions" subtitle="Control what each role can view, create, edit, delete, approve and export per module" actions={<button className="btn green" onClick={() => setCreating(true)}><Plus /> New role</button>} />
+      <PageHeader icon={<ShieldCheck size={20} />} title="Roles & access" subtitle="Choose what each role can see, add, change, delete, approve and export." actions={<button className="btn green" onClick={() => setCreating(true)}><Plus /> New role</button>} />
       <div className="grid gap-4 lg:grid-cols-[280px_1fr] items-start">
         <div className="card overflow-hidden">{!q.data ? <Loading /> : q.data.map(r => <button key={r.id} onClick={() => setSel(r.id)} className={cls('w-full text-start px-4 py-3 border-0 border-b border-line cursor-pointer flex items-center gap-2', r.id === sel ? 'bg-mint' : 'bg-card hover:bg-hover')}><div className="flex-1 min-w-0"><div className="font-bold text-ink flex items-center gap-1.5">{r.name}{r.is_system ? <Lock size={12} className="text-muted" /> : null}</div><div className="text-xs text-muted truncate">{r.description}</div></div><span className="text-xs text-muted">{r.users} user{r.users === 1 ? '' : 's'}</span></button>)}</div>
         <div className="card p-4 md:p-5">{!role ? <Empty title="Select a role" /> : <>
@@ -104,7 +104,7 @@ export function SettingsPage() {
   const loadSignature = (file?: File) => loadSealImage('document_signature', 'owner signature', file)
   return (
     <div className="fade-in">
-      <PageHeader icon={<Settings size={20} />} title="Company settings" subtitle="Legal details printed on documents, finance controls, e-mail delivery and tools" actions={<button className="btn green" onClick={() => void save()} disabled={busy}><Save /> {busy ? 'Saving…' : 'Save settings'}</button>} />
+      <PageHeader icon={<Settings size={20} />} title="Company details" subtitle="Legal details printed on documents, finance controls, e-mail delivery and tools" actions={<button className="btn green" onClick={() => void save()} disabled={busy}><Save /> {busy ? 'Saving…' : 'Save settings'}</button>} />
       <div className="card overflow-hidden"><Tabs variant="sub" tabs={[{ key: 'company', label: 'Company' }, { key: 'finance', label: 'Finance & approvals' }, { key: 'docs', label: 'Document text' }, { key: 'mail', label: 'E-mail (SMTP)' }, { key: 'uae', label: 'UAE compliance' }, { key: 'tools', label: 'Tracking & tools' }, ...(isAdminSwkUser(me) ? [{ key: 'wifi', label: 'Attendance Wi-Fi' }] : [])]} value={tab} onChange={setTab} />
         <div className="p-4 md:p-6 grid gap-4 md:grid-cols-2 max-w-4xl">
           {tab === 'company' && <><SettingsInput settings={s} onChange={set} k="company_name" label="Company name" /><SettingsInput settings={s} onChange={set} k="review_request_link" label="Google review link" help="https:// link. When a deal is won, a review request is queued in Message Drafts for approval. Leave empty to switch off." /><SettingsInput settings={s} onChange={set} k="company_name_ar" label="Company name (Arabic)" /><SettingsText settings={s} onChange={set} k="company_address_ar" label="Registered address (Arabic)" rows={2} /><SettingsInput settings={s} onChange={set} k="dcci_no" label="Dubai Chamber membership no." /><SettingsInput settings={s} onChange={set} k="commercial_register_no" label="Commercial register no." /><SettingsInput settings={s} onChange={set} k="company_legal_form" label="Legal form" /><SettingsInput settings={s} onChange={set} k="establishment_card_no" label="Establishment card no." /><SettingsInput settings={s} onChange={set} k="establishment_card_expiry" label="Establishment card expiry" /><SettingsInput settings={s} onChange={set} k="ct_application_reference" label="Corporate tax application reference (not TRN)" /><SettingsInput settings={s} onChange={set} k="ct_application_date" label="Corporate tax application date" /><SettingsInput settings={s} onChange={set} k="ct_application_status" label="Corporate tax application status" /><SettingsInput settings={s} onChange={set} k="company_trn" label="Tax registration number (TRN)" help="Printed on tax invoices. UAE TRN is 15 digits." /><SettingsInput settings={s} onChange={set} k="company_trade_license" label="Trade licence no." /><SettingsInput settings={s} onChange={set} k="company_phone" label="Phone" /><SettingsInput settings={s} onChange={set} k="company_email" label="E-mail (sales)" type="email" /><SettingsInput settings={s} onChange={set} k="company_info_email" label="General enquiries e-mail" type="email" help="Printed on documents next to the sales address." /><SettingsInput settings={s} onChange={set} k="company_website" label="Website" /><SettingsText settings={s} onChange={set} k="company_address" label="Address" rows={3} /></>}
@@ -139,7 +139,7 @@ export function AuditPage() {
   const label = (e: string, n: string) => { try { return def(e).fields.find(x => x.name === n)?.label ?? n } catch { return n } }
   return (
     <div className="fade-in">
-      <PageHeader icon={<ScrollText size={20} />} title="Audit log" subtitle="Every create, change, delete, posting, download and permission event — who, when and what changed" />
+      <PageHeader icon={<ScrollText size={20} />} title="Change history" subtitle="Every change: who, what and when." />
       <div className="card p-3 mb-4 flex gap-3 flex-wrap items-end">
         <div><label className="label">Record type</label><input className="input" placeholder="e.g. invoices" value={f.entity ?? ''} onChange={e => set('entity', e.target.value)} /></div><div><label className="label">User</label><input className="input" value={f.user ?? ''} onChange={e => set('user', e.target.value)} /></div>
         <div><label className="label">Action</label><CustomSelect className="select" value={f.action ?? ''} onChange={e => set('action', e.target.value)}><option value="">Any</option>{['create', 'update', 'delete', 'upload', 'attachment', 'password-change', 'settings', 'backup', 'edi-generated', 'force-signout'].map(a => <option key={a}>{a}</option>)}</CustomSelect></div>
@@ -198,8 +198,8 @@ export function BackupPage() {
     <div className="fade-in space-y-5">
       <PageHeader
         icon={<DatabaseBackup size={20} />}
-        title="Master Excel & Daily Backups"
-        subtitle="Download all OS data in one Microsoft Excel workbook (.xlsx) and manage automatic daily backups"
+        title="Backups & Excel export"
+        subtitle="Download everything in one Excel file, and manage the daily backups."
         actions={
           canMasterExcel ? (
             <div className="flex flex-wrap gap-2">
@@ -215,7 +215,7 @@ export function BackupPage() {
       />
 
       {!canMasterExcel && (
-        <div className="rounded-xl border border-[#72bfe8]/40 bg-[#eef4f9] px-4 py-3 text-xs font-semibold text-[#0A192F]">
+        <div className="rounded-xl border border-[#74c0ca]/40 bg-[#f0f6f7] px-4 py-3 text-xs font-semibold text-[#16393D]">
           {me?.demo
             ? 'Demo workspace: production Master Excel exports and server backups are locked.'
             : 'Master Excel exports and daily full backups are restricted to Owner and Admin.'}
@@ -227,7 +227,7 @@ export function BackupPage() {
       <div className="swk-gloss-black p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#72bfe8]">
+            <div className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#74c0ca]">
               <Clock3 size={13} /> Automatic Daily Backup Engine · Active
             </div>
             <h2 className="m-0 font-display text-xl font-bold text-white">
@@ -237,7 +237,7 @@ export function BackupPage() {
               Every day at <b>02:30 AM Dubai Time (GST)</b>, SWK OS automatically saves both a consistent database backup AND a multi-sheet Excel workbook containing Projects, Units, Developers, Communities, Leads, Clients, Deals, Leases, Cheques, Forensic Visits, Closing Dossiers, Commissions, Staff, Attendance, Tasks, Invoices, and Receipts (30-day rolling archive + off-site copy when configured).
             </p>
           </div>
-          <div className="rounded-xl border border-[#72bfe8]/35 bg-white/[0.06] px-4 py-3 text-xs space-y-1 min-w-[240px]">
+          <div className="rounded-xl border border-[#74c0ca]/35 bg-white/[0.06] px-4 py-3 text-xs space-y-1 min-w-[240px]">
             <div className="flex items-center gap-1.5 font-bold text-[#bbf7d0]">
               <CheckCircle2 size={14} /> {fullStatus?.last_run_at ? 'Last Backup Complete' : 'Ready for First Run'}
             </div>
@@ -245,7 +245,7 @@ export function BackupPage() {
               {fullStatus?.last_run_at ? fmtIsoStamp(fullStatus.last_run_at) : 'Click “Run Daily Backup Now” to create immediately'}
             </div>
             {fullStatus?.sheet_count > 0 && (
-              <div className="font-mono text-[11px] text-[#72bfe8]">
+              <div className="font-mono text-[11px] text-[#74c0ca]">
                 {fullStatus.sheet_count} Excel sheets · {Number(fullStatus.total_rows || 0).toLocaleString()} rows
               </div>
             )}

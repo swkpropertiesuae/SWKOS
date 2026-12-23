@@ -91,7 +91,7 @@ export function LatestAppDeploymentCard({
     QRCode.toDataURL(apkUrl, {
       margin: 1,
       width: 220,
-      color: { dark: '#061428', light: '#FFFFFF' },
+      color: { dark: '#113236', light: '#FFFFFF' },
     })
       .then((url) => {
         if (active) setQrDataUrl(url)
@@ -115,11 +115,11 @@ export function LatestAppDeploymentCard({
   }
 
   return (
-    <SpotlightSurface lift className="rounded-2xl border border-[var(--bwos-border,#d6e0ec)] bg-[var(--bwos-surface,#FFFFFF)] p-5 shadow-sm">
+    <SpotlightSurface lift className="rounded-2xl border border-[var(--bwos-border,#dae6e8)] bg-[var(--bwos-surface,#FFFFFF)] p-5 shadow-sm">
       <div className="space-y-4">
         {/* Top Row: 3D App Icon + Title + Latest-Only Badge */}
         <div className="flex items-start gap-4 min-w-0">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-[22px] overflow-hidden border border-[#5e9ed2]/45 shadow-[0_14px_28px_-12px_rgba(6,20,40,0.55)] bg-[#061428]">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-[22px] overflow-hidden border border-[#64abb4]/45 shadow-[0_14px_28px_-12px_rgba(17,50,54,0.55)] bg-[#113236]">
             <img
               src={iconUrl}
               alt={iconAlt || `${appName} 3D App Icon`}
@@ -131,37 +131,37 @@ export function LatestAppDeploymentCard({
               <StatusPill label="Current Latest Deployment Only" tone="emerald" />
               <StatusPill label={`v${version} · Build ${build}`} tone="gold" />
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-[var(--bwos-ink,#061428)] leading-tight truncate m-0">
+            <h2 className="text-lg sm:text-xl font-bold text-[var(--bwos-ink,#113236)] leading-tight truncate m-0">
               {appName}
             </h2>
-            <p className="text-xs text-[var(--bwos-muted,#50647e)] leading-relaxed m-0">{subtitle}</p>
-            <div className="text-[11px] font-mono text-[var(--bwos-muted,#50647e)] truncate">{packageId}</div>
+            <p className="text-xs text-[var(--bwos-muted,#455d60)] leading-relaxed m-0">{subtitle}</p>
+            <div className="text-[11px] font-mono text-[var(--bwos-muted,#455d60)] truncate">{packageId}</div>
           </div>
         </div>
 
         {/* Exact Deployment Metadata Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] border border-[var(--bwos-border,#d6e0ec)] p-2.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#50647e)]">Version</div>
-            <div className="text-xs font-bold font-mono text-[var(--bwos-ink,#061428)] mt-0.5">v{version} (b{build})</div>
+          <div className="rounded-xl bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)] p-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#455d60)]">Version</div>
+            <div className="text-xs font-bold font-mono text-[var(--bwos-ink,#113236)] mt-0.5">v{version} (b{build})</div>
           </div>
-          <div className="rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] border border-[var(--bwos-border,#d6e0ec)] p-2.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#50647e)]">APK Size</div>
-            <div className="text-xs font-bold font-mono text-[var(--bwos-ink,#061428)] mt-0.5">{formatApkSize(apkSizeBytes)}</div>
+          <div className="rounded-xl bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)] p-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#455d60)]">APK Size</div>
+            <div className="text-xs font-bold font-mono text-[var(--bwos-ink,#113236)] mt-0.5">{formatApkSize(apkSizeBytes)}</div>
           </div>
-          <div className="rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] border border-[var(--bwos-border,#d6e0ec)] p-2.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#50647e)]">Published</div>
-            <div className="text-xs font-bold text-[var(--bwos-ink,#061428)] mt-0.5 truncate">{formatReleaseDate(publishedAt)}</div>
+          <div className="rounded-xl bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)] p-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#455d60)]">Published</div>
+            <div className="text-xs font-bold text-[var(--bwos-ink,#113236)] mt-0.5 truncate">{formatReleaseDate(publishedAt)}</div>
           </div>
-          <div className="rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] border border-[var(--bwos-border,#d6e0ec)] p-2.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#50647e)]">Signed by</div>
-            <div className="text-xs font-bold text-[var(--bwos-ink,#061428)] mt-0.5 truncate">SWK Properties</div>
+          <div className="rounded-xl bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)] p-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--bwos-muted,#455d60)]">Signed by</div>
+            <div className="text-xs font-bold text-[var(--bwos-ink,#113236)] mt-0.5 truncate">SWK Properties</div>
           </div>
         </div>
 
         {/* QR Code + Actions */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-          <div className="sm:col-span-4 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] border border-[var(--bwos-border,#d6e0ec)] p-3 text-center space-y-1.5">
+          <div className="sm:col-span-4 rounded-xl bg-[var(--bwos-surface-2,#e9f2f3)] border border-[var(--bwos-border,#dae6e8)] p-3 text-center space-y-1.5">
             {qrDataUrl ? (
               <img
                 src={qrDataUrl}
@@ -170,15 +170,15 @@ export function LatestAppDeploymentCard({
               />
             ) : (
               <div className="w-32 h-32 mx-auto rounded-lg bg-white flex items-center justify-center">
-                <QrCode className="w-10 h-10 text-[#144272] opacity-70" />
+                <QrCode className="w-10 h-10 text-[#1d5057] opacity-70" />
               </div>
             )}
-            <div className="text-[11px] font-bold text-[var(--bwos-ink,#061428)]">Scan for Latest APK</div>
+            <div className="text-[11px] font-bold text-[var(--bwos-ink,#113236)]">Scan for Latest APK</div>
           </div>
 
           <div className="sm:col-span-8 space-y-3 min-w-0">
             {notes && (
-              <p className="text-xs text-[var(--bwos-muted,#50647e)] leading-relaxed line-clamp-3 m-0">{notes}</p>
+              <p className="text-xs text-[var(--bwos-muted,#455d60)] leading-relaxed line-clamp-3 m-0">{notes}</p>
             )}
             <div className="flex flex-wrap gap-2">
               <a href={apkUrl} target="_blank" rel="noreferrer" className="no-underline">
@@ -194,13 +194,13 @@ export function LatestAppDeploymentCard({
                 variant="outline"
                 size="md"
                 onClick={() => void handleCopy()}
-                icon={copied ? <Check className="w-3.5 h-3.5 text-[#144272]" /> : <Copy className="w-3.5 h-3.5" />}
+                icon={copied ? <Check className="w-3.5 h-3.5 text-[#1d5057]" /> : <Copy className="w-3.5 h-3.5" />}
               >
                 {copied ? 'Link Copied' : 'Copy Install Link'}
               </CorporateActionButton>
               {secondaryAction}
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#144272] dark:text-[#5e9ed2] font-semibold">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#1d5057] dark:text-[#64abb4] font-semibold">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
               <span>Signed SWK Properties Corporate Release · Zero legacy builds listed</span>
               {manifest?.releaseUrl && (
@@ -223,10 +223,10 @@ export function LatestAppDeploymentCard({
 
 export function IosPwaQuickInstallCard() {
   return (
-    <SpotlightSurface lift className="rounded-2xl border border-[#5e9ed2]/35 bg-[linear-gradient(135deg,#061428,#144272)] text-white p-5 shadow-md">
+    <SpotlightSurface lift className="rounded-2xl border border-[#64abb4]/35 bg-[linear-gradient(135deg,#113236,#1d5057)] text-white p-5 shadow-md">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2 max-w-2xl min-w-0">
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#5e9ed2]/20 text-[#b8d8f4] text-[11px] font-bold uppercase tracking-wider border border-[#5e9ed2]/35">
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#64abb4]/20 text-[#c3e4e9] text-[11px] font-bold uppercase tracking-wider border border-[#64abb4]/35">
             <Smartphone className="w-3.5 h-3.5" />
             iPhone &amp; iPad Safari PWA Quick-Install
           </div>
@@ -234,7 +234,7 @@ export function IosPwaQuickInstallCard() {
             Install SWK Properties OS &amp; SWK Inside on iOS in 15 Seconds
           </h3>
           <ol className="text-xs sm:text-sm text-white/80 space-y-1 list-decimal list-inside m-0 p-0">
-            <li>Open <span className="font-mono text-[#b8d8f4]">https://os.swk.properties</span> (or <span className="font-mono text-[#b8d8f4]">/inside</span>) in Apple Safari.</li>
+            <li>Open <span className="font-mono text-[#c3e4e9]">https://os.swk.properties</span> (or <span className="font-mono text-[#c3e4e9]">/inside</span>) in Apple Safari.</li>
             <li>Tap the <strong>Share</strong> icon in the bottom Safari toolbar.</li>
             <li>Select <strong>Add to Home Screen</strong> to install the full-screen 3D icon app with live push updates.</li>
           </ol>
@@ -243,12 +243,12 @@ export function IosPwaQuickInstallCard() {
           <img
             src={BRAND.appIcon}
             alt="SWK OS 3D Icon"
-            className="w-14 h-14 rounded-2xl border border-[#5e9ed2]/45 shadow-lg"
+            className="w-14 h-14 rounded-2xl border border-[#64abb4]/45 shadow-lg"
           />
           <img
             src={BRAND.insideIcon}
             alt="SWK Inside 3D Icon"
-            className="w-14 h-14 rounded-2xl border border-[#5e9ed2]/45 shadow-lg"
+            className="w-14 h-14 rounded-2xl border border-[#64abb4]/45 shadow-lg"
           />
         </div>
       </div>
