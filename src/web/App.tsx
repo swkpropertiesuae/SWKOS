@@ -115,6 +115,7 @@ const MobileAppsPage = lazy(() => import('./pages/swk/MobileAppsPage'))
 const DailyWorkPage = lazy(() => import('./pages/swk/DailyWorkPage'))
 const MyTeamPage = lazy(() => import('./pages/swk/MyTeamPage'))
 const EnquiriesPage = lazy(() => import('./pages/swk/EnquiriesPage'))
+const DigitalCardPage = lazy(() => import('./pages/swk/DigitalCardPage'))
 const StaffReportPage = lazy(() => import('./pages/swk/StaffReportPage'))
 const SheetsPage = lazy(() => import('./pages/swk/SheetsPage'))
 const ExpenseClaimsPage = lazy(() => import('./pages/swk/ExpenseClaimsPage'))
@@ -407,6 +408,7 @@ export default function App() {
           <Route path="/daily-work" element={<StaffGuard><DailyWorkPage /></StaffGuard>} />
           <Route path="/my-team" element={<StaffGuard><MyTeamPage /></StaffGuard>} />
           <Route path="/enquiries" element={<StaffGuard><EnquiriesPage /></StaffGuard>} />
+          <Route path="/digital-card" element={<StaffGuard><DigitalCardPage /></StaffGuard>} />
           <Route path="/staff-report" element={<StaffGuard><StaffReportPage /></StaffGuard>} />
           <Route path="/sheets" element={<StaffGuard><SheetsPage /></StaffGuard>} />
           <Route path="/sheets/:key" element={<StaffGuard><SheetsPage /></StaffGuard>} />
