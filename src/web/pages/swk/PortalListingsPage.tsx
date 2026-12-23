@@ -7,9 +7,11 @@ import {
   LayoutGrid, Loader2, MapPin, MessageSquare, MousePointerClick, Plus,
   Search, Send, ShieldCheck, Sparkles, Upload, Users, X, XCircle,
 } from 'lucide-react'
+import { DUBAI_CENTER, deterministicJitter, parseCoordPair, resolveCommunityCoords } from '@shared/geo'
 import { api, get, post } from '../../lib/api'
 import { cls, fmtMoney, safeExternalUrl } from '../../lib/format'
 import { useToast } from '../../lib/toast'
+import { LiveMap, type LiveMapMarker } from '../../components/LiveMap'
 import { SimpleInventoryWizard } from '../../components/SimpleInventoryWizard'
 import { ErrorBox } from '../../ui/kit'
 
@@ -111,7 +113,7 @@ export default function PortalListingsPage() {
   const initialTab = (params.get('tab') as 'all' | 'approvals' | 'live' | 'mine') || 'all'
   const [tab, setTab] = useState<'all' | 'approvals' | 'live' | 'mine'>(initialTab)
   const [dept, setDept] = useState<string>('all')
-  const [view, setView] = useState<'grid' | 'agents'>('grid')
+  const [view, setView] = useState<'grid' | 'agents' | 'map'>('grid')
   const [search, setSearch] = useState('')
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [detailId, setDetailId] = useState<number | null>(null)
@@ -160,6 +162,29 @@ export default function PortalListingsPage() {
     }
     return [...m.entries()].sort((a, b) => b[1].length - a[1].length)
   }, [shown])
+
+  const mapMarkers = useMemo<LiveMapMarker[]>(() => {
+    if (view !== 'map') return []
+    return shown.slice(0, 400).map(l => {
+      const meta = (l.bayut_meta || {}) as Record<string, any>
+      const exact = parseCoordPair(meta.latitude ?? meta.lat, meta.longitude ?? meta.lng)
+      const hint = [l.community, l.sub_community, l.building, l.location_path, l.title].filter(Boolean).join(' ')
+      const area = exact ? null : resolveCommunityCoords(hint, l.emirate)
+      const { lat, lng } = exact
+        ? exact
+        : deterministicJitter(area ? area.lat : DUBAI_CENTER[0], area ? area.lng : DUBAI_CENTER[1], Number(l.id) || 1)
+      return {
+        id: `portal-${l.id}`,
+        lat,
+        lng,
+        kind: 'property' as const,
+        color: l.department === 'Off-Plan' ? '#096ca3' : l.department === 'Leasing' ? '#047857' : '#2f5f8f',
+        label: l.title,
+        sublabel: `${l.community || l.building || l.emirate || 'Dubai'} · ${formatPrice(l)} · ${l.agent_name || 'SWK Advisory'}${exact ? '' : ' · Area pin'}`,
+        onClick: () => setDetailId(l.id),
+      }
+    })
+  }, [view, shown])
 
   const detailListing = useMemo(() => rows.find(r => r.id === detailId) ?? null, [rows, detailId])
 
@@ -372,6 +397,9 @@ export default function PortalListingsPage() {
           <button type="button" onClick={() => setView('agents')} className={cls('rounded-lg px-2.5 py-1 text-[12px] font-semibold', view === 'agents' ? 'bg-[#35658f] text-white' : 'text-slate-600 dark:text-slate-300')}>
             <Users size={13} className="inline mr-1" />By Agent
           </button>
+          <button type="button" onClick={() => setView('map')} className={cls('rounded-lg px-2.5 py-1 text-[12px] font-semibold', view === 'map' ? 'bg-[#35658f] text-white' : 'text-slate-600 dark:text-slate-300')}>
+            <MapPin size={13} className="inline mr-1" />Map
+          </button>
         </div>
       </div>
 
@@ -416,6 +444,19 @@ export default function PortalListingsPage() {
             {tab !== 'all' && <button type="button" onClick={() => switchTab('all')} className="btn outline">Browse 182 Bayut Listings</button>}
             <button type="button" onClick={() => setAddingWizard(true)} className="btn bg-[#35658f] text-white"><Plus size={15} /> Simple Add Inventory</button>
           </div>
+        </div>
+      ) : view === 'map' ? (
+        <div className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#1c2b38]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span>{mapMarkers.length} portal listing{mapMarkers.length === 1 ? '' : 's'} plotted on live UAE map · Click any pin to inspect photos, approvals &amp; lead performance.</span>
+            <Link to="/live-map" className="btn outline sm"><MapPin size={13} /> Open full Field &amp; Units Map</Link>
+          </div>
+          <LiveMap
+            markers={mapMarkers}
+            heightClass="h-[560px]"
+            fitKey={`portal-${tab}-${dept}-${shown.length}`}
+            ariaLabel="Bayut and portal listings live UAE map"
+          />
         </div>
       ) : view === 'agents' ? (
         <div className="grid gap-4">

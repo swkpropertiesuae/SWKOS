@@ -3,11 +3,12 @@ import { Image } from 'expo-image';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardScroll } from '@/components/keyboard-scroll';
+import { LiveTileMap } from '@/components/live-tile-map';
 import { Button, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { radius, space, useTheme } from '@/lib/theme';
@@ -47,8 +48,24 @@ export default function FieldReport() {
   const [outcome, setOutcome] = useState(OUTCOMES[0]);
   const [f, setF] = useState({ community: '', buildingOrProject: '', unitNo: '', metPersonName: '', metPersonPhone: '', forensicNotes: '', notClosedReason: '' });
   const [photos, setPhotos] = useState<{ id: string; dataUrl: string }[]>([]);
+  const [gpsPreview, setGpsPreview] = useState<{ lat: number; lng: number; accuracyM: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+
+  const refreshGps = async () => {
+    try {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (!perm.granted) return;
+      const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      setGpsPreview({ lat: p.coords.latitude, lng: p.coords.longitude, accuracyM: Math.round(p.coords.accuracy ?? 15) });
+    } catch {
+      // keep existing preview if location lookup fails
+    }
+  };
+
+  useEffect(() => {
+    void refreshGps();
+  }, []);
 
   const snap = async () => {
     if (snapping.current || photos.length >= MAX_PHOTOS) return;
@@ -85,7 +102,9 @@ export default function FieldReport() {
     }
     setBusy(true);
     try {
-      let gps: Record<string, number> = {};
+      let gps: Record<string, number> = gpsPreview
+        ? { gpsLat: gpsPreview.lat, gpsLng: gpsPreview.lng, gpsAccuracyM: gpsPreview.accuracyM }
+        : {};
       const perm = await Location.requestForegroundPermissionsAsync();
       if (perm.granted) {
         const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
@@ -117,6 +136,15 @@ export default function FieldReport() {
       <KeyboardScroll
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(60, insets.bottom + 40) }}>
+        <LiveTileMap
+          center={gpsPreview}
+          pins={gpsPreview ? [{ id: 'here', lat: gpsPreview.lat, lng: gpsPreview.lng, label: f.buildingOrProject || f.community || 'Current GPS pin', badge: 'GPS', color: t.success }] : []}
+          initialZoom={15}
+          height={190}
+          title="GPS visit verification pin"
+          subtitle={gpsPreview ? `±${gpsPreview.accuracyM}m accuracy · live Esri map` : 'Acquiring GPS fix…'}
+        />
+        <Button small kind="secondary" icon="pin" title="Refresh GPS pin" onPress={() => void refreshGps()} />
         <Picker label="Meeting type" options={TYPES} value={reportType} onChange={setReportType} />
         <Picker label="Deal" options={DEALS} value={deal} onChange={setDeal} />
         <Field label="Building or project" value={f.buildingOrProject} onChangeText={set('buildingOrProject')} maxLength={300} />

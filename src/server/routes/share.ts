@@ -23,6 +23,7 @@ import { normalizeMediaList, type ProjectMediaKind } from '../../shared/media'
 import { buildCatalogBrochurePdf, buildCatalogDeckPptx, buildPaymentPlanPdf, type CatalogKitEntity } from '../domain/catalog-kit'
 import { assertZeroShabibPublicPayload, findShabibViolations, isRestrictedPublicProfile } from '../../shared/zero-shabib-guard'
 import { UAE_PROJECTS_BY_SLUG } from '../../shared/uae-catalog/projects'
+import { parseCoordPair, resolveCommunityCoords } from '../../shared/geo'
 import { companyDetails } from '../settings'
 
 export const SHAREABLE = ['properties', 'units', 'website_listings', 'developers', 'communities'] as const
@@ -94,6 +95,8 @@ type RawItem = {
   payment_plan_pdf_url?: string
   video_url?: string
   emirate?: string
+  latitude?: number | null
+  longitude?: number | null
 }
 
 const lines = (v: unknown) => String(v ?? '').split(/\r?\n|•|,/).map(s => s.trim()).filter(Boolean)
@@ -193,6 +196,7 @@ function toRawItem(entity: string, r: any): RawItem {
     const price = Number(r.price_aed || 0) || undefined
     const area = Number(r.area_sqft || 0) || null
     const ppsf = price && area ? Math.round(price / area) : null
+    const coords = parseCoordPair(r.latitude ?? base.latitude ?? base.lat, r.longitude ?? base.longitude ?? base.lng) ?? resolveCommunityCoords(r.community || r.building || r.title, 'Dubai')
     return {
       id: Number(r.id || 0),
       title: r.title,
@@ -227,6 +231,8 @@ function toRawItem(entity: string, r: any): RawItem {
       model_3d_url: r.model_3d_url || base.model_3d_url || base.model3dUrl || undefined,
       brochure_url: r.brochure_url || base.brochure_url || base.brochureUrl || undefined,
       video_url: r.video_url || base.video_url || base.videoUrl || undefined,
+      latitude: coords?.lat ?? null,
+      longitude: coords?.lng ?? null,
     }
   }
   if (entity === 'developers') {
@@ -273,6 +279,7 @@ function toRawItem(entity: string, r: any): RawItem {
     const emirate = r.emirate || 'Dubai'
     const ppsf = Number(r.avg_price_sqft || 0) || null
     const yieldPct = Number(r.gross_yield_pct || 0) || null
+    const commCoords = parseCoordPair(r.latitude, r.longitude) ?? resolveCommunityCoords(r.name, emirate)
     return {
       id: Number(r.id || 0),
       title: r.name,
@@ -300,11 +307,13 @@ function toRawItem(entity: string, r: any): RawItem {
       brochure_url: r.brochure_url || undefined,
       ppt_url: r.ppt_url || undefined,
       video_url: r.video_url || undefined,
+      latitude: commCoords?.lat ?? null,
+      longitude: commCoords?.lng ?? null,
     }
   }
   if (entity === 'units') {
     const prop = r.property_id
-      ? q.get<any>(`SELECT id, title, media, sub_community, building_name, address, rera_permit_no, tenure, video_url, virtual_tour_url, model_3d_url, floor_plan_url, brochure_url FROM properties WHERE id = ? AND deleted_at IS NULL`, r.property_id)
+      ? q.get<any>(`SELECT id, title, media, emirate, sub_community, building_name, address, latitude, longitude, rera_permit_no, tenure, video_url, virtual_tour_url, model_3d_url, floor_plan_url, brochure_url FROM properties WHERE id = ? AND deleted_at IS NULL`, r.property_id)
       : null
     const rent = r.rent_annual && !r.sale_price
     const price = Number(r.sale_price || r.rent_annual || 0) || undefined
@@ -323,6 +332,7 @@ function toRawItem(entity: string, r: any): RawItem {
       `${prop?.title || ''} ${prop?.sub_community || ''}`,
       [...unitBundle.photoUrls, ...propBundle.photoUrls],
     )
+    const unitCoords = parseCoordPair(r.latitude, r.longitude) ?? parseCoordPair(prop?.latitude, prop?.longitude) ?? resolveCommunityCoords(prop?.sub_community || prop?.building_name || prop?.title, prop?.emirate || 'Dubai')
     return {
       id: Number(r.id || 0),
       parentPropertyId: prop?.id ? Number(prop.id) : null,
@@ -362,6 +372,9 @@ function toRawItem(entity: string, r: any): RawItem {
       model_3d_url: prop?.model_3d_url || undefined,
       brochure_url: prop?.brochure_url || undefined,
       video_url: r.video_url || prop?.video_url || undefined,
+      emirate: prop?.emirate || 'Dubai',
+      latitude: unitCoords?.lat ?? null,
+      longitude: unitCoords?.lng ?? null,
     }
   }
   const rent = r.department_division === 'Leasing' || (!r.price && r.rent_annual)
@@ -380,6 +393,7 @@ function toRawItem(entity: string, r: any): RawItem {
     payment_plan_pdf_url: r.payment_plan_pdf_url,
   })
   const rawImgs = fallbackImagesFor(Number(r.id || 1), `${r.title || ''} ${location}`, bundle.photoUrls)
+  const propCoords = parseCoordPair(r.latitude, r.longitude) ?? resolveCommunityCoords(r._labels?.community_ref || r.sub_community || r.building_name || r.title, r.emirate || 'Dubai')
   return {
     id: Number(r.id || 0),
     title: r.title,
@@ -420,6 +434,8 @@ function toRawItem(entity: string, r: any): RawItem {
     payment_plan_pdf_url: r.payment_plan_pdf_url || undefined,
     video_url: r.video_url || undefined,
     emirate: r.emirate || 'Dubai',
+    latitude: propCoords?.lat ?? null,
+    longitude: propCoords?.lng ?? null,
   }
 }
 

@@ -246,6 +246,7 @@ export const SWK_NAV: NavSection[] = [
     label: 'Site Visits',
     items: [
       { label: 'Start a site visit', to: '/field-duty', icon: 'Navigation', desc: 'Share location during a viewing; SOS button' },
+      { label: 'Field & units map', to: '/live-map', icon: 'Map', isNew: true, desc: 'Live UAE map of projects, units, viewings, handovers and site visits' },
       { label: 'Team on the map', to: '/field-live', icon: 'MapPinned', module: 'admin', desc: 'Where field staff are right now' },
       { label: 'Site visits log', to: '/e/field_sessions', icon: 'MapPinned', module: 'hr', desc: 'Past visits with location' },
       { label: 'Daily reports', to: '/e/daily_reports', icon: 'ClipboardCheck', module: 'hr', desc: 'End-of-day report of each person' },

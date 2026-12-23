@@ -1492,10 +1492,32 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
 
     const trail = active ? decodeSessionTrail(active.id) : latestToday ? decodeSessionTrail(latestToday.id) : { points: [], batchesCount: 0 }
 
+    let target_property: { id: number; title: string; community: string | null; lat: number | null; lng: number | null } | null = null
+    if (active?.property_id) {
+      const p = q.get<any>(
+        `SELECT p.id, p.title, p.sub_community, p.latitude, p.longitude, c.name AS community_name, c.latitude AS comm_lat, c.longitude AS comm_lng
+         FROM properties p LEFT JOIN communities c ON c.id = p.community_ref
+         WHERE p.id = ? AND p.deleted_at IS NULL`,
+        active.property_id,
+      )
+      if (p) {
+        const lat = Number(p.latitude || p.comm_lat)
+        const lng = Number(p.longitude || p.comm_lng)
+        target_property = {
+          id: Number(p.id),
+          title: p.title || `Project #${p.id}`,
+          community: p.community_name || p.sub_community || null,
+          lat: Number.isFinite(lat) && lat !== 0 ? lat : null,
+          lng: Number.isFinite(lng) && lng !== 0 ? lng : null,
+        }
+      }
+    }
+
     return {
       session: active,
       latest_today_session: latestToday,
       live_location: liveLocation,
+      target_property,
       points: trail.points,
       batches_count: trail.batchesCount,
       config: {
@@ -1519,11 +1541,14 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
               u.name AS user_name, u.email AS user_email, u.designation,
               e.emp_no, e.phone,
               fs.session_no, fs.status AS session_status, fs.assigned_location,
-              fs.started_at, fs.duty_date, fs.sos_triggered, fs.sos_reason
+              fs.started_at, fs.duty_date, fs.sos_triggered, fs.sos_reason,
+              fs.property_id, fs.viewing_id,
+              p.title AS property_title, p.latitude AS property_lat, p.longitude AS property_lng
        FROM staff_live_locations sll
        JOIN users u ON u.id = sll.user_id
        LEFT JOIN employees e ON e.id = sll.employee_id
        LEFT JOIN field_sessions fs ON fs.id = sll.field_session_id
+       LEFT JOIN properties p ON p.id = fs.property_id AND p.deleted_at IS NULL
        WHERE u.deleted_at IS NULL AND u.active = 1
          AND (fs.id IS NULL OR (fs.deleted_at IS NULL AND fs.status IN ('Active (On Duty)', 'SOS Emergency Active')))
        ORDER BY sll.is_flagged DESC, sll.updated_at DESC`,

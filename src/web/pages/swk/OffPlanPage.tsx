@@ -7,12 +7,14 @@ import { useEffect,useMemo,useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { AnimatePresence,motion,useMotionValue,useReducedMotion,useSpring,useTransform } from 'motion/react'
-import { ArrowUpRight,Box,Building,CalendarClock,ChevronLeft,ChevronRight,Copy,ExternalLink,FileText,Film,HandCoins,Image as ImageIcon,Landmark,Lock,Megaphone,MessageCircle,Phone,Plus,Rocket,Share2,ShieldCheck,Trophy,UserCheck } from 'lucide-react'
+import { ArrowUpRight,Box,Building,CalendarClock,ChevronLeft,ChevronRight,Copy,ExternalLink,FileText,Film,HandCoins,Image as ImageIcon,Landmark,LayoutGrid,Lock,MapPin,Megaphone,MessageCircle,Phone,Plus,Rocket,Share2,ShieldCheck,Trophy,UserCheck } from 'lucide-react'
+import { DUBAI_CENTER, deterministicJitter, parseCoordPair, resolveCommunityCoords } from '@shared/geo'
 import { coverPhotoUrl,normalizeMediaList,type ProjectMediaItem } from '@shared/media'
 import { get,openAuthFile } from '../../lib/api'
 import { safeExternalUrl } from '../../lib/format'
 import { useMeta } from '../../lib/meta'
 import { AuthImg,MediaTour3DEmbed,MediaVideoPlayer } from '../../components/AuthMedia'
+import { LiveMap, type LiveMapMarker } from '../../components/LiveMap'
 import { Property3DViewer } from '../../components/brochure/Property3DViewer'
 import { DeveloperProjectLaunchModal } from '../../components/DeveloperProjectLaunchModal'
 import { ShareWithClient } from '../../components/ShareWithClient'
@@ -26,6 +28,7 @@ type Project = {
   id: string; project: string; projectName: string; developer: string; community: string; emirate: string; image: string; from: number; types: string[]; handoverQ: string; handover: Date
   plan: Plan; completion: number; escrow: string; reraNo: string; oqood: boolean; avail: number; total: number; commission: number; minPaidResale: number
   blurb: string; promoBadge?: string; promoHeadline?: string; featured?: boolean; swkId: number
+  lat?: number | null; lng?: number | null
   promoterName?: string | null; promoterPhone?: string | null
   beds: number | null; areaSqft: number | null; ptype: string
   media: ProjectMediaItem[]; videoUrl?: string | null; tourUrl?: string | null; model3dUrl?: string | null; floorPlanUrl?: string | null; brochureUrl?: string | null; pptUrl?: string | null; paymentPlanPdfUrl?: string | null
@@ -132,6 +135,8 @@ export default function OffPlanPage() {
         promoterPhone: r.promoter_phone || null,
         featured: Boolean(r.is_exclusive || /the arts district|shahrukhz|fahid|saadiyat|palm jebel ali|creek haven|damac islands/i.test(String(r.title || ''))),
         swkId: r.id,
+        lat: r.latitude != null ? Number(r.latitude) : null,
+        lng: r.longitude != null ? Number(r.longitude) : null,
         beds: r.bedrooms != null && r.bedrooms !== '' ? Number(r.bedrooms) : null, areaSqft: Number(r.area_sqft) || null, ptype: r.property_type || 'Apartment',
         media,
         videoUrl: r.video_url || media.find(m => m.kind === 'video')?.url || null,
@@ -155,6 +160,7 @@ export default function OffPlanPage() {
   }, [all])
 
   const [emirate, setEmirate] = useState<'all' | 'Dubai' | 'Abu Dhabi'>('all')
+  const [viewMode, setViewMode] = useState<'cards' | 'map'>('cards')
   const [searchQ, setSearchQ] = useState('')
   const [dev, setDev] = useState('all'); const [comm, setComm] = useState('all'); const [year, setYear] = useState('all')
   const maxBudget = Math.max(5_000_000, Math.ceil(Math.max(0, ...all.map(p => p.from)) / 500_000) * 500_000)
@@ -174,6 +180,26 @@ export default function OffPlanPage() {
     (!postOnly || isPost(p)) &&
     (!qLow || `${p.project} ${p.developer} ${p.community} ${p.emirate} ${p.promoBadge ?? ''} ${p.promoterName ?? ''}`.toLowerCase().includes(qLow)),
   )
+  const mapMarkers = useMemo<LiveMapMarker[]>(() => {
+    if (viewMode !== 'map') return []
+    return list.slice(0, 400).map(p => {
+      const exact = parseCoordPair(p.lat, p.lng)
+      const area = exact ? null : resolveCommunityCoords(`${p.community} ${p.project}`, p.emirate)
+      const { lat, lng } = exact
+        ? exact
+        : deterministicJitter(area ? area.lat : DUBAI_CENTER[0], area ? area.lng : DUBAI_CENTER[1], Number(p.swkId) || 1)
+      return {
+        id: `op-${p.swkId}`,
+        lat,
+        lng,
+        kind: 'property' as const,
+        color: '#096ca3',
+        label: p.project,
+        sublabel: `${p.developer} · ${p.community} · ${p.from ? `From ${aed(p.from, { compact: true })}` : 'POA'} · ${p.handoverQ}${exact ? '' : ' · Area pin'}`,
+        onClick: () => setOpen(p),
+      }
+    })
+  }, [viewMode, list])
   const opt = (a: string[]) => [{ value: 'all', label: 'All' }, ...[...new Set(a)].sort().map(v => ({ value: v, label: v }))]
   const avgEntry = all.length ? all.reduce((s, p) => s + p.from, 0) / all.length : 0
   const dubaiCount = all.filter(p => p.emirate === 'Dubai').length
@@ -205,7 +231,10 @@ export default function OffPlanPage() {
 
       {all.length > 0 && (
         <Reveal>
-          <Card title="Explore UAE Off-Plan Launches & Promotions" actions={<Segmented layoutId="op-emirate" value={emirate} onChange={v => { setEmirate(v); setDev('all'); setComm('all') }} options={[{ value: 'all', label: `All UAE (${all.length})` }, { value: 'Dubai', label: `Dubai (${dubaiCount})` }, { value: 'Abu Dhabi', label: `Abu Dhabi (${auhCount})` }]} />}>
+          <Card title="Explore UAE Off-Plan Launches & Promotions" actions={<div className="flex flex-wrap items-center gap-2">
+            <Segmented layoutId="op-emirate" value={emirate} onChange={v => { setEmirate(v); setDev('all'); setComm('all') }} options={[{ value: 'all', label: `All UAE (${all.length})` }, { value: 'Dubai', label: `Dubai (${dubaiCount})` }, { value: 'Abu Dhabi', label: `Abu Dhabi (${auhCount})` }]} />
+            <Segmented layoutId="op-view" value={viewMode} onChange={setViewMode} options={[{ value: 'cards', label: <span className="inline-flex items-center gap-1.5"><LayoutGrid size={14} /> Cards</span> }, { value: 'map', label: <span className="inline-flex items-center gap-1.5"><MapPin size={14} /> Live Map</span> }]} />
+          </div>}>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_0.9fr_1.2fr_auto] items-end">
               <SearchField value={searchQ} onChange={setSearchQ} placeholder="Search Shahrukhz, Danube, Aldar, Saadiyat…" />
               <SelectField label="Developer" value={dev} onChange={setDev} options={opt(all.filter(p => emirate === 'all' || p.emirate === emirate).map(p => p.developer))} />
@@ -230,6 +259,19 @@ export default function OffPlanPage() {
         />
       ) : !list.length ? (
         <EmptyState title="No launches match filters" hint="Widen your budget or clear filters." />
+      ) : viewMode === 'map' ? (
+        <div className="swk-card p-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+            <span>{mapMarkers.length} off-plan launch{mapMarkers.length === 1 ? '' : 'es'} plotted across Dubai &amp; Abu Dhabi · Click any pin to open payment plans &amp; brochures.</span>
+            <Link to="/live-map" className="swk-btn swk-btn-ghost !h-8 text-xs"><MapPin size={13} /> Open full Field &amp; Units Map</Link>
+          </div>
+          <LiveMap
+            markers={mapMarkers}
+            heightClass="h-[540px]"
+            fitKey={`op-${emirate}-${dev}-${comm}-${year}-${list.length}`}
+            ariaLabel="Off-plan launches live UAE map"
+          />
+        </div>
       ) : (
         <>
           <motion.div layout className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">

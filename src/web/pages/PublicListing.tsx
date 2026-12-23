@@ -28,6 +28,8 @@ import { safeExternalUrl } from '../lib/format'
 import { MediaTour3DEmbed } from '../components/AuthMedia'
 import { Property3DViewer } from '../components/brochure/Property3DViewer'
 import { PropertyVideoTour } from '../components/brochure/PropertyVideoTour'
+import { LiveMap } from '../components/LiveMap'
+import { googleMapsNavUrl, parseCoordPair, resolveCommunityCoords } from '@shared/geo'
 import { BRAND } from '@/lib/brand'
 
 type SharedAsset = { kind: string; title: string; category?: string; mime?: string; url: string }
@@ -73,6 +75,8 @@ type Item = {
   payment_plan_pdf_url?: string
   video_url?: string
   emirate?: string
+  latitude?: number | null
+  longitude?: number | null
   videos?: SharedAsset[]
   tours3d?: SharedAsset[]
   floor_plans?: SharedAsset[]
@@ -568,6 +572,50 @@ export function PublicListing() {
                       advisorName={a?.name}
                     />
                   </div>
+
+                  {/* 5b. Live Interactive Location & Neighborhood Map */}
+                  {(() => {
+                    const pos = parseCoordPair(it.latitude, it.longitude) ?? resolveCommunityCoords(it.community || it.building_name || it.location || it.title, it.emirate || 'Dubai')
+                    if (!pos) return null
+                    return (
+                      <div className="no-print rounded-2xl overflow-hidden border border-[#e3d9c6] bg-[#faf7f0]">
+                        <div className="px-4 py-3 border-b border-[#e3d9c6] flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#096ca3]">LOCATION &amp; NEIGHBORHOOD MAP</div>
+                            <div className="text-sm font-bold text-[#112332]">{it.location || it.community || it.emirate || 'Dubai, UAE'}</div>
+                          </div>
+                          <a
+                            href={googleMapsNavUrl(pos.lat, pos.lng)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn outline !py-1 !px-3 text-xs no-underline"
+                          >
+                            <MapPin size={13} /> Open Directions <ExternalLink size={11} />
+                          </a>
+                        </div>
+                        <LiveMap
+                          center={[pos.lat, pos.lng]}
+                          zoom={parseCoordPair(it.latitude, it.longitude) ? 16 : 13}
+                          heightClass="h-[300px]"
+                          defaultStyle="hybrid"
+                          showLocate={false}
+                          markers={[
+                            {
+                              id: `pub-${idx}`,
+                              lat: pos.lat,
+                              lng: pos.lng,
+                              kind: 'property',
+                              badge: 'SWK',
+                              label: it.title,
+                              sublabel: it.location || it.community || 'UAE',
+                              selected: true,
+                            },
+                          ]}
+                          ariaLabel={`Location map for ${it.title}`}
+                        />
+                      </div>
+                    )
+                  })()}
 
                   {/* 6. Live UAE Mortgage, DLD 4% / ADM 2% Fee & Yield Estimator */}
                   {it.price && <DubaiInvestmentCalculator price={it.price} purpose={it.purpose} roiPercent={it.roi_percent} emirate={it.emirate || it.location} />}
