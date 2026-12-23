@@ -185,7 +185,7 @@ export default function CheckIn() {
               },
               {
                 icon: 'bolt',
-                iconColor: office.wifiVerified ? Brand.teal : '#64748B',
+                iconColor: office.wifiVerified ? Brand.teal : '#697A86',
                 value: office.wifiVerified ? 'Verified' : office.onWifi ? 'Other Wi-Fi' : 'Mobile Data',
                 label: ssidLabel,
               },
@@ -218,7 +218,7 @@ export default function CheckIn() {
                 onPress={office.refreshNetwork}
                 style={[
                   styles.refreshCircle,
-                  { backgroundColor: dark ? '#122947' : '#E3EFFA' },
+                  { backgroundColor: dark ? '#123247' : '#E3F1FA' },
                 ]}>
                 <Icon name="bolt" size={16} color={dark ? Brand.goldGleam : Brand.teal} />
               </Pressable>
@@ -276,7 +276,7 @@ export default function CheckIn() {
                         backgroundColor: office.wifiVerified
                           ? Brand.teal
                           : dark
-                            ? '#1A2D46'
+                            ? '#1A3446'
                             : '#FEF3C7',
                       },
                     ]}>
@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
     height: 264,
     borderRadius: radius.xl,
     overflow: 'hidden',
-    backgroundColor: '#061428',
+    backgroundColor: '#122535',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#DCE5F0',
+    borderColor: '#DBE9F1',
     alignItems: 'center',
     justifyContent: 'center',
   },

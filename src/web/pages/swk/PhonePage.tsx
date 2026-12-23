@@ -438,9 +438,8 @@ export default function PhonePage({ embeddedInInside = false }: { embeddedInInsi
   return (
     <div className="p-5 max-w-6xl mx-auto space-y-5">
       <ModuleHeader
-        eyebrow="SWK Voice & Masked Vault Protocol"
-        title="WebRTC SIP Softphone"
-        subtitle="Direct browser/mobile extension calling, internal transfers, and zero-leak Masked Vault dialing"
+        title="Office phone"
+        subtitle="Call colleagues and clients from here. The client number can stay hidden."
         icon={<PhoneCall size={22} />}
         actions={
           <div className="flex items-center gap-2 flex-wrap">
@@ -492,7 +491,7 @@ export default function PhonePage({ embeddedInInside = false }: { embeddedInInsi
             <button
               type="button"
               onClick={() => setTab('admin')}
-              className="px-3 py-1.5 rounded-xl bg-[#121212] text-white text-xs font-bold border-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-[#2f5f8f] text-white text-xs font-bold border-0 cursor-pointer"
             >
               Configure SIP Trunk &amp; Extensions
             </button>
@@ -535,8 +534,8 @@ export default function PhonePage({ embeddedInInside = false }: { embeddedInInsi
           <div className="rounded-2xl border border-line bg-card p-5 shadow-xs space-y-4">
             {call ? (
               <div className="space-y-4">
-                <div className="rounded-2xl bg-[#121212] text-white p-4 text-center space-y-1.5">
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#72bfe8]">
+                <div className="rounded-2xl bg-[#2f5f8f] text-white p-4 text-center space-y-1.5">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#c9e9fb]">
                     {call.isMaskedVault ? (
                       <>
                         <Lock size={12} /> Masked Vault Session
@@ -1065,8 +1064,8 @@ export default function PhonePage({ embeddedInInside = false }: { embeddedInInsi
                       <td className="p-3 uppercase font-bold text-[11px] text-body">{c.direction}</td>
                       <td className="p-3 font-medium text-ink">
                         {c.is_vault_masked ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 text-[#72bfe8] font-mono text-[11px] font-bold">
-                            <Lock size={10} /> Masked Vault Owner
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 text-[#c9e9fb] font-mono text-[11px] font-bold">
+                            <Lock size={10} /> Owner (number hidden)
                           </span>
                         ) : (
                           <span>{c.direction === 'out' ? c.to_number : c.from_number}</span>

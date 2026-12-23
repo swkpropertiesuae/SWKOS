@@ -11,7 +11,7 @@ import { emitChange } from '../changefeed'
 import { dirs } from '../config'
 import { inDemo, q, tx } from '../db'
 import { phoneOf, readBulkRows, sheetShape, type BulkRow, type SheetShape } from '../domain/bulk-rows'
-import { peopleFor } from '../domain/deal-scope'
+import { activityPeople } from '../domain/team'
 import { DNC_RESULT, doNotContact, phoneKey } from '../domain/telemarketing'
 import { audit, createRecord, getDef, patchRecord } from '../engine'
 import { notify } from '../notify'
@@ -217,12 +217,14 @@ export default async function (app: FastifyInstance) {
   // ── the sheet of one person ──
   app.get('/api/v1/my-calls', async req => {
     const u = staffOnly(req)
-    const p = z.object({ user: z.coerce.number().int().positive().optional(), list: z.coerce.number().int().positive().optional(), view: z.enum(['todo', 'followups', 'today', 'all']).default('todo'), q: z.string().trim().max(80).default(''), page: z.coerce.number().int().min(1).default(1) }).parse(req.query)
-    const people = canAssign(u) ? q.all<any>(`SELECT id, name, email FROM users WHERE deleted_at IS NULL AND party_id IS NULL ORDER BY name`).map(x => ({ id: Number(x.id), name: String(x.name || x.email) })) : peopleFor(u).map(({ id, name }) => ({ id, name }))
-    const who = p.user ?? Number(u.id)
+    const p = z.object({ user: z.union([z.literal('team'), z.coerce.number().int().positive()]).optional(), list: z.coerce.number().int().positive().optional(), view: z.enum(['todo', 'followups', 'today', 'all']).default('todo'), q: z.string().trim().max(80).default(''), page: z.coerce.number().int().min(1).default(1) }).parse(req.query)
+    const people = canAssign(u) ? q.all<any>(`SELECT id, name, email FROM users WHERE deleted_at IS NULL AND party_id IS NULL ORDER BY name`).map(x => ({ id: Number(x.id), name: String(x.name || x.email) })) : activityPeople(u).map(({ id, name }) => ({ id, name }))
+    const team = p.user === 'team' && people.length > 1
+    const who = typeof p.user === 'number' ? p.user : Number(u.id)
     if (!people.some(x => x.id === who)) throw forbidden('You can open only your own numbers.')
+    const owners = team ? people.map(x => x.id) : [who]
     const today = todayStr(), dayStart = new Date(`${today}T00:00:00+04:00`).toISOString()
-    const base = `n.assigned_to = ? AND l.deleted_at IS NULL${p.list ? ' AND n.list_id = ?' : ''}`, args: unknown[] = [who, ...(p.list ? [p.list] : [])]
+    const base = `n.assigned_to IN (${owners.map(() => '?').join(',')}) AND l.deleted_at IS NULL${p.list ? ' AND n.list_id = ?' : ''}`, args: unknown[] = [...owners, ...(p.list ? [p.list] : [])]
     const VIEWS = { todo: `n.last_called_at IS NULL`, followups: `n.follow_up_date IS NOT NULL AND n.follow_up_date <> '' AND n.follow_up_date <= '${today}'`, today: `n.last_called_at >= '${dayStart}'`, all: '1 = 1' }
     const from = `FROM call_numbers n JOIN call_lists l ON l.id = n.list_id WHERE ${base}`
     const c = q.get<any>(`SELECT COUNT(*) all_n, ${(['todo', 'followups', 'today'] as const).map(v => `SUM(CASE WHEN ${VIEWS[v]} THEN 1 ELSE 0 END) ${v}`).join(', ')}, SUM(CASE WHEN n.status LIKE 'Interested%' THEN 1 ELSE 0 END) interested ${from}`, ...args)
@@ -230,12 +232,12 @@ export default async function (app: FastifyInstance) {
     const where = `${from} AND ${VIEWS[p.view]}${p.q ? ` AND (lower(n.name) LIKE ? ESCAPE '\\' OR n.phone LIKE ? ESCAPE '\\' OR lower(n.data) LIKE ? ESCAPE '\\')` : ''}`, all = [...args, ...(p.q ? [like, like, like] : [])]
     const count = Number(q.val(`SELECT COUNT(*) ${where}`, ...all))
     const rows = q.all<any>(`SELECT n.*, l.name AS list_name, l.columns_json ${where} ORDER BY ${p.view === 'todo' ? 'n.id' : p.view === 'followups' ? 'n.follow_up_date, n.id' : 'n.last_called_at DESC, n.id'} LIMIT 50 OFFSET ?`, ...all, (p.page - 1) * 50)
-    const lists = q.all<any>(`SELECT l.id, l.name, COUNT(*) n ${from.replace(' AND n.list_id = ?', '')} GROUP BY l.id, l.name ORDER BY l.id DESC`, who)
+    const lists = q.all<any>(`SELECT l.id, l.name, COUNT(*) n ${from.replace(' AND n.list_id = ?', '')} GROUP BY l.id, l.name ORDER BY l.id DESC`, ...owners)
     return {
-      userId: who, canCall: who === Number(u.id), people: people.length > 1 ? people : [], lists: lists.map(l => ({ id: Number(l.id), name: l.name, count: Number(l.n) })), results: RESULTS,
+      userId: team ? 'team' : who, canCall: !team && who === Number(u.id), people: people.length > 1 ? people : [], lists: lists.map(l => ({ id: Number(l.id), name: l.name, count: Number(l.n) })), results: RESULTS,
       counts: { all: Number(c.all_n ?? 0), todo: Number(c.todo ?? 0), followups: Number(c.followups ?? 0), today: Number(c.today ?? 0), interested: Number(c.interested ?? 0) },
       count, page: p.page, pages: Math.max(1, Math.ceil(count / 50)),
-      rows: rows.map(r => { const cols = safeJson<string[]>(r.columns_json, []); return { id: Number(r.id), phone: r.phone, name: r.name, list: r.list_name, status: r.status, remark: r.remark, followUp: r.follow_up_date || null, calls: Number(r.attempts), lastCalled: r.last_called_at, details: safeJson<string[]>(r.data, []).map((v, i) => ({ label: cols[i] ?? `Column ${i + 1}`, value: v })).filter(d => d.value) } }),
+      rows: rows.map(r => { const cols = safeJson<string[]>(r.columns_json, []); return { id: Number(r.id), phone: r.phone, name: r.name, list: r.list_name, staff: people.find(x => x.id === Number(r.assigned_to))?.name ?? '', status: r.status, remark: r.remark, followUp: r.follow_up_date || null, calls: Number(r.attempts), lastCalled: r.last_called_at, details: safeJson<string[]>(r.data, []).map((v, i) => ({ label: cols[i] ?? `Column ${i + 1}`, value: v })).filter(d => d.value) } }),
     }
   })
 

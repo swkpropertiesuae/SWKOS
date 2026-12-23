@@ -268,14 +268,14 @@ export default function ReceptionQrPage() {
   ]
 
   return (
-    <div className="relative min-h-[100dvh] bg-[#EEF2F7] text-[#111824] flex items-center justify-center p-4 overflow-x-hidden">
+    <div className="relative min-h-[100dvh] bg-[#eef3f7] text-[#1d2932] flex items-center justify-center p-4 overflow-x-hidden">
       <SwissAtmosphereBackdrop variant="login" enabled />
 
       <SpotlightSurface
         beam
         beamDuration={14}
-        spotlightColor="rgba(42, 109, 176, 0.10)"
-        className="relative z-10 w-full max-w-[448px] rounded-[18px] bg-white border border-[#d5e1ee] shadow-[0_28px_64px_-28px_rgba(17,24,36,0.22)] overflow-hidden"
+        spotlightColor="rgba(16, 140, 206, 0.10)"
+        className="relative z-10 w-full max-w-[448px] rounded-[18px] bg-white border border-[#d3e4f0] shadow-[0_28px_64px_-28px_rgba(29,41,50,0.22)] overflow-hidden"
       >
         {/* Top Architectural Reception Strip */}
         <div className="relative h-24 w-full overflow-hidden border-b border-[#e5e2da]">
@@ -287,16 +287,16 @@ export default function ReceptionQrPage() {
           <div
             aria-hidden="true"
             className="absolute inset-0"
-            style={{ background: 'linear-gradient(180deg, rgba(17,24,36,0.34) 0%, rgba(17,24,36,0.88) 100%)' }}
+            style={{ background: 'linear-gradient(180deg, rgba(29,41,50,0.34) 0%, rgba(29,41,50,0.88) 100%)' }}
           />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
-            style={{ background: 'linear-gradient(90deg, #121c2b 0%, #121c2b 65%, #144272 65%, #5e9ed2 100%)' }}
+            style={{ background: 'linear-gradient(90deg, #35658f 0%, #35658f 65%, #35658f 65%, #35aded 100%)' }}
           />
           <div className="relative z-10 h-full px-5 py-3 flex flex-col justify-between text-white">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111824]/75 backdrop-blur-md border border-white/14 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#B8D8F4]">
+              <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#2f5f8f]/75 backdrop-blur-md border border-white/14 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#e7f5fe]">
                 <img src={BRAND.monoWhite} alt="" aria-hidden className="h-3 w-auto" />
                 Al Saqr Reception Desk
               </span>
@@ -311,7 +311,7 @@ export default function ReceptionQrPage() {
               <h1 className="font-display font-extrabold text-[19px] m-0 tracking-[-0.02em] !text-white">
                 {step === 'done' ? 'Attendance Confirmed' : 'Office Check-In'}
               </h1>
-              <span className="text-[10.5px] font-mono-num text-[#B8D8F4]">
+              <span className="text-[10.5px] font-mono-num text-[#e7f5fe]">
                 {net?.qr_mode === 'rotating' ? `${stepS}s Rotating QR` : 'Live Camera'}
               </span>
             </div>
@@ -321,7 +321,7 @@ export default function ReceptionQrPage() {
         <div className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#ece9e1]">
             <img src={BRAND.logoLight} alt="SWK Properties OS" className="h-14 w-auto object-contain" />
-            <span className="text-[10.5px] font-semibold text-[#525b66]">
+            <span className="text-[10.5px] font-semibold text-[#3c4b57]">
               {net?.qr_mode === 'rotating' ? `Anti-spoof ${stepS}s TTL` : 'Office Attendance'}
             </span>
           </div>
@@ -335,7 +335,7 @@ export default function ReceptionQrPage() {
                   s.done
                     ? 'bg-[#ecfdf5] border-[#bbf7d0] text-[#166534]'
                     : s.active
-                      ? 'bg-[#121c2b] border-[#121c2b] text-white'
+                      ? 'bg-[#35658f] border-[#35658f] text-white'
                       : 'bg-[#faf9f6] border-[#e4e1d8] text-[#6b7280]'
                 }`}
               >
@@ -418,26 +418,26 @@ export default function ReceptionQrPage() {
                 </div>
               )}
 
-              <div className="relative rounded-[14px] overflow-hidden bg-[#040d1a] aspect-square border border-[#2b303a]">
+              <div className="relative rounded-[14px] overflow-hidden bg-[#2f5f8f] aspect-square border border-[#242c33]">
                 <video ref={video} muted playsInline className="w-full h-full object-cover" />
                 <canvas ref={canvas} className="hidden" />
                 {/* Architectural bronze corner viewfinder + active scan sweep */}
-                <div className="absolute inset-6 rounded-[12px] border border-[#5e9ed2]/60 pointer-events-none overflow-hidden">
+                <div className="absolute inset-6 rounded-[12px] border border-[#35aded]/60 pointer-events-none overflow-hidden">
                   <div
                     className="absolute inset-x-0 top-0 h-0.5"
                     style={{
-                      background: 'linear-gradient(90deg, transparent, #5e9ed2, transparent)',
-                      boxShadow: '0 0 12px 2px rgba(94, 158, 210, 0.65)',
+                      background: 'linear-gradient(90deg, transparent, #35aded, transparent)',
+                      boxShadow: '0 0 12px 2px rgba(53, 173, 237, 0.65)',
                       animation: 'swkScanSweep 2.4s ease-in-out infinite',
                     }}
                   />
                 </div>
-                <ScanLine className="absolute left-1/2 top-3 -translate-x-1/2 text-[#5e9ed2]" size={18} />
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-[7px] bg-[#111824]/85 border border-white/14 text-[11px] font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <Camera size={12} className="text-[#5e9ed2]" /> Live Browser Camera Only
+                <ScanLine className="absolute left-1/2 top-3 -translate-x-1/2 text-[#c9e9fb]" size={18} />
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-[7px] bg-[#2f5f8f]/85 border border-white/14 text-[11px] font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <Camera size={12} className="text-[#c9e9fb]" /> Live Browser Camera Only
                 </div>
               </div>
-              <p className="text-xs text-[#525b66] m-0 leading-relaxed">
+              <p className="text-xs text-[#3c4b57] m-0 leading-relaxed">
                 {camErr ||
                   (net?.qr_mode === 'fixed'
                     ? 'Or point your camera at the fixed reception QR poster at the front desk while connected to the office Wi-Fi.'
@@ -471,8 +471,8 @@ export default function ReceptionQrPage() {
 
           {step === 'signin' && me && !me.party_id && (
             <div className="space-y-3.5 text-center">
-              <p className="m-0 text-sm text-[#525b66]">
-                Signed in as <b className="text-[#111824]">{me.name}</b>
+              <p className="m-0 text-sm text-[#3c4b57]">
+                Signed in as <b className="text-[#1d2932]">{me.name}</b>
               </p>
               <CorporateActionButton
                 type="button"
@@ -515,7 +515,7 @@ export default function ReceptionQrPage() {
                   onBlur={() => setFocusedField(f => (f === 'email' ? null : f))}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@swk.properties"
-                  className="w-full h-11 pl-10 pr-9 rounded-[9px] bg-[#fdfcfa] border border-[#d4d1c9] text-[#111824] text-sm outline-none focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#144272]/14"
+                  className="w-full h-11 pl-10 pr-9 rounded-[9px] bg-[#fdfcfa] border border-[#d4d1c9] text-[#1d2932] text-sm outline-none focus:border-[#35658f] focus:bg-white focus:ring-4 focus:ring-[#35658f]/14"
                 />
               </InteractiveField>
 
@@ -534,13 +534,13 @@ export default function ReceptionQrPage() {
                   onFocus={() => setFocusedField('pw')}
                   onBlur={() => setFocusedField(f => (f === 'pw' ? null : f))}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full h-11 pl-10 pr-10 rounded-[9px] bg-[#fdfcfa] border border-[#d4d1c9] text-[#111824] text-sm outline-none focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#144272]/14"
+                  className="w-full h-11 pl-10 pr-10 rounded-[9px] bg-[#fdfcfa] border border-[#d4d1c9] text-[#1d2932] text-sm outline-none focus:border-[#35658f] focus:bg-white focus:ring-4 focus:ring-[#35658f]/14"
                 />
                 <button
                   type="button"
                   onClick={() => setShow((s) => !s)}
                   aria-label={show ? 'Hide password' : 'Show password'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-transparent border-0 text-[#6b7280] hover:text-[#111824] cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-transparent border-0 text-[#6b7280] hover:text-[#1d2932] cursor-pointer"
                 >
                   {show ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
@@ -554,7 +554,7 @@ export default function ReceptionQrPage() {
                   placeholder="6-digit authenticator code"
                   value={totp}
                   onChange={(e) => setTotp(e.target.value.replace(/\D/g, ''))}
-                  className="w-full h-11 px-3 rounded-[9px] bg-white border border-[#d4d1c9] text-center font-mono tracking-[0.35em] text-[#111824] text-sm outline-none focus:border-[#121c2b]"
+                  className="w-full h-11 px-3 rounded-[9px] bg-white border border-[#d4d1c9] text-center font-mono tracking-[0.35em] text-[#1d2932] text-sm outline-none focus:border-[#35658f]"
                 />
               )}
               <CorporateActionButton
@@ -579,7 +579,7 @@ export default function ReceptionQrPage() {
                   setCaptureSource('live_camera')
                   setStep('scan')
                 }}
-                className="w-full bg-transparent border-0 text-xs font-semibold text-[#525b66] hover:text-[#111824] underline cursor-pointer"
+                className="w-full bg-transparent border-0 text-xs font-semibold text-[#3c4b57] hover:text-[#1d2932] underline cursor-pointer"
               >
                 Scan again
               </button>
@@ -606,22 +606,22 @@ export default function ReceptionQrPage() {
               </div>
               <a
                 href="/home"
-                className="mt-2 flex h-11 w-full items-center justify-center rounded-[9px] bg-[#121c2b] text-[12.5px] font-semibold text-white no-underline hover:bg-[#1e2e45] transition"
+                className="mt-2 flex h-11 w-full items-center justify-center rounded-[9px] bg-[#35658f] text-[12.5px] font-semibold text-white no-underline hover:bg-[#2f5f8f] transition"
               >
                 Continue to SWK OS
               </a>
               <a
                 href="/field-duty"
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-[9px] border border-[#d6d3cb] bg-white text-[12px] font-semibold text-[#111824] no-underline hover:border-[#144272] hover:bg-[#faf9f6] transition"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-[9px] border border-[#d6d3cb] bg-white text-[12px] font-semibold text-[#1d2932] no-underline hover:border-[#35658f] hover:bg-[#faf9f6] transition"
               >
-                <MapPinned size={15} className="text-[#144272]" /> Switch to Field Duty GPS
+                <MapPinned size={15} className="text-[#096ca3]" /> Switch to Field Duty GPS
               </a>
             </div>
           )}
 
           {step !== 'done' && me && !me.party_id && (
             <div className="pt-3 border-t border-[#ece9e1] text-center">
-              <Link to="/field-duty" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7a5f39] hover:text-[#111824] no-underline hover:underline">
+              <Link to="/field-duty" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7a5f39] hover:text-[#1d2932] no-underline hover:underline">
                 <MapPinned size={14} /> Out on a viewing? Switch to Field Duty GPS
               </Link>
             </div>
@@ -657,18 +657,18 @@ function SetupPanel({ onChange }: { onChange: () => void }) {
     }
   }
   return (
-    <div className="mt-4 rounded-[12px] border border-[#e4e1d8] bg-[#faf9f6] p-3.5 text-xs text-[#525b66] space-y-2">
-      <div className="font-semibold text-[#111824]">Attendance control (Owner / Manager / Office Admin)</div>
+    <div className="mt-4 rounded-[12px] border border-[#e4e1d8] bg-[#faf9f6] p-3.5 text-xs text-[#3c4b57] space-y-2">
+      <div className="font-semibold text-[#1d2932]">Attendance control (Owner / Manager / Office Admin)</div>
       <div>
         The office network is locked by the Admin in Settings, Attendance Wi-Fi. New personal staff phones auto-register on first check-in with no manager approval required — use Block below only for a lost or unauthorized phone.
       </div>
       {msg && <div>{msg}</div>}
-      <a href="/reception-display" className="inline-block font-semibold text-[#7a5f39] hover:text-[#111824] underline">
+      <a href="/reception-display" className="inline-block font-semibold text-[#7a5f39] hover:text-[#1d2932] underline">
         Open the reception code screen
       </a>
       {!!control?.devices.length && (
         <div className="space-y-1.5 pt-1">
-          <div className="font-semibold text-[#111824]">Devices</div>
+          <div className="font-semibold text-[#1d2932]">Devices</div>
           {control.devices.map((d) => (
             <div key={d.id} className="flex items-center gap-2">
               <span className="flex-1">
@@ -686,7 +686,7 @@ function SetupPanel({ onChange }: { onChange: () => void }) {
               {d.status !== 'Blocked' && (
                 <button
                   type="button"
-                  className="px-2.5 py-1 rounded-[6px] bg-white text-[#111824] border border-[#d6d3cb] hover:border-[#111824] cursor-pointer font-semibold"
+                  className="px-2.5 py-1 rounded-[6px] bg-white text-[#1d2932] border border-[#d6d3cb] hover:border-[#2f5f8f] cursor-pointer font-semibold"
                   onClick={() => void decide(d.id, false)}
                 >
                   Block

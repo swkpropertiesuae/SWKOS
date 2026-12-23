@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { SirenFilterPills } from '@/components/siren-ui';
-import { Avatar, Badge, Card, EmptyState, ErrorBanner, ProgressBar, Row, ScreenHeader, Skeleton, Txt } from '@/components/ui';
+import { Avatar, Badge, Button, Card, EmptyState, ErrorBanner, ProgressBar, Row, ScreenHeader, Skeleton, Txt } from '@/components/ui';
 import { fontFor, space, useTheme } from '@/lib/theme';
 import type { DashboardOverview } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
@@ -47,19 +47,19 @@ export default function Team() {
           <EmptyState
             icon="team"
             title={filter === 'all' ? 'No team members yet' : 'No matching team members'}
-            body={filter !== 'all' ? 'Switch back to All Team to view everyone.' : undefined}
+            body={filter !== 'all' ? 'Switch back to Everyone to see everyone.' : undefined}
           />
         )
       }
       ListHeaderComponent={
         <View>
-          <ScreenHeader subtitle={`${inOffice.length} of ${sortedTeam.length} in office today`} title="Team" />
+          <ScreenHeader subtitle={`${inOffice.length} of ${sortedTeam.length} in office today`} title="Team" right={<Button small title="Activity" icon="trend" onPress={() => router.push('/my-team')} />} />
           <View style={{ paddingHorizontal: space.xl, gap: space.md, marginBottom: space.md }}>
             <SirenFilterPills
               items={[
-                { key: 'all', label: 'All Team', count: sortedTeam.length },
-                { key: 'office', label: 'In Office', count: inOffice.length },
-                { key: 'critical', label: 'Critical Tasks', count: withCritical.length },
+                { key: 'all', label: 'Everyone', count: sortedTeam.length },
+                { key: 'office', label: 'In office', count: inOffice.length },
+                { key: 'critical', label: 'Urgent tasks', count: withCritical.length },
               ]}
               selectedKey={filter}
               onSelect={(k) => setFilter(k as TeamFilter)}
@@ -81,7 +81,7 @@ export default function Team() {
                   style={[
                     styles.avatarRing,
                     {
-                      borderColor: dark ? '#24456E' : '#D4E4F4',
+                      borderColor: dark ? '#24506E' : '#D4E8F4',
                       backgroundColor: dark ? '#0D1E35' : '#FFFFFF',
                     },
                   ]}>
@@ -92,7 +92,7 @@ export default function Team() {
                     <Txt variant="bodyStrong" numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: 16 }}>
                       {m.name}
                     </Txt>
-                    {m.criticalCount ? <Badge label={`${m.criticalCount} critical`} tone="danger" /> : null}
+                    {m.criticalCount ? <Badge label={`${m.criticalCount} urgent`} tone="danger" /> : null}
                   </Row>
                   <Txt variant="caption" tone="muted" numberOfLines={1}>
                     {m.designation}
@@ -108,36 +108,36 @@ export default function Team() {
                   style={[
                     styles.metaPill,
                     {
-                      backgroundColor: dark ? '#112540' : '#EEF4FA',
-                      borderColor: dark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: dark ? '#112D40' : '#EEF5FA',
+                      borderColor: dark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
-                  <Txt style={[styles.metaPillText, { color: dark ? '#CBD5E1' : '#1E3A5F' }]}>
-                    {m.checkedInToday ? 'Checked In · HQ' : 'Away / Field'}
+                  <Txt style={[styles.metaPillText, { color: dark ? '#C4DAE8' : '#2A4354' }]}>
+                    {m.checkedInToday ? 'In office' : 'Not checked in'}
                   </Txt>
                 </View>
                 <View
                   style={[
                     styles.metaPill,
                     {
-                      backgroundColor: dark ? '#112540' : '#EEF4FA',
-                      borderColor: dark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: dark ? '#112D40' : '#EEF5FA',
+                      borderColor: dark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
-                  <Txt style={[styles.metaPillText, { color: dark ? '#CBD5E1' : '#1E3A5F' }]}>
-                    {m.openCount} Open
+                  <Txt style={[styles.metaPillText, { color: dark ? '#C4DAE8' : '#2A4354' }]}>
+                    {m.openCount} open tasks
                   </Txt>
                 </View>
                 <View
                   style={[
                     styles.metaPill,
                     {
-                      backgroundColor: dark ? '#112540' : '#EEF4FA',
-                      borderColor: dark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: dark ? '#112D40' : '#EEF5FA',
+                      borderColor: dark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
-                  <Txt style={[styles.metaPillText, { color: dark ? '#CBD5E1' : '#1E3A5F' }]}>
-                    {m.doneCount} Done
+                  <Txt style={[styles.metaPillText, { color: dark ? '#C4DAE8' : '#2A4354' }]}>
+                    {m.doneCount} done
                   </Txt>
                 </View>
               </View>

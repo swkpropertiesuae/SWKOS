@@ -12,11 +12,11 @@ import { AuthImg } from '../components/AuthMedia'
 import { BRAND } from '@/lib/brand'
 
 export const SWK = {
-  navy: '#121212', midnight: '#0c1622', ocean: '#1b6aa7', sky: '#57d2f4', champ: '#0e9f6e', champDeep: '#047857',
-  champSoft: '#ecfdf5', sand: '#f4f7fa', oasis: '#0e9f6e', dune: '#dc2626', ink: '#121212', muted: '#5b6778', line: '#e5e7eb',
+  navy: '#2f5f8f', midnight: '#2f5f8f', ocean: '#3f70a0', sky: '#4bb6ef', champ: '#047857', champDeep: '#047857',
+  champSoft: '#ecfdf5', sand: '#f3f8fb', oasis: '#047857', dune: '#dc2626', ink: '#121212', muted: '#455664', line: '#e0eaf0',
 }
-/** Restrained Swiss corporate chart palette — obsidian → deep emerald → architectural sky → slate → crimson */
-export const CHART = ['#121212', '#0e9f6e', '#1b6aa7', '#475569', '#0284c7', '#64748b', '#047857', '#dc2626']
+/** Chart colours, readable on white and on the dark theme. */
+export const CHART = ['#3f7fb5', '#0b8a63', '#7cc4ef', '#5f7686', '#a36207', '#5a7082', '#047857', '#dc2626']
 
 export const aed = (n: number | null | undefined, opts: { compact?: boolean; decimals?: number } = {}) => {
   const v = Number(n ?? 0)
@@ -63,13 +63,12 @@ export function RevealItem({ children, className, ...rest }: { children: ReactNo
 }
 
 /** Page header used by every SWK module. */
-export function ModuleHeader({ eyebrow, title, subtitle, actions, icon }: { eyebrow?: string; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
+export function ModuleHeader({ title, subtitle, actions, icon }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
   return (
     <motion.header className="swk-module-head" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}>
       <div className="flex items-start gap-4 min-w-0">
         {icon && <div className="swk-module-icon">{icon}</div>}
         <div className="min-w-0">
-          {eyebrow && <div className="swk-eyebrow">{eyebrow}</div>}
           <h1 className="swk-module-title">{title}</h1>
           {subtitle && <p className="swk-module-sub">{subtitle}</p>}
         </div>
@@ -138,7 +137,7 @@ export function Sparkline({ data, color = SWK.navy, width = 92, height = 30 }: {
 }
 
 /** Animated circular progress (occupancy, compliance, completion %). */
-export function ProgressRing({ value, size = 92, stroke = 9, color = SWK.navy, track = '#eef3f8', label, sub }: { value: number; size?: number; stroke?: number; color?: string; track?: string; label?: ReactNode; sub?: ReactNode }) {
+export function ProgressRing({ value, size = 92, stroke = 9, color = SWK.navy, track = 'var(--bw-line)', label, sub }: { value: number; size?: number; stroke?: number; color?: string; track?: string; label?: ReactNode; sub?: ReactNode }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, value))
   return (
     <div className="relative grid place-items-center flex-none" style={{ width: size, height: size }}>
@@ -158,7 +157,7 @@ export function ProgressRing({ value, size = 92, stroke = 9, color = SWK.navy, t
 export function Bar({ value, max = 100, color = SWK.navy, height = 8, delay = 0 }: { value: number; max?: number; color?: string; height?: number; delay?: number }) {
   const w = max ? Math.max(0, Math.min(100, (value / max) * 100)) : 0
   return (
-    <div className="w-full rounded-full overflow-hidden" style={{ height, background: '#eef3f8' }}>
+    <div className="w-full rounded-full overflow-hidden" style={{ height, background: '#edf4f9' }}>
       <motion.div className="h-full rounded-full" style={{ background: color }} initial={{ width: 0 }} whileInView={{ width: `${w}%` }} viewport={{ once: true }} transition={{ duration: 1, delay, ease: [0.16, 1, 0.3, 1] }} />
     </div>
   )

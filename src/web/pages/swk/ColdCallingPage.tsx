@@ -137,7 +137,7 @@ export default function ColdCallingPage() {
   const [schedTime, setSchedTime] = useState('11:00')
   const [schedNotes, setSchedNotes] = useState('')
 
-  // Convert Cold Call -> Permanent Ref # Lead Modal
+  // Convert Cold Call -> Lead Modal
   const [convertingRow, setConvertingRow] = useState<Row | null>(null)
   const [convName, setConvName] = useState('')
   const [convEmail, setConvEmail] = useState('')
@@ -386,7 +386,7 @@ export default function ColdCallingPage() {
         phone: convertingRow.phone,
         dept: convDept,
       })
-      toast.ok(`Lead Generated! Permanent Ref # ${refCode} created!`)
+      toast.ok(`Lead ${refCode} saved`)
       setConvertingRow(null)
       refresh()
     } catch (err: any) {
@@ -449,7 +449,7 @@ export default function ColdCallingPage() {
                     }
                   })
                 }}
-                className="shrink-0 rounded-[8px] bg-[#144272] text-white px-2.5 py-1.5 text-[11px] font-bold border-0 cursor-pointer"
+                className="shrink-0 rounded-[8px] bg-[#35658f] text-white px-2.5 py-1.5 text-[11px] font-bold border-0 cursor-pointer"
               >
                 Save
               </button>
@@ -524,7 +524,7 @@ export default function ColdCallingPage() {
             <button
               type="button"
               onClick={() => openScheduleModal(row)}
-              className="inline-flex items-center gap-1 rounded-full border border-[#5e9ed2]/60 bg-[#eef5fc] px-2.5 py-1 text-[11px] font-bold text-[#144272] hover:bg-[#144272] hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full border border-[#35aded]/60 bg-[#edf7fd] px-2.5 py-1 text-[11px] font-bold text-[#096ca3] hover:bg-[#35658f] hover:text-white cursor-pointer"
             >
               <CalendarClock size={11} /> Follow-Up
             </button>
@@ -539,7 +539,7 @@ export default function ColdCallingPage() {
             ) : (
               <Link
                 to={`/e/jobs?new=1&lead_id=${row.lead_id}`}
-                className="inline-flex items-center gap-1 rounded-full bg-[#061428] px-2.5 py-1 text-[11px] font-bold text-[#b8d8f4] no-underline hover:bg-[#144272]"
+                className="inline-flex items-center gap-1 rounded-full bg-[#2f5f8f] px-2.5 py-1 text-[11px] font-bold text-[#e7f5fe] no-underline hover:bg-[#35658f]"
               >
                 Open Deal File <ArrowRight size={11} />
               </Link>
@@ -561,27 +561,17 @@ export default function ColdCallingPage() {
   return (
     <div className="space-y-5 pb-10">
       <PageHeader
-        eyebrow={
-          view === 'followups'
-            ? 'Cold Calling · Dedicated Follow-Up Queue'
-            : 'Workflow Step 01 · Cold Calling Numbers, Remarks & Lead Generation'
-        }
-        title="Cold Calling"
-        accent={view === 'followups' ? 'Follow-Up Queue' : 'Sheet & Remarks'}
-        subtitle={
-          view === 'followups'
-            ? 'Dedicated Follow-Up page for every overdue callback, today priority call, and scheduled Dubai property prospect — convert straight to a Permanent Ref # Lead when ready.'
-            : 'Add owner & buyer phone numbers with particular remarks in dedicated columns, push callbacks to Follow-Ups, or convert interested prospects straight into Permanent Ref # Leads.'
-        }
+        title={view === 'followups' ? 'Follow-ups' : 'Cold calls'}
+        subtitle={view === 'followups' ? 'Clients to call back: overdue first, then today, then the coming days.' : 'Add a number, write what the person said, set a call-back or make it a lead.'}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {view === 'sheet' ? (
               <button
                 type="button"
                 onClick={() => setView('followups')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#5e9ed2]/60 bg-[#eef5fc] px-3.5 py-2 text-xs font-bold text-[#144272] hover:bg-[#144272] hover:text-white transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#35aded]/60 bg-[#edf7fd] px-3.5 py-2 text-xs font-bold text-[#096ca3] hover:bg-[#35658f] hover:text-white transition cursor-pointer"
               >
-                <CalendarClock size={14} /> Open Follow-Up Queue ({summary.followUpCount})
+                <CalendarClock size={14} /> Follow-ups ({summary.followUpCount})
               </button>
             ) : (
               <button
@@ -597,10 +587,10 @@ export default function ColdCallingPage() {
               onClick={() => setBulkOpen(true)}
               className="bw-btn bw-btn-outline text-xs min-h-[34px] cursor-pointer"
             >
-              <Upload size={13} /> Bulk Paste Numbers
+              <Upload size={13} /> Paste many numbers
             </button>
             <Link to="/crm" className="bw-btn bw-btn-primary text-xs min-h-[34px] no-underline">
-              CRM Leads (Permanent Ref #) <ArrowRight size={13} />
+              Leads <ArrowRight size={13} />
             </Link>
           </div>
         }
@@ -613,22 +603,22 @@ export default function ColdCallingPage() {
             <CheckCircle2 size={22} className="shrink-0 mt-0.5 text-[#bbf7d0]" />
             <div>
               <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#d1fae5]">
-                Lead Generated · Permanent Reference Number Created
+                Lead saved
               </div>
               <div className="text-[16px] font-extrabold text-white">
                 {lastCreatedLead.name} — <span className="font-mono underline">{lastCreatedLead.ref}</span>
               </div>
               <div className="text-[12px] text-[#ecfdf5]/90">
-                Department: {lastCreatedLead.dept} · Carry this exact Permanent Ref # across CRM → Viewings → 12-Stage Deals Board.
+                Department: {lastCreatedLead.dept} · Use this reference number for viewings and the deal.
               </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to={`/crm?ref=${encodeURIComponent(lastCreatedLead.ref)}`}
-              className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#061428] no-underline hover:bg-[#ecfdf5]"
+              className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#122535] no-underline hover:bg-[#ecfdf5]"
             >
-              Open in CRM (Same Ref #) →
+              Open the lead
             </Link>
             <Link
               to={`/e/jobs?new=1&lead_id=${lastCreatedLead.id}`}
@@ -714,7 +704,7 @@ export default function ColdCallingPage() {
             <button
               type="submit"
               disabled={busy}
-              className="h-9 w-full rounded-[10px] border-0 bg-[#144272] hover:bg-[#0b2a4d] text-[12px] font-bold text-white cursor-pointer"
+              className="h-9 w-full rounded-[10px] border-0 bg-[#35658f] hover:bg-[#2f5f8f] text-[12px] font-bold text-white cursor-pointer"
             >
               Add
             </button>
@@ -762,7 +752,7 @@ export default function ColdCallingPage() {
               onClick={() => setStatusFilter(st)}
               className={`rounded-full px-3 py-1 text-[11px] font-bold border transition cursor-pointer ${
                 statusFilter === st
-                  ? 'bg-[#144272] text-white border-[#144272]'
+                  ? 'bg-[#35658f] text-white border-[#35658f]'
                   : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line-strong)] hover:border-[var(--bw-primary)]'
               }`}
             >
@@ -794,7 +784,7 @@ export default function ColdCallingPage() {
             },
             {
               key: 'upcoming',
-              title: 'Upcoming & Open Follow-Up Queue',
+              title: 'Upcoming & Follow-ups',
               rows: upcomingFollowUps,
               headerCls: 'bw-shine-green px-4 py-3 flex items-center justify-between',
               badge: `${upcomingFollowUps.length} scheduled`,
@@ -844,7 +834,7 @@ export default function ColdCallingPage() {
           <div className="bw-card p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="m-0 font-display text-sm font-extrabold text-[var(--bw-ink)]">
-                CRM Permanent Ref # Leads to Follow Up ({crmLeadFollowUps.length})
+                CRM Leads to follow up ({crmLeadFollowUps.length})
               </h2>
               <Link to="/crm" className="text-xs font-bold text-[var(--bw-primary-ink)] no-underline hover:underline">
                 Open CRM Hub →
@@ -866,7 +856,7 @@ export default function ColdCallingPage() {
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="rounded-full bg-[#061428] text-[#b8d8f4] px-2 py-0.5 font-mono text-[10px] font-bold">
+                          <span className="rounded-full bg-[#2f5f8f] text-[#e7f5fe] px-2 py-0.5 font-mono text-[10px] font-bold">
                             {l.lead_no || `L-${l.id}`}
                           </span>
                           <span className="text-xs font-extrabold text-[var(--bw-ink)] truncate">
@@ -921,7 +911,7 @@ export default function ColdCallingPage() {
                 ) : filteredRows.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="px-4 py-10 text-center text-xs text-[var(--bw-muted)]">
-                      No cold calling numbers yet. Add one above or click <b>Bulk Paste Numbers</b>.
+                      No cold calling numbers yet. Add one above or click <b>Paste many numbers</b>.
                     </td>
                   </tr>
                 ) : (
@@ -999,12 +989,12 @@ export default function ColdCallingPage() {
         <div className="fixed inset-0 z-[190] flex items-center justify-center bg-black/55 p-4" onClick={() => setSchedulingRow(null)}>
           <form
             onSubmit={saveFollowUp}
-            className="w-full max-w-[440px] max-h-[90dvh] overflow-y-auto rounded-[22px] border border-[#5e9ed2]/60 bg-[var(--bw-card)] p-5 shadow-2xl space-y-3"
+            className="w-full max-w-[440px] max-h-[90dvh] overflow-y-auto rounded-[22px] border border-[#35aded]/60 bg-[var(--bw-card)] p-5 shadow-2xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#144272] dark:text-[#7fb8e8]">
+                <div className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#096ca3] dark:text-[#7dc7f2]">
                   Follow-Up Scheduler · {schedulingRow.phone}
                 </div>
                 <h3 className="m-0 font-display text-[17px] font-bold text-[var(--bw-ink)]">
@@ -1051,7 +1041,7 @@ export default function ColdCallingPage() {
         </div>
       )}
 
-      {/* Convert to Permanent Ref # Lead Modal */}
+      {/* Convert to Lead Modal */}
       {convertingRow && (
         <div className="fixed inset-0 z-[190] flex items-center justify-center bg-black/55 p-4" onClick={() => setConvertingRow(null)}>
           <form
@@ -1062,10 +1052,10 @@ export default function ColdCallingPage() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#047857]">
-                  Convert to Permanent Ref # Lead · {convertingRow.phone}
+                  Convert to Lead · {convertingRow.phone}
                 </div>
                 <h3 className="m-0 font-display text-[17px] font-bold text-[var(--bw-ink)]">
-                  Generate CRM Lead &amp; Permanent Ref #
+                  Make it a lead
                 </h3>
               </div>
               <button
@@ -1118,7 +1108,7 @@ export default function ColdCallingPage() {
                 Cancel
               </button>
               <button type="submit" disabled={busy} className="bw-btn bw-btn-primary text-xs min-h-[34px] cursor-pointer">
-                {busy ? 'Generating…' : 'Generate Lead & Permanent Ref #'}
+                {busy ? 'Saving…' : 'Save lead'}
               </button>
             </div>
           </form>

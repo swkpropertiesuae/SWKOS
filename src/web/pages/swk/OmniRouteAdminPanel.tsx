@@ -275,13 +275,13 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
   if (!isAllowed) {
     return (
       <ErrorBox
-        error={new Error('Omni-Route Pool & Health Console is restricted exclusively to Owner and Admin.')}
+        error={new Error('Only the Owner and Admin can open AI settings.')}
       />
     )
   }
 
   if (routesQ.error) return <ErrorBox error={routesQ.error} onRetry={() => void routesQ.refetch()} />
-  if (!routesQ.data) return <Loading label="Loading Omni-Route pool & health…" />
+  if (!routesQ.data) return <Loading label="Loading AI services…" />
 
   const refreshAll = async () => {
     await Promise.all([
@@ -309,7 +309,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
       const saved = await api<OmniGovernanceSettings>('PATCH', '/api/omni-ai/settings', settingsForm)
       setSettingsForm(saved)
       setSettingsDirty(false)
-      toast.ok('Omni-Route governance & fair-share limits saved')
+      toast.ok('AI limits saved')
       await refreshAll()
     } catch (e: any) {
       toast.error(e.message || 'Failed to save governance settings')
@@ -362,7 +362,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
   const handleDeleteRoute = async (route: OmniRouteItem) => {
     const ok = await dlg.confirm({
       title: `Delete "${route.label}"?`,
-      message: 'This removes the route and its encrypted API key from the Omni-Route failover pool.',
+      message: 'This removes the AI service and its key.',
       danger: true,
       ok: 'Delete route',
     })
@@ -388,7 +388,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#0A192F] text-[#72bfe8] border border-[#0e9f6e]/40">
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#2f5f8f] text-white border border-[#0e9f6e]/40">
               <Layers size={16} />
             </span>
             <h2 className="m-0 text-[18px] font-display font-extrabold text-ink">
@@ -423,7 +423,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
           <div className="text-[22px] font-display font-extrabold text-ink mt-1">{summary.total}</div>
         </div>
         <div className="swk-card px-4 py-3 border border-[#0e9f6e]/30">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#0e9f6e] flex items-center gap-1.5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#047857] dark:text-[#34d399] flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-[#0e9f6e]" /> Healthy
           </div>
           <div className="text-[22px] font-display font-extrabold text-ink mt-1">{summary.healthy}</div>
@@ -456,7 +456,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
       <div className="swk-card p-4 border border-line bg-card grid gap-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
-            <ShieldCheck size={17} className="text-[#0e9f6e]" />
+            <ShieldCheck size={17} className="text-[#047857] dark:text-[#34d399]" />
             <h3 className="m-0 text-[14.5px] font-display font-bold text-ink">
               Privacy, Vision &amp; Staff Fair-Share Controls
             </h3>
@@ -564,7 +564,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
       <div className="swk-card p-4 border border-line bg-card grid gap-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
-            <Sparkles size={16} className="text-[#0e9f6e]" />
+            <Sparkles size={16} className="text-[#047857] dark:text-[#34d399]" />
             <h3 className="m-0 text-[14.5px] font-display font-bold text-ink">
               15 Provider Presets (Multi-Key Pool Ready)
             </h3>
@@ -576,7 +576,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
 
         <div className="grid gap-3">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#0e9f6e] mb-2">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#047857] dark:text-[#34d399] mb-2">
               Free-Tier Providers ({freePresets.length})
             </div>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -646,7 +646,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
       <div className="swk-card border border-line bg-card overflow-hidden">
         <div className="px-4 py-3 border-b border-line flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
-            <Activity size={16} className="text-[#0e9f6e]" />
+            <Activity size={16} className="text-[#047857] dark:text-[#34d399]" />
             <h3 className="m-0 text-[14.5px] font-display font-bold text-ink">
               Configured Omni-Routes ({routes.length})
             </h3>
@@ -701,7 +701,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
                         <Badge value={route.provider_key} tone="grey" />
                         <Badge value={route.tier} tone={tierBadgeTone(route.tier)} />
                         {route.zero_retention ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0A192F] text-[#72bfe8] border border-[#0e9f6e]/40">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#2f5f8f] text-white border border-[#0e9f6e]/40">
                             <ShieldCheck size={11} /> Zero-Retention
                           </span>
                         ) : (
@@ -726,7 +726,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
                         <span>
                           Key:{' '}
                           {route.has_key ? (
-                            <span className="text-[#0e9f6e] font-semibold">
+                            <span className="text-[#047857] dark:text-[#34d399] font-semibold">
                               Encrypted{' '}
                               <code className="font-mono text-ink bg-soft px-1.5 py-0.5 rounded">
                                 {route.api_key_masked || '********'}
@@ -772,7 +772,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
                         </span>
                         {h?.ewma_latency_ms != null && (
                           <span className="inline-flex items-center gap-1">
-                            <Zap size={12} className="text-[#0e9f6e]" />
+                            <Zap size={12} className="text-[#047857] dark:text-[#34d399]" />
                             <b className="text-ink">{h.ewma_latency_ms}ms</b>
                           </span>
                         )}
@@ -852,7 +852,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
                           : 'bg-red-50 border-red-200 text-red-900',
                       )}
                     >
-                      {tr.ok ? <CheckCircle2 size={14} className="text-[#0e9f6e]" /> : <XCircle size={14} />}
+                      {tr.ok ? <CheckCircle2 size={14} className="text-[#047857] dark:text-[#34d399]" /> : <XCircle size={14} />}
                       <span>
                         {tr.ok
                           ? `Test passed in ${tr.latency_ms}ms · ${tr.model} replied: "${tr.reply}"`
@@ -871,7 +871,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
       <div className="swk-card border border-line bg-card overflow-hidden">
         <div className="px-4 py-3 border-b border-line flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
-            <Users size={16} className="text-[#0e9f6e]" />
+            <Users size={16} className="text-[#047857] dark:text-[#34d399]" />
             <h3 className="m-0 text-[14.5px] font-display font-bold text-ink">
               Per-Staff Daily AI Usage ({healthQ.data?.date ?? 'Today'})
             </h3>
@@ -1076,7 +1076,7 @@ function RouteEditorModal({
       }
       await onSaved()
     } catch (e: any) {
-      toast.error(e.message || 'Could not save Omni-Route')
+      toast.error(e.message || 'Could not save the AI service')
     } finally {
       setBusy(false)
     }
@@ -1086,7 +1086,7 @@ function RouteEditorModal({
     <Modal
       open
       onClose={onClose}
-      title={editing ? `Edit Omni-Route: ${editing.label}` : 'Add Omni-Route Provider / Key'}
+      title={editing ? `Edit Omni-Route: ${editing.label}` : 'Add an AI service'}
       width={720}
       footer={
         <>
@@ -1163,7 +1163,7 @@ function RouteEditorModal({
                     className={cls(
                       'px-2 py-0.5 rounded-md text-[11px] border cursor-pointer',
                       modelId === m.id
-                        ? 'bg-[#0A192F] text-[#72bfe8] border-[#0e9f6e]'
+                        ? 'bg-[#2f5f8f] text-white border-[#0e9f6e]'
                         : 'bg-soft text-body border-line hover:bg-hover',
                     )}
                     title={m.notes}
@@ -1178,7 +1178,7 @@ function RouteEditorModal({
           <div>
             <label className="label flex items-center gap-1.5">
               <KeyRound size={12} /> API Key{' '}
-              {editing?.has_key && <span className="text-[#0e9f6e]">(already stored — leave blank to keep)</span>}
+              {editing?.has_key && <span className="text-[#047857] dark:text-[#34d399]">(already stored — leave blank to keep)</span>}
             </label>
             <input
               type="password"
@@ -1277,7 +1277,7 @@ function RouteEditorModal({
                   className={cls(
                     'px-3 py-1.5 rounded-lg text-[12.5px] font-semibold border cursor-pointer transition-colors',
                     active
-                      ? 'bg-[#0A192F] text-[#72bfe8] border-[#0e9f6e]'
+                      ? 'bg-[#2f5f8f] text-white border-[#0e9f6e]'
                       : 'bg-soft text-body border-line hover:bg-hover',
                   )}
                 >
@@ -1299,7 +1299,7 @@ function RouteEditorModal({
             />
             <span className="text-[12.5px]">
               <b className="text-ink flex items-center gap-1">
-                <ShieldAlert size={13} className="text-[#0e9f6e]" /> Zero-Retention Provider
+                <ShieldAlert size={13} className="text-[#047857] dark:text-[#34d399]" /> Zero-Retention Provider
               </b>
               <span className="text-muted">
                 {tier === 'free'
@@ -1318,9 +1318,9 @@ function RouteEditorModal({
             />
             <span className="text-[12.5px]">
               <b className="text-ink flex items-center gap-1">
-                <Cpu size={13} className="text-[#0e9f6e]" /> Route Enabled
+                <Cpu size={13} className="text-[#047857] dark:text-[#34d399]" /> Route Enabled
               </b>
-              <span className="text-muted">Include this endpoint in active Omni-Route load balancing &amp; failover.</span>
+              <span className="text-muted">Use this AI service.</span>
             </span>
           </label>
         </div>

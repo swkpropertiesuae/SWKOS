@@ -35,7 +35,7 @@ export default function Me() {
     <Screen>
       <ScrollView contentContainerStyle={{ paddingBottom: 116 }}>
         <LinearGradient
-          colors={['#DCEAF8', '#EDF4FB', '#EEF2F7']}
+          colors={['#DCEDF8', '#EDF6FB', '#F0F7FC']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={{
@@ -70,7 +70,7 @@ export default function Me() {
           </Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
             <Pill label={user.role} tone={t.brand} />
-            <Pill label={live ? 'Live SSE Active' : 'Reconnecting…'} tone={live ? t.success : t.warning} />
+            <Pill label={live ? 'Connected' : 'Reconnecting…'} tone={live ? t.success : t.warning} />
           </View>
         </LinearGradient>
 

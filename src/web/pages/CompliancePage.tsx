@@ -29,7 +29,7 @@ export function CompliancePage() {
   const open = (ex.data?.rows ?? []).filter((r: any) => r.status !== 'Resolved')
   return (
     <div className="fade-in">
-      <PageHeader icon={<BadgeCheck size={20} />} title="Compliance Centre (UAE)" subtitle={`${d.identity.name}${d.identity.name_ar ? ' · ' + d.identity.name_ar : ''} · Licence ${d.identity.licence_no || '—'}${d.identity.authority ? ' · ' + d.identity.authority : ''}`}
+      <PageHeader icon={<BadgeCheck size={20} />} title="Company licences" subtitle={`${d.identity.name}${d.identity.name_ar ? ' · ' + d.identity.name_ar : ''} · Licence ${d.identity.licence_no || '—'}${d.identity.authority ? ' · ' + d.identity.authority : ''}`}
         actions={<><button className="btn outline" onClick={() => void gen()}><RefreshCw /> Generate calendar</button><Link className="btn outline" to="/admin/settings">Settings</Link></>} />
       <div className="card overflow-hidden">
         <Tabs variant="sub" tabs={[{ key: 'overview', label: 'Readiness' }, { key: 'scope', label: 'Licensed scope' }, { key: 'deadlines', label: 'Deadlines & renewals', count: d.deadlines.length + d.expiring.length }, { key: 'exceptions', label: 'Exceptions' }]} value={tab} onChange={setTab} />
@@ -52,7 +52,7 @@ export function CompliancePage() {
             <div className="card table-wrap"><table className="grid"><thead><tr><th>Service</th><th>Licence</th><th className="num">Deals</th><th>What it needs</th></tr></thead><tbody>{d.scope.map((s: any) => <tr key={s.code}><td>{s.label}</td><td><Badge tone={s.covered ? 'green' : 'red'} value={s.covered ? 'Licensed' : 'Not licensed'} /></td><td className="num">{s.jobs}</td><td className="text-[13px]">{s.note}</td></tr>)}</tbody></table></div>
           </>}
           {tab === 'deadlines' && <>
-            <h3 className="mt-0">Upcoming statutory deadlines</h3>
+            <h3 className="mt-0">Dates coming up</h3>
             {!d.deadlines.length ? <Empty title="No deadlines yet" hint="Press Generate calendar to create VAT, corporate tax, e-invoicing and renewal deadlines from your settings." icon={<CalendarClock />} /> :
               <div className="card table-wrap"><table className="grid"><thead><tr><th>Obligation</th><th>Period</th><th>Due</th><th>When</th><th>Status</th></tr></thead><tbody>{d.deadlines.map((f: any) => <tr key={f.id}><td><Link to={`/e/compliance_filings/${f.id}`}>{f.type}</Link></td><td>{f.period}</td><td>{fmtDate(f.due_date)}</td><td>{dayText(f.days)}</td><td><Badge tone={f.status === 'Overdue' || f.days < 0 ? 'red' : f.days <= 14 ? 'amber' : 'blue'} value={f.status} /></td></tr>)}</tbody></table></div>}
             <h3>Licences & registrations expiring within 90 days</h3>

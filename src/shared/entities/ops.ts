@@ -4,7 +4,7 @@ import { T,TA,M,S,R,D,DT,J } from '../dsl'
 export const ops: EntityDef[] = [
   // Property handovers (move-in/move-out)
   {
-    key: 'handovers', label: 'Property Handover', plural: 'Property Handovers', module: 'properties', icon: 'Key',
+    key: 'handovers', label: 'Property handover', plural: 'Property handovers', module: 'properties', icon: 'Key',
     title: ['handover_no', 'unit_title'], titleSep: ' – ',
     numbering: { field: 'handover_no', pattern: 'HDO-{YY}{seq:5}' },
     panel: true, statusField: 'status', customFields: true,
@@ -12,11 +12,11 @@ export const ops: EntityDef[] = [
       T('handover_no', 'Handover No.', { readonly: true, list: true, search: true, section: 'Handover' }),
       R('unit_id', 'Unit', 'units', { required: true, list: true }),
       T('unit_title', 'Unit', { readonly: true, list: true }),
-      R('lease_id', 'Lease', 'leases', { list: true }),
+      R('lease_id', 'Tenancy contract', 'leases', { list: true }),
       R('sales_contract_id', 'Sales Contract', 'sales_contracts', { list: true }),
       S('handover_type', 'Type', ['Move-In', 'Move-Out', 'Snagging Inspection', 'Pre-Handover', 'Post-Handover'], { required: true, list: true }),
       S('status', 'Status', ['Scheduled', 'In Progress', 'Completed', 'Cancelled', 'Requires Re-Inspection'], { default: 'Scheduled', list: true, key: true }),
-      DT('scheduled_at', 'Scheduled At', { required: true, list: true }),
+      DT('scheduled_at', 'Date and time', { required: true, list: true }),
       R('inspector_id', 'Inspector', 'employees', { list: true }),
       R('tenant_present_id', 'Tenant Present', 'parties'),
       R('landlord_present_id', 'Landlord Present', 'parties'),
@@ -35,7 +35,7 @@ export const ops: EntityDef[] = [
   },
   // Snagging / defect management
   {
-    key: 'snagging_items', label: 'Snagging Item', plural: 'Snagging Items', module: 'properties', icon: 'AlertTriangle',
+    key: 'snagging_items', label: 'Snag', plural: 'Snagging list', module: 'properties', icon: 'AlertTriangle',
     title: ['item_no', 'handover_title'], titleSep: ' – ',
     numbering: { field: 'item_no', pattern: 'SNG-{YY}{seq:4}' },
     fields: [
@@ -47,7 +47,7 @@ export const ops: EntityDef[] = [
       S('severity', 'Severity', ['Cosmetic', 'Minor', 'Major', 'Critical'], { default: 'Minor', list: true, key: true }),
       TA('description', 'Description', { required: true, span: 3 }),
       S('status', 'Status', ['Open', 'Assigned', 'In Progress', 'Completed', 'Verified', 'Rejected'], { default: 'Open', list: true }),
-      R('assigned_vendor_id', 'Assigned Vendor', 'parties', { list: true }),
+      R('assigned_vendor_id', 'Contractor', 'parties', { list: true }),
       D('target_date', 'Target Date', { list: true }),
       D('completed_date', 'Completed Date'),
       TA('resolution', 'Resolution'),
@@ -57,7 +57,7 @@ export const ops: EntityDef[] = [
   },
   // Property visits / site visits (distinct from viewings)
   {
-    key: 'property_visits', label: 'Property Visit', plural: 'Property Visits', module: 'properties', icon: 'MapPinned',
+    key: 'property_visits', label: 'Property visit', plural: 'Property visits', module: 'properties', icon: 'MapPinned',
     title: ['visit_no', 'property_title'], titleSep: ' – ',
     numbering: { field: 'visit_no', pattern: 'PVT-{YY}{seq:5}' },
     panel: true,
@@ -67,7 +67,7 @@ export const ops: EntityDef[] = [
       T('property_title', 'Property', { readonly: true, list: true }),
       R('unit_id', 'Unit', 'units'),
       S('visit_purpose', 'Purpose', ['Valuation', 'Marketing Photos', 'Video Tour', 'Measurement', 'Survey', 'Due Diligence', 'Compliance Check', 'Other'], { required: true, list: true }),
-      DT('scheduled_at', 'Scheduled At', { required: true, list: true }),
+      DT('scheduled_at', 'Date and time', { required: true, list: true }),
       R('conducted_by_id', 'Conducted By', 'employees', { list: true }),
       R('accompanied_by_id', 'Accompanied By', 'parties'),
       S('status', 'Status', ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled'], { default: 'Scheduled', list: true, key: true }),

@@ -864,7 +864,7 @@
   .studio-gallery { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   .studio-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
   .studio-chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
-  .studio-chip[aria-pressed='true'] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  .studio-chip[aria-pressed='true'] { background: #2f5f8f; color: #fff; border-color: #2f5f8f; }
   .studio-ai-result { max-height: 280px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #ffffff; color: #111111; }
 
   /* Print workspace layout with optional customize drawer */

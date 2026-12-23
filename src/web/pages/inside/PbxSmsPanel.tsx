@@ -127,7 +127,7 @@ export function PbxSmsPanel({
       setDraft('')
       void qc.invalidateQueries({ queryKey: ['pbx-sms-thread', selectedPhone] })
       void qc.invalidateQueries({ queryKey: ['pbx-sms-threads'] })
-      toast.ok('SMS sent via SWK Cloud PBX')
+      toast.ok('SMS sent')
     } catch (err: any) {
       toast.error(err.message)
     } finally {
@@ -140,17 +140,17 @@ export function PbxSmsPanel({
   const peerHeader = selectedPhone ? formatPeerLabel(selectedPhone, currentThread?.display_phone, currentThread?.contact_name) : null
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-1 md:grid-cols-[330px_minmax(0,1fr)] bg-[#EEF2F7] dark:bg-[#040d1a]">
+    <div className="grid h-full min-h-0 grid-cols-1 md:grid-cols-[330px_minmax(0,1fr)] bg-[#eef3f7] dark:bg-[#111b23]">
       {/* Thread list */}
-      <aside className={`flex min-h-0 flex-col border-r border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] ${selectedPhone ? 'hidden md:flex' : 'flex'}`}>
-        <div className="border-b border-[#E2E4E8] dark:border-[#242B38] p-4 space-y-2.5">
+      <aside className={`flex min-h-0 flex-col border-r border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] ${selectedPhone ? 'hidden md:flex' : 'flex'}`}>
+        <div className="border-b border-[#dce7ee] dark:border-[#21282e] p-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#2A6DB0]">SWK External Line</div>
-              <h2 className="m-0 text-[20px] font-semibold tracking-tight text-[#111824] dark:text-[#F1F3F5]">SMS Inbox</h2>
+              <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#2f5f8f]">SWK External Line</div>
+              <h2 className="m-0 text-[20px] font-semibold tracking-tight text-[#1d2932] dark:text-[#f1f3f5]">SMS Inbox</h2>
             </div>
             {threadsQ.data?.sender_id && (
-              <span className="rounded-lg bg-[#EEF2F7] dark:bg-[#122644] px-2 py-1 font-mono text-[11px] text-[#144272] dark:text-[#5E9ED2]">
+              <span className="rounded-lg bg-[#eef3f7] dark:bg-[#182632] px-2 py-1 font-mono text-[11px] text-[#096ca3] dark:text-[#4ab1ed]">
                 {threadsQ.data.sender_id}
               </span>
             )}
@@ -162,12 +162,12 @@ export function PbxSmsPanel({
               onChange={e => setNewNumber(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') startNewThread() }}
               placeholder="New SMS: +971 50…"
-              className="h-9 min-w-0 flex-1 rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3 text-[13px] text-[#111824] dark:text-[#F1F3F5] outline-none"
+              className="h-9 min-w-0 flex-1 rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-3 text-[13px] text-[#1d2932] dark:text-[#f1f3f5] outline-none"
             />
             <button
               type="button"
               onClick={startNewThread}
-              className="inline-flex h-9 items-center gap-1 rounded-xl border-0 bg-[#061428] px-3 text-[12.5px] font-semibold text-white cursor-pointer"
+              className="inline-flex h-9 items-center gap-1 rounded-xl border-0 bg-[#2f5f8f] px-3 text-[12.5px] font-semibold text-white cursor-pointer"
             >
               <Plus size={14} /> New
             </button>
@@ -179,7 +179,7 @@ export function PbxSmsPanel({
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search SMS conversations…"
-              className="h-9 w-full rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] pl-8 pr-3 text-[13px] text-[#111824] dark:text-[#F1F3F5] outline-none"
+              className="h-9 w-full rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] pl-8 pr-3 text-[13px] text-[#1d2932] dark:text-[#f1f3f5] outline-none"
             />
           </div>
         </div>
@@ -198,20 +198,20 @@ export function PbxSmsPanel({
                 key={t.phone}
                 type="button"
                 onClick={() => setSelectedPhone(t.phone)}
-                className={`block w-full border-0 border-b border-[#F0F1F4] dark:border-[#242B38] px-4 py-3 text-left transition cursor-pointer ${
+                className={`block w-full border-0 border-b border-[#edf3f7] dark:border-[#21282e] px-4 py-3 text-left transition cursor-pointer ${
                   selectedPhone === t.phone
-                    ? 'bg-[#EEF2F7] dark:bg-[#122644]'
-                    : 'bg-transparent hover:bg-[#FAFAF8] dark:hover:bg-[#122644]/60'
+                    ? 'bg-[#eef3f7] dark:bg-[#182632]'
+                    : 'bg-transparent hover:bg-[#FAFAF8] dark:hover:bg-[#182632]/60'
                 }`}
               >
                 <div className="flex items-center gap-1.5">
-                  {t.is_vault_masked && <Lock size={12} className="shrink-0 text-[#2A6DB0]" />}
-                  <span className="truncate text-[14.5px] font-semibold text-[#111824] dark:text-[#F1F3F5]">
+                  {t.is_vault_masked && <Lock size={12} className="shrink-0 text-[#2f5f8f]" />}
+                  <span className="truncate text-[14.5px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">
                     {label.title}
                   </span>
                   <span className="ml-auto shrink-0 text-[11px] text-[#6B7280]">{fmtSmsTime(t.last_at)}</span>
                 </div>
-                <div className="mt-0.5 truncate text-[12.5px] text-[#6B7280] dark:text-[#9CA3AF]">
+                <div className="mt-0.5 truncate text-[12.5px] text-[#6B7280] dark:text-[#5fbaef]">
                   {t.last_direction === 'out' ? 'You: ' : ''}{t.last_body}
                 </div>
               </button>
@@ -224,22 +224,22 @@ export function PbxSmsPanel({
       <section className={`flex min-h-0 flex-col overflow-hidden ${selectedPhone ? 'flex' : 'hidden md:flex'}`}>
         {selectedPhone && peerHeader ? (
           <>
-            <header className="flex items-center gap-3 border-b border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] px-4 py-3">
+            <header className="flex items-center gap-3 border-b border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] px-4 py-3">
               <button
                 type="button"
                 onClick={() => setSelectedPhone('')}
-                className="md:hidden flex size-8 items-center justify-center rounded-lg border border-[#E2E4E8] bg-transparent text-[#111824] dark:text-white cursor-pointer"
+                className="md:hidden flex size-8 items-center justify-center rounded-lg border border-[#dce7ee] bg-transparent text-[#1d2932] dark:text-white cursor-pointer"
                 aria-label="Back to SMS list"
               >
                 <ArrowLeft size={16} />
               </button>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="truncate text-[15.5px] font-semibold text-[#111824] dark:text-[#F1F3F5]">
+                  <span className="truncate text-[15.5px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">
                     {peerHeader.title}
                   </span>
                   {selectedIsVault && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#5E9ED2]/20 px-2 py-0.5 text-[10.5px] font-semibold text-[#144272] dark:text-[#B8D8F4]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#35aded]/20 px-2 py-0.5 text-[10.5px] font-semibold text-[#096ca3] dark:text-[#b9dcf2]">
                       <Lock size={10} /> Hardcoded Masked
                     </span>
                   )}
@@ -251,13 +251,13 @@ export function PbxSmsPanel({
                 onClick={() => onCallNumber(selectedIsVault ? selectedPhone : `+${selectedPhone}`)}
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border-0 bg-[#166534] px-3 text-[12.5px] font-semibold text-white hover:bg-[#14532d] cursor-pointer"
               >
-                <PhoneCall size={14} /> {selectedIsVault ? 'Masked Call' : 'Call via SWK Line'}
+                <PhoneCall size={14} /> {selectedIsVault ? 'Call with hidden number' : 'Call via SWK Line'}
               </button>
             </header>
 
             {threadsQ.data && !threadsQ.data.configured && (
               <div className="flex items-center justify-between gap-2 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800 px-4 py-2.5 text-[12.5px] text-amber-900 dark:text-amber-200">
-                <span>SWK Cloud PBX API is not connected yet. Connect your Cloud PBX credentials to send and receive SMS.</span>
+                <span>The phone system is not connected yet. Admin can connect it in Website, WhatsApp & email.</span>
                 {isAdmin && (
                   <button type="button" onClick={onOpenAdmin} className="inline-flex items-center gap-1 rounded-lg border-0 bg-amber-900 px-2.5 py-1 text-[12px] font-semibold text-white cursor-pointer">
                     <Settings2 size={12} /> Setup Cloud PBX
@@ -280,8 +280,8 @@ export function PbxSmsPanel({
                     <div
                       className={`max-w-[min(520px,82%)] rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed shadow-xs ${
                         mine
-                          ? 'rounded-tr-sm bg-[#061428] text-white'
-                          : 'rounded-tl-sm border border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] text-[#111824] dark:text-[#F1F3F5]'
+                          ? 'rounded-tr-sm bg-[#2f5f8f] text-white'
+                          : 'rounded-tl-sm border border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] text-[#1d2932] dark:text-[#f1f3f5]'
                       }`}
                     >
                       <div className="whitespace-pre-wrap break-words">{m.body}</div>
@@ -298,7 +298,7 @@ export function PbxSmsPanel({
               <div ref={endRef} />
             </div>
 
-            <form onSubmit={e => void sendSms(e)} className="flex items-end gap-2 border-t border-[#E2E4E8] dark:border-[#242B38] bg-white dark:bg-[#0c1b31] p-3">
+            <form onSubmit={e => void sendSms(e)} className="flex items-end gap-2 border-t border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] p-3">
               <textarea
                 rows={2}
                 maxLength={1000}
@@ -311,7 +311,7 @@ export function PbxSmsPanel({
                   }
                 }}
                 placeholder={selectedIsVault ? `Send blind masked SMS to ${peerHeader.title}…` : `Write SMS to +${selectedPhone}…`}
-                className="min-h-[44px] max-h-[120px] flex-1 resize-none rounded-xl border border-[#E2E4E8] dark:border-[#2B3342] bg-[#FAFAF8] dark:bg-[#122644] px-3.5 py-2.5 text-[14px] text-[#111824] dark:text-[#F1F3F5] outline-none focus:border-[#1E3A5F]"
+                className="min-h-[44px] max-h-[120px] flex-1 resize-none rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-3.5 py-2.5 text-[14px] text-[#1d2932] dark:text-[#f1f3f5] outline-none focus:border-[#35658f]"
               />
               <button
                 type="submit"
@@ -324,8 +324,8 @@ export function PbxSmsPanel({
           </>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center p-10 text-center">
-            <MessageSquareText size={36} className="text-[#2A6DB0] mb-3" />
-            <h3 className="m-0 text-[20px] font-semibold text-[#111824] dark:text-[#F1F3F5]">SWK Business SMS</h3>
+            <MessageSquareText size={36} className="text-[#2f5f8f] mb-3" />
+            <h3 className="m-0 text-[20px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">SWK Business SMS</h3>
             <p className="mt-1.5 max-w-md text-[13.5px] text-[#6B7280]">
               Send and receive external client SMS messages through your SWK Cloud PBX numbers and approved sender IDs — including blind masked SMS for shared Vault Leads.
             </p>

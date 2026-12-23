@@ -1,13 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
-  AppState,
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
   type StyleProp,
   type ViewStyle,
@@ -15,47 +13,16 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DateText as Text } from '@/components/date-text';
-import { Brand, fontFor, space } from '@/lib/theme';
+import { Brand, fontFor, space, useTheme } from '@/lib/theme';
 import { Icon, type IconName } from './icon';
-import { Avatar, tap } from './ui';
+import { press, tap } from './ui';
 
 // ---------------------------------------------------------------------------
 // Pure-RN Geometric Micro-Glyphs (zero unverified AndroidSymbol names)
 // ---------------------------------------------------------------------------
 
-function FilterSlidersGlyph({ color = Brand.teal }: { color?: string }) {
-  return (
-    <View style={{ width: 18, height: 14, justifyContent: 'space-between', paddingVertical: 1 }}>
-      <View style={{ height: 2, backgroundColor: color, borderRadius: 1, justifyContent: 'center' }}>
-        <View
-          style={{
-            position: 'absolute',
-            left: 3,
-            width: 5,
-            height: 5,
-            borderRadius: 2.5,
-            backgroundColor: color,
-          }}
-        />
-      </View>
-      <View style={{ height: 2, backgroundColor: color, borderRadius: 1, justifyContent: 'center' }}>
-        <View
-          style={{
-            position: 'absolute',
-            right: 3,
-            width: 5,
-            height: 5,
-            borderRadius: 2.5,
-            backgroundColor: color,
-          }}
-        />
-      </View>
-    </View>
-  );
-}
-
 function BookmarkRibbonGlyph({ color = Brand.gold, active = true }: { color?: string; active?: boolean }) {
-  const fill = active ? color : '#94A3B8';
+  const fill = active ? color : '#98A9B4';
   return (
     <View style={{ width: 12, height: 15, alignItems: 'center' }}>
       <View
@@ -94,273 +61,7 @@ function BookmarkRibbonGlyph({ color = Brand.gold, active = true }: { color?: st
 }
 
 // ---------------------------------------------------------------------------
-// Live Dubai GST Countdown Helper (10:00 Office Start / 18:00 Daily Desk Close)
-// ---------------------------------------------------------------------------
-
-export interface SirenCountdownDigits {
-  hours: string;
-  minTens: string;
-  minOnes: string;
-  milestoneLabel: string;
-}
-
-export function computeDubaiMilestoneCountdown(nowMs = Date.now()): SirenCountdownDigits {
-  // Dubai is UTC+4 year-round (no DST)
-  const dubaiDate = new Date(nowMs + 4 * 3600_000);
-  const h = dubaiDate.getUTCHours();
-  const m = dubaiDate.getUTCMinutes();
-  const currentMins = h * 60 + m;
-
-  // SWK Dubai office milestones:
-  // 10:00 (600) Office Desk Start, 14:00 (840) Midday Viewing Check, 18:00 (1080) Daily Report & Desk Close
-  let targetMins = 600;
-  let milestoneLabel = 'Until 10:00 GST office check-in';
-  if (currentMins >= 600 && currentMins < 840) {
-    targetMins = 840;
-    milestoneLabel = 'Until 14:00 GST midday sync';
-  } else if (currentMins >= 840 && currentMins < 1080) {
-    targetMins = 1080;
-    milestoneLabel = 'Until 18:00 GST daily report';
-  } else if (currentMins >= 1080) {
-    targetMins = 1440 + 600;
-    milestoneLabel = 'Until 10:00 GST morning desk';
-  }
-
-  const diff = Math.max(0, targetMins - currentMins);
-  const hrs = Math.floor(diff / 60);
-  const mins = diff % 60;
-  const mm = String(mins).padStart(2, '0');
-  return {
-    hours: String(hrs).padStart(2, '0'),
-    minTens: mm[0] ?? '0',
-    minOnes: mm[1] ?? '0',
-    milestoneLabel,
-  };
-}
-
-// ---------------------------------------------------------------------------
-// 1. SirenTopBar
-// ---------------------------------------------------------------------------
-
-export interface SirenTopBarProps {
-  avatarName?: string;
-  avatarInitials?: string;
-  avatarUrl?: string | null;
-  online?: boolean;
-  onPressAvatar?: () => void;
-  eyebrow?: string;
-  locationLabel: string;
-  onPressLocation?: () => void;
-  unreadCount?: number;
-  onPressBell?: () => void;
-}
-
-export function SirenTopBar({
-  avatarName,
-  avatarInitials,
-  avatarUrl,
-  online,
-  onPressAvatar,
-  eyebrow = 'My Office ▾',
-  locationLabel,
-  onPressLocation,
-  unreadCount = 0,
-  onPressBell,
-}: SirenTopBarProps) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.topBar, { paddingTop: insets.top + 10 }]}>
-      <Pressable
-        onPress={() => {
-          tap();
-          if (onPressAvatar) onPressAvatar();
-          else router.push('/profile');
-        }}
-        hitSlop={6}
-        accessibilityRole="button"
-        accessibilityLabel="Open profile"
-        style={({ pressed }) => [styles.avatarRing, pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] }]}>
-        <Avatar name={avatarName} initials={avatarInitials} url={avatarUrl} size={40} online={online} />
-      </Pressable>
-
-      <Pressable
-        disabled={!onPressLocation}
-        onPress={() => {
-          if (!onPressLocation) return;
-          tap();
-          onPressLocation();
-        }}
-        accessibilityRole={onPressLocation ? 'button' : 'text'}
-        style={({ pressed }) => [{ flex: 1, minWidth: 0 }, pressed && onPressLocation && { opacity: 0.78 }]}>
-        <Text style={styles.topEyebrow} numberOfLines={1}>
-          {eyebrow}
-        </Text>
-        <View style={styles.topLocationRow}>
-          <Icon name="pin" size={15} color={Brand.teal} />
-          <Text style={styles.topLocationText} numberOfLines={1}>
-            {locationLabel}
-          </Text>
-        </View>
-      </Pressable>
-
-      <Pressable
-        onPress={() => {
-          tap();
-          if (onPressBell) onPressBell();
-          else router.push('/notifications');
-        }}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={`Notifications, ${unreadCount} unread`}
-        style={({ pressed }) => [styles.bellCircle, pressed && { opacity: 0.85, transform: [{ scale: 0.95 }] }]}>
-        <Icon name="bell" size={20} color={unreadCount > 0 ? Brand.navy : '#334155'} />
-        {unreadCount > 0 ? (
-          <View style={styles.bellBadge}>
-            <Text style={styles.bellBadgeText}>{unreadCount > 99 ? '99+' : String(unreadCount)}</Text>
-          </View>
-        ) : null}
-      </Pressable>
-    </View>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 2. SirenReminderHero
-// ---------------------------------------------------------------------------
-
-export interface SirenReminderHeroProps {
-  icon?: IconName;
-  title: string;
-  subtitle?: string;
-  onPressReminder?: () => void;
-  countdown?: { hours: string; minTens: string; minOnes: string };
-  searchPlaceholder?: string;
-  onPressSearch?: () => void;
-  searchValue?: string;
-  onChangeSearch?: (value: string) => void;
-  onPressFilter?: () => void;
-  filterIcon?: IconName;
-  filterAccessibilityLabel?: string;
-}
-
-export function SirenReminderHero({
-  icon = 'clock',
-  title,
-  subtitle,
-  onPressReminder,
-  countdown,
-  searchPlaceholder = 'Search deals, leads, Ref #...',
-  onPressSearch,
-  searchValue,
-  onChangeSearch,
-  onPressFilter,
-  filterIcon,
-  filterAccessibilityLabel = 'Quick tools and filters',
-}: SirenReminderHeroProps) {
-  const [liveClock, setLiveClock] = useState<SirenCountdownDigits>(() => computeDubaiMilestoneCountdown());
-
-  useEffect(() => {
-    if (countdown) return;
-    const id = setInterval(() => {
-      if (AppState.currentState === 'active') {
-        setLiveClock(computeDubaiMilestoneCountdown());
-      }
-    }, 30_000);
-    return () => clearInterval(id);
-  }, [countdown]);
-
-  const digits = countdown ?? liveClock;
-  const resolvedSubtitle = subtitle ?? liveClock.milestoneLabel;
-
-  return (
-    <LinearGradient
-      colors={[Brand.mistStart, Brand.mistMid, Brand.mistEnd]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.heroShell}>
-      <Pressable
-        disabled={!onPressReminder}
-        onPress={() => {
-          if (!onPressReminder) return;
-          tap();
-          onPressReminder();
-        }}
-        style={({ pressed }) => [styles.heroUpperRow, pressed && onPressReminder && { opacity: 0.85 }]}>
-        <View style={styles.heroIconCircle}>
-          <Icon name={icon} size={20} color={Brand.teal} />
-        </View>
-
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.heroTitle} numberOfLines={1}>
-            {title}
-          </Text>
-          <Text style={styles.heroSubtitle} numberOfLines={2}>
-            {resolvedSubtitle}
-          </Text>
-        </View>
-
-        <View style={styles.clockRow} accessibilityLabel={`Timer ${digits.hours}:${digits.minTens}${digits.minOnes}`}>
-          <View style={[styles.clockTile, digits.hours.length > 1 && { width: 32 }]}>
-            <Text style={styles.clockDigit}>{digits.hours}</Text>
-          </View>
-          <Text style={styles.clockColon}>:</Text>
-          <View style={styles.clockTile}>
-            <Text style={styles.clockDigit}>{digits.minTens}</Text>
-          </View>
-          <View style={styles.clockTile}>
-            <Text style={styles.clockDigit}>{digits.minOnes}</Text>
-          </View>
-        </View>
-      </Pressable>
-
-      <View style={styles.searchPill}>
-        <Icon name="search" size={18} color="#475B75" />
-        {onChangeSearch ? (
-          <TextInput
-            value={searchValue ?? ''}
-            onChangeText={onChangeSearch}
-            placeholder={searchPlaceholder}
-            placeholderTextColor="#6E839E"
-            accessibilityLabel={searchPlaceholder}
-            style={styles.searchInput}
-            autoCorrect={false}
-            clearButtonMode="while-editing"
-          />
-        ) : (
-          <Pressable
-            onPress={() => {
-              tap();
-              if (onPressSearch) onPressSearch();
-              else router.push('/search');
-            }}
-            accessibilityRole="search"
-            accessibilityLabel={searchPlaceholder}
-            style={{ flex: 1, height: '100%', justifyContent: 'center' }}>
-            <Text style={styles.searchPlaceholder} numberOfLines={1}>
-              {searchValue || searchPlaceholder}
-            </Text>
-          </Pressable>
-        )}
-
-        <Pressable
-          onPress={() => {
-            tap();
-            if (onPressFilter) onPressFilter();
-            else router.push('/utilities');
-          }}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={filterAccessibilityLabel}
-          style={({ pressed }) => [styles.filterTile, pressed && { opacity: 0.82, transform: [{ scale: 0.95 }] }]}>
-          {filterIcon ? <Icon name={filterIcon} size={17} color={Brand.teal} /> : <FilterSlidersGlyph color={Brand.teal} />}
-        </Pressable>
-      </View>
-    </LinearGradient>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 3. SirenFilterPills
+// SirenFilterPills
 // ---------------------------------------------------------------------------
 
 export interface SirenFilterPillItem {
@@ -432,259 +133,7 @@ export function SirenFilterPills({
 }
 
 // ---------------------------------------------------------------------------
-// 4. SirenFeaturedCard
-// ---------------------------------------------------------------------------
-
-export interface SirenAvatarPeer {
-  id?: string;
-  name?: string;
-  initials?: string;
-  avatarUrl?: string | null;
-}
-
-export interface SirenFeaturedCardProps {
-  featured?: boolean;
-  fullWidth?: boolean;
-  icon?: IconName;
-  orgName: string;
-  verifiedLabel?: string;
-  headline: string;
-  metricSubtitle: string;
-  avatars?: readonly SirenAvatarPeer[];
-  extraAvatarCount?: number;
-  ctaLabel?: string;
-  bookmarked?: boolean;
-  onPress: () => void;
-}
-
-export function SirenFeaturedCard({
-  featured = false,
-  fullWidth = false,
-  icon = 'building',
-  orgName,
-  verifiedLabel = 'Verified',
-  headline,
-  metricSubtitle,
-  avatars = [],
-  extraAvatarCount,
-  ctaLabel = 'Open',
-  bookmarked = true,
-  onPress,
-}: SirenFeaturedCardProps) {
-  const shownAvatars = avatars.slice(0, 3);
-  const overflow = extraAvatarCount ?? Math.max(0, avatars.length - 3);
-
-  const inner = (
-    <>
-      <View style={styles.cardHeaderRow}>
-        <View style={[styles.medallion42, { backgroundColor: featured ? '#FFFFFF' : '#E6F0FA' }]}>
-          <Icon name={icon} size={20} color={Brand.teal} />
-        </View>
-
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[styles.featuredOrg, { color: featured ? '#FFFFFF' : Brand.navy }]} numberOfLines={1}>
-            {orgName}
-          </Text>
-          <View style={styles.verifiedRow}>
-            <Text style={[styles.verifiedSub, { color: featured ? '#CFE5F8' : '#50647E' }]} numberOfLines={1}>
-              {verifiedLabel}
-            </Text>
-            <Icon name="checkCircle" size={13} color={featured ? Brand.goldGleam : Brand.teal} />
-          </View>
-        </View>
-
-        <View
-          style={[
-            styles.bookmarkCircle,
-            { backgroundColor: featured ? 'rgba(255,255,255,0.16)' : '#F2F6FB' },
-          ]}>
-          <BookmarkRibbonGlyph color={featured ? Brand.goldGleam : Brand.gold} active={bookmarked} />
-        </View>
-      </View>
-
-      <View style={{ marginTop: 16, gap: 4 }}>
-        <Text
-          style={[styles.featuredHeadline, { color: featured ? '#FFFFFF' : Brand.navy }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.78}>
-          {headline}
-        </Text>
-        <Text
-          style={[styles.featuredMetric, { color: featured ? '#DCECFB' : '#475B75' }]}
-          numberOfLines={2}>
-          {metricSubtitle}
-        </Text>
-      </View>
-
-      <View style={styles.featuredFooter}>
-        <View style={styles.avatarStack}>
-          {shownAvatars.map((peer, idx) => (
-            <View
-              key={peer.id ?? `${peer.name ?? 'p'}-${idx}`}
-              style={[
-                styles.stackedAvatarWrap,
-                {
-                  marginLeft: idx === 0 ? 0 : -8,
-                  borderColor: featured ? Brand.teal : '#FFFFFF',
-                },
-              ]}>
-              <Avatar name={peer.name} initials={peer.initials} url={peer.avatarUrl} size={26} />
-            </View>
-          ))}
-          {overflow > 0 ? (
-            <View
-              style={[
-                styles.avatarOverflowPill,
-                {
-                  marginLeft: shownAvatars.length > 0 ? -6 : 0,
-                  backgroundColor: featured ? 'rgba(255,255,255,0.22)' : '#E7F0FA',
-                  borderColor: featured ? Brand.teal : '#FFFFFF',
-                },
-              ]}>
-              <Text style={[styles.avatarOverflowText, { color: featured ? '#FFFFFF' : Brand.teal }]}>
-                +{overflow}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-
-        <View
-          style={[
-            styles.openCtaPill,
-            featured
-              ? { backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.28)' }
-              : { backgroundColor: '#EAF2FA', borderColor: '#CFE0F2' },
-          ]}>
-          <Text style={[styles.openCtaText, { color: featured ? '#FFFFFF' : Brand.teal }]}>
-            {ctaLabel} ↗
-          </Text>
-        </View>
-      </View>
-    </>
-  );
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      style={({ pressed }) => [
-        fullWidth ? { width: '100%' } : { width: 276 },
-        pressed && { opacity: 0.9, transform: [{ scale: 0.985 }] },
-      ]}>
-      {featured ? (
-        <LinearGradient
-          colors={[Brand.emeraldBright, Brand.teal, Brand.emeraldDeep]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.featuredGradientCard}>
-          {inner}
-        </LinearGradient>
-      ) : (
-        <View style={styles.featuredWhiteCard}>{inner}</View>
-      )}
-    </Pressable>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 5. SirenActivityCard
-// ---------------------------------------------------------------------------
-
-export interface SirenActivityCardProps {
-  icon?: IconName;
-  accentColor?: string;
-  eyebrow: string;
-  verified?: boolean;
-  headline: string;
-  subtitle: string;
-  tags?: readonly string[];
-  bookmarked?: boolean;
-  rightLabel?: string;
-  onPress?: () => void;
-}
-
-export function SirenActivityCard({
-  icon = 'pipeline',
-  accentColor = Brand.teal,
-  eyebrow,
-  verified = true,
-  headline,
-  subtitle,
-  tags = [],
-  bookmarked = false,
-  rightLabel,
-  onPress,
-}: SirenActivityCardProps) {
-  const pillTags = tags.filter(Boolean).slice(0, 3);
-  const content = (
-    <View style={styles.activityCard}>
-      <View style={styles.cardHeaderRow}>
-        <View style={[styles.squircle42, { backgroundColor: `${accentColor}16` }]}>
-          <Icon name={icon} size={20} color={accentColor} />
-        </View>
-
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={styles.verifiedRow}>
-            <Text style={styles.activityEyebrow} numberOfLines={1}>
-              {eyebrow}
-            </Text>
-            {verified ? <Icon name="checkCircle" size={13} color={Brand.teal} /> : null}
-          </View>
-          {rightLabel ? (
-            <Text style={styles.activityTimestamp} numberOfLines={1}>
-              {rightLabel}
-            </Text>
-          ) : null}
-        </View>
-
-        <View style={[styles.bookmarkCircle, { backgroundColor: '#F3F7FC' }]}>
-          <BookmarkRibbonGlyph color={Brand.gold} active={bookmarked} />
-        </View>
-      </View>
-
-      <View style={{ marginTop: 12, gap: 3 }}>
-        <Text style={styles.activityHeadline} numberOfLines={1}>
-          {headline}
-        </Text>
-        <Text style={styles.activitySubtitle} numberOfLines={2}>
-          {subtitle}
-        </Text>
-      </View>
-
-      {pillTags.length > 0 ? (
-        <View style={styles.activityTagsRow}>
-          {pillTags.map((tag, idx) => (
-            <View key={`${tag}-${idx}`} style={styles.softMetaPill}>
-              <Text style={styles.softMetaPillText} numberOfLines={1}>
-                {tag}
-              </Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-    </View>
-  );
-
-  if (!onPress) return content;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      style={({ pressed }) => [pressed && { opacity: 0.88, transform: [{ scale: 0.988 }] }]}>
-      {content}
-    </Pressable>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 6. SirenFloatingDock (5-Slot Curved Dock + Raised Glowing Center Action Orb)
+// SirenFloatingDock
 // ---------------------------------------------------------------------------
 
 export interface SirenDockItem {
@@ -714,6 +163,7 @@ export function SirenFloatingDock({
   onPressOrb,
 }: SirenFloatingDockProps) {
   const insets = useSafeAreaInsets();
+  const t = useTheme();
 
   const renderSlot = (tab: SirenDockItem) => {
     const active = activeKey === tab.key;
@@ -723,66 +173,39 @@ export function SirenFloatingDock({
         key={tab.key}
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
-        accessibilityLabel={badge > 0 ? `${tab.label}, ${badge} pending` : tab.label}
-        onPress={() => {
-          tap();
-          onSelectTab(tab.key);
-        }}
+        accessibilityLabel={badge > 0 ? `${tab.label}, ${badge} waiting` : tab.label}
+        onPress={press(tab.label, () => onSelectTab(tab.key), { kind: 'tab' })}
         style={styles.dockSlot}>
-        <View style={{ position: 'relative', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={tab.icon} size={22} color={active ? Brand.teal : '#6B7E96'} />
+        <View style={[styles.dockPill, active && { backgroundColor: t.active }]}>
+          <Icon name={tab.icon} size={22} color={active ? t.text : t.textMuted} />
           {badge > 0 ? (
             <View style={styles.dockBadge}>
               <Text style={styles.dockBadgeText}>{badge > 99 ? '99+' : String(badge)}</Text>
             </View>
           ) : null}
         </View>
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.dockLabel,
-            {
-              color: active ? Brand.teal : '#6B7E96',
-              fontFamily: fontFor(active ? 700 : 500),
-            },
-          ]}>
+        <Text numberOfLines={1} style={[styles.dockLabel, { color: active ? t.text : t.textMuted, fontFamily: fontFor(active ? 700 : 500) }]}>
           {tab.label}
         </Text>
-        {active ? <View style={styles.dockActiveDot} /> : <View style={{ height: 4 }} />}
       </Pressable>
     );
   };
 
   return (
-    <View style={[styles.dockBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+    <View style={[styles.dockBar, { backgroundColor: t.surface, paddingBottom: Math.max(insets.bottom, 10) }]}>
       {leftTabs.map(renderSlot)}
-
       <View style={styles.orbSlot}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={orbLabel}
-          onPress={() => {
-            tap();
-            onPressOrb();
-          }}
-          style={({ pressed }) => [styles.orbHalo, pressed && { transform: [{ scale: 0.94 }] }]}>
-          <LinearGradient
-            colors={[Brand.emeraldBright, Brand.teal]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.orbCore}>
-            <Icon name={orbIcon} size={25} color="#FFFFFF" />
-          </LinearGradient>
+        <Pressable accessibilityRole="button" accessibilityLabel={orbLabel} onPress={press(orbLabel, onPressOrb)} style={({ pressed }) => [styles.orbCore, { backgroundColor: t.primary }, pressed && { transform: [{ scale: 0.94 }] }]}>
+          <Icon name={orbIcon} size={25} color="#FFFFFF" />
         </Pressable>
       </View>
-
       {rightTabs.map(renderSlot)}
     </View>
   );
 }
 
 // ---------------------------------------------------------------------------
-// 7. SirenDetailHeader (Frosted Top Backdrop)
+// SirenDetailHeader
 // ---------------------------------------------------------------------------
 
 export interface SirenDetailHeaderProps {
@@ -858,7 +281,7 @@ export function SirenDetailHeader({
 }
 
 // ---------------------------------------------------------------------------
-// 8. SirenMedallionSheet (32px Top-Rounded White Sheet with Overlapped Medallion)
+// SirenMedallionSheet
 // ---------------------------------------------------------------------------
 
 export interface SirenSheetTab {
@@ -939,14 +362,14 @@ export function SirenMedallionSheet({
                 }}
                 style={[styles.sheetSegmentBtn, active && styles.sheetSegmentBtnActive]}>
                 {tab.icon ? (
-                  <Icon name={tab.icon} size={15} color={active ? Brand.teal : '#64748B'} />
+                  <Icon name={tab.icon} size={15} color={active ? Brand.teal : '#697A86'} />
                 ) : null}
                 <Text
                   numberOfLines={1}
                   style={[
                     styles.sheetSegmentText,
                     {
-                      color: active ? Brand.navy : '#64748B',
+                      color: active ? Brand.navy : '#697A86',
                       fontFamily: fontFor(active ? 700 : 600),
                     },
                   ]}>
@@ -964,7 +387,7 @@ export function SirenMedallionSheet({
 }
 
 // ---------------------------------------------------------------------------
-// 9. SirenAttributeStrip (3-Column Key-Attribute Strip Card)
+// SirenAttributeStrip
 // ---------------------------------------------------------------------------
 
 export interface SirenAttributeItem {
@@ -981,7 +404,7 @@ export function SirenAttributeStrip({ items }: { items: readonly SirenAttributeI
       {items.slice(0, 3).map((item, idx) => {
         const tint = item.iconColor ?? Brand.teal;
         const valueColor =
-          item.valueTone === 'danger' ? '#B91C1C' : item.valueTone === 'success' ? '#059669' : Brand.navy;
+          item.valueTone === 'danger' ? '#B91C1C' : item.valueTone === 'success' ? '#047857' : Brand.navy;
         return (
           <View key={`${item.label}-${idx}`} style={styles.attributeColWrap}>
             {idx > 0 ? <View style={styles.attributeDivider} /> : null}
@@ -1008,7 +431,7 @@ export function SirenAttributeStrip({ items }: { items: readonly SirenAttributeI
 }
 
 // ---------------------------------------------------------------------------
-// 10. SirenBentoPair (2-Column Side-by-Side Bento Metric Cards)
+// SirenBentoPair
 // ---------------------------------------------------------------------------
 
 export interface SirenBentoTile {
@@ -1064,7 +487,7 @@ export function SirenBentoPair({ left, right }: { left: SirenBentoTile; right: S
 }
 
 // ---------------------------------------------------------------------------
-// 11. SirenActionCapsule (Bottom Sapphire Gradient Capsule CTA Bar)
+// SirenActionCapsule
 // ---------------------------------------------------------------------------
 
 export interface SirenActionCapsuleProps {
@@ -1137,196 +560,6 @@ export function SirenActionCapsule({
 // ---------------------------------------------------------------------------
 
 const styles = StyleSheet.create({
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: space.xl,
-    paddingBottom: 12,
-    gap: 12,
-  },
-  avatarRing: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    padding: 1.5,
-    borderWidth: 1.5,
-    borderColor: Brand.emeraldBright,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: Brand.teal,
-    shadowOpacity: 0.14,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
-  },
-  topEyebrow: {
-    fontFamily: fontFor(600),
-    fontSize: 12,
-    lineHeight: 16,
-    color: '#50647E',
-  },
-  topLocationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 1,
-  },
-  topLocationText: {
-    fontFamily: fontFor(700),
-    fontSize: 14.5,
-    lineHeight: 19,
-    color: Brand.navy,
-    flexShrink: 1,
-  },
-  bellCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: Brand.cardBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: Brand.navy,
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
-  bellBadge: {
-    position: 'absolute',
-    top: -3,
-    right: -3,
-    minWidth: 19,
-    height: 19,
-    borderRadius: 9.5,
-    paddingHorizontal: 4,
-    backgroundColor: '#E11D48',
-    borderWidth: 2,
-    borderColor: Brand.alabaster,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bellBadgeText: {
-    color: '#FFFFFF',
-    fontFamily: fontFor(800),
-    fontSize: 9.5,
-    lineHeight: 11,
-  },
-  heroShell: {
-    borderRadius: 26,
-    borderWidth: 1.5,
-    borderColor: '#FFFFFF',
-    padding: 16,
-    shadowColor: Brand.teal,
-    shadowOpacity: 0.09,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
-  },
-  heroUpperRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  heroIconCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: Brand.navy,
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
-  },
-  heroTitle: {
-    fontFamily: fontFor(700),
-    fontSize: 15,
-    lineHeight: 20,
-    color: Brand.navy,
-  },
-  heroSubtitle: {
-    fontFamily: fontFor(500),
-    fontSize: 12.5,
-    lineHeight: 17,
-    color: '#475B75',
-    marginTop: 1,
-  },
-  clockRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    flexShrink: 0,
-  },
-  clockTile: {
-    width: 28,
-    height: 34,
-    borderRadius: 9,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#D6E4F2',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: Brand.navy,
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
-  },
-  clockDigit: {
-    fontFamily: fontFor(800),
-    fontSize: 14,
-    color: Brand.navy,
-    fontVariant: ['tabular-nums'],
-  },
-  clockColon: {
-    fontFamily: fontFor(800),
-    fontSize: 15,
-    color: Brand.teal,
-    marginHorizontal: 1,
-  },
-  searchPill: {
-    marginTop: 14,
-    height: 52,
-    borderRadius: 18,
-    backgroundColor: '#FFFFFF',
-    paddingLeft: 14,
-    paddingRight: 7,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderWidth: 1,
-    borderColor: '#E3ECF5',
-    shadowColor: Brand.navy,
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  searchInput: {
-    flex: 1,
-    height: '100%',
-    fontFamily: fontFor(500),
-    fontSize: 14.5,
-    color: Brand.navy,
-  },
-  searchPlaceholder: {
-    fontFamily: fontFor(500),
-    fontSize: 14.5,
-    color: '#647994',
-  },
-  filterTile: {
-    width: 38,
-    height: 38,
-    borderRadius: 13,
-    backgroundColor: '#E6F0FA',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   pillsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1343,8 +576,7 @@ const styles = StyleSheet.create({
     shadowColor: Brand.teal,
     shadowOpacity: 0.25,
     shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
+      elevation: 3,
   },
   pillTextActive: {
     fontFamily: fontFor(700),
@@ -1377,195 +609,33 @@ const styles = StyleSheet.create({
   pillTextInactive: {
     fontFamily: fontFor(600),
     fontSize: 13.5,
-    color: '#2B3F59',
+    color: '#2A4354',
   },
   pillCountInactive: {
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 999,
-    backgroundColor: '#ECF2F8',
+    backgroundColor: '#ECF3F8',
   },
   pillCountTextInactive: {
     fontFamily: fontFor(700),
     fontSize: 11.5,
-    color: '#475B75',
+    color: '#4D616F',
     fontVariant: ['tabular-nums'],
-  },
-  featuredGradientCard: {
-    borderRadius: 26,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: 'rgba(184,216,244,0.28)',
-    shadowColor: Brand.emeraldDeep,
-    shadowOpacity: 0.26,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 5,
-  },
-  featuredWhiteCard: {
-    borderRadius: 26,
-    padding: 18,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: Brand.cardBorder,
-    shadowColor: Brand.navy,
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 11,
-  },
-  medallion42: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  squircle42: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  featuredOrg: {
-    fontFamily: fontFor(700),
-    fontSize: 14,
-    lineHeight: 18,
-  },
-  verifiedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 1,
-  },
-  verifiedSub: {
-    fontFamily: fontFor(500),
-    fontSize: 12,
-    lineHeight: 16,
-    flexShrink: 1,
-  },
-  bookmarkCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  featuredHeadline: {
-    fontFamily: fontFor(800),
-    fontSize: 20,
-    lineHeight: 25,
-    letterSpacing: -0.4,
-    fontVariant: ['tabular-nums'],
-  },
-  featuredMetric: {
-    fontFamily: fontFor(500),
-    fontSize: 12.5,
-    lineHeight: 17,
-  },
-  featuredFooter: {
-    marginTop: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  avatarStack: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  stackedAvatarWrap: {
-    borderRadius: 15,
-    borderWidth: 2,
-    overflow: 'hidden',
-  },
-  avatarOverflowPill: {
-    height: 28,
-    minWidth: 28,
-    paddingHorizontal: 6,
-    borderRadius: 14,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarOverflowText: {
-    fontFamily: fontFor(700),
-    fontSize: 10.5,
-    fontVariant: ['tabular-nums'],
-  },
-  openCtaPill: {
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  openCtaText: {
-    fontFamily: fontFor(700),
-    fontSize: 12.5,
-  },
-  activityCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: Brand.cardBorder,
-    shadowColor: Brand.navy,
-    shadowOpacity: 0.05,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 2,
-  },
-  activityEyebrow: {
-    fontFamily: fontFor(700),
-    fontSize: 13,
-    color: '#475B75',
-    flexShrink: 1,
-  },
-  activityTimestamp: {
-    fontFamily: fontFor(500),
-    fontSize: 11.5,
-    color: '#6E839E',
-    marginTop: 1,
-  },
-  activityHeadline: {
-    fontFamily: fontFor(700),
-    fontSize: 17,
-    lineHeight: 22,
-    color: Brand.navy,
-    letterSpacing: -0.2,
-  },
-  activitySubtitle: {
-    fontFamily: fontFor(500),
-    fontSize: 13.5,
-    lineHeight: 19,
-    color: '#475B75',
-    fontVariant: ['tabular-nums'],
-  },
-  activityTagsRow: {
-    marginTop: 13,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 7,
   },
   softMetaPill: {
-    backgroundColor: '#EFF5FB',
+    backgroundColor: '#EFF6FB',
     borderRadius: 999,
     paddingHorizontal: 11,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: '#D6E4F2',
+    borderColor: '#D6E7F2',
     maxWidth: '100%',
   },
   softMetaPillText: {
     fontFamily: fontFor(600),
     fontSize: 12,
-    color: '#14385E',
+    color: '#0B5C8A',
   },
   dockBar: {
     flexDirection: 'row',
@@ -1581,8 +651,7 @@ const styles = StyleSheet.create({
     shadowColor: Brand.navy,
     shadowOpacity: 0.09,
     shadowRadius: 20,
-    shadowOffset: { width: 0, height: -6 },
-    elevation: 16,
+      elevation: 16,
   },
   dockSlot: {
     flex: 1,
@@ -1595,21 +664,16 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 14,
   },
-  dockActiveDot: {
-    width: 5,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: Brand.teal,
-  },
+  dockPill: { minWidth: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   dockBadge: {
     position: 'absolute',
-    top: -5,
-    right: -11,
+    top: -4,
+    right: 6,
     minWidth: 17,
     height: 17,
     borderRadius: 8.5,
     paddingHorizontal: 4,
-    backgroundColor: '#E11D48',
+    backgroundColor: '#D11A2A',
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
     alignItems: 'center',
@@ -1627,28 +691,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  orbHalo: {
-    marginTop: -24,
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: 'rgba(42, 109, 176, 0.18)',
+  orbCore: {
+    marginTop: -26,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: Brand.teal,
-    shadowOpacity: 0.34,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
-  },
-  orbCore: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 1.5,
-    borderColor: Brand.goldGleam,
-    alignItems: 'center',
-    justifyContent: 'center',
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+      elevation: 8,
   },
   detailHeaderBackdrop: {
     paddingHorizontal: space.xl,
@@ -1672,8 +727,7 @@ const styles = StyleSheet.create({
     shadowColor: Brand.navy,
     shadowOpacity: 0.06,
     shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
+      elevation: 2,
   },
   detailHeaderTitleWrap: {
     flex: 1,
@@ -1703,8 +757,7 @@ const styles = StyleSheet.create({
     shadowColor: Brand.navy,
     shadowOpacity: 0.06,
     shadowRadius: 20,
-    shadowOffset: { width: 0, height: -4 },
-    elevation: 4,
+      elevation: 4,
   },
   medallionOuter: {
     alignSelf: 'center',
@@ -1720,8 +773,7 @@ const styles = StyleSheet.create({
     shadowColor: Brand.navy,
     shadowOpacity: 0.1,
     shadowRadius: 14,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 5,
+      elevation: 5,
   },
   medallionInnerIcon: {
     width: 60,
@@ -1744,7 +796,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFor(500),
     fontSize: 14.5,
     lineHeight: 20,
-    color: '#475B75',
+    color: '#4D616F',
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
@@ -1758,7 +810,7 @@ const styles = StyleSheet.create({
   sheetSegmentTrack: {
     marginTop: 16,
     flexDirection: 'row',
-    backgroundColor: '#EBF2F9',
+    backgroundColor: '#EBF4F9',
     borderRadius: 999,
     padding: 4,
     gap: 4,
@@ -1778,8 +830,7 @@ const styles = StyleSheet.create({
     shadowColor: Brand.navy,
     shadowOpacity: 0.08,
     shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+      elevation: 2,
   },
   sheetSegmentText: {
     fontSize: 13.5,
@@ -1787,7 +838,7 @@ const styles = StyleSheet.create({
   attributeStrip: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    backgroundColor: '#F5F9FD',
+    backgroundColor: '#F5FAFD',
     borderRadius: 20,
     borderWidth: 1,
     borderColor: Brand.cardBorder,
@@ -1802,7 +853,7 @@ const styles = StyleSheet.create({
   attributeDivider: {
     width: 1,
     alignSelf: 'stretch',
-    backgroundColor: '#D6E2EE',
+    backgroundColor: '#D5E5EF',
   },
   attributeCol: {
     flex: 1,
@@ -1829,7 +880,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFor(500),
     fontSize: 11.5,
     lineHeight: 15,
-    color: '#50647E',
+    color: '#566A78',
     textAlign: 'center',
   },
   bentoRow: {
@@ -1847,8 +898,7 @@ const styles = StyleSheet.create({
     shadowColor: Brand.navy,
     shadowOpacity: 0.04,
     shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 1,
+      elevation: 1,
   },
   bentoIconWrap: {
     width: 34,
@@ -1861,7 +911,7 @@ const styles = StyleSheet.create({
   bentoLabel: {
     fontFamily: fontFor(500),
     fontSize: 12,
-    color: '#50647E',
+    color: '#566A78',
   },
   bentoValue: {
     fontFamily: fontFor(800),
@@ -1873,7 +923,7 @@ const styles = StyleSheet.create({
   bentoHint: {
     fontFamily: fontFor(500),
     fontSize: 11.5,
-    color: '#6E839E',
+    color: '#4E6577',
   },
   capsuleOuter: {
     height: 60,
@@ -1885,8 +935,7 @@ const styles = StyleSheet.create({
     shadowColor: Brand.teal,
     shadowOpacity: 0.3,
     shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
+      elevation: 6,
   },
   capsuleWhitePill: {
     height: 48,
@@ -1902,8 +951,7 @@ const styles = StyleSheet.create({
     shadowColor: Brand.navy,
     shadowOpacity: 0.08,
     shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+      elevation: 2,
   },
   capsulePillText: {
     fontFamily: fontFor(800),

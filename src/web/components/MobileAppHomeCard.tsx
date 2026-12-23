@@ -13,7 +13,7 @@ export function MobileAppHomeCard() {
         title="Mobile & Companion Apps"
         subtitle="SWK OS APK, iPhone PWA & Standalone SWK Inside Dialer"
         actions={
-          <Link to="/mobile-apps" className="text-xs font-semibold text-[#144272] dark:text-[#5e9ed2] hover:underline no-underline">
+          <Link to="/mobile-apps" className="text-xs font-semibold text-[#096ca3] dark:text-[#4ab1ed] hover:underline no-underline">
             Install Center →
           </Link>
         }
@@ -21,34 +21,34 @@ export function MobileAppHomeCard() {
         <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-2.5">
           <Link
             to="/get-app"
-            className="p-3 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] hover:border-[#144272]/45 border border-[var(--bwos-border,#d6e0ec)] flex items-center gap-2.5 transition-colors no-underline text-[var(--bwos-ink,#061428)]"
+            className="p-3 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] hover:border-[#35658f]/45 border border-[var(--bwos-border,#d4e4ee)] flex items-center gap-2.5 transition-colors no-underline text-[var(--bwos-ink,#2f5f8f)]"
           >
-            <Smartphone className="w-5 h-5 text-[#144272] dark:text-[#5e9ed2] shrink-0" />
+            <Smartphone className="w-5 h-5 text-[#096ca3] dark:text-[#4ab1ed] shrink-0" />
             <div className="min-w-0">
               <div className="text-xs font-bold truncate">SWK OS App</div>
-              <div className="text-[10px] text-[var(--bwos-muted,#50647e)] truncate">Android APK &amp; PWA</div>
+              <div className="text-[10px] text-[var(--bwos-muted,#445461)] truncate">Android APK &amp; PWA</div>
             </div>
           </Link>
           <section aria-label="SWK Inside app" className="min-w-0">
             <Link
               to="/get-inside"
-              className="h-full p-3 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] hover:border-[#144272]/45 border border-[var(--bwos-border,#d6e0ec)] flex items-center gap-2.5 transition-colors no-underline text-[var(--bwos-ink,#061428)]"
+              className="h-full p-3 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] hover:border-[#35658f]/45 border border-[var(--bwos-border,#d4e4ee)] flex items-center gap-2.5 transition-colors no-underline text-[var(--bwos-ink,#2f5f8f)]"
             >
-              <PhoneCall className="w-5 h-5 text-[#5e9ed2] shrink-0" />
+              <PhoneCall className="w-5 h-5 text-[#c9e9fb] shrink-0" />
               <div className="min-w-0">
                 <div className="text-xs font-bold truncate">SWK Inside</div>
-                <div className="text-[10px] text-[var(--bwos-muted,#50647e)] truncate">Chat, Leads &amp; PBX</div>
+                <div className="text-[10px] text-[var(--bwos-muted,#445461)] truncate">Chat, leads &amp; calls</div>
               </div>
             </Link>
           </section>
           <Link
             to="/reception-qr"
-            className="p-3 rounded-xl bg-[var(--bwos-surface-2,#e6edf6)] hover:border-[#144272]/45 border border-[var(--bwos-border,#d6e0ec)] flex items-center gap-2.5 transition-colors no-underline text-[var(--bwos-ink,#061428)]"
+            className="p-3 rounded-xl bg-[var(--bwos-surface-2,#e5f0f7)] hover:border-[#35658f]/45 border border-[var(--bwos-border,#d4e4ee)] flex items-center gap-2.5 transition-colors no-underline text-[var(--bwos-ink,#2f5f8f)]"
           >
-            <QrCode className="w-5 h-5 text-[#144272] dark:text-[#5e9ed2] shrink-0" />
+            <QrCode className="w-5 h-5 text-[#096ca3] dark:text-[#4ab1ed] shrink-0" />
             <div className="min-w-0">
               <div className="text-xs font-bold truncate">Reception QR</div>
-              <div className="text-[10px] text-[var(--bwos-muted,#50647e)] truncate">Al Saqr Check-In</div>
+              <div className="text-[10px] text-[var(--bwos-muted,#445461)] truncate">Al Saqr Check-In</div>
             </div>
           </Link>
         </div>

@@ -93,7 +93,7 @@ export function Animated3dAppIcon({
           className="swk-3d-icon-halo pointer-events-none absolute -inset-[14%] rounded-full"
           style={{
             background:
-              'radial-gradient(circle at 50% 48%, rgba(94, 158, 210, 0.44) 0%, rgba(20, 66, 114, 0.26) 44%, transparent 72%)',
+              'radial-gradient(circle at 50% 48%, rgba(53, 173, 237, 0.44) 0%, rgba(29, 61, 87, 0.26) 44%, transparent 72%)',
             filter: `blur(${Math.max(8, Math.round(size * 0.16))}px)`,
           }}
         />
@@ -127,10 +127,10 @@ export function Animated3dAppIcon({
           className="pointer-events-none absolute inset-[2%] block"
           style={{
             borderRadius: radius,
-            background: 'linear-gradient(155deg, #1b4e7c 0%, #071726 52%, #020810 100%)',
+            background: 'linear-gradient(155deg, #35658f 0%, #2f5f8f 52%, #2f5f8f 100%)',
             transform: 'translateZ(-7px) translateY(3px)',
             boxShadow:
-              '0 18px 34px -10px rgba(3, 10, 22, 0.72), 0 4px 12px -2px rgba(20, 66, 114, 0.42)',
+              '0 18px 34px -10px rgba(12, 25, 35, 0.72), 0 4px 12px -2px rgba(29, 61, 87, 0.42)',
           }}
         />
 
@@ -141,7 +141,7 @@ export function Animated3dAppIcon({
             borderRadius: radius,
             transform: 'translateZ(4px)',
             boxShadow:
-              'inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(94, 158, 210, 0.28), 0 10px 24px -10px rgba(4, 14, 30, 0.58)',
+              'inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(53, 173, 237, 0.28), 0 10px 24px -10px rgba(14, 30, 43, 0.58)',
           }}
         >
           <img
@@ -165,7 +165,7 @@ export function Animated3dAppIcon({
               className="pointer-events-none absolute inset-0 transition-opacity duration-200"
               style={{
                 opacity: tilt.active ? 0.92 : 0.28,
-                background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255, 255, 255, 0.42) 0%, rgba(184, 216, 244, 0.16) 28%, transparent 62%)`,
+                background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255, 255, 255, 0.42) 0%, rgba(178, 221, 250, 0.16) 28%, transparent 62%)`,
                 mixBlendMode: 'screen',
               }}
             />
@@ -177,9 +177,9 @@ export function Animated3dAppIcon({
             className="pointer-events-none absolute inset-0"
             style={{
               borderRadius: radius,
-              border: '1px solid rgba(210, 234, 255, 0.24)',
+              border: '1px solid rgba(213, 236, 252, 0.24)',
               background:
-                'linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.02) 26%, transparent 52%, rgba(94, 158, 210, 0.08) 100%)',
+                'linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.02) 26%, transparent 52%, rgba(53, 173, 237, 0.08) 100%)',
             }}
           />
         </div>
@@ -189,11 +189,11 @@ export function Animated3dAppIcon({
 }
 
 const TILE_ACCENT_CLASSES: Record<string, string> = {
-  sapphire: 'from-[#144272] to-[#082242] text-white shadow-[#061428]/25 border-[#5e9ed2]/30',
-  emerald: 'from-[#0d6b56] to-[#074235] text-white shadow-emerald-950/25 border-[#5e9ed2]/25',
-  gold: 'from-[#5e9ed2] to-[#2a6db0] text-white shadow-[#144272]/25 border-white/30',
-  chrome: 'from-[#5e9ed2] to-[#2a6db0] text-white shadow-[#144272]/25 border-white/30',
-  navy: 'from-[#0c2342] to-[#061428] text-[#b8d8f4] shadow-slate-950/30 border-[#5e9ed2]/35',
+  sapphire: 'from-[#35658f] to-[#2f5f8f] text-white shadow-[#2f5f8f]/25 border-[#35aded]/30',
+  emerald: 'from-[#0d6b56] to-[#074235] text-white shadow-emerald-950/25 border-[#35aded]/25',
+  gold: 'from-[#35aded] to-[#108cce] text-white shadow-[#35658f]/25 border-white/30',
+  chrome: 'from-[#35aded] to-[#108cce] text-white shadow-[#35658f]/25 border-white/30',
+  navy: 'from-[#2f5f8f] to-[#2f5f8f] text-[#e7f5fe] shadow-slate-950/30 border-[#35aded]/35',
   amber: 'from-amber-500 to-amber-700 text-white shadow-amber-950/20 border-white/20',
   crimson: 'from-rose-600 to-rose-800 text-white shadow-rose-950/20 border-white/20',
   slate: 'from-slate-600 to-slate-800 text-white shadow-slate-950/20 border-white/20',

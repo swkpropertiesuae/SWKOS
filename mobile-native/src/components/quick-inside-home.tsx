@@ -241,7 +241,7 @@ export function QuickInsideHome({ team }: Props) {
                 </View>
               )}
             </Row>
-            <Txt variant="caption" style={{ color: '#cbd5e1' }} numberOfLines={1}>
+            <Txt variant="caption" style={{ color: '#C4DAE8' }} numberOfLines={1}>
               Instant team messages, voice &amp; video calls
             </Txt>
           </View>
@@ -263,7 +263,7 @@ export function QuickInsideHome({ team }: Props) {
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chipsScroll}
-        style={[styles.chipsBar, { borderBottomColor: t.border, backgroundColor: dark ? '#08172b' : '#f1f5fb' }]}>
+        style={[styles.chipsBar, { borderBottomColor: t.border, backgroundColor: dark ? '#08172b' : '#F1F7FB' }]}>
         {quickChips.slice(0, 12).map((chip) => {
           const active = chip.id === selectedChannel;
           return (
@@ -277,8 +277,8 @@ export function QuickInsideHome({ team }: Props) {
                     ? Brand.navy
                     : chip.unread > 0
                       ? dark
-                        ? '#102b4c'
-                        : '#e6f1fb'
+                        ? '#10344C'
+                        : '#E6F3FB'
                       : t.surface,
                   borderColor: active ? Brand.gold : chip.unread > 0 ? Brand.teal : t.border,
                 },
@@ -336,7 +336,7 @@ export function QuickInsideHome({ team }: Props) {
       </View>
 
       {/* LIVE MESSAGE PREVIEW LIST */}
-      <Pressable onPress={openFullThread} style={[styles.feed, { backgroundColor: dark ? '#061121' : '#f8fafc' }]}>
+      <Pressable onPress={openFullThread} style={[styles.feed, { backgroundColor: dark ? '#061121' : '#F8FBFC' }]}>
         {recentMessages.length === 0 ? (
           <View style={styles.emptyBox}>
             <Txt variant="caption" tone="muted" style={{ textAlign: 'center' }}>
@@ -371,7 +371,7 @@ export function QuickInsideHome({ team }: Props) {
                     }}>
                     {mine ? 'You' : m.sender_name.split(' ')[0]}
                   </Txt>
-                  <Txt variant="caption" style={{ color: mine ? '#94a3b8' : t.textFaint, fontSize: 10 }}>
+                  <Txt variant="caption" style={{ color: mine ? '#98A9B4' : t.textFaint, fontSize: 10 }}>
                     {timeAgo(m.created_at)}
                   </Txt>
                 </Row>
@@ -480,13 +480,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   livePill: {
-    backgroundColor: 'rgba(94,158,210,0.28)',
+    backgroundColor: 'rgba(53, 173, 237,0.28)',
     borderRadius: radius.pill,
     paddingHorizontal: 7,
     paddingVertical: 2,
   },
   livePillTxt: {
-    color: '#b8d8f4',
+    color: '#C9E9FB',
     fontSize: 9.5,
     fontFamily: fontFor('800'),
     fontWeight: '800',

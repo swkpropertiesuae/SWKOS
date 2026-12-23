@@ -22,7 +22,7 @@ import { invoiceHooks,billHooks,receiptHooks,paymentHooks,journalHooks,expenseHo
 import { leaseHooks,salesContractHooks,agentCommissionHooks,dealWithdrawalHooks,dldFilingHooks,kycCheckHooks,amlReportHooks } from './domain/uae'
 import { withCompliance,COMPLIANCE_KEYS } from './domain/compliance'
 import { customFieldOwnerHooks,warningHooks,commissionPaymentHooks,portalListingHooks,customInvoiceHooks } from './domain/owner-custom'
-import { userHooks,roleHooks,branchHooks,taskHooks,ticketHooks,leaveHooks,attendanceHooks,payslipHooks,poHooks,currencyHooks,activityHooks,apiKeyHooks,attachmentHooks,employeeHooks } from './domain/misc'
+import { userHooks,roleHooks,branchHooks,taskHooks,ticketHooks,leaveHooks,letterHooks,attendanceHooks,payslipHooks,poHooks,currencyHooks,activityHooks,apiKeyHooks,attachmentHooks,employeeHooks } from './domain/misc'
 
 export interface HookArgs { def: EntityDef; rec: Rec; old: Rec | null; children: Record<string, Rec[]>; isNew: boolean; ctx: Ctx }
 export interface DeleteArgs { def: EntityDef; rec: Rec; ctx: Ctx }
@@ -63,7 +63,7 @@ const registry: Record<string, () => Hooks> = {
   quotations: () => quoteHooks, parties: () => partyHooks, leads: () => mergeHooks(leadHooks, growthLeadHooks), opportunities: () => opportunityHooks, contracts: () => contractHooks,
   invoices: () => invoiceHooks, bills: () => billHooks, receipts: () => receiptHooks, payments: () => paymentHooks, journal_entries: () => journalHooks,
   expenses: () => expenseHooks, bank_transactions: () => bankTxnHooks,
-  users: () => userHooks, roles: () => roleHooks, branches: () => branchHooks, tasks: () => taskHooks, tickets: () => ticketHooks, leave_requests: () => leaveHooks,
+  users: () => userHooks, roles: () => roleHooks, branches: () => branchHooks, tasks: () => taskHooks, tickets: () => ticketHooks, leave_requests: () => leaveHooks, hr_letters: () => letterHooks,
   attendance: () => attendanceHooks, payslips: () => payslipHooks, purchase_orders: () => poHooks, currencies: () => currencyHooks, activities: () => activityHooks,
   leases: () => leaseHooks, sales_contracts: () => salesContractHooks, agent_commissions: () => mergeHooks(agentCommissionHooks, holdbackHooks), deal_withdrawals: () => dealWithdrawalHooks,
   dld_filings: () => dldFilingHooks, kyc_checks: () => kycCheckHooks, aml_reports: () => amlReportHooks,

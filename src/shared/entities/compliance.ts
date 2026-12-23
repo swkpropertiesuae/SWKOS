@@ -81,7 +81,7 @@ export const compliance: EntityDef[] = [
     key: 'compliance_exceptions', label: 'Compliance exception', plural: 'Compliance exceptions', module: 'compliance', icon: 'ShieldAlert', title: ['rule', 'message'], titleSep: ' – ', statusField: 'status', readonlyApi: true, noDelete: true,
     description: 'Automatic findings raised when a document breaks a UAE rule or falls outside the licensed activities. Acknowledge with a note once reviewed; findings resolve themselves when the record is fixed.',
     fields: [
-      T('rule', 'Rule', { list: true, search: true, section: 'Finding' }), S('severity', 'Severity', ['Info', 'Warning', 'Blocker'], { default: 'Warning', list: true }), T('message', 'Finding', { list: true, search: true, span: 3 }),
+      T('rule', 'Rule name', { list: true, search: true, section: 'Finding' }), S('severity', 'Severity', ['Info', 'Warning', 'Blocker'], { default: 'Warning', list: true }), T('message', 'Finding', { list: true, search: true, span: 3 }),
       T('link_entity', 'Record type', { list: true }), I('link_id', 'Record'), T('link_label', 'Record label', { list: true }),
       S('status', 'Status', ['Open', 'Acknowledged', 'Resolved'], { default: 'Open', list: true }), DT('detected_at', 'Detected', { list: true }), R('acknowledged_by', 'Acknowledged by', 'users'), DT('acknowledged_at', 'Acknowledged at'), TA('note', 'Review note'),
     ],

@@ -340,13 +340,13 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
         <div
           className="swk-form-section mt-5"
           style={{
-            borderColor: auditReady ? 'rgba(22, 101, 52, 0.36)' : 'rgba(42, 109, 176, 0.45)',
-            background: auditReady ? 'rgba(22, 101, 52, 0.04)' : 'rgba(42, 109, 176, 0.06)',
+            borderColor: auditReady ? 'rgba(22, 101, 52, 0.36)' : 'rgba(16, 140, 206, 0.45)',
+            background: auditReady ? 'rgba(22, 101, 52, 0.04)' : 'rgba(16, 140, 206, 0.06)',
           }}
         >
           <div className="swk-form-section-title">
             <span className="inline-flex items-center gap-1.5">
-              <ShieldAlert size={13} className={auditReady ? 'text-[#166534]' : 'text-[#2A6DB0]'} />
+              <ShieldAlert size={13} className={auditReady ? 'text-[#166534]' : 'text-[#2f5f8f]'} />
               Mandatory Edit Reason — Audit Log &amp; Leadership Notification
             </span>
             <span

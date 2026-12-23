@@ -17,7 +17,7 @@ type Info = { id: number; kind: string; title: string | null; description: strin
 
 const REACTIONS = ['👍', '❤️', '😂', '😮', '🙏', '✅']
 const EMOJI = ['😀', '😂', '😊', '😍', '👍', '👏', '🙏', '🔥', '🎉', '✅', '❤️', '💯', '🤝', '🏠', '🏢', '🔑', '📍', '📄', '📞', '⏰', '💰', '📈', '✨', '👀']
-const NAME_COLORS = ['#0A192F', '#144272', '#166534', '#144272', '#9f1239', '#b45309', '#475569', '#0f766e']
+const NAME_COLORS = ['#2f5f8f', '#35658f', '#166534', '#35658f', '#9f1239', '#b45309', '#3a4853', '#0f766e']
 
 const dubai = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', ...o }).format(new Date(iso))
 const dayKey = (iso: string) => dubai(iso, { year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -36,7 +36,7 @@ const colorFor = (id: number) => NAME_COLORS[id % NAME_COLORS.length]
 function Avatar({ name, email, group, size = 48, online }: { name: string; email?: string | null; group?: boolean; size?: number; online?: boolean }) {
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
-      <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#061428] font-semibold text-[#72bfe8]" style={{ fontSize: size * 0.32 }}>
+      <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-[#2f5f8f] font-semibold text-white" style={{ fontSize: size * 0.32 }}>
         {group ? <Users size={size * 0.44} /> : <StaffPhoto email={email} name={name} className="size-full object-cover object-top" fallback={name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0]!.toUpperCase()).join('')} />}
       </span>
       {online && <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-white bg-[#22c55e]" aria-label="online" />}
@@ -49,7 +49,7 @@ function Ticks({ status, pending, failed }: { status: ChatMessage['status']; pen
   if (pending) return <Clock size={14} className="text-[#8b8b8b]" aria-label="Queued" />
   if (!status) return null
   if (status === 'sent') return <Check size={15} className="text-[#5b676e]" aria-label="Sent" />
-  return <CheckCheck size={15} className={status === 'read' ? 'text-[#34b7f1]' : 'text-[#5b676e]'} aria-label={status === 'read' ? 'Read' : 'Delivered'} />
+  return <CheckCheck size={15} className={status === 'read' ? 'text-[#2ca9ed]' : 'text-[#5b676e]'} aria-label={status === 'read' ? 'Read' : 'Delivered'} />
 }
 
 function LocationPinCard({ body }: { body: string }) {
@@ -59,29 +59,29 @@ function LocationPinCard({ body }: { body: string }) {
   const coords = `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`
   const mapsUrl = `https://www.google.com/maps?q=${encodeURIComponent(`${loc.lat},${loc.lng}`)}`
   return (
-    <div className="mb-1 w-[min(280px,100%)] overflow-hidden rounded-xl border border-line bg-[#f8f9fb]">
+    <div className="mb-1 w-[min(280px,100%)] overflow-hidden rounded-xl border border-line bg-[#f8fafb]">
       <div
         className="relative flex h-24 items-center justify-center border-b border-line"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 50% 50%, rgba(15,42,51,0.14), transparent 65%), repeating-linear-gradient(0deg, rgba(15,42,51,0.06) 0 1px, transparent 1px 18px), repeating-linear-gradient(90deg, rgba(15,42,51,0.06) 0 1px, transparent 1px 18px)',
+            'radial-gradient(circle at 50% 50%, rgba(28,48,65,0.14), transparent 65%), repeating-linear-gradient(0deg, rgba(28,48,65,0.06) 0 1px, transparent 1px 18px), repeating-linear-gradient(90deg, rgba(28,48,65,0.06) 0 1px, transparent 1px 18px)',
         }}
       >
         <div className="flex flex-col items-center gap-1">
           <span className="flex size-9 items-center justify-center rounded-full bg-[#166534] text-white shadow-md">
             <MapPin size={18} />
           </span>
-          <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#061428] shadow-sm">{coords}</span>
+          <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#122535] shadow-sm">{coords}</span>
         </div>
       </div>
       <div className="p-2.5">
-        <div className="truncate text-[13px] font-semibold text-[#061428]">{loc.label || 'Dubai Live Location'}</div>
+        <div className="truncate text-[13px] font-semibold text-[#122535]">{loc.label || 'Dubai Live Location'}</div>
         <div className="mt-1.5 flex items-center gap-2">
           <a
             href={mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-lg bg-[#061428] px-2.5 py-1 text-[11.5px] font-medium text-[#72bfe8] no-underline hover:bg-[#12284a]"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#2f5f8f] px-2.5 py-1 text-[11.5px] font-medium text-white no-underline hover:bg-[#2f5f8f]"
           >
             <ExternalLink size={12} /> Open in Maps
           </a>
@@ -102,7 +102,7 @@ function LocationPinCard({ body }: { body: string }) {
 function Rich({ text }: { text: string }) {
   const parts = text.split(/(https?:\/\/[^\s]+|\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~)/g)
   return <>{parts.map((p, i) =>
-    /^https?:\/\//.test(p) ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="break-all text-[#144272] underline">{p}</a>
+    /^https?:\/\//.test(p) ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="break-all text-[#096ca3] underline">{p}</a>
       : /^\*.+\*$/.test(p) ? <b key={i} className="font-semibold">{p.slice(1, -1)}</b>
       : /^_.+_$/.test(p) ? <i key={i}>{p.slice(1, -1)}</i>
       : /^~.+~$/.test(p) ? <s key={i}>{p.slice(1, -1)}</s>
@@ -111,10 +111,10 @@ function Rich({ text }: { text: string }) {
 
 function Menu({ children, onClose, className = '' }: { children: ReactNode; onClose: () => void; className?: string }) {
   const ref = useClickOutside<HTMLDivElement>(onClose)
-  return <div ref={ref} role="menu" className={`absolute z-40 min-w-[190px] rounded-2xl border border-black/5 bg-white p-1.5 shadow-[0_24px_60px_rgba(15,42,51,0.16)] ${className}`}>{children}</div>
+  return <div ref={ref} role="menu" className={`absolute z-40 min-w-[190px] rounded-2xl border border-black/5 bg-white p-1.5 shadow-[0_24px_60px_rgba(28,48,65,0.16)] ${className}`}>{children}</div>
 }
 const MenuItem = ({ icon: I, children, onClick, danger }: { icon: typeof Check; children: ReactNode; onClick: () => void; danger?: boolean }) => (
-  <button role="menuitem" type="button" onClick={onClick} className={`flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-3 py-2 text-left text-[13.5px] hover:bg-[#eef3f8] ${danger ? 'text-[#a3263a]' : 'text-[#061428]'}`}><I size={16} className={danger ? '' : 'text-[#5b676e]'} />{children}</button>
+  <button role="menuitem" type="button" onClick={onClick} className={`flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-3 py-2 text-left text-[13.5px] hover:bg-[#edf4f9] ${danger ? 'text-[#a3263a]' : 'text-[#122535]'}`}><I size={16} className={danger ? '' : 'text-[#5b676e]'} />{children}</button>
 )
 
 export function ChatPage({
@@ -192,16 +192,16 @@ export function ChatPage({
     <div
       className={
         standalone
-          ? 'grid h-full min-h-0 w-full overflow-hidden bg-white dark:bg-[#0c1b31] md:grid-cols-[minmax(280px,350px)_minmax(0,1fr)]'
-          : 'mx-auto grid h-[calc(100dvh-164px)] min-h-[440px] max-md:h-[calc(100dvh-152px-var(--swk-sb,env(safe-area-inset-bottom,0px)))] max-md:min-h-[360px] max-w-[1400px] overflow-hidden rounded-xl border border-line bg-white dark:bg-[var(--bw-card)] shadow-[0_14px_36px_-18px_rgba(15,42,51,0.14)] md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]'
+          ? 'grid h-full min-h-0 w-full overflow-hidden bg-white dark:bg-[#1d2d3b] md:grid-cols-[minmax(280px,350px)_minmax(0,1fr)]'
+          : 'mx-auto grid h-[calc(100dvh-164px)] min-h-[440px] max-md:h-[calc(100dvh-152px-var(--swk-sb,env(safe-area-inset-bottom,0px)))] max-md:min-h-[360px] max-w-[1400px] overflow-hidden rounded-xl border border-line bg-white dark:bg-[var(--bw-card)] shadow-[0_14px_36px_-18px_rgba(28,48,65,0.14)] md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]'
       }
     >
       {/* ------------------------------------------------ chat list */}
-      <aside className={`flex min-h-0 flex-col border-r border-[#e2e8f0] dark:border-[var(--bw-line)] ${sel ? 'hidden md:flex' : 'flex'}`} aria-label="Chats">
+      <aside className={`flex min-h-0 flex-col border-r border-[#e1ebf1] dark:border-[var(--bw-line)] ${sel ? 'hidden md:flex' : 'flex'}`} aria-label="Chats">
         <header className="flex items-center gap-2 px-5 pb-3 pt-5">
           <div className="min-w-0 flex-1"><div className="web-eyebrow">SWK internal</div><h1 className="m-0 text-[24px] font-medium tracking-[-0.035em]">{standalone ? 'Team Chat' : 'Inside'}</h1></div>
           {!standalone && (
-            <Link to="/get-inside" className="inline-flex h-8 items-center gap-1 rounded-full bg-[#061428] px-2.5 text-[11.5px] font-semibold text-[#5E9ED2] no-underline hover:bg-[#12284a]" title="Get the SWK Inside app for Android and iPhone">
+            <Link to="/get-inside" className="inline-flex h-8 items-center gap-1 rounded-full bg-[#2f5f8f] px-2.5 text-[11.5px] font-semibold text-white no-underline hover:bg-[#2f5f8f]" title="Get the SWK Inside app for Android and iPhone">
               <ExternalLink size={12} /> Get the app
             </Link>
           )}
@@ -209,15 +209,15 @@ export function ChatPage({
           <button type="button" className="swk-tbtn" title="New group" aria-label="New group" onClick={() => setNewChat('group')}><Users size={17} /></button>
         </header>
         {notifPerm === 'default' && (
-          <button type="button" onClick={() => void askNotif()} className="mx-4 mb-3 flex items-center gap-3 rounded-2xl border-0 bg-[#061428] px-4 py-3 text-left text-white">
-            <span className="flex size-9 items-center justify-center rounded-full bg-[#72bfe8] text-[#061428]"><BellRing size={16} /></span>
+          <button type="button" onClick={() => void askNotif()} className="mx-4 mb-3 flex items-center gap-3 rounded-2xl border-0 bg-[#2f5f8f] px-4 py-3 text-left text-white">
+            <span className="flex size-9 items-center justify-center rounded-full bg-[#58bbf0] text-[#122535]"><BellRing size={16} /></span>
             <span className="text-[12.5px] leading-snug"><b className="block font-semibold">Get notified of new messages</b><span className="text-white/70">Turn on desktop notifications</span></span>
           </button>
         )}
         <label className="relative mx-4 mb-3">
           <span className="sr-only">Search chats and messages</span>
           <Search size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#5b676e]" />
-          <input value={term} onChange={e => setTerm(e.target.value)} placeholder="Search or start a new chat" className="h-10 w-full rounded-full border-0 bg-[#eef3f8] dark:bg-[var(--bw-soft)] dark:text-[var(--bw-ink)] pl-10 pr-4 text-[16px] sm:text-[14px] outline-none focus:ring-2 focus:ring-[#72bfe8]/60 no-focus-outline" />
+          <input value={term} onChange={e => setTerm(e.target.value)} placeholder="Search or start a new chat" className="h-10 w-full rounded-full border-0 bg-[#edf4f9] dark:bg-[var(--bw-soft)] dark:text-[var(--bw-ink)] pl-10 pr-4 text-[16px] sm:text-[14px] outline-none focus:ring-2 focus:ring-[#58bbf0]/60 no-focus-outline" />
         </label>
         <div className="mb-2 flex gap-1.5 overflow-x-auto px-4 no-scrollbar" role="tablist" aria-label="Filter chats">
           {([['all', 'All'], ['unread', 'Unread'], ['groups', 'Groups'], ['archived', `Archived${archivedCount ? ` (${archivedCount})` : ''}`]] as const).map(([k, l]) => (
@@ -230,17 +230,17 @@ export function ChatPage({
             const ty = typing[t.id]
             const peerExt = t.kind === 'dm' && t.peer ? userExtensions?.[t.peer.id] : undefined
             return (
-              <div key={t.id} className={`group relative flex items-center gap-3 px-4 py-3 transition-colors ${sel === t.id ? 'bg-[#f0f2f5] dark:bg-[var(--bw-soft)]' : 'hover:bg-[#f4f8fc] dark:hover:bg-[var(--bw-soft)]/60'}`}>
+              <div key={t.id} className={`group relative flex items-center gap-3 px-4 py-3 transition-colors ${sel === t.id ? 'bg-[#eef3f7] dark:bg-[var(--bw-soft)]' : 'hover:bg-[#f4f9fc] dark:hover:bg-[var(--bw-soft)]/60'}`}>
                 <button type="button" className="absolute inset-0 border-0 bg-transparent" aria-label={`Open chat with ${t.title}`} onClick={() => { setSel(t.id); setShowInfo(false) }} />
                 <Avatar name={t.title} email={t.peer?.email} group={t.kind === 'group'} online={t.peer?.online} />
                 <div className="pointer-events-none min-w-0 flex-1 border-b border-[#f0f0f0] dark:border-[var(--bw-line)] pb-3 group-last:border-0">
                   <div className="flex items-baseline gap-2">
-                    <b className="truncate text-[15px] font-medium text-[#061428] dark:text-[var(--bw-ink)]">{t.title}</b>
-                    {peerExt && <span className="shrink-0 rounded bg-[#061428]/8 dark:bg-[#5E9ED2]/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#144272] dark:text-[#5E9ED2]">Ext {peerExt.extension_no}</span>}
-                    {t.last && <span className={`ml-auto shrink-0 text-[11.5px] ${t.unread ? 'font-semibold text-[#144272] dark:text-[#7fb8e8]' : 'text-[#5b676e] dark:text-[var(--bw-muted)]'}`}>{listTime(t.last.created_at)}</span>}
+                    <b className="truncate text-[15px] font-medium text-[#122535] dark:text-[var(--bw-ink)]">{t.title}</b>
+                    {peerExt && <span className="shrink-0 rounded bg-[#2f5f8f]/8 dark:bg-[#4ab1ed]/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#096ca3] dark:text-[#4ab1ed]">Ext {peerExt.extension_no}</span>}
+                    {t.last && <span className={`ml-auto shrink-0 text-[11.5px] ${t.unread ? 'font-semibold text-[#096ca3] dark:text-[#7dc7f2]' : 'text-[#5b676e] dark:text-[var(--bw-muted)]'}`}>{listTime(t.last.created_at)}</span>}
                   </div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[#5b676e] dark:text-[var(--bw-muted)]">
-                    {ty ? <span className="truncate text-[#144272] dark:text-[#7fb8e8]">{t.kind === 'group' ? `${ty.name.split(' ')[0]} is ` : ''}{ty.recording ? 'recording audio…' : 'typing…'}</span> : t.last ? <>
+                    {ty ? <span className="truncate text-[#096ca3] dark:text-[#7dc7f2]">{t.kind === 'group' ? `${ty.name.split(' ')[0]} is ` : ''}{ty.recording ? 'recording audio…' : 'typing…'}</span> : t.last ? <>
                       {t.last.user_id === me?.id && <Ticks status={t.last.status} />}
                       {t.kind === 'group' && t.last.kind !== 'system' && <span className="shrink-0">{t.last.user_id === me?.id ? 'You' : t.last.name.split(' ')[0]}:</span>}
                       <span className="truncate">{previewOf(t.last)}</span>
@@ -268,15 +268,15 @@ export function ChatPage({
             <div>
               {(peopleQ.data ?? []).filter(p => p.name.toLowerCase().includes(term.trim().toLowerCase())).slice(0, 6).length > 0 && <div className="web-eyebrow px-5 pb-1 pt-3">Contacts</div>}
               {(peopleQ.data ?? []).filter(p => p.name.toLowerCase().includes(term.trim().toLowerCase())).slice(0, 6).map(p => (
-                <button key={p.id} type="button" className="flex w-full items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-left hover:bg-[#f4f8fc]" onClick={async () => { try { const r = await post<{ id: number }>('/api/chat/threads', { user_ids: [p.id] }); setTerm(''); await qc.invalidateQueries({ queryKey: ['chat-threads'] }); setSel(r.id) } catch (e: any) { toast.error(e.message) } }}>
+                <button key={p.id} type="button" className="flex w-full items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-left hover:bg-[#f4f9fc]" onClick={async () => { try { const r = await post<{ id: number }>('/api/chat/threads', { user_ids: [p.id] }); setTerm(''); await qc.invalidateQueries({ queryKey: ['chat-threads'] }); setSel(r.id) } catch (e: any) { toast.error(e.message) } }}>
                   <Avatar name={p.name} email={p.email} size={40} online={p.online} /><span className="min-w-0"><b className="block truncate text-[14px] font-medium">{p.name}</b><small className="text-[#5b676e]">{p.designation || lastSeenText(p)}</small></span>
                 </button>
               ))}
               {!!searchQ.data?.length && <div className="web-eyebrow px-5 pb-1 pt-3">Messages</div>}
               {searchQ.data?.map(m => (
-                <button key={m.id} type="button" className="flex w-full flex-col border-0 bg-transparent px-5 py-2.5 text-left hover:bg-[#f4f8fc]" onClick={() => { setSel(m.thread_id); setTerm('') }}>
+                <button key={m.id} type="button" className="flex w-full flex-col border-0 bg-transparent px-5 py-2.5 text-left hover:bg-[#f4f9fc]" onClick={() => { setSel(m.thread_id); setTerm('') }}>
                   <span className="flex text-[12px] text-[#5b676e]"><span className="truncate">{m.title || m.name}</span><span className="ml-auto">{listTime(m.created_at)}</span></span>
-                  <span className="truncate text-[13.5px] text-[#061428]">{m.name}: {m.body.replace(/\*/g, '')}</span>
+                  <span className="truncate text-[13.5px] text-[#122535]">{m.name}: {m.body.replace(/\*/g, '')}</span>
                 </button>
               ))}
             </div>
@@ -299,10 +299,10 @@ export function ChatPage({
           onPbxCall={onPbxCall}
         />
       ) : (
-        <section className="hidden flex-col items-center justify-center gap-4 bg-[#f4f8fc] dark:bg-[#040d1a] p-10 text-center md:flex" style={{ backgroundImage: 'repeating-linear-gradient(to right, rgba(15,42,51,0.04) 0px, rgba(15,42,51,0.04) 1px, transparent 1px, transparent 24px)' }}>
+        <section className="hidden flex-col items-center justify-center gap-4 bg-[#f4f9fc] dark:bg-[#111b23] p-10 text-center md:flex" style={{ backgroundImage: 'repeating-linear-gradient(to right, rgba(28,48,65,0.04) 0px, rgba(28,48,65,0.04) 1px, transparent 1px, transparent 24px)' }}>
           <img src={standalone ? '/brand/apps/inside-icon.svg' : '/brand/apps/messages.svg'} alt="" className="size-24 rounded-2xl" />
-          <h2 className="m-0 text-[28px] font-medium tracking-[-0.035em] text-[#061428] dark:text-[#F1F3F5]">{standalone ? 'SWK Inside' : 'Inside by SWK'}</h2>
-          <p className="m-0 max-w-md text-[14px] text-[#5b676e] dark:text-[#9CA3AF]">Message colleagues, run project groups and share files with the team. Messages stay inside SWK OS and are only visible to people in the chat.</p>
+          <h2 className="m-0 text-[28px] font-medium tracking-[-0.035em] text-[#122535] dark:text-[#f1f3f5]">{standalone ? 'SWK Inside' : 'Inside by SWK'}</h2>
+          <p className="m-0 max-w-md text-[14px] text-[#5b676e] dark:text-[#5fbaef]">Message colleagues, run project groups and share files with the team. Messages stay inside SWK OS and are only visible to people in the chat.</p>
           <div className="mt-2 flex gap-3"><button type="button" className="web-btn" onClick={() => setNewChat('dm')}><MessageSquarePlus size={14} /> New chat</button><button type="button" className="web-btn light" onClick={() => setNewChat('group')}><Users size={14} /> New group</button></div>
         </section>
       )}
@@ -335,11 +335,11 @@ function NewChatModal({ mode, people, onClose, onOpen }: { mode: null | 'dm' | '
         {list.map(p => {
           const on = chosen.includes(p.id)
           return (
-            <button key={p.id} type="button" disabled={busy} className="flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-2 py-2.5 text-left hover:bg-[#f4f8fc]"
+            <button key={p.id} type="button" disabled={busy} className="flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-2 py-2.5 text-left hover:bg-[#f4f9fc]"
               onClick={() => mode === 'group' ? setChosen(c => on ? c.filter(x => x !== p.id) : [...c, p.id]) : void start([p.id])} aria-pressed={mode === 'group' ? on : undefined}>
               <Avatar name={p.name} email={p.email} size={42} online={p.online} />
               <span className="min-w-0 flex-1"><b className="block truncate text-[14.5px] font-medium">{p.name}</b><small className="text-[#5b676e]">{p.designation || lastSeenText(p)}</small></span>
-              {mode === 'group' && <span className={`flex size-6 items-center justify-center rounded-full border-2 ${on ? 'border-[#144272] bg-[#144272] text-white' : 'border-[#cfc6b4]'}`}>{on && <Check size={14} />}</span>}
+              {mode === 'group' && <span className={`flex size-6 items-center justify-center rounded-full border-2 ${on ? 'border-[#35658f] bg-[#35658f] text-white' : 'border-[#cfc6b4]'}`}>{on && <Check size={14} />}</span>}
             </button>
           )
         })}
@@ -676,11 +676,11 @@ function Conversation({
   return (
     <section className={`flex min-h-0 ${showInfo ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_360px]' : ''}`}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-1.5 sm:gap-3 border-b border-[#dce6f0] bg-white/95 dark:bg-[var(--bw-card)] dark:border-[var(--bw-line)] px-3 sm:px-4 py-2.5">
+        <header className="flex items-center gap-1.5 sm:gap-3 border-b border-[#dbe8f1] bg-white/95 dark:bg-[var(--bw-card)] dark:border-[var(--bw-line)] px-3 sm:px-4 py-2.5">
           <span className="md:hidden shrink-0"><button type="button" className="swk-tbtn shrink-0" aria-label="Back to chats" onClick={onBack}><ArrowLeft size={17} /></button></span>
           <button type="button" className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3 border-0 bg-transparent p-0 text-left" onClick={() => setShowInfo(!showInfo)} aria-label="Open chat details">
             <Avatar name={thread.title} email={thread.peer?.email} group={thread.kind === 'group'} size={40} online={thread.kind === 'dm' && peer?.online} />
-            <span className="min-w-0"><b className="block truncate text-[15px] sm:text-[15.5px] font-medium text-[#061428] dark:text-[var(--bw-ink)]">{thread.title}</b><span className={`block truncate text-[12px] sm:text-[12.5px] ${typing || (thread.kind === 'dm' && peer?.online) ? 'text-[#144272] dark:text-[#7dd3fc]' : 'text-[#5b676e] dark:text-[var(--bw-muted)]'}`}>{subtitle}</span></span>
+            <span className="min-w-0"><b className="block truncate text-[15px] sm:text-[15.5px] font-medium text-[#122535] dark:text-[var(--bw-ink)]">{thread.title}</b><span className={`block truncate text-[12px] sm:text-[12.5px] ${typing || (thread.kind === 'dm' && peer?.online) ? 'text-[#096ca3] dark:text-[#7dc7f2]' : 'text-[#5b676e] dark:text-[var(--bw-muted)]'}`}>{subtitle}</span></span>
           </button>
           {thread.kind === 'group' && info?.can_report && !showInfo && <button type="button" className="web-btn light hidden sm:inline-flex shrink-0" style={{ height: 36, padding: '0 14px' }} onClick={() => void report()} title="Post today's attendance in this group"><ClipboardList size={14} /> Attendance report</button>}
           {peerExtension && onPbxCall && (
@@ -699,34 +699,34 @@ function Conversation({
         </header>
 
         <div ref={scroller} onScroll={e => { const el = e.currentTarget; const b = el.scrollHeight - el.scrollTop - el.clientHeight < 80; setAtBottom(b); if (b) setNewBelow(0) }}
-          className="relative min-h-0 flex-1 overflow-y-auto px-[4%] py-4" style={{ background: '#f2f5f7', backgroundImage: 'repeating-linear-gradient(to right, rgba(15,42,51,0.035) 0px, rgba(15,42,51,0.035) 1px, transparent 1px, transparent 24px)' }}>
+          className="relative min-h-0 flex-1 overflow-y-auto px-[4%] py-4" style={{ background: '#f1f5f8', backgroundImage: 'repeating-linear-gradient(to right, rgba(28,48,65,0.035) 0px, rgba(28,48,65,0.035) 1px, transparent 1px, transparent 24px)' }}>
           {hasOlder && <div className="mb-3 text-center"><button type="button" className="web-pill border-0" style={{ cursor: 'pointer' }} onClick={() => void loadOlder()}>Load earlier messages</button></div>}
           {msgsQ.isLoading && <div className="flex justify-center p-8"><Loader2 className="animate-spin text-[#5b676e]" /></div>}
-          <div className="mx-auto mb-4 max-w-md rounded-xl bg-[#eef4f9] border border-[#e2e6ec] px-3 py-2 text-center text-[11.5px] text-[#144272]"><Lock size={12} className="inline-block mr-1 -mt-0.5" /> Messages in Inside stay within SWK OS. Only people in this chat can read them.</div>
+          <div className="mx-auto mb-4 max-w-md rounded-xl bg-[#edf5fa] border border-[#dfe9ef] px-3 py-2 text-center text-[11.5px] text-[#096ca3]"><Lock size={12} className="inline-block mr-1 -mt-0.5" /> Messages in Inside stay within SWK OS. Only people in this chat can read them.</div>
           {msgs.map(m => {
             const d = dayKey(m.created_at), showDay = d !== prevDay, mine = m.user_id === me?.id, first = showDay || prevUser !== m.user_id || m.kind === 'system'
             prevDay = d; prevUser = m.kind === 'system' ? 0 : m.user_id
             const msgKey = m.client_id ?? m.id
-            if (m.kind === 'system') return <Fragment key={msgKey}>{showDay && <DayPill iso={m.created_at} />}<div className="my-2 text-center"><span className="inline-block rounded-lg bg-white/90 px-3 py-1 text-[12px] text-[#3d4a51] shadow-sm">{m.body}</span></div></Fragment>
+            if (m.kind === 'system') return <Fragment key={msgKey}>{showDay && <DayPill iso={m.created_at} />}<div className="my-2 text-center"><span className="inline-block rounded-lg bg-white/90 px-3 py-1 text-[12px] text-[#323e48] shadow-sm">{m.body}</span></div></Fragment>
             return (
               <Fragment key={msgKey}>
                 {showDay && <DayPill iso={m.created_at} />}
                 <div className={`group flex ${mine ? 'justify-end' : 'justify-start'} ${first ? 'mt-2' : 'mt-0.5'}`}>
                   {thread.kind === 'group' && !mine && <span className="mr-1.5 w-8 shrink-0">{first && <Avatar name={m.name} email={people.find(p => p.id === m.user_id)?.email} size={30} />}</span>}
-                  <div className={`relative max-w-[min(560px,78%)] rounded-2xl px-2.5 pb-1.5 pt-1.5 text-[14.2px] leading-[1.42] shadow-[0_1px_0.5px_rgba(11,20,26,.13)] ${mine ? 'bg-[#dcfce9] text-[#061428]' : 'bg-white text-[#061428]'} ${first ? (mine ? 'rounded-tr-md' : 'rounded-tl-md') : ''} ${m.kind === 'report' || m.kind === 'automation' ? 'ring-1 ring-[#144272]/40' : ''} ${m.pending ? 'opacity-85' : ''}`}>
+                  <div className={`relative max-w-[min(560px,78%)] rounded-2xl px-2.5 pb-1.5 pt-1.5 text-[14.2px] leading-[1.42] shadow-[0_1px_0.5px_rgba(21,31,39,.13)] ${mine ? 'bg-[#dcfce9] text-[#122535]' : 'bg-white text-[#122535]'} ${first ? (mine ? 'rounded-tr-md' : 'rounded-tl-md') : ''} ${m.kind === 'report' || m.kind === 'automation' ? 'ring-1 ring-[#35658f]/40' : ''} ${m.pending ? 'opacity-85' : ''}`}>
                     {thread.kind === 'group' && !mine && first && <div className="mb-0.5 text-[12.5px] font-semibold" style={{ color: colorFor(m.user_id) }}>{m.name}</div>}
-                    {(m.kind === 'report' || m.kind === 'automation') && <div className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-[#061428] px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#72bfe8]"><ClipboardList size={12} />{m.kind === 'report' ? 'Attendance report' : 'Automation'}</div>}
+                    {(m.kind === 'report' || m.kind === 'automation') && <div className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-[#2f5f8f] px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white"><ClipboardList size={12} />{m.kind === 'report' ? 'Attendance report' : 'Automation'}</div>}
                     {m.forwarded && <div className="mb-0.5 flex items-center gap-1 text-[11.5px] italic text-[#5b676e]"><Forward size={12} />Forwarded</div>}
                     {m.reply && <button type="button" className="mb-1 block w-full rounded-lg border-0 border-l-4 bg-black/5 px-2.5 py-1.5 text-left" style={{ borderLeftColor: colorFor(msgs.find(x => x.id === m.reply!.id)?.user_id ?? 0) }} onClick={() => document.getElementById(`msg-${m.reply!.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
-                      <span className="block text-[12px] font-semibold text-[#144272]">{m.reply.name}</span><span className="line-clamp-2 text-[12.5px] text-[#3d4a51]">{m.reply.body.replace(/\*/g, '')}</span></button>}
+                      <span className="block text-[12px] font-semibold text-[#096ca3]">{m.reply.name}</span><span className="line-clamp-2 text-[12.5px] text-[#323e48]">{m.reply.body.replace(/\*/g, '')}</span></button>}
                     <div id={`msg-${m.id}`}>
                       {m.kind === 'deleted' ? <span className="italic text-[#5b676e]"><Ban size={12} className="inline-block mr-1 -mt-0.5" />{mine ? 'You deleted this message' : 'This message was deleted'}</span> : m.kind === 'location' ? (
                         <LocationPinCard body={m.body} />
                       ) : <>
                         {m.file && m.kind === 'image' && <a href={resolveApiUrl(m.file.url)} onClick={e => { e.preventDefault(); void openAuthFile(m.file!.url, m.file!.name).catch(err => toast.error(err.message)) }} target="_blank" rel="noopener noreferrer" className="mb-1 block overflow-hidden rounded-xl"><AuthImg src={m.file.url} alt={m.file.name} loading="lazy" className="max-h-[320px] w-full max-w-[320px] object-cover" /></a>}
                         {m.file && m.kind === 'video' && <AuthVideo src={m.file.url} controls className="mb-1 max-h-[320px] max-w-[320px] rounded-xl" />}
-                        {m.file && m.kind === 'voice' && <div className="flex items-center gap-2 py-1"><Mic size={16} className="text-[#144272]" /><AuthAudio src={m.file.url} controls preload="metadata" className="h-9 w-[240px] max-w-full" /></div>}
-                        {m.file && m.kind === 'file' && <a href={resolveApiUrl(`${m.file.url}?download=1`)} onClick={e => { e.preventDefault(); void downloadAuthFile(`${m.file!.url}?download=1`, m.file!.name).catch(err => toast.error(err.message)) }} className="mb-1 flex items-center gap-3 rounded-xl bg-black/5 px-3 py-2.5 no-underline"><FileText size={26} className="text-[#a3263a]" /><span className="min-w-0 flex-1"><b className="block truncate text-[13.5px] font-medium text-[#061428]">{m.file.name}</b><small className="text-[#5b676e]">{fmtSize(m.file.size)} · {m.file.name.split('.').pop()?.toUpperCase()}</small></span><Download size={17} className="text-[#5b676e]" /></a>}
+                        {m.file && m.kind === 'voice' && <div className="flex items-center gap-2 py-1"><Mic size={16} className="text-[#096ca3]" /><AuthAudio src={m.file.url} controls preload="metadata" className="h-9 w-[240px] max-w-full" /></div>}
+                        {m.file && m.kind === 'file' && <a href={resolveApiUrl(`${m.file.url}?download=1`)} onClick={e => { e.preventDefault(); void downloadAuthFile(`${m.file!.url}?download=1`, m.file!.name).catch(err => toast.error(err.message)) }} className="mb-1 flex items-center gap-3 rounded-xl bg-black/5 px-3 py-2.5 no-underline"><FileText size={26} className="text-[#a3263a]" /><span className="min-w-0 flex-1"><b className="block truncate text-[13.5px] font-medium text-[#122535]">{m.file.name}</b><small className="text-[#5b676e]">{fmtSize(m.file.size)} · {m.file.name.split('.').pop()?.toUpperCase()}</small></span><Download size={17} className="text-[#5b676e]" /></a>}
                         {m.body && <span className="whitespace-pre-wrap break-words"><Rich text={m.body} /></span>}
                       </>}
                       <span className="float-right ml-3 mt-1.5 flex translate-y-0.5 items-center gap-1 text-[11px] text-[#5b676e]">{m.edited && <span>Edited</span>}{timeOf(m.created_at)}{mine && m.kind !== 'deleted' && <Ticks status={m.status} pending={m.pending} failed={m.failed} />}</span>
@@ -734,7 +734,7 @@ function Conversation({
                     {(m.failed || (m.pending && m.client_id)) && (
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 border-t border-black/10 pt-1 text-[11.5px]">
                         <span className={m.failed ? 'text-[#dc2626]' : 'text-[#5b676e]'}>{m.failed ? (m.error || 'Not sent') : 'Queued offline'}</span>
-                        <button type="button" className="inline-flex items-center gap-1 rounded border-0 bg-white/80 px-2 py-0.5 text-[11px] font-medium text-[#061428] hover:bg-white" onClick={() => void retryFailed(m)}><RefreshCw size={11} /> Retry</button>
+                        <button type="button" className="inline-flex items-center gap-1 rounded border-0 bg-white/80 px-2 py-0.5 text-[11px] font-medium text-[#122535] hover:bg-white" onClick={() => void retryFailed(m)}><RefreshCw size={11} /> Retry</button>
                         <button type="button" className="rounded border-0 bg-transparent px-1.5 py-0.5 text-[11px] text-[#dc2626] hover:bg-black/5" onClick={() => void discardFailed(m)}>Remove</button>
                       </div>
                     )}
@@ -748,7 +748,7 @@ function Conversation({
                     )}
                     {menu === m.id && !m.pending && !m.failed && (
                       <Menu onClose={() => setMenu(null)} className={`top-7 ${mine ? 'right-0' : 'left-0'}`}>
-                        <div className="mb-1 flex justify-between gap-0.5 rounded-xl bg-[#f4f8fc] p-1">{REACTIONS.map(e => <button key={e} type="button" aria-label={`React ${e}`} className="rounded-lg border-0 bg-transparent p-1 text-[19px] transition-transform hover:scale-125" onClick={() => void react(m, m.reactions.find(r => r.mine)?.emoji === e ? null : e)}>{e}</button>)}</div>
+                        <div className="mb-1 flex justify-between gap-0.5 rounded-xl bg-[#f4f9fc] p-1">{REACTIONS.map(e => <button key={e} type="button" aria-label={`React ${e}`} className="rounded-lg border-0 bg-transparent p-1 text-[19px] transition-transform hover:scale-125" onClick={() => void react(m, m.reactions.find(r => r.mine)?.emoji === e ? null : e)}>{e}</button>)}</div>
                         <MenuItem icon={CornerUpLeft} onClick={() => { setReply(m); setEditing(null); setMenu(null) }}>Reply</MenuItem>
                         {m.body && <MenuItem icon={Copy} onClick={async () => { setMenu(null); try { await navigator.clipboard.writeText(m.body); toast.ok('Copied') } catch { toast.error('Could not copy to clipboard') } }}>Copy</MenuItem>}
                         <MenuItem icon={Forward} onClick={() => { setForward(m); setMenu(null) }}>Forward</MenuItem>
@@ -764,31 +764,31 @@ function Conversation({
             )
           })}
           {!atBottom && <button type="button" aria-label="Scroll to latest" onClick={() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' }); setNewBelow(0) }}
-            className="sticky bottom-2 ml-auto flex size-11 items-center justify-center rounded-full border-0 bg-white text-[#3d4a51] shadow-lg">
+            className="sticky bottom-2 ml-auto flex size-11 items-center justify-center rounded-full border-0 bg-white text-[#323e48] shadow-lg">
             <ChevronDown size={20} />{newBelow > 0 && <span className="absolute -top-1.5 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e11d48] px-1 text-[11px] font-semibold text-white">{newBelow}</span>}</button>}
         </div>
 
         {/* composer */}
         {blocked ? (
-          <div className="border-t border-[#dce6f0] dark:border-[var(--bw-line)] bg-[#f4f8fc] dark:bg-[var(--bw-soft)] px-4 py-4 text-center text-[13px] text-[#5b676e] dark:text-[var(--bw-muted)]"><Megaphone size={14} className="mr-1.5 inline" />Only admins can send messages in this group</div>
+          <div className="border-t border-[#dbe8f1] dark:border-[var(--bw-line)] bg-[#f4f9fc] dark:bg-[var(--bw-soft)] px-4 py-4 text-center text-[13px] text-[#5b676e] dark:text-[var(--bw-muted)]"><Megaphone size={14} className="mr-1.5 inline" />Only admins can send messages in this group</div>
         ) : (
-          <div className="border-t border-[#dce6f0] dark:border-[var(--bw-line)] bg-[#f4f8fc] dark:bg-[var(--bw-soft)] px-3 py-2.5" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (e.dataTransfer.files.length) void sendFiles(e.dataTransfer.files) }}>
+          <div className="border-t border-[#dbe8f1] dark:border-[var(--bw-line)] bg-[#f4f9fc] dark:bg-[var(--bw-soft)] px-3 py-2.5" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (e.dataTransfer.files.length) void sendFiles(e.dataTransfer.files) }}>
             {(reply || editing) && (
-              <div className="mb-2 flex items-center gap-3 rounded-xl border border-[#144272]/30 bg-[#f7efdc] dark:bg-[#144272]/25 px-3 py-2">
-                <div className="min-w-0 flex-1"><b className="block text-[12.5px] text-[#144272] dark:text-[#9ec5e6]">{editing ? 'Edit message' : reply!.user_id === me?.id ? 'You' : reply!.name}</b><span className="line-clamp-1 text-[12.5px] text-[#3d4a51] dark:text-[var(--bw-body)]">{previewOf(editing ?? reply!)}</span></div>
-                <button type="button" aria-label="Cancel" className="flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-[#5b676e] hover:bg-[#eef3f8]" onClick={() => { setReply(null); if (editing) { setEditing(null); setText('') } }}><X size={15} /></button>
+              <div className="mb-2 flex items-center gap-3 rounded-xl border border-[#35658f]/30 bg-[#f7efdc] dark:bg-[#263b4e]/25 px-3 py-2">
+                <div className="min-w-0 flex-1"><b className="block text-[12.5px] text-[#096ca3] dark:text-[#7dc7f2]">{editing ? 'Edit message' : reply!.user_id === me?.id ? 'You' : reply!.name}</b><span className="line-clamp-1 text-[12.5px] text-[#323e48] dark:text-[var(--bw-body)]">{previewOf(editing ?? reply!)}</span></div>
+                <button type="button" aria-label="Cancel" className="flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-[#5b676e] hover:bg-[#edf4f9]" onClick={() => { setReply(null); if (editing) { setEditing(null); setText('') } }}><X size={15} /></button>
               </div>
             )}
             {rec ? (
               <div className="flex items-center gap-3 rounded-full bg-white dark:bg-[var(--bw-card)] px-3 py-2">
                 <button type="button" aria-label="Cancel recording" className="flex size-9 items-center justify-center rounded-full border-0 bg-transparent text-[#a3263a] hover:bg-[#fdeaea]" onClick={() => stopRec(false)}><Trash2 size={18} /></button>
-                <span className="size-2.5 animate-pulse rounded-full bg-[#a3263a]" /><span className="flex-1 font-mono text-[14px] tabular-nums text-[#061428] dark:text-[var(--bw-ink)]" data-tick={recTick}>{new Date(Date.now() - rec.started).toISOString().slice(14, 19)}</span>
-                <button type="button" aria-label="Send voice message" className="flex size-10 items-center justify-center rounded-full border-0 bg-[#144272] text-white" onClick={() => stopRec(true)}><Send size={17} /></button>
+                <span className="size-2.5 animate-pulse rounded-full bg-[#a3263a]" /><span className="flex-1 font-mono text-[14px] tabular-nums text-[#122535] dark:text-[var(--bw-ink)]" data-tick={recTick}>{new Date(Date.now() - rec.started).toISOString().slice(14, 19)}</span>
+                <button type="button" aria-label="Send voice message" className="flex size-10 items-center justify-center rounded-full border-0 bg-[#35658f] text-white" onClick={() => stopRec(true)}><Send size={17} /></button>
               </div>
             ) : (
               <div className="relative flex items-end gap-1.5">
                 <button type="button" aria-label="Emoji" className="swk-tbtn" style={{ background: 'transparent', border: 0 }} onClick={() => setEmojiOpen(o => !o)}><Smile size={20} /></button>
-                {emojiOpen && <Menu onClose={() => setEmojiOpen(false)} className="bottom-12 left-0 grid w-[min(300px,calc(100vw-32px))] grid-cols-8 gap-0.5">{EMOJI.map(e => <button key={e} type="button" className="rounded-lg border-0 bg-transparent p-1 text-[20px] hover:bg-[#eef3f8]" onClick={() => { setText(t => t + e); input.current?.focus() }}>{e}</button>)}</Menu>}
+                {emojiOpen && <Menu onClose={() => setEmojiOpen(false)} className="bottom-12 left-0 grid w-[min(300px,calc(100vw-32px))] grid-cols-8 gap-0.5">{EMOJI.map(e => <button key={e} type="button" className="rounded-lg border-0 bg-transparent p-1 text-[20px] hover:bg-[#edf4f9]" onClick={() => { setText(t => t + e); input.current?.focus() }}>{e}</button>)}</Menu>}
                 <button type="button" aria-label="Attach file or photo" title="Attach file or photo" className="swk-tbtn" style={{ background: 'transparent', border: 0 }} onClick={() => fileIn.current?.click()} disabled={!!editing}><Paperclip size={19} /></button>
                 <button type="button" aria-label="Share live location" title="Share live location pin" className="swk-tbtn" style={{ background: 'transparent', border: 0 }} onClick={openLocationModal} disabled={!!editing}><MapPin size={19} /></button>
                 <button type="button" aria-label="Share document" title="Share OS / Utility document" className="swk-tbtn hidden sm:grid" style={{ background: 'transparent', border: 0 }} onClick={() => void openDocumentModal()} disabled={!!editing}><FolderOpen size={19} /></button>
@@ -796,12 +796,12 @@ function Conversation({
                 <textarea ref={input} rows={1} value={text} onChange={e => onType(e.target.value)} placeholder="Type a message" aria-label="Message"
                   onPaste={e => { const f = Array.from(e.clipboardData.files); if (f.length) { e.preventDefault(); void sendFiles(f) } }}
                   onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } if (e.key === 'Escape') { setReply(null); setEditing(null) } }}
-                  className="max-h-36 min-h-[42px] flex-1 resize-none rounded-xl border border-line bg-white dark:bg-[var(--bw-card)] dark:text-[var(--bw-ink)] px-4 py-[10px] text-[16px] sm:text-[14.5px] leading-[1.4] outline-none focus:ring-2 focus:ring-[#72bfe8]/50 no-focus-outline"
+                  className="max-h-36 min-h-[42px] flex-1 resize-none rounded-xl border border-line bg-white dark:bg-[var(--bw-card)] dark:text-[var(--bw-ink)] px-4 py-[10px] text-[16px] sm:text-[14.5px] leading-[1.4] outline-none focus:ring-2 focus:ring-[#58bbf0]/50 no-focus-outline"
                   style={{ height: Math.min(144, 42 + Math.max(0, text.split('\n').length - 1) * 20) }} />
                 {text.trim() ? (
-                  <button type="button" aria-label={editing ? 'Save edit' : 'Send'} disabled={busy} className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-0 bg-[#144272] text-white transition-transform active:scale-95" onClick={() => void send()}>{editing ? <Check size={19} /> : <Send size={18} />}</button>
+                  <button type="button" aria-label={editing ? 'Save edit' : 'Send'} disabled={busy} className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-0 bg-[#35658f] text-white transition-transform active:scale-95" onClick={() => void send()}>{editing ? <Check size={19} /> : <Send size={18} />}</button>
                 ) : (
-                  <button type="button" aria-label="Record voice message" className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-0 bg-[#061428] text-[#72bfe8]" onClick={() => void startRec()}><Mic size={19} /></button>
+                  <button type="button" aria-label="Record voice message" className="flex size-[42px] shrink-0 items-center justify-center rounded-full border-0 bg-[#2f5f8f] text-white" onClick={() => void startRec()}><Mic size={19} /></button>
                 )}
               </div>
             )}
@@ -838,14 +838,14 @@ function Conversation({
                 void deliverOptimistic('text', `[File] *${d.title}*\n${fullUrl}`)
               }}>
               <FileText size={20} className="shrink-0 text-[#166534]" />
-              <span className="min-w-0 flex-1"><b className="block truncate text-[14px] font-medium text-[#061428]">{d.title}</b><small className="text-[#8b8b8b]">{d.subtitle}</small></span>
+              <span className="min-w-0 flex-1"><b className="block truncate text-[14px] font-medium text-[#122535]">{d.title}</b><small className="text-[#8b8b8b]">{d.subtitle}</small></span>
             </button>
           ))}
         </div>
       </Modal>
       <Modal open={!!forward} onClose={() => setForward(null)} title="Forward message to" width={440}>
         <div className="max-h-[50vh] overflow-y-auto">{threads.filter(t => !t.archived).map(t => (
-          <button key={t.id} type="button" className="flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-2 py-2.5 text-left hover:bg-[#f4f8fc]" disabled={t.announce && t.role !== 'admin'}
+          <button key={t.id} type="button" className="flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-2 py-2.5 text-left hover:bg-[#f4f9fc]" disabled={t.announce && t.role !== 'admin'}
             onClick={async () => { try { await post(`/api/chat/messages/${forward!.id}/forward`, { thread_ids: [t.id] }); toast.ok(`Forwarded to ${t.title}`); setForward(null); void qc.invalidateQueries({ queryKey: ['chat-threads'] }) } catch (e: any) { toast.error(e.message) } }}>
             <Avatar name={t.title} email={t.peer?.email} group={t.kind === 'group'} size={40} /><b className="truncate text-[14px] font-medium">{t.title}</b>
           </button>))}</div>
@@ -858,7 +858,7 @@ function Conversation({
   )
 }
 
-const DayPill = ({ iso }: { iso: string }) => <div className="sticky top-1 z-10 my-3 text-center"><span className="inline-block rounded-lg bg-white px-3 py-1 text-[11.5px] font-medium uppercase tracking-[0.08em] text-[#3d4a51] shadow-sm">{dayLabel(iso)}</span></div>
+const DayPill = ({ iso }: { iso: string }) => <div className="sticky top-1 z-10 my-3 text-center"><span className="inline-block rounded-lg bg-white px-3 py-1 text-[11.5px] font-medium uppercase tracking-[0.08em] text-[#323e48] shadow-sm">{dayLabel(iso)}</span></div>
 
 function InfoPanel({ info, thread, people, onClose, onReport }: { info: Info; thread: Thread; people: Person[]; onClose: () => void; onReport: () => void }) {
   const toast = useToast(), qc = useQueryClient(), dlg = useDialogs(), { me } = useMeta()
@@ -870,39 +870,39 @@ function InfoPanel({ info, thread, people, onClose, onReport }: { info: Info; th
   const peer = info.members.find(m => m.id !== me?.id)
   const notIn = people.filter(p => !info.members.some(m => m.id === p.id))
   return (
-    <aside className="absolute inset-0 z-30 flex min-h-0 flex-col overflow-y-auto border-l border-[#dce6f0] bg-[#f4f8fc] lg:static" aria-label="Chat info">
+    <aside className="absolute inset-0 z-30 flex min-h-0 flex-col overflow-y-auto border-l border-[#dbe8f1] bg-[#f4f9fc] lg:static" aria-label="Chat info">
       <header className="flex items-center gap-3 bg-white px-4 py-3.5"><button type="button" className="swk-tbtn" aria-label="Close info" onClick={onClose}><X size={17} /></button><b className="text-[15px] font-medium">{group ? 'Group info' : 'Contact info'}</b></header>
       <div className="flex flex-col items-center gap-2 bg-white px-6 pb-6 pt-4 text-center">
         <Avatar name={group ? info.title ?? '' : peer?.name ?? ''} email={peer?.email} group={group} size={112} />
-        <h2 className="m-0 mt-2 text-[22px] font-medium tracking-[-0.03em]">{group ? info.title : peer?.name}{group && isAdmin && <button type="button" aria-label="Edit group name" className="ml-2 border-0 bg-transparent text-[#5b676e] hover:text-[#144272]" onClick={() => void edit('title')}><Pencil size={15} /></button>}</h2>
+        <h2 className="m-0 mt-2 text-[22px] font-medium tracking-[-0.03em]">{group ? info.title : peer?.name}{group && isAdmin && <button type="button" aria-label="Edit group name" className="ml-2 border-0 bg-transparent text-[#5b676e] hover:text-[#096ca3]" onClick={() => void edit('title')}><Pencil size={15} /></button>}</h2>
         <p className="m-0 text-[13px] text-[#5b676e]">{group ? `Group · ${info.members.length} members` : peer?.designation || peer?.email}</p>
-        {!group && <p className="m-0 text-[12.5px] text-[#144272]">{lastSeenText(people.find(p => p.id === peer?.id) ?? peer)}</p>}
+        {!group && <p className="m-0 text-[12.5px] text-[#096ca3]">{lastSeenText(people.find(p => p.id === peer?.id) ?? peer)}</p>}
       </div>
       {group && (
         <div className="mt-2 bg-white px-6 py-4">
-          <div className="flex items-center"><span className="web-eyebrow flex-1">Description</span>{isAdmin && <button type="button" className="border-0 bg-transparent text-[#5b676e] hover:text-[#144272]" aria-label="Edit description" onClick={() => void edit('description')}><Pencil size={14} /></button>}</div>
-          <p className="m-0 mt-1.5 whitespace-pre-wrap text-[14px] text-[#061428]">{info.description || <span className="text-[#5b676e]">No description</span>}</p>
+          <div className="flex items-center"><span className="web-eyebrow flex-1">Description</span>{isAdmin && <button type="button" className="border-0 bg-transparent text-[#5b676e] hover:text-[#096ca3]" aria-label="Edit description" onClick={() => void edit('description')}><Pencil size={14} /></button>}</div>
+          <p className="m-0 mt-1.5 whitespace-pre-wrap text-[14px] text-[#122535]">{info.description || <span className="text-[#5b676e]">No description</span>}</p>
           <p className="m-0 mt-2 text-[12px] text-[#5b676e]">Created by {info.created_by}, {dayLabel(info.created_at)}</p>
         </div>
       )}
       <div className="mt-2 bg-white px-2 py-2">
-        <button type="button" className="flex w-full items-center gap-4 rounded-xl border-0 bg-transparent px-4 py-3 text-left text-[14px] hover:bg-[#f4f8fc]" onClick={() => void run(() => post(`/api/chat/threads/${thread.id}/prefs`, { muted: !thread.muted }))}><BellOff size={18} className="text-[#5b676e]" />{thread.muted ? 'Unmute notifications' : 'Mute notifications'}</button>
-        <button type="button" className="flex w-full items-center gap-4 rounded-xl border-0 bg-transparent px-4 py-3 text-left text-[14px] hover:bg-[#f4f8fc]" onClick={() => void run(() => post(`/api/chat/threads/${thread.id}/prefs`, { pinned: !thread.pinned }))}><Pin size={18} className="text-[#5b676e]" />{thread.pinned ? 'Unpin chat' : 'Pin chat'}</button>
-        {group && isAdmin && <label className="flex w-full cursor-pointer items-center gap-4 rounded-xl px-4 py-3 text-[14px] hover:bg-[#f4f8fc]"><Megaphone size={18} className="text-[#5b676e]" /><span className="flex-1">Only admins can send messages</span><input type="checkbox" checked={info.announce} onChange={e => void run(() => api('PATCH', `/api/chat/threads/${thread.id}`, { announce: e.target.checked }))} className="size-4 accent-[#144272]" /></label>}
-        {group && info.can_report && <button type="button" className="flex w-full items-center gap-4 rounded-xl border-0 bg-transparent px-4 py-3 text-left text-[14px] hover:bg-[#f4f8fc]" onClick={onReport}><ClipboardList size={18} className="text-[#144272]" />Send today's attendance report</button>}
+        <button type="button" className="flex w-full items-center gap-4 rounded-xl border-0 bg-transparent px-4 py-3 text-left text-[14px] hover:bg-[#f4f9fc]" onClick={() => void run(() => post(`/api/chat/threads/${thread.id}/prefs`, { muted: !thread.muted }))}><BellOff size={18} className="text-[#5b676e]" />{thread.muted ? 'Unmute notifications' : 'Mute notifications'}</button>
+        <button type="button" className="flex w-full items-center gap-4 rounded-xl border-0 bg-transparent px-4 py-3 text-left text-[14px] hover:bg-[#f4f9fc]" onClick={() => void run(() => post(`/api/chat/threads/${thread.id}/prefs`, { pinned: !thread.pinned }))}><Pin size={18} className="text-[#5b676e]" />{thread.pinned ? 'Unpin chat' : 'Pin chat'}</button>
+        {group && isAdmin && <label className="flex w-full cursor-pointer items-center gap-4 rounded-xl px-4 py-3 text-[14px] hover:bg-[#f4f9fc]"><Megaphone size={18} className="text-[#5b676e]" /><span className="flex-1">Only admins can send messages</span><input type="checkbox" checked={info.announce} onChange={e => void run(() => api('PATCH', `/api/chat/threads/${thread.id}`, { announce: e.target.checked }))} className="size-4 accent-[#35658f]" /></label>}
+        {group && info.can_report && <button type="button" className="flex w-full items-center gap-4 rounded-xl border-0 bg-transparent px-4 py-3 text-left text-[14px] hover:bg-[#f4f9fc]" onClick={onReport}><ClipboardList size={18} className="text-[#096ca3]" />Send today's attendance report</button>}
       </div>
       {info.media.length > 0 && (
         <div className="mt-2 bg-white px-6 py-4">
           <div className="web-eyebrow mb-3">Media, docs & voice · {info.media.length}</div>
-          <div className="grid grid-cols-3 gap-1.5">{info.media.slice(0, 9).map(f => f.mime.startsWith('image/') ? <a key={f.id} href={resolveApiUrl(f.url)} onClick={e => { e.preventDefault(); void openAuthFile(f.url, f.name).catch(err => toast.error(err.message)) }} target="_blank" rel="noopener noreferrer" className="aspect-square overflow-hidden rounded-lg bg-[#eef3f8]"><AuthImg src={f.url} alt={f.name} className="size-full object-cover" loading="lazy" /></a> : <a key={f.id} href={resolveApiUrl(`${f.url}?download=1`)} onClick={e => { e.preventDefault(); void downloadAuthFile(`${f.url}?download=1`, f.name).catch(err => toast.error(err.message)) }} className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg bg-[#eef3f8] p-2 text-center no-underline">{f.mime.startsWith('audio/') ? <Mic size={20} className="text-[#144272]" /> : <FileText size={20} className="text-[#a3263a]" />}<span className="line-clamp-2 text-[10px] text-[#3d4a51]">{f.name}</span></a>)}</div>
+          <div className="grid grid-cols-3 gap-1.5">{info.media.slice(0, 9).map(f => f.mime.startsWith('image/') ? <a key={f.id} href={resolveApiUrl(f.url)} onClick={e => { e.preventDefault(); void openAuthFile(f.url, f.name).catch(err => toast.error(err.message)) }} target="_blank" rel="noopener noreferrer" className="aspect-square overflow-hidden rounded-lg bg-[#edf4f9]"><AuthImg src={f.url} alt={f.name} className="size-full object-cover" loading="lazy" /></a> : <a key={f.id} href={resolveApiUrl(`${f.url}?download=1`)} onClick={e => { e.preventDefault(); void downloadAuthFile(`${f.url}?download=1`, f.name).catch(err => toast.error(err.message)) }} className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg bg-[#edf4f9] p-2 text-center no-underline">{f.mime.startsWith('audio/') ? <Mic size={20} className="text-[#096ca3]" /> : <FileText size={20} className="text-[#a3263a]" />}<span className="line-clamp-2 text-[10px] text-[#323e48]">{f.name}</span></a>)}</div>
         </div>
       )}
       {group && (
         <div className="mt-2 bg-white py-3">
           <div className="web-eyebrow px-6 pb-2">{info.members.length} members</div>
-          {isAdmin && <button type="button" className="flex w-full items-center gap-4 border-0 bg-transparent px-6 py-2.5 text-left text-[14px] hover:bg-[#f4f8fc]" onClick={() => { setPick([]); setAdding(true) }}><span className="flex size-10 items-center justify-center rounded-full bg-[#144272] text-white"><UserPlus size={18} /></span>Add members</button>}
+          {isAdmin && <button type="button" className="flex w-full items-center gap-4 border-0 bg-transparent px-6 py-2.5 text-left text-[14px] hover:bg-[#f4f9fc]" onClick={() => { setPick([]); setAdding(true) }}><span className="flex size-10 items-center justify-center rounded-full bg-[#35658f] text-white"><UserPlus size={18} /></span>Add members</button>}
           {info.members.map(m => (
-            <div key={m.id} className="group relative flex items-center gap-3 px-6 py-2.5 hover:bg-[#f4f8fc]">
+            <div key={m.id} className="group relative flex items-center gap-3 px-6 py-2.5 hover:bg-[#f4f9fc]">
               <Avatar name={m.name} email={m.email} size={40} online={m.online} />
               <span className="min-w-0 flex-1"><b className="block truncate text-[14px] font-medium">{m.id === me?.id ? 'You' : m.name}</b><small className="block truncate text-[#5b676e]">{m.designation || lastSeenText(m)}</small></span>
               {m.role === 'admin' && <span className="web-pill" style={{ height: 22, fontSize: 9.5 }}><Crown size={11} />Admin</span>}
@@ -918,8 +918,8 @@ function InfoPanel({ info, thread, people, onClose, onReport }: { info: Info; th
       )}
       <Modal open={adding} onClose={() => setAdding(false)} title="Add members" width={440} footer={<button className="web-btn" disabled={!pick.length} onClick={() => void run(() => post(`/api/chat/threads/${thread.id}/members`, { user_ids: pick })).then(ok => { if (ok) setAdding(false) })}>Add {pick.length || ''}</button>}>
         <div className="max-h-[50vh] overflow-y-auto">{notIn.length ? notIn.map(p => { const on = pick.includes(p.id); return (
-          <button key={p.id} type="button" aria-pressed={on} className="flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-2 py-2.5 text-left hover:bg-[#f4f8fc]" onClick={() => setPick(c => on ? c.filter(x => x !== p.id) : [...c, p.id])}>
-            <Avatar name={p.name} email={p.email} size={40} /><b className="flex-1 truncate text-[14px] font-medium">{p.name}</b><span className={`flex size-6 items-center justify-center rounded-full border-2 ${on ? 'border-[#144272] bg-[#144272] text-white' : 'border-[#cfc6b4]'}`}>{on && <Check size={14} />}</span>
+          <button key={p.id} type="button" aria-pressed={on} className="flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-2 py-2.5 text-left hover:bg-[#f4f9fc]" onClick={() => setPick(c => on ? c.filter(x => x !== p.id) : [...c, p.id])}>
+            <Avatar name={p.name} email={p.email} size={40} /><b className="flex-1 truncate text-[14px] font-medium">{p.name}</b><span className={`flex size-6 items-center justify-center rounded-full border-2 ${on ? 'border-[#35658f] bg-[#35658f] text-white' : 'border-[#cfc6b4]'}`}>{on && <Check size={14} />}</span>
           </button>) }) : <p className="text-[13px] text-[#5b676e]">Everyone is already in this group.</p>}</div>
       </Modal>
     </aside>

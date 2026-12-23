@@ -34,9 +34,9 @@ function QuickActionRow({
         gap: space.md,
         padding: 16,
         borderRadius: 22,
-        backgroundColor: pressed ? '#EEF4FA' : '#FFFFFF',
+        backgroundColor: pressed ? '#EEF5FA' : '#FFFFFF',
         borderWidth: 1,
-        borderColor: '#DCE5F0',
+        borderColor: '#DBE9F1',
         shadowColor: Brand.midnight,
         shadowOpacity: 0.05,
         shadowRadius: 12,
@@ -60,11 +60,11 @@ function QuickActionRow({
         <Text numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 15.5, color: Brand.midnight }}>
           {title}
         </Text>
-        <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 12.5, color: '#536782' }}>
+        <Text numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 12.5, color: '#596E7C' }}>
           {subtitle}
         </Text>
       </View>
-      <Icon name="chevron" size={18} color="#7689A3" />
+      <Icon name="chevron" size={18} color="#7B909E" />
     </Pressable>
   );
 }

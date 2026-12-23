@@ -1,10 +1,7 @@
 /* =====================================================================================
-   SWK OS — Corporate Al Saqr Institutional Design System (Logo-Matched Palette)
-   80% Crisp Architectural Platinum-Slate & Pure White Surfaces (#eef2f7 / #ffffff)
-   15% Glossy Corporate Midnight Navy & Institutional Sapphire (#061428 → #144272 → #1e548c)
-   5%  Glacial Azure Chrome & Silver-Steel Hairlines (#5e9ed2 / #b8d8f4 / #246090)
-   Semantic Operational Alerts: Green Ongoing (#059669), Red Cancelled/Lost (#dc2626), Amber Follow-Up (#d97706)
-   Typography: Switzer Display · IBM Plex Sans · Editorial Serif · IBM Plex Mono
+   SWK OS colours. White cards on a light mist ground, one petrol-teal for actions and headers.
+   Green, red and amber are only for status. The logo keeps its own navy and blue.
+   Type: Switzer (titles) and IBM Plex Sans (everything else).
    ===================================================================================== */
 
 :root {
@@ -15,53 +12,54 @@
   --font-mono: 'IBM Plex Mono', 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* SWK Properties Logo-Matched Corporate Tokens */
-  --bw-primary: #144272;
+  --bw-primary: #35658f;
+  --bw-active: #c9e9fb;
   --fy-a: var(--bw-primary);
-  --fy-950: #061428;
-  --fy-800: #0b2a4d;
+  --fy-950: #2f5f8f;
+  --fy-800: #2f5f8f;
   --fy-700: var(--fy-a);
-  --fy-600: #246090;
-  --fy-400: #5e9ed2;
-  --fy-100: #eaf2fa;
-  --fy-deep: #030b18;
-  --fy-swirl: rgba(94, 158, 210, 0.14);
-  --fy-hatch: #7d92ad;
+  --fy-600: #35658f;
+  --fy-400: #35aded;
+  --fy-100: #e8f4fb;
+  --fy-deep: #2f5f8f;
+  --fy-swirl: rgba(53, 173, 237, 0.14);
+  --fy-hatch: #7d94a1;
 
   /* 80% Crisp Architectural Platinum-Slate & Pure White Corporate Surfaces */
-  --bw-bg: #eef2f7;
-  --bw-canvas-tint: #f7f9fc;
+  --bw-bg: #f0f7fc;
+  --bw-canvas-tint: #f7fafc;
   --bw-card: #ffffff;
-  --bw-soft: #e6edf6;
-  --bw-hover: #edf3fa;
-  --bw-ink: #061428;
-  --bw-body: #1e2f47;
-  --bw-muted: #50647e;
-  --bw-line: #d6e0ec;
-  --bw-line-strong: #bccce0;
-  --bw-reverse-muted: #c2d2e4;
+  --bw-soft: #e6f3fb;
+  --bw-hover: #ebf5fc;
+  --bw-ink: #122535;
+  --bw-body: #1f2d38;
+  --bw-muted: #445461;
+  --bw-line: #d4e4ee;
+  --bw-line-strong: #b9d2e3;
+  --bw-reverse-muted: #e7f5fe;
 
   /* Institutional Sapphire Scale (extracted from SWK 3D ribbon) */
-  --bw-primary-hover: #0b2a4d;
-  --bw-primary-ink: #0a2444;
-  --bw-primary-mid: #246090;
-  --bw-primary-bright: #5e9ed2;
-  --bw-primary-tint: #eaf2fa;
-  --bw-primary-line: #bdd4ec;
+  --bw-primary-hover: #2f5f8f;
+  --bw-primary-ink: #112332;
+  --bw-primary-mid: #35658f;
+  --bw-primary-bright: #35aded;
+  --bw-primary-tint: #e8f4fb;
+  --bw-primary-line: #b9daf0;
 
   /* 15% Corporate Midnight Navy Executive Surfaces (extracted from SWK wordmark) */
-  --bw-panel: #061428;
-  --bw-panel-raised: #0c2240;
-  --bw-panel-deep: #030b18;
-  --bw-panel-line: #1d385c;
+  --bw-panel: #2f5f8f;
+  --bw-panel-raised: #2f5f8f;
+  --bw-panel-deep: #2f5f8f;
+  --bw-panel-line: #35658f;
 
   /* 5% Glacial Chrome Sky-Silver Highlight Slot (matches SWK 3D metallic sheen) */
-  --bw-gold: #5e9ed2;
-  --bw-gold-soft: #b8d8f4;
-  --bw-gold-bright: #dcebfb;
-  --bw-gold-deep: #184b7e;
-  --bw-gold-ink: #184b7e;
-  --bw-gold-tint: #eef5fc;
-  --bw-gold-line: #bfd7ee;
+  --bw-gold: #35aded;
+  --bw-gold-soft: #b2ddfa;
+  --bw-gold-bright: #daeffd;
+  --bw-gold-deep: #35658f;
+  --bw-gold-ink: #096ca3;
+  --bw-gold-tint: #edf7fd;
+  --bw-gold-line: #bbdcf2;
 
   /* Semantic Operational Status (Preserved for instant executive readability) */
   --bw-danger: #b92b27;
@@ -72,10 +70,10 @@
   --bw-warning-tint: #fdf5e4;
   --bw-warning-line: #edd19f;
   --bw-warning-soft: #f0b45a;
-  --bw-info: #1e548c;
-  --bw-info-tint: #edf5fc;
-  --bw-info-line: #c0d9f0;
-  --bw-info-soft: #85bce8;
+  --bw-info: #35658f;
+  --bw-info-tint: #ecf6fd;
+  --bw-info-line: #bcdef4;
+  --bw-info-soft: #83cdf4;
 
   /* Legacy BW aliases */
   --bw-emerald: var(--bw-primary);
@@ -94,26 +92,26 @@
 
   /* 4 Tinted Architectural KPI Surfaces */
   --bw-tile-1: #ffffff;
-  --bw-tile-2: #f6f9fd;
-  --bw-tile-3: #eef5fc;
-  --bw-tile-4: #e7f0fa;
+  --bw-tile-2: #f5fafe;
+  --bw-tile-3: #edf7fd;
+  --bw-tile-4: #e6f3fb;
 
   /* Corporate Glass & Elevation Tokens */
-  --bw-glass-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.97), rgba(244, 248, 253, 0.93));
-  --bw-glass-border: #d6e0ec;
-  --bw-glass-rim: rgba(6, 20, 40, 0.11);
+  --bw-glass-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.97), rgba(244, 249, 253, 0.93));
+  --bw-glass-border: #d4e4ee;
+  --bw-glass-rim: rgba(18, 37, 53, 0.11);
   --bw-glass-btn-bg: #ffffff;
   --bw-glass-bar-bg: rgba(255, 255, 255, 0.93);
-  --bw-glass-shadow: 0 12px 30px -20px rgba(6, 20, 40, 0.16), 0 1px 2px rgba(6, 20, 40, 0.04);
-  --bw-cta-shadow: 0 10px 22px -10px rgba(6, 20, 40, 0.48);
+  --bw-glass-shadow: 0 12px 30px -20px rgba(18, 37, 53, 0.16), 0 1px 2px rgba(18, 37, 53, 0.04);
+  --bw-cta-shadow: 0 10px 22px -10px rgba(18, 37, 53, 0.48);
 
   --bw-card-radius: 18px;
-  --bw-shadow-sm: 0 2px 8px -4px rgba(6, 20, 40, 0.14), 0 1px 2px rgba(6, 20, 40, 0.06);
+  --bw-shadow-sm: 0 2px 8px -4px rgba(18, 37, 53, 0.14), 0 1px 2px rgba(18, 37, 53, 0.06);
   --bw-shadow-raised: var(--bw-glass-shadow);
-  --bw-shadow-floating: 0 0 0 1px var(--bw-line-strong), 0 24px 56px -22px rgba(6, 20, 40, 0.26);
-  --bw-shadow-obsidian: 0 18px 40px -18px rgba(3, 11, 24, 0.58);
-  --bw-shadow-cash: 0 18px 40px -18px rgba(3, 11, 24, 0.58);
-  --bw-focus-ring: 0 0 0 3px rgba(20, 66, 114, 0.20);
+  --bw-shadow-floating: 0 0 0 1px var(--bw-line-strong), 0 24px 56px -22px rgba(18, 37, 53, 0.26);
+  --bw-shadow-obsidian: 0 18px 40px -18px rgba(12, 26, 37, 0.58);
+  --bw-shadow-cash: 0 18px 40px -18px rgba(12, 26, 37, 0.58);
+  --bw-focus-ring: 0 0 0 3px rgba(29, 61, 87, 0.20);
   --bw-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --bw-motion-fast: 180ms;
 
@@ -121,12 +119,12 @@
   --bg: var(--bw-bg);
   --bg-white: #ffffff;
   --bg-offwhite: var(--bw-canvas-tint);
-  --bg-cta-light: #e4ecf6;
-  --bg-subtle: #dce6f2;
+  --bg-cta-light: #e2eff8;
+  --bg-subtle: #daeaf4;
   --bg-obsidian: var(--bw-panel);
   --bg-obsidian-card: var(--bw-panel-raised);
-  --gloss-black: #061428;
-  --gloss-black-shadow: 0 20px 44px -20px rgba(6, 20, 40, 0.60), inset 0 1px 0 rgba(184, 216, 244, 0.24);
+  --gloss-black: #2f5f8f;
+  --gloss-black-shadow: 0 20px 44px -20px rgba(18, 37, 53, 0.60), inset 0 1px 0 rgba(178, 221, 250, 0.24);
 
   --swk-glass-bg: var(--bw-glass-bg);
   --swk-glass-border: var(--bw-glass-border);
@@ -142,7 +140,7 @@
   --bwos-cta-shadow: var(--bw-cta-shadow);
   --bwos-card-radius: var(--bw-card-radius);
 
-  --glass-nav: rgba(247, 250, 253, 0.92);
+  --glass-nav: rgba(246, 251, 254, 0.92);
   --glass-sidebar: rgba(255, 255, 255, 0.96);
   --glass-popover: var(--bw-card);
   --glass-pill: var(--bw-glass-bar-bg);
@@ -169,7 +167,7 @@
   --ink: var(--bw-ink);
   --ink-primary: var(--bw-ink);
   --body: var(--bw-body);
-  --ink-secondary: #324660;
+  --ink-secondary: #35658f;
   --muted: var(--bw-muted);
   --ink-muted: var(--bw-muted);
   --ink-subtle: var(--bw-muted);
@@ -178,7 +176,7 @@
 
   --navy: var(--bw-panel);
   --midnight: var(--bw-panel-raised);
-  --graphite: #1d385c;
+  --graphite: #35658f;
   --fold: var(--bw-panel);
   --emerald: var(--bw-primary);
   --emerald-deep: var(--bw-primary-hover);
@@ -265,38 +263,39 @@
 :root[data-theme='dark'],
 html.dark,
 .dark {
-  --bw-bg: #050c18;
-  --bw-canvas-tint: #081224;
-  --bw-card: #0a1628;
-  --bw-soft: #0f2038;
-  --bw-hover: #142a48;
-  --bw-ink: #f4f7fb;
-  --bw-body: #d3dfee;
-  --bw-muted: #8fa5c0;
-  --bw-line: #1b3150;
-  --bw-line-strong: #28466e;
-  --bw-reverse-muted: #b8cbe0;
-  --fy-hatch: #5a7294;
+  --bw-bg: #111b23;
+  --bw-canvas-tint: #17232e;
+  --bw-card: #192632;
+  --bw-soft: #213342;
+  --bw-hover: #1a2835;
+  --bw-ink: #f4f8fb;
+  --bw-body: #d4e3ed;
+  --bw-muted: #9fb4c4;
+  --bw-line: #1e2f3e;
+  --bw-line-strong: #2b4256;
+  --bw-reverse-muted: #bad0de;
+  --fy-hatch: #1698e3;
 
-  --bw-primary: #2a6db0;
-  --bw-primary-hover: #3b82c4;
-  --bw-primary-ink: #9ec5e6;
-  --bw-primary-mid: #5e9ed2;
-  --bw-primary-bright: #b8d8f4;
-  --bw-primary-tint: rgba(94, 158, 210, 0.16);
-  --bw-primary-line: rgba(94, 158, 210, 0.34);
+  --bw-primary: #3f70a0;
+  --bw-active: #1f4a66;
+  --bw-primary-hover: #209fe9;
+  --bw-primary-ink: #7dc7f2;
+  --bw-primary-mid: #4ab1ed;
+  --bw-primary-bright: #b9dcf2;
+  --bw-primary-tint: rgba(74, 177, 237, 0.16);
+  --bw-primary-line: rgba(74, 177, 237, 0.34);
 
-  --bw-panel: #030914;
-  --bw-panel-raised: #0d1d35;
-  --bw-panel-deep: #02060e;
-  --bw-panel-line: #1f395e;
+  --bw-panel: #0f161d;
+  --bw-panel-raised: #1f303e;
+  --bw-panel-deep: #0c1218;
+  --bw-panel-line: #233748;
 
-  --bw-gold: #5e9ed2;
-  --bw-gold-soft: #b8d8f4;
-  --bw-gold-deep: #b8d8f4;
-  --bw-gold-ink: #b8d8f4;
-  --bw-gold-tint: rgba(94, 158, 210, 0.14);
-  --bw-gold-line: rgba(158, 197, 230, 0.34);
+  --bw-gold: #4ab1ed;
+  --bw-gold-soft: #b9dcf2;
+  --bw-gold-deep: #b9dcf2;
+  --bw-gold-ink: #b9dcf2;
+  --bw-gold-tint: rgba(74, 177, 237, 0.14);
+  --bw-gold-line: rgba(125, 199, 242, 0.34);
 
   --bw-danger: #f39191;
   --bw-danger-tint: rgba(243, 145, 145, 0.12);
@@ -304,22 +303,22 @@ html.dark,
   --bw-warning: #f0b45a;
   --bw-warning-tint: rgba(240, 180, 90, 0.12);
   --bw-warning-line: rgba(240, 180, 90, 0.30);
-  --bw-info: #85bce8;
-  --bw-info-tint: rgba(133, 188, 232, 0.14);
-  --bw-info-line: rgba(133, 188, 232, 0.30);
+  --bw-info: #7dc7f2;
+  --bw-info-tint: rgba(125, 199, 242, 0.14);
+  --bw-info-line: rgba(125, 199, 242, 0.30);
 
-  --bw-tile-1: #0a1628;
-  --bw-tile-2: #0e1e36;
-  --bw-tile-3: #102440;
-  --bw-tile-4: #0d213b;
+  --bw-tile-1: #192632;
+  --bw-tile-2: #203140;
+  --bw-tile-3: #17232e;
+  --bw-tile-4: #14202a;
 
-  --bw-glass-bg: linear-gradient(155deg, rgba(13, 27, 48, 0.94), rgba(9, 19, 36, 0.92));
-  --bw-glass-border: #1b3150;
-  --bw-glass-rim: rgba(158, 197, 230, 0.18);
+  --bw-glass-bg: linear-gradient(155deg, rgba(29, 45, 59, 0.94), rgba(23, 36, 47, 0.92));
+  --bw-glass-border: #1e2f3e;
+  --bw-glass-rim: rgba(125, 199, 242, 0.18);
   --bw-glass-btn-bg: rgba(255, 255, 255, 0.06);
-  --bw-glass-bar-bg: rgba(10, 22, 40, 0.90);
-  --bw-glass-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.74), inset 0 1px 0 rgba(184, 216, 244, 0.07);
-  --bw-cta-shadow: 0 10px 24px -10px rgba(42, 109, 176, 0.48);
+  --bw-glass-bar-bg: rgba(25, 38, 50, 0.90);
+  --bw-glass-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.74), inset 0 1px 0 rgba(185, 220, 242, 0.07);
+  --bw-cta-shadow: 0 10px 24px -10px rgba(58, 89, 117, 0.48);
   --bw-shadow-raised: var(--bw-glass-shadow);
   --bw-shadow-floating: 0 0 0 1px var(--bw-glass-border), 0 24px 60px -20px rgb(0 0 0 / 0.82);
 
@@ -329,12 +328,12 @@ html.dark,
   --bg-offwhite: var(--bw-canvas-tint);
   --bg-subtle: var(--bw-soft);
   --card: var(--bw-card);
-  --card-glass: rgba(10, 22, 40, 0.95);
-  --glass-nav: rgba(5, 12, 24, 0.92);
-  --glass-sidebar: rgba(10, 22, 40, 0.96);
+  --card-glass: rgba(25, 38, 50, 0.95);
+  --glass-nav: rgba(17, 27, 35, 0.92);
+  --glass-sidebar: rgba(25, 38, 50, 0.96);
   --glass-popover: var(--bw-card);
   --glass-pill: rgba(255, 255, 255, 0.07);
-  --glass-rim: rgba(184, 216, 244, 0.10);
+  --glass-rim: rgba(185, 220, 242, 0.10);
   --glass-border: var(--bw-line);
   --glass-border-subtle: var(--bw-line);
   --soft: var(--bw-soft);
@@ -344,7 +343,7 @@ html.dark,
   --ink: var(--bw-ink);
   --ink-primary: var(--bw-ink);
   --body: var(--bw-body);
-  --ink-secondary: #cbd9ea;
+  --ink-secondary: #ccdde9;
   --muted: var(--bw-muted);
   --ink-muted: var(--bw-muted);
   --ink-subtle: var(--bw-muted);
@@ -409,8 +408,8 @@ html.dark,
   body {
     background-color: var(--bw-bg);
     background-image:
-      radial-gradient(960px 420px at 8% -6%, rgba(94, 158, 210, 0.11), transparent 58%),
-      radial-gradient(760px 380px at 94% -4%, rgba(20, 66, 114, 0.08), transparent 54%);
+      radial-gradient(960px 420px at 8% -6%, rgba(53, 173, 237, 0.11), transparent 58%),
+      radial-gradient(760px 380px at 94% -4%, rgba(53, 173, 237, 0.08), transparent 54%);
     background-attachment: fixed;
     color: var(--bw-ink);
     font-family: var(--font-sans);
@@ -428,8 +427,8 @@ html.dark,
   html.dark body {
     background-color: var(--bw-bg);
     background-image:
-      radial-gradient(900px 420px at 8% -5%, rgba(94, 158, 210, 0.11), transparent 60%),
-      radial-gradient(680px 360px at 95% 0%, rgba(20, 66, 114, 0.18), transparent 55%);
+      radial-gradient(900px 420px at 8% -5%, rgba(74, 177, 237, 0.11), transparent 60%),
+      radial-gradient(680px 360px at 95% 0%, rgba(38, 59, 78, 0.18), transparent 55%);
   }
   h1,
   h2,

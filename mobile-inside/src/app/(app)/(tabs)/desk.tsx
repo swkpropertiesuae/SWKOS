@@ -185,7 +185,7 @@ export default function Desk() {
                       paddingHorizontal: 14,
                       paddingVertical: 10,
                       borderWidth: 1,
-                      borderColor: '#DCE5F0',
+                      borderColor: '#DBE9F1',
                     }}
                   >
                     <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: col.color }} />
@@ -263,7 +263,7 @@ export default function Desk() {
               borderRadius: 20,
               backgroundColor: pressed ? t.surfaceAlt : t.surface,
               borderWidth: 1,
-              borderColor: '#DCE5F0',
+              borderColor: '#DBE9F1',
             })}
           >
             <Icon name={KIND_ICON[k]} size={22} color={t.brand} />

@@ -63,7 +63,7 @@ export function EntityListPage() {
 const LOCKED: Record<string, (r: any) => boolean> = {
   invoices: r => r.status !== 'Draft', bills: r => r.status !== 'Draft', receipts: r => r.status !== 'Draft', payments: r => r.status !== 'Draft', journal_entries: () => true,
   expenses: r => !['Draft', 'Rejected'].includes(r.status), payslips: r => r.status === 'Paid', quotations: r => ['Accepted', 'Converted to job'].includes(r.status),
-  leave_requests: r => r.status !== 'Pending',
+  leave_requests: r => r.status !== 'Pending', hr_letters: r => r.status !== 'Requested',
 }
 
 export function EntityRecordPage() {
@@ -149,7 +149,7 @@ export function EntityRecordPage() {
   const updatedLabel = new Date(rec.updated_at).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   const actionsEl = <>
           {entity === 'tasks' && (
-            <button type="button" className="btn bg-[#0a192f] text-[#72bfe8] hover:bg-[#163a45]" onClick={() => setFollowUpOpen(true)}>
+            <button type="button" className="btn bg-[#2f5f8f] text-white hover:bg-[#2f5f8f]" onClick={() => setFollowUpOpen(true)}>
               <MessageSquarePlus size={15} /> Follow Up{(rec._followup_count ?? 0) > 0 ? ` (${rec._followup_count})` : ''}
             </button>
           )}
@@ -211,7 +211,7 @@ export function EntityRecordPage() {
               <AttachmentChips attachments={rec._attachments} compact />
             )}
           </div>
-          <button type="button" className="btn bg-[#0a192f] text-[#72bfe8] hover:bg-[#163a45] sm" onClick={() => setFollowUpOpen(true)}>
+          <button type="button" className="btn bg-[#2f5f8f] text-white hover:bg-[#2f5f8f] sm" onClick={() => setFollowUpOpen(true)}>
             <MessageSquarePlus size={14} /> Open Follow-Up &amp; Attachments
           </button>
         </div>

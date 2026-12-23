@@ -500,13 +500,13 @@ export default function FieldDutyPage() {
     }
 
     if (coords.length > 0) {
-      polylineRef.current = L.polyline(coords, { color: '#0e9f6e', weight: 4, opacity: 0.85 }).addTo(map)
+      polylineRef.current = L.polyline(coords, { color: '#047857', weight: 4, opacity: 0.85 }).addTo(map)
       const head = coords[coords.length - 1]!
       markerRef.current = L.circleMarker(head, {
         radius: 8,
         color: activeSession?.status === 'SOS Emergency Active' ? '#dc2626' : '#121212',
         weight: 2,
-        fillColor: activeSession?.status === 'SOS Emergency Active' ? '#ef4444' : '#0e9f6e',
+        fillColor: activeSession?.status === 'SOS Emergency Active' ? '#ef4444' : '#047857',
         fillOpacity: 0.95,
       }).addTo(map)
       if (coords.length > 1) {
@@ -613,9 +613,8 @@ export default function FieldDutyPage() {
   return (
     <div className="space-y-6 pb-10">
       <ModuleHeader
-        eyebrow="Control 3.10 · Work-Hours Field Presence"
-        title="Field Duty GPS"
-        subtitle="Voluntary work-hours tracking for viewings, snagging & developer visits. Auto-stops at 21:00 Dubai time."
+        title="Site visit"
+        subtitle="Share your location during a viewing or site visit. It stops by itself at 21:00."
         icon={<MapPinned size={22} />}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -690,7 +689,7 @@ export default function FieldDutyPage() {
                       type="button"
                       disabled={syncing || !online}
                       onClick={() => void flushQueue(true)}
-                      className="text-[11px] underline text-[#0e9f6e] bg-transparent border-0 cursor-pointer disabled:opacity-40"
+                      className="text-[11px] underline text-[#047857] dark:text-[#34d399] bg-transparent border-0 cursor-pointer disabled:opacity-40"
                     >
                       {syncing ? 'Syncing…' : 'Sync'}
                     </button>
@@ -806,7 +805,7 @@ export default function FieldDutyPage() {
                 <ShieldAlert size={17} /> SOS Emergency Alert
               </button>
               <p className="text-[11px] text-muted m-0 flex items-center gap-1.5">
-                <ShieldCheck size={13} className="text-[#0e9f6e] shrink-0" />
+                <ShieldCheck size={13} className="text-[#047857] dark:text-[#34d399] shrink-0" />
                 PDPL notice: Only your own trail is visible here. Raw GPS pings purge after {data?.config?.retention_days ?? 90} days.
               </p>
             </div>

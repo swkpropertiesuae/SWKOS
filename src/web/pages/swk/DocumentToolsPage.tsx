@@ -39,7 +39,7 @@ const sanitizeFilenameBase = (raw: string, fallback: string) =>
 function ToolCard({ icon: I, title, blurb, children }: { icon: typeof ScanText; title: string; blurb: string; children: React.ReactNode }) {
   return (
     <section className="web-card flex flex-col gap-3 p-6">
-      <span className="flex size-11 items-center justify-center rounded-full bg-[#0A192F] text-[#72bfe8]"><I size={19} /></span>
+      <span className="flex size-11 items-center justify-center rounded-full bg-[#2f5f8f] text-white"><I size={19} /></span>
       <div>
         <h2 className="m-0 text-[17px] font-medium tracking-[-0.02em]">{title}</h2>
         <p className="m-0 mt-1 text-[13px] text-[#5b676e]">{blurb}</p>
@@ -424,9 +424,8 @@ export default function DocumentToolsPage({ embedded = false }: { embedded?: boo
     <div className="mx-auto max-w-[1380px] grid gap-5">
       {!embedded && (
         <ModuleHeader
-          eyebrow="DOCUMENTS · OCR · CAMERA SCAN · DOCX · WATERMARK"
-          title="Document & PDF Tools"
-          subtitle="Run EN/AR OCR with one-click handoffs, scan multi-page documents with your camera, convert PDF/images to .docx, watermark PDFs, or merge and split files locally."
+          title="PDF & scan tools"
+          subtitle="Read text from a scan, scan with the camera, change PDF to Word, merge, split or watermark."
           icon={<ScanText size={24} />}
         />
       )}
@@ -582,13 +581,13 @@ export default function DocumentToolsPage({ embedded = false }: { embedded?: boo
             <div className="relative overflow-hidden rounded-2xl bg-black aspect-[4/3] border border-line">
               <video ref={videoRef} muted playsInline className="w-full h-full object-cover" />
               <canvas ref={canvasRef} className="hidden" />
-              <div className="absolute inset-4 border-2 border-dashed border-[#72bfe8]/60 rounded-xl pointer-events-none" />
+              <div className="absolute inset-4 border-2 border-dashed border-[#58bbf0]/60 rounded-xl pointer-events-none" />
               <div className="absolute bottom-3 inset-x-0 flex justify-center">
                 <button
                   type="button"
                   disabled={!camReady}
                   onClick={() => void capturePhoto()}
-                  className="rounded-full bg-[#0e9f6e] text-white px-5 py-2.5 text-sm font-semibold shadow-lg border-0 cursor-pointer disabled:opacity-50 inline-flex items-center gap-2"
+                  className="rounded-full bg-[#047857] text-white px-5 py-2.5 text-sm font-semibold shadow-lg border-0 cursor-pointer disabled:opacity-50 inline-flex items-center gap-2"
                 >
                   <Camera size={16} /> Capture Page ({captures.length + 1})
                 </button>

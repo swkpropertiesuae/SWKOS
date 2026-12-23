@@ -16,6 +16,7 @@
 @import "./styles/native-app.css";
 @import "./styles/mobile-ui.css";
 @import "./styles/install-guide.css";
+@import "./styles/dark.css";
 
 /* Self-hosted Plus Jakarta Sans + IBM Plex + Switzer Typography Suite (100% offline) */
 @font-face {
@@ -49,29 +50,29 @@
   --font-display: 'Switzer', 'IBM Plex Sans Arabic', 'IBM Plex Sans', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-obsidian: #061428;
-  --color-navy: #061428;
-  --color-midnight: #0c2240;
-  --color-graphite: #1d385c;
-  --color-emerald: #144272;
-  --color-mint-live: #246090;
-  --color-fold: #061428;
+  --color-obsidian: #2f5f8f;
+  --color-navy: #2f5f8f;
+  --color-midnight: #2f5f8f;
+  --color-graphite: #35658f;
+  --color-emerald: #35658f;
+  --color-mint-live: #35658f;
+  --color-fold: #2f5f8f;
   --color-signal: #b92b27;
-  --color-champ: #5e9ed2;
-  --color-oasis: #144272;
+  --color-champ: #35aded;
+  --color-oasis: #35658f;
   --color-dune: #b92b27;
-  --color-ocean: #1e548c;
-  --color-teal: #144272;
-  --color-copper: #184b7e;
+  --color-ocean: #35658f;
+  --color-teal: #35658f;
+  --color-copper: #35658f;
   --color-violet: #4a457a;
   --color-pearl: #ffffff;
-  --color-champagne: #eef5fc;
-  --color-mint: #eaf2fa;
-  --color-sky: #eef2f7;
-  --color-sand: #eef5fc;
-  --color-lilac: #f4f7fb;
+  --color-champagne: #edf7fd;
+  --color-mint: #e8f4fb;
+  --color-sky: #eef3f7;
+  --color-sand: #edf7fd;
+  --color-lilac: #f3f8fc;
   --color-blush: #fdf0ef;
-  --color-gold: #5e9ed2;
+  --color-gold: #35aded;
 }
 
 @theme inline {

@@ -108,7 +108,7 @@ try {
   await dialog.getByRole('tab', { name: 'Highlight' }).click()
   await dialog.getByRole('button', { name: 'Vivid Spotlight', exact: true }).click()
   assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-ui-highlight')), 'vivid')
-  await dialog.getByRole('button', { name: /Deals board/i }).click()
+  await dialog.getByRole('button', { name: 'Deals & Listings', exact: true }).click()
 
   // 5. Pins & Drag tab: Pin Current Page + Enable Floating Quick-Pad + Top Bar
   await dialog.getByRole('tab', { name: 'Pins & Drag' }).click()
@@ -166,7 +166,7 @@ try {
   await settingsTile.waitFor()
   await settingsTile.click()
   await page.waitForURL(url => url.pathname === '/admin/settings')
-  await page.getByRole('heading', { name: /Company settings/i }).waitFor()
+  await page.getByRole('heading', { name: /Company details/i }).waitFor()
   assert.equal(new URL(page.url()).pathname, '/admin/settings', 'Settings tile must land on /admin/settings')
 
   assert.deepEqual(errors.filter(e => !/401/.test(e)), [])

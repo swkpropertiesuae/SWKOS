@@ -1,73 +1,29 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { router, Tabs } from 'expo-router';
+import { router, Tabs, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
 import { SirenFloatingDock, type SirenDockItem } from '@/components/siren-ui';
-import { Row, Txt, tap } from '@/components/ui';
+import { press, Txt } from '@/components/ui';
 import { isSupervisor, useAuth } from '@/lib/auth';
 import { useLive } from '@/lib/live';
 import { useOwnerConfig } from '@/lib/owner-config';
-import { Brand, space, useTheme } from '@/lib/theme';
+import { space, useTheme } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
 import type { DashboardOverview } from '@/lib/types';
 
-interface OrbQuickAction {
-  key: string;
-  title: string;
-  subtitle: string;
-  icon: IconName;
-  accent: string;
-  href: '/check-in' | '/scan' | '/calculator' | '/new-lead';
-}
-
-const ORB_ACTIONS: readonly OrbQuickAction[] = [
-  {
-    key: 'check-in',
-    title: 'Office Reception QR Check-In',
-    subtitle: 'Scan the Al Saqr Business Tower reception QR code to start your shift',
-    icon: 'qr',
-    accent: Brand.teal,
-    href: '/check-in',
-  },
-  {
-    key: 'scan',
-    title: 'Scan Document / Emirates ID to PDF',
-    subtitle: 'Capture Emirates ID, passport, title deed or Form A/B/F to clean PDF',
-    icon: 'doc',
-    accent: Brand.emeraldBright,
-    href: '/scan',
-  },
-  {
-    key: 'calculator',
-    title: 'Quick Property & Payment Quote',
-    subtitle: 'Live UAE ROI, 4% DLD fee, LTV caps & cash-to-close breakdown',
-    icon: 'calculator',
-    accent: Brand.gold,
-    href: '/calculator',
-  },
-  {
-    key: 'new-lead',
-    title: 'New Client Enquiry',
-    subtitle: 'Register a fresh Dubai buyer, tenant or landlord enquiry into the pipeline',
-    icon: 'personAdd',
-    accent: Brand.teal,
-    href: '/new-lead',
-  },
+const ACTIONS: readonly { label: string; hint: string; icon: IconName; href: Href }[] = [
+  { label: 'Check in at the office', hint: 'Scan the QR code at reception', icon: 'qr', href: '/check-in' },
+  { label: 'Add a new lead', hint: 'A buyer, seller, landlord or tenant', icon: 'personAdd', href: '/new-lead' },
+  { label: 'Add today’s work', hint: 'Calls, viewings, meetings, visits', icon: 'note', href: '/day-log' },
+  { label: 'Scan a document', hint: 'Emirates ID, passport, title deed or a form, saved as PDF', icon: 'doc', href: '/scan' },
+  { label: 'Work out the cost', hint: 'Price, DLD fee, down payment and mortgage', icon: 'calculator', href: '/calculator' },
 ];
 
-/**
- * Role-adaptive + Owner-governed 5-slot floating dock with raised center Scanner & Tools Orb:
- * - Owner: Command · Pipeline · [ Scanner Orb ] · Approvals · Team
- * - Management (Team / Ops / Office Admin): Home · Pipeline · [ Scanner Orb ] · Tasks · Team
- * - Advisor / Staff: Home · Pipeline · [ Scanner Orb ] · Tasks · Me
- * Inbox is intentionally hidden because messaging & calling live in standalone SWK Inside.
- */
+/** Bottom bar. The Owner sees Approvals and Team, a leader Tasks and Team, an advisor Tasks and Me. Chat lives in SWK Inside. */
 export default function TabsLayout() {
   const t = useTheme();
-  const dark = t.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const { user, capabilities } = useAuth();
   const { isNavHidden } = useOwnerConfig();
@@ -100,8 +56,8 @@ export default function TabsLayout() {
   };
   const pipelineItem: SirenDockItem = {
     key: 'pipeline',
-    label: 'Pipeline',
-    icon: 'pipeline',
+    label: 'Enquiries',
+    icon: 'inbox',
   };
   const workItem: SirenDockItem = owner
     ? { key: 'approvals', label: 'Approvals', icon: 'approvals', badge: pending }
@@ -124,12 +80,6 @@ export default function TabsLayout() {
     rightTabs = [workItem, meItem];
   }
 
-  const launchOrbAction = (href: OrbQuickAction['href']) => {
-    tap();
-    setOrbOpen(false);
-    router.push(href);
-  };
-
   return (
     <>
       <Tabs
@@ -144,8 +94,8 @@ export default function TabsLayout() {
               leftTabs={leftTabs}
               rightTabs={rightTabs}
               activeKey={activeRoute}
-              orbIcon="qr"
-              orbLabel="Quick Scanner and Property Tools"
+              orbIcon="plus"
+              orbLabel="Add or scan"
               onPressOrb={() => setOrbOpen(true)}
               onSelectTab={(key) => {
                 if (activeRoute === key) return;
@@ -169,7 +119,7 @@ export default function TabsLayout() {
           );
         }}>
         <Tabs.Screen name="index" options={{ title: 'Home' }} />
-        <Tabs.Screen name="pipeline" options={{ title: 'Pipeline' }} />
+        <Tabs.Screen name="pipeline" options={{ title: 'Enquiries' }} />
         <Tabs.Screen name="approvals" options={{ title: 'Approvals' }} />
         <Tabs.Screen name="tasks" options={{ title: 'Tasks' }} />
         <Tabs.Screen name="team" options={{ title: 'Team' }} />
@@ -187,77 +137,31 @@ export default function TabsLayout() {
             onPress={() => {}}
             style={[
               styles.sheet,
-              {
-                backgroundColor: dark ? '#0A192F' : '#F4F7FB',
-                borderColor: dark ? '#1E3A5F' : '#FFFFFF',
-                paddingBottom: Math.max(insets.bottom, 18) + 8,
-              },
+              { backgroundColor: t.bg, paddingBottom: Math.max(insets.bottom, 18) + 8 },
             ]}>
-            <View style={[styles.grabber, { backgroundColor: dark ? '#334155' : '#CBD5E1' }]} />
-            <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Txt variant="label" style={{ color: dark ? Brand.goldGleam : Brand.teal }}>
-                  SWK Quick Actions
-                </Txt>
-                <Txt variant="h2" style={{ marginTop: 2 }}>
-                  Scanner &amp; Property Desk
-                </Txt>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close quick actions"
-                hitSlop={8}
-                onPress={() => {
-                  tap();
-                  setOrbOpen(false);
-                }}
-                style={[
-                  styles.closeBtn,
-                  {
-                    backgroundColor: dark ? '#132844' : '#FFFFFF',
-                    borderColor: dark ? '#244166' : '#DCE5F0',
-                  },
-                ]}>
-                <Icon name="close" size={17} color={dark ? '#E2E8F0' : '#334155'} />
-              </Pressable>
-            </Row>
-
+            <View style={[styles.grabber, { backgroundColor: t.border }]} />
+            <Txt variant="h2">What do you want to do?</Txt>
             <View style={{ gap: 10, marginTop: 14 }}>
-              {ORB_ACTIONS.map((item, idx) => (
+              {ACTIONS.map((x) => (
                 <Pressable
-                  key={item.key}
+                  key={x.label}
                   accessibilityRole="button"
-                  onPress={() => launchOrbAction(item.href)}
-                  style={({ pressed }) => [
-                    styles.actionCard,
-                    {
-                      backgroundColor: dark ? '#10233D' : '#FFFFFF',
-                      borderColor: dark ? '#1E3A5F' : '#DCE5F0',
-                    },
-                    pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
-                  ]}>
-                  {idx === 0 ? (
-                    <LinearGradient
-                      colors={[Brand.emeraldBright, Brand.teal]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={styles.actionIconBox}>
-                      <Icon name={item.icon} size={21} color="#FFFFFF" />
-                    </LinearGradient>
-                  ) : (
-                    <View style={[styles.actionIconBox, { backgroundColor: `${item.accent}18` }]}>
-                      <Icon name={item.icon} size={21} color={item.accent} />
-                    </View>
-                  )}
-                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Txt variant="bodyStrong" numberOfLines={1}>
-                      {item.title}
-                    </Txt>
-                    <Txt variant="caption" tone="muted" numberOfLines={2}>
-                      {item.subtitle}
+                  onPress={() => {
+                    setOrbOpen(false);
+                    // a phone shows one sheet at a time, so this one closes before the next page or explanation opens
+                    setTimeout(press(x.label, () => router.push(x.href)), 250);
+                  }}
+                  style={({ pressed }) => [styles.actionCard, { backgroundColor: t.surface }, pressed && { opacity: 0.85 }]}>
+                  <View style={[styles.actionIconBox, { backgroundColor: t.primary }]}>
+                    <Icon name={x.icon} size={21} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Txt variant="bodyStrong">{x.label}</Txt>
+                    <Txt variant="caption" tone="muted">
+                      {x.hint}
                     </Txt>
                   </View>
-                  <Icon name="chevron" size={16} color={dark ? '#64748B' : '#94A3B8'} />
+                  <Icon name="chevron" size={16} color={t.textMuted} />
                 </Pressable>
               ))}
             </View>
@@ -271,7 +175,7 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(6, 20, 40, 0.46)',
+    backgroundColor: 'rgba(18, 37, 53, 0.46)',
     justifyContent: 'flex-end',
   },
   sheet: {
@@ -279,8 +183,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 30,
     paddingHorizontal: space.xl,
     paddingTop: 12,
-    borderTopWidth: 1.5,
-    shadowColor: '#061428',
+    shadowColor: '#122535',
     shadowOpacity: 0.16,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: -8 },
@@ -293,22 +196,13 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     marginBottom: 14,
   },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   actionCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
     borderRadius: 22,
     padding: 15,
-    borderWidth: 1,
-    shadowColor: '#061428',
+    shadowColor: '#122535',
     shadowOpacity: 0.04,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 3 },

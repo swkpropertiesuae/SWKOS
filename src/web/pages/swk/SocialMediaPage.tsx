@@ -178,7 +178,7 @@ function MediaGallery({ files }: { files: MediaFile[] }) {
             <AuthVideo src={f.url} controls playsInline className="max-h-64 w-full bg-black object-contain" />
           ) : (
             <div className="flex items-center gap-3 p-3.5">
-              <FileText size={22} className="text-[#144272] shrink-0" />
+              <FileText size={22} className="text-[#096ca3] shrink-0" />
               <span className="truncate text-sm font-medium">{f.name}</span>
             </div>
           )}
@@ -405,10 +405,10 @@ export default function SocialMediaPage() {
   return (
     <div className="mx-auto max-w-[1440px] space-y-5 pb-10">
       {/* HERO HEADER & LIVE DAILY PLATFORM STATUS */}
-      <section className="rounded-2xl bg-[#071726] p-6 text-white shadow-lg">
+      <section className="rounded-2xl bg-[#2f5f8f] p-6 text-white shadow-lg">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5E9ED2]">
+            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#c9e9fb]">
               SWK Social Media Studio · {data?.todayDubai || ''}
             </div>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">
@@ -422,7 +422,7 @@ export default function SocialMediaPage() {
             {data?.isEditor && <button
               type="button"
               onClick={() => { setTab('daily'); setShowNewUpd(v => !v) }}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#5E9ED2] px-4 py-2.5 text-sm font-bold text-[#071726] hover:opacity-90 cursor-pointer border-0"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#35aded] px-4 py-2.5 text-sm font-bold text-[#122534] hover:opacity-90 cursor-pointer border-0"
             >
               <Plus size={16} /> Send a post to staff
             </button>}
@@ -466,7 +466,7 @@ export default function SocialMediaPage() {
           type="button"
           onClick={() => setTab('daily')}
           className={`rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer border ${
-            tab === 'daily' ? 'bg-[#061428] text-white border-[#0A192F]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
+            tab === 'daily' ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
           }`}
         >
           <Share2 size={14} className="inline mr-1.5 -mt-0.5" /> {data?.isEditor ? 'Posts to staff' : 'Posts for me'} ({data?.isEditor ? data.dailyUpdates.length : data?.counts.toPost ?? 0})
@@ -475,7 +475,7 @@ export default function SocialMediaPage() {
           type="button"
           onClick={() => setTab('studio')}
           className={`rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer border ${
-            tab === 'studio' ? 'bg-[#061428] text-white border-[#0A192F]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
+            tab === 'studio' ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-[var(--bw-card)] text-[var(--bw-ink)] border-[var(--bw-line)]'
           }`}
         >
           <Film size={14} className="inline mr-1.5 -mt-0.5" /> {data?.isEditor ? 'Content to edit' : 'My content'} ({data?.submissions.length ?? 0})
@@ -489,7 +489,7 @@ export default function SocialMediaPage() {
 
       {isLoading ? (
         <div className="flex items-center justify-center py-16">
-          <Loader2 className="animate-spin text-[#144272]" />
+          <Loader2 className="animate-spin text-[#096ca3]" />
         </div>
       ) : tab === 'daily' ? (
         <div className="space-y-4">
@@ -561,7 +561,7 @@ export default function SocialMediaPage() {
             <article key={upd.id} className="rounded-2xl border border-[var(--bw-line)] bg-[var(--bw-card)] p-5 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <div className="text-xs font-semibold text-[#144272]">{upd.updateDate} · {upd.authorName}</div>
+                  <div className="text-xs font-semibold text-[#096ca3]">{upd.updateDate} · {upd.authorName}</div>
                   <h3 className="text-lg font-bold">{upd.title}</h3>
                 </div>
                 <div className="flex items-center gap-2">
@@ -584,7 +584,7 @@ export default function SocialMediaPage() {
               <MediaGallery files={upd.files} />
 
               {upd.caption && <p className="whitespace-pre-wrap text-sm">{upd.caption}</p>}
-              {upd.hashtags && <div className="text-xs font-semibold text-[#144272]">{upd.hashtags}</div>}
+              {upd.hashtags && <div className="text-xs font-semibold text-[#096ca3]">{upd.hashtags}</div>}
               <SeoText title={upd.seoTitle} description={upd.seoDescription} />
               {data?.isEditor && upd.targets.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
@@ -702,7 +702,7 @@ export default function SocialMediaPage() {
                   <div className="text-xs font-semibold text-[var(--bw-muted)]">{s.refNo} · {s.contentType} · Uploaded by {s.authorName}</div>
                   <h3 className="text-lg font-bold">{s.title}</h3>
                 </div>
-                <span className="rounded-full bg-[#eef4fa] px-3 py-1 text-xs font-bold text-[#144272]">{s.status}</span>
+                <span className="rounded-full bg-[#ecf6fc] px-3 py-1 text-xs font-bold text-[#096ca3]">{s.status}</span>
               </div>
 
               <div className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-4 space-y-3">
@@ -719,7 +719,7 @@ export default function SocialMediaPage() {
                   </div>
                   <MediaGallery files={s.editedFiles} />
                   {s.editedCaption && <p className="whitespace-pre-wrap text-sm">{s.editedCaption}</p>}
-                  {s.editedHashtags && <div className="text-xs font-semibold text-[#144272]">{s.editedHashtags}</div>}
+                  {s.editedHashtags && <div className="text-xs font-semibold text-[#096ca3]">{s.editedHashtags}</div>}
                   {s.editorNotes && <p className="text-xs text-[var(--bw-muted)]"><b>Editor note:</b> {s.editorNotes}</p>}
                 </div>
               )}
@@ -731,7 +731,7 @@ export default function SocialMediaPage() {
                   </button>
 
                   {editingId === s.id && (
-                    <div className="rounded-xl border border-[#144272] bg-[var(--bw-soft)] p-4 space-y-3">
+                    <div className="rounded-xl border border-[#35658f] bg-[var(--bw-soft)] p-4 space-y-3">
                       <div className="grid gap-3 md:grid-cols-2">
                         <select value={editStatus} onChange={e => setEditStatus(e.target.value as any)} className="input">
                           <option value="In Editing">In Editing</option>

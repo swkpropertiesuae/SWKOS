@@ -71,13 +71,13 @@ export default function MyAssignedDealsPage() {
         message?: string
       }>(`/api/sip/vault-call/${id}`, {})
       if (res.mode === 'sip_token' && res.dial_uri) {
-        await sipClient.dialUri(res.dial_uri, res.masked_label || 'Masked Vault Owner', {
+        await sipClient.dialUri(res.dial_uri, res.masked_label || 'Owner (number hidden)', {
           isMaskedVault: true,
           propertyId: id,
         })
-        toast.ok(`Dialing ${res.masked_label || 'Masked Vault Owner'} via SWK Softphone (number stays hidden)`)
+        toast.ok(`Dialing ${res.masked_label || 'Owner (number hidden)'} via SWK Softphone (number stays hidden)`)
       } else {
-        toast.ok(res.message || 'Masked Bridge Call initiated — answer SWK Office call on your phone')
+        toast.ok(res.message || 'Your phone will ring now. Answer it, then the client is connected.')
       }
       loadDeals()
     } catch (e: any) {
@@ -93,7 +93,7 @@ export default function MyAssignedDealsPage() {
     setBusyId(id)
     try {
       await post(`/api/crm-vault/my-assignments/${id}/masked-whatsapp`, { message: draft })
-      toast.ok('Masked WhatsApp message relayed via SWK Properties official account')
+      toast.ok('WhatsApp message sent from the company account')
       setWaOpenId(null)
       setWaDrafts(prev => { const next = { ...prev }; delete next[id]; return next })
       loadDeals()
@@ -123,14 +123,14 @@ export default function MyAssignedDealsPage() {
   return (
     <div className="p-5 max-w-6xl mx-auto space-y-5">
       <MyHandoverDocs />
-      <div className="rounded-2xl bg-[#0a192f] text-white p-5 border border-[#72bfe8]/30 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-2xl bg-[#2f5f8f] text-white p-5 border border-[#58bbf0]/30 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#72bfe8]">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#c9e9fb]">
             <ShieldCheck className="w-4 h-4" /> SWK Agent Dispatch · Hard-Masked Privacy Mode
           </div>
           <h1 className="text-xl font-bold mt-1">My Assigned Property Deals</h1>
           <p className="text-xs text-emerald-100/80 mt-1">
-            Only properties dispatched to you by Management appear here. Owner phone numbers are hard-masked — use <b>Call Owner (Masked Bridge)</b> or <b>Masked WhatsApp</b> to contact owners without exposing numbers in your phone history.
+            Only properties dispatched to you by Management appear here. Owner phone numbers are hard-masked — use <b>Call owner (number hidden)</b> or <b>WhatsApp (number hidden)</b> to contact owners without exposing numbers in your phone history.
           </p>
         </div>
         <button onClick={() => tab === 'deals' ? loadDeals() : loadRoutes()} className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold flex items-center gap-1.5">
@@ -196,7 +196,7 @@ export default function MyAssignedDealsPage() {
 
                   {/* Hard-Masked Contact Actions */}
                   <div className="flex flex-col items-end gap-1.5">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 text-[#72bfe8] font-mono text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 text-[#c9e9fb] font-mono text-[11px] font-bold">
                       <Lock className="w-3 h-3" /> {r.phone_masked}
                     </span>
                     <div className="flex gap-1.5">
@@ -204,7 +204,7 @@ export default function MyAssignedDealsPage() {
                         <button
                           disabled={busyId === r.id}
                           onClick={() => triggerMaskedCall(r.id)}
-                          className="px-3 py-1.5 rounded-lg bg-[#144272] hover:bg-[#0a4638] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-lg bg-[#35658f] hover:bg-[#0a4638] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
                         >
                           <PhoneCall className="w-3.5 h-3.5" /> Call Owner (Masked)
                         </button>
@@ -215,7 +215,7 @@ export default function MyAssignedDealsPage() {
                           onClick={() => setWaOpenId(waOpenId === r.id ? null : r.id)}
                           className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold flex items-center gap-1.5"
                         >
-                          <MessageCircle className="w-3.5 h-3.5" /> Masked WhatsApp
+                          <MessageCircle className="w-3.5 h-3.5" /> WhatsApp (number hidden)
                         </button>
                       )}
                     </div>
@@ -240,7 +240,7 @@ export default function MyAssignedDealsPage() {
                     />
                     <div className="flex justify-end gap-2">
                       <button onClick={() => setWaOpenId(null)} className="px-3 py-1.5 rounded-lg text-xs border border-line bg-card text-ink">Cancel</button>
-                      <button disabled={busyId === r.id} onClick={() => sendMaskedWa(r.id)} className="px-3 py-1.5 rounded-lg bg-[#144272] text-white text-xs font-bold">Send Masked WhatsApp</button>
+                      <button disabled={busyId === r.id} onClick={() => sendMaskedWa(r.id)} className="px-3 py-1.5 rounded-lg bg-[#35658f] text-white text-xs font-bold">Send WhatsApp (number hidden)</button>
                     </div>
                   </div>
                 )}

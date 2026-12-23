@@ -29,7 +29,7 @@ export const job_charges: EntityDef[] = [
       R('account_id', 'GL Account', 'accounts'),
       R('property_id', 'Property', 'properties'),
       R('unit_id', 'Unit', 'units'),
-      R('lease_id', 'Lease', 'leases'),
+      R('lease_id', 'Tenancy contract', 'leases'),
       TA('notes', 'Notes'),
     ],
     defaultSort: { field: 'id', dir: 'asc' },

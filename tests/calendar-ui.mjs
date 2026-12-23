@@ -18,7 +18,7 @@ try {
   page.on('pageerror', e => errors.push(e.message))
   const demo = await (await context.request.get(base + '/api/demo/status')).json()
   await signInDemo(page, base, demo)
-  await page.goto(base + '/calendar'); await page.getByRole('heading', { name: 'Company calendar', exact: true }).waitFor()
+  await page.goto(base + '/calendar'); await page.getByRole('heading', { name: 'Calendar', exact: true }).waitFor()
   await page.locator('.calendar-board').waitFor(); assert.equal(await page.locator('.calendar-cell').count(), 42)
   await page.getByRole('button', { name: 'Schedule activity', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Schedule activity' })

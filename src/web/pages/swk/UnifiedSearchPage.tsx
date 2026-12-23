@@ -100,7 +100,7 @@ function renderAnswerWithCitations(answer: string, citations: SearchCitation[]):
     const cite = byIndex.get(idx)
     if (!cite || !isSafeHref(cite.url)) {
       return (
-        <span key={i} className="inline-block rounded bg-[#e8fff6] px-1 text-[11.5px] font-semibold text-[#0e9f6e]">
+        <span key={i} className="inline-block rounded bg-[#e8fff6] px-1 text-[11.5px] font-semibold text-[#047857] dark:text-[#34d399]">
           {part}
         </span>
       )
@@ -108,7 +108,7 @@ function renderAnswerWithCitations(answer: string, citations: SearchCitation[]):
     const href = cite.url
     if (href.startsWith('/')) {
       return (
-        <Link key={i} to={href} title={cite.title} className="inline-block rounded bg-[#e8fff6] px-1 text-[11.5px] font-semibold text-[#0e9f6e] no-underline hover:underline">
+        <Link key={i} to={href} title={cite.title} className="inline-block rounded bg-[#e8fff6] px-1 text-[11.5px] font-semibold text-[#047857] dark:text-[#34d399] no-underline hover:underline">
           {part}
         </Link>
       )
@@ -120,7 +120,7 @@ function renderAnswerWithCitations(answer: string, citations: SearchCitation[]):
         target="_blank"
         rel="noopener noreferrer"
         title={cite.title}
-        className="inline-block rounded bg-[#e8fff6] px-1 text-[11.5px] font-semibold text-[#0e9f6e] no-underline hover:underline"
+        className="inline-block rounded bg-[#e8fff6] px-1 text-[11.5px] font-semibold text-[#047857] dark:text-[#34d399] no-underline hover:underline"
       >
         {part}
       </a>
@@ -244,9 +244,8 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
     <div className="mx-auto max-w-[1440px] grid gap-4">
       {!embedded && (
         <ModuleHeader
-          eyebrow="HYBRID SEARCH · RBAC SCOPED · AI CITATIONS"
-          title="SWK Unified Search"
-          subtitle="Search across your role-scoped SWK Internal records, live SWKPROPERTY.COM listings, 24 Dubai communities & developers, and Live Web with optional AI brief synthesis."
+          title="Search everything"
+          subtitle="Records you can see, our listings, Dubai areas and the web."
           icon={<Search size={24} />}
         />
       )}
@@ -305,7 +304,7 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
           <label className="swk-toggle text-xs">
             <input type="checkbox" checked={synthesize} onChange={e => setSynthesize(e.target.checked)} />
             <span className="inline-flex items-center gap-1 font-medium">
-              <Sparkles size={13} className="text-[#0e9f6e]" /> Synthesize AI Brief
+              <Sparkles size={13} className="text-[#047857] dark:text-[#34d399]" /> Synthesize AI Brief
             </span>
           </label>
 
@@ -329,7 +328,7 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
                 }}
               />
               <span className="inline-flex items-center gap-1 font-medium">
-                <Lock size={13} className="text-[#0e9f6e]" /> Confidential Mode
+                <Lock size={13} className="text-[#047857] dark:text-[#34d399]" /> Confidential Mode
               </span>
             </label>
           )}
@@ -362,7 +361,7 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
         <section className="rounded-2xl border border-[#0e9f6e]/35 bg-card p-5 grid gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Sparkles size={17} className="text-[#0e9f6e]" />
+              <Sparkles size={17} className="text-[#047857] dark:text-[#34d399]" />
               <b className="text-[15px] text-ink">AI Synthesized Brief</b>
               {data.synthesis.zero_retention && (
                 <Pill tone="oasis"><ShieldCheck size={11} className="inline mr-1" />Zero-Retention</Pill>
@@ -387,17 +386,17 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
                 return (
                   <div key={c.index} className="rounded-xl border border-line bg-soft p-2.5 text-xs">
                     <div className="flex items-center gap-1.5 font-semibold text-ink">
-                      <span className="rounded bg-[#0A192F] px-1.5 py-0.5 text-[10.5px] text-[#72bfe8]">[{c.index}]</span>
+                      <span className="rounded bg-[#2f5f8f] px-1.5 py-0.5 text-[10.5px] text-white">[{c.index}]</span>
                       <span className="truncate">{c.title}</span>
                     </div>
                     {c.snippet && <div className="mt-1 text-muted line-clamp-2">{c.snippet}</div>}
                     {safe && (
                       c.url!.startsWith('/') ? (
-                        <Link to={c.url!} className="mt-1 inline-flex items-center gap-1 text-[#0e9f6e] font-medium">
+                        <Link to={c.url!} className="mt-1 inline-flex items-center gap-1 text-[#047857] dark:text-[#34d399] font-medium">
                           Open record <ExternalLink size={11} />
                         </Link>
                       ) : (
-                        <a href={c.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-[#0e9f6e] font-medium">
+                        <a href={c.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-[#047857] dark:text-[#34d399] font-medium">
                           Source <ExternalLink size={11} />
                         </a>
                       )
@@ -458,11 +457,11 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
                       </div>
                       {safe && (
                         href!.startsWith('/') ? (
-                          <Link to={href!} className="text-xs font-semibold text-[#0e9f6e] inline-flex items-center gap-1">
+                          <Link to={href!} className="text-xs font-semibold text-[#047857] dark:text-[#34d399] inline-flex items-center gap-1">
                             Open <ExternalLink size={12} />
                           </Link>
                         ) : (
-                          <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-[#0e9f6e] inline-flex items-center gap-1">
+                          <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-[#047857] dark:text-[#34d399] inline-flex items-center gap-1">
                             Visit <ExternalLink size={12} />
                           </a>
                         )
@@ -470,7 +469,7 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
                     </div>
 
                     <h3 className="m-0 text-[15px] font-semibold text-ink">{hit.title}</h3>
-                    {hit.subtitle && <div className="text-[12.5px] font-medium text-[#0e9f6e]">{hit.subtitle}</div>}
+                    {hit.subtitle && <div className="text-[12.5px] font-medium text-[#047857] dark:text-[#34d399]">{hit.subtitle}</div>}
                     {hit.snippet && <p className="m-0 text-[12.5px] text-muted line-clamp-3">{hit.snippet}</p>}
 
                     {isWebsiteListing && (

@@ -4,9 +4,13 @@ import { Alert } from 'react-native';
 
 import { api } from './api';
 import { getActiveApiBaseUrl } from './config';
+import { mapWebHrefToNativeRoute } from './notifications-engine';
 
 /** OS pages that have their own app screen. /e/<list> opens the app's record screens; everything else opens the OS page itself. */
 const NATIVE: Record<string, string> = {
+  '/enquiries': '/pipeline',
+  '/my-team': '/my-team',
+  '/digital-card': '/digital-card',
   '/daily-work': '/day-log',
   '/staff-report': '/staff-report',
   '/attendance-sheet': '/attendance-sheet',
@@ -46,4 +50,11 @@ export function openOsOption(to: string): void {
   if (native) router.push(native as never);
   else if (list) router.push(`/records/${list}` as never);
   else void openOsPage(to);
+}
+
+/** Opens what an alert is about: its own app screen, or the OS page when the app has none. */
+export function openAlert(href: string, isOwner: boolean): void {
+  const route = mapWebHrefToNativeRoute(href, { isOwner });
+  if (route !== '/notifications') router.push(route as never);
+  else if (href.startsWith('/') && href !== '/home') openOsOption(href);
 }

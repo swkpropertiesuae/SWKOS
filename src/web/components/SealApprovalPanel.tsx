@@ -135,7 +135,7 @@ export function SealApprovalPanel({
     >
       <div className="grid gap-3.5 text-sm">
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-ink">
-          <strong>SWK Governance Policy:</strong> Admin, HR, and Office Admin require explicit approval from{' '}
+          <strong>Company rule:</strong> Admin, HR, and Office Admin require explicit approval from{' '}
           <strong>Owner Shabib Siraj</strong> before attaching the official Company Seal or Owner Signature to any document.
         </div>
         <div>

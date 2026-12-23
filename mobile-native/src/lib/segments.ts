@@ -9,7 +9,7 @@ export type Segment = BusinessLine;
 export const SEGMENT_COLOR: Record<Segment, string> = {
   Leasing: '#0f766e',
   'Off-Plan': '#7c3aed',
-  Secondary: '#1d4ed8',
+  Secondary: '#1D8DD8',
   Commercial: '#b45309',
 };
 

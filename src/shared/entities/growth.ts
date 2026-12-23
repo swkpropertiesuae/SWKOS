@@ -9,15 +9,15 @@ export const TARGET_METRICS = ['Leads converted', 'Calls logged', 'Viewings held
 export const growth: EntityDef[] = [
   // Who gets a new lead. The first active rule (lowest priority number) that matches source and department picks the next person in its team.
   {
-    key: 'lead_routing_rules', label: 'Lead Routing Rule', plural: 'Lead Routing Rules', module: 'crm', icon: 'Route',
+    key: 'lead_routing_rules', label: 'Lead sharing rule', plural: 'Lead sharing rules', module: 'crm', icon: 'Route',
     title: ['name'], panel: true,
     fields: [
-      T('name', 'Rule', { required: true, list: true, search: true, section: 'Rule' }),
+      T('name', 'Rule name', { required: true, list: true, search: true, section: 'Rule' }),
       B('active', 'Active', { default: true, list: true }),
       I('priority', 'Priority (1 = first)', { default: 10, list: true }),
       S('source', 'Lead source', ['Any', ...LEAD_SOURCES], { default: 'Any', list: true }),
       S('department_division', 'Department', ['Any', 'Sales of Off-Plan Projects', 'Secondary Projects', 'Leasing'], { default: 'Any', list: true }),
-      S('strategy', 'Strategy', ['Round robin', 'Least open leads'], { default: 'Round robin', list: true }),
+      S('strategy', 'How to share leads', ['Round robin', 'Least open leads'], { default: 'Round robin', list: true }),
       T('team_roles', 'Team (role names, comma separated)', { default: 'Sales', list: true, help: 'Active users in these roles share the leads. Example: Sales, Manager' }),
       R('last_user_id', 'Last assigned', 'users', { readonly: true }),
     ],
@@ -25,7 +25,7 @@ export const growth: EntityDef[] = [
   },
   // Bank mortgage referral and its milestones (Huspy-style case tracking).
   {
-    key: 'mortgage_cases', label: 'Mortgage Case', plural: 'Mortgage Cases', module: 'crm', icon: 'Landmark',
+    key: 'mortgage_cases', label: 'Mortgage application', plural: 'Mortgage applications', module: 'crm', icon: 'Landmark',
     title: ['case_no', 'client_name'], titleSep: ' – ',
     numbering: { field: 'case_no', pattern: 'MTG-{YY}{seq:5}' },
     panel: true, statusField: 'status', kanban: { field: 'status' },
@@ -40,14 +40,15 @@ export const growth: EntityDef[] = [
       M('property_value', 'Property value', { required: true }),
       M('loan_amount', 'Loan amount', { required: true, list: true }),
       P('ltv_pct', 'LTV %', { readonly: true, list: true }),
-      N('tenor_years', 'Tenor (years)', { min: 1, max: 30, default: 25 }),
+      N('tenor_years', 'Loan term (years)', { min: 1, max: 30, default: 25 }),
       N('rate_pct', 'Rate %', { min: 0, max: 30 }),
-      S('status', 'Milestone', MORTGAGE_STATUS, { default: 'Referred', list: true, key: true, section: 'Milestones' }),
+      D('fixed_rate_ends', 'Fixed rate ends', { list: true }),
+      S('status', 'Stage', MORTGAGE_STATUS, { default: 'Referred', list: true, key: true, section: 'Milestones' }),
       D('submitted_date', 'Submitted to bank', { readonly: true }),
       D('preapproval_date', 'Pre-approved', { readonly: true }),
       D('offer_date', 'Offer letter', { readonly: true }),
       D('disbursed_date', 'Disbursed'),
-      TA('decline_reason', 'Decline / cancel reason'),
+      TA('decline_reason', 'Why declined or cancelled'),
       P('referral_commission_pct', 'Bank referral commission % of loan', { default: 0, min: 0, max: 5, section: 'Referral commission' }),
       M('referral_commission', 'Referral commission', { readonly: true, list: true }),
       B('commission_received', 'Commission received from bank'),
@@ -112,7 +113,7 @@ export const growth2: EntityDef[] = [
   },
   // Follow-up drip: one step per line as  days after start | channel | message.  Example:  1|WhatsApp|Hi {name}, any questions?
   {
-    key: 'followup_sequences', label: 'Follow-up Sequence', plural: 'Follow-up Sequences', module: 'crm', icon: 'CalendarClock',
+    key: 'followup_sequences', label: 'Automatic follow-up', plural: 'Automatic follow-ups', module: 'crm', icon: 'CalendarClock',
     title: ['name'], panel: true,
     fields: [
       T('name', 'Sequence', { required: true, list: true, search: true, section: 'Sequence' }),
@@ -123,7 +124,7 @@ export const growth2: EntityDef[] = [
     defaultSort: { field: 'id', dir: 'desc' },
   },
   {
-    key: 'sequence_enrolments', label: 'Sequence Enrolment', plural: 'Sequence Enrolments', module: 'crm', icon: 'CalendarClock',
+    key: 'sequence_enrolments', label: 'Client on automatic follow-up', plural: 'Clients on automatic follow-up', module: 'crm', icon: 'CalendarClock',
     title: ['lead_name'], panel: true, statusField: 'status',
     fields: [
       R('sequence_id', 'Sequence', 'followup_sequences', { required: true, list: true, section: 'Enrolment' }),
@@ -138,7 +139,7 @@ export const growth2: EntityDef[] = [
   },
   // Simple electronic signature: signer opens a private link, types their name, and the time, IP and document hash are recorded.
   {
-    key: 'esign_requests', label: 'Signature Request', plural: 'Signature Requests', module: 'documents', icon: 'FileSignature',
+    key: 'esign_requests', label: 'E-signature request', plural: 'E-signature requests', module: 'documents', icon: 'FileSignature',
     title: ['request_no', 'title'], titleSep: ' – ',
     numbering: { field: 'request_no', pattern: 'SIG-{YY}{seq:5}' },
     panel: true, statusField: 'status',

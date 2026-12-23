@@ -30,7 +30,7 @@ function extBadgeColor(ext: string): string {
       return '#15803d';
     case 'DOC':
     case 'DOCX':
-      return '#1d4ed8';
+      return '#1D8DD8';
     case 'PPT':
     case 'PPTX':
       return '#d97706';
@@ -38,7 +38,7 @@ function extBadgeColor(ext: string): string {
     case 'RAR':
       return '#6d28d9';
     default:
-      return '#144272';
+      return '#2F5F8F';
   }
 }
 
@@ -98,19 +98,19 @@ function AudioFileBubble({ file, mine, fg, muted }: { file: ChatFile; mine: bool
     <View
       style={[
         styles.audioRow,
-        { backgroundColor: mine ? 'rgba(255,255,255,0.12)' : 'rgba(20,66,114,0.06)' },
+        { backgroundColor: mine ? 'rgba(255,255,255,0.12)' : 'rgba(47, 95, 143,0.06)' },
       ]}>
       <Pressable
         onPress={toggle}
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={status.playing ? 'Pause audio' : 'Play audio'}
-        style={[styles.audioBtn, { backgroundColor: mine ? '#ffffff' : '#144272' }]}>
-        <Icon name={status.playing ? 'pause' : 'play'} size={18} color={mine ? '#144272' : '#ffffff'} />
+        style={[styles.audioBtn, { backgroundColor: mine ? '#ffffff' : '#2F5F8F' }]}>
+        <Icon name={status.playing ? 'pause' : 'play'} size={18} color={mine ? '#2F5F8F' : '#ffffff'} />
       </Pressable>
       <View style={{ flex: 1, gap: 5 }}>
-        <View style={[styles.audioTrack, { backgroundColor: mine ? 'rgba(255,255,255,0.28)' : 'rgba(20,66,114,0.18)' }]}>
-          <View style={[styles.audioFill, { width: `${progress * 100}%`, backgroundColor: mine ? '#7fd3ff' : '#144272' }]} />
+        <View style={[styles.audioTrack, { backgroundColor: mine ? 'rgba(255,255,255,0.28)' : 'rgba(47, 95, 143,0.18)' }]}>
+          <View style={[styles.audioFill, { width: `${progress * 100}%`, backgroundColor: mine ? '#8CC9F2' : '#2F5F8F' }]} />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontFamily: font.medium, fontSize: 11, color: muted }} numberOfLines={1}>
@@ -186,7 +186,7 @@ export function ChatFileView({
             />
           ) : (
             <View style={[styles.imageThumb, styles.center]}>
-              <ActivityIndicator color="#7fd3ff" />
+              <ActivityIndicator color="#8CC9F2" />
             </View>
           )}
           <View style={styles.imageBar}>
@@ -273,8 +273,8 @@ export function ChatFileView({
       style={[
         styles.docCard,
         {
-          backgroundColor: mine ? 'rgba(255,255,255,0.14)' : 'rgba(20,66,114,0.06)',
-          borderColor: mine ? 'rgba(255,255,255,0.22)' : 'rgba(20,66,114,0.12)',
+          backgroundColor: mine ? 'rgba(255,255,255,0.14)' : 'rgba(47, 95, 143,0.06)',
+          borderColor: mine ? 'rgba(255,255,255,0.22)' : 'rgba(47, 95, 143,0.12)',
         },
       ]}>
       <View style={[styles.extBox, { backgroundColor: extBadgeColor(ext) }]}>
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   imageSize: {
-    color: '#cbd5e1',
+    color: '#C4DAE8',
     fontFamily: font.regular,
     fontSize: 11,
   },
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   modalSub: {
-    color: '#94a3b8',
+    color: '#98A9B4',
     fontFamily: font.medium,
     fontSize: 12,
     marginTop: 2,
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
   },
   videoStage: {
     height: 126,
-    backgroundColor: '#0e2847',
+    backgroundColor: '#0E3047',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -459,7 +459,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   videoSub: {
-    color: '#cbd5e1',
+    color: '#C4DAE8',
     fontFamily: font.regular,
     fontSize: 11,
   },

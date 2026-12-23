@@ -120,7 +120,7 @@ export function LogFollowUpSheet({
 }
 
 const st = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(6,20,40,0.55)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(18, 37, 53,0.55)', justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.xl, paddingBottom: 34 },
   chips: { gap: 6, flexWrap: 'wrap', marginTop: 6, marginBottom: space.md },
   input: {

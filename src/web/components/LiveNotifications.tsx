@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useLiveSync } from '../lib/useLiveSync'
 import { useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
-import { AlertTriangle, Bell, CheckCircle2, PhoneCall, ShieldAlert, Siren, X } from 'lucide-react'
+import { AlertTriangle, Bell, CheckCircle2, Inbox, PhoneCall, ShieldAlert, Siren, X } from 'lucide-react'
 import { get } from '../lib/api'
 import { buildStreamUrl, chime, desktopAlert, vibrateAlert } from '../lib/chatLive'
 
@@ -17,22 +17,28 @@ const ICON: Record<string, typeof Bell> = {
   audit: ShieldAlert,
   warn: AlertTriangle,
   success: CheckCircle2,
+  enquiry: Inbox,
   info: Bell,
 }
 
 const KIND_LABEL: Record<string, string> = {
-  sos: 'SOS Alert',
-  call: 'Incoming Call',
-  approval: 'Approval Needed',
+  sos: 'SOS',
+  call: 'Incoming call',
+  approval: 'Approval needed',
   withdrawal: 'Withdrawal',
-  lead: 'Lead Alert',
+  lead: 'New lead',
+  enquiry: 'Enquiry',
+  task: 'Task',
   viewing: 'Viewing',
-  audit: 'Audit Alert',
+  audit: 'Important',
   warn: 'Warning',
 }
 
+/** These wait for an answer; the others close by themselves. */
+const STAY = new Set(['enquiry', 'sos', 'call', 'approval', 'withdrawal', 'audit', 'warn'])
+
 /**
- * Pop-up notifications that appear the moment something happens, with no refresh.
+ * Pop-up in the middle of the screen the moment something happens, with no refresh. The page behind stays usable.
  * Uses cookie auth on web and one-time /api/auth/stream-ticket on mobile x-swk-session,
  * automatically reconnecting on drop alongside a 15-second poll fallback.
  */
@@ -59,15 +65,17 @@ export function LiveNotifications() {
       void qc.invalidateQueries({ queryKey: ['pulse'] })
       if (silent) return
       vibrateAlert()
-      if (n.kind === 'sos' || n.kind === 'call' || n.kind === 'approval' || n.kind === 'audit') {
+      if (n.kind === 'sos' || n.kind === 'call' || n.kind === 'approval' || n.kind === 'audit' || n.kind === 'enquiry') {
         chime()
       }
       setItems(a => [n, ...a].slice(0, 4))
-      const tid = window.setTimeout(() => {
-        dismissTimers.current = dismissTimers.current.filter(x => x !== tid)
-        setItems(a => a.filter(x => x.id !== n.id))
-      }, 9000)
-      dismissTimers.current.push(tid)
+      if (!STAY.has(n.kind)) {
+        const tid = window.setTimeout(() => {
+          dismissTimers.current = dismissTimers.current.filter(x => x !== tid)
+          setItems(a => a.filter(x => x.id !== n.id))
+        }, 9000)
+        dismissTimers.current.push(tid)
+      }
       if (document.hidden) {
         void desktopAlert(n.title, n.body || '', `swk-ops-${n.id}`, () => {
           if (n.link) nav(n.link)
@@ -160,46 +168,33 @@ export function LiveNotifications() {
     if (n.link) nav(n.link)
   }
 
+  const close = (id: number) => setItems(a => a.filter(x => x.id !== id))
   return (
-    <div className="swk-live-stack no-print" aria-live="polite" aria-label="New notifications">
+    <div className="swk-live-stack no-print" aria-live="assertive" aria-label="New notifications">
       <AnimatePresence initial={false}>
-        {items.map(n => {
-          const I = ICON[n.kind] ?? Bell
-          const isUrgent = n.kind === 'sos' || n.kind === 'call'
-          const tag = KIND_LABEL[n.kind]
-          return (
-            <motion.div
-              key={n.id}
-              layout
-              initial={{ opacity: 0, x: 48, scale: 0.96 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 48, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className={`swk-live-card ${isUrgent ? 'ring-2 ring-[#dc2626]' : ''}`}
-              role="status"
-            >
-              <button type="button" className="swk-live-body" onClick={() => open(n)}>
-                <span className={`swk-live-ic ${isUrgent ? '!bg-[#dc2626] !text-white' : ''}`}>
-                  <I size={17} />
-                </span>
-                <span className="swk-live-tx">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className={`size-1.5 rounded-full ${isUrgent ? 'bg-[#e11d48]' : 'bg-[#059669]'}`} />
-                    <span className={`text-[10px] font-bold uppercase tracking-[0.14em] ${isUrgent ? 'text-[#be123c] dark:text-[#fda4af]' : 'text-[#047857] dark:text-[#34d399]'}`}>
-                      {tag || 'Live Update'}
-                    </span>
-                  </span>
-                  <b>{n.title}</b>
-                  {n.body ? <small>{n.body}</small> : null}
-                  <em>{n.link ? 'Open dossier →' : 'Just now'}</em>
-                </span>
-              </button>
-              <button type="button" className="swk-live-x" aria-label="Dismiss" onClick={() => setItems(a => a.filter(x => x.id !== n.id))}>
-                <X size={14} />
-              </button>
-            </motion.div>
-          )
-        })}
+        {items.length > 0 && (
+          <motion.section key="popup" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.18 }} className="swk-live-card" role="alertdialog" aria-label="Notification">
+            {items.map(n => {
+              const I = ICON[n.kind] ?? Bell
+              const urgent = n.kind === 'sos' || n.kind === 'call'
+              return (
+                <div key={n.id} className="swk-live-body">
+                  <span className={`swk-live-ic ${urgent ? 'is-urgent' : ''}`}><I size={20} /></span>
+                  <div className="swk-live-tx">
+                    <span className="swk-live-kind">{KIND_LABEL[n.kind] || 'Notification'}</span>
+                    <b>{n.title}</b>
+                    {n.body ? <small>{n.body}</small> : null}
+                    <div className="mt-2 flex gap-2">
+                      {n.link && <button type="button" className="btn sm" onClick={() => open(n)}>Open</button>}
+                      <button type="button" className="btn outline sm" onClick={() => close(n.id)}>{STAY.has(n.kind) ? 'Later' : 'Close'}</button>
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+            {items.length > 1 && <button type="button" className="swk-live-all" onClick={() => setItems([])}><X size={14} /> Close all {items.length}</button>}
+          </motion.section>
+        )}
       </AnimatePresence>
     </div>
   )

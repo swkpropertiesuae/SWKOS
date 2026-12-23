@@ -95,7 +95,7 @@ export function ReceptionDisplayPage() {
       width: 680,
       margin: 2,
       errorCorrectionLevel: 'Q',
-      color: { dark: '#071726', light: '#ffffff' },
+      color: { dark: '#2f5f8f', light: '#ffffff' },
     })
       .then((url) => {
         if (alive) setAppQr(url)
@@ -122,13 +122,13 @@ export function ReceptionDisplayPage() {
           width: 520,
           margin: 2,
           errorCorrectionLevel: 'M',
-          color: { dark: '#0A192F', light: '#ffffff' },
+          color: { dark: '#2f5f8f', light: '#ffffff' },
         }),
         QRCode.toDataURL(link, {
           width: 760,
           margin: 2,
           errorCorrectionLevel: 'Q',
-          color: { dark: '#071726', light: '#ffffff' },
+          color: { dark: '#2f5f8f', light: '#ffffff' },
         }),
       ])
       if (stopRef.current) return
@@ -227,11 +227,11 @@ export function ReceptionDisplayPage() {
       <div className="swk-poster-screen-only print:hidden space-y-4">
         <PageHeader
           icon={<QrCode size={22} />}
-          title="Reception check-in display & duplex poster"
+          title="Reception check-in code"
           subtitle={
             mode === 'fixed'
-              ? 'Fixed wall QR mode is active. Print the 2-sided A4 reception poster below (Side 1: Attendance QR & Rules · Side 2: SWK OS Guide & Mobile App QR).'
-              : `Anti-spoof short-TTL rotating QR (${stepS}s cycle) is active for live screens. Switch to Fixed mode to print the permanent reception poster.`
+              ? 'The code does not change. Print the poster below for the reception wall.'
+              : `The code changes every ${stepS} seconds, so a photo of it does not work. Choose Fixed to print a poster.`
           }
         />
         {err && <ErrorBox error={err} />}
@@ -244,7 +244,7 @@ export function ReceptionDisplayPage() {
               onClick={() => switchTab('poster')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold border-0 cursor-pointer transition ${
                 tab === 'poster'
-                  ? 'bg-[#071726] text-white shadow-xs'
+                  ? 'bg-[#2f5f8f] text-white shadow-xs'
                   : 'bg-transparent text-ink hover:bg-white/70 dark:hover:bg-white/10'
               }`}
             >
@@ -255,7 +255,7 @@ export function ReceptionDisplayPage() {
               onClick={() => switchTab('screen')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold border-0 cursor-pointer transition ${
                 tab === 'screen'
-                  ? 'bg-[#071726] text-white shadow-xs'
+                  ? 'bg-[#2f5f8f] text-white shadow-xs'
                   : 'bg-transparent text-ink hover:bg-white/70 dark:hover:bg-white/10'
               }`}
             >
@@ -375,7 +375,7 @@ export function ReceptionDisplayPage() {
                       onClick={() => setSideFilter(k)}
                       className={`px-2.5 py-1 rounded-md text-[11px] font-bold border-0 cursor-pointer transition ${
                         sideFilter === k
-                          ? 'bg-[#071726] text-white'
+                          ? 'bg-[#2f5f8f] text-white'
                           : 'bg-transparent text-emerald-950 dark:text-emerald-100 hover:bg-emerald-100/70'
                       }`}
                     >
@@ -387,7 +387,7 @@ export function ReceptionDisplayPage() {
             )}
           </div>
 
-          <div className="swk-poster-stage overflow-x-auto rounded-2xl border border-[var(--line)] bg-[#e9e6de] dark:bg-[#0d121a] p-4 sm:p-6">
+          <div className="swk-poster-stage overflow-x-auto rounded-2xl border border-[var(--line)] bg-[#e9e6de] dark:bg-[#182027] p-4 sm:p-6">
             <ReceptionDuplexPoster
               attendanceQrDataUrl={posterQr}
               mobileAppQrDataUrl={appQr}

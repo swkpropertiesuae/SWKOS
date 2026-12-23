@@ -20,6 +20,7 @@ import {
   Save,
   ShieldCheck,
   Trash2,
+  Upload,
   UserCheck,
 } from 'lucide-react'
 import { get, post, put, upload } from '../../lib/api'
@@ -52,6 +53,17 @@ interface CtoRow {
   credits: number
   minBalance: number
   avgBalance: number
+}
+
+interface StatementRead {
+  currency: string
+  lines: number
+  scanned: boolean
+  months: { month: string; credits: number; minBalance: number | null; avgBalance: number | null; partial: boolean }[]
+  salary: { months: number; average: number } | null
+  returnedCheques: number
+  checks: { key: string; label: string; ok: boolean; detail: string }[]
+  notes: string[]
 }
 
 const CLIENT_INFO_GUIDES: Record<
@@ -115,7 +127,7 @@ const CLIENT_INFO_GUIDES: Record<
     tips: [
       'Banks exclude inter-account transfers and related-party transfers when computing Credit Turnover (CTO).',
       'Zero bounced cheques in the last 6–12 months is critical — even 1 returned cheque can delay credit sign-off.',
-      'Use the Average Balance & CTO Analyzer tab to verify qualification before submitting to a bank.',
+      'Use the Bank statement check to see if the client qualifies before submitting to a bank.',
     ],
   },
   'non-resident': {
@@ -186,6 +198,19 @@ export default function MortgageDeskPage() {
     { month: 'Month 6', credits: 54_000, minBalance: 22_000, avgBalance: 33_800 },
   ])
   const [dailyBalancesRaw, setDailyBalancesRaw] = useState('25000, 25000, 28000, 27500, 31000, 31000, 29500')
+  const [reading, setReading] = useState(false)
+  const [statement, setStatement] = useState<StatementRead | null>(null)
+  async function readStatementFile(file: File | undefined) {
+    if (!file) return
+    setReading(true)
+    try {
+      const r: StatementRead = await upload([file], {}, '/api/mortgage-desk/read-statement')
+      setCurrency(r.currency === 'USD' ? 'USD' : 'AED')
+      setCtoRows(r.months.map(m => ({ month: m.partial ? `${m.month} (part)` : m.month, credits: Math.round(m.credits), minBalance: Math.round(m.minBalance ?? 0), avgBalance: Math.round(m.avgBalance ?? 0) })))
+      setStatement(r)
+      toast.ok(`${r.lines} lines read, ${r.months.length} months filled in`)
+    } catch (e: any) { toast.error(e.message) } finally { setReading(false) }
+  }
   const [analystChecks, setAnalystChecks] = useState<Record<string, boolean>>({})
   const [ccCards, setCcCards] = useState([
     { bank: 'Emirates NBD / EIB', oldLimit: 70_000, newLimit: 20_000 },
@@ -404,13 +429,12 @@ export default function MortgageDeskPage() {
   return (
     <div className="mx-auto max-w-[1360px] space-y-6 pb-10">
       <SwissHeroHeader
-        eyebrow="Mortgage & Bank Advisory Desk · UAE CBUAE 2026 Rules"
-        title="Mortgage & Bank Desk"
-        subtitle="Salaried & self-employed client information kits, Average Balance & Credit Turnover (CTO) calculators, live editable UAE bank rates, CBUAE 50% DBR stress tests, and valuation schedules."
+        title="Mortgage calculator & banks"
+        subtitle="Bank rates, documents the client must bring, and how much the client can borrow."
         actions={
           <>
             <BracketLink to="/e/mortgage_cases?new=1" variant="dark" size="sm">
-              <Plus size={13} className="text-[#72bfe8]" /> New Mortgage Case
+              <Plus size={13} className="text-[#c9e9fb]" /> New Mortgage Case
             </BracketLink>
             <BracketLink to="/client-vault" variant="light" size="sm">
               <ShieldCheck size={13} className="text-[#166534]" /> Client Document Vault
@@ -438,10 +462,10 @@ export default function MortgageDeskPage() {
       <div className="flex flex-wrap items-center gap-2 no-print" role="tablist" aria-label="Mortgage desk sections">
         {(
           [
-            { id: 'client-info', label: 'Salaried & Self-Employed Info', icon: UserCheck },
-            { id: 'cto-balance', label: 'Average Balance & CTO Check', icon: Calculator },
-            { id: 'bank-rates', label: 'Live Bank Rates & Update Rates', icon: Landmark },
-            { id: 'schedules', label: `Valuations & Schedules (${events.length})`, icon: CalendarClock },
+            { id: 'client-info', label: 'Papers to ask for', icon: UserCheck },
+            { id: 'cto-balance', label: 'Bank statement check', icon: Calculator },
+            { id: 'bank-rates', label: 'Bank rates', icon: Landmark },
+            { id: 'schedules', label: `Valuations & dates (${events.length})`, icon: CalendarClock },
           ] as const
         ).map(t => (
           <button
@@ -452,11 +476,11 @@ export default function MortgageDeskPage() {
             onClick={() => setActiveTab(t.id)}
             className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[12.5px] font-bold cursor-pointer transition ${
               activeTab === t.id
-                ? 'border-[#0A192F] bg-[#0A192F] text-white shadow-sm'
+                ? 'border-[#2f5f8f] bg-[#2f5f8f] text-white shadow-sm'
                 : 'border-line-strong bg-card text-ink hover:bg-soft'
             }`}
           >
-            <t.icon size={14} className={activeTab === t.id ? 'text-[#72bfe8]' : 'text-[#144272]'} /> {t.label}
+            <t.icon size={14} className={activeTab === t.id ? 'text-[#c9e9fb]' : 'text-[#096ca3]'} /> {t.label}
           </button>
         ))}
       </div>
@@ -480,7 +504,7 @@ export default function MortgageDeskPage() {
                     onClick={() => setBorrowerKind(k.id)}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold cursor-pointer transition ${
                       borrowerKind === k.id
-                        ? 'border-[#144272] bg-[#144272] text-white'
+                        ? 'border-[#35658f] bg-[#35658f] text-white'
                         : 'border-line-strong bg-soft text-ink hover:bg-hover'
                     }`}
                   >
@@ -521,13 +545,13 @@ export default function MortgageDeskPage() {
             <div className="grid gap-5 lg:grid-cols-12">
               <div className="lg:col-span-8 space-y-2.5">
                 <h3 className="m-0 text-[14px] font-bold text-ink flex items-center gap-2">
-                  <FileText size={15} className="text-[#144272]" /> Required Documents Checklist ({guide.documents.filter(d => docChecks[d.id]).length}/{guide.documents.length} collected)
+                  <FileText size={15} className="text-[#096ca3]" /> Required Documents Checklist ({guide.documents.filter(d => docChecks[d.id]).length}/{guide.documents.length} collected)
                 </h3>
                 <div className="space-y-2">
                   {guide.documents.map((d, idx) => (
                     <label
                       key={d.id}
-                      className="flex items-start gap-3 rounded-2xl border border-line bg-card p-3 cursor-pointer hover:border-[#144272]/40 transition"
+                      className="flex items-start gap-3 rounded-2xl border border-line bg-card p-3 cursor-pointer hover:border-[#35658f]/40 transition"
                     >
                       <input
                         type="checkbox"
@@ -539,7 +563,7 @@ export default function MortgageDeskPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-[11px] font-bold text-muted">#{idx + 1}</span>
                           <span className={`text-[13px] font-semibold ${docChecks[d.id] ? 'line-through text-muted' : 'text-ink'}`}>{d.item}</span>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${d.required ? 'bg-[#0A192F] text-white' : 'bg-soft text-muted'}`}>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${d.required ? 'bg-[#2f5f8f] text-white' : 'bg-soft text-muted'}`}>
                             {d.required ? 'Required' : 'When Ready'}
                           </span>
                         </div>
@@ -552,7 +576,7 @@ export default function MortgageDeskPage() {
 
               <div className="lg:col-span-4 space-y-3">
                 <div className="swk-gloss-black p-5 space-y-3">
-                  <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#72bfe8]">Advisor Guidance</div>
+                  <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#c9e9fb]">Advisor Guidance</div>
                   <h3 className="m-0 text-[15px] font-bold text-white">Key Tips Before Bank Submission</h3>
                   <ul className="m-0 space-y-2.5 pl-4 text-xs text-white/85 leading-relaxed">
                     {guide.tips.map(t => (
@@ -563,9 +587,9 @@ export default function MortgageDeskPage() {
                     <button
                       type="button"
                       onClick={() => setActiveTab('cto-balance')}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#72bfe8] px-3.5 py-1.5 text-xs font-bold text-[#0A192F] border-0 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#58bbf0] px-3.5 py-1.5 text-xs font-bold text-[#162b3d] border-0 cursor-pointer"
                     >
-                      <Calculator size={13} /> Open Avg Balance &amp; CTO
+                      <Calculator size={13} /> Open bank statement check
                     </button>
                     <button
                       type="button"
@@ -591,10 +615,10 @@ export default function MortgageDeskPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="m-0 text-[16px] font-bold text-ink flex items-center gap-2">
-                    <Calculator size={17} className="text-[#144272]" /> Bank Statement CTO (Credit Turnover) &amp; Average Balance Analyzer
+                    <Calculator size={17} className="text-[#096ca3]" /> Client’s bank statement: money in and average balance
                   </h2>
                   <p className="m-0 mt-0.5 text-xs text-muted">
-                    Enter 6–12 months of bank inflows, minimum month-end balances, and monthly average balances.
+                    Upload the client’s statement and the months fill in, or type them. The file is read and not kept.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -605,19 +629,23 @@ export default function MortgageDeskPage() {
                         type="button"
                         onClick={() => setCurrency(c)}
                         className={`rounded-full px-3 py-1 text-xs font-bold border-0 cursor-pointer ${
-                          currency === c ? 'bg-[#0A192F] text-white' : 'bg-transparent text-muted'
+                          currency === c ? 'bg-[#2f5f8f] text-white' : 'bg-transparent text-muted'
                         }`}
                       >
                         {c}
                       </button>
                     ))}
                   </div>
+                  <label className={`btn dark sm cursor-pointer ${reading ? 'opacity-60 pointer-events-none' : ''}`}>
+                    <Upload size={13} /> {reading ? 'Reading the statement' : 'Read a bank statement'}
+                    <input type="file" className="sr-only" accept=".pdf,.xlsx,.xls,.csv,.docx,image/*" disabled={reading} onChange={e => { void readStatementFile(e.target.files?.[0]); e.target.value = '' }} />
+                  </label>
                   <button
                     type="button"
                     className="btn outline sm"
                     onClick={() => setCtoRows(prev => [...prev, { month: `Month ${prev.length + 1}`, credits: 45_000, minBalance: 16_000, avgBalance: 26_000 }])}
                   >
-                    <Plus size={12} /> Add Month
+                    <Plus size={12} /> Add a month
                   </button>
                 </div>
               </div>
@@ -627,9 +655,9 @@ export default function MortgageDeskPage() {
                   <thead className="bg-soft text-left">
                     <tr>
                       <th className="p-2.5">Month</th>
-                      <th className="p-2.5">Total Credits / CTO ({currency})</th>
-                      <th className="p-2.5">Min Month-End Bal ({currency})</th>
-                      <th className="p-2.5">Avg Monthly Bal ({currency})</th>
+                      <th className="p-2.5">Money in ({currency})</th>
+                      <th className="p-2.5">Balance at month end ({currency})</th>
+                      <th className="p-2.5">Average balance ({currency})</th>
                       <th className="p-2.5 w-10"></th>
                     </tr>
                   </thead>
@@ -688,9 +716,29 @@ export default function MortgageDeskPage() {
                 </table>
               </div>
 
+              {statement && (
+                <section aria-label="What the bank will ask about" className="rounded-2xl bg-soft p-4 text-[13px] text-ink space-y-2">
+                  <h3 className="m-0 text-[14px] font-bold">What the bank will ask about</h3>
+                  <p className="m-0">
+                    {statement.salary ? `Salary found in ${statement.salary.months} months, about ${statement.currency} ${statement.salary.average.toLocaleString('en-US')} a month.` : 'No salary was found in this statement.'}{' '}
+                    {statement.returnedCheques ? `${statement.returnedCheques} returned cheques.` : 'No returned cheques.'}
+                    {statement.scanned ? ' This was a scan or photo, so compare the figures with the paper.' : ''}
+                  </p>
+                  <ul className="m-0 p-0 list-none space-y-1.5">
+                    {statement.checks.map(c => (
+                      <li key={c.key} className="flex gap-2">
+                        <span className={`shrink-0 w-[52px] font-bold ${c.ok ? 'text-[#0a6b4d]' : 'text-[#a3341f]'}`}>{c.ok ? 'Good' : 'Check'}</span>
+                        <span><b className="font-semibold">{c.label}.</b> {c.detail}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {statement.notes.map(n => <p key={n} className="m-0 text-muted">{n}</p>)}
+                </section>
+              )}
+
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line text-xs">
                 <label className="flex items-center gap-2 font-semibold text-ink">
-                  <span>Self-Employed Net Profit / Income Margin %:</span>
+                  <span>Self-employed: profit in % of money in</span>
                   <input
                     type="number"
                     min={5}
@@ -709,41 +757,41 @@ export default function MortgageDeskPage() {
             {/* Live CTO & Avg Balance Verdict Card */}
             <div className="lg:col-span-4 space-y-4">
               <div className="swk-gloss-black p-5 space-y-3 text-xs">
-                <div className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#72bfe8]">
-                  Live CTO &amp; Balance Assessment ({ctoSummary.monthsCount} Months)
+                <div className="text-[14px] font-bold text-white">
+                  Result of {ctoSummary.monthsCount} months
                 </div>
                 <div className="space-y-2">
-                  <div className="flex justify-between"><span>Total Credit Turnover (CTO)</span><b className="font-mono text-white">{aed(ctoSummary.totalCreditsAed)}</b></div>
-                  <div className="flex justify-between"><span>Monthly Average CTO</span><b className="font-mono text-[#72bfe8]">{aed(ctoSummary.avgMonthlyCreditsAed)} / mo</b></div>
-                  <div className="flex justify-between"><span>Annualized CTO</span><b className="font-mono text-white">{aed(ctoSummary.annualizedCtoAed)} / yr</b></div>
-                  <div className="flex justify-between"><span>Assessed Monthly Income ({profitMarginPct}%)</span><b className="font-mono text-emerald-300">{aed(ctoSummary.assessedMonthlyIncomeAed)} / mo</b></div>
-                  <div className="flex justify-between pt-2 border-t border-white/15"><span>Lowest Month-End Balance</span><b className={`font-mono ${ctoSummary.lowestEndBalanceAed >= 15_000 ? 'text-emerald-300' : 'text-rose-300'}`}>{aed(ctoSummary.lowestEndBalanceAed)}</b></div>
-                  <div className="flex justify-between"><span>Overall Average Bank Balance</span><b className={`font-mono ${ctoSummary.overallAvgBalanceAed >= 25_000 ? 'text-emerald-300' : 'text-amber-300'}`}>{aed(ctoSummary.overallAvgBalanceAed)}</b></div>
+                  <div className="flex justify-between"><span>Total money in</span><b className="font-mono text-white">{aed(ctoSummary.totalCreditsAed)}</b></div>
+                  <div className="flex justify-between"><span>Money in, monthly average</span><b className="font-mono text-[#c9e9fb]">{aed(ctoSummary.avgMonthlyCreditsAed)} / mo</b></div>
+                  <div className="flex justify-between"><span>Money in, one year</span><b className="font-mono text-white">{aed(ctoSummary.annualizedCtoAed)} / yr</b></div>
+                  <div className="flex justify-between"><span>Income the bank counts ({profitMarginPct}%)</span><b className="font-mono text-emerald-300">{aed(ctoSummary.assessedMonthlyIncomeAed)} / mo</b></div>
+                  <div className="flex justify-between pt-2 border-t border-white/15"><span>Lowest month-end balance</span><b className={`font-mono ${ctoSummary.lowestEndBalanceAed >= 15_000 ? 'text-emerald-300' : 'text-rose-300'}`}>{aed(ctoSummary.lowestEndBalanceAed)}</b></div>
+                  <div className="flex justify-between"><span>Average balance</span><b className={`font-mono ${ctoSummary.overallAvgBalanceAed >= 25_000 ? 'text-emerald-300' : 'text-amber-300'}`}>{aed(ctoSummary.overallAvgBalanceAed)}</b></div>
                 </div>
                 <div className="pt-3 border-t border-white/15 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span>Low-Doc Self-Employed</span>
+                    <span>Self-employed, few papers</span>
                     <span className={`rounded-full px-2.5 py-0.5 font-bold ${ctoSummary.qualifiesLowDoc ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
-                      {ctoSummary.qualifiesLowDoc ? 'QUALIFIES (up to AED 2.0M)' : 'BELOW THRESHOLD'}
+                      {ctoSummary.qualifiesLowDoc ? 'Yes, up to AED 2.0M' : 'Not enough yet'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span>Non-Resident Statement Rule</span>
+                    <span>Living abroad</span>
                     <span className={`rounded-full px-2.5 py-0.5 font-bold ${ctoSummary.qualifiesNonRes ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`}>
-                      {ctoSummary.qualifiesNonRes ? 'QUALIFIES (up to AED 2.2M)' : 'NEEDS ≥ AED 25K AVG'}
+                      {ctoSummary.qualifiesNonRes ? 'Yes, up to AED 2.2M' : 'Not enough yet'}
                     </span>
                   </div>
                   <div className="flex justify-between pt-2 border-t border-white/15 text-sm">
-                    <span>Max Loan by 50% Stress DBR</span>
-                    <b className="font-mono text-[#72bfe8]">{aed(ctoSummary.dbrEligibleLoanAed)}</b>
+                    <span>Highest loan (50% debt limit)</span>
+                    <b className="font-mono text-[#c9e9fb]">{aed(ctoSummary.dbrEligibleLoanAed)}</b>
                   </div>
                 </div>
               </div>
 
               {/* Daily Average Balance Helper */}
               <div className="rounded-[24px] border border-line bg-card p-4 space-y-2.5">
-                <h3 className="m-0 text-[13.5px] font-bold text-ink">Daily Average Balance Calculator</h3>
-                <p className="m-0 text-[11.5px] text-muted">Paste daily closing balances (comma or line separated) to compute exact daily average.</p>
+                <h3 className="m-0 text-[13.5px] font-bold text-ink">Average balance by day</h3>
+                <p className="m-0 text-[11.5px] text-muted">Paste the balance of each day, with a comma between them.</p>
                 <textarea
                   className="input min-h-[66px] font-mono text-xs"
                   value={dailyBalancesRaw}
@@ -752,12 +800,12 @@ export default function MortgageDeskPage() {
                 />
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="rounded-xl bg-soft p-2.5">
-                    <div className="text-[10px] uppercase text-muted">Days Counted</div>
+                    <div className="text-[10px] uppercase text-muted">Days</div>
                     <div className="font-mono font-bold text-ink">{dailyAvg.count} days</div>
                   </div>
                   <div className="rounded-xl bg-soft p-2.5">
-                    <div className="text-[10px] uppercase text-muted">Daily Avg (AED)</div>
-                    <div className="font-mono font-bold text-[#144272]">{aed(dailyAvg.avgAed)}</div>
+                    <div className="text-[10px] uppercase text-muted">Average (AED)</div>
+                    <div className="font-mono font-bold text-[#096ca3]">{aed(dailyAvg.avgAed)}</div>
                   </div>
                 </div>
               </div>
@@ -769,7 +817,7 @@ export default function MortgageDeskPage() {
             <div className="lg:col-span-7 rounded-[24px] border border-line bg-card p-5 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="m-0 text-[15px] font-bold text-ink flex items-center gap-2">
-                  <CreditCard size={16} className="text-[#144272]" /> Credit Card 5% DBR Limit Reduction Optimizer
+                  <CreditCard size={16} className="text-[#096ca3]" /> Credit Card 5% DBR Limit Reduction Optimizer
                 </h3>
                 <button
                   type="button"
@@ -816,7 +864,7 @@ export default function MortgageDeskPage() {
               <div className="grid grid-cols-3 gap-2.5 pt-2 text-xs">
                 <div className="rounded-xl bg-soft p-3"><div className="text-[10px] uppercase text-muted">Limit Reduced</div><div className="mt-0.5 font-mono font-bold text-ink">{aed(ccImpact.reduced)}</div></div>
                 <div className="rounded-xl bg-soft p-3"><div className="text-[10px] uppercase text-muted">Monthly DBR Freed (5%)</div><div className="mt-0.5 font-mono font-bold text-[#166534]">{aed(ccImpact.monthlyFreed)} / mo</div></div>
-                <div className="rounded-xl bg-soft p-3"><div className="text-[10px] uppercase text-muted">Extra Mortgage Capacity</div><div className="mt-0.5 font-mono font-bold text-[#144272]">+{aed(ccImpact.extraCapacity)}</div></div>
+                <div className="rounded-xl bg-soft p-3"><div className="text-[10px] uppercase text-muted">Extra Mortgage Capacity</div><div className="mt-0.5 font-mono font-bold text-[#096ca3]">+{aed(ccImpact.extraCapacity)}</div></div>
               </div>
             </div>
 
@@ -850,7 +898,7 @@ export default function MortgageDeskPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="m-0 text-[16px] font-bold text-ink flex items-center gap-2">
-                  <Landmark size={17} className="text-[#144272]" /> Live UAE Partner Bank Mortgage Rates
+                  <Landmark size={17} className="text-[#096ca3]" /> Live UAE Partner Bank Mortgage Rates
                 </h2>
                 <p className="m-0 mt-0.5 text-xs text-muted">
                   1M EIBOR: <b className="text-ink">{ratesMeta.eibor_1m}</b> · 3M EIBOR: <b className="text-ink">{ratesMeta.eibor_3m}</b> · 6M EIBOR: <b className="text-ink">{ratesMeta.eibor_6m}</b>
@@ -898,7 +946,7 @@ export default function MortgageDeskPage() {
             </div>
 
             {editingRates && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 rounded-2xl border border-[#144272]/25 bg-soft p-3.5 text-xs">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 rounded-2xl border border-[#35658f]/25 bg-soft p-3.5 text-xs">
                 <label className="block"><span className="font-bold text-ink">1M EIBOR Benchmark</span><input className="input mt-1 h-9" value={draftEibor1m} onChange={e => setDraftEibor1m(e.target.value)} /></label>
                 <label className="block"><span className="font-bold text-ink">3M EIBOR Benchmark</span><input className="input mt-1 h-9" value={draftEibor3m} onChange={e => setDraftEibor3m(e.target.value)} /></label>
                 <label className="block"><span className="font-bold text-ink">6M EIBOR Benchmark</span><input className="input mt-1 h-9" value={draftEibor6m} onChange={e => setDraftEibor6m(e.target.value)} /></label>
@@ -952,7 +1000,7 @@ export default function MortgageDeskPage() {
                         <>
                           <td className="p-2.5 font-bold text-ink">{b.bank}</td>
                           <td className="p-2.5 text-muted">{b.type}</td>
-                          <td className="p-2.5 font-mono font-bold text-[#144272]">{b.fixed_2y || '—'}</td>
+                          <td className="p-2.5 font-mono font-bold text-[#096ca3]">{b.fixed_2y || '—'}</td>
                           <td className="p-2.5 font-mono font-bold text-[#166534]">{b.fixed_3y}</td>
                           <td className="p-2.5 font-mono text-ink">{b.fixed_5y || '—'}</td>
                           <td className="p-2.5 text-muted">{b.follow_on || '3M EIBOR + 1.50%'}</td>
@@ -997,9 +1045,9 @@ export default function MortgageDeskPage() {
             </div>
 
             <div className="lg:col-span-6 swk-gloss-black p-6 flex flex-col justify-between gap-3 text-xs">
-              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#72bfe8]">Instant CBUAE Summary</div>
+              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#c9e9fb]">Instant CBUAE Summary</div>
               <div className="space-y-2.5">
-                <div className="flex justify-between"><span>Loan Amount ({ltvPct}% LTV)</span><b className="font-mono text-[#b3dcf4]">{aed(calc.loan)}</b></div>
+                <div className="flex justify-between"><span>Loan Amount ({ltvPct}% LTV)</span><b className="font-mono text-[#e7f5fe]">{aed(calc.loan)}</b></div>
                 <div className="flex justify-between"><span>Down Payment ({100 - ltvPct}%)</span><b className="font-mono text-white">{aed(calc.down)}</b></div>
                 <div className="flex justify-between"><span>Monthly EMI (@ {ratePct}%)</span><b className="font-mono text-white">{aed(calc.emi)} / mo</b></div>
                 <div className="flex justify-between"><span>CBUAE +2% Stress EMI (@ {(ratePct + 2).toFixed(2)}%)</span><b className="font-mono text-white">{aed(calc.stressEmi)} / mo</b></div>
@@ -1011,7 +1059,7 @@ export default function MortgageDeskPage() {
               </div>
               <div className="pt-3 border-t border-white/15 flex justify-between text-sm">
                 <span>Total Cash-to-Close (incl. DLD &amp; Fees)</span>
-                <b className="font-mono text-[#72bfe8]">{aed(calc.cashToClose)}</b>
+                <b className="font-mono text-[#c9e9fb]">{aed(calc.cashToClose)}</b>
               </div>
             </div>
           </div>
@@ -1023,7 +1071,7 @@ export default function MortgageDeskPage() {
         <div className="grid gap-6 lg:grid-cols-12">
           <form onSubmit={createEvent} className="lg:col-span-5 rounded-[24px] border border-line bg-card p-5 space-y-3 shadow-xs">
             <h2 className="m-0 text-[16px] font-bold text-ink flex items-center gap-2">
-              <CalendarClock size={17} className="text-[#144272]" /> Book Valuation / Deadline / RM Follow-Up
+              <CalendarClock size={17} className="text-[#096ca3]" /> Book Valuation / Deadline / RM Follow-Up
             </h2>
             <div className="grid grid-cols-2 gap-2.5">
               <input className="input col-span-2" required placeholder="Client Name *" value={ev.client_name} onChange={e => setEv({ ...ev, client_name: e.target.value })} />
@@ -1050,7 +1098,7 @@ export default function MortgageDeskPage() {
           <div className="lg:col-span-7 rounded-[24px] border border-line bg-card p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="m-0 text-[16px] font-bold text-ink">Active Schedules, Deadlines &amp; Valuation Queue ({events.length})</h2>
-              <Link to="/e/mortgage_cases" className="text-xs font-bold text-[#144272] no-underline">All Cases ({cases.length}) →</Link>
+              <Link to="/e/mortgage_cases" className="text-xs font-bold text-[#096ca3] no-underline">All Cases ({cases.length}) →</Link>
             </div>
             {events.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-line p-8 text-center text-xs text-muted">
@@ -1062,9 +1110,9 @@ export default function MortgageDeskPage() {
                   <div key={item.id} className="rounded-2xl border border-line bg-soft p-3.5 flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-[#0A192F] px-2.5 py-0.5 text-[10.5px] font-bold text-[#b3dcf4]">{item.event_type}</span>
+                        <span className="rounded-full bg-[#2f5f8f] px-2.5 py-0.5 text-[10.5px] font-bold text-[#e7f5fe]">{item.event_type}</span>
                         <b className="text-[13.5px] text-ink">{item.client_name}</b>
-                        <span className="text-xs font-semibold text-[#144272]">{item.bank_name}</span>
+                        <span className="text-xs font-semibold text-[#096ca3]">{item.bank_name}</span>
                       </div>
                       <div className="mt-1 text-xs text-muted flex flex-wrap gap-3">
                         <span>Due: <b className="text-ink">{item.due_date}</b></span>

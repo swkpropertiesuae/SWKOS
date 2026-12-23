@@ -99,13 +99,13 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- 3.01 Corporate Governance
   {
-    key: 'corporate_governance_items', label: 'Company Policy & Approval Limit', plural: 'Company Policies & Approval Limits', module: 'admin', icon: 'Landmark',
+    key: 'corporate_governance_items', label: 'Company policy', plural: 'Company policies', module: 'admin', icon: 'Landmark',
     title: ['item_no', 'title'], titleSep: ' – ',
     numbering: { field: 'item_no', pattern: 'GOV-{YY}{seq:4}' },
     panel: true, statusField: 'status', noDelete: true,
     description: 'Company policies, spending limits, authorised signers, department budgets, and emergency plans.',
     fields: [
-      T('item_no', 'Governance No.', { readonly: true, list: true, search: true, section: 'Governance' }),
+      T('item_no', 'Policy no.', { readonly: true, list: true, search: true, section: 'Governance' }),
       T('title', 'Title', { required: true, list: true, search: true, span: 2 }),
       S('category', 'Category', [
         'Board / Owner Decision', 'Company Policy', 'Signature Authority', 'Department Budget',
@@ -131,7 +131,7 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- 3.03 Visa, Immigration & PRO (Aggregate: immigration_cases)
   {
-    key: 'immigration_cases', label: 'Staff Visa Case', plural: 'Staff Visas & Work Permits', module: 'hr', icon: 'Plane',
+    key: 'immigration_cases', label: 'Visa & work permit', plural: 'Visas & work permits', module: 'hr', icon: 'Plane',
     title: ['case_no', 'case_type'], titleSep: ' – ',
     numbering: { field: 'case_no', pattern: 'PRO-{YY}{seq:5}' },
     panel: true, statusField: 'status', noDelete: true,
@@ -180,7 +180,7 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- 3.04 Broker Licensing & Agent Lifecycle (Aggregate: agent_authorisations)
   {
-    key: 'agent_authorisations', label: 'Agent RERA Card', plural: 'Agent RERA Cards & Approvals', module: 'compliance', icon: 'BadgeCheck',
+    key: 'agent_authorisations', label: 'Broker card (BRN)', plural: 'Broker cards (BRN)', module: 'compliance', icon: 'BadgeCheck',
     title: ['auth_no', 'brn_number'], titleSep: ' – ',
     numbering: { field: 'auth_no', pattern: 'AUT-{YY}{seq:5}' },
     panel: true, statusField: 'status', noDelete: true,
@@ -221,7 +221,7 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- 3.05 Attendance, Leave & Field Duty (Aggregate: attendance_events)
   {
-    key: 'attendance_events', label: 'Attendance Record', plural: 'Attendance & Check-Ins', module: 'hr', icon: 'Clock',
+    key: 'attendance_events', label: 'Check-in record', plural: 'Check-in records', module: 'hr', icon: 'Clock',
     title: ['event_no', 'work_date'], titleSep: ' – ',
     numbering: { field: 'event_no', pattern: 'ATT-{YY}{seq:6}' },
     panel: true, statusField: 'duty_status', noDelete: true,
@@ -233,14 +233,14 @@ export const enterprise: EntityDef[] = [
       D('work_date', 'Work date', { required: true, default: 'today', list: true }),
       S('shift_name', 'Shift schedule', ['Mon–Fri 10:00–19:00', 'Saturday 10:00–16:00', 'Sunday Holiday (Client Exception)', 'Client-Based Variable Hours', 'Field Sales Duty', 'Standard 09:00–18:00', 'Early 08:00–17:00', 'Late 10:00–19:00', 'Weekend Roster'], { default: 'Mon–Fri 10:00–19:00', list: true }),
       I('grace_minutes', 'Grace period (min)', { default: 5 }),
-      B('client_variable_hours', 'Client-based variable hours', { default: false, list: true }),
-      T('variable_hours_reason', 'Client schedule / site visit reason', { span: 2 }),
+      B('client_variable_hours', 'Flexible hours for client visits', { default: false, list: true }),
+      T('variable_hours_reason', 'Reason (client or site visit)', { span: 2 }),
       B('daily_report_verified', 'Daily report & site visits verified before check-out', { default: false, list: true }),
       S('terminal_type', 'Check-in terminal', ['Office Kiosk', 'Dynamic QR', 'Approved Field Appointment', 'Live GPS Field Check-In', 'Manager Correction', 'Remote Authorised'], { default: 'Office Kiosk', list: true }),
       T('qr_token_ref', 'Dynamic QR / kiosk reference'),
       DT('check_in_at', 'Server check-in timestamp', { list: true }),
       DT('check_out_at', 'Server check-out timestamp', { list: true }),
-      S('duty_status', 'Duty classification', ['On Duty', 'Client Viewing', 'Developer Meeting', 'Late Arrival', 'Early Departure', 'Missed Punch', 'Overtime', 'Approved Leave / Holiday'], { default: 'On Duty', list: true, key: true }),
+      S('duty_status', 'Day type', ['On Duty', 'Client Viewing', 'Developer Meeting', 'Late Arrival', 'Early Departure', 'Missed Punch', 'Overtime', 'Approved Leave / Holiday'], { default: 'On Duty', list: true, key: true }),
       I('late_minutes', 'Late arrival (min)', { default: 0, list: true }),
       I('overtime_minutes', 'Overtime (min)', { default: 0, list: true }),
       B('overtime_approved', 'Overtime approved', { default: false, list: true }),
@@ -263,21 +263,21 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- 3.10 Work-hours Field Presence (Aggregate: field_sessions & location_access_logs)
   {
-    key: 'field_sessions', label: 'Field Visit', plural: 'Field Visits & Viewings', module: 'hr', icon: 'MapPinned',
+    key: 'field_sessions', label: 'Site visit', plural: 'Site visits (GPS)', module: 'hr', icon: 'MapPinned',
     title: ['session_no', 'assigned_location'], titleSep: ' – ',
     numbering: { field: 'session_no', pattern: 'FLD-{YY}{seq:5}' },
     panel: true, statusField: 'status', noDelete: true,
     description: 'Work-hours appointment check-ins for property viewings and client meetings. Automatically turns off outside work hours.',
     fields: [
-      T('session_no', 'Session No.', { readonly: true, list: true, search: true, section: 'Field Assignment' }),
+      T('session_no', 'Visit no.', { readonly: true, list: true, search: true, section: 'Field Assignment' }),
       R('employee_id', 'Employee', 'employees', { required: true, list: true }),
       R('agent_id', 'Broker / Agent', 'agents', { list: true }),
       D('duty_date', 'Duty date', { required: true, default: 'today', list: true }),
       DT('scheduled_start', 'Scheduled duty start', { required: true, list: true }),
       DT('scheduled_end', 'Scheduled duty end', { required: true, list: true }),
-      DT('started_at', 'Activated by staff at', { list: true }),
-      DT('ended_at', 'Stopped / expired at', { list: true }),
-      S('status', 'Session status', ['Scheduled', 'Active (On Duty)', 'Completed (Off Duty)', 'Auto-Expired', 'SOS Emergency Active', 'Anomaly – For Review'], { default: 'Scheduled', list: true, key: true }),
+      DT('started_at', 'Started at', { list: true }),
+      DT('ended_at', 'Ended at', { list: true }),
+      S('status', 'Status', ['Scheduled', 'Active (On Duty)', 'Completed (Off Duty)', 'Auto-Expired', 'SOS Emergency Active', 'Anomaly – For Review'], { default: 'Scheduled', list: true, key: true }),
       T('assigned_location', 'Assigned community / building', { required: true, list: true, search: true }),
       R('viewing_id', 'Linked viewing appointment', 'viewings', { list: true }),
       R('property_id', 'Linked property', 'properties', { list: true }),
@@ -318,7 +318,7 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- 3.06 Daily Staff Accountability & 4.01 (Aggregate: daily_reports)
   {
-    key: 'daily_reports', label: 'Daily Work Report', plural: 'Daily Work Reports', module: 'hr', icon: 'ClipboardCheck',
+    key: 'daily_reports', label: 'Daily report', plural: 'Daily reports', module: 'hr', icon: 'ClipboardCheck',
     title: ['report_no', 'report_date'], titleSep: ' – ',
     numbering: { field: 'report_no', pattern: 'DAR-{YY}{seq:6}' },
     panel: true, statusField: 'status', noDelete: true,
@@ -337,16 +337,16 @@ export const enterprise: EntityDef[] = [
       I('sys_leads_contacted', 'System: Leads progressed', { readonly: true, default: 0, list: true }),
       I('sys_viewings_completed', 'System: Viewings & visits', { readonly: true, default: 0, list: true }),
       I('sys_offers_logged', 'System: Offers / reservations', { readonly: true, default: 0, list: true }),
-      J('system_snapshot', 'Verified system activity snapshot', { readonly: true }),
-      TA('outcomes_narrative', 'Key results achieved today', { span: 3, section: 'Daily Written Summary' }),
-      TA('blockers_narrative', 'Blockers & help needed', { span: 3 }),
-      TA('evidence_links', 'Supporting record references / evidence', { span: 3 }),
-      TA('next_day_priorities', 'Next workday top priorities', { span: 3 }),
+      J('system_snapshot', 'Activity recorded by the OS', { readonly: true }),
+      TA('outcomes_narrative', 'What I did today', { span: 3, section: 'Daily Written Summary' }),
+      TA('blockers_narrative', 'Problems and help needed', { span: 3 }),
+      TA('evidence_links', 'Proof or links', { span: 3 }),
+      TA('next_day_priorities', 'Plan for tomorrow', { span: 3 }),
       B('confidential_escalation', 'Flag private HR or compliance concern', { default: false }),
       DT('submitted_at', 'Submitted at', { readonly: true, list: true, section: 'Manager Review' }),
       DT('frozen_at', 'Frozen at', { readonly: true }),
       I('revision_no', 'Submission version', { default: 1, readonly: true, list: true }),
-      R('reviewed_by', 'Reviewed by manager', 'users', { readonly: true, list: true }),
+      R('reviewed_by', 'Reviewed by', 'users', { readonly: true, list: true }),
       DT('reviewed_at', 'Reviewed at', { readonly: true }),
       I('review_version', 'Review decision version', { default: 0, readonly: true, list: true }),
       TA('manager_feedback', 'Line manager review comments', { readonly: true, span: 3 }),
@@ -357,26 +357,26 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- 3.07 Daily Inventory Acquisition & 4.02 (Aggregate: inventory_submissions)
   {
-    key: 'inventory_submissions', label: 'Property Submission', plural: 'New Property Submissions', module: 'properties', icon: 'Building2',
+    key: 'inventory_submissions', label: 'New property request', plural: 'New property requests', module: 'properties', icon: 'Building2',
     title: ['submission_no', 'building_name', 'unit_no'], titleSep: ' – ',
     numbering: { field: 'submission_no', pattern: 'INV-{YY}{seq:5}' },
     panel: true, statusField: 'status', noDelete: true,
     description: 'Submit newly sourced properties, check for duplicates, verify owner documents and Trakheesi permits, and approve for listing.',
     fields: [
-      T('submission_no', 'Submission No.', { readonly: true, list: true, search: true, section: 'Property Details' }),
-      S('department_division', 'Core Department', ['Sales of Off-Plan Projects', 'Secondary Projects', 'Leasing'], { default: 'Secondary Projects', list: true }),
+      T('submission_no', 'Request no.', { readonly: true, list: true, search: true, section: 'Property Details' }),
+      S('department_division', 'Department', ['Sales of Off-Plan Projects', 'Secondary Projects', 'Leasing'], { default: 'Secondary Projects', list: true }),
       R('community_id', 'Community', 'communities', { list: true }),
       T('building_name', 'Building / Tower', { required: true, list: true, search: true }),
       T('unit_no', 'Unit No.', { required: true, list: true, search: true }),
       S('property_type', 'Property type', ['Apartment', 'Villa', 'Townhouse', 'Studio', 'Penthouse', 'Duplex', 'Office', 'Retail', 'Land'], { required: true, default: 'Apartment', list: true }),
       S('purpose', 'Listing purpose', ['Sale', 'Rent', 'Sale & Rent'], { required: true, default: 'Sale', list: true }),
-      S('seller_finance_status', 'Seller / Unit Finance Status', ['Cash (Title Deed Clear)', 'Mortgaged (Liability Letter Required)', 'Off-Plan Payment Plan (Oqood)', 'Pre-Approved'], { default: 'Cash (Title Deed Clear)', list: true }),
-      B('is_third_party_agent', 'Sourced via 3rd-Party Agent (A2A)', { default: false, list: true }),
-      T('external_agency_name', '3rd-Party Agency Name', { list: true }),
-      T('external_agent_name', '3rd-Party Agent Name', { list: true }),
-      T('external_agent_brn', '3rd-Party Agent RERA BRN'),
-      P('a2a_commission_split_pct', '3rd-Party A2A Split %', { default: 0, min: 0, max: 100 }),
-      TA('seller_requirements_notes', 'Detailed Seller / Landlord / 3rd-Party Agent Requirements', { span: 3 }),
+      S('seller_finance_status', 'Mortgaged or clear (seller)', ['Cash (Title Deed Clear)', 'Mortgaged (Liability Letter Required)', 'Off-Plan Payment Plan (Oqood)', 'Pre-Approved'], { default: 'Cash (Title Deed Clear)', list: true }),
+      B('is_third_party_agent', 'Came from another agency (A2A)', { default: false, list: true }),
+      T('external_agency_name', 'Other agency name', { list: true }),
+      T('external_agent_name', 'Other agent name', { list: true }),
+      T('external_agent_brn', 'Other agent BRN (RERA)'),
+      P('a2a_commission_split_pct', 'Other agency share %', { default: 0, min: 0, max: 100 }),
+      TA('seller_requirements_notes', 'What the seller, landlord or agent wants', { span: 3 }),
       M('asking_price', 'Asking sale price (AED)', { list: true }),
       M('asking_rent', 'Asking annual rent (AED)', { list: true }),
       N('area_sqft', 'Area (sq ft)', { required: true, list: true }),
@@ -389,7 +389,7 @@ export const enterprise: EntityDef[] = [
       PH('owner_phone', 'Owner verified phone', { list: true }),
       B('owner_contact_verified', 'Owner ID & phone verified', { default: false, list: true }),
       S('owner_comm_preference', 'Preferred contact method', ['Phone Call', 'WhatsApp', 'Email Only', 'Via POA / Representative'], { default: 'WhatsApp' }),
-      S('inventory_source', 'Inventory source', ['Direct Owner Cold Call', 'Existing Landlord', 'Developer Release', 'Portal / Inbound', 'Referral', 'Co-Broker Mandate'], { required: true, default: 'Direct Owner Cold Call', list: true }),
+      S('inventory_source', 'Where it came from', ['Direct Owner Cold Call', 'Existing Landlord', 'Developer Release', 'Portal / Inbound', 'Referral', 'Co-Broker Mandate'], { required: true, default: 'Direct Owner Cold Call', list: true }),
       T('source_permission_evidence', 'Signed Form A / agreement no.', { search: true }),
       D('price_confirmed_date', 'Price confirmation date', { default: 'today', list: true }),
       T('trakheesi_permit_no', 'Trakheesi permit no.', { list: true, search: true }),
@@ -417,16 +417,16 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- 3.12 Listing Mandates & Price Governance (Aggregate: listing_mandates)
   {
-    key: 'listing_mandates', label: 'Owner Agreement & Permit', plural: 'Owner Agreements & Permits', module: 'mandates', icon: 'FileSignature',
+    key: 'listing_mandates', label: 'Owner agreement & Trakheesi permit', plural: 'Owner agreements & Trakheesi permits', module: 'mandates', icon: 'FileSignature',
     title: ['listing_mandate_no', 'form_a_ref'], titleSep: ' – ',
     numbering: { field: 'listing_mandate_no', pattern: 'LMD-{YY}{seq:5}' },
     panel: true, statusField: 'status', noDelete: true,
     description: 'Approved owner agreements (Form A), Trakheesi advertising permits, and approved price updates.',
     fields: [
-      T('listing_mandate_no', 'Listing Mandate No.', { readonly: true, list: true, search: true, section: 'Owner Agreement & Permit' }),
+      T('listing_mandate_no', 'Agreement no.', { readonly: true, list: true, search: true, section: 'Owner Agreement & Permit' }),
       R('property_id', 'Property', 'properties', { required: true, list: true }),
       R('unit_id', 'Unit', 'units', { list: true }),
-      R('mandate_id', 'Commercial mandate', 'mandates', { list: true }),
+      R('mandate_id', 'Commercial Form A', 'mandates', { list: true }),
       R('owner_id', 'Verified owner', 'parties', { required: true, list: true }),
       R('listing_agent_id', 'Listing agent', 'agents', { required: true, list: true }),
       T('form_a_ref', 'DLD Form A contract no.', { required: true, list: true, search: true }),
@@ -439,18 +439,18 @@ export const enterprise: EntityDef[] = [
       M('previous_price', 'Previous price (AED)', { readonly: true }),
       T('price_change_reason', 'Reason for price update', { span: 2 }),
       R('price_change_approved_by', 'Price change approved by', 'users', { readonly: true }),
-      R('second_person_approver_id', 'Second-person publication approver', 'users', { readonly: true, list: true }),
+      R('second_person_approver_id', 'Second approver', 'users', { readonly: true, list: true }),
       DT('approved_at', 'Approved at', { readonly: true, list: true }),
       S('status', 'Status', ['Pending Verification', 'Verified & Active', 'Price Change Pending Approval', 'Suspended – Permit Expired', 'Expired', 'Revoked'], { default: 'Pending Verification', list: true, key: true }),
       J('price_history', 'Audited price change history', { readonly: true }),
-      TA('notes', 'Restricted ownership & valuation notes', { span: 3 }),
+      TA('notes', 'Private notes on owner and value', { span: 3 }),
     ],
     defaultSort: { field: 'id', dir: 'desc' },
   },
 
   // ---------------- 3.08 Developer NOC & Clearance & 4.03 (Aggregate: developer_requests)
   {
-    key: 'developer_requests', label: 'Developer NOC Request', plural: 'Developer NOC Requests', module: 'transactions', icon: 'FileCheck2',
+    key: 'developer_requests', label: 'Developer NOC', plural: 'Developer NOCs', module: 'transactions', icon: 'FileCheck2',
     title: ['request_no', 'transaction_type'], titleSep: ' – ',
     numbering: { field: 'request_no', pattern: 'NOC-{YY}{seq:5}' },
     panel: true, statusField: 'status', noDelete: true,
@@ -465,7 +465,7 @@ export const enterprise: EntityDef[] = [
       R('seller_id', 'Seller (Current Owner)', 'parties', { required: true, list: true }),
       R('buyer_id', 'Buyer', 'parties', { required: true, list: true }),
       S('transaction_type', 'Transaction type', ['Secondary Resale', 'Mortgage Release + Resale', 'Off-Plan Assignment / Resale', 'Corporate Buyer / Seller Transfer', 'POA Executed Transfer'], { required: true, default: 'Secondary Resale', list: true }),
-      S('status', 'NOC workflow status', [
+      S('status', 'NOC status', [
         'Draft', 'Prerequisite Checklist Pending', 'Owner Authorised', 'Submitted to Developer Portal',
         'Service Charge Settlement Pending', 'NOC Uploaded – Pending Independent Review',
         'Verified & Valid (Closing Unlocked)', 'Held – Fraud / Unverified Escalation', 'Expired', 'Rejected',
@@ -572,29 +572,29 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- 3.13 Secondary Sales, 3.14 Off-Plan & 4.04/4.05 (Aggregate: transactions)
   {
-    key: 'transactions', label: 'Property Sale & Transfer', plural: 'Property Sales & Transfers', module: 'transactions', icon: 'Briefcase',
+    key: 'transactions', label: 'Sale & transfer', plural: 'Sales & transfers', module: 'transactions', icon: 'Briefcase',
     title: ['transaction_no', 'transaction_category'], titleSep: ' – ',
     numbering: { field: 'transaction_no', pattern: 'TXN-{YY}{seq:5}' },
     panel: true, statusField: 'stage', noDelete: true,
     description: 'Track property sales and off-plan deals from offer to title deed transfer, including ID checks, developer NOCs, and special cases.',
     fields: [
       T('transaction_no', 'Transaction No.', { readonly: true, list: true, search: true, section: 'Sale & Parties' }),
-      S('department_division', 'Core Department', ['Sales of Off-Plan Projects', 'Secondary Projects', 'Leasing'], { default: 'Secondary Projects', list: true }),
+      S('department_division', 'Department', ['Sales of Off-Plan Projects', 'Secondary Projects', 'Leasing'], { default: 'Secondary Projects', list: true }),
       S('transaction_category', 'Category', ['Secondary Sale', 'Off-Plan Reservation & Sale', 'Commercial Sale', 'Leasing Transaction'], { required: true, default: 'Secondary Sale', list: true }),
-      S('buyer_finance_type', 'Buyer Finance Status', ['Cash', 'Mortgaged', 'Mortgage Pre-Approved', 'Off-Plan Payment Plan'], { default: 'Cash', list: true }),
-      S('legal_payment_mode', 'Legal UAE Payment Channel', ['SWK Company Bank Account (AED/FX)', 'Developer DLD Escrow Account', 'Manager Cheque (In Seller/Developer Name)', 'Post-Dated Cheques (PDC to Landlord/Company)', 'Worldwide Currency Exchange (Licensed UAE Exchange House)', 'UAE-Permitted Crypto / USDT (VARA-Licensed Gateway to Company Account)'], { default: 'SWK Company Bank Account (AED/FX)', list: true }),
-      B('is_third_party_agent', '3rd-Party Agent (A2A) Involved', { default: false, list: true }),
-      T('external_agency_name', '3rd-Party Agency Name', { list: true }),
-      T('external_agent_name', '3rd-Party Agent Name', { list: true }),
-      M('a2a_commission_amount', '3rd-Party A2A Commission (AED)', { default: 0, list: true }),
-      M('company_50_share', 'SWK Company 50% Net Share (AED)', { default: 0, list: true }),
-      M('advisor_50_share', 'Sales Advisor 50% Net Share (AED)', { default: 0, list: true }),
-      S('stage', 'Controlled stage', [
+      S('buyer_finance_type', 'Cash or mortgage (buyer)', ['Cash', 'Mortgaged', 'Mortgage Pre-Approved', 'Off-Plan Payment Plan'], { default: 'Cash', list: true }),
+      S('legal_payment_mode', 'How the client pays (UAE)', ['SWK Company Bank Account (AED/FX)', 'Developer DLD Escrow Account', 'Manager Cheque (In Seller/Developer Name)', 'Post-Dated Cheques (PDC to Landlord/Company)', 'Worldwide Currency Exchange (Licensed UAE Exchange House)', 'UAE-Permitted Crypto / USDT (VARA-Licensed Gateway to Company Account)'], { default: 'SWK Company Bank Account (AED/FX)', list: true }),
+      B('is_third_party_agent', 'Another agency involved (A2A)', { default: false, list: true }),
+      T('external_agency_name', 'Other agency name', { list: true }),
+      T('external_agent_name', 'Other agent name', { list: true }),
+      M('a2a_commission_amount', 'Other agency commission (AED)', { default: 0, list: true }),
+      M('company_50_share', 'Company share 50% (AED)', { default: 0, list: true }),
+      M('advisor_50_share', 'Agent share 50% (AED)', { default: 0, list: true }),
+      S('stage', 'Stage', [
         'Lead Qualified', 'Viewing Completed', 'Offer Accepted', 'KYC & Compliance Cleared',
         'MOU / Form F Signed', 'Developer NOC Verified', 'Transfer / Title Deed Verified',
         'Invoiced & Reconciled', 'Closed', 'On Hold – Exception Active', 'Cancelled',
       ], { default: 'Lead Qualified', readonly: true, list: true, key: true }),
-      R('lead_id', 'Originating lead', 'leads', { list: true }),
+      R('lead_id', 'From lead', 'leads', { list: true }),
       R('property_id', 'Verified property', 'properties', { required: true, list: true }),
       R('unit_id', 'Unit', 'units', { list: true }),
       R('offer_id', 'Accepted offer', 'offers'),
@@ -602,8 +602,8 @@ export const enterprise: EntityDef[] = [
       R('job_id', 'Deal file', 'jobs', { list: true }),
       R('seller_id', 'Seller', 'parties', { list: true }),
       R('buyer_id', 'Buyer / Investor', 'parties', { required: true, list: true }),
-      R('primary_agent_id', 'Primary broker', 'agents', { required: true, list: true }),
-      R('co_agent_id', 'Co-broker', 'agents', { list: true }),
+      R('primary_agent_id', 'Main agent', 'agents', { required: true, list: true }),
+      R('co_agent_id', 'Second agent', 'agents', { list: true }),
       R('developer_id', 'Developer', 'developers', { list: true }),
       M('deal_value', 'Agreed sale price (AED)', { required: true, list: true, section: 'Payment, ID & NOC Checks' }),
       M('deposit_amount', 'Security deposit (AED)', { list: true }),
@@ -634,14 +634,14 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- 3.17 Commissions & Disputes, 3.32 Developer Commission Assurance & 4.08 (Aggregate: commission_entitlements)
   {
-    key: 'commission_entitlements', label: 'Commission Payout', plural: 'Commission Payouts', module: 'finance', icon: 'Percent',
+    key: 'commission_entitlements', label: 'Commission payout', plural: 'Commission payouts', module: 'finance', icon: 'Percent',
     title: ['entitlement_no', 'deal_type'], titleSep: ' – ',
     numbering: { field: 'entitlement_no', pattern: 'CEN-{YY}{seq:5}' },
     panel: true, statusField: 'status', noDelete: true,
     description: 'Track earned, collected, and paid agent commissions clearly with three-step payout sign-off and bank change protection.',
     fields: [
-      T('entitlement_no', 'Entitlement No.', { readonly: true, list: true, search: true, section: 'Agent & Deal Details' }),
-      R('transaction_id', 'Enterprise transaction', 'transactions', { list: true }),
+      T('entitlement_no', 'Payout no.', { readonly: true, list: true, search: true, section: 'Agent & Deal Details' }),
+      R('transaction_id', 'Sale and transfer', 'transactions', { list: true }),
       R('sales_contract_id', 'Sales contract', 'sales_contracts', { list: true }),
       R('job_id', 'Deal file', 'jobs', { list: true }),
       R('agent_id', 'Broker / Payee', 'agents', { required: true, list: true }),
@@ -650,20 +650,20 @@ export const enterprise: EntityDef[] = [
       T('agreement_version', 'Commission agreement version', { default: 'v2026.1', list: true }),
       S('deal_type', 'Deal type', ['Secondary Sale', 'Off-Plan Developer', 'Leasing', 'Co-Brokerage Split', 'Referral'], { required: true, default: 'Secondary Sale', list: true }),
       M('gross_commission', 'Gross brokerage commission (AED)', { required: true, list: true, section: 'Commission Amounts' }),
-      M('third_party_a2a_amount', 'Less: 3rd-Party Agent (A2A) Share (AED)', { default: 0, list: true }),
-      M('external_referral_amount', 'Less: External Referral Fee (AED)', { default: 0 }),
-      M('company_net_pool', 'Company Net Commission Pool (AED)', { default: 0, list: true }),
-      M('company_50_share', 'SWK Company 50% Share (AED)', { default: 0, list: true }),
-      M('advisor_50_share', 'Sales Advisor 50% Share (AED)', { default: 0, list: true }),
+      M('third_party_a2a_amount', 'Less: other agency share (A2A) (AED)', { default: 0, list: true }),
+      M('external_referral_amount', 'Less: referral fee (AED)', { default: 0 }),
+      M('company_net_pool', 'Commission to share (AED)', { default: 0, list: true }),
+      M('company_50_share', 'Company share 50% (AED)', { default: 0, list: true }),
+      M('advisor_50_share', 'Agent share 50% (AED)', { default: 0, list: true }),
       P('split_pct', 'Agent split %', { required: true, default: 50, min: 0, max: 100, list: true }),
-      M('entitlement_amount', '1. Base entitlement (AED)', { list: true }),
-      M('earned_amount', '2. Earned amount (AED)', { list: true }),
-      M('invoiced_amount', '3. Invoiced amount (AED)', { list: true }),
-      M('collected_amount', '4. Cash collected (AED)', { list: true }),
+      M('entitlement_amount', '1. Expected (AED)', { list: true }),
+      M('earned_amount', '2. Earned (AED)', { list: true }),
+      M('invoiced_amount', '3. Invoiced (AED)', { list: true }),
+      M('collected_amount', '4. Money received (AED)', { list: true }),
       M('clawback_amount', 'Developer adjustment (AED)', { default: 0, list: true }),
-      M('payable_amount', '5. Net payable (AED)', { list: true }),
-      M('paid_amount', '6. Paid & reconciled (AED)', { readonly: true, list: true }),
-      S('status', 'Lifecycle status', [
+      M('payable_amount', '5. To pay the agent (AED)', { list: true }),
+      M('paid_amount', '6. Paid (AED)', { readonly: true, list: true }),
+      S('status', 'Status', [
         'Forecast / Projected', 'Earned', 'Invoiced', 'Collected', 'Eligible for Payout',
         'Approved for Payout', 'Paid & Reconciled', 'Frozen – Open Dispute',
         'Frozen – IBAN Swap Verification', 'Clawback Adjusted',
@@ -691,7 +691,7 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- 3.20, 3.29 Fraud & Collusion, 3.30 DLP & Insider Risk, 4.09 Client Complaints (Aggregate: compliance_cases)
   {
-    key: 'compliance_cases', label: 'Compliance Review & Complaint', plural: 'Compliance Reviews & Complaints', module: 'compliance', icon: 'ShieldAlert',
+    key: 'compliance_cases', label: 'Compliance case', plural: 'Compliance cases', module: 'compliance', icon: 'ShieldAlert',
     title: ['case_no', 'title'], titleSep: ' – ',
     numbering: { field: 'case_no', pattern: 'CAS-{YY}{seq:5}' },
     panel: true, statusField: 'status', noDelete: true,
@@ -737,7 +737,7 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- 3.27 Universal Task & Approval Engine (Aggregate: universal_approvals)
   {
-    key: 'universal_approvals', label: 'Manager Approval Request', plural: 'Manager Approval Requests', module: 'projects', icon: 'CheckCheck',
+    key: 'universal_approvals', label: 'Manager approval', plural: 'Manager approvals', module: 'projects', icon: 'CheckCheck',
     title: ['approval_no', 'title'], titleSep: ' – ',
     numbering: { field: 'approval_no', pattern: 'APR-{YY}{seq:5}' },
     panel: true, statusField: 'status', noDelete: true,
@@ -775,7 +775,7 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- 3.02 Employee 360, 3.26 Recruitment & Offboarding, 4.10 Separation (Aggregate: hr_lifecycle_cases)
   {
-    key: 'hr_lifecycle_cases', label: 'Hiring & Handover Case', plural: 'Hiring, Onboarding & Staff Handover', module: 'hr', icon: 'UserCheck',
+    key: 'hr_lifecycle_cases', label: 'Joining or leaving', plural: 'Staff joining & leaving', module: 'hr', icon: 'UserCheck',
     title: ['lifecycle_no', 'case_type'], titleSep: ' – ',
     numbering: { field: 'lifecycle_no', pattern: 'HRL-{YY}{seq:5}' },
     panel: true, statusField: 'status', noDelete: true,
@@ -797,7 +797,7 @@ export const enterprise: EntityDef[] = [
         'Draft', 'Pending Approval', 'In Progress', 'Accounts Revoked & Portfolio Reassigned',
         'Final EOSB Settlement Pending', 'Completed', 'Cancelled',
       ], { default: 'Draft', readonly: true, list: true, key: true }),
-      R('handover_to_user_id', 'Hand over clients & chats to', 'users', { list: true, section: 'Account & Client Handover' }),
+      R('handover_to_user_id', 'Give clients and chats to', 'users', { list: true, section: 'Account & Client Handover' }),
       B('accounts_disabled', 'User account disabled', { default: false, readonly: true, list: true }),
       B('sessions_revoked', 'Active sessions & tokens revoked', { default: false, readonly: true, list: true }),
       I('leads_reassigned_count', 'Leads reassigned', { default: 0, readonly: true, list: true }),
@@ -809,7 +809,7 @@ export const enterprise: EntityDef[] = [
       M('final_settlement_amount', 'Final settlement pay (AED)', { list: true }),
       R('approved_by', 'Approved by', 'users', { readonly: true, list: true }),
       DT('approved_at', 'Approved at', { readonly: true }),
-      TA('confidential_notes', 'Segmented HR / interview / disciplinary notes', { span: 3, heavy: true }),
+      TA('confidential_notes', 'Private HR notes', { span: 3, heavy: true }),
       TA('completion_evidence', 'Handover & asset return evidence', { span: 3 }),
     ],
     defaultSort: { field: 'id', dir: 'desc' },
@@ -910,7 +910,7 @@ export const enterprise: EntityDef[] = [
     defaultSort: { field: 'id', dir: 'desc' },
   },
   {
-    key: 'audit_events', label: 'System Activity Log', plural: 'System Activity Log', module: 'admin', icon: 'History',
+    key: 'audit_events', label: 'Sign-in & security log', plural: 'Sign-in & security log', module: 'admin', icon: 'History',
     title: ['event_type', 'entity_key'], titleSep: ' · ', readonlyApi: true, noDelete: true,
     description: 'Automatic log of important actions, approvals, and updates across the system.',
     fields: [
@@ -929,7 +929,7 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- SWK Overhaul: Deal Withdrawals & Client Refund Governance
   {
-    key: 'deal_withdrawals', label: 'Deal Withdrawal & Refund', plural: 'Deal Withdrawals & Client Refunds', module: 'transactions', icon: 'RotateCcw',
+    key: 'deal_withdrawals', label: 'Cancelled deal & refund', plural: 'Cancelled deals & refunds', module: 'transactions', icon: 'RotateCcw',
     title: ['withdrawal_no', 'withdrawing_party'], titleSep: ' – ',
     numbering: { field: 'withdrawal_no', pattern: 'WDR-{YY}{seq:5}' },
     panel: true, statusField: 'status', noDelete: true,
@@ -943,16 +943,16 @@ export const enterprise: EntityDef[] = [
       R('property_id', 'Property / Project Unit', 'properties', { required: true, list: true }),
       R('client_id', 'Client (Buyer / Tenant)', 'parties', { required: true, list: true }),
       R('counterparty_id', 'Developer / Seller / Landlord', 'parties', { list: true }),
-      S('withdrawing_party', 'Withdrawing Party', ['Client / Buyer', 'Developer (Project Delay / Cancellation)', 'Seller / Landlord', 'Bank Mortgage Rejection (Subject-to-Finance Clause)', 'Mutual Termination'], { required: true, default: 'Client / Buyer', list: true }),
-      S('withdrawal_stage', 'Stage at Withdrawal', ['EOI / Booking Form Stage', 'After Form F / MOU Signed (10% Deposit Held)', 'After SPA Signed / Oqood Registered', 'During Construction / Handover Delay', 'Before Ejari Registration'], { required: true, default: 'EOI / Booking Form Stage', list: true }),
+      S('withdrawing_party', 'Who cancelled', ['Client / Buyer', 'Developer (Project Delay / Cancellation)', 'Seller / Landlord', 'Bank Mortgage Rejection (Subject-to-Finance Clause)', 'Mutual Termination'], { required: true, default: 'Client / Buyer', list: true }),
+      S('withdrawal_stage', 'Stage when cancelled', ['EOI / Booking Form Stage', 'After Form F / MOU Signed (10% Deposit Held)', 'After SPA Signed / Oqood Registered', 'During Construction / Handover Delay', 'Before Ejari Registration'], { required: true, default: 'EOI / Booking Form Stage', list: true }),
       S('original_payment_mode', 'Original Payment Mode', ['SWK Company Bank Account (AED/FX)', 'Developer DLD Escrow Account', 'Manager Cheque (Uncashed)', 'Post-Dated Cheques (PDC)', 'Worldwide Currency Exchange (Licensed UAE Exchange House)', 'UAE-Permitted Crypto / USDT (VARA-Licensed Gateway)'], { required: true, default: 'SWK Company Bank Account (AED/FX)', list: true, section: 'Payment Terms & Refund Calculation' }),
       M('amount_paid_by_client', 'Total Amount Paid by Client (AED)', { required: true, list: true }),
-      M('forfeited_or_deducted_amount', 'Contractual Deduction / Forfeiture (AED)', { default: 0, list: true }),
-      M('refundable_amount_to_client', 'Net Refundable to Client (AED)', { default: 0, list: true }),
-      M('commission_clawback_amount', 'Commission Reversal / Clawback (AED)', { default: 0, list: true }),
-      S('refund_settlement_channel', 'Approved Legal Refund Channel', ['Return via SWK Company Bank Transfer', 'Developer Escrow Refund to Client', 'Return Original Uncashed Manager Cheque / PDC', 'Licensed UAE Exchange Refund', 'VARA-Regulated USDT / Crypto Refund to Verified Client Wallet', 'No Refund (100% Forfeited per Signed Contract Terms)'], { default: 'Return via SWK Company Bank Transfer', list: true }),
+      M('forfeited_or_deducted_amount', 'Amount kept under the contract (AED)', { default: 0, list: true }),
+      M('refundable_amount_to_client', 'Refund to client (AED)', { default: 0, list: true }),
+      M('commission_clawback_amount', 'Commission taken back (AED)', { default: 0, list: true }),
+      S('refund_settlement_channel', 'How the refund is paid', ['Return via SWK Company Bank Transfer', 'Developer Escrow Refund to Client', 'Return Original Uncashed Manager Cheque / PDC', 'Licensed UAE Exchange Refund', 'VARA-Regulated USDT / Crypto Refund to Verified Client Wallet', 'No Refund (100% Forfeited per Signed Contract Terms)'], { default: 'Return via SWK Company Bank Transfer', list: true }),
       TA('agreed_terms_at_payment', 'Agreed Terms & Conditions at Time of Payment', { required: true, span: 3 }),
-      TA('situation_and_reason', 'Detailed Withdrawal Situation & Legal Basis', { required: true, span: 3 }),
+      TA('situation_and_reason', 'What happened and why', { required: true, span: 3 }),
       S('status', 'Refund Approval Status', ['Pending Manager Review', 'Pending Owner (Shabib Siraj) Approval', 'Approved by Owner – Ready for Refund', 'Refund Executed & Reconciled', 'Closed – Deposit Forfeited per Terms', 'Rejected'], { default: 'Pending Manager Review', readonly: true, list: true, key: true, section: 'Approvals & Settlement' }),
       R('requested_by', 'Logged By', 'users', { default: 'me', readonly: true, list: true }),
       R('manager_reviewed_by', 'Reviewed by Operations Manager', 'users', { readonly: true, list: true }),
@@ -967,7 +967,7 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- SWK Overhaul: Pending Delete Bin (Recycle Bin with Mandatory Reason & Owner Approval)
   {
-    key: 'recycle_bin_requests', label: 'Recycle Bin Item', plural: 'Pending Delete Bin (Recycle Bin)', module: 'admin', icon: 'Trash2',
+    key: 'recycle_bin_requests', label: 'Deleted record', plural: 'Deleted records', module: 'admin', icon: 'Trash2',
     title: ['bin_no', 'entity_key', 'record_label'], titleSep: ' · ',
     numbering: { field: 'bin_no', pattern: 'BIN-{YY}{seq:6}' },
     panel: true, statusField: 'status', noDelete: true,
@@ -1057,7 +1057,7 @@ export const enterprise: EntityDef[] = [
 
   // ---------------- SWK Overhaul: Dubai Real Estate News & Alerts
   {
-    key: 'real_estate_news', label: 'Dubai Real Estate News', plural: 'Dubai Real Estate News & Alerts', module: 'dashboard', icon: 'Newspaper',
+    key: 'real_estate_news', label: 'Dubai Real Estate News', plural: 'Dubai real estate news', module: 'dashboard', icon: 'Newspaper',
     title: ['news_no', 'headline'], titleSep: ' – ',
     numbering: { field: 'news_no', pattern: 'NWS-{YY}{seq:5}' },
     panel: true, statusField: 'category',

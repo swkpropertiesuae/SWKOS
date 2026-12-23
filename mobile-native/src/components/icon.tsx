@@ -67,6 +67,11 @@ const ICONS = {
   settings: ['gearshape.fill', 'settings'],
   book: ['book.fill', 'menu_book'],
   calendar: ['calendar', 'calendar_month'],
+  help: ['questionmark.circle', 'help'],
+  grid: ['square.grid.2x2.fill', 'apps'],
+  down: ['chevron.down', 'expand_more'],
+  up: ['chevron.up', 'expand_less'],
+  key: ['key.fill', 'key'],
   dialpad: ['circle.grid.3x3.fill', 'dialpad'],
 } satisfies Record<string, [SFSymbol, AndroidSymbol]>;
 

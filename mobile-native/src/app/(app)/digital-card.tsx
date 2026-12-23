@@ -1,203 +1,161 @@
 import * as Clipboard from 'expo-clipboard';
-import { Image } from 'expo-image';
-import { useMemo, useState } from 'react';
-import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Alert, RefreshControl, ScrollView, Share, TextInput, View } from 'react-native';
 
-import { Button, Row, success, Txt } from '@/components/ui';
-import { useAuth } from '@/lib/auth';
-import { COMPANY } from '@/lib/config';
-import { buildQrSvgDataUri } from '@/lib/qr-svg';
-import { Brand, radius, space, useTheme } from '@/lib/theme';
+import { AuthImage } from '@/components/auth-image';
+import { PersonChips } from '@/components/person-chips';
+import { Button, Card, Chip, EmptyState, ErrorBanner, Row, SectionHeader, Segmented, Skeleton, success, Txt } from '@/components/ui';
+import { getActiveApiBaseUrl } from '@/lib/config';
+import { downloadAndShare } from '@/lib/files';
+import { space, useTheme } from '@/lib/theme';
+import { useApi } from '@/lib/use-api';
 
-export default function DigitalCardScreen() {
+interface KitFile {
+  id: string;
+  title: string;
+  use: string;
+  width: number;
+  height: number;
+  url: string;
+}
+interface Kit {
+  person: { id: number; name: string; title: string };
+  publicPath: string | null;
+  print: string;
+  cards: KitFile[];
+  profile: KitFile[];
+  posts: { sizes: { id: string; title: string; width?: number; height?: number; aspect: string }[]; labels: string[] } | null;
+  people: { id: number; name: string }[];
+}
+type Tab = 'cards' | 'profile' | 'posts';
+
+/** Business card, profile pictures and listing posts in the company style. The server draws them, so the OS and the app show the same. */
+export default function BusinessCards() {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
-  const { user } = useAuth();
-  const [copied, setCopied] = useState(false);
-
-  const fullName = user?.name || 'SWK Property Advisor';
-  const roleLabel = user?.designation || 'Real Estate Advisory';
-  const phone = user?.phone || COMPANY.phone;
-  const email = user?.email || COMPANY.email;
-  const vcard = [
-    'BEGIN:VCARD',
-    'VERSION:3.0',
-    `FN:${fullName}`,
-    `ORG:${COMPANY.legalName}`,
-    `TITLE:${roleLabel}`,
-    `TEL;TYPE=WORK,VOICE:${phone}`,
-    `EMAIL;TYPE=WORK:${email}`,
-    `URL:${COMPANY.website}`,
-    `ADR;TYPE=WORK:;;${COMPANY.address};Dubai;;UAE`,
-    'END:VCARD',
-  ].join('\n');
-  const shareText = `${fullName}\n${roleLabel} · ${COMPANY.legalName}\nPhone: ${phone}\nEmail: ${email}\n${COMPANY.website}`;
-
-  const qr = useMemo(
-    () => buildQrSvgDataUri(vcard, { errorCorrectionLevel: 'M', darkColor: '#061428', lightColor: '#F4F7FB', margin: 1 }),
-    [vcard],
-  );
-
-  const onShare = async () => {
-    await Share.share({
-      title: `${fullName} — SWK Properties Digital Card`,
-      message: shareText,
-      url: COMPANY.website,
-    }).catch(() => {});
-  };
-
-  const onCopy = async () => {
-    await Clipboard.setStringAsync(shareText);
-    success();
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  const [who, setWho] = useState<number | null>(null);
+  const [tab, setTab] = useState<Tab>('cards');
+  const { data, error, loading, refreshing, refresh, reload } = useApi<Kit>(`/brand-kit${who ? `?user=${who}` : ''}`);
+  const link = data?.publicPath ? `${getActiveApiBaseUrl()}${data.publicPath}` : '';
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: Math.max(40, insets.bottom + space.xl) }}>
-      {/* Corporate Midnight Navy & Glacial Chrome NFC Card Preview */}
-      <View style={styles.luxuryCard}>
-        <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: space.sm }}>
-          <View style={{ flex: 1, flexShrink: 1 }}>
-            <Text style={styles.wordmark} numberOfLines={1} adjustsFontSizeToFit>
-              SWK PROPERTIES
-            </Text>
-            <Text style={styles.subWordmark}>REAL ESTATE BROKERAGE L.L.C · DUBAI</Text>
-          </View>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>NFC · DIGITAL</Text>
-          </View>
-        </Row>
-
-        <View style={styles.chromeRule} />
-
-        <View style={{ gap: 4 }}>
-          <Text style={styles.name}>{user?.name || 'SWK Property Advisor'}</Text>
-          <Text style={styles.role}>{(user?.designation || 'Real Estate Advisory').toUpperCase()}</Text>
-        </View>
-
-        <View style={styles.qrFrame}>
-          {qr ? (
-            <Image source={{ uri: qr.uri }} style={{ width: 176, height: 176 }} contentFit="contain" accessibilityLabel={`vCard QR code for ${fullName}`} />
-          ) : (
-            <Txt variant="caption" style={{ color: '#061428' }}>
-              QR unavailable
-            </Txt>
-          )}
-        </View>
-
-        <View style={styles.footer}>
-          <Text style={styles.contactLine}>{user?.phone || COMPANY.phone}</Text>
-          <Text style={styles.contactMuted}>{user?.email || COMPANY.email}</Text>
-          <Text style={styles.licenceLine}>
-            {COMPANY.licence} · Al Saqr Business Tower, SZR, Dubai
-          </Text>
-        </View>
-      </View>
-
-      <View style={{ gap: space.sm }}>
-        <Button title="Share Digital Card" icon="send" kind="primary" onPress={() => void onShare()} />
-        <Button
-          title={copied ? 'Contact Details Copied ✓' : 'Copy Contact Details'}
-          icon="globe"
-          kind="secondary"
-          onPress={() => void onCopy()}
-        />
-      </View>
-
-      <Txt variant="caption" tone="muted" style={{ textAlign: 'center' }}>
-        Clients can scan this QR or tap your SWK Corporate Midnight Navy NFC card to save your contact directly to iPhone or Android Contacts.
-      </Txt>
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ padding: space.xl, gap: space.md, paddingBottom: 60 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}>
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'cards', label: 'Card' },
+          { value: 'profile', label: 'Profile' },
+          ...(data?.posts ? [{ value: 'posts' as const, label: 'Listing posts' }] : []),
+        ]}
+      />
+      {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
+      {loading && !data ? <Skeleton height={220} /> : null}
+      {data && tab !== 'posts' ? (
+        <>
+          <PersonChips people={data.people} value={who} all="My card" onChange={setWho} />
+          {tab === 'cards' && link ? (
+            <Card style={{ gap: space.md }}>
+              <Txt variant="bodyStrong">Send this card to a client</Txt>
+              <Txt variant="caption" tone="muted">
+                The client opens a page with the phone number, email and a button to save the contact.
+              </Txt>
+              <Row>
+                <Button small title="Send link" icon="send" style={{ flex: 1 }} onPress={() => void Share.share({ message: `${data.person.name}, ${data.person.title}\n${link}` }).catch(() => {})} />
+                <Button
+                  small
+                  title="Copy link"
+                  kind="secondary"
+                  style={{ flex: 1 }}
+                  onPress={() => {
+                    void Clipboard.setStringAsync(link);
+                    success();
+                  }}
+                />
+              </Row>
+            </Card>
+          ) : null}
+          {(tab === 'cards' ? data.cards : data.profile).map((f) => (
+            <FileCard key={f.url} title={f.title} hint={f.use} path={f.url} ratio={f.width / f.height} name={`${f.id}.png`} />
+          ))}
+          {tab === 'cards' ? <Button title="Print file (PDF)" icon="doc" kind="secondary" onPress={() => void send(data.print, 'business-card.pdf', 'application/pdf')} /> : null}
+        </>
+      ) : null}
+      {data?.posts && tab === 'posts' ? <Posts posts={data.posts} /> : null}
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  luxuryCard: {
-    backgroundColor: Brand.navy,
-    borderRadius: 24,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(94, 158, 210, 0.42)',
-    gap: 18,
-    shadowColor: '#040e1e',
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.34,
-    shadowRadius: 24,
-    elevation: 10,
-  },
-  wordmark: {
-    color: '#ffffff',
-    fontSize: 17,
-    fontWeight: '800',
-    letterSpacing: 2.2,
-  },
-  subWordmark: {
-    color: '#9ec5e6',
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-    marginTop: 3,
-  },
-  badge: {
-    flexShrink: 0,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(94, 158, 210, 0.18)',
-    borderWidth: 1,
-    borderColor: 'rgba(184, 216, 244, 0.40)',
-  },
-  badgeText: {
-    color: '#dcebfb',
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  chromeRule: {
-    height: 1,
-    backgroundColor: 'rgba(94, 158, 210, 0.36)',
-  },
-  name: {
-    color: '#ffffff',
-    fontSize: 22,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  role: {
-    color: '#9ec5e6',
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.4,
-  },
-  qrFrame: {
-    alignSelf: 'center',
-    padding: 14,
-    borderRadius: 18,
-    backgroundColor: '#f4f7fb',
-    borderWidth: 1,
-    borderColor: 'rgba(94, 158, 210, 0.45)',
-  },
-  footer: {
-    gap: 3,
-    alignItems: 'center',
-  },
-  contactLine: {
-    color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  contactMuted: {
-    color: '#b8d8f4',
-    fontSize: 12,
-  },
-  licenceLine: {
-    color: '#7da5c9',
-    fontSize: 10,
-    marginTop: 4,
-    textAlign: 'center',
-  },
-});
+const send = (path: string, name: string, type = 'image/png') => downloadAndShare(path, name, type).catch((e: Error) => Alert.alert('Could not open the file', e.message));
+
+function FileCard({ title, hint, path, ratio, name }: { title: string; hint: string; path: string; ratio: number; name: string }) {
+  const t = useTheme();
+  return (
+    <Card style={{ gap: space.md }}>
+      <AuthImage path={path} accessibilityLabel={title} contentFit="contain" style={{ width: '100%', aspectRatio: ratio, borderRadius: 14, backgroundColor: t.surfaceAlt }} />
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Txt variant="bodyStrong">{title}</Txt>
+          <Txt variant="caption" tone="muted">
+            {hint}
+          </Txt>
+        </View>
+        <Button small title="Share" icon="send" onPress={() => void send(path, name)} />
+      </Row>
+    </Card>
+  );
+}
+
+function Posts({ posts }: { posts: NonNullable<Kit['posts']> }) {
+  const t = useTheme();
+  const [text, setText] = useState('');
+  const [property, setProperty] = useState<{ id: number; title: string } | null>(null);
+  const [size, setSize] = useState(posts.sizes[0]?.id ?? 'portrait');
+  const [label, setLabel] = useState(posts.labels[0] ?? 'New listing');
+  const list = useApi<{ rows: { id: number; title: string; place: string }[] }>(`/brand-kit/properties?q=${encodeURIComponent(text.trim())}`);
+  const [w, h] = (posts.sizes.find((s) => s.id === size)?.aspect ?? '4:5').split(':').map(Number);
+  if (!property)
+    return (
+      <>
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          placeholder="Find a property"
+          placeholderTextColor={t.textMuted}
+          accessibilityLabel="Find a property"
+          style={{ height: 48, borderRadius: 24, paddingHorizontal: 18, fontSize: 15, backgroundColor: t.surface, color: t.text }}
+        />
+        {list.data && !list.data.rows.length ? <EmptyState icon="building" title="No property found" body="Add the property first, then make the post." action={<Button small title="Add a property" onPress={() => router.push('/quick-inventory')} />} /> : null}
+        {list.data?.rows.map((r) => (
+          <Card key={r.id} onPress={() => setProperty(r)}>
+            <Txt variant="bodyStrong">{r.title}</Txt>
+            {r.place ? (
+              <Txt variant="caption" tone="muted">
+                {r.place}
+              </Txt>
+            ) : null}
+          </Card>
+        ))}
+      </>
+    );
+  return (
+    <>
+      <SectionHeader title={property.title} action="Change" onAction={() => setProperty(null)} />
+      <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+        {posts.sizes.map((s) => (
+          <Chip key={s.id} label={s.title} selected={size === s.id} onPress={() => setSize(s.id)} />
+        ))}
+      </Row>
+      <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+        {posts.labels.map((l) => (
+          <Chip key={l} label={l} selected={label === l} onPress={() => setLabel(l)} />
+        ))}
+      </Row>
+      <FileCard title={label} hint="Ready for Instagram, WhatsApp and Facebook" path={`/api/v1/brand-kit/post?property=${property.id}&size=${size}&label=${encodeURIComponent(label)}`} ratio={(w || 4) / (h || 5)} name={`post-${property.id}.png`} />
+    </>
+  );
+}

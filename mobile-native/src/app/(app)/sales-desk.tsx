@@ -160,7 +160,7 @@ function Desk() {
 
   return (
     <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 80 }} refreshControl={<RefreshControl refreshing={active.refreshing} onRefresh={active.refresh} />}>
-      <Stack.Screen options={{ title: 'Sales Desk' }} />
+      <Stack.Screen options={{ title: 'Deals' }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs }}>
         <Chip label="All lines" selected={!line} onPress={() => setLine('')} />
         {BUSINESS_LINES.map((l) => (

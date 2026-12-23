@@ -266,8 +266,8 @@ function applyDomCustomTheme(prefs: UiCustomization, active: boolean, dockPos: D
     layout.shadowStrength === 'none'
       ? 'none'
       : layout.shadowStrength === 'soft'
-        ? '0 14px 34px -18px rgba(10, 25, 47, 0.16), 0 1px 3px rgba(10, 25, 47, 0.05)'
-        : '0 22px 54px -18px rgba(10, 25, 47, 0.24), 0 4px 14px -4px rgba(10, 25, 47, 0.08)'
+        ? '0 14px 34px -18px rgba(22, 43, 61, 0.16), 0 1px 3px rgba(22, 43, 61, 0.05)'
+        : '0 22px 54px -18px rgba(22, 43, 61, 0.24), 0 4px 14px -4px rgba(22, 43, 61, 0.08)'
 
   const letterSpacingCss =
     typography.letterSpacing === 'tight'

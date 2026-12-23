@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
@@ -20,7 +21,7 @@ import {
   Layers,
   LayoutDashboard,
   LayoutGrid,
-  ListChecks,
+  Contact,
   Megaphone,
   PhoneCall,
   Pin,
@@ -39,6 +40,7 @@ import { useUiCustomization } from '../lib/uiCustomization'
 import { useUiCustomiser } from '../context/UiCustomiserContext'
 import { isOwnerSwkUser } from '@shared/access'
 import { cls } from '../lib/format'
+import { get } from '../lib/api'
 import { preloadRoute } from '../lib/prefetch'
 import { SWK_EASE } from './ui/CorporatePrimitives21'
 
@@ -57,31 +59,31 @@ export type SidebarFolder = {
  */
 type GroupDef = { key: string; label: string; icon: LucideIcon; paths: string[]; heading?: string }
 const GROUPS: GroupDef[] = [
-  { heading: 'Deal Pipeline', key: 'my_day', label: 'My Day', icon: Sun, paths: ['/sales-desk', '/daily-work', '/my-calls', '/sheets', '/expenses-claims', '/my-work', '/my-deals', '/calendar'] },
-  { key: 'step_leads', label: '1. Lead Generation', icon: PhoneCall, paths: ['/call-lists', '/cold-calling', '/cold-calling?tab=followups', '/dubai-agency-hub', '/whatsapp', '/email'] },
-  { key: 'step_crm', label: '2. CRM & Clients', icon: UserPlus, paths: ['/crm', '/e/parties', '/e/opportunities', '/e/lead_routing_rules', '/crm-vault', '/partner-agents'] },
-  { key: 'step_listings', label: '3. Listings & Inventory', icon: Building2, paths: ['/e/mandates', '/offplan', '/ecosystem', '/listings', '/portal-listings', '/smart-search'] },
-  { key: 'step_viewings', label: '4. Viewings & Offers', icon: CalendarCheck, paths: ['/e/viewings', '/e/offers'] },
-  { key: 'step_deals', label: '5. Deals Board', icon: KanbanSquare, paths: ['/pipeline', '/e/jobs'] },
-  { key: 'step_contract', label: '6. Contract & Mortgage', icon: FileSignature, paths: ['/e/sales_contracts', '/mortgage-desk', '/e/mortgage_cases'] },
+  { heading: 'Leads to closing', key: 'my_day', label: 'My Day', icon: Sun, paths: ['/sales-desk', '/my-work', '/daily-work', '/my-calls', '/calendar', '/my-deals', '/sheets', '/expenses-claims'] },
+  { key: 'my_team', label: 'My Team', icon: Users, paths: ['/my-team', '/command-center', '/staff-report', '/e/tasks', '/e/universal_approvals', '/e/daily_reports', '/e/projects'] },
+  { key: 'step_leads', label: '1. Leads', icon: PhoneCall, paths: ['/enquiries', '/crm', '/call-lists', '/cold-calling', '/cold-calling?tab=followups', '/dubai-agency-hub', '/whatsapp', '/email', '/e/lead_routing_rules'] },
+  { key: 'step_crm', label: '2. Clients', icon: UserPlus, paths: ['/e/parties', '/e/opportunities', '/crm-vault', '/partner-agents'] },
+  { key: 'step_listings', label: '3. Listings', icon: Building2, paths: ['/smart-search', '/offplan', '/e/mandates', '/portal-listings', '/listings', '/ecosystem'] },
+  { key: 'step_viewings', label: '4. Viewings & Offers', icon: CalendarCheck, paths: ['/e/viewings', '/field-duty', '/e/field_sessions', '/field-live', '/e/offers'] },
+  { key: 'step_deals', label: '5. Deals', icon: KanbanSquare, paths: ['/pipeline', '/e/jobs'] },
+  { key: 'step_contract', label: '6. Form F & Mortgage', icon: FileSignature, paths: ['/e/sales_contracts', '/mortgage-desk', '/e/mortgage_cases'] },
   { key: 'step_transfer', label: '7. NOC & DLD Transfer', icon: FileCheck, paths: ['/e/developer_requests', '/e/dld_filings'] },
-  { key: 'step_leasing', label: '8. Leasing & Handover', icon: KeyRound, paths: ['/e/leases', '/e/rent_schedules', '/pdc', '/owners'] },
-  { key: 'step_close', label: '9. Invoice, Commission & Close', icon: HandCoins, paths: ['/e/invoices', '/e/receipts', '/commissions', '/withdrawals'] },
+  { key: 'step_leasing', label: '8. Leasing', icon: KeyRound, paths: ['/e/leases', '/e/rent_schedules', '/pdc', '/owners'] },
+  { key: 'step_close', label: '9. Commission', icon: HandCoins, paths: ['/commissions', '/e/invoices', '/e/receipts', '/withdrawals'] },
   {
-    heading: 'Company Operations',
+    heading: 'Company',
     key: 'owner',
     label: 'Owner',
     icon: Crown,
     paths: ['/owner', '/decisions', '/shabibs-corner?tab=fast-track', '/shabibs-corner?tab=approvals', '/shabibs-corner?tab=legal-forms', '/shabibs-corner?tab=closings', '/shabibs-corner?tab=ledger', '/shabibs-corner?tab=bulk-ai'],
   },
-  { key: 'management', label: 'Management & Reports', icon: LayoutDashboard, paths: ['/dashboard', '/command-center', '/e/universal_approvals', '/reports', '/market'] },
-  { key: 'operations', label: 'Operations & Field', icon: ListChecks, paths: ['/e/tasks', '/e/projects', '/e/daily_reports', '/field-duty', '/field-live', '/e/field_sessions'] },
-  { key: 'hr', label: 'HR & Payroll', icon: Users, paths: ['/team', '/staff-report', '/e/employees', '/reception-qr', '/attendance-sheet', '/e/attendance', '/e/leave_requests', '/e/immigration_cases', '/e/payslips', '/warnings', '/agents'] },
-  { key: 'accounts', label: 'Accounts & Finance', icon: Wallet, paths: ['/expenses', '/invoice-designer', '/e/bills', '/e/payments', '/e/bank_transactions', '/finance/statements'] },
-  { key: 'docs', label: 'Documents & Compliance', icon: FileCheck2, paths: ['/client-vault', '/documents', '/e/esign_requests', '/e/kyc_checks', '/rera', '/e/aml_reports', '/compliance', '/e/agent_authorisations', '/e/compliance_cases'] },
-  { key: 'records', label: 'Company Records', icon: Database, paths: ['/master-log', '/e/communities', '/e/developers', '/e/properties', '/e/units', '/e/payment_plan_templates', '/dld-import', '/inventory-import'] },
-  { key: 'marketing', label: 'Marketing & Website', icon: Megaphone, paths: ['/social-media', '/website'] },
-  { key: 'tools', label: 'Tools & Learning', icon: Wrench, paths: ['/utilities/uae-search', '/utilities/word', '/studio', '/document-tools', '/utilities/translator', '/toolkit', '/ai', '/academy', '/get-inside', '/mobile-apps'] },
+  { key: 'management', label: 'Dashboard & Reports', icon: LayoutDashboard, paths: ['/dashboard', '/reports', '/market'] },
+  { key: 'hr', label: 'HR & Salaries', icon: Contact, paths: ['/team', '/e/employees', '/reception-qr', '/attendance-sheet', '/e/attendance', '/e/leave_requests', '/e/immigration_cases', '/e/payslips', '/warnings', '/agents'] },
+  { key: 'accounts', label: 'Accounts', icon: Wallet, paths: ['/expenses', '/invoice-designer', '/e/bills', '/e/payments', '/e/bank_transactions', '/finance/statements'] },
+  { key: 'docs', label: 'Documents & RERA', icon: FileCheck2, paths: ['/client-vault', '/documents', '/e/esign_requests', '/rera', '/e/kyc_checks', '/e/aml_reports', '/compliance', '/e/agent_authorisations', '/e/compliance_cases'] },
+  { key: 'records', label: 'Company Records', icon: Database, paths: ['/e/properties', '/e/units', '/e/communities', '/e/developers', '/e/payment_plan_templates', '/inventory-import', '/dld-import', '/master-log'] },
+  { key: 'marketing', label: 'Marketing & Website', icon: Megaphone, paths: ['/digital-card', '/social-media', '/website'] },
+  { key: 'tools', label: 'Tools & Training', icon: Wrench, paths: ['/ai', '/academy', '/toolkit', '/utilities/word', '/studio', '/document-tools', '/utilities/translator', '/utilities/uae-search', '/get-inside', '/mobile-apps'] },
   { key: 'admin', label: 'Settings', icon: Shield, paths: ['/admin/settings', '/e/branches', '/e/departments', '/admin/roles', '/admin/integrations', '/automations', '/admin/backup', '/admin/audit', '/e/audit_events', '/customise-ui', '/admin/sections', '/lists'] },
 ]
 
@@ -213,14 +215,14 @@ export function SwkSidebarFolderList({
                   <FolderIcon
                     className={`w-3.5 h-3.5 shrink-0 ${
                       hasActive || isOpen
-                        ? 'text-[#144272] dark:text-[#5e9ed2]'
-                        : 'text-[var(--bwos-muted,#50647e)]'
+                        ? 'text-[#096ca3] dark:text-[#4ab1ed]'
+                        : 'text-[var(--bwos-muted,#445461)]'
                     }`}
                   />
                   <span className="truncate">{f.label}</span>
                 </span>
                 <span className="flex items-center gap-1.5 shrink-0">
-                  <span className="bw-sidebar-folder-count">{f.items.length}</span>
+                  {!isOpen && f.items.some(i => (badges?.[i.to] ?? 0) > 0) && <span className="size-2 rounded-full bg-[#dc2626]" aria-label="Something is waiting" />}
                   <ChevronDown
                     className={`w-3.5 h-3.5 opacity-70 transition-transform duration-200 ${
                       isOpen ? 'rotate-0' : '-rotate-90'
@@ -237,7 +239,7 @@ export function SwkSidebarFolderList({
                       const next = window.prompt('Rename sidebar folder:', f.label)
                       if (next !== null) customiser.renameFolder(f.key, next)
                     }}
-                    className="p-1 rounded-lg text-[#144272] dark:text-[#5e9ed2] hover:bg-[var(--bw-hover)] bg-transparent border-0 cursor-pointer"
+                    className="p-1 rounded-lg text-[#096ca3] dark:text-[#4ab1ed] hover:bg-[var(--bw-hover)] bg-transparent border-0 cursor-pointer"
                   >
                     <Edit3 className="w-3 h-3" />
                   </button>
@@ -287,24 +289,13 @@ export function SwkSidebarFolderList({
                             )}
                             <Icon
                               className={`w-3.5 h-3.5 shrink-0 relative z-10 ${
-                                active ? 'text-[#b8d8f4]' : 'text-[#144272] dark:text-[#5e9ed2]'
+                                active ? 'text-[var(--bw-ink)]' : 'text-[#096ca3] dark:text-[#4ab1ed]'
                               }`}
                             />
                             <span className="truncate flex-1 relative z-10">{item.label}</span>
                             {(badges?.[item.to] ?? 0) > 0 && (
-                              <span className="relative z-10 font-mono-num px-1.5 py-0.5 rounded-full bg-[#061428] text-[#b8d8f4] text-[10px] shrink-0">
+                              <span className="relative z-10 font-mono-num px-1.5 py-0.5 rounded-full bg-[#2f5f8f] text-[#e7f5fe] text-[10px] shrink-0">
                                 {badges![item.to]}
-                              </span>
-                            )}
-                            {item.isNew && (
-                              <span
-                                className={`relative z-10 text-[9.5px] px-1.5 py-0.5 rounded-full font-semibold font-mono-num shrink-0 ${
-                                  active
-                                    ? 'bg-white/20 text-[#dcebfb]'
-                                    : 'bg-[#5e9ed2]/20 text-[#144272] dark:text-[#b8d8f4]'
-                                }`}
-                              >
-                                New
                               </span>
                             )}
                           </Link>
@@ -319,8 +310,8 @@ export function SwkSidebarFolderList({
       })}
 
       {shown.length === 0 && (
-        <div className="px-3 py-4 text-center text-[11px] text-[var(--bwos-muted,#50647e)]">
-          No folders or desks match &ldquo;{filter}&rdquo;.
+        <div className="px-3 py-4 text-center text-[11px] text-[var(--bwos-muted,#445461)]">
+          No page matches &ldquo;{filter}&rdquo;.
         </div>
       )}
     </div>
@@ -337,6 +328,7 @@ export function SwkSidebar({
   pendingDecisions?: number
 }) {
   const { folders, activeTo } = useSwkSidebarFolders(layoutVersion)
+  const waiting = useQuery({ queryKey: ['enquiries-waiting'], queryFn: () => get<{ counts: { waiting: number } }>('/api/v1/enquiries', { view: 'waiting' }), refetchInterval: 60_000 }).data?.counts.waiting ?? 0
   const [filter, setFilter] = useState('')
   const [open, setOpen] = useState<Record<string, boolean>>(readOpen)
 
@@ -378,31 +370,28 @@ export function SwkSidebar({
     <aside
       aria-label="Primary Workspace Sidebar"
       className={cls(
-        'swk-sidebar no-print hidden md:flex flex-col shrink-0 border-r border-[var(--bwos-border,#d6e0ec)] bg-[var(--bwos-surface,#FFFFFF)]/92 backdrop-blur-md transition-all duration-200',
+        'swk-sidebar no-print hidden md:flex flex-col shrink-0 border-r border-[var(--bwos-border,#d4e4ee)] bg-[var(--bwos-surface,#FFFFFF)]/92 backdrop-blur-md transition-all duration-200',
         collapsed && 'is-collapsed',
       )}
     >
       {!collapsed && (
-        <div className="p-2.5 pb-1.5 space-y-2 border-b border-[var(--bwos-border,#d6e0ec)]">
+        <div className="p-2.5 pb-1.5 space-y-2 border-b border-[var(--bwos-border,#d4e4ee)]">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[var(--bwos-muted,#50647e)] absolute left-2.5 top-2.5 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[var(--bwos-muted,#445461)] absolute left-2.5 top-2.5 pointer-events-none" />
             <input
               type="search"
               value={filter}
               onChange={e => setFilter(e.target.value)}
-              placeholder="Filter folders & desks…"
+              placeholder="Find a page"
               aria-label="Filter sidebar folders"
-              className="w-full h-8 pl-8 pr-2.5 rounded-xl text-xs bg-[var(--bwos-surface-2,#e6edf6)] border border-[var(--bwos-border,#d6e0ec)] text-[var(--bwos-ink,#061428)] focus:outline-none focus:border-[#144272]"
+              className="w-full h-8 pl-8 pr-2.5 rounded-xl text-xs bg-[var(--bwos-surface-2,#e5f0f7)] border border-[var(--bwos-border,#d4e4ee)] text-[var(--bwos-ink,#2f5f8f)] focus:outline-none focus:border-[#35658f]"
             />
           </div>
-          <div className="flex items-center justify-between px-0.5 text-[10px]">
-            <span className="font-semibold uppercase tracking-[0.12em] text-[var(--bwos-muted,#50647e)]">
-              {folders.length} {folders.length === 1 ? 'Folder' : 'Folders'}
-            </span>
+          <div className="flex justify-end px-0.5 text-[11px]">
             <button
               type="button"
               onClick={toggleAll}
-              className="inline-flex items-center gap-1 border-0 bg-transparent p-0 font-semibold text-[#144272] dark:text-[#5e9ed2] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 border-0 bg-transparent p-0 font-semibold text-[#096ca3] dark:text-[#4ab1ed] hover:underline cursor-pointer"
             >
               {allExpanded ? (
                 <>
@@ -436,8 +425,8 @@ export function SwkSidebar({
                   className={cls(
                     'flex items-center justify-center w-10 h-10 rounded-xl transition-colors no-underline',
                     active
-                      ? 'bg-gradient-to-br from-[#061428] to-[#144272] text-[#b8d8f4] shadow-xs border border-[#5e9ed2]/45'
-                      : 'text-[#144272] dark:text-[#5e9ed2] hover:bg-[var(--bwos-surface-2,#e6edf6)]',
+                      ? 'bg-gradient-to-br from-[#2f5f8f] to-[#35658f] text-[#e7f5fe] shadow-xs border border-[#35aded]/45'
+                      : 'text-[#096ca3] dark:text-[#4ab1ed] hover:bg-[var(--bwos-surface-2,#e5f0f7)]',
                   )}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -453,7 +442,7 @@ export function SwkSidebar({
             openMap={open}
             onToggleFolder={toggleFolder}
             variant="desktop"
-            badges={{ '/decisions': pendingDecisions }}
+            badges={{ '/decisions': pendingDecisions, '/enquiries': waiting }}
           />
         )}
       </div>

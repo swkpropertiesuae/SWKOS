@@ -13,9 +13,9 @@ type BracketVariant = 'light' | 'dark' | 'white'
 type BracketSize = 'sm' | 'md' | 'lg'
 
 const BUTTON_STYLES: Record<BracketVariant, string> = {
-  light: 'bg-[var(--card)] text-[var(--ink)] border border-[var(--line-strong)] shadow-xs hover:border-[#2a6db0]/50 hover:bg-[var(--soft)]',
-  dark: 'bg-[linear-gradient(135deg,#061428_0%,#0c284e_58%,#144272_100%)] text-[#eef5fc] border border-[#5e9ed2]/45 shadow-[0_8px_20px_-10px_rgba(6,20,40,0.60)] hover:brightness-110',
-  white: 'bg-white/95 text-[#061428] border border-[#5e9ed2]/40 shadow-sm hover:bg-[#eef5fc]',
+  light: 'bg-[var(--card)] text-[var(--ink)] border border-[var(--line-strong)] shadow-xs hover:border-[#108cce]/50 hover:bg-[var(--soft)]',
+  dark: 'bg-[linear-gradient(135deg,#2f5f8f_0%,#2f5f8f_58%,#35658f_100%)] text-[#ecf7fe] border border-[#35aded]/45 shadow-[0_8px_20px_-10px_rgba(18,37,53,0.60)] hover:brightness-110',
+  white: 'bg-white/95 text-[#122535] border border-[#35aded]/40 shadow-sm hover:bg-[#edf7fd]',
 }
 
 const BUTTON_SIZES: Record<BracketSize, string> = {
@@ -102,12 +102,12 @@ export function SectionEyebrow({
     accent === 'emerald'
       ? 'bg-emerald-600'
       : accent === 'mint' || accent === 'gold'
-        ? 'bg-[#5e9ed2]'
-        : 'bg-[#2a6db0]'
+        ? 'bg-[#35aded]'
+        : 'bg-[#108cce]'
   return (
     <div
       className={cls(
-        'inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#144272] dark:text-[#72bfe8]',
+        'inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#096ca3] dark:text-[#6cc0f0]',
         className,
       )}
     >
@@ -125,9 +125,9 @@ export function LiveStatusDot({
   onDark?: boolean
   className?: string
 }) {
-  const color = onDark ? 'bg-[#72bfe8]' : 'bg-[#2a6db0]'
+  const color = onDark ? 'bg-[#58bbf0]' : 'bg-[#108cce]'
   return (
-    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_rgba(42,109,176,0.18)]', color, className)} aria-hidden="true" />
+    <span className={cls('inline-flex h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_rgba(16,140,206,0.18)]', color, className)} aria-hidden="true" />
   )
 }
 
@@ -158,7 +158,6 @@ export function GlassPanel({
  * Unified SWK Institutional Page Header Bar (Betterway OS bwos-module-head layout)
  */
 export function SwissHeroHeader({
-  eyebrow,
   badge,
   title,
   mutedTitle,
@@ -167,7 +166,6 @@ export function SwissHeroHeader({
   children,
   className,
 }: {
-  eyebrow: ReactNode
   badge?: ReactNode
   title: ReactNode
   mutedTitle?: ReactNode
@@ -185,13 +183,10 @@ export function SwissHeroHeader({
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <SectionEyebrow>{eyebrow}</SectionEyebrow>
-            {badge}
-          </div>
+          {badge && <div className="flex flex-wrap items-center gap-2.5">{badge}</div>}
           <h1 className="mt-1.5 m-0 font-display text-[22px] sm:text-[26px] font-bold tracking-[-0.03em] text-[var(--ink)] leading-[1.15]">
             {title}
-            {mutedTitle && <span className="font-normal text-[#144272] dark:text-[#72bfe8]"> {mutedTitle}</span>}
+            {mutedTitle && <> {mutedTitle}</>}
           </h1>
           {subtitle && (
             <p className="mt-1.5 mb-0 max-w-3xl text-[13px] leading-relaxed text-[var(--muted)]">
@@ -272,7 +267,7 @@ export function SwissCarousel({
           <div className="hidden sm:flex items-center gap-2.5 flex-1 max-w-[220px]">
             <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-line">
               <div
-                className="h-full rounded-full bg-[#0A192F] dark:bg-[#72bfe8] transition-all duration-200"
+                className="h-full rounded-full bg-[#2f5f8f] dark:bg-[#6cc0f0] transition-all duration-200"
                 style={{ width: `${Math.max(22, Math.round(progress * 100))}%` }}
               />
             </div>
@@ -289,7 +284,7 @@ export function SwissCarousel({
             onClick={() => scrollByStep(-1)}
             disabled={!canPrev}
             aria-label={`Previous ${ariaLabel}`}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[7px] border border-line bg-card text-ink transition-colors hover:border-ink hover:bg-[#0A192F] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[7px] border border-line bg-card text-ink transition-colors hover:border-ink hover:bg-[#2f5f8f] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -298,7 +293,7 @@ export function SwissCarousel({
             onClick={() => scrollByStep(1)}
             disabled={!canNext}
             aria-label={`Next ${ariaLabel}`}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[7px] border border-line bg-card text-ink transition-colors hover:border-ink hover:bg-[#0A192F] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[7px] border border-line bg-card text-ink transition-colors hover:border-ink hover:bg-[#2f5f8f] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

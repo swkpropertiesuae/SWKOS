@@ -147,16 +147,16 @@ export async function shareLetterheadPdf(title: string, bodyHtml: string, opts: 
   const date = ddmmyyyy(new Date());
   const html = `<html><head><meta charset="utf-8"/><style>
     @page{size:A4;margin:16mm 16mm 18mm}
-    body{font-family:-apple-system,Roboto,'Noto Naskh Arabic',sans-serif;color:#061428;margin:0;${opts.rtl ? 'direction:rtl;' : ''}}
+    body{font-family:-apple-system,Roboto,'Noto Naskh Arabic',sans-serif;color:#122535;margin:0;${opts.rtl ? 'direction:rtl;' : ''}}
     .wm{position:fixed;top:50%;left:50%;width:340px;height:425px;margin:-212px 0 0 -170px;opacity:.92;object-fit:contain}
     .head{display:flex;justify-content:space-between;align-items:center;gap:16px}
     .head img{height:54px;width:auto;object-fit:contain}
-    .co{text-align:right;font-size:9pt;line-height:1.5;color:#475569}
+    .co{text-align:right;font-size:9pt;line-height:1.5;color:#4B5B65}
     .co b{color:#071726;font-size:10.5pt}
-    .g{height:3px;background:#071726;margin-top:12px}.y{height:1px;background:#2B85BE;margin-top:2px}
-    h1{font-size:18pt;margin:22px 0 2px;color:#071726} .meta{color:#52657c;font-size:9.5pt;margin-bottom:18px}
+    .g{height:3px;background:#071726;margin-top:12px}.y{height:1px;background:#2B83BE;margin-top:2px}
+    h1{font-size:18pt;margin:22px 0 2px;color:#071726} .meta{color:#576A77;font-size:9.5pt;margin-bottom:18px}
     p{white-space:pre-wrap;line-height:1.65;font-size:11.5pt;margin:0}
-    .foot{margin-top:36px;border-top:1px solid #134A6E;padding-top:8px;font-size:8.5pt;color:#52657c;line-height:1.5}
+    .foot{margin-top:36px;border-top:1px solid #1C86BF;padding-top:8px;font-size:8.5pt;color:#576A77;line-height:1.5}
     ${opts.extraCss ?? ''}
   </style></head><body>
   <img class="wm" src="${baseUrl}/brand/letterhead/watermark.png?v=swk-brand-v10"/>

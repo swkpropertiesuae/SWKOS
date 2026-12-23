@@ -49,7 +49,7 @@ function badgeColorForExt(ext: string): string {
       return '#15803d';
     case 'DOC':
     case 'DOCX':
-      return '#1d4ed8';
+      return '#1D8DD8';
     case 'PPT':
     case 'PPTX':
       return '#d97706';
@@ -262,7 +262,7 @@ export function ChatAttachmentView({
         style={styles.videoCard}>
         <View style={styles.videoStage}>
           <View style={styles.playCircle}>
-            {opening ? <ActivityIndicator color="#061428" /> : <Icon name="play" size={24} color="#061428" />}
+            {opening ? <ActivityIndicator color="#122535" /> : <Icon name="play" size={24} color="#122535" />}
           </View>
           <View style={styles.videoBadge}>
             <Txt style={styles.videoBadgeText}>{ext}</Txt>
@@ -272,7 +272,7 @@ export function ChatAttachmentView({
           <Txt variant="caption" numberOfLines={1} style={{ color: '#fff', fontWeight: '700' }}>
             {attachment.name}
           </Txt>
-          <Txt variant="caption" style={{ color: '#cbd5e1', fontSize: 11 }}>
+          <Txt variant="caption" style={{ color: '#C4DAE8', fontSize: 11 }}>
             {opening ? 'Downloading original video…' : [sizeLabel, 'Tap to play original video'].filter(Boolean).join(' · ')}
           </Txt>
         </View>
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 9,
     paddingVertical: 6,
-    backgroundColor: 'rgba(6,20,40,0.78)',
+    backgroundColor: 'rgba(18, 37, 53,0.78)',
   },
   imageCaption: {
     color: '#fff',
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   imageSize: {
-    color: '#cbd5e1',
+    color: '#C4DAE8',
     fontSize: 10.5,
   },
   modalBackdrop: {
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
     height: 124,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0e2542',
+    backgroundColor: '#0E2D42',
   },
   playCircle: {
     width: 52,
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     right: 8,
-    backgroundColor: 'rgba(6,20,40,0.8)',
+    backgroundColor: 'rgba(18, 37, 53,0.8)',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: radius.pill,

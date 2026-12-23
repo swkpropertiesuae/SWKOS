@@ -153,13 +153,13 @@ interface SocialOverview {
 }
 
 const DEFAULT_PLATFORMS: PlatformMeta[] = [
-  { key: 'facebook', label: 'Facebook', shortLabel: 'FB', color: '#1877F2' },
+  { key: 'facebook', label: 'Facebook', shortLabel: 'FB', color: '#1D9AED' },
   { key: 'instagram', label: 'Instagram', shortLabel: 'IG', color: '#E1306C' },
   { key: 'x', label: 'X (Twitter)', shortLabel: 'X', color: '#0F172A' },
   { key: 'reddit', label: 'Reddit', shortLabel: 'Reddit', color: '#FF4500' },
   { key: 'youtube', label: 'YouTube', shortLabel: 'YT', color: '#FF0000' },
   { key: 'whatsapp', label: 'WhatsApp', shortLabel: 'WA', color: '#25D366' },
-  { key: 'linkedin', label: 'LinkedIn', shortLabel: 'IN', color: '#0A66C2' },
+  { key: 'linkedin', label: 'LinkedIn', shortLabel: 'IN', color: '#0F77BD' },
   { key: 'tiktok', label: 'TikTok', shortLabel: 'TT', color: '#111827' },
 ];
 
@@ -587,15 +587,8 @@ export default function SocialMediaScreen() {
           <>
             {/* HERO DAILY SOCIAL MEDIA STATUS BOARD */}
             <View style={[styles.hero, { backgroundColor: t.hero, borderRadius: t.cardRadius + 4 }]}>
-              <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                <Txt variant="label" style={{ color: Brand.goldGleam }}>
-                  SOCIAL MEDIA STUDIO · {data?.todayDubai || ''}
-                </Txt>
-                {isEditor ? <Badge label="Admin / IT Editor" tone="gold" /> : <Badge label="Staff Creator" tone="info" />}
-              </Row>
-
               <Txt variant="title" tone="heroText" style={{ marginTop: space.xs }}>
-                {c ? `${c.platformsPostedToday}/${c.totalPlatforms} Platforms Updated Today` : 'Social Media Hub'}
+                {c ? `Posted today on ${c.platformsPostedToday} of ${c.totalPlatforms}` : 'Social media'}
               </Txt>
               <Txt variant="caption" tone="heroMuted" style={{ marginTop: 2 }}>
                 {isEditor ? 'Send finished posts for staff to share, and return their raw videos edited with SEO text and captions.' : 'Share the posts sent to you on your own accounts, or send your raw videos and photos to be edited.'}
@@ -612,8 +605,8 @@ export default function SocialMediaScreen() {
                       style={[
                         styles.platformPill,
                         {
-                          borderColor: done ? Brand.mint : sched ? Brand.gold : 'rgba(255,255,255,0.16)',
-                          backgroundColor: done ? 'rgba(52,211,153,0.16)' : 'rgba(255,255,255,0.07)',
+                          borderColor: done ? t.success : sched ? Brand.gold : t.surface,
+                          backgroundColor: t.surface,
                         },
                       ]}>
                       <View style={[styles.platDot, { backgroundColor: ps.color }]} />
@@ -623,7 +616,7 @@ export default function SocialMediaScreen() {
                       <Icon
                         name={done ? 'checkCircle' : sched ? 'clock' : 'circle'}
                         size={13}
-                        color={done ? Brand.mint : sched ? Brand.goldGleam : '#94a3b8'}
+                        color={done ? t.success : sched ? Brand.gold : t.textMuted}
                       />
                     </View>
                   );
@@ -634,7 +627,7 @@ export default function SocialMediaScreen() {
                 <Row style={{ marginTop: space.md, gap: 6, flexWrap: 'wrap' }}>
                   <View style={styles.kpiChip}>
                     <Txt variant="caption" tone="heroMuted" style={{ fontSize: 11 }}>
-                      Needs Edit
+                      To edit
                     </Txt>
                     <Txt variant="caption" tone="heroText" style={{ fontWeight: '800', fontSize: 12 }}>
                       {c.pendingEdit + c.inEditing}
@@ -642,7 +635,7 @@ export default function SocialMediaScreen() {
                   </View>
                   <View style={styles.kpiChip}>
                     <Txt variant="caption" tone="heroMuted" style={{ fontSize: 11 }}>
-                      Edited &amp; Ready
+                      Ready
                     </Txt>
                     <Txt variant="caption" tone="heroText" style={{ fontWeight: '800', fontSize: 12 }}>
                       {c.editedReturned}
@@ -650,7 +643,7 @@ export default function SocialMediaScreen() {
                   </View>
                   <View style={styles.kpiChip}>
                     <Txt variant="caption" tone="heroMuted" style={{ fontSize: 11 }}>
-                      Today’s Updates
+                      New today
                     </Txt>
                     <Txt variant="caption" tone="heroText" style={{ fontWeight: '800', fontSize: 12 }}>
                       {c.todayUpdatesCount}
@@ -1024,7 +1017,7 @@ export default function SocialMediaScreen() {
                   {(
                     [
                       ['all', 'All'],
-                      ['pending', 'Needs Edit'],
+                      ['pending', 'To edit'],
                       ['edited', 'Edited & Ready'],
                       ['shared', 'Shared to Feed'],
                     ] as const

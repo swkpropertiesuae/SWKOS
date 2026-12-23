@@ -315,9 +315,8 @@ export default function TranslatorPage({ embedded = false }: { embedded?: boolea
     <div className="mx-auto max-w-[1440px] grid gap-4">
       {!embedded && (
         <ModuleHeader
-          eyebrow="UAE REAL ESTATE TRANSLATOR · GLOSSARY LOCK · DOCX"
-          title="SWK UAE Translator"
-          subtitle="Bilingual and 9-language Dubai property translator with RERA/DLD statutory terminology lock, tone presets, full-document .pdf/.docx translation, and voice playback."
+          title="Translator"
+          subtitle="Nine languages, with the correct RERA and DLD words. Text, PDF or Word."
           icon={<Languages size={24} />}
           actions={
             <div className="flex flex-wrap items-center gap-2">
@@ -399,7 +398,7 @@ export default function TranslatorPage({ embedded = false }: { embedded?: boolea
           <label className="swk-toggle text-xs">
             <input type="checkbox" checked={glossaryLock} onChange={e => setGlossaryLock(e.target.checked)} />
             <span className="inline-flex items-center gap-1 font-medium">
-              <BookOpenCheck size={14} className="text-[#0e9f6e]" /> UAE Glossary Lock
+              <BookOpenCheck size={14} className="text-[#047857] dark:text-[#34d399]" /> UAE Glossary Lock
             </span>
           </label>
 
@@ -407,7 +406,7 @@ export default function TranslatorPage({ embedded = false }: { embedded?: boolea
             <label className="swk-toggle text-xs" title="Enforces zero-retention AI routing for Leadership">
               <input type="checkbox" checked={confidential} onChange={e => setConfidential(e.target.checked)} />
               <span className="inline-flex items-center gap-1 font-medium">
-                <Lock size={14} className="text-[#0e9f6e]" /> Confidential Mode
+                <Lock size={14} className="text-[#047857] dark:text-[#34d399]" /> Confidential Mode
               </span>
             </label>
           )}

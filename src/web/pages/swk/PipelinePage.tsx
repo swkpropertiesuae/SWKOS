@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowRight,
   ArrowUpRight,
-  BadgeCheck,
   Building2,
   CheckCircle2,
   Clock,
@@ -80,13 +79,7 @@ const PHASES: { key: string; label: string; codes: string[] }[] = [
   { key: 'paid', label: 'Commission & Care', codes: ['11_commission', '12_client_care'] },
 ]
 
-const DEAL_DESK_STEPS = [
-  { num: '01', title: 'Agent Opens Deal', desc: 'Permanent Ref # from CRM / Cold Call', to: '/e/jobs?new=1' },
-  { num: '02', title: 'Ops Check (Haseeb)', desc: 'Verify Form A/B, KYC & terms', to: '/e/universal_approvals' },
-  { num: '03', title: 'Form F / SPA & Vault', desc: 'Signed contract + 13-doc KYC vault', to: '/client-vault' },
-  { num: '04', title: 'NOC · Bank · DLD / Ejari', desc: 'Mortgage Desk, Dev NOC & Trustee', to: '/mortgage-desk' },
-  { num: '05', title: 'Commission & Owner Brief', desc: '50/50 split & Shabib Siraj live view', to: '/commissions' },
-]
+
 
 const daysSince = (iso?: string | null) => {
   if (!iso) return null
@@ -202,10 +195,8 @@ export default function PipelinePage() {
   return (
     <div className="space-y-5 pb-10">
       <PageHeader
-        eyebrow="Corporate Real Estate Pipeline · Agent → Operations Manager (Haseeb) → Developer / DLD / Bank → Owner Intelligence"
-        title="12-Stage Deals"
-        accent="Board & Deal Desk"
-        subtitle={DEPTS.find((d) => d.key === dept)?.hint || 'Track every Off-Plan, Secondary, and Leasing transaction from Inventory to Commission Split.'}
+        title="Deals board"
+        subtitle={DEPTS.find((d) => d.key === dept)?.hint || 'Every off-plan, secondary and leasing deal, from the first step to the commission.'}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex max-w-full flex-wrap rounded-full border border-[var(--bw-line-strong)] p-0.5 bg-[var(--bw-card)] text-xs font-bold">
@@ -213,19 +204,19 @@ export default function PipelinePage() {
                 type="button"
                 onClick={() => setView('board')}
                 className={`px-2.5 sm:px-3 py-1.5 rounded-full border-0 cursor-pointer transition inline-flex items-center gap-1 whitespace-nowrap ${
-                  view === 'board' ? 'bg-[#061428] text-[#b8d8f4]' : 'bg-transparent text-[var(--bw-ink)]'
+                  view === 'board' ? 'bg-[#2f5f8f] text-[#e7f5fe]' : 'bg-transparent text-[var(--bw-ink)]'
                 }`}
               >
-                <KanbanSquare size={12} /> 12-Stage Kanban
+                <KanbanSquare size={12} /> Board
               </button>
               <button
                 type="button"
                 onClick={() => setView('table')}
                 className={`px-2.5 sm:px-3 py-1.5 rounded-full border-0 cursor-pointer transition inline-flex items-center gap-1 whitespace-nowrap ${
-                  view === 'table' ? 'bg-[#061428] text-[#b8d8f4]' : 'bg-transparent text-[var(--bw-ink)]'
+                  view === 'table' ? 'bg-[#2f5f8f] text-[#e7f5fe]' : 'bg-transparent text-[var(--bw-ink)]'
                 }`}
               >
-                <LayoutList size={12} /> Table View
+                <LayoutList size={12} /> Table
               </button>
             </div>
             {isOwner && (
@@ -237,42 +228,11 @@ export default function PipelinePage() {
               <Landmark size={13} /> Mortgages ({totals.active_mortgages ?? 0})
             </Link>
             <Link to="/e/jobs?new=1" className="bw-btn bw-btn-primary text-xs min-h-[34px] no-underline">
-              <Plus size={14} /> Open Deal File
+              <Plus size={14} /> Open a deal
             </Link>
           </div>
         }
       />
-
-      {/* Guided 5-Step Real Estate Deal Desk Strip */}
-      <section className="rounded-[20px] border border-[var(--bw-line)] bg-[var(--bw-card)] overflow-hidden shadow-sm">
-        <div className="bg-[linear-gradient(135deg,#061428_0%,#0c284e_55%,#144272_100%)] text-white px-5 py-3 border-b border-[#5e9ed2]/38 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-extrabold">
-            <BadgeCheck size={16} className="text-[#b8d8f4]" />
-            <span>Guided Real Estate Deal Desk · Where is the deal → Who acts next → One button</span>
-          </div>
-          <span className="text-[11px] text-[#9ec5e6] font-semibold">
-            Agent → Haseeb (Ops) → DLD / Developer / Bank → Shabib Siraj (Owner)
-          </span>
-        </div>
-        <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-          {DEAL_DESK_STEPS.map((st) => (
-            <Link
-              key={st.num}
-              to={st.to}
-              className="group rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)]/55 hover:border-[var(--bw-primary)] hover:bg-[var(--bw-primary-tint)] p-3 no-underline transition flex flex-col justify-between gap-1"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10.5px] font-extrabold text-[var(--bw-gold-deep)] dark:text-[var(--bw-gold)]">
-                  STEP {st.num}
-                </span>
-                <ArrowUpRight size={13} className="text-[var(--bw-muted)] group-hover:text-[var(--bw-primary)]" />
-              </div>
-              <div className="text-xs font-extrabold text-[var(--bw-ink)]">{st.title}</div>
-              <div className="text-[11px] text-[var(--bw-muted)] leading-snug">{st.desc}</div>
-            </Link>
-          ))}
-        </div>
-      </section>
 
       {/* Department Switcher + 6 Corporate KPI Tiles */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -286,7 +246,7 @@ export default function PipelinePage() {
               onClick={() => setDept(d.key)}
               className={`rounded-full border-0 px-3.5 py-1.5 text-xs font-bold cursor-pointer transition ${
                 dept === d.key
-                  ? 'bg-[#061428] text-[#b8d8f4]'
+                  ? 'bg-[#2f5f8f] text-[#e7f5fe]'
                   : 'bg-transparent text-[var(--bw-ink)] hover:bg-[var(--bw-soft)]'
               }`}
             >
@@ -393,13 +353,13 @@ export default function PipelinePage() {
         </div>
       )}
 
-      {/* Board or Table View */}
+      {/* Board or Table */}
       {view === 'board' ? (
         <div className="flex gap-4 overflow-x-auto pb-4">
           {shownPhases.map((ph) => (
             <section key={ph.key} className="shrink-0">
               <div className="mb-2 flex items-center gap-2 px-1 text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-[var(--bw-muted)]">
-                <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#061428] text-[10px] font-bold text-[#b8d8f4]">
+                <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#2f5f8f] text-[10px] font-bold text-[#e7f5fe]">
                   {PHASES.indexOf(ph) + 1}
                 </span>
                 {ph.label}
@@ -504,7 +464,7 @@ export default function PipelinePage() {
                                         e.stopPropagation()
                                         moveMut.mutate({ jobId: d.id, stage_12: nextSt.code })
                                       }}
-                                      className="w-full mt-1 py-1.5 rounded-lg bg-[#061428] hover:bg-[#144272] text-[#b8d8f4] text-[10.5px] font-bold inline-flex items-center justify-center gap-1 border-0 cursor-pointer transition"
+                                      className="w-full mt-1 py-1.5 rounded-lg bg-[#2f5f8f] hover:bg-[#35658f] text-[#e7f5fe] text-[10.5px] font-bold inline-flex items-center justify-center gap-1 border-0 cursor-pointer transition"
                                     >
                                       Move to {stageName(nextSt, dept)} <ArrowRight size={11} />
                                     </button>
@@ -528,7 +488,7 @@ export default function PipelinePage() {
               <tr className="border-b border-[var(--bw-line)] text-[10.5px] uppercase tracking-[0.08em] text-[var(--bw-muted)]">
                 <th className="py-2.5 text-left">Deal Ref</th>
                 <th className="py-2.5 text-left">Client &amp; Property</th>
-                <th className="py-2.5 text-left">12-Step Stage</th>
+                <th className="py-2.5 text-left">Stage</th>
                 <th className="py-2.5 text-left">Agent</th>
                 <th className="py-2.5 text-right">Deal Value</th>
                 <th className="py-2.5 text-right">Commission</th>

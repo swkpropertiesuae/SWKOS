@@ -96,7 +96,7 @@ export default function NewChat() {
               value={groupTitle}
               onChangeText={setGroupTitle}
               placeholder="Group subject (e.g. Downtown Off-Plan Deal Room)"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor="#98A9B4"
               style={styles.input}
             />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
@@ -113,12 +113,12 @@ export default function NewChat() {
         ) : null}
 
         <View style={styles.searchBox}>
-          <Icon name="search" size={18} color="#64748B" />
+          <Icon name="search" size={18} color="#697A86" />
           <TextInput
             value={q}
             onChangeText={setQ}
             placeholder="Search colleagues by name or role…"
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#98A9B4"
             style={styles.searchInput}
           />
         </View>
@@ -142,7 +142,7 @@ export default function NewChat() {
                 onPress={() => (mode === 'group' ? toggleMember(item) : void openDirect(item))}
                 style={({ pressed }) => [
                   styles.contactRow,
-                  selected && { borderColor: Brand.emerald, backgroundColor: '#EDF5FC' },
+                  selected && { borderColor: Brand.emerald, backgroundColor: '#EDF6FC' },
                   pressed && { opacity: 0.85 },
                 ]}
               >
@@ -159,7 +159,7 @@ export default function NewChat() {
                   <Icon
                     name={selected ? 'checkCircle' : 'circle'}
                     size={22}
-                    color={selected ? Brand.emerald : '#CBD5E1'}
+                    color={selected ? Brand.emerald : '#C4DAE8'}
                   />
                 ) : (
                   <Icon name="chat" size={19} color={Brand.emerald} />
@@ -179,19 +179,19 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#DCE5F0',
+    borderColor: '#DBE9F1',
   },
   helperText: {
     fontFamily: font.regular,
     fontSize: 13,
-    color: '#536782',
+    color: '#596E7C',
   },
   input: {
     minHeight: 44,
     borderRadius: 14,
-    backgroundColor: '#F4F8FC',
+    backgroundColor: '#F4F9FC',
     borderWidth: 1,
-    borderColor: '#DCE5F0',
+    borderColor: '#DBE9F1',
     paddingHorizontal: 14,
     fontFamily: font.regular,
     fontSize: 14,
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#DCE5F0',
+    borderColor: '#DBE9F1',
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#DCE5F0',
+    borderColor: '#DBE9F1',
   },
   contactName: {
     fontFamily: font.bold,
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   contactSub: {
     fontFamily: font.regular,
     fontSize: 13,
-    color: '#64748B',
+    color: '#697A86',
     marginTop: 2,
   },
 });

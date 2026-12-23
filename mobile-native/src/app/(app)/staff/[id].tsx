@@ -85,9 +85,9 @@ export default function StaffDetail() {
             title={m.name}
             subtitle={m.designation}
             tags={[
-              m.checkedInToday ? 'In Office · Al Saqr' : 'Away / Field',
-              `${m.openCount} Open`,
-              `${m.doneCount} Completed`,
+              m.checkedInToday ? 'In office' : 'Not checked in',
+              `${m.openCount} open`,
+              `${m.doneCount} done`,
             ]}>
             <SirenAttributeStrip
               items={[
@@ -95,13 +95,13 @@ export default function StaffDetail() {
                   icon: 'tasks',
                   iconColor: Brand.teal,
                   value: String(m.openCount),
-                  label: 'Open Tasks',
+                  label: 'Open tasks',
                 },
                 {
                   icon: 'warning',
-                  iconColor: m.criticalCount > 0 ? '#B92B27' : '#94A3B8',
+                  iconColor: m.criticalCount > 0 ? '#B92B27' : '#98A9B4',
                   value: String(m.criticalCount),
-                  label: 'Critical',
+                  label: 'Urgent',
                   valueTone: m.criticalCount > 0 ? 'danger' : 'default',
                 },
                 {
@@ -118,24 +118,25 @@ export default function StaffDetail() {
               left={{
                 icon: 'pin',
                 iconColor: Brand.teal,
-                label: 'Office Presence',
-                value: m.checkedInToday ? 'Checked In' : 'Not Checked In',
+                label: 'Office',
+                value: m.checkedInToday ? 'Checked in' : 'Not checked in',
                 hint: 'Al Saqr Business Tower',
               }}
               right={{
                 icon: 'trend',
                 iconColor: Brand.gold,
-                label: 'Task Completion',
+                label: 'Tasks done',
                 value: `${completionPct}%`,
-                hint: `${totalCount} total assigned`,
+                hint: `${totalCount} in total`,
               }}
             />
 
             {id !== user?.id ? (
               <Button title={`Message ${m.name.split(' ')[0]}`} icon="chat" kind="secondary" onPress={openChat} />
             ) : null}
+            {id !== user?.id && isSupervisor(user) ? <Button title="Everything this person did" icon="trend" onPress={() => router.push(`/team-person/${id}` as never)} /> : null}
             {id !== user?.id && isSupervisor(user) ? (
-              <Button title="Next-day plan" icon="calendar" kind="secondary" onPress={() => router.push({ pathname: '/day-plan', params: { userId: id } })} />
+              <Button title="Plan for tomorrow" icon="calendar" kind="secondary" onPress={() => router.push({ pathname: '/day-plan', params: { userId: id } })} />
             ) : null}
 
             <View>
@@ -162,12 +163,12 @@ export default function StaffDetail() {
           style={[
             styles.bottomBar,
             {
-              backgroundColor: dark ? 'rgba(6, 20, 40, 0.94)' : 'rgba(238, 242, 247, 0.94)',
+              backgroundColor: dark ? 'rgba(18, 37, 53, 0.94)' : 'rgba(240, 247, 252, 0.94)',
               paddingBottom: Math.max(insets.bottom, 14),
             },
           ]}>
           <SirenActionCapsule
-            label={`Assign Task to ${m.name.split(' ')[0]}`}
+            label={`Give a task to ${m.name.split(' ')[0]}`}
             icon="plus"
             onPress={() => router.push({ pathname: '/new-task', params: { assignee: id } })}
           />

@@ -81,9 +81,9 @@ export function TasksView({ initialScope = 'mine', showHeader = true }: { initia
         <View>
           {showHeader ? (
             <ScreenHeader
-              subtitle="Assigned from → to"
+              subtitle="Yours and those you gave"
               title="Tasks"
-              right={<Button small icon="plus" title="Assign" onPress={() => router.push('/new-task')} />}
+              right={<Button small icon="plus" title="Give a task" onPress={() => router.push('/new-task')} />}
             />
           ) : (
             <View style={{ height: space.lg }} />
@@ -146,7 +146,7 @@ export function TasksView({ initialScope = 'mine', showHeader = true }: { initia
       }}
       ListEmptyComponent={
         loading ? undefined : (
-          <EmptyState icon="checkCircle" title="No tasks here" body="Tap Assign to create a task and attach any file format." />
+          <EmptyState icon="checkCircle" title="No tasks here" body="Tap Give a task to send one, with any file." />
         )
       }
     />

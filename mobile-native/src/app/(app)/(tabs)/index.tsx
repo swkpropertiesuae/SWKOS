@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
   Linking,
   Pressable,
@@ -10,10 +10,9 @@ import {
 
 import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { AppUpdateBanner } from '@/components/app-update-banner';
+import { Fold, NextUpCard, QuickTiles, SkyHeader, StatTiles, type NextUp, type Stat } from '@/components/home-parts';
 import { Icon, type IconName } from '@/components/icon';
 import { LogFollowUpSheet } from '@/components/log-follow-up-sheet';
-import { OsOptions } from '@/components/os-options';
-import { SirenTopBar } from '@/components/siren-ui';
 import { StaffWorkflowTable } from '@/components/staff-workflow-table';
 import { TaskRow } from '@/components/task-row';
 import {
@@ -28,7 +27,6 @@ import {
   ProgressBar,
   Row,
   SectionHeader,
-  Segmented,
   Skeleton,
   tap,
   Txt,
@@ -36,47 +34,54 @@ import {
 } from '@/components/ui';
 import { isSupervisor, useAuth } from '@/lib/auth';
 import { aed } from '@/lib/format';
+import type { EnquiryList } from '@/lib/enquiries';
 import { useLive } from '@/lib/live';
+import { openOsOption } from '@/lib/os-nav';
+import { useShortcuts } from '@/lib/shortcuts';
 import { Brand, radius, space, useTheme } from '@/lib/theme';
 import type { DashboardOverview, DetailedFollowUpItem, Task } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
-interface Shortcut {
-  key: string;
-  label: string;
-  icon: IconName;
-  badge?: number;
-  onPress: () => void;
-}
-
 type TaskFilter = 'open' | 'overdue' | 'today' | 'byMe';
 type FollowUpFilter = 'overdue' | 'today' | 'upcoming';
 
+/** What to do next: answer an enquiry, check in, then the nearest meeting, a follow-up, a task, or the plan for tomorrow. */
+function nextUp(data: DashboardOverview, owner: boolean, waiting: number): NextUp {
+  if (waiting) return { kind: 'Answer within one hour', title: waiting === 1 ? '1 enquiry is waiting' : `${waiting} enquiries are waiting`, icon: 'inbox', go: () => router.navigate('/pipeline') };
+  const mine = data.teamTaskSummary.find((m) => m.userId === data.user.id);
+  if (owner && data.kpis.pendingApprovalsCount)
+    return { kind: 'Waiting for you', title: `${data.kpis.pendingApprovalsCount} approval${data.kpis.pendingApprovalsCount === 1 ? '' : 's'} to decide`, icon: 'approvals', go: () => router.navigate('/approvals') };
+  if (!owner && mine && !mine.checkedInToday) return { kind: 'Start your day', title: 'Check in at the office', icon: 'qr', go: () => router.push('/check-in') };
+  const now = new Date().toISOString();
+  const event = [...data.upcomingDeadlines].filter((e) => String(e.starts_at) >= now.slice(0, 10)).sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)))[0];
+  if (event) {
+    const at = String(event.starts_at);
+    return { kind: 'Next in your calendar', title: event.title, day: at.slice(0, 10), time: at.length > 10 ? at.slice(11, 16) : undefined, icon: 'calendar', go: () => openOsOption('/calendar') };
+  }
+  const fu = (data.detailedFollowUps ?? []).find((f) => f.urgency !== 'upcoming');
+  if (fu) return { kind: 'Follow up today', title: fu.clientName, day: fu.dueDate || undefined, icon: 'call', go: () => router.push('/follow-ups') };
+  const task = data.myTasks.filter((x) => x.status !== 'Done').sort((a, b) => String(a.due_date || '9').localeCompare(String(b.due_date || '9')))[0];
+  if (task) return { kind: 'Next task', title: task.title, day: task.due_date || undefined, icon: 'tasks', go: () => router.navigate('/tasks') };
+  return owner ? { kind: 'All clear', title: 'See what the team did today', icon: 'team', go: () => router.push('/my-team') } : { kind: 'All clear', title: 'Plan your work for tomorrow', icon: 'calendar', go: () => router.push('/day-plan') };
+}
+
 /**
- * Home — "Options" shows every OS option this person has as icon shortcuts. "Today" has one card per area
- * (tasks, cases, daily work, next-day plan, team, follow-ups, live deals), or the command sections for the Owner,
- * then the staff workflow table.
+ * Home: greeting and search, the next thing to do, three numbers of today, eight shortcuts, then one line per area
+ * that opens in place. Everything else is one tap away in "All options".
  */
 export default function Home() {
   const t = useTheme();
   const { user } = useAuth();
-  const { data, error, loading, refreshing, refresh, reload, mutate } = useApi<DashboardOverview>(
-    '/dashboard/overview',
-    { pollMs: 15_000 },
-  );
+  const { data, error, loading, refreshing, refresh, reload, mutate } = useApi<DashboardOverview>('/dashboard/overview', { pollMs: 15_000 });
   useLive(() => {
     reload();
   });
-
-  const [view, setView] = useState<'options' | 'today'>('options');
+  const inbox = useApi<EnquiryList>('/enquiries?view=waiting', { pollMs: 30_000 });
+  const shortcuts = useShortcuts();
   const owner = !!user?.isOwner;
   const supervisor = isSupervisor(user);
-  const today = data?.todayDubai ?? '';
   const unread = data?.criticalAlerts.filter((n) => !n.is_read).length ?? 0;
-  const myDay = data?.teamTaskSummary.find((m) => m.userId === user?.id);
-  const checkedIn = !!myDay?.checkedInToday;
-  const checkedOut = !!myDay?.checkedOutToday;
-  const pendingApprovals = data?.kpis.pendingApprovalsCount ?? 0;
+  const checkedIn = !!data?.teamTaskSummary.find((m) => m.userId === user?.id)?.checkedInToday;
 
   const updateTask = (next: Task) =>
     mutate(
@@ -88,53 +93,19 @@ export default function Home() {
         },
     );
 
-  /* ── Desk shortcuts: same set and order as Betterway (staff vs owner) ── */
-  const shortcuts: Shortcut[] = useMemo(() => {
-    const attendance: Shortcut = checkedOut
-      ? { key: 'att', label: 'Day closed', icon: 'checkCircle', onPress: () => router.push('/day-close') }
-      : checkedIn
-        ? { key: 'att', label: 'Close day', icon: 'clock', onPress: () => router.push('/day-close') }
-        : { key: 'att', label: 'Check in', icon: 'qr', onPress: () => router.push('/check-in') };
-    const daily: Shortcut[] = [
-      { key: 'work', label: 'Daily work', icon: 'note', onPress: () => router.push('/day-log') },
-      { key: 'plan', label: 'Next-day plan', icon: 'calendar', onPress: () => router.push('/day-plan') },
-      { key: 'followups', label: 'Follow-ups', icon: 'call', onPress: () => router.push('/follow-ups') },
-    ];
-    const common: Shortcut[] = [
-      { key: 'expenses', label: 'Expenses', icon: 'money', onPress: () => router.push('/expenses' as never) },
-      { key: 'sheets', label: 'Sheets', icon: 'doc', onPress: () => router.push('/sheets' as never) },
-      { key: 'desk', label: 'Sales desk', icon: 'pipeline', onPress: () => router.push('/sales-desk') },
-      { key: 'calc', label: 'Calculator', icon: 'calculator', onPress: () => router.push('/calculator') },
-      { key: 'academy', label: 'Academy', icon: 'book', onPress: () => router.push('/academy') },
-    ];
-    const tail: Shortcut[] = [
-      { key: 'utilities', label: 'Utilities', icon: 'bolt', onPress: () => router.push('/utilities') },
-      { key: 'search', label: 'Search', icon: 'search', onPress: () => router.push('/search') },
-    ];
-    if (owner) {
-      return [
-        { key: 'approvals', label: 'Approvals', icon: 'approvals', badge: pendingApprovals, onPress: () => router.navigate('/approvals') },
-        { key: 'team', label: 'Team', icon: 'team', onPress: () => router.navigate('/team') },
-        { key: 'report', label: 'Staff report', icon: 'trend', onPress: () => router.push('/staff-report' as never) },
-        { key: 'teamday', label: 'Team day', icon: 'clock', onPress: () => router.push('/team-day') },
-        { key: 'calllists', label: 'Calling lists', icon: 'dialpad', onPress: () => router.push('/call-lists' as never) },
-        ...common,
-        ...tail,
-      ];
-    }
-    return [
-      attendance,
-      ...daily,
-      { key: 'mycalls', label: 'Numbers to call', icon: 'dialpad', onPress: () => router.push('/my-calls' as never) },
-      { key: 'inside', label: 'Inside', icon: 'inbox', onPress: () => router.navigate('/inbox') },
-      ...common,
-      { key: 'field', label: 'Field duty', icon: 'pin', onPress: () => router.push('/field-duty') },
-      ...(supervisor
-        ? [{ key: 'approvals', label: 'Approvals', icon: 'approvals' as IconName, badge: pendingApprovals, onPress: () => router.navigate('/approvals') }]
-        : []),
-      ...tail,
-    ];
-  }, [checkedIn, checkedOut, owner, pendingApprovals, supervisor]);
+  const stats: Stat[] = !data
+    ? []
+    : owner
+      ? [
+          { label: 'New enquiries', value: data.kpis.todayEnquiriesCount, icon: 'inbox', go: () => router.navigate('/pipeline') },
+          { label: 'In office', value: `${data.kpis.checkedInCount}/${data.kpis.totalStaffCount}`, icon: 'team', go: () => router.navigate('/team') },
+          { label: 'Open deals', value: data.kpis.activeCasesCount, icon: 'pipeline', go: () => router.push('/sales-desk') },
+        ]
+      : [
+          { label: 'Open tasks', value: data.myTasks.filter((x) => x.status !== 'Done').length, icon: 'tasks', go: () => router.navigate('/tasks') },
+          { label: 'Calls made', value: data.todayDailyWork?.metrics.callsMade ?? 0, icon: 'call', go: () => router.push('/day-log') },
+          { label: 'Follow-ups', value: (data.detailedFollowUps ?? []).filter((f) => f.urgency !== 'upcoming').length, icon: 'clock', go: () => router.push('/follow-ups') },
+        ];
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -142,68 +113,38 @@ export default function Home() {
         style={{ flex: 1 }}
         contentInsetAdjustmentBehavior="never"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}>
-        <SirenTopBar
-          avatarName={user?.name}
-          avatarInitials={user?.initials}
-          avatarUrl={user?.avatarUrl}
-          online={checkedIn}
-          onPressAvatar={() => router.push('/profile')}
-          eyebrow={user?.designation || 'SWK Properties OS'}
-          locationLabel={`Al Saqr HQ · ${today || 'Dubai'}`}
-          onPressLocation={() => router.push('/search')}
-          unreadCount={unread}
-          onPressBell={() => router.push('/notifications')}
-        />
-
-        <View style={{ paddingHorizontal: space.xl, paddingBottom: 130, gap: space.lg }}>
+        <SkyHeader user={user} online={checkedIn} unread={unread} />
+        <View style={{ paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: 130, gap: space.md }}>
           <AppUpdateBanner />
           {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
-
-          <Pressable
-            onPress={() => {
-              tap();
-              router.push('/search');
-            }}
-            accessibilityRole="search"
-            accessibilityLabel="Search UAE property, mortgage, deals and clients"
-            style={({ pressed }) => [
-              { flexDirection: 'row', alignItems: 'center', gap: space.md, height: 52, borderRadius: radius.pill, paddingHorizontal: space.lg },
-              { backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, opacity: pressed ? 0.8 : 1 },
-            ]}>
-            <Icon name="search" size={20} color={t.primary} />
-            <Txt variant="body" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
-              Search any UAE area or property
-            </Txt>
-          </Pressable>
-
-          <Segmented
-            value={view}
-            onChange={setView}
-            options={[
-              { value: 'options', label: 'Options' },
-              { value: 'today', label: 'Today' },
-            ]}
-          />
-
-          {view === 'options' ? (
+          {loading && !data ? (
             <>
-              <DeskShortcuts items={shortcuts} />
-              <OsOptions />
+              <Skeleton height={96} />
+              <Skeleton height={104} />
             </>
-          ) : loading && !data ? (
-            <View style={{ gap: space.md, marginTop: space.sm }}>
-              <Skeleton height={124} />
-              <Skeleton height={160} />
-            </View>
-          ) : data ? (
-            owner ? (
-              <OwnerSections data={data} />
-            ) : (
-              <StaffDayHome data={data} userId={user?.id ?? ''} supervisor={supervisor} onTask={updateTask} reload={reload} />
-            )
           ) : null}
-
-          {view === 'today' ? <StaffWorkflowTable /> : null}
+          {data ? (
+            <>
+              <NextUpCard next={nextUp(data, owner, inbox.data?.counts.waiting ?? 0)} />
+              <View>
+                <SectionHeader title="Today" />
+                <StatTiles stats={stats} />
+              </View>
+            </>
+          ) : null}
+          <View>
+            <SectionHeader title="Quick access" action="All options" onAction={() => router.push('/options')} />
+            <QuickTiles items={shortcuts.slice(0, 8)} />
+          </View>
+          {data ? (
+            <View style={{ gap: 10 }}>
+              <SectionHeader title={owner ? 'The company today' : 'My day'} />
+              {owner ? <OwnerSections data={data} /> : <StaffDayHome data={data} userId={user?.id ?? ''} supervisor={supervisor} onTask={updateTask} reload={reload} />}
+              <Fold title="Staff table" summary="Calls, viewings, offers and closings per person" icon="doc">
+                <StaffWorkflowTable />
+              </Fold>
+            </View>
+          ) : null}
         </View>
       </KeyboardScroll>
     </View>
@@ -211,15 +152,6 @@ export default function Home() {
 }
 
 /* ─────────────────────────────── Shared bits ─────────────────────────────── */
-
-function Section({ title, action, onAction, children }: { title: string; action?: string; onAction?: () => void; children: ReactNode }) {
-  return (
-    <View>
-      <SectionHeader title={title} action={action} onAction={onAction} />
-      {children}
-    </View>
-  );
-}
 
 /** Small count tile used across the cards (Open · Overdue · Today …). Tappable when it filters or opens. */
 function Metric({ label, value, tone, selected, onPress }: { label: string; value: number | string; tone?: Tone; selected?: boolean; onPress?: () => void }) {
@@ -236,7 +168,7 @@ function Metric({ label, value, tone, selected, onPress }: { label: string; valu
       }}
       style={[
         st.metric,
-        { borderColor: selected ? t.primary : t.border, backgroundColor: selected ? `${t.primary}14` : t.surfaceAlt },
+        { borderColor: selected ? t.primary : t.border, backgroundColor: selected ? t.active : t.surfaceAlt },
       ]}>
       <Txt variant="numeral" style={{ fontSize: 20, color: zero ? t.textFaint : color }}>
         {value}
@@ -293,41 +225,6 @@ function FooterLink({ label, onPress }: { label: string; onPress: () => void }) 
         {label} ›
       </Txt>
     </Pressable>
-  );
-}
-
-function DeskShortcuts({ items }: { items: Shortcut[] }) {
-  const t = useTheme();
-  const dark = t.scheme === 'dark';
-  return (
-    <Section title="Desk shortcuts">
-      <View style={st.grid}>
-        {items.map((s) => (
-          <Pressable
-            key={s.key}
-            accessibilityLabel={s.badge ? `${s.label}, ${s.badge} new` : s.label}
-            onPress={() => {
-              tap();
-              s.onPress();
-            }}
-            style={({ pressed }) => [st.tile, { opacity: pressed ? 0.7 : 1 }]}>
-            <View style={[st.tileIcon, { backgroundColor: dark ? 'rgba(94,158,210,0.16)' : t.surface, borderColor: t.border }]}>
-              <Icon name={s.icon} size={22} color={dark ? '#B8D8F4' : Brand.teal} />
-              {s.badge ? (
-                <View style={st.badge}>
-                  <Txt variant="label" style={{ color: '#FFFFFF', fontSize: 10 }}>
-                    {s.badge > 99 ? '99+' : s.badge}
-                  </Txt>
-                </View>
-              ) : null}
-            </View>
-            <Txt variant="caption" tone="text" numberOfLines={1} style={{ marginTop: 6, fontSize: 11.5, fontWeight: '600' }}>
-              {s.label}
-            </Txt>
-          </Pressable>
-        ))}
-      </View>
-    </Section>
   );
 }
 
@@ -391,7 +288,7 @@ function StaffDayHome({
 
   return (
     <>
-      <Section title="Tasks" action="Assign" onAction={() => router.push('/new-task')}>
+      <Fold open title="Tasks" icon="tasks" summary={`${open.length} open, ${overdue.length} overdue`} action="Give a task" onAction={() => router.push('/new-task')}>
         <Card>
           <Row style={{ gap: space.sm }}>
             <Metric label="Open" value={open.length} selected={taskFilter === 'open'} onPress={() => setTaskFilter('open')} />
@@ -415,9 +312,9 @@ function StaffDayHome({
           )}
           <FooterLink label="All my tasks" onPress={() => router.navigate('/tasks')} />
         </Card>
-      </Section>
+      </Fold>
 
-      <Section title="My cases" action="Open" onAction={() => router.push('/my-cases')}>
+      <Fold title="My clients and deals" icon="pipeline" summary={`${deals.length} deals, ${enquiries.length} enquiries`} action="Open" onAction={() => router.push('/my-cases')}>
         <Card>
           <Row style={{ gap: space.sm }}>
             <Metric label="Deals" value={deals.length} tone="info" onPress={() => router.push('/sales-desk')} />
@@ -433,9 +330,9 @@ function StaffDayHome({
             />
           </View>
         </Card>
-      </Section>
+      </Fold>
 
-      <Section title="Today’s work" action="Log work" onAction={() => router.push('/day-log')}>
+      <Fold title="Today’s work" icon="note" summary={loggedToday ? `${loggedToday} logged` : 'Nothing logged yet'} action="Add work" onAction={() => router.push('/day-log')}>
         <Card>
           <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
             <Txt variant="bodyStrong">{loggedToday ? `${loggedToday} entr${loggedToday === 1 ? 'y' : 'ies'} logged` : 'Nothing logged yet'}</Txt>
@@ -476,9 +373,9 @@ function StaffDayHome({
           )}
           <FooterLink label={loggedToday > recent.length ? `All ${loggedToday} entries` : 'Open day log'} onPress={() => router.push('/day-log')} />
         </Card>
-      </Section>
+      </Fold>
 
-      <Section title="Tomorrow’s plan" action="Plan" onAction={() => router.push('/day-plan')}>
+      <Fold title="Tomorrow’s plan" icon="calendar" summary={plannedItems ? `${plannedItems} planned` : 'Nothing planned yet'} action="Plan" onAction={() => router.push('/day-plan')}>
         <Card>
           <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: space.sm }}>
             <View style={{ flex: 1 }}>
@@ -546,9 +443,9 @@ function StaffDayHome({
             </View>
           ) : null}
         </Card>
-      </Section>
+      </Fold>
 
-      <Section title="My team" action="Open" onAction={() => router.push('/my-team')}>
+      <Fold title="My team" icon="team" summary={`${inOffice} of ${team.length} in office`} action="Open" onAction={() => router.push('/my-team')}>
         <Card onPress={() => router.push('/my-team')}>
           <Txt variant="bodyStrong">
             {inOffice} of {team.length} in office today
@@ -562,9 +459,9 @@ function StaffDayHome({
             ))}
           </Row>
         </Card>
-      </Section>
+      </Fold>
 
-      <Section title="Follow-ups" action="Open" onAction={() => router.push('/follow-ups')}>
+      <Fold title="Follow-ups" icon="call" summary={`${fuBy('overdue').length} overdue, ${fuBy('today').length} today`} action="Open" onAction={() => router.push('/follow-ups')}>
         <Card>
           <Row style={{ gap: space.sm }}>
             <Metric label="Overdue" value={fuBy('overdue').length} tone="danger" selected={fuFilter === 'overdue'} onPress={() => setFuFilter('overdue')} />
@@ -587,9 +484,9 @@ function StaffDayHome({
             onPress={() => router.push('/follow-ups')}
           />
         </Card>
-      </Section>
+      </Fold>
 
-      <Section title="Live deals" action="Open" onAction={() => router.push('/sales-desk')}>
+      <Fold title="Open deals" icon="trend" summary={`${data.kpis.activeCasesCount} open, ${aed(data.kpis.expectedDsaAed)} expected`} action="Open" onAction={() => router.push('/sales-desk')}>
         <Card onPress={() => router.push('/sales-desk')}>
           <Row style={{ gap: space.sm }}>
             <Metric label="Live deals" value={data.kpis.activeCasesCount} tone="info" />
@@ -607,7 +504,7 @@ function StaffDayHome({
             </Row>
           )}
         </Card>
-      </Section>
+      </Fold>
     </>
   );
 }
@@ -679,7 +576,7 @@ function Pill({ icon, label, strong, onPress }: { icon: IconName; label: string;
         tap();
         onPress();
       }}
-      style={[st.pill, { borderColor: strong ? Brand.navy : t.border, backgroundColor: strong ? Brand.navy : t.surface }]}>
+      style={[st.pill, { borderColor: strong ? t.primary : t.border, backgroundColor: strong ? t.primary : t.surface }]}>
       <Icon name={icon} size={13} color={strong ? '#FFFFFF' : Brand.teal} />
       <Txt variant="caption" style={{ fontWeight: '700', fontSize: 11.5, color: strong ? '#FFFFFF' : t.text }}>
         {label}
@@ -721,16 +618,16 @@ function OwnerSections({ data }: { data: DashboardOverview }) {
   ].filter(Boolean) as { key: string; title: string; subtitle?: string; icon: IconName; tone: Tone; go: () => void }[];
 
   const office: { key: string; title: string; subtitle: string; icon: IconName; href: string }[] = [
-    { key: 'board', title: 'Home board', subtitle: 'Today’s tasks and closings by department', icon: 'desk', href: '/office/board' },
+    { key: 'board', title: 'Company board', subtitle: 'Today’s tasks and closings by department', icon: 'desk', href: '/office/board' },
     { key: 'notes', title: 'Notes & alarms', subtitle: 'Sticky notes and reminders', icon: 'note', href: '/office/notes' },
     { key: 'invoices', title: 'Invoices', subtitle: 'VAT invoices, shared as PDF', icon: 'doc', href: '/office/invoices' },
-    { key: 'commissions', title: 'Agent commissions', subtitle: 'Per deal, VAT, payments and balance', icon: 'money', href: '/office/commissions' },
-    { key: 'warnings', title: 'Warning register', subtitle: 'Issue warnings and track replies', icon: 'flag', href: '/office/warnings' },
+    { key: 'commissions', title: 'Commissions', subtitle: 'Per deal, VAT, payments and balance', icon: 'money', href: '/office/commissions' },
+    { key: 'warnings', title: 'Warnings', subtitle: 'Issue warnings and track replies', icon: 'flag', href: '/office/warnings' },
   ];
 
   return (
     <>
-      <Section title="Needs you now">
+      <Fold open title="Needs you now" icon="warning" summary={needs.length ? `${needs.length} waiting` : 'Nothing waiting'}>
         <Card padded={false}>
           {needs.length === 0 ? (
             <Txt variant="body" tone="muted" style={{ padding: space.lg }}>
@@ -752,18 +649,18 @@ function OwnerSections({ data }: { data: DashboardOverview }) {
             ))
           )}
         </Card>
-      </Section>
+      </Fold>
 
-      <Section title="Business today">
+      <Fold title="Business today" icon="trend" summary={`${aed(k.expectedDsaAed)} commission expected`}>
         <View style={st.kpis}>
           <KpiTile label="Enquiries today" value={String(k.todayEnquiriesCount)} icon="bolt" onPress={() => router.navigate('/pipeline')} />
           <KpiTile label="Expected commission" value={aed(k.expectedDsaAed)} icon="money" />
           <KpiTile label="Active deals" value={String(k.activeCasesCount)} icon="pipeline" onPress={() => router.push('/sales-desk')} />
           <KpiTile label="Team in office" value={`${k.checkedInCount}/${k.totalStaffCount}`} icon="team" onPress={() => router.navigate('/team')} />
         </View>
-      </Section>
+      </Fold>
 
-      <Section title="Team" action="All" onAction={() => router.navigate('/team')}>
+      <Fold title="Team" icon="team" summary={`${k.checkedInCount} of ${k.totalStaffCount} in office`} action="All" onAction={() => router.navigate('/team')}>
         <Card padded={false}>
           {team.slice(0, 6).map((m, i) => (
             <View key={m.userId}>
@@ -771,7 +668,7 @@ function OwnerSections({ data }: { data: DashboardOverview }) {
               <View style={{ paddingHorizontal: space.md }}>
                 <ListRow
                   title={m.name}
-                  subtitle={`${m.checkedInToday ? 'Checked In · HQ' : 'Away / Field'} · ${m.openCount} Open · ${m.doneCount} Done`}
+                  subtitle={`${m.checkedInToday ? 'In office' : 'Not in office'} · ${m.openCount} Open · ${m.doneCount} Done`}
                   left={<Avatar name={m.name} initials={m.initials} url={m.avatarUrl} size={34} online={m.checkedInToday} />}
                   right={m.criticalCount ? <Badge label={`${m.criticalCount} urgent`} tone="danger" /> : undefined}
                   onPress={() => router.push(`/staff/${m.userId}`)}
@@ -780,10 +677,10 @@ function OwnerSections({ data }: { data: DashboardOverview }) {
             </View>
           ))}
         </Card>
-      </Section>
+      </Fold>
 
       {data.upcomingDeadlines.length ? (
-        <Section title="Coming up">
+        <Fold title="Coming up" icon="calendar" summary={`${data.upcomingDeadlines.length} in the calendar`}>
           <Card padded={false}>
             {data.upcomingDeadlines.slice(0, 5).map((e, i) => (
               <View key={e.id}>
@@ -798,10 +695,10 @@ function OwnerSections({ data }: { data: DashboardOverview }) {
               </View>
             ))}
           </Card>
-        </Section>
+        </Fold>
       ) : null}
 
-      <Section title="Notifications" action="View all" onAction={() => router.push('/notifications')}>
+      <Fold title="Notifications" icon="bell" summary={`${data.criticalAlerts.filter((n) => !n.is_read).length} new`} action="View all" onAction={() => router.push('/notifications')}>
         <Card padded={false}>
           {data.criticalAlerts.length === 0 ? (
             <Txt variant="body" tone="muted" style={{ padding: space.lg }}>
@@ -824,9 +721,9 @@ function OwnerSections({ data }: { data: DashboardOverview }) {
             ))
           )}
         </Card>
-      </Section>
+      </Fold>
 
-      <Section title="Office desk">
+      <Fold title="Office" icon="desk" summary="Notes, invoices, commissions, warnings">
         <Card padded={false}>
           {office.map((o, i) => (
             <View key={o.key}>
@@ -837,34 +734,12 @@ function OwnerSections({ data }: { data: DashboardOverview }) {
             </View>
           ))}
         </Card>
-      </Section>
+      </Fold>
     </>
   );
 }
 
 const st = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md },
-  tile: { width: '25%', alignItems: 'center' },
-  tileIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badge: {
-    position: 'absolute',
-    right: -6,
-    top: -6,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    paddingHorizontal: 4,
-    backgroundColor: '#DC2626',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   metric: {
     flex: 1,
     minWidth: 0,

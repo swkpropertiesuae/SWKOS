@@ -22,7 +22,7 @@ export function GlossyBlackCard({
       ? 'border-t-2 border-t-[#166534]'
       : accent === 'crimson'
         ? 'border-t-2 border-t-[#9f1239]'
-        : 'border-t-2 border-t-[#5e9ed2]'
+        : 'border-t-2 border-t-[#35aded]'
 
   return (
     <div
@@ -57,14 +57,14 @@ export function ShineButton({
 
   const variantCls =
     variant === 'gold'
-      ? 'bg-[#2a6db0] text-white border-[#2a6db0] hover:bg-[#144272]'
+      ? 'bg-[#3f70a0] text-white border-[#108cce] hover:bg-[#35658f]'
       : variant === 'emerald'
         ? 'bg-[#166534] text-white border-[#166534] hover:bg-[#14532d]'
         : variant === 'crimson'
           ? 'bg-[#9f1239] text-white border-[#9f1239] hover:bg-[#881337]'
           : variant === 'white'
             ? 'bg-card text-ink border-line-strong hover:bg-hover'
-            : 'bg-[#061428] text-white border-[#144272] hover:bg-[#144272]'
+            : 'bg-[#2f5f8f] text-white border-[#35658f] hover:bg-[#35658f]'
 
   return (
     <button
@@ -92,7 +92,7 @@ export function LogoPresenceBadge({
     <span
       className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] ${
         dark
-          ? 'border-[#5e9ed2]/30 bg-white/[0.06] text-[#b8d8f4]'
+          ? 'border-[#35aded]/30 bg-white/[0.06] text-[#e7f5fe]'
           : 'border-line bg-soft text-ink'
       }`}
     >

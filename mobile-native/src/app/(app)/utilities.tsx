@@ -32,7 +32,7 @@ export default function Utilities() {
       ? [
           desk.data.handler_only
             ? { icon: 'doc' as IconName, title: 'NOCs & permits', subtitle: 'Applications a colleague handed to you', href: '/sales-desk' as Href, color: t.success }
-            : { icon: 'pipeline' as IconName, title: 'Sales Desk', subtitle: 'Pipeline per line, inventory, viewings, NOCs & permits', href: '/sales-desk' as Href, color: t.success },
+            : { icon: 'pipeline' as IconName, title: 'Deals', subtitle: 'Deals, listings, viewings, NOCs and permits', href: '/sales-desk' as Href, color: t.success },
         ]
       : []),
     { icon: 'video', title: 'Social Media Studio', subtitle: 'Upload videos for Admin/IT editing & share daily updates', href: '/social-media', color: '#E1306C' },

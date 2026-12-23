@@ -20,7 +20,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { q } from '../db'
 import { dirs } from '../config'
 import { SYSTEM_CTX, getDef, getRecord } from '../engine'
-import { getSetting, publicSettings } from '../settings'
+import { companyDetails, getSetting, publicSettings } from '../settings'
 import { nowIso, safeJson } from '../util'
 import { persistUpload, openStored, removeStored } from '../integrations/storage'
 import { normalizeMediaList } from '../../shared/media'
@@ -28,7 +28,7 @@ import { isAdminSwkUser, isOwnerSwkUser } from '../staff-access'
 import { SWK_COMPANY_ADDRESS, SWK_COMPANY_EMAIL, SWK_COMPANY_PHONE, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
 import { extractText } from '../ocr'
 import { buildArchitecturalGlb } from './ecosystem-3d'
-import { applyCorporateBrandFrame, composeCorporatePoster, type PosterAspect } from './corporate-poster'
+import { brandFrame, drawPoster, type PosterAspect } from './brand-kit'
 
 export type EcoEntity = 'properties' | 'units'
 export const ECO_ENTITIES = new Set<string>(['properties', 'units'])
@@ -481,7 +481,7 @@ async function fetchPollinationsFluxImage(prompt: string, aspect: string): Promi
   }
 }
 
-function fmtAedGuide(raw: unknown): string {
+export function fmtAedGuide(raw: unknown): string {
   const n = Number(raw || 0)
   if (!Number.isFinite(n) || n <= 0) return ''
   // Handle cents or plain AED cleanly
@@ -701,6 +701,9 @@ export async function generateNarration(eco: Row, assetId: number) {
   patchAsset(assetId, { stored, mime: 'audio/wav', status: 'ready', error: null, provider: `gemini-tts:${voice}` })
 }
 
+/** The company line at the foot of a poster, as saved in Settings. */
+export const posterContact = () => { const c = companyDetails(); return { phone: c.phone, website: c.primaryWebsite.replace(/^www\./, '') } }
+
 // ───────────────────────── Corporate SWK Posters & Free/Gemini Renders / Floor Plans ─────────────────────────
 export async function generateCorporatePoster(eco: Row, assetId: number) {
   const a = getAsset(assetId)!
@@ -751,9 +754,9 @@ export async function generateCorporatePoster(eco: Row, assetId: number) {
     rec.area_sqft || rec.size_sqft ? `${Math.round(Number(rec.area_sqft || rec.size_sqft)).toLocaleString('en-US')} sq ft` : '',
   ].filter(Boolean).join(' · ')
 
-  const posterPng = await composeCorporatePoster({
+  const posterPng = await drawPoster({
     title: a.title && !a.title.startsWith('Corporate Poster') ? a.title : titleOf(eco.entity, rec),
-    subtitle: a.prompt && a.prompt.length > 8 && a.prompt.length < 180 ? a.prompt : (script.logline || `${community} · ${eco.kind} Architectural Opportunity`),
+    subtitle: a.prompt && a.prompt.length > 8 && a.prompt.length < 180 ? a.prompt : String(script.logline || ''),
     community,
     developer,
     kind: eco.kind,
@@ -763,7 +766,7 @@ export async function generateCorporatePoster(eco: Row, assetId: number) {
     specs,
     aspectRatio: aspect,
     heroImageBuffer: heroBuf,
-  })
+  }, posterContact())
 
   const stored = await storeAsset(eco.id, `swk-corporate-poster-${aspect.replace(':', 'x')}.png`, posterPng, 'image/png')
   patchAsset(assetId, { stored, mime: 'image/png', status: 'ready', error: null, provider: usedProvider })
@@ -824,25 +827,25 @@ export async function generateImage(eco: Row, assetId: number) {
   // 3. Always-Available Zero-Cost SWK Corporate Studio Render (never fails offline!)
   if (!rawImg) {
     const safeAspect: PosterAspect = ['1:1', '4:5', '9:16', '16:9'].includes(aspect) ? (aspect as PosterAspect) : '16:9'
-    const posterBuf = await composeCorporatePoster({
+    const posterBuf = await drawPoster({
       title: titleOf(eco.entity, rec),
-      subtitle: a.prompt || `${eco.kind} Architectural Showcase`,
+      subtitle: a.prompt || '',
       community: String(rec._labels?.community_ref || rec.community || 'Dubai'),
       developer: String(rec._labels?.developer_ref || rec.developer || ''),
-      kind: a.kind === 'floor_plan' ? 'ARCHITECTURAL PLAN' : eco.kind,
+      kind: a.kind === 'floor_plan' ? 'Floor plan' : eco.kind,
       priceLabel: fmtAedGuide(rec.starting_price || rec.price),
       paymentPlan: String(rec.payment_plan_summary || rec.payment_plan || '').trim(),
       handover: String(rec.handover_quarter || rec.handover || '').trim(),
       aspectRatio: safeAspect,
       heroImageBuffer: imgs[0]?.buf ?? null,
-    })
+    }, posterContact())
     const stored = await storeAsset(eco.id, `${a.kind}.png`, posterBuf, 'image/png')
     patchAsset(assetId, { stored, mime: 'image/png', status: 'ready', error: null, provider: 'swk-corporate-studio-free' })
     return
   }
 
   // Apply pixel-perfect SWK Corporate crest & RERA ORN 51517 framing on generated renders
-  const finalBuf = applyBrand ? await applyCorporateBrandFrame(rawImg, titleOf(eco.entity, rec)) : rawImg
+  const finalBuf = applyBrand ? await brandFrame(rawImg, titleOf(eco.entity, rec)) : rawImg
   const stored = await storeAsset(eco.id, `${a.kind}.png`, finalBuf, 'image/png')
   patchAsset(assetId, { stored, mime: applyBrand ? 'image/png' : mime, status: 'ready', error: null, provider: applyBrand ? `${provider}+swk-brand` : provider })
 }
@@ -1084,7 +1087,7 @@ export async function buildPdfPack(eco: Row, assetId: number) {
     try {
       galleryImgs.push({
         title: a.title || (a.kind === 'floor_plan' ? 'Architectural Floor Plan' : 'Photoreal Visualization'),
-        label: a.kind === 'floor_plan' ? 'ARCHITECTURAL PLAN' : 'PHOTOREAL VISUALIZATION',
+        label: a.kind === 'floor_plan' ? 'Floor plan' : 'PHOTOREAL VISUALIZATION',
         buf: await readStored(a.stored),
         mime: String(a.mime || 'image/png'),
       })

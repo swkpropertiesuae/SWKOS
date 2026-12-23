@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { api } from './api';
 import { CHANNELS, dmChannel } from './channels';
@@ -28,7 +28,7 @@ export const NOTIFICATION_CHANNELS: readonly {
 }[] = [
   {
     id: 'urgent-alerts',
-    name: 'Urgent Alerts & Field SOS',
+    name: 'Urgent alerts and SOS',
     description: 'Emergency SOS, critical task escalations, and Owner notices',
     importance: AndroidImportance.MAX,
     lightColor: '#E11D48',
@@ -36,7 +36,7 @@ export const NOTIFICATION_CHANNELS: readonly {
   },
   {
     id: 'approvals',
-    name: 'Executive Decisions & Approvals',
+    name: 'Approvals',
     description: 'Withdrawal releases, expense approvals, leave requests, and payouts',
     importance: AndroidImportance.HIGH,
     lightColor: '#D97706',
@@ -44,10 +44,10 @@ export const NOTIFICATION_CHANNELS: readonly {
   },
   {
     id: 'case-handoffs',
-    name: 'Deals, Viewings & Pipeline',
+    name: 'Enquiries, viewings and deals',
     description: 'Deal stage handoffs, property viewings, Form F, DLD transfers & closings',
     importance: AndroidImportance.HIGH,
-    lightColor: '#144272',
+    lightColor: '#2F5F8F',
     vibrationPattern: [0, 160],
   },
   {
@@ -55,7 +55,7 @@ export const NOTIFICATION_CHANNELS: readonly {
     name: 'SWK Inside Chat',
     description: 'Direct messages and team channel mentions',
     importance: AndroidImportance.DEFAULT,
-    lightColor: '#144272',
+    lightColor: '#2F5F8F',
     vibrationPattern: [0, 120],
   },
   {
@@ -64,7 +64,7 @@ export const NOTIFICATION_CHANNELS: readonly {
     name: 'Messages',
     description: 'SWK Inside chat messages, shown as heads-up banners with Reply',
     importance: AndroidImportance.HIGH,
-    lightColor: '#144272',
+    lightColor: '#2F5F8F',
     vibrationPattern: [0, 140, 80, 140],
   },
   {
@@ -80,7 +80,7 @@ export const NOTIFICATION_CHANNELS: readonly {
     name: 'Office Check-In & Daily Close',
     description: 'Al Saqr HQ Office Wi-Fi arrivals and EOD report reminders',
     importance: AndroidImportance.HIGH,
-    lightColor: '#061428',
+    lightColor: '#122535',
     vibrationPattern: [0, 140],
   },
 ];
@@ -91,6 +91,15 @@ const seenChatMessageByChannel = new Map<string, string>();
 let initialSyncDone = false;
 
 /** Maps SWK web OS hrefs (/decisions, /pipeline, /chat, /e/tasks, etc.) to native Expo Router paths. */
+const alertListeners = new Set<(n: NotificationItem) => void>();
+/** Runs for every new alert while the app is open; the centre pop-up listens. */
+export function onNewAlert(l: (n: NotificationItem) => void): () => void {
+  alertListeners.add(l);
+  return () => {
+    alertListeners.delete(l);
+  };
+}
+
 export function mapWebHrefToNativeRoute(
   href: string | undefined | null,
   opts?: { isOwner?: boolean; currentUserId?: string },
@@ -99,6 +108,12 @@ export function mapWebHrefToNativeRoute(
   if (!clean) return '/notifications';
   if (clean.startsWith('/expenses-claims')) return '/expenses';
   if (clean.startsWith('/my-calls')) return '/my-calls';
+  const enquiry = /^\/enquiries\?(?:.*&)?id=(\d+)/.exec(clean)?.[1];
+  if (enquiry) return `/enquiry/${enquiry}`;
+  if (clean.startsWith('/enquiries')) return '/pipeline';
+  const person = /^\/my-team\?(?:.*&)?person=(\d+)/.exec(clean)?.[1];
+  if (person) return `/team-person/${person}`;
+  if (clean.startsWith('/my-team')) return clean.includes('tab=reports') ? '/my-team?tab=reports' : '/my-team';
   if (clean.startsWith('/approvals') || clean.startsWith('/os/approvals') || clean.startsWith('/decisions') || clean.startsWith('/expenses')) {
     return opts?.isOwner === false ? '/notifications' : '/approvals';
   }
@@ -119,7 +134,7 @@ export function mapWebHrefToNativeRoute(
     return '/inbox';
   }
   if (clean.startsWith('/os/coordinator') || clean.startsWith('/os/pipeline') || clean.startsWith('/pipeline') || clean.startsWith('/e/jobs') || clean.startsWith('/e/leads')) return '/pipeline';
-  if (clean.startsWith('/os/digital-cards') || clean.startsWith('/digital-card')) return '/digital-card';
+  if (clean.startsWith('/os/digital-cards') || clean.startsWith('/digital-card') || clean.startsWith('/brand-kit')) return '/digital-card';
   if (clean.startsWith('/os/calculator') || clean.startsWith('/calculator')) return '/calculator';
   if (clean.startsWith('/os/tasks') || clean.startsWith('/tasks') || clean.startsWith('/e/tasks')) {
     return opts?.isOwner ? '/all-tasks' : '/tasks';
@@ -291,7 +306,6 @@ function channelDisplayTitle(channel: string, senderName: string): string {
  * whenever a brand-new message or alert arrives.
  */
 export async function syncLiveNotificationsAndBadge(currentUserId?: string): Promise<number> {
-  if (Platform.OS === 'web') return 0;
   try {
     const [res, chat] = await Promise.all([
       api<{ notifications: NotificationItem[] }>('/notifications'),
@@ -305,7 +319,7 @@ export async function syncLiveNotificationsAndBadge(currentUserId?: string): Pro
     const chatChannels = chat.channels ?? {};
     const totalBadge = unread.length + (chat.totalUnread ?? 0);
     // App icon badge = unread alerts + unread chat messages (muted chats excluded server-side).
-    await Notifications.setBadgeCountAsync(totalBadge).catch(() => {});
+    if (Platform.OS !== 'web') await Notifications.setBadgeCountAsync(totalBadge).catch(() => {});
 
     if (!initialSyncDone) {
       for (const n of items) seenNotificationIds.add(n.id);
@@ -325,7 +339,7 @@ export async function syncLiveNotificationsAndBadge(currentUserId?: string): Pro
 
       if (info.muted) continue;
       if (currentUserId && info.sender_id === currentUserId) continue;
-      if (isActiveThread(ch)) continue;
+      if (isActiveThread(ch) || Platform.OS === 'web') continue;
 
       const isDm = ch.startsWith('dm:');
       const title = channelDisplayTitle(ch, info.sender_name);
@@ -355,6 +369,8 @@ export async function syncLiveNotificationsAndBadge(currentUserId?: string): Pro
     for (const n of unread) {
       if (seenNotificationIds.has(n.id)) continue;
       seenNotificationIds.add(n.id);
+      if (AppState.currentState === 'active') alertListeners.forEach((l) => l(n));
+      if (Platform.OS === 'web') continue;
       const channelId: NativeChannelId =
         n.severity === 'critical' || n.severity === 'warning' ? 'urgent-alerts' : 'case-handoffs';
       await Notifications.scheduleNotificationAsync({

@@ -88,6 +88,11 @@ export const ACTIONS: Record<string, ActionDef[]> = {
     { key: 'reject', label: 'Reject', tone: 'red', show: (r, h) => r.status === 'Pending' && h.can('hr', 'approve'), run: h => run(h, () => post(`/api/hr/leave/${h.rec.id}/reject`), 'Rejected') },
     { key: 'cancel', label: 'Cancel leave', tone: 'outline', more: true, show: (r, h) => ['Pending', 'Approved'].includes(r.status) && h.can('hr', 'approve'), run: h => run(h, () => post(`/api/hr/leave/${h.rec.id}/cancel`), 'Cancelled') },
   ],
+  hr_letters: [
+    { key: 'ready', label: 'Letter is ready', tone: 'green', show: (r, h) => r.status === 'Requested' && h.can('hr', 'approve'), run: async h => { const note = await h.dlg.prompt({ title: 'Letter is ready', label: 'Where the person gets it (upload it to this request, or say to collect it)', multiline: true, ok: 'Tell the person' }); if (note !== null) await run(h, () => post(`/api/hr/letters/${h.rec.id}/ready`, { note }), 'The person has been told') } },
+    { key: 'write', label: 'Open letter templates', tone: 'outline', show: (r, h) => r.status === 'Requested' && h.can('hr', 'approve') && h.can('documents', 'view'), run: h => h.nav('/studio') },
+    { key: 'decline', label: 'Cannot give it', tone: 'red', show: (r, h) => r.status === 'Requested' && h.can('hr', 'approve'), run: async h => { const note = await h.dlg.prompt({ title: 'Cannot give this letter', label: 'Why', required: true, multiline: true, ok: 'Send answer' }); if (note) await run(h, () => post(`/api/hr/letters/${h.rec.id}/decline`, { note }), 'Answer sent') } },
+  ],
   purchase_orders: [
     { key: 'req', label: 'Request approval', tone: 'orange', show: (r, h) => r.status === 'Draft' && h.can('assets', 'edit'), run: h => run(h, () => post(`/api/approvals/purchase_orders/${h.rec.id}/request`), 'Approval requested') },
     { key: 'approve', label: 'Approve', tone: 'violet', show: (r, h) => r.status === 'Pending approval' && r._approval?.requested_by !== h.userId && r.created_by !== h.userId && h.can('assets', 'approve'), run: h => run(h, () => post(`/api/approvals/purchase_orders/${h.rec.id}/approve`), 'Approved') },

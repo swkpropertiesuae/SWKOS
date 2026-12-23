@@ -170,7 +170,7 @@ export function LaunchMediaGenerator({
                   const isImg = c.mime !== 'application/pdf' && !/\.pdf(\?|$)/i.test(c.url)
                   return (
                     <button key={c.id} type="button" onClick={() => toggle(c.id)} aria-pressed={on} title={c.title || c.kind}
-                      className={`relative h-20 w-28 shrink-0 cursor-pointer overflow-hidden rounded-[12px] border-2 bg-soft p-0 ${on ? 'border-[var(--ios-tint,#0a66d6)]' : 'border-transparent opacity-70'}`}>
+                      className={`relative h-20 w-28 shrink-0 cursor-pointer overflow-hidden rounded-[12px] border-2 bg-soft p-0 ${on ? 'border-[var(--ios-tint,#228491)]' : 'border-transparent opacity-70'}`}>
                       {isImg ? <AuthImg src={c.url} alt={c.title || ''} className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center text-[11px] text-muted">PDF · {c.kind === 'floorplan' ? 'Plan' : 'Brochure'}</span>}
                       <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-1.5 text-[10px] text-white">{c.kind === 'photo' ? 'Render' : c.kind === 'floorplan' ? 'Plan' : 'Brochure'}</span>
                     </button>
@@ -214,8 +214,8 @@ export function LaunchMediaGenerator({
           )}
         </div>
 
-        <div className="grid place-items-center rounded-[16px] bg-[#0b0d12] p-2">
-          <canvas ref={previewRef} className="max-h-[340px] max-w-full rounded-[10px]" style={{ aspectRatio: format === 'story' ? '9 / 16' : format === 'square' ? '1 / 1' : '16 / 9', background: '#111824' }} aria-label="Video preview while recording" />
+        <div className="grid place-items-center rounded-[16px] bg-[#151a1e] p-2">
+          <canvas ref={previewRef} className="max-h-[340px] max-w-full rounded-[10px]" style={{ aspectRatio: format === 'story' ? '9 / 16' : format === 'square' ? '1 / 1' : '16 / 9', background: '#2f5f8f' }} aria-label="Video preview while recording" />
         </div>
       </div>
       {sharing && <ShareWithClient entity={entity} ids={[id]} label={text.title || 'Selected for you'} onClose={() => setSharing(false)} />}

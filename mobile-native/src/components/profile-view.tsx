@@ -49,7 +49,7 @@ export function ProfileView({ showHeader }: { showHeader: boolean }) {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 130 }}>
-      {showHeader ? <ScreenHeader subtitle="SWK Corporate Profile" title="Me" /> : null}
+      {showHeader ? <ScreenHeader subtitle="Your account and settings" title="Me" /> : null}
       <View style={{ paddingHorizontal: space.xl, paddingTop: showHeader ? 0 : space.lg }}>
         <LinearGradient
           colors={[Brand.mistStart, Brand.mistMid, '#FFFFFF']}
@@ -92,59 +92,59 @@ export function ProfileView({ showHeader }: { showHeader: boolean }) {
         <Card padded={false}>
           <ListRow
             left={<IconBubble name="doc" color={Brand.teal} />}
-            title="My Documents & Uploads"
-            subtitle="View OS documents assigned to you & upload files"
+            title="My documents"
+            subtitle="Files the office gave you and files you add"
             onPress={() => router.push('/documents')}
           />
           <Divider inset={64} />
           <ListRow
-            left={<IconBubble name="video" color="#E1306C" />}
-            title="Social Media Studio"
-            subtitle="Upload videos, get edited files & daily updates"
+            left={<IconBubble name="video" color={t.primary} />}
+            title="Social media"
+            subtitle="Posts to share and videos to edit"
             onPress={() => router.push('/social-media')}
           />
           <Divider inset={64} />
           <ListRow
             left={<IconBubble name="download" color={t.brand} />}
-            title="Latest App Downloads"
-            subtitle="Current latest SWK OS & SWK Inside APKs"
+            title="Apps to install"
+            subtitle="The newest SWK OS and SWK Inside"
             onPress={() => router.push('/apps')}
           />
           <Divider inset={64} />
           <ListRow
             left={<IconBubble name="bolt" color={t.brand} />}
-            title="Utilities"
-            subtitle="Calculators, scan, letters, field duty, reports"
+            title="Tools"
+            subtitle="Calculator, scanner, letters, site visits, reports"
             onPress={() => router.push('/utilities')}
           />
           <Divider inset={64} />
           <ListRow
             left={<IconBubble name="qr" color={t.brand} />}
-            title="Office check-in"
-            subtitle="Scan the reception QR"
+            title="Check in at the office"
+            subtitle="Scan the QR code at reception"
             onPress={() => router.push('/check-in')}
           />
           <Divider inset={64} />
           <ListRow
-            left={<IconBubble name="note" color={t.accent} />}
-            title="Detailed Daily Report"
-            subtitle="Required before office check-out"
-            onPress={() => router.push('/daily-report')}
+            left={<IconBubble name="note" color={t.primary} />}
+            title="Close my day"
+            subtitle="Send the day report before you leave"
+            onPress={() => router.push('/day-close')}
           />
           <Divider inset={64} />
           <ListRow
-            left={<IconBubble name="calculator" color={t.info} />}
-            title="Quick quote"
-            subtitle="EMI, LTV, DBR & cash to close"
+            left={<IconBubble name="calculator" color={t.primary} />}
+            title="Cost calculator"
+            subtitle="Monthly payment, fees and cash needed"
             onPress={() => router.push('/calculator')}
           />
           <Divider inset={64} />
-          <ListRow left={<IconBubble name="bell" color={t.warning} />} title="Notifications" onPress={() => router.push('/notifications')} />
+          <ListRow left={<IconBubble name="bell" color={t.primary} />} title="Notifications" onPress={() => router.push('/notifications')} />
           <Divider inset={64} />
           <ListRow
-            left={<IconBubble name="pin" color={t.info} />}
+            left={<IconBubble name="pin" color={t.primary} />}
             title="Office arrival reminders"
-            subtitle={`Geofence alert when you reach or leave ${office?.name ?? 'the office'}`}
+            subtitle={`A reminder when you arrive at the office or leave it`}
             right={
               <Switch
                 value={reminders}
@@ -178,7 +178,7 @@ export function ProfileView({ showHeader }: { showHeader: boolean }) {
           ) : (
             <ListRow
               left={<IconBubble name="lock" color={t.textMuted} />}
-              title="Biometrics unavailable"
+              title="Fingerprint is not set up"
               subtitle="Set up Face ID or fingerprint in device settings."
               chevron={false}
             />
@@ -201,20 +201,20 @@ export function ProfileView({ showHeader }: { showHeader: boolean }) {
           />
           <Divider inset={64} />
           <ListRow
-            left={<IconBubble name="mail" color={t.info} />}
+            left={<IconBubble name="mail" color={t.primary} />}
             title={COMPANY.supportEmail}
             onPress={() => void Linking.openURL(`mailto:${COMPANY.supportEmail}`).catch(() => {})}
           />
           <Divider inset={64} />
           <ListRow
-            left={<IconBubble name="globe" color={t.accent} />}
+            left={<IconBubble name="globe" color={t.primary} />}
             title="Open full SWK OS"
             subtitle="Reports, HR, finance and studio"
             onPress={() => void Linking.openURL(`${getActiveApiBaseUrl()}/home`).catch(() => {})}
           />
           <Divider inset={64} />
           <ListRow
-            left={<IconBubble name="shield" color={t.info} />}
+            left={<IconBubble name="shield" color={t.primary} />}
             title="Legal"
             subtitle="Licence, privacy policy, open-source notices"
             onPress={() => void openOsPage('/legal')}
@@ -272,6 +272,6 @@ const styles = StyleSheet.create({
   softPillText: {
     fontFamily: fontFor(600),
     fontSize: 12,
-    color: '#14385E',
+    color: '#0B5C8A',
   },
 });

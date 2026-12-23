@@ -413,6 +413,7 @@ export const RESTRICTED_STAFF_SELF_SCOPED_ENTITIES = new Set<string>([
   'attendance',
   'attendance_events',
   'leave_requests',
+  'hr_letters',
   'daily_reports',
 ])
 
@@ -566,6 +567,11 @@ export function canAssignCalls(user: Parameters<typeof recordVisibility>[0]): bo
 }
 
 /** Employee records (and the Access & usage view) open only for the Owner and the Admin. */
+/** Website forms, live chat, portal and partner messages: Owner, Admin, the Operations Manager and the IT team. */
+export function canHandleEnquiries(user: Parameters<typeof recordVisibility>[0]): boolean {
+  return Boolean(user) && (recordVisibility(user) !== 'own' || hardcodedAccountFor(user!.email)?.departmentCode === 'IT')
+}
+
 export function canOpenEmployeeRecords(
   user: { email?: string | null; role?: string | null; role_name?: string | null; party_id?: number | null } | null | undefined,
 ): boolean {

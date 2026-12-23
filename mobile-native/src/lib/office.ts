@@ -100,19 +100,19 @@ export async function shareInvoicePdf(inv: Invoice) {
     ${inv.notes ? `<p><b>Notes:</b> ${esc(inv.notes)}</p>` : ''}${inv.terms ? `<p><b>Terms:</b> ${esc(inv.terms)}</p>` : ''}
     ${inv.kind === 'Tax Invoice' ? '<p class="small">Tax invoice issued under UAE Federal Decree-Law No. 8 of 2017 on Value Added Tax.</p>' : ''}`;
   await shareLetterheadPdf(`${inv.kind} ${inv.number}`, body, {
-    extraCss: `.lbl{font-size:8pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#144272;margin-bottom:2px}
+    extraCss: `.lbl{font-size:8pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2F5F8F;margin-bottom:2px}
       .meta2{font-size:10pt;margin-bottom:12px}.two{display:flex;gap:24px;margin:12px 0;font-size:10pt;line-height:1.5}.two>div{flex:1}
-      table{border-collapse:collapse;font-size:9.5pt}.lines{width:100%;margin-top:8px}.lines th{background:#061428;color:#fff;text-align:left;padding:5px}
-      .lines td{border-bottom:1px solid #d6e0ec;padding:5px;vertical-align:top}.n{text-align:right;white-space:nowrap}
-      .tot{margin:10px 0 0 auto;min-width:240px}.tot td{padding:4px 6px}.tot .big td{background:#e6f0fa;font-weight:800;color:#061428;font-size:11pt}
-      .k{color:#4c617d;padding-right:10px}.small{font-size:8.5pt;color:#4c617d}`,
+      table{border-collapse:collapse;font-size:9.5pt}.lines{width:100%;margin-top:8px}.lines th{background:#122535;color:#fff;text-align:left;padding:5px}
+      .lines td{border-bottom:1px solid #D3E4EE;padding:5px;vertical-align:top}.n{text-align:right;white-space:nowrap}
+      .tot{margin:10px 0 0 auto;min-width:240px}.tot td{padding:4px 6px}.tot .big td{background:#E6F2FA;font-weight:800;color:#122535;font-size:11pt}
+      .k{color:#526877;padding-right:10px}.small{font-size:8.5pt;color:#526877}`,
   });
 }
 
-const PDF_CSS = `.lbl{font-size:8pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#144272;margin:14px 0 4px}
-  table{border-collapse:collapse;font-size:10pt;width:100%}td,th{padding:5px;border-bottom:1px solid #d6e0ec;text-align:left;vertical-align:top}
-  th{background:#061428;color:#fff}.n{text-align:right;white-space:nowrap}.k{color:#4c617d;width:38%}
-  .sig{display:flex;gap:40px;margin-top:40px;font-size:9pt;color:#4c617d}.sig div{flex:1;border-top:1px solid #061428;padding-top:4px}`;
+const PDF_CSS = `.lbl{font-size:8pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2F5F8F;margin:14px 0 4px}
+  table{border-collapse:collapse;font-size:10pt;width:100%}td,th{padding:5px;border-bottom:1px solid #D3E4EE;text-align:left;vertical-align:top}
+  th{background:#122535;color:#fff}.n{text-align:right;white-space:nowrap}.k{color:#526877;width:38%}
+  .sig{display:flex;gap:40px;margin-top:40px;font-size:9pt;color:#526877}.sig div{flex:1;border-top:1px solid #122535;padding-top:4px}`;
 
 const kv = (rows: [string, string][]) =>
   `<table>${rows.filter(([, v]) => v).map(([k, v]) => `<tr><td class="k">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</table>`;

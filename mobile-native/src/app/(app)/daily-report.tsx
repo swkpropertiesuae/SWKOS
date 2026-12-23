@@ -6,11 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { ActivityLog } from '@/components/activity-log';
 import { DaySheetCard } from '@/components/day-sheet';
-import { Badge, Button, Card, Chip, Divider, ErrorBanner, Field, ProgressBar, Row, Skeleton, success, tap, Txt, warn } from '@/components/ui';
+import { Badge, Button, Card, Chip, Divider, ErrorBanner, Field, ProgressBar, Row, Segmented, Skeleton, success, tap, Txt, warn } from '@/components/ui';
 import { WorkSheet } from '@/components/work-sheet';
 import { api } from '@/lib/api';
 import { applyActivity } from '@/lib/segments';
-import { Brand, fontFor, radius, space, useTheme } from '@/lib/theme';
+import { fontFor, radius, space, useTheme } from '@/lib/theme';
 import type {
   DailyActivityItem,
   DailyReportMetrics,
@@ -53,8 +53,8 @@ const WORK_SECTIONS: {
     title: '1. Calls & Comms',
     placeholder: 'Key client calls & WhatsApp highlights...',
     fields: [
-      { key: 'callsMade', label: 'Client Calls' },
-      { key: 'whatsappChats', label: 'WhatsApp Chats' },
+      { key: 'callsMade', label: 'Client calls' },
+      { key: 'whatsappChats', label: 'WhatsApp chats' },
     ],
   },
   {
@@ -62,8 +62,8 @@ const WORK_SECTIONS: {
     title: '2. Leads & Follow-Ups',
     placeholder: 'Enquiries handled & follow-ups completed...',
     fields: [
-      { key: 'newLeadsLogged', label: 'New Leads' },
-      { key: 'followUpsDone', label: 'Follow-Ups' },
+      { key: 'newLeadsLogged', label: 'New leads' },
+      { key: 'followUpsDone', label: 'Follow-ups' },
     ],
   },
   {
@@ -71,8 +71,8 @@ const WORK_SECTIONS: {
     title: '3. Visits & Meetings',
     placeholder: 'Property viewings & client meetings...',
     fields: [
-      { key: 'viewingsConducted', label: 'Site Visits / Viewings' },
-      { key: 'clientMeetings', label: 'Client Meetings' },
+      { key: 'viewingsConducted', label: 'Viewings and site visits' },
+      { key: 'clientMeetings', label: 'Client meetings' },
     ],
   },
   {
@@ -80,8 +80,8 @@ const WORK_SECTIONS: {
     title: '4. Inventory & Listings',
     placeholder: 'Bayut / Off-Plan / Secondary listings added...',
     fields: [
-      { key: 'listingsAdded', label: 'Listings Added' },
-      { key: 'offersSubmitted', label: 'Offers / MOUs' },
+      { key: 'listingsAdded', label: 'Listings added' },
+      { key: 'offersSubmitted', label: 'Offers and Form F' },
     ],
   },
   {
@@ -89,8 +89,8 @@ const WORK_SECTIONS: {
     title: '5. Deals & Execution',
     placeholder: 'Deals moved forward & tasks completed...',
     fields: [
-      { key: 'dealsProgressed', label: 'Deals Progressed' },
-      { key: 'tasksCompleted', label: 'Tasks Done' },
+      { key: 'dealsProgressed', label: 'Deals moved forward' },
+      { key: 'tasksCompleted', label: 'Tasks done' },
     ],
   },
 ];
@@ -276,7 +276,7 @@ function DailyReportContent({
       await api('/attendance/checkin', { body: { eventKind: 'CHECK_OUT', method: 'MOBILE_REPORT_VERIFIED' } });
       success();
       reload();
-      Alert.alert('Checked Out', 'Your shift check-out has been recorded.', [{ text: 'Done', onPress: () => router.back() }]);
+      Alert.alert('Checked out', 'Your leaving time is saved.', [{ text: 'Done', onPress: () => router.back() }]);
     } catch (err) {
       warn();
       Alert.alert('Could not check out', (err as Error).message);
@@ -303,82 +303,31 @@ function DailyReportContent({
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.primary} />}>
         {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
 
-        {/* Plan-vs-Execution Live Match Card (Boss Verification Preview) */}
-        <Card style={{ backgroundColor: Brand.navy, borderColor: 'rgba(94,158,210,0.35)' }}>
-          <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
-            <View style={{ flex: 1 }}>
-              <Txt variant="label" style={{ color: '#B8D8F4', letterSpacing: 1 }}>
-                {pva?.hasPlan ? `TODAY'S PLAN MATCH (PLANNED ${pva.plannedFromDate ?? 'PRIOR DAY'})` : `DAILY EXECUTION · ${data?.todayDubai ?? ''}`}
+        {pva?.hasPlan ? (
+          <Card style={{ gap: space.sm }}>
+            <Row>
+              <Txt variant="bodyStrong" style={{ flex: 1 }}>
+                {liveMatchPct}% of today’s plan is done
               </Txt>
-              <Txt variant="h2" style={{ color: '#FFFFFF', marginTop: 2 }}>
-                {pva?.hasPlan ? `${liveMatchPct}% of Planned Work Executed` : 'Log Today’s Work & Tomorrow’s Plan'}
-              </Txt>
-            </View>
-            <Badge
-              label={reportSubmitted ? 'Submitted' : 'Live Draft'}
-              tone={reportSubmitted ? 'success' : 'info'}
-            />
-          </Row>
+              {reportSubmitted ? <Badge label="Sent" tone="success" /> : null}
+            </Row>
+            <ProgressBar value={liveMatchPct / 100} color={liveMatchPct >= 80 ? t.success : liveMatchPct >= 50 ? t.warning : t.danger} />
+            <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+              {livePlanItems.map((it) => (
+                <Badge key={it.key} label={`${it.label} ${it.actual} of ${it.planned}`} tone={it.status === 'completed' ? 'success' : it.status === 'partial' ? 'warning' : 'danger'} />
+              ))}
+            </Row>
+          </Card>
+        ) : null}
 
-          {pva?.hasPlan ? (
-            <View style={{ gap: space.sm }}>
-              <ProgressBar
-                value={liveMatchPct / 100}
-                color={liveMatchPct >= 80 ? '#34D399' : liveMatchPct >= 50 ? '#FBBF24' : '#FB7185'}
-              />
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
-                {livePlanItems.map((it) => (
-                  <View
-                    key={it.key}
-                    style={[
-                      st.matchPill,
-                      {
-                        backgroundColor:
-                          it.status === 'completed'
-                            ? 'rgba(52,211,153,0.18)'
-                            : it.status === 'partial'
-                              ? 'rgba(251,191,36,0.20)'
-                              : 'rgba(251,113,133,0.22)',
-                      },
-                    ]}>
-                    <Txt
-                      variant="caption"
-                      style={{
-                        color: it.status === 'completed' ? '#A7F3D0' : it.status === 'partial' ? '#FDE68A' : '#FECDD3',
-                        fontSize: 11,
-                        fontWeight: '700',
-                      }}>
-                      {it.label}: {it.actual}/{it.planned}
-                      {it.shortfall > 0 ? ` (-${it.shortfall})` : ' ✓'}
-                    </Txt>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ) : (
-            <Txt variant="caption" style={{ color: '#D5E7F7' }}>
-              Set structured targets in “Plan Tomorrow” using the exact same sections — tomorrow your Boss and Home screen will automatically verify completion.
-            </Txt>
-          )}
-        </Card>
-
-        {/* Clean 2-Mode Segmented Switcher */}
-        <View style={[st.segWrap, { backgroundColor: t.surface, borderColor: t.border }]}>
-          <Pressable
-            onPress={() => { tap(); setMode('today'); }}
-            style={[st.segBtn, mode === 'today' && { backgroundColor: Brand.navy }]}>
-            <Txt variant="field" style={{ color: mode === 'today' ? '#FFFFFF' : t.textMuted }}>
-              Today’s Work ({data?.date ?? 'Today'})
-            </Txt>
-          </Pressable>
-          <Pressable
-            onPress={() => { tap(); setMode('plan'); }}
-            style={[st.segBtn, mode === 'plan' && { backgroundColor: Brand.navy }]}>
-            <Txt variant="field" style={{ color: mode === 'plan' ? '#FFFFFF' : t.textMuted }}>
-              Plan Tomorrow ({data?.tomorrowDate ?? 'Next Day'})
-            </Txt>
-          </Pressable>
-        </View>
+        <Segmented
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'today', label: 'Today’s work' },
+            { value: 'plan', label: 'Plan for tomorrow' },
+          ]}
+        />
 
         {mode === 'today' ? (
           <View style={{ gap: space.md }}>
@@ -438,7 +387,7 @@ function DailyReportContent({
             ))}
 
             <Field
-              label="Today’s Key Summary (optional if counts logged)"
+              label="What did you do today? (optional if you counted your work)"
               value={workSummary}
               onChangeText={setWorkSummary}
               placeholder="Highlights, client wins, deals moved today..."
@@ -446,7 +395,7 @@ function DailyReportContent({
             />
 
             <Field
-              label="Support Needed / Blockers (optional)"
+              label="Do you need help? (optional)"
               value={blockersAndSupport}
               onChangeText={setBlockersAndSupport}
               placeholder="Any help needed from Manager Haseeb or Operations..."
@@ -456,8 +405,8 @@ function DailyReportContent({
             <Card>
               <Row style={{ justifyContent: 'space-between' }}>
                 <View style={{ flex: 1, paddingRight: space.md }}>
-                  <Txt variant="field">Confidential Escalation to Owner</Txt>
-                  <Txt variant="caption" tone="muted">Routes privately to Owner Shabib if needed</Txt>
+                  <Txt variant="field">Tell the Owner privately</Txt>
+                  <Txt variant="caption" tone="muted">Only the Owner reads it</Txt>
                 </View>
                 <Switch value={confidentialEscalation} onValueChange={setConfidentialEscalation} trackColor={{ true: t.primary, false: t.border }} />
               </Row>
@@ -468,12 +417,12 @@ function DailyReportContent({
             <Card style={{ backgroundColor: t.surfaceAlt }}>
               <Row style={{ justifyContent: 'space-between', gap: space.sm }}>
                 <View style={{ flex: 1 }}>
-                  <Txt variant="field">Exact 1:1 Match With Tomorrow’s Work</Txt>
+                  <Txt variant="field">Use today’s numbers for tomorrow</Txt>
                   <Txt variant="caption" tone="muted">
                     Every target you set below will be automatically matched against tomorrow’s actual work for Boss verification.
                   </Txt>
                 </View>
-                <Button title="Copy Today" kind="secondary" small onPress={copyTodayToPlan} />
+                <Button title="Copy today" kind="secondary" small onPress={copyTodayToPlan} />
               </Row>
             </Card>
 
@@ -484,7 +433,7 @@ function DailyReportContent({
               onUpdate={updatePlan}
               onRemove={removePlan}
               locked={reportSubmitted}
-              headerRight={reportSubmitted ? null : <Button title="Pull follow-ups" kind="secondary" small onPress={pullFollowUps} />}
+              headerRight={reportSubmitted ? null : <Button title="Add follow-ups" kind="secondary" small onPress={pullFollowUps} />}
             />
             <DaySheetCard items={plannedActivities} planned />
 
@@ -526,7 +475,7 @@ function DailyReportContent({
             ))}
 
             <Field
-              label="Tomorrow’s Top Priority Summary"
+              label="The most important thing tomorrow"
               value={planTomorrow}
               onChangeText={setPlanTomorrow}
               placeholder="e.g. Close Marina 2BR MOU, conduct 3 Al Barsha viewings, call 15 Bayut leads..."
@@ -542,7 +491,7 @@ function DailyReportContent({
           <Row style={{ gap: space.sm }}>
             <View style={{ flex: 1 }}>
               <Button
-                title="Save Live Draft"
+                title="Save for later"
                 kind="secondary"
                 icon="note"
                 loading={busy === 'draft'}
@@ -552,7 +501,7 @@ function DailyReportContent({
             </View>
             <View style={{ flex: 1 }}>
               <Button
-                title={reportSubmitted ? 'Submitted ✓' : 'Submit Day & Plan'}
+                title={reportSubmitted ? 'Sent' : 'Send my day and plan'}
                 icon="checkCircle"
                 loading={busy === 'submit'}
                 disabled={busy !== null || reportSubmitted}
@@ -563,7 +512,7 @@ function DailyReportContent({
 
           {canCheckout ? (
             <Button
-              title="Complete Shift Check-Out"
+              title="Check out"
               icon="logout"
               kind="primary"
               loading={busy === 'checkout'}

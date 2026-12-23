@@ -1,12 +1,10 @@
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   Linking,
   Pressable,
   StyleSheet,
   Switch,
-  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -14,14 +12,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Icon } from '@/components/icon';
-import { SirenActionCapsule } from '@/components/siren-ui';
-import { Button, Row, success, Txt, warn } from '@/components/ui';
+import { Button, Chip, Row, Segmented, success, Txt, warn } from '@/components/ui';
 import { needsTwoStep, useAuth } from '@/lib/auth';
 import {
   COMPANY,
   getActiveApiBaseUrl,
 } from '@/lib/config';
-import { Brand, fontFor, radius, space, useTheme } from '@/lib/theme';
+import { Brand, fontFor, space, useTheme } from '@/lib/theme';
 
 type AuthMode = 'signin' | 'request';
 
@@ -98,19 +95,19 @@ export default function SignIn() {
 
   const openSeatRequest = () => {
     if (!reqName.trim() || !reqEmail.trim()) {
-      setError('Enter your full name and work email to request a seat.');
+      setError('Enter your full name and work email to ask for an account.');
       warn();
       return;
     }
     setError(null);
-    const subject = `SWK OS Seat Request — ${reqName.trim()} (${reqRole})`;
+    const subject = `SWK OS account for ${reqName.trim()} (${reqRole})`;
     const body = [
       'Dear SWK Properties Management,',
       '',
-      'Please provision an SWK Properties OS staff seat with the details below:',
+      'Please open an SWK OS account for me:',
       `Full Name: ${reqName.trim()}`,
       `Work Email: ${reqEmail.trim()}`,
-      `Requested Role: ${reqRole}`,
+      `Job: ${reqRole}`,
     ].join('\n');
     const url = `mailto:${COMPANY.supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     void Linking.openURL(url).catch(() => {});
@@ -127,53 +124,17 @@ export default function SignIn() {
             styles.scroll,
             { paddingTop: insets.top + 20, paddingBottom: insets.bottom + space.xl },
           ]}>
-          {/* Frosted Sapphire-Mist Top Banner */}
-          <LinearGradient
-            colors={isDark ? ['#0F2744', '#0A1C34', '#061428'] : [Brand.mistStart, Brand.mistMid, Brand.mistEnd]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[
-              styles.heroBanner,
-              { borderColor: isDark ? '#1E3A5F' : '#FFFFFF' },
-            ]}>
-            <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <Image
-                source={
-                  isDark
-                    ? require('@/../assets/brand/logo-on-dark.png')
-                    : require('@/../assets/brand/logo-on-light.png')
-                }
-                style={styles.logo}
-                contentFit="contain"
-                accessibilityLabel="SWK Properties"
-              />
-              <View
-                style={[
-                  styles.livePill,
-                  {
-                    backgroundColor: isDark ? '#122947' : '#FFFFFF',
-                    borderColor: isDark ? '#24456E' : '#D4E4F4',
-                  },
-                ]}>
-                <View style={[styles.liveDot, { backgroundColor: Brand.teal }]} />
-                <Text style={[styles.livePillText, { color: isDark ? '#F1F5F9' : Brand.navy }]}>ORN 51517</Text>
-              </View>
-            </Row>
+          <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.xl }}>
+            <Image
+              source={isDark ? require('@/../assets/brand/logo-on-dark.png') : require('@/../assets/brand/logo-on-light.png')}
+              style={styles.logo}
+              contentFit="contain"
+              accessibilityLabel="SWK Properties"
+            />
+            <Txt variant="title">Welcome</Txt>
+            <Txt tone="muted">Sign in to start your day.</Txt>
+          </View>
 
-            <View style={{ marginTop: space.md }}>
-              <Txt variant="label" style={{ color: isDark ? Brand.goldGleam : Brand.teal }}>
-                SWK Properties Institutional OS
-              </Txt>
-              <Txt variant="display" style={{ marginTop: 4, color: t.text, fontSize: 30, lineHeight: 36 }}>
-                Dubai real estate,{'\n'}engineered for command.
-              </Txt>
-              <Txt variant="caption" tone="muted" style={{ marginTop: 6 }}>
-                Al Saqr Business Tower · 12-stage brokerage pipeline, document studio &amp; executive governance.
-              </Txt>
-            </View>
-          </LinearGradient>
-
-          {/* Elevated Tactile Auth Card */}
           <View
             onLayout={(e) => {
               cardY.current = e.nativeEvent.layout.y;
@@ -185,60 +146,26 @@ export default function SignIn() {
                 borderColor: t.border,
               },
             ]}>
-            {/* Frosted Pill Mode Switcher */}
-            <View
-              style={[
-                styles.switcher,
-                { backgroundColor: isDark ? '#0D1E35' : '#ECF2F8' },
-              ]}>
-              {(
-                [
-                  { id: 'signin', label: 'Staff Sign In' },
-                  { id: 'request', label: 'Register / Seat' },
-                ] as const
-              ).map((tab) => {
-                const active = mode === tab.id;
-                return (
-                  <Pressable
-                    key={tab.id}
-                    onPress={() => {
-                      setMode(tab.id);
-                      setError(null);
-                    }}
-                    style={{ flex: 1 }}>
-                    {active ? (
-                      <LinearGradient
-                        colors={[Brand.emeraldBright, Brand.teal]}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={styles.switchBtnActive}>
-                        <Text style={[styles.switchText, { color: '#FFFFFF' }]}>{tab.label}</Text>
-                      </LinearGradient>
-                    ) : (
-                      <View style={styles.switchBtn}>
-                        <Text style={[styles.switchText, { color: t.textMuted }]}>{tab.label}</Text>
-                      </View>
-                    )}
-                  </Pressable>
-                );
-              })}
-            </View>
+            <Segmented
+              value={mode}
+              onChange={(m) => {
+                setMode(m);
+                setError(null);
+              }}
+              options={[
+                { value: 'signin', label: 'Sign in' },
+                { value: 'request', label: 'Ask for an account' },
+              ]}
+            />
 
             {mode === 'signin' ? (
               <View style={{ gap: space.md, marginTop: space.lg }}>
-                <View>
-                  <Txt variant="title">Welcome back</Txt>
-                  <Txt variant="caption" tone="muted" style={{ marginTop: 2 }}>
-                    Sign in with your `@swk.properties` work account.
-                  </Txt>
-                </View>
-
                 <View
                   style={[
                     styles.inputWrap,
                     {
-                      backgroundColor: isDark ? '#0E213A' : '#F4F8FC',
-                      borderColor: isDark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: isDark ? '#0E283A' : '#F4F9FC',
+                      borderColor: isDark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
                   <Icon name="mail" size={17} color={t.textMuted} />
@@ -263,8 +190,8 @@ export default function SignIn() {
                   style={[
                     styles.inputWrap,
                     {
-                      backgroundColor: isDark ? '#0E213A' : '#F4F8FC',
-                      borderColor: isDark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: isDark ? '#0E283A' : '#F4F9FC',
+                      borderColor: isDark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
                   <Icon name="lock" size={17} color={t.textMuted} />
@@ -295,8 +222,8 @@ export default function SignIn() {
                     style={[
                       styles.inputWrap,
                       {
-                        backgroundColor: isDark ? '#0E213A' : '#F4F8FC',
-                        borderColor: isDark ? '#1E3A5F' : '#DCE6F2',
+                        backgroundColor: isDark ? '#0E283A' : '#F4F9FC',
+                        borderColor: isDark ? '#2A4354' : '#DCEAF2',
                       },
                     ]}>
                     <Icon name="lock" size={17} color={t.textMuted} />
@@ -344,7 +271,7 @@ export default function SignIn() {
                   </View>
                 ) : null}
 
-                <SirenActionCapsule label="Open SWK OS" icon="arrow" loading={busy} onPress={submit} />
+                <Button title="Sign in" icon="arrow" loading={busy} onPress={() => void submit()} />
 
                 {biometricEnabled && biometricLabel ? (
                   <Button
@@ -356,7 +283,7 @@ export default function SignIn() {
                 ) : null}
 
                 {demo ? <Button
-                  title="Explore Demo Workspace"
+                  title="Try the demo"
                   icon="globe"
                   kind="secondary"
                   onPress={async () => {
@@ -377,9 +304,9 @@ export default function SignIn() {
             ) : (
               <View style={{ gap: space.md, marginTop: space.lg }}>
                 <View>
-                  <Txt variant="title">Register for a staff seat</Txt>
+                  <Txt variant="title">Ask for an account</Txt>
                   <Txt variant="caption" tone="muted" style={{ marginTop: 2 }}>
-                    Seats are provisioned directly by SWK Properties Executive Management.
+                    The office opens your account and sends you the password.
                   </Txt>
                 </View>
 
@@ -387,14 +314,14 @@ export default function SignIn() {
                   style={[
                     styles.inputWrap,
                     {
-                      backgroundColor: isDark ? '#0E213A' : '#F4F8FC',
-                      borderColor: isDark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: isDark ? '#0E283A' : '#F4F9FC',
+                      borderColor: isDark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
                   <Icon name="me" size={17} color={t.textMuted} />
                   <TextInput
                     style={[styles.input, { color: t.text }]}
-                    placeholder="Full Name *"
+                    placeholder="Full name"
                     placeholderTextColor={t.textFaint}
                     value={reqName}
                     onChangeText={setReqName}
@@ -406,14 +333,14 @@ export default function SignIn() {
                   style={[
                     styles.inputWrap,
                     {
-                      backgroundColor: isDark ? '#0E213A' : '#F4F8FC',
-                      borderColor: isDark ? '#1E3A5F' : '#DCE6F2',
+                      backgroundColor: isDark ? '#0E283A' : '#F4F9FC',
+                      borderColor: isDark ? '#2A4354' : '#DCEAF2',
                     },
                   ]}>
                   <Icon name="mail" size={17} color={t.textMuted} />
                   <TextInput
                     style={[styles.input, { color: t.text }]}
-                    placeholder="Work Email (@swk.properties) *"
+                    placeholder="Work email (@swk.properties)"
                     placeholderTextColor={t.textFaint}
                     autoCapitalize="none"
                     keyboardType="email-address"
@@ -424,30 +351,9 @@ export default function SignIn() {
                 </View>
 
                 <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-                  {['Property Advisor', 'Off-Plan Specialist', 'Leasing Agent', 'Operations'].map((r) => {
-                    const active = reqRole === r;
-                    return (
-                      <Pressable
-                        key={r}
-                        onPress={() => setReqRole(r)}
-                        style={[
-                          styles.rolePill,
-                          {
-                            backgroundColor: active ? Brand.teal : isDark ? '#10233D' : '#EEF4FA',
-                            borderColor: active ? Brand.teal : isDark ? '#1E3A5F' : '#D5E2F0',
-                          },
-                        ]}>
-                        <Text
-                          style={{
-                            fontFamily: fontFor(600),
-                            fontSize: 12,
-                            color: active ? '#FFFFFF' : isDark ? '#CBD5E1' : '#334155',
-                          }}>
-                          {r}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
+                  {['Property Advisor', 'Off-Plan Specialist', 'Leasing Agent', 'Operations'].map((r) => (
+                    <Chip key={r} label={r} selected={reqRole === r} onPress={() => setReqRole(r)} />
+                  ))}
                 </Row>
 
                 {error ? (
@@ -461,7 +367,7 @@ export default function SignIn() {
                   </View>
                 ) : null}
 
-                <SirenActionCapsule label="Email Seat Request" icon="mail" onPress={openSeatRequest} />
+                <Button title="Send by email" icon="mail" onPress={openSeatRequest} />
               </View>
             )}
           </View>
@@ -475,7 +381,7 @@ export default function SignIn() {
               ).catch(() => {})
             }>
             <Txt variant="caption" tone="muted" style={{ textAlign: 'center', marginTop: space.lg }}>
-              Trouble signing in? WhatsApp Dubai HQ · {COMPANY.phone}
+              Need help? WhatsApp {COMPANY.phone}
             </Txt>
           </Pressable>
           <Txt variant="caption" tone="faint" style={{ textAlign: 'center', marginTop: 4 }}>
@@ -498,64 +404,18 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   scroll: { flexGrow: 1, paddingHorizontal: space.xl },
-  heroBanner: {
-    borderRadius: 26,
-    borderWidth: 1.5,
-    padding: 18,
-    shadowColor: '#144272',
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
-  },
   logo: { width: 166, height: 48 },
-  livePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-  },
-  liveDot: { width: 7, height: 7, borderRadius: 4 },
-  livePillText: { fontFamily: fontFor(700), fontSize: 11, letterSpacing: 0.3 },
   card: {
     marginTop: space.lg,
     borderRadius: 26,
     padding: space.xl,
     borderWidth: 1,
     overflow: 'hidden',
-    shadowColor: '#061428',
+    shadowColor: '#122535',
     shadowOpacity: 0.06,
     shadowRadius: 18,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
+      elevation: 4,
   },
-  switcher: {
-    flexDirection: 'row',
-    borderRadius: radius.pill,
-    padding: 4,
-    gap: 4,
-  },
-  switchBtn: {
-    height: 38,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  switchBtnActive: {
-    height: 38,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#144272',
-    shadowOpacity: 0.22,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
-  },
-  switchText: { fontFamily: fontFor(700), fontSize: 13 },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -573,12 +433,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: space.md,
     borderRadius: 14,
-    borderWidth: 1,
-  },
-  rolePill: {
-    paddingHorizontal: 13,
-    paddingVertical: 7,
-    borderRadius: radius.pill,
     borderWidth: 1,
   },
 });

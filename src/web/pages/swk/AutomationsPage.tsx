@@ -192,9 +192,9 @@ export default function AutomationsPage() {
   return (
     <div className="mx-auto max-w-[1480px] grid gap-5 pb-10">
       {/* Top Studio Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-line bg-card/95 px-5 py-4 shadow-[0_10px_28px_-18px_rgba(15,23,42,0.12)]">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-line bg-card/95 px-5 py-4 shadow-[0_10px_28px_-18px_rgba(27,43,56,0.12)]">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-[#0f172a] dark:bg-[#142a38] text-[#72bfe8] shrink-0">
+          <span className="flex size-10 items-center justify-center rounded-2xl bg-[#2f5f8f] dark:bg-[#16222c] text-white shrink-0">
             <Workflow size={18} />
           </span>
           <div className="min-w-0">
@@ -225,7 +225,7 @@ export default function AutomationsPage() {
       {/* 3-Column Visual Studio (Image 3 NexusFlow + Image 4 Minimalist Flow) */}
       <div className="grid gap-4 lg:grid-cols-12 items-stretch">
         {/* Left Sidebar: Active Workflows & Blueprint Templates */}
-        <aside className="lg:col-span-3 rounded-[26px] border border-line bg-card/95 p-4 shadow-[0_12px_32px_-20px_rgba(15,23,42,0.1)] flex flex-col gap-4">
+        <aside className="lg:col-span-3 rounded-[26px] border border-line bg-card/95 p-4 shadow-[0_12px_32px_-20px_rgba(27,43,56,0.1)] flex flex-col gap-4">
           <div>
             <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted mb-2">
               Active Workflows ({rules.length})
@@ -245,11 +245,11 @@ export default function AutomationsPage() {
                     onClick={() => setSelectedKey(`rule:${r.id}`)}
                     className={`w-full flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
                       isSel
-                        ? 'border-[#6d28d9]/40 bg-[#f5f3ff] text-[#0f172a] dark:border-[#72bfe8]/40 dark:bg-soft dark:text-ink'
+                        ? 'border-[#6d28d9]/40 bg-[#f5f3ff] text-[#1b2b38] dark:border-[#6cc0f0]/40 dark:bg-soft dark:text-ink'
                         : 'border-transparent bg-transparent text-body hover:bg-hover'
                     }`}
                   >
-                    <span className={`size-2 rounded-full shrink-0 ${r.active ? 'bg-[#047857] dark:bg-[#34d399]' : 'bg-[#94a3b8]'}`} />
+                    <span className={`size-2 rounded-full shrink-0 ${r.active ? 'bg-[#047857] dark:bg-[#34d399]' : 'bg-[#8fa3ae]'}`} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[12.5px] font-bold">{r.name}</span>
                       <span className="block truncate text-[11px] text-muted">{label(r.entity)}</span>
@@ -278,7 +278,7 @@ export default function AutomationsPage() {
                         : 'border-line bg-soft text-ink hover:border-ink/35'
                     }`}
                   >
-                    <Zap size={13} className={isSel ? 'text-[#72bfe8] dark:text-[#071324] shrink-0' : 'text-[var(--eyebrow)] shrink-0'} />
+                    <Zap size={13} className={isSel ? 'text-[#c9e9fb] dark:text-[#16222d] shrink-0' : 'text-[var(--eyebrow)] shrink-0'} />
                     <span className="truncate text-[12px] font-semibold">{t.title}</span>
                   </button>
                 )
@@ -290,9 +290,9 @@ export default function AutomationsPage() {
         {/* Center Dot-Grid Visual Node Graph Canvas */}
         <section
           aria-label="Visual workflow node canvas"
-          className="lg:col-span-6 relative rounded-[26px] border border-line bg-card/85 p-5 flex flex-col justify-between min-h-[520px] shadow-[0_12px_32px_-20px_rgba(15,23,42,0.1)]"
+          className="lg:col-span-6 relative rounded-[26px] border border-line bg-card/85 p-5 flex flex-col justify-between min-h-[520px] shadow-[0_12px_32px_-20px_rgba(27,43,56,0.1)]"
           style={{
-            backgroundImage: 'radial-gradient(circle, rgba(148,163,184,0.3) 1px, transparent 1px)',
+            backgroundImage: 'radial-gradient(circle, rgba(143,163,174,0.3) 1px, transparent 1px)',
             backgroundSize: '20px 20px',
           }}
         >
@@ -353,7 +353,7 @@ export default function AutomationsPage() {
                 type="button"
                 onClick={() => { setSelectedNode('condition'); setInspectorTab('conditions') }}
                 className={`w-full max-w-[340px] flex items-center gap-3 rounded-[20px] border bg-card p-3.5 text-left shadow-sm transition-all cursor-pointer ${
-                  selectedNode === 'condition' ? 'border-[#6d28d9] dark:border-[#72bfe8] ring-2 ring-[#6d28d9]/20' : 'border-line hover:border-ink/40'
+                  selectedNode === 'condition' ? 'border-[#6d28d9] dark:border-[#6cc0f0] ring-2 ring-[#6d28d9]/20' : 'border-line hover:border-ink/40'
                 }`}
               >
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f5f3ff] text-[#6d28d9]">
@@ -373,10 +373,10 @@ export default function AutomationsPage() {
               {/* Branching SVG Connector 2 -> 3 */}
               <svg width="260" height="40" viewBox="0 0 260 40" aria-hidden="true">
                 <path d="M 130 3 L 130 16 C 130 22, 85 20, 85 36" fill="none" stroke="#047857" strokeWidth="1.8" />
-                <path d="M 130 3 L 130 16 C 130 22, 195 20, 195 36" fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4 4" />
+                <path d="M 130 3 L 130 16 C 130 22, 195 20, 195 36" fill="none" stroke="#8fa3ae" strokeWidth="1.5" strokeDasharray="4 4" />
                 <circle cx="130" cy="4" r="3" fill="#6d28d9" />
                 <circle cx="85" cy="36" r="3" fill="#047857" />
-                <circle cx="195" cy="36" r="2.8" fill="#94a3b8" />
+                <circle cx="195" cy="36" r="2.8" fill="#8c9aa6" />
               </svg>
 
               {/* Node 3 Row: Primary Obsidian Active Action + Else/Skip Pill */}
@@ -386,15 +386,15 @@ export default function AutomationsPage() {
                   onClick={() => { setSelectedNode('action'); setInspectorTab('setup') }}
                   className={`flex items-center gap-3 rounded-[20px] border p-3.5 text-left shadow-md transition-all cursor-pointer ${
                     selectedNode === 'action'
-                      ? 'border-[#0f172a] dark:border-[#72bfe8]/50 bg-[#0f172a] dark:bg-[#142a38] text-white'
-                      : 'border-[#0f172a]/80 dark:border-line bg-[#0f172a]/92 dark:bg-[#142a38]/90 text-white hover:bg-[#0f172a]'
+                      ? 'border-[#2f5f8f] dark:border-[#6cc0f0]/50 bg-[#2f5f8f] dark:bg-[#16222c] text-white'
+                      : 'border-[#2f5f8f]/80 dark:border-line bg-[#2f5f8f]/92 dark:bg-[#16222c]/90 text-white hover:bg-[#2f5f8f]'
                   }`}
                 >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#72bfe8]">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#c9e9fb]">
                     <Play size={16} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#72bfe8]">Action</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#c9e9fb]">Action</div>
                     <div className="truncate text-[13px] font-bold text-white">{activeRule.action}</div>
                   </div>
                 </button>
@@ -434,7 +434,7 @@ export default function AutomationsPage() {
 
           {/* Floating Bottom Canvas Action Dock (Image 3 & 4 signature bar) */}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1.5 shadow-[0_12px_28px_-14px_rgba(15,23,42,0.25)]">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1.5 shadow-[0_12px_28px_-14px_rgba(27,43,56,0.25)]">
               {canEdit && (
                 <button
                   type="button"
@@ -455,7 +455,7 @@ export default function AutomationsPage() {
               )}
               <Link
                 to="/ai"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#f5f3ff] dark:bg-soft px-3 py-1.5 text-[12px] font-semibold text-[#6d28d9] dark:text-[#72bfe8] no-underline hover:bg-[#ede9fe] dark:hover:bg-hover transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#f5f3ff] dark:bg-soft px-3 py-1.5 text-[12px] font-semibold text-[#6d28d9] dark:text-[#6cc0f0] no-underline hover:bg-[#ede9fe] dark:hover:bg-hover transition-colors"
               >
                 <Sparkles size={13} /> AI Assistant
               </Link>
@@ -464,7 +464,7 @@ export default function AutomationsPage() {
         </section>
 
         {/* Right Column: Node Configuration & Runs Inspector (Image 3 right sidebar) */}
-        <aside className="lg:col-span-3 rounded-[26px] border border-line bg-card/95 p-4 shadow-[0_12px_32px_-20px_rgba(15,23,42,0.1)] flex flex-col justify-between gap-4">
+        <aside className="lg:col-span-3 rounded-[26px] border border-line bg-card/95 p-4 shadow-[0_12px_32px_-20px_rgba(27,43,56,0.1)] flex flex-col justify-between gap-4">
           <div>
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="m-0 text-[15px] font-bold text-ink">Node Configuration</h2>

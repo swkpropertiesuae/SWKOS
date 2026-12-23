@@ -31,9 +31,9 @@ permissions:
   contents: read
 
 env:
-  APP_VERSION: '1.2.5'
+  APP_VERSION: '1.2.6'
   # Android versionCode; equal to mobile-inside/app.json. The server reads it from the release title to know when to ask phones to update.
-  APP_BUILD: '8'
+  APP_BUILD: '9'
 
 jobs:
   verify:

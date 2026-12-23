@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { get } from './api'
 
 /** Screens that follow the whole company; they refresh on any change. Lists refresh when their own records change. */
-const LIVE = new Set(['daily-work', 'day-plan', 'staff-report', 'staff-report-person', 'attendance-sheet', 'social-media-overview', 'dashboard', 'pulse', 'command-center-overview', 'pipeline-12-stage', 'crm-hub-leads', 'owner-home', 'mortgage-desk-overview'])
+const LIVE = new Set(['daily-work', 'day-plan', 'staff-report', 'staff-report-person', 'my-team', 'my-team-activity', 'my-team-reports', 'enquiries', 'enquiry', 'enquiries-waiting', 'my-calls', 'attendance-sheet', 'social-media-overview', 'dashboard', 'pulse', 'command-center-overview', 'pipeline-12-stage', 'crm-hub-leads', 'owner-home', 'mortgage-desk-overview'])
 
 /** Holds one waiting request to the change feed and refreshes what is on screen when the app or another user saves something. */
 export function useLiveSync() {

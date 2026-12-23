@@ -26,6 +26,9 @@ export function startScheduler() {
   // sticky-note alerts and alarms → phone / browser push, so they ring even when SWK OS is closed
   const alarmTick = () => { void import('./routes/home-board').then(m => m.stickyAlarmTick()).catch(e => console.error('note alarms', e)) }
   setInterval(alarmTick, 60 * 1000).unref(); setTimeout(alarmTick, 10_000)
+  // an enquiry nobody answered within the hour is raised again
+  const enquiryTick = () => { void import('./domain/enquiries').then(m => m.enquiryReminderTick()).catch(e => console.error('enquiries', e)) }
+  setInterval(enquiryTick, 60 * 1000).unref(); setTimeout(enquiryTick, 12_000)
   setTimeout(() => { void periodic().catch(e => console.error('periodic', e)) }, 20_000)
 }
 
@@ -85,6 +88,9 @@ export function daily() {
   // Lease expiries
   const exp = q.all(`SELECT l.id, l.unit_id, l.unit_title, l.end_date, p.name as tenant, u.id as agent_user_id FROM leases l JOIN parties p ON p.id = l.tenant_id LEFT JOIN agents a ON a.id = l.agent_id LEFT JOIN employees e ON e.id = a.employee_id LEFT JOIN users u ON u.id = COALESCE(e.user_id, l.prepared_by_id) WHERE l.status IN ('Active','Ejari Registered') AND l.end_date BETWEEN ? AND ? AND l.deleted_at IS NULL`, today, addDays(today, 90))
   for (const l of exp) { if (l.agent_user_id) notify(Number(l.agent_user_id), `Lease expiring: Unit ${l.unit_title || l.unit_id}`, `Expires ${l.end_date} for ${l.tenant}`, `/e/leases/${l.id}`, 'info', `lease-exp-${l.id}-${l.end_date}`) }
+  // Fixed mortgage rates about to end: the advisor calls the client before the bank's higher rate starts
+  for (const m of q.all(`SELECT id, client_name, bank, owner_id, fixed_rate_ends FROM mortgage_cases WHERE status = 'Disbursed' AND owner_id IS NOT NULL AND fixed_rate_ends BETWEEN ? AND ? AND deleted_at IS NULL`, today, addDays(today, 90)))
+    for (const days of [90, 30]) if (m.fixed_rate_ends <= addDays(today, days)) notify(m.owner_id, `Fixed rate ends soon: ${m.client_name}`, `${m.bank || 'Bank'}, ${m.fixed_rate_ends.split('-').reverse().join('/')}. Call the client about a better rate or another bank.`, `/e/mortgage_cases/${m.id}`, 'info', `rate-end-${m.id}-${m.fixed_rate_ends}-${days}`)
   // Contract expiries
   const cexp = q.all(`SELECT id, title, end_date FROM contracts WHERE status = 'Active' AND end_date BETWEEN ? AND ? AND deleted_at IS NULL`, today, addDays(today, 60))
   for (const c of cexp) notifyRole('sales', `Contract expiring: ${c.title}`, `Ends ${c.end_date}`, `/e/contracts/${c.id}`, 'info', `contract-exp-${c.id}-${c.end_date}`)

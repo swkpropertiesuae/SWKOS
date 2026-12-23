@@ -43,7 +43,7 @@ The web system uses the font families declared in `src/web/index.css` (Plus Jaka
 
 Some existing compact text retains its individual size: compact buttons 12.5px. Dashboard introductions are 15px, table cells 14px, panel headings 16px and status badges 12px. The refinement does not claim that every label is 16px.
 
-The palette continues to use the existing emerald (`#007b52`), graphite (`#161d1a`) and module chart colors defined in `index.css` and `Dashboard.tsx`. `reference.css` retains its existing neutral surface overrides. The header retains `/brand/logo-primary.png`.
+Colours follow [DESIGN.md](../DESIGN.md): sky blue pages, white cards, soft navy buttons. They are defined in `src/web/styles/tokens.css`.
 
 ## Related implementation and guidance
 
@@ -57,6 +57,6 @@ The Email screen uses the same typography and controls. Write email contains exp
 
 ## Quiet operating surfaces
 
-White/neutral surfaces, subtle dividers and readable text replace the earlier multicolor cards. Emerald remains an action/navigation accent; urgent exceptions retain their red icons. Charts use a restrained grey/green palette. Duplicate ledger, cash and receivables cards were removed; these values remain available in the KPI sections. Light/dark themes and mobile scrolling remain supported.
+White cards on a sky blue page, thin dividers and readable text replace the earlier multicolor cards. Buttons are soft navy; urgent exceptions keep their red icons. Charts use the same blues. Duplicate ledger, cash and receivables cards were removed; these values remain available in the KPI sections. Light/dark themes and mobile scrolling remain supported.
 
 The extra E image in the Workspace introduction has been removed. Sidebar workspace dialogs enter from the sidebar direction over 280 ms; link arrows acknowledge hover. Reduced-motion settings disable those effects. Keyboard focus and Escape handling remain in the shared dialog.

@@ -54,7 +54,7 @@ export function Header({ title, subtitle, right, onBack }: { title: string; subt
         paddingBottom: space.md,
         paddingHorizontal: 18,
         borderBottomWidth: 1,
-        borderBottomColor: '#DCE5F0',
+        borderBottomColor: '#DBE9F1',
         shadowColor: Brand.midnight,
         shadowOpacity: 0.04,
         shadowRadius: 12,
@@ -76,9 +76,9 @@ export function Header({ title, subtitle, right, onBack }: { title: string; subt
               width: 38,
               height: 38,
               borderRadius: 19,
-              backgroundColor: pressed ? '#DCE5F0' : '#EEF3F9',
+              backgroundColor: pressed ? '#DBE9F1' : '#EEF5F9',
               borderWidth: 1,
-              borderColor: '#DCE5F0',
+              borderColor: '#DBE9F1',
               alignItems: 'center',
               justifyContent: 'center',
             })}
@@ -139,7 +139,7 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
     borderRadius: 22,
     padding: space.lg,
     borderWidth: 1,
-    borderColor: '#DCE5F0',
+    borderColor: '#DBE9F1',
     shadowColor: Brand.midnight,
     shadowOpacity: 0.05,
     shadowRadius: 14,
@@ -436,7 +436,7 @@ export function Segmented<T extends string>({
 }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: '#E7EEF7', borderRadius: 22, padding: 4, gap: 4 }}>
+    <View style={{ flexDirection: 'row', backgroundColor: '#E6F3FB', borderRadius: 22, padding: 4, gap: 4 }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -487,7 +487,7 @@ export function SearchBar({ value, onChangeText, placeholder }: { value: string;
         borderRadius: 22,
         paddingHorizontal: space.lg,
         borderWidth: 1,
-        borderColor: '#DCE5F0',
+        borderColor: '#DBE9F1',
         minHeight: 50,
         shadowColor: Brand.midnight,
         shadowOpacity: 0.04,
@@ -562,7 +562,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable onPress={onClose} style={{ ...StyleSheet.absoluteFill, backgroundColor: 'rgba(6,20,40,0.52)' }} />
+        <Pressable onPress={onClose} style={{ ...StyleSheet.absoluteFill, backgroundColor: 'rgba(18, 37, 53,0.52)' }} />
         <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '88%', paddingBottom: insets.bottom + space.md }}>
           <View style={{ alignItems: 'center', paddingTop: 10 }}>
             <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: t.border }} />

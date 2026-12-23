@@ -46,7 +46,7 @@ export const finance: EntityDef[] = [
   {
     key: 'journal_lines', label: 'Journal line', plural: 'Journal lines', module: 'finance', icon: 'List', title: ['id'], child: true,
     fields: [
-      R('entry_id', 'Entry', 'journal_entries', { hidden: true }), R('account_id', 'Account', 'accounts', { required: true, list: true }), R('party_id', 'Party', 'parties'), R('job_id', 'Deal File', 'jobs'), R('property_id', 'Property', 'properties'), R('unit_id', 'Unit', 'units'), R('lease_id', 'Lease', 'leases'),
+      R('entry_id', 'Entry', 'journal_entries', { hidden: true }), R('account_id', 'Account', 'accounts', { required: true, list: true }), R('party_id', 'Party', 'parties'), R('job_id', 'Deal File', 'jobs'), R('property_id', 'Property', 'properties'), R('unit_id', 'Unit', 'units'), R('lease_id', 'Tenancy contract', 'leases'),
       T('description', 'Description'), M('debit', 'Debit', { list: true }), M('credit', 'Credit', { list: true }),
     ],
   },
@@ -56,7 +56,7 @@ export const finance: EntityDef[] = [
     children: [{ key: 'lines', label: 'Invoice lines', entity: 'invoice_lines', fk: 'invoice_id', columns: ['charge_code_id', 'description', 'qty', 'rate', 'line_ccy', 'line_roe', 'vat_code_id', 'amount'] }],
     fields: [
       T('invoice_no', 'Document no.', { readonly: true, list: true, search: true, section: 'Document' }), S('doc_type', 'Document type', ['Tax Invoice', 'Proforma Invoice', 'Debit Note', 'Credit Note'], { required: true, default: 'Tax Invoice', list: true }),
-      R('party_id', 'Customer', 'parties', { required: true, refFilter: { is_customer: 1 }, list: true }), R('job_id', 'Deal File', 'jobs', { list: true }), R('property_id', 'Property', 'properties', { list: true }), R('unit_id', 'Unit', 'units', { list: true }), R('lease_id', 'Lease', 'leases', { list: true }),
+      R('party_id', 'Customer', 'parties', { required: true, refFilter: { is_customer: 1 }, list: true }), R('job_id', 'Deal File', 'jobs', { list: true }), R('property_id', 'Property', 'properties', { list: true }), R('unit_id', 'Unit', 'units', { list: true }), R('lease_id', 'Tenancy contract', 'leases', { list: true }),
       D('invoice_date', 'Invoice date', { required: true, default: 'today', list: true }), D('supply_date', 'Date of supply', { help: 'If different from the invoice date. A tax invoice must be issued within 14 days of supply.' }), D('due_date', 'Due date', { list: true }), R('payment_term_id', 'Payment term', 'payment_terms'), R('branch_id', 'Branch', 'branches', { list: true }),
       S('currency', 'Currency', CUR, { default: 'AED', required: true, list: true }), N('ex_rate', 'Exchange rate to AED', { default: 1 }), T('reference', 'Customer reference / PO'), T('credit_reason', 'Reason for credit / debit note', { help: 'Required on credit notes' }), R('original_invoice_id', 'Against invoice', 'invoices', { help: 'For credit / debit notes' }),
       S('status', 'Status', ['Draft', 'Posted', 'Partially paid', 'Paid', 'Void'], { default: 'Draft', list: true, readonly: true }),
@@ -75,16 +75,16 @@ export const finance: EntityDef[] = [
       R('invoice_id', 'Invoice', 'invoices', { hidden: true }), R('charge_code_id', 'Charge', 'charge_codes'), T('description', 'Description'), T('unit', 'Unit'), N('qty', 'Qty', { default: 1 }), M('rate', 'Rate'),
       S('line_ccy', 'Priced in', ['', ...CUR], { help: 'Leave blank when the rate is already in the invoice currency. Choose USD (for example) to price this line in USD and bill it in the invoice currency at the rate of exchange.' }), N('line_roe', 'ROE', { help: 'Rate of exchange to the invoice currency, up to 6 decimals (for example 3.685).' }),
       R('vat_code_id', 'Tax', 'vat_codes'), P('vat_pct', 'VAT %', { hidden: true }), M('amount', 'Amount', { computed: true }), M('vat_amount', 'VAT', { computed: true, hidden: true }), M('line_total', 'Total', { computed: true, hidden: true }),
-      R('account_id', 'Revenue account', 'accounts', { hidden: true }), R('job_charge_id', 'Deal Charge', 'job_charges', { hidden: true }), R('property_id', 'Property', 'properties', { hidden: true }), R('unit_id', 'Unit', 'units', { hidden: true }), R('lease_id', 'Lease', 'leases', { hidden: true }),
+      R('account_id', 'Revenue account', 'accounts', { hidden: true }), R('job_charge_id', 'Deal Charge', 'job_charges', { hidden: true }), R('property_id', 'Property', 'properties', { hidden: true }), R('unit_id', 'Unit', 'units', { hidden: true }), R('lease_id', 'Tenancy contract', 'leases', { hidden: true }),
     ],
   },
   {
-    key: 'bills', label: 'Vendor bill', plural: 'Vendor bills', module: 'finance', icon: 'FileInput', title: ['bill_no'], panel: true, statusField: 'status', noDelete: true, customFields: true,
+    key: 'bills', label: 'Supplier bill', plural: 'Supplier bills', module: 'finance', icon: 'FileInput', title: ['bill_no'], panel: true, statusField: 'status', noDelete: true, customFields: true,
     numbering: { field: 'bill_no', pattern: 'BILL{YY}{seq:5}' },
     children: [{ key: 'lines', label: 'Bill lines', entity: 'bill_lines', fk: 'bill_id', columns: ['charge_code_id', 'description', 'qty', 'rate', 'vat_code_id', 'amount'] }],
     fields: [
       T('bill_no', 'Bill no.', { readonly: true, list: true, search: true, section: 'Bill' }), R('vendor_id', 'Vendor', 'parties', { required: true, refFilter: { is_vendor: 1 }, list: true }), T('vendor_invoice_no', 'Vendor invoice no.', { required: true, list: true, search: true }),
-      R('job_id', 'Deal File', 'jobs', { list: true }), R('property_id', 'Property', 'properties', { list: true }), R('unit_id', 'Unit', 'units', { list: true }), R('lease_id', 'Lease', 'leases', { list: true }),
+      R('job_id', 'Deal File', 'jobs', { list: true }), R('property_id', 'Property', 'properties', { list: true }), R('unit_id', 'Unit', 'units', { list: true }), R('lease_id', 'Tenancy contract', 'leases', { list: true }),
       D('bill_date', 'Bill date', { required: true, default: 'today', list: true }), D('due_date', 'Due date', { list: true }), R('payment_term_id', 'Payment term', 'payment_terms'),
       S('currency', 'Currency', CUR, { default: 'AED', required: true, list: true }), N('ex_rate', 'Exchange rate to AED', { default: 1 }), R('branch_id', 'Branch', 'branches', { list: true }),
       S('status', 'Status', ['Draft', 'Posted', 'Partially paid', 'Paid', 'Void'], { default: 'Draft', list: true, readonly: true }),
@@ -99,11 +99,11 @@ export const finance: EntityDef[] = [
     fields: [
       R('bill_id', 'Bill', 'bills', { hidden: true }), R('charge_code_id', 'Charge', 'charge_codes'), T('description', 'Description'), N('qty', 'Qty', { default: 1 }), M('rate', 'Rate'),
       R('vat_code_id', 'Tax', 'vat_codes'), P('vat_pct', 'VAT %', { hidden: true }), M('amount', 'Amount', { computed: true }), M('vat_amount', 'VAT', { computed: true, hidden: true }), M('line_total', 'Total', { computed: true, hidden: true }),
-      R('account_id', 'Expense account', 'accounts', { hidden: false }), R('job_charge_id', 'Deal Charge', 'job_charges', { hidden: true }), R('property_id', 'Property', 'properties', { hidden: true }), R('unit_id', 'Unit', 'units', { hidden: true }), R('lease_id', 'Lease', 'leases', { hidden: true }),
+      R('account_id', 'Expense account', 'accounts', { hidden: false }), R('job_charge_id', 'Deal Charge', 'job_charges', { hidden: true }), R('property_id', 'Property', 'properties', { hidden: true }), R('unit_id', 'Unit', 'units', { hidden: true }), R('lease_id', 'Tenancy contract', 'leases', { hidden: true }),
     ],
   },
   {
-    key: 'receipts', label: 'Receipt', plural: 'Customer receipts', module: 'finance', icon: 'HandCoins', title: ['receipt_no'], panel: true, statusField: 'status', print: 'receipt', noDelete: true,
+    key: 'receipts', label: 'Receipt', plural: 'Money received', module: 'finance', icon: 'HandCoins', title: ['receipt_no'], panel: true, statusField: 'status', print: 'receipt', noDelete: true,
     numbering: { field: 'receipt_no', pattern: 'RCT{YY}{seq:5}' },
     children: [{ key: 'allocations', label: 'Allocated to invoices', entity: 'receipt_allocations', fk: 'receipt_id' }],
     fields: [
@@ -119,7 +119,7 @@ export const finance: EntityDef[] = [
     fields: [R('receipt_id', 'Receipt', 'receipts', { hidden: true }), R('invoice_id', 'Invoice', 'invoices', { required: true }), M('amount', 'Amount', { required: true })],
   },
   {
-    key: 'payments', label: 'Payment', plural: 'Vendor payments', module: 'finance', icon: 'Banknote', title: ['payment_no'], panel: true, statusField: 'status', print: 'payment', noDelete: true,
+    key: 'payments', label: 'Payment', plural: 'Supplier payments', module: 'finance', icon: 'Banknote', title: ['payment_no'], panel: true, statusField: 'status', print: 'payment', noDelete: true,
     numbering: { field: 'payment_no', pattern: 'PAY{YY}{seq:5}' },
     children: [{ key: 'allocations', label: 'Allocated to bills', entity: 'payment_allocations', fk: 'payment_id' }],
     fields: [
@@ -168,7 +168,7 @@ export const finance: EntityDef[] = [
   },
   // --- Real Estate Finance Extensions ---
   {
-    key: 'owner_statements', label: 'Owner Statement', plural: 'Owner Statements', module: 'finance', icon: 'FileBarChart',
+    key: 'owner_statements', label: 'Landlord statement', plural: 'Landlord statements', module: 'finance', icon: 'FileBarChart',
     title: ['statement_no', 'owner_name'], titleSep: ' – ',
     numbering: { field: 'statement_no', pattern: 'OST-{YY}{seq:5}' },
     panel: true, statusField: 'status', print: 'owner_statement', noDelete: true,
@@ -196,19 +196,19 @@ export const finance: EntityDef[] = [
       R('agent_id', 'Agent', 'agents', { required: true, list: true }),
       T('agent_name', 'Agent', { readonly: true, list: true }),
       R('sales_contract_id', 'Sales Contract', 'sales_contracts', { list: true }),
-      R('lease_id', 'Lease', 'leases', { list: true }),
-      R('mandate_id', 'Mandate', 'mandates', { list: true }),
+      R('lease_id', 'Tenancy contract', 'leases', { list: true }),
+      R('mandate_id', 'Form A', 'mandates', { list: true }),
       S('source_type', 'Source', ['Sale', 'Lease', 'Off-Plan Sale', 'Renewal', 'Referral'], { required: true, list: true }),
       M('gross_commission', 'Gross Commission (Excl. VAT)', { required: true, list: true }),
-      M('third_party_a2a_share', 'Less: 3rd-Party Agent (A2A) Share', { default: 0, list: true }),
-      M('company_net_pool', 'Company Net Commission Pool', { list: true }),
-      M('brokerage_share', 'SWK Company 50% Share', { list: true }),
-      M('agent_share', 'Sales Advisor 50% Share', { list: true }),
+      M('third_party_a2a_share', 'Less: other agency share (A2A)', { default: 0, list: true }),
+      M('company_net_pool', 'Commission to share', { list: true }),
+      M('brokerage_share', 'Company share 50%', { list: true }),
+      M('agent_share', 'Agent share 50%', { list: true }),
       P('agent_split_pct', 'Agent Split %', { default: 50, min: 0, max: 100, list: true }),
       D('transaction_date', 'Transaction Date', { list: true }),
       D('due_date', 'Due Date', { list: true }),
       S('status', 'Status', ['Pending', 'Approved', 'Paid', 'Disputed', 'Cancelled'], { default: 'Pending', list: true, key: true }),
-      P('holdback_pct', 'Holdback % of agent share', { default: 0, min: 0, max: 100 }), M('holdback_amount', 'Held back', { readonly: true, list: true }),
+      P('holdback_pct', 'Kept back % of agent share', { default: 0, min: 0, max: 100 }), M('holdback_amount', 'Held back', { readonly: true, list: true }),
       D('holdback_release_date', 'Holdback release date'), B('holdback_released', 'Holdback released'),
       D('paid_date', 'Paid Date'), R('payment_id', 'Payment Record', 'payments'),
       R('approved_by_id', 'Approved By', 'users'), D('approved_date', 'Approved Date'), TA('notes', 'Notes'),

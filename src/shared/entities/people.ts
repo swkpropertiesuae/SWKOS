@@ -4,7 +4,7 @@ import { T,TA,I,N,M,P,B,E,PH,S,R,D,DT } from '../dsl'
 export const people: EntityDef[] = [
   // ---------------- HR
   {
-    key: 'employees', label: 'Employee', plural: 'Employees', module: 'hr', icon: 'UserRound', title: ['emp_no', 'name'], titleSep: ' – ', panel: true, statusField: 'status',
+    key: 'employees', label: 'Staff member', plural: 'Staff files', module: 'hr', icon: 'UserRound', title: ['emp_no', 'name'], titleSep: ' – ', panel: true, statusField: 'status',
     numbering: { field: 'emp_no', pattern: 'EMP{seq:4}' },
     fields: [
       T('emp_no', 'Employee no.', { readonly: true, list: true, search: true, section: 'Employee' }), T('name', 'Full name', { required: true, list: true, search: true, span: 2 }), R('user_id', 'Linked user', 'users'),
@@ -14,7 +14,7 @@ export const people: EntityDef[] = [
       T('passport_no', 'Passport no.', { section: 'Documents' }), D('passport_expiry', 'Passport expiry', { list: true }), T('emirates_id', 'Emirates ID'), D('eid_expiry', 'Emirates ID expiry'), T('visa_no', 'Visa / residence no.'), D('visa_expiry', 'Visa expiry', { list: true }), T('labour_card_no', 'Labour card no.'),
       D('health_card_expiry', 'Health insurance expiry'), T('work_permit_no', 'Work permit no.'), D('work_permit_expiry', 'Work permit / labour contract expiry', { list: false }),
       S('iloe_status', 'Unemployment insurance (ILOE)', ['Subscribed', 'Not subscribed', 'Exempt'], { default: 'Not subscribed' }),
-      S('compensation_model', 'Compensation Model', ['Commission Only (50/50 Company Visa – 0 Basic)', 'Salaried + Commission', 'Salaried Management / Operations'], { default: 'Commission Only (50/50 Company Visa – 0 Basic)', list: true, section: 'Compensation' }),
+      S('compensation_model', 'Pay type', ['Commission Only (50/50 Company Visa – 0 Basic)', 'Salaried + Commission', 'Salaried Management / Operations'], { default: 'Commission Only (50/50 Company Visa – 0 Basic)', list: true, section: 'Compensation' }),
       B('company_visa_sponsored', 'Company Visa Sponsored', { default: true, list: true }),
       P('commission_split_company_pct', 'Company Commission Share %', { default: 50, min: 0, max: 100 }),
       P('commission_split_agent_pct', 'Sales Advisor Share %', { default: 50, min: 0, max: 100 }),
@@ -23,13 +23,13 @@ export const people: EntityDef[] = [
     ],
   },
   {
-    key: 'agents', label: 'Agent (DLD Registered)', plural: 'Agents', module: 'hr', icon: 'BadgeCheck', title: ['agent_no', 'name'], titleSep: ' – ', panel: true, statusField: 'status',
+    key: 'agents', label: 'Agent (RERA registered)', plural: 'Agents', module: 'hr', icon: 'BadgeCheck', title: ['agent_no', 'name'], titleSep: ' – ', panel: true, statusField: 'status',
     numbering: { field: 'agent_no', pattern: 'AGT{seq:4}' },
     fields: [
       T('agent_no', 'Agent No.', { readonly: true, list: true, search: true, section: 'Agent' }),
       R('employee_id', 'Employee Record', 'employees', { list: true, help: 'Link to HR employee record for payroll' }),
       T('name', 'Full Name', { required: true, list: true, search: true, span: 2 }),
-      S('department_division', 'Core Department', ['Sales of Off-Plan Projects', 'Secondary Projects', 'Leasing'], { default: 'Sales of Off-Plan Projects', list: true }),
+      S('department_division', 'Department', ['Sales of Off-Plan Projects', 'Secondary Projects', 'Leasing'], { default: 'Sales of Off-Plan Projects', list: true }),
       B('company_visa_no_basic', 'Company Visa (Zero Basic Salary – 50/50 Split)', { default: true, list: true }),
       T('dld_broker_id', 'DLD Broker ID (RERA No.)', { required: true, unique: true, list: true, search: true, section: 'DLD Registration' }),
       T('rera_card_no', 'RERA Card No.', { list: true }),
@@ -62,14 +62,26 @@ export const people: EntityDef[] = [
     defaultSort: { field: 'from_date', dir: 'desc' },
   },
   {
+    key: 'hr_letters', label: 'Letter request', plural: 'Letter requests', module: 'hr', icon: 'FileText', title: ['letter_type'], panel: true, statusField: 'status',
+    description: 'Ask HR for a letter. HR is told at once, and you are told when the letter is ready.',
+    fields: [
+      R('employee_id', 'Employee', 'employees', { required: true, list: true, section: 'Letter' }),
+      S('letter_type', 'Which letter', ['Salary certificate', 'Salary transfer letter', 'Certificate of employment', 'Experience certificate', 'No objection certificate (NOC)', 'Commission statement', 'Other letter'], { required: true, list: true }),
+      T('addressed_to', 'Who is it for (bank, embassy, landlord)', { list: true }), D('needed_by', 'Needed by', { list: true }),
+      S('status', 'Status', ['Requested', 'Ready', 'Declined'], { default: 'Requested', list: true, readonly: true }),
+      TA('reason', 'Why you need it'), TA('hr_note', 'Answer from HR', { readonly: true }),
+    ],
+    defaultSort: { field: 'id', dir: 'desc' },
+  },
+  {
     key: 'attendance', label: 'Attendance', plural: 'Attendance', module: 'hr', icon: 'Clock', title: ['id'],
     fields: [
       R('employee_id', 'Employee', 'employees', { required: true, list: true, section: 'Attendance' }), D('att_date', 'Date', { required: true, default: 'today', list: true }),
       DT('check_in', 'Check-in', { list: true }), DT('check_out', 'Check-out', { list: true }), N('hours', 'Hours', { computed: true, list: true }),
       S('status', 'Status', ['Present', 'Absent', 'Late', 'Field Site Visit', 'Half day', 'Remote', 'On leave', 'Public holiday'], { default: 'Present', list: true }),
       S('checkin_mode', 'Check-in Mode', ['Office Reception QR', 'Office QR Scan', 'Field Site Visit Live GPS', 'Field Site-Visit Live GPS', 'Manager Override'], { default: 'Office Reception QR', list: true }),
-      B('client_variable_hours', 'Client-Based Variable Hours', { default: false, list: true }),
-      T('variable_hours_reason', 'Client / Site Visit Schedule Reason', { span: 2 }),
+      B('client_variable_hours', 'Flexible hours for client visits', { default: false, list: true }),
+      T('variable_hours_reason', 'Reason (client or site visit)', { span: 2 }),
       B('daily_report_verified', 'Daily Report Submitted Before Checkout', { default: false, list: true }),
       T('note', 'Note'),
     ],
@@ -87,7 +99,7 @@ export const people: EntityDef[] = [
   },
   // ---------------- Support (Property focused)
   {
-    key: 'tickets', label: 'Ticket / Complaint', plural: 'Complaints & tickets', module: 'support', icon: 'LifeBuoy', title: ['ticket_no', 'subject'], titleSep: ' – ', panel: true, statusField: 'status',
+    key: 'tickets', label: 'Complaint or request', plural: 'Complaints & requests', module: 'support', icon: 'LifeBuoy', title: ['ticket_no', 'subject'], titleSep: ' – ', panel: true, statusField: 'status',
     numbering: { field: 'ticket_no', pattern: 'TKT{YY}{seq:5}' },
     fields: [
       T('ticket_no', 'Ticket no.', { readonly: true, list: true, search: true, section: 'Ticket' }), T('subject', 'Subject', { required: true, list: true, search: true, span: 2 }),
@@ -95,7 +107,7 @@ export const people: EntityDef[] = [
       S('priority', 'Priority', ['Low', 'Medium', 'High', 'Urgent'], { default: 'Medium', list: true }),
       S('status', 'Status', ['Open', 'In progress', 'Waiting on customer', 'Waiting on vendor', 'Resolved', 'Closed'], { default: 'Open', list: true }),
       R('property_id', 'Property', 'properties', { list: true }), R('unit_id', 'Unit', 'units', { list: true }),
-      R('lease_id', 'Lease', 'leases', { list: true }), R('customer_id', 'Customer', 'parties', { list: true }),
+      R('lease_id', 'Tenancy contract', 'leases', { list: true }), R('customer_id', 'Customer', 'parties', { list: true }),
       T('link_entity', 'Linked record type', { hidden: true }), I('link_id', 'Linked record id', { hidden: true }), T('link_label', 'Linked record', { readonly: true, list: true }),
       R('assigned_to', 'Assigned to', 'users', { list: true }), DT('due_at', 'SLA due', { list: true }), DT('resolved_at', 'Resolved at', { readonly: true }),
       TA('description', 'Description'), TA('resolution', 'Resolution / root cause'),
@@ -103,12 +115,12 @@ export const people: EntityDef[] = [
     defaultSort: { field: 'id', dir: 'desc' },
   },
   {
-    key: 'claims', label: 'Dispute / Claim', plural: 'Disputes & claims', module: 'support', icon: 'ShieldAlert', title: ['claim_no'], panel: true, statusField: 'status',
+    key: 'claims', label: 'Dispute or claim', plural: 'Disputes & claims', module: 'support', icon: 'ShieldAlert', title: ['claim_no'], panel: true, statusField: 'status',
     numbering: { field: 'claim_no', pattern: 'DSP{YY}{seq:4}' },
     fields: [
       T('claim_no', 'Claim no.', { readonly: true, list: true, search: true, section: 'Claim' }),
       R('property_id', 'Property', 'properties', { list: true }), R('unit_id', 'Unit', 'units', { list: true }),
-      R('lease_id', 'Lease', 'leases', { list: true }),
+      R('lease_id', 'Tenancy contract', 'leases', { list: true }),
       R('claimant_id', 'Claimant', 'parties', { required: true, list: true }),
       R('respondent_id', 'Respondent', 'parties', { list: true }),
       S('type', 'Type', ['Security Deposit', 'Maintenance', 'Rent Arrears', 'Service Charges', 'Early Termination', 'Contract Breach', 'Ejari Dispute', 'Handover Defects'], { list: true }),

@@ -4,7 +4,7 @@ import { T,TA,N,M,B,S,R,D,DT } from '../dsl'
 export const commercial: EntityDef[] = [
   // Off-plan reservation holds: at most one Active hold per unit, later requests queue behind it.
   {
-    key: 'unit_holds', label: 'Unit Hold', plural: 'Unit Holds', module: 'transactions', icon: 'Timer',
+    key: 'unit_holds', label: 'Unit reservation', plural: 'Unit reservations', module: 'transactions', icon: 'Timer',
     title: ['hold_no', 'unit_title'], titleSep: ' – ',
     numbering: { field: 'hold_no', pattern: 'HLD-{YY}{seq:5}' },
     panel: true, statusField: 'status',
@@ -25,7 +25,7 @@ export const commercial: EntityDef[] = [
   },
   // Commercial deal terms: NDA, data room, letter of intent, heads of terms, concessions and break clause.
   {
-    key: 'commercial_terms', label: 'Commercial Terms', plural: 'Commercial Terms', module: 'transactions', icon: 'Building',
+    key: 'commercial_terms', label: 'Commercial terms', plural: 'Commercial terms', module: 'transactions', icon: 'Building',
     title: ['terms_no', 'deal_title'], titleSep: ' – ',
     numbering: { field: 'terms_no', pattern: 'CTM-{YY}{seq:5}' },
     panel: true, statusField: 'status',
@@ -65,7 +65,7 @@ export const commercial: EntityDef[] = [
   },
   // Off-plan resale (assignment) checklist: nothing completes until every consent and payment is confirmed.
   {
-    key: 'offplan_assignments', label: 'Off-Plan Assignment', plural: 'Off-Plan Assignments', module: 'transactions', icon: 'ArrowLeftRight',
+    key: 'offplan_assignments', label: 'Off-plan resale (assignment)', plural: 'Off-plan resales (assignments)', module: 'transactions', icon: 'ArrowLeftRight',
     title: ['assignment_no', 'unit_title'], titleSep: ' – ',
     numbering: { field: 'assignment_no', pattern: 'ASG-{YY}{seq:5}' },
     panel: true, statusField: 'status',
@@ -75,14 +75,14 @@ export const commercial: EntityDef[] = [
       T('unit_title', 'Unit', { readonly: true, list: true }),
       R('job_id', 'Deal file', 'jobs', { list: true }),
       R('developer_id', 'Developer', 'developers', { list: true }),
-      R('seller_id', 'Assignor (current buyer)', 'parties', { required: true, list: true }),
-      R('buyer_id', 'Assignee (new buyer)', 'parties', { required: true, list: true }),
+      R('seller_id', 'Current buyer (seller)', 'parties', { required: true, list: true }),
+      R('buyer_id', 'New buyer', 'parties', { required: true, list: true }),
       S('status', 'Status', ['Draft', 'In Progress', 'Completed', 'Cancelled'], { default: 'Draft', list: true, key: true }),
       B('developer_consent', 'Developer consent / NOC received', { section: 'Checklist' }),
       B('paid_to_date_confirmed', 'Developer payments to date confirmed'),
       B('fees_paid', 'Assignment fees paid'),
-      B('assignee_approved', 'Assignee approved by developer'),
-      B('assignee_kyc_cleared', 'Assignee KYC cleared'),
+      B('assignee_approved', 'New buyer approved by developer'),
+      B('assignee_kyc_cleared', 'New buyer KYC cleared'),
       T('revised_spa_ref', 'Revised SPA / Oqood reference'),
       M('developer_fee', 'Developer assignment fee'),
       TA('notes', 'Notes'),

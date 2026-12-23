@@ -206,7 +206,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
             href={href}
             target={href.startsWith('/') ? undefined : '_blank'}
             rel={href.startsWith('/') ? undefined : 'noopener noreferrer'}
-            className="underline text-[#0e9f6e] font-medium"
+            className="underline text-[#047857] dark:text-[#34d399] font-medium"
           >
             {m[1]}
           </a>,
@@ -238,7 +238,7 @@ function SafeMarkdown({ text }: { text: string }) {
           return (
             <div
               key={segIdx}
-              className="rounded-xl overflow-hidden border border-[#12284a] bg-[#0A192F] text-[#f5f6f8]"
+              className="rounded-xl overflow-hidden border border-[#2f5f8f] bg-[#2f5f8f] text-[#eff8fe]"
             >
               <div className="flex items-center justify-between px-3 py-1.5 text-[11px] uppercase tracking-wider text-white/70 border-b border-white/10">
                 <span>{lang || 'code'}</span>
@@ -252,7 +252,7 @@ function SafeMarkdown({ text }: { text: string }) {
                       toast.error('Could not copy to clipboard')
                     }
                   }}
-                  className="inline-flex items-center gap-1 bg-transparent border-0 text-[#72bfe8] cursor-pointer text-[11px] font-semibold p-0"
+                  className="inline-flex items-center gap-1 bg-transparent border-0 text-white cursor-pointer text-[11px] font-semibold p-0"
                 >
                   <Copy size={11} /> Copy
                 </button>
@@ -416,16 +416,12 @@ export function AiPage() {
     <div className="fade-in">
       <PageHeader
         icon={<Bot size={20} />}
-        title="SWK AI Brain & Digital Workforce"
-        subtitle={
-          isLeadership
-            ? 'Private streaming AI Brain with PII Shield, executive briefings, autonomous AI employees, and Omni-Route failover.'
-            : 'Your private SWK AI Brain workbench with smart mode routing, document/image understanding, and automatic PII Shield.'
-        }
+        title="AI assistant"
+        subtitle="Ask in plain words. Client names and numbers are hidden before a question leaves the company."
         actions={
           isOmniAdmin ? (
             <Link className="btn outline" to="/admin/integrations">
-              <Settings2 size={15} /> Omni-Route &amp; Integrations
+              <Settings2 size={15} /> AI settings
             </Link>
           ) : undefined
         }
@@ -928,7 +924,7 @@ function AiBrainWorkbench({
                     className={cls(
                       'group rounded-xl px-2.5 py-2 border transition-colors flex items-center gap-2',
                       active
-                        ? 'bg-[#0A192F] text-white border-[#0A192F]'
+                        ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]'
                         : 'bg-card border-transparent hover:border-line hover:bg-hover text-ink',
                     )}
                   >
@@ -961,7 +957,7 @@ function AiBrainWorkbench({
                           {c.pinned && (
                             <Pin
                               size={11}
-                              className={active ? 'text-[#72bfe8] shrink-0' : 'text-[#166534] shrink-0'}
+                              className={active ? 'text-white shrink-0' : 'text-[#166534] shrink-0'}
                             />
                           )}
                           <span className="text-[13px] font-semibold truncate">{c.title}</span>
@@ -985,7 +981,7 @@ function AiBrainWorkbench({
                           title={c.pinned ? 'Unpin' : 'Pin'}
                           className={cls(
                             'w-6 h-6 rounded grid place-items-center bg-transparent border-0 cursor-pointer',
-                            active ? 'text-white/80 hover:text-[#72bfe8]' : 'text-muted hover:text-ink',
+                            active ? 'text-white/80 hover:text-[#58bbf0]' : 'text-muted hover:text-ink',
                           )}
                         >
                           {c.pinned ? <PinOff size={12} /> : <Pin size={12} />}
@@ -1081,7 +1077,7 @@ function AiBrainWorkbench({
                     className={cls(
                       'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold border cursor-pointer transition-colors',
                       active
-                        ? 'bg-[#0A192F] text-[#72bfe8] border-[#0A192F]'
+                        ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]'
                         : 'bg-card text-body border-line hover:bg-hover',
                     )}
                   >
@@ -1119,7 +1115,7 @@ function AiBrainWorkbench({
                 className={cls(
                   'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-bold border cursor-pointer select-none',
                   confidential
-                    ? 'bg-[#0A192F] text-[#72bfe8] border-[#0A192F]'
+                    ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]'
                     : 'bg-card text-ink border-line',
                 )}
                 title="Restrict routing strictly to Zero-Retention endpoints (never hits free third-party logging tiers)"
@@ -1153,7 +1149,7 @@ function AiBrainWorkbench({
         )}
 
         {status.demo && (
-          <div className="mx-4 mt-3 px-3 py-2 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] text-[#0A192F] text-[12.5px]">
+          <div className="mx-4 mt-3 px-3 py-2 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] text-[#162b3d] text-[12.5px]">
             <b>Demo Workspace:</b> Responses are simulated. Connect live provider keys under{' '}
             <b>Admin → Omni-Route Pool</b> in production.
           </div>
@@ -1165,7 +1161,7 @@ function AiBrainWorkbench({
             <Loading label="Loading conversation…" />
           ) : messages.length === 0 ? (
             <div className="max-w-2xl mx-auto py-8 grid gap-4 text-center">
-              <div className="w-12 h-12 rounded-xl bg-[#0A192F] text-[#72bfe8] border border-[#0A192F] grid place-items-center mx-auto">
+              <div className="w-12 h-12 rounded-xl bg-[#2f5f8f] text-white border border-[#2f5f8f] grid place-items-center mx-auto">
                 <Sparkles size={22} />
               </div>
               <div>
@@ -1197,7 +1193,7 @@ function AiBrainWorkbench({
                 className={cls(
                   'max-w-[90%] md:max-w-[82%] rounded-xl px-4 py-3 grid gap-2',
                   m.role === 'user'
-                    ? 'justify-self-end bg-[#0A192F] text-white'
+                    ? 'justify-self-end bg-[#2f5f8f] text-white'
                     : 'justify-self-start bg-card border border-line text-ink shadow-xs',
                 )}
               >
@@ -1209,7 +1205,7 @@ function AiBrainWorkbench({
                         {m.attachments.map((att, idx) => (
                           <span
                             key={idx}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 text-[11px] text-[#72bfe8]"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 text-[11px] text-white"
                           >
                             {att.method === 'vision' ? <ImageIcon size={11} /> : <FileText size={11} />}
                             {att.name} · {att.method}
@@ -1245,7 +1241,7 @@ function AiBrainWorkbench({
                           </span>
                         )}
                         {m.zero_retention && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0A192F] text-[#72bfe8] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2f5f8f] text-white font-bold">
                             <Lock size={10} /> Zero-Retention
                           </span>
                         )}
@@ -1585,7 +1581,7 @@ function Team({ status, reload }: { status: LegacyStatus; reload: () => void }) 
             key={a.id}
             className={cls(
               'rounded-2xl border p-4 grid gap-2 content-start',
-              a.active ? 'border-[#dce6f0] bg-card' : 'border-line bg-soft',
+              a.active ? 'border-[#dbe8f1] bg-card' : 'border-line bg-soft',
             )}
           >
             <div className="flex items-start gap-3">

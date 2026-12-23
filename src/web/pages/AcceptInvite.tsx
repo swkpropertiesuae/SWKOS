@@ -96,7 +96,7 @@ export function AcceptInvite() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-[100dvh] flex flex-col items-center justify-center bg-[#EEF2F7] text-[#111824] px-4 py-10 overflow-x-hidden">
+      <div className="relative min-h-[100dvh] flex flex-col items-center justify-center bg-[#eef3f7] text-[#1d2932] px-4 py-10 overflow-x-hidden">
         <SwissAtmosphereBackdrop variant="login" enabled />
 
         <motion.main
@@ -108,8 +108,8 @@ export function AcceptInvite() {
           <SpotlightSurface
             beam
             beamDuration={14}
-            spotlightColor="rgba(42, 109, 176, 0.11)"
-            className="rounded-[18px] bg-white border border-[#d5e1ee] shadow-[0_28px_64px_-28px_rgba(17,24,36,0.22)] overflow-hidden"
+            spotlightColor="rgba(16, 140, 206, 0.11)"
+            className="rounded-[18px] bg-white border border-[#d3e4f0] shadow-[0_28px_64px_-28px_rgba(29,41,50,0.22)] overflow-hidden"
           >
             {/* Top Architectural Suite Banner */}
             <div className="relative h-32 w-full overflow-hidden border-b border-[#e5e2da]">
@@ -123,19 +123,19 @@ export function AcceptInvite() {
                 className="absolute inset-0"
                 style={{
                   background:
-                    'linear-gradient(180deg, rgba(17, 24, 36, 0.36) 0%, rgba(17, 24, 36, 0.86) 100%)',
+                    'linear-gradient(180deg, rgba(29, 41, 50, 0.36) 0%, rgba(29, 41, 50, 0.86) 100%)',
                 }}
               />
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
                 style={{
-                  background: 'linear-gradient(90deg, #121c2b 0%, #121c2b 65%, #144272 65%, #5e9ed2 100%)',
+                  background: 'linear-gradient(90deg, #35658f 0%, #35658f 65%, #35658f 65%, #35aded 100%)',
                 }}
               />
               <div className="relative z-10 h-full px-6 py-4 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 rounded-[6px] bg-[#111824]/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#B8D8F4]">
+                  <span className="inline-flex items-center gap-2 rounded-[6px] bg-[#2f5f8f]/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#e7f5fe]">
                     <img src={BRAND.monoWhite} alt="" aria-hidden className="h-3.5 w-auto" />
                     SWK Security Desk
                   </span>
@@ -164,7 +164,7 @@ export function AcceptInvite() {
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#ece9e1]">
                 <img src={BRAND.logoLight} alt={SWK_COMPANY_NAME} className="h-14 w-auto object-contain" />
                 <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#f7f3eb] border border-[#e3d9c6] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[#7a5f39]">
-                  <KeyRound size={11} className="text-[#144272]" />
+                  <KeyRound size={11} className="text-[#096ca3]" />
                   {token ? 'Account Activation' : 'Password Recovery'}
                 </span>
               </div>
@@ -180,14 +180,14 @@ export function AcceptInvite() {
                     <CheckCircle2 size={24} />
                   </div>
                   <div className="space-y-1">
-                    <div className="font-display text-[17px] font-bold text-[#111824]">
+                    <div className="font-display text-[17px] font-bold text-[#1d2932]">
                       {token ? 'Password Updated' : 'Reset Link Requested'}
                     </div>
-                    <p className="m-0 text-[13px] text-[#374151] leading-relaxed">{msg}</p>
+                    <p className="m-0 text-[13px] text-[#303c45] leading-relaxed">{msg}</p>
                   </div>
                   <Link
                     to="/login"
-                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[9px] bg-[#121c2b] px-5 text-[13px] font-semibold text-white no-underline hover:bg-[#1e2e45] transition"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[9px] bg-[#35658f] px-5 text-[13px] font-semibold text-white no-underline hover:bg-[#2f5f8f] transition"
                   >
                     Continue to Sign In
                   </Link>
@@ -235,13 +235,13 @@ export function AcceptInvite() {
                             setPassword(e.target.value)
                             if (err) setErr('')
                           }}
-                          className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-16 text-[13.5px] text-[#111824] outline-none no-focus-outline transition placeholder:text-[#9ca3af] focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#144272]/14"
+                          className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-16 text-[13.5px] text-[#1d2932] outline-none no-focus-outline transition placeholder:text-[#91999f] focus:border-[#35658f] focus:bg-white focus:ring-4 focus:ring-[#35658f]/14"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPw(v => !v)}
                           aria-label={showPw ? 'Hide password' : 'Show password'}
-                          className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[7px] border-0 bg-transparent text-[#6b7280] hover:bg-[#f0eee8] hover:text-[#111824]"
+                          className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[7px] border-0 bg-transparent text-[#6b7280] hover:bg-[#f0eee8] hover:text-[#1d2932]"
                         >
                           {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
                         </button>
@@ -270,13 +270,13 @@ export function AcceptInvite() {
                             setConfirmPassword(e.target.value)
                             if (err) setErr('')
                           }}
-                          className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-16 text-[13.5px] text-[#111824] outline-none no-focus-outline transition placeholder:text-[#9ca3af] focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#144272]/14"
+                          className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-16 text-[13.5px] text-[#1d2932] outline-none no-focus-outline transition placeholder:text-[#91999f] focus:border-[#35658f] focus:bg-white focus:ring-4 focus:ring-[#35658f]/14"
                         />
                         <button
                           type="button"
                           onClick={() => setShowConfirm(v => !v)}
                           aria-label={showConfirm ? 'Hide confirmation password' : 'Show confirmation password'}
-                          className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[7px] border-0 bg-transparent text-[#6b7280] hover:bg-[#f0eee8] hover:text-[#111824]"
+                          className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[7px] border-0 bg-transparent text-[#6b7280] hover:bg-[#f0eee8] hover:text-[#1d2932]"
                         >
                           {showConfirm ? <EyeOff size={15} /> : <Eye size={15} />}
                         </button>
@@ -311,7 +311,7 @@ export function AcceptInvite() {
                           setEmail(e.target.value)
                           if (err) setErr('')
                         }}
-                        className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-9 text-[13.5px] text-[#111824] outline-none no-focus-outline transition placeholder:text-[#9ca3af] focus:border-[#121c2b] focus:bg-white focus:ring-4 focus:ring-[#144272]/14"
+                        className="h-11 w-full rounded-[9px] border border-[#d4d1c9] bg-[#fdfcfa] pl-10 pr-9 text-[13.5px] text-[#1d2932] outline-none no-focus-outline transition placeholder:text-[#91999f] focus:border-[#35658f] focus:bg-white focus:ring-4 focus:ring-[#35658f]/14"
                       />
                     </InteractiveField>
                   )}
@@ -329,7 +329,7 @@ export function AcceptInvite() {
                   <div className="text-center pt-1">
                     <Link
                       to="/login"
-                      className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#525b66] hover:text-[#111824] no-underline"
+                      className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#3c4b57] hover:text-[#1d2932] no-underline"
                     >
                       <ArrowLeft size={13} /> Back to staff sign in
                     </Link>

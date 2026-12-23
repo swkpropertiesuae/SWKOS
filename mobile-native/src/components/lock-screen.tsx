@@ -17,7 +17,7 @@ export function LockScreen() {
   }, []);
 
   return (
-    <LinearGradient colors={['#050E1B', '#0B1E2E', '#215879']} style={StyleSheet.absoluteFill}>
+    <LinearGradient colors={['#050E1B', '#0E3A55', '#1C86BF']} style={StyleSheet.absoluteFill}>
       <StatusBar style="light" />
       <View style={styles.wrap} accessibilityViewIsModal importantForAccessibility="yes">
         <Animated3dAppIcon size={108} />
@@ -28,7 +28,7 @@ export function LockScreen() {
           SWK is locked to keep client data private.
         </Txt>
         <Button title={`Unlock with ${biometricLabel ?? 'passcode'}`} icon="faceid" kind="gold" onPress={() => void unlock()} style={{ marginTop: space.xxl, alignSelf: 'stretch' }} />
-        <Button title="Sign out" kind="ghost" color="#9EC5E6" onPress={() => void signOut()} style={{ marginTop: space.sm }} />
+        <Button title="Sign out" kind="ghost" color="#BFE4F9" onPress={() => void signOut()} style={{ marginTop: space.sm }} />
       </View>
     </LinearGradient>
   );
@@ -46,7 +46,7 @@ export function PrivacyCover() {
   }, []);
   if (!hidden) return null;
   return (
-    <LinearGradient colors={['#050E1B', '#0B1E2E', '#215879']} style={[StyleSheet.absoluteFill, styles.wrap]} pointerEvents="none">
+    <LinearGradient colors={['#050E1B', '#0E3A55', '#1C86BF']} style={[StyleSheet.absoluteFill, styles.wrap]} pointerEvents="none">
       <Animated3dAppIcon size={96} />
     </LinearGradient>
   );

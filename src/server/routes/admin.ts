@@ -384,6 +384,17 @@ export default async function (app: FastifyInstance) {
     if (r.status !== 'Pending' && !(p.action === 'cancel' && r.status === 'Approved')) throw bad(`A ${r.status.toLowerCase()} request cannot be ${status.toLowerCase()}`)
     return patchRecord(def, r.id, { status, approver_id: req.user!.id }, req.ctx)
   })
+  app.post('/api/hr/letters/:id/:action', async (req) => {
+    need(req, 'hr', 'approve')
+    const p = req.params as any
+    if (!['ready', 'decline'].includes(p.action)) throw bad('Unknown action')
+    const { note } = z.object({ note: z.string().trim().max(1000).default('') }).parse(req.body ?? {})
+    if (p.action === 'decline' && !note) throw bad('Write why, so the person knows what to do')
+    const def = getDef('hr_letters')
+    const r = getRecord(def, idOf(p.id), req.ctx, { children: false })
+    if (r.status !== 'Requested') throw bad('This request is already answered')
+    return patchRecord(def, r.id, { status: p.action === 'ready' ? 'Ready' : 'Declined', hr_note: note }, req.ctx)
+  })
   app.post('/api/hr/attendance/clock', async (req) => {
     // Legacy direct clock-in bypasses Office Reception QR / Wi-Fi / GPS verification; restricted strictly to Owner/Admin manual override.
     if (!canOpenEmployeeRecords(req.user)) {
