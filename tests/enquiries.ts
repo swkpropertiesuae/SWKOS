@@ -88,6 +88,8 @@ async function main() {
     const seen = (await call('GET', `/api/public/chat/${secret}/messages`, { 'x-visitor-token': token })).json()
     assert.deepEqual(seen.messages.map((m: any) => [m.mine, m.body]), [[true, 'Hello from the website'], [false, 'Good morning, how can I help?']])
     assert.ok(!JSON.stringify(seen).includes('@'), 'no staff email reaches the visitor')
+    q.run(`UPDATE enquiry_messages SET user_id = ? WHERE enquiry_id = ? AND from_side = 'staff'`, ownerId, chatId)
+    assert.equal((await call('GET', `/api/public/chat/${secret}/messages`, { 'x-visitor-token': token })).json().messages[1].by, 'SWK Properties', 'the Owner is never named on the website')
     assert.equal((await call('GET', `/api/public/chat/${secret}/messages`, { 'x-visitor-token': 'x'.repeat(43) })).statusCode, 404)
     assert.equal((await call('POST', `/api/v1/enquiries/${chatId}/close`, admin, {})).statusCode, 200)
     assert.equal((await call('POST', `/api/public/chat/${secret}/messages`, { 'x-visitor-token': token }, { body: 'One more question' })).statusCode, 200)

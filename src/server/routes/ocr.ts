@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify'
+import { readStatement } from '../domain/statement-read'
 import { HttpError, forbidden } from '../util'
 import { getDef } from '../engine'
 import { need } from './helpers'
@@ -34,6 +35,16 @@ async function readPartBounded(stream: AsyncIterable<Buffer> & { truncated?: boo
 
 /** Upload any document, read it (OCR where needed) and, when a record type is given, arrange it into that record's fields for review before import. */
 export default async function (app: FastifyInstance) {
+  // Mortgage desk: read a client's bank statement into monthly figures. The file is not saved.
+  app.post('/api/mortgage-desk/read-statement', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async (req) => {
+    if (!req.user || req.user.party_id || isRestrictedStaffUser(req.user)) throw forbidden('Mortgage Desk requires advisory or leadership access.')
+    need(req, 'sales', 'view')
+    if (!req.isMultipart()) throw new HttpError(400, 'Upload a file')
+    const part = await req.file()
+    if (!part) throw new HttpError(400, 'No file received')
+    const buf = await readPartBounded(part.file, MAX_OCR_UPLOAD_BYTES)
+    return readStatement(buf, part.filename || 'statement', (part.mimetype || '').split(';')[0]!.toLowerCase())
+  })
   app.post('/api/ocr/extract', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async (req) => {
     if (!req.user || req.user.party_id) throw new HttpError(403, 'Staff only')
     if (!req.isMultipart()) throw new HttpError(400, 'Upload a file')

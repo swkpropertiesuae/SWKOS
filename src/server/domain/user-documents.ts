@@ -56,6 +56,7 @@ export interface UserDocIdentity {
   jobIds: Set<number>
   taskIds: Set<number>
   leaveIds: Set<number>
+  letterIds: Set<number>
   payslipIds: Set<number>
   immigrationIds: Set<number>
   lifecycleIds: Set<number>
@@ -154,6 +155,10 @@ export function buildUserDocIdentity(u: any): UserDocIdentity {
     ? safeIdSet(`SELECT id FROM leave_requests WHERE deleted_at IS NULL AND employee_id IN (${empArr.map(() => '?').join(',')})`, ...empArr)
     : new Set<number>()
 
+  const letterIds = empArr.length
+    ? safeIdSet(`SELECT id FROM hr_letters WHERE deleted_at IS NULL AND employee_id IN (${empArr.map(() => '?').join(',')})`, ...empArr)
+    : new Set<number>()
+
   const payslipIds = empArr.length
     ? safeIdSet(`SELECT id FROM payslips WHERE deleted_at IS NULL AND employee_id IN (${empArr.map(() => '?').join(',')})`, ...empArr)
     : new Set<number>()
@@ -187,6 +192,7 @@ export function buildUserDocIdentity(u: any): UserDocIdentity {
     jobIds,
     taskIds,
     leaveIds,
+    letterIds,
     payslipIds,
     immigrationIds,
     lifecycleIds,
@@ -276,6 +282,7 @@ export function canUserViewAttachment(f: Record<string, any>, u: any, prebuilt?:
     if (lid > 0 && id.leaveIds.has(lid)) return true
     return id.canViewHr || id.isFull || isCreator
   }
+  if (ent === 'hr_letters') return id.letterIds.has(lid) || id.canViewHr
   if (ent === 'agents') {
     if (lid > 0 && id.agentIds.has(lid)) return true
     return id.canViewHr || id.isFull || isCreator
@@ -352,6 +359,7 @@ function classifyDocumentSection(f: Record<string, any>, id: UserDocIdentity): U
     ent === 'agents' ||
     ent === 'payslips' ||
     ent === 'leave_requests' ||
+    ent === 'hr_letters' ||
     ent === 'immigration_cases' ||
     ent === 'hr_lifecycle_cases'
   ) {
@@ -378,6 +386,7 @@ function humanLinkLabel(f: Record<string, any>, id: UserDocIdentity): string {
   if (ent === 'agents') return raw ? `RERA · ${raw}` : 'Broker Licence File'
   if (ent === 'payslips') return raw ? `Payslip · ${raw}` : 'Payroll Document'
   if (ent === 'leave_requests') return raw ? `Leave · ${raw}` : 'Leave Document'
+  if (ent === 'hr_letters') return raw ? `HR letter · ${raw}` : 'HR letter'
   if (ent === 'jobs') return raw ? `Deal · ${raw}` : `Deal #${lid}`
   if (ent === 'leads') return raw ? `Lead · ${raw}` : `Lead #${lid}`
   if (ent === 'tasks' || ent === 'task') return raw ? `Task · ${raw}` : `Task #${lid}`
@@ -410,7 +419,7 @@ export function resolveTargetUserForNotification(linkEntity: string | null | und
         if (uid) target = Number(uid)
       }
       if (!target && ag?.email) target = q.val<number>(`SELECT id FROM users WHERE lower(email) = lower(?) AND deleted_at IS NULL LIMIT 1`, ag.email) ?? null
-    } else if (ent === 'payslips' || ent === 'leave_requests') {
+    } else if (ent === 'payslips' || ent === 'leave_requests' || ent === 'hr_letters') {
       const empId = q.val<number>(`SELECT employee_id FROM ${ent} WHERE id = ? AND deleted_at IS NULL`, lid)
       if (empId) target = resolveTargetUserForNotification('employees', empId, actorUserId)
     } else if (ent === 'tasks' || ent === 'task') {

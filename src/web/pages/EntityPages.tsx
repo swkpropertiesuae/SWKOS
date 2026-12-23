@@ -63,7 +63,7 @@ export function EntityListPage() {
 const LOCKED: Record<string, (r: any) => boolean> = {
   invoices: r => r.status !== 'Draft', bills: r => r.status !== 'Draft', receipts: r => r.status !== 'Draft', payments: r => r.status !== 'Draft', journal_entries: () => true,
   expenses: r => !['Draft', 'Rejected'].includes(r.status), payslips: r => r.status === 'Paid', quotations: r => ['Accepted', 'Converted to job'].includes(r.status),
-  leave_requests: r => r.status !== 'Pending',
+  leave_requests: r => r.status !== 'Pending', hr_letters: r => r.status !== 'Requested',
 }
 
 export function EntityRecordPage() {

@@ -130,7 +130,7 @@ export default function ClientDocumentVaultPage() {
                   type="button"
                   onClick={() => setSelectedId(c.id)}
                   className={`w-full text-left rounded-2xl border p-3.5 cursor-pointer transition-all ${
-                    active ? 'border-[#121212] bg-[#121212] text-white' : 'border-line bg-soft/40 text-ink hover:border-ink/30'
+                    active ? 'border-[#2f5f8f] bg-[#2f5f8f] text-white' : 'border-line bg-soft/40 text-ink hover:border-ink/30'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">

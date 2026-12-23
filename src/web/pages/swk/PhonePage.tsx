@@ -492,7 +492,7 @@ export default function PhonePage({ embeddedInInside = false }: { embeddedInInsi
             <button
               type="button"
               onClick={() => setTab('admin')}
-              className="px-3 py-1.5 rounded-xl bg-[#121212] text-white text-xs font-bold border-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-[#2f5f8f] text-white text-xs font-bold border-0 cursor-pointer"
             >
               Configure SIP Trunk &amp; Extensions
             </button>
@@ -535,7 +535,7 @@ export default function PhonePage({ embeddedInInside = false }: { embeddedInInsi
           <div className="rounded-2xl border border-line bg-card p-5 shadow-xs space-y-4">
             {call ? (
               <div className="space-y-4">
-                <div className="rounded-2xl bg-[#121212] text-white p-4 text-center space-y-1.5">
+                <div className="rounded-2xl bg-[#2f5f8f] text-white p-4 text-center space-y-1.5">
                   <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#c9e9fb]">
                     {call.isMaskedVault ? (
                       <>

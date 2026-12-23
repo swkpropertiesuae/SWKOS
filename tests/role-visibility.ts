@@ -75,6 +75,7 @@ async function main() {
     for (const url of [
       '/api/v1/dashboard/overview', ...['enquiries', 'deals', 'follow-ups', 'cold-calls', 'viewings', 'commissions', 'tasks'].map(k => `/api/v1/sheets/${k}?from=2000-01-01&to=2099-12-31`), '/api/v1/follow-ups', '/api/v1/follow-ups?scope=team', '/api/v1/utilities/excel-export?scope=deals', '/api/v1/daily-report/sheet', '/api/v1/my-team', '/api/v1/team-day', '/api/v1/pipeline',
       '/api/e/leads', '/api/e/jobs', '/api/e/opportunities', '/api/e/viewings', '/api/e/parties', `/api/e/leads/lookup?q=Client`, '/api/dashboard', '/api/dashboard/pulse', '/api/search/global?q=Client', '/api/pipeline/12-stage',
+      '/api/v1/enquiries?view=all', '/api/v1/enquiries?view=open', '/api/v1/team/people', '/api/v1/team/reports', ...holders.map(c => `/api/v1/team/activity/${id[c]}?days=30`),
       '/api/agency-hub/overview', '/api/client-vault', '/api/mortgage-desk/overview', '/api/command-center/overview', `/api/reports/job_register?from=2020-01-01&to=2099-01-01`, '/api/reports/customer_profitability?from=2020-01-01&to=2099-01-01',
       '/api/calendar?from=2020-01-01&to=2099-01-01', '/api/v1/documents', '/api/home/insights', ...holders.map(c => `/api/finance/statement/${party[c]}`),
     ]) await check(url)

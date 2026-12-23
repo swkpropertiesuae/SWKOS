@@ -54,6 +54,7 @@ export const SWK_NAV: NavSection[] = [
     items: [
       { label: 'My tasks', to: '/my-work', icon: 'ListChecks', module: 'projects', desc: 'What you must do today, by due date' },
       { label: 'Daily work & plan', to: '/daily-work', icon: 'SquareCheckBig', desc: 'Log today in a few taps and plan tomorrow' },
+      { label: 'Hand over my work', to: '/work/handovers', icon: 'ArrowLeftRight', module: 'projects', desc: 'Give your open work to a colleague before leave' },
       { label: 'My sheets', to: '/sheets', icon: 'Table2', desc: 'Everything you entered, in rows and columns' },
       { label: 'My expenses & claims', to: '/expenses-claims', icon: 'Receipt', desc: 'Add an expense and claim it back once approved' },
       { label: 'Team tasks', to: '/e/tasks', icon: 'ListChecks', module: 'projects', desc: 'All tasks of the team as a list, board or calendar' },
@@ -233,6 +234,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Attendance log', to: '/e/attendance', icon: 'Clock', module: 'hr', desc: 'Check-in and check-out of each day' },
       { label: 'Monthly attendance', to: '/attendance-sheet', icon: 'CalendarDays', isNew: true, desc: 'Every person, every day, with the salary deduction' },
       { label: 'Leave requests', to: '/e/leave_requests', icon: 'Plane', module: 'hr', desc: 'Annual and sick leave' },
+      { label: 'Letter requests', to: '/e/hr_letters', icon: 'FileText', module: 'hr', desc: 'Salary certificates, NOCs and other letters staff asked for' },
       { label: 'Visas & Emirates IDs', to: '/e/immigration_cases', icon: 'ScrollText', module: 'hr', desc: 'Visa and Emirates ID expiry dates' },
       { label: 'Salaries (WPS)', to: '/e/payslips', icon: 'Banknote', module: 'hr', desc: 'Salary slips and WPS file' },
       { label: 'Staff warnings', to: '/warnings', icon: 'TriangleAlert', module: 'hr', desc: 'Warnings issued by the Owner to staff' },
@@ -487,6 +489,7 @@ export const RESTRICTED_STAFF_LAUNCHER_APPS: LauncherApp[] = [
       { label: 'Monthly attendance', to: '/attendance-sheet', icon: 'CalendarDays', desc: 'My month, day by day' },
       { label: 'Daily work & plan', to: '/daily-work', icon: 'SquareCheckBig', desc: 'Log today in a few taps and plan tomorrow' },
       { label: 'Leave Requests', to: '/e/leave_requests', icon: 'Plane', module: 'hr', desc: 'Apply for holiday or sick leave' },
+      { label: 'Ask HR for a letter', to: '/e/hr_letters', icon: 'FileText', module: 'hr', desc: 'Salary certificate, NOC and other letters' },
       { label: 'Daily report', to: '/e/daily_reports', icon: 'ClipboardCheck', module: 'hr', desc: 'What I did today' },
     ],
   },

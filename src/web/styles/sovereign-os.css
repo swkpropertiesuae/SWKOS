@@ -511,7 +511,7 @@
   .btn.violet,
   .btn.orange,
   .btn.teal {
-    background: linear-gradient(135deg, #172430 0%, #1c2b38 56%, #263b4e 100%);
+    background: linear-gradient(135deg, #35658f 0%, #2f5f8f 100%);
     border-color: rgba(74, 177, 237, 0.40);
     color: #ffffff;
   }

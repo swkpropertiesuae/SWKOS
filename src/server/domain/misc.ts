@@ -394,6 +394,18 @@ export const leaveHooks: Hooks = {
     }
   },
 }
+/** Staff ask HR for a letter: HR hears at once, the person hears when it is ready (or why not). */
+export const letterHooks: Hooks = {
+  beforeSave({ old, ctx }) {
+    if (old && old.status !== 'Requested' && !ctx.system) throw bad('HR has answered this request. Ask for a new letter if you need one.')
+  },
+  afterSave({ rec, old, isNew }) {
+    const link = `/e/hr_letters/${rec.id}`
+    const person = q.get(`SELECT name, user_id FROM employees WHERE id = ?`, rec.employee_id)
+    if (isNew) notifyRole('hr', `${person?.name ?? 'Staff'} asked for a letter`, [rec.letter_type, rec.addressed_to && `for ${rec.addressed_to}`, rec.needed_by && `needed by ${rec.needed_by.split('-').reverse().join('/')}`].filter(Boolean).join(', '), link, 'approval', `hr-letter-${rec.id}`)
+    else if (old?.status !== rec.status) notify(person?.user_id, rec.status === 'Ready' ? `Your letter is ready: ${rec.letter_type}` : `HR answered your letter request: ${rec.letter_type}`, rec.hr_note || 'Open the request to see it.', link, 'info', `hr-letter-${rec.id}-${rec.status}`)
+  },
+}
 export const attendanceHooks: Hooks = {
   beforeSave({ rec }) {
     const dup = q.get(`SELECT id FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL AND id <> ?`, rec.employee_id, rec.att_date, rec.id ?? 0)

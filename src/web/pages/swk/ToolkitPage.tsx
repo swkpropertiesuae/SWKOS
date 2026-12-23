@@ -925,7 +925,7 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
                   step={250}
                 />
               </div>
-              <div className="rounded-2xl bg-[#121212] text-white p-4">
+              <div className="rounded-2xl bg-[#2f5f8f] text-white p-4">
                 <div className="text-[11px] uppercase tracking-wider text-white/75">Implied Property Value</div>
                 <div className="font-display text-[22px] font-semibold mt-1">{aed(convSqft * convPricePerSqft)}</div>
                 <div className="text-[11.5px] text-white/70 mt-0.5">
@@ -1055,7 +1055,7 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
 
           <Card className="lg:col-span-7" title="Post-Dated Cheque Schedule" subtitle="Cheque dates, security deposit, Ejari & Day-1 cash required">
             <div className="grid sm:grid-cols-4 gap-3 mb-4">
-              <div className="p-3.5 rounded-2xl bg-[#121212] text-white">
+              <div className="p-3.5 rounded-2xl bg-[#2f5f8f] text-white">
                 <div className="text-[10.5px] uppercase tracking-wider text-white/75">1st Cheque</div>
                 <div className="font-display text-[19px] font-semibold mt-1">{aed(pdcSchedule.firstCheque)}</div>
               </div>

@@ -448,15 +448,15 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
       {/* Interactive Media Header (Photos / Video / 3D Tour) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <button type="button" onClick={() => setMediaTab('gallery')} className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mediaTab === 'gallery' ? 'bg-[#121212] text-white border-[#121212]' : 'bg-white text-ink border-line'}`}>
+          <button type="button" onClick={() => setMediaTab('gallery')} className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mediaTab === 'gallery' ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-white text-ink border-line'}`}>
             <ImageIcon size={12} className="inline mr-1" /> Photos ({Math.max(1, photos.length)})
           </button>
           {p.videoUrl && (
-            <button type="button" onClick={() => setMediaTab('video')} className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mediaTab === 'video' ? 'bg-[#121212] text-white border-[#121212]' : 'bg-white text-ink border-line'}`}>
+            <button type="button" onClick={() => setMediaTab('video')} className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mediaTab === 'video' ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-white text-ink border-line'}`}>
               <Film size={12} className="inline mr-1" /> Launch Video
             </button>
           )}
-          <button type="button" onClick={() => setMediaTab('3d')} className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mediaTab === '3d' ? 'bg-[#121212] text-white border-[#121212]' : 'bg-white text-ink border-line'}`}>
+          <button type="button" onClick={() => setMediaTab('3d')} className={`rounded-full px-3 py-1 text-xs font-bold border cursor-pointer ${mediaTab === '3d' ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]' : 'bg-white text-ink border-line'}`}>
             <Box size={12} className="inline mr-1" /> 3D Model & Floor Layout
           </button>
           <div className="flex-1" />

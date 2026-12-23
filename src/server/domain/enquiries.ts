@@ -3,6 +3,7 @@
  * next to the lead it belongs to. The team is told at once; whoever has not been answered is raised again
  * after one hour, and then every hour between 09:00 and 21:00 Dubai time until somebody answers.
  */
+import { isRestrictedPublicProfile } from '../../shared/zero-shabib-guard'
 import { emitChange } from '../changefeed'
 import { q } from '../db'
 import { getDef, patchRecord, SYSTEM_CTX } from '../engine'
@@ -74,7 +75,7 @@ const threadOf = (a: Account) => a.partnerId
 /** What the other side may see: their words and ours, with a first name, never internal notes. */
 export function outsideMessages(enquiryId: number, afterId = 0) {
   return q.all<any>(`SELECT m.id, m.from_side, m.body, m.created_at, u.name FROM enquiry_messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.enquiry_id = ? AND m.id > ? AND m.from_side <> 'system' ORDER BY m.id LIMIT 300`, enquiryId, afterId)
-    .map(m => ({ id: Number(m.id), mine: m.from_side === 'visitor', by: m.from_side === 'staff' ? String(m.name || 'SWK Properties').split(' ')[0] : '', body: m.body, at: m.created_at }))
+    .map(m => ({ id: Number(m.id), mine: m.from_side === 'visitor', by: m.from_side !== 'staff' ? '' : !m.name || isRestrictedPublicProfile({ name: m.name }) ? 'SWK Properties' : String(m.name).split(' ')[0], body: m.body, at: m.created_at }))
 }
 export function accountThread(a: Account) {
   const e = threadOf(a)

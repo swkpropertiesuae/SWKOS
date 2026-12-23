@@ -66,6 +66,7 @@ export const RESTRICTED_STAFF_ALLOWED_ENTITIES = new Set<string>([
   'attendance',
   'attendance_events',
   'leave_requests',
+  'hr_letters',
   'daily_reports',
   'knowledge_articles',
   'staff_qualifications',

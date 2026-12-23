@@ -115,8 +115,8 @@
   .swk-btn-gold,
   .btn.teal,
   .btn.dark {
-    background: #1f2d39;
-    border-color: #1f2d39;
+    background: #2f5f8f;
+    border-color: #2f5f8f;
     color: #ffffff;
     box-shadow: var(--swk-cta-shadow);
   }
@@ -126,7 +126,7 @@
   .swk-btn-gold:hover:not(:disabled),
   .btn.teal:hover:not(:disabled),
   .btn.dark:hover:not(:disabled) {
-    background: #1c2833;
+    background: #264f78;
     color: #ffffff;
   }
   .btn.grey {

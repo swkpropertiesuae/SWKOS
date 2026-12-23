@@ -62,6 +62,18 @@ export const people: EntityDef[] = [
     defaultSort: { field: 'from_date', dir: 'desc' },
   },
   {
+    key: 'hr_letters', label: 'Letter request', plural: 'Letter requests', module: 'hr', icon: 'FileText', title: ['letter_type'], panel: true, statusField: 'status',
+    description: 'Ask HR for a letter. HR is told at once, and you are told when the letter is ready.',
+    fields: [
+      R('employee_id', 'Employee', 'employees', { required: true, list: true, section: 'Letter' }),
+      S('letter_type', 'Which letter', ['Salary certificate', 'Salary transfer letter', 'Certificate of employment', 'Experience certificate', 'No objection certificate (NOC)', 'Commission statement', 'Other letter'], { required: true, list: true }),
+      T('addressed_to', 'Who is it for (bank, embassy, landlord)', { list: true }), D('needed_by', 'Needed by', { list: true }),
+      S('status', 'Status', ['Requested', 'Ready', 'Declined'], { default: 'Requested', list: true, readonly: true }),
+      TA('reason', 'Why you need it'), TA('hr_note', 'Answer from HR', { readonly: true }),
+    ],
+    defaultSort: { field: 'id', dir: 'desc' },
+  },
+  {
     key: 'attendance', label: 'Attendance', plural: 'Attendance', module: 'hr', icon: 'Clock', title: ['id'],
     fields: [
       R('employee_id', 'Employee', 'employees', { required: true, list: true, section: 'Attendance' }), D('att_date', 'Date', { required: true, default: 'today', list: true }),

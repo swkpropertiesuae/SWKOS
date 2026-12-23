@@ -582,7 +582,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.updateTypography({ fontSizePx: Number(px) })}
                     className={`flex-1 rounded-lg border py-1 text-[11px] font-bold cursor-pointer ${
                       ui.prefs.typography.fontSizePx === px
-                        ? 'bg-[#12171b] text-[#e7f5fe] border-[#58bbf0]'
+                        ? 'bg-[#2f5f8f] text-[#e7f5fe] border-[#58bbf0]'
                         : 'bg-[#faf9f6] text-[#323f49] border-black/10'
                     }`}
                   >
@@ -631,7 +631,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.updateTypography({ fontWeight: w })}
                     className={`rounded-xl border py-1.5 text-[11px] font-bold cursor-pointer ${
                       ui.prefs.typography.fontWeight === w
-                        ? 'bg-[#12171b] text-[#e7f5fe] border-[#58bbf0]'
+                        ? 'bg-[#2f5f8f] text-[#e7f5fe] border-[#58bbf0]'
                         : 'bg-white text-[#323f49] border-black/10'
                     }`}
                   >
@@ -654,7 +654,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                         st === 'italic' ? 'italic' : ''
                       } ${
                         ui.prefs.typography.fontStyle === st
-                          ? 'bg-[#12171b] text-[#e7f5fe] border-[#58bbf0]'
+                          ? 'bg-[#2f5f8f] text-[#e7f5fe] border-[#58bbf0]'
                           : 'bg-white text-[#323f49] border-black/10'
                       }`}
                     >
@@ -673,7 +673,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                       onClick={() => ui.updateTypography({ letterSpacing: sp })}
                       className={`rounded-xl border py-1.5 text-[10.5px] font-bold capitalize cursor-pointer ${
                         ui.prefs.typography.letterSpacing === sp
-                          ? 'bg-[#12171b] text-[#e7f5fe] border-[#58bbf0]'
+                          ? 'bg-[#2f5f8f] text-[#e7f5fe] border-[#58bbf0]'
                           : 'bg-white text-[#323f49] border-black/10'
                       }`}
                     >
@@ -710,7 +710,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.updateLayout({ density: d })}
                     className={`rounded-xl border py-1.5 text-[11.5px] font-bold capitalize cursor-pointer ${
                       ui.prefs.layout.density === d
-                        ? 'bg-[#12171b] text-[#e7f5fe] border-[#58bbf0]'
+                        ? 'bg-[#2f5f8f] text-[#e7f5fe] border-[#58bbf0]'
                         : 'bg-[#faf9f6] text-[#323f49] border-black/10'
                     }`}
                   >
@@ -749,7 +749,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.updateLayout({ shadowStrength: sh })}
                   className={`rounded-xl border py-1.5 text-[11px] font-bold cursor-pointer ${
                     ui.prefs.layout.shadowStrength === sh
-                      ? 'bg-[#12171b] text-[#e7f5fe] border-[#58bbf0]'
+                      ? 'bg-[#2f5f8f] text-[#e7f5fe] border-[#58bbf0]'
                       : 'bg-[#faf9f6] text-[#323f49] border-black/10'
                   }`}
                 >
@@ -800,7 +800,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     onClick={() => ui.updateHighlight({ enabled: lvl !== 'off', intensity: lvl })}
                     className={`rounded-xl border py-2 text-[11px] font-bold cursor-pointer ${
                       ui.prefs.highlight.intensity === lvl
-                        ? 'bg-[#12171b] text-[#e7f5fe] border-[#58bbf0]'
+                        ? 'bg-[#2f5f8f] text-[#e7f5fe] border-[#58bbf0]'
                         : 'bg-white text-[#323f49] border-black/10'
                     }`}
                   >
@@ -925,7 +925,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   onClick={() => ui.setDockPosition(opt.value)}
                   className={`rounded-xl border px-2.5 py-2 text-left cursor-pointer transition-all ${
                     ui.prefs.pinning.dockPosition === opt.value
-                      ? 'bg-[#12171b] text-[#e7f5fe] border-[#58bbf0]'
+                      ? 'bg-[#2f5f8f] text-[#e7f5fe] border-[#58bbf0]'
                       : 'bg-white text-[#242d34] border-black/10 hover:border-black/30'
                   }`}
                 >
@@ -993,7 +993,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                     highlighted: false,
                   })
                 }
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#12171b] px-3 py-2.5 text-xs font-bold text-[#e7f5fe] border border-[#58bbf0]/60 cursor-pointer hover:opacity-95"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#2f5f8f] px-3 py-2.5 text-xs font-bold text-[#e7f5fe] border border-[#58bbf0]/60 cursor-pointer hover:opacity-95"
               >
                 <Pin size={14} />
                 {currentAlreadyPinned ? `Unpin "${currentRouteLabel}"` : `+ Pin Current Page (${currentRouteLabel})`}
@@ -1025,7 +1025,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
                   }
                   setQuickPick('')
                 }}
-                className="inline-flex items-center gap-1 rounded-xl bg-[#12171b] px-3 py-2 text-xs font-bold text-white border-0 cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-xl bg-[#2f5f8f] px-3 py-2 text-xs font-bold text-white border-0 cursor-pointer disabled:opacity-40"
               >
                 <Plus size={14} /> Pin
               </button>
@@ -1142,7 +1142,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
               <button
                 type="button"
                 onClick={() => void ui.saveNow()}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#12171b] px-3.5 py-2.5 text-xs font-bold text-[#e7f5fe] border border-[#58bbf0]/60 cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2f5f8f] px-3.5 py-2.5 text-xs font-bold text-[#e7f5fe] border border-[#58bbf0]/60 cursor-pointer"
               >
                 <Save size={14} /> Save &amp; Sync Now
               </button>
@@ -1198,7 +1198,7 @@ export function CustomiseUiControls({ compact = false }: { compact?: boolean }) 
 
           {/* Owner Company Default Controls */}
           {ui.isOwner && (
-            <div className="rounded-2xl border border-[#58bbf0]/60 bg-[#12171b] p-4 text-white space-y-3">
+            <div className="rounded-2xl border border-[#58bbf0]/60 bg-[#2f5f8f] p-4 text-white space-y-3">
               <div className="flex items-center gap-2 text-[#e7f5fe]">
                 <Crown size={16} />
                 <span className="text-xs font-bold uppercase tracking-[0.12em]">Owner Control · Company Default</span>

@@ -326,6 +326,18 @@ const PAGE_GUIDE: Record<string, { flow: [string, string][]; cases: [string, str
     flow: [['Press Upload and choose the Excel file.', 'The phone column is found by itself.'], ['Press “Give numbers to staff”, tick the names and write how many each person gets.', 'They see their numbers at once in “My numbers to call”.'], ['Open the list during the day.', 'You see who called, the result and the remark next to each number.']],
     cases: [['Two staff got the same number', 'A number that stands twice in one file is given only once. When you upload a second file, look at the column Repeated first.'], ['A staff member is absent', 'Press “Take back” next to the name. Then give the numbers to somebody else.'], ['Who can see the file', 'Owner, HR and Admin see the whole file. A team leader sees only the numbers given to the own team.']],
   },
+  '/e/hr_letters': {
+    flow: [['Press New and choose the letter, for example Salary certificate.', 'Write who it is for: the bank, the embassy or the landlord.'], ['Press Save.', 'HR gets a message at once.'], ['Wait for the message “Your letter is ready”.', 'Open the request. HR attached the letter there or wrote where to collect it.']],
+    cases: [['HR gives the letter', 'HR opens the request, writes the letter from Document templates, attaches it and presses “Letter is ready”.'], ['HR cannot give it', 'HR presses “Cannot give it” and writes why. You see the reason in the request.'], ['Who can see it', 'Only you, HR and the managers who hold the staff files.']],
+  },
+  '/work/handovers': {
+    flow: [['Choose the colleague who takes over.', 'Write what is urgent, for example “Client of unit 1204 signs on Monday”.'], ['Press Send my work.', 'Your open tasks and deals are added by themselves.'], ['The colleague opens it and confirms.', 'You see that it was read.']],
+    cases: [['You go on leave tomorrow', 'Send the hand-over today, so your colleague can still ask you.'], ['The colleague did not confirm', 'Call the colleague. The hand-over stays open until it is confirmed.']],
+  },
+  '/mortgage-desk': {
+    flow: [['Choose the kind of client: salaried, self-employed or living abroad.', 'You see the papers to ask for.'], ['Open the bank statement part and press “Read a bank statement”.', 'Money in, balance, salary and returned cheques of each month fill in by themselves.'], ['Open the calculator and put in the price and the down payment.', 'You see the monthly payment and if the client can afford it.']],
+    cases: [['The statement is a photo', 'It is read too, but compare the figures with the paper.'], ['The PDF has a password', 'Open it, save it again without the password and upload that copy.'], ['Is the statement kept?', 'No. It is read and forgotten. Save the paper itself in Client documents if you need it.']],
+  },
   '/my-calls': {
     flow: [['Press Call next to the first number.', 'The phone starts the call.'], ['After the call choose the result: No Answer, Callback Later, Follow-Up Required, Interested or Not Interested.', 'Your manager sees it at once.'], ['Write a short remark, for example “2 bedroom in JVC, budget 1.2 million”.', 'You remember it on the next call.']],
     cases: [['The client is interested', 'Choose “Interested - Lead Generated”. Then open the Cold calling sheet and make the lead from that call.'], ['The client asks for a call tomorrow', 'Choose “Callback Later” and set the date. The number is under Follow-ups on that day.'], ['The client says do not call again', 'Choose “Not Interested / DNC”. This number is not given to anybody again.']],

@@ -42,6 +42,7 @@ export const growth: EntityDef[] = [
       P('ltv_pct', 'LTV %', { readonly: true, list: true }),
       N('tenor_years', 'Loan term (years)', { min: 1, max: 30, default: 25 }),
       N('rate_pct', 'Rate %', { min: 0, max: 30 }),
+      D('fixed_rate_ends', 'Fixed rate ends', { list: true }),
       S('status', 'Stage', MORTGAGE_STATUS, { default: 'Referred', list: true, key: true, section: 'Milestones' }),
       D('submitted_date', 'Submitted to bank', { readonly: true }),
       D('preapproval_date', 'Pre-approved', { readonly: true }),

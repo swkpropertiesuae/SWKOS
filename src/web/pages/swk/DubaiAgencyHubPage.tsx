@@ -227,7 +227,7 @@ export default function DubaiAgencyHubPage() {
               onClick={() => setTab(key)}
               className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold cursor-pointer transition-all ${
                 active
-                  ? 'bg-[#12171b] text-[#e7f5fe] border border-[#58bbf0]/50 shadow-[0_12px_26px_-10px_rgba(18,23,27,0.5)]'
+                  ? 'bg-[#2f5f8f] text-[#e7f5fe] border border-[#58bbf0]/50 shadow-[0_12px_26px_-10px_rgba(18,23,27,0.5)]'
                   : 'bg-white text-[#12171b] border border-black/[0.1] hover:border-[#58bbf0]/50'
               }`}
             >
@@ -332,7 +332,7 @@ export default function DubaiAgencyHubPage() {
                       <td className="font-mono text-xs">{p.rera_permit_no || <span className="text-[#96202f] font-semibold">Missing</span>}</td>
                       <td>
                         <div className="flex gap-1">
-                          {p.syndicate_pf && <span className="rounded bg-[#12171b] text-[#e7f5fe] px-1.5 py-0.5 text-[10px] font-bold">PF</span>}
+                          {p.syndicate_pf && <span className="rounded bg-[#2f5f8f] text-[#e7f5fe] px-1.5 py-0.5 text-[10px] font-bold">PF</span>}
                           {p.syndicate_bayut && <span className="rounded bg-[#1e6b43] text-white px-1.5 py-0.5 text-[10px] font-bold">Bayut</span>}
                           {p.syndicate_dubizzle && <span className="rounded bg-[#96202f] text-white px-1.5 py-0.5 text-[10px] font-bold">DBZ</span>}
                         </div>
@@ -522,7 +522,7 @@ export default function DubaiAgencyHubPage() {
                     onClick={() => toggleCompareId(p.id)}
                     className={`rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition-all ${
                       selected
-                        ? 'bg-[#12171b] text-[#e7f5fe] border border-[#58bbf0]/60'
+                        ? 'bg-[#2f5f8f] text-[#e7f5fe] border border-[#58bbf0]/60'
                         : 'bg-[#f7f7f9] text-[#12171b] border border-black/[0.08] hover:border-[#12171b]'
                     }`}
                   >
@@ -600,7 +600,7 @@ export default function DubaiAgencyHubPage() {
                 ) : leaderboard.map((ag, idx) => (
                   <tr key={ag.id}>
                     <td>
-                      <span className={`inline-grid size-7 place-items-center rounded-full font-mono text-xs font-bold ${idx === 0 ? 'bg-[#12171b] text-[#e7f5fe]' : 'bg-[#f2f6f9] text-[#12171b]'}`}>
+                      <span className={`inline-grid size-7 place-items-center rounded-full font-mono text-xs font-bold ${idx === 0 ? 'bg-[#2f5f8f] text-[#e7f5fe]' : 'bg-[#f2f6f9] text-[#12171b]'}`}>
                         {idx + 1}
                       </span>
                     </td>

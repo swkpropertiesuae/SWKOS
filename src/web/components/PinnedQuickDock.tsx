@@ -131,7 +131,7 @@ export function PinnedQuickDock() {
               highlighted: false,
             })
           }
-          className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#58bbf0]/70 bg-transparent px-2.5 py-1 text-[11px] font-bold text-ink hover:bg-[#12171b] hover:text-[#e7f5fe] cursor-pointer shrink-0"
+          className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#58bbf0]/70 bg-transparent px-2.5 py-1 text-[11px] font-bold text-ink hover:bg-[#2f5f8f] hover:text-[#e7f5fe] cursor-pointer shrink-0"
           title={`Pin ${currentLabel}`}
         >
           <Plus size={11} /> Pin page

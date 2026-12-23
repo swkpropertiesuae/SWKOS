@@ -89,7 +89,7 @@ export const RBAC_PERMISSIONS: readonly RbacPermissionDef[] = [
 
   // HR
   { key: 'hr.payroll', moduleId: 'hr', label: 'Payroll & WPS', description: 'Payroll runs and MOHRE WPS export.', entities: ['payslips', 'wps_batches'], prefixes: ['/api/hr/payroll', '/api/hr/wps'] },
-  { key: 'hr.leave', moduleId: 'hr', label: 'Leave & HR lifecycle', description: 'Leave requests, HR lifecycle and immigration cases.', entities: ['leave_requests', 'hr_lifecycle_cases', 'immigration_cases'], prefixes: ['/api/hr/leave', '/api/hr-lifecycle', '/api/immigration-cases'] },
+  { key: 'hr.leave', moduleId: 'hr', label: 'Leave & HR lifecycle', description: 'Leave requests, HR lifecycle and immigration cases.', entities: ['leave_requests', 'hr_letters', 'hr_lifecycle_cases', 'immigration_cases'], prefixes: ['/api/hr/leave', '/api/hr/letters', '/api/hr-lifecycle', '/api/immigration-cases'] },
   { key: 'hr.attendance_admin', moduleId: 'hr', label: 'Attendance administration', description: 'Attendance records, setup and control (own check-in is never blocked).', entities: ['attendance', 'attendance_events'], prefixes: ['/api/hr/attendance', '/api/swk-ops/attendance-setup', '/api/swk-ops/attendance-control'] },
   { key: 'hr.field', moduleId: 'hr', label: 'Field duty & GPS', description: 'Field reports and GPS sessions.', entities: ['field_sessions', 'daily_reports'], prefixes: ['/api/field-reports', '/api/field-gps'] },
 

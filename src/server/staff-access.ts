@@ -413,6 +413,7 @@ export const RESTRICTED_STAFF_SELF_SCOPED_ENTITIES = new Set<string>([
   'attendance',
   'attendance_events',
   'leave_requests',
+  'hr_letters',
   'daily_reports',
 ])
 

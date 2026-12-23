@@ -328,7 +328,7 @@ export function DeveloperProjectLaunchModal({
                   onClick={() => (s.n <= step || title.trim()) && setStep(s.n as any)}
                   className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold border cursor-pointer transition-colors ${
                     step === s.n
-                      ? 'bg-[#121212] text-white border-[#121212]'
+                      ? 'bg-[#2f5f8f] text-white border-[#2f5f8f]'
                       : step > s.n
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                       : 'bg-soft/60 text-muted border-line'

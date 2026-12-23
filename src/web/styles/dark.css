@@ -32,3 +32,6 @@
 :root[data-theme='dark'] .recharts-wrapper :is([fill='#121212'], [fill='#122535'], [fill='#3a4853']) { fill: #7cc4ef; }
 :root[data-theme='dark'] .recharts-wrapper :is([stroke='#121212'], [stroke='#122535'], [stroke='#3a4853']) { stroke: #7cc4ef; }
 :root[data-theme='dark'] .swk-customise-studio-panel.bg-white { background: #1a2631 !important; }
+/* Tailwind also reads the class name "outline" and would draw a black ring around white buttons. */
+.btn.outline:not(:focus-visible) { outline: 0; }
+:root:not([data-theme='dark']) .btn.outline:not(:hover) { border-color: #a9c9df; }
