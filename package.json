@@ -15,7 +15,7 @@
     "dev:web": "vite",
     "build": "npm run build:web && npm run build:api",
     "build:web": "vite build",
-    "build:api": "esbuild src/server/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/server/index.mjs --packages=external --sourcemap && node -e \"require('fs').cpSync('src/server/legal','dist/server/legal',{recursive:true})\"",
+    "build:api": "esbuild src/server/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/server/index.mjs --packages=external --sourcemap && node -e \"require('fs').cpSync('src/server/legal','dist/server/legal',{recursive:true});require('fs').cpSync('src/server/seed/nocs','dist/server/nocs',{recursive:true})\"",
     "start": "node --env-file-if-exists=.env dist/server/index.mjs",
     "brand:sync": "node tools/brand/sync-brand.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",

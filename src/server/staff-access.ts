@@ -21,10 +21,10 @@
  *      - Role: Independent (Completely independent of Manager Haseeb and all company operations; holds all major brokerage & advisory module access without HR, finance, admin, approvals, attendance tracking, or operational supervision).
  * - Tier 4 — Operational Staff (Managed by Operations Manager Mohammad Haseeb, who reports to Owner):
  *   - Restricted Staff (Attendance, Company Manual, Market Pulse & General Only):
- *     Talha@swk.properties, Fareed@swk.rent, Shahid@swk.rent, Umar@swk.rent, Saifullah@swk.properties, Sanket Katariya (sanketh@swk.rent)
+ *     Talha@swk.properties, Fareed@swk.rent, Shahid@swk.rent, Saifullah@swk.properties, Asif@swk.properties
  *   - Role-based office staff (own roles, not the restricted staff role):
  *     Rahaba Azeez (HR — rahaba@swk.properties): HR & Payroll module, employee records, leave and attendance approvals.
- *   - Fareed, Shahid, Umar, Sanketh sign in with @swk.rent (their @swk.properties address stays as an alias).
+ *   - Fareed and Shahid sign in with @swk.rent (their @swk.properties address stays as an alias).
  *   - Any other staff account assigned the 'Staff (Attendance & General)' role.
  */
 
@@ -145,19 +145,6 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     controlledBy: 'haseeb@swk.properties',
   },
   {
-    email: 'umar@swk.rent',
-    displayEmail: 'umar@swk.rent',
-    aliases: ['umar@swk.properties', 'umar@swk.property', 'umar@swkpropertiesuae.com'],
-    name: 'Umar',
-    empNo: 'EMP-UMAR',
-    roleName: 'Staff (Attendance & General)',
-    departmentCode: 'SAL',
-    designation: 'Property Consultant',
-    phone: '+971 50 100 0006',
-    fullAccess: false,
-    controlledBy: 'haseeb@swk.properties',
-  },
-  {
     email: 'saifullah@swk.properties',
     displayEmail: 'saifullah@swk.properties',
     aliases: ['saifullah@swk.property', 'saifullah@swkpropertiesuae.com'],
@@ -167,19 +154,6 @@ export const SWK_STAFF_ACCOUNTS: readonly SwkHardcodedStaffAccount[] = [
     departmentCode: 'SAL',
     designation: 'Property Consultant',
     phone: '+971 50 100 0007',
-    fullAccess: false,
-    controlledBy: 'haseeb@swk.properties',
-  },
-  {
-    email: 'sanketh@swk.rent',
-    displayEmail: 'sanketh@swk.rent',
-    aliases: ['sanketh@swk.properties', 'sanketh@swk.property', 'sanketh@swkpropertiesuae.com'],
-    name: 'Sanket Katariya',
-    empNo: 'EMP-SANKETH',
-    roleName: 'Staff (Attendance & General)',
-    departmentCode: 'SAL',
-    designation: 'Property Consultant',
-    phone: '+971 50 100 0009',
     fullAccess: false,
     controlledBy: 'haseeb@swk.properties',
   },
@@ -275,7 +249,7 @@ export function hasWildcardPermission(perms: unknown): boolean {
   return Object.values(perms as Record<string, unknown>).some(acts => Array.isArray(acts) && acts.includes('*'))
 }
 
-/** Accounts explicitly removed from the SWK OS / CRM roster (purged on boot; Hamza & Areeba remain website-only on swkpropertiesuae.com). */
+/** Accounts explicitly removed from the SWK OS / CRM roster (purged on boot). */
 export const RETIRED_STAFF_EMAILS: readonly string[] = [
   'samarth@swk.properties',
   'samarth@swk.property',
@@ -289,6 +263,14 @@ export const RETIRED_STAFF_EMAILS: readonly string[] = [
   'areeba@swk.properties',
   'areeba@swk.property',
   'areeba@swkpropertiesuae.com',
+  'umar@swk.rent',
+  'umar@swk.properties',
+  'umar@swk.property',
+  'umar@swkpropertiesuae.com',
+  'sanketh@swk.rent',
+  'sanketh@swk.properties',
+  'sanketh@swk.property',
+  'sanketh@swkpropertiesuae.com',
 ]
 
 export const OFFICE_ADMIN_QR_EMAILS: ReadonlySet<string> = new Set([])
@@ -392,17 +374,9 @@ const RESTRICTED_STAFF_EMAILS = new Set<string>([
   'shahid@swk.properties',
   'shahid@swkpropertiesuae.com',
   'shahid@swk.rent',
-  'umar@swk.property',
-  'umar@swk.properties',
-  'umar@swkpropertiesuae.com',
-  'umar@swk.rent',
   'saifullah@swk.property',
   'saifullah@swk.properties',
   'saifullah@swkpropertiesuae.com',
-  'sanketh@swk.property',
-  'sanketh@swk.properties',
-  'sanketh@swkpropertiesuae.com',
-  'sanketh@swk.rent',
   'asif@swk.properties',
   'asif@swk.property',
   'asif@swkpropertiesuae.com',
@@ -537,7 +511,6 @@ export const SALES_DESK_AGENT_EMAILS: ReadonlySet<string> = new Set([
   'shahid@swk.rent',
   'talha@swk.properties',
   'saifullah@swk.properties',
-  'sanketh@swk.rent',
   'asif@swk.properties',
 ])
 

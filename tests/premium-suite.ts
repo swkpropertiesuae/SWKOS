@@ -118,7 +118,7 @@ try {
   const adminH = await loginAs(config.accounts.adminSwkEmail, config.accounts.adminSwkPassword)
   const managerH = await loginAs('haseeb@swk.properties', config.accounts.managerPassword)
   const officeAdminH = await loginAs('office-admin-prem-test@swk.properties', config.accounts.bdmPassword)
-  const restrictedH = await loginAs('umar@swk.rent', config.accounts.bdmPassword)
+  const restrictedH = await loginAs('shahid@swk.rent', config.accounts.bdmPassword)
 
   // 3. Seed realistic Dubai + Abu Dhabi projects & a buyer lead
   const pDubaiRes = await app.inject({

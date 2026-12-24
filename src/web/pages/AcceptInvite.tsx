@@ -83,7 +83,7 @@ export function AcceptInvite() {
         setMsg('Your password has been saved. You can sign in to SWK OS immediately.')
       } else {
         await post('/api/public/invite/forgot', { email: email.trim() })
-        setMsg('If that work email belongs to an active SWK OS account, a secure reset link is on its way.')
+        setMsg('If that work email belongs to an active SWK OS account, a secure reset link is on its way. No email after 5 minutes? Ask the Admin to reset it for you.')
       }
     } catch (x: any) {
       triggerError(x?.message || 'Something went wrong. Please request a fresh link.')

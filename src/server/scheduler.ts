@@ -8,6 +8,7 @@ import { notify,notifyRole } from './notify'
 import { processOutbox } from './mailer'
 import { getSetting } from './settings'
 import { complianceDaily } from './domain/compliance'
+import { remindNocExpiries } from './domain/nocs'
 import { nowLocal } from './util'
 
 export function startScheduler() {
@@ -95,4 +96,5 @@ export function daily() {
   const cexp = q.all(`SELECT id, title, end_date FROM contracts WHERE status = 'Active' AND end_date BETWEEN ? AND ? AND deleted_at IS NULL`, today, addDays(today, 60))
   for (const c of cexp) notifyRole('sales', `Contract expiring: ${c.title}`, `Ends ${c.end_date}`, `/e/contracts/${c.id}`, 'info', `contract-exp-${c.id}-${c.end_date}`)
   complianceDaily()
+  remindNocExpiries()
 }

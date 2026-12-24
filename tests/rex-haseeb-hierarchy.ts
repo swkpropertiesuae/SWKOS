@@ -121,7 +121,7 @@ async function main() {
   const haseebEmp = q.get<any>(`SELECT id, manager_id FROM employees WHERE emp_no = 'EMP-HASEEB' AND deleted_at IS NULL`)!
   assert.equal(haseebEmp.manager_id, shabibEmpId, 'Haseeb must report directly to Owner Shabib')
 
-  for (const staffEmpNo of ['EMP-TALHA', 'EMP-FAREED', 'EMP-SHAHID', 'EMP-UMAR', 'EMP-SAIFULLAH', 'EMP-SANKETH', 'EMP-RAHABA']) {
+  for (const staffEmpNo of ['EMP-TALHA', 'EMP-FAREED', 'EMP-SHAHID', 'EMP-SAIFULLAH', 'EMP-ASIF', 'EMP-RAHABA']) {
     const emp = q.get<any>(`SELECT emp_no, manager_id FROM employees WHERE emp_no = ? AND deleted_at IS NULL`, staffEmpNo)!
     assert.ok(emp, `Missing operational staff employee ${staffEmpNo}`)
     assert.equal(emp.manager_id, haseebEmp.id, `${staffEmpNo} must report to Operations Manager Mohammad Haseeb`)

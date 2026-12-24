@@ -21,6 +21,7 @@ const NATIVE: Record<string, string> = {
   '/sales-desk': '/sales-desk',
   '/social-media': '/social-media',
   '/field-duty': '/field-duty',
+  '/nocs': '/nocs',
   '/academy': '/academy',
   '/documents': '/documents',
   '/utilities': '/utilities',

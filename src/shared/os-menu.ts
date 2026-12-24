@@ -150,6 +150,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Deal files', to: '/e/jobs', icon: 'FileSignature', module: 'sales', desc: 'One file per deal, with the 50/50 commission split' },
       { label: 'Form A (listing agreement)', to: '/e/mandates', icon: 'FilePen', module: 'mandates', desc: 'Agreement with the seller or landlord to list the property' },
       { label: 'Viewings', to: '/e/viewings', icon: 'CalendarCheck', module: 'mandates', desc: 'Scheduled property visits' },
+      { label: 'Building NOCs', to: '/nocs', icon: 'FileCheck', isNew: true, desc: 'Landlord and developer letters to show at the building' },
       { label: 'Offers', to: '/e/offers', icon: 'HandCoins', module: 'transactions', desc: 'Written offers and counter-offers' },
       { label: 'Form F / sale contract', to: '/e/sales_contracts', icon: 'FileCheck', module: 'transactions', desc: 'Signed MOU or SPA' },
       { label: 'Developer NOC', to: '/e/developer_requests', icon: 'FileCheck', module: 'transactions', desc: 'NOC from the developer, with service charges cleared' },
@@ -157,6 +158,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Tenancy contracts & Ejari', to: '/e/leases', icon: 'KeyRound', module: 'leases', desc: 'Tenancy contracts, cheques and handovers' },
       { label: 'Rent payment dates', to: '/e/rent_schedules', icon: 'CalendarClock', module: 'leases', desc: 'When each rent payment is due' },
       { label: 'Rent cheques (PDC)', to: '/pdc', icon: 'Wallet', module: 'leases', desc: 'Post-dated cheques and their dates' },
+      { label: 'Repairs asked by tenants', to: '/e/maintenance', icon: 'Wrench', module: 'leases', desc: 'Repair requests from tenants, who is on it and what it cost' },
       { label: 'Landlords', to: '/owners', icon: 'UserRoundCog', module: 'finance', desc: 'Each landlord’s properties and statements' },
       { label: 'Cancelled deals & refunds', to: '/withdrawals', icon: 'Scale', module: 'sales', desc: 'Cancellations that need the Owner' },
     ],
@@ -201,6 +203,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Projects & buildings', to: '/e/properties', icon: 'Building2', module: 'properties', desc: 'Dubai and Abu Dhabi projects and listings' },
       { label: 'Units', to: '/e/units', icon: 'Home', module: 'properties', desc: 'Apartments, villas, townhouses and offices' },
       { label: 'Payment plans', to: '/e/payment_plan_templates', icon: 'Rocket', module: 'properties', desc: 'Developer instalment plans' },
+      { label: 'Office equipment', to: '/e/fixed_assets', icon: 'Smartphone', module: 'assets', desc: 'Laptops, phones, SIM cards, keys and furniture, and who has them' },
     ],
   },
   {
@@ -246,6 +249,7 @@ export const SWK_NAV: NavSection[] = [
     label: 'Site Visits',
     items: [
       { label: 'Start a site visit', to: '/field-duty', icon: 'Navigation', desc: 'Share location during a viewing; SOS button' },
+      { label: 'Building NOCs', to: '/nocs', icon: 'FileCheck', isNew: true, desc: 'Landlord and developer letters to show at the building' },
       { label: 'Field & units map', to: '/live-map', icon: 'Map', isNew: true, desc: 'Live UAE map of projects, units, viewings, handovers and site visits' },
       { label: 'Team on the map', to: '/field-live', icon: 'MapPinned', module: 'admin', desc: 'Where field staff are right now' },
       { label: 'Site visits log', to: '/e/field_sessions', icon: 'MapPinned', module: 'hr', desc: 'Past visits with location' },
@@ -486,6 +490,7 @@ export const RESTRICTED_STAFF_LAUNCHER_APPS: LauncherApp[] = [
     items: [
       { label: 'Office check-in (QR)', to: '/reception-qr', icon: 'QrCode', desc: 'Scan the reception QR code each morning' },
       { label: 'Start a site visit', to: '/field-duty', icon: 'Navigation', desc: 'Share location during a viewing; SOS button' },
+      { label: 'Building NOCs', to: '/nocs', icon: 'FileCheck', isNew: true, desc: 'Landlord and developer letters to show at the building' },
       { label: 'My attendance', to: '/e/attendance', icon: 'Clock', module: 'hr', desc: 'My check-in history' },
       { label: 'Monthly attendance', to: '/attendance-sheet', icon: 'CalendarDays', desc: 'My month, day by day' },
       { label: 'Daily work & plan', to: '/daily-work', icon: 'SquareCheckBig', desc: 'Log today in a few taps and plan tomorrow' },

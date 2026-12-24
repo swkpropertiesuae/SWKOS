@@ -139,6 +139,9 @@ export function mapWebHrefToNativeRoute(
   if (clean.startsWith('/os/tasks') || clean.startsWith('/tasks') || clean.startsWith('/e/tasks')) {
     return opts?.isOwner ? '/all-tasks' : '/tasks';
   }
+  const noc = /^\/nocs\?(?:.*&)?id=(\d+)/.exec(clean)?.[1];
+  if (noc) return `/noc/${noc}`;
+  if (clean.startsWith('/nocs')) return '/nocs';
   if (clean.startsWith('/field-duty') || clean.startsWith('/field-gps')) return '/field-duty';
   if (clean.startsWith('/my-warnings') || clean.startsWith('/warnings')) return '/office/warnings';
   if (clean.startsWith('/commissions')) return '/office/commissions';

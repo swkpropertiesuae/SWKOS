@@ -18,7 +18,7 @@
 | **Independent** | Mohammed Islam (Rex) | `rex@swk.properties` | Works with SWK, sees only their own work. |
 | **HR** | Rahaba Azeez | `rahaba@swk.properties` | Employee files, attendance, leave, payroll. |
 | **Staff** | Talha Shabbir, Saifullah, Asif Khan | `@swk.properties` | Attendance and their own leads, deals and pipeline. Vault numbers stay hidden. |
-| **Staff (swk.rent addresses)** | Fareed, Shahid, Umar, Sanket Katariya | `@swk.rent` | Same as Staff. Their old `@swk.properties` address stays as an alias. |
+| **Staff (swk.rent addresses)** | Fareed, Shahid | `@swk.rent` | Same as Staff. Their old `@swk.properties` address stays as an alias. |
 
 Who sees which records: staff see only their own, the Manager sees the departments they manage, the Owner and Admin see everything (`src/server/domain/deal-scope.ts`). The roster lives in `src/server/staff-access.ts`; it is on the server only and never reaches a browser. Passwords and access rules are explained in [docs/ACCESS-AND-PASSWORDS.md](docs/ACCESS-AND-PASSWORDS.md).
 

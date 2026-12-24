@@ -412,15 +412,18 @@ export function Login() {
                       </InteractiveField>
                     )}
 
-                    <label className="flex items-center gap-2 text-xs text-[var(--bwos-muted,#445461)] cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={remember}
-                        onChange={(e) => setRemember(e.target.checked)}
-                        className="accent-[#35658f] rounded"
-                      />
-                      <span>Remember my work email on this browser</span>
-                    </label>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="flex items-center gap-2 text-xs text-[var(--bwos-muted,#445461)] cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={remember}
+                          onChange={(e) => setRemember(e.target.checked)}
+                          className="accent-[#35658f] rounded"
+                        />
+                        <span>Remember my work email on this browser</span>
+                      </label>
+                      <Link to="/accept-invite" className="text-xs font-semibold text-[#096ca3] hover:underline">Forgot password?</Link>
+                    </div>
 
                     <CorporateActionButton
                       type="submit"

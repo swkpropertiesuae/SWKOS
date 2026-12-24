@@ -31,6 +31,7 @@ import {
   Trash2,
   X,
   type LucideIcon,
+  FileCheck,
 } from 'lucide-react'
 import { HomeBoard, HomeTeam } from '../components/HomeBoard'
 import { HomeExpenseSheet } from '../components/HomeExpenseSheet'
@@ -592,6 +593,10 @@ export function Launcher() {
                 SWK Inside
               </Link>
             )}
+            <Link to="/nocs" className="btn outline">
+              <FileCheck className="w-4 h-4" />
+              Building NOCs
+            </Link>
           </>
         }
       />

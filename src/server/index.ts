@@ -24,6 +24,8 @@ async function main() {
   const app = await buildApp()
   await app.listen({ port: config.port, host: config.host })
   startScheduler()
+  // Draws the NOC pages that are not on disk yet, so the first person at a building does not wait for them.
+  void (await import('./domain/nocs')).listNocs(true)
   const shutdown = async (sig: string) => { app.log.info(`${sig} received, shutting down`); await app.close(); db.close(); process.exit(0) }
   process.on('SIGTERM', () => void shutdown('SIGTERM'))
   process.on('SIGINT', () => void shutdown('SIGINT'))

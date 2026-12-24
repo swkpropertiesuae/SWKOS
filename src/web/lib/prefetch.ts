@@ -34,6 +34,7 @@ const ROUTE_LOADERS: Array<[RegExp, () => Promise<unknown>]> = [
   [/^\/portal-listings/, () => import('../pages/swk/PortalListingsPage')],
   [/^\/pipeline/, () => import('../pages/swk/PipelinePage')],
   [/^\/field-duty/, () => import('../pages/swk/FieldDutyPage')],
+  [/^\/nocs/, () => import('../pages/swk/NocsPage')],
   [/^\/e\//, () => import('../pages/EntityPages')],
   [/^\/chat/, () => import('../pages/ChatPage')],
   [/^\/inside/, () => import('../pages/inside/InsideApp')],

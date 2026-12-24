@@ -78,7 +78,7 @@ async function run() {
   const haseeb = userByEmail('haseeb@swk.properties')
   const saifullah = userByEmail('saifullah@swk.properties')
   const fareed = userByEmail('fareed@swk.rent')
-  const sanketh = userByEmail('sanketh@swk.rent')
+  const shahid = userByEmail('shahid@swk.rent')
 
   // 1. Load self-contained synthetic encrypted seed bundle
   const seedFile = path.join(tmpDir, 'synthetic-crm-vault.enc.bin')
@@ -102,8 +102,8 @@ async function run() {
   assert.ok(firstProp.direct_mobile && firstProp.direct_mobile.includes('+971'), 'Leadership must see unmasked direct_mobile')
   const rawPhoneDigits = firstProp.direct_mobile.replace(/\D+/g, '')
 
-  // 3. Verify Agents (Saifullah, Fareed, Sanketh) CANNOT access Leadership Vault endpoints
-  for (const agent of [saifullah, fareed, sanketh]) {
+  // 3. Verify Agents (Saifullah, Fareed, Shahid) CANNOT access Leadership Vault endpoints
+  for (const agent of [saifullah, fareed, shahid]) {
     assert.throws(() => getVaultSummary(agent), /restricted/i, `${agent.name} must be blocked from vault summary`)
     assert.throws(() => listVaultPropertiesForLeadership(agent, {}), /restricted/i, `${agent.name} must be blocked from vault list`)
     assert.throws(() => assignVaultProperties(agent, { property_ids: [firstProp.id], agent_user_id: agent.id }), /only owner shabib/i)

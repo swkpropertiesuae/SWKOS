@@ -15,12 +15,12 @@ export async function uploadInParts(path: string, file: { uri: string; file?: Bl
     if (!size) throw new Error('This file is empty.');
     for (let at = 0, tries = 0; at < size; ) {
       if (handle) handle.offset = at;
-      const body = handle ? handle.readBytes(chunk) : file.file!.slice(at, at + chunk);
+      const body = handle ? await handle.readBytes(chunk) : file.file!.slice(at, at + chunk);
       try {
         const res = await fetch(`${getActiveApiBaseUrl()}/api/v1${path}?at=${at}`, {
           method: 'PUT',
           headers: { ...nativeClientHeaders(), Authorization: `Bearer ${getAuthToken()}`, 'Content-Type': 'application/octet-stream' },
-          body: body as BodyInit,
+          body,
         });
         const data = (await res.json().catch(() => ({}))) as { size?: number; error?: string };
         if (!res.ok || !data.size) throw Object.assign(new Error(httpErrorText(res.status, data.error)), { refused: res.status >= 400 && res.status < 500 && res.status !== 429 });

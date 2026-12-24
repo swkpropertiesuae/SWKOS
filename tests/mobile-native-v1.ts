@@ -402,7 +402,7 @@ async function main() {
       method: 'POST',
       url: '/api/v1/auth/login',
       headers: { 'content-type': 'application/json', 'x-swk-client': 'native' },
-      payload: { email: 'umar@swk.rent', password: config.accounts.bdmPassword },
+      payload: { email: 'shahid@swk.rent', password: config.accounts.bdmPassword },
     })
     assert.equal(advisorLogin.statusCode, 200, advisorLogin.body)
     const advHeaders = {

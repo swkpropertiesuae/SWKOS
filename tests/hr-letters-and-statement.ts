@@ -43,7 +43,7 @@ async function main() {
   }
 
   try {
-    const [hr, asif, other, owner] = [await login('rahaba@swk.properties'), await login('asif@swk.properties'), await login('sanketh@swk.properties'), await login('shabib@swk.properties')]
+    const [hr, asif, other, owner] = [await login('rahaba@swk.properties'), await login('asif@swk.properties'), await login('shahid@swk.properties'), await login('shabib@swk.properties')]
     const asifId = idOf('asif@swk.properties'), hrId = idOf('rahaba@swk.properties')
 
     // staff ask for themselves only, and cannot mark their own letter ready

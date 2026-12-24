@@ -14,6 +14,7 @@ import {
   ClipboardList,
   Clock,
   Edit3,
+  FileCheck,
   GraduationCap,
   HelpCircle,
   Languages,
@@ -1205,6 +1206,10 @@ export function Shell() {
                     </Link>
                   </>
                 )}
+                <Link to="/nocs" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
+                  <span className="size-9 rounded-xl bg-[#2f5f8f] text-[#e7f5fe] grid place-items-center shrink-0"><FileCheck size={17} /></span>
+                  <span className="min-w-0"><b className="block text-xs truncate">Building NOCs</b><small className="text-[11px] text-[var(--bw-muted)]">Show at the building</small></span>
+                </Link>
                 <Link to="/academy" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
                   <span className="size-9 rounded-xl bg-[#2f5f8f] text-[#e7f5fe] grid place-items-center shrink-0"><GraduationCap size={17} /></span>
                   <span className="min-w-0"><b className="block text-xs truncate">Academy</b><small className="text-[11px] text-[var(--bw-muted)]">Courses &amp; scripts</small></span>

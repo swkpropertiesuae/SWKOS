@@ -1,5 +1,5 @@
 /**
- * Sales Desk API — the five named sales agents (Fareed, Shahid, Talha, Saifullah, Sanket) keep
+ * Sales Desk API — the five named sales agents (Fareed, Shahid, Talha, Saifullah, Asif) keep
  * their own deal board, inventory, viewings, NOC applications and new contacts here. Each agent
  * reads and writes only their own entries; the Owner, Admin and Operations Manager see everyone's
  * and can filter by agent. Used by SWK OS (/sales-desk), the SWK OS app and SWK Inside.
