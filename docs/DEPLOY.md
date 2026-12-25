@@ -7,7 +7,7 @@ Production is described in [DEPLOY-FREE.md](DEPLOY-FREE.md) (architecture and fi
 - **Host:** AWS Lightsail instance in Stockholm, running Docker Compose from `deploy/free`.
 - **Public access:** a Cloudflare Tunnel publishes `os.swk.properties`. No inbound ports are open on the server.
 - **Database:** Supabase Postgres in Stockholm (schema `swk`). See [POSTGRES.md](POSTGRES.md).
-- **Backups:** nightly copy to Cloudflare R2 (Settings, Integrations) and a daily archive of the data volume on the server.
+- **Backups:** nightly copy to the AWS bucket or Cloudflare R2 (Settings, Integrations) and a daily archive of the data volume on the server.
 
 ## Settings that matter
 

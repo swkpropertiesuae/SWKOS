@@ -28,7 +28,7 @@ export function IntegrationsPage() {
   if (q.error) return <ErrorBox error={q.error} onRetry={() => void q.refetch()} />
   if (!q.data) return <Loading />
   const st = q.data.status
-  const ready = (k: string) => k === 'mail' ? st.mail !== 'none' : k === 'storage' ? st.r2 : k === 'supabase' ? st.supabase : k === 'whatsapp' ? st.whatsapp : k === 'ai' ? st.ai : k === 'livekit' ? st.livekit : null
+  const ready = (k: string) => k === 'mail' ? st.mail !== 'none' : k === 'storage' ? st.storage : k === 'supabase' ? st.supabase : k === 'whatsapp' ? st.whatsapp : k === 'ai' ? st.ai : k === 'livekit' ? st.livekit : null
   return (
     <div className="fade-in">
       <PageHeader
@@ -145,7 +145,7 @@ function SectionCard({ s, open, onToggle, ready, presets, pdf, isOmniAdmin, onOp
               <button type="button" className="btn outline" onClick={() => void downloadAuthFile('/api/integrations/supabase/schema.sql', 'supabase-schema.sql').catch(e => toast.error(e.message))}><Download /> Schema SQL</button>
               <button className="btn outline" disabled={!!busy} onClick={() => void act('sync', async () => { const r = await post<any>('/api/integrations/supabase/sync', {}); if (!r.ok) throw new Error(r.errors.join('; ')); return `Synced ${r.rows} rows` })}><Cloud /> Sync now</button>
               <button className="btn outline" disabled={!!busy} onClick={() => void act('full', async () => { const r = await post<any>('/api/integrations/supabase/sync', { full: true }); if (!r.ok) throw new Error(r.errors.join('; ')); return `Full resync: ${r.rows} rows` })}>Full resync</button></>}
-            {s.key === 'storage' && <button className="btn outline" disabled={!!busy} onClick={() => void act('bk', async () => { const r = await post<any>('/api/integrations/backup-r2'); return `Backup ${r.name} ${r.r2 ? 'uploaded to R2' : 'saved locally (R2 not configured)'}` })}><Cloud /> Backup to R2 now</button>}
+            {s.key === 'storage' && <button className="btn outline" disabled={!!busy} onClick={() => void act('bk', async () => { const r = await post<any>('/api/integrations/backup-r2'); return `Backup ${r.name} ${r.store ? `copied to ${r.store}` : 'saved on the server (no bucket is set up)'}` })}><Cloud /> Back up now</button>}
           </div>
           {res && <div className={cls('flex items-center gap-2 text-sm rounded-xl p-3 border', res.ok ? 'bg-mint border-[#dbe8f1] text-fold' : 'bg-blush border-[#f2bcc3] text-[#8f1325]')}>{res.ok ? <CheckCircle2 size={18} /> : <XCircle size={18} />} {res.text}</div>}
         </div>

@@ -5,7 +5,7 @@ Everything is configured in the app: **Administration → Integrations** (admin 
 | Integration | What you need | What it does |
 |---|---|---|
 | **Resend** (e-mail) | Resend API key + verified domain | All outgoing mail; invoices/quotations are sent with a server-rendered **PDF attached**. SMTP remains available as fallback. |
-| **Cloudflare R2** | Account id, bucket, access key/secret | Attachments are stored in R2; nightly database backup (02:00 Dubai) uploaded to R2, 14 local copies kept. |
+| **AWS bucket or Cloudflare R2** | AWS: region, bucket, access key/secret. R2: account id, bucket, access key/secret | New uploads and the nightly database backup (02:30 Dubai) are stored there; local copies stay on the server too (30 days). |
 | **Supabase** | Project URL + service_role key; run the generated schema once | Every table is mirrored to Supabase Postgres every 15 min (incremental by `updated_at`). Secret columns are never sent. Use it for Metabase/SQL/BI or as an off-site copy. |
 | **WhatsApp Cloud API** | Phone number ID, permanent token, verify token | Lead capture + auto-reply, staff bot, customer bot (`statement`), overdue reminders, owner daily report, two-way inbox. |
 | **AI provider** | Any OpenAI-compatible endpoint | Powers Jarvis and the AI employees. Presets: Groq, OpenRouter (:free models), Ollama, OpenCode Zen, xAI Grok, Gemini, Cloudflare Workers AI, OpenAI, custom. A fallback provider is tried automatically. |

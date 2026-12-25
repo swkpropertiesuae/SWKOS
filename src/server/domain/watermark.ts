@@ -4,7 +4,7 @@ import crypto from 'node:crypto'
 import { createCanvas, loadImage, type Image } from '@napi-rs/canvas'
 import { q } from '../db'
 import { dirs } from '../config'
-import { openStored } from '../integrations/storage'
+import { cloudOf, openStored } from '../integrations/storage'
 import { safeFetch, readBoundedResponse } from '../lib/net-guard'
 
 const PUBLIC_DIRS = [
@@ -56,7 +56,7 @@ function resolvePublicFile(rel: string): string | null {
 
 function isSafeLocalUploadPath(storedName: string): boolean {
   if (!storedName || storedName.includes('\0')) return false
-  if (storedName.startsWith('r2:')) return true
+  if (cloudOf(storedName)) return true
   return resolveContainedFile(dirs.uploads, storedName) !== null
 }
 

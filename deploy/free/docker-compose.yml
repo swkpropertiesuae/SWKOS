@@ -29,7 +29,7 @@ services:
     depends_on: [swkos]
 
   # Daily archive of /data uploads + consistent SQLite snapshot (if running on SQLite) to BACKUP_DIR (excludes .secret).
-  # Note: when running on Supabase PostgreSQL (DATABASE_URL set), logical DB snapshots are pushed to Cloudflare R2 by SWK OS's scheduler.
+  # Note: when running on Supabase PostgreSQL (DATABASE_URL set), logical DB snapshots are pushed to the AWS bucket or Cloudflare R2 by SWK OS's scheduler.
   # Archives older than 14 days are pruned inside this container only.
   backup:
     image: alpine:3.20

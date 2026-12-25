@@ -15,7 +15,7 @@ import { CATALOG } from '../integrations/catalog'
 import { testWebSearch } from '../integrations/web-search'
 import { CONNECTOR_SECTIONS } from '../integrations/connectors'
 import { verifySmtp,mailProvider,queueEmail } from '../mailer'
-import { r2Test,r2Put,r2Configured,useR2 } from '../integrations/storage'
+import { backupCloud,cloudPut,CLOUDS,cloudTest,refusedBy } from '../integrations/storage'
 import { schemaSql,syncToSupabase,testSupabase,resetSupabaseCursors } from '../integrations/supabase'
 import { testWhatsApp,sendWhatsApp,waConfigured,verifySignature,handleWebhook,normalizePhone } from '../integrations/whatsapp'
 import { testLlm,PRESETS,aiConfigured } from '../ai/llm'
@@ -97,12 +97,13 @@ function parseBoolFlag(v: unknown): boolean | undefined {
   return false
 }
 
-export async function backupToR2(): Promise<string> {
+async function backupNow(): Promise<{ name: string; store: string | null }> {
   const name = `SWK OS-${nowIso().replace(/[:.]/g, '-').slice(0, 19)}${BACKUP_EXT}`
   const p = path.join(dirs.backups, name)
   await db.backup(p)
-  if (r2Configured()) await r2Put(`backups/${name}`, fs.readFileSync(p), 'application/octet-stream')
-  return name
+  const cloud = backupCloud()
+  if (cloud) try { await cloudPut(cloud, `backups/${name}`, fs.readFileSync(p)) } catch (e) { console.error('backup upload', e); throw refusedBy(cloud, 'The backup is on the server, but its copy', e) }
+  return { name, store: cloud && CLOUDS[cloud] }
 }
 
 type LeadIn = { external_id?: string; name?: string; email?: string; phone?: string; message?: string; source?: string; interest?: string; consent?: boolean; /** Where it came from, for the enquiries list; the source otherwise. */ channel?: string; page?: string; partnerId?: number; visitorHash?: string }
@@ -161,7 +162,7 @@ export default async function (app: FastifyInstance) {
     const base = origin()
     return {
       sections: CATALOG.filter(sec => !sec.adminOnly || isAdminSwkUser(req.user)).map(sec => ({ ...sec, values: Object.fromEntries(sec.fields.map(f => [f.key, s[f.key] ?? (f.type === 'bool' ? false : '')])), webhooks: sec.webhooks?.map(w => ({ ...w, url: w.secret ? (getSetting(w.key) ? base + w.path + '••••••••' : null) : base + w.path })) })),
-      status: { mail: mailProvider(), r2: r2Configured(), storage_in_r2: useR2(), whatsapp: waConfigured(), ai: aiConfigured(), pdf: pdfAvailable(), supabase: !!getSetting('supabase_url') && !!getSetting('supabase_service_key'), livekit: livekitConfigured(), pbx: pbxConfigured() },
+      status: { mail: mailProvider(), storage: !!backupCloud(), whatsapp: waConfigured(), ai: aiConfigured(), pdf: pdfAvailable(), supabase: !!getSetting('supabase_url') && !!getSetting('supabase_service_key'), livekit: livekitConfigured(), pbx: pbxConfigured() },
       presets: PRESETS,
     }
   })
@@ -211,7 +212,7 @@ export default async function (app: FastifyInstance) {
       const enabled = conn.fields.some(f => f.type === 'bool' && getSetting(f.key))
       return { ok: enabled && !missing.length, message: !enabled ? 'Not enabled yet' : missing.length ? `Still needed: ${missing.join(', ')}` : 'Credentials saved. Live exchange starts when the partner confirms access.' }
     }
-    const r = k === 'mail' ? await verifySmtp() : k === 'storage' ? await r2Test() : k === 'supabase' ? await testSupabase() : k === 'whatsapp' ? await testWhatsApp() : k === 'ai' ? await testLlm() : k === 'livekit' ? await testLiveKitConnection() : k === 'pbx' ? await testPbxConnection() : k === 'web_search' ? await testWebSearch() : null
+    const r = k === 'mail' ? await verifySmtp() : k === 'storage' ? await cloudTest() : k === 'supabase' ? await testSupabase() : k === 'whatsapp' ? await testWhatsApp() : k === 'ai' ? await testLlm() : k === 'livekit' ? await testLiveKitConnection() : k === 'pbx' ? await testPbxConnection() : k === 'web_search' ? await testWebSearch() : null
     if (!r) throw bad('No test available for this integration')
     logIntegration(k, 'test', !!(r as any).ok, `Connection test: ${(r as any).ok ? 'OK' : (r as any).error}`)
     return r
@@ -229,12 +230,12 @@ export default async function (app: FastifyInstance) {
   app.get('/api/integrations/supabase/schema.sql', async (req, reply) => { need(req, 'admin', 'view'); reply.header('content-type', 'text/plain; charset=utf-8').header('x-content-type-options', 'nosniff').header('content-disposition', 'attachment; filename="SWK OS supabase schema.sql"'); return schemaSql() })
   app.post('/api/integrations/supabase/sync', async (req) => { need(req, 'admin', 'edit'); if (inDemo()) throw bad('External sync is disabled in the demo workspace'); const b = (req.body ?? {}) as any; if (b.full) resetSupabaseCursors(); return syncToSupabase() })
   app.post('/api/integrations/backup-r2', async (req) => {
-    if (!isOwnerSwkUser(req.user)) throw forbidden('Only the Owner can trigger R2 database backups.')
+    if (!isOwnerSwkUser(req.user)) throw forbidden('Only the Owner can make a database backup.')
     need(req, 'admin', 'edit')
     if (inDemo()) throw bad('Backups are disabled in the demo workspace')
-    const name = await backupToR2()
+    const { name, store } = await backupNow()
     audit(req.ctx, getDef('branches'), 0, 'backup', { file: [null, name] }, name)
-    return { name, r2: r2Configured() }
+    return { name, store }
   })
 
   // =================================================================== public webhooks

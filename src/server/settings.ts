@@ -41,8 +41,8 @@ export const SETTING_DEFAULTS: Record<string, any> = {
   free_days_default: 7,
   // --- e-mail (Resend / SMTP)
   mail_accounts: '', mail_provider: 'auto', resend_api_key: '', resend_from: '',
-  // --- file storage (Cloudflare R2, S3 compatible)
-  storage_provider: 'local', r2_account_id: '', r2_access_key_id: '', r2_secret_access_key: '', r2_bucket: '', r2_backup_nightly: true,
+  // --- file storage (AWS bucket or Cloudflare R2)
+  storage_provider: 'local', s3_region: 'eu-north-1', s3_bucket: '', s3_access_key_id: '', s3_secret_access_key: '', r2_account_id: '', r2_access_key_id: '', r2_secret_access_key: '', r2_bucket: '', r2_backup_nightly: true,
   // --- Supabase (Postgres replica for BI / disaster recovery)
   supabase_url: '', supabase_service_key: '', supabase_sync: false, supabase_cursors: {},
   // --- WhatsApp Cloud API
@@ -130,7 +130,7 @@ export const SETTING_DEFAULTS: Record<string, any> = {
   rbac_role_overrides: {}, rbac_user_overrides: {},
   seeded: {},
 }
-export const SECRET_SETTINGS = new Set(['qr_token_secret', ...CONNECTOR_SECRET_KEYS, 'meta_webhook_secret', 'meta_verify_token', 'mail_accounts', 'smtp_pass', 'resend_api_key', 'r2_secret_access_key', 'supabase_service_key', 'wa_access_token', 'wa_app_secret', 'wa_verify_token', 'ai_api_key', 'ai_fallback_api_key', 'ai_fallback2_api_key', 'ai_cloudflare_gateway_token', 'gemini_api_key', 'meshy_api_key', 'website_github_token', 'website_deploy_hook_url', 'tracking_api_key', 'data_dubai_api_key', 'tracking_webhook_secret', 'voice_secret', 'lead_webhook_secret', 'einv_api_key', 'bank_webhook_secret', 'masked_call_twilio_token', 'masked_call_webhook_secret', 'web_search_api_key', 'web_search_tavily_key', 'web_search_exa_key', 'web_search_parallel_key', 'web_search_firecrawl_key', 'web_search_llmlayer_key', 'sip_webhook_secret', 'sip_ws_token_secret', 'sip_turn_secret', 'sip_ice_servers', 'livekit_api_secret', 'pbx_api_key', 'pbx_api_secret', 'pbx_webhook_secret', 'vapid_private_key', 'fcm_service_account_json'])
+export const SECRET_SETTINGS = new Set(['qr_token_secret', ...CONNECTOR_SECRET_KEYS, 'meta_webhook_secret', 'meta_verify_token', 'mail_accounts', 'smtp_pass', 'resend_api_key', 'r2_secret_access_key', 's3_secret_access_key', 'supabase_service_key', 'wa_access_token', 'wa_app_secret', 'wa_verify_token', 'ai_api_key', 'ai_fallback_api_key', 'ai_fallback2_api_key', 'ai_cloudflare_gateway_token', 'gemini_api_key', 'meshy_api_key', 'website_github_token', 'website_deploy_hook_url', 'tracking_api_key', 'data_dubai_api_key', 'tracking_webhook_secret', 'voice_secret', 'lead_webhook_secret', 'einv_api_key', 'bank_webhook_secret', 'masked_call_twilio_token', 'masked_call_webhook_secret', 'web_search_api_key', 'web_search_tavily_key', 'web_search_exa_key', 'web_search_parallel_key', 'web_search_firecrawl_key', 'web_search_llmlayer_key', 'sip_webhook_secret', 'sip_ws_token_secret', 'sip_turn_secret', 'sip_ice_servers', 'livekit_api_secret', 'pbx_api_key', 'pbx_api_secret', 'pbx_webhook_secret', 'vapid_private_key', 'fcm_service_account_json'])
 
 const caches = new WeakMap<object, Record<string, any>>()
 export function loadSettings(): Record<string, any> {

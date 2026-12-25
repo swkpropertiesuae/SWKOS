@@ -82,7 +82,7 @@ Each value is applied once. Applying it signs that user out. To reset again, set
 
 ## Backups
 
-- Nightly R2 backup: configured under Settings, Integrations. Test a restore from time to time.
+- Nightly backup to the AWS bucket or Cloudflare R2: configured under Settings, Integrations. Test a restore from time to time.
 - Daily archive of the data volume: written to `BACKUP_DIR` and kept for 14 days.
 - Restore an archive: `docker run -v swkos-data:/data -v $PWD/backups:/b alpine tar xzf /b/swkos-DATE.tgz -C /data`.
 
