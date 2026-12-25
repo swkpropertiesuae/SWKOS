@@ -181,6 +181,12 @@ const { insertRow, getDef } = await import('../src/server/engine')
 insertRow(getDef('portal_listings'), { portal: 'Bayut', title: 'Old advert', reference: 'OLD-1', permit_no: '7199 887 766', status: 'Live', purpose: 'Rent' })
 check('A permit number on an advert becomes a permit once', permitsFromAdverts() === 1 && permitsFromAdverts() === 0 && q.val(`SELECT purpose FROM trakheesi_permits WHERE permit_no = '7199 887 766'`) === 'Rent')
 
+// ---------------------------------------------------------------- clearing the business data
+const { resetBusinessData } = await import('../src/server/domain/business-data')
+await resetBusinessData(undefined, { backup: false })
+const left = ['units', 'inventory_lists', 'trakheesi_permits', 'permit_alerts'].map(t => Number(q.val(`SELECT COUNT(*) FROM ${t}`))), files = Number(q.val(`SELECT COUNT(*) FROM attachments WHERE link_entity = 'inventory_lists'`))
+check('A reset clears lists, permits and alerts with the units', left.every(n => n === 0) && files === 0, { left, files })
+
 console.log(`\nInventory lists, permits and alerts: ${passed} passed`)
 await app.close()
 process.exit(0)
