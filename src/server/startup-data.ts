@@ -1,5 +1,5 @@
 import { ensureTeamGroup } from './routes/chat'
-import { seedWebsiteContent } from './website'
+import { seedWebsiteContent, unpublishOldBuyRentListings } from './website'
 import fs from 'node:fs'
 import path from 'node:path'
 import { config,dirs } from './config'
@@ -40,6 +40,10 @@ export async function runStartupDataTasks() {
   try { (await import('./domain/uae')).backfillLeaseDerivedFields() } catch (e) { console.warn('[leases] backfill skipped:', (e as Error).message) }
   try { ensureTeamGroup() } catch (e) { console.warn('[inside] team group skipped:', (e as Error).message) }
   try { seedWebsiteContent() } catch (e) { console.warn('[website] seed skipped:', (e as Error).message) }
+  try {
+    const hidden = unpublishOldBuyRentListings()
+    if (hidden) console.log(`Website: ${hidden} old buy and rent listings unpublished.`)
+  } catch (e) { console.warn('[website] unpublish skipped:', (e as Error).message) }
   try {
     const { seedBayutListingsFromWorkbook, syncDubizzleUnits } = await import('./domain/bayut-sync')
     const br = seedBayutListingsFromWorkbook()
